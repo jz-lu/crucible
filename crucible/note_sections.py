@@ -302,6 +302,9 @@ class SchemeSecurityGap(BaseModel):
 
 class GraphBinding(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
+    # A construction explanation can evolve without relocating or copying the
+    # graph's exact evidence note. The same visibility rules apply to both pins.
+    note: NotePin | None = None
     section_id: str = Field(pattern=SECTION_PATTERN)
     metric: Literal["classical", "quantum", "ram"]
     kind: str = Field(min_length=1, max_length=80)
@@ -495,12 +498,19 @@ def _canonical_binding(binding, reader, source, allowed_models, ram_evidence, at
     for identifier, graph in binding.graph_models.items():
         if identifier not in allowed_models[graph.metric] or not graph.argument_id:
             raise ValueError("Every bound canonical graph model needs its exact argument")
-        argument = reader.argument(source, graph.argument_id)
-        expected_reasoning = reader.section(source, graph.section_id)
+        graph_source = graph.note.model_dump() if graph.note is not None else source
+        graph_extensions = reader.read(graph_source).get("extensions") or {}
+        if not isinstance(graph_extensions, dict) or graph_extensions.get("scheme_context") != {"scheme_id": binding.scheme_id, "version": binding.version}:
+            raise ValueError("Graph evidence belongs to another exact release")
+        if graph.metric == "ram" and (not ram_evidence or
+                graph_extensions.get("ram_analysis_sha256") != ram_evidence["analysis_sha256"]):
+            raise ValueError("The graph source must pin the exact attack analysis")
+        argument = reader.argument(graph_source, graph.argument_id)
+        expected_reasoning = reader.section(graph_source, graph.section_id)
         if argument["reasoning_source"] is not None and argument["reasoning_source"] != expected_reasoning:
             raise ValueError("Graph reasoning and its canonical argument disagree")
         cards = _premise_cards(argument)
-        graph_models[identifier] = {**graph.model_dump(exclude={"assumption_ids"}, exclude_none=True),
+        graph_models[identifier] = {**graph.model_dump(exclude={"assumption_ids", "note"}, exclude_none=True),
             "source": argument["source"], "reasoning_source": expected_reasoning,
             "argument": argument, "assumptions": cards}
         all_cards.extend(cards)
@@ -645,7 +655,8 @@ def register_routes(app, db, settings, account, visible):
                     from .attack_models import catalogue as attack_catalogue
                     ram_evidence = attack_catalogue.for_release(scheme_id, version,
                         expected_manifests=[adapter.get_manifest(identifier) for identifier in profiles])
-                    if (not ram_evidence or extensions.get("ram_analysis_sha256") != ram_evidence["analysis_sha256"]
+                    if (not ram_evidence or (binding.arguments is None and
+                            extensions.get("ram_analysis_sha256") != ram_evidence["analysis_sha256"])
                             or {p["profile_id"] for p in ram_evidence["estimates"]} != profiles):
                         raise ValueError("Exact attack analysis is not pinned by this note")
                     allowed_models["ram"].update(model["id"] for model in ram_evidence["models"])
@@ -653,6 +664,8 @@ def register_routes(app, db, settings, account, visible):
                     packet = _canonical_binding(binding, reader, source.model_dump(), allowed_models,
                                                 ram_evidence, attack_catalogue if ram_evidence else None)
                     return _project_argument_rosters(app, session, user, packet, reader)
+                if any(graph.note is not None for graph in binding.graph_models.values()):
+                    raise ValueError("Separate graph sources require canonical arguments")
                 declared = extensions.get("assumptions", []) if isinstance(extensions, dict) else []
                 if not isinstance(declared, list) or len(declared) > 64:
                     raise ValueError("Bounded assumption list required")

@@ -204,6 +204,8 @@ let passed=0;async function test(name,fn){await fn();console.log('PASS '+name);p
   const digest='a'.repeat(64),saved=note({...revision(1,'Published research','approved'),content_sha256:digest,published_at:100});
   const gate=deferred();const app=await boot({respond:url=>url.includes('/rating')?gate.promise:url.startsWith('/api/notebook/notes?')?{notes:[saved],next_after:null}:undefined});
   assert.equal(app.q('list').querySelector('.nb-vote-control'),null);
+  assert.equal(app.q('list').querySelector('.nb-author-link').textContent,'You');
+  assert.match(app.q('list').querySelector('.nb-own-votes').title,/other people can upvote/);
   saved.owner={id:2,handle:'bob'};app.controller.invalidateReads();await app.show();
   app.q('list').querySelector('.nb-vote-control').click();await flush();app.setAccount({id:3,handle:'carol'});
   gate.resolve({note_id:saved.id,revision:1,content_sha256:digest,rating:{score:0,raters:0,can_rate:true,your_rating:{value:0,version:0}}});await flush();
@@ -943,7 +945,7 @@ let passed=0;async function test(name,fn){await fn();console.log('PASS '+name);p
  await test('private and shared notes are marked and My notes requests an owner-filtered server page',async()=>{
   const shared=note({id:'shared',can_edit:false,owner:{id:2,handle:'bob'},...revision(1,'Approved claim','approved')});
   const app=await boot({respond:url=>url.startsWith('/api/notebook/notes?')?summaryPage(url,[note(),shared]):undefined});
-  assert.match(app.root.textContent,/Private claim.*Private.*alice.*Approved claim.*bob/);
+  assert.match(app.root.textContent,/Private claim.*Private.*You.*Approved claim.*bob/);
   await filterNotes(app,'mine');assert.doesNotMatch(app.q('list').textContent,/Approved claim/);
   assert.equal(listQuery(app.requests.at(-1).url).get('scope'),'mine');
  });

@@ -214,8 +214,9 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     assert.match(app.$('#parameter-json').textContent,/9007199254740993/);assert.ok(mathCalls>0);
     const before=mathCalls;app.$('#tab-leaderboard').click();await flush();
     await app.navigate(route(a,'leaderboard'));assert.equal(mathCalls,before);
-    app.$('#scheme-specifics').open=true;app.$('#scheme-specifics').dispatchEvent({type:'toggle'});await flush();
-    assert.equal(app.$('#scheme-construction-short').textContent,'Scheme A full construction');
+    assert.equal(app.document.querySelector('#scheme-specifics'),null);
+    app.$('#tab-protocol').click();await flush();
+    assert.equal(app.$('#protocol-construction').textContent,'Scheme A full construction');
     assert.equal(app.requests.some(r=>r.options.method==='POST'),false);
   });
   await test('record links prefetch only exact known releases, deduplicate and discard session-stale responses', async () => {

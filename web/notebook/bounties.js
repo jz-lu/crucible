@@ -1,14 +1,21 @@
 /* Production bounty view. Server records own terms, allowances and decisions. */
 (() => {
   'use strict';
-  const sorts = {concrete: 'More concrete first', open: 'More open-ended first', 'points-high': 'Highest points first', 'points-low': 'Lowest points first'};
+  const sorts = {'points-high': 'Highest points first', 'points-low': 'Lowest points first'};
+  const workTags = ['Construction', 'Implementation', 'Stress-test', 'Theory'];
+  const workTag = tag => workTags.find(label => label.toLowerCase() === String(tag).trim().toLowerCase());
+  function taskTags(tags, primary = false) {
+    const result = el('div', primary ? 'bty-work-tags' : 'bty-skills');
+    for (const tag of [...new Set(tags.map(value => primary ? workTag(value) : !workTag(value) && value).filter(Boolean))]) result.append(el('span', '', tag));
+    result.hidden = !result.childElementCount; return result;
+  }
   const statuses = {draft: 'Draft', submitted: 'Submitted for review', pending: 'Submitted for review', changes_requested: 'Changes requested', open: 'Active', under_review: 'Under assessment', frozen: 'Under assessment', completed: 'Completed', closed: 'Completed', withdrawn: 'Withdrawn', declined: 'Not admitted', cancelled: 'Cancelled'};
   const el = (tag, cls, text) => { const node = document.createElement(tag); if (cls) node.className = cls; if (text !== undefined) node.textContent = String(text); return node; };
   function button(text, action, cls = 'nb-button') {
     const node = el('button', cls, text); node.type = 'button'; node.addEventListener('click', action); return node;
   }
   let fieldNumber = 0;
-  function field(label, name, value, {rows, options, max = 2000, required = true, placeholder} = {}) {
+  function field(label, name, value, {rows, options, max = 2000, required = true, placeholder, counter = false} = {}) {
     const wrap = el('label', 'nb-field'), input = el(options ? 'select' : rows ? 'textarea' : 'input');
     const labelRow = el('span'), caption = el('span', '', label); caption.id = 'bounty-field-' + ++fieldNumber; labelRow.append(caption);
     if (required) { const mark = el('span', 'nb-required-marker', ' *'); mark.setAttribute('aria-hidden', 'true'); labelRow.append(mark); }
@@ -17,15 +24,14 @@
     if (!options) input.maxLength = max;
     if (placeholder) input.placeholder = placeholder;
     if (options) for (const [key, text] of options) { const option = el('option', '', text); option.value = key; input.append(option); }
-    input.value = value ?? ''; wrap.append(input); return {wrap, input};
-  }
-  function spectrum(value) {
-    const root = el('span', 'bty-scope-rating'), ends = el('span', 'bty-rating-ends'), steps = el('span', 'bty-rating-steps');
-    ends.append(el('span', '', 'Open-ended'), el('span', '', 'Concrete'));
-    for (let i = 1; i <= 5; i++) steps.append(el('span', i === value ? 'bty-rating-current' : '', i));
-    ends.setAttribute('aria-hidden', 'true'); steps.setAttribute('aria-hidden', 'true');
-    root.setAttribute('role', 'img'); root.setAttribute('aria-label', `Scope ${value} of 5; 1 is open-ended, 5 is concrete`);
-    root.append(ends, steps); return root;
+    input.value = value ?? ''; wrap.append(input);
+    if (counter) {
+      const count = el('small', 'bty-character-count'); count.id = caption.id + '-count';
+      input.setAttribute('aria-describedby', count.id);
+      const update = () => { count.textContent = input.value.length + ' / ' + max + ' characters'; };
+      input.addEventListener('input', update); update(); wrap.append(count);
+    }
+    return {wrap, input};
   }
   function reward(value) {
     return el('span', 'bty-points', Number.isSafeInteger(value) && value >= 0 ? value.toLocaleString('en-US') + ' points' : 'Reward not set');
@@ -52,7 +58,7 @@
     headingActions.append(allowanceNode, propose); heading.append(titleRow, headingActions);
     const notice = el('div', 'bty-notice'); notice.setAttribute('role', 'status');
     const board = el('section'), listHeading = el('div', 'bty-list-heading'), count = el('span', 'bty-count');
-    const sortField = field('Sort by', 'bounty-sort', 'concrete', {options: Object.entries(sorts), required:false}); sortField.wrap.classList.add('bty-sort');
+    const sortField = field('Sort by', 'bounty-sort', 'points-high', {options: Object.entries(sorts), required:false}); sortField.wrap.classList.add('bty-sort');
     sortField.input.addEventListener('change', () => change({sort: sortField.input.value, page: 1}, 'bounty-sort'));
     listHeading.append(count, sortField.wrap);
     const entries = el('div', 'bty-grid'), pagination = el('nav', 'bty-pagination'); pagination.setAttribute('aria-label', 'Bounty pages');
@@ -67,7 +73,7 @@
     function route(next = state) {
       const params = new URLSearchParams(reviewOnly ? {section: 'bounties'} : {});
       if (next.status && next.status !== 'open') params.set('status', next.status);
-      if (next.sort && next.sort !== 'concrete') params.set('sort', next.sort);
+      if (next.sort && next.sort !== 'points-high') params.set('sort', next.sort);
       if (next.page > 1) params.set('page', String(next.page));
       if (next.id) params.set('bounty', next.id);
       if (next.detail && next.detail !== 'brief') params.set('detail', next.detail);
@@ -156,18 +162,17 @@
         const title = el('span', 'bty-question-title', item.title);
         if (openBoard) {
           const cardHeading = el('span', 'nb-title-copy bty-card-heading'); cardHeading.append(title);
-          const overline = el('div', 'bty-card-overline'); overline.append(reward(item.reward_points));
-          const tags = el('span', 'bty-skills'); item.background_tags.forEach(tag => tags.append(el('span', '', tag)));
-          const footer = el('div', 'bty-card-foot'), rewards = el('div', 'bty-card-actions');
+          const tags = taskTags(item.background_tags, true);
+          const footer = el('div', 'bty-card-top'), rewards = el('div', 'bty-card-actions');
           if (item.status === 'open' && item.capabilities.boost === true) {
             const boost = button('Boost', () => { void openBoostDialog(item, boost); }, 'nb-button bty-card-boost');
             boost.dataset.boostTask = item.id;
             boost.dataset.bountyFocus = 'boost:' + item.id;
             boost.setAttribute('aria-label', 'Boost bounty: ' + item.title); rewards.append(boost);
           }
-          footer.append(spectrum(item.scope), rewards);
-          openTask.append(cardHeading, el('span', 'bty-question-summary', item.summary), tags);
-          card.append(overline, openTask, footer);
+          footer.append(reward(item.reward_points), rewards);
+          openTask.append(cardHeading, tags, el('span', 'bty-question-summary', item.summary));
+          card.append(footer, openTask);
         } else {
           const text = el('span'); text.append(el('span', 'bty-management-status', statuses[item.status] || item.status), title); card.append(text, reward(item.reward_points));
         }
@@ -216,20 +221,21 @@
         form.append(field.wrap);
       }
     }
-    function sourceNotePicker(form, draft, key) {
+    function sourceNotePicker(form, draft, key, {solution = false} = {}) {
       const wrap = el('div', 'nb-field bty-note-picker'), label = el('label'), input = el('input');
+      if (solution) wrap.classList.add('bty-solution-picker');
       const identifier = 'bounty-source-' + ++pickerNumber, ownerRoute = route();
-      input.id = identifier; input.name = 'bounty-sources'; input.type = 'search'; input.maxLength = 200;
-      input.value = draft.sourceQuery || ''; input.placeholder = 'Search notes by title or #ID…';
+      input.id = identifier; input.name = solution ? 'contribution-note' : 'bounty-sources'; input.type = 'search'; input.maxLength = 200;
+      input.value = draft.sourceQuery || ''; input.placeholder = solution ? 'Find your solution note…' : 'Search notes by title or #ID…';
       input.disabled = pendingWrites.has(key); input.setAttribute('autocomplete', 'off');
       input.setAttribute('role', 'combobox'); input.setAttribute('aria-autocomplete', 'list');
       input.setAttribute('aria-haspopup', 'listbox'); input.setAttribute('aria-expanded', 'false');
-      label.setAttribute('for', identifier); label.textContent = 'Source-note citations';
-      const tags = el('div', 'bty-source-tags'); tags.setAttribute('role', 'list'); tags.setAttribute('aria-label', 'Selected source notes');
-      const help = el('p', 'bty-note-picker-help', 'Select up to 12 notes. Source notes must be published before you submit the bounty for review.');
+      label.setAttribute('for', identifier); label.textContent = solution ? 'Solution note' : 'Source-note citations';
+      const tags = el('div', 'bty-source-tags'); tags.setAttribute('role', 'list'); tags.setAttribute('aria-label', solution ? 'Selected solution note' : 'Selected source notes');
+      const help = el('p', 'bty-note-picker-help', solution ? 'Choose one of your published notes.' : 'Select up to 12 notes. Source notes must be published before you submit the bounty for review.');
       help.id = identifier + '-help'; input.setAttribute('aria-describedby', help.id);
       const popup = el('div', 'bty-note-dropdown'), list = el('div', 'bty-note-options'), status = el('p', 'bty-note-search-status');
-      popup.hidden = true; list.id = identifier + '-options'; list.setAttribute('role', 'listbox'); list.setAttribute('aria-label', 'Source notes');
+      popup.hidden = true; list.id = identifier + '-options'; list.setAttribute('role', 'listbox'); list.setAttribute('aria-label', solution ? 'Your notes' : 'Source notes');
       input.setAttribute('aria-controls', list.id); status.setAttribute('role', 'status');
       const more = button('Show more notes', () => { if (editable()) { input.focus({preventScroll: true}); void load(true); } }, 'nb-link bty-note-more');
       const retry = button('Try note search again', () => { if (editable()) { input.focus({preventScroll: true}); void load(); } }, 'nb-link bty-note-more');
@@ -245,17 +251,17 @@
         input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant');
       }
       function paintTags() {
-        tags.replaceChildren();
+        tags.replaceChildren(); input.dataset.noteSelected = String(Boolean(draft.values.sources.length));
         for (const pin of draft.values.sources) {
           const tag = el('span', 'bty-source-tag'); tag.setAttribute('role', 'listitem');
-          const text = el('span', 'bty-source-id', noteLabel(pin)); text.title = (pin.title || pin.note_id) + ' · Revision ' + pin.revision;
+          const text = el('span', 'bty-source-id', solution ? (pin.title || noteLabel(pin)) : noteLabel(pin)); text.title = (pin.title || pin.note_id) + ' · Revision ' + pin.revision;
           const remove = button('×', () => {
             if (!editable() || !remove.isConnected) return;
             draft.values.sources = draft.values.sources.filter(source => source !== pin); draft.dirty = true;
             paintTags(); input.focus({preventScroll: true}); if (!popup.hidden) void load();
           }, 'bty-source-remove');
           remove.dataset.sourceControl = 'true'; remove.disabled = input.disabled;
-          remove.setAttribute('aria-label', 'Remove source ' + noteLabel(pin) + ', revision ' + pin.revision);
+          remove.setAttribute('aria-label', (solution ? 'Remove solution note ' : 'Remove source ') + noteLabel(pin) + ', revision ' + pin.revision);
           remove.addEventListener('pointerdown', event => event.preventDefault());
           tag.append(text, remove); tags.append(tag);
         }
@@ -268,10 +274,10 @@
         else input.removeAttribute('aria-activedescendant');
       }
       function choose(note, row) {
-        if (!editable() || popup.hidden || !row.isConnected || draft.values.sources.length >= 12 ||
-            draft.values.sources.some(pin => pin.note_id === note.note_id)) return;
-        draft.values.sources.push({...note}); draft.dirty = true; draft.sourceQuery = ''; input.value = '';
-        paintTags(); input.focus({preventScroll: true}); void load();
+        if (!editable() || popup.hidden || !row.isConnected || (!solution && draft.values.sources.length >= 12) ||
+            draft.values.sources.some(pin => pin.note_id === note.note_id) || solution && note.publication_status !== 'approved') return;
+        if (solution) draft.values.sources = [{...note}]; else draft.values.sources.push({...note}); draft.dirty = true; draft.sourceQuery = ''; input.value = '';
+        paintTags(); input.focus({preventScroll: true}); if (solution) close(); else void load();
       }
       function paint() {
         list.replaceChildren(); rows = []; activeIndex = -1; input.removeAttribute('aria-activedescendant');
@@ -280,17 +286,17 @@
           const row = button('', () => choose(note, row), 'bty-note-option'); row.setAttribute('role', 'option'); row.tabIndex = -1;
           row.setAttribute('aria-label', noteLabel(note) + ' ' + (note.title || 'Untitled note') + ', revision ' + note.revision);
           row.id = identifier + '-option-' + rows.length; row.setAttribute('aria-selected', 'false'); row.dataset.sourceControl = 'true';
-          row.disabled = input.disabled || draft.values.sources.length >= 12;
+          row.disabled = input.disabled || (!solution && draft.values.sources.length >= 12) || solution && note.publication_status !== 'approved';
           const name = el('span', 'bty-note-option-title'); name.append(el('strong', '', noteLabel(note)), el('span', '', note.title || 'Untitled note'));
-          row.append(name, el('small', '', 'Revision ' + note.revision + (note.publication_status === 'private' ? ' · Private draft' : '')));
+          row.append(name, el('small', '', solution ? (note.publication_status === 'approved' ? 'Published' : 'Publish this note before submitting') : 'Revision ' + note.revision + (note.publication_status === 'private' ? ' · Private draft' : '')));
           row.addEventListener('pointerdown', event => event.preventDefault());
           row.addEventListener('pointermove', () => { if (!row.disabled) highlight(rows.indexOf(row)); });
           rows.push(row); list.append(row);
         }
         list.setAttribute('aria-busy', String(busy));
-        status.textContent = draft.values.sources.length >= 12 ? '12 notes selected. Remove a tag to add another.' : failure ||
+        status.textContent = (!solution && draft.values.sources.length >= 12) ? '12 notes selected. Remove a tag to add another.' : failure ||
           (busy ? 'Searching notes…' : rows.length ? '' : records.length ? 'These notes are already selected.' : input.value.trim() ? 'No matching notes.' : 'No notes are available.');
-        more.hidden = !next || Boolean(failure) || draft.values.sources.length >= 12;
+        more.hidden = !next || Boolean(failure) || (!solution && draft.values.sources.length >= 12);
         more.disabled = busy || input.disabled; retry.hidden = !failure; retry.disabled = input.disabled;
       }
       async function load(append = false) {
@@ -300,9 +306,9 @@
         popup.hidden = false; input.setAttribute('aria-expanded', 'true'); failure = ''; busy = true;
         if (!append) { records = []; next = null; }
         paint();
-        if (draft.values.sources.length >= 12) { busy = false; paint(); return; }
+        if ((!solution && draft.values.sources.length >= 12)) { busy = false; paint(); return; }
         try {
-          const result = await client.notes({query, after});
+          const result = await client.notes({query, after, scope: solution ? 'mine' : 'all'});
           if (!current() || input.disabled || token !== generation || query !== input.value.trim()) return;
           if (after && result.next_after === after) throw Error('The next note page could not be verified.');
           const known = new Set(records.map(note => note.note_id));
@@ -336,7 +342,7 @@
             void pending.then(() => { if (editable() && token === generation && !popup.hidden && rows.length) highlight(event.key === 'ArrowDown' ? 0 : rows.length - 1); });
             return;
           }
-          if (rows.length && draft.values.sources.length < 12) highlight(activeIndex < 0 ? (event.key === 'ArrowDown' ? 0 : rows.length - 1) : (activeIndex + (event.key === 'ArrowDown' ? 1 : rows.length - 1)) % rows.length);
+          if (rows.length && (solution || draft.values.sources.length < 12)) highlight(activeIndex < 0 ? (event.key === 'ArrowDown' ? 0 : rows.length - 1) : (activeIndex + (event.key === 'ArrowDown' ? 1 : rows.length - 1)) % rows.length);
         } else if (event.key === 'Enter') { event.preventDefault(); if (!popup.hidden && rows[activeIndex]) rows[activeIndex].click(); else open(); }
       });
       wrap.addEventListener('focusout', event => { if (event.relatedTarget?.closest?.('.bty-note-picker') !== wrap) close(); });
@@ -420,7 +426,8 @@
         const detail = task?.sources?.find(item => item.note_id === pin.note_id && item.revision === pin.revision && item.content_sha256 === pin.content_sha256);
         return {...pin, number: detail?.number ?? detail?.note_number ?? null, title: detail?.title || ''};
       });
-      const draft = draftFor(key, {title: terms.title || '', summary: terms.summary || '', tags: (terms.background_tags || []).join(', '), scope: String(terms.scope || 3), completion: terms.completion_criteria || '', verification: terms.verification_plan || '', sources});
+      // Retain the legacy scope value for API compatibility; it is no longer a human classification.
+      const draft = draftFor(key, {title: terms.title || '', summary: terms.summary || '', work: (terms.background_tags || []).map(workTag).find(Boolean) || '', tags: (terms.background_tags || []).filter(tag => !workTag(tag)).join(', '), scope: String(terms.scope || 3), completion: terms.completion_criteria || '', verification: terms.verification_plan || '', sources});
       if (task && !Number.isInteger(draft.baseVersion)) draft.baseVersion = task.version;
       composer.replaceChildren(button('← Bounties', () => change({compose: false, detail: 'brief'}, 'heading'), 'nb-link'));
       const heading = el(reviewOnly ? 'h2' : 'h1', '', task ? 'Edit bounty draft' : 'Propose a bounty'); composer.append(heading);
@@ -431,20 +438,20 @@
       const form = el('form', 'nb-form bty-form'), v = draft.values;
       const fields = {
         title: field('The task', 'bounty-title', v.title, {max: 160, placeholder:'e.g. Reproduce the reference attack for a scheme'}),
-        summary: field('A short description', 'bounty-summary', v.summary, {rows: 3, max: 1200, placeholder:'What should someone investigate, and why is it useful?'}),
+        summary: field('A short description', 'bounty-summary', v.summary, {rows: 2, max: 180, counter: true, placeholder:'What useful result should someone produce?'}),
         completion: field('What counts as completion?', 'bounty-completion', v.completion, {rows: 4, max: 6000, placeholder:'Describe the result, evidence, or artifact that would complete this task.'}),
         verification: field('How will it be verified?', 'bounty-verification', v.verification, {rows: 4, max: 6000, placeholder:'Explain how someone else can check the result or reproduce the work.'}),
+        work: field('Type of work', 'bounty-work', v.work, {options: [['', 'Choose a tag (optional)'], ...workTags.map(tag => [tag, tag])], required: false}),
         tags: field('Useful background', 'bounty-tags', v.tags, {max: 300, required: false, placeholder:'e.g. lattices, probability, Python'}),
-        scope: field('Open-ended → Concrete', 'bounty-scope', v.scope, {options: [1, 2, 3, 4, 5].map(n => [String(n), n + ' / 5'])})
       };
       attachForm(form, {title: fields.title, summary: fields.summary, completion: fields.completion, verification: fields.verification}, draft, key);
       form.append(sourceNotePicker(form, draft, key));
-      attachForm(form, {tags: fields.tags, scope: fields.scope}, draft, key);
+      attachForm(form, {work: fields.work, tags: fields.tags}, draft, key);
       form.append(el('p', 'bty-form-hint', 'Saving a private draft uses no allowance; requesting admission is a separate step.'));
       formActions(form, key, 'Save private draft', async () => {
         await mutate(key, () => {
           const v = draft.values;
-          return {...(task ? {expected_version: draft.baseVersion} : {}), terms: {title: v.title.trim(), summary: v.summary.trim(), background_tags: v.tags.split(',').map(t => t.trim()).filter(Boolean), scope: Number(v.scope), completion_criteria: v.completion.trim(), verification_plan: v.verification.trim(), source_notes: v.sources.map(({note_id, revision, content_sha256}) => ({note_id, revision, content_sha256}))}};
+          return {...(task ? {expected_version: draft.baseVersion} : {}), terms: {title: v.title.trim(), summary: v.summary.trim(), background_tags: [...(v.work ? [v.work] : []), ...v.tags.split(',').map(t => t.trim()).filter(Boolean)], scope: Number(v.scope), completion_criteria: v.completion.trim(), verification_plan: v.verification.trim(), source_notes: v.sources.map(({note_id, revision, content_sha256}) => ({note_id, revision, content_sha256}))}};
         }, body => task ? client.revise(task.id, body) : client.create(body), result => { drafts.delete(key); saved(result, 'Private bounty draft saved.'); });
       });
       composer.append(form); focusAfter();
@@ -574,13 +581,19 @@
         showAction(result, kind);
       } catch (error) { if (present() && token === request && !error.retired) announce(error.message, true); }
     }
+    function solutionPin(draft) {
+      if (draft.values.sources.length !== 1) throw Error('Choose your published solution note.');
+      const {note_id, revision, content_sha256} = draft.values.sources[0];
+      return {note_id, revision, content_sha256};
+    }
     function contributionForm(task) {
       const key = 'contribute:' + task.id;
-      const draft = draftFor(key, {note: '', explanation: ''}), form = el('form', 'nb-form bty-form');
-      const fields = {note: field('Exact solution-note citation', 'contribution-note', draft.values.note, {rows: 4, max: 6000}), explanation: field('What does it establish?', 'contribution-explanation', draft.values.explanation, {rows: 4, max: 6000})};
+      const draft = draftFor(key, {sources: [], explanation: ''}), form = el('form', 'nb-form bty-form');
+      form.append(sourceNotePicker(form, draft, key, {solution: true}));
+      const fields = {explanation: field('What does it establish?', 'contribution-explanation', draft.values.explanation, {rows: 4, max: 6000})};
       attachForm(form, fields, draft, key);
       form.append(el('p', 'bty-form-hint', 'Link the published note containing your solution. An independent reviewer checks it against the task criteria.'));
-      formActions(form, key, 'Submit solution', () => mutate(key, () => ({...exactContext(task), contribution_note: window.CrucibleBountyAPI.parseReferences(draft.values.note, {single: true})[0], claim: 'solution', explanation: draft.values.explanation.trim()}), body => client.submit(task.id, body), result => { drafts.delete(key); saved(result, 'Solution submitted for independent review.'); }));
+      formActions(form, key, 'Submit solution', () => mutate(key, () => ({...exactContext(task), contribution_note: solutionPin(draft), claim: 'solution', explanation: draft.values.explanation.trim()}), body => client.submit(task.id, body), result => { drafts.delete(key); saved(result, 'Solution submitted for independent review.'); }));
       return form;
     }
     function withdrawalForm(task) {
@@ -640,7 +653,7 @@
       reader.append(button('← ' + (reviewOnly ? 'Bounty reviews' : state.status === 'mine' ? 'Your activity' : state.status === 'past' ? 'Past bounties' : 'Bounties'), () => change({id: '', detail: 'brief'}, task.id), 'nb-link bty-reader-back'));
       const article = el('article', 'bty-detail'), heading = el('div', 'bty-detail-heading'), title = el(reviewOnly ? 'h2' : 'h1', '', task.title); title.tabIndex = -1; title.dataset.bountyFocus = 'reader-title';
       heading.append(el('p', 'bty-meta', statuses[task.status] || task.status), title, el('p', 'bty-byline', 'Posted by ' + task.owner.handle));
-      const facts = el('div', 'bty-task-facts'); facts.append(reward(task.reward_points), spectrum(task.scope)); heading.append(facts);
+      const facts = el('div', 'bty-task-facts'); facts.append(reward(task.reward_points)); heading.append(facts, taskTags(task.background_tags, true), taskTags(task.background_tags));
       const tabs = el('nav', 'bty-detail-tabs'); tabs.setAttribute('aria-label', 'Bounty information');
       for (const [name, label] of [['brief', 'The task'], ['notes', 'Starting notes'], ...(reviewOnly ? [['contributions', 'Submissions']] : [])]) {
         const tab = button(label, () => change({detail: name}, name), 'nb-link'); tab.dataset.bountyFocus = name;
@@ -698,7 +711,7 @@
     async function show(params) {
       if (!owns()) return;
       active = true; request++; clearTimeout(pageTimer); pageTimer = null;
-      const next = {status: ['mine', 'past'].includes(params.get('status')) ? params.get('status') : 'open', sort: Object.hasOwn(sorts, params.get('sort')) ? params.get('sort') : 'concrete', page: Math.max(1, Math.min(1000, parseInt(params.get('page'), 10) || 1)), id: params.get('bounty') || '', detail: ['notes', 'contribute', ...(reviewOnly ? ['contributions'] : [])].includes(params.get('detail')) ? params.get('detail') : 'brief', compose: !reviewOnly && params.get('compose') === 'bounty'};
+      const next = {status: ['mine', 'past'].includes(params.get('status')) ? params.get('status') : 'open', sort: Object.hasOwn(sorts, params.get('sort')) ? params.get('sort') : 'points-high', page: Math.max(1, Math.min(1000, parseInt(params.get('page'), 10) || 1)), id: params.get('bounty') || '', detail: ['notes', 'contribute', ...(reviewOnly ? ['contributions'] : [])].includes(params.get('detail')) ? params.get('detail') : 'brief', compose: !reviewOnly && params.get('compose') === 'bounty'};
       if (JSON.stringify(next) !== JSON.stringify(state)) { signature = ''; action = null; closeBoostDialog(true); }
       state = next;
       const inReader = Boolean(state.id) && !state.compose;
@@ -721,7 +734,7 @@
     const beforeUnload = event => { if (owns() && ([...drafts.values()].some(draft => draft.dirty) || pendingWrites.size)) { event.preventDefault(); event.returnValue = ''; } };
     window.addEventListener('beforeunload', beforeUnload);
     return {show, hide, route: () => route(), invalidateReads,
-      async warm() { if (!owns() || !canWarm()) return {bytes: 0}; const result = await client.list({status: 'open', sort: 'concrete', page: 1}); return {bytes: client.bytes(result)}; },
+      async warm() { if (!owns() || !canWarm()) return {bytes: 0}; const result = await client.list({status: 'open', sort: 'points-high', page: 1}); return {bytes: client.bytes(result)}; },
       destroy() { hide(); destroyed = true; client.invalidateReads(); drafts.clear(); pendingWrites.clear(); completedWrites.clear(); window.removeEventListener('beforeunload', beforeUnload); root.remove(); }};
   }
   window.CrucibleBounties = {mount};

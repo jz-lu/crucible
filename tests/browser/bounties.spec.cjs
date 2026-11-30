@@ -4,7 +4,7 @@ const {test, expect, signIn, useDataSaver, holdResponse, navigationAction} = req
 // not replace the backend lifecycle tests, publish tasks or award any points.
 const id = '11111111-1111-4111-8111-111111111111';
 const policy = {id:'synthetic-bounty-policy',status:'ready',monthly_units:10,proposal_cost_units:1,boost_cost_units:1,proposal_reward_points:100,points_per_boost:100};
-const terms = {title:'Reproduce a bounded fixture',summary:'A synthetic browser task; no research claim.',background_tags:['Reproduction'],scope:4,completion_criteria:'Produce an exact independent comparison.',verification_plan:'Compare pinned outputs and document disagreements.',source_notes:[]};
+const terms = {title:'Reproduce a bounded fixture',summary:'A synthetic browser task; no research claim.',background_tags:['theory'],scope:4,completion_criteria:'Produce an exact independent comparison.',verification_plan:'Compare pinned outputs and document disagreements.',source_notes:[]};
 const task = {...terms,id,terms,sources:[],status:'open',version:1,revision:1,terms_sha256:'a'.repeat(64),owner:{id:'22222222-2222-4222-8222-222222222222',handle:'fixture_poster'},reward_points:100,pending_claim_count:0,capabilities:{boost:true,submit:true},submissions:[],decisions:[],award:null};
 async function fixture(page, {review = false} = {}) {
   const reads = [];
@@ -38,9 +38,10 @@ for (const width of [1440, 390]) test(`bounty board, exact detail and proposal r
   await expect(page.locator('#notebook-workspace > .nb-views')).toBeHidden();
   await expect(page.locator('[data-nb="bounties-view"]')).toHaveCount(0);
   await expect(panel.locator('.bty-question')).toHaveCount(1);
-  await expect(panel.locator('.bty-featured-label')).toHaveText('★ Highlighted');
+  await expect(panel.locator('.bty-featured-label')).toHaveCount(0);
+  await expect(panel.locator('.bty-card-top .bty-points')).toHaveText('100 points');
   const utilities=await panel.locator('.bty-secondary').boundingBox(),board=await panel.locator('.bty-grid').boundingBox();
-  expect(utilities.y+utilities.height).toBeLessThan(board.y);
+  expect(utilities.y).toBeGreaterThanOrEqual(board.y+board.height);
   await expect(panel.locator('.bty-allowance')).toContainText('7 of 10 remaining');
   await expect(panel.getByRole('heading', {name:'Bounties',exact:true})).toBeVisible();
   await expect(panel.getByRole('searchbox')).toHaveCount(0);
@@ -52,13 +53,12 @@ for (const width of [1440, 390]) test(`bounty board, exact detail and proposal r
   await navigationAction(page, '#nav-bounties');
   await expect(panel.locator('.bty-question')).toHaveCount(1);
   expect(reads.filter(path => path.startsWith('/api/bounties?')).length).toBe(before);
-  await panel.locator('.bty-question').click();
+  await panel.locator('.bty-card-open').click();
   await expect(panel.getByRole('heading',{name:'Completion criteria'})).toBeVisible();
   await expect(panel.getByRole('heading',{name:'How it is verified'})).toBeVisible();
   const boost = panel.getByRole('button',{name:'Boost this bounty',exact:true});
   await boost.focus(); await boost.press('Enter');
   await expect(panel.getByRole('heading',{name:'Confirm bounty boost'})).toBeFocused();
-  await expect.poll(()=>page.evaluate(()=>scrollY)).toBe(0);
   const confirmation = await panel.locator('.bty-action-panel').boundingBox();
   expect(confirmation.y).toBeGreaterThanOrEqual(0);
   expect(confirmation.y).toBeLessThan(page.viewportSize().height);
@@ -66,9 +66,8 @@ for (const width of [1440, 390]) test(`bounty board, exact detail and proposal r
   await expect(panel.getByRole('button',{name:'Cancel',exact:true})).toBeFocused();
   await expect(panel.locator('.bty-action-panel')).toContainText('100 reward points');
   await panel.getByRole('button',{name:'Cancel',exact:true}).click();
-  await expect(panel.getByRole('heading',{name:terms.title,exact:true})).toBeFocused();
-  await expect.poll(()=>page.evaluate(()=>scrollY)).toBe(0);
-  await panel.getByRole('button',{name:'All bounties',exact:true}).click();
+  await expect(boost).toBeFocused();
+  await panel.getByRole('button',{name:'← Bounties',exact:true}).click();
   await panel.getByRole('button',{name:'Propose a bounty',exact:true}).click();
   await panel.getByLabel('The task',{exact:true}).fill('Unsaved local fixture');
   await navigationAction(page, '#nav-notebook'); await navigationAction(page, '#nav-bounties');
@@ -162,11 +161,13 @@ test('bounty admission decisions remain in the dedicated reviewer workspace', as
   await page.screenshot({path:testInfo.outputPath('bounty-review.png'),fullPage:true});
 });
 
-for(const width of [1440,390])test('agent help copies its current prompt and clears confirmation at '+width+'px',async({page,context})=>{
- await page.setViewportSize({width,height:1000});await useDataSaver(page);await fixture(page);await context.grantPermissions(['clipboard-read','clipboard-write']);await signIn(page);await navigationAction(page, '#nav-bounties');
- const panel=page.locator('[data-nb="bounties"]');await expect(panel.locator('.bty-secondary')).toHaveCSS('border-bottom-width','0px');await expect(panel.locator('.bty-heading .bty-secondary')).toBeVisible();
- await panel.locator('.agent-workflow-toggle:visible').click();const help=panel.locator('.agent-workflow[open]');await expect(help).toContainText('Work with an agent');await page.clock.install();await help.getByRole('button',{name:'Copy prompt',exact:true}).click();await expect(help.getByRole('button',{name:'Copied',exact:true})).toBeVisible();
- await expect(panel.locator('.bty-notice')).toBeEmpty();expect(await page.evaluate(()=>navigator.clipboard.readText())).toContain('bounty list');await page.clock.fastForward(2300);await expect(help.getByRole('button',{name:'Copy prompt',exact:true})).toBeVisible();
- await help.getByRole('button',{name:'Close agent prompt'}).click();await panel.locator('.bty-question').click();await panel.locator('.bty-actions .agent-workflow-toggle').click();const detailHelp=panel.locator('.bty-actions .agent-workflow[open]');await detailHelp.getByRole('button',{name:'Copy prompt',exact:true}).click();await expect(detailHelp.getByRole('button',{name:'Copied',exact:true})).toBeVisible();
- expect(await page.evaluate(()=>navigator.clipboard.readText())).toContain('bounty show '+id);await expect(panel.locator('.bty-notice')).toBeEmpty();await page.clock.fastForward(2300);await expect(detailHelp.getByRole('button',{name:'Copy prompt',exact:true})).toBeVisible();
+for(const width of [1440,390])test('board boost confirmation preserves its page, supports cancellation and restores focus at '+width+'px',async({page})=>{
+ await page.setViewportSize({width,height:900});await useDataSaver(page);await fixture(page);await signIn(page);await navigationAction(page,'#nav-bounties');
+ const panel=page.locator('[data-nb="bounties"]');await expect(panel.locator('.agent-workflow-toggle')).toHaveCount(0);
+ const trigger=panel.getByRole('button',{name:'Boost bounty: '+terms.title,exact:true}),dialog=panel.locator('.bty-boost-dialog');
+ const route=page.url();await trigger.focus();await trigger.press('Enter');await expect(dialog).toBeVisible();await expect(dialog.getByRole('heading',{name:'Confirm bounty boost'})).toBeFocused();
+ await expect(dialog).toContainText('100 reward points');await expect(page).toHaveURL(route);await dialog.getByRole('button',{name:'Cancel',exact:true}).click();await expect(dialog).toBeHidden();await expect(trigger).toBeFocused();
+ await trigger.click();await expect(dialog.getByRole('button',{name:'Confirm boost'})).toBeEnabled();await page.keyboard.press('Escape');await expect(dialog).toBeHidden();await expect(trigger).toBeFocused();
+ await trigger.click();await expect(dialog.getByRole('button',{name:'Confirm boost'})).toBeEnabled();await page.mouse.click(4,4);await expect(dialog).toBeHidden();await expect(page).toHaveURL(route);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });

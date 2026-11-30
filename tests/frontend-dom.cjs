@@ -12,6 +12,7 @@ class Events {
 }
 function matches(element, selector) {
   if (!element.tagName) return false;
+  if (selector.endsWith(':popover-open')) return Boolean(element.popoverOpen) && matches(element,selector.slice(0,-13));
   if (selector.endsWith(':checked')) return element.checked && matches(element, selector.slice(0, -8));
   const attributes = [...selector.matchAll(/\[([\w-]+)(?:=["']?([^\]"']+)["']?)?\]/g)];
   if (attributes.some(([,name,value]) => element.getAttribute(name) === null || (value !== undefined && element.getAttribute(name) !== value))) return false;
@@ -68,10 +69,13 @@ class Element extends Events {
   }
   querySelector(selector) { return this.querySelectorAll(selector)[0] || null; }
   closest(selector) { for (let element = this; element; element = element.parentElement) if (matches(element, selector)) return element; return null; }
+  matches(selector) { return matches(this,selector); }
   focus() { this.ownerDocument.activeElement = this; }
   scrollIntoView() {}
   reset() { for (const element of this.querySelectorAll('input, textarea, select')) element.value = ''; }
   showModal() { this.open = true; }
+  showPopover() { this.popoverOpen = true; this.dispatchEvent({type:'toggle',newState:'open'}); }
+  hidePopover() { this.popoverOpen = false; this.dispatchEvent({type:'toggle',newState:'closed'}); }
   close() { this.open = false; this.dispatchEvent({type: 'close'}); }
   click() { if (this.disabled) return; const event = {type: 'click', bubbles: true}; this.dispatchEvent(event); if (!event.defaultPrevented && this.tagName === 'A' && this.href.startsWith('#')) this.ownerDocument.defaultView.location.hash = this.href; }
 }

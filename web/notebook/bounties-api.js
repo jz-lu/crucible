@@ -78,7 +78,7 @@
         .finally(() => { if (pending.get(path) === task) pending.delete(path); });
       return task;
     }
-    function listPath({status = 'open', sort = 'concrete', page = 1, review = false} = {}) {
+    function listPath({status = 'open', sort = 'points-high', page = 1, review = false} = {}) {
       return (review ? '/api/bounties/review-queue?' : '/api/bounties?') + new URLSearchParams({
         ...(review ? {} : {status, sort}), offset: String((page - 1) * 6), limit: '6'});
     }
@@ -88,9 +88,9 @@
           value.pagination.limit !== 6 || typeof value.pagination.has_more !== 'boolean') throw Error('The bounty list could not be verified.');
       value.bounties.forEach(item => validateTask(item)); return validatePolicy(value);
     }
-    function noteSearchPath({query = '', after = null} = {}) {
+    function noteSearchPath({query = '', after = null, scope = 'all'} = {}) {
       if (typeof query !== 'string' || query.length > 200 || after !== null && (typeof after !== 'string' || after.length > 768)) throw Error('Use up to 200 characters to search notes.');
-      return '/api/notebook/notes?' + new URLSearchParams({limit: '25', scope: 'all', include_curated: 'true',
+      return '/api/notebook/notes?' + new URLSearchParams({limit: '25', scope: scope === 'mine' ? 'mine' : 'all', include_curated: scope === 'mine' ? 'false' : 'true',
         ...(query.trim() ? {q: query.trim()} : {}), ...(after ? {after} : {})});
     }
     function validateNotes(value, maximum = 25) {

@@ -1,0 +1,76 @@
+COLLABORATION CHECKPOINT — 30 NOVEMBER 2026
+
+Branch: integration/notebook-landing-20261127
+Base: 49e6c30 (the earlier integration with Christine's landing work)
+
+This checkpoint shares the current local implementation for continued development.
+It does not merge other draft branches, deploy the website, migrate the beta
+database, or grant scientific approval to the new note. The earlier schema-release
+qualifications in collaboration-checkpoint-20261127.txt still apply.
+
+What is included
+- The refined first-visit and page guides, agent-first challenge entry, quieter
+  instance state, result refresh after the guide closes, and normal navigation
+  while a guide waits. First Home arrival animates; subsequent visits settle.
+- Bounty note selection, compact work tags, larger reward display and top-row
+  boosting. New short descriptions are limited to 180 characters without
+  invalidating historical records or exact retries.
+- Notes list spacing/vote placement, simpler landing copy, the Home agent entry,
+  interactive weekly stage selection and the follow-up tooltip/keyboard fixes.
+- The finite-field Diffie–Hellman draft, exact implementation evidence and checker.
+  Human Explanation and Research details remain separate. The user approved the
+  explanatory style and selected the short title “Finite-field Diffie–Hellman”.
+- Independent exact note pins for graph evidence, so explanatory-note updates
+  do not rewrite graph provenance. Read-explanation links prefer the human section
+  of the same pinned revision; formal statements remain addressable.
+- Updated browser/frontend/backend checks and the running work queue.
+
+Where to start
+docs/current-work-queue.txt: completed decisions and subsequent priorities.
+docs/usability-audit-20261129.txt: participant journeys, defects and retests.
+docs/finite-field-dh-note-review.txt: note decisions, sources, evidence and limits.
+docs/examples/finite-field-dh-note.json: portable note content to edit or import.
+docs/prototypes/scheme-overview/: the separate saved graph-layout draft.
+
+Recreating the note in another local environment
+The note's local SQLite record, test accounts, cookies and operator helpers are
+not in Git. The complete content is in the JSON file above. After starting your
+own isolated development server and signing in to a local account, use the normal
+CLI rather than copying another person's database:
+
+  python3 scripts/crucible_cli.py --server http://127.0.0.1:8000 login --notebook
+  python3 scripts/crucible_cli.py --server http://127.0.0.1:8000 notebook create --file docs/examples/finite-field-dh-note.json --json
+
+Use your local port if different. This creates a private draft; it does not
+publish it or activate scheme bindings. The returned note ID, revision and hash
+belong to that installation. Do not reuse the preview's UUID or numeric label as
+an identifier for a newly imported record. Editing the JSON alone does not update
+an existing saved note; use the normal revise flow and its expected revision/hash.
+
+The research checker requires no account or hosted service:
+
+  python3 scripts/check_dh_note.py --output /tmp/dh-note-evidence.json
+
+To reproduce the reviewed local scheme links after local publication, use a
+development presentation manifest: select the new exact note pin for the DH
+release's security/correctness sections and scheme-security/scheme-correctness
+arguments. Preserve the previous exact note pin explicitly in each graph_model's
+optional note field. Production's checked-in manifest is deliberately unchanged.
+Do not automate publication approval or reuse the synthetic local review as a
+scientific decision. See docs/readable-notes-integration.txt for binding setup.
+
+Validation boundary
+Before this push, nine affected standalone frontend suites passed again on the
+complete working tree: 413 checks covering Home, orientation, bounties, notebook,
+note sections, scheme assumptions/navigation, challenge readiness and beta access.
+The targeted note, bounty, frontend and desktop/mobile checks are recorded in the
+two audit documents above. The all-eight packaged native-evidence test has a local
+Classic McEliece failure also reproduced with the unchanged baseline binding code.
+No complete PostgreSQL/native/browser release-gate pass is claimed. This is a
+collaboration checkpoint, not a tested deployment image or production approval.
+
+Next agreed task
+Audit standard scheme contracts and the successful-attack reproduction path.
+Include canonical internal naming with compatibility for historical identifiers.
+Keep executable parameters authoritative in versioned protocol files and place
+scientific explanations, assumptions and correctness reasoning in research notes.

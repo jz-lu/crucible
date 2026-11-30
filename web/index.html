@@ -6,14 +6,14 @@
     <meta name="theme-color" content="#ebede6">
     <script src="/bootstrap.js" async></script>
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="crucible — Find new cryptography. Test its limits.">
+    <meta name="description" content="crucible — Find new cryptography.">
     <meta name="color-scheme" content="light dark">
     <link id="site-icon" rel="icon" type="image/svg+xml" href="/assets/crucible-icon-light.svg" data-icon-light="/assets/crucible-icon-light.svg" data-icon-dark="/assets/crucible-icon-dark.svg">
     <link rel="preload" href="/vendor/resi/plex-sans-normal-100-700-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="/vendor/resi/cardo-normal-700-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="/vendor/resi/cardo-normal-400-latin.woff2" as="font" type="font/woff2" crossorigin>
     <title>
-      crucible — Find new cryptography. Test its limits.
+      crucible — Find new cryptography.
     </title>
     <script src="/math.js" data-katex-script="/vendor/katex/katex.min.js" data-katex-style="/vendor/katex/katex.min.css" defer></script>
     <script src="/assumptions.js" defer></script>
@@ -147,11 +147,13 @@
       <section id="home-workspace" class="home-workspace" aria-labelledby="home-title" tabindex="-1" hidden>
         <div id="home-entry">
           <div class="home-intro">
-            <h1 id="home-title" class="scrutiny-tagline"><span class="scrutiny-wording"><span class="scrutiny-letters"><button class="home-tagline-link" type="button" data-home-feature="bounties" aria-controls="home-bounties" aria-pressed="false" aria-label="Find new cryptography — highlight top bounties"><span class="home-phrase-text">Find new cryptography.</span><span class="home-phrase-effect home-phrase-glow" aria-hidden="true" data-label="Find new cryptography."></span></button> <button class="home-tagline-link" type="button" data-home-feature="challenge" aria-controls="home-weekly" aria-pressed="false" aria-label="Test its limits — highlight the weekly challenge"><span class="home-phrase-text">Test its limits.</span><span class="home-phrase-effect home-phrase-dots" aria-hidden="true" data-label="Test its limits."></span></button></span></span></h1>
+            <h1 id="home-title" class="scrutiny-tagline"><span class="scrutiny-wording"><span class="scrutiny-letters"><button class="home-tagline-link" type="button" data-home-feature="bounties" aria-controls="home-bounties" aria-pressed="false" aria-label="Find new cryptography — highlight top bounties"><span class="home-phrase-text">Find new cryptography.</span><span class="home-phrase-effect home-phrase-glow" aria-hidden="true" data-label="Find new cryptography."></span></button></span></span></h1>
             <div class="home-onboarding">
               <button id="home-intro-trigger" class="home-new-label" type="button" aria-controls="participation-guide">New to Crucible? <span class="home-start-hint">Start with a guided challenge.</span></button>
-              <button id="home-get-started" class="button button-primary home-get-started" type="button">Get started <span class="action-arrow" aria-hidden="true">→</span></button>
-              <p id="home-tour" class="home-explore">Or <span id="home-bounty-option"><a id="home-bounties-link" href="#bounties">try a bounty</a> or </span><a id="home-propose-link" href="#propose">propose a scheme</a>.</p>
+              <div class="home-entry-actions">
+                <button id="home-get-started" class="button button-primary home-get-started" type="button">Get started <span class="action-arrow" aria-hidden="true">→</span></button>
+                <div id="home-agent-entry" hidden></div>
+              </div>
               <p id="home-intro-status" class="home-intro-status" role="alert" hidden></p>
             </div>
           </div>
@@ -171,7 +173,7 @@
         </section>
       </section>
       <div id="access-branding" class="access-branding" hidden>
-        <h1 class="scrutiny-tagline"><span class="scrutiny-wording"><span class="scrutiny-letters">Find new cryptography. Test its limits.</span><span class="scrutiny-dots" aria-hidden="true" data-label="Find new cryptography. Test its limits."></span></span></h1>
+        <h1 class="scrutiny-tagline"><span class="scrutiny-wording"><span class="scrutiny-letters">Find new cryptography.</span><span class="scrutiny-dots" aria-hidden="true" data-label="Find new cryptography."></span></span></h1>
       </div>
       <section id="access-workspace" class="access-workspace" aria-labelledby="access-title" aria-busy="true" tabindex="-1">
         <div class="catalogue-heading access-heading">
@@ -309,7 +311,6 @@
         <div class="catalogue-heading">
           <div class="catalogue-title-line">
             <h1 id="catalogue-title">Schemes</h1>
-            <button id="start-orientation" class="text-button orientation-launcher" type="button">Quick tour</button>
           </div>
           <div class="catalogue-actions">
             <div class="scheme-heading-tools">
@@ -318,7 +319,6 @@
               </button>
               <button id="scheme-map-button" class="button button-quiet" type="button">Scheme map</button>
             </div>
-            <div id="catalogue-agent-entry"></div>
             <button id="propose-scheme-button" class="button button-primary" type="button">Propose a scheme</button>
           </div>
         </div>
@@ -555,11 +555,6 @@
           <span class="outline-dot" aria-hidden="true"></span>
           <p><strong>Teaching challenge.</strong> Deliberately small parameters make attacks feasible.</p>
         </div>
-        <details id="scheme-specifics" class="scheme-specifics">
-          <summary>Scheme specifics</summary>
-          <p id="scheme-construction-short"></p>
-          <dl id="scheme-specific-facts" class="detail-list"></dl>
-        </details>
         <div class="workspace-tabs" role="tablist" aria-label="Challenge views">
           <button id="tab-leaderboard" role="tab" aria-selected="true" aria-controls="panel-leaderboard" data-view="leaderboard" tabindex="0">
             Record
@@ -637,28 +632,27 @@
                 <h3>
                   Recover the full shared key.
                 </h3>
-                <p>
+                <p id="challenge-description">
                   Your instance is ready.
                 </p>
               </div>
-              <span id="challenge-status" class="status-tag">
-                Open
-              </span>
+              <span id="challenge-status" class="status-tag" hidden></span>
             </div>
             <div class="agent-handoff-action" hidden>
               <button id="use-agent" class="button button-primary" type="button" aria-controls="agent-instructions" aria-expanded="false">Use with an agent <span aria-hidden="true">→</span></button>
             </div>
-            <section id="agent-instructions" class="agent-instructions" aria-labelledby="agent-instructions-title" hidden>
+            <section id="agent-instructions" class="agent-instructions" popover="auto" role="dialog" aria-labelledby="agent-instructions-title" hidden>
               <div class="agent-instructions-heading">
                 <h4 id="agent-instructions-title">Agent prompt</h4>
                 <button id="copy-agent-instructions" class="button button-quiet" type="button" aria-live="polite">Copy prompt</button>
+                <button id="close-agent-instructions" class="icon-button" type="button" aria-label="Close agent prompt">×</button>
               </div>
               <p id="agent-copy-status" class="field-hint" role="status" hidden></p>
               <p class="agent-followup">Next time, just ask your agent: <strong id="agent-followup-request"></strong></p>
               <pre id="agent-instructions-text" class="code-block" tabindex="0" aria-label="Instructions to give your agent"></pre>
             </section>
           </div>
-          <details id="manual-tools" class="manual-tools">
+          <details id="manual-tools" class="manual-tools" hidden>
             <summary>Download or submit</summary>
             <div class="manual-tools-content">
               <div id="manual-instance-tools" class="challenge-actions" hidden>
@@ -735,6 +729,7 @@
               </span>
             </summary>
             <p id="protocol-construction">The selected protocol defines its key generation, encapsulation, and decapsulation algorithms.</p>
+            <dl id="scheme-specific-facts" class="detail-list"></dl>
             <dl id="parameter-facts" class="detail-list">
             </dl>
             <p id="parameter-measurement-basis" class="panel-footnote" hidden></p>

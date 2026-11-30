@@ -1,0 +1,80 @@
+FINITE-FIELD DIFFIE–HELLMAN — LOCAL NOTE DRAFT, 30 NOVEMBER 2026
+
+Deliverable
+docs/examples/finite-field-dh-note.json is the portable note content. The isolated
+preview holds a normal notebook record, with exact revisions, under:
+http://127.0.0.1:8018/preview#notebook?note=191cecbb-58a3-4d9f-af15-711535f35b32
+
+The author and reviewer accounts used to display it are synthetic local accounts.
+Local sharing makes the actual scheme links testable. It is not hosted publication,
+scientific admission, or independent review. The existing local corpus remains;
+no production data, protocol parameters, challenges or scores were changed.
+
+Editorial decisions
+- Start with the task and identify public values, private values and the success
+  condition before stating assumptions. Explain KEM, ciphertext, modulo and hash
+  in context. Keep internal identifiers and proof machinery in Research details.
+- Separate algebraic agreement from computational secrecy. The former has a
+  proof for all honest exponents; the latter requires quantified premises.
+- Explain the actual restricted exponent distribution. Do not imply this is an
+  ordinary standardized group, an IND-CCA-secure implementation, a quantum-resistant
+  scheme, or a construction with a proven 128-bit endpoint.
+- State the ideal-hash argument and its extra SHA-256 transfer premise separately.
+  The CDH premise is a budget/success family; no numerical hardness bound is supplied.
+- Keep full details: exact framing, validation, setup, progression formula, table,
+  correctness proof, conditional passive recovery argument, evidence and sources.
+- The user explicitly approved the accessible Human Explanation, then chose the
+  title “Finite-field Diffie–Hellman”. This is feedback on the explanation, not
+  scientific certification. No independent model reviewer was simulated or claimed.
+- Mathematical expressions use the reader's supported \(inline\) and \[display\]
+  delimiters. A visual inspection found literal dollar delimiters in the first
+  draft; they were fixed, and the browser check now requires actual rendered math.
+
+Evidence
+scripts/check_dh_note.py independently reconstructs certificate checks and KDF
+framing using the same Python arithmetic/hash runtime as the adapter. Its 30 Nov
+output reproduced docs/evidence/finite-field-dh-note-20261129.json byte for byte:
+50 certified profiles, 250 deterministic agreement cases, 450 malformed-input
+rejections, setup regeneration for stages 1, 10 and 25. These are bounded
+conformance checks, not an exhaustive execution, randomness audit or security proof.
+An additional arithmetic check confirmed all 50 field sizes follow the stated
+minimum-size selection rule. Native benchmark timings were not regenerated.
+
+Sources are linked next to claims and retained as structured citations: original
+Diffie–Hellman, HAC Chapter 4, RFC 7919, NIST SP 800-57 Part 1 Rev 5 Table 2,
+Bellare–Rogaway, Adrian et al., Shor, RFC 9180, and the exact serving source commit.
+Historical standards are cited for the frozen reference's provenance; no claim
+is made that they certify this custom construction or its small-stage extrapolation.
+
+Exact links and preservation
+A graph binding may now pin a different note from the scheme explanation. This
+avoids either copying old attack material into every explanatory note or silently
+changing a graph's provenance when prose is improved. Each selected note remains
+subject to exact hash/revision, publication, withdrawal and release-context checks.
+RAM sources must pin their exact attack analysis. Old bindings remain valid.
+
+Only the ignored local manifest selects this candidate for DH Security/Correctness.
+Its three graph entries keep the old curated note/revision/hash. Production's
+manifest was not edited. “Read explanation” prefers the human section within the
+same exact note revision; formal statements and arguments remain addressable.
+
+Validation
+- 91 Python note-presentation/section checks passed, including separate graph source
+  publication, later private edits, withdrawal, bad hashes, malformed metadata and
+  mismatched release identity.
+- 29 scheme-assumption frontend checks passed, including human-section navigation,
+  exact pins, stale evidence, account changes and revoked access.
+- Chrome at 1440px/light and 390px/dark: 15 actual rendered expressions in Human
+  Explanation, no math errors, no page overflow and no JavaScript exceptions;
+  both reading modes and the preserved graph sources checked. Local screenshots
+  and receipts are under .local/dh-note-*.
+- The separate all-eight packaged native-evidence test fails for Classic McEliece
+  in this local environment. The same failure was reproduced with the unchanged
+  baseline binding functions. It is not counted as a pass and must be resolved or
+  exercised in the appropriate runtime before any broader release claim.
+
+Next task
+Audit scheme standardization and the complete independent-reproduction path, then
+propose the smallest justified improvements. Include canonical internal naming and
+historical aliases. Do not conflate a verified submitted key, source upload,
+author-reported compute, independent rerun and scientific acceptance.

@@ -59,7 +59,7 @@
     }
     function outsideClick(event) {
       if (!active || minimized || event.target.closest?.('.orientation-card') === card || card.contains?.(event.target) || target?.contains?.(event.target)) return;
-      event.preventDefault(); event.stopImmediatePropagation?.(); event.stopPropagation?.(); setMinimized(true);
+      setMinimized(true);
     }
     function cancel() { stop(); }
     function pagehide() { stop(false,'pagehide'); }
@@ -72,11 +72,13 @@
     function place() {
       if (!checkContext()) return;
       if (mode === 'overview' && !minimized) { overlay.setAttribute('hidden',''); return; }
-      presentation.place({panel:card,overlay,target,minimized});
+      // The explicit step reveal owns page scrolling. Repositioning the card
+      // during a scroll must not fight the reader's own movement.
+      presentation.place({panel:card,overlay,target,minimized,adjusted:true});
     }
     function validSteps(proposed) {
-      if (!Array.isArray(proposed) || !proposed.length || proposed.some(step => !allowedRoute(step?.route) || typeof step.target !== 'string' || !step.target || typeof step.title !== 'string' || typeof step.body !== 'string' || step.fallback !== undefined && typeof step.fallback !== 'string')) return false;
-      try { for (const step of proposed) { document.querySelector(step.target); if (step.fallback) document.querySelector(step.fallback); } } catch (_) { return false; }
+      if (!Array.isArray(proposed) || !proposed.length || proposed.some(step => !allowedRoute(step?.route) || typeof step.target !== 'string' || !step.target || typeof step.title !== 'string' || typeof step.body !== 'string' || step.fallback !== undefined && typeof step.fallback !== 'string' || step.root !== undefined && typeof step.root !== 'string')) return false;
+      try { for (const step of proposed) { document.querySelector(step.target); if (step.fallback) document.querySelector(step.fallback); if (step.root) document.querySelector(step.root); } } catch (_) { return false; }
       return true;
     }
     function validFeatures() {
@@ -100,7 +102,7 @@
           if (!checkContext()) return;
           if (feature.action) { stop(false,'action'); actions[feature.action](); return; }
           const proposed = steps(feature.route); if (!validSteps(proposed)) return;
-          itinerary = proposed.map(({route,target,title,body,fallback}) => ({route,target,title,body,fallback})); showStep(0);
+          itinerary = proposed.map(({route,target,title,body,fallback,root}) => ({route,target,title,body,fallback,root})); showStep(0);
         });
         list.append(choice);
       }
@@ -112,7 +114,10 @@
       const resolve = () => {
         if (!checkContext() || minimized) return;
         const step = itinerary[index];
-        const candidate = Array.from(document.querySelectorAll(step.target)).find(visible) || (step.fallback && Array.from(document.querySelectorAll(step.fallback)).find(visible)) || null;
+        // Encapsulated widgets can expose their open shadow host explicitly.
+        // Keep ordinary tours scoped to the document, without global DOM walks.
+        const scope = step.root ? Array.from(document.querySelectorAll(step.root)).find(host => host.shadowRoot && visible(host))?.shadowRoot : document;
+        const candidate = Array.from(scope?.querySelectorAll(step.target) || []).find(visible) || (step.fallback && Array.from(document.querySelectorAll(step.fallback)).find(visible)) || null;
         if (target !== candidate) {
           target?.classList.remove('orientation-target'); target = candidate || null; target?.classList.add('orientation-target');
           const epoch = revealEpoch, owner = identity, route = expectedRoute;
@@ -131,7 +136,8 @@
                 // A tall phone card needs room for both its full outline and
                 // the prompt; centering it can leave neither end clear.
                 anchor.scrollIntoView?.({block:'start',behavior:'instant'});
-                window.scrollBy?.({top:-16,behavior:'instant'});
+                const header = document.querySelector('.site-header')?.getBoundingClientRect?.();
+                window.scrollBy?.({top:-Math.max(16,(header?.bottom || 0)+16),behavior:'instant'});
               }
             }
             place();
@@ -170,7 +176,7 @@
         else if (overview && window.location.hash !== expectedRoute) {
           const proposed = steps();
           if (!validSteps(proposed)) { stop(true,'navigation'); return false; }
-          itinerary = proposed.map(({route,target,title,body,fallback}) => ({route,target,title,body,fallback})); showStep(0);
+          itinerary = proposed.map(({route,target,title,body,fallback,root}) => ({route,target,title,body,fallback,root})); showStep(0);
         } else showStep(index);
       }
       return true;
@@ -190,7 +196,7 @@
       if (Array.from(document.querySelectorAll('dialog')).some(element => element.open)) return false;
       const currentIdentity = context(), showDirectory = Boolean(overview && isHome()), proposed = showDirectory ? [] : steps();
       if (typeof currentIdentity !== 'string' || !currentIdentity || !presentation || (showDirectory ? !validFeatures() : !validSteps(proposed))) return false;
-      itinerary = proposed.map(({route,target,title,body,fallback}) => ({route,target,title,body,fallback})); identity = currentIdentity;
+      itinerary = proposed.map(({route,target,title,body,fallback,root}) => ({route,target,title,body,fallback,root})); identity = currentIdentity;
       const id = ++sequence;
       dialog = node('dialog','orientation-tour'); card = node('section','live-guide orientation-card'); overlay = presentation.create();
       progress = node('p','live-guide-progress orientation-progress');

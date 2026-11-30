@@ -1,0 +1,137 @@
+Crucible — current local work queue
+Updated 30 November 2026
+
+Working rule
+Finish the quickest independent requested task first and make it immediately
+viewable. New small UI edits can move ahead of longer research. Dependencies,
+correctness and access checks still come first. Keep one research note active;
+review it with the user before multiplying examples. Update this file as work
+arrives and label proposed ideas separately from agreed work. Local iteration;
+no deployment is part of the current requests.
+
+Ready locally
+- Play the Home entrance sequence only on the first visit in a loaded page.
+  Returning from another section shows the settled title, controls and cards.
+  Reload starts a fresh visit; hover effects and reduced-motion support remain.
+- Weekly stage-bar clicks no longer open the points tooltip through incidental
+  link focus. Points hover and keyboard focus retain the explanation.
+- Weekly progress bars preview the pointed-to stage and open that exact stage
+  on click/tap. Arrow keys and Home/End choose a destination; Enter opens it.
+  Previewing never changes personal/community records or issues an instance.
+- Remove Scheme specifics from above the challenge tabs. Keep its descriptive
+  material in the existing Protocol view. Omit the routine green Open badge;
+  retain actual recovery, incorrect-answer and closed-round outcomes.
+- Remove the redundant Quick tour button beside Schemes; retain Get started
+  and the existing page-help entry.
+- Limit new/edited bounty short descriptions to 180 characters with a quiet
+  writing counter. Preserve historical briefs and idempotent retries.
+- Move the general Work with an agent entry from Schemes to Home beside Get
+  started, with matching typography and sizing. Scheme-specific prompts remain.
+  Keep its open panel above animated opportunity cards, including normal motion.
+  Short prompt: a research request, client connection and guide command only.
+- Bounty cards: prominent reward at top left, Boost at top right; title, work
+  tag and complete short description below. No description ellipsis.
+- Shift Notes search controls and listings right together, with matching initial
+  page geometry; leave space for the separate vote gutter on narrow screens.
+- Notes retain their rules; the vote counters move into the outer left margin.
+  Owned notes show “You” in the existing author position and an explanatory
+  vote tooltip. Smaller screens reserve room for the external gutter.
+- Remove the bounty spectrum and its sorting choices; sort by reward by default.
+  Make reward values prominent. Retain old scope data for API compatibility.
+- Make the Bounties board modestly more legible: 14px descriptions and controls,
+  larger supporting labels, with the existing card layout and headings intact.
+- Bounty solutions use a searchable note selector. Owned published notes can be
+  selected; drafts explain that publication is needed. Exact revision and hash
+  remain pinned for submission and retries.
+- Simplify the landing headline to “Find new cryptography.”, including the
+  signed-out version, page title and description.
+- Remove the “Or try a bounty or propose a scheme” line beneath Get started.
+  Preview: http://127.0.0.1:8018/#home
+- Graph draft: clean curves, selected/hover markers only; Security and Correctness
+  links prominent. Saved under docs/prototypes/scheme-overview/.
+- Christine landing integration is pushed as 49e6c30 on
+  integration/notebook-landing-20261127. Subsequent local edits are not pushed.
+
+Current checkpoint — participant simulation and usability
+- Prioritize realistic tutorial, challenge, bounty and note journeys. Track
+  evidence and fixes in docs/usability-audit-20261129.txt and replay each fix.
+- Agent-first human challenge flow is ready locally; API/CLI access remains.
+- Tutorial ending B is selected and implemented: finish after copying the
+  prompt, return focus to the normal challenge, and show a quiet result cue.
+  Failed copying retains the fallback; results update without the guide.
+- First-click navigation, guide positioning, mobile weekly card and result
+  refresh after closing the guide have been fixed and exercised.
+- Follow-up: View prompt is a visible dismissible panel; tour controls align;
+  About spotlights have margins; weekly reward tooltips escape card clipping.
+- Get started now explains the purpose and follows Schemes → overview → stage
+  → instance → agent. The weekly card opens directly without a guide choice.
+- Bounty tours explain boosts. Notes, Timeline, Scheme map, overview and activity
+  tours target their current interfaces. Overview no longer repeats agent setup.
+- User follow-up: all step guides now use floating cards, with 18px body text
+  and 16px controls. Highlights follow the actual control or heading text,
+  without full-row washes or pulsing. Check targets and controls remain usable
+  on small screens, including the bounty note picker.
+- Continue interaction-based checks: hover, keyboard, outside clicks, Back,
+  re-entry, delayed responses and real local saves—not visibility checks alone.
+- Preserve keyboard accessibility, data, exact references and existing work.
+
+Ready locally — first scheme note
+- “Finite-field Diffie–Hellman” is saved as the candidate in
+  docs/examples/finite-field-dh-note.json. The user approved the human explanation
+  on 30 November and chose the short scheme title over a generic key-exchange
+  subtitle. Preserve its accessible level; do not rewrite it gratuitously.
+- Human Explanation establishes the task, public/private values, agreement,
+  secrecy premises and progression. Research details specifies the exact release,
+  encodings/KDF, certificates, proofs, assumptions, source pins and evidence.
+- The scheme Security/Correctness explanations reference the candidate's exact
+  sections. Graph evidence retains its original exact note through independent
+  graph-source pins. Notes are explanations; executable protocol files remain
+  authoritative. No historical research or challenge configuration was changed.
+- Local note: http://127.0.0.1:8018/preview#notebook?note=191cecbb-58a3-4d9f-af15-711535f35b32
+- Verification and editorial decisions: docs/finite-field-dh-note-review.txt.
+  No hosted publication, scientific approval, commit, push or deployment.
+
+Next priority — scheme and attack-reproduction pipeline audit
+- User explicitly selected this as the task after the DH note, not a parallel
+  redesign. Inspect current repositories and integration state before changes.
+- Evaluate the common executable scheme contract, parameter/configuration identity,
+  implementation conformance, and links between authoritative files and notes.
+- Audit successful result → original public inputs → solver/dependencies/command
+  → independent reproduction → receipt. Distinguish key verification from program
+  reproduction and resource verification. Retain unsuccessful-attempt privacy.
+- Initial read found useful contracts in ~/git/crucible-schemes and source bundles
+  in the website CLI, but not a complete standard independent-reproduction path.
+  These are preliminary checkout findings, not a completed audit or hosted test.
+- Include canonical internal naming. The user wants legacy names such as
+  teaching-dh-kem eventually revamped, with explicit compatibility aliases and
+  preserved historical manifests, receipts, note pins and external references.
+- Consolidate scientific explanations in notes rather than scattered dropdowns;
+  keep concise human entry links and machine-readable versioned protocol files.
+
+Next agreed work
+- Build a small connected note collection incrementally: useful follow-ups,
+  evidence and challenges to premises, including examples exercising exact links.
+- Continue the stage/resource-graph audit: parameter fidelity, stable correctness
+  goals, measured operation definitions, provenance, irregular timing curves
+  and meaningful human interpretation. No cosmetic smoothing of measurements.
+- Integrate the scheme overview draft only after the layout is agreed.
+- Refine Christine’s UI in small user-directed steps; keep the accepted Notes
+  presentation and optional tutorials coherent with the workflows.
+
+Before any release (separate from immediate visible iteration)
+- Update old browser journeys for the accepted Notes/editor/bounty UI and run
+  the full gate; targeted browser checks are narrower evidence.
+- Rehearse unreleased migrations 0034–0037 and old/new runtime compatibility on
+  disposable restored data. Preserve beta accounts, notes and submissions.
+- Recheck collaborators’ remote changes before the next integration/release.
+
+Proposed, not approved design changes
+- Reduce points-badge emphasis, refine mobile header/card proportions, lighten
+  guide overlays, and improve returning-user access to ongoing research.
+These are discussion items, not permission for an automatic redesign.
+
+Accepted bounty organization
+Optional prominent work tags: Construction, Implementation, Stress-test, Theory.
+Technical background tags appear inside the task. Existing exact terms stay
+unchanged; unknown tags are not silently reclassified. Both use the existing
+background_tags field, with the four reserved labels recognized for display.

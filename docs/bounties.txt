@@ -6,6 +6,12 @@ refer to exact published notes; they do not publish a private note, certify a
 claim or automatically complete a task. Numerical challenge submissions remain
 separate from this workflow.
 
+Keep the short description within 180 characters, so the board stays readable.
+Put the full requirements in completion_criteria and verification_plan (up to
+6,000 characters each). New and revised briefs enforce the description limit
+through the UI, API and CLI. Historical briefs and exact retries remain readable
+and unchanged; this does not rewrite already-admitted task terms.
+
 Authority and allowance
 
 The current initial policy grants 10 units of monthly bounty allowance to each

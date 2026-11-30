@@ -144,6 +144,53 @@ def test_hosted_account_bindings_require_publication_even_for_the_owner(hosted):
     assert owner.client.get(binding_url()).status_code == reader.client.get(binding_url()).status_code == 404
 
 
+def test_graph_evidence_can_keep_its_exact_note_when_scheme_explanation_changes(hosted):
+    _, owner, reviewer, reader, manifest, _, explanation = hosted
+    graph_note = create(owner, content())
+    value = binding(explanation)
+    model = "shor-polynomial-quantum-v1"
+    graph_pin = {key: graph_note[key] for key in ("id", "revision", "content_sha256")}
+    value["releases"][0]["graph_models"][model] = {
+        "note": graph_pin, "section_id": "security", "metric": "quantum",
+        "kind": "illustrative-fixture", "argument_id": "security"}
+    manifest.write_text(json.dumps(value))
+    # A manifest cannot expose even its author's unpublished graph note.
+    assert owner.client.get(binding_url()).status_code == 404
+    publish(owner, reviewer, graph_note)
+    packet = reader.client.get(binding_url()).json()
+    assert packet["note"] == explanation
+    graph = packet["graph_models"][model]
+    assert graph["reasoning_source"]["id"] == graph_note["id"]
+    assert graph["source"]["content_sha256"] == graph_pin["content_sha256"]
+    assert graph["assumptions"][0]["source"]["id"] == graph_note["id"]
+    assert "note" not in graph  # No extra frontend representation of the pin.
+    changed = content(); changed["body"] += " Private later revision."
+    revise(owner, graph_note, changed)
+    assert reader.client.get(binding_url()).json()["graph_models"][model] == graph
+    assert withdraw(reviewer, graph_note).status_code == 200
+    assert reader.client.get(binding_url()).status_code == 404
+
+
+@pytest.mark.parametrize("invalid", ["hash", "release", "metadata"])
+def test_separate_graph_notes_reject_wrong_identity_or_release(hosted, invalid):
+    _, owner, reviewer, reader, manifest, _, explanation = hosted
+    draft = content()
+    if invalid == "release":
+        draft["extensions"]["scheme_context"]["version"] = "different-release"
+    if invalid == "metadata":
+        draft["extensions"] = ["No release context"]
+    graph_note = create(owner, draft); publish(owner, reviewer, graph_note)
+    pin = {key: graph_note[key] for key in ("id", "revision", "content_sha256")}
+    if invalid == "hash":
+        pin["content_sha256"] = "0" * 64
+    value = binding(explanation)
+    value["releases"][0]["graph_models"]["shor-polynomial-quantum-v1"] = {
+        "note": pin, "section_id": "security", "metric": "quantum",
+        "kind": "illustrative-fixture", "argument_id": "security"}
+    manifest.write_text(json.dumps(value))
+    assert reader.client.get(binding_url()).status_code == 404
+
+
 def test_hosted_external_statement_sources_obey_the_same_publication_boundary(hosted):
     _, owner, reviewer, reader, manifest, _, _ = hosted
     premise = create(owner, content())

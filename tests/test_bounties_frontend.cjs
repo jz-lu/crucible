@@ -61,6 +61,51 @@ let passed = 0, complete = false;
 async function test(name, run) {await run(); console.log('PASS ' + name); passed++;}
 process.once('beforeExit', () => {if (!complete && !process.exitCode) {console.error('Bounty checks did not finish'); process.exitCode = 1;}});
 (async () => {
+  await test('solutions select a published owned note and preserve the exact pin on uncertain retry', async () => {
+    let attempts = 0;
+    const f = fixture({responder: (url, body) => {
+      if (url.pathname === '/api/notebook/notes') {
+        assert.equal(url.searchParams.get('scope'), 'mine');
+        assert.equal(url.searchParams.get('include_curated'), 'false');
+        return {notes: [sourceNote(), sourceNote(second, 2, {title: 'Unpublished idea', publication_status: 'private'})], next_after: null};
+      }
+      if (url.pathname.endsWith('/submissions')) {
+        if (++attempts === 1) return Promise.reject(Object.assign(Error('Reply lost'), {status: 0}));
+        return {bounty: task(), policy};
+      }
+    }});
+    try {
+      await f.show('bounty=' + id + '&detail=contribute');
+      const input = f.host.querySelector('[name="contribution-note"]');
+      assert.equal(input.tagName, 'INPUT'); assert.equal(input.getAttribute('role'), 'combobox');
+      fill(f.host, 'contribution-explanation', 'Meets the completion criteria.');
+      submit(f.host); await flush(); assert.match(f.host.textContent, /Choose your published solution note/);
+      assert.equal(f.requests.filter(r => r.body).length, 0);
+      input.focus(); input.dispatchEvent({type: 'focus'}); await flush();
+      const options = sourceOptions(f); assert.equal(options.length, 2); assert.equal(options[1].disabled, true);
+      options[1].click(); assert.equal(input.dataset.noteSelected, 'false');
+      options[0].click(); assert.equal(input.dataset.noteSelected, 'true');
+      assert.equal(input.getAttribute('aria-expanded'), 'false');
+      assert.deepEqual(sourceTags(f), ['Alpha source note']);
+      submit(f.host); await flush(); assert.equal(input.disabled, true);
+      submit(f.host); await flush(); await f.routed();
+      const writes = f.requests.filter(r => r.url.pathname.endsWith('/submissions'));
+      assert.equal(writes.length, 2); assert.deepEqual(writes[0].body, writes[1].body);
+      assert.deepEqual(JSON.parse(JSON.stringify(writes[0].body.contribution_note)), pin);
+    } finally {f.close();}
+  });
+  await test('work tags lead on cards while specialist topics stay inside the task', async () => {
+    const tagged = task(id, {background_tags: ['Theory', 'linear algebra']});
+    const f = fixture({responder: url => url.pathname === '/api/bounties' ? {bounties: [tagged], pagination: {offset: 0, limit: 6, has_more: false}, policy}
+      : url.pathname === '/api/bounties/' + id ? {bounty: tagged, policy} : undefined});
+    try {
+      await f.show('view=bounties'); assert.match(f.host.textContent, /Theory/); assert.doesNotMatch(f.host.textContent, /linear algebra/);
+      await f.show('bounty=' + id); assert.match(f.host.textContent, /linear algebra/); assert.equal(f.host.querySelector('.bty-scope-rating'), null);
+      await f.show('compose=bounty'); assert.equal(f.host.querySelector('[name="bounty-scope"]'), null);
+      fill(f.host, 'bounty-work', 'Theory');
+      assert.equal(f.host.querySelector('[name="bounty-work"]').value, 'Theory');
+    } finally {f.close();}
+  });
   await test('cold board is neutral; warm same-query returns retain cards and focus; sorting stays server-owned', async () => {
     const pending = deferred(); let first = true;
     const f = fixture({responder: url => url.pathname === '/api/bounties' && first ? (first = false, pending.promise) : undefined});
@@ -72,9 +117,11 @@ process.once('beforeExit', () => {if (!complete && !process.exitCode) {console.e
       const card = f.host.querySelector('[data-bounty]'), open = card.querySelector('.bty-card-open'); open.focus();
       await f.show('view=bounties'); assert.equal(f.host.querySelector('[data-bounty]'), card); assert.equal(f.document.activeElement, open);
       assert.equal(f.requests.filter(r => r.url.pathname === '/api/bounties').length, 1);
-      for (const sort of ['open', 'points-high', 'points-low']) await f.show('view=bounties&sort=' + sort);
-      assert.deepEqual(f.requests.filter(r => r.url.pathname === '/api/bounties').map(r => r.url.searchParams.get('sort')), ['concrete', 'open', 'points-high', 'points-low']);
+      for (const sort of ['points-low']) await f.show('view=bounties&sort=' + sort);
+      assert.deepEqual(f.requests.filter(r => r.url.pathname === '/api/bounties').map(r => r.url.searchParams.get('sort')), ['points-high', 'points-low']);
       assert.equal(f.host.querySelector('input[type="search"]'), null);
+      assert.equal(f.host.querySelector('.bty-scope-rating'), null);
+      assert.doesNotMatch(f.host.textContent, /More concrete|More open-ended/);
       assert.equal(button(f.host, 'Your activity'), undefined);
       assert.match(f.host.textContent, /Monthly bounty allowance10 of 10 remaining/);
     } finally {f.close();}
@@ -285,6 +332,9 @@ process.once('beforeExit', () => {if (!complete && !process.exitCode) {console.e
     try {
       await f.show('compose=bounty');
       assert.equal(f.requests.some(r => r.url.pathname === '/api/notebook/notes'), false);
+      const summary = f.host.querySelector('[name="bounty-summary"]');
+      assert.equal(summary.maxLength, 180);
+      assert.equal(f.host.querySelector('.bty-character-count').textContent, '0 / 180 characters');
       const input = focusSources(f); await flush();
       assert.equal(input.getAttribute('role'), 'combobox'); assert.equal(input.getAttribute('aria-expanded'), 'true');
       assert.equal(sourceOptions(f).length, 2);
@@ -296,6 +346,7 @@ process.once('beforeExit', () => {if (!complete && !process.exitCode) {console.e
       assert.deepEqual(sourceTags(f), ['#0002']);
       sourceOptions(f)[0].click(); await flush();
       for (const [name, value] of [['bounty-title','A task'],['bounty-summary','A summary'],['bounty-completion','Criteria'],['bounty-verification','Verification']]) fill(f.host, name, value);
+      assert.equal(f.host.querySelector('.bty-character-count').textContent, '9 / 180 characters');
       submit(f.host); await flush(); await f.routed();
       const pins = JSON.parse(JSON.stringify(f.requests.find(r => r.body).body.terms.source_notes));
       assert.deepEqual(pins, [{note_id: second, revision: 2, content_sha256: hash}, pin]);

@@ -1,13 +1,17 @@
 CRUCIBLE — LIVE PARTICIPATION GUIDES
 
-The signed-in home restores the animated “Find new cryptography. Test its
-limits.” tagline and the shared Schemes / Bounties / Notes / About us navigation.
+The signed-in home displays the animated “Find new cryptography.” tagline
+and the shared Schemes / Bounties / Notes / About us navigation.
 New to Crucible? Start with a guided challenge. is one clickable intro line;
 hovering it highlights Get started, and clicking either starts the same guide.
+Work with an agent sits beside Get started, with matching type and sizing.
+It opens the shared copyable prompt without starting a challenge. The general
+entry appears only on Home; the challenge itself retains its instance-specific prompt.
+Scheme overviews no longer repeat the agent entry.
 Home has more space above the tagline;
 Top bounties and Challenge of the week remain separate discovery panels below.
-Or try a bounty or propose a scheme. provides two quiet, direct navigation links.
-Without Bounties, the sentence becomes Or propose a scheme.
+The secondary bounty/proposal sentence beneath Get started was removed on
+29 November. Bounties and proposals remain accessible through their workspaces.
 Get started fades in after the tagline, with no entrance movement. Both panels
 begin their entrance immediately after that fade: bounty glow, challenge shimmer.
 The earlier icon flow and its Get inputs / Solve / Submit labels are removed.
@@ -16,83 +20,81 @@ glow or dots on the text and a small corresponding region of the featured panel.
 
 Home never displays a participation prompt or a Return to your challenge arrow.
 A saved presentation is discarded on a Home refresh. Workspace refreshes can
-still resume the guide for the owned instance. Get started opens the exact
-introductory level, explains the challenge, and offers Begin challenge before
-any issuance. Product labels use no course number or introductory guide name. Every Get started
+still resume the guide on its current page. Get started opens the Schemes list,
+then follows the normal overview and stage selection before offering Begin
+challenge. No introductory navigation issues an instance. Product labels use no course number or introductory guide name. Every Get started
 click creates a fresh presentation at step one, even after a Home refresh or a
 partial/completed walkthrough. An owned instance is preserved; it never selects
 a later guide step or grants another issuance.
 
 INTRODUCTORY CHALLENGE
 
-Get started always selects the current teaching-dh-kem release and its first
-profile, regardless of the weekly choice or the community recovery frontier.
-It starts the real follow-along guide directly in that workspace. The three
-phases cover getting inputs, working with an agent or personal tools, and
-submitting a result. Completion still requires a real server receipt. The
-button alone does not issue an instance, spend allowance or submit anything.
-Already-owned instances resume under the normal one-answer and expiry rules.
-The introductory level can be practice; no record-advance award is promised.
-If the teaching challenge is unavailable, show a retryable error rather than
-silently substituting the weekly scheme. Owner, CSRF, document and route guards
-retire delayed starts; only non-secret guide context is kept for reloads.
-Guide phases use explicit local checkpoints: introduction, tool choice, input
-handoff, working, and submission. Back reverses those steps within the same
-workspace instead of opening the scheme overview. Switching tools keeps separate
-completion flags; only a successful copy/download completes that handoff.
-Workspace refresh preserves the tool/checkpoint and minimized state; Home never
-resumes them through Get started. No authored form values enter browser storage.
+Get started suggests the current teaching-dh-kem release and its first profile,
+independent of the weekly frontier. It follows five explicit steps:
+1. Schemes: explain Crucible, Notes, Bounties and the challenge goal in plain
+   language, then open a real scheme from the list.
+2. Overview: explain a shared secret, the resource graphs and the reasoning
+   behind Security and Correctness; then open the challenges.
+3. Stage: explain settings and the within-scheme scale; let the user choose.
+4. Instance: explain public inputs, the hidden secret and the hourly deadline;
+   explicitly request the instance (or reuse the existing owned one).
+5. Agent: explain what the copied prompt asks the agent to do and the browser
+   approval. A successful copy ends the guide with the normal result cue.
 
-The result coach waits for explicit Next; typing does not advance it. Next/Back
-follow the visible form order, including saved-method selection, worker count,
-time, preparation and memory. Going back preserves entries. Result-file import
-goes to review only after the real import validates the exact owned instance.
-A background status read leaves the active controls usable and does not restart
-the current step. A receipt still requires a confirmed server submission.
+This is a task introduction for someone new to the site, not a cryptography
+course. Each step gives only the context needed for the next decision. The
+optional page tours describe other sections. No navigation issues an instance,
+approves an agent, submits an answer or promises a successful attack.
 
-Agent prompts really open and copy. Success briefly labels the native button
-Copied. Blocked clipboard access reveals the prompt and a manual selection path
-without claiming success; manual acknowledgement can continue. Late copy results
-cannot advance a replacement guide. Downloads fetch and verify the exact public
-JSON before completing the step; failures stay at the retryable download step.
+The human path is agent-first. A successful copy (or explicit acknowledgement
+after clipboard failure) ends the guide and closes the prompt. Back reverses the presentation without
+issuing again. Old saved tool-choice/manual checkpoints normalize to the agent
+handoff; they cannot reopen the removed manual entry points. API and CLI
+contracts remain supported. The browser no longer offers challenge JSON/file
+submission or key-entry forms. Their retained internal helpers are not entry
+points and can be removed in a separate compatibility cleanup.
 
-Both the copy button and prompt preview are scrolled into view with room for
-the guide. Highlights follow native corner radii and border bounds, clear the
-sticky header, and resize with their targets. The box stays opaque; only its
-heading has a short transition. Prompts use short, task-specific instructions.
+All step guides use the same floating forest-green card and a quiet outline
+around their actual target. Challenge steps no longer switch into an embedded
+panel. Explicit step transitions reveal the target below the sticky header;
+the card stays clear of the control. Hide minimizes the guide; Close ends it. Leaving the exact
+scheme/version/profile page hides this introductory guide until returning.
+It does not follow the user as a floating button. Every Home Get started click
+starts a fresh presentation, preserving any owned instance.
+
+The prompt is actually copied. If clipboard access fails, the prompt stays
+selectable and continuation requires explicit manual acknowledgement. A delayed
+copy cannot advance a replacement guide. Copying is not evidence that an agent
+connected, began work or submitted. Agent login uses the existing scoped browser
+approval; tokens are not displayed in the prompt.
+
+The user selected ending B on 29 November: finish the tutorial at handoff,
+leaving the ordinary challenge and a quiet sentence in its existing description:
+“Your result will appear here when your agent submits.” This is a tab-local cue,
+bound to the account/session/instance; it is not evidence of an agent connection.
+It does not return after a full reload, and terminal results replace it. Old saved
+waiting presentations are retired. Copy failures keep the guide and selectable
+prompt open. Keyboard focus returns to the ordinary agent action.
+The historical A/B comparison remains local at /preview/guide-endings (ignored
+helper, not an application route). The visible challenge checks for an agent
+submission at most once every five seconds, with one in-flight read. Polling
+stops off-page, in hidden documents and after a terminal or expired instance.
+An accepted result invalidates progress/activity reads, not immutable graphs.
+No polling issues a challenge or submits a candidate. Success requires a real
+server receipt. Local browser coverage includes approval, public-input recovery,
+agent submission and browser refresh after the tutorial has been closed.
 
 CHALLENGE OF THE WEEK
 
-Clicking the weekly card first opens its exact challenge workspace, then offers
-Want a guide? with Guide me or Jump in. Guide me always starts visibly at the
-first introductory step, clearing prior approach/readiness/minimized hints while
-preserving the actual owned instance. Jump in or dismissing the choice leaves
-the challenge page open without a guide. Neither choice issues an instance or
-submits work. Weekly guide refreshes preserve the selected scheme and step. The choice is bound to the current account,
-session, document and route. View all challenges opens the normal catalogue.
-The generic catalogue-start guide remains supported at #home?guide=challenge.
-
-Choose a live current scheme in the real catalogue, open its first level, and
-get an instance. Then choose an agent or your own tools. The Spotlight guide
-stays beside the actual controls and follows the owned instance. Get instance uses the normal issuance
-action and shared hourly deadline. Manual users download their public inputs;
-agent users copy the real prompt and approve the normal scoped connection.
-
-Participants investigate locally. The guide opens the actual result form and
-points to the missing key, method and compute fields. File import fills that
-same form for review. The final action uses the existing submission button,
-validation, retry identifier and one-answer rule. Typing fields never completes
-the guide. Completion requires a server-confirmed result; incorrect answers are
-clearly identified as recorded and locked, never presented as recoveries.
-
-While an active guide waits, bounded five-second reads detect an agent's real
-submission. No read creates an instance or submits a result. Hidden documents
-and open submission forms suspend polling. Expired pinned instances require an
-explicit restart; an old receipt or old inputs do not authorize a new attempt.
+The weekly card is a direct shortcut to its exact challenge workspace. It does
+not interrupt returning participants with a guide-choice dialog. Get started and
+the optional question-mark tours remain the explicit tutorial entries. Get instance remains explicit and the shared
+hourly deadline is unchanged. Challenge results and incorrect answers remain
+server-confirmed; no optimistic success state is fabricated.
 
 OTHER CONTRIBUTIONS
 
-Home's links open Bounties or Propose a scheme directly. The optional
+The optional
 contribution chooser remains available at #home?guide=tour: Write a note,
 Contribute to a bounty, or Propose a scheme. The chooser has no guide overlay;
 the follow-along guide begins only after selecting one of these options. A
@@ -128,7 +130,9 @@ the real modal while a form is open and updates without taking typing focus.
 Arrows follow scrolling and viewport changes; motion respects reduced-motion
 settings. Hide guide sits beside the exit cross in each prompt header. It removes
 the dimming and collapses the prompt; Continue guide restores the current step.
-The first click outside the prompt and associated controls only hides it, including header clicks; a subsequent click can activate the background action. The cross exits from either state,
+An outside click hides the guide and still activates the chosen page control;
+navigation never requires a second click. Dismissing the agent prompt closes
+only that prompt. The cross exits from either state,
 leaving the normal workspace and any draft form available. Back sits at the
 bottom left and Next or the real submission action sits at the bottom right.
 Field Back/Next revisits existing inputs without changing their contents.
@@ -172,33 +176,33 @@ sign-out clears the badge. A failed initial read shows an unavailable value,
 not an invented zero. Large values use compact display with the exact total in
 the accessible label and tooltip. Clicking the badge opens the owned profile.
 
-Hovering “Find new cryptography” shows a local glow on the text and bounty
-panel; “Test its limits” uses a dotted texture on its text and a localized glow on the weekly
-panel. Both phrases have the same soft radial falloff near the cursor. There are
-no connecting arrows or full-panel preview highlights. These are buttons, not
-route links. Clicking pins the preview and reveals the panel when needed;
+The headline is now simply “Find new cryptography.” (29 November). Hovering
+it shows a local glow on the text and bounty panel, with a soft radial falloff
+near the cursor. There are no connecting arrows or full-panel preview highlights.
+The phrase is a button, not a route link. Clicking pins the preview and reveals the panel when needed;
 another click, Escape or a click elsewhere clears it. An existing participation
 guide is minimized and preserved. Opening a task remains explicit on its card.
 
 The weekly challenge also appears at the top of Schemes, with the same target,
 personal progress, community marker and policy points. Compact catalogue reads
 preserve scoring metadata. The card has a Try challenge action and separate
-View all challenges link; the native anchor opens the optional guide choice.
+View all challenges link; the native anchor opens the challenge directly.
 Light mode uses pale teal, while dark mode retains forest green. Home and Schemes card hover/focus and tagline previews use a soft glow without an added outline; the background does not fade. Get started
 enters after the tagline finishes and retains its idle beacon/arrow motion.
 
-Bounties has Open and Closed pill filters, no My activity utility, and matching
-pill shapes for statuses and Highlighted labels. The three highest-point open
-tasks match Home. The main Bounties tab always opens the collection, independent
+Bounties leads with active task cards and a quiet Past bounties action. Personal
+work lives in My activity. Reward sorting has highest/lowest options; the removed
+concreteness spectrum and Highlighted badges do not appear. The highest-point
+open tasks also appear on Home. The main Bounties tab always opens the collection, independent
 of the last detail visited; explicit deep links and browser history still work.
 Details fill the content width. Top bounties links carry from=home and offer Home / All bounties; list and ordinary deep links offer only All bounties. Internal detail tabs and reloads preserve that context, while returning to the list clears it.
 Unsaved private drafts remain available when deliberately reopening the composer.
 Explicit bounty confirmations and navigation start at page top.
 
-Work with an agent consistently reveals a real prompt and Copy prompt across
-Schemes, Challenges, Notes, Bounties and proposals. Copy feedback is temporary
-inline Copied, with selectable text on failure. The Notes entry keeps Files &
-import as an advanced action. Exact scoped prompts, proposal contracts, explicit
+Home, Challenges and proposals retain scoped agent entry
+points. Notes and Bounties keep their ordinary human actions uncluttered; their
+API and CLI remain available. Copy feedback is temporary inline Copied, with
+selectable text on failure. Exact scoped prompts, proposal contracts, explicit
 spending authority and native submission/receipt workflows remain intact.
 
 The question-mark bubble is page-specific. On Home it opens Explore Crucible:
@@ -211,7 +215,8 @@ Next/Back do not navigate or reload the same page. All features returns to the
 summary at any point. Tour navigation stays read-only. Context-aware targets
 cover scheme overviews/levels, bounty lists/briefs, notes/readers and activity.
 Targets arriving after data loads use an eight-second bounded observer with
-stable null handling. Whole rows and native corners share the live-guide
+stable null handling. Explicit steps own scrolling; passive positioning cannot
+fight page movement or cover the sticky header. Controls and native corners share the live-guide
 geometry, and offscreen targets are revealed only on explicit tour steps.
 Hide/Escape/backdrop collapse the help; the cross exits it. Session/document
 changes retire it. An existing participation guide is suspended and restored,
@@ -223,13 +228,16 @@ preventScroll, preserving keyboard context without jumping below the menu.
 Notes and activity pagination also start at the top. Explicit form-field focus
 and scrolling inside a dialog remain available while completing a submission.
 
-Guide outlines match actual control borders and full catalogue rows. Each corner
-uses its native horizontal/vertical radius, including percentages and CSS radius
-scaling; unframed groups use an 8px rounded frame. SVG arcs keep the mask and
-inset outline aligned to the same border, including asymmetric corners. A mask
+Guide outlines follow actual controls with five pixels of breathing room. Scheme
+links no longer highlight a full table row; stage guides use the selector, not
+the whole parameter column. Heading highlights measure text rather than empty
+column width. SVG map nodes use their drawn card, not outlying badges. Native
+corner radii, including percentages and SVG scaling, are retained. A mask
 keeps overlapping focused/next-field holes clear without expanding them into
 an unrelated rectangle. Short cubic connectors use forward-facing tangents.
-Body text is 16px, controls 15px, and the agent/own-tools choices share a row.
+There is no coloured wash or pulsing highlight. Body text is 18px and controls
+16px, with 380px cards where the viewport permits. Mobile retains the same body
+size. Desktop headings are 29px; mobile headings are 27px.
 
 RESPONSIVE NAVIGATION, POINTS HELP AND APPEARANCE
 
@@ -268,12 +276,10 @@ retains browser-chrome contrast. Theme state carries no identity or permission.
 
 DISCOVERY AND TESTING PREVIEWS
 
-Find new cryptography glows locally; Test its limits shimmers with the original
-3.2px dot texture. Their text masks use the same radial gradient, confined to the
-cursor neighborhood. Each panel gets a small glow patch with the same
-soft edge, rather than a full-card wash. Cursor position along the phrase maps
-to a continuous curved trajectory within the panel. Discovery travels left to
-right; testing follows a separate reversed path. Random curvature parameters
+Find new cryptography glows locally, confined to the cursor neighborhood.
+The bounty panel gets a small glow patch with the same soft edge, rather than
+a full-card wash. Cursor position along the phrase maps to a continuous curved
+trajectory within the panel, travelling left to right. Random curvature parameters
 are chosen once per document and change on reload. The position eases toward
 the cursor, stays still when it settles, and fades on leave. No storage or data
 writes are involved. Touch pinning and keyboard focus keep static midpoint
@@ -310,3 +316,20 @@ Header and landing text actions share the primary-hover color and no underline.
 Light mode has a stronger two-layer teal challenge halo; Try challenge changes
 from an outlined action to a filled green action on direct button hover or card keyboard focus. Dark mode
 retains the cream/sage fill treatment. No hard outline is added to the card.
+
+VISUAL AND INTERACTION CHECKPOINT — 30 NOVEMBER 2026
+
+View prompt opens the existing instance-specific text in a native popover in the
+viewport. Copy, Escape, the close button and outside dismissal work without
+losing the guide. Dismissing that panel does not also minimize the tutorial.
+The prompt remains tied to the account and exact challenge.
+
+Back, All features and Next share aligned controls. About text spotlights have
+breathing room; actual controls keep their native bounds. Scheme tours reference
+the current Security/Correctness entry. The bounty tour explains boosts and the
+monthly allowance before any spending. Timeline and the map have their own
+targets. The map uses an explicit open-shadow-root scope so its tour highlights
+a real scheme, without walking every DOM subtree or highlighting the whole map.
+
+Weekly reward explanations use the browser top layer; card clipping does not
+cut them off. Mouse hover, keyboard focus, Escape and navigation are covered.

@@ -206,7 +206,7 @@ for(const width of [1440,390])for(const theme of ['light','dark']) {
     await expect(letters).toHaveCSS('color',original);await expect(dots).toHaveCSS('color',original);
     await expect(letters).toHaveCSS('mask-image',/radial-gradient/);await expect(dots).toHaveCSS('mask-image',/radial-gradient/);
     expect(await dots.evaluate(element=>getComputedStyle(element,'::before').backgroundImage)).toContain('radial-gradient');
-    await expect(page.getByRole('heading',{name:'Find new cryptography. Test its limits.',exact:true})).toHaveCount(1);
+    await expect(page.getByRole('heading',{name:'Find new cryptography.',exact:true})).toHaveCount(1);
     await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
     await page.screenshot({path:testInfo.outputPath('tagline-dots-'+width+'-'+theme+'.png'),fullPage:true,animations:'allow'});
     await wording.hover({position:{x:box.width*.75,y:box.height/2}});

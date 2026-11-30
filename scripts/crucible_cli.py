@@ -1414,11 +1414,16 @@ def bounty_pin(value):
     return value
 
 
+BOUNTY_SUMMARY_MAX_LENGTH = 180
+
+
 def bounty_terms(value):
     keys = {"title", "summary", "background_tags", "scope", "completion_criteria", "verification_plan", "source_notes"}
     if not isinstance(value, dict) or set(value) != keys:
         raise ClientError("Use the exact terms.json fields from bounty init.")
     result = dict(value)
+    # Read historical briefs and frozen retries unchanged; fresh saves enforce
+    # the smaller current card limit in bounty_write().
     for field, maximum in (("title", 160), ("summary", 1200), ("completion_criteria", 6000), ("verification_plan", 6000)):
         if not isinstance(value[field], str) or not 1 <= len(value[field].strip()) <= maximum:
             raise ClientError("Complete the bounded task, summary, completion criteria and verification plan.")
@@ -1600,6 +1605,8 @@ def bounty_write(client, args, root, metadata, action, semantic, endpoint, body,
             pending = None
             fresh = True
     if pending is None:
+        if action == "save" and len(body["terms"]["summary"]) > BOUNTY_SUMMARY_MAX_LENGTH:
+            raise ClientError(f"Keep the short description within {BOUNTY_SUMMARY_MAX_LENGTH} characters. Put longer explanations in completion_criteria or verification_plan.", "bounty_summary_too_long")
         pending = {"format": "crucible-bounty-retry-v1", "request": identity,
                    "endpoint": endpoint, "body": body, "idempotency_key": str(uuid4())}
         pending["payload_sha256"] = bounty_commitment(pending)
@@ -1668,7 +1675,7 @@ def bounty_command(client, args):
         save_json(root / BOUNTY_META, metadata)
         save_json(root / "terms.json", terms)
         save_json(root / "contribution.json", {"contribution_note": {"note_id": "", "revision": 1, "content_sha256": ""}, "claim": "partial", "explanation": ""})
-        private_write(root / "README.txt", "Private Crucible bounty workspace. No allowance was used.\nEdit terms.json, then bounty save --path . to save a private draft.\nReview the exact saved task with bounty status. Request admission only when authorized: bounty request --path . --confirm-allowance 1.\nFor an existing task, fill contribution.json with an exact published note pin, then bounty submit --path . --file contribution.json.\nA boost uses monthly allowance: bounty boost --path . --confirm-allowance 1.\nUnknown writes are frozen in .bounty-request.json. Retry the same command unchanged.\nCompleted receipts persist in receipts/. To deliberately repeat a completed boost, add --new-request; never use it after an uncertain result.\nStatus refreshes the saved server snapshot without overwriting terms.json or your contribution file.\nNo local code is executed, no review is approved, and read/init/save commands allocate no allowance.\n")
+        private_write(root / "README.txt", "Private Crucible bounty workspace. No allowance was used.\nEdit terms.json, then bounty save --path . to save a private draft.\nKeep summary within 180 characters; use completion_criteria and verification_plan for the full details.\nReview the exact saved task with bounty status. Request admission only when authorized: bounty request --path . --confirm-allowance 1.\nFor an existing task, fill contribution.json with an exact published note pin, then bounty submit --path . --file contribution.json.\nA boost uses monthly allowance: bounty boost --path . --confirm-allowance 1.\nUnknown writes are frozen in .bounty-request.json. Retry the same command unchanged.\nCompleted receipts persist in receipts/. To deliberately repeat a completed boost, add --new-request; never use it after an uncertain result.\nStatus refreshes the saved server snapshot without overwriting terms.json or your contribution file.\nNo local code is executed, no review is approved, and read/init/save commands allocate no allowance.\n")
         return {"status": "initialized", "path": str(root), "server": client.server, "owner_handle": owner, "bounty_id": task["id"] if task else None, "policy": result["policy"]}
     root, metadata = bounty_metadata(args.path)
     if metadata["server"] != client.server or metadata["owner_handle"] != owner:

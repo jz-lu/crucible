@@ -25,7 +25,7 @@ const state = {
   connectCode: null, connectRequest: 0, connection: null, connectBusy: false,
   agentTokenRequest: 0,
   agentTokens: [], agentTokenPagination: null,
-  agentInstructionsKey: null, challengeStartIntent: null, profileMetadataPending: null,
+  agentInstructionsKey: null, agentHandoff: null, challengeStartIntent: null, profileMetadataPending: null,
   screen: 'catalogue', reviewSection: 'flagged', schemeId: null, schemeVersion: null,
   overviewMetrics: {computation: 'keygen', security: 'classical'},
   importBusy: false, recoveryImportRequest: 0, submissionFormRevision: 0, submissionDraftBaseline: null,
@@ -1411,7 +1411,10 @@ for (const type of ['resize','scroll']) window.addEventListener(type,() => { for
 window.addEventListener('pagehide',() => { for (const element of openAgentHandoffs) element.open = false; openAgentHandoffs.clear(); });
 function schemeAgentPrompt() {
   const origin = siteOrigin(), scheme = selectedScheme();
-  return `Help me explore ${state.screen === 'overview' && scheme ? scheme.name+' release '+scheme.version : 'cryptographic schemes'} on Crucible at ${origin}.\n\nClient: ${origin}/api/agent/client — save as crucible_cli.py and inspect before running. Read the current pipeline contract at ${origin}/api/agent/pipeline with the CLI guide command. Reuse an existing scoped connection, or let me approve login in my browser. Never request credentials in chat.\n\nStart from ${origin}/${window.location.hash}. Inspect the actual catalogue, scheme specification and source evidence. Explain the construction and its assumptions, identify a useful challenge level or research question, and distinguish known results from conjecture. A scheme is the construction; a challenge is one test with its own inputs. Ask me before issuing a challenge, submitting work or proposing a scheme. Preserve exact scheme/release/profile identities and report any unavailable evidence.`;
+  const request = state.screen === 'overview' && scheme
+    ? `Help me explore ${scheme.name} on Crucible: ${origin}/${window.location.hash}.`
+    : `Help me find a research task on Crucible: ${origin}.`;
+  return `${request}\n\nConnect using ${origin}/api/agent/client, then run its guide command. Reuse an existing connection, or let me approve a new one in my browser.`;
 }
 
 function notebookAPI(path, body, options) {
@@ -1750,14 +1753,18 @@ let guidedChallengeApproach = null;
 let liveGuide = null, liveGuideView = '', liveGuideHighlight = null, liveGuidePollAt = 0, liveGuidePolling = false;
 let liveGuideCurrentView = null, liveGuideTransition = null;
 let guideActivationDepth = 0;
+let agentPromptDismissal = false;
+document.addEventListener('pointerdown',event => { agentPromptDismissal = $('#agent-instructions').matches(':popover-open') && !$('#agent-instructions').contains(event.target); },true);
+document.addEventListener('pointercancel',() => { agentPromptDismissal = false; },true);
 document.addEventListener('click',event => {
   event.guideOwnerAtStart = liveGuide;
   const control = event.target.closest?.('button,a,input,textarea,select,label,summary');
+  const guideLaunch = ['home-get-started','challenge-start-guided'].includes(control?.id);
   const editorLaunch = liveGuide && liveGuide.kind !== 'challenge' && !liveGuide.noteId && control?.matches?.('[data-nb="new"],a[href="#notebook?compose=proposal"]');
   const formControl = control && control.closest('dialog')?.open && control.closest('dialog') === liveGuidePanel?.closest('dialog');
-  event.startedInGuide = Boolean(guideActivationDepth || editorLaunch || formControl || event.target.closest?.('#participation-guide') || event.target.closest?.('.guide-target') || liveGuide?.extraTarget === event.target || liveGuide?.extraTarget?.contains?.(event.target));
+  event.startedInGuide = Boolean(guideActivationDepth || guideLaunch || editorLaunch || formControl || agentPromptDismissal || $('#agent-instructions').matches(':popover-open') || event.target.closest?.('#participation-guide') || event.target.closest?.('.guide-target') || liveGuide?.extraTarget === event.target || liveGuide?.extraTarget?.contains?.(event.target));
+  agentPromptDismissal = false;
   if (liveGuide && !liveGuideMinimized && !orientationSuspended && !liveGuidePanel.hidden && !event.startedInGuide) {
-    event.preventDefault(); event.stopImmediatePropagation?.(); event.stopPropagation?.();
     liveGuideMinimized = true; liveGuideView = ''; saveLiveGuide(); renderLiveGuide();
   }
 },true);
@@ -1769,7 +1776,7 @@ function saveLiveGuide() {
   try {
     if (!liveGuide) { window.sessionStorage?.removeItem(LIVE_GUIDE_STORAGE); return; }
     const saved = {version:1};
-    for (const key of ['owner','kind','schemeId','schemeVersion','profileId','approach','challengeId','noteId','bountyId','toolsReady','agentReady','manualReady','challengeStep','tourStep','intro'])
+    for (const key of ['owner','kind','schemeId','schemeVersion','profileId','approach','challengeId','noteId','bountyId','toolsReady','agentReady','manualReady','challengeStep','tourStep','intro','introPhase'])
       if (liveGuide[key] !== undefined) saved[key] = liveGuide[key];
     saved.minimized = liveGuideMinimized;
     window.sessionStorage?.setItem(LIVE_GUIDE_STORAGE, JSON.stringify(saved));
@@ -1787,6 +1794,11 @@ function restoreLiveGuide() {
     if (saved.version !== 1 || saved.owner !== state.user.id || !['challenge','note','scheme','bounty'].includes(saved.kind)) {
       window.sessionStorage?.removeItem(LIVE_GUIDE_STORAGE); return;
     }
+    // The former waiting step is now the ordinary challenge page. A saved
+    // presentation is not evidence that an agent connected or submitted.
+    if (saved.kind === 'challenge' && saved.approach === 'agent' && saved.challengeStep === 'work' && saved.toolsReady === true) {
+      window.sessionStorage?.removeItem(LIVE_GUIDE_STORAGE); return;
+    }
     liveGuide = {owner:state.user.id, kind:saved.kind};
     for (const key of ['schemeId','schemeVersion','profileId','approach','challengeId','noteId','bountyId'])
       if (typeof saved[key] === 'string' && /^[A-Za-z0-9_.-]{1,200}$/.test(saved[key])) liveGuide[key] = saved[key];
@@ -1795,6 +1807,7 @@ function restoreLiveGuide() {
     if (['intro','choice','tools','work'].includes(saved.challengeStep)) liveGuide.challengeStep = saved.challengeStep;
     liveGuideMinimized = saved.minimized === true;
     liveGuide.intro = saved.intro === true && liveGuide.kind === 'challenge';
+    if (liveGuide.intro && ['catalogue','overview','stage','challenge'].includes(saved.introPhase)) liveGuide.introPhase = saved.introPhase;
     if (liveGuide.kind === 'challenge' && liveGuide.schemeId && (!liveGuide.schemeVersion || !liveGuide.profileId)) { endLiveGuide(); return; }
     if (!['agent','manual'].includes(liveGuide.approach)) delete liveGuide.approach;
     liveGuidePollAt = 0;
@@ -1943,11 +1956,9 @@ function liveGuideNoteView(guide) {
 }
 function moveChallengeGuide(guide,step) {
   if (liveGuide !== guide) return;
-  guide.challengeStep = step; delete guide.introRevealTarget;
-  if (step === 'choice') { resetAgentInstructions(); $('#manual-tools').open = false; }
-  if (step === 'tools') {
-    if (guide.approach === 'agent') showAgentInstructions(); else $('#manual-tools').open = true;
-  }
+  guide.challengeStep = step === 'choice' ? 'tools' : step; delete guide.introRevealTarget;
+  guide.approach = 'agent';
+  resetAgentInstructions();
   saveLiveGuide(); renderLiveGuide();
 }
 function refreshGuideChallenge(guide) {
@@ -1995,6 +2006,13 @@ function challengeGuideFormView(guide,challenge) {
     }};
 }
 function liveChallengeView(guide) {
+  if (guide.introPhase === 'catalogue') {
+    const first = [...document.querySelectorAll('.kem-name')].find(link => guideVisible(link) && link.dataset.guideScheme === guide.schemeId && link.dataset.guideVersion === guide.schemeVersion);
+    return {step:0,title:'Start with a scheme.',copy:'Crucible is a shared workspace for developing and testing encryption. Notes hold the research; bounties are open tasks. We’ll try a challenge: recovering a hidden secret. Open a scheme—the method you’ll test.',target:first,
+      action:'Explore this scheme',run:() => first ? guideActivate(first) : navigateTop(overviewRoute({id:guide.schemeId,version:guide.schemeVersion}))};
+  }
+  if (guide.introPhase === 'overview') return {step:1,title:'Understand what you’re testing.',copy:'A scheme lets two parties establish a shared secret to protect their messages. These graphs show the data and computation it needs. Security and Correctness explain the reasoning behind it. Challenges let you test it.',target:$('#overview-challenges'),extraTarget:guideControl('#overview-justifications'),action:'View challenges',run:() => navigateTop(guideRoute())};
+  if (guide.introPhase === 'stage') return {step:2,title:'Choose a stage.',copy:'A stage selects the scheme’s settings. Smaller stages make useful first attempts; larger ones usually demand more work. Stage numbers compare settings within this scheme, not across different schemes.',target:guideControl('#tier-size-rail,#parameter-set-options'),action:'Use this stage',disabled:state.challengeLoading,run:() => { guide.introPhase = 'challenge'; guide.challengeStep = 'intro'; saveLiveGuide(); renderLiveGuide(); }};
   if (guide.intro && !guide.challengeId && ['home','loading'].includes(state.screen)) return {step:2,title:'Your first challenge',copy:'Opening the challenge.',action:'Opening…',disabled:true};
   if (!guide.schemeId) {
     const eligible = state.schemes.filter(scheme => orderedProfiles(scheme).length), suggested = eligible.find(scheme => scheme.id === 'teaching-dh-kem') || eligible[0];
@@ -2006,7 +2024,7 @@ function liveChallengeView(guide) {
   const matching = state.screen === 'scheme' && state.view === 'challenge' && state.schemeId === guide.schemeId && state.schemeVersion === guide.schemeVersion && profileId() === guide.profileId;
   if (!matching) return {step:2,title:'Continue your challenge.',copy:'Return to your selected scheme and level.',action:'Return to challenge',run:() => navigateTop(guideRoute())};
   const challenge = guide.challengeSnapshot && guide.challengeSnapshot.id === guide.challengeId && state.challenge?.id !== guide.challengeId ? guide.challengeSnapshot : state.challenge;
-  if (!challenge || state.challengeLoading && !guide.challengeId) return {step:2,title:guide.intro ? 'Let’s try a challenge.' : 'Get your challenge.',copy:'Recover a secret, then submit your result. The deadline is on the hour.',target:$('#issue-button'),
+  if (!challenge || state.challengeLoading && !guide.challengeId) return {step:2,title:guide.intro ? 'Let’s try a challenge.' : 'Get your challenge.',copy:'Request an instance: the public inputs for one attempt. Your goal is to recover its hidden shared secret. Crucible checks the answer your agent submits. This round closes on the hour.',target:$('#issue-button'),
     action:state.challengeLoading ? 'Preparing…' : guide.intro ? 'Begin challenge' : 'Get my instance',disabled:$('#issue-button').disabled || state.challengeLoading,run:() => { guide.beginRequested = true; guideActivate($('#issue-button')); }};
   if (!guide.challengeId && (guide.beginRequested || guide.challengeStep !== 'intro')) { guide.challengeId = challenge.id; if (guide.beginRequested) guide.challengeStep = 'choice'; saveLiveGuide(); }
   if (guide.challengeId && guide.challengeId !== challenge.id) return {step:2,title:'Your instance changed.',copy:'Continue with the instance shown here.',action:'Use this instance',run:() => {
@@ -2014,7 +2032,7 @@ function liveChallengeView(guide) {
   }};
   const result = challenge.submission?.status || (challenge.status === 'solved' ? 'correct' : challenge.status === 'incorrect' ? 'incorrect' : null);
   const expired = now() >= challenge.ends_at || challenge.status === 'expired';
-  if (guide.intro && guide.challengeStep === 'intro') return {step:2,title:'Let’s try a challenge.',copy:result ? 'Recover a secret, then submit a result. You already answered this round.' : expired ? 'Recover a secret, then submit a result. Your previous instance has expired.' : 'Recover a secret, then submit your result.',target:guideControl('.challenge-top h3'),action:result ? 'View result' : expired ? 'Check current round' : 'Choose tools',run:() => { if (expired && !result) refreshGuideChallenge(guide); else { guide.challengeId = challenge.id; moveChallengeGuide(guide,result ? 'work' : 'choice'); } }};
+  if (guide.intro && guide.challengeStep === 'intro') return {step:2,title:'Let’s try a challenge.',copy:result ? 'Recover a secret, then submit a result. You already answered this round.' : expired ? 'Recover a secret, then submit a result. Your previous instance has expired.' : 'Recover a secret, then submit your result.',target:guideControl('.challenge-top h3'),action:result ? 'View result' : expired ? 'Check current round' : 'Continue',run:() => { if (expired && !result) refreshGuideChallenge(guide); else { guide.challengeId = challenge.id; moveChallengeGuide(guide,result ? 'work' : 'choice'); } }};
   if (result) return {step:5,title:result === 'correct' ? 'Recovery recorded.' : 'Answer recorded.',copy:result === 'correct' ? 'Your recovered key was verified.' : 'The key did not match. This instance is locked.',target:guideControl('#challenge-status'),action:'View my activity',run:() => { endLiveGuide(); navigateTop('#activity'); },done:true};
   if (expired) return {step:3,expired:true,title:'This round has ended.',copy:'Check for a current instance before continuing.',action:'Check current round',run:() => refreshGuideChallenge(guide)};
   if (submissionDialog.open) {
@@ -2022,27 +2040,36 @@ function liveChallengeView(guide) {
     if (state.pendingAttempt) return {step:4,title:'Check your submission.',copy:'Retry the same answer to retrieve its receipt.',target:$('#submit-answer'),action:'Retry the same answer',run:() => guideActivate($('#submit-answer')),disabled:state.submitBusy};
     return challengeGuideFormView(guide,challenge);
   }
-  if (!guide.challengeStep) guide.challengeStep = guide.approach ? guide.toolsReady ? 'work' : 'tools' : 'choice';
-  if (guide.challengeStep === 'intro') return {step:2,title:'Let’s try a challenge.',copy:'Recover a secret, then submit your result.',target:guideControl('.challenge-top h3'),action:'Choose tools',run:() => moveChallengeGuide(guide,'choice')};
-  if (guide.challengeStep === 'choice' || !guide.approach) return {step:3,title:'Choose how to work.',copy:'Use an agent or work locally.',target:$('#use-agent'),extraTarget:guideControl('#manual-tools > summary'),choices:true,
-    action:'Use an agent',run:() => chooseGuidedApproach('agent'),secondary:'Use my own tools',secondaryRun:() => chooseGuidedApproach('manual')};
-  const manual = guide.approach === 'manual';
-  if (guide.challengeStep === 'tools') {
-    if (manual && !$('#manual-tools').open) return {step:3,title:'Open your tools.',copy:'Download the public challenge inputs.',target:guideControl('#manual-tools > summary'),action:'Open manual tools',run:() => { $('#manual-tools').open = true; renderLiveGuide(); }};
-    if (!manual && $('#agent-instructions').hidden) return {step:3,title:'Give the challenge to your agent.',copy:'Open the prompt for this instance.',target:$('#use-agent'),action:'Show agent prompt',run:() => { showAgentInstructions(); renderLiveGuide(); }};
-    if (!manual && guide.copyFailed) return {step:3,title:'Copy the prompt manually.',copy:'Select the prompt, then copy it.',target:$('#agent-instructions-text'),action:'Select prompt',run:selectAgentPrompt,
-      secondary:'I copied it',secondaryRun:() => completeGuideTools(guide,'agent')};
-    return {step:3,title:manual ? 'Download your challenge inputs.' : 'Give the challenge to your agent.',copy:manual ? guide.toolError || 'Save the JSON and investigate locally.' : 'Paste this prompt into your agent.',
-      target:manual ? $('#download-button') : $('#copy-agent-instructions'),extraTarget:manual ? null : $('#agent-instructions-text'),action:manual ? 'Download challenge JSON' : guide.copyBusy ? 'Copying…' : 'Copy agent prompt',disabled:manual ? guide.downloadBusy : guide.copyBusy,
-      run:() => manual ? downloadGuidedInputs(guide) : copyAgentInstructions(),secondary:guide.toolsReady ? 'Continue' : 'I have a result',secondaryRun:() => guide.toolsReady ? moveChallengeGuide(guide,'work') : guideActivate($('#open-submission'))};
+  // Restore older saved tours into the current agent-only journey.
+  if (!guide.challengeStep || guide.challengeStep === 'choice' || guide.approach !== 'agent') {
+    guide.approach = 'agent'; guide.challengeStep = 'tools'; guide.toolsReady = false;
   }
-  return {step:3,title:'Recover the secret locally.',copy:manual ? 'Return with your recovered key or result file.' : 'Your agent can submit for you. This page checks for its result.',
-    target:guideControl('#open-submission') || guideControl('#manual-tools > summary'),action:'Enter or upload my result',run:() => guideActivate($('#open-submission')),
-    secondary:manual ? 'Download inputs again' : 'Show agent prompt',secondaryRun:() => moveChallengeGuide(guide,'tools')};
+  if (guide.challengeStep === 'intro') return {step:2,title:'Let’s try a challenge.',copy:'Recover the shared secret from this instance. Your agent can do the work and submit the result.',target:guideControl('.challenge-top h3'),action:'Continue',run:() => moveChallengeGuide(guide,'tools')};
+  if (guide.challengeStep === 'tools') {
+    if (guide.copyFailed) return {step:3,title:'Copy the prompt manually.',copy:'Clipboard access was blocked. Select the prompt and copy it into your agent.',target:$('#use-agent'),action:'Select prompt',run:selectAgentPrompt,
+      secondary:'I copied it',secondaryRun:() => completeGuideTools(guide,'agent')};
+    return {step:3,title:'Connect your agent.',copy:'Paste this prompt into your coding agent. It asks the agent to fetch your instance, attempt the challenge and submit its result. If it needs access, approve the connection in your browser.',target:$('#use-agent'),action:guide.copyBusy ? 'Copying…' : 'Copy agent prompt',disabled:guide.copyBusy,
+      run:copyAgentInstructions,secondary:'View prompt',secondaryRun:showAgentInstructions};
+  }
+  return {step:4,waiting:true,title:'Waiting for your result.',copy:'Your agent can submit directly. This page updates when the result arrives.',
+    target:guideControl('#challenge-description'),action:'Check now',disabled:state.challengeLoading,run:() => loadChallenge({retry:true})};
 }
-function completeGuideTools(guide,approach) {
+function completeGuideTools(guide,approach,hadGuideFocus = false) {
   if (liveGuide !== guide || guide.owner !== state.user?.id || guide.challengeId !== state.challenge?.id || guide.approach !== approach || guide.challengeStep !== 'tools') return;
   guide[approach+'Ready'] = true; guide.toolsReady = true; guide.copyFailed = false;
+  if (approach === 'agent') {
+    // Disabling the copy action can release focus to the document while the
+    // clipboard promise is pending. Restore that focus, but never steal it
+    // from another control the participant has deliberately moved to.
+    const restoreFocus = liveGuidePanel.contains?.(document.activeElement) || $('#agent-instructions').contains?.(document.activeElement) || hadGuideFocus && document.activeElement === document.body;
+    rememberAgentHandoff(); endLiveGuide(); resetAgentInstructions(); renderChallenge();
+    if (restoreFocus) $('#use-agent').focus({preventScroll:true});
+    // Keep the normal challenge action in view after closing the guide.
+    const target = $('#challenge-active'), bounds = target.getBoundingClientRect?.();
+    const header = $('.site-header')?.getBoundingClientRect?.();
+    if (bounds && (bounds.top < (header?.bottom || 0) || bounds.top >= window.innerHeight)) target.scrollIntoView?.({block:'start',behavior:'instant'});
+    return;
+  }
   moveChallengeGuide(guide,'work');
 }
 function chooseGuidedApproach(approach) {
@@ -2053,15 +2080,13 @@ function chooseGuidedApproach(approach) {
   moveChallengeGuide(guide,'tools');
 }
 function liveBountyView(guide) {
-  if (!guide.bountyId) return {step:0, title:'Choose a bounty to contribute to.', copy:'Open a task accepting contributions and read its completion criteria. Choose work you can support with evidence.', target:guideControl('[data-bounty]'), action:'Browse open bounties', run:() => navigateTop('#bounties')};
+  if (!guide.bountyId) {
+    const task = guideControl('.bty-card-open');
+    return {step:0,title:task ? 'Choose a bounty.' : 'No active bounties yet.',copy:'A bounty is a research task with a point reward. Read what counts as a solution and how it will be checked before starting.',target:task,action:task ? 'Read this task' : 'Browse bounties',disabled:!task && state.screen === 'bounties',run:() => task ? guideActivate(task) : navigateTop('#bounties')};
+  }
   const noteField = guideControl('[name="contribution-note"]');
   if (noteField) {
-    let cited = false;
-    try { cited = window.CrucibleBountyAPI?.parseReferences(noteField.value, {single:true})?.length === 1; } catch { /* Keep guiding the citation until the shared parser accepts it. */ }
-    if (!cited) return {step:3, title:'Link the published evidence.', copy:'Use the exact published note revision and content hash. Your contribution stays tied to that evidence.', target:noteField, action:guide.note?.status === 'approved' ? 'Use my published note' : 'Enter the note citation', run:() => {
-      if (guide.note?.status === 'approved') { noteField.value = JSON.stringify({note_id:guide.note.id, revision:guide.note.revision, content_sha256:guide.note.hash}); noteField.dispatchEvent(new Event('input', {bubbles:true})); }
-      guideFocus(noteField);
-    }};
+    if (noteField.dataset.noteSelected !== 'true') return {step:3, title:'Choose your solution note.', copy:'Select your published note. The submission keeps the exact version you choose.', target:noteField, extraTarget:noteField.closest('.bty-note-picker')?.querySelector('.bty-note-dropdown'), action:'Choose a note', run:() => guideFocus(noteField)};
     const explanation = guideControl('[name="contribution-explanation"]');
     if (!explanation?.value.trim()) return {step:3, title:'Explain what your work establishes.', copy:'Explain how your solution meets the task’s completion criteria.', target:explanation, action:'Explain my contribution', run:() => guideFocus(explanation)};
     const submit = guideButton('Submit solution');
@@ -2093,6 +2118,12 @@ function reviewGuideField(guide,view) {
 }
 function liveGuideBackAction(guide,view) {
   if (view.done || guide.receipt || state.submitBusy || state.issueBusy || state.importBusy) return null;
+  if (guide.kind === 'challenge' && guide.introPhase) {
+    if (guide.introPhase === 'catalogue') return () => { endLiveGuide(); navigateTop('#home'); };
+    if (guide.introPhase === 'overview') return () => { guide.introPhase = 'catalogue'; saveLiveGuide(); navigateTop('#challenge'); };
+    if (guide.introPhase === 'stage') return () => { guide.introPhase = 'overview'; saveLiveGuide(); navigateTop(overviewRoute({id:guide.schemeId,version:guide.schemeVersion},{id:guide.profileId})); };
+    if (guide.challengeStep === 'intro') return () => { guide.introPhase = 'stage'; saveLiveGuide(); renderLiveGuide(); };
+  }
   if (guide.kind === 'challenge' && view.expired) return () => {
     if (submissionDialog.open) submissionDialog.close();
     if (guide.intro) moveChallengeGuide(guide,'intro'); else { endLiveGuide(); navigateTop('#home'); }
@@ -2103,7 +2134,7 @@ function liveGuideBackAction(guide,view) {
       const previous = fields.slice(0,Math.max(0,index)).filter(field => !field.optional).at(-1);
       return previous ? () => { guide.formField = previous.id; guideFocus(previous.target); renderLiveGuide(); } : () => { submissionDialog.close(); moveChallengeGuide(guide,'work'); };
     }
-    if (guide.challengeStep === 'tools') return () => moveChallengeGuide(guide,'choice');
+    if (guide.challengeStep === 'tools') return () => moveChallengeGuide(guide,'intro');
     if (guide.challengeStep === 'work') return () => moveChallengeGuide(guide,'tools');
     if (guide.challengeStep === 'choice') return () => moveChallengeGuide(guide,'intro');
     return () => { endLiveGuide(); navigateTop('#home'); };
@@ -2134,12 +2165,28 @@ async function pollLiveGuide() {
   liveGuidePollAt = Date.now() + 5000;
   liveGuidePolling = true;
   try {
-    if (guide.kind === 'challenge' && guide.challengeId && state.screen === 'scheme' && state.view === 'challenge' &&
-        state.challenge?.id === guide.challengeId && !state.challengeLoading && canSubmitChallenge(state.challenge)) await loadChallenge({background:true});
-    else if (guide.kind === 'challenge' && guide.challengeId && !guide.challengeSnapshot && state.challenge?.id !== guide.challengeId) await api('/api/challenges/' + encodeURIComponent(guide.challengeId) + '/download', undefined, {readRecovery:true});
+    if (guide.kind === 'challenge' && guide.challengeId && !guide.challengeSnapshot && state.challenge?.id !== guide.challengeId) await api('/api/challenges/' + encodeURIComponent(guide.challengeId) + '/download', undefined, {readRecovery:true});
     else if (guide.noteId && (!guide.note || guide.kind === 'bounty' && guide.note.status === 'submitted')) await api('/api/notebook/notes/' + encodeURIComponent(guide.noteId), undefined, {readRecovery:true});
   } catch { /* Existing workspace errors and explicit retries retain the user's work. */ }
   finally { liveGuidePolling = false; }
+}
+let challengeStatusPollAt = 0, challengeStatusPolling = false;
+async function pollChallengeStatus() {
+  if (documentRetired || document.hidden || !hasAccess() || state.screen !== 'scheme' || state.view !== 'challenge' || !state.challenge || !canSubmitChallenge(state.challenge) || state.challengeLoading || state.issueBusy || state.submitBusy || challengeStatusPolling || Date.now() < challengeStatusPollAt) return;
+  challengeStatusPollAt = Date.now() + 5000; challengeStatusPolling = true;
+  const challengeId = state.challenge.id, accountId = state.user?.id, csrf = state.csrf;
+  try {
+    await loadChallenge({background:true});
+    if (!hasAccess() || state.user?.id !== accountId || state.csrf !== csrf || state.challenge?.id !== challengeId) return;
+    const result = state.challenge.submission?.status || (state.challenge.status === 'solved' ? 'correct' : state.challenge.status === 'incorrect' ? 'incorrect' : null);
+    if (result) {
+      invalidateReadViews({resourceReports:false,activityKinds:['schemes']});
+      weeklyPersonalProgress = null; weeklyPersonalEpoch++; weeklyPersonalLoad = null;
+      refreshAccountPointsSoon();
+      if (result === 'correct') void refreshRecoveryViews();
+    }
+  } catch { /* Retain the last confirmed status; retry only while this page is active. */ }
+  finally { challengeStatusPolling = false; }
 }
 function startSiteTutorial() { closePrimaryNavigation(); closePointsPopover(); return newcomerOrientation?.start(); }
 $('#how-it-works').addEventListener('click',startSiteTutorial);
@@ -2151,46 +2198,51 @@ function orientationPageSteps(route = window.location.hash || '#home') {
     step('#catalogue-workspace .kem-name','Schemes','Schemes are cryptographic constructions. Open one to try a challenge.','#catalogue-title'),
     step('#propose-scheme-button','Propose a scheme','Submit your own construction for review.')
   ];
-  if (path === '#challenge' && params.get('view') === 'map') return [
-    step('#nav-challenge','Scheme map','Explore how constructions relate. Select a scheme for its details.','#primary-nav-toggle')
+  if (['#challenge','#notebook'].includes(path) && params.get('view') === 'map') return [
+    {...step('[data-scheme]','Scheme map','Each item is a scheme. Lines show documented relationships, not a ranking of security. Select a scheme to read its details.','[data-nb="notes-title"]'),root:'.nb-map-panel > div:not([hidden])'}
   ];
   if (path.startsWith('#challenge/') && params.get('view') && params.get('view') !== 'challenge') return [
-    step('#workspace .workspace-tabs','Scheme views','Switch between challenge inputs, results and cost estimates.'),
-    step('#profile-select','Parameter stages','Compare different settings for this scheme.')
+    step('#workspace .workspace-tabs','Scheme views','Switch between recovery records, the challenge and its protocol.'),
+    step('#tier-size-rail,#parameter-set-options','Parameter stages','Compare different settings for this scheme.')
   ];
   if (path.startsWith('#challenge/')) return [
-    step('#profile-select','Choose a level','Start with smaller parameters, then test larger ones.'),
-    step('#challenge-empty:not([hidden]),#challenge-active:not([hidden])','Your challenge','Fresh inputs for this scheme at your chosen level. Recover the shared secret.'),
-    ...(guideControl('#use-agent') ? [step('#use-agent','Choose your tools','Use an agent or work locally. Submit your key, method and compute details.')] : [step('#issue-button','Start a challenge','Get an instance to reveal your inputs and submission controls.')])
+    step('#tier-size-rail,#parameter-set-options','Choose a level','Start with smaller parameters, then test larger ones.'),
+    step('#challenge-empty:not([hidden]) h3,#challenge-active:not([hidden]) h3','Your challenge','Fresh inputs for this scheme at your chosen level. Recover the shared secret.'),
+    ...(guideControl('#use-agent') ? [step('#use-agent','Work with an agent','Connect your agent to retrieve the instance and submit its result.')] : [step('#issue-button','Start a challenge','Get an instance for your agent to work on.')])
   ];
   if (path.startsWith('#scheme/')) return [
-    step('.overview-heading','Scheme overview','Inspect the construction and its current recovery record.'),
+    step('#overview-title','Scheme overview','Inspect the construction and its current recovery record.'),
     step('#overview-challenges','Try a challenge','Choose a level and get your own challenge inputs.'),
-    step('#overview-assumptions','Check the argument','Read the assumptions behind the scheme.')
+    step('#overview-justifications','Security and correctness','Read why the scheme should resist attacks and why its two sides should agree on the same shared secret.','#overview-title')
   ];
   if (path === '#bounties' || path === '#notebook' && params.get('view') === 'bounties') {
     if (params.get('compose')) return [step('.bty-composer','Propose a bounty','Define the task, completion criteria and verification plan. Save privately before requesting admission.')];
     if (params.get('bounty')) return [
-      step('.bty-detail-heading','The bounty','Read the exact task and its reward.'),
+      step('.bty-detail-heading h1,.bty-detail-heading h2','The bounty','Read the exact task and its reward.'),
       step('.bty-detail-tabs','Task and starting notes','Read the task and its linked evidence.'),
       step('.bty-actions','Submit a solution','Link a published solution note. An independent reviewer checks completion before awarding points.')
     ];
     return [
       step('.bty-question','Research bounties','Choose a task to read its completion criteria and review plan.','.bty-heading'),
-      step('.bty-sort','Find a task','Sort by points or how open-ended the task is.'),
-      step('.bty-heading-actions','Propose a bounty','Your monthly allowance can support new bounties and boosts.')
+      step('.bty-sort select','Find a task','Sort by reward to find a task you want to take on.'),
+      step('[data-boost-task]','Boost a bounty','A boost uses your monthly bounty allowance to add reward points to a task. It draws attention to research you want solved. You’ll see the cost before confirming.','.bty-allowance'),
+      step('.bty-heading-actions button','Propose a bounty','Your monthly allowance can support new bounties and boosts.')
     ];
   }
+  if (path === '#notebook' && params.get('view') === 'timeline') return [
+    step('.nb-timeline-card','Notes over time','This timeline shows the growth of the notebook. It counts notes; it does not measure their quality.'),
+    step('[data-nb="visualization-back"]','Back to research','Return to Notes to read, search or write a note.')
+  ];
   if (path === '#notebook') return params.get('note') ? [
-    step('.nb-reader-heading','Research note','Read the claim, conditions and evidence for this exact revision.'),
-    step('.nb-full,.nb-reader-summary','Build on the evidence','Use exact revision links when citing a note.')
+    step('.nb-full-title','Research note','Start with the Human Explanation. Research details holds any longer technical material.'),
+    step('.nb-reader-views','Build on the evidence','You can reference a section when building on an argument.')
   ] : [
-    step('#notebook-workspace .nb-toolbar','Research notes','Find evidence and ideas by title, tag or note number.'),
+    step('#notebook-workspace [data-nb="search"]','Research notes','Find evidence and ideas by title, tag or note number.'),
     step('[data-nb="new"]','Write a note','Save privately, then request publication when ready.')
   ];
   if (path === '#activity') return [
     step('.activity-tabs','Your activity','Switch between challenge attempts, bounties and notes.'),
-    step('#activity-pagination','Follow your submissions','Open an entry to inspect its result or review status.')
+    step('#activity-workspace .activity-list','Follow your submissions','Open an entry to inspect its result or review status.','#activity-title')
   ];
   if (path === '#people') return [
     step('#people-title','Leaderboard','Compare contributions and points.'),
@@ -2198,7 +2250,7 @@ function orientationPageSteps(route = window.location.hash || '#home') {
   ];
   if (path.startsWith('#person/')) return [step('#person-title','Researcher profile','Browse this researcher’s schemes, notes, bounties and recorded contributions.')];
   if (path === '#about') return [
-    step('.about-intro','About Crucible','A place to propose cryptography and test its limits.'),
+    step('.about-intro h2','About Crucible','A place to propose cryptography and test its limits.'),
     step('#about-principles-title','How we work','Read the principles behind research and review.')
   ];
   return [step(workspaceSelector(state.screen)+' h1','This page','Use the page controls to explore. All features opens the site overview.')];
@@ -2228,22 +2280,37 @@ function scheduleGuidePosition() {
   liveGuidePositionFrame = window.requestAnimationFrame(() => { liveGuidePositionFrame = null; positionLiveGuide(); });
 }
 function guideAnchor(element) {
-  // Catalogue links belong to a complete row. Form controls and cards use
-  // their own border boxes, without an offset that straddles adjacent content.
-  return element?.classList.contains('kem-name') ? element.closest('tr') || element : element;
+  // An SVG group's bounding box includes labels and badges outside its card.
+  // Follow the drawn card itself; ordinary controls keep their native shape.
+  return element?.matches?.('g[data-scheme]') ? element.querySelector('rect.point-box') || element : element;
 }
 function guideRectangle(element) {
-  const anchor = guideAnchor(element), box = anchor.getBoundingClientRect();
+  const anchor = guideAnchor(element);
+  let nativeBox = anchor.getBoundingClientRect();
   const style = window.getComputedStyle(anchor);
+  // A heading's layout box often spans the entire column. Highlight its text,
+  // not the empty space beside it. This never changes the underlying layout.
+  if (anchor.matches('h1,h2,h3,h4,p') && document.createRange) {
+    const range = document.createRange(); range.selectNodeContents(anchor);
+    const textBox = range.getBoundingClientRect?.();
+    if (textBox?.width && textBox.height) nativeBox = textBox;
+  }
+  const padding = Math.max(0,Math.min(5,nativeBox.left-4,window.innerWidth-nativeBox.right-4));
+  const box = {left:nativeBox.left-padding,right:nativeBox.right+padding,top:nativeBox.top-padding,bottom:nativeBox.bottom+padding,width:nativeBox.width+padding*2,height:nativeBox.height+padding*2};
   const length = (value,size) => Math.max(0,(parseFloat(value) || 0) * (value?.endsWith('%') ? size / 100 : 1));
   let corners = ['TopLeft','TopRight','BottomRight','BottomLeft'].map(corner => {
     const values = (style['border'+corner+'Radius'] || '0').trim().split(/\s+/);
-    const x = length(values[0],box.width), y = length(values[1] || values[0],box.height);
+    const x = length(values[0],nativeBox.width), y = length(values[1] || values[0],nativeBox.height);
     return x && y ? [x,y] : [0,0];
   });
-  // Follow native rounded controls exactly; unboxed text gets a soft wash.
-  const radius = anchor.matches('input[type="checkbox"]') ? 2 : anchor.matches('input[type="radio"]') ? Math.min(box.width,box.height)/2 : Math.min(6,box.width/2,box.height/2);
-  corners = corners.map(([x,y]) => x || y ? [x,y] : [radius,radius]);
+  if (anchor.tagName.toLowerCase() === 'rect') {
+    const rx = Number(anchor.getAttribute('rx') || anchor.getAttribute('ry') || 0), ry = Number(anchor.getAttribute('ry') || anchor.getAttribute('rx') || 0);
+    corners = corners.map(() => [rx*nativeBox.width/(Number(anchor.getAttribute('width')) || nativeBox.width),ry*nativeBox.height/(Number(anchor.getAttribute('height')) || nativeBox.height)]);
+  }
+  if (anchor.matches('input[type="checkbox"]')) corners = corners.map(() => [2,2]);
+  if (anchor.matches('input[type="radio"]')) corners = corners.map(() => [nativeBox.width/2,nativeBox.height/2]);
+  const factor = Math.min(1,nativeBox.width/(corners[0][0]+corners[1][0] || 1),nativeBox.width/(corners[3][0]+corners[2][0] || 1),nativeBox.height/(corners[0][1]+corners[3][1] || 1),nativeBox.height/(corners[1][1]+corners[2][1] || 1));
+  corners = corners.map(pair => pair.map(value => value*factor+padding));
   return {left:box.left,top:box.top,right:box.right,bottom:box.bottom,width:box.width,height:box.height,corners};
 }
 function roundedGuideRectangle(rect, inset = 0) {
@@ -2262,7 +2329,9 @@ function positionGuide({panel,overlay,target,extraTarget,minimized = false,adjus
   if (!panel || panel.hidden || !panel.getBoundingClientRect || !overlay) return;
   const viewport = window.visualViewport, vx = viewport?.offsetLeft || 0, vy = viewport?.offsetTop || 0;
   const width = viewport?.width || window.innerWidth, height = viewport?.height || window.innerHeight, edge = 16, gap = 44;
-  const header = $('.site-header')?.getBoundingClientRect(), headerBottom = panel.closest('dialog') ? vy : Math.max(vy,Math.min(vy+height,header?.bottom || vy));
+  const header = $('.site-header')?.getBoundingClientRect();
+  const overPage = !panel.closest('dialog') || panel.closest('.orientation-tour');
+  const headerBottom = overPage ? Math.max(vy,Math.min(vy+height,header?.bottom || vy)) : vy;
   if (minimized) overlay.setAttribute('hidden',''); else overlay.removeAttribute('hidden');
   panel.classList.toggle('is-minimized',minimized);
   panel.style.maxHeight = Math.max(110,height-edge*2-(headerBottom-vy)) + 'px';
@@ -2270,7 +2339,7 @@ function positionGuide({panel,overlay,target,extraTarget,minimized = false,adjus
     panel.style.width = 'auto'; const small = panel.getBoundingClientRect();
     panel.style.left = Math.max(vx+edge,vx+width-small.width-edge) + 'px'; panel.style.top = vy+height-small.height-edge + 'px'; return;
   }
-  panel.style.width = Math.min(340,width-edge*2) + 'px';
+  panel.style.width = Math.min(380,width-edge*2) + 'px';
   const box = panel.getBoundingClientRect(), pw = box.width, ph = box.height;
   target = guideVisible(target) ? target : null; const focused = document.activeElement;
   const editing = focused && !panel.contains(focused) && /^(INPUT|TEXTAREA|SELECT)$/.test(focused.tagName) && guideVisible(focused);
@@ -2314,7 +2383,7 @@ function positionGuide({panel,overlay,target,extraTarget,minimized = false,adjus
     if (shift > 0 && placement.top-shift >= floor && (!active || active.top-shift >= floor) ||
         shift < 0 && placement.bottom-shift <= ceiling && (!active || active.bottom-shift <= ceiling)) {
       const before = modal?.open ? modal.scrollTop : window.scrollY;
-      if (modal?.open) modal.scrollTop += shift; else window.scrollBy?.(0,shift);
+      if (modal?.open) modal.scrollTop += shift; else window.scrollBy?.({top:shift,behavior:'instant'});
       const after = modal?.open ? modal.scrollTop : window.scrollY;
       if (Math.abs(after-before) > 1) return positionGuide({panel,overlay,target,extraTarget,minimized,adjusted:true});
     }
@@ -2372,6 +2441,23 @@ function renderLiveGuide() {
   restoreLiveGuide();
   const guide = liveGuide;
   if (!guide) return;
+  // Follow real navigation during the introduction. No challenge is issued
+  // until the participant explicitly requests it on the challenge page.
+  if (guide.introPhase === 'catalogue' && state.screen === 'overview') {
+    const scheme = selectedScheme(), first = scheme && orderedProfiles(scheme)[0];
+    if (first) { guide.schemeId = scheme.id; guide.schemeVersion = String(scheme.version); guide.profileId = profileId(first); guide.introPhase = 'overview'; saveLiveGuide(); }
+  }
+  const sameScheme = state.schemeId === guide.schemeId && state.schemeVersion === guide.schemeVersion;
+  if (guide.introPhase === 'overview' && sameScheme && state.screen === 'scheme' && state.view === 'challenge') { guide.introPhase = 'stage'; saveLiveGuide(); }
+  if (guide.introPhase === 'stage' && sameScheme && state.screen === 'scheme' && state.view === 'challenge' && state.profile) {
+    if (guide.profileId !== profileId()) { guide.profileId = profileId(); guide.challengeId = null; guide.challengeSnapshot = null; saveLiveGuide(); }
+  }
+  const introductoryPage = guide.introPhase === 'catalogue' && state.screen === 'catalogue' || guide.introPhase === 'overview' && state.screen === 'overview' && sameScheme;
+  if (guide.kind === 'challenge' && guide.intro && guide.schemeId && !introductoryPage && !(state.screen === 'scheme' && state.view === 'challenge' && sameScheme && profileId() === guide.profileId)) {
+    panel.hidden = true; liveGuideOverlay?.setAttribute('hidden','');
+    liveGuideHighlight?.classList.remove('guide-target'); liveGuideHighlight = null;
+    return;
+  }
   const refreshingChallenge = guide.kind === 'challenge' && state.challengeLoading && guide.challengeId && state.screen === 'scheme' && state.view === 'challenge' && state.schemeId === guide.schemeId && state.schemeVersion === guide.schemeVersion && profileId() === guide.profileId;
   if (refreshingChallenge && liveGuideCurrentView && !panel.hidden && !submissionDialog.open) {
     panel.setAttribute('aria-busy','true');
@@ -2388,19 +2474,21 @@ function renderLiveGuide() {
   else if (guide.kind === 'bounty') view = liveBountyView(guide);
   else view = liveGuideNoteView(guide);
   if (guide.intro && guide.kind === 'challenge') {
-    view = {...view,step:Math.max(0,view.step-2),total:3};
+    view = guide.introPhase ? {...view,step:['catalogue','overview','stage'].includes(guide.introPhase) ? view.step : Math.min(4,view.step+1),total:5} : {...view,step:Math.max(0,view.step-2),total:2};
   }
   view = reviewGuideField(guide,view);
   const dialogs = [...document.querySelectorAll('dialog')].filter(element => element.open);
   const dialog = dialogs[dialogs.length - 1];
+  panel.classList.toggle('is-waiting',Boolean(view.waiting));
+  panel.classList.toggle('is-minimized',liveGuideMinimized);
   const host = dialog || $('#guide-slot'), overlay = guideOverlay();
   if (panel.parentElement !== host) { panel.remove(); host.append(panel); }
   if (overlay && overlay.parentElement !== host) { overlay.remove(); host.prepend(overlay); }
   panel.hidden = false;
   if (!view.target || !guideVisible(view.target)) view.target = guideControl(workspaceSelector(state.screen) + ' h1') || guideControl('#account-handle');
   revealIntroTarget(guide,view);
+  const targetChanged = liveGuideHighlight !== (view.target || null) || guide.extraTarget !== view.extraTarget;
   guide.extraTarget = view.extraTarget;
-  const targetChanged = liveGuideHighlight !== (view.target || null);
   if (targetChanged) {
     liveGuideHighlight?.classList.remove('guide-target'); liveGuideHighlight = view.target || null; liveGuideHighlight?.classList.add('guide-target');
     liveGuideResizeObserver?.disconnect(); liveGuideResizeObserver?.observe(panel);
@@ -2449,10 +2537,6 @@ function renderLiveGuide() {
 document.addEventListener('input', () => { if (liveGuide) setTimeout(renderLiveGuide, 0); });
 document.addEventListener('change', () => { if (liveGuide) setTimeout(renderLiveGuide, 0); });
 document.addEventListener('click', () => { if (liveGuide) setTimeout(renderLiveGuide, 0); });
-document.addEventListener('click',event => {
-  if (!liveGuide || event.guideOwnerAtStart !== liveGuide || event.startedInGuide || liveGuideMinimized || orientationSuspended) return;
-  liveGuideMinimized = true; liveGuideView = ''; saveLiveGuide(); renderLiveGuide();
-});
 document.addEventListener('focusin', scheduleGuidePosition);
 document.addEventListener('scroll', scheduleGuidePosition, true);
 window.addEventListener('resize', () => {
@@ -2478,7 +2562,7 @@ $('#submission-dialog').addEventListener('focusin',event => {
   }
 });
 $('#submission-dialog').addEventListener('close',() => { if (liveGuide?.kind === 'challenge') { liveGuideView = ''; renderLiveGuide(); } });
-setInterval(renderLiveGuide, 1000);
+setInterval(() => { renderLiveGuide(); void pollChallengeStatus(); }, 1000);
 
 function askChallengeGuide(trigger, scheme = null, profile = null) {
   if (!hasAccess() || !state.user || documentRetired || !scheme || !profile || !['home','catalogue'].includes(state.screen) || [...document.querySelectorAll('dialog')].some(dialog => dialog.open)) return;
@@ -2510,8 +2594,8 @@ $('#challenge-start-own').addEventListener('click',() => chooseChallengeGuide(fa
 function renderHomeAccount() {
   const member = hasAccess() && Boolean(state.user);
   $('#home-workspace').classList.toggle('is-member', member);
-  $('#home-tour').hidden = !member; $('#home-bounty-option').hidden = !bountyFeatureAvailable();
   $('#home-get-started').hidden = !member;
+  $('#home-agent-entry').hidden = !member;
   if (!member) { guidedChallengeApproach = null; $('#home-guide-content').replaceChildren(); endLiveGuide(); }
   if (member) renderLiveGuide();
 }
@@ -2528,9 +2612,9 @@ async function startIntroChallenge() {
     if (!current() || window.location.hash !== origin) return;
     const scheme = state.schemes.find(item => item.id === 'teaching-dh-kem' && !generationUnavailable(item)), first = scheme && orderedProfiles(scheme)[0];
     if (!first) throw Error('The introductory challenge is unavailable. Please try again.');
-    startLiveGuide('challenge',{schemeId:scheme.id,schemeVersion:String(scheme.version),profileId:profileId(first),intro:true,challengeStep:'intro'});
+    startLiveGuide('challenge',{schemeId:scheme.id,schemeVersion:String(scheme.version),profileId:profileId(first),intro:true,introPhase:'catalogue',challengeStep:'intro'});
     liveGuidePanel.hidden = true; liveGuideOverlay?.setAttribute('hidden','');
-    navigateTop(schemeRoute(scheme,first,'challenge'));
+    navigateTop('#challenge');
   } catch (error) {
     if (!current() || window.location.hash !== origin) return;
     if (state.screen === 'home') { status.textContent = error.message; status.hidden = false; } else globalError(error.message);
@@ -2555,6 +2639,35 @@ function featuredHomeScheme(timestamp = now()) {
   return schemes.length ? schemes[((week % schemes.length) + schemes.length) % schemes.length] : null;
 }
 let weeklyPersonalProgress = null, weeklyPersonalLoad = null, weeklyPersonalEpoch = 0;
+let weeklyRewardTooltip = null;
+function closeWeeklyRewardTooltip() {
+  if (weeklyRewardTooltip?.explanation.matches(':popover-open')) weeklyRewardTooltip.explanation.hidePopover();
+  weeklyRewardTooltip = null;
+}
+function positionWeeklyRewardTooltip(reward, explanation) {
+  const anchor = reward.getBoundingClientRect(), box = explanation.getBoundingClientRect();
+  const edge = 12, floor = ($('.site-header')?.getBoundingClientRect().bottom || 0)+edge;
+  explanation.style.left = Math.max(edge,Math.min(window.innerWidth-box.width-edge,anchor.right-box.width))+'px';
+  const below = anchor.bottom+10;
+  explanation.style.top = Math.max(floor,Math.min(window.innerHeight-box.height-edge,below+box.height <= window.innerHeight-edge ? below : anchor.top-box.height-10))+'px';
+}
+function showWeeklyRewardTooltip(reward, explanation) {
+  if (!reward.isConnected || !explanation.showPopover || !guideVisible(reward)) return;
+  closeWeeklyRewardTooltip();
+  explanation.showPopover(); weeklyRewardTooltip = {reward,explanation};
+  positionWeeklyRewardTooltip(reward,explanation);
+}
+for (const type of ['scroll','resize']) window.addEventListener(type,() => {
+  if (!weeklyRewardTooltip) return;
+  const {reward,explanation} = weeklyRewardTooltip;
+  // Keyboard focus can scroll its card into view after the focus event.
+  // Keep the explanation attached instead of immediately dismissing it.
+  const card = reward.closest('.home-weekly-card,.catalogue-weekly-card');
+  if (card === document.activeElement && card.matches(':focus-visible') && guideVisible(reward)) positionWeeklyRewardTooltip(reward,explanation);
+  else closeWeeklyRewardTooltip();
+},true);
+for (const type of ['hashchange','pagehide']) window.addEventListener(type,closeWeeklyRewardTooltip,true);
+document.addEventListener('keydown',event => { if (event.key === 'Escape') closeWeeklyRewardTooltip(); });
 function weeklyPerson() {
   return weeklyPersonalProgress?.owner === state.user?.id && weeklyPersonalProgress?.csrf === state.csrf ? weeklyPersonalProgress.person : null;
 }
@@ -2580,12 +2693,22 @@ function paintWeeklyProgress(card,scheme) {
   const available = enrolled && frontier < profiles.length-1 && person?.score_status !== 'reviewer';
   const stamp = JSON.stringify([available,earned,state.recoveryScoring?.record_advance_points]);
   if (reward.dataset.stamp !== stamp) {
+    if (weeklyRewardTooltip?.reward === reward) closeWeeklyRewardTooltip();
+    reward.onpointerenter = reward.onpointerleave = card.onfocus = card.onblur = card.onpointerdown = null;
     reward.dataset.stamp = stamp; reward.replaceChildren(); card.removeAttribute('aria-describedby');
     if (available) {
       const points = node('span',undefined,'points-badge weekly-points '+(card.classList.contains('catalogue-weekly-card') ? 'catalogue-weekly-points' : 'home-weekly-points'));
       points.append(node('strong',pointAmount(state.recoveryScoring.record_advance_points)),node('span','points'));
       const explanation = node('span','Set a new community record to earn '+state.recoveryScoring.record_advance_points+' points. Each new frontier advance counts.','weekly-reward-caption');
       explanation.id = (card.classList.contains('catalogue-weekly-card') ? 'catalogue' : 'home')+'-weekly-reward-explanation'; explanation.setAttribute('role','tooltip');
+      explanation.setAttribute('popover','manual');
+      reward.onpointerenter = event => { if (event.pointerType !== 'touch') showWeeklyRewardTooltip(reward,explanation); };
+      reward.onpointerleave = () => { if (document.activeElement !== card || !card.matches(':focus-visible')) closeWeeklyRewardTooltip(); };
+      // Clicking the stage rail also focuses its enclosing link. Only keyboard
+      // focus should open reward help; pointer focus is not interest in points.
+      card.onfocus = () => { if (card.matches(':focus-visible')) showWeeklyRewardTooltip(reward,explanation); };
+      card.onblur = closeWeeklyRewardTooltip;
+      card.onpointerdown = closeWeeklyRewardTooltip;
       points.setAttribute('aria-label',state.recoveryScoring.record_advance_points+' points'); card.setAttribute('aria-describedby',explanation.id);
       reward.append(points,explanation);
     } else if (earned) reward.append(node('span','Record bonus earned','weekly-bonus-earned'));
@@ -2616,6 +2739,46 @@ async function loadWeeklyPersonalProgress() {
   weeklyPersonalLoad = task;
   try { await task; } finally { if (weeklyPersonalLoad === task) weeklyPersonalLoad = null; }
 }
+function attachWeeklyStageExplorer(link, track, scheme, profiles, initial) {
+  if (namedParameters(scheme) || !profiles.length) return;
+  let selected = null;
+  const initialIndex = profiles.indexOf(initial);
+  const cursor = node('span',undefined,'weekly-stage-cursor'); cursor.setAttribute('aria-hidden','true');
+  const preview = node('span',undefined,'weekly-stage-preview'); preview.setAttribute('aria-hidden','true');
+  track.append(cursor,preview); track.classList.add('is-interactive');
+  link.setAttribute('aria-keyshortcuts','ArrowLeft ArrowRight Home End');
+  const choose = index => {
+    selected = index;
+    const profile = profiles[index ?? initialIndex], label = profileLabel(profile,scheme);
+    link.href = schemeRoute(scheme,profile,'challenge');
+    link.setAttribute('aria-label',scheme.name+' — try '+label+'. Use arrow keys to choose a stage, then Enter to open.');
+    cursor.hidden = preview.hidden = index === null;
+    if (index !== null) {
+      const position = 100*(index+1)/profiles.length;
+      cursor.style.left = position+'%'; preview.style.left = 'clamp(42px, '+position+'%, calc(100% - 42px))';
+      preview.textContent = label;
+    }
+  };
+  const pointerIndex = event => {
+    const box = track.getBoundingClientRect();
+    return Math.max(0,Math.min(profiles.length-1,Math.round((event.clientX-box.left)/box.width*profiles.length)-1));
+  };
+  track.addEventListener('pointermove',event => { if (event.pointerType !== 'touch') choose(pointerIndex(event)); });
+  track.addEventListener('pointerdown',event => { if (!event.button) choose(pointerIndex(event)); });
+  track.addEventListener('pointerleave',event => { if (event.pointerType !== 'touch') choose(null); });
+  // Other parts of the card keep their original next-challenge destination.
+  link.addEventListener('pointerdown',event => { if (!track.contains(event.target)) choose(null); });
+  link.addEventListener('keydown',event => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const position = selected ?? initialIndex;
+    const next = {ArrowLeft:position-1,ArrowRight:position+1,Home:0,End:profiles.length-1};
+    if (!(event.key in next)) return;
+    event.preventDefault(); closeWeeklyRewardTooltip();
+    choose(Math.max(0,Math.min(profiles.length-1,next[event.key])));
+  });
+  link.addEventListener('blur',() => choose(null));
+  choose(null);
+}
 function createWeeklyChallengeCard(scheme, {compact = false} = {}) {
   const profiles = orderedProfiles(scheme), recovered = new Set(recoveredProfileIds(scheme));
   const frontier = Math.max(-1,profiles.findIndex(item => profileId(item) === scheme.largest_recovered_profile_id),...profiles.map((item,index) => recovered.has(profileId(item)) ? index : -1));
@@ -2625,7 +2788,7 @@ function createWeeklyChallengeCard(scheme, {compact = false} = {}) {
   link.href = schemeRoute(scheme,profile,'challenge');
   link.addEventListener('click',event => {
     if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    event.preventDefault(); askChallengeGuide(link,scheme,profile);
+    event.preventDefault(); endLiveGuide(); navigateTop(link.getAttribute('href'));
   });
   const art = document.createElementNS('http://www.w3.org/2000/svg','svg'); art.setAttribute('viewBox','0 0 180 180'); art.setAttribute('class','home-weekly-art'); art.setAttribute('aria-hidden','true');
   for (const radius of [34,59,82]) { const circle = document.createElementNS('http://www.w3.org/2000/svg','circle'); circle.setAttribute('cx','90'); circle.setAttribute('cy','90'); circle.setAttribute('r',radius); art.append(circle); }
@@ -2646,6 +2809,7 @@ function createWeeklyChallengeCard(scheme, {compact = false} = {}) {
   marker.hidden = frontier < 0; marker.style.left = (100*(frontier+1)/profiles.length)+'%';
   track.append(fill,you,marker); progress.append(labels,track); link.append(progress);
   const action = node('span',undefined,'weekly-challenge-action'); action.append(node('span','Try challenge'),node('span','→','action-arrow')); link.append(action);
+  attachWeeklyStageExplorer(link,track,scheme,profiles,profile);
   paintWeeklyProgress(link,scheme); void loadWeeklyPersonalProgress();
   return link;
 }
@@ -2848,7 +3012,7 @@ function showHome(focus = false) {
   if (['propose','reviews'].includes(state.screen)) leaveProposalPage();
   if (recoveryDialog.open) recoveryDialog.close(); state.challengeStartIntent = null; state.screen = 'home';
   state.challengeRequest++; state.leaderboardRequest++; state.historyRequest++; state.peopleRequest++; state.personRequest++;
-  showWorkspace('home'); renderHomeAccount(); document.title = 'crucible — Find new cryptography. Test its limits.'; void renderHomeGuide(focus);
+  showWorkspace('home'); renderHomeAccount(); document.title = 'crucible — Find new cryptography.'; void renderHomeGuide(focus);
 }
 function workspaceSelector(screen) {
   return {home: '#home-workspace', loading: '#route-loading', access: '#access-workspace', scheme: '#workspace', overview: '#overview-workspace', assumptions: '#assumptions-workspace', notebook: '#notebook-workspace', bounties: '#notebook-workspace', 'scheme-map': '#notebook-workspace', reviews: '#review-workspace', research: '#research-workspace', about: '#about-workspace', propose: '#proposal-workspace', people: '#people-workspace', activity: '#activity-workspace', person: '#person-workspace', connect: '#connect-workspace'}[screen] || '#catalogue-workspace';
@@ -3594,7 +3758,7 @@ async function refreshProfiles({background = false} = {}) {
         state.profileMetadataPending = selectionKey();
         refreshProfileRecoveryStyles(scheme);
       }
-      else renderProfiles(null, {details: (!background || metadataChanged || state.profileMetadataPending === selectionKey()) && (state.view === 'protocol' || $('#scheme-specifics').open)});
+      else renderProfiles(null, {details: (!background || metadataChanged || state.profileMetadataPending === selectionKey()) && state.view === 'protocol'});
     }
   }
   return true;
@@ -3915,6 +4079,9 @@ function agentInstructions(challenge) {
 function agentInstructionsKey() {
   return state.user && state.challenge ? JSON.stringify([state.user.id, state.challenge.id, canSubmitChallenge(state.challenge)]) : null;
 }
+function rememberAgentHandoff() {
+  state.agentHandoff = {accountId:state.user.id,csrf:state.csrf,challengeId:state.challenge.id};
+}
 function updateAgentAction() {
   setText('#use-agent','Work with an agent');
   if (!$('#agent-instructions').hidden && state.agentInstructionsKey !== agentInstructionsKey()) showAgentInstructions();
@@ -3922,6 +4089,7 @@ function updateAgentAction() {
 function resetAgentInstructions() {
   agentCopyRequest++; clearTimeout(agentCopyTimer); setText('#copy-agent-instructions','Copy prompt'); $('#copy-agent-instructions').disabled = false; $('#agent-copy-status').hidden = true;
   state.agentInstructionsKey = null;
+  if ($('#agent-instructions').matches(':popover-open')) $('#agent-instructions').hidePopover();
   $('#agent-instructions').hidden = true;
   $('#use-agent').setAttribute('aria-expanded', 'false');
   setText('#agent-instructions-text', '');
@@ -3935,6 +4103,7 @@ function showAgentInstructions() {
   setText('#agent-followup-request', '“' + agentFollowupRequest() + '”');
   $('#agent-instructions').hidden = false;
   $('#use-agent').setAttribute('aria-expanded', 'true');
+  if (!$('#agent-instructions').matches(':popover-open')) { $('#agent-instructions').showPopover?.(); $('#copy-agent-instructions').focus({preventScroll:true}); }
 }
 function toggleAgentInstructions() {
   if (liveGuide?.kind === 'challenge' && (liveGuide.approach !== 'agent' || liveGuide.challengeStep === 'choice')) { chooseGuidedApproach('agent'); return; }
@@ -3949,6 +4118,7 @@ function selectAgentPrompt() {
 let agentCopyRequest = 0, agentCopyTimer = null;
 async function copyAgentInstructions() {
   if (!state.challenge || !state.user || $('#copy-agent-instructions').disabled) return false;
+  const hadGuideFocus = liveGuidePanel.contains?.(document.activeElement) || $('#agent-instructions').contains?.(document.activeElement);
   const challenge = state.challenge, account = state.user.id, csrf = state.csrf, epoch = documentEpoch, owner = liveGuide, request = ++agentCopyRequest;
   const current = () => ownsDocument(epoch) && request === agentCopyRequest && state.challenge?.id === challenge.id && state.user?.id === account && state.csrf === csrf && state.screen === 'scheme' && state.view === 'challenge';
   const button = $('#copy-agent-instructions'); clearTimeout(agentCopyTimer); button.disabled = true;
@@ -3958,7 +4128,8 @@ async function copyAgentInstructions() {
     if (!current()) return false;
     setText('#copy-agent-instructions','Copied'); $('#agent-copy-status').hidden = true;
     agentCopyTimer = setTimeout(() => { if (current()) setText('#copy-agent-instructions','Copy prompt'); },2200);
-    if (liveGuide === owner && owner?.kind === 'challenge') completeGuideTools(owner,'agent');
+    if (liveGuide === owner && owner?.kind === 'challenge') completeGuideTools(owner,'agent',hadGuideFocus);
+    else if (liveGuide === owner) { rememberAgentHandoff(); renderChallenge(); }
     return true;
   } catch {
     if (!current()) return false;
@@ -4756,6 +4927,14 @@ function schemeArgument(data, category) {
     dependencies:group.assumptions.map(premise => premise && typeof premise === 'object' ?
       {statement:{...premise, definition:premise.formal_statement}, stages:premise.stages} : null)};
 }
+function schemeReadingSource(argument) {
+  const source = argument?.source, explanation = argument?.reasoning_source;
+  if (!exactNoteRoute(source)) return null;
+  // Humans enter through the explanation in the same exact revision. The
+  // formal argument and its dependencies remain independently addressable.
+  return explanation?.id === source.id && explanation.revision === source.revision &&
+    explanation.content_sha256 === source.content_sha256 && exactNoteRoute(explanation) ? explanation : source;
+}
 function applySchemeNoteLink(scheme) {
   const anchor = $('#overview-assumptions');
   const presented = state.noteJustificationsAvailable === true;
@@ -4763,7 +4942,7 @@ function applySchemeNoteLink(scheme) {
   $('#overview-justifications').hidden = !presented;
   for (const category of ['security', 'correctness']) {
     const button = $('#overview-' + category + '-button'), argument = schemeArgument(graphNoteSource(scheme), category);
-    const href = presented && (exactNoteRoute(argument?.source) || argumentRosterRoute(argument?.presentation));
+    const href = presented && (exactNoteRoute(schemeReadingSource(argument)) || argumentRosterRoute(argument?.presentation));
     button.setAttribute('aria-haspopup', 'dialog');
     button.setAttribute('aria-controls', 'scheme-assumptions-dialog');
     if (href) { button.href = href; button.removeAttribute('aria-disabled'); }
@@ -4836,7 +5015,7 @@ function openSchemeAssumptions(trigger, category) {
   const scheme = selectedScheme();
   if (!['security', 'correctness'].includes(category) || !hasAccess() || state.screen !== 'overview' || !scheme || state.noteJustificationsAvailable !== true) return;
   const data = graphNoteSource(scheme);
-  const argument = schemeArgument(data, category), source = argument?.source, href = exactNoteRoute(source);
+  const argument = schemeArgument(data, category), source = schemeReadingSource(argument), href = exactNoteRoute(source);
   const rosterHref = argumentRosterRoute(argument?.presentation);
   if (!data || !href && !rosterHref) return;
   const content = $('#scheme-assumptions-content'); content.replaceChildren();
@@ -4885,7 +5064,7 @@ function openSchemeAssumptions(trigger, category) {
       }); return link;
     };
     if (href) {
-      const read = action('Read argument →', href, source); read.setAttribute('aria-label', 'Read ' + category + ' argument'); actions.append(read);
+      const read = action('Read explanation →', href, source); read.setAttribute('aria-label', 'Read ' + category + ' argument'); actions.append(read);
     }
     const claimSource = argument.presentation?.conclusion_source || statement?.source, claimHref = exactNoteRoute(claimSource);
     if (claimHref) formal.append(action('Exact statement →', claimHref, claimSource));
@@ -5462,7 +5641,7 @@ function renderProfiles(previewProfile = null, {details = true} = {}) {
     $('#advance-size').setAttribute('aria-label', `Go to next unsolved parameter set ${frontier ? profileLabel(frontier, scheme) : ''}`);
     setError('#profile-error', '');
     setText('#profile-note', tierNote(scheme, current));
-    if (!previewProfile && details && (state.view === 'protocol' || $('#scheme-specifics').open)) renderProtocol();
+    if (!previewProfile && details && state.view === 'protocol') renderProtocol();
     return;
   }
   const intermediate = intermediateConfiguration(current);
@@ -5536,7 +5715,7 @@ function renderProfiles(previewProfile = null, {details = true} = {}) {
   if (restoreFocus) choices.find(button => button.getAttribute('aria-pressed') === 'true')?.focus({preventScroll:true});
   setError('#profile-error', '');
   setText('#profile-note', tierNote(scheme, current));
-  if (!previewProfile && details && (state.view === 'protocol' || $('#scheme-specifics').open)) renderProtocol();
+  if (!previewProfile && details && state.view === 'protocol') renderProtocol();
 }
 function configurationProse(value) {
   // Legacy descriptions refer to immutable configurations, not today's stage order.
@@ -5568,9 +5747,6 @@ function renderSchemeHeading() {
   $('#scheme-beta').hidden = scheme.review_status !== 'local-beta';
   setText('#scheme-beta', (researchTiers(scheme, state.profile) ? 'Research stages · ' : '') + 'Local beta. Independent admission review pending.' + (scheme.scoring_eligible === false ? ' These profiles are not scored.' : ''));
 }
-$('#scheme-specifics').addEventListener('toggle', () => {
-  if ($('#scheme-specifics').open && hasAccess() && state.screen === 'scheme') renderProtocol();
-});
 function renderProtocol() {
   const profile = state.profile;
   const scheme = selectedScheme();
@@ -5578,7 +5754,6 @@ function renderProtocol() {
     setText('#protocol-version', scheme.version ? `${scheme.name} · version ${scheme.version}` : scheme.name);
     const protocol = scheme.protocol || {};
     mathText($('#protocol-construction'), protocol.construction_math || configurationProse(protocol.construction) || 'The parameter contract below defines this KEM. Consult its registered specification for the full construction.');
-    mathText($('#scheme-construction-short'), protocol.construction_math || configurationProse(protocol.construction) || scheme.summary);
     const specifics = $('#scheme-specific-facts');
     specifics.replaceChildren();
     addFact(specifics, 'Underlying problem', protocol.assumption || 'See the registered protocol.');
@@ -5710,10 +5885,12 @@ function renderRecordChallengeAction() {
 }
 function renderChallenge() {
   if (state.agentInstructionsKey !== agentInstructionsKey()) resetAgentInstructions();
+  $('#use-agent').parentElement.hidden = !state.challenge;
   $('#use-agent').disabled = !state.user || !state.challenge || state.challengeLoading;
   updateAgentAction();
   $('#manual-instance-tools').hidden = !state.challenge;
-  $('#open-submission').hidden = false;
+  $('#manual-tools').hidden = true;
+  $('#open-submission').hidden = true;
   $('#open-submission').disabled = !state.ready || state.submitBusy || state.importBusy || state.challengeLoading;
   $('#challenge-loading').hidden = !state.challengeLoading || Boolean(state.challenge);
   // This card offers an action; it does not assert that no instance exists.
@@ -5756,13 +5933,15 @@ function renderChallenge() {
   if (state.screen === 'scheme' && state.view === 'challenge' && !state.challengeLoading &&
       ['agent', 'manual'].includes(approach) && guidedChallengeApproach !== approachKey) {
     guidedChallengeApproach = approachKey;
-    if (approach === 'manual') $('#manual-tools').open = true;
-    else showAgentInstructions();
+    if (liveGuide?.kind !== 'challenge') showAgentInstructions();
   }
   const result = challenge.submission?.status || (challenge.status === 'solved' ? 'correct' : challenge.status === 'incorrect' ? 'incorrect' : null);
   const expired = challenge.status === 'expired' || now() >= challenge.ends_at;
+  const handedOff = state.agentHandoff?.accountId === state.user?.id && state.agentHandoff?.csrf === state.csrf && state.agentHandoff?.challengeId === challenge.id;
+  setText('#challenge-description',result ? 'Your submission is recorded.' : expired ? 'This instance is closed.' : handedOff ? 'Your result will appear here when your agent submits.' : 'Your instance is ready.');
   const status = result === 'correct' ? 'Recovered' : result === 'incorrect' ? 'Incorrect · locked' : expired ? 'Round ended' : 'Open';
   setText('#challenge-status', status);
+  $('#challenge-status').hidden = !result && !expired;
   $('#challenge-status').className = 'status-tag' + (result === 'incorrect' ? ' error-tag' : expired && !result ? ' muted-tag' : '');
   setText('#challenge-round', `${challenge.profile_id} / Round ${challenge.round_id}`);
   setText('#challenge-issued', utcTime(challenge.issued_at));
@@ -7251,6 +7430,10 @@ $('#recovery-file').addEventListener('change', async () => {
 });
 $('#copy-instance').addEventListener('click', copyInstance);
 $('#copy-agent-instructions').addEventListener('click', copyAgentInstructions);
+$('#close-agent-instructions').addEventListener('click', resetAgentInstructions);
+$('#agent-instructions').addEventListener('toggle', event => {
+  if (event.newState === 'closed' && !$('#agent-instructions').hidden) resetAgentInstructions();
+});
 $('#use-agent').addEventListener('click', toggleAgentInstructions);
 $('#method-select').addEventListener('change', updateMethodFields);
 $('#refresh-leaderboard').addEventListener('click', refreshLeaderboard);
@@ -7961,7 +8144,11 @@ function showWorkspace(name) {
   if (name !== 'assumptions') assumptionsWorkspace?.clear();
   const enteringResearch = !research.visible && name === 'research';
   research.visible = name === 'research';
-  $('#home-workspace').hidden = name !== 'home';
+  const home = $('#home-workspace');
+  // Once the first visit ends, returning Home should reveal the settled page.
+  // Keep this document-local: a fresh load may introduce the page again.
+  if (name !== 'home' && !home.hidden) home.dataset.arrival = 'settled';
+  home.hidden = name !== 'home';
   $('#access-workspace').hidden = name !== 'access';
   $('#access-branding').hidden = name !== 'access';
   if (routeLoadingPanel) {
@@ -8651,6 +8838,6 @@ newcomerOrientation = window.CrucibleOrientation?.create({
     renderLiveGuide();
   }
 });
-for (const id of ['catalogue-agent-entry','overview-agent-entry']) $('#'+id).append(createAgentHandoff({prompt:schemeAgentPrompt,current:() => ['catalogue','overview'].includes(state.screen),key:() => JSON.stringify([state.screen,state.schemeId,state.schemeVersion])}));
+$('#home-agent-entry').append(createAgentHandoff({prompt:schemeAgentPrompt,current:() => state.screen === 'home',key:() => JSON.stringify([state.screen,state.schemeId,state.schemeVersion])}));
 
 initialize();

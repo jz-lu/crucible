@@ -1,5 +1,5 @@
 const {test,expect,signIn} = require('./helpers.cjs');
-for (const width of [1440,390]) test(`note guidance works with title and prose only at ${width}px`,async({page})=>{
+for (const width of [1440,390]) test(`note guidance saves and requests publication at ${width}px`,async({page},testInfo)=>{
   await page.setViewportSize({width,height:1000});await signIn(page);
   const writes=[];page.on('request',r=>{if(r.method()==='POST')writes.push(new URL(r.url()).pathname);});
   await page.goto('/#home?guide=tour');await page.locator('[data-contribution="note"]').click();
@@ -11,4 +11,15 @@ for (const width of [1440,390]) test(`note guidance works with title and prose o
   await expect(dialog.locator('[name="claim"]')).toHaveCount(0);
   await expect(dialog.locator('[name="conditions"]')).toHaveCount(0);
   expect(writes).toEqual([]);
+  await page.screenshot({path:testInfo.outputPath('note-ready.png')});
+  await page.locator('#participation-guide .guide-next').click();
+  await expect(page.locator('#live-guide-title')).toHaveText('Submit your saved note.');
+  await page.locator('#participation-guide .guide-next').click();
+  await expect(page.locator('#live-guide-title')).toHaveText('Review and send your publication request.');
+  for(const checkbox of await dialog.locator('input[type=checkbox]').all())await checkbox.check();
+  await page.screenshot({path:testInfo.outputPath('note-publication.png')});
+  await page.locator('#participation-guide .guide-next').click();
+  await expect(page.locator('#live-guide-title')).toHaveText('Publication request recorded.');
+  expect(writes.filter(path=>path==='/api/notebook/notes')).toHaveLength(1);
+  expect(writes.filter(path=>path.endsWith('/publication-requests'))).toHaveLength(1);
 });

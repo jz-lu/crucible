@@ -1,0 +1,218 @@
+CRUCIBLE — PARTICIPANT JOURNEY AUDIT
+Local only. Started 29 November 2026.
+
+Purpose
+Exercise the application as a cryptography researcher encountering Crucible for
+the first time, then returning to do work. Judge clarity, visual stability and
+control as well as successful requests. Fix observed defects and replay the
+affected journey; do not remove keyboard access or error handling for appearance.
+
+Journeys
+1. Home -> Get started -> obtain a challenge -> agent handoff -> return/check
+   result. Back, dismiss, reload and route away at intermediate steps.
+2. Optional site tour on desktop and a small screen, including navigation menus,
+   dialogs, scroll, missing/empty targets and leaving the tour.
+3. Browse a growing bounty board, sort/page, inspect a task, boost/cancel, propose
+   a task, choose a solution note and revisit activity. Test long ordinary titles
+   and descriptions, exhausted allowance and pending/completed states.
+4. Find/read/vote/edit a note, cancel an edit, request/retract publication, change
+   filters and page without losing orientation. Check empty and pending states.
+5. Navigate schemes, profiles, activity and back; check cached and first-visit
+   layouts, narrow screens, keyboard focus, light/dark and reduced-motion modes.
+
+Evidence
+Use the isolated loopback preview or disposable browser fixtures. Record the
+specific action, expected result, observed defect, fix and retest. Keep screenshots
+and local receipts under .local/usability-audit-20261129/. No beta data changes,
+deployment, real invitations or paid model calls belong to this audit.
+
+Agreed scope
+- Agent workflow in the human challenge UI; preserve API/CLI access.
+- Retain optional page-by-page orientation and an agent-first challenge guide.
+- Disposable local examples are allowed. Added four synthetic researchers and
+  fourteen task fixtures through normal local API handlers (twelve active,
+  one pending, one private). Three tasks received synthetic boosts. Existing
+  preview data was backed up first. Nothing was sent to the beta or a model.
+- The challenge guide waits on its original page when browsing elsewhere.
+
+Selected tutorial ending — 29 November
+The user selected B after visual comparison: successful prompt copying ends the
+guide. A quiet sentence replaces “Your instance is ready” in the normal challenge.
+Clipboard failures keep the guide open with a manual selection path; explicit
+“I copied it” also completes the guide. This cue is bound to the exact current
+account/session/instance and disappears on reload or a terminal result. It does
+not assert that an agent connected or started work. Legacy waiting presentations
+are retired. Results still update automatically outside the guide.
+The historical comparison is at /preview/guide-endings, local-only.
+
+Observed issues fixed
+1. A guide consumed the first navigation click, requiring another click to open
+   the mobile menu or navigate. Capture handlers now minimize without swallowing
+   the actual action. Removed a second bubble-phase minimizer. Browser helpers
+   no longer conceal this problem by explicitly hiding guides before navigation.
+2. The first-challenge overlay obscured its own controls, especially on a phone.
+   It now occupies normal flow within the exact challenge. Back, hide, reload
+   and return preserve the owned instance; a fresh Home start resets only the
+   presentation. Explicit step changes reveal the guide, not background updates.
+3. The guide told agents to submit and then offered manual key/file forms. The
+   human flow now covers issue, agent handoff and waiting. Manual challenge JSON
+   and submission entry points are hidden; CLI/API are unchanged. Old saved
+   manual checkpoints normalize to the agent handoff.
+4. Outside the tutorial, the existing agent button remained hidden. It now
+   appears for an owned instance. Expanded guide views suppress duplicate CTA.
+5. Agent results were observed only while the tutorial was active. A visible,
+   open challenge now checks at most every five seconds, with one in-flight
+   read, account/session guards and no polling after expiry or terminal result.
+   It refreshes affected progress/activity, without invalidating resource plots.
+6. Mobile weekly-card copy and reward collided. Removed the late flex override
+   of its mobile grid; the scheme name and reward now have separate cells.
+7. Tour targets/copy still described removed note controls and bounty sorting.
+   Updated them to current reader headers, explanation/detail controls, rewards
+   and agent challenge actions.
+8. Tour positioning could scroll while reacting to scrolling. Explicit step
+   reveals now own scrolling; passive geometry only positions the overlay.
+   Page tours reserve the sticky header. Necessary geometry scrolls are instant.
+
+Verification checkpoint
+- 345 frontend checks passed: Home 40, notebook 232, bounties 42, agent handoff
+  14, orientation 17. Home/orientation repeated after their geometry change.
+- Five agent-first real browser journeys passed: desktop 1440, phone 390 and
+  narrow 320; clipboard refusal with real selection fallback; scoped agent
+  approval, public-input recovery and submission followed by automatic result
+  display with the guide closed. No duplicate instance issuance on return.
+- Broader browser run: 37 passed; five stale UI assertions were identified.
+  They expected removed badges/prompts and inline edits, not current controls.
+  Updated the affected journeys instead of restoring unwanted UI. Focus tests
+  now expect return to the action that opened confirmation, not an unrelated
+  heading; retained readable links remain usable during pending list filters,
+  while pagination is disabled.
+- Follow-up run: current rapid-filter/history/Timeline/session checks, responsive
+  navigation and guide checks passed. Final targeted lifecycle run passed all
+  five checks: bounty detail/proposal at 1440/390, actual private-note creation,
+  unsaved-edit protection, outside-click dismissal, publication/retraction and
+  permanent deletion at 1440/390, and real approved-note voting across list and
+  reader with self-voting unavailable. Retraction preserved revision and hash.
+- Populated preview replay: sixteen steps at each of 1440/390, including the
+  feature tour, bounty pagination/sorting/detail/note picker, note reader tour
+  and editor dismissal. No uncaught browser errors or horizontal overflow.
+- Existing interrupted-response/reload, access-denial and theme browser checks
+  passed in the broader run. Browser tests used actual disposable local session
+  handling; API error/race tests held real authorized responses. Bounty layout
+  fixtures used synthetic tasks, separately from the real local growth dataset.
+
+Evidence and limits
+Local screenshots, growth receipt and command logs are in
+.local/usability-audit-20261129/. Browser failure traces exposed obsolete fixture
+expectations as described above; final targeted receipts are in
+lifecycle-browser.log, guide-browser.log, focused-journeys.log and browse.json.
+The focused log includes superseded failed expectations; lifecycle-browser.log
+contains their final retest. Do not present that intermediate log as all green.
+
+This is a local Chromium usability checkpoint, not a full CI/release approval,
+real-device Safari/Firefox pass, load test or evaluation of cryptographic research.
+The native-free browser fixture validates the DH agent workflow; it does not
+benchmark every KEM. Full historical browser suites still need their accepted
+UI migrations before release. Keep exact scientific evidence/history unchanged.
+No deployment, Git commit, push, real invitation or paid model call was made.
+
+Ending B follow-up
+54 Home/agent frontend checks and five updated browser journeys passed, including
+1440/390/320 layouts, clipboard refusal, keyboard focus after handoff, reload,
+return without reissuing, and real scoped-agent submission with the guide ended.
+Receipts: ending-b-unit.log and ending-b-browser.log in the local audit directory.
+
+First-visit and guide coherence follow-up — 30 November
+The user found the introduction rushed, highlights poorly fitted, mixed embedded
+and floating guides confusing, and guide typography too small. This pass
+supersedes the embedded challenge presentation above; ending B is unchanged.
+
+- Get started follows Schemes -> overview -> stage -> instance -> agent. It
+  explains the purpose, shared secret, settings, exact attempt and agent role
+  briefly before each action. Navigation does not issue an instance.
+- All step guides now use floating cards, 18px body text and 16px controls.
+  Desktop cards can be 380px wide; phones retain the body size. No embedded
+  challenge variant remains. The separate All features chooser remains a chooser.
+- Highlights follow actual scheme links, the stage selector and concrete page
+  controls. Headings use text bounds; map SVGs use the drawn card rather than
+  labels/badges. Outlines retain native corners with 5px breathing room. The
+  pulsing coloured wash is removed. Security/Correctness's wrapper is intrinsic
+  width instead of highlighting unused column space.
+- View prompt uses the native top layer, with Escape, close and outside-click
+  dismissal. Closing it does not also minimize the guide. Clipboard failure has
+  an explicit selection path, targeting the real agent action after dismissal.
+  Completed copying restores focus without stealing it from another control.
+- Weekly cards open directly. Their reward explanation escapes clipping and
+  remains attached when keyboard focus scrolls the card into view. Overview
+  no longer repeats agent setup.
+- About tour margins and guide controls align. Tours reference the current
+  Security/Correctness controls, notes search, activity, Timeline and Scheme map.
+  The map resolves a visible open shadow host, ignoring the hidden loading frame.
+- Bounty tours explain boosts. The contribution guide opens a real task and
+  leaves the note picker and its dropdown unobstructed. The dropdown is observed
+  as a separate target so asynchronously arriving choices remain clear.
+
+Evidence in .local/usability-audit-20261129/tutorial-pass/:
+- unified-unit.log: Home 39, agent 14 and orientation 17 frontend checks passed.
+- unified-browser.log: 11 of 12 targeted journeys passed. The remaining
+  clipboard-failure path exposed an irrelevant heading fallback after closing
+  the prompt. Corrected to the actual agent control; clipboard-unified.log
+  records the passing retest. The other journeys include 1440/390/320 challenge
+  flows, reverse navigation, no repeated issuance, delayed-copy focus, real
+  scoped-agent approval/submission/result update, real note saves/publication
+  requests, page tours and native-corner geometry.
+- final-interactions.log records five passing note, clipboard and weekly-card
+  interactions before the subsequent guide visual revision. Do not conflate
+  that earlier visual state with the final screenshots.
+- Settled local preview screenshots cover light desktop and dark phone views.
+  No scroll drift was observed over the measured interval at the first three
+  introduction steps. The populated bounty guide was also exercised at 1440
+  and 390: scroll to an eligible published note, select it, fill the explanation,
+  reach the submission action. No write was sent in that preview check.
+
+These are focused local usability checks, not full CI or a release approval.
+The existing limits above still apply. No commit, push or deployment was made.
+
+30 November follow-up — concise briefs and weekly stage exploration
+- New and revised bounty summaries are limited to 180 characters. Browser,
+  API and CLI agree on the new limit; historical briefs and exact idempotent
+  retries retain their original terms. No migration or accepted-task rewrite.
+- Removed the redundant Schemes Quick tour launcher. Removed Scheme specifics
+  above the challenge tabs; its facts now belong to the Protocol view.
+- Routine open instances omit the green status badge. Answered and closed
+  instances retain their result, and the guide targets visible content.
+- Weekly progress bars now preview and link exact stages on hover/click/tap.
+  Keyboard arrows and Home/End select; Enter follows the link. Personal progress
+  remains independent of the preview. Named parameter sets omit the bar.
+- Native Chrome checks found the card's stretched click layer intercepting
+  bar input; raised the progress area above it and verified the correction.
+- Validation: 58 Python bounty/CLI checks, 42 bounty frontend checks, 40 Home
+  checks, 13 challenge-readiness checks, 14 compact-navigation checks and 53
+  navigation regressions passed. Historical lost-response retries are covered.
+- Actual local preview: desktop 1440 and phone 390, light/dark, keyboard and
+  touch stage navigation on Home and Schemes. No writes or browser errors.
+  The populated preview has exhausted its bounty allowance; inspected its
+  free-draft compose route without changing its wallet. The 180-character
+  input cap and counter worked, with no horizontal overflow.
+- Screenshots and JSON receipts: .local/usability-audit-20261129/
+  bounty-description-{1440,390}.png, bounty-description-limit.json,
+  stage-explorer-{1440,390}-{home,challenge}.png, weekly-stage-explorer.json.
+  These are local checks, not CI or deployment approval.
+
+30 November — stage-bar points-tooltip regression
+- A pointer click focused the enclosing weekly-card link, whose focus handler
+  opened points help unconditionally. Restrict that handler to keyboard-visible
+  focus; pointerdown dismisses existing help and pointerleave no longer keeps
+  it open merely because the card is focused.
+- Three native Chrome checks passed: desktop and phone opportunity interactions,
+  plus a focused regression on Home and Schemes. The regression observes actual
+  popover opening events and holds the mouse down before navigation, so even a
+  brief unwanted tooltip opening would fail. Points hover and keyboard help
+  remain available. No production changes or deployment.
+
+30 November — settled Home returns
+- Home remembers its first appearance for this loaded document. Leaving it
+  disables only the introductory title/control/card animations for later
+  returns. No timers, extra requests or durable browser storage are involved.
+- Native Chrome checks passed at 1440 and 390 pixels: initial sequence present,
+  second/third visits immediately visible with no new entrance events, reload
+  starting a fresh visit, and reduced-motion preferences respected.

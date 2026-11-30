@@ -7,7 +7,7 @@ from uuid import uuid4
 import pytest
 from sqlalchemy import func, select
 
-from crucible import beta_access, bounty_allowance as allowance, registry
+from crucible import beta_access, bounties, bounty_allowance as allowance, registry
 from crucible.app import create_app
 from crucible.bounty_models import (BountyAllowanceEvent as Event, BountyAward, BountyDecision,
                                    BountyPolicy, BountySubmission, BountyTask, BountyWallet,
@@ -60,6 +60,34 @@ def post(actor,path,body,code=200):
 
 def create(actor,**changes):
     return post(actor,'/api/bounties',{'terms':terms(**changes),'idempotency_key':str(uuid4())})
+
+
+def test_short_description_limit_preserves_drafts_on_rejection(system):
+    app, owner, *_ = system
+    value = create(owner, summary='a' * 180)
+    task = value['bounty']
+    for path, extra in [('/api/bounties', {}),
+                        ('/api/bounties/' + task['id'] + '/revisions', {'expected_version':task['version']})]:
+        error = post(owner, path, {'terms':terms(summary='a' * 181), 'idempotency_key':str(uuid4()), **extra}, 422)
+        assert '180 characters' in str(error)
+    with app.state.db.transaction() as session:
+        assert session.scalar(select(func.count()).select_from(BountyTask)) == 1
+        stored = session.get(BountyTask, task['id'])
+        assert stored.summary == 'a' * 180
+        assert stored.version == task['version']
+        assert stored.terms_sha256 == task['terms_sha256']
+
+
+def test_historical_long_description_replays_without_rewriting(system, monkeypatch):
+    _, owner, *_ = system
+    payload = {'terms':terms(summary='a' * 220), 'idempotency_key':str(uuid4())}
+    with monkeypatch.context() as legacy:
+        legacy.setattr(bounties, 'SUMMARY_MAX_LENGTH', 1200)
+        saved = post(owner, '/api/bounties', payload)
+    replay = post(owner, '/api/bounties', payload)
+    assert replay['receipt'] == saved['receipt']
+    assert replay['bounty']['summary'] == 'a' * 220
+    assert replay['bounty']['terms_sha256'] == saved['bounty']['terms_sha256']
 
 
 def body(value,**changes):

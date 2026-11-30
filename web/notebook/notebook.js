@@ -1315,7 +1315,7 @@
       const meta = el('div', 'nb-note-meta');
       const researcher = note.display_owner || note.owner;
       if (researcher?.handle) {
-        const author = el('a', 'nb-owner nb-author-link', '@' + researcher.handle);
+        const author = el('a', 'nb-owner nb-author-link', ownsNote(note) ? 'You' : '@' + researcher.handle);
         author.href = '#person/' + encodeURIComponent(researcher.handle);
         author.title = 'View ' + researcher.handle + '’s profile'; meta.append(author);
       }
@@ -1338,8 +1338,8 @@
         votes.append(arrow, el('span', 'nb-vote-total', String(score)));
         const description = `${score} ${score === 1 ? 'upvote' : 'upvotes'}`;
         const selected = preview?.selected ?? note.my_vote?.value > 0;
-        votes.title = canVote ? (selected ? 'Remove your upvote' : 'Upvote this note') : votes.classList.contains('nb-own-votes') ? 'Your note · ' + description : description;
-        votes.setAttribute('aria-label', (canVote ? votes.title + ' · ' : '') + description);
+        votes.title = canVote ? (selected ? 'Remove your upvote' : 'Upvote this note') : votes.classList.contains('nb-own-votes') ? 'Your note — other people can upvote it · ' + description : description;
+        votes.setAttribute('aria-label', (canVote ? votes.title + ' · ' : votes.classList.contains('nb-own-votes') ? 'Your note · ' : '') + description);
         if (canVote) { votes.classList.toggle('nb-voted', selected); votes.setAttribute('aria-pressed', String(selected)); votes.disabled = Boolean(pending?.busy); }
       }
       if (votes) meta.prepend(votes);

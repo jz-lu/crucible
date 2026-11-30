@@ -1,3 +1,6 @@
+Current task ordering and completion status: docs/current-work-queue.txt.
+The detailed history below includes superseded candidates.
+
 Notes and challenge stages — local development checkpoint, 27 November 2026
 
 Agreed next work

@@ -42,11 +42,11 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
  await test('the root stays gated before and after anonymous access resolves without reading site content',async()=>{
   const pending=deferred();const app=await boot({hook:url=>url.pathname==='/api/session'?pending.promise:undefined});
   assert.equal(app.$('#home-workspace').hidden,true);assert.equal(app.$('#access-workspace').hidden,false);
-  assert.equal(app.$('#home-title').textContent,'Find new cryptography. Test its limits.');
+  assert.equal(app.$('#home-title').textContent,'Find new cryptography.');
   assert.deepEqual(app.requests.map(r=>r.url.pathname),['/api/session']);
   pending.resolve(app.envelope({user:null,csrf_token:'csrf',access:access('anonymous')}));await flush();
   assert.equal(app.$('#home-workspace').hidden,true);assert.equal(app.$('#access-workspace').hidden,false);
-  assert.equal(app.$('#access-title').textContent,'Private beta');assert.equal(app.$('#access-branding').hidden,false);assert.match(app.$('#access-branding').textContent,/Find new cryptography. Test its limits./);
+  assert.equal(app.$('#access-title').textContent,'Private beta');assert.equal(app.$('#access-branding').hidden,false);assert.match(app.$('#access-branding').textContent,/Find new cryptography./);
   assert.equal(app.$('#access-description').textContent,'An invitation is required to join.');
   assert.equal(app.$('#access-create-account').hidden,false);assert.equal(app.$('#access-sign-in').hidden,false);
   assert.deepEqual(app.requests.map(r=>r.url.pathname),['/api/session']);
@@ -94,17 +94,15 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
   assert.equal(app.$('html').getAttribute('data-beta-landing'),null);
   assert.equal(app.$('#home-workspace').hidden,false);
  });
- await test('members get two opportunity panels and one quiet contribution link',async()=>{
+ await test('members get two opportunity panels and a single primary starting action',async()=>{
   const app=await boot({actor:user});
   assert.equal(app.$('#home-entry').hidden,false);assert.equal(app.$('#home-walkthrough').hidden,true);
   assert.equal(app.document.querySelector('#home-challenge-guide'),null);
   assert.equal(app.$('#home-highlights').querySelectorAll('section').length,2);
-  assert.equal(app.$('#home-tour').textContent,'Or try a bounty or propose a scheme.');
-  assert.equal(app.$('#home-bounties-link').href,'#bounties');assert.equal(app.$('#home-propose-link').href,'#propose');
+  assert.equal(app.document.querySelector('#home-tour'),null);
   assert.ok(app.requests.some(r=>r.url.pathname==='/api/schemes'));assert.ok(app.requests.some(r=>r.url.pathname==='/api/bounties'&&r.url.searchParams.get('sort')==='points-high'));
   assert.equal(app.requests.some(r=>r.options.method==='POST'||r.url.pathname.includes('/challenges')),false);
-  assert.equal(app.$('.home-explore').querySelectorAll('a').length,2);
-  const children=app.$('.home-onboarding').childNodes;assert.ok(children.indexOf(app.$('.home-new-label'))<children.indexOf(app.$('#home-get-started')));assert.ok(children.indexOf(app.$('#home-get-started'))<children.indexOf(app.$('.home-explore')));
+  const children=app.$('.home-onboarding').childNodes;assert.ok(children.indexOf(app.$('.home-new-label'))<children.indexOf(app.$('.home-entry-actions')));
  });
  await test('the challenge guide starts in the real catalogue and opens its first level without issuing an instance',async()=>{
   const app=await boot({actor:user,hash:'#home?guide=challenge'});await flush();
@@ -120,31 +118,36 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
   assert.equal(app.requests.some(r=>r.options.method==='POST'),false);
   app.sandbox.endLiveGuide();assert.equal(app.$('#participation-guide').hidden,true);
  });
- await test('the challenge choice can be dismissed or skipped without starting a guide or issuing an instance',async()=>{
+ await test('weekly challenges open directly without a guide, choice dialog or issuance',async()=>{
   const app=await boot({actor:user});app.$('.home-weekly-card').click();await flush();
-  assert.equal(app.$('#challenge-start-dialog').open,true);app.$('#challenge-start-dialog').querySelector('[data-close]').click();
-  assert.match(app.location.hash,/#challenge\/fixture\/1\?profile=p3/);assert.equal(app.$('#participation-guide').hidden,true);
-  assert.equal(app.document.activeElement,app.$('#workspace'));await app.navigate('#home');
-  app.$('.home-weekly-card').click();await flush();app.$('#challenge-start-own').click();await flush();
+  assert.equal(app.$('#challenge-start-dialog').open,false);
   assert.match(app.location.hash,/#challenge\/fixture\/1\?profile=p3/);assert.equal(app.$('#participation-guide').hidden,true);
   assert.equal(app.requests.some(r=>r.options.method==='POST'),false);
+  await app.navigate('#home');app.sandbox.startLiveGuide('challenge',{schemeId:'fixture',schemeVersion:'1',profileId:'p1'});
+  app.$('.home-weekly-card').click();await flush();
+  assert.equal(vm.runInContext('liveGuide',app.sandbox),null);assert.equal(app.$('#challenge-start-dialog').open,false);
  });
- await test('weekly guidance opens on its selected challenge and resets a saved partial guide',async()=>{
-  const app=await boot({actor:user});app.$('.home-weekly-card').click();await flush();
-  assert.match(app.location.hash,/#challenge\/fixture\/1\?profile=p3/);assert.equal(app.$('#workspace').hidden,false);assert.equal(app.$('#challenge-start-dialog').open,true);
-  vm.runInContext("state.challenge={id:'owned-weekly',profile_id:'p3',shared_secret_bytes:32,status:'open',ends_at:999999999999};state.challengeLoading=false;",app.sandbox);
-  app.sandbox.startLiveGuide('challenge',{schemeId:'fixture',schemeVersion:'1',profileId:'p3',challengeId:'owned-weekly',approach:'agent',toolsReady:true,challengeStep:'work'});
-  vm.runInContext('liveGuideMinimized=true;',app.sandbox);app.$('#challenge-start-guided').click();await flush();
-  assert.equal(app.$('#challenge-start-dialog').open,false);assert.equal(app.$('#participation-guide').hidden,false);assert.equal(app.$('#participation-guide').classList.contains('is-minimized'),false);assert.equal(app.$('#live-guide-title').textContent,'Let’s try a challenge.');assert.equal(app.$('.live-guide-progress').textContent,'1 / 3');assert.equal(vm.runInContext('liveGuide.approach',app.sandbox),undefined);
-  vm.runInContext('liveGuide=null;restoreLiveGuide();renderLiveGuide();',app.sandbox);assert.equal(app.$('#live-guide-title').textContent,'Let’s try a challenge.');assert.equal(app.$('.live-guide-progress').textContent,'1 / 3');assert.equal(app.requests.some(r=>r.options.method==='POST'),false);
+ await test('weekly stage exploration changes the destination, not recorded progress or challenge state',async()=>{
+  const app=await boot({actor:user});await flush();
+  const card=app.$('.home-weekly-card'),track=card.querySelector('.home-stage-track');
+  const original=card.href,progress=track.getAttribute('aria-valuenow');
+  card.dispatchEvent({type:'keydown',key:'Home'});
+  assert.match(card.href,/profile=p1/);assert.equal(card.querySelector('.weekly-stage-preview').textContent,'Stage 1');
+  card.dispatchEvent({type:'keydown',key:'ArrowRight'});assert.match(card.href,/profile=p2/);
+  card.dispatchEvent({type:'keydown',key:'End'});assert.match(card.href,/profile=p3/);
+  assert.equal(track.getAttribute('aria-valuenow'),progress);
+  card.dispatchEvent({type:'blur'});assert.equal(card.href,original);assert.equal(card.querySelector('.weekly-stage-preview').hidden,true);
+  card.dispatchEvent({type:'keydown',key:'Home'});card.click();await flush();
+  assert.match(app.location.hash,/#challenge\/fixture\/1\?profile=p1/);
+  assert.equal(app.requests.some(r=>r.options.method==='POST'),false);
  });
  await test('background challenge reads keep the current prompt and action nodes stable',async()=>{
   const app=await boot({actor:user,hash:'#challenge/fixture/1?profile=p1&view=challenge'});
   vm.runInContext("state.challenge={id:'owned',profile_id:'p1',shared_secret_bytes:32,status:'open',ends_at:999999999999};state.challengeLoading=false;",app.sandbox);
-  app.sandbox.startLiveGuide('challenge',{schemeId:'fixture',schemeVersion:'1',profileId:'p1',approach:'manual',toolsReady:true});
+  app.sandbox.startLiveGuide('challenge',{schemeId:'fixture',schemeVersion:'1',profileId:'p1',approach:'agent',toolsReady:true,challengeStep:'work'});
   vm.runInContext('liveGuidePollAt=Number.MAX_SAFE_INTEGER;',app.sandbox);
   const title=app.$('#live-guide-title'),action=app.$('#participation-guide').querySelector('.guide-next');
-  assert.equal(title.textContent,'Recover the secret locally.');
+  assert.equal(title.textContent,'Waiting for your result.');
   vm.runInContext('state.challengeLoading=true;',app.sandbox);app.sandbox.renderLiveGuide();
   assert.equal(app.$('#live-guide-title'),title);assert.equal(app.$('#participation-guide').querySelector('.guide-next'),action);assert.equal(action.disabled,true);
   vm.runInContext('state.challengeLoading=false;',app.sandbox);app.sandbox.renderLiveGuide();
@@ -158,7 +161,7 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
  });
  await test('tagline previews toggle panel highlights without navigation or writes',async()=>{
   const app=await boot({actor:user});
-  for(const feature of ['bounties','challenge']){
+  for(const feature of ['bounties']){
    const control=app.$('[data-home-feature="'+feature+'"]');assert.equal(control.tagName,'BUTTON');
    control.click();await flush();assert.equal(app.location.hash,'');assert.equal(control.getAttribute('aria-pressed'),'true');
    control.click();assert.equal(control.getAttribute('aria-pressed'),'false');
@@ -175,7 +178,7 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
   assert.equal(app.$('.home-weekly-points').querySelector('strong').textContent,'137');
   assert.equal(app.$('.home-stage-track').getAttribute('aria-valuenow'),'0');assert.equal(app.$('.home-stage-track').getAttribute('aria-valuemax'),'3');
   assert.match(app.$('.home-stage-labels').textContent,/Your best: no solves yet/);assert.match(app.$('.home-stage-labels').textContent,/Record: Stage 1/);assert.match(app.$('.home-weekly-card').href,/profile=p2/);
-  app.$('.home-weekly-card').click();await flush();assert.equal(app.$('#challenge-start-dialog').open,true);
+  app.$('.home-weekly-card').click();await flush();assert.equal(app.$('#challenge-start-dialog').open,false);
   app.$('#challenge-start-guided').click();await flush();assert.match(app.location.hash,/#challenge\/fixture\/1\?profile=p2/);
   assert.equal(app.requests.some(r=>r.options.method==='POST'),false);
  });
@@ -223,7 +226,7 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
   app.$('#home-get-started').click();await flush();
   const guide=vm.runInContext('liveGuide',app.sandbox);
   assert.equal(guide.schemeId,'teaching-dh-kem');assert.equal(guide.profileId,'p1');assert.equal(guide.intro,true);
-  assert.match(app.location.hash,/#challenge\/teaching-dh-kem\/1\?profile=p1/);
+  assert.equal(app.location.hash,'#challenge');assert.equal(guide.introPhase,'catalogue');
   assert.equal(app.requests.some(r=>r.options.method==='POST'),false);
   assert.equal(app.$('#home-get-started').disabled,false);
  });
@@ -235,11 +238,11 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
     if(url.pathname==='/api/challenges'){const clock=envelope({});return envelope({challenge:{id:'owned-'+status,scheme_id:intro.id,scheme_version:'1',profile_id:'p1',projection:'summary',shared_secret_bytes:32,status,issued_at:clock.server_time,ends_at:status==='expired'?clock.server_time-1:clock.round.ends_at,round_id:clock.round.id}});}
    }});
    app.$('#home-get-started').click();await flush();
-   assert.equal(app.$('#live-guide-title').textContent,'Let’s try a challenge.');assert.equal(app.$('.live-guide-progress').textContent,'1 / 3');
+   assert.equal(app.$('#live-guide-title').textContent,'Start with a scheme.');assert.equal(app.$('.live-guide-progress').textContent,'1 / 5');
    vm.runInContext("liveGuide.challengeStep='work';liveGuide.approach='manual';liveGuide.toolsReady=true;",app.sandbox);
-   if(status==='expired'){app.$('#submission-dialog').showModal();app.sandbox.renderLiveGuide();assert.equal(app.$('#live-guide-title').textContent,'This round has ended.');app.$('#participation-guide').querySelector('.guide-back').click();assert.equal(app.$('#submission-dialog').open,false);assert.equal(app.$('#live-guide-title').textContent,'Let’s try a challenge.');}
+
    await app.navigate('#home');app.$('#home-get-started').click();await flush();
-   assert.equal(app.$('#live-guide-title').textContent,'Let’s try a challenge.');assert.equal(app.$('.live-guide-progress').textContent,'1 / 3');
+   assert.equal(app.$('#live-guide-title').textContent,'Start with a scheme.');assert.equal(app.$('.live-guide-progress').textContent,'1 / 5');
    assert.equal(vm.runInContext('liveGuide.challengeStep',app.sandbox),'intro');assert.equal(app.requests.some(r=>r.options.method==='POST'),false);
   }
  });
@@ -250,15 +253,15 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
   const selection={schemeId:'fixture',schemeVersion:'1',profileId:'p1',approach:'agent'};app.sandbox.startLiveGuide('challenge',selection);
   const copy=app.sandbox.copyAgentInstructions();app.sandbox.startLiveGuide('challenge',{...selection,challengeStep:'choice'});
   pending.resolve();await copy;await flush();
-  assert.equal(app.$('#live-guide-title').textContent,'Choose how to work.');assert.notEqual(vm.runInContext('liveGuide.toolsReady',app.sandbox),true);
+  assert.equal(app.$('#live-guide-title').textContent,'Connect your agent.');assert.notEqual(vm.runInContext('liveGuide.toolsReady',app.sandbox),true);
   const second=deferred();app.sandbox.navigator.clipboard={writeText:()=>second.promise};app.sandbox.startLiveGuide('challenge',selection);
-  const again=app.sandbox.copyAgentInstructions();app.$('#participation-guide').querySelector('.guide-back').click();assert.equal(app.$('#live-guide-title').textContent,'Choose how to work.');
-  second.resolve();await again;await flush();assert.equal(app.$('#live-guide-title').textContent,'Choose how to work.');
+  const again=app.sandbox.copyAgentInstructions();app.$('#participation-guide').querySelector('.guide-back').click();assert.equal(app.$('#live-guide-title').textContent,'Let’s try a challenge.');
+  second.resolve();await again;await flush();assert.equal(app.$('#live-guide-title').textContent,'Let’s try a challenge.');
  });
  await test('a background status check preserves the active prompt and leaves Back usable',async()=>{
   const pending=deferred();let hold=false;const challenge={id:'owned',profile_id:'p1',shared_secret_bytes:32,status:'open',ends_at:999999999999};
   const app=await boot({actor:user,hash:'#challenge/fixture/1?profile=p1&view=challenge',hook:(url,options,envelope)=>url.pathname==='/api/challenges'?(hold?pending.promise:envelope({challenge})):undefined});
-  app.sandbox.startLiveGuide('challenge',{schemeId:'fixture',schemeVersion:'1',profileId:'p1',approach:'manual',toolsReady:true});await flush();
+  app.sandbox.startLiveGuide('challenge',{schemeId:'fixture',schemeVersion:'1',profileId:'p1',approach:'agent',toolsReady:true,challengeStep:'work'});await flush();
   const title=app.$('#live-guide-title'),button=app.$('#participation-guide').querySelector('.guide-back');hold=true;const loading=app.sandbox.loadChallenge({background:true});await flush();
   assert.equal(app.$('#live-guide-title'),title);assert.equal(button.disabled,false);assert.equal(vm.runInContext('state.challengeLoading',app.sandbox),false);
   pending.resolve(app.envelope({challenge}));await loading;assert.equal(app.$('#live-guide-title'),title);assert.equal(button.disabled,false);
@@ -357,7 +360,7 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
  await test('password sign-in opens the two choices and loads member highlights',async()=>{
   const app=await boot({hook:(url,options,envelope)=>url.pathname==='/api/auth/login'?envelope({user,csrf_token:'signed-in',access:access('active')}):undefined});
   app.$('#access-sign-in').click();app.$('#auth-handle').value='alice';app.$('#auth-password').value='Synthetic local password';app.$('#auth-form').dispatchEvent({type:'submit'});await flush();
-  assert.equal(app.$('#auth-dialog').open,false);assert.equal(app.$('#home-workspace').hidden,false);assert.equal(app.$('#home-tour').hidden,false);
+  assert.equal(app.$('#auth-dialog').open,false);assert.equal(app.$('#home-workspace').hidden,false);assert.equal(app.$('#home-get-started').hidden,false);
   assert.equal(app.requests.some(r=>r.url.pathname==='/api/schemes'),true);
   assert.equal(app.sandbox.safeAuthReturnRoute('#home'),'#home');assert.equal(app.sandbox.safeAuthReturnRoute('https://external.invalid'),'#home');
  });

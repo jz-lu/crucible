@@ -1,0 +1,279 @@
+{
+  "title": "Finite-field Diffie–Hellman",
+  "claim": "How the current construction works, why honest parties agree, and which secrecy claims still depend on assumptions.",
+  "conditions": "",
+  "body": "## Construction and exact implementation\n\nThis note describes **release 7** of the finite-field Diffie–Hellman challenge. The application identifier is `teaching-dh-kem`; the historical word in that identifier is not a separate construction. The 50 profile IDs are `dh-v7-tier-1` through `dh-v7-tier-50`. In the current progression their ordinal positions are the displayed stages. Exact profiles, not stage labels alone, identify the experiment.\n\nThe serving reference is [crucible/dh_v7.py](https://github.com/jz-lu/crucible/blob/3934b8d686d07b59010de2268edea2867fb7d74f/crucible/dh_v7.py). This note explains that implementation; it does not replace the versioned code or its public manifest. Changing this prose does not change a challenge. Native benchmarking implementations are separate builds and need their own conformance and measurement records.\n\nFor a profile, let \\(p,q\\) be its registered primes, let \\(G=\\langle g\\rangle\\subset\\mathbb F_p^*\\) have order \\(q\\), and let \\(M<q\\) be its exponent bound. Key generation and encapsulation independently sample \\(x,r\\) uniformly from \\(\\{1,\\ldots,M\\}\\) using `secrets.randbelow(M) + 1`.\n\n| Operation | Input | Computation | Output |\n|---|---|---|---|\n| KeyGen | Exact profile | Sample \\(x\\); compute \\(X=g^x\\bmod p\\) | Encoded \\(X\\) and private integer \\(x\\) |\n| Encaps | Profile and encoded \\(X\\) | Validate \\(X\\); sample \\(r\\); compute \\(Y=g^r\\), \\(Z=X^r\\) | Encoded \\(Y\\) and \\(K\\) |\n| Decaps | Profile, \\(x\\), encoded \\(Y\\) | Validate \\(x,Y\\); recompute \\(X=g^x\\); compute \\(Z=Y^x\\) | \\(K\\) |\n\nThe ciphertext is \\(Y\\), not an encryption of a chosen application message. A complete encryption protocol would use the resulting key with a separately specified symmetric encryption scheme and any required authentication.\n\n### Byte representation and key derivation\n\nSet \\(w=\\lceil\\operatorname{bitlength}(p)/8\\rceil\\). Every group integer in the transcript uses exactly \\(w\\) big-endian bytes, including leading zeros. The public key and ciphertext each contain one such integer. JSON uses hexadecimal for those byte strings; JSON text length is not the primitive's communication size.\n\nThe key is SHA-256 of the following exact byte string. `U32BE` is a four-byte unsigned big-endian length; concatenation has no separators beyond the stated framing.\n\n```text\ndomain = b\"crucible/teaching-dh-kem/v7/shared-secret\\x00\"\nfields = [profile_id encoded as ASCII,\n          encode(p), encode(q), encode(g),\n          public_key_bytes, ciphertext_bytes, encode(Z)]\nmessage = domain || concatenate(U32BE(len(v)) || v for v in fields)\nK = SHA256(message)\n```\n\nThe output is 32 bytes, represented by 64 hexadecimal characters in a recovery submission. There is no additional KDF invocation or truncation. This custom framing is not the DHKEM derivation specified by [RFC 9180](https://www.rfc-editor.org/rfc/rfc9180.html#section-4.1); compatibility and that standard's security properties must not be inferred from the common DH algebra.\n\n`_decode_element` requires a byte string of the exact width and a decoded value \\(v\\) satisfying \\(1<v<p-1\\) and \\(v^q=1\\pmod p\\). Thus it rejects the identity, out-of-range values, and elements outside the subgroup. Decapsulation accepts only a Python integer \\(x\\) in \\([1,M]\\), excluding booleans. A subgroup-membership check does **not** establish that an externally supplied public value was sampled from the honest short-exponent distribution.\n\n### Public setup and certificates\n\nThe fixed primes have the form \\(p=2aq+1\\), with \\(q^2>p\\). A recursive certificate proves \\(q\\) prime and verifies the base-2 conditions\n\n\\[\n2^{p-1}\\equiv1\\pmod p,\\qquad\n\\gcd(2^{(p-1)/q}-1,p)=1.\n\\]\n\nTogether with the sufficiently large known prime factor \\(q\\) of \\(p-1\\), these are Pocklington conditions; the leaves are checked by trial division. The supporting theorem is given in [Handbook of Applied Cryptography, Chapter 4, Fact 4.40](https://cacr.uwaterloo.ca/hac/about/chap4.pdf). The generator is the first nonidentity \\(h^{(p-1)/q}\\bmod p\\) encountered for \\(h=2,3,\\ldots\\). Its membership and \\(g\\ne1\\) imply order exactly \\(q\\).\n\nThe repository's `scripts/generate_dh_v6_parameters.py` regenerates the public table from stage-specific SHAKE-derived seeds; release 7 preserves those groups. The server validates stored certificates rather than searching for primes during challenge issuance. Regenerating a table is evidence of reproducibility, not proof that its structure offers no specialized attack. These are not the safe-prime FFDHE groups of RFC 7919.\n\n## Correctness\n\n### Proposition: every honest encapsulation agrees\n\nFor every registered release-7 profile and every \\(x,r\\in\\{1,\\ldots,M\\}\\), exact execution of KeyGen, Encaps and Decaps returns the same 32-byte key, provided both parties use the prescribed canonical encoding and transcript.\n\nBecause \\(M\\le q-1\\) and \\(g\\) has prime order \\(q\\), both honest public values are nonidentity subgroup members and pass validation. The two computations of the hidden value agree:\n\n\\[\n(g^x)^r=g^{xr}=(g^r)^x\\pmod p.\n\\]\n\nDecapsulation reconstructs exactly the same public key bytes, and all remaining KDF fields are fixed by the profile and ciphertext. Identical hash inputs give identical outputs. No collision-resistance or hardness hypothesis is needed for this equality. Thus the mathematical correctness-failure probability is zero for honest inputs under this specification, at every stage.\n\nThis statement excludes hardware faults, corrupted storage, implementation defects, and mismatched releases. It is not a claim that tests have proved the Python implementation correct. The runtime's `generate` function performs one key generation and one encapsulation, compares a decapsulation result using `hmac.compare_digest`, and fails if they disagree. It does not repeatedly sample until an otherwise failing construction happens to agree.\n\n## Security question and unproved premises\n\nThe numerical task is passive **complete shared-key recovery** from one honest public transcript. It does not supply a decapsulation oracle. An algorithm that computes the hidden value and applies the exact hash succeeds; recovering a long-term private exponent is sufficient but unnecessary. Finding a distinguishing bias is a different, potentially weaker break and would need a different verification experiment.\n\n### Assumption: interval Diffie–Hellman hardness at a stated budget\n\nFix an exact profile \\((p,q,g,M)\\), a computation model, a budget \\(T\\), and a success bound \\(\\delta\\). Sample independent uniform \\(x,r\\in[1,M]\\). The premise is that every adversary within that budget, given \\((p,q,g,M,g^x,g^r)\\), outputs \\(g^{xr}\\bmod p\\) with probability at most \\(\\delta\\).\n\nThis is a family of explicit, falsifiable resource-success claims, not a numerical claim established by this note. Any application must supply \\(T,\\delta\\) and explain its accounting for preparation, stored advice, multiple targets and amortization. In particular the low stages do not satisfy an interesting claim of practical intractability. Uniform CDH over the whole subgroup does not by itself prove this interval version; both exponents here have the stated restricted distribution.\n\nSolving a discrete logarithm for either public value is a sufficient attack. The converse is not assumed. A reference curve assembled from known discrete-log methods is therefore not a lower bound for all shared-value attacks.\n\n### Assumption: transfer from an ideal hash to SHA-256\n\nFor this exact, framed transcript distribution and a specified adversary class, assume that replacing an ideal 256-bit random oracle by SHA-256 increases complete-key recovery probability by at most a declared \\(\\eta\\), with hash-evaluation costs accounted for consistently. Neither a numerical \\(\\eta\\) nor a theorem establishing this replacement is supplied here. Ordinary collision resistance alone does not establish it.\n\nThe distinction between proving a protocol in a random-oracle model and substituting an actual function is central to [Bellare and Rogaway's random-oracle methodology](https://cseweb.ucsd.edu/~mihir/papers/ro.pdf). The following is the usual query argument applied to this particular passive task, not a new security theorem for SHA-256.\n\n### Lemma: passive key recovery in the random-oracle model\n\nReplace SHA-256 by a random oracle \\(H\\) returning 256 bits. Consider a classical attacker making at most \\(Q\\ge1\\) oracle queries and outputting the correct \\(K\\) with probability \\(\\varepsilon\\) for a fresh honest transcript. The attacker receives no target key, key-checking oracle, or decapsulation oracle.\n\nIf it never queries \\(H\\) on the precise framed input containing the true \\(Z=g^{xr}\\), the target oracle value remains uniform and independent of its view. The chance of guessing it is \\(2^{-256}\\). Consequently the probability of querying that input is at least \\(\\varepsilon-2^{-256}\\).\n\nA CDH solver can simulate the oracle by lazy sampling, record the attacker's queries, and select uniformly one of \\(Q\\) query slots, padding missing slots with failures. If the selected query has the required transcript prefix and a correctly sized last field, it outputs that candidate group element. This succeeds with probability at least \\((\\varepsilon-2^{-256})/Q\\). No test for whether a candidate is the true \\(Z\\) is needed. The solver's budget includes simulation, parsing and storage overhead.\n\nThus a CDH premise bounding that solver's success by \\(\\delta\\) implies \\(\\varepsilon\\le Q\\delta+2^{-256}\\) in the ideal-hash model. With the additional transfer premise, the corresponding stated SHA-256 bound would be \\(Q\\delta+2^{-256}+\\eta\\), capped at one. This conditional expression supplies no numerical security level unless its premises and resource conversion are substantiated. It covers neither chosen-ciphertext security nor quantum oracle queries.\n\n## How the progression was constructed\n\nThere are 50 registered settings. The construction, encoding, key length and correctness argument stay fixed; the public group and exponent bound vary. The selection begins with the target \\(8+120(t-1)/49\\) at stage \\(t\\). For field bit length \\(L\\), define\n\n\\[\nF(L)=(L\\ln2)^{1/3}[\\ln(L\\ln2)]^{2/3},\\qquad\nB_{\\mathrm{field}}(L)=128\\,F(L)/F(3072).\n\\]\n\nThe generator selects the smallest \\(L\\) whose proxy \\(\\min(L/4,B_{\\mathrm{field}}(L))\\) reaches the target, constructs the certified subgroup, then records the baseline\n\n\\[\nb=\\operatorname{round}_6\\!\\left(\\min\\{\\tfrac12\\log_2 q,B_{\\mathrm{field}}(L)\\}\\right).\n\\]\n\nRelease 7 sets\n\n\\[\nM=\\min\\{q-1,\\;2^{\\lceil2b+32\\rceil}-1\\}.\n\\]\n\nThe published reference is the six-decimal rounding of \\(\\min(b,\\tfrac12\\log_2 M)\\). This specifies the frozen convention; it does not make its asymptotic extrapolation a calibrated estimator of actual runtimes.\n\n| Stage | Field bits | Subgroup bits | Exponent-bound bits | Public key / ciphertext | Initial reference |\n|---|---:|---:|---:|---:|---:|\n| 1 | 32 | 17 | 17 | 4 B / 4 B | 8.299433 |\n| 10 | 121 | 62 | 62 | 16 B / 16 B | 30.218008 |\n| 25 | 678 | 340 | 166 | 85 B / 85 B | 66.818913 |\n| 50 | 3072 | 1537 | 288 | 384 B / 384 B | 128.000000 |\n\n“Exponent-bound bits” means the bit length of \\(M\\), not the sampled exponent's exact bit length or an asserted security level. The reference column is a model's logarithmic work proxy, not a measurement or certified security bound. Communication excludes fixed group setup, transport framing and certificates.\n\nStages 1–14 use the full nonzero exponent range; Stage 15 is the first restricted interval. When the interval is uncapped by \\(q-1\\), the \\(+32\\) term places the square-root interval-search proxy roughly 16 bits above the baseline. That is an intentional heuristic margin, not a proved 16-bit security surplus. Short-exponent optimizations have precedent in [RFC 7919 §5.2](https://www.rfc-editor.org/rfc/rfc7919.html#section-5.2), but its specified groups and recommendations do not validate these custom parameters.\n\nThe 3072/128 anchor follows the conventional finite-field comparison in [NIST SP 800-57 Part 1 Revision 5, Table 2](https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-57pt1r5.pdf). That comparison is not an endorsement of this construction. For perspective, RFC 7919 Appendix A.2 gives a 125-bit estimate for its own 3072-bit group. Neither source validates extrapolating this simple formula down to tiny stages.\n\nLarger moduli and public messages impose a genuine resource tradeoff. Restricting otherwise oversized exponents avoids some computation, but full subgroup-validation powers still occur in this implementation, and measured runtime depends on the backend. No global parameter optimum or strictly increasing timing curve has been demonstrated.\n\n### Reusable preparation and other attack models\n\nThe same profile reuses \\(p,q,g,M\\) across rounds; freshly sampled \\(x,r\\) do not remove reusable preparation. Finite-field attacks can have substantial field-dependent precomputation, as analyzed by [Adrian et al., *Imperfect Forward Secrecy*](https://weakdh.org/imperfect-forward-secrecy-ccs15.pdf). Report preparation cost, storage, online cost and target count separately; a one-hour deadline is not a one-hour total-compute measurement.\n\nAn explicit baby-step–giant-step attack over \\([1,M]\\) is a useful guaranteed classical baseline. It uses about \\(\\sqrt M\\) group-table entries and steps to recover an exponent, followed by group exponentiation and the exact hash. The site's separate bit-operation/RAM account charges table storage, lookup, arithmetic and hashing. Its exact accounting should be read from its own pinned evidence; \\(\\sqrt M\\) alone is neither that numerical curve nor a lower bound on all attacks. Low-memory and number-field-sieve attacks give different tradeoffs.\n\n[Shor's discrete-log algorithm](https://arxiv.org/abs/quant-ph/9508027v2) supplies a polynomial-time route in a suitable quantum computation model. This note supplies no circuit, qubit count, fault-tolerance overhead or quantum runtime curve for these profiles.\n\n## Implementation evidence and reproduction\n\nRun the repository's bounded offline checker from its root:\n\n```sh\npython scripts/check_dh_note.py --output /tmp/dh-note-evidence.json\n```\n\nIt uses public parameters and deliberately public test exponents, not a hosted challenge or participant data. The run on 30 November 2026 reproduced `docs/evidence/finite-field-dh-note-20261129.json` byte for byte:\n\n- 50 parameter profiles passed a separately written recursive certificate checker and generator checks.\n- 250 deterministic exponent-pair cases agreed with a separately written transcript encoder/hash computation.\n- 450 malformed-input cases were rejected.\n- The setup generator reproduced the published \\(p,q,g\\) for Stages 1, 10 and 25.\n\nThe exponent pairs include interval endpoints, so the restricted range is exercised. These are conformance checks, not an exhaustive execution or randomness audit. The checker and implementation share Python arithmetic and hashing libraries; “separately written” does not mean independently verified software. Only the three named setups were regenerated in this run; all 50 stored certificates were checked.\n\nA small public known-answer vector makes the byte conventions inspectable:\n\n```text\nprofile = dh-v7-tier-1\np = 2481226487; q = 99257; g = 2205754821\nx = 7; r = 11\npublic key = 49e1ab07\nciphertext = 897bfc66\nshared group element = 86755a58\nshared key = 0d6b8bde21a6284fda1dec78f954886cf03b4ff3a88c72ff22f14cc73b1c5e5e\n```\n\nThese exponents and key are intentionally public test values. The evidence file records SHA-256 hashes of the serving adapter, setup generator, progression module and checker. In particular the adapter digest is `12b333666a360412c247c605a02995d7d77d54aa03dd536dff90a400b1aabf2c`. Re-run against the identified files before applying the receipt to changed code.\n\nThe serving reference uses variable-time Python arithmetic. It provides no constant-time or memory-erasure guarantee. Public serialization selects public fields explicitly; the generator does not return the private exponents, but that is not proof that temporary values are erased from process memory. This is a research implementation, not a deployment recommendation.\n\n## Attribution and useful follow-up\n\nThe construction's central idea is classical Diffie–Hellman; the certificate theorem, short-exponent precedent, random-oracle reasoning and known attack families are established work. This note contributes an implementation-specific explanation and bounded conformance evidence, not a new KEM or a newly proved hardness assumption.\n\nThe most useful unresolved work is to replace the coarse initial estimate with attack analyses appropriate to these exact groups and exponent intervals, including reusable preparation; to strengthen independent conformance evidence; and to assess whether another natural progression gives better resource tradeoffs at comparable, explicitly justified security. The zero-failure algebra need not be weakened to pursue any of those improvements.",
+  "sections": [
+    {
+      "id": "construction",
+      "title": "A secret from public messages",
+      "body": "Two people want to agree on a secret key while someone else watches every message they send. Diffie–Hellman gives them a way to do this: each keeps a secret number, publishes a value computed from it, and combines their own secret with the other person's public value.\n\nCrucible turns this idea into a key encapsulation mechanism, or KEM. The recipient publishes a public key. The sender produces a fresh shared key and a short message—the **ciphertext**—that lets the recipient recover that same key. An observer sees the public key and ciphertext. **The challenge is to recover the shared key from those public inputs.** Recovering the recipient's private key is one way to succeed, but is not required.\n\nHere everyone knows two starting numbers: a prime \\(p\\) and a base \\(g\\). Calculations keep only the remainder after division by \\(p\\); this is what “modulo \\(p\\)” means. The recipient keeps \\(x\\) secret and publishes \\(X=g^x\\). The sender chooses a fresh secret \\(r\\) and sends \\(Y=g^r\\). Both can then calculate the same hidden value, \\(g^{xr}\\).\n\nTo turn that value into a usable key, both apply the same public **hash function**: a fixed rule that maps the hidden value and the public exchange to 32 bytes. The observer knows this rule too. The hoped-for protection comes from not knowing its hidden input, not from keeping the rule secret.\n\nThis is a custom research construction built from the classical [Diffie–Hellman idea](https://ee.stanford.edu/~hellman/publications/24.pdf). The precise groups, secret-number ranges, and hash format are specified in Research details; they are not a claim of compatibility with a deployed protocol."
+    },
+    {
+      "id": "correctness",
+      "title": "Why the two keys agree",
+      "body": "The sender raises the recipient's public value to their secret power. The recipient raises the sender's public value to theirs:\n\n\\[\nX^r=(g^x)^r=g^{xr}=(g^r)^x=Y^x\\pmod p.\n\\]\n\nThey hash the same value with the same public information, so they obtain exactly the same bytes. This agreement holds for every allowed pair of secret numbers—not just with high probability. It does not depend on believing that an attack is difficult.\n\nThe implementation still has to realize that argument faithfully. The accompanying checks verify every registered group's prime certificates and test agreement, byte encodings, and malformed-input rejection. Those checks support the implementation claim; the algebra is what establishes agreement for all honest inputs. Increasing the stage does not introduce a mathematical decryption-failure probability."
+    },
+    {
+      "id": "security",
+      "title": "What an attacker would have to overcome",
+      "body": "Agreement is the easy part to justify. Secrecy needs a separate argument.\n\n### Assumption: recovering the hidden value is difficult\n\nGiven \\(g^x\\) and \\(g^r\\), an observer should not be able to compute \\(g^{xr}\\) within the resources and success rate being claimed. The relevant problem uses the **actual range of secret numbers in this construction**. At the larger stages we deliberately choose from a smaller range than the arithmetic permits. We therefore have to evaluate that choice, rather than assume that a security claim about another version of Diffie–Hellman applies here.\n\nFinding \\(x\\) or \\(r\\) would suffice, but an attacker might find the shared value without recovering either. The small stages are deliberately tractable; there is no claim that every stage is hard. Research details defines a precise, budget-dependent form of this assumption without assigning it an unsupported numerical bound.\n\n### Assumption: hashing provides no easier route to the key\n\nEven if the hidden value is difficult to recover, we need the hash step to preserve that protection. Could someone find the final key by a route that avoids recovering the hidden value? Modeling the hash as a perfect random function gives a useful argument against such a shortcut. Our actual hash, SHA-256, is a specific algorithm, so transferring that argument to it is a further assumption. A long hash output alone does not settle the question.\n\nNeither assumption makes this quantum-resistant: [Shor's algorithm](https://arxiv.org/abs/quant-ph/9508027v2) gives a polynomial-time quantum route to the secret exponents. Here Diffie–Hellman provides a familiar baseline for scrutinizing constructions, implementations, and attack costs."
+    },
+    {
+      "id": "progression",
+      "title": "What changes as the stage rises",
+      "body": "Each stage selects a fixed public group and a range for the secret exponents. Higher stages use larger arithmetic and larger public messages. At Stage 1 the public key and ciphertext are 4 bytes each; at Stage 25 they are 85 bytes each; at Stage 50 they are 384 bytes each. These counts exclude the public group parameters shared by everyone using that stage.\n\nFrom Stage 15 onward, the implementation uses shorter exponents to avoid unnecessary computation under its starting attack model. Short exponents have established precedent, but this particular range still needs to be assessed for this particular construction. The 32-byte shared-key output stays fixed throughout: making a hash output longer would not make the underlying problem harder.\n\nThe initial security curve is a **reference estimate**, used to choose the progression. Its roughly 128-bit endpoint is not a demonstrated lower bound on attack cost. Measurements and better attacks may change our understanding of that curve. A successful recovery establishes what was achieved for that instance; an unsuccessful attempt does not establish security.\n\nA useful next result might improve an attack, correct the estimate, or show that the implementation differs from its intended mathematics. Because a stage reuses its public group, an attack report should distinguish reusable preparation from the work needed for each fresh challenge."
+    }
+  ],
+  "statements": [
+    {
+      "id": "honest-agreement",
+      "location": {
+        "heading": "Proposition: every honest encapsulation agrees"
+      }
+    },
+    {
+      "id": "interval-cdh",
+      "location": {
+        "heading": "Assumption: interval Diffie–Hellman hardness at a stated budget"
+      }
+    },
+    {
+      "id": "hash-transfer",
+      "location": {
+        "heading": "Assumption: transfer from an ideal hash to SHA-256"
+      }
+    },
+    {
+      "id": "passive-key-recovery",
+      "location": {
+        "heading": "Lemma: passive key recovery in the random-oracle model"
+      }
+    }
+  ],
+  "arguments": [
+    {
+      "id": "scheme-correctness",
+      "title": "Why the two keys agree",
+      "conclusion_statement": {
+        "statement_id": "honest-agreement"
+      },
+      "scope": "Every honest pair of exponents in each release-7 profile under exact arithmetic and the specified encoding; no assertion that testing proves software correctness.",
+      "status": "unconditional",
+      "section_id": "correctness",
+      "dependencies": []
+    },
+    {
+      "id": "scheme-security",
+      "title": "What the secrecy argument depends on",
+      "conclusion": "A symbolic passive complete-key-recovery bound can be obtained from a quantified interval-CDH premise and an explicit ideal-hash-to-SHA-256 transfer premise. No numerical security level or chosen-ciphertext security claim is established.",
+      "scope": "One fresh honest release-7 transcript, classical queries and complete-key recovery. Budgets include simulation and preparation as specified by the applied premise.",
+      "status": "conditional",
+      "section_id": "security",
+      "dependencies": [
+        {
+          "statement": {
+            "statement_id": "interval-cdh"
+          },
+          "configuration_ids": [
+            "dh-v7-tier-1",
+            "dh-v7-tier-2",
+            "dh-v7-tier-3",
+            "dh-v7-tier-4",
+            "dh-v7-tier-5",
+            "dh-v7-tier-6",
+            "dh-v7-tier-7",
+            "dh-v7-tier-8",
+            "dh-v7-tier-9",
+            "dh-v7-tier-10",
+            "dh-v7-tier-11",
+            "dh-v7-tier-12",
+            "dh-v7-tier-13",
+            "dh-v7-tier-14",
+            "dh-v7-tier-15",
+            "dh-v7-tier-16",
+            "dh-v7-tier-17",
+            "dh-v7-tier-18",
+            "dh-v7-tier-19",
+            "dh-v7-tier-20",
+            "dh-v7-tier-21",
+            "dh-v7-tier-22",
+            "dh-v7-tier-23",
+            "dh-v7-tier-24",
+            "dh-v7-tier-25",
+            "dh-v7-tier-26",
+            "dh-v7-tier-27",
+            "dh-v7-tier-28",
+            "dh-v7-tier-29",
+            "dh-v7-tier-30",
+            "dh-v7-tier-31",
+            "dh-v7-tier-32",
+            "dh-v7-tier-33",
+            "dh-v7-tier-34",
+            "dh-v7-tier-35",
+            "dh-v7-tier-36",
+            "dh-v7-tier-37",
+            "dh-v7-tier-38",
+            "dh-v7-tier-39",
+            "dh-v7-tier-40",
+            "dh-v7-tier-41",
+            "dh-v7-tier-42",
+            "dh-v7-tier-43",
+            "dh-v7-tier-44",
+            "dh-v7-tier-45",
+            "dh-v7-tier-46",
+            "dh-v7-tier-47",
+            "dh-v7-tier-48",
+            "dh-v7-tier-49",
+            "dh-v7-tier-50"
+          ],
+          "use": "Supply a stage-specific resource model, solver budget and success bound; account for simulation and any reusable preparation. This note supplies no numerical lower bound."
+        },
+        {
+          "statement": {
+            "statement_id": "hash-transfer"
+          },
+          "configuration_ids": [
+            "dh-v7-tier-1",
+            "dh-v7-tier-2",
+            "dh-v7-tier-3",
+            "dh-v7-tier-4",
+            "dh-v7-tier-5",
+            "dh-v7-tier-6",
+            "dh-v7-tier-7",
+            "dh-v7-tier-8",
+            "dh-v7-tier-9",
+            "dh-v7-tier-10",
+            "dh-v7-tier-11",
+            "dh-v7-tier-12",
+            "dh-v7-tier-13",
+            "dh-v7-tier-14",
+            "dh-v7-tier-15",
+            "dh-v7-tier-16",
+            "dh-v7-tier-17",
+            "dh-v7-tier-18",
+            "dh-v7-tier-19",
+            "dh-v7-tier-20",
+            "dh-v7-tier-21",
+            "dh-v7-tier-22",
+            "dh-v7-tier-23",
+            "dh-v7-tier-24",
+            "dh-v7-tier-25",
+            "dh-v7-tier-26",
+            "dh-v7-tier-27",
+            "dh-v7-tier-28",
+            "dh-v7-tier-29",
+            "dh-v7-tier-30",
+            "dh-v7-tier-31",
+            "dh-v7-tier-32",
+            "dh-v7-tier-33",
+            "dh-v7-tier-34",
+            "dh-v7-tier-35",
+            "dh-v7-tier-36",
+            "dh-v7-tier-37",
+            "dh-v7-tier-38",
+            "dh-v7-tier-39",
+            "dh-v7-tier-40",
+            "dh-v7-tier-41",
+            "dh-v7-tier-42",
+            "dh-v7-tier-43",
+            "dh-v7-tier-44",
+            "dh-v7-tier-45",
+            "dh-v7-tier-46",
+            "dh-v7-tier-47",
+            "dh-v7-tier-48",
+            "dh-v7-tier-49",
+            "dh-v7-tier-50"
+          ],
+          "use": "A concrete SHA-256 claim additionally needs a justified transfer loss. The random-oracle query argument alone does not establish this premise."
+        }
+      ]
+    }
+  ],
+  "tags": [
+    "literature",
+    "ai-written",
+    "diffie-hellman",
+    "correctness",
+    "security"
+  ],
+  "kind": "research-note",
+  "references": [
+    {
+      "title": "Diffie and Hellman, New Directions in Cryptography (1976)",
+      "url": "https://ee.stanford.edu/~hellman/publications/24.pdf",
+      "relation": "cites",
+      "scope": "Historical key-agreement construction; not the custom release-7 implementation."
+    },
+    {
+      "title": "Menezes, van Oorschot and Vanstone, Handbook of Applied Cryptography, Chapter 4",
+      "url": "https://cacr.uwaterloo.ca/hac/about/chap4.pdf",
+      "relation": "cites",
+      "scope": "Pocklington certificate theorem, Fact 4.40."
+    },
+    {
+      "title": "Gillmor, RFC 7919 (2016)",
+      "url": "https://www.rfc-editor.org/rfc/rfc7919.html",
+      "relation": "cites",
+      "scope": "Short-exponent precedent and alternative ffdhe3072 estimate; different groups."
+    },
+    {
+      "title": "Barker, NIST SP 800-57 Part 1 Revision 5 (2020)",
+      "url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-57pt1r5.pdf",
+      "relation": "cites",
+      "scope": "Table 2 conventional finite-field strength anchor; no endorsement or validation of the custom progression."
+    },
+    {
+      "title": "Bellare and Rogaway, Random Oracles are Practical (1993)",
+      "url": "https://cseweb.ucsd.edu/~mihir/papers/ro.pdf",
+      "relation": "cites",
+      "scope": "Random-oracle methodology and distinction from real-function instantiation."
+    },
+    {
+      "title": "Adrian et al., Imperfect Forward Secrecy (2015)",
+      "url": "https://weakdh.org/imperfect-forward-secrecy-ccs15.pdf",
+      "relation": "cites",
+      "scope": "Finite-field precomputation and reuse; no current deployment-statistics claim."
+    },
+    {
+      "title": "Shor, Polynomial-Time Algorithms for Prime Factorization and Discrete Logarithms",
+      "url": "https://arxiv.org/abs/quant-ph/9508027v2",
+      "relation": "cites",
+      "scope": "Qualitative quantum discrete-log route; no profile-specific resource estimate."
+    },
+    {
+      "title": "RFC 9180, Hybrid Public Key Encryption (2022)",
+      "url": "https://www.rfc-editor.org/rfc/rfc9180.html#section-4.1",
+      "relation": "cites",
+      "scope": "Standard DHKEM comparison; its KDF is not the custom transcript hash."
+    },
+    {
+      "title": "Crucible release-7 serving reference",
+      "url": "https://github.com/jz-lu/crucible/blob/3934b8d686d07b59010de2268edea2867fb7d74f/crucible/dh_v7.py",
+      "relation": "cites",
+      "scope": "Exact source snapshot explained by this note."
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "crucible/dh_v7.py",
+      "sha256": "12b333666a360412c247c605a02995d7d77d54aa03dd536dff90a400b1aabf2c"
+    },
+    {
+      "path": "scripts/check_dh_note.py",
+      "sha256": "6f95892222064c577374414d02668cf67afaf74e5e7d002ad23f3979d89f2b1b"
+    },
+    {
+      "path": "docs/evidence/finite-field-dh-note-20261129.json",
+      "sha256": "c35a31caeb2fea56f9115d63349cbeb99f5b51476087a2406b94bcdc4ba0defb"
+    }
+  ],
+  "extensions": {
+    "scheme_context": {
+      "scheme_id": "teaching-dh-kem",
+      "version": "7"
+    },
+    "draft": "finite-field-dh-note-20261130",
+    "authoring": "AI-written; prepared for local author review. No independent scientific approval."
+  }
+}

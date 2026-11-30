@@ -127,6 +127,7 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
       assert.equal(pendingIntent(app), null, status);
       assert.match(app.$('#challenge-status').textContent,
         status === 'solved' ? /Recovered/ : status === 'incorrect' ? /Incorrect/ : /Open/);
+      assert.equal(app.$('#challenge-status').hidden,status === 'open');
     }
   });
 

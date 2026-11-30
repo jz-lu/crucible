@@ -1,63 +1,67 @@
-const {test,expect,signIn,useDataSaver}=require('./helpers.cjs');
+const {test,expect,signIn,useDataSaver,navigationAction}=require('./helpers.cjs');
 const next=page=>page.locator('#participation-guide .guide-next').click();
 const back=page=>page.locator('#participation-guide .guide-back').click();
 const title=(page,text)=>expect(page.locator('#live-guide-title')).toHaveText(text);
 async function start(page,actor){
- await useDataSaver(page);await page.goto('/#home');await signIn(page,actor,{navigate:false});await page.locator('#home-get-started').click();await page.waitForFunction(()=>!state.challengeLoading);await title(page,'Let’s try a challenge.');
+ await useDataSaver(page);await page.goto('/#home');await signIn(page,actor,{navigate:false});await enter(page);
+}
+async function enter(page){
+ await page.locator('#home-get-started').click();
+ for(const text of ['Start with a scheme.','Understand what you’re testing.','Choose a stage.']){await title(page,text);await next(page);}
+ await page.waitForFunction(()=>!state.challengeLoading);await title(page,'Let’s try a challenge.');
 }
 async function geometry(page,label,testInfo){
- await expect.poll(()=>page.evaluate(()=>{
-  const p=document.querySelector('#participation-guide'),target=liveGuideHighlight,extra=liveGuide?.extraTarget;if(!p||p.hidden||!target)return null;
-  const panel=p.getBoundingClientRect(),rects=[target,extra].filter(el=>el&&el.getClientRects().length).map(el=>el.getBoundingClientRect()),r=target.getBoundingClientRect(),header=p.closest('dialog')?0:document.querySelector('.site-header').getBoundingClientRect().bottom;
-  const overlap=rects.some(r=>Math.min(panel.right,r.right)-Math.max(panel.left,r.left)>1&&Math.min(panel.bottom,r.bottom)-Math.max(panel.top,r.top)>1);
-  const mask=document.querySelector('#guide-cutout-mask')?.parentElement.parentElement,m=mask?.getScreenCTM();
-  const radius=parseFloat(getComputedStyle(target).borderTopLeftRadius)||0,corners=guideRectangle(target).corners;
-  return {contained:panel.left>=15&&panel.right<=innerWidth-15&&panel.top>=header+15&&panel.bottom<=innerHeight-15,overlap,visible:rects.every(r=>r.top>=header-1&&r.bottom<=innerHeight+1),overflow:document.documentElement.scrollWidth>innerWidth,identity:!!m&&m.a===1&&m.d===1&&Math.abs(m.e)<.1&&Math.abs(m.f)<.1,corner:radius<=0||Math.abs(corners[0][0]-radius)<.1};
- })).toEqual({contained:true,overlap:false,visible:true,overflow:false,identity:true,corner:true});
- if(testInfo)await page.screenshot({path:testInfo.outputPath(label+'.png'),fullPage:false,animations:'allow'});
+ await expect(page.locator('#participation-guide')).not.toHaveClass(/is-inline/);
+ await expect.poll(()=>page.locator('#participation-guide').evaluate(panel=>{
+  const r=panel.getBoundingClientRect(),header=document.querySelector('.site-header').getBoundingClientRect();
+  const target=document.querySelector('.guide-target').getBoundingClientRect();
+  return {visible:r.top>=header.bottom-1&&r.bottom<=innerHeight+1,overflow:document.documentElement.scrollWidth>innerWidth,veil:!!document.querySelector('#guide-slot .guide-overlay:not([hidden])'),overlap:Math.min(r.right,target.right)>Math.max(r.left,target.left)&&Math.min(r.bottom,target.bottom)>Math.max(r.top,target.top),targetVisible:target.top>=header.bottom&&target.bottom<=innerHeight};
+ })).toEqual({visible:true,overflow:false,veil:true,overlap:false,targetVisible:true});
+ if(testInfo)await page.screenshot({path:testInfo.outputPath(label+'.png')});
 }
-for(const [width,actor] of [[1440,'alice'],[390,'bob'],[320,'formsdesktop']])test('Get started has reversible steps and always restarts at step one at '+width+'px',async({page,context},testInfo)=>{
+for(const [width,actor] of [[1440,'alice'],[390,'bob'],[320,'formsdesktop']])test('agent-first guide is reversible, unobstructed and restarts without reissuing at '+width+'px',async({page,context},testInfo)=>{
  await page.setViewportSize({width,height:900});await page.emulateMedia({reducedMotion:'no-preference',colorScheme:width===390?'dark':'light'});await context.grantPermissions(['clipboard-read','clipboard-write']);await start(page,actor);
  const posts=[];page.on('request',r=>{if(r.method()==='POST')posts.push(new URL(r.url()).pathname);});
- await geometry(page,'first',testInfo);await back(page);await expect(page).toHaveURL(/#home$/);expect(posts).toEqual([]);
- await page.locator('#home-get-started').click();await title(page,'Let’s try a challenge.');await next(page);await title(page,'Choose how to work.');const id=await page.evaluate(()=>state.challenge.id);expect(posts.filter(p=>p.startsWith('/api/challenges'))).toHaveLength(1);
- await geometry(page,'choice',testInfo);await back(page);await title(page,'Let’s try a challenge.');await next(page);await title(page,'Choose how to work.');
- await page.getByRole('button',{name:'Use my own tools',exact:true}).click();await title(page,'Download your challenge inputs.');await geometry(page,'manual-inputs',testInfo);await back(page);await title(page,'Choose how to work.');
- await page.locator('#participation-guide').getByRole('button',{name:'Use an agent',exact:true}).click();await title(page,'Give the challenge to your agent.');await geometry(page,'agent-prompt',testInfo);
- await expect(page.locator('#agent-instructions-text')).toContainText(id);await next(page);await title(page,'Recover the secret locally.');expect(await page.evaluate(()=>navigator.clipboard.readText())).toContain("get --challenge-id '"+id+"'");
- await page.locator('#participation-guide').getByRole('button',{name:'Show agent prompt',exact:true}).click();await title(page,'Give the challenge to your agent.');await expect(page.locator('#agent-instructions')).toBeVisible();await geometry(page,'reopened-prompt',testInfo);
- await back(page);await title(page,'Choose how to work.');await page.getByRole('button',{name:'Use my own tools',exact:true}).click();await title(page,'Download your challenge inputs.');
- const download=page.waitForEvent('download');await next(page);const file=await download;expect(await file.failure()).toBeNull();await title(page,'Recover the secret locally.');await geometry(page,'working',testInfo);
- await page.locator('#participation-guide .guide-hide').click();await expect(page.locator('#participation-guide')).toHaveClass(/is-minimized/);await page.reload();await expect(page.locator('#participation-guide')).toHaveClass(/is-minimized/);await page.getByRole('button',{name:'Continue guide',exact:true}).click();await title(page,'Recover the secret locally.');
- await back(page);await title(page,'Download your challenge inputs.');await page.locator('#participation-guide').getByRole('button',{name:'Continue',exact:true}).click();await next(page);await title(page,'Enter your recovered key.');if(width===320)await page.setViewportSize({width,height:640});await geometry(page,'key',testInfo);
- await page.locator('#candidate').fill('00'.repeat(32));await title(page,'Enter your recovered key.');await next(page);await title(page,'Choose your method.');await next(page);await title(page,'Name your method.');await page.locator('#method-name').fill('Synthetic navigation draft');await next(page);await title(page,'Describe your method.');await page.locator('#method-pseudocode').fill('Disposable navigation test; no answer is submitted.');await next(page);
- const fields=[['hardware','Record your hardware.','Synthetic test machine'],['workers','Parallel workers.','2'],['wall-seconds','Record elapsed time.','1.5'],['precomputation','Record preparation.','None'],['peak-memory','Record peak memory.','Not measured']];
- for(const [id,heading,value] of fields){await title(page,heading);await geometry(page,id,testInfo);await page.locator('#'+id).fill(value);await title(page,heading);await next(page);}
- await title(page,'Review and submit your answer.');await geometry(page,'review',testInfo);
- for(const [id,heading,value] of [...fields].reverse()){await back(page);await title(page,heading);await expect(page.locator('#'+id)).toHaveValue(value);await geometry(page,'back-'+id);}
- await back(page);await title(page,'Describe your method.');await back(page);await title(page,'Name your method.');await back(page);await title(page,'Choose your method.');await back(page);await title(page,'Enter your recovered key.');await back(page);await expect(page.locator('#submission-dialog')).toBeHidden();await title(page,'Recover the secret locally.');
- await page.locator('#site-brand .brand-wordmark').click();await expect(page.locator('#participation-guide')).toHaveClass(/is-minimized/);await page.locator('#site-brand .brand-wordmark').click();await page.reload();await expect(page.locator('#participation-guide')).toBeHidden();await page.locator('#home-get-started').click();await page.waitForFunction(()=>!state.challengeLoading);await title(page,'Let’s try a challenge.');await expect(page.locator('.live-guide-progress')).toHaveText('1 / 3');expect(await page.evaluate(()=>state.challenge.id)).toBe(id);expect(posts.filter(p=>p.startsWith('/api/challenges'))).toHaveLength(1);expect(posts.some(p=>p.endsWith('/submit'))).toBe(false);
+ await geometry(page,'first',testInfo);for(const text of ['Choose a stage.','Understand what you’re testing.','Start with a scheme.']){await back(page);await title(page,text);}await back(page);await expect(page).toHaveURL(/#home$/);expect(posts).toEqual([]);
+ await enter(page);await next(page);await title(page,'Connect your agent.');const id=await page.evaluate(()=>state.challenge.id);expect(posts.filter(p=>p.startsWith('/api/challenges'))).toHaveLength(1);
+ await page.getByRole('button',{name:'View prompt',exact:true}).click();await expect(page.locator('#agent-instructions')).toBeVisible();expect(await page.locator('#agent-instructions').evaluate(el=>{const r=el.getBoundingClientRect();return el.matches(':popover-open')&&r.top>=0&&r.left>=0&&r.bottom<=innerHeight&&r.right<=innerWidth;})).toBe(true);await page.screenshot({path:testInfo.outputPath('view-prompt.png')});await page.keyboard.press('Escape');await expect(page.locator('#agent-instructions')).toBeHidden();
+ await page.getByRole('button',{name:'View prompt',exact:true}).click();await page.mouse.click(2,2);await expect(page.locator('#agent-instructions')).toBeHidden();
+ await geometry(page,'connect',testInfo);await expect(page.locator('#manual-tools')).toBeHidden();await expect(page.getByRole('button',{name:'Use my own tools',exact:true})).toHaveCount(0);
+ await back(page);await title(page,'Let’s try a challenge.');await next(page);await title(page,'Connect your agent.');
+ await page.locator('#participation-guide .guide-hide').click();await expect(page.locator('#participation-guide')).toHaveClass(/is-minimized/);await page.reload();await expect(page.locator('#participation-guide')).toHaveClass(/is-minimized/);await page.getByRole('button',{name:'Continue guide',exact:true}).click();await title(page,'Connect your agent.');
+ const originalRoute=page.url();await navigationAction(page,'#nav-bounties');await expect(page).toHaveURL(/#bounties$/);await expect(page.locator('#participation-guide')).toBeHidden();await page.goto(originalRoute);await page.getByRole('button',{name:'Continue guide',exact:true}).click();await title(page,'Connect your agent.');
+ await next(page);await expect(page.locator('#participation-guide')).toBeHidden();await expect(page.locator('#agent-instructions')).toBeHidden();await expect(page.locator('#challenge-description')).toHaveText('Your result will appear here when your agent submits.');await expect(page.locator('#use-agent')).toBeFocused();
+ expect(await page.evaluate(()=>navigator.clipboard.readText())).toContain("get --challenge-id '"+id+"'");await page.screenshot({path:testInfo.outputPath('handoff-complete.png')});
+ await page.reload();await expect(page.locator('#use-agent')).toBeVisible();await expect(page.locator('#participation-guide')).toBeHidden();expect(await page.evaluate(()=>sessionStorage.getItem('crucible-participation-guide-v1'))).toBeNull();
+ await page.locator('#site-brand .brand-wordmark').click();await page.locator('#home-get-started').click();await title(page,'Start with a scheme.');await expect(page.locator('.live-guide-progress')).toHaveText('1 / 5');expect(posts.filter(p=>p.startsWith('/api/challenges'))).toHaveLength(1);expect(posts.some(p=>p.endsWith('/submit'))).toBe(false);
 });
-
-test('blocked clipboard stays at the prompt and offers an honest manual copy fallback',async({page},testInfo)=>{
- await start(page,'discoverydesktop');await next(page);await title(page,'Choose how to work.');await page.locator('#participation-guide').getByRole('button',{name:'Use an agent',exact:true}).click();
- await page.evaluate(()=>{navigator.clipboard.writeText=async()=>{throw Error('Synthetic denied clipboard');};});await next(page);await title(page,'Copy the prompt manually.');await expect(page.locator('#agent-copy-status')).toBeVisible();expect(await page.evaluate(()=>liveGuide.toolsReady)).not.toBe(true);await geometry(page,'clipboard-blocked',testInfo);
- await next(page);expect(await page.evaluate(()=>String(getSelection()))).toContain('get --challenge-id');await page.locator('#participation-guide').getByRole('button',{name:'I copied it',exact:true}).click();await title(page,'Recover the secret locally.');
+test('blocked clipboard offers a real fallback without claiming that the prompt was copied',async({page},testInfo)=>{
+ await start(page,'discoverydesktop');await next(page);await title(page,'Connect your agent.');await page.evaluate(()=>{navigator.clipboard.writeText=async()=>{throw Error('Synthetic denied clipboard');};});await next(page);await title(page,'Copy the prompt manually.');await expect(page.locator('#agent-copy-status')).toBeVisible();expect(await page.evaluate(()=>liveGuide.toolsReady)).not.toBe(true);await page.keyboard.press('Escape');await geometry(page,'clipboard-blocked',testInfo);
+ await next(page);expect(await page.evaluate(()=>String(getSelection()))).toContain('get --challenge-id');await page.keyboard.press('Escape');await page.locator('#participation-guide').getByRole('button',{name:'I copied it',exact:true}).click();await expect(page.locator('#participation-guide')).toBeHidden();await expect(page.locator('#challenge-description')).toHaveText('Your result will appear here when your agent submits.');
 });
-
-test('a failed download never advances the guide and a real retry downloads its own instance',async({page})=>{
- await start(page,'discoverymobile');await next(page);await page.getByRole('button',{name:'Use my own tools',exact:true}).click();
- await page.route('**/api/challenges/*/download',route=>route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({error:'Synthetic temporary download failure'})}));
- await next(page);await title(page,'Download your challenge inputs.');await expect(page.locator('.live-guide-copy')).toHaveText('Download failed. Try again.');expect(await page.evaluate(()=>liveGuide.toolsReady)).not.toBe(true);
- await page.unroute('**/api/challenges/*/download');const downloaded=page.waitForEvent('download');await next(page);expect(await(await downloaded).failure()).toBeNull();await title(page,'Recover the secret locally.');
+test('a pending agent copy does not steal focus from another control',async({page})=>{
+ await start(page,'alice');await next(page);await title(page,'Connect your agent.');
+ await page.evaluate(()=>{navigator.clipboard.writeText=()=>new Promise(resolve=>{window.finishTestCopy=resolve;});});
+ await next(page);await expect(page.locator('#participation-guide .guide-next')).toBeDisabled();
+ await page.locator('#scheme-all').focus();await page.evaluate(()=>window.finishTestCopy());
+ await expect(page.locator('#participation-guide')).toBeHidden();await expect(page.locator('#scheme-all')).toBeFocused();
 });
-
-test('imported results go to review and saved methods keep the correct Back path',async({page})=>{
- await start(page,'formsmobile');await next(page);await page.getByRole('button',{name:'Use my own tools',exact:true}).click();await page.locator('#participation-guide').getByRole('button',{name:'I have a result',exact:true}).click();
- const document=await page.evaluate(()=>recoveryTemplate(state.challenge));document.candidate='00'.repeat(32);document.method={name:'Synthetic imported guide draft',pseudocode:'Disposable import and navigation check; no recovery is claimed.'};document.compute={hardware:'Synthetic fixture runner',workers:1,wall_seconds:1,precomputation:'None',peak_memory:'Not measured',notes:''};
- const posts=[];page.on('request',r=>{if(r.method()==='POST')posts.push(new URL(r.url()).pathname);});
- await page.locator('#recovery-file').setInputFiles({name:'synthetic-guide-draft.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(document))});await expect(page.locator('#recovery-file-status')).toBeVisible();await title(page,'Review and submit your answer.');await expect(page.locator('#candidate')).toHaveValue(document.candidate);await expect(page.locator('#peak-memory')).toHaveValue('Not measured');expect(posts).toEqual([]);
- await back(page);await title(page,'Record peak memory.');await next(page);await title(page,'Review and submit your answer.');
- const method=await page.request.post('/api/methods',{headers:await page.evaluate(()=>({'Origin':location.origin,'X-CSRF-Token':state.csrf})),data:{name:'Synthetic saved guide method',pseudocode:'Disposable method-selection check; no research claim.'}});expect(method.ok()).toBe(true);const methodId=(await method.json()).method.id;
- await page.locator('#submission-dialog [data-close]').click();await title(page,'Recover the secret locally.');await next(page);await expect(page.locator('#submission-dialog')).toBeVisible();await page.locator('#method-select').focus();await page.locator('#method-select').selectOption(methodId);await title(page,'Choose your method.');await next(page);await title(page,'Record your hardware.');await back(page);await title(page,'Choose your method.');await expect(page.locator('#method-select')).toHaveValue(methodId);expect(posts.some(p=>p.endsWith('/submit'))).toBe(false);
+test('an approved agent submits and the visible challenge updates even after closing the guide',async({page,context})=>{
+ await context.grantPermissions(['clipboard-read','clipboard-write']);await start(page,'formsmobile');await next(page);await title(page,'Connect your agent.');const challenge=await page.evaluate(()=>({id:state.challenge.id,route:location.hash}));await next(page);await expect(page.locator('#participation-guide')).toBeHidden();
+ const response=await page.request.post('/api/agent/connect/start',{data:{label:'Disposable journey agent',scopes:['challenges:read','methods:write','submissions:write']}});expect(response.ok()).toBe(true);const pending=await response.json();
+ await page.goto('/#connect?code='+encodeURIComponent(pending.user_code));await expect(page.locator('[data-agent-decision=approve]')).toBeVisible();
+ const before=await page.request.post('/api/agent/connect/poll',{data:{device_code:pending.device_code}});expect((await before.json()).access_token).toBeUndefined();
+ await page.locator('[data-agent-decision=approve]').click();await expect(page.locator('#connect-content')).toContainText('Connection approved');
+ const accepted=await page.request.post('/api/agent/connect/poll',{data:{device_code:pending.device_code}});const authorization=await accepted.json();expect(authorization.status).toBe('authorized');expect(typeof authorization.access_token).toBe('string');expect(await page.locator('body').textContent()).not.toContain(authorization.access_token);
+ const {request}=require('playwright/test'),{spawnSync}=require('node:child_process'),{resolve}=require('node:path'),{randomUUID}=require('node:crypto');
+ const agent=await request.newContext({baseURL:new URL(page.url()).origin,extraHTTPHeaders:{Authorization:'Bearer '+authorization.access_token}});
+ try {
+  const downloaded=await agent.get('/api/challenges/'+challenge.id+'/download');expect(downloaded.ok()).toBe(true);
+  const solved=spawnSync(process.env.CRUCIBLE_BROWSER_PYTHON||'python',['-c','import json,sys; from scripts.solve_teaching_frontier import recover; print(recover(json.load(sys.stdin)))'],{cwd:resolve(__dirname,'../..'),input:await downloaded.text(),encoding:'utf8',timeout:10000});expect(solved.status).toBe(0);
+  const method=await agent.post('/api/methods',{data:{name:'Disposable public-input browser simulation',pseudocode:'Run the bounded teaching BSGS solver from scripts/solve_teaching_frontier.py on public inputs only.'}});expect(method.ok()).toBe(true);
+  await page.goto('/'+challenge.route);await expect(page.locator('#challenge-status')).toHaveText('Open');await expect(page.locator('#participation-guide')).toBeHidden();
+  const submitted=await agent.post('/api/challenges/'+challenge.id+'/submit',{data:{candidate:solved.stdout.trim(),method_id:(await method.json()).method.id,compute:{hardware:'Disposable local test runner',workers:1,wall_seconds:1,precomputation:'None',peak_memory:'Not measured',notes:'UI integration test only; no benchmark claim.'},idempotency_key:randomUUID()}});expect(submitted.ok()).toBe(true);expect((await submitted.json()).submission.status).toBe('correct');
+  await expect(page.locator('#challenge-status')).toHaveText('Recovered',{timeout:12000});await expect(page.locator('#challenge-description')).toHaveText('Your submission is recorded.');await expect(page.locator('#manual-tools')).toBeHidden();
+ } finally {await agent.dispose();}
+ const headers=await page.evaluate(()=>({'Origin':location.origin,'X-CSRF-Token':state.csrf}));const revoked=await page.request.post('/api/agent/tokens/'+authorization.token.id+'/revoke',{headers,data:{}});expect(revoked.ok()).toBe(true);
 });

@@ -552,3 +552,14 @@
 
 
 .nb-root:not(.nb-review-workspace) :is(.math-inline,.nb-reading-equation,.katex-display)::-webkit-scrollbar { display:none; }
+
+/* Voting occupies the outer margin; titles align with the original rules. */
+.nb-root:not(.nb-review-workspace) .nb-reading-list .nb-entry-heading{position:relative;grid-template-columns:minmax(0,1fr) auto 160px}
+.nb-reading-list .nb-reading-main{padding-left:0}
+.nb-reading-list .nb-row-votes{position:absolute;left:-68px;top:50%;width:56px;transform:translateY(-50%)}
+
+@media(max-width:650px){
+  .nb-root:not(.nb-review-workspace) .nb-reading-list .nb-entry-heading{grid-template-columns:minmax(0,1fr)}
+  .nb-reading-list .nb-reading-main,.nb-reading-list .nb-row-identity,.nb-root:not(.nb-review-workspace) .nb-reading-list .nb-entry-aside{grid-column:1}
+  .nb-reading-list .nb-row-votes{top:18px;transform:none}
+}

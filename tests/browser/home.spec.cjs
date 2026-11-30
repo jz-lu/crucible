@@ -38,7 +38,7 @@ for(const width of [1440,390]) {
    await expect(page.locator('#access-workspace')).not.toContainText('Welcome back');
    expect(protectedReads).toEqual([]);expect(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)).toBe(false);
    const tagline=page.locator('#access-branding .scrutiny-tagline');
-   await expect(tagline).toHaveText('Find new cryptography. Test its limits.');
+   await expect(tagline).toHaveText('Find new cryptography.');
    const brand=await tagline.boundingBox(),card=await page.locator('#access-workspace').boundingBox();
    expect(brand.y+brand.height).toBeLessThan(card.y);
    const line=await tagline.evaluate(element=>({height:element.getBoundingClientRect().height,lineHeight:parseFloat(getComputedStyle(element).lineHeight)}));
@@ -96,8 +96,8 @@ for(const width of [1440,390]) {
   await page.setViewportSize({width,height:1000});await page.emulateMedia({reducedMotion:'reduce'});await useDataSaver(page);await signIn(page);
   const reads=[];page.on('request',request=>{if(new URL(request.url()).pathname.startsWith('/api/'))reads.push(request.url());});
   await page.getByRole('banner').getByRole('link',{name:'Crucible home',exact:true}).click();
-  await expect(page.locator('.home-weekly-card')).toBeVisible();await expect(page.locator('#home-tour')).toBeVisible();
-  await expect(page.locator('#home-title')).toHaveText('Find new cryptography. Test its limits.');
+  await expect(page.locator('.home-weekly-card')).toBeVisible();await expect(page.locator('#home-get-started')).toBeVisible();
+  await expect(page.locator('#home-title')).toHaveText('Find new cryptography.');
   await expect(page.locator('#home-entry .home-path')).toHaveCount(0);await expect(page.locator('#home-walkthrough')).toBeHidden();
   expect(reads.filter(url=>/\/api\/challenges/.test(url))).toEqual([]);
   await expect(page.locator('#home-featured-challenge a')).toBeVisible();
@@ -105,13 +105,11 @@ for(const width of [1440,390]) {
   await expect(page.locator('#home-challenge-guide')).toHaveCount(0);await expect(page.locator('#home-get-started')).toBeVisible();
   await expect(page.locator('.home-bounty-action,.home-challenge-start,.home-start-copy')).toHaveCount(0);
   await expect(page.locator('#home-highlights > section')).toHaveCount(2);
-  const cards=await page.locator('#home-highlights').boundingBox(),other=await page.locator('.home-explore').boundingBox(),started=await page.locator('#home-get-started').boundingBox();expect(other.y).toBeGreaterThan(started.y+started.height);expect(other.y+other.height).toBeLessThan(cards.y);await expect(page.locator('#home-intro-trigger')).toHaveText('New to Crucible? Start with a guided challenge.');await expect(page.locator('#home-tour')).toHaveText('Or try a bounty or propose a scheme.');
-  await expect(page.locator('.home-explore a')).toHaveText(['try a bounty','propose a scheme']);expect(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)).toBe(false);
+  const cards=await page.locator('#home-highlights').boundingBox(),started=await page.locator('#home-get-started').boundingBox();expect(cards.y).toBeGreaterThan(started.y+started.height);await expect(page.locator('#home-intro-trigger')).toHaveText('New to Crucible? Start with a guided challenge.');
+  await expect(page.locator('#home-tour')).toHaveCount(0);expect(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)).toBe(false);
   await page.screenshot({path:testInfo.outputPath('two-paths-'+width+'.png'),fullPage:true});
   await expectFooterClearOfTheme(page);
   await page.locator('.footer-brand').click();await expect.poll(()=>page.evaluate(()=>scrollY)).toBe(0);
-  await page.locator('#home-bounties-link').click();await expect(page).toHaveURL(/#bounties$/);await expect(page.locator('.bty-count')).toBeHidden();await page.locator('#site-brand').click();
-  await page.locator('#home-propose-link').click();await expect(page.locator('#proposal-workspace')).toBeVisible();await page.locator('#site-brand').click();
   const intro=page.locator('#home-intro-trigger'),start=page.locator('#home-get-started'),color=await start.evaluate(el=>getComputedStyle(el).backgroundColor);await intro.hover();await expect(start).not.toHaveCSS('background-color',color);await intro.click();await expect(page.locator('#live-guide-title')).toHaveText('Let’s try a challenge.');await expect(page.locator('.live-guide-progress')).toHaveText('1 / 3');await page.locator('#participation-guide').getByRole('button',{name:'Exit guide',exact:true}).click();
  });
  test('challenge guidance is offered on the challenge page and restarts at step one at '+width+'px',async({page},testInfo)=>{
@@ -227,7 +225,7 @@ test('GitHub sign-in opens the two paths on the private home page',async({page})
   return route.fulfill({status:302,headers:{location:origin+'/api/auth/github/callback?'+new URLSearchParams({state:query.get('state'),code:'synthetic-browser-code'})},body:''});
  });
  await page.locator('#access-sign-in').click();await page.locator('#auth-github').click();
- await expect(page).toHaveURL(/#home$/);await expect(page.locator('.home-weekly-card')).toBeVisible();await expect(page.locator('#home-tour')).toBeVisible();
+ await expect(page).toHaveURL(/#home$/);await expect(page.locator('.home-weekly-card')).toBeVisible();await expect(page.locator('#home-get-started')).toBeVisible();
 });
 
 for(const width of [1440,390])test('featured opportunities and an optional site tour work at '+width+'px',async({page},testInfo)=>{
@@ -277,7 +275,7 @@ test('closing the optional tour restores an active submission guide',async({page
  await page.emulateMedia({reducedMotion:'reduce'});await useDataSaver(page);await page.goto('/#home');await signIn(page,'alice',{navigate:false});
  await page.goto('/#home?guide=tour');await page.locator('[data-contribution="note"]').click();
  await expect(page.locator('#live-guide-title')).toHaveText('Write your note.');
- await page.locator('#how-it-works').click();await expect(page.locator('#participation-guide')).toHaveClass(/is-minimized/);await page.locator('#how-it-works').click();await expect(page.locator('.orientation-title')).toHaveText('Research notes');
+ await page.locator('#how-it-works').click();await expect(page.locator('#participation-guide')).toHaveClass(/is-minimized/);await expect(page.locator('.orientation-title')).toHaveText('Research notes');
  await page.getByRole('button',{name:'Exit guide',exact:true}).click();
  await expect(page).toHaveURL(/#notebook$/);await expect(page.locator('#live-guide-title')).toHaveText('Write your note.');
 });
@@ -293,7 +291,7 @@ for(const width of [1440,390])test('compact account controls and tagline links w
  await page.mouse.move(4,950);await expect(page.locator('#account-menu-panel')).toBeHidden();
  await page.locator('#account-menu-trigger').click();await expect(page.locator('#account-menu-panel')).toBeVisible();
  await page.keyboard.press('Escape');await expect(page.locator('#account-menu-panel')).toBeHidden();await expect(page.locator('#account-menu-trigger')).toBeFocused();
- for(const feature of ['bounties','challenge']){
+ for(const feature of ['bounties']){
   await page.locator('[data-home-feature="'+feature+'"]').hover();
   await expect(page.locator('#home-connections')).toHaveCount(0);
   const expected=feature==='challenge'?'.home-weekly':'#home-bounties';
@@ -301,8 +299,8 @@ for(const width of [1440,390])test('compact account controls and tagline links w
   await expect(page.locator('.home-bounty.is-feature-linked')).toHaveCount(0);
   await page.screenshot({path:testInfo.outputPath('tagline-'+feature+'-'+width+'.png'),fullPage:true});
  }
- await page.locator('[data-home-feature="challenge"]').click();await expect(page).toHaveURL(/#home$/);
- await expect(page.locator('.home-weekly')).toHaveClass(/is-feature-linked/);await expect(page.locator('[data-home-feature="challenge"]')).toHaveAttribute('aria-pressed','true');
+ await page.locator('[data-home-feature="bounties"]').click();await expect(page).toHaveURL(/#home$/);
+ await expect(page.locator('#home-bounties')).toHaveClass(/is-feature-linked/);await expect(page.locator('[data-home-feature="bounties"]')).toHaveAttribute('aria-pressed','true');
  await page.locator('.home-weekly-card').click();await expect(page.locator('#challenge-start-dialog')).toBeVisible();
  await page.locator('#challenge-start-own').click();await expect(page.locator('#workspace')).toBeVisible();await expect(page.locator('#participation-guide')).toBeHidden();
  await expect.poll(()=>page.evaluate(()=>scrollY)).toBe(0);
@@ -312,7 +310,7 @@ for(const width of [1440,390])test('compact account controls and tagline links w
 
 // Compare the cutout against Chrome's actual rounded-border hit testing, rather
 // than deriving an expected path using the guide's own geometry functions.
-test('guide washes use rounded shading within the full native bounds',async({page})=>{
+test('guide outlines follow native corners with consistent breathing room',async({page})=>{
  await useDataSaver(page);await page.goto('/#home');await signIn(page,'alice',{navigate:false});
  const measurements=await page.evaluate(()=>{
   const target=document.createElement('button');target.type='button';target.textContent='Corner alignment';
@@ -322,7 +320,7 @@ test('guide washes use rounded shading within the full native bounds',async({pag
   try{const measurements=['6px','12px 26px 38px 4px / 8px 18px 24px 10px','50%','999px','80% 40% 65% 10% / 85% 70% 45% 20%'].map(radius=>{
    target.style.borderRadius=radius;positionGuide({panel,overlay,target});
    const box=target.getBoundingClientRect(),cutout=overlay.querySelector('.guide-cutouts'),ring=overlay.querySelector('.guide-ring').getBBox();
-   return {radius,cornerFilled:cutout.isPointInFill(new DOMPoint(box.left+.25,box.top+.25)),bounds:[ring.x-box.left,ring.y-box.top,box.right-ring.x-ring.width,box.bottom-ring.y-ring.height],rounded:cutout.getAttribute('d').includes('A'),stroke:getComputedStyle(overlay.querySelector('.guide-ring')).stroke,fill:getComputedStyle(overlay.querySelector('.guide-ring')).fill};
+   return {radius,cornerFilled:cutout.isPointInFill(new DOMPoint(box.left-4.75,box.top-4.75)),bounds:[ring.x-box.left,ring.y-box.top,box.right-ring.x-ring.width,box.bottom-ring.y-ring.height],rounded:cutout.getAttribute('d').includes('A'),stroke:getComputedStyle(overlay.querySelector('.guide-ring')).stroke,fill:getComputedStyle(overlay.querySelector('.guide-ring')).fill};
   });
    const checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.style.cssText=target.style.cssText;checkbox.style.width='20px';checkbox.style.height='20px';checkbox.style.borderRadius='0';document.body.append(checkbox);
    try{
@@ -334,18 +332,18 @@ test('guide washes use rounded shading within the full native bounds',async({pag
   }finally{target.remove();overlay.remove();panel.remove();}
  });
  for(const measurement of measurements){
-  if(measurement.radius!=='Native checkbox'){expect(measurement.cornerFilled,measurement.radius).toBe(false);expect(measurement.stroke).toBe('none');expect(measurement.fill).not.toBe('none');}expect(measurement.rounded).toBe(true);
-  for(const inset of measurement.bounds)expect(inset,measurement.radius).toBeCloseTo(0,2);
+  if(measurement.radius!=='Native checkbox'){expect(measurement.cornerFilled,measurement.radius).toBe(false);expect(measurement.stroke).not.toBe('none');expect(measurement.fill).toBe('none');}expect(measurement.rounded).toBe(true);
+  for(const inset of measurement.bounds)expect(inset,measurement.radius).toBeCloseTo(-5,2);
  }
 });
 
-test('touching either tagline phrase reveals its panel without leaving Home',async({browser})=>{
+test('touching the tagline reveals its panel without leaving Home',async({browser})=>{
  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
  try{
   await useDataSaver(page);await page.goto('http://127.0.0.1:8029/#home');await signIn(page,'alice',{navigate:false});
   await expect(page.locator('.home-weekly-card')).toBeVisible();
   const writes=[];page.on('request',r=>{if(r.method()==='POST')writes.push(new URL(r.url()).pathname);});
-  for(const feature of ['bounties','challenge']){
+  for(const feature of ['bounties']){
    const control=page.locator('[data-home-feature="'+feature+'"]'),panel=page.locator(feature==='bounties'?'#home-bounties':'.home-weekly');
    await control.tap();await expect(control).toHaveAttribute('aria-pressed','true');await expect(panel).toHaveClass(/is-feature-linked/);
    await expect(panel).toBeInViewport();await expect(page).toHaveURL(/#home$/);

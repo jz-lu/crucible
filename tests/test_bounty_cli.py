@@ -9,7 +9,7 @@ import pytest
 from sqlalchemy import func, select
 
 from scripts import crucible_cli as cli
-from crucible import machine_auth
+from crucible import bounties, machine_auth
 from crucible.bounty_models import BountyTask, BountySubmission
 from test_bounties import system, terms, available, opened, decision, published, boost
 from test_notebook_agents import agent
@@ -52,6 +52,26 @@ def init_draft(f,capsys):
     assert invoke('init','--path',path)==0;output(capsys)
     cli.save_json(path/'terms.json',terms())
     return path
+
+
+def test_summary_limit_rejects_new_saves_but_keeps_historical_retry(connected_cli,capsys,monkeypatch):
+    system,invoke,state,*_=connected_cli
+    path=init_draft(connected_cli,capsys)
+    cli.save_json(path/'terms.json',terms(summary='a'*220))
+    assert invoke('save','--path',path)==1
+    assert output(capsys)['error']['code']=='bounty_summary_too_long'
+    assert not posts(state)
+    assert not (path/'.bounty-request.json').exists()
+    with monkeypatch.context() as legacy:
+        legacy.setattr(cli,'BOUNTY_SUMMARY_MAX_LENGTH',1200)
+        legacy.setattr(bounties,'SUMMARY_MAX_LENGTH',1200)
+        state['lose_once']=True
+        assert invoke('save','--path',path)==1
+        assert output(capsys)['error']['code']=='network_error'
+    assert invoke('save','--path',path)==0
+    assert output(capsys)['status']=='recorded'
+    assert count(system[0],BountyTask)==1
+    assert cli.load_json(path/'terms.json')['summary']=='a'*220
 
 
 def test_init_and_private_save_do_not_spend_and_lost_create_replays_exactly(connected_cli,capsys):

@@ -95,7 +95,7 @@ process.once('beforeExit', () => {
     assert.equal(vm.runInContext('state.statementWorkflowAvailable', app.sandbox), false);
     assert.equal(app.$('#overview-justifications').hidden, false);
     assert.match(content(app).textContent, /probability at most epsilon/);
-    checkPin(content(app).querySelector('[aria-label="Read security argument"]'), data.scheme_arguments.security.source);
+    checkPin(content(app).querySelector('[aria-label="Read security argument"]'), data.scheme_arguments.security.reasoning_source);
     assert.equal(content(app).querySelectorAll('a').some(a => a.href.includes('statement_target=')), false);
     assert.equal(app.requests.every(r => !r.options.method || r.options.method === 'GET'), true);
     const disabled = session(app.envelope, user, true, true);
@@ -144,8 +144,8 @@ process.once('beforeExit', () => {
     assert.equal(intro.querySelector('.scheme-argument-conclusion'),null);
     assert.match(intro.querySelector('.scheme-argument-scope').textContent,/Fresh passive shared-key recovery/);
     assert.equal(section.children[0],intro);assert.equal(section.children[1],section.querySelector('.scheme-argument-premises'));
-    const read=section.querySelector('[aria-label="Read security argument"]');assert.equal(read.textContent,'Read argument →');
-    checkPin(read,canonicalPin('argument','security-argument'));
+    const read=section.querySelector('[aria-label="Read security argument"]');assert.equal(read.textContent,'Read explanation →');
+    checkPin(read,pin('security'));
     const links=rows(section);assert.equal(links.length,2);checkPin(links[0],canonicalPin('statement','algebra'));
     assert.doesNotMatch(links[0].textContent,/Precisely stated premise/);
     assert.match(links[0].textContent,/Shared algebraic premise/);
@@ -153,7 +153,7 @@ process.once('beforeExit', () => {
     assert.match(section.querySelector('.scheme-premise-use').textContent,/required bound applies/);
     assert.doesNotMatch(content(app).textContent,/scientifically approved|proved secure/i);
     read.click();await flush();assert.equal(dialog(app).open,false);
-    assert.equal(new URLSearchParams(app.location.hash.split('?')[1]).get('argument'),'security-argument');
+    assert.equal(new URLSearchParams(app.location.hash.split('?')[1]).get('note_section'),'security');
     assert.equal(vm.runInContext('state.noteOrigin',app.sandbox).label,'Assumption fixture');
     vm.runInContext("navigate('#notebook')",app.sandbox);await flush();
     assert.equal(vm.runInContext('state.noteOrigin',app.sandbox),null);
@@ -184,7 +184,7 @@ process.once('beforeExit', () => {
       assert.equal(content(app).textContent.includes('source argument states no unproved premises'),status==='unconditional');
       assert.equal(content(app).textContent.includes('Correctness argument incomplete'),status==='incomplete');
       assert.doesNotMatch(content(app).textContent,/Unconditional|verified proof/);
-      checkPin(content(app).querySelector('[aria-label="Read correctness argument"]'),canonicalPin('argument','correctness-argument'));
+      checkPin(content(app).querySelector('[aria-label="Read correctness argument"]'),pin('correctness'));
     }
   });
   await test('canonical statements stay separate from admission provenance and the argument roster', async () => {

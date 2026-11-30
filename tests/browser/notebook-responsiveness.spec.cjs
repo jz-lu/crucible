@@ -27,11 +27,11 @@ test('rapid filters keep admitted rows stable until only the newest real respons
     await expect(list(page)).toHaveAttribute('aria-busy', 'true');
     await expect(list(page)).toContainText('Alice browser-only private note');
     expect(await original.evaluate(element => element.isConnected)).toBe(true);
-    // Other browser flows can leave additional private notes in this shared
-    // disposable database. Every retained row must have its actions disabled.
-    const pendingEdits = await list(page).getByRole('button', {name: 'Edit', exact: true}).all();
-    expect(pendingEdits.length).toBeGreaterThan(0);
-    for (const edit of pendingEdits) await expect(edit).toBeDisabled();
+    // Retained titles still link to their exact readable notes. Pagination
+    // must not navigate a stale result set while its replacement is pending.
+    await expect(page.locator('[data-nb="prev"]')).toBeDisabled();
+    await expect(page.locator('[data-nb="more"]')).toBeDisabled();
+    await expect(page.locator('[data-nb="page-select"]')).toBeDisabled();
     await filter(page).selectOption('mine'); await mine.arrived;
     human.release(); await human.delivered;
     await expect(list(page)).toContainText('Alice browser-only private note');
@@ -41,9 +41,7 @@ test('rapid filters keep admitted rows stable until only the newest real respons
     await expect(list(page)).not.toHaveAttribute('aria-busy', 'true');
     await expect(filter(page)).toHaveValue('mine');
     await expect(filter(page)).toBeFocused();
-    const admittedEdits = await list(page).getByRole('button', {name: 'Edit', exact: true}).all();
-    expect(admittedEdits.length).toBeGreaterThan(0);
-    for (const edit of admittedEdits) await expect(edit).toBeEnabled();
+    await expect(list(page).locator('.nb-title').first()).toHaveAttribute('href',/#notebook\?note=/);
     await expect(search).toHaveAttribute('placeholder', 'Search titles, tags or #number…');
   } finally {
     human.release(); mine.release();

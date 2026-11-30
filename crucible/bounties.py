@@ -17,6 +17,7 @@ from .bounty_models import (BountyAllowanceEvent as Event, BountyAward, BountyDe
                            BountySubmission, BountyTask, BountyTerms, BountyWallet, BountyWriteReceipt)
 
 PUBLIC_STATES = ('open', 'frozen', 'completed', 'cancelled')
+SUMMARY_MAX_LENGTH = 180
 
 
 class NoteRef(research_reviews.SourceRef):
@@ -26,6 +27,8 @@ class NoteRef(research_reviews.SourceRef):
 class TermsInput(BaseModel):
     model_config = ConfigDict(extra='forbid')
     title: str = Field(min_length=1, max_length=160)
+    # Retain the historical parse bound for exact idempotent retries. New terms
+    # enforce the current card limit after receipt lookup, in new_terms().
     summary: str = Field(min_length=1, max_length=1200)
     background_tags: list[str] = Field(default_factory=list, max_length=8)
     scope: int = Field(ge=1, le=5, strict=True)
@@ -390,6 +393,8 @@ def register_routes(app, db, settings, clock, user_for, throttle):
 
     def new_terms(session, user, task, body, now):
         value = body.terms.model_dump(mode='json')
+        if len(value['summary']) > SUMMARY_MAX_LENGTH:
+            raise HTTPException(422, f'Keep the short description within {SUMMARY_MAX_LENGTH} characters. Put longer explanations in the completion criteria or verification plan.')
         for pin in body.terms.source_notes: source(session, user, pin)
         task.terms_sha256 = allowance.digest(value)
         for key in ('title', 'summary', 'background_tags', 'scope'): setattr(task, key, value[key])
