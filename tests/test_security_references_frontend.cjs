@@ -1,5 +1,6 @@
 // Exact-release evidence may fill missing points, never invent a security curve.
 const assert = require('node:assert/strict');
+const vm = require('node:vm');
 const {createApp, flush} = require('./frontend-dom.cjs');
 const profile = n => ({id:'p'+n,profile_id:'p'+n,instance_size:n,name:'Stage '+n,parameters:{n}});
 const model = (id='reference-classical') => ({id,label:'Published model '+id,unit:'log2 Core-SVP work',
@@ -12,7 +13,13 @@ const scheme = () => ({id:'fixture',version:'v1',name:'Reference fixture',profil
   protocol:{},size_parameter:{},next_profile_id:'p1',security_references:{
     format:'crucible-security-references-v1',scheme_id:'fixture',version:'v1',revision:1,
     metrics:{classical:metric('reference-classical',118),quantum:metric('reference-quantum',107)}}});
-const boot = s => createApp({schemes:[s],hash:'#scheme/fixture/v1'});
+// Exercise the retained historical-reference renderer explicitly. It is no
+// longer the initial UI metric or a fallback when RAM evidence is unavailable.
+const boot = async s => {
+  const app = await createApp({schemes:[s],hash:'#scheme/fixture/v1'});
+  vm.runInContext("state.overviewMetrics.security = 'classical'; renderOverviewChart(selectedScheme(), 'security')", app.sandbox);
+  return app;
+};
 const chart = app => app.$('#overview-chart-security');
 const points = app => chart(app).querySelectorAll('.chart-point');
 const switchMetric = async(app,name) => {chart(app).closest('.overview-card').querySelector('[data-overview-metric="'+name+'"]').click();await flush();};
@@ -106,7 +113,7 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
     assert.match(chart(app).textContent,/<script>model<\/script>/);
     assert.equal(chart(app).querySelectorAll('a').some(a=>a.href.startsWith('javascript:')),false);
     assert.equal(chart(app).querySelectorAll('a').find(a=>a.textContent==='Primary source').href,'https://example.org/paper');
-    assert.equal(app.$('#overview-assumptions').href,'#scheme/fixture/v1/assumptions');
+    assert.equal(app.$('#overview-assumptions').href,'#scheme/fixture/v1/assumptions?profile=p1');
   });
   await test('an exact supporting note stays inside the collapsed security disclosure',async()=>{
     const s=scheme();s.evidence_note={id:'curated:security:fixture:v1',revision:2,content_sha256:'a'.repeat(64)};

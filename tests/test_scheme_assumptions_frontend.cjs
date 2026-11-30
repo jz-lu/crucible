@@ -55,8 +55,8 @@ const session = (envelope, nextUser = user, allowed = true, hosted = false) => e
   access: {mode: 'beta', allowed, status: allowed ? 'active' : 'revoked'},
   capabilities: {curated_notes: hosted, ram_attack_comparison: true, note_justifications: true, statement_workflow_trial: !hosted}});
 const deferred = () => {let resolve; const promise = new Promise(r => {resolve = r;}); return {promise, resolve};};
-async function boot({data = packet(), respond, hosted = false} = {}) {
-  const app = await createApp({schemes: [scheme()], user, hash: '#about',
+async function boot({data = packet(), respond, hosted = false, schemeValue = scheme()} = {}) {
+  const app = await createApp({schemes: [schemeValue], user, hash: '#about',
     notebook: {mount() {return {show: async () => {}, hide() {}, setAccount() {}, invalidateReads() {}, warm: async () => 0};}},
     responder: (url, options, envelope) => {
       const custom = respond?.(url, options, envelope); if (custom !== undefined) return custom;
@@ -94,7 +94,7 @@ process.once('beforeExit', () => {
     assert.equal(vm.runInContext('state.curatedNotesAvailable', app.sandbox), true);
     assert.equal(vm.runInContext('state.statementWorkflowAvailable', app.sandbox), false);
     assert.equal(app.$('#overview-justifications').hidden, false);
-    assert.match(content(app).textContent, /probability at most epsilon/);
+    assert.match(content(app).textContent, /required bound applies/);
     checkPin(content(app).querySelector('[aria-label="Read security argument"]'), data.scheme_arguments.security.reasoning_source);
     assert.equal(content(app).querySelectorAll('a').some(a => a.href.includes('statement_target=')), false);
     assert.equal(app.requests.every(r => !r.options.method || r.options.method === 'GET'), true);
@@ -105,7 +105,7 @@ process.once('beforeExit', () => {
     assert.equal(dialog(app).open, false);
     assert.equal(app.sandbox.graphNoteSource(scheme()), null);
     assert.equal(app.$('#overview-justifications').hidden, true);
-    assert.equal(app.$('#overview-graphs').querySelector('[data-overview-metric="ram"]'), null);
+    assert.ok(!app.$('#overview-graphs').querySelector('.chart-note-links'), 'Revoked note capabilities remove source links');
   });
   await test('curated corpus selection alone cannot enable hosted presentation reads', async () => {
     const app = await boot({respond:(url, options, envelope) => url.pathname === '/api/session' ? envelope({
@@ -117,17 +117,20 @@ process.once('beforeExit', () => {
   await test('separate scheme entries open only their own accessible argument without navigation', async () => {
     const app = await boot(), route = app.location.hash; await open(app);
     assert.equal(app.location.hash, route);
-    assert.equal(app.$('#scheme-assumptions-title').textContent, 'Security argument');
+    assert.equal(app.$('#scheme-assumptions-title').textContent, 'How the assumptions are used');
     assert.equal(app.$('#scheme-assumptions-scheme').textContent, 'Assumption fixture');
     assert.equal(dialog(app).getAttribute('aria-labelledby'), 'scheme-assumptions-title');
     for (const category of ['security', 'correctness']) {
       await open(app, category);
-      assert.equal(app.$('#overview-'+category+'-button').textContent.trim().toLowerCase(), category);
+      const trigger = app.$('#overview-'+category+'-button');
+      assert.match((trigger.getAttribute('aria-label') || trigger.textContent).trim().toLowerCase(), new RegExp(category));
       assert.equal(content(app).querySelectorAll('[data-assumption-category]').length, 1);
       const section = group(app, category); assert.ok(section);
       const heading = app.document.querySelector('#'+section.getAttribute('aria-labelledby'));
-      assert.ok(heading); assert.equal(heading.textContent.toLowerCase(), category+' argument');
-      assert.equal(section.querySelector('.scheme-argument-premises').querySelector('h3').textContent, 'Assumptions');
+      assert.ok(heading); assert.equal(heading.textContent, category === 'correctness' ? 'Why the keys agree' : 'How the assumptions are used');
+      const premises = section.querySelector('.scheme-argument-premises');
+      if (category === 'correctness') assert.equal(premises.querySelector('summary').textContent, 'What this relies on');
+      else assert.equal(premises.getAttribute('aria-label'), 'Security assumption uses');
       const read = section.querySelector('[aria-label="Read '+category+' argument"]');
       assert.ok(read); checkPin(read, pin(category));
     }
@@ -135,28 +138,58 @@ process.once('beforeExit', () => {
     await open(app, 'security'); assert.equal(rows(group(app, 'security')).length, 2);
     assert.doesNotMatch(content(app).textContent, /Attack-only|A-88|Other level|proof obligation/);
   });
-  await test('canonical argument leads with source scope and compact premises, with the full claim folded below', async () => {
+  await test('security pairs each exact assumption with its use without repeating the argument', async () => {
     const data=argumentPacket(), app=await boot({data});await open(app);
-    const section=group(app,'security'),intro=section.querySelector('.scheme-argument-introduction');
-    const formal=section.querySelector('.scheme-argument-formal');
-    assert.equal(formal.getAttribute('open'),null);
-    assert.match(formal.querySelector('.scheme-argument-conclusion').textContent,/probability at most epsilon/);
-    assert.equal(intro.querySelector('.scheme-argument-conclusion'),null);
-    assert.match(intro.querySelector('.scheme-argument-scope').textContent,/Fresh passive shared-key recovery/);
-    assert.equal(section.children[0],intro);assert.equal(section.children[1],section.querySelector('.scheme-argument-premises'));
-    const read=section.querySelector('[aria-label="Read security argument"]');assert.equal(read.textContent,'Read explanation →');
+    const section=group(app,'security');
+    assert.ok(!section.querySelector('.scheme-argument-introduction'));
+    assert.ok(!section.querySelector('.scheme-argument-formal'));
+    assert.ok(!section.querySelector('.scheme-argument-uses'));
+    assert.ok(section.children[0]===section.querySelector('.scheme-argument-premises'));
+    const read=section.querySelector('[aria-label="Read security argument"]');assert.equal(read.textContent,'Full explanation →');
     checkPin(read,pin('security'));
     const links=rows(section);assert.equal(links.length,2);checkPin(links[0],canonicalPin('statement','algebra'));
     assert.doesNotMatch(links[0].textContent,/Precisely stated premise/);
     assert.match(links[0].textContent,/Shared algebraic premise/);
-    assert.equal(section.querySelector('.scheme-argument-uses').getAttribute('open'),null);
-    assert.match(section.querySelector('.scheme-premise-use').textContent,/required bound applies/);
+    for(const item of section.querySelectorAll('li')) {
+      assert.equal(item.querySelectorAll('.scheme-assumption-link').length,1);
+      assert.match(item.querySelector('.scheme-premise-use-text').textContent,/required bound applies/);
+    }
     assert.doesNotMatch(content(app).textContent,/scientifically approved|proved secure/i);
     read.click();await flush();assert.equal(dialog(app).open,false);
     assert.equal(new URLSearchParams(app.location.hash.split('?')[1]).get('note_section'),'security');
     assert.equal(vm.runInContext('state.noteOrigin',app.sandbox).label,'Assumption fixture');
     vm.runInContext("navigate('#notebook')",app.sandbox);await flush();
     assert.equal(vm.runInContext('state.noteOrigin',app.sandbox),null);
+  });
+  await test('correctness shows the selected bound and source link without a formal statement section', async () => {
+    const data=argumentPacket(),schemeValue=scheme();
+    data.scheme_arguments.correctness.resolved_conclusion_statement={title:'Proposition: every honest encapsulation agrees',
+      definition:'The exact claim applies under the declared arithmetic and randomness conditions.',source:canonicalPin('statement','correctness-claim')};
+    schemeValue.profiles[0].correctness={kind:'perfect',failure_bound:'0',scope:'Exact arithmetic and encoding.'};
+    schemeValue.profiles[1].correctness={kind:'statistical',failure_bound:'At most 2^-133 under the stated model',evidence_class:'heuristic-model-analytical-bound'};
+    const app=await boot({data,schemeValue});await open(app,'correctness');
+    const intro=content(app).querySelector('.scheme-argument-introduction');
+    assert.doesNotMatch(intro.textContent,/Proposition:|exact claim|Fresh honest agreement/);
+    assert.match(intro.textContent,/Zero, under the stated conditions/);
+    assert.ok(!content(app).querySelector('.scheme-argument-formal'));
+    assert.doesNotMatch(content(app).textContent,/Full statement and conditions|Proposition: every honest encapsulation agrees/);
+    assert.equal(app.$('#overview-correctness-button').closest('#overview-correctness-details'),null);
+    assert.equal(app.$('#overview-correctness-details').hidden,true);
+    checkPin(content(app).querySelector('[aria-label="Read correctness argument"]'),pin('correctness'));
+    dialog(app).close();const slider=app.$('#overview-stage-slider');slider.value='1';slider.dispatchEvent({type:'input'});
+    await open(app,'correctness');
+    assert.match(content(app).querySelector('.scheme-correctness-value').textContent,/At most 2\^-133 under the stated model/);
+    assert.match(content(app).querySelector('.scheme-correctness-model').textContent,/depends on a model/);
+    assert.match(content(app).querySelector('.scheme-correctness-setting').textContent,/2/);
+  });
+  await test('correctness details remain available when the source reader is unavailable', async () => {
+    const data=argumentPacket(),schemeValue=scheme();
+    data.scheme_arguments.correctness.source=null;
+    schemeValue.profiles[0].correctness={kind:'perfect',failure_bound:'0',scope:'Exact arithmetic and encoding.'};
+    const app=await boot({data,schemeValue});
+    assert.equal(app.$('#overview-correctness-button').getAttribute('aria-disabled'),'true');
+    assert.equal(app.$('#overview-correctness-details').hidden,false);
+    assert.match(app.$('#correctness-facts').textContent,/Exact arithmetic and encoding/);
   });
   await test('heading-backed premises need no duplicate display label and retain their exact source', async () => {
     const data=argumentPacket(),premise=data.scheme_arguments.security.dependencies[0].statement;
@@ -181,21 +214,21 @@ process.once('beforeExit', () => {
     for(const status of [null,'conditional','incomplete','unconditional']) {
       const data=argumentPacket();data.scheme_arguments.correctness.dependencies=[];data.scheme_arguments.correctness.status=status;
       const app=await boot({data});await open(app,'correctness');
-      assert.equal(content(app).textContent.includes('source argument states no unproved premises'),status==='unconditional');
+      assert.equal(content(app).textContent.includes('argument lists no unproved assumptions'),status==='unconditional');
       assert.equal(content(app).textContent.includes('Correctness argument incomplete'),status==='incomplete');
       assert.doesNotMatch(content(app).textContent,/Unconditional|verified proof/);
       checkPin(content(app).querySelector('[aria-label="Read correctness argument"]'),pin('correctness'));
     }
   });
-  await test('canonical statements stay separate from admission provenance and the argument roster', async () => {
+  await test('the uses view retains source and review access without displaying the formal claim', async () => {
     const data=argumentPacket(), argument=data.scheme_arguments.security;
     argument.resolved_conclusion_statement={id:'security-claim',definition:'The exact canonical security statement.',source:canonicalPin('statement','security-claim')};
     argument.presentation={target_id:'scheme-fixture-security',current_status:'selected',origin:'initial_admission',independent_review:false,roster_count:1,conclusion_source:canonicalPin('statement','security-claim')};
     const app=await boot({data});await open(app);
-    assert.equal(content(app).querySelector('.scheme-argument-conclusion').textContent,'The exact canonical security statement.');
+    assert.ok(!content(app).querySelector('.scheme-argument-conclusion'));
     assert.match(content(app).querySelector('.scheme-argument-admission').textContent,/Initial admission · not independently reviewed/);
     const actions=content(app).querySelector('.scheme-argument-actions').querySelectorAll('a');
-    assert.equal(actions.length,2);checkPin(content(app).querySelector('.scheme-argument-formal').querySelector('a'),canonicalPin('statement','security-claim'));
+    assert.equal(actions.length,2);checkPin(actions[0],pin('security'));
     assert.equal(new URLSearchParams(actions[1].href.split('?')[1]).get('statement_target'),'scheme-fixture-security');
     actions[1].click();await flush();assert.equal(dialog(app).open,false);
     assert.equal(new URLSearchParams(app.location.hash.split('?')[1]).get('statement_target'),'scheme-fixture-security');
@@ -233,7 +266,7 @@ process.once('beforeExit', () => {
       assert.equal(button.getAttribute('aria-disabled'),'true');assert.equal(button.getAttribute('href'),null);
       button.click();await flush();assert.equal(dialog(app).open,false);
     }
-    const data=argumentPacket();data.scheme_arguments.security.conclusion='<img src=x onerror=alert(1)> is literal text.';
+    const data=argumentPacket();data.scheme_arguments.security.dependencies[1].use='<img src=x onerror=alert(1)> is literal text.';
     data.scheme_arguments.security.dependencies[0].statement.source.argument='ambiguous';
     const app=await boot({data});await open(app);
     assert.equal(rows(content(app)).length,1);assert.match(content(app).textContent,/Some listed premises are unavailable/);
@@ -249,14 +282,14 @@ process.once('beforeExit', () => {
     assert.equal(links.every(link => link.classList.contains('chart-assumption-link')), true);
     checkPin(links[0], pin('algebra')); checkPin(links[1], pin('hardness'));
   });
-  await test('plain-language summaries lead while the exact argument remains one link away', async () => {
+  await test('legacy records link to their source without inventing an explanation of their use', async () => {
     const data = packet();
     data.scheme_assumptions.security.summary = 'Keeping the shared key secret from someone who sees one exchange.';
     data.scheme_assumptions.security.assumptions[0].summary = 'Finding the hidden value must remain difficult for the stated amount of work.';
     data.scheme_assumptions.security.assumptions[1].summary = '<img src=x onerror=alert(1)> must remain literal text.';
     const app = await boot({data}); await open(app);
-    assert.match(content(app).textContent, /Keeping the shared key secret/);
-    assert.match(content(app).querySelector('.scheme-argument-scope').textContent, /Fresh passive shared-key recovery/);
+    assert.doesNotMatch(content(app).textContent, /Keeping the shared key secret/);
+    assert.match(content(app).textContent, /How this assumption is used has not been recorded yet/);
     const links = rows(group(app, 'security'));
     assert.match(links[0].textContent, /Shared algebraic premise/);
     assert.match(links[1].textContent, /Structured search remains hard/);
@@ -265,7 +298,7 @@ process.once('beforeExit', () => {
     checkPin(links[0], pin('algebra')); checkPin(links[1], pin('hardness'));
     checkPin(group(app, 'security').querySelector('[aria-label="Read security argument"]'), pin('security'));
     await open(app, 'correctness');
-    assert.match(content(app).textContent, /Fresh honest agreement/);
+    checkPin(group(app, 'correctness').querySelector('[aria-label="Read correctness argument"]'), pin('correctness'));
   });
   await test('older assumption records remain readable and exact when a human title is absent', async () => {
     const data = packet(); delete data.scheme_assumptions.security.assumptions[0].title;
@@ -320,13 +353,13 @@ process.once('beforeExit', () => {
     const app = await boot({data}); await open(app);
     assert.match(group(app, 'security').textContent, /Security argument incomplete/i);
     assert.doesNotMatch(group(app, 'security').textContent, /Unconditional/i);
-    await open(app, 'correctness'); assert.match(group(app, 'correctness').textContent, /source argument states no unproved premises within this scope/);
+    await open(app, 'correctness'); assert.match(group(app, 'correctness').textContent, /argument lists no unproved assumptions within its stated conditions/);
     for (const absent of [null, undefined]) {
       const older = packet(); older.scheme_assumptions = absent;
       const unknown = await boot({data: older}); await open(unknown);
       assert.match(group(unknown, 'security').textContent, /Premises have not been recorded/i);
       checkPin(group(unknown, 'security').querySelector('a'), pin('security'));
-      await open(unknown, 'correctness'); assert.match(group(unknown, 'correctness').textContent, /Premises have not been recorded/i);
+      await open(unknown, 'correctness'); assert.match(group(unknown, 'correctness').textContent, /assumptions have not been recorded/i);
       assert.doesNotMatch(content(unknown).textContent, /Unconditional/i);
     }
   });
@@ -335,7 +368,7 @@ process.once('beforeExit', () => {
       const data = packet(); data.scheme_assumptions.correctness.assumptions = [];
       data.scheme_assumptions.correctness.argument_status = status;
       const app = await boot({data}); await open(app, 'correctness');
-      assert.match(content(app).textContent, /Premises have not been established/);
+      assert.match(content(app).textContent, /assumptions have not been established/);
       assert.doesNotMatch(content(app).textContent, /Unconditional/);
       checkPin(group(app, 'correctness').querySelector('a'), pin('correctness'));
     }
@@ -361,7 +394,7 @@ process.once('beforeExit', () => {
     assert.equal(rows(group(app, 'security')).length, 2);
     await open(app, 'correctness');
     assert.equal(rows(group(app, 'correctness')).length, 0);
-    assert.match(group(app, 'correctness').textContent, /listed premises are unavailable/i);
+    assert.match(group(app, 'correctness').textContent, /listed assumptions are unavailable/i);
     assert.doesNotMatch(group(app, 'correctness').textContent, /No additional premises listed/i);
     dialog(app).close();
     const chart = app.$('#overview-chart-security'), svg = chart.querySelector('svg');
@@ -391,16 +424,16 @@ process.once('beforeExit', () => {
   });
   await test('expired argument bindings refresh quietly and replace only the current authorized packet', async () => {
     let count=0;const held=deferred(),first=argumentPacket(),next=argumentPacket();
-    next.scheme_arguments.security.source.revision=2;next.scheme_arguments.security.conclusion='A newly selected exact argument.';
+    next.scheme_arguments.security.source.revision=2;next.scheme_arguments.security.dependencies[0].use='The newly selected use of this assumption.';
     const app=await boot({respond:url=>url.pathname==='/api/protocol/note-justifications'?(++count===1?first:held.promise):undefined});
     await open(app);vm.runInContext('for (const entry of noteJustifications.values()) entry.loadedAt -= 16000; void loadNoteJustifications(selectedScheme());',app.sandbox);await flush();
-    assert.match(content(app).textContent,/probability at most epsilon/);assert.equal(count,2);
-    held.resolve(next);await flush();assert.match(content(app).textContent,/newly selected exact argument/);
+    assert.match(content(app).textContent,/required bound applies/);assert.equal(count,2);
+    held.resolve(next);await flush();assert.match(content(app).textContent,/newly selected use/);
     checkPin(content(app).querySelector('[aria-label="Read security argument"]'),next.scheme_arguments.security.source);
     assert.equal(dialog(app).open,true);
   });
   await test('an argument review invalidates scheme bindings without waiting for a page reload', async () => {
-    let count=0;const first=argumentPacket(),next=argumentPacket();next.scheme_arguments.security.conclusion='The approved replacement.';
+    let count=0;const first=argumentPacket(),next=argumentPacket();next.scheme_arguments.security.dependencies[0].use='The approved replacement.';
     const app=await boot({respond:(url,options,envelope)=>{
       if(url.pathname==='/api/protocol/note-justifications')return ++count===1?first:next;
       if(url.pathname==='/api/notebook/statement-workflow/updates/update-one/review')return envelope({update:{status:'approved'}});

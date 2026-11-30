@@ -466,10 +466,6 @@
             <p id="overview-release" class="field-hint scheme-release" hidden></p>
             <p id="overview-summary" hidden></p>
             <p id="overview-beta" class="beta-note" hidden></p>
-            <div id="overview-justifications" class="overview-justifications" aria-label="Scheme arguments" hidden>
-              <a id="overview-security-button" class="overview-assumptions-link" href="#challenge">Security</a>
-              <a id="overview-correctness-button" class="overview-assumptions-link" href="#challenge">Correctness</a>
-            </div>
           </div>
           <div class="overview-entry">
             <div class="overview-entry-actions">
@@ -478,14 +474,66 @@
                 <span class="round-time">Round ends in</span>
                 <p id="overview-countdown" class="countdown" aria-label="Round time unavailable">—:—</p>
               </aside>
-              <a id="overview-challenges" class="button button-primary" href="#challenge">Try a challenge for this scheme <span class="action-arrow" aria-hidden="true">→</span></a>
+              <a id="overview-challenges" class="button button-primary" href="#challenge">Try a challenge <span class="action-arrow" aria-hidden="true">→</span></a>
             </div>
             <p id="overview-progress"></p>
             <p id="overview-generation-status" class="field-hint" hidden></p>
-            <a id="overview-assumptions" class="overview-assumptions-link" href="#challenge">Assumptions &amp; open questions <span aria-hidden="true">↗</span></a>
           </div>
         </div>
-        <div id="overview-graphs" class="overview-graphs"></div>
+        <div id="overview-graphs" class="overview-graphs">
+          <div class="overview-security-layout">
+            <div class="overview-security-main">
+              <section class="overview-security-intro" aria-labelledby="overview-security-question">
+                <h2 id="overview-security-question">Can an attacker recover the shared key from the public key and ciphertext?</h2>
+                <p id="overview-security-description"></p>
+              </section>
+            </div>
+            <aside class="overview-security-sidebar" aria-label="Security assumptions and argument">
+              <div id="overview-justifications" class="overview-justifications" hidden>
+                <div class="overview-assumptions-heading">
+                  <h2>Security assumptions</h2>
+                  <a id="overview-security-button" class="overview-assumptions-usage-link" href="#challenge" aria-label="How the security assumptions are used">How these are used</a>
+                </div>
+                <div id="overview-security-assumptions"></div>
+              </div>
+              <a id="overview-assumptions" class="overview-assumptions-link" href="#challenge">Assumptions &amp; open questions</a>
+            </aside>
+          </div>
+          <div class="overview-security-analysis">
+            <section id="overview-stage-control" class="overview-stage-control" aria-label="Choose a scheme configuration" hidden>
+              <div class="overview-stage-heading">
+                <label id="overview-stage-label" for="overview-stage-slider">Stage</label>
+                <p id="overview-stage-native"></p>
+              </div>
+              <input id="overview-stage-slider" type="range" min="0" max="0" step="1" value="0" aria-describedby="overview-stage-help">
+              <div class="overview-stage-endpoints"><span id="overview-stage-first"></span><span id="overview-stage-last"></span></div>
+              <p id="overview-stage-help"></p>
+              <details class="overview-stage-parameters"><summary>Parameters at this setting</summary><dl id="overview-stage-parameters"></dl></details>
+            </section>
+            <div id="overview-security-chart"></div>
+          </div>
+          <details id="overview-resources" class="overview-disclosure">
+            <summary>Resource estimates <span>How much data needs to be shared, and the computation time required</span></summary>
+            <p class="overview-disclosure-intro">Sizes and timings are shown for the parameter setting selected above.</p>
+            <div id="overview-resource-charts" class="overview-resource-charts"></div>
+          </details>
+          <details id="overview-construction" class="overview-disclosure">
+            <summary>How it works <span>From a public exchange to a shared key</span></summary>
+            <div class="overview-construction-content">
+              <p id="overview-construction-description"></p>
+              <ol id="overview-exchange-steps" class="overview-exchange-steps"></ol>
+              <h3>Why the keys agree</h3>
+              <p id="overview-agreement-description"></p>
+              <a id="overview-correctness-button" class="overview-assumptions-link" href="#challenge" aria-label="Read correctness argument">Explore why the keys agree →</a>
+              <details id="overview-correctness-details" class="overview-correctness-details">
+                <summary>Correctness details</summary>
+                <p id="overview-correctness-setting" class="field-hint"></p>
+                <dl id="correctness-facts" class="detail-list"></dl>
+              </details>
+
+            </div>
+          </details>
+        </div>
         <div class="overview-notes" hidden>
           <section aria-labelledby="overview-strengths-title"><h2 id="overview-strengths-title">Strengths</h2><ul id="overview-strengths"></ul></section>
           <section aria-labelledby="overview-limitations-title"><h2 id="overview-limitations-title">Limitations</h2><ul id="overview-limitations"></ul></section>
@@ -561,9 +609,6 @@
           </button>
           <button id="tab-challenge" role="tab" aria-selected="false" aria-controls="panel-challenge" data-view="challenge" tabindex="-1">
             Challenge
-          </button>
-          <button id="tab-protocol" role="tab" aria-selected="false" aria-controls="panel-protocol" data-view="protocol" tabindex="-1">
-            Protocol
           </button>
         </div>
         <section id="panel-leaderboard" class="view-panel" role="tabpanel" aria-labelledby="tab-leaderboard" tabindex="0">
@@ -690,112 +735,21 @@
             <div id="challenge-result" class="notice" role="status" hidden>
             </div>
           </div>
-        </section>
-        <section id="panel-protocol" class="view-panel protocol-panel" role="tabpanel" aria-labelledby="tab-protocol" tabindex="0" hidden>
-          <div class="panel-heading">
-            <div>
-              <h3>
-                Exactly what is being tested
-              </h3>
-              <p id="protocol-version"></p>
-            </div>
-            <span id="protocol-status" class="status-tag muted-tag" hidden>
-              Teaching
-            </span>
-          </div>
-          <div class="protocol-overview">
-            <div>
-              <span class="eyebrow">
-                The task
-              </span>
-              <p>
-                Given a public key and an encapsulation, recover the complete shared key. No candidate key or decapsulation oracle is supplied.
-              </p>
-            </div>
-            <div>
-              <span class="eyebrow">
-                The clock
-              </span>
-              <p>
-                Everyone shares the same hourly round. Your answer must reach the server before the round ends. Requesting an instance later does not extend the deadline.
-              </p>
-            </div>
-          </div>
-          <details class="disclosure" open>
-            <summary>
-              Construction and parameters
-              <span aria-hidden="true">
-                +
-              </span>
-            </summary>
-            <p id="protocol-construction">The selected protocol defines its key generation, encapsulation, and decapsulation algorithms.</p>
-            <dl id="scheme-specific-facts" class="detail-list"></dl>
-            <dl id="parameter-facts" class="detail-list">
-            </dl>
-            <p id="parameter-measurement-basis" class="panel-footnote" hidden></p>
-            <p class="field-hint">
-              Shared-key output length is independent of the challenge profile; it does not measure security strength.
-            </p>
-            <pre id="parameter-json" class="code-block" tabindex="0">
-            </pre>
-            <p id="protocol-downloads">
-              <a href="/api/protocol/source" class="text-button">
-                Download the reference implementation ↓
-              </a>
-              ·
-              <a href="/api/protocol/example" class="text-button">
-                Download the teaching solver ↓
-              </a>
-            </p>
-            <p id="protocol-solver-note" class="field-hint">
-              The example solver is provided for this deliberately weak teaching construction.
-            </p>
-          </details>
-          <details class="disclosure">
-            <summary>
-              Correctness
-              <span aria-hidden="true">
-                +
-              </span>
-            </summary>
-            <dl id="correctness-facts" class="detail-list">
-            </dl>
-            <p class="panel-footnote">
-              Correctness describes agreement between honest encapsulation and decapsulation. It does not establish resistance to an attack.
-            </p>
-          </details>
-          <details class="disclosure">
-            <summary>
-              What a result establishes
-              <span aria-hidden="true">
-                +
-              </span>
-            </summary>
-            <p>
-              A correct submission establishes that the submitted key matches this instance and was received within its round. The site checks the answer and records the accompanying method and resources. It does not independently verify the declared computation or reproduce the method.
-            </p>
-            <p id="protocol-size-caveat">
-              An incorrect answer locks that instance. An expired instance without an accepted recovery is simply unsolved here; it is not evidence of a security bound. A challenge level selects a scheme-specific parameter set, not an estimate of security bits.
-            </p>
-            <p>
-              This challenge records practical recoveries. It does not yet accept or verify asymptotic attack proofs.
-            </p>
-          </details>
-          <details class="disclosure">
-            <summary>
-              Submission and ranking rules
-              <span aria-hidden="true">
-                +
-              </span>
-            </summary>
-            <p id="protocol-key-requirement">
-              Each account gets one private instance per profile per round, and one well-formed answer for that instance. Submit the complete shared key, a reusable method version, and a compute declaration.
-            </p>
-            <p id="protocol-record-rules">
-              Method versions are immutable. Correct recoveries can appear publicly with the account handle, method, pseudocode, and compute declaration. Each level highlights the earliest accepted recovery at that level or higher, across all rounds. Other results remain on participant profiles. Different profiles are not ranked against one another.
-            </p>
+          <details id="challenge-rules" class="disclosure challenge-rules">
+            <summary>Challenge rules</summary>
+            <h3>The task</h3>
+            <p>Given a public key and ciphertext, recover the complete shared key. No candidate key or decapsulation oracle is supplied.</p>
+            <p id="protocol-key-requirement">Each account gets one private instance per profile per round, and one well-formed answer for that instance. Submit the complete shared key, a reusable method version, and a compute declaration.</p>
+            <h3>Timing and results</h3>
+            <p>Everyone shares the same hourly round. Your answer must reach the server before the round ends. Requesting an instance later does not extend the deadline.</p>
+            <p>A correct submission establishes that the key matches this instance and arrived within its round. Crucible records the submitted method and resources; it does not independently reproduce the method or verify the declared computation.</p>
+            <p id="protocol-size-caveat"></p>
+            <p id="protocol-record-rules"></p>
+            <p id="challenge-solver-download" hidden></p>
+            <p id="protocol-solver-note" class="field-hint" hidden>The example solver is provided for this deliberately weak teaching construction.</p>
           </details>
         </section>
+
       </section>
       <section id="research-workspace" class="research-workspace" aria-labelledby="research-title" tabindex="-1" hidden>
         <div class="research-intro">

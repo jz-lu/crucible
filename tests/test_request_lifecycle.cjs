@@ -48,23 +48,23 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
   await test('overlapping session events share one read and avoid hidden protocol rendering', async () => {
     const app = await createApp({schemes: [scheme], user, hash: route()});
     const original = app.sandbox.fetch, gate = deferred();
-    let sessions = 0, details = 0;
+    let sessions = 0;
     app.sandbox.fetch = async (url, options) => {
       if (url === '/api/session') { sessions++; await gate.promise; }
       return original(url, options);
     };
-    app.sandbox.renderProtocol = () => { details++; };
     const start = app.requests.length;
     const first = app.sandbox.synchronizeSession();
     const second = app.sandbox.synchronizeSession();
     await flush(); assert.equal(sessions, 1);
     gate.resolve(); await Promise.all([first, second]);
-    assert.equal(details, 0);
+    assert.equal(app.document.querySelector('#parameter-json'), null);
     assert.deepEqual(app.requests.slice(start).map(request => request.url.pathname), ['/api/session', '/api/me/points', '/api/schemes']);
     await app.navigate(route(1, 'protocol'));
-    assert.equal(details, 1, 'The first visible protocol entry renders its previously deferred details');
+    assert.equal(app.$('#overview-construction').open, true);
+    assert.match(app.$('#overview-stage-label').textContent, /Stage 1/);
     await app.navigate(route(2, 'protocol'));
-    assert.equal(details, 2, 'A genuinely changed selection still renders its exact protocol');
+    assert.match(app.$('#overview-stage-label').textContent, /Stage 2/);
   });
 
   await test('an external recovery updates the visible unsolved record once, without writes', async () => {

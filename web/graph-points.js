@@ -2,7 +2,7 @@
 // missing-data policy, axes, provenance and labels; this module invents none.
 (() => {
   'use strict';
-  const selections = new Map(), charts = new Map(), previewSnapshots = new WeakMap();
+  const selections = new Map(), charts = new Map(), previewSnapshots = new WeakMap(), listeners = new Map();
   let generation = 0;
   function capturePreview(svg) {
     const state = charts.get(svg)?.capturePreview();
@@ -22,6 +22,12 @@
       if (!chart.isConnected) { charts.delete(chart); continue; }
       if (entry.key === key) entry.update(id);
     }
+    for (const notify of listeners.get(key) || []) notify(id);
+  }
+  function subscribe(key, notify) {
+    if (!listeners.has(key)) listeners.set(key, new Set());
+    listeners.get(key).add(notify);
+    return () => { const group = listeners.get(key); group?.delete(notify); if (!group?.size) listeners.delete(key); };
   }
   function attach({svg, readout, key, points, x, y, describe, initialId = null, onReadout, onPreview, onSelection,
     interactionKey = null, previewState = null}) {
@@ -113,9 +119,11 @@
       if (!canInteract() || !Number.isFinite(event.clientX) || !Number.isFinite(event.clientY)) return null;
       const rect = svg.getBoundingClientRect();
       if (!(rect.width > 0 && rect.height > 0)) return null;
-      const px = (event.clientX - rect.left) * 480 / rect.width;
-      const py = (event.clientY - rect.top) * 240 / rect.height;
-      if (px < 40 || px > 473 || py < 35 || py > 198) return null;
+      const viewBox = (svg.getAttribute('viewBox') || '0 0 480 240').trim().split(/\s+/).map(Number);
+      const width = viewBox[2] || 480, height = viewBox[3] || 240;
+      const px = (event.clientX - rect.left) * width / rect.width;
+      const py = (event.clientY - rect.top) * height / rect.height;
+      if (px < 40 || px > width - 7 || py < 35 || py > height - 42) return null;
       return valid.reduce((a, b) => Math.abs(x(a.position) - px) <= Math.abs(x(b.position) - px) ? a : b);
     }
     svg.addEventListener('pointermove', event => {
@@ -156,6 +164,6 @@
     update();
     if (unavailablePreview) announcement.textContent = 'The previewed configuration is unavailable in this chart. Use an arrow key to preview another configuration.';
   }
-  window.CrucibleGraphPoints = Object.freeze({attach, capturePreview, select: publish, selected: key => selections.get(key) || null,
-    clear: () => { generation++; for (const entry of charts.values()) entry.dispose(); charts.clear(); selections.clear(); }});
+  window.CrucibleGraphPoints = Object.freeze({attach, capturePreview, select: publish, subscribe, selected: key => selections.get(key) || null,
+    clear: () => { generation++; for (const entry of charts.values()) entry.dispose(); charts.clear(); selections.clear(); listeners.clear(); }});
 })();

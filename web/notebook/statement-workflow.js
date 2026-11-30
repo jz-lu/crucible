@@ -152,6 +152,30 @@
     if (selected && ctx.enabled()) enrichContext(block, source, 'statement', item.id, content, ctx);
     return block;
   }
+  function pinHeadingLinks(body, source, content, ctx) {
+    for (const anchor of body.querySelectorAll('a')) {
+      const fragment = anchor.getAttribute('href');
+      if (!/^#[^/?#]+$/.test(fragment || '')) continue;
+      // Keep historical notes readable without rewriting their saved content.
+      if (anchor.textContent.trim() === 'Full derivation') anchor.textContent = '(Technical details)';
+      const passage = window.TheoryStore.resolveHeadingFragment(content, fragment);
+      if (!passage) {
+        // A renamed, duplicate or missing heading must not silently select a
+        // different passage/revision or send the reader to the app's home page.
+        anchor.removeAttribute('href');
+        anchor.setAttribute('aria-disabled', 'true');
+        anchor.title = 'This heading is missing or ambiguous in this saved revision.';
+        continue;
+      }
+      const route = exactRoute(source, 'passage', passage.id);
+      anchor.href = route;
+      anchor.addEventListener('click', event => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button > 0) return;
+        event.preventDefault(); ctx.navigate(route);
+      });
+    }
+    return body;
+  }
   function readableBody(source, content, section, ctx, renderText = null) {
     const body = el('div', 'nb-readable-flow'), placements = placementsFor(content);
     for (const part of window.TheoryStore.readableStatementBlocks(section.body)) {
@@ -169,6 +193,7 @@
       // linked explanation. The immutable historical prose remains unchanged.
       body.append(statementBlock(content.statements.find(item => item.id === selected), source, content, ctx));
     }
+    pinHeadingLinks(body, source, content, ctx);
     return decorateHeadings(body, source, content, section.id, ctx);
   }
   const renderReadable = (note, revision, section, ctx, renderText) => readableBody(pin(note, revision), revision.content, section, ctx, renderText);

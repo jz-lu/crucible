@@ -21,7 +21,7 @@ function release(recovered = [2, 8], overrides = {}) {
     recovered_profile_ids:recovered.map(id), largest_recovered_profile_id:recovered.length ? id(Math.max(...recovered)) : null,
     next_profile_id:id(1), ...overrides};
 }
-const route = (value, stage = 4) => `#challenge/${value.id}/${value.version}?profile=${value.profiles[stage - 1].id}&view=protocol`;
+const route = (value, stage = 4) => `#challenge/${value.id}/${value.version}?profile=${value.profiles[stage - 1].id}&view=leaderboard`;
 const track = app => app.$('#size-slider').style.cssText;
 const point = (value, count = 80) => `calc(7px + (100% - 14px) * ${value / (count - 1)})`;
 const tick = (value, sign, count = 80) => `calc(${point(value,count)} ${sign} min(2px, calc((100% - 14px) * ${1 / (4 * (count - 1))})))`;
@@ -160,7 +160,7 @@ async function test(name, run) {
       stage_number:null,stage_position:2.5,stage_context:{before_stage:2,after_stage:3}};
     const value=release([2],{default_progression:{stage_count:80},
       profiles:[...profiles,intermediate],recovered_profile_ids:[id(2),intermediate.id]});
-    const app=await createApp({schemes:[value],hash:`#challenge/frodokem/${version}?profile=${intermediate.id}&view=protocol`});
+    const app=await createApp({schemes:[value],hash:`#challenge/frodokem/${version}?profile=${intermediate.id}&view=leaderboard`});
     assert.equal(app.$('#size-slider-value').textContent,'—');
     assert.doesNotMatch(track(app),/--recovery-thumb/);
   });

@@ -83,10 +83,10 @@ async function test(name,fn){await fn();console.log('PASS '+name);passed++;}
     await switchMetric(app,'ram');assert.deepEqual(points(app),[['p1','31'],['p3','77']]);
     assert.equal(app.requests.filter(r=>r.url.pathname==='/api/protocol/note-justifications').length,1);
   });
-  await test('disabled capability keeps the legacy display and exposes no RAM toggle',async()=>{
+  await test('disabled capability leaves an empty RAM chart rather than substituting a heuristic',async()=>{
     const app=await boot({enabled:false});
-    assert.deepEqual(points(app),[['p1','201'],['p2','202'],['p3','203']]);
-    assert.equal(chart(app).closest('.overview-card').querySelector('[data-overview-metric="ram"]'),null);
+    assert.deepEqual(points(app),[]);
+    assert.ok(chart(app).closest('.overview-card').querySelector('[data-overview-metric="ram"]'));
     assert.equal(app.sandbox.securityReference(scheme(),scheme().profiles[0],'ram'),null);
   });
   await test('withdrawn justifications retain visibly qualified historical values only with an exact claim pin',async()=>{

@@ -49,7 +49,7 @@ for (const width of [1440, 390]) {
       (data.schemes || data.releases || []).forEach(decorate); if (data.scheme) decorate(data.scheme);
       await route.fulfill({response, json:data});
     });
-    await page.goto('/#challenge/teaching-dh-kem/4?profile=dh-40&view=protocol');
+    await page.goto('/#challenge/teaching-dh-kem/4?profile=dh-40&view=leaderboard');
     await signIn(page, 'bob', {navigate:false});
     const slider = page.locator('#size-slider');
     await expect(slider).toHaveValue('20');
@@ -98,7 +98,7 @@ for (const width of [1440, 390]) {
       (data.schemes||data.releases||[]).forEach(decorate);if(data.scheme)decorate(data.scheme);
       await route.fulfill({response,json:data});
     });
-    await page.goto('/#challenge/teaching-dh-kem/4?profile=dh-25&view=protocol');
+    await page.goto('/#challenge/teaching-dh-kem/4?profile=dh-25&view=leaderboard');
     await signIn(page,'bob',{navigate:false});
     const slider=page.locator('#size-slider');
     await expect(slider).toHaveValue('5');await expect(slider).toHaveAttribute('max','5');

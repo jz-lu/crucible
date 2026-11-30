@@ -18,6 +18,15 @@ const report = {scheme_id: scheme.id, version: scheme.version, state: 'current',
   const app = await createApp({schemes: [scheme], hash: '#scheme/resource-fixture/1', responder: url => url.pathname === '/api/protocol/resources' ? structuredClone(report) : undefined});
   const publicChart = app.$('#overview-chart-public');
   assert.deepEqual(publicChart.querySelectorAll('.chart-point').map(p => p.dataset.value), ['32', '33']);
+  const sizeReads=app.requests.length;
+  app.$('#overview-size-tab-cipher').click(); await flush();
+  assert.equal(publicChart.hidden,true);assert.equal(app.$('#overview-chart-cipher').hidden,false);
+  assert.deepEqual(app.$('#overview-chart-cipher').querySelectorAll('.chart-point').map(p=>p.dataset.value),['64','64']);
+  assert.equal(app.$('#overview-title-communication').textContent,'Communication size');
+  app.$('#overview-size-tab-public').click(); await flush();
+  assert.equal(publicChart.hidden,false);assert.equal(app.$('#overview-chart-cipher').hidden,true);
+  assert.deepEqual(publicChart.querySelectorAll('.chart-point').map(p=>p.dataset.value),['32','33']);
+  assert.equal(app.requests.length,sizeReads,'switching size tabs reuses the same published report');
   assert.equal(app.$('#overview-badge-public').textContent, 'Current');
   for (const card of ['public', 'cipher', 'computation']) {
     const target = app.$('#overview-chart-' + card);
@@ -82,10 +91,12 @@ const report = {scheme_id: scheme.id, version: scheme.version, state: 'current',
   assert.equal(other.requests.filter(r => r.url.pathname === '/api/protocol/resources').length, 1, 'rendering an unavailable current report respects the retry guard');
 
   const choose = async (instance, card, label, value) => {
+    instance.$('#overview-resources').open = true;
+    if (card === 'public' || card === 'cipher') instance.$('#overview-size-tab-' + card).click();
     const select = instance.$('#overview-chart-' + card).querySelector(`select[aria-label="${label}"]`);
     if (select.closest('details')) select.closest('details').open = true;
     select.value = value; select.focus(); select.dispatchEvent({type: 'change'}); await flush();
-    assert.equal(instance.document.activeElement, instance.$('#overview-chart-' + card).querySelector(`select[aria-label="${label}"]`));
+    assert.ok(instance.document.activeElement === instance.$('#overview-chart-' + card).querySelector(`select[aria-label="${label}"]`), card + ' retains focus on ' + label);
   };
   await choose(app, 'computation', 'Operation', 'encapsulate');
   await choose(app, 'computation', 'Operation', 'decapsulate');
@@ -178,6 +189,7 @@ const report = {scheme_id: scheme.id, version: scheme.version, state: 'current',
   // remains usable. Selecting Current resources must request it without a reload.
   vm.runInContext('Date.now = () => ' + (initiallyLoaded + 300002), expiryApp.sandbox);
   for (const card of ['public', 'cipher', 'computation']) {
+    if (card === 'public' || card === 'cipher') expiryApp.$('#overview-size-tab-' + card).click();
     const select = expiryApp.$('#overview-chart-' + card).querySelector('select[aria-label="Report"]');
     select.value = 'current'; select.dispatchEvent({type: 'change'}); await flush();
   }

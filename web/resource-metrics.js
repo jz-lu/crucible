@@ -60,9 +60,9 @@
     select.setAttribute('aria-label', caption);
     for (const [value, text] of values) { const option = element('option', text); option.value = value; select.append(option); }
     select.value = current; select.addEventListener('change', () => {
-      const card = select.closest('.overview-card'), focused = document.activeElement === select;
+      const chart = select.closest('.resource-chart'), focused = document.activeElement === select;
       change(select.value);
-      if (focused) card?.querySelector('select[aria-label="' + caption + '"]')?.focus();
+      if (focused) chart?.querySelector('select[aria-label="' + caption + '"]')?.focus();
     }); label.append(select); return label;
   }
   function operationButtons(current, change) {
@@ -211,7 +211,8 @@
     const rss = view === 'rss' ? rssScope(record) : null;
     const points = profiles.map((profile, index) => ({...point(rows.get(mapping.get(profileId(profile))), view, choice.op, method, binding?.implementation), label: profileLabel(profile, scheme), x: named ? index + 1 : stagePosition(profile), id: profileId(profile)}));
     const recovery = recoveryFor?.(points.map(p => ({tier: p.x, profileId: p.id, label: p.label}))) || {points: [], tier: null, label: '', meaning: ''};
-    const renderKey = JSON.stringify([key(scheme), cardId, choice, cleanPresentation, entry?.revision, Boolean(data), entry?.status === 'error', cache.get(requestKey(scheme))?.revision, profiles.map(p => [profileId(p), profileLabel(p, scheme), stagePosition(p)]), named, recovery]);
+    const plotWidth = Math.max(220, Math.round(target.clientWidth || 480)), right = plotWidth - 15;
+    const renderKey = JSON.stringify([key(scheme), cardId, choice, cleanPresentation, entry?.revision, Boolean(data), entry?.status === 'error', cache.get(requestKey(scheme))?.revision, profiles.map(p => [profileId(p), profileLabel(p, scheme), stagePosition(p)]), named, recovery, plotWidth]);
     if (target.dataset.resourceRenderKey === renderKey) return true;
     const focused = document.activeElement?.closest('.resource-chart') === target ? document.activeElement : null;
     const focusChart = focused?.matches?.('.overview-svg') === true;
@@ -222,8 +223,10 @@
     const detailsOpen = target.querySelector('details')?.open === true;
     target.replaceChildren();
     target.dataset.resourceRenderKey = renderKey;
+    target.dataset.plotWidth = String(plotWidth);
     target.classList.add('resource-chart');
-    document.querySelector('#overview-title-' + cardId).textContent = computational ? 'Computation' : labels[view];
+    const heading = document.querySelector('#overview-title-' + cardId);
+    if (heading) heading.textContent = computational ? 'Computation' : labels[view];
     document.querySelector('#overview-badge-' + cardId).textContent = historical ? reportLabel : stateLabels[data?.state] || '';
     const controls = element('div', undefined, 'resource-controls' + (cleanPresentation ? ' resource-clean-controls' : ''));
     if (!cleanPresentation && views[cardId].length > 1) controls.append(control('Measure', views[cardId], view, value => { choice.view = value; redraw(); }));
@@ -234,19 +237,19 @@
     const measured = points.filter(p => p.value !== null && Number.isFinite(p.x));
     const xs = points.map(p => p.x).filter(Number.isFinite), low = Math.min(...xs), high = Math.max(...xs);
     const maximum = Math.max(1, ...measured.map(p => p.value));
-    const x = value => high === low ? 255 : 48 + (value - low) * 417 / (high - low);
+    const x = value => high === low ? plotWidth / 2 + 15 : 48 + (value - low) * (right - 48) / (high - low);
     const y = value => 190 - value * 147 / maximum;
     const chartLabel = labels[view] + (rss?.includesLauncher ? ' · includes launcher memory' : '');
-    const chart = svg('svg', {viewBox: '0 0 480 240', role: 'img', class: 'overview-svg', 'aria-label': `${chartLabel} by ${named ? 'parameter set' : 'level'}`});
+    const chart = svg('svg', {viewBox: `0 0 ${plotWidth} 240`, role: 'img', class: 'overview-svg', 'aria-label': `${chartLabel} by ${named ? 'parameter set' : 'level'}`});
     const positions = !points.length ? ' No challenge stages published.' : named ? ' Distinct named parameter sets are not interpolated.' : xs.length ? ` Challenge stages ${low} to ${high}.` : ' No valid level coordinates published.';
     chart.append(svg('title', {}, chartLabel), svg('desc', {}, `${measured.length} comparable observations. Missing values are gaps.${positions}${timed ? ' Dots show medians. Sample variation is retained in ' + (cleanPresentation ? 'the measurement report.' : 'Values, method & source.') : ''}${rss?.text ? ' ' + rss.text : ''}${recovery.label ? ' ' + recovery.label + '. ' + recovery.meaning : ''}`));
     chart.append(svg('text', {x: 48, y: 19, class: 'chart-axis-title'}, unit));
     if (Number.isFinite(recovery.tier) && x(recovery.tier) > 48) chart.append(svg('rect', {x: 48, y: 43, width: x(recovery.tier) - 48, height: 147, class: 'chart-recovery-area', 'aria-hidden': 'true'}));
-    for (let i = 0; i <= 3; i++) chart.append(svg('line', {x1: 48, x2: 465, y1: 43 + i * 49, y2: 43 + i * 49, class: 'chart-gridline'}));
-    chart.append(svg('path', {d: 'M48 43V190H465', class: 'chart-axis'}));
+    for (let i = 0; i <= 3; i++) chart.append(svg('line', {x1: 48, x2: right, y1: 43 + i * 49, y2: 43 + i * 49, class: 'chart-gridline'}));
+    chart.append(svg('path', {d: `M48 43V190H${right}`, class: 'chart-axis'}));
     for (const value of [0, maximum]) chart.append(svg('text', {x: 40, y: y(value) + 4, 'text-anchor': 'end', class: 'chart-tick'}, value.toLocaleString('en-US', {maximumSignificantDigits: 4})));
     if (xs.length) for (const value of [...new Set([low, xs[Math.floor((xs.length - 1) / 2)], high])]) chart.append(svg('text', {x: x(value), y: 210, 'text-anchor': 'middle', class: 'chart-tick'}, value));
-    chart.append(svg('text', {x: 250, y: 235, 'text-anchor': 'middle', class: 'chart-axis-title'}, named ? 'Parameter set (see values)' : 'Challenge level'));
+    chart.append(svg('text', {x: plotWidth / 2 + 10, y: 235, 'text-anchor': 'middle', class: 'chart-axis-title'}, named ? 'Parameter set (see values)' : 'Challenge level'));
     let path = '', connected = false;
     for (const p of points) {
       if (p.value === null || !Number.isFinite(p.x)) { connected = false; continue; }
@@ -259,7 +262,7 @@
     }
     if (!measured.length) {
       const empty = publication ? complete ? 'No comparable measurements' : 'Incomplete report · not plotted' : data ? 'Resources not calculated' : entry?.status === 'error' ? 'Resources unavailable' : '';
-      chart.append(svg('text', {x: 250, y: 110, 'text-anchor': 'middle', class: 'chart-empty-label'}, empty));
+      chart.append(svg('text', {x: plotWidth / 2 + 10, y: 110, 'text-anchor': 'middle', class: 'chart-empty-label'}, empty));
     }
     for (const p of recovery.points) {
       const marker = svg('line', {x1: x(p.tier), x2: x(p.tier), y1: 43, y2: 190, class: 'chart-recovery-line', 'data-tier': p.tier, 'data-profile-id': p.profileId});

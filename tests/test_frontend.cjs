@@ -1,5 +1,6 @@
 // Run with `node tests/test_frontend.cjs`. These fixtures are not registered KEMs.
 const assert = require('node:assert/strict');
+const vm = require('node:vm');
 const {createApp, flush} = require('./frontend-dom.cjs');
 // Routing/geometry fixtures now supply stored resource publications explicitly.
 // These synthetic byte values are not fallback measurements from scheme metadata.
@@ -71,10 +72,10 @@ const researchScheme = {id: 'fixture-research', version: '2', name: 'Research fi
 let passed = 0;
 async function test(name, run) { await run(); console.log('PASS ' + name); passed++; }
 (async () => {
-  await test('correctness bounds retain their evidence class and model assumptions in the protocol view', async () => {
+  await test('correctness bounds retain their evidence class and model assumptions in the scheme overview', async () => {
     const p={...profile('model-1',1),correctness:{kind:'statistical',failure_bound:'2^-128 under a stated model',per_profile_failure_bound:'2^-236',evidence_class:'heuristic-model-analytical-bound',assumptions:'<script>Not executable</script> Independent modeled rounding; not proved for concrete hashes.',argument:'Fixture derivation.',scope:'Honest key generation and encapsulation.'}};
     const value={...schemes[0],profiles:[p],next_profile_id:p.id};
-    const app=await createApp({schemes:[value],hash:route(value,p.id,'protocol')});
+    const app=await createApp({schemes:[value],hash:'#scheme/'+value.id+'/'+value.version+'?profile='+p.id});
     const facts=app.$('#correctness-facts');
     assert.match(facts.textContent,/2\^-128/);assert.match(facts.textContent,/2\^-236/);
     assert.match(facts.textContent,/Evidence class/);assert.match(facts.textContent,/Independent modeled rounding/);
@@ -253,10 +254,10 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     const buttons = () => app.$('#parameter-set-options').querySelectorAll('button');
     assert.deepEqual(buttons().map(button => button.textContent), ['ML-KEM-512', 'ML-KEM-768', 'ML-KEM-1024']);
     assert.deepEqual(buttons().filter(button => button.classList.contains('is-recovered')).map(button => button.textContent), ['ML-KEM-768']);
-    app.$('#tab-protocol').click(); await flush();
-    assert.match(app.$('#parameter-facts').textContent, /Parameter setML-KEM-1024/);
-    assert.doesNotMatch(app.$('#parameter-facts').textContent, /Stage 3/);
-    app.$('#tab-leaderboard').click(); await flush();
+    await app.navigate(route(namedScheme, 'named-1024', 'protocol'));
+    assert.match(app.$('#overview-stage-label').textContent, /ML-KEM-1024/);
+    assert.doesNotMatch(app.$('#overview-stage-label').textContent, /Stage 3/);
+    await app.navigate(route(namedScheme, 'named-1024'));
     assertAdvanceVisibility(app, true);
     app.$('#advance-size').click(); await flush();
     assert.equal(app.location.hash, route(namedScheme, 'named-512'));
@@ -300,7 +301,7 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     assert.equal(one.requests.some(request => request.options.method === 'POST'), false);
   });
   await test('research stages preserve the slider but color only exact recoveries and navigate the first unsolved profile', async () => {
-    const app = await createApp({schemes: [researchScheme], hash: route(researchScheme, 'research-4', 'protocol')});
+    const app = await createApp({schemes: [researchScheme], hash: route(researchScheme, 'research-4', 'leaderboard')});
     assert.equal(app.$('#tier-size-slider').hidden, false);
     assert.equal(app.$('#parameter-set-options').hidden, true);
     assert.equal(app.$('#size-slider').max, '49');
@@ -309,7 +310,7 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     assert.doesNotMatch(railButtons(app).find(button => railSize(button) === 3).getAttribute('aria-label'), /recovered|earlier level/);
     assert.match(app.$('#scheme-beta').textContent, /Research stages.*not scored/);
     assert.match(app.$('#profile-note').textContent, /Security estimates are not yet available/);
-    assert.match(app.$('#scheme-specific-facts').textContent, /Protocol relationship.*research parameter family/);
+    assert.equal(app.document.querySelector('#scheme-specific-facts'), null);
     assert.match(app.$('#protocol-record-rules').textContent, /exact level.*do not transfer/);
     assert.doesNotMatch(app.$('#protocol-record-rules').textContent, /or higher/);
     const records = app.sandbox.personalRecordTable([{scheme_id: researchScheme.id, scheme_version: '2', profile_id: 'research-2',
@@ -318,7 +319,7 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     assert.doesNotMatch(records.textContent, /Personal best/);
     assert.equal(app.$('#advance-size-value').textContent, '1');
     app.$('#advance-size').click(); await flush();
-    assert.equal(app.location.hash, route(researchScheme, 'research-1', 'protocol'));
+    assert.equal(app.location.hash, route(researchScheme, 'research-1', 'leaderboard'));
     assertAdvanceVisibility(app, false);
     assert.equal(app.requests.some(request => request.options.method === 'POST'), false);
   });
@@ -356,15 +357,19 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
   await test('research attack references are labeled honestly while explicit inherited-record policy is preserved', async () => {
     const reference = {...researchScheme, record_inheritance: true, initial_security_model: {id: 'fixture-rho', status: 'limited-reference'},
       profiles: researchProfiles.map(item => ({...item, initial_security_estimate: {model_id: 'fixture-rho', bits: item.instance_size + 7}}))};
-    const app = await createMeasuredApp({schemes: [reference], hash: route(reference, 'research-4', 'protocol')});
+    const app = await createMeasuredApp({schemes: [reference], hash: route(reference, 'research-4', 'leaderboard')});
     assert.match(app.$('#profile-note').textContent, /Initial classical attack reference: ≈11 bits/);
-    assert.match(app.$('#parameter-facts').textContent, /Initial classical attack reference/);
+    assert.equal(app.document.querySelector('#parameter-facts'), null);
     assert.match(app.$('#protocol-record-rules').textContent, /level or higher/);
     assert.deepEqual(railButtons(app).filter(button => button.classList.contains('is-prior')).map(railSize), [2, 3, 4, 5, 6]);
     assert.doesNotMatch(app.$('#size-slider').style.cssText, /--recovered-through: 0%/);
     await app.navigate('#scheme/fixture-research/2');
     assert.ok(app.$('#overview-chart-public').querySelector('.chart-recovery-area'));
     assert.deepEqual(app.$('#overview-chart-public').querySelectorAll('.chart-recovery-line').map(line => line.dataset.tier), ['8']);
+    assert.equal(app.$('#overview-chart-security').querySelectorAll('.chart-point').length, 0,
+      'The missing RAM account must not be replaced by a heuristic curve');
+    // Historical reference rendering stays reproducible, but is no longer a UI fallback.
+    vm.runInContext("state.overviewMetrics.security = 'classical'; renderOverviewChart(selectedScheme(), 'security')", app.sandbox);
     assert.equal(app.$('#overview-chart-security').querySelectorAll('.chart-point').length, 50);
     assert.equal(app.$('#overview-badge-security').textContent, 'Attack reference');
     assert.match(app.$('#overview-chart-security').textContent, /Other attacks may be faster/);
@@ -394,7 +399,7 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     const app = await createMeasuredApp({schemes: [fixture], user: {id: 'active-account', handle: 'active'}, hash: '#scheme/fixture-alpha/7'});
     const chart = id => app.$('#overview-chart-' + id);
     const points = id => chart(id).querySelectorAll('.chart-point');
-    assert.equal(app.$('#overview-graphs').querySelectorAll('.overview-card').length, 4);
+    assert.equal(app.$('#overview-graphs').querySelectorAll('.overview-card').length, 3);
     assert.deepEqual(points('public').map(point => [point.dataset.tier, point.dataset.value]), [['20', '0'], ['50', '6'], ['90', '8']]);
     assert.equal((chart('public').querySelector('.chart-series').getAttribute('d').match(/M/g) || []).length, 2, 'Missing data breaks the line instead of becoming zero');
     const [first, middle, last] = points('public').map(point => Number(point.getAttribute('cx')));
@@ -411,13 +416,13 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     assert.equal(chart('public').closest('.overview-card').querySelectorAll('[data-overview-metric]').length, 0);
     assert.equal(chart('cipher').closest('.overview-card').querySelectorAll('[data-overview-metric]').length, 0);
     assert.equal(app.$('#overview-graphs').querySelectorAll('[data-overview-metric]').length, 2);
-    assert.deepEqual(app.$('#overview-graphs').querySelectorAll('h2').map(e=>e.textContent), ['Public key', 'Ciphertext', 'Computation', 'Initial classical reference']);
+    assert.deepEqual(app.$('#overview-graphs').querySelectorAll('.overview-card').map(e=>e.querySelector('h2').textContent), ['Classical attack work', 'Communication size', 'Computation']);
     assert.deepEqual(points('cipher').map(point => point.dataset.value), ['8', '9', '10', '12']);
     for (const id of ['computation', 'security']) {
       assert.equal(chart(id).querySelector('.chart-series'), null);
       assert.equal(points(id).length, 0);
       assert.deepEqual(chart(id).querySelectorAll('.chart-tick').filter(label => label.getAttribute('text-anchor') === 'middle').map(label => label.textContent), ['20', '21', '90']);
-      assert.match(chart(id).textContent, /No comparable measurements|No estimates published/g);
+      assert.match(chart(id).textContent, id === 'security' ? /No values published/ : /No comparable measurements/);
     }
     assert.match(chart('computation').textContent, /Median warm operation time/);
     for (const operation of ['encapsulate', 'decapsulate']) {
@@ -522,6 +527,8 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     calibrated.previous_releases = [old];
     const app = await createApp({schemes: [calibrated], hash: '#scheme/fixture-alpha/5'});
     const chart = app.$('#overview-chart-security');
+    assert.equal(chart.querySelectorAll('.chart-point').length, 0);
+    vm.runInContext("state.overviewMetrics.security = 'classical'; renderOverviewChart(selectedScheme(), 'security')", app.sandbox);
     assert.deepEqual(chart.querySelectorAll('.chart-point').map(point => [point.dataset.tier, point.dataset.value]), [['1', '8.13'], ['2', '9.05'], ['50', '128.2']]);
     assert.equal(app.$('#overview-title-security').textContent, 'Initial classical reference');
     assert.equal(app.$('#overview-badge-security').textContent, 'Initial model');
@@ -531,18 +538,13 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     assert.equal(chart.closest('.overview-card').querySelectorAll('button').length, 2);
     chart.closest('.overview-card').querySelector('[data-overview-metric="quantum"]').click(); await flush();
     assert.equal(chart.querySelectorAll('.chart-point').length, 0);
-    chart.closest('.overview-card').querySelector('[data-overview-metric="classical"]').click(); await flush();
+    vm.runInContext("state.overviewMetrics.security = 'classical'; renderOverviewChart(selectedScheme(), 'security')", app.sandbox); await flush();
     assert.equal(chart.querySelectorAll('.chart-point').length, 3);
-    await app.navigate(route(calibrated, 'calibrated-1', 'protocol'));
+    await app.navigate(route(calibrated, 'calibrated-1', 'leaderboard'));
     assertSelectedTier(app, 1);
     assert.equal(app.$('#profile-note').textContent, 'Initial classical estimate: ≈8.1 bits.');
-    const fact = label => app.$('#parameter-facts').querySelectorAll('div').find(row => row.querySelector('dt')?.textContent === label)?.querySelector('dd')?.textContent;
-    assert.equal(fact('Challenge level'), 'Stage 1');
-    assert.equal(fact('Subgroup order size'), '20 bits');
-    assert.equal(fact('Initial classical estimate'), '≈8.1 bits');
-    assert.equal(fact('Reference model'), 'Initial classical rho/NFS reference');
-    assert.match(fact('Estimate scope'), /declared reference work model.*No measured security guarantee/);
-    assert.match(app.$('#protocol-size-caveat').textContent, /frozen initial classical reference/);
+    assert.equal(vm.runInContext('state.profile.parameter_bits', app.sandbox),20);
+    assert.match(app.$('#protocol-size-caveat').textContent, /not an estimate of security bits/);
     app.$('#size-slider').value = '1';
     app.$('#size-slider').dispatchEvent({type: 'input'}); await flush();
     assert.equal(app.$('#profile-note').textContent, 'Initial classical estimate: ≈9.1 bits.');
@@ -550,9 +552,8 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     assert.equal(app.$('#profile-note').textContent, 'Initial classical estimate: ≈8.1 bits.');
     await app.navigate('#challenge');
     assert.match(app.$('#tier-help').textContent, /Stages mark positions.*default progression.*different numbers of stages.*equal level numbers do not imply equal security/);
-    await app.navigate(route(old, 'alpha-20', 'protocol'));
+    await app.navigate(route(old, 'alpha-20', 'leaderboard'));
     assert.equal(app.$('#profile-note').textContent, 'Stages follow this scheme’s default progression through reviewed configurations.');
-    assert.equal(fact('Initial classical estimate'), undefined);
     assert.match(app.$('#protocol-size-caveat').textContent, /not an estimate of security bits/);
     await app.navigate('#scheme/fixture-alpha/4');
     assert.equal(chart.querySelectorAll('.chart-point').length, 0);
@@ -568,6 +569,9 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     calibrated.profiles.push({...profile('zero-estimate', 21), initial_security_estimate: {model_id: 'classical-baseline-v1', bits: 0}});
     const app = await createApp({schemes: [calibrated], hash: '#scheme/fixture-alpha/7'});
     const chart = app.$('#overview-chart-security');
+    assert.equal(chart.querySelectorAll('.chart-point').length, 0, 'Historical estimates cannot replace the missing RAM account');
+    // Exercise the archived renderer explicitly, without exposing a fallback in the UI.
+    vm.runInContext("state.overviewMetrics.security = 'classical'; renderOverviewChart(selectedScheme(), 'security')", app.sandbox);
     assert.deepEqual(chart.querySelectorAll('.chart-point').map(point => [point.dataset.tier, point.dataset.value]), [['21', '0']]);
     assert.match(chart.querySelector('table').textContent, /1Not reported/);
     delete calibrated.initial_security_model;
@@ -792,7 +796,7 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     assert.equal(app.$('#next-size').disabled, true);
   });
   await test('the frontier remains reachable outside the rail and the largest-recovery marker remains exact', async () => {
-    const app = await createApp({schemes: [ladderScheme], hash: route(ladderScheme, 'alpha-20', 'protocol')});
+    const app = await createApp({schemes: [ladderScheme], hash: route(ladderScheme, 'alpha-20', 'leaderboard')});
     assert.equal(railSizes(app).includes(28), false);
     assert.equal(railSizes(app).includes(29), false);
     assert.equal(Number(app.$('#advance-size-value').textContent), 29);
@@ -801,7 +805,7 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     app.$('#advance-size').click(); await flush();
     assertSelectedTier(app, 29);
     assertAdvanceVisibility(app, false);
-    assert.equal(app.$('#panel-protocol').hidden, false);
+    assert.equal(app.$('#panel-leaderboard').hidden, false);
     assert.deepEqual(railButtons(app).filter(isLargestRecovery).map(railSize), [28]);
     for (const button of railButtons(app).filter(button => railSize(button) < 28)) {
       assert.equal(isLargestRecovery(button), false);
@@ -811,7 +815,7 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     railButtons(app).find(button => railSize(button) === 27).click(); await flush();
     assertSelectedTier(app, 27);
     assertAdvanceVisibility(app, true);
-    assert.equal(app.$('#panel-protocol').hidden, false);
+    assert.equal(app.$('#panel-leaderboard').hidden, false);
     assert.equal(app.requests.some(request => request.options.method === 'POST'), false);
   });
   await test('the prior-size range and next-unsolved dot stay fixed while selection and exact evidence remain distinct', async () => {
@@ -886,7 +890,7 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
   await test('sparse profiles remain valid rail choices and arbitrary jumps preserve the current view', async () => {
     const sparse = {...ladderScheme, profiles: [20, 22, 27, 35, 60, 90, 128].map(size => profile('alpha-' + size, size)),
       largest_recovered_profile_id: 'alpha-90', next_profile_id: 'alpha-128'};
-    const app = await createApp({schemes: [sparse], hash: route(sparse, 'alpha-35', 'protocol')});
+    const app = await createApp({schemes: [sparse], hash: route(sparse, 'alpha-35', 'leaderboard')});
     assert.deepEqual(railSizes(app), [22, 27, 35, 60, 90]);
     const original = app.location.hash;
     for (const invalid of ['21', '19', '129', '35.5']) {
@@ -905,18 +909,18 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     app.$('#jump-size').click(); await flush();
     assertSelectedTier(app, 128);
     assert.equal(app.$('#profile-error').hidden, true);
-    assert.equal(app.$('#panel-protocol').hidden, false);
+    assert.equal(app.$('#panel-leaderboard').hidden, false);
     assert.deepEqual(railSizes(app), [27, 35, 60, 90, 128]);
     assert.equal(app.$('#next-size').disabled, true);
     app.$('#previous-size').click(); await flush();
     assertSelectedTier(app, 90);
-    assert.equal(app.$('#panel-protocol').hidden, false);
+    assert.equal(app.$('#panel-leaderboard').hidden, false);
   });
   await test('the advance action targets the scheme frontier, preserves each view, and never issues a challenge', async () => {
     const sparse = {...ladderScheme, profiles: [20, 24, 36].map(size => profile('alpha-' + size, size)),
       largest_recovered_profile_id: 'alpha-24', next_profile_id: 'alpha-36'};
     const complete = {...schemes[1], id: 'fixture-complete', largest_recovered_profile_id: 'beta-6', next_profile_id: null};
-    for (const view of ['leaderboard', 'challenge', 'protocol']) {
+    for (const view of ['leaderboard', 'challenge']) {
       const app = await createApp({schemes: [sparse, schemes[1], complete], user: {id: 'fixture-user', handle: 'fixture'},
         hash: route(sparse, 'alpha-20', view)});
       assertAdvanceVisibility(app, true);
@@ -947,7 +951,7 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
       largest_recovered_profile_id: 'alpha-24', next_profile_id: 'alpha-36'};
     const single = {...schemes[1], profiles: [profile('beta-55', 55)], next_profile_id: 'beta-55'};
     const app = await createApp({schemes: [sparse, single], user: {id: 'fixture-user', handle: 'fixture'},
-      hash: route(sparse, 'alpha-24', 'protocol')});
+      hash: route(sparse, 'alpha-24', 'leaderboard')});
     const slider = app.$('#size-slider');
     assert.equal(slider.getAttribute('type'), 'range');
     assert.equal(String(slider.min), '0');
@@ -984,15 +988,15 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     slider.dispatchEvent({type: 'input'}); await flush();
     assert.equal(app.requests.length, previewRequests);
     slider.dispatchEvent({type: 'change'}); await flush();
-    assert.equal(app.location.hash, route(sparse, 'alpha-36', 'protocol'));
+    assert.equal(app.location.hash, route(sparse, 'alpha-36', 'leaderboard'));
     assertSelectedTier(app, 36);
-    assert.equal(app.$('#panel-protocol').hidden, false);
+    assert.equal(app.$('#panel-leaderboard').hidden, false);
     assert.equal(slider.value, '2');
     assertAdvanceVisibility(app, false);
     railButtons(app).find(button => railSize(button) === 20).click(); await flush();
     assert.equal(slider.value, '0');
     assert.equal(Number(app.$('#size-slider-value').textContent), 20);
-    await app.navigate(route(sparse, 'alpha-90', 'protocol'));
+    await app.navigate(route(sparse, 'alpha-90', 'leaderboard'));
     assert.equal(slider.value, '3');
     assert.equal(slider.getAttribute('aria-valuetext'), 'Challenge level 90');
     assertAdvanceVisibility(app, true);
@@ -1006,7 +1010,7 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
       assert.equal(slider.value, '1');
       assert.equal(Number(app.$('#size-slider-value').textContent), 24);
     }
-    await app.navigate(route(single, 'beta-55', 'protocol'));
+    await app.navigate(route(single, 'beta-55', 'leaderboard'));
     assert.equal(slider.disabled, true);
     assert.equal(String(slider.min), '0');
     assert.equal(String(slider.max), '0');
@@ -1015,7 +1019,7 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     assert.equal(app.requests.some(request => request.options.method === 'POST'), false);
   });
   await test('Jump to stays blank on selection, preserves an unsent draft on unrelated rendering, and clears on navigation', async () => {
-    const app = await createApp({schemes: [ladderScheme, schemes[1]], hash: route(ladderScheme, 'alpha-25', 'protocol')});
+    const app = await createApp({schemes: [ladderScheme, schemes[1]], hash: route(ladderScheme, 'alpha-25', 'leaderboard')});
     const input = app.$('#profile-select');
     assertSelectedTier(app, 25);
     input.focus();
@@ -1097,7 +1101,7 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     const old = {...ladderScheme, version: '6', profiles: ladderScheme.profiles.slice(0, 6),
       largest_recovered_profile_id: 'alpha-22', next_profile_id: 'alpha-23'};
     const current = {...ladderScheme, previous_releases: [old]};
-    const app = await createApp({schemes: [current], hash: route(old, 'alpha-20', 'protocol')});
+    const app = await createApp({schemes: [current], hash: route(old, 'alpha-20', 'leaderboard')});
     assert.match(app.$('#size-range').textContent, /20.*25/);
     assert.equal(Number(app.$('#advance-size-value').textContent), 23);
     app.$('#advance-size').click(); await flush();
@@ -1107,7 +1111,7 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     app.$('#jump-size').click(); await flush();
     assertSelectedTier(app, 22);
     assert.match(app.location.hash, /fixture-alpha\/6\?/);
-    assert.equal(app.$('#panel-protocol').hidden, false);
+    assert.equal(app.$('#panel-leaderboard').hidden, false);
     assert.deepEqual(railButtons(app).filter(isLargestRecovery).map(railSize), [22]);
     assert.equal(app.requests.some(request => request.options.method === 'POST'), false);
   });
@@ -1122,33 +1126,28 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     assert.equal(app.$('#access-retry').textContent, 'Try again');
     assert.equal(app.requests.some(request => request.options.method === 'POST'), false);
   });
-  await test('deep links select an exact KEM, version, profile and protocol view', async () => {
+  await test('saved protocol links open How it works for the exact release and setting', async () => {
     const app = await createApp({schemes, hash: route(schemes[0], 'alpha-4', 'protocol')});
-    assert.equal(app.$('#scheme-title').textContent, 'Alpha <KEM>');
-    assertSelectedTier(app, 4);
-    assert.equal(app.$('#profile-select').min, '3');
-    assert.equal(app.$('#profile-select').max, '4');
-    assert.equal(app.$('#profile-label').textContent, 'Stage');
-    assert.doesNotMatch(app.$('.profile-field').textContent, /instance size/i);
-    assert.equal(app.document.querySelector('#round-deadline'), null);
-    assert.equal(app.$('#panel-protocol').hidden, false);
-    assert.equal(app.$('#panel-challenge').hidden, true);
-    assert.equal(app.$('#profile-note').textContent, 'Stages follow this scheme’s default progression through reviewed configurations.');
-    assert.equal(app.$('#tab-protocol').getAttribute('aria-selected'), 'true');
+    assert.equal(app.$('#overview-title').textContent, 'Alpha <KEM>');
+    assert.equal(app.$('#workspace').hidden, true);
+    assert.equal(app.$('#overview-workspace').hidden, false);
+    assert.equal(app.$('#overview-construction').open, true);
+    assert.equal(app.document.querySelector('#overview-implementation'), null);
+    assert.match(app.$('#overview-stage-label').textContent, /Stage 4/);
+    assert.equal(app.location.hash, '#scheme/fixture-alpha/7?profile=alpha-4&section=how-it-works');
+    assert.equal(app.document.querySelector('#tab-protocol'), null);
+    assert.equal(app.document.querySelector('#panel-protocol'), null);
+    assert.equal(app.requests.some(r => r.url.pathname === '/api/challenges' || r.url.pathname === '/api/leaderboard'), false);
   });
-  await test('protocol content and specification downloads follow the exact KEM release', async () => {
+  await test('How it works follows the exact release without restoring implementation controls', async () => {
     const app = await createApp({schemes, hash: route(schemes[0], 'alpha-3', 'protocol')});
-    assert.equal(app.$('#protocol-construction').textContent, 'Alpha construction.');
-    assert.equal(app.$('#protocol-downloads').hidden, false);
-    assert.equal(app.$('#protocol-downloads').querySelector('a').href, '/api/protocol/spec?scheme_id=fixture-alpha&version=7');
-    assert.equal(app.$('#protocol-downloads').querySelectorAll('a')[1].href, '/api/protocol/source?version=7');
+    assert.equal(app.$('#overview-title').textContent, schemes[0].name);
+    assert.equal(app.document.querySelector('#overview-implementation'), null);
+    assert.equal(app.document.querySelector('#protocol-downloads'), null);
     await app.navigate(route(schemes[1], 'beta-5', 'protocol'));
-    assert.equal(app.$('#protocol-construction').textContent, 'Beta construction.');
-    assert.equal(app.$('#protocol-downloads').hidden, false);
-    assert.equal(app.$('#protocol-downloads').querySelectorAll('a').length, 1);
-    assert.equal(app.$('#protocol-downloads').querySelector('a').href, '/api/protocol/spec?scheme_id=fixture-beta&version=2');
-    assert.equal(app.$('#protocol-solver-note').hidden, true);
-    assert.equal(app.$('#scheme-education-note').hidden, true);
+    assert.equal(app.$('#overview-title').textContent, schemes[1].name);
+    assert.match(app.$('#overview-stage-label').textContent, /5/);
+    assert.equal(app.$('#overview-construction').open, true);
   });
   await test('browser Back and the home navigation return to the KEM catalogue', async () => {
     const app = await createApp({schemes});
@@ -1186,7 +1185,7 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     app.history.back(); await flush();
     assert.equal(about.hidden, false);
     assert.equal(app.document.activeElement, about);
-    await app.navigate(route(schemes[0], 'alpha-3', 'protocol'));
+    await app.navigate(route(schemes[0], 'alpha-3', 'leaderboard'));
     app.$('#nav-about').click(); await flush();
     assert.equal(app.location.hash, '#about');
     assert.equal(about.hidden, false);
@@ -1224,8 +1223,10 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     assert.equal(app.document.activeElement, app.$('#tab-challenge'));
     assert.equal(app.$('#scheme-title').textContent, 'Beta KEM');
     app.$('#tab-challenge').dispatchEvent({type: 'keydown', key: 'End'}); await flush();
-    assert.equal(app.$('#panel-protocol').hidden, false);
-    assert.equal(app.$('#tab-protocol').tabIndex, 0);
+    assert.equal(app.$('#panel-challenge').hidden, false);
+    assert.equal(app.$('#tab-challenge').tabIndex, 0);
+    app.$('#tab-challenge').dispatchEvent({type: 'keydown', key: 'Home'}); await flush();
+    assert.equal(app.$('#panel-leaderboard').hidden, false);
   });
   await test('archived receipts keep their exact details and new challenges return to the current release', async () => {
     const previous = {...schemes[0], version: '6', profiles: [profile('alpha-3', 3)], next_profile_id: null,
@@ -1254,10 +1255,10 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     await app.navigate(route(previous, 'alpha-3'));
     assert.equal(app.$('#profile-select').max, '3');
     assert.equal(app.requests.filter(request => request.url.pathname === '/api/leaderboard').at(-1).url.searchParams.get('scheme_version'), '6');
-    app.$('#tab-protocol').click(); await flush();
-    assert.equal(app.$('#protocol-downloads').querySelector('a').href, '/api/protocol/spec?scheme_id=fixture-alpha&version=6');
-    assert.equal(app.$('#protocol-downloads').querySelectorAll('a')[1].href, '/api/protocol/source?scheme_id=fixture-alpha&version=6');
-    app.$('#tab-challenge').click(); await flush();
+    await app.navigate(route(previous, 'alpha-3', 'protocol'));
+    assert.equal(vm.runInContext('selectedScheme().version',app.sandbox),'6');
+    assert.equal(app.$('#overview-construction').open,true);
+    await app.navigate(route(previous, 'alpha-3', 'challenge'));
     assert.equal(app.$('#empty-title').textContent, 'Archived release');
     app.$('#issue-button').click(); await flush();
     assert.match(app.location.hash, /fixture-alpha\/7\?/);
@@ -1331,18 +1332,18 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     const revised = {...researchScheme, default_progression: {stage_count: 8}, profiles: researchProfiles.slice(0, 8),
       previous_releases: [archived], ladder_design: {progression: 'Eight distinct dimension settings.',
         cost: 'More coefficients and arithmetic.', qualification: 'Native message enumeration is an upper bound.'}};
-    const app = await createApp({schemes: [revised], hash: route(revised, 'research-8', 'protocol')});
+    const app = await createApp({schemes: [revised], hash: route(revised, 'research-8', 'leaderboard')});
     assertSelectedTier(app, 8);
     assert.equal(app.$('#profile-select').max, '8');
     assert.equal(app.$('#profile-label').textContent, 'Stage');
     assert.equal(app.$('#size-range').textContent, '8 of 8');
-    assert.match(app.$('#scheme-specific-facts').textContent, /Eight distinct dimension settings.*More coefficients and arithmetic.*Native message enumeration/);
-    await app.navigate(route(archived, 'research-50', 'protocol'));
+    assert.equal(vm.runInContext('selectedScheme().ladder_design.progression',app.sandbox), 'Eight distinct dimension settings.');
+    await app.navigate(route(archived, 'research-50', 'leaderboard'));
     assertSelectedTier(app, 50);
     assert.equal(app.$('#profile-select').max, '50');
     assert.equal(app.$('#size-range').textContent, '50 of 50');
-    assert.match(app.$('#scheme-specific-facts').textContent, /Archived fixed dimensions/);
-    assert.doesNotMatch(app.$('#scheme-specific-facts').textContent, /Eight distinct/);
+    assert.equal(vm.runInContext('selectedScheme().ladder_design.progression',app.sandbox), 'Archived fixed dimensions.');
+    assert.equal(app.document.querySelector('#scheme-specific-facts'), null);
     assert.equal(app.requests.some(request => request.options.method === 'POST'), false);
   });
   await test('default stages preserve exact intermediate configurations, routes, records, and graph positions', async () => {

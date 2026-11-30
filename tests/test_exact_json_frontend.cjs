@@ -40,8 +40,8 @@ async function fixture() {
       parameters:JSON.parse(exact).parameters,exact_parameter_json:exact,correctness:{kind:'perfect',failure_bound:'0'}};
     const scheme={id:'fixture',version:'1',name:'Fixture',profiles:[profile],next_profile_id:profile.id,protocol:{}};
     const app=await createApp({schemes:[scheme],hash:'#challenge/fixture/1?profile=exact-1&view=protocol'});
-    assert.equal(app.$('#parameter-json').textContent,exact);
-    assert.equal(app.$('#parameter-json').querySelector('script'),null);
+    assert.equal(vm.runInContext('selectedScheme().profiles[0].exact_parameter_json',app.sandbox),exact);
+    assert.equal(app.document.querySelector('#parameter-json'),null);
   }
-  console.log('PASS exact copying, late-response guards, error handling and parameter display');
+  console.log('PASS exact copying, late-response guards, error handling and retained exact parameter metadata');
 })().catch(error=>{console.error(error);process.exitCode=1;});

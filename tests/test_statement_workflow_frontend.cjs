@@ -82,6 +82,48 @@ let passed=0;async function test(name,fn){await fn();passed++;console.log('PASS 
     assert.match(app.q('dialog-body').textContent,/Update the reference/);
     assert.equal(app.requests.some(item=>item.body && item.url!=='/api/notebook/locs'),false);
   });
+  await test('Human Explanation links open the exact technical passage in the same revision',async()=>{
+    const value=content();value.arguments=[];value.statements=[];
+    value.body='## Full derivation\nExact proof.\n### A subcase\nIts details.\n## Later\nNot part of the claim.';
+    value.sections=[{id:'explanation',title:'The idea',body:'Short explanation. [Full derivation](#full-derivation)'}];
+    const app=await boot({record:note(value),enabled:false,realMarkdown:true});
+    const anchor=app.q('full').querySelector('.nb-readable-view').querySelectorAll('a').find(x=>x.textContent==='(Technical details)');
+    assert.equal(value.sections[0].body,'Short explanation. [Full derivation](#full-derivation)');
+    assert.match(anchor.href,/note=note-one&revision=1&sha256=a{64}&passage=p1-b-1-4$/);
+    anchor.click();await app.whenNavigated();await flush();
+    assert.equal(app.q('full').querySelector('.nb-full-text').hidden,false);
+    assert.equal(app.q('full').querySelector('.nb-readable-view').hidden,true);
+    assert.equal(app.document.activeElement.dataset.notePassage,'p1-b-1-4');
+    assert.equal(app.q('full').querySelector('[data-markdown-start="5"]').classList.contains('nb-linked-passage'),false);
+  });
+  await test('an archived explanation keeps its own derivation after a later edit moves the heading',async()=>{
+    const old=content();old.arguments=[];old.statements=[];old.body='## Proof\nOld derivation.';
+    old.sections=[{id:'explanation',title:'Idea',body:'[(Technical details)](#proof)'}];
+    const record=note(old),latest=JSON.parse(JSON.stringify(old));latest.body='## Introduction\nNew text.\n## Proof\nNew derivation.';
+    record.revisions.push({revision:2,content_sha256:'b'.repeat(64),content:latest,publication_status:'approved'});
+    record.revision=2;record.content_sha256='b'.repeat(64);
+    const app=await boot({record,params:query({}),enabled:false,realMarkdown:true});
+    const link=app.q('full').querySelector('.nb-readable-view').querySelectorAll('a').find(x=>x.textContent==='(Technical details)');
+    assert.match(link.href,/revision=1&sha256=a{64}&passage=p1-b-1-2$/);
+    link.click();await app.whenNavigated();await flush();
+    assert.match(app.q('full').querySelector('.nb-full-text').textContent,/Old derivation/);
+    assert.doesNotMatch(app.q('full').querySelector('.nb-full-text').textContent,/New derivation/);
+  });
+  await test('missing or duplicate local headings never fall through to app navigation',async()=>{
+    const value=content();value.arguments=[];value.statements=[];
+    value.body='## Same\nA.\n## Same\nB.\n## Café\nUnicode.';
+    value.sections=[{id:'explanation',title:'Summary',body:'[Missing](#absent) [Duplicate](#same) [Unicode](#caf%C3%A9) [Invalid escape](#%ff) [Source](https://example.org/#absent) [App](/#home)'}];
+    const app=await boot({record:note(value),enabled:false,realMarkdown:true});
+    const links=app.q('full').querySelector('.nb-readable-view').querySelectorAll('a');
+    for(const name of ['Missing','Duplicate','Invalid escape']){
+      const a=links.find(x=>x.textContent===name);assert.equal(a.getAttribute('href'),null);assert.equal(a.getAttribute('aria-disabled'),'true');
+    }
+    assert.match(links.find(x=>x.textContent==='Unicode').href,/passage=p1-b-5-6$/);
+    assert.equal(links.find(x=>x.textContent==='Source').href,'https://example.org/#absent');
+    assert.equal(links.find(x=>x.textContent==='App').href,'/#home');
+    assert.equal(store.resolveHeadingFragment(value,'#same'),null);
+    assert.equal(store.resolveHeadingFragment(value,'#caf%C3%A9').heading,'Café');
+  });
   await test('body heading references select Research details even when a separate explanation exists',async()=>{
     const value=content();value.arguments=[];value.statements=[{id:'premise',location:{heading:'Premise'}}];value.body='## Premise\nPrecise text.';
     value.sections=[{id:'explanation',title:'Why it matters',body:'An accessible introduction.'}];

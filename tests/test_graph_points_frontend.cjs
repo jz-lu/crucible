@@ -11,15 +11,17 @@ async function fixture(){
   const app=await createApp({schemes:[],hash:'#about'});vm.runInContext(helper,app.sandbox,{filename:'graph-points.js'});
   const api=app.window.CrucibleGraphPoints;
   function chart({key='release-one',values=points,initialId=null,oldLabel=false,onPreview,onSelection,onReadout,hidden=false,
-    interactionKey='security:ram',previewState=null,container=null}={}){
+    interactionKey='security:ram',previewState=null,container=null,plotWidth=480}={}){
     const host=container||app.document.createElement('div'),svg=app.document.createElementNS('http://www.w3.org/2000/svg','svg'),readout=app.document.createElement('div');
     if(container)host.replaceChildren();
     const title=app.document.createElementNS('http://www.w3.org/2000/svg','title');title.textContent='Exact reference';title.id='chart-title';svg.append(title);
     if(oldLabel)svg.setAttribute('aria-labelledby','chart-title chart-description');else svg.setAttribute('aria-label','Resource measurement');
-    svg.getBoundingClientRect=()=>({left:10,top:20,width:480,height:240});host.hidden=hidden;host.append(svg,readout);if(!container)app.$('#about-workspace').append(host);
-    api.attach({svg,readout,key,points:values,x,y,describe,initialId,onPreview,onSelection,onReadout,interactionKey,previewState});
+    const chartX=value=>48+(value-1)*(plotWidth-63)/2;
+    svg.setAttribute('viewBox',`0 0 ${plotWidth} 240`);
+    svg.getBoundingClientRect=()=>({left:10,top:20,width:plotWidth,height:240});host.hidden=hidden;host.append(svg,readout);if(!container)app.$('#about-workspace').append(host);
+    api.attach({svg,readout,key,points:values,x:chartX,y,describe,initialId,onPreview,onSelection,onReadout,interactionKey,previewState});
     return{host,svg,readout,marker:selector=>svg.querySelector(selector),status:()=>host.querySelector('.chart-point-announcement'),
-      event:(type,position,extra={})=>svg.dispatchEvent({type,clientX:10+x(position),clientY:120,...extra}),
+      event:(type,position,extra={})=>svg.dispatchEvent({type,clientX:10+chartX(position),clientY:120,...extra}),
       key:key=>{const event={type:'keydown',key};svg.dispatchEvent(event);return event;}};
   }
   return{...app,api,chart};
@@ -108,6 +110,19 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
    a.svg.dispatchEvent({type:'click',clientX:NaN,clientY:120});a.svg.getBoundingClientRect=()=>({left:0,top:0,width:0,height:0});a.event('click',3);
    assert.equal(app.api.selected('release-one'),'p1');
  });
+ await test('pointer selection follows responsive plot coordinates at narrow and wide widths',async()=>{
+   const app=await fixture();
+   for(const plotWidth of [260,720]) {
+     const chart=app.chart({key:'width-'+plotWidth,plotWidth,initialId:'p1'});
+     for(const position of [2,3,1]) {
+       chart.event('click',position);
+       assert.equal(app.api.selected('width-'+plotWidth),'p'+position);
+     }
+     chart.svg.getBoundingClientRect=()=>({left:10,top:20,width:plotWidth*1.5,height:360});
+     chart.svg.dispatchEvent({type:'click',clientX:10+(plotWidth-15)*1.5,clientY:170});
+     assert.equal(app.api.selected('width-'+plotWidth),'p3','browser zoom preserves the target');
+   }
+ });
  await test('account cleanup retires old listeners as well as clearing markers and selection',async()=>{
    const app=await fixture(),a=app.chart({initialId:'p3'});app.api.clear();assert.equal(app.api.selected('release-one'),null);
    assert.equal(a.marker('.chart-interaction-markers'),null);assert.equal(a.readout.textContent,'');a.event('click',2);a.key('Enter');
@@ -180,6 +195,8 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
      resources:{configurations:profiles.map((p,i)=>({configuration:p.id,sizes_bytes:{public_key:32*(i+1),ciphertext:64}}))}};
    const app=await createApp({schemes:[scheme],hash:'#about',responder:url=>url.pathname==='/api/protocol/resources'?report:undefined});
    vm.runInContext(helper,app.sandbox,{filename:'graph-points.js'});await app.navigate('#scheme/interaction-fixture/1');await flush();
+   // This fixture supplies historical reference values, not a published RAM bound.
+   vm.runInContext("state.overviewMetrics.security = 'classical'; renderOverviewChart(selectedScheme(), 'security')",app.sandbox);
    const resource=app.$('#overview-chart-public'),security=app.$('#overview-chart-security');
    for(const chart of [resource,security])chart.querySelector('svg').getBoundingClientRect=()=>({left:0,top:0,width:480,height:240});
    resource.querySelector('svg').dispatchEvent({type:'click',clientX:x(3),clientY:100});
@@ -201,10 +218,11 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
      if(url.pathname==='/api/protocol/note-justifications')return response;
    }});
    vm.runInContext(helper,app.sandbox,{filename:'graph-points.js'});await app.navigate('#scheme/late-note/1');
+   vm.runInContext("state.overviewMetrics.security = 'classical'; renderOverviewChart(selectedScheme(), 'security')",app.sandbox);
    const host=app.$('#overview-chart-security'),first=host.querySelector('svg');first.focus();first.dispatchEvent({type:'keydown',key:'End'});
    release({format:'crucible-note-justifications-v1',scheme_id:'late-note',version:'1',sections:{},graph_models:{}});await flush();
    const replacement=host.querySelector('svg');assert.notEqual(replacement,first);assert.equal(app.document.activeElement,replacement);
-   assert.equal(app.window.CrucibleGraphPoints.selected(JSON.stringify(['late-note','1'])),null);
+   assert.equal(app.window.CrucibleGraphPoints.selected(JSON.stringify(['late-note','1'])),'p1');
    replacement.dispatchEvent({type:'keydown',key:'Enter'});
    assert.equal(app.window.CrucibleGraphPoints.selected(JSON.stringify(['late-note','1'])),'p3');
    assert.match(host.querySelector('.chart-point-readout').textContent,/Stage 3/);
@@ -222,7 +240,7 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
      binding:{implementation:{id:'fixture',sha256:'b'.repeat(64)},profiles:profiles.map(p=>({profile_id:p.id,configuration:p.id}))}},
      resources:{configurations:profiles.map((p,i)=>({configuration:p.id,sizes_bytes:{public_key:32*(i+1),ciphertext:64}}))}});await flush();
    const replacement=host.querySelector('svg');assert.notEqual(replacement,first);assert.equal(app.document.activeElement,replacement);
-   assert.equal(app.window.CrucibleGraphPoints.selected(JSON.stringify(['late-resource','1'])),null);
+   assert.equal(app.window.CrucibleGraphPoints.selected(JSON.stringify(['late-resource','1'])),'p1');
    replacement.dispatchEvent({type:'keydown',key:'Enter'});
    assert.equal(app.window.CrucibleGraphPoints.selected(JSON.stringify(['late-resource','1'])),'p3');
    assert.match(host.querySelector('.chart-point-readout').textContent,/Stage 3.*96 bytes/);

@@ -182,6 +182,17 @@
     }
     return result;
   }
+  // Bare Markdown fragments belong to this immutable note, not the app router.
+  // Do not assign duplicate-heading suffixes that change when headings move.
+  const headingSlug = heading => String(heading).normalize('NFC').toLowerCase()
+    .replace(/[^\p{L}\p{N}\s_-]/gu, '').trim().replace(/\s+/g, '-');
+  function resolveHeadingFragment(content, fragment) {
+    if (typeof fragment !== 'string' || !/^#[^/?#]+$/.test(fragment)) return null;
+    let slug;
+    try { slug = decodeURIComponent(fragment.slice(1)).normalize('NFC'); } catch (_) { return null; }
+    const matches = passages(content).filter(item => headingSlug(item.heading) === slug);
+    return matches.length === 1 ? matches[0] : null;
+  }
   function resolvePassage(content, id) {
     if (!validPassage(id)) fail('invalid_snapshot', 'Use an exact version-one passage selector.');
     const passage = passages(content).find(item => item.id === id);
@@ -494,5 +505,5 @@
     };
     return api;
   }
-  return { FORMAT, DEFAULT_NAMESPACE, MAX_BYTES, StoreError, validateSnapshot, clone, authoredMetadata, readableStatementBlocks, markdownHeadings, markdownStructure, headingPassage, passages, resolvePassage, validPassage, materializeStatement, statementPlacements, create };
+  return { FORMAT, DEFAULT_NAMESPACE, MAX_BYTES, StoreError, validateSnapshot, clone, authoredMetadata, readableStatementBlocks, markdownHeadings, markdownStructure, headingPassage, headingSlug, resolveHeadingFragment, passages, resolvePassage, validPassage, materializeStatement, statementPlacements, create };
 });

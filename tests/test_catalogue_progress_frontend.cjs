@@ -18,13 +18,14 @@ async function fixture(respond) {
 }
 async function metadataFixture(hash) {
   let deployed = false;
-  const value = () => ({...scheme, ...row('current'),
+  const value = () => ({...scheme, ...row('current'), name:deployed ? 'Revised fixture' : 'Original fixture',
     summary: deployed ? 'Revised summary' : 'Original summary',
     profiles: [{...profile, shared_secret_bytes:32, stage_number:1,
       correctness:{kind:'perfect',failure_bound:'0'}, encoding:{shared_secret_bytes:32}}],
     profile_metrics:{p1:{public_key_bytes:deployed ? 20 : 10,ciphertext_bytes:8}},
     overview:{security:deployed ? 'Revised security discussion' : 'Original security discussion'},
-    protocol:{construction:deployed ? 'Revised construction' : 'Original construction'}});
+    protocol:{construction:deployed ? 'Revised construction' : 'Original construction',
+      shared_secret:deployed ? 'Revised output' : 'Original output'}});
   const app = await createApp({hash,schemes:[value()],responder:(url,opts,envelope)=>{
     if (url.pathname === '/api/schemes') return envelope(url.searchParams.has('progress_only') ?
       {...progress(),catalogue_revision:deployed ? 'revised' : 'stable'} :
@@ -67,6 +68,8 @@ async function metadataFixture(hash) {
   }
   {
     const {app,deploy}=await metadataFixture('#scheme/fixture/current');
+    const explanation=app.$('#overview-construction');explanation.open=true;
+    assert.match(app.$('#overview-construction-description').textContent,/Original construction/);
     assert.equal(snapshot(app).schemes[0].profile_metrics.p1.public_key_bytes,10);
     assert.equal(app.$('#overview-chart-public').querySelector('.chart-point'),null,'old metadata does not silently fill a missing resource publication');
     assert.equal(app.$('#overview-security').textContent,'Original security discussion');
@@ -76,19 +79,20 @@ async function metadataFixture(hash) {
     assert.equal(app.$('#overview-chart-public').querySelector('.chart-point'),null);
     assert.equal(app.$('#overview-security').textContent,'Revised security discussion');
     assert.equal(app.$('#overview-summary').textContent,'Revised summary');
+    assert.equal(explanation.open,true);assert.match(app.$('#overview-construction-description').textContent,/Revised construction/);
   }
   for (const editing of [false,true]) {
-    const {app,deploy}=await metadataFixture('#challenge/fixture/current?profile=p1&view=protocol');
-    assert.equal(app.$('#protocol-construction').textContent,'Original construction');
+    const {app,deploy}=await metadataFixture('#challenge/fixture/current?profile=p1&view=leaderboard');
+    assert.match(app.$('#scheme-title').textContent,/Original fixture/);
     if (editing) app.$('#size-slider').focus();
     deploy();await app.sandbox.refreshProfiles({background:true});
     if (editing) {
-      assert.equal(app.$('#protocol-construction').textContent,'Original construction','Active editing defers the metadata rerender');
+      assert.match(app.$('#scheme-title').textContent,/Original fixture/,'Active editing defers the metadata rerender');
       app.document.body.focus();
       await app.sandbox.refreshProfiles({background:true});
     }
-    assert.equal(app.$('#protocol-construction').textContent,'Revised construction');
+    assert.match(app.$('#scheme-title').textContent,/Revised fixture/);
     assert.equal(vm.runInContext('state.profileMetadataPending',app.sandbox),null);
   }
-  console.log('PASS compact refresh, exact release merge, fallback, metadata preservation, same-release metadata rerender, deferred protocol updates and stale reply guard');
+  console.log('PASS compact refresh, exact release merge, fallback, metadata preservation, same-release metadata rerender, deferred challenge updates and stale reply guard');
 })().catch(error=>{console.error(error);process.exitCode=1;});

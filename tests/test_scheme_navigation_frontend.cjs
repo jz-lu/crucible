@@ -23,7 +23,7 @@ function navigation(revision = 'r1', values = [a, b]) {
 const detail = (full, revision = 'r1') => ({projection: 'release', catalogue_revision: revision, scheme: full, current_version: full.id === 'a' ? '2' : '1'});
 const queries = app => app.requests.filter(r => r.url.pathname === '/api/schemes').map(r => r.url.searchParams);
 const reads = (app, projection) => queries(app).filter(query => query.get('projection') === projection);
-const route = (full, view = 'protocol') => `#challenge/${full.id}/${full.version}?profile=${profile.id}&view=${view}`;
+const route = (full, view = 'leaderboard') => `#challenge/${full.id}/${full.version}?profile=${profile.id}&view=${view}`;
 function responder(extra) {
   return (url, options, envelope) => {
     const override = extra?.(url, options, envelope); if (override !== undefined) return override;
@@ -68,7 +68,8 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     assert.equal(app.$('#workspace').hidden, false);
     assert.equal(app.document.activeElement, app.$('#workspace'));
     assert.equal(app.$('#route-loading').getAttribute('aria-busy'), 'false');
-    assert.match(app.$('#parameter-json').textContent, /9007199254740993/);
+    assert.equal(app.document.querySelector('#parameter-json'), null);
+    assert.equal(vm.runInContext('selectedScheme().profiles[0].parameters.exact', app.sandbox), '9007199254740993');
     assert.equal(app.requests.some(r => r.url.pathname === '/api/challenges'), false);
   });
   await test('late details cannot reopen a page and revisits use the exact already-loaded release', async () => {
@@ -121,9 +122,9 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
       if (url.pathname === '/api/schemes' && url.searchParams.has('progress_only')) return envelope({projection: 'progress', catalogue_revision: 'r1', releases: [a, old, b].map(item => ({id: item.id, version: item.version,
         participant_count: item.participant_count, recovered_profile_ids: item.recovered_profile_ids, largest_recovered_profile_id: item.largest_recovered_profile_id, next_profile_id: item.next_profile_id, first_recovery: item.first_recovery}))});
     })});
-    const parameter = app.$('#parameter-json'), input = app.$('#profile-select'); input.value = '23'; input.focus();
+    const parameter = app.$('#size-options'), input = app.$('#profile-select'); input.value = '23'; input.focus();
     await app.sandbox.refreshProfiles({background: true});
-    assert.equal(app.$('#parameter-json'), parameter); assert.equal(app.document.activeElement, input); assert.equal(input.value, '23');
+    assert.equal(app.$('#size-options'), parameter); assert.equal(app.document.activeElement, input); assert.equal(input.value, '23');
     assert.equal(reads(app, 'release').length, 1);
   });
   await test('metadata revision changes replace only the selected full release and preserve exact level mapping', async () => {
@@ -204,19 +205,19 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
   await test('level browsing paints its heading without building hidden protocol or formatting math', async () => {
     const app=await createApp({hash:route(a,'leaderboard'),responder:responder()});
     assert.equal(app.$('#scheme-title').textContent,'Scheme A');
-    assert.doesNotMatch(app.$('#protocol-construction').textContent,/Scheme A full construction/);
-    assert.equal(app.$('#parameter-facts').textContent.trim(),'');
+    assert.equal(app.document.querySelector('#protocol-construction'),null);
+    assert.equal(app.document.querySelector('#parameter-facts'),null);
     let mathCalls=0;app.window.CrucibleMath={render(node,value){mathCalls++;node.textContent=value;}};
     await app.navigate(route(b,'leaderboard'));
     assert.equal(app.$('#scheme-title').textContent,'Scheme B');assert.equal(mathCalls,0);
-    app.$('#tab-protocol').click();await flush();
-    assert.equal(app.$('#protocol-construction').textContent,'Scheme B full construction');
-    assert.match(app.$('#parameter-json').textContent,/9007199254740993/);assert.ok(mathCalls>0);
-    const before=mathCalls;app.$('#tab-leaderboard').click();await flush();
+    await app.navigate(route(b,'protocol'));
+    assert.match(app.$('#overview-title').textContent,/Scheme B/);
+    assert.match(app.$('#overview-stage-parameters').textContent,/9007199254740993/);assert.ok(mathCalls>0);
+    const before=mathCalls;await app.navigate(route(b,'leaderboard'));
     await app.navigate(route(a,'leaderboard'));assert.equal(mathCalls,before);
     assert.equal(app.document.querySelector('#scheme-specifics'),null);
-    app.$('#tab-protocol').click();await flush();
-    assert.equal(app.$('#protocol-construction').textContent,'Scheme A full construction');
+    await app.navigate(route(a,'protocol'));
+    assert.match(app.$('#overview-title').textContent,/Scheme A/);
     assert.equal(app.requests.some(r=>r.options.method==='POST'),false);
   });
   await test('record links prefetch only exact known releases, deduplicate and discard session-stale responses', async () => {

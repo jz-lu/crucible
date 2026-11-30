@@ -1,0 +1,117 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const {createApp, flush} = require('./frontend-dom.cjs');
+const helper = fs.readFileSync(require('node:path').join(__dirname, '../web/graph-points.js'), 'utf8');
+const source = statement => ({id:'curated:overview-fixture', revision:3, content_sha256:'a'.repeat(64), statement});
+const profiles = [1,2,3].map(n => ({id:'p'+n, profile_id:'p'+n, instance_size:n, stage_number:n,
+  stage_position:n, stage_label:'Stage '+n, native_parameter_label:'n='+n*8, parameters:{n:n*8,q:32768},
+  correctness:{argument:'Agreement at dimension '+n*8},
+  initial_security_estimate:n===3?null:{model_id:'reference',bits:n*12}}));
+const scheme = {id:'overview-fixture',version:'1',name:'Overview fixture',summary:'Short catalogue description',
+  profiles,next_profile_id:'p1',protocol:{construction:'The registered construction.'},
+  initial_security_model:{id:'reference',label:'Reference',unit:'log2 work',kind:'attack-reference'}};
+const other = {id:'named-fixture',version:'2',name:'Named fixture',selection_kind:'parameter-set',protocol:{},
+  profiles:[{id:'named-a',profile_label:'Set A',profile_order:1,parameters:{n:32}},
+    {id:'named-b',profile_label:'Set B',profile_order:2,parameters:{n:64}}]};
+const evidence = {format:'crucible-note-justifications-v1',scheme_id:scheme.id,version:'1',
+  scheme_arguments:{security:{title:'A scoped recovery argument',status:'conditional',source:source('conclusion'),
+    dependencies:[{statement:{label:'A-1',title:'First setting premise',source:source('first')},stages:[1]},
+      {statement:{label:'A-2',title:'Larger setting premise',source:source('larger')},stages:[2,3]}]},
+    correctness:{source:source('agreement'),status:'conditional',dependencies:[]}},graph_models:{}};
+(async () => {
+  const app = await createApp({schemes:[scheme,other],hash:'#about',responder:(url,options,envelope)=>{
+    if(url.pathname==='/api/session')return envelope({user:{id:'layout-reader',handle:'reader'},csrf_token:'fixture',
+      access:{mode:'beta',allowed:true,status:'active'},capabilities:{note_justifications:true}});
+    if(url.pathname==='/api/protocol/note-justifications')return url.searchParams.get('scheme_id')===scheme.id?evidence:
+      {format:evidence.format,scheme_id:other.id,version:'2',scheme_arguments:{},graph_models:{}};
+  }});
+  vm.runInContext(helper,app.sandbox,{filename:'graph-points.js'});
+  const observers=[];
+  app.window.ResizeObserver=class {
+    constructor(callback){this.callback=callback;this.targets=[];observers.push(this);}
+    observe(target){this.targets.push(target);}
+    disconnect(){this.disconnected=true;}
+  };
+  await app.navigate('#scheme/overview-fixture/1'); await flush();
+  const range=app.$('#overview-stage-slider'), graph=app.$('#overview-chart-security').querySelector('svg');
+  const selected=()=>app.window.CrucibleGraphPoints.selected(JSON.stringify(['overview-fixture','1']));
+  assert.equal(app.$('#overview-summary').hidden,true);
+  assert.equal(app.$('#overview-resources').open,false);
+  assert.equal(app.$('#overview-construction').open,false);
+  assert.equal(app.$('#overview-correctness-button').closest('.overview-disclosure'),app.$('#overview-construction'));
+  assert.equal(app.$('#correctness-facts').closest('#overview-construction'),app.$('#overview-construction'));
+  assert.equal(app.document.querySelector('#panel-protocol'),null);
+  assert.equal(app.document.querySelector('#tab-protocol'),null);
+  assert.equal(app.$('#challenge-rules').closest('#panel-challenge'),app.$('#panel-challenge'));
+  assert.equal(app.document.querySelector('#overview-implementation'),null);
+  assert.equal(app.document.querySelector('#parameter-json'),null);
+  assert.equal(app.$('#overview-graphs').querySelectorAll('.overview-card').length,3);
+  assert.equal(app.$('#overview-resource-charts').querySelectorAll('.overview-card').length,2);
+  assert.equal(selected(),'p1');
+  assert.match(app.$('#overview-security-assumptions').textContent,/First setting premise/);
+  assert.doesNotMatch(app.$('#overview-security-assumptions').textContent,/Larger setting premise/);
+  app.$('#overview-resources').open=true;
+  const reads=app.requests.length;
+  for(const index of [1,2,1,0,2]) {
+    range.value=String(index);range.dispatchEvent({type:'input'});
+    assert.equal(app.$('#overview-stage-slider'),range,'drag must retain the native control');
+    assert.equal(app.$('#overview-chart-security').querySelector('svg'),graph,'selection must not rebuild the figure');
+    assert.equal(selected(),'p'+(index+1));
+    assert.equal(app.$('#overview-stage-native').textContent,'n='+(index+1)*8);
+    assert.equal(app.$('#overview-stage-parameters').querySelector('dd').textContent,String((index+1)*8));
+    assert.match(app.$('#overview-challenges').href,new RegExp('profile=p'+(index+1)));
+    assert.equal(app.$('#overview-resources').open,true);
+  }
+  range.dispatchEvent({type:'change'});
+  assert.equal(app.requests.length,reads,'stage selection only reads already-loaded data');
+  assert.match(app.location.hash,/profile=p3/);
+  assert.match(app.$('#overview-agreement-description').textContent,/dimension 24/);
+  assert.match(app.$('#overview-chart-security').textContent,/No estimate for this configuration/);
+  const publicTab=app.$('#overview-size-tab-public'),cipherTab=app.$('#overview-size-tab-cipher');
+  const publicPanel=app.$('#overview-chart-public'),cipherPanel=app.$('#overview-chart-cipher');
+  assert.equal(publicPanel.closest('.overview-card'),cipherPanel.closest('.overview-card'));
+  assert.equal(publicPanel.hidden,false);assert.equal(cipherPanel.hidden,true);
+  cipherTab.click();
+  assert.equal(publicPanel.hidden,true);assert.equal(cipherPanel.hidden,false);
+  assert.equal(cipherTab.getAttribute('aria-selected'),'true');assert.equal(cipherTab.tabIndex,0);assert.equal(publicTab.tabIndex,-1);
+  assert.equal(cipherPanel.getAttribute('aria-labelledby'),cipherTab.id);
+  assert.match(cipherPanel.querySelector('.chart-point-stage').textContent,/Stage 3/);
+  const hiddenGraph=publicPanel.querySelector('svg');
+  hiddenGraph.dispatchEvent({type:'keydown',key:'Home'});hiddenGraph.dispatchEvent({type:'keydown',key:'Enter'});
+  assert.equal(selected(),'p3','the hidden size plot cannot change the selected stage');
+  for(const [from,key,to] of [[cipherTab,'ArrowLeft',publicTab],[publicTab,'End',cipherTab],[cipherTab,'Home',publicTab]]) {
+    from.dispatchEvent({type:'keydown',key});
+    assert.equal(to.getAttribute('aria-selected'),'true');assert.equal(app.document.activeElement,to);
+  }
+  assert.equal(app.requests.length,reads,'size tabs reuse the loaded report');assert.equal(range.value,'2');
+  const premise=app.$('#overview-security-assumptions').querySelector('a');
+  const query=new URLSearchParams(premise.href.split('?')[1]);
+  assert.equal(query.get('statement'),'larger');assert.equal(query.get('revision'),'3');assert.equal(query.get('sha256'),'a'.repeat(64));
+  graph.focus();graph.dispatchEvent({type:'keydown',key:'Home'});
+  assert.equal(range.value,'2','preview does not change the selected stage');
+  graph.dispatchEvent({type:'keydown',key:'Enter'});
+  assert.equal(range.value,'0');assert.equal(selected(),'p1');assert.match(app.$('#overview-challenges').href,/profile=p1/);
+  const observer=observers.at(-1),resizeReads=app.requests.length;
+  for(const width of [340,620]) {
+    for(const target of observer.targets)target.clientWidth=width;
+    observer.callback(observer.targets.map(target=>({target})));
+    for(const target of observer.targets)assert.equal(target.querySelector('svg').getAttribute('viewBox'),`0 0 ${width} 240`);
+    assert.equal(selected(),'p1');assert.equal(range.value,'0');assert.equal(app.$('#overview-resources').open,true);
+    const retained=observer.targets.map(target=>target.querySelector('svg'));
+    observer.callback(observer.targets.map(target=>({target})));
+    assert(observer.targets.every((target,i)=>target.querySelector('svg')===retained[i]),'height-only notifications do not rebuild charts');
+  }
+  assert.equal(app.requests.length,resizeReads,'resizing uses the loaded measurements');
+  await app.navigate('#scheme/named-fixture/2');
+  assert.equal(observer.disconnected,true);
+  assert.equal(app.$('#overview-resources').open,false);
+  assert.match(app.$('#overview-stage-help').textContent,/named parameter set/);
+  range.value='1';range.dispatchEvent({type:'input'});
+  assert.equal(app.$('#overview-stage-label').textContent,'Set B');assert.match(app.$('#overview-challenges').href,/profile=named-b/);
+  assert.equal(selected(),'p1','the other release retains its own selection');
+  await app.navigate('#scheme/overview-fixture/1?profile=p3');
+  assert.equal(range.value,'2');assert.equal(selected(),'p3');
+  assert(app.requests.every(r=>!r.options.method||r.options.method==='GET'));
+  console.log('PASS scheme layout, communication tabs, continuous slider drag, graph selection, exact statement links, missing estimates, named sets, release isolation and deep links');
+})().catch(error=>{console.error(error);process.exitCode=1;});

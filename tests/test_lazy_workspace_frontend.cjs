@@ -265,5 +265,37 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     assert.equal(paths(app).filter(path => path === '/api/challenges').length, 1);
     assert.equal(app.requests.some(request => request.options.method === 'POST'), false);
   });
+  await test('cached note destinations keep their scroll through route changes and animation frames', async () => {
+    let scroll = 0;
+    const frames = [];
+    const notebook = {mount(target) {
+      const heading = target.ownerDocument.createElement('h3'); target.append(heading);
+      return {show: async params => {
+        if (['passage','note_section','statement','argument','location'].some(key => params.has(key))) {
+          heading.focus({preventScroll:true}); scroll = 640;
+        }
+      }, hide() {}, setAccount() {}};
+    }};
+    const app = await createApp({schemes:[scheme], user, hash:'#about', notebook});
+    app.window.scrollTo = ({top}) => {scroll = top;};
+    app.window.requestAnimationFrame = callback => {frames.push(callback); return frames.length;};
+    const drain = async () => {await flush(); for (const callback of frames.splice(0)) callback(); await flush();};
+    const base = '#notebook?note=source&revision=1&sha256=' + 'a'.repeat(64);
+    for (const anchor of ['passage=p1-b-3-8','note_section=security','statement=hardness','argument=security','location=L3']) {
+      const route = base + '&' + anchor;
+      app.sandbox.navigate(route); await drain();
+      assert.equal(scroll, 640, anchor + ' retains the reader’s section scroll');
+      app.sandbox.navigate(route); await drain();
+      assert.equal(scroll, 640, anchor + ' retains it on a repeated click');
+    }
+    app.history.back(); await drain();
+    assert.equal(scroll, 640, 'history navigation retains the source destination');
+    app.$('.skip-link').click(); await drain();
+    assert.equal(scroll, 0, 'an explicit skip-to-content action can still move to the top');
+    scroll = 640; app.sandbox.navigate(base); await drain();
+    assert.equal(scroll, 0, 'a note overview still starts at the top');
+    scroll = 640; app.sandbox.navigate('#about'); await drain();
+    assert.equal(scroll, 0, 'ordinary page navigation still starts at the top');
+  });
   console.log(`\n${passed} lazy workspace checks passed.`);
 })().catch(error => { console.error(error); process.exitCode = 1; });

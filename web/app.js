@@ -27,7 +27,7 @@ const state = {
   agentTokens: [], agentTokenPagination: null,
   agentInstructionsKey: null, agentHandoff: null, challengeStartIntent: null, profileMetadataPending: null,
   screen: 'catalogue', reviewSection: 'flagged', schemeId: null, schemeVersion: null,
-  overviewMetrics: {computation: 'keygen', security: 'classical'},
+  overviewMetrics: {computation: 'keygen', security: 'ram'},
   importBusy: false, recoveryImportRequest: 0, submissionFormRevision: 0, submissionDraftBaseline: null,
 };
 let toastTimer;
@@ -612,12 +612,21 @@ function navigate(hash) {
   closePointsPopover();
   if (window.location.hash === hash) applyRoute();
   else window.location.hash = hash;
-  resetNavigationScroll();
+  resetNavigationScroll({destination: hash});
 }
 function navigateTop(hash) {
   navigate(hash);
 }
-function resetNavigationScroll() {
+function resetNavigationScroll({destination = null} = {}) {
+  // Exact note destinations own their scroll once the reader renders. A cached
+  // reader can finish before this call or its next frame; resetting afterward
+  // would hide the selected passage even though the right text has focus.
+  const [path, query] = (destination || '').split('?');
+  if (['#notebook', '#reviews'].includes(path)) {
+    const params = new URLSearchParams(query);
+    if (params.get('loc') || params.get('note') &&
+        ['passage', 'note_section', 'statement', 'argument', 'location'].some(key => params.get(key))) return;
+  }
   window.scrollTo({top: 0, left: 0, behavior: 'instant'});
   const route = window.location.hash, epoch = documentEpoch;
   window.requestAnimationFrame?.(() => {
@@ -832,7 +841,8 @@ function clearProtectedState() {
   state.canReviewProposals = false; state.canSelfReviewProposals = false; state.canManageBetaAccess = false;
   resetAgentSettings(); resetAgentInstructions(); resetProposalAccount(state.user?.id);
   research.request++; research.recoveriesRequest++; research.targets = []; research.target = null; research.findings = []; research.recoveries = [];
-  for (const selector of ['#kem-catalogue', '#people-content', '#person-content', '#leaderboard-content', '#history-content', '#activity-bounties', '#activity-notes', '#recovery-content', '#connect-content', '#overview-graphs', '#target-catalogue', '#home-guide-content']) $(selector).replaceChildren();
+  for (const selector of ['#kem-catalogue', '#people-content', '#person-content', '#leaderboard-content', '#history-content', '#activity-bounties', '#activity-notes', '#recovery-content', '#connect-content', '#target-catalogue', '#home-guide-content']) $(selector).replaceChildren();
+  clearOverviewCharts();
   for (const dialog of document.querySelectorAll('dialog')) if (dialog.open && dialog !== authDialog) dialog.close();
   resetSubmissionForm();
   // A fresh shell also releases notebook closures and private data held by the
@@ -2011,7 +2021,7 @@ function liveChallengeView(guide) {
     return {step:0,title:'Start with a scheme.',copy:'Crucible is a shared workspace for developing and testing encryption. Notes hold the research; bounties are open tasks. We’ll try a challenge: recovering a hidden secret. Open a scheme—the method you’ll test.',target:first,
       action:'Explore this scheme',run:() => first ? guideActivate(first) : navigateTop(overviewRoute({id:guide.schemeId,version:guide.schemeVersion}))};
   }
-  if (guide.introPhase === 'overview') return {step:1,title:'Understand what you’re testing.',copy:'A scheme lets two parties establish a shared secret to protect their messages. These graphs show the data and computation it needs. Security and Correctness explain the reasoning behind it. Challenges let you test it.',target:$('#overview-challenges'),extraTarget:guideControl('#overview-justifications'),action:'View challenges',run:() => navigateTop(guideRoute())};
+  if (guide.introPhase === 'overview') return {step:1,title:'Understand what you’re testing.',copy:'Could an attacker recover the shared key from the public inputs? The curve shows estimates for particular attacks, and the assumptions explain the reasoning. Choose a stage to see its parameters. Open Resource estimates for sizes and timings, or How it works to see why the keys agree.',target:$('#overview-stage-control'),extraTarget:guideControl('#overview-justifications'),action:'View challenges',run:() => navigateTop(guideRoute())};
   if (guide.introPhase === 'stage') return {step:2,title:'Choose a stage.',copy:'A stage selects the scheme’s settings. Smaller stages make useful first attempts; larger ones usually demand more work. Stage numbers compare settings within this scheme, not across different schemes.',target:guideControl('#tier-size-rail,#parameter-set-options'),action:'Use this stage',disabled:state.challengeLoading,run:() => { guide.introPhase = 'challenge'; guide.challengeStep = 'intro'; saveLiveGuide(); renderLiveGuide(); }};
   if (guide.intro && !guide.challengeId && ['home','loading'].includes(state.screen)) return {step:2,title:'Your first challenge',copy:'Opening the challenge.',action:'Opening…',disabled:true};
   if (!guide.schemeId) {
@@ -2213,7 +2223,7 @@ function orientationPageSteps(route = window.location.hash || '#home') {
   if (path.startsWith('#scheme/')) return [
     step('#overview-title','Scheme overview','Inspect the construction and its current recovery record.'),
     step('#overview-challenges','Try a challenge','Choose a level and get your own challenge inputs.'),
-    step('#overview-justifications','Security and correctness','Read why the scheme should resist attacks and why its two sides should agree on the same shared secret.','#overview-title')
+    step('#overview-justifications','Security assumptions','Open a named assumption to inspect its precise statement. The construction and correctness argument are under How it works.','#overview-title')
   ];
   if (path === '#bounties' || path === '#notebook' && params.get('view') === 'bounties') {
     if (params.get('compose')) return [step('.bty-composer','Propose a bounty','Define the task, completion criteria and verification plan. Save privately before requesting admission.')];
@@ -3118,8 +3128,17 @@ function applyRoute(focus = false) {
       if (scheme && profile) {
         screen = 'scheme';
         invalid = false;
-        view = ['challenge', 'leaderboard', 'protocol'].includes(params.get('view')) ? params.get('view') : 'leaderboard';
-        if (!params.has('profile')) window.history.replaceState(null, '', schemeRoute(scheme, profile, view));
+        if (params.get('view') === 'protocol') {
+          // Saved specification links now open the scheme explanation, keeping
+          // the same release and exact parameter setting.
+          screen = 'overview';
+          path = overviewRoute(scheme);
+          query = new URLSearchParams({profile: profileId(profile), section: 'how-it-works'}).toString();
+          window.history.replaceState(null, '', path + '?' + query);
+        } else {
+          view = params.get('view') === 'challenge' ? 'challenge' : 'leaderboard';
+          if (!params.has('profile')) window.history.replaceState(null, '', schemeRoute(scheme, profile, view));
+        }
       }
     } catch { /* A malformed link must never select a different protocol. */ }
   }
@@ -3170,12 +3189,17 @@ function applyRoute(focus = false) {
   if (screen === 'scheme') {
     $('#scheme-back').href = overviewRoute(scheme, profile);
     renderView(view);
-    renderProfiles(null, {details: changed || previousScreen !== 'scheme' || (view === 'protocol' && previousView !== view)});
+    renderProfiles();
     if (view === 'challenge' && (changed || previousScreen !== 'scheme' || previousView !== view)) loadChallenge();
     if (view === 'leaderboard' && (changed || previousView !== view || previousScreen !== 'scheme')) loadLeaderboard();
   }
   if (screen === 'catalogue') renderCatalogue();
-  if (screen === 'overview') renderOverview(scheme, profile);
+  if (screen === 'overview') {
+    renderOverview(scheme, profile);
+    if (new URLSearchParams(query).get('section') === 'how-it-works') {
+      $('#overview-construction').open = true;
+    }
+  }
   if (screen === 'assumptions') renderAssumptions(scheme, profile, new URLSearchParams(query));
   if (screen === 'people') loadPeople();
   if (screen === 'activity') showActivity();
@@ -3199,6 +3223,10 @@ function applyRoute(focus = false) {
   // A cached exact-note reader can focus its statement synchronously. Keep that
   // contextual handoff instead of replacing it with the outer workspace.
   if (focus && previousScreen !== screen && !(screen === 'notebook' && document.activeElement?.closest('#notebook-workspace') === destination)) destination.focus({preventScroll:true});
+  if (screen === 'overview' && new URLSearchParams(query).get('section') === 'how-it-works') {
+    $('#overview-construction').scrollIntoView?.({block:'start'});
+    if (focus) $('#overview-construction').querySelector('summary').focus({preventScroll:true});
+  }
   scheduleBrowseWarmup(); showChallengeStartChoice();
 }
 function sharedKeyBytes(challenge) {
@@ -3418,11 +3446,12 @@ function setSession(data) {
   const hadRamComparisons = state.ramAttackComparisons === true;
   state.ramAttackComparisons = data.capabilities?.ram_attack_comparison === true;
   if (state.ramAttackComparisons && !hadRamComparisons) state.overviewMetrics.security = 'ram';
-  if (!state.ramAttackComparisons && state.overviewMetrics.security === 'ram') state.overviewMetrics.security = 'classical';
+  // Missing RAM evidence remains missing; never substitute the historical
+  // stage-selection heuristic for a constructive attack bound.
   if (hadNoteJustifications !== state.noteJustificationsAvailable || hadRamComparisons !== state.ramAttackComparisons) {
     invalidateNoteJustifications();
     const scheme = state.screen === 'overview' && hasAccess() ? selectedScheme() : null;
-    if (scheme) { $('#overview-graphs').replaceChildren(); renderOverview(scheme); }
+    if (scheme) { clearOverviewCharts(); renderOverview(scheme); }
   }
   state.canReviewProposals = Boolean(state.user && data.capabilities?.review_protocol_proposals);
   state.canSelfReviewProposals = Boolean(state.canReviewProposals && data.capabilities?.self_review_protocol_proposals);
@@ -3758,7 +3787,7 @@ async function refreshProfiles({background = false} = {}) {
         state.profileMetadataPending = selectionKey();
         refreshProfileRecoveryStyles(scheme);
       }
-      else renderProfiles(null, {details: (!background || metadataChanged || state.profileMetadataPending === selectionKey()) && state.view === 'protocol'});
+      else renderProfiles();
     }
   }
   return true;
@@ -4942,12 +4971,38 @@ function applySchemeNoteLink(scheme) {
   $('#overview-justifications').hidden = !presented;
   for (const category of ['security', 'correctness']) {
     const button = $('#overview-' + category + '-button'), argument = schemeArgument(graphNoteSource(scheme), category);
+    button.hidden = !presented;
     const href = presented && (exactNoteRoute(schemeReadingSource(argument)) || argumentRosterRoute(argument?.presentation));
+    if (category === 'correctness') $('#overview-correctness-details').hidden = Boolean(href);
     button.setAttribute('aria-haspopup', 'dialog');
     button.setAttribute('aria-controls', 'scheme-assumptions-dialog');
     if (href) { button.href = href; button.removeAttribute('aria-disabled'); }
     else { button.removeAttribute('href'); button.setAttribute('aria-disabled', 'true'); }
   }
+  renderOverviewAssumptions(scheme);
+  renderOverviewIntroduction(scheme);
+}
+function renderOverviewAssumptions(scheme) {
+  const target = $('#overview-security-assumptions');
+  target.replaceChildren();
+  const argument = schemeArgument(graphNoteSource(scheme), 'security');
+  const profile = overviewSelectedProfile(scheme), stage = instanceSize(profile);
+  const origin = {href: overviewRoute(scheme, profile), label: scheme.name + (profile ? ' · ' + profileLabel(profile, scheme) : '')};
+  if (!Array.isArray(argument?.dependencies)) {
+    target.append(node('p', noteJustifications.get(releaseKey(scheme.id, scheme.version))?.unavailable ? 'The supporting statements could not be loaded.' : 'Supporting statements are loading.', 'overview-assumptions-status'));
+    return;
+  }
+  const uses = argument.dependencies.filter(use => use?.statement && typeof use.statement === 'object' &&
+    (!profile || !Array.isArray(use.stages) || !use.stages.length || !Number.isSafeInteger(stage) || use.stages.includes(stage)))
+    .sort((a,b) => String(a.statement.label).localeCompare(String(b.statement.label), undefined, {numeric:true}));
+  for (const use of uses) {
+    const premise = {...use.statement, formal_statement:use.statement.definition, stages:use.stages};
+    const link = assumptionLink(premise, origin, {expanded:true, definition:false});
+    if (link) target.append(link);
+  }
+  if (!target.childElementCount) target.append(node('p', argument.status === 'unconditional' && !argument.dependencies.length
+    ? 'This argument states no unproved premises within its scope.' : 'No available premise statements are listed for this setting.', 'overview-assumptions-status'));
+  if (argument.status === 'incomplete') target.append(node('p', 'The security argument is incomplete.', 'overview-assumptions-status'));
 }
 function clearSchemeAssumptions() {
   dialogTriggers.delete(schemeAssumptionsDialog);
@@ -4962,7 +5017,8 @@ function clearSchemeAssumptions() {
 function assumptionTitle(premise) {
   const title = typeof premise.title === 'string' ? premise.title.trim() : '';
   const prefix = premise.label + ' · ';
-  return title.startsWith(prefix) ? title.slice(prefix.length) : title;
+  const name = title.startsWith(prefix) ? title.slice(prefix.length) : title;
+  return /^assumption\b/i.test(premise.label || '') ? name.replace(/^assumption\s*[:·]\s*/i, '') : name;
 }
 function assumptionScope(premise) {
   const stages = Array.isArray(premise.stages) ? [...new Set(premise.stages)].filter(n => Number.isSafeInteger(n) && n > 0).sort((a,b) => a-b) : [];
@@ -5020,7 +5076,8 @@ function openSchemeAssumptions(trigger, category) {
   if (!data || !href && !rosterHref) return;
   const content = $('#scheme-assumptions-content'); content.replaceChildren();
   const title = category === 'security' ? 'Security' : 'Correctness';
-  setText('#scheme-assumptions-title', title + ' argument');
+  const correctnessView = category === 'correctness', profile = overviewSelectedProfile(scheme);
+  setText('#scheme-assumptions-title', correctnessView ? 'Why the keys agree' : 'How the assumptions are used');
   setText('#scheme-assumptions-scheme', scheme.name);
   schemeAssumptionsDialog.dataset.release = releaseKey(scheme.id, scheme.version);
   schemeAssumptionsDialog.dataset.route = window.location.hash;
@@ -5030,31 +5087,29 @@ function openSchemeAssumptions(trigger, category) {
     const section = node('section', undefined, 'scheme-assumptions-category'); section.dataset.assumptionCategory = category;
     section.setAttribute('aria-labelledby', 'scheme-assumptions-title');
     const introduction = node('div', undefined, 'scheme-argument-introduction');
-    const statement = argument.resolved_conclusion_statement;
-    const conclusion = typeof statement?.definition === 'string' ? statement.definition :
-      typeof argument.conclusion === 'string' && argument.conclusion.trim() ? argument.conclusion : argument.summary;
     const prose = (text, className) => {
       const element = node('div', undefined, className);
       if (window.CrucibleMath?.markdown) window.CrucibleMath.markdown(element, text);
       else element.textContent = text;
       return element;
     };
-    // The source-authored title and scope give the reader an orientation.
-    // Never synthesize a shorter mathematical claim from the full definition.
-    const headline = statement?.title || argument.title;
-    if (typeof headline === 'string' && headline.trim()) introduction.append(node('h3', headline, 'scheme-argument-headline'));
-    if (typeof argument.summary === 'string' && argument.summary.trim()) introduction.append(prose(argument.summary, 'scheme-argument-summary'));
-    if (typeof argument.scope === 'string' && argument.scope.trim()) {
-      const scope = node('div', undefined, 'scheme-argument-scope');
-      scope.append(prose(argument.scope, 'scheme-argument-scope-text'));
-      introduction.append(scope);
-    }
     const disclosure = (label, className) => {
       const details = node('details', undefined, 'scheme-argument-details ' + className);
       details.append(node('summary', label)); return details;
     };
-    const formal = disclosure('Formal statement', 'scheme-argument-formal');
-    if (typeof conclusion === 'string' && conclusion.trim()) formal.append(prose(conclusion, 'scheme-argument-conclusion'));
+    if (correctnessView && href) {
+      introduction.append(prose(overviewExchange(scheme)?.agreement || 'Correctness asks whether the sender and recipient end up with the same key when they follow the protocol. The argument explains why that happens and the conditions it needs.', 'scheme-correctness-explanation'));
+      introduction.append(node('p', 'If the sender and recipient end up with different keys, the key exchange has failed, even though both followed the protocol.', 'scheme-correctness-failure'));
+      const outcome = node('div', undefined, 'scheme-correctness-outcome');
+      if (profile) outcome.append(node('p', 'Selected setting: ' + profileLabel(profile, scheme), 'scheme-correctness-setting'));
+      outcome.append(node('p', 'Chance of a failed key exchange', 'scheme-correctness-label'));
+      const bound = profile?.correctness?.failure_bound;
+      outcome.append(prose(bound === '0' || bound === 0 ? 'Zero, under the stated conditions.' :
+        typeof bound === 'string' && bound.trim() ? bound : 'No bound is recorded for this setting.', 'scheme-correctness-value'));
+      if (profile?.correctness?.evidence_class === 'heuristic-model-analytical-bound') outcome.append(node('p', 'This bound depends on a model of how the scheme behaves.', 'scheme-correctness-model'));
+      introduction.append(outcome);
+
+    }
     const actions = node('div', undefined, 'scheme-argument-actions');
     const action = (label, route, noteSource, className = 'scheme-argument-link') => {
       const link = node('a', label, className); link.href = route;
@@ -5064,28 +5119,24 @@ function openSchemeAssumptions(trigger, category) {
       }); return link;
     };
     if (href) {
-      const read = action('Read explanation →', href, source); read.setAttribute('aria-label', 'Read ' + category + ' argument'); actions.append(read);
+      const read = action(correctnessView ? 'Read the full explanation →' : 'Full explanation →', href, source); read.setAttribute('aria-label', 'Read ' + category + ' argument'); actions.append(read);
     }
-    const claimSource = argument.presentation?.conclusion_source || statement?.source, claimHref = exactNoteRoute(claimSource);
-    if (claimHref) formal.append(action('Exact statement →', claimHref, claimSource));
     if (rosterHref) actions.append(action('Arguments & proposals', rosterHref));
     const footer = node('footer', undefined, 'scheme-argument-footer');
     if (actions.childElementCount) footer.append(actions);
     const admission = argumentAdmissionLabel(argument.presentation);
     if (admission) footer.append(node('p', admission, 'scheme-argument-admission'));
-    section.append(introduction);
+    if (introduction.childElementCount) section.append(introduction);
     if (rosterHref && !href) {
       section.append(node('p', 'No argument is currently displayed for this claim. Its statement and review history remain available.', 'scheme-assumptions-empty'));
-      if (formal.childElementCount > 1) section.append(formal);
       section.append(footer);
       content.append(section); openDialog(schemeAssumptionsDialog, trigger); return;
     }
-    const assumptions = node('div', undefined, 'scheme-argument-premises');
-    assumptions.append(node('h3', 'Assumptions'));
-    const applications = disclosure('How the assumptions are used', 'scheme-argument-uses');
-    if (!Array.isArray(argument.dependencies)) assumptions.append(node('p', 'Premises have not been recorded.', 'scheme-assumptions-empty'));
+    const assumptions = correctnessView ? disclosure('What this relies on', 'scheme-argument-premises') : node('div', undefined, 'scheme-argument-premises');
+    if (!correctnessView) assumptions.setAttribute('aria-label', 'Security assumption uses');
+    if (!Array.isArray(argument.dependencies)) assumptions.append(node('p', correctnessView ? 'The assumptions have not been recorded.' : 'Premises have not been recorded.', 'scheme-assumptions-empty'));
     else {
-      const list = node('ul', undefined, 'scheme-assumptions-list');
+      const list = node('ul', undefined, 'scheme-assumptions-list' + (correctnessView ? '' : ' scheme-assumption-uses'));
       const uses = argument.dependencies.filter(use => use?.statement && typeof use.statement === 'object')
         .sort((a,b) => String(a.statement.label).localeCompare(String(b.statement.label), undefined, {numeric:true}));
       for (const use of uses) {
@@ -5093,23 +5144,19 @@ function openSchemeAssumptions(trigger, category) {
         const link = assumptionLink(premise, origin, {expanded:true, definition:false});
         if (link) {
           const item = node('li'); item.append(link);
-          const application = typeof use.use === 'string' && use.use.trim() ? use.use : use.required;
+          const application = overviewAssumptionUse(scheme, category, argument, use);
           if (typeof application === 'string' && application.trim()) {
-            const usage = node('section', undefined, 'scheme-premise-use');
-            usage.append(node('h4', [premise.label,assumptionTitle(premise)].filter(Boolean).join(' · ')), prose(application, 'scheme-premise-use-text'));
-            applications.append(usage);
-          }
+            item.append(prose(application, 'scheme-premise-use-text'));
+          } else if (!correctnessView) item.append(node('p', 'How this assumption is used has not been recorded yet.', 'scheme-premise-use-text'));
           list.append(item);
         }
       }
       if (list.childElementCount) assumptions.append(list);
-      if (list.childElementCount < argument.dependencies.length) assumptions.append(node('p', list.childElementCount ? 'Some listed premises are unavailable.' : 'The listed premises are unavailable.', 'scheme-assumptions-empty'));
-      else if (!argument.dependencies.length) assumptions.append(node('p', argument.status === 'unconditional' ? 'The source argument states no unproved premises within this scope.' : 'Premises have not been established.', 'scheme-assumptions-empty'));
+      if (list.childElementCount < argument.dependencies.length) assumptions.append(node('p', correctnessView ? (list.childElementCount ? 'Some listed assumptions are unavailable.' : 'The listed assumptions are unavailable.') : (list.childElementCount ? 'Some listed premises are unavailable.' : 'The listed premises are unavailable.'), 'scheme-assumptions-empty'));
+      else if (!argument.dependencies.length) assumptions.append(node('p', correctnessView ? (argument.status === 'unconditional' ? 'The argument lists no unproved assumptions within its stated conditions.' : 'The assumptions have not been established.') : (argument.status === 'unconditional' ? 'The source argument states no unproved premises within this scope.' : 'Premises have not been established.'), 'scheme-assumptions-empty'));
     }
     if (argument.status === 'incomplete') assumptions.append(node('p', title + ' argument incomplete', 'scheme-assumptions-incomplete'));
     section.append(assumptions);
-    if (formal.childElementCount > 1) section.append(formal);
-    if (applications.childElementCount > 1) section.append(applications);
     section.append(footer);
     content.append(section);
   }
@@ -5228,7 +5275,7 @@ function renderSecurityModels(target, scheme, metric, plottedModels) {
   target.append(content);
 }
 const OVERVIEW_METRICS = {
-  ram: {label: 'Classical', title: 'Classical attack work', unit: 'log2 bit operations', kind: 'attack-bound'},
+  ram: {label: 'Classical', title: 'Classical attack work', axisLabel: 'Attack cost (bits)', unit: 'log2 bit operations', kind: 'attack-bound'},
   public_key_bytes: {label: 'Public key', title: 'Public-key size', unit: 'Bytes', kind: 'encoding'},
   ciphertext_bytes: {label: 'Ciphertext', title: 'Ciphertext size', unit: 'Bytes', kind: 'encoding'},
   keygen: {label: 'Key generation', title: 'Key generation', unit: 'Seconds', kind: 'timing'},
@@ -5241,8 +5288,280 @@ const OVERVIEW_CARDS = {
   public: ['public_key_bytes'],
   cipher: ['ciphertext_bytes'],
   computation: ['keygen', 'encapsulate', 'decapsulate'],
-  security: ['classical', 'quantum']
+  security: ['ram', 'quantum']
 };
+const OVERVIEW_EXCHANGES = {
+  'teaching-dh-kem/7': {
+    intro: 'Diffie–Hellman works with powers of a number, calculated modulo a prime. Each party contributes a secret exponent to the same shared value.',
+    steps: [
+      'The recipient picks a secret number \\(a\\) and publishes \\(g^a \\bmod p\\). The base \\(g\\) and prime \\(p\\) are public too.',
+      'The sender picks a fresh secret number \\(b\\) and sends \\(g^b \\bmod p\\). They also raise the recipient’s public value to \\(b\\), giving \\(g^{ab}\\).',
+      'The recipient raises the ciphertext to \\(a\\), reaching the same \\(g^{ab}\\). Both parties hash that value and the public exchange into the shared key.'
+    ],
+    agreement: 'Raising to \\(a\\) and then \\(b\\) gives the same result as doing it in the other order. With the specified arithmetic and encoding, both parties feed identical inputs into the key derivation.'
+  },
+  'rsa-kem/4': {
+    intro: 'RSA gives the sender a public operation that the recipient can undo with a private key. The sender uses it to carry a fresh random number from which both parties derive a key.',
+    steps: [
+      'The recipient generates two secret primes and publishes their product, together with a public exponent. The primes let them calculate a private exponent.',
+      'The sender chooses a random number and raises it to the public exponent, modulo the published product. That result is the ciphertext.',
+      'The recipient uses the private exponent to recover the sender’s number. Both sides apply the scheme’s key derivation to get the shared key.'
+    ],
+    agreement: 'For a valid RSA key, the private exponent reverses the public operation on an honestly generated ciphertext. Both parties recover the same number and use the same key-derivation rules.'
+  },
+  'dhkem-x25519/curve-compressed-v2': {
+    intro: 'Elliptic-curve Diffie–Hellman follows the same exchange pattern as finite-field Diffie–Hellman, using repeated addition of points on a curve.',
+    steps: [
+      'The recipient chooses a secret number \\(a\\) and publishes the curve point \\(aG\\), formed from the public starting point \\(G\\).',
+      'The sender chooses a fresh number \\(b\\) and sends \\(bG\\). They also multiply the recipient’s public point by \\(b\\), reaching \\(abG\\).',
+      'The recipient multiplies the received point by \\(a\\), reaching the same \\(abG\\). Both sides derive the shared key from that result and the public exchange.'
+    ],
+    agreement: 'Multiplying a curve point by \\(a\\) and then \\(b\\) gives the same point as doing it in the other order. The specified encoding and key derivation turn that shared point into matching key bytes.'
+  },
+  'ml-kem/compressed-research-v4': {
+    intro: 'This scheme uses noisy equations with polynomial structure. The private key lets the recipient recover a small message from the ciphertext even though those equations contain errors.',
+    steps: [
+      'The recipient chooses small secret polynomials. They publish equations built from those polynomials, with small errors added.',
+      'The sender chooses a fresh random message and combines it with the public equations and fresh small errors. The resulting values are compressed into a ciphertext.',
+      'The recipient uses the secret polynomials to recover the message by rounding, then checks it by reconstructing the ciphertext. Matching key derivation gives both parties the shared key.'
+    ],
+    agreement: 'The private-key calculation cancels the large algebraic terms, leaving the encoded message plus a smaller error. Rounding recovers the message when that error stays within the decoding range; the correctness details give the conditions and bound for this setting.'
+  },
+  'frodokem/anchor-research-v3': {
+    intro: 'FrodoKEM uses noisy matrix equations without the extra polynomial structure used by ML-KEM. Small errors hide the secret matrix, while still letting its owner recover an encoded message.',
+    steps: [
+      'The recipient multiplies a public matrix by a small secret matrix and adds small errors. They publish the result and the seed that generates the public matrix.',
+      'The sender chooses a random message and fresh small matrices. They combine these with the public key to form the ciphertext, including a salt.',
+      'The recipient uses the secret matrix to cancel the main terms and decode the message. They reconstruct the ciphertext to check it, then derive the shared key.'
+    ],
+    agreement: 'Both calculations contain the same large matrix product, which cancels during decoding. What remains is the message plus small errors. The correctness details describe when those errors are small enough to recover the message at the selected setting.'
+  },
+  'sntrup/3': {
+    intro: 'NTRU Prime works with polynomials whose coefficients are small numbers. Its private key lets the recipient undo a multiplication even though the sender rounds the result before sending it.',
+    steps: [
+      'The recipient chooses small secret polynomials and combines them into a public polynomial. The secret polynomials are kept as the private key.',
+      'The sender chooses a fresh small polynomial, multiplies it by the public polynomial and rounds the result. They send that result together with a confirmation value.',
+      'The recipient uses the private polynomials to recover the sender’s small polynomial and check the ciphertext. Both parties derive a key from that polynomial and the ciphertext.'
+    ],
+    agreement: 'The bounds on the small coefficients let the private-key calculation undo the multiplication and rounding. Recovering the same polynomial and checking the same ciphertext gives both parties matching inputs to the key derivation.'
+  },
+  'hqc/modeled-research-v3': {
+    intro: 'HQC combines noisy binary equations with an error-correcting code. The private key removes enough of the masking for the recipient to decode the sender’s message.',
+    steps: [
+      'The recipient chooses secret binary vectors with only a few nonzero positions. They publish a noisy relation built from those vectors.',
+      'The sender encodes a random message with an error-correcting code and masks it using the public key and fresh sparse vectors. The masked values form the ciphertext.',
+      'The recipient uses the private vectors to cancel the main masking terms, then decodes the message and checks the ciphertext. They use the recovered message to derive the shared key.'
+    ],
+    agreement: 'After cancellation, the message is left with an error pattern that the decoder is intended to correct. Decoding can fail on some honest patterns; the correctness details retain the selected setting’s bound and its modeling assumptions.'
+  },
+  'classic-mceliece/length-research-v1': {
+    intro: 'Classic McEliece hides the structure of an error-correcting code. The sender’s secret is a pattern of deliberately introduced errors, and the recipient’s private key makes that pattern decodable.',
+    steps: [
+      'The recipient creates a code with a secret decoding structure and publishes a matrix that describes the code without revealing that structure.',
+      'The sender chooses an error vector with a prescribed number of nonzero positions. They use the public matrix to calculate its syndrome—a shorter description sent as the ciphertext.',
+      'The recipient uses the private decoder to recover the error vector. Both parties apply the same hash-based key derivation to obtain the shared key.'
+    ],
+    agreement: 'For a valid key, the private decoder corrects the prescribed number of errors in an honest ciphertext. Recovering the same error vector gives both sides matching inputs to the key derivation.'
+  }
+};
+// Reading-guide copy for the exact notes reviewed with these releases.
+// A changed argument falls back to its authored use text; a familiar premise ID
+// alone must never attach an old explanation to a new or external statement.
+const OVERVIEW_ASSUMPTION_USES = {
+  'teaching-dh-kem/7': {
+    content_sha256: 'caf9972d071214627096b78a208c45c600be681a94cedfc564c27ebe2416a38b',
+    security: {
+      'interval-cdh': 'This is what the argument relies on to hide the shared value. It limits an attacker’s chance of computing \\(g^{ab}\\) from \\(g^a\\) and \\(g^b\\), for this stage’s range of secret exponents and the amount of computation allowed.',
+      'hash-transfer': 'Both parties hash the shared value to get the final key. This assumption connects the argument using an idealized hash to SHA-256 as used here, allowing for any extra chance of recovery introduced by the real hash.'
+    }
+  },
+  'rsa-kem/4': {
+    content_sha256: '1415bea1dbc01932631a0ee062ebef8ee5a6a1813a8874620d30a1443f943cff',
+    security: {
+      'rsa-inversion': 'The sender hides a random number by raising it to the public exponent modulo \\(N\\). This assumption limits an attacker’s chance of reversing that operation without the private key, for the keys generated at this stage. Factoring \\(N\\) is one way to do it.',
+      'hash-transfer': 'The recovered number and public exchange are hashed into the shared key. This assumption connects the argument using an idealized hash to the actual SHA-256 calculation, allowing for any extra chance of recovering the key.'
+    }
+  },
+  'rsa-kem/5': {
+    content_sha256: 'f864826c886dcb038a481e650cdaa210bf9aab5e83f371a878de9c459328f864',
+    security: {
+      'rsa-inversion': 'The sender hides a random number by raising it to the public exponent modulo \\(N\\). This assumption limits an attacker’s chance of reversing that operation without the private key, for valid keys generated at this stage. Factoring \\(N\\) is one way to do it.',
+      'hash-transfer': 'Both parties use SHA-256 to derive the shared key from the sender’s random number. This assumption connects the argument using an idealized hash to that concrete calculation, allowing for any extra chance of recovering the key.',
+      'key-generation-validity': 'The RSA argument needs the two hidden factors to be distinct primes and the private exponent to be valid. This assumption limits how often key generation breaks those requirements, so the security bound also accounts for faulty keys.'
+    },
+    correctness: {
+      'key-generation-validity': 'With a valid RSA key, the recipient’s private operation recovers the sender’s number exactly. This assumption bounds the chance that key generation produces an invalid key, which could cause the two parties to derive different keys.'
+    }
+  },
+  'dhkem-x25519/curve-compressed-v2': {
+    content_sha256: '6279c772c442b6edfeac4507197fbe01cfc7bb61905a0c9fa78f78d7028ce6ce',
+    security: {
+      'ec-registered-cdh-budget': 'The public key and ciphertext give an attacker two curve points, \\(aG\\) and \\(bG\\). This assumption limits their chance of finding the shared point \\(abG\\) with the computation allowed at this stage.',
+      'ec-sha256-passive-transfer': 'The shared point and public exchange are hashed into the final key. This assumption connects the argument using an idealized hash to SHA-256 as used here, allowing for any extra advantage an attacker gets from the real hash.'
+    }
+  },
+  'ml-kem/compressed-research-v4': {
+    content_sha256: '8ba015a92536fa33f8716abe044c4340f59ff6c8ba5b66d7c31fe914eb5c779a',
+    security: {
+      'module-seeded-key-equations': 'The public key contains polynomial equations with small errors added. This assumption lets the argument replace those equations with random values that an attacker has only a limited chance of telling apart. It covers the way this implementation generates the equations, including its shared seeds.',
+      'module-seeded-ephemeral-equations': 'After replacing the public-key equations, the argument treats the two fresh noisy expressions in the ciphertext as random too. This assumption justifies that step for both expressions together, before the message is added and the ciphertext is compressed.',
+      'module-passive-transform-hash': 'The hash produces both the shared key and the randomness used to encrypt the message. This assumption connects the argument using an idealized hash to the actual SHA3-512 calculation, allowing for any extra chance of recovering the key.'
+    },
+    correctness: {
+      'module-independent-expansion': 'The failure calculation first studies a model where the small errors are sampled independently. This assumption lets that calculation cover the implementation’s seed-generated errors: it says they are no more likely to push the remaining noise past the stated decoding limit.',
+      'module-independent-compression': 'Compressing the ciphertext adds rounding error to the noise that the recipient must remove. This assumption bounds the chance that their combined effect is too large to decode correctly at the two largest settings.'
+    }
+  },
+  'frodokem/anchor-research-v3': {
+    content_sha256: '1fb9a417b346418730bd8aad2fbe2f5f92c1a178106556e601b2f7ae564813a2',
+    security: {
+      'frodo-seeded-key-equations': 'The public key contains a matrix product with small errors added. This assumption lets the argument replace it with a random matrix that an attacker has only a limited chance of telling apart. It covers the actual seed generation, including the shared seed for the secret and errors.',
+      'frodo-seeded-ephemeral-equations': 'Once the public-key matrix has been replaced by random data, the argument does the same for the two noisy matrix products used in the ciphertext. This assumption covers both products together, before the message is added, including the fact that their errors come from the same seed.',
+      'frodo-security-hash-model': 'Two hash steps generate the encryption randomness, an intermediate key, and then the final shared key. This assumption connects the argument using idealized hashes to those uses of SHAKE, allowing for any extra chance of recovering the key.'
+    },
+    correctness: {
+      'frodo-independent-noise': 'The recipient can decode when the noise left after the matrix calculations is small enough. This assumption says the implementation’s seed-generated noise exceeds the decoding limit no more often than the independent-noise model used in the failure calculation. The smallest setting does not need it.'
+    }
+  },
+  'sntrup/3': {
+    content_sha256: 'a433e3a4fd0c5eadbe83500f69481c294b7e1a281f2ecdfad64592be16b26f42',
+    security: {
+      'ntru-exact-core-one-wayness': 'The sender multiplies a small secret polynomial by the public key, then rounds the result. This assumption limits an attacker’s chance of undoing that step and recovering the polynomial used to derive the shared key.',
+      'ntru-domain-separated-hash-model': 'Separate uses of SHA-512 turn the secret polynomial into a check value and the shared key. This assumption connects the argument using independent idealized hashes to those uses of SHA-512, allowing for any extra chance of recovering the key.'
+    }
+  },
+  'hqc/modeled-research-v3': {
+    content_sha256: 'a561e86443f5c5078a07d63038a55922951db879f39bfba457c719eba3bcea9b',
+    security: {
+      'hqc-exact-native-message-one-wayness': 'The ciphertext hides an encoded message behind sparse binary noise. This assumption limits an attacker’s chance of recovering that message from the public key and ciphertext, using the actual seed expansion and noise sampling in this implementation.',
+      'hqc-key-coins-oracle-model': 'The message and a public salt go into a hash that produces both the key and the encryption randomness. This assumption connects the idealized-hash argument to SHA3-512 as used here, allowing for any extra chance of recovering the key.'
+    },
+    correctness: {
+      'hqc-finite-expansion-transfer': 'The failure calculation uses idealized random streams to generate the noise. This assumption lets the result carry over to the implementation’s seed expansion: replacing those idealized streams must not make decoding failures more likely.',
+      'hqc-decoder-tail-domination': 'After the recipient cancels the main masking terms, a pattern of errors remains. This assumption says the decoder fails on that pattern no more often than the displayed model predicts, even though the errors are related to one another.'
+    }
+  },
+  'classic-mceliece/length-research-v1': {
+    content_sha256: '982292b0a4e5790c481eccc3361e9ee04564ff1a7ee403b8b06641782fd82d58',
+    security: {
+      'mceliece-exact-goppa-syndrome-one-wayness': 'The ciphertext is a syndrome: a short description of a hidden error pattern. This assumption limits an attacker’s chance of recovering that pattern from the public code matrix and syndrome, including attacks that exploit the hidden Goppa-code structure.',
+      'mceliece-session-hash-oracle': 'Both parties derive the key by hashing the error pattern with its ciphertext. This assumption connects the idealized-hash argument to the actual SHAKE256 calculation, allowing for any extra chance of recovering the key.'
+    }
+  }
+};
+function overviewAssumptionUse(scheme, category, argument, use) {
+  const guide = OVERVIEW_ASSUMPTION_USES[scheme.id + '/' + scheme.version];
+  const source = argument?.source, premise = use.statement, linked = premise?.source;
+  if (guide && guide.content_sha256 === source?.content_sha256 && source.argument === 'scheme-' + category &&
+      linked?.id === source.id && linked.revision === source.revision && linked.content_sha256 === source.content_sha256 &&
+      linked.statement === premise.id && guide[category]?.[premise.id]) return guide[category][premise.id];
+  return typeof use.use === 'string' && use.use.trim() ? use.use : use.required;
+}
+function overviewExchange(scheme) {
+  const release = scheme.id + '/' + scheme.version;
+  return OVERVIEW_EXCHANGES[release === 'rsa-kem/5' ? 'rsa-kem/4' : release] || null;
+}
+let overviewSelectionUnsubscribe = null;
+let overviewChartObserver = null;
+function clearOverviewCharts() {
+  overviewSelectionUnsubscribe?.(); overviewSelectionUnsubscribe = null;
+  overviewChartObserver?.disconnect(); overviewChartObserver = null;
+  $('#overview-security-chart').replaceChildren();
+  $('#overview-resource-charts').replaceChildren();
+  $('#overview-security-assumptions').replaceChildren();
+  delete $('#overview-stage-slider').dataset.release;
+  delete $('#overview-stage-slider').dataset.profile;
+  $('#overview-resources').open = false;
+  $('#overview-construction').open = false;
+}
+function overviewSelectedProfile(scheme) {
+  const key = releaseKey(scheme.id, scheme.version), slider = $('#overview-stage-slider');
+  const id = window.CrucibleGraphPoints?.selected(key) || (slider.dataset.release === key ? slider.dataset.profile : null);
+  return overviewProfiles(scheme).find(profile => profileId(profile) === id) || null;
+}
+function updateOverviewSelection(scheme, profile, {route = false} = {}) {
+  if (!profile || state.screen !== 'overview' || selectedScheme()?.id !== scheme.id || String(selectedScheme()?.version) !== String(scheme.version)) return;
+  const profiles = overviewProfiles(scheme), index = profiles.findIndex(item => profileId(item) === profileId(profile));
+  if (index < 0) return;
+  const slider = $('#overview-stage-slider');
+  slider.dataset.release = releaseKey(scheme.id, scheme.version); slider.dataset.profile = profileId(profile);
+  slider.value = String(index);
+  const label = profileLabel(profile, scheme), native = profile.native_parameter_label ||
+    (profile.parameter_label && profile.parameter_bits != null ? profile.parameter_label + ': ' + profile.parameter_bits : '');
+  setText('#overview-stage-label', label);
+  setText('#overview-stage-native', native);
+  slider.setAttribute('aria-valuetext', [label,native].filter(Boolean).join(' · '));
+  const parameters = $('#overview-stage-parameters'); parameters.replaceChildren();
+  for (const [name,value] of Object.entries(profile.parameters || {})) addFact(parameters, name, configurationProse(value));
+  parameters.closest('details').hidden = !parameters.childElementCount;
+  $('#overview-challenges').href = schemeRoute(scheme, profile, 'challenge');
+  $('#overview-assumptions').href = assumptionsRoute(scheme, profile);
+  mathText($('#overview-agreement-description'), overviewExchange(scheme)?.agreement || profile.correctness?.argument || scheme.protocol?.correctness || 'The correctness argument explains when an honest sender and recipient get the same key.');
+  renderOverviewCorrectness(scheme, profile);
+  renderOverviewAssumptions(scheme);
+  if (route) history.replaceState(null, '', overviewRoute(scheme, profile));
+}
+function renderOverviewStageControl(scheme, entry, contextProfile = null) {
+  const profiles = overviewProfiles(scheme), slider = $('#overview-stage-slider');
+  const key = releaseKey(scheme.id, scheme.version), changedRelease = slider.dataset.release !== key;
+  $('#overview-stage-control').hidden = !profiles.length;
+  slider.min = '0'; slider.max = String(Math.max(0, profiles.length - 1)); slider.disabled = profiles.length < 2;
+  setText('#overview-stage-first', profiles.length ? profileLabel(profiles[0], scheme) : '');
+  setText('#overview-stage-last', profiles.length > 1 ? profileLabel(profiles.at(-1), scheme) : '');
+  setText('#overview-stage-help', namedParameters(scheme)
+    ? 'Each position selects a named parameter set. These are distinct choices, not a common security scale.'
+    : 'Each stage selects a set of scheme parameters. The same setting applies to every figure.');
+  if (changedRelease) { $('#overview-resources').open = false; $('#overview-construction').open = false; }
+  overviewSelectionUnsubscribe?.();
+  const selected = contextProfile || overviewSelectedProfile(scheme) || entry;
+  if (selected && !window.CrucibleGraphPoints?.selected(key)) window.CrucibleGraphPoints?.select(key, profileId(selected));
+  overviewSelectionUnsubscribe = window.CrucibleGraphPoints?.subscribe(key, id => {
+    const profile = overviewProfiles(scheme).find(item => profileId(item) === id);
+    if (profile) updateOverviewSelection(scheme, profile, {route:true});
+  }) || null;
+  if (selected) updateOverviewSelection(scheme, selected);
+  else {
+    mathText($('#overview-agreement-description'), overviewExchange(scheme)?.agreement || scheme.protocol?.correctness || 'No correctness description is available for this release.');
+    renderOverviewCorrectness(scheme, null);
+  }
+}
+function renderOverviewIntroduction(scheme) {
+  const introductions = {
+    'teaching-dh-kem/7': 'Diffie–Hellman uses powers of numbers modulo a prime. The assumption is that knowing the two public values \\(g^a\\) and \\(g^b\\) doesn’t give an efficient way to calculate \\(g^{ab}\\), the shared value.',
+    'rsa-kem/4': 'RSA builds a public key from the product of two secret primes. It relies on reversing the RSA operation being hard without the private key; factoring that product is one way to do it.',
+    'dhkem-x25519/curve-compressed-v2': 'Elliptic-curve Diffie–Hellman uses repeated addition of points on an elliptic curve. The assumption is that knowing the public points \\(aG\\) and \\(bG\\) doesn’t give an efficient way to compute \\(abG\\), the shared point.',
+    'ml-kem/compressed-research-v4': 'This scheme uses lattice problems with extra algebraic structure to keep keys and computation small. It relies on noisy equations over that structure being hard to distinguish from random data.',
+    'frodokem/anchor-research-v3': 'FrodoKEM uses lattice problems without the extra algebraic structure used by schemes like ML-KEM. It relies on small errors hiding the relationships in a set of linear equations, making the secret hard to recover.',
+    'sntrup/3': 'NTRU Prime is a lattice-based scheme that hides small secret polynomials inside a public polynomial calculation. Its security rests on finding those hidden polynomials being hard, even when an attacker knows the public result.',
+    'hqc/modeled-research-v3': 'HQC is built from error-correcting codes. It assumes that finding a small hidden pattern of errors is hard, even when the code has a repeating structure.',
+    'classic-mceliece/length-research-v1': 'Classic McEliece hides a code that makes correcting errors easy for the key holder. It assumes that decoding from the public key remains a hard problem and that the hidden code structure is difficult to recover.'
+  };
+  const argument = schemeArgument(graphNoteSource(scheme), 'security');
+  mathText($('#overview-security-description'), introductions[scheme.id + '/' + scheme.version] || argument?.summary ||
+    'An attacker sees the public key and ciphertext, but should not be able to recover the shared key. The supporting statements explain which mathematical problems and assumptions this depends on.');
+  const exchange = overviewExchange(scheme), steps = $('#overview-exchange-steps');
+  mathText($('#overview-construction-description'), exchange?.intro || scheme.protocol?.construction_math || configurationProse(scheme.protocol?.construction) || scheme.summary || 'Consult the implementation and specification for this construction.');
+  steps.replaceChildren(); steps.hidden = !exchange;
+  for (const [index, text] of (exchange?.steps || []).entries()) {
+    const item = node('li'), description = node('p');
+    item.append(node('h3', (index + 1) + '. ' + ['Publish a public key', 'Send a ciphertext', 'Recover the shared key'][index]));
+    mathText(description, text); item.append(description); steps.append(item);
+  }
+}
+function renderOverviewCorrectness(scheme, profile) {
+  const correctness = $('#correctness-facts'), claim = profile?.correctness || {};
+  correctness.replaceChildren();
+  setText('#overview-correctness-setting', profile ? profileLabel(profile, scheme) + ' · Honest agreement under the stated conditions.' : 'No parameter setting is available for this release.');
+  if (!profile) return;
+  addFact(correctness, 'Claim type', claim.kind);
+  addFact(correctness, 'Failure bound', claim.failure_bound);
+  if (claim.per_profile_failure_bound != null) addFact(correctness, 'Configuration bound', claim.per_profile_failure_bound);
+  if (claim.evidence_class) addFact(correctness, 'Evidence class', {'deterministic-support-proof': 'Deterministic support proof', 'conditional-analytical-bound': 'Conditional analytical bound', 'heuristic-model-analytical-bound': 'Bound in a heuristic model'}[claim.evidence_class] || configurationProse(claim.evidence_class));
+  addFact(correctness, 'Argument', scheme?.protocol?.correctness_argument_math || configurationProse(claim.argument), true);
+  if (claim.scope) addFact(correctness, 'Scope', configurationProse(claim.scope));
+  if (claim.assumptions) addFact(correctness, 'Assumptions', configurationProse(claim.assumptions));
+  if (claim.evidence_status) addFact(correctness, 'Evidence status', configurationProse(claim.evidence_status));
+}
 function overviewProfiles(scheme) {
   if (namedParameters(scheme)) return orderedProfiles(scheme).filter(profile => profileId(profile));
   return (scheme.profiles || []).filter(profile => Number.isFinite(stagePosition(profile)) && stagePosition(profile) > 0)
@@ -5284,8 +5603,26 @@ function redrawResourceCharts(scheme) {
   // the resource renderer leaves unchanged controls and focus in place.
   for (const id of ['public', 'cipher', 'computation']) renderOverviewChart(current, id);
 }
+function observeOverviewCharts(scheme) {
+  overviewChartObserver?.disconnect();
+  if (typeof window.ResizeObserver !== 'function') return;
+  overviewChartObserver = new window.ResizeObserver(entries => {
+    const current = selectedScheme();
+    if (state.screen !== 'overview' || current?.id !== scheme.id || String(current.version) !== String(scheme.version)) return;
+    for (const {target} of entries) {
+      const width = Math.round(target.clientWidth || 0);
+      // Hidden disclosures have no width. Render when they open, and only
+      // redraw for width changes so readout height changes cannot cause a loop.
+      if (width > 0 && Math.max(220, width) !== Number(target.dataset.plotWidth)) {
+        renderOverviewChart(current, target.id.slice('overview-chart-'.length));
+      }
+    }
+  });
+  for (const id of Object.keys(OVERVIEW_CARDS)) overviewChartObserver.observe($('#overview-chart-' + id));
+}
 function renderOverviewChart(scheme, cardId) {
   const target = $('#overview-chart-' + cardId);
+  if (!target) return;
   const chartFocused = document.activeElement === target.querySelector('.overview-svg');
   const previewState = chartFocused ? window.CrucibleGraphPoints?.capturePreview(document.activeElement) : null;
   if (cardId !== 'security') {
@@ -5327,17 +5664,19 @@ function renderOverviewChart(scheme, cardId) {
   const {points: recoveredPoints, tier: recoveredTier, label: recoveredLabel, meaning: recoveryMeaning} = overviewRecovery(scheme, values, named);
   setText('#overview-title-' + cardId, cardId === 'computation' ? 'Computation' : descriptor.title);
   for (const button of card.querySelectorAll('[data-overview-metric]')) button.setAttribute('aria-pressed', String(button.dataset.overviewMetric === metric));
-  const svg = svgNode('svg', {viewBox: '0 0 480 240', role: 'img', 'aria-labelledby': 'graph-title-' + cardId + ' graph-description-' + cardId, class: 'overview-svg'});
+  const plotWidth = Math.max(220, Math.round(target.clientWidth || 480));
+  target.dataset.plotWidth = String(plotWidth);
+  const svg = svgNode('svg', {viewBox: `0 0 ${plotWidth} 240`, role: 'img', 'aria-labelledby': 'graph-title-' + cardId + ' graph-description-' + cardId, class: 'overview-svg'});
   svg.append(svgNode('title', {id: 'graph-title-' + cardId}, descriptor.title + ' by ' + axisLabel.toLowerCase()));
   const summary = measured.length ? `${measured.length} published values; ${descriptor.unit.toLowerCase()} on the vertical axis.` : 'No values have been published. This chart shows axes only.';
   svg.append(svgNode('desc', {id: 'graph-description-' + cardId}, `${summary} ${named ? 'Distinct named parameter sets on the horizontal axis; points are not interpolated.' : values.length ? `Challenge stages ${minTier} to ${maxTier} on the horizontal axis.` : 'No challenge stages published.'}${recoveredLabel ? ` ${recoveredLabel}. ${recoveryMeaning}` : ''}`));
   if (metric === 'ram') svg.querySelector('desc').textContent += ' Baseline upper bounds in the classical bit-RAM model for at least 50% probability of recovering the complete shared key under the linked premises. Faster attacks may exist; these values are not security stages.';
-  const left = 48, right = 465, top = 43, bottom = 190;
+  const left = 48, right = plotWidth - 15, top = 43, bottom = 190;
   const x = tier => minTier === maxTier ? (left + right) / 2 : left + (tier - minTier) / (maxTier - minTier) * (right - left);
   const maximum = measured.length ? Math.max(...measured.map(point => point.value)) : 0;
   const ceiling = maximum > 0 ? maximum : 1;
   const y = value => bottom - value / ceiling * (bottom - top);
-  svg.append(svgNode('text', {x: left, y: 19, class: 'chart-axis-title'}, descriptor.unit));
+  svg.append(svgNode('text', {x: left, y: 19, class: 'chart-axis-title'}, descriptor.axisLabel || descriptor.unit));
   if (Number.isFinite(recoveredTier) && x(recoveredTier) > left) svg.append(svgNode('rect', {x: left, y: top, width: x(recoveredTier) - left, height: bottom - top, class: 'chart-recovery-area', 'aria-hidden': 'true'}));
   for (let index = 0; index <= 3; index++) {
     const gridY = top + index * (bottom - top) / 3;
@@ -5471,6 +5810,7 @@ function renderOverview(scheme, contextProfile = null) {
   const entry = (guided ? profiles.find(profile => profileId(profile) === liveGuide.profileId) : null) || contextProfile || profiles.find(profile => profileId(profile) === scheme.next_profile_id) || profiles[0];
   $('#overview-assumptions').href = assumptionsRoute(scheme, contextProfile);
   applySchemeNoteLink(scheme); void loadNoteJustifications(scheme);
+  renderOverviewIntroduction(scheme);
   const challengeLink = $('#overview-challenges');
   challengeLink.hidden = !entry;
   challengeLink.href = entry ? schemeRoute(scheme, entry, 'challenge') : '#challenge';
@@ -5480,21 +5820,54 @@ function renderOverview(scheme, contextProfile = null) {
   const record = profiles.find(profile => profileId(profile) === scheme.largest_recovered_profile_id);
   setText('#overview-progress', record ? `${namedParameters(scheme) ? 'Recovered parameter set' : 'Largest recovery'} · ${profileLabel(record, scheme)}` : '');
   $('#overview-progress').hidden = !record;
-  const grid = $('#overview-graphs');
-  if (!grid.childElementCount) {
-    for (const id of Object.keys(OVERVIEW_CARDS)) {
+  if (!$('#overview-chart-security')) {
+    const groups = [['communication', ['public', 'cipher']], ['computation', ['computation']], ['security', ['security']]];
+    for (const [id, chartIds] of groups) {
       const card = node('article', undefined, 'overview-card');
       if (id === 'computation') card.classList.add('overview-computation');
       card.setAttribute('aria-labelledby', 'overview-title-' + id);
       const heading = node('div', undefined, 'overview-card-heading');
-      const title = node('h2'); title.id = 'overview-title-' + id;
-      const badge = node('span', undefined, 'overview-badge'); badge.id = 'overview-badge-' + id;
-      heading.append(title, badge);
+      const title = node('h2', id === 'communication' ? 'Communication size' : undefined); title.id = 'overview-title-' + id;
+      heading.append(title);
+      for (const chartId of chartIds) {
+        const badge = node('span', undefined, 'overview-badge'); badge.id = 'overview-badge-' + chartId;
+        badge.hidden = chartId !== chartIds[0]; heading.append(badge);
+      }
       card.append(heading);
-      const metrics = id === 'security' && state.ramAttackComparisons ? ['ram', 'quantum'] : OVERVIEW_CARDS[id];
-      if (id === 'security' && metrics.length > 1) {
+      if (id === 'communication') {
+        const tabs = node('div', undefined, 'overview-metric-options resource-size-options');
+        tabs.setAttribute('role', 'tablist'); tabs.setAttribute('aria-label', 'Communication size');
+        const select = (chartId, focus = false) => {
+          for (const choice of chartIds) {
+            const active = choice === chartId, tab = $('#overview-size-tab-' + choice);
+            tab.setAttribute('aria-selected', String(active)); tab.tabIndex = active ? 0 : -1;
+            $('#overview-chart-' + choice).hidden = !active;
+            $('#overview-badge-' + choice).hidden = !active;
+          }
+          if (focus) $('#overview-size-tab-' + chartId).focus();
+          if (state.screen === 'overview' && selectedScheme()) renderOverviewChart(selectedScheme(), chartId);
+        };
+        for (const [index, chartId] of chartIds.entries()) {
+          const tab = node('button', chartId === 'public' ? 'Public key' : 'Ciphertext');
+          tab.type = 'button'; tab.id = 'overview-size-tab-' + chartId; tab.tabIndex = index === 0 ? 0 : -1;
+          tab.setAttribute('role', 'tab'); tab.setAttribute('aria-controls', 'overview-chart-' + chartId);
+          tab.setAttribute('aria-selected', String(index === 0));
+          tab.addEventListener('click', () => select(chartId));
+          tab.addEventListener('keydown', event => {
+            if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+            event.preventDefault();
+            const next = event.key === 'Home' ? 0 : event.key === 'End' ? chartIds.length - 1 :
+              (index + (event.key === 'ArrowRight' ? 1 : -1) + chartIds.length) % chartIds.length;
+            select(chartIds[next], true);
+          });
+          tabs.append(tab);
+        }
+        card.append(tabs);
+      }
+      const metrics = id === 'security' ? OVERVIEW_CARDS.security : [];
+      if (metrics.length > 1) {
         const options = node('div', undefined, 'overview-metric-options');
-        options.setAttribute('role', 'group'); options.setAttribute('aria-label', id === 'computation' ? 'Choose operation to time' : 'Choose metric for ' + id + ' chart');
+        options.setAttribute('role', 'group'); options.setAttribute('aria-label', 'Choose metric for ' + id + ' chart');
         for (const metric of metrics) {
           const button = node('button', OVERVIEW_METRICS[metric].label);
           button.type = 'button'; button.dataset.overviewMetric = metric;
@@ -5507,12 +5880,21 @@ function renderOverview(scheme, contextProfile = null) {
         }
         card.append(options);
       }
-      const chart = node('div'); chart.id = 'overview-chart-' + id;
-      card.append(chart); grid.append(card);
+      for (const chartId of chartIds) {
+        const chart = node('div'); chart.id = 'overview-chart-' + chartId;
+        if (id === 'communication') {
+          chart.setAttribute('role', 'tabpanel'); chart.setAttribute('aria-labelledby', 'overview-size-tab-' + chartId);
+          chart.hidden = chartId !== chartIds[0];
+        }
+        card.append(chart);
+      }
+      $(id === 'security' ? '#overview-security-chart' : '#overview-resource-charts').append(card);
     }
   }
   window.CrucibleResources?.load(scheme, api, () => redrawResourceCharts(scheme));
   for (const id of Object.keys(OVERVIEW_CARDS)) renderOverviewChart(scheme, id);
+  observeOverviewCharts(scheme);
+  renderOverviewStageControl(scheme, entry, contextProfile);
   const overview = scheme.overview || {};
   for (const field of ['strengths', 'limitations']) {
     const list = $('#overview-' + field);
@@ -5599,13 +5981,14 @@ function refreshProfileRecoveryStyles(scheme) {
   const current = scheme.profiles.find(profile => profileId(profile) === profileRailView.profile);
   if (current) paintProfileRecoveryStyles(scheme, profiles, current);
 }
-function renderProfiles(previewProfile = null, {details = true} = {}) {
+function renderProfiles(previewProfile = null) {
   if (!previewProfile) renderSchemeHeading();
   if (!previewProfile) state.profileMetadataPending = null;
   const input = $('#profile-select');
   const scheme = selectedScheme();
   const profiles = orderedProfiles(scheme);
   const current = previewProfile || state.profile;
+  if (!previewProfile) renderChallengeRules(scheme, current);
   const named = namedParameters(scheme, current);
   renderIntermediateConfigurations(scheme, current);
   $('#advance-size').classList.toggle('is-parameter-set', named);
@@ -5641,7 +6024,6 @@ function renderProfiles(previewProfile = null, {details = true} = {}) {
     $('#advance-size').setAttribute('aria-label', `Go to next unsolved parameter set ${frontier ? profileLabel(frontier, scheme) : ''}`);
     setError('#profile-error', '');
     setText('#profile-note', tierNote(scheme, current));
-    if (!previewProfile && details && state.view === 'protocol') renderProtocol();
     return;
   }
   const intermediate = intermediateConfiguration(current);
@@ -5715,7 +6097,6 @@ function renderProfiles(previewProfile = null, {details = true} = {}) {
   if (restoreFocus) choices.find(button => button.getAttribute('aria-pressed') === 'true')?.focus({preventScroll:true});
   setError('#profile-error', '');
   setText('#profile-note', tierNote(scheme, current));
-  if (!previewProfile && details && state.view === 'protocol') renderProtocol();
 }
 function configurationProse(value) {
   // Legacy descriptions refer to immutable configurations, not today's stage order.
@@ -5747,107 +6128,21 @@ function renderSchemeHeading() {
   $('#scheme-beta').hidden = scheme.review_status !== 'local-beta';
   setText('#scheme-beta', (researchTiers(scheme, state.profile) ? 'Research stages · ' : '') + 'Local beta. Independent admission review pending.' + (scheme.scoring_eligible === false ? ' These profiles are not scored.' : ''));
 }
-function renderProtocol() {
-  const profile = state.profile;
-  const scheme = selectedScheme();
-  if (scheme) {
-    setText('#protocol-version', scheme.version ? `${scheme.name} · version ${scheme.version}` : scheme.name);
-    const protocol = scheme.protocol || {};
-    mathText($('#protocol-construction'), protocol.construction_math || configurationProse(protocol.construction) || 'The parameter contract below defines this KEM. Consult its registered specification for the full construction.');
-    const specifics = $('#scheme-specific-facts');
-    specifics.replaceChildren();
-    addFact(specifics, 'Underlying problem', protocol.assumption || 'See the registered protocol.');
-    addFact(specifics, namedParameters(scheme) ? 'Parameter sets' : 'Mapped parameter', configurationProse(scheme.size_parameter?.meaning));
-    if (scheme.ladder_design) {
-      addFact(specifics, 'Stage progression', scheme.ladder_design.progression);
-      addFact(specifics, 'Cost as stages rise', scheme.ladder_design.cost);
-      addFact(specifics, 'Parameter choices', scheme.ladder_design.qualification);
-      addFact(specifics, 'Upper endpoint', scheme.ladder_design.endpoint);
-      const selection = scheme.ladder_design.selection;
-      if (selection) {
-        addFact(specifics, 'Parameter selection', selection.status + '. ' + selection.objective);
-        addFact(specifics, 'Search scope', selection.domain);
-        addFact(specifics, 'Selection limits', selection.limitations);
-      }
-    }
-    if (researchTiers(scheme, profile)) addFact(specifics, 'Protocol relationship', configurationProse(protocol.research_relationship) || 'A scheme-specific research parameter family. Published parameter-set names apply only where explicitly declared; consult the exact parameter mapping and correctness domain below.');
-    if (scheme.review_status === 'local-beta') addFact(specifics, 'Review status', 'Local beta. Independent correctness and implementation admission review is pending.' + (scheme.scoring_eligible === false ? ' These profiles do not award points.' : ''));
-    addFact(specifics, 'Public inputs', protocol.public_input_math || configurationProse(protocol.public_input), true);
-    addFact(specifics, 'Required answer', protocol.shared_secret || 'The complete shared key declared by the instance.');
-    addFact(specifics, 'Correctness', configurationProse(protocol.correctness || profile?.correctness?.argument));
-    const downloads = $('#protocol-downloads');
-    downloads.replaceChildren();
-    const specUrl = '/api/protocol/spec?' + new URLSearchParams({scheme_id: scheme.id, version: scheme.version});
-    for (const [url, label] of [[specUrl, 'Download the scheme specification ↓'], [protocol.source_url, 'Download the reference implementation ↓'], [protocol.artifacts_url, 'Download implementation manifest ↓'], [protocol.correctness_url, 'View correctness checks →'], [protocol.example_url, 'Download the example solver ↓']]) {
-      if (!url) continue;
-      let parsed;
-      try { parsed = new URL(url, window.location.href); } catch { continue; }
-      if (!['http:', 'https:'].includes(parsed.protocol)) continue;
-      const link = node('a', label, 'text-button');
-      link.href = url;
-      if (downloads.childElementCount) downloads.append(' · ');
-      downloads.append(link);
-    }
-    downloads.hidden = !downloads.childElementCount;
-    $('#protocol-solver-note').hidden = !scheme.educational || !protocol.example_url;
-  }
-  const facts = $('#parameter-facts');
-  const correctness = $('#correctness-facts');
-  facts.replaceChildren();
-  correctness.replaceChildren();
-  $('#parameter-measurement-basis').hidden = true;
-  if (!profile) return;
-  const descriptor = scheme?.size_parameter;
-  setText('#profile-label', namedParameters(scheme, profile) ? 'Parameter set' : intermediateConfiguration(profile) ? 'Configuration' : 'Stage');
-  setText('#profile-note', tierNote(scheme, profile));
-  addFact(facts, namedParameters(scheme, profile) ? 'Parameter set' : intermediateConfiguration(profile) ? 'Configuration' : 'Challenge level', profileLabel(profile, scheme));
-  setText('#protocol-record-rules', 'Method versions are immutable. Correct recoveries can appear publicly with the account handle, method, pseudocode, and compute declaration. ' + (exactProfileRecords(scheme, profile) ? `Records apply only to the exact ${namedParameters(scheme, profile) ? 'parameter set' : intermediateConfiguration(profile) ? 'configuration' : 'level'} recovered, across all rounds. Recoveries do not transfer to other profiles.${scheme?.scoring_eligible === false ? ' These profiles do not award points.' : ''}` : 'Each level highlights the earliest accepted recovery at that level or higher, across all rounds.') + ' Other results remain on participant profiles. Different profiles are not ranked against one another.');
-  const estimate = initialSecurityEstimate(scheme, profile);
-  if (estimate !== null) {
-    addFact(facts, attackReferenceModel(scheme) ? 'Initial classical attack reference' : 'Initial classical estimate', `≈${estimateBits(estimate)} bits`);
-    const model = scheme.initial_security_model;
-    addFact(facts, 'Reference model', typeof model.name === 'string' ? model.name : typeof model.label === 'string' ? model.label : model.id);
-    const scope = [model.summary, model.scope].filter(value => typeof value === 'string' && value.trim()).join(' ');
-    if (scope) addFact(facts, attackReferenceModel(scheme) ? 'Reference scope' : 'Estimate scope', configurationProse(scope));
-  }
-  for (const metric of ['classical', 'quantum']) {
-    if (metric === 'classical' && estimate !== null) continue;
-    const reference = securityReference(scheme, profile, metric);
-    if (!reference) continue;
-    addFact(facts, `Published ${metric} attack reference`, `${estimateBits(reference.bits)} (${reference.model.unit})`);
-    addFact(facts, `${metric === 'classical' ? 'Classical' : 'Quantum'} reference model`, reference.model.label);
-    addFact(facts, 'Reference scope', reference.model.scope);
-  }
-  setText('#protocol-size-caveat', 'An incorrect answer locks that instance. An expired instance without an accepted recovery is simply unsolved here; it is not evidence of a security bound. ' +
-    (namedParameters(scheme, profile) ? 'This named parameter set is a distinct target. A recovery is not inherited by other parameter sets, and no level or security estimate is implied.' : estimate === null ? 'A configuration selects exact scheme parameters, not an estimate of security bits.' :
-      attackReferenceModel(scheme) ? 'This configuration has a stated classical attack reference, not a security lower bound; other attacks may be faster.' : 'This configuration selects parameters using a frozen initial classical reference. The estimate is not a measured security guarantee; actual attack costs may differ.'));
-  addFact(facts, 'Configuration', profile.native_parameter_label || profileLabel(profile, scheme));
-  if (descriptor?.mapping) addFact(facts, 'Parameter mapping', descriptor.mapping_math || configurationProse(descriptor.mapping), true);
-  if (profile.parameter_label === 'subgroup-order bits') addFact(facts, 'Subgroup order size', `${profile.parameter_bits} bits`);
-  if (profile.modulus_bits != null) addFact(facts, 'Modulus size', `${profile.modulus_bits} bits`);
-  for (const [metric, label] of [['public_key_bytes', 'Public key'], ['ciphertext_bytes', 'Ciphertext']]) {
-    const bytes = profileBytes(scheme, profile, metric);
-    addFact(facts, label, bytes === null ? 'Not reported' : `${bytes.toLocaleString('en-US')} bytes`);
-  }
-  const basis = scheme?.profile_metrics_basis;
-  const basisText = basis && typeof basis === 'object' ?
-    [basis.encoding, typeof basis.excludes === 'string' && basis.excludes ? 'Excludes ' + basis.excludes.charAt(0).toLowerCase() + basis.excludes.slice(1) : null, basis.notes].filter(value => typeof value === 'string' && value).join(' ') :
-    'Sizes count the canonical encoded bytes, excluding JSON and shared domain parameters.';
-  setText('#parameter-measurement-basis', basisText);
-  $('#parameter-measurement-basis').hidden = false;
-  addFact(facts, 'Shared-key output', profile.shared_secret_bytes == null ? null : `${profile.shared_secret_bytes} bytes`);
-  // Exact public integers may exceed JavaScript Number's precision. The server
-  // supplies display-only JSON text for those profiles; frozen manifests stay intact.
-  setText('#parameter-json', typeof profile.exact_parameter_json === 'string' ? profile.exact_parameter_json : JSON.stringify({algorithms: profile.algorithms, parameters: profile.parameters, encoding: profile.encoding, kdf: profile.kdf}, null, 2));
-  const claim = profile.correctness || {};
-  addFact(correctness, 'Claim type', claim.kind);
-  addFact(correctness, 'Failure bound', claim.failure_bound);
-  addFact(correctness, 'Configuration bound', claim.per_profile_failure_bound);
-  addFact(correctness, 'Evidence class', {'deterministic-support-proof': 'Deterministic support proof', 'conditional-analytical-bound': 'Conditional analytical bound', 'heuristic-model-analytical-bound': 'Bound in a heuristic model'}[claim.evidence_class] || configurationProse(claim.evidence_class));
-  addFact(correctness, 'Argument', scheme?.protocol?.correctness_argument_math || configurationProse(claim.argument), true);
-  addFact(correctness, 'Scope', configurationProse(claim.scope));
-  addFact(correctness, 'Assumptions', configurationProse(claim.assumptions));
-  addFact(correctness, 'Evidence status', configurationProse(claim.evidence_status));
+function appendSchemeDownload(target, url, label) {
+  if (!url) return;
+  let parsed;
+  try { parsed = new URL(url, window.location.href); } catch { return; }
+  if (!['http:', 'https:'].includes(parsed.protocol)) return;
+  const link = node('a', label, 'text-button'); link.href = url; target.append(link);
+}
+function renderChallengeRules(scheme, profile) {
+  if (!scheme || !profile) return;
+  setText('#protocol-record-rules', 'Method versions are immutable. Correct recoveries can appear publicly with the account handle, method, pseudocode, and compute declaration. ' + (exactProfileRecords(scheme, profile) ? `Records apply only to the exact ${namedParameters(scheme, profile) ? 'parameter set' : intermediateConfiguration(profile) ? 'configuration' : 'level'} recovered, across all rounds. Recoveries do not transfer to other profiles.${scheme.scoring_eligible === false ? ' These profiles do not award points.' : ''}` : 'Each level highlights the earliest accepted recovery at that level or higher, across all rounds.') + ' Other results remain on participant profiles. Different profiles are not ranked against one another.');
+  setText('#protocol-size-caveat', 'An incorrect answer locks that instance. An expired instance without an accepted recovery is simply unsolved here; it is not evidence of a security bound. ' + (namedParameters(scheme, profile) ? 'A recovery of this parameter set does not establish a recovery of any other set.' : 'A stage selects scheme parameters, not an estimate of security bits.'));
+  const solver = $('#challenge-solver-download'); solver.replaceChildren();
+  appendSchemeDownload(solver, scheme.protocol?.example_url, 'Example solver');
+  solver.hidden = !solver.childElementCount;
+  $('#protocol-solver-note').hidden = !scheme.educational || !solver.childElementCount;
 }
 function generationAdmission(scheme = selectedScheme()) {
   const observed = state.generationAdmission;
@@ -6378,7 +6673,7 @@ function renderView(view, focus = false) {
   const departingRecordFocus = view === 'challenge' && document.activeElement?.closest('#panel-leaderboard');
   const previousFocus = departingRecordFocus ? document.activeElement : null;
   state.view = view;
-  setText('#scheme-page-label', view === 'challenge' ? 'Challenges' : view === 'protocol' ? 'Scheme specification' : 'Challenge records');
+  setText('#scheme-page-label', view === 'challenge' ? 'Challenges' : 'Challenge records');
   for (const tab of document.querySelectorAll('[data-view]')) {
     const selected = tab.dataset.view === view;
     tab.setAttribute('aria-selected', String(selected));
@@ -7460,7 +7755,7 @@ $('.skip-link').addEventListener('click', event => {
 });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) void synchronizeSession().finally(scheduleBrowseWarmup); });
 window.addEventListener('online', synchronizeSession);
-window.addEventListener('hashchange', () => { applyRoute(true); resetNavigationScroll(); });
+window.addEventListener('hashchange', () => { applyRoute(true); resetNavigationScroll({destination:window.location.hash}); });
 document.addEventListener('click', event => {
   if (event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   const link = event.target.closest?.('a[href]');
@@ -8675,6 +8970,22 @@ landingIcon.addEventListener('pointerleave',stopLogoAnimation);
 landingIcon.addEventListener('pointercancel',stopLogoAnimation);
 window.addEventListener('blur',stopLogoAnimation);
 window.addEventListener('pagehide',stopLogoAnimation);
+$('#overview-stage-slider').addEventListener('input', event => {
+  const scheme = selectedScheme();
+  if (!hasAccess() || state.screen !== 'overview' || !scheme) return;
+  const profiles = overviewProfiles(scheme), index = Number(event.target.value);
+  if (!Number.isSafeInteger(index) || index < 0 || index >= profiles.length) return;
+  const profile = profiles[index];
+  updateOverviewSelection(scheme, profile);
+  window.CrucibleGraphPoints?.select(releaseKey(scheme.id, scheme.version), profileId(profile));
+});
+$('#overview-stage-slider').addEventListener('change', () => {
+  const scheme = selectedScheme();
+  if (hasAccess() && state.screen === 'overview' && scheme) {
+    const profile = overviewSelectedProfile(scheme);
+    if (profile) history.replaceState(null, '', overviewRoute(scheme, profile));
+  }
+});
 for (const category of ['security', 'correctness']) $('#overview-' + category + '-button').addEventListener('click', event => {
   if (state.noteJustificationsAvailable !== true || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button) return;
   event.preventDefault(); openSchemeAssumptions(event.currentTarget, category);
