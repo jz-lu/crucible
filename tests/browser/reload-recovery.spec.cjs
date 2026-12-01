@@ -102,7 +102,7 @@ for (const phase of authenticatedPhases) {
     try {
       await page.goto('/?authenticated-stop=' + phase.name + phase.hash, {waitUntil:'domcontentloaded'});
       await first.promise;
-      await expect(page.locator('#account-handle')).toHaveText('browser_alice');
+      await expect(page.locator('#account-handle')).toHaveAttribute('href', '#person/browser_alice');
       const documentId = await page.evaluate(() => window.__reloadRecoveryDocument);
       const cdp = await page.context().newCDPSession(page);
       await cdp.send('Page.stopLoading');
@@ -149,7 +149,7 @@ for (const phase of [{name:'session', hash:'#challenge', path:'/api/session', qu
       await expect(page.locator(phase.ready).first()).toBeVisible();
       expect(await page.evaluate(() => window.__reloadRecoveryDocument)).not.toBe(previousDocument);
       release.resolve(); await Promise.all(held);
-      await expect(page.locator('#account-handle')).toHaveText('browser_alice');
+      await expect(page.locator('#account-handle')).toHaveAttribute('href', '#person/browser_alice');
       await expect(page.locator('#global-message')).not.toBeVisible();
       await expect(page.locator('body')).not.toContainText('The server could not be reached.');
       expect(writes).toEqual([]);

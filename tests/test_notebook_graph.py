@@ -236,6 +236,13 @@ def test_migration_backfills_references_without_touching_original_records(system
     with app.state.db.engine.connect() as connection:
         after = {name: connection.execute(text('SELECT * FROM "' + name + '"')).all() for name in tables}
     assert after == before
-    assert graph(owner, second).json()["links"][0]["target"]["note_id"] == first["id"]
+    # Inspect the frozen 0018 schema directly. Today's graph reader also needs
+    # target_anchor, introduced in 0037; using it against 0018 tests neither
+    # this migration nor a supported application/schema combination.
+    with app.state.db.engine.connect() as connection:
+        references = connection.execute(text(
+            'SELECT target_note_id, target_revision, target_sha256, relation FROM notebook_references')).all()
+    assert references == [(first['id'], first['revision'], first['content_sha256'], 'challenges')]
     command.upgrade(config, "0018")
-    assert len(graph(owner, first, "incoming").json()["links"]) == 1
+    with app.state.db.engine.connect() as connection:
+        assert connection.execute(text('SELECT count(*) FROM notebook_references')).scalar_one() == 1

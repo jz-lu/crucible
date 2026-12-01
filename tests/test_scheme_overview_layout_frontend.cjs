@@ -4,6 +4,7 @@ const vm = require('node:vm');
 const {createApp, flush} = require('./frontend-dom.cjs');
 const helper = fs.readFileSync(require('node:path').join(__dirname, '../web/graph-points.js'), 'utf8');
 const source = statement => ({id:'curated:overview-fixture', revision:3, content_sha256:'a'.repeat(64), statement});
+const readingSource = {id:'curated:overview-fixture',revision:3,content_sha256:'a'.repeat(64),note_section:'security'};
 const profiles = [1,2,3].map(n => ({id:'p'+n, profile_id:'p'+n, instance_size:n, stage_number:n,
   stage_position:n, stage_label:'Stage '+n, native_parameter_label:'n='+n*8, parameters:{n:n*8,q:32768},
   correctness:{argument:'Agreement at dimension '+n*8},
@@ -15,9 +16,9 @@ const other = {id:'named-fixture',version:'2',name:'Named fixture',selection_kin
   profiles:[{id:'named-a',profile_label:'Set A',profile_order:1,parameters:{n:32}},
     {id:'named-b',profile_label:'Set B',profile_order:2,parameters:{n:64}}]};
 const evidence = {format:'crucible-note-justifications-v1',scheme_id:scheme.id,version:'1',
-  scheme_arguments:{security:{title:'A scoped recovery argument',status:'conditional',source:source('conclusion'),
-    dependencies:[{statement:{label:'A-1',title:'First setting premise',source:source('first')},stages:[1]},
-      {statement:{label:'A-2',title:'Larger setting premise',source:source('larger')},stages:[2,3]}]},
+  scheme_arguments:{security:{title:'A scoped recovery argument',status:'conditional',source:source('conclusion'),reasoning_source:readingSource,
+    dependencies:[{statement:{id:'first',label:'A-1',title:'First setting premise',source:source('first')},stages:[1]},
+      {statement:{id:'larger',label:'A-2',title:'Larger setting premise',source:source('larger')},stages:[2,3]}]},
     correctness:{source:source('agreement'),status:'conditional',dependencies:[]}},graph_models:{}};
 (async () => {
   const app = await createApp({schemes:[scheme,other],hash:'#about',responder:(url,options,envelope)=>{
@@ -86,8 +87,19 @@ const evidence = {format:'crucible-note-justifications-v1',scheme_id:scheme.id,v
   }
   assert.equal(app.requests.length,reads,'size tabs reuse the loaded report');assert.equal(range.value,'2');
   const premise=app.$('#overview-security-assumptions').querySelector('a');
-  const query=new URLSearchParams(premise.href.split('?')[1]);
-  assert.equal(query.get('statement'),'larger');assert.equal(query.get('revision'),'3');assert.equal(query.get('sha256'),'a'.repeat(64));
+  const overviewHash=app.location.hash;
+  premise.click();
+  assert.equal(app.location.hash,overviewHash,'an assumption opens its readable explanation without leaving the scheme');
+  assert.equal(app.$('#scheme-assumptions-dialog').open,true);
+  assert.match(app.$('#scheme-assumptions-title').textContent,/Larger setting premise/);
+  assert.equal(app.$('#scheme-assumptions-content').querySelectorAll('.scheme-assumption-uses li').length,1);
+  assert.equal(app.$('#scheme-assumptions-content').querySelector('.scheme-assumption-technical-link'),null);
+  assert.doesNotMatch(app.$('#scheme-assumptions-content').textContent,/Technical details/);
+  const reading=app.$('#scheme-assumptions-content').querySelector('[aria-label="Read security argument"]');
+  const query=new URLSearchParams(reading.href.split('?')[1]);
+  assert.equal(query.get('note_section'),'security');assert.equal(query.get('statement'),null);
+  assert.equal(query.get('revision'),'3');assert.equal(query.get('sha256'),'a'.repeat(64));
+  app.$('#scheme-assumptions-dialog').close();
   graph.focus();graph.dispatchEvent({type:'keydown',key:'Home'});
   assert.equal(range.value,'2','preview does not change the selected stage');
   graph.dispatchEvent({type:'keydown',key:'Enter'});

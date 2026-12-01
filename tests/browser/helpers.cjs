@@ -31,7 +31,7 @@ async function signIn(page, actor = 'alice', {navigate = true} = {}) {
   await page.locator('#auth-form').getByLabel('Crucible username', {exact: true}).fill('browser_' + actor);
   await page.locator('#auth-form').getByLabel('Password', {exact: true}).fill('Synthetic browser fixture password');
   await page.locator('#auth-submit').click();
-  await expect(page.locator('#account-handle')).toHaveText('browser_' + actor);
+  await expect(page.locator('#account-handle')).toHaveAttribute('href', '#person/browser_' + actor);
   await expect(page.locator('#auth-dialog')).not.toBeVisible();
 }
 
@@ -78,7 +78,9 @@ async function holdResponse(page, predicate) {
 
 // Exercise ordinary navigation directly; guides must not consume the click.
 async function accountAction(page, selector) {
-  if (!(await page.locator('#account-menu-panel').isVisible())) await page.locator('#account-menu-trigger').click();
+  if (selector !== '#account-handle' && !(await page.locator('#account-menu-panel').isVisible())) {
+    await page.locator('#account-handle').focus();await page.keyboard.press('ArrowDown');
+  }
   await page.locator(selector).click();
 }
 async function navigationAction(page, selector, {focus = false} = {}) {

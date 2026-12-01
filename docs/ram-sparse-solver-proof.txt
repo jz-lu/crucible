@@ -1,0 +1,463 @@
+FINITE BINARY DEPENDENCIES IN THE BIT-RAM MODEL
+1 December 2026 — research derivation, not independently reviewed
+
+Purpose and scope
+
+This supplies the full linear-solver component missing from the RSA collection:
+field construction, sparse products, scalar projection, recurrence synthesis,
+reconstruction, verification and bounded random trials. It is a scalar
+Wiedemann construction, not an account of a tuned block implementation. The
+machine remains crucible-bit-ram-v1. No assumption about the rank or genericity
+of the input matrix is used. Binary dependencies do not yet imply squares in
+the number field or successful factoring.
+
+Algorithm-family sources, read 1 December 2026:
+Wiedemann, Solving Sparse Linear Equations over Finite Fields (1986), especially
+section II: https://www.enseignement.polytechnique.fr/informatique/profs/Francois.Morain/Master1/Crypto/projects/Wiedemann86.pdf
+Massey, Shift-Register Synthesis and BCH Decoding (1969), section III and
+Theorems 2–3: https://crypto.stanford.edu/~mironov/cs359/massey.pdf
+Kaltofen and Saunders, On Wiedemann's Method of Solving Sparse Linear Systems
+(1991), section 2: https://kaltofen.math.ncsu.edu/bibliography/91/KaSa91.pdf
+The diagonal argument, binary-output coupling, explicit implementation and
+finite bit costs below are derived here. The standard recurrence-synthesis
+theorem is used with its exact hypotheses, not an arithmetic-cost oracle.
+
+1. Input, layout and public capacities
+
+Let M be an r by n binary matrix, n>r>=1. Its column lists have offsets
+P[0..n] and row indices J[0..t-1], with P[0]=0, P[n]=t<=Z, nondecreasing
+offsets in [0,Z], and row indices in [0,r). Duplicate row labels cancel.
+The allocated row-index bank has capacity Z; only its t initialized entries
+are traversed. A validator checks offsets/bounds and every accessed row label
+before use. Construction of these resident inputs is a caller obligation.
+
+Use public extension degree s and F=GF(2^s). An element is its s coefficient
+bits in a verified irreducible-polynomial basis. Denote power-of-two rounding
+by S(w)=2^ceil(log2 w). Set p=max(1,bitlength Z), q=max(1,ceil(log2 r)).
+The two matrix banks have (n+1)S(p)+Z S(q) bits.
+
+Working banks hold E,u,v,current,next,temporary (six n-element field vectors),
+D and a temporary r-vector, 2n scalar-sequence entries, four arrays of n+1
+field elements (C,B,T,h), one n-bit output and 64(s+1)^2 field-setup bits:
+
+  B_work = (12n+2r+4)S(s) + n + 64(s+1)^2.
+
+At most 24 distinct banks suffice for the sparse case (26 with section10's
+optional dense tail). Five fixed bank-tag bits and the a-5 low
+bits address a bank. Choose a exactly as in ram_sparse_solver.account: five
+plus the bit width of the largest bank/sentinel, also covering the public
+field-search counter. Every indexed slot has a public power-of-two stride;
+address formation is concatenation of a tag, index and fixed lane bits.
+Unused address-space gaps are neither allocated nor scanned. Charge a further
+128(a+s+1) scratch bits. All public counter values fit their declared widths.
+
+The setup charges writable initialization. It does not erase the resident
+matrix. Twelve vector-sized arrays do not mean twelve independent Krylov
+histories: only two adjacent Krylov vectors are ever retained. Polynomial
+coefficient arrays and the scalar sequence are linear-sized.
+
+If a caller has a smaller actual matrix, pad with zero rows/columns to these
+public capacities. The padded binary kernel is the product of the original
+kernel and a free space for the extra columns. Restriction of a uniform
+padded-kernel vector therefore remains uniform on the original kernel. This
+justifies capacity padding without accepting a spurious tail-only dependency
+as a useful original vector. A caller tests the restricted vector.
+
+2. Charged binary field construction and arithmetic
+
+For s-bit inputs, school convolution uses s^2 AND gates and s^2 XOR gates.
+Clear 2s product bits. For each of s-1 high positions, use its bit to gate
+each of s low modulus coefficients and XOR the shifted coefficients, then
+clear the high bit. Include operand/result transfers. The following register
+program allowance is consequently conservative:
+
+  F_s = 4s^2 + 8s + 8.
+
+The modulus bits are retained in scratch registers; there is no table of all
+field elements. Addition costs s XORs. For nonzero x, public-exponent binary
+powering computes x^(2^s-2) in at most 2s multiplications, including squares.
+Its zero test and fixed control fit
+
+  I_s = 2s F_s + s + 8.
+
+Repeated multiplication reuses registers rather than retaining all gates.
+The bit checker independently evaluates the convolution/reduction gates and
+compares them with a shift-and-reduce oracle. These finite circuits are not
+measured by Python instruction counts.
+
+To construct the field, independently sample monic degree-s binary
+polynomials (s random bits plus the fixed leading coefficient). Starting at
+x mod f, square modulo f s times. For i<=floor(s/2), reject unless
+gcd(x^(2^i)-x,f)=1; also require x^(2^s)=x mod f. A reducible degree-s
+polynomial has an irreducible factor of degree at most s/2, detected by its
+corresponding gcd. An irreducible f passes every test.
+
+Binary Euclidean gcd of two degree-at-most-s polynomials costs at most
+G_s=128(s+1)^3 bit operations: at most s+1 divisions; each division visits
+s+1 possible shifts, with <=32(s+1) gates/transfers/control per shift. A
+degree scan and polynomial copies fit the remaining allowance. A shift is a
+public lane permutation; the dynamic leading-bit selection uses only the
+local polynomial-index bits. 64(s+1)^2 scratch bits are ample. In particular
+this gcd bound does not assume unit-cost arbitrary polynomial division.
+
+There are at least 2^(s-1)/s irreducible monic degree-s polynomials. For
+s>=4, the elements in all proper subfields of GF(2^s) number at most
+sum_{j=1}^{floor(s/2)}2^j <= 2^(s-1); divide the remaining full-degree
+elements into s conjugates. The degrees 1,2,3 check directly. Thus a uniform
+candidate succeeds with probability at least 1/(2s).
+
+For lambda>=1, try T=2s lambda candidates, then report failure if exhausted.
+The exhaustion probability is <= exp(-lambda) <= 2^-lambda. Each candidate
+costs at most s F_s + floor(s/2)G_s +128(s+1)^2+32(a+1), including sampling,
+copies, tests and control. The account charges T+1 such tests, also covering
+the witness constructor's redundant successful-modulus verification. Fresh
+solver randomness is independent of field-search randomness. No precomputed
+irreducible polynomial or unpriced search is assumed.
+
+3. A preconditioner without a rank assumption
+
+Let rho=rank(M) over F, the same rank as over GF(2). Independently sample
+D=diag(d_1,...,d_r) and E=diag(e_1,...,e_n), uniformly from F entry by entry.
+If any e_j=0, report this attempt failed. Otherwise apply the n by n operator
+
+  A = M^T D M E
+
+using the same sparse column lists twice; never form a dense Gram matrix.
+Its rank is always at most rho. Consider the coefficient of X^(n-rho) in
+det(XI-A), ignoring its irrelevant sign. The principal-minor formula and
+Cauchy-Binet give the polynomial
+
+  H(D,E) = sum_{|I|=|J|=rho} det(M[I,J])^2
+                             product_{i in I} d_i product_{j in J} e_j.
+
+Each pair I,J gives a different monomial. At least one coefficient is
+nonzero by the definition of rank; hence H is a nonzero polynomial of total
+degree 2rho (for rho=0 it is the constant 1). The elementary polynomial
+zero bound gives Pr[H=0]<=2rho/2^s. That bound follows by induction on the
+number of variables, conditioning on all but one and using the univariate
+degree bound; it does not assume generic matrices.
+
+On H!=0, the characteristic polynomial has exactly n-rho zero roots counted
+with multiplicity, because all larger minors vanish. Rank(A)<=rho implies
+its kernel dimension is at least n-rho. Geometric multiplicity cannot exceed
+algebraic multiplicity, so rank(A)=rho and zero is semisimple. Equivalently
+
+  F^n = ker(A) direct-sum im(A),    rank(A^2)=rank(A)=rho.
+
+When E is invertible, ker(ME) is contained in ker(A), and both have dimension
+n-rho; they are equal. Let P be the projection onto ker(A) along im(A).
+The bad-preconditioning event is bounded by (2rho+n)/2^s, including the union
+bound for zero E entries. The algorithm need not discover rho or test H.
+
+4. Scalar projection, recurrence and reconstruction
+
+Independently sample u,v uniformly in F^n. Generate 2n scalars
+
+  a_i = u^T A^i v,    0<=i<2n.
+
+Let m_v be the monic minimum polynomial of the cyclic vector v, of degree
+d<=n. The scalar sequence's minimum polynomial divides m_v. To bound the
+chance of strict divisibility, consider its d by d Hankel matrix
+(u^T A^(i+j)v). Its determinant is a polynomial of degree d in u. It is not
+identically zero: v,...,A^(d-1)v are independent, so a linear functional u
+can take values 0,...,0,1 on them. The Hankel matrix then has zeros before
+its anti-diagonal and ones on it, giving determinant +/-1. A nonzero Hankel
+determinant forces scalar recurrence order at least d, hence exactly d.
+For every fixed A,v the projection failure probability is therefore <=d/2^s.
+The v=0 case has d=0 and is deterministic.
+
+Apply Berlekamp-Massey to the 2n scalar terms, preserving the declared
+recurrence length even if its last coefficient is zero. Massey's theorem
+gives a shortest recurrence for the prefix. Since the infinite sequence has
+order at most n, 2n terms determine its minimum generating polynomial. This
+use includes singular recurrences: silently trimming a zero constant after
+reversing the connection polynomial would be incorrect.
+
+On good preconditioning, zero is semisimple. If Pv!=0 then
+m_v(X)=X h(X), with h(0)!=0. Normalize h(0)=1 and compute w=h(A)v by Horner
+evaluation. On the kernel h(A) is identity; on the relevant image cyclic
+subspace it is zero. Thus w=Pv. If Pv=0, m_v(0)!=0 and the algorithm returns
+the zero vector. On successful scalar projection this also equals Pv.
+
+The actual algorithm uses the computed scalar polynomial. If its constant
+is nonzero, return binary zero. If it has X multiplicity greater than one,
+fail this attempt. Otherwise normalize the quotient by X, evaluate w, compute
+z=Ew and verify Mz=0 over F. Reject on failure. Finally return the coefficient
+of 1 in every z-coordinate. M is binary, so this coefficient vector b always
+satisfies Mb=0. This validity statement holds even on bad preconditioning or
+projection choices. Zero is an allowed, explicitly detectable sampler output.
+
+5. Distribution and bounded success
+
+On good preconditioning, E P v is uniform on ker_F(M): P is a surjective
+linear projection and E maps its image bijectively to that kernel. Taking a
+fixed coefficient bit maps this uniform vector onto the uniform binary
+kernel, because M is defined over GF(2). This remains true after conditioning
+on the particular good D,E, independently of u.
+
+Couple the algorithm to that ideal binary sample. On bad preconditioning use
+an independent ideal uniform sample; its marginal is still uniform. On good
+preconditioning and scalar projection, the actual output equals the ideal.
+Therefore for EVERY fixed subset U of the binary kernel with density theta,
+
+  Pr[verified output in U] >= max(0, theta-epsilon),
+  epsilon = min(1, (2r+2n)/2^s).
+
+An output failure counts as disagreement. This is an unconditional coupling
+bound, not a claim that accepted/nonzero outputs are exactly uniform after
+conditioning on success. That distinction matters for composing GNFS success.
+
+The kernel has dimension at least one, so nonzero vectors have density at
+least 1/2. Every nonzero binary linear functional on the kernel is also one
+on exactly half its vectors. The latter statement may be useful later, but
+no assertion is made here that GNFS useful-factor behavior is such a
+functional or has that density: that requires the remaining algebraic work.
+
+For k independent solver attempts after one successful field construction,
+the chance of reaching a fixed subset of density theta is at least
+
+  (1-2^-lambda) * [1-(1-max(0,theta-epsilon))^k].
+
+Take s=ceil(log2(128n)), lambda=32 and k=2. Then epsilon<1/32, and for
+theta>=1/2 the success bound exceeds
+(1-2^-32)*735/1024 > 2/3. A consumer may stop at its first nonzero vector.
+For a different usefulness predicate it must test/consume each attempt;
+that test's work is outside this component. Do not store all k outputs while
+claiming this component's single-output memory bound.
+
+6. Finite sparse operator costs
+
+All vector transfers are bit transfers; no extension-field operation is a
+unit instruction. Row/column/cursor increment, comparison, branch and jump
+fit 16(a+1) per inner visit and the following stated outer allowances.
+One Mx scatter zeros r output words, reads one x word per column, then reads,
+XORs and writes s accumulator bits per entry. One M^T y gather resets one
+s-bit register per column, reads/XORs s bits per entry, and writes its result.
+
+  S = Z(q+3s+16a+16) + n(s+p+24a+24)
+      + r(s+16a+16) +64a+64;
+  T = Z(q+2s+16a+16) + n(2s+p+24a+24) +32a+48;
+  D = (n+r)(F_s+3s+16a+16)+32a+32;
+  K = S+T+D.
+
+K prices A without constructing M^T or A. It includes E scaling, M scatter,
+D scaling, and M^T gather. Duplicate entries cancel exactly. One dot product
+and one scalar-vector addition have bounds
+
+  Q = n(F_s+3s+16a+16)+64a+64;
+  U = n(F_s+4s+16a+16)+s+32a+32.
+
+The matrix validation allowance is
+V=n(p+32a+32)+Z(q+24a+24)+p+44a+64.
+Compared with exact-length validation, the final equality becomes a bound
+on t=P[n]; indices are visited only up to t. Every term above uses Z as an
+upper bound. There is no read of uninitialized unused index capacity.
+
+7. Finite complete-attempt account
+
+Scalar generation costs <=2n(K+Q+s+32a+32). This slightly overcounts the
+needed 2n-1 operator calls. Horner reconstruction has at most n calls, and
+costs <=n(K+U)+I_s+(n+1)(F_s+2s+16a+16)+ns, including normalization.
+
+For Berlekamp-Massey, maintain C,B,T in n+1 coefficient slots each. Each of
+2n steps computes a discrepancy (<=n multiplies/adds), a quotient (one
+inverse and multiply), and an update (<=n+1 multiplies/adds). C/T and T/B
+copies, coefficient transfers and additions fit 12(n+1)s. The four scans'
+control/address arithmetic fits 96(n+1)(a+1): the discrepancy indices need a
+subtraction; update indices need an addition/bound check; two copies need
+only sequential counters. Remaining scalar tests/copies fit 64(s+a+1).
+Consequently
+
+  B = 2n[(2n+2)F_s + I_s +12(n+1)s
+         +96(n+1)(a+1)+64(s+a+1)] +8(n+1)s.
+
+Valid Krylov prefixes have recurrence length <=n, so these array bounds
+hold throughout. An inconsistent caller-supplied sequence exceeding the
+declared order is rejected by the witness; it is not a larger allocation.
+
+Final verification costs n(F_s+3s+16a+16)+S for z=Ew and Mz, plus
+r(2s+16a+16) to read/OR the result, n(2+16a+16) for bit extraction, and
+64(a+s+1) scalar control. E-zero rejection is charged with sampling.
+
+The exact implementation also adds explicit cold initialization, random bit
+generation/writes and remaining outer-loop control. Their formulas are
+returned as separately named terms by account(). Work is V + field setup +
+k times the complete-attempt sum +64k(a+1). Peak memory is the matrix bank,
+B_work, and scratch above; the k attempts reuse them.
+
+With s=Theta(log n), a logarithmic in storage, the bound is
+O(n Z(s+a) + n^2(s^2+a) + poly(s,lambda)), with O(Z log r+(n+r)s+poly(s))
+stored bits. There is no additional power of n from a full-memory scan or
+dense elimination. Scalar extension arithmetic still has logarithmic costs;
+this does NOT prove constant-factor equivalence to an optimized binary
+block solver. That remaining algorithmic gap must be measured, not called
+an unavoidable model penalty.
+
+8. Connecting the current RSA relation collector
+
+The existing verified relation collector retains prime/root labels and
+positive exponent contributions, sometimes with repeated labels. For each
+relation, retain labels with odd contribution, include the negative rational
+sign row, insertion-sort this short list, and cancel equal labels modulo two.
+Use a single reused local sorting array. Copy resulting column indices and
+offsets into the resident matrix representation, padding unused columns/rows
+by zeros to the public capacities.
+
+For a primitive pair (a,b), a finite root label at prime p must satisfy
+p not dividing b and root=a/b mod p, hence is unique for that side/prime.
+When p divides b, only the already proved projective labels can occur.
+Thus after cancellation each side has at most as many labels as distinct
+prime divisors of its verified integer norm. If 0<x<2^T and k distinct
+primes divide x, then (k+1)!<=x<2^T. Define k(T) as the largest k with
+(k+1)!<2^T. This gives the entirely unconditional column-entry capacity
+
+  L = 1 + k(T_rational) + k(T_algebraic).
+
+The two verified lists have total length <T_rational+T_algebraic. Put
+H=1+T_rational+T_algebraic. Bounded insertion sort uses at most H^2 comparisons/
+moves per column, each charged 128(a_p+q_p+1) bit operations; the read, cancel
+and copy scans add 128(H+L+1)(a_p+q_p+1). Here q_p=bitlength(row capacity),
+and a_p covers BOTH collector and solver storage, as explicitly returned by
+rsa_nfs_dependencies.account. Factorial-certificate construction and padding
+are separately charged. This O(n H^2) preprocessing is negligible for the
+worked dimensions and introduces no extra power of the matrix dimension.
+
+The collector's default quota is one more than the ACTUAL label count, not
+one more than its loose public upper bound. Restriction of the padded sample
+therefore gives a uniform vector in a nontrivial original kernel, up to the
+proved coupling error. Original retained relations remain available for
+the later square-root stage. The memory composition conservatively sums
+collector and solver allocations instead of assuming unproved reuse.
+
+The current composition has no quadratic character rows. Its guarantee is
+exact parity of every recorded prime/root label and the rational sign, hence
+the two integer products are squares. Algebraic squarehood, recovery and
+usefulness remain separate obligations. Adding characters later requires
+increasing both the row capacity and collection quota before claiming the
+same nontrivial-kernel guarantee.
+
+9. Evidence and present numerical scope
+
+Run python scripts/check_ram_sparse_solver.py --check
+docs/evidence/ram-sparse-solver-20261201.json (as one command).
+The checker uses explicit bit multiplication, independent polynomial-factor
+trials and dense Gaussian elimination as small correctness/distribution
+oracles. Dense elimination is NOT the costed solver. It exercises singular,
+zero and rank-deficient matrices, duplicate labels, nilpotent recurrence
+examples, bounded field-search exhaustion and symbolic huge dimensions.
+
+The evidence includes 27,648 exhaustive GF(4) solver draws on all 1x2 binary
+matrices with every good diagonal preconditioner, exact ideal-projection
+histograms and per-seed projection-failure bounds. Additional random larger
+cases are corroboration, not probability proofs. Recorded symbolic accounts
+include all named work and memory terms, with exact rational success bounds.
+
+For the current RSA-3072 d=8, B=box-side=2^69 design, the conservative raw
+list capacity gives about 158.94 log2 solver bit operations. Deterministic
+parity compaction and the factorial bound reduce the full COLLECTION PLUS
+DEPENDENCY account to about 156.74. This is not a complete RSA attack or an
+RSA security level. The separate finite smoothness hypothesis remains
+necessary for reaching the collection quota. Section10 now handles generic
+dense tails; the main RSA note separately constructs and justifies character
+rows. Algebraic square-root recovery, useful-factor success and complete
+common-unit comparison remain incomplete.
+
+10. Optional packed dense rows
+
+Let the last c rows of M be arbitrary binary data, stored separately from
+the sparse column lists. The total row capacity r INCLUDES c; sparse row
+indices are validated to lie below r-c. Partition the c rows into g blocks
+of widths b_h<=b. Store, for each block h and column j, its b_h bits as
+the pattern p_hj=sum_i M[r-c+offset(h)+i,j]2^i. A word has S(b) lanes;
+unused last-block/padding lanes are zero. This is a representation of the
+same binary matrix, not a probabilistic compression or a lossy hash.
+
+Choose by default b=min(c,max(1,bitlength(n)-8)). For n>=256 this gives
+2^b<=n/128. An explicitly chosen b is also permitted if1<=b<=min(c,
+bitlength(n)); its full table cost is then used. The small-n fallback has
+one-bit blocks. The caller constructs/zeros the packed input; the solver
+validates all pattern words and final-block bounds before using them.
+
+Forward product (dense rows of Mx), one block at a time:
+
+  clear T[0..2^b_h-1] to zero;
+  for j=0..n-1: T[p_hj] ^= x[j];
+  for i=b_h-1,...,0:
+      total=0;
+      for u=0..2^i-1:
+          high=T[u+2^i]; total ^= high; T[u] ^= high;
+      output[offset(h)+i]=total.
+
+Initially each bucket contains the sum of input coordinates with that
+pattern. Before iteration i, higher pattern bits have been summed away;
+T[u] is the sum of all original buckets agreeing on bits0..i. The high
+half's sum is therefore exactly the sum of x[j] for which pattern bit i
+is1. Combining low/high prepares the same invariant for i-1. The result
+is precisely the dense part of Mx. There are 2^b_h-1 reverse edges, each
+with two s-bit XORs, not b_h*2^b_h independent row scans.
+
+Transpose product (add the dense rows' contribution to M^T y):
+
+  T[0]=0;
+  for i=0..b_h-1:
+      for u=0..2^i-1: T[u+2^i]=T[u] XOR y[offset(h)+i];
+  for j=0..n-1: output[j] ^= T[p_hj].
+
+Induction gives T[p]=sum_{i:p_i=1}y[offset(h)+i]. Table construction has
+2^b_h-1 XORs. Reading the same patterns then gives exactly the desired
+transpose product. This circuit is the transpose of the forward reduction.
+Zero patterns and repeated patterns need no special case. A new table is
+built for EVERY product and each block; it is not free preprocessing.
+
+The field operations above are solely XOR of s-bit registers. The two
+additional banks hold gn S(b) pattern bits and 2^b S(s) reusable table
+bits. No g-fold collection of vector-dependent tables is retained. A
+group/column/lane address concatenates the fixed tag, block counter,
+ceil(log2 n)-bit column counter and lane bits. Gaps between block strides
+are unallocated. The address width covers the complete bank extent
+g*2^ceil(log2 n)*S(b), the table, and the earlier solver banks/sentinels.
+Adding two banks to the previous24 still fits the five-bit tag.
+
+All widths, loops and layout are fixed by public capacities. Per block/
+column charge b_h bits for its pattern and 4s for field transfers/XOR:
+forward reads x and a bucket, XORs, then writes; transpose reads the table
+and output, XORs, then writes. Charge32a+32 for counters, a range check,
+address/control work and base setup. Let E=sum_h 2^b_h. With
+
+  J=nc+ng(4s+32a+32),
+
+the following additional costs are used:
+
+  Forward = E(s+16a+16) + J + (E-g)(5s+32a+32)
+            + c(2s+32a+32) + g(64a+64),
+  Transpose = J + (E-g)(3s+32a+32)
+              + c(s+16a+16) + g(s+32a+32),
+  Validate = ng(b+32a+32).
+
+The forward first term clears the table including loop/control; its reverse
+edge reads high/low, writes low, and XORs both low and the register total,
+for5s. Writing each total and the nested-loop setup fit the remaining terms.
+The transpose edge reads low, XORs its resident y-coordinate and writes
+high, for3s; y-coordinate loads and T[0] initialization are separate.
+Thirty-two address-width operations per iteration cover the at-most-two
+index increments and compare/control operations in either traversal.
+The fixed powers-of-two boundary and offset bits are address wiring.
+
+Add Forward/Transpose to section6's respective product costs and Validate
+to its input check. Add the pattern/table banks to the actual storage and
+address-width calculation, and the table to the conservative cold clearing.
+The remaining complete-solver formulas then apply unchanged. The field
+construction, preconditioner and coupling proof depend on the matrix's
+values, not its representation, so they require no new heuristic.
+
+For c small compared with n, s,a=O(log n) and b=Theta(log n), the packed
+tail products take O(nc), up to the displayed finite constants, rather
+than introducing an additional factor of n. The program does not obtain
+free word operations: each lookup transfers s bits, and each XOR uses s
+Boolean gates. The explicitly paid table reduces repeated additions.
+
+The separate character checker exhausts all2x3 binary tails, compares
+hybrid products and solver outputs with explicitly expanded matrices,
+visits every index of small lookup tables, and tests actual NFS character
+rows. Its exact quadratic-field oracle supports one small end-to-end square
+dependency; that oracle is not the large attack's recovery algorithm.

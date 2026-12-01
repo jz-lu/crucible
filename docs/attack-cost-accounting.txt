@@ -1,0 +1,598 @@
+DH AND RSA: ELEMENTARY ATTACK ACCOUNTING
+Local research appendix · 30 November 2026 · version 1
+
+Purpose and scope
+
+This appendix supplies the elementary algorithms and control/storage accounts
+behind the finite-field DH release-7 and candidate RSA release-5 note drafts.
+It is part of their technical evidence, not a new security assumption. The
+scheme notes supply the construction, algebraic recovery proofs, exact profile
+parameters and full component sums; this document supplies the implementation
+of the arithmetic used in those sums. In particular a reviewer should not have
+to invent a multiplication, division, table lookup or memory-management
+algorithm to determine what the constants mean.
+
+These are constructive attack upper bounds. They do not prove that all attacks
+require this much work. Trial division is especially poor compared with known
+factoring methods. The initial heuristic stage-selection estimates are not
+proved by this appendix. Neither seconds on a computer nor the security of
+concrete SHA-256 follows from a bit-operation count.
+
+The all-width arguments below are mathematical arguments with a named
+implementation. The executable checker supplements them with finite tests.
+It does not turn those tests into a proof for all widths; nor does it certify
+the interpreter, serving software or every curve elsewhere in the catalogue.
+SHA-512, SHA3/SHAKE, elliptic curves and post-quantum attack models are outside
+this audit. A change to these algorithms or their model requires another
+account, not a retrospective alteration of an archived evidence identity.
+
+1. Machine and composition conventions
+
+Use crucible-bit-ram-v1, as specified in crucible/attack_models/common.py:
+
+- A Boolean function of at most two register bits costs one operation.
+- A bit read or write through an indirect address costs one operation;
+  constructing the address is additional work.
+- Fixed public wiring, constants and permutations of register bits are free.
+  They do not allow a value-dependent shift, array access or multi-bit
+  arithmetic instruction for free.
+- Registers and all algorithmic tables count towards peak data storage.
+  The program/layout is chosen by public widths and configuration, never by
+  an unknown answer. No precomputed discrete-log or factor table is supplied.
+- The input is one honest public instance. Honest key generation is outside
+  the attack cost; the attack's initialization, table construction, candidate
+  tests, recovery and concrete KDF are inside. No work is shared across targets.
+
+A width-w word is a vector of w bits, least significant first in the
+arithmetic descriptions. This is a description of registers, not a claim
+that a machine has a free w-bit instruction. A fixed left/right shift or
+extension by zero means rewiring bits. An input-dependent choice uses MUX.
+Fixed wiring and constants explain why assigning a bit to a different named
+wire need not cost another Boolean operation. External memory transfers are
+still charged. Call inputs are preserved unless named as an overwritten
+accumulator; scratch storage is reused when a call returns.
+
+All arithmetic below is on unsigned integers. Results specify explicitly
+whether an overflow bit is retained. MODADD and MODMUL require inputs already
+in [0,q), with 2 <= q < 2^w. DIVMOD requires a nonzero divisor. These
+preconditions hold in the two stated honest-input attacks. They are not
+validators for arbitrary malformed data.
+
+Use these budgets, with w >= 1:
+
+  ADD(w) = SUB(w) = CMP(w) = 8w
+  MUX(w) = 3w
+  LOOP(c) = 16(c+1)
+  MODADD(w) = 24(w+1)
+  MUL(w) = 16(w+1)^2
+  DIVMOD(w) = 64(w+1)^2
+  MODMUL(w) = 80(w+1)^2
+  MODPOW(w,e) = e[2 MODMUL(w) + MUX(w) + LOOP(e)] + 2w
+
+Here e in MODPOW is the exponent's declared bit width, not its numerical
+value. LOOP(c) reserves a c+1-bit counter, including its final increment.
+Addition, subtraction, comparisons and fixed-address primitive circuits
+below use fixed public wiring; their ripple stage is not an uncharged
+indirect memory loop. Higher arithmetic loops are charged explicitly.
+
+2. Addition, subtraction, comparison, selection and a loop
+
+For input bits a,b and incoming carry c, a full adder is
+
+  t = a XOR b
+  sum = t XOR c
+  carry' = (a AND b) OR (t AND c).
+
+This is five Boolean operations per bit. Ripple through w bits and retain
+the final carry wire if required. ADD's 8w allowance is therefore sufficient,
+including up to 3w spare flag operations; no native integer addition is used.
+
+To subtract b from a, complement b (w operations), then add a + NOT b + 1
+(5w). The final carry signals no unsigned underflow; complementing it gives
+borrow. This costs 6w+1 <= 8w. The low w bits are (a-b) mod 2^w. Comparison
+a<b can use that borrow. Equality can OR the bit differences and invert,
+costing at most 2w; either comparison fits CMP(w). A three-way order can use
+the borrow and equality flags in the larger table-control envelope below.
+
+For each bit, selecting a when s=1 and b otherwise is
+
+  b XOR (s AND (a XOR b)).
+
+This costs three operations. Applying it to w bits gives MUX(w) exactly.
+It has no data-dependent branch.
+
+One counter step uses a c+1-bit ripple increment (5(c+1)), comparison with
+the fixed loop bound (6(c+1)+1), and one branch-flag operation. The total
+11(c+1)+2 <= 16(c+1) establishes LOOP(c). The counter width must represent
+the loop bound including termination. For a w-round loop, c=bitlength(w)
+suffices; for the exponentiation account the deliberately larger c=e also
+suffices. Do not use this bound for arbitrarily nested loops without charging
+each loop separately.
+
+3. Multiplication with linear storage
+
+A naive description "schoolbook multiplication" is insufficient to fix the
+constant. Use this add/shift implementation, whose product register has 2w
+bits. Start P=0 and process A's bits from least to most significant:
+
+  repeat for i = 0,...,w-1:
+      V = B AND replicated(A[i])                 # w gates
+      U = zero_extend(high_w(P)) + zero_extend(V)# (w+1)-bit adder
+      P = fixed_right_shift(concat(U,low_w(P)),1)
+  return P
+
+U includes the overflow from the high half. The shift discards the low bit
+and retains precisely 2w bits. Inductively, after i rounds the contribution
+of A[j]B, j<i, has been shifted w-i+j positions. After w rounds its shift
+is j, giving AB. This identity is integer addition, not an assumption about
+random input. Maximum U < 2^(w+1), so no needed carry is lost.
+
+The round costs at most w + 5(w+1) + LOOP(c), c=bitlength(w). Even charging
+2w more operations for final transfers, the bound is
+
+  w[6w+5+16(c+1)] + 2w.
+
+For w=1,2,3,4 these bounds are 45,134,219,380, respectively, below
+16(w+1)^2 = 64,144,256,400. For w>=5, c+1 <= (w+3)/2, so the expression
+is at most 14w^2+31w <= 16(w+1)^2. This proves MUL for every width.
+Operands, P, U, V and loop/flag storage use fewer than ten width-w words,
+with one extra carry bit; the shared register reservation below is larger.
+
+4. Restoring division
+
+Given width-w N and 0<D<2^w, initialize remainder R=0, quotient Q=0.
+Process N's bits from most significant to least:
+
+  R' = 2R + next_bit
+  (S,borrow) = subtract_(w+1)(R',D)
+  R = MUX(borrow,R',S)
+  next_quotient_bit = NOT borrow.
+
+The invariant after each step is: the processed input prefix equals
+D times the processed quotient plus R, with 0<=R<D. Hence R'<2D and a
+single subtraction suffices. All intermediates fit w+1 bits; after w
+steps the result is exactly divmod(N,D).
+
+Even charging separate comparison AND subtraction, each round costs
+8(w+1)+8(w+1)+3(w+1)+LOOP(c)+4, c=bitlength(w).
+Initialization/final transfers may be charged another 4w+4. Since c<=w,
+this gives at most 35w^2+43w+4 <= 64(w+1)^2. The actual executable
+witness reuses the subtraction borrow, so it does fewer operations.
+N,D,R,S,Q plus counters fit fewer than ten width-w words and a few flags.
+
+5. Modular addition, multiplication and exponentiation
+
+For a,b in [0,q), compute the w+1-bit sum S, subtract q, then select S or
+S-q using the borrow. Since 0<=S<2q, exactly one subtraction suffices.
+Separate 8(w+1) ADD, 8(w+1) SUB and 3(w+1) MUX allocations use
+19(w+1), leaving 5(w+1) for flags within MODADD(w). The output is in
+[0,q) and fits w bits, since q<2^w.
+
+MODMUL uses only those valid-input modular additions:
+
+  accumulator = 0; term = a
+  for each bit of b from least to most significant:
+      candidate = MODADD(accumulator,term,q)
+      accumulator = MUX(bit,candidate,accumulator)
+      term = MODADD(term,term,q)
+  return accumulator.
+
+After i bits, accumulator = a*(b mod 2^i) mod q and term = a*2^i mod q.
+This establishes both correctness and the reduced-input precondition for
+every nested call. Including control and 2w setup/output operations, the
+cost is at most
+
+  w[48(w+1)+3w+16(c+1)] + 2w
+  <= 67w^2+66w <= 80(w+1)^2.
+
+Reserve the caller's inputs separately; accumulator, term, candidate,
+the selector result and counter occupy fewer than eight further words.
+Two MODADD calls are sequential and reuse their workspace.
+
+For MODPOW, set A=1, then process all e exponent bits from most significant
+to least:
+
+  square = MODMUL(A,A,q)
+  product = MODMUL(square,base,q)
+  A = MUX(bit,product,square).
+
+The invariant is A=base^(processed prefix) mod q. It covers zero exponent,
+zero base, and noninvertible bases because q>=2 and no inverse is used.
+Every round has two modular multiplications, one selector and LOOP(e).
+Allow 2w for initialization/output. This is precisely the published formula.
+The caller needs the base, modulus, exponent, accumulator, square, product
+and a loop counter. These do not multiply with the number of rounds.
+No recursion or complete list of intermediate powers is retained.
+
+6. SHA-256, framing and its storage
+
+The concrete KDF must be computed, not treated as a unit-cost oracle.
+For n input bytes, SHA-256 pads with 0x80, zeros and an eight-byte length:
+
+  blocks = ceil((n+1+8)/64).
+
+For each 32-bit expanded schedule word (48 of them), two small sigmas
+each use two XORs per bit, then three modular 32-bit additions. Rotations
+and fixed zero-extended shifts are wiring. This costs
+
+  48[4*32 + 3 ADD(32)].
+
+Each of 64 rounds uses two large sigmas (4 operations/bit), Ch (3/bit)
+and Maj (4/bit), hence 11*32 Boolean operations. Ch is a bitwise selector.
+Maj(x,y,z) = (x AND y) OR [z AND (x XOR y)] uses four operations.
+The T1 sum needs four additions, T2 one, and updating a and e two:
+seven additions total. The round allocation is
+
+  64[11*32 + 7 ADD(32) + LOOP(7)].
+
+Feed-forward adds the eight original state words: 8 ADD(32). Add
+2*512 fixed-address bit transfers per block, 8n input-bit transfers and
+256 output-bit transfers. Their sum is common.sha256(n), including cases
+where padding forces an extra block. These counts use 32-bit wraparound
+addition; a discarded carry is not accidentally retained.
+
+Block-counter advance also costs work. It fits the slack in the round
+addition allocations: an actual ripple ADD(32) uses 160 gates, rather
+than the allocated 256. The seven additions of two rounds leave 1344
+operations per block. For any SHA-256 byte input shorter than 2^61 bytes
+(the standard's 64-bit length-field limit), a block counter needs at
+most 56 bits and LOOP(56)=912 suffices. The registered DH/RSA messages
+need far less. The checker executes this counter as actual gates too.
+Thus the per-block control is covered without adding an uncharged
+outer loop or silently changing common.sha256.
+
+The fixed schedule positions and constants are public program structure.
+The message lengths in these two profiles are public too, so padding and
+its length field are fixed wiring once the profile is chosen. This is not
+a license for an input-dependent shift or table lookup to be free.
+
+The SHA scratch allocation can be audited directly:
+
+  schedule: 64 words, 2048 bits
+  chaining value: 8 words, 256 bits
+  round state: 8 words, 256 bits
+  one padded block: 512 bits
+  up to 20 temporary words: 640 bits
+  all round constants, even if stored: 2048 bits
+  length/counters/flags: 256 bits
+  total: 6016 bits < 16384 bits.
+
+Word sums reuse temporary registers after each addition. The full framed
+DH message is NOT assumed to fit in this SHA scratch allocation. It resides
+in the separately counted linear-size main bank and can feed one block at
+a time. The input/output term in each attack additionally pays for building
+that message. For RSA the message is exactly the four counter bytes followed
+by the width-w recovered integer. For DH the note names every field and
+length prefix. No random-oracle premise is used to compute these actual
+hashes after recovering their input.
+
+7. RSA: mapping every call to the component sum
+
+Use the note's L=bitlength(N), k=floor(L/2), w=ceil(L/8),
+T=2^(k-2), and valid honest two-prime inputs. The registered minimum L
+is 32. Keep a counter j from 0 to T-1; the candidate is the fixed wiring
+2^(k-1)+2j+1. Thus candidate generation does not hide a multiplication.
+Each test calls DIVMOD(L), compares the remainder with zero using CMP(L),
+and charges LOOP(k). The final successful iteration is included.
+
+The list contains a valid k-bit factor. For an odd two-prime modulus its
+first nontrivial divisor on the list is prime: the only other nontrivial
+divisor is the other prime (or N itself, which is outside the range).
+The algorithm therefore stops after at most T tests. The factor-search
+bound is a worst-case bound, not T times an average-case cost.
+
+After finding q, the exponent-reconstruction row expands to:
+
+  p = N/q                       one DIVMOD
+  p1 = p-1, q1 = q-1            two SUB
+  phi = p1*q1                   one MUL
+  a = phi mod 65537             one DIVMOD
+  u = a^65535 mod 65537         one MODPOW(17,17)
+  t = 65537-u                   one SUB
+  numerator = 1+t*phi           one MUL, one ADD
+  d = numerator/65537           one DIVMOD.
+
+Under the valid-key condition, a is nonzero and 65537 is prime.
+Fermat gives a*u=1 mod 65537; thus t is in [1,65536] and d is an
+integer with 0<d<phi<N. Products/quotients fit L+17 bits. Padding the
+three divisions and two multiplications to that width is safe. Eight
+ADD(L+17) allowances cover the four named ADD/SUB operations and flags.
+There is no call to an unspecified extended-GCD routine.
+
+The next row is MODPOW(L,L) to recover z and MODPOW(L,17) to recompute
+the ciphertext. The final equality check and fixed shape/flag bookkeeping
+fit the 64(L+18)^2 setup/control envelope. The actual KDF then uses
+SHA256(w+4). The stated I/O term 8(3w+39) accounts for a public key of
+w+3 bytes, a ciphertext of w bytes, the hash message of w+4 bytes and
+the 32-byte answer. Charging the message again here is conservative.
+
+No p,q primality test or certificate is silently added to the attack.
+This theorem is for valid honest keys. The scheme note separately
+addresses the chance that the selected key generator produces an invalid
+key. That premise is not needed to assert that trial division works on
+every key satisfying the theorem's explicit valid-input condition.
+
+For completeness, with n=L+18>=50 the fixed setup/control term can cover
+clearing the entire reserved bank and SHA area (256n+16384), another
+128n for at most sixteen width-n linear arithmetic/flag operations, and
+the final width-L comparison. Even 392n+16384 <= 64n^2 for n>=50.
+The factor loop, arithmetic loops and hash rounds are already paid in
+their own rows; they are not being squeezed into this fixed setup term.
+
+8. DH: records, exact search and per-iteration control
+
+Let the note's public exponent range be 1<=x<=M<q. Put
+m=ceil(sqrt(M+1)), J=ceil((M+1)/m), ell=max(1,ceil(log2(m))).
+The baby table holds (g^j,j) for j=0,...,m-1. Each of its records has
+r=b+ib bits, ib=max(1,bitlength(m-1)). Use a slot of s=next_power_of_two(r)
+bits and two arrays of m slots. With a=bitlength(2ms), an address can
+represent either array and its endpoint.
+
+For a record j in the second array, first add m to j at width a. The
+bit address then concatenates that physical record index with a fixed
+slot offset. Thus no general multiplication is needed. Offsets are fixed
+public wiring; the addition and pointer updates are charged below.
+Only the r populated bits are read/written. Padding is reserved memory
+but never read uninitialized. The second array is filled before use.
+
+Set C0=8 LOOP(a)=128(a+1). A register update, comparison or selection
+at width a uses at most 8a. The following conservative ledger specifies
+what C0 is paying for; it is not merely an unexplained constant.
+
+  Baby-record control, per output:
+    index increment and end comparison; base+index address;
+    up to four extra pointer/flag operations.
+    At most seven width-a operations and eight bit flags: <=56a+8<C0.
+
+  Merge comparison:
+    two base+index address additions; two live-run comparisons;
+    choose/tie flags and caller bookkeeping.
+    At most eight width-a operations and sixteen bit flags: <=64a+16<C0.
+    The 2r reads and CMP(b) of keys are charged separately.
+
+  Merge output move:
+    source and destination addresses; selected-source increment;
+    destination increment; run and output bounds; update live flags.
+    At most twelve width-a operations and sixteen bit flags:
+    <=96a+16<C0. Its r-bit read and r-bit write cost 2r.
+
+  Merge-run setup:
+    two additions for mid/right bounds, two comparisons and two
+    selections to clip them at m, initialization of cursors and
+    outer-run advance. At most twelve width-a operations and sixteen
+    bit flags. The level advance also fits one C0.
+
+No data-dependent register shuffle is free: selecting indices and flags
+uses the operations in this ledger. Temporary records may be reread rather
+than retained, which is why the comparison and move have separate reads.
+
+Use bottom-up two-buffer mergesort with run width 1,2,4,... . For each
+level, adjacent runs are merged in order; remaining tails are copied.
+There are at most m key comparisons and exactly m output moves per
+level. There are at most ceil(m/2) run setups and one level advance,
+which together are at most m for m>=2. Reserve a second m move allowances
+to pay for those setups/level control (Cmove=2r+C0 >= C0). No final
+copy is needed: retain the pointer to the sorted buffer. Consequently
+
+  sort <= m ell [Ccmp + 2 Cmove],
+  Ccmp=2r+CMP(b)+C0, Cmove=2r+C0.
+
+This also handles odd tails. It does not rely on expected quicksort time,
+a hash table, or a free random-access comparison.
+
+Binary search maintains a half-open [lo,hi) interval and uses
+mid=lo+floor((hi-lo)/2). The division by two is fixed wiring. At most
+ell+1 records are examined. Each iteration can use twelve width-a
+operations for midpoint, bounds, address, index selections and flags,
+plus the r-bit read and CMP(b) key comparison. Three C0 allowances
+are more than sufficient even if additional fixed flags are retained:
+
+  Clook = r+CMP(b)+3C0.
+
+Initialize Y=X and t=0. On giant iteration i, t=im; search for Y in
+the sorted baby table. If absent, update Y=Y*g^(-m) mod p and t=t+m.
+This uses J lookups and J-1 field products. A match produces x'=t+j.
+Store t at width h+1, with h=bitlength(M); this fits within two width-a
+words, so its update/addition, range checks, loop counter and match flags
+fit the extra C0 per giant iteration. At most sixteen width-a-equivalent
+linear operations can be paid from 128(a+1); explicit updates use fewer:
+two for t+=m, two for x'=t+j, four for two range comparisons, one loop
+increment, one termination comparison and fewer than sixteen bit flags.
+
+Why is only one expensive verification needed? For any earlier giant
+index than floor(x/m), each candidate im+j is smaller than x<q, so
+it cannot be congruent to x modulo q. At the correct giant index the
+unique baby match is x mod m and yields exactly x. The table elements
+are distinct because m<=q. The first match is therefore valid for an
+honest input, even if the last block extends beyond M or q. This proves
+that two final exponentiations (check g^x'=X, then recover C^x') suffice.
+It does not assume adversarial matches are inexpensively discarded.
+
+The remaining setup powers compute g^m, then its inverse by raising to
+p-2. This uses MODPOW(b,bitlength(m))+MODPOW(b,b), with nonzero base
+and prime p established by the profile's certificates. Sequential
+baby-step generation costs m-1 field products and m record writes.
+Computing the exact framed hash completes the attack.
+
+9. DH: configuration setup fits its separate envelope
+
+The graph pays 64n^2 setup/control operations, n=b+h+1. The profiles
+in this release have b>=h>=17 and n>=50. Sizes and configuration are
+public; this account nevertheless supplies algorithms for m,J and
+the required layout widths instead of assuming they appear for free.
+
+Compute N=M+1, then floor(sqrt(N)) by restoring square root:
+process N's bits in pairs from most significant to least. If the
+current prefix is P=t^2+R, form R'=4R+next_pair and trial=4t+1.
+If R'>=trial, replace R' by R'-trial and t by 2t+1; otherwise
+replace t by 2t. Then the new prefix again equals t^2+R.
+The invariant 0<=R<2t+1 follows from the choice, giving floor square
+root after the last pair. Comparisons use the subtraction borrow;
+selection uses MUX. Use h+2-bit registers throughout. A round costs
+at most 27(h+2)+4, including its counter, and there are at most
+(h+2)/2 rounds. A nonzero-remainder test followed by a conditional
+increment produces ceil square root. This extra work costs at most
+20(h+2), including N=M+1 and flags in the larger bound below.
+
+Divide N by m using DIVMOD(h+2), then add one iff the remainder is
+nonzero to obtain J. Using the deliberately generous bound
+96(h+3)^2 covers the square-root rounds, both increments/comparisons,
+the division's 64(h+3)^2 allowance, and their fixed flags.
+
+The other layout work computes bitlength(m-1), bitlength(m), and
+k=bitlength(r-1), where r=b+bitlength(m-1). Then ell=bitlength(m-1),
+s=2^k and a=bitlength(m)+k+1. The power-of-two slot size is represented
+by k; the record-address format has exactly k fixed offset wires.
+There is no input-dependent barrel shift hidden in a record access:
+this is the fixed public-configuration layout allowed in section 1.
+The second array's record base is m, so its variable address calculation
+is the explicitly charged record-index addition. Allowing four width
+scans is conservative. To compute a bit width, scan the
+publicly bounded input positions and conditionally retain the latest
+nonzero index. For a scan length <=n, a counter/index of
+c=bitlength(n) bits suffices. MUX(c), one tested bit and LOOP(c)
+use at most 20(c+1) operations per position. Four scans therefore
+cost at most 80n(c+1). At most sixteen other width-n arithmetic
+operations, initialization of the entire bank, and SHA scratch add
+128n+256n+16384. Thus a sufficient remaining allowance is
+
+  80n(c+1)+384n+16384 <= 32n^2.
+
+For 50<=n<64 this follows by substituting c=6; for n>=64,
+c+1<=n/8, 384n<=6n^2 and 16384<=4n^2, giving even 20n^2.
+The bit-width scans need not scan empty table slots; they inspect
+only public integer configuration words. Since h>=17 and n>=2h+1,
+3(h+3)^2 <= (2h+1)^2 <= n^2. Hence
+
+  96(h+3)^2 + 32n^2 <= 64n^2.
+
+This discharges the setup envelope. In particular computing m and J,
+choosing record widths and clearing scratch are not hidden preparation.
+The two table arrays need no global zero fill: every record that is
+ever read has first been written by baby generation or a merge pass.
+
+The address width also fits the linear bank: m<=2^h, r<=b+h=n-1,
+s<2n, and n<=2^(b-2) for b>=h and b>=32 in these profiles.
+It follows that 2ms<2^(b+h), so a<=n. Counting arrays and working
+registers is therefore compatible with the actual table-address widths.
+
+10. Peak storage, including nested arithmetic
+
+Use n=L+18 for RSA and n=b+h+1 for DH. All primitive operand widths
+are <=n. Any full product or extra carry can occupy a pair of width-n
+slots. Reserve this fixed bank of 256 such slots:
+
+  slots   0..47: long-lived public inputs, recovered values, scalar
+                 exponents/factors, configuration and framed message
+  slots  48..63: one MODPOW caller frame (base, modulus, exponent,
+                 accumulator, square/product, counter and flags)
+  slots  64..79: one MODMUL frame (inputs, accumulator, term, candidate,
+                 selector result, counter and flags)
+  slots 80..111: ADD/SUB/MUX, or MUL/DIVMOD scratch, including carries
+                 and two-slot products; sequential calls reuse it
+  slots112..143: table merge/search cursors and temporary records, or
+                 configuration square-root/division/reconstruction
+  slots144..159: input/output and hash-block staging
+  slots160..255: spare capacity, not required to hold any large table.
+
+This is an allocation, not 256 registers for each nested call. The
+deepest arithmetic stack is MODPOW -> MODMUL -> MODADD -> ADD/SUB/MUX.
+The first three use disjoint reserved ranges; sequential nested calls
+overwrite their scratch only after their output is copied to the
+caller's named accumulator. MUL and DIVMOD are iterative and do not
+recursively call another large arithmetic routine.
+
+For RSA, N,c,e,p,q,phi,d,u,t,z and a few counters occupy fewer than
+sixteen main slots, with products in two-slot pairs. The message is
+w+4 bytes, less than two slots for these profiles. For DH, p,q,g,X,C,
+Z,x,M,m,J and counters likewise use fewer than sixteen main slots.
+The framed DH message has B bytes as enumerated in the note. For
+all 50 registered profiles, 8B<=24n; this inequality follows directly
+from B=42+28+len(profile_id)+6 ceil(b/8) and the profile widths, and
+is checked in the profile-account audit. Together these fit 48 slots.
+Merge records fit two n-bit slots each since r<n; even retaining four
+records and the cursors fits slots112..143.
+
+The SHA schedule, state and working temporaries use a separate 16384-bit
+area as inventoried in section 6. The full input message remains in
+the main bank. Primitive scratch and SHA scratch need not be live
+simultaneously, but counting both makes the bound conservative.
+
+RSA has no dynamic factor table, giving 256n+16384 bits in total.
+DH additionally reserves both complete padded arrays, giving
+2ms+256n+16384 bits. No previous candidate history, table of powers
+outside those arrays, recursion stack growing with the input, or
+answer-dependent advice is omitted. These are bit-storage bounds
+for this algorithm, not the resident-set size of the Python witness.
+
+11. Symbolic oracle reductions and scope
+
+The security sections in both notes also contain ideal-hash reductions.
+Those are different from the concrete attacks just counted. They introduce
+Q (query count), ell (maximum query length), and a bounded table simulator,
+with actual fair-bit draws charged. Each note states the simulator's
+record layout, per-slot operations, total overhead and additional memory.
+The DH note also charges query-index selection and its probability loss;
+the RSA note charges candidate exponentiations. Reading only the phrase
+"random-oracle reduction" is not a substitute for those accounts.
+
+The resource conversion does NOT supply a numerical CDH or RSA-inversion
+hardness premise or establish replacement of the ideal oracle by SHA-256.
+Those remain named assumptions with an explicit parameterized meaning.
+Conversely the constructive attacks above evaluate the actual SHA-256
+function after recovering its input and need neither ideal-hash assumption.
+This distinction is why there is no need to turn a missing multiplication
+cost proof into a cryptographic "assumption".
+
+12. Reproducible checks and limits
+
+From the repository root:
+
+  python scripts/check_bit_ram_primitives.py --check docs/evidence/bit-ram-primitives-20261130.json
+  python scripts/check_attack_account_profiles.py --check docs/evidence/attack-account-profiles-20261130.json
+  python scripts/check_rsa_v5_attack.py --check docs/evidence/rsa-v5-attack-bounds-20261130.json
+
+The first checker implements actual bit-vector algorithms: every XOR, AND,
+OR, NOT, selector and fixed-address bit transfer increments the counter.
+It does not ask the budget functions how much to charge for a multiplication.
+The integer arithmetic used to check answers is outside the measured path.
+It exhaustively checks small inputs and uses a fixed seed for wider inputs;
+SHA-256 cases straddle padding boundaries. Compare, subtraction, carry,
+zero exponent, zero/nonunit bases and maximal-width products are exercised.
+The output includes the case counts, tightest observed budget fraction and
+source hashes. This gives evidence independent of simply summing the same
+macro formulas, though the checker and proof were written in the same pass.
+
+The second checker substitutes all 50 DH and 50 RSA configurations into
+the setup/storage inequalities, checks the exact hash-message sizes, and
+replays the component sums and primitive envelopes. It does not execute
+astronomical BSGS tables or full-size trial division.
+
+Neither checker measures peak data storage, compiles the entire attack
+to a machine-checked trace, audits the random generator, or proves the
+absence of bugs in all underlying software. Peak storage and table-control
+are justified by the explicit allocation and ledgers above. Independent
+review can check those finite objects without reconstructing an algorithm.
+If an allocation or ledger is wrong, that is a defect to fix with new
+evidence, not a scientific premise to hide from the reader.
+
+Primary sources and attribution
+
+- Menezes, van Oorschot and Vanstone, Handbook of Applied Cryptography,
+  Chapter 14: arithmetic algorithms. The concrete conservative constants,
+  allocation and call census here are local derivations, not constants
+  attributed to the handbook.
+  https://cacr.uwaterloo.ca/hac/about/chap14.pdf
+- The same handbook, Chapter 3: factoring and discrete logarithm algorithms.
+  https://cacr.uwaterloo.ca/hac/about/chap3.pdf
+- FIPS 180-4, sections 5 and 6.2: SHA-256 padding, schedule and compression.
+  https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.180-4.pdf
+- NIST IR 8413-upd1, Appendix B: context for bit-operation RAM accounting.
+  The exact local conventions remain those in section 1/common.py;
+  this is not an assertion of NIST validation of the counts.
+  https://nvlpubs.nist.gov/nistpubs/ir/2022/NIST.IR.8413-upd1.pdf
+
+Prepared by an AI assistant for local research review. Classical algorithms
+and standard hash definitions are attributed above. The source-level resource
+accounting is new explanatory work for these drafts; it has not received
+independent scientific approval.

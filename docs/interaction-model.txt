@@ -321,12 +321,32 @@ scales belong to each scheme. The map remains its existing authenticated view.
 Summary revisits retain valid rows during quiet refresh and preserve row focus;
 account/access changes clear both panels and retire pending completions. Home
 entry and brand navigation start at the top, while Back/Forward keep native
-history. Existing #challenge links still identify the Schemes catalogue. OAuth
+history. Home's entrance sequence runs only when the document loads directly
+into Home; navigating there after loading another page reveals it immediately.
+Leaving Home also settles the sequence for the rest of that document's visit.
+Existing #challenge links still identify the Schemes catalogue. OAuth
 accepts #home as a local return destination; callback authority stays unchanged.
 
 Profile statistics begin with Place on leaderboard, followed by Points and
-Accepted proposals. The ordinal place links to Leaderboard and its suffix is
-smaller and regular weight. Missing/pending ranks show a dash. Rank now shares
+Accepted scheme proposals, matching the Leaderboard column. The ordinal place
+links to Leaderboard and its suffix is smaller and regular weight. Missing/pending
+ranks show a dash. Rank now shares
 the account-owned profile summary and its existing invalidation/focus rules;
 no rank appears in the public or pending profile heading. Homepage scheme and
 bounty progress columns share equal widths and stack on narrow screens.
+
+The header joins the points balance and account icon within one rounded control,
+with a vertical divider. The entire control is one researcher-profile link.
+Hovering anywhere on it opens a menu containing only My activity and Sign out,
+with steady fill and text colours across the balance, divider and icon. Points
+help remains available on Leaderboard and in the site guide. The exact profile
+URL and account-specific accessible label identify the user. Keyboard focus
+opens the menu; arrow keys reach its actions and Escape closes it and returns
+focus to the combined link. A touch tap opens the profile and leaves the menu
+available for its actions. Account/access changes retain the existing clearing
+and stale-response guards.
+
+Notes use compact rectangles with a thin outline, faint fill and small gaps.
+Titles retain their existing typography; votes stay in the outer margin. On
+mobile, author and publication status share a line below the title. This is the
+normal Notes presentation; the temporary local comparison choices are removed.

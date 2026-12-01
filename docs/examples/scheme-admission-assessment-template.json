@@ -1,0 +1,95 @@
+{
+  "format": "crucible-admission-assessment-draft-v1",
+  "template_only": true,
+  "notice": "Illustrative review-note attachment, not an accepted API schema or authorization to admit a scheme. Null means not supplied; an empty list does not attest completeness.",
+  "policy": "docs/scheme-admission-draft.txt, updated 2026-12-01; byte defaults apply to numerical-list feasibility, not map inclusion; enforcement not enabled",
+  "requested_uses": [],
+  "requested_uses_guidance": "State map inclusion, numerical challenges, or both. This attachment is illustrative; use existing proposal/request routes, not new unsupported API fields.",
+  "candidate": {
+    "scheme_id": null,
+    "release": null,
+    "configuration_ids": [],
+    "specification_sha256": null,
+    "implementation_closure_sha256": null,
+    "supporting_note_references": [],
+    "reference_note_fields": ["note_id", "revision", "content_sha256", "section_id"]
+  },
+  "summary": {
+    "human_explanation": null,
+    "outcome": "not-run",
+    "main_reason": null,
+    "limits_of_assessment": null,
+    "proposed_inclusion_scope": null
+  },
+  "security": {
+    "game": null,
+    "adversary_and_oracles": null,
+    "claimed_target_and_basis": null,
+    "classical_assessment": null,
+    "quantum_assessment": null,
+    "unproved_premises": [],
+    "assessed_attacks": [],
+    "missing_or_disputed_comparisons": [],
+    "lower_bound_established": false
+  },
+  "correctness": {
+    "claimed_bound": null,
+    "probability_scope": null,
+    "configuration_coverage": null,
+    "reasoning_and_premise_references": [],
+    "abort_and_conditioning_treatment": null
+  },
+  "resources": {
+    "envelope_applies_to": "numerical-challenge list; map-only costs remain disclosed without this cutoff",
+    "reference_configuration_id": null,
+    "public_setup_bytes": null,
+    "public_key_bytes": null,
+    "ciphertext_bytes": null,
+    "benchmark_receipt_references": [],
+    "comparison_profile": null,
+    "operation_time_observations": null,
+    "whole_worker_memory_observations": null,
+    "capped_worker_receipt_references": [],
+    "applied_time_and_memory_policy": null,
+    "timeouts_oom_aborts_and_setup_costs": null,
+    "memory_measurement_scope": null,
+    "exceptions_and_tradeoffs": []
+  },
+  "novelty": {
+    "closest_prior_work": [],
+    "closest_map_entries": [],
+    "differentiator": null,
+    "shared_and_different_assumptions": null,
+    "known_reductions_and_attack_transfer": null,
+    "existing_entry_or_new_construction_reason": null,
+    "unresolved_relationships": null
+  },
+  "screen": {
+    "model_snapshot": null,
+    "prompt_sha256": null,
+    "tool_and_source_identities": [],
+    "budget": {
+      "wall_seconds": 3600,
+      "agents": 1,
+      "cpu_seconds": null,
+      "memory_bytes": null,
+      "storage_bytes": null,
+      "input_tokens": null,
+      "output_tokens": null,
+      "spend_limit_usd": null,
+      "enforcement_status": "not-configured"
+    },
+    "started_at": null,
+    "finished_at": null,
+    "run_evidence": [],
+    "actual_usage": null,
+    "ambiguous_provider_costs": null,
+    "interruptions_or_unrun_checks": []
+  },
+  "review": {
+    "status": "not-reviewed",
+    "reviewer_identity": null,
+    "exact_assessment_sha256": null,
+    "rationale": null
+  }
+}

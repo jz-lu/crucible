@@ -1,0 +1,96 @@
+{
+  "format": "crucible-bounded-prime-field-roots-v1",
+  "checks": {
+    "polynomial_cases": 864,
+    "fully_split_cases": 80,
+    "explicit_exhaustion_cases": 2,
+    "maximum_field_action_budget_fraction": 0.00537109375
+  },
+  "pair_split_probabilities": [
+    {
+      "prime": 3,
+      "split_probability": "2/3"
+    },
+    {
+      "prime": 5,
+      "split_probability": "16/25"
+    },
+    {
+      "prime": 7,
+      "split_probability": "30/49"
+    },
+    {
+      "prime": 11,
+      "split_probability": "70/121"
+    },
+    {
+      "prime": 17,
+      "split_probability": "160/289"
+    }
+  ],
+  "bounded_uniform_sampling": [
+    {
+      "prime": 3,
+      "accepted_tapes_per_residue": 5,
+      "failure": "1/16"
+    },
+    {
+      "prime": 5,
+      "accepted_tapes_per_residue": 11,
+      "failure": "9/64"
+    },
+    {
+      "prime": 7,
+      "accepted_tapes_per_residue": 9,
+      "failure": "1/64"
+    },
+    {
+      "prime": 11,
+      "accepted_tapes_per_residue": 21,
+      "failure": "25/256"
+    }
+  ],
+  "illustrative_root_setup_capacity": {
+    "model_id": "crucible-bit-ram-v1",
+    "kind": "bounded-prime-field-root-extraction",
+    "status": "derived-component-bound; not independently reviewed",
+    "degree_capacity": 9,
+    "prime_bit_capacity": 71,
+    "calls": 1180591620717411303424,
+    "split_attempts": 128,
+    "draw_attempts": 128,
+    "coefficient_action_bound": 58993313,
+    "actions_per_algebra_block": 20992000,
+    "maximum_split_trials_per_call": 1024,
+    "algebra_bound_per_call": 1269347317158400000,
+    "sampling_bound_per_call": 1196750848,
+    "initialization_bound_per_call": 16783808,
+    "work_bound": 1498580807850023572273698529639338607168,
+    "log2_work": 130.13879258088252,
+    "local_memory_bits": 2097991,
+    "split_failure_bound": "1/36028797018963968",
+    "sampling_failure_bound": "9/281474976710656",
+    "failure_bound": "1153/36028797018963968",
+    "log2_failure_bound": -44.82882320234823,
+    "heuristic_assumptions": [],
+    "randomness_convention": "Independent uniform tape bits, each consumed bit charged one operation, as in the existing bounded coding-attack samplers.",
+    "limits": [
+      "Prime generation, primality certification and coefficient reduction are caller work.",
+      "Local storage is reused; retention of all roots across calls is additional storage.",
+      "No prime-power lifting, root-density or relation-yield claim is included.",
+      "Random bits are independent uniform tape bits charged one operation each."
+    ]
+  },
+  "source_sha256": {
+    "crucible/attack_models/ram_poly_roots.py": "5bf15195544d17156aba51f84ea046f6b8e0b62871f8199c1b48b4750e6b4884",
+    "scripts/check_ram_poly_roots.py": "99464db592d89155abe9ea3a76a3fc42289681e916e9c69a3eda809a1c73663d",
+    "crucible/attack_models/common.py": "0c1cefa286eaa540931c989ab1a6b6b3a1d9ba86d61dc2f6303d0f3925ef1393",
+    "crucible/attack_models/codes.py": "7bc23052a4e1f619a66fff7945e436d739921bed8563da79d9fb1d446a294744"
+  },
+  "limits": [
+    "This checker executes finite-field arithmetic, not an independent bit-level interpreter.",
+    "The mathematical coefficient-action translation supplies the finite RAM account.",
+    "Reproducible PRNG witnesses do not establish the random-bit distribution used by the theorem.",
+    "Prime generation, input reduction, lifting and relation yield remain separate obligations."
+  ]
+}

@@ -1,0 +1,152 @@
+## 2. Compact weighted covers of prime-power divisibility
+
+The prime-field routine above can supply all roots at each step of this construction. The lifting itself is deterministic. This is a weighted congruence representation, not a claim that a polynomial has at most its degree many roots modulo a prime power.
+
+### 2.1 Result and contract
+
+Let p be a known prime, f in Z[X] a nonconstant polynomial of degree d, primitive modulo p (some coefficient is a p-adic unit), and K>=1 a valuation cap. A successful construction returns records (R,q,nu) with q=p^e, 1<=e<=K, 0<=R<q and positive integer nu, such that for every integer x,
+
+\[
+\min(v_p(f(x)),K)=\sum_{\substack{(R,q,\nu)\\x\equiv R\pmod q}}\nu .
+\]
+
+Use the convention that the left side is K when f(x)=0. There are at most d records at any depth e and at most dK altogether. There are at most 1+dK primitive-polynomial nodes on which root finding could be requested. No squarefreeness, unramified-prime condition or hypothesis about root distribution is required.
+
+Nested records deliberately overlap: their weights add successive parts of the valuation. Distinct branches are disjoint. The records are not an unweighted list of roots modulo p^K.
+
+### 2.2 Construction and correctness
+
+A node carries (g,R,p^e,V), satisfying the polynomial identity
+
+\[
+f(R+p^eY)=p^Vg(Y),
+\]
+
+where g is primitive modulo p. Start with (f,0,1,0). If g modulo p is a nonzero constant, the branch ends. Otherwise find every distinct root r of g modulo p. Form
+
+\[
+g(r+pY)=p^c g_r(Y),\qquad
+c=\min_i v_p([Y^i]g(r+pY)).
+\]
+
+The translated polynomial is nonzero and its content exponent c is at least one. Divide all its coefficients by p^c; g_r is again primitive. Emit the class
+
+\[
+R'=R+p^e r,\quad q'=p^{e+1},\quad
+\nu=\min(c,K-V).
+\]
+
+If V+c<K and g_r modulo p has positive degree, recurse with (g_r,R',q',V+c). Otherwise the branch ends. A root-extraction failure aborts the entire construction; it never silently returns an incomplete cover.
+
+For any x in the current class, its next base-p digit selects exactly one child when g at that digit vanishes modulo p. If it does not vanish, its valuation is exactly V and no further contribution is needed. If it vanishes, the displayed identity adds c to the valuation. Induction down the selected branch proves the sum formula; clipping the last contribution gives exactly the capped valuation. Since each step adds at least one to V, termination takes at most K digit steps. This also proves the result for a zero of f.
+
+### 2.3 Why repeated roots do not make the representation explode
+
+Let the reduction of g have degree D, and let r be a root of multiplicity m. Expand
+
+\[
+g(r+Z)=\sum_i h_i Z^i.
+\]
+
+Then p divides h_i for i<m, while h_m is a unit. In g(r+pY), coefficient i is p^i h_i. Consequently 1<=c<=m. After division by p^c, all coefficients with i>c vanish modulo p; hence
+
+\[
+\deg(g_r\bmod p)\le c\le m.
+\]
+
+The sum of multiplicities of all roots of the nonzero degree-D reduction is at most D. Thus the sum of child residual degrees is no larger than the parent's residual degree. Starting with at most d, the sum of residual degrees at every depth stays at most d. Each new child corresponds to a root and consumes at least one unit of this degree budget. Therefore at most d records occur at any depth and at most dK records overall. This argument includes degree drops and branches ending in a nonzero constant.
+
+For example, X^2 modulo 2^40 has 2^20 roots. Its complete capped valuation function is represented here by just 20 nested weighted classes. Enumerating its million roots is unnecessary.
+
+Compact treatment of prime-power root sets is established computational-number-theory practice; Dwivedi–Mittal–Saxena give a more general deterministic counting framework. Here actual prime-field root extraction is randomized with the proved finite failure bound above. The simple weighted construction and concrete RAM envelope are spelled out separately.
+
+### 2.4 Coefficient sizes and finite setup
+
+Suppose the magnitudes of the input coefficients are below 2^c0, p<2^b, and the degree capacity is d. At a node of depth e<=K, its polynomial is f(R+p^eY)/p^V with 0<=R<p^e. Absolute Taylor coefficients before content division are bounded by
+
+\[
+2^{c0}(d+1)2^d p^{ed}.
+\]
+
+This follows by bounding each binomial coefficient by 2^d and summing at most d+1 terms. Signed coefficients and cancellation do not invalidate this bound on absolute intermediate sums. Use the following conservative signed-integer capacity:
+
+\[
+C=c0+dbK+d+\operatorname{bitlength}(d+1)+2.
+\]
+
+Let s(v) be the least power of two at least v, E=dK, N0=1+E, and allocate
+
+\[
+S=16s(N0+1)s(d+1)s(C)
+\]
+
+local bits for a depth-first stack, coefficient work banks and output records. It is enough even to retain one padded polynomial per possible node; the actual live stack is smaller. The factor 16 covers translations, quotient/remainder buffers and record fields. For Q input calls, put a=max(bitlength(S),bitlength(N0 Q)); include scratch as in the executable account.
+
+Charge one signed-integer action by
+
+\[
+J_C=\operatorname{DIVMOD}(C)+128(C+a+1).
+\]
+
+The declared division envelope dominates an integer multiplication or addition. The linear allowance covers signed normalization, coefficient zero tests, transfers, index/control operations and stack bookkeeping. Full products may use 2C temporary bits; the proven coefficient bound permits returning the C-bit result by fixed wiring. The allocation includes these temporaries.
+
+One edge uses at most 16(d+1)^2 such actions. To see this, form g(r+pY) by Horner composition: at most d+1 rounds, each with at most d+1 coefficient positions, two multiplies and two adds per position. Clearing/degree handling fits another quadratic allowance. To remove content, repeatedly divide every coefficient by p and retain the quotient bank only when every remainder is zero. There are at most d successful rounds and one final test, by c<=m<=d. This takes at most (d+1)^2 divisions, with scans and bank switches in the action allowance. Creating R',q',nu and a stack entry fits the remaining margin.
+
+At each of at most N0 nodes, reduce at most d+1 integer coefficients modulo p, locate the leading nonzero residue, and normalize by its field inverse. Allow
+
+\[
+(d+1)\{J_C+\operatorname{MODPOW}(b,b)+128(b+a+1)\}
+\]
+
+per node. Invoke the prime-field root account with degree capacity d, bit capacity b and at most QN0 calls. Its union-bound failure budget applies even though the polynomials are chosen adaptively: each fresh invocation has the same conditional guarantee.
+
+Add Q E 16(d+1)^2 J_C for translations, the node-normalization costs, the root-extraction budget, and Q[8S+128(a+C+d+1)] for writable-bank initialization/setup. Leave resident input slots untouched. The executable account adds the outer Q-call control and reports reused local storage; retaining all records across calls is an additional caller allocation. All these counts are finite. No generic polynomial operation or Hensel-lifting oracle is unit cost.
+
+### 2.5 Homogeneous polynomial values on a sieve line
+
+For a polynomial of degree d define F(a,b)=b^d f(a/b). If p does not divide b, choose x congruent to a/b modulo p^K. Then F(a,b) is congruent to b^d f(x) modulo p^K, so its capped valuation is the sum of nu over records satisfying
+
+\[
+a\equiv bR\pmod q.
+\]
+
+No inverse is computed by the executing sieve: this is the proof of the congruence condition. On a line a=U+j, 0<=j<L=2^ell, the starting residue is s=(bR-U) mod q.
+
+If q<=L, use the ordinary progression (s,q,nu*w_p). If q>L, it has at most one in-line hit: use (s,L,nu*w_p) when s<L and an inactive start L otherwise. The existing progression kernel therefore handles both cases after charged normalization.
+
+When p divides b, skip the record. For a primitive pair gcd(a,b)=1 and a polynomial with unit leading coefficient modulo p (in particular a monic one), F(a,b)=c_d a^d modulo p is a unit, so this is exact. For other pairs the skip merely undercounts the valuation. A nonmonic polynomial whose leading coefficient vanishes modulo p needs additional treatment; the primitive-input condition alone does not justify exactness in that case.
+
+### 2.6 Bit-level cost of line preparation
+
+Each existing record stores p, t=b mod p, R, q and s=(bR-U) mod q, plus its weighted contribution. All five integer fields have k-bit capacity within a fixed public normalization body. Across lines update
+
+\[
+t\leftarrow(t+1)\bmod p,\qquad s\leftarrow(s+R)\bmod q.
+\]
+
+Thus no multiplication, division or root computation is repeated per line. These two modular additions each cost at most 24(k+1) in the existing model.
+
+Let w=ell+1, h be the score width and u the record counter width. Store records in padded banks of a common public maximum capacity; an existence bit and u-bit width tag select one of the fixed public k-specific programs. Empty slots produce inactive descriptors without reading uninitialized fields. The supplied tags are constructed within the public maximum and validated by that construction. A binary decision tree uses at most u branches; it contains only the valid width cases, so its code is polynomial in the public width limit.
+
+Read five k-bit fields and the h-bit weight; reduce t to its nonzero flag; compare q with L and s with L using max(k,w)-bit comparisons; select the normalized w-bit start/step; write the 2w+h descriptor bits. Perform the two modular additions and write the updated counters. The finite per-record allowance is
+
+\[
+D_{\rm line}(k)=56k+16\max(k,w)+8w+2h+24u+96.
+\]
+
+The 24u term covers the outer counter as well as reading and branching on the width tag. Padded bit-addressed banks make each transfer's address a fixed bank tag, index and lane concatenation. Any outer record generation or global retained storage is a separate stage, not hidden in this formula.
+
+A separate bit interpreter executes the loads, Boolean comparisons, selectors, full adders/subtractors, modular selections, stores, tags and control. It checks 1440 record/line combinations, including p|b and q>L, against exact integer arithmetic; every trace fits the allowance.
+
+### 2.7 Validation and scope
+
+Run:
+
+    python scripts/check_ram_poly_roots.py --check docs/evidence/ram-poly-roots-20261130.json
+    python scripts/check_ram_valuation_sieve.py --check docs/evidence/ram-valuation-sieve-20261130.json
+
+The second checker covers 1524 polynomials, 212490 integer valuations, 59472 homogeneous valuations and 360 complete line cases. It also checks 1686 local multiplicity/degree inequalities, compares bounded root extraction against an exhaustive root oracle, and verifies that a root failure is propagated.
+
+The coefficient-operation witnesses support the general setup derivation; they are not bit-level traces of the whole root tree. The line-preparation witness does execute elementary bit operations. Neither type of check replaces the mathematical proof, and no independent review or proof-assistant certification is claimed.
+
+The construction determines divisibility and operation budgets. It does not assert that the resulting values are smooth often enough, that their relations have useful rank, or that a factoring algorithm recovers a key.

@@ -1,0 +1,3361 @@
+{
+  "format": "crucible-selected-nfs-factorizations-v1",
+  "checks": {
+    "exhaustive_rectangular_divisions": 32512,
+    "wide_rectangular_divisions": 200,
+    "independent_norm_factorizations": 180,
+    "identical_retained_relations": 90,
+    "quota-shortfall": 7,
+    "quota-reached": 1,
+    "actual_rsa_identical_parity_columns": 1212,
+    "complete_probability_preserved": 3
+  },
+  "profiles": [
+    {
+      "modulus": 32825,
+      "degree": 2,
+      "bound_log2": 8,
+      "side_log2": 1,
+      "retained": 2,
+      "status": "quota-shortfall"
+    },
+    {
+      "modulus": 32825,
+      "degree": 2,
+      "bound_log2": 8,
+      "side_log2": 2,
+      "retained": 1,
+      "status": "quota-reached"
+    },
+    {
+      "modulus": 134217785,
+      "degree": 3,
+      "bound_log2": 8,
+      "side_log2": 2,
+      "retained": 1,
+      "status": "quota-shortfall"
+    },
+    {
+      "modulus": 134217785,
+      "degree": 3,
+      "bound_log2": 9,
+      "side_log2": 3,
+      "retained": 1,
+      "status": "quota-shortfall"
+    },
+    {
+      "modulus": 549755813947,
+      "degree": 4,
+      "bound_log2": 9,
+      "side_log2": 3,
+      "retained": 0,
+      "status": "quota-shortfall"
+    },
+    {
+      "modulus": 9223372036854775865,
+      "degree": 5,
+      "bound_log2": 10,
+      "side_log2": 3,
+      "retained": 0,
+      "status": "quota-shortfall"
+    },
+    {
+      "modulus": 134217785,
+      "degree": 2,
+      "bound_log2": 8,
+      "side_log2": 6,
+      "retained": 34,
+      "status": "quota-shortfall"
+    },
+    {
+      "modulus": 8589934649,
+      "degree": 2,
+      "bound_log2": 9,
+      "side_log2": 8,
+      "retained": 51,
+      "status": "quota-shortfall"
+    }
+  ],
+  "complete_3072_bit_accounts": [
+    {
+      "model_id": "crucible-bit-ram-v1",
+      "kind": "conditional-complete-rsa-kem-nfs-recovery",
+      "status": "research derivation; finite heuristics uncalibrated; not independently reviewed",
+      "parameters": {
+        "modulus_bits": 3072,
+        "degree": 8,
+        "bound_log2": 67,
+        "side_log2": 70,
+        "scale": 32,
+        "polynomial_strategy": "eisenstein",
+        "relation_limit": null,
+        "extra_rows": 2575,
+        "kernel_surplus": 32,
+        "character_margin": 32,
+        "discount_bits": 2,
+        "collection_strategy": "selected",
+        "attempts": 2,
+        "useful_exception": "1/4",
+        "smoothness_probability_slack": "1/100",
+        "character_probability_slack": "1/100"
+      },
+      "character_stage": {
+        "model_id": "crucible-bit-ram-v1",
+        "kind": "conditional-nfs-algebraic-square-dependency",
+        "status": "derived-stage-composition; not independently reviewed",
+        "parameters": {
+          "modulus_bits": 3072,
+          "degree": 8,
+          "bound_log2": 67,
+          "side_log2": 70,
+          "scale": 32,
+          "polynomial_strategy": "eisenstein",
+          "relation_limit": null,
+          "extra_rows": 2575,
+          "kernel_surplus": 32,
+          "character_margin": 32,
+          "discount_bits": 2,
+          "collection_strategy": "selected"
+        },
+        "obstruction": {
+          "discriminant_upper_bound": 158980253525817211083804687072427637766002364564162991220512408832476914729589278194637170481807809717850611152666929274867487194895966515958408218621537542062379548823136188455177267519953704177505360862266738468795512759716305294278086718147728233901858430341305097871883062914494589434800418408216369375628323546727211018388711179968621339145354934699841536594064387969679104700437090634566242470050489618664414281819878314979271122797120171546315843910446733553139901120295556969176623239365623530719971052844176786814654063530787994896975448117759527237683260015574589161666154508893365166395893089921144793849677349271713887571930122371997734242343388956446919686742237797586107674816253176410139910523726901063009550740551511834345308800307471227790844721402091329802787920809751613321412028757539442968145378142882072677141179274897380960355153299005161359152832333841160848531342454741439297478334583234283974728458491582721540947944712619493952799059905313707061261889071453178065310554019273547528567902342861428859796567934638436983616748938074815972049017847621444707978201315909134091204779462057825931559505420896809100287768812906325387712028692625143159153358644598587167277420259147833257019735546613543197072845216447154344991062996770973490621441086169206128204562050647258913465689741304632946967301358047715947116676471593693127614624523548701139713112614114601849525823369444537372491610476859828616518600855800970334983416495361980289835187200542113792,
+          "discriminant_bit_capacity": 4901,
+          "dimension_upper_bound": 2543,
+          "half_discriminant_bits": 2451,
+          "order": "natural binary-form order of discriminant Disc(f)",
+          "heuristic_assumptions": []
+        },
+        "character_count": 2575,
+        "character_selection": "First simple pairs (q,r), ordered by q then r, with B<q<2B.",
+        "character_hypothesis_id": "gnfs-finite-character-separation-v1",
+        "assumed_character_failure_bound": "1/4294967296",
+        "heuristic_assumptions": [
+          "gnfs-smooth-tail-v1",
+          "gnfs-finite-character-separation-v1"
+        ],
+        "dependency": {
+          "model_id": "crucible-bit-ram-v1",
+          "kind": "nfs-collection-and-integer-parity-dependencies",
+          "status": "derived-stage-composition; not independently reviewed",
+          "parameters": {
+            "modulus_bits": 3072,
+            "degree": 8,
+            "bound_log2": 67,
+            "side_log2": 70,
+            "scale": 32,
+            "polynomial_strategy": "eisenstein",
+            "relation_limit": null,
+            "extra_rows": 2575,
+            "kernel_surplus": 32,
+            "collection_strategy": "selected"
+          },
+          "norm_bit_capacities": {
+            "rational": 413,
+            "algebraic": 915
+          },
+          "distinct_prime_capacities": {
+            "rational": 81,
+            "algebraic": 154
+          },
+          "nonzeros_per_column_bound": 236,
+          "uncompacted_list_capacity": 1329,
+          "matrix_preparation_bound": 1489553794706445241181004280832,
+          "matrix_preparation_address_bits": 94,
+          "matrix_preparation_scratch_bits": 465920,
+          "solver": {
+            "model_id": "crucible-bit-ram-v1",
+            "kind": "bounded-binary-kernel-sampler",
+            "status": "derived-component-bound; not independently reviewed",
+            "rows": 40886969045575655866,
+            "columns": 40886969045575655898,
+            "entry_capacity": 9649324694755854791928,
+            "field_bits": 73,
+            "dense_tail": {
+              "rows": 2575,
+              "block_bits": 58,
+              "blocks": 45,
+              "widths": [
+                58,
+                58,
+                58,
+                58,
+                58,
+                58,
+                58,
+                58,
+                58,
+                58,
+                58,
+                58,
+                58,
+                58,
+                58,
+                58,
+                58,
+                58,
+                58,
+                58,
+                58,
+                58,
+                58,
+                58,
+                58,
+                58,
+                58,
+                58,
+                58,
+                58,
+                58,
+                58,
+                58,
+                58,
+                58,
+                58,
+                58,
+                58,
+                58,
+                58,
+                58,
+                58,
+                58,
+                58,
+                23
+              ],
+              "pattern_bits": 117754470851257888986240,
+              "pattern_bank_extent": 212506491729134034616320,
+              "table_entries": 288230376151711744,
+              "table_entries_over_blocks": 12682136550683705344,
+              "forward_bound": 5823373578625794227449331,
+              "transpose_bound": 5802942656642642774252347,
+              "validation_bound": 5229034471238670632795220
+            },
+            "attempts": 2,
+            "field_candidates": 4672,
+            "address_bits": 86,
+            "offset_bits": 74,
+            "row_index_bits": 66,
+            "field_arithmetic": {
+              "degree": 73,
+              "multiply_bits": 21908,
+              "inverse_bits": 3198649,
+              "binary_polynomial_gcd_bits": 51868672,
+              "scratch_bits": 350464
+            },
+            "one_scatter_bound": 22156572877199992640293875,
+            "one_gather_bound": 21374826591588222474320243,
+            "one_operator_bound": 45454640718754002815994418,
+            "one_dot_bound": 961620624982893851070630,
+            "matrix_validation_bound": 26130534821275037079168538,
+            "field_setup_bound": 8736524853524,
+            "one_attempt": {
+              "cold_initialization": 1894616378152986708083162,
+              "random_sampling": 254848478061073063168586,
+              "scalar_sequence": 3795640481545440786512801305149229813759507380,
+              "berlekamp_massey": 177352002692709937460292297402532615274934236,
+              "reconstruction": 1897942278102074965173045250007572937341608275,
+              "verification": 23238074095424514314412897,
+              "remaining_control": 837365126053389432811520
+            },
+            "one_attempt_bound": 5870934762340225689172363756637027329894526056,
+            "work_bound": 11741869524680451378370858048095338433393085310,
+            "log2_work": 153.04035449552006,
+            "matrix_bits": 1358101563817840986308096,
+            "working_bits": 73347228986864570471130,
+            "scratch_bits": 20480,
+            "memory_bits": 1431448792804705556799706,
+            "log2_memory": 80.24375033904991,
+            "field_failure_bound": "1/4294967296",
+            "coupling_error_per_attempt": "20443484522787827941/1180591620717411303424",
+            "nonzero_dependency_success_lower_bound": "4384277225448379797668269067761899928220537585282265/5986310706507378352962293074805895248510699696029696",
+            "nonzero_dependency_success_lower_bound_decimal": 0.7323838404649596,
+            "heuristic_assumptions": [],
+            "complete_attack": false,
+            "limits": [
+              "Input construction and relation/character correctness are caller obligations.",
+              "All returned vectors are verified binary dependencies; zero is an allowed sampler output.",
+              "A binary dependency alone does not establish algebraic squarehood or a useful factor.",
+              "This is a scalar construction, not a bound for a tuned block-Wiedemann implementation."
+            ]
+          },
+          "collection_work_bound": 24056244945186204770714365783785967770723627886,
+          "dependency_work_bound": 11741869524680452867924652754540579614397366142,
+          "log2_dependency_work": 153.04035449552006,
+          "work_bound": 35798114469866657638639018538326547385120994028,
+          "log2_work": 154.6485759658107,
+          "memory_bits": 41136416536102986204184728,
+          "log2_memory": 85.08861849587763,
+          "dependency_success_given_collection": "4384277225448379797668269067761899928220537585282265/5986310706507378352962293074805895248510699696029696",
+          "collection_success": "Requires the separately stated finite smoothness hypothesis and root-success account.",
+          "complete_attack": false,
+          "limits": [
+            "Dense tail allocation and products are charged; the caller must construct and justify its extra rows.",
+            "An integer norm-square dependency does not yet imply an algebraic square or a useful factor.",
+            "All factor-base rows retain their unconditional capacity; no mean-root-count heuristic is used."
+          ]
+        },
+        "character_root_account": {
+          "model_id": "crucible-bit-ram-v1",
+          "kind": "bounded-prime-field-root-extraction",
+          "status": "derived-component-bound; not independently reviewed",
+          "degree_capacity": 8,
+          "prime_bit_capacity": 68,
+          "calls": 147573952589676412928,
+          "split_attempts": 128,
+          "draw_attempts": 128,
+          "coefficient_action_bound": 51894584,
+          "actions_per_algebra_block": 14556672,
+          "maximum_split_trials_per_call": 896,
+          "algebra_bound_per_call": 677604956764409856,
+          "sampling_bound_per_call": 906063872,
+          "initialization_bound_per_call": 16783552,
+          "work_bound": 99996841900269160603265310727813988904,
+          "log2_work": 126.23322204325211,
+          "local_memory_bits": 2097988,
+          "split_failure_bound": "7/2305843009213693952",
+          "sampling_failure_bound": "7/2251799813685248",
+          "failure_bound": "7175/2305843009213693952",
+          "log2_failure_bound": -48.191236883549585,
+          "heuristic_assumptions": [],
+          "randomness_convention": "Independent uniform tape bits, each consumed bit charged one operation, as in the existing bounded coding-attack samplers.",
+          "limits": [
+            "Prime generation, primality certification and coefficient reduction are caller work.",
+            "Local storage is reused; retention of all roots across calls is additional storage.",
+            "No prime-power lifting, root-density or relation-yield claim is included.",
+            "Random bits are independent uniform tape bits charged one operation each."
+          ]
+        },
+        "character_setup_bound": 99996841926195928058046281424953387048,
+        "character_matrix_build_bound": 5579790622889504080321120259520,
+        "character_evaluation_bound_per_entry": 52994496,
+        "character_address_bits": 94,
+        "prime_table_memory_bits": 37778931862957161709568,
+        "collection_yield": {
+          "kind": "conditional-finite-gnfs-smoothness-tail-model",
+          "parameters": {
+            "modulus_bits": 3072,
+            "degree": 8,
+            "bound_log2": 67,
+            "side_log2": 70,
+            "discount_bits": 2,
+            "extra_rows": 2575,
+            "kernel_surplus": 32,
+            "dickman_mesh": 1024,
+            "dickman_precision": 192
+          },
+          "hypothesis_id": "gnfs-smooth-tail-v1",
+          "primitive_trials_lower": 807632888907452450894019765911156232780766,
+          "quota_upper": 40886969045575655898,
+          "rational_norm_bits": 413,
+          "algebraic_norm_bits": 915,
+          "rho_rational_interval": [
+            "37136601755506653828192271477687135686918083905265091/3138550867693340381917894711603833208051177722232017256448",
+            "75647054245060747872967749823031132948674013202123365/6277101735386680763835789423207666416102355444464034512896"
+          ],
+          "rho_algebraic_interval": [
+            "117971622465511812047249875848079224732801/6277101735386680763835789423207666416102355444464034512896",
+            "31135389276037840735737130350453445506053/1569275433846670190958947355801916604025588861116008628224"
+          ],
+          "joint_density_lower_in_model": "4381065161952694160387334818072859566565082553917063859417873530782985660066991693431547949891/78804012392788958424558080200287227610159478540930893335896586808491443542994421222828532509769831281613255980613632",
+          "mean_lower_in_model": "1769146156619825211437368184108893749356068616928888385015773468641412927616591926556646612124766588259835662764018406039392168678298253/39402006196394479212279040100143613805079739270465446667948293404245721771497210611414266254884915640806627990306816",
+          "log2_mean_lower_in_model": 65.28334604986321,
+          "log2_quota_upper": 65.1482749225843,
+          "log2_mean_over_quota": 0.135071127278934,
+          "conditional_shortage_bound": "511952084851476052465552332972652463919411636266086073792226314873100152196980929985594100513532078086798908114538402358535147115873966993028155260741195363747104984228063874180924145694819313784549176122491099881564232160180608063070512577773568/183614686150802031624168622885440771098471015027293460472397145573682878974763847059171251690440549027363337038148971567528144924758058307834295785695519667964865465919190072210750401383355174199247117610663331641646172339465905762356145769533038636280367766849225",
+          "log2_conditional_shortage_bound": -58.31537837284304,
+          "base_collection_log2_work": 155.42733414640713,
+          "base_collection_log2_memory": 85.03752189567953,
+          "full_attack_bound": null,
+          "limits": [
+            "The finite lower-tail comparison is an assumption, motivated by the conventional GNFS smoothness heuristic.",
+            "Discount bits are explicit sensitivity parameters, not a proved approximation error.",
+            "Dickman enclosures certify numerical evaluation only; they do not prove actual polynomial-value smoothness.",
+            "Extra rows change the required yield; their construction and retention costs are not included in the base collector.",
+            "Character behavior, full solver, square-root recovery and useful factor probability remain separate."
+          ]
+        },
+        "combined_proved_root_failure_bound": "577371731979743582092225/42535295865117307932921825928971026432",
+        "conditional_square_dependency_success_lower_bound": "805017686492876934700113212360811629342196470170721238412488619278683930606774495363397500802746335655008804250366365348468948078352914662401491827321138804828979465012960428303653483397347152765389248122571145447162829105736791008818322728556076149810405460391062966749146347183924836172233927504369253945616665697/1099174561576538249437193494727687976508178010611368571979952555682112840571724149213790492916649694740788928859415725801490942897344204186170378673194420304767455771817292331602599004245500675611911360791298645465185680552151828163600399375335762079013015290148937974922423478918941797040503864623879886539954585600",
+        "conditional_square_dependency_success_decimal": 0.7323838402321154,
+        "work_bound": 35798114569863505144625569485876909131194640596,
+        "log2_work": 154.64857596984064,
+        "memory_bits": 41174195467965943370269916,
+        "log2_memory": 85.08994283256155,
+        "complete_attack": false,
+        "limits": [
+          "The finite availability/separation hypothesis is not proved by the dimension bound.",
+          "The idealized uniform-character failure calculation motivates, but does not prove, the finite hypothesis.",
+          "A field square is produced implicitly as a dependency; its square root is not yet computed.",
+          "Useful-factor success and the complete common-unit comparison remain outside this stage."
+        ]
+      },
+      "square_root_stage_per_attempt": {
+        "model_id": "crucible-bit-ram-v1",
+        "kind": "finite-nfs-algebraic-square-root-recovery",
+        "status": "derived-component-bound; not independently reviewed",
+        "geometry": {
+          "degree": 8,
+          "coefficient_capacity": 80630810718400951580067922100463994012379237900447383256399607634696507362485794033711589757777856168089,
+          "leading_coefficient": 3359617113266706315836163420852666417182468245851974302349983651445687806770241418071316239907410673664,
+          "bound_log2": 67,
+          "side_log2": 70,
+          "relation_capacity": 40886969045575655898,
+          "embedding_root_bits": 346,
+          "relation_embedding_bits": 417,
+          "monic_coefficient_bits": 2730,
+          "product_height_constant": 19436,
+          "root_numerator_bits": 8524933046002524257166,
+          "product_coefficient_bits": 17049866092005048528902,
+          "ring_multiplication_height_constant": 19113,
+          "derivative_coefficient_bits": 2733,
+          "candidate_coefficient_bits": 8652170852659278350588,
+          "exact_check_bits": 17304341705318556720291,
+          "root_digits": 127237806656754093391,
+          "verify_digits": 258273756795799354035,
+          "leaf_bits": 413,
+          "padded_leaves": 73786976294838206464,
+          "tree_digits": [
+            7,
+            303,
+            316,
+            340,
+            390,
+            490,
+            689,
+            1087,
+            1884,
+            3477,
+            6664,
+            13037,
+            25784,
+            51277,
+            102263,
+            204235,
+            408179,
+            816067,
+            1631844,
+            3263397,
+            6526502,
+            13052714,
+            26105138,
+            52209985,
+            104419680,
+            208839069,
+            417677847,
+            835355404,
+            1670710517,
+            3341420743,
+            6682841195,
+            13365682100,
+            26731363909,
+            53462727527,
+            106925454764,
+            213850909238,
+            427701818185,
+            855403636079,
+            1710807271867,
+            3421614543444,
+            6843229086598,
+            13686458172905,
+            27372916345520,
+            54745832690749,
+            109491665381208,
+            218983330762126,
+            437966661523961,
+            875933323047631,
+            1751866646094970,
+            3503733292189650,
+            7007466584379010,
+            14014933168757730,
+            28029866337515169,
+            56059732675030047,
+            112119465350059803,
+            224238930700119315,
+            448477861400238340,
+            896955722800476389,
+            1793911445600952488,
+            3587822891201904686,
+            7175645782403809082,
+            14351291564807617872,
+            28702583129615235454,
+            57405166259230470618,
+            114810332518460940945,
+            229620665036921881600,
+            254475613313508186999
+          ],
+          "lifting_digits": [
+            2,
+            4,
+            8,
+            16,
+            32,
+            64,
+            128,
+            256,
+            512,
+            1024,
+            2048,
+            4096,
+            8192,
+            16384,
+            32768,
+            65536,
+            131072,
+            262144,
+            524288,
+            1048576,
+            2097152,
+            4194304,
+            8388608,
+            16777216,
+            33554432,
+            67108864,
+            134217728,
+            268435456,
+            536870912,
+            1073741824,
+            2147483648,
+            4294967296,
+            8589934592,
+            17179869184,
+            34359738368,
+            68719476736,
+            137438953472,
+            274877906944,
+            549755813888,
+            1099511627776,
+            2199023255552,
+            4398046511104,
+            8796093022208,
+            17592186044416,
+            35184372088832,
+            70368744177664,
+            140737488355328,
+            281474976710656,
+            562949953421312,
+            1125899906842624,
+            2251799813685248,
+            4503599627370496,
+            9007199254740992,
+            18014398509481984,
+            36028797018963968,
+            72057594037927936,
+            144115188075855872,
+            288230376151711744,
+            576460752303423488,
+            1152921504606846976,
+            2305843009213693952,
+            4611686018427387904,
+            9223372036854775808,
+            18446744073709551616,
+            36893488147419103232,
+            73786976294838206464,
+            127237806656754093391
+          ],
+          "bad_prime_capacity": 78,
+          "interval_prime_lower_bound": 3063671458450157908,
+          "prime_existence_proved": true
+        },
+        "address_bits": 94,
+        "prime_selection_bound": 433702137787131139629859840,
+        "small_setup_bound": 111760842424320,
+        "input_scan_bound": 2417891801479161987184128,
+        "product_tree_bound": 247455451297660204852118294849354437030400,
+        "product_tree_levels": [
+          {
+            "level": 1,
+            "nodes": 36893488147419103232,
+            "digits": 303,
+            "node_work": 1155180562560
+          },
+          {
+            "level": 2,
+            "nodes": 18446744073709551616,
+            "digits": 316,
+            "node_work": 1157793626624
+          },
+          {
+            "level": 3,
+            "nodes": 9223372036854775808,
+            "digits": 340,
+            "node_work": 1162617744896
+          },
+          {
+            "level": 4,
+            "nodes": 4611686018427387904,
+            "digits": 390,
+            "node_work": 1172667991296
+          },
+          {
+            "level": 5,
+            "nodes": 2305843009213693952,
+            "digits": 490,
+            "node_work": 1192768484096
+          },
+          {
+            "level": 6,
+            "nodes": 1152921504606846976,
+            "digits": 689,
+            "node_work": 3169828135168
+          },
+          {
+            "level": 7,
+            "nodes": 576460752303423488,
+            "digits": 1087,
+            "node_work": 9182916851072
+          },
+          {
+            "level": 8,
+            "nodes": 288230376151711744,
+            "digits": 1884,
+            "node_work": 9351029119488
+          },
+          {
+            "level": 9,
+            "nodes": 144115188075855872,
+            "digits": 3477,
+            "node_work": 27861558438912
+          },
+          {
+            "level": 10,
+            "nodes": 72057594037927936,
+            "digits": 6664,
+            "node_work": 84209483660288
+          },
+          {
+            "level": 11,
+            "nodes": 36028797018963968,
+            "digits": 13037,
+            "node_work": 256068991566592
+          },
+          {
+            "level": 12,
+            "nodes": 18014398509481984,
+            "digits": 25784,
+            "node_work": 780879528982528
+          },
+          {
+            "level": 13,
+            "nodes": 9007199254740992,
+            "digits": 51277,
+            "node_work": 2384714318899712
+          },
+          {
+            "level": 14,
+            "nodes": 4503599627370496,
+            "digits": 102263,
+            "node_work": 7288251188222080
+          },
+          {
+            "level": 15,
+            "nodes": 2251799813685248,
+            "digits": 204235,
+            "node_work": 22283769956139776
+          },
+          {
+            "level": 16,
+            "nodes": 1125899906842624,
+            "digits": 408179,
+            "node_work": 68146060020427648
+          },
+          {
+            "level": 17,
+            "nodes": 562949953421312,
+            "digits": 816067,
+            "node_work": 208412073324588032
+          },
+          {
+            "level": 18,
+            "nodes": 281474976710656,
+            "digits": 1631844,
+            "node_work": 637380695860827648
+          },
+          {
+            "level": 19,
+            "nodes": 140737488355328,
+            "digits": 3263397,
+            "node_work": 1949151397653280512
+          },
+          {
+            "level": 20,
+            "nodes": 70368744177664,
+            "digits": 6526502,
+            "node_work": 5960022435157495552
+          },
+          {
+            "level": 21,
+            "nodes": 35184372088832,
+            "digits": 13052714,
+            "node_work": 18222011716689269248
+          },
+          {
+            "level": 22,
+            "nodes": 17592186044416,
+            "digits": 26105138,
+            "node_work": 55703809742179475200
+          },
+          {
+            "level": 23,
+            "nodes": 8796093022208,
+            "digits": 52209985,
+            "node_work": 170258989089206610176
+          },
+          {
+            "level": 24,
+            "nodes": 4398046511104,
+            "digits": 104419680,
+            "node_work": 520319111257074594816
+          },
+          {
+            "level": 25,
+            "nodes": 2199023255552,
+            "digits": 208839069,
+            "node_work": 1589875531983533995008
+          },
+          {
+            "level": 26,
+            "nodes": 1099511627776,
+            "digits": 417677847,
+            "node_work": 4857242951843325720192
+          },
+          {
+            "level": 27,
+            "nodes": 549755813888,
+            "digits": 835355404,
+            "node_work": 14837135556574045772288
+          },
+          {
+            "level": 28,
+            "nodes": 274877906944,
+            "digits": 1670710517,
+            "node_work": 45315243206517234358912
+          },
+          {
+            "level": 29,
+            "nodes": 137438953472,
+            "digits": 3341420743,
+            "node_work": 138379973239215399211520
+          },
+          {
+            "level": 30,
+            "nodes": 68719476736,
+            "digits": 6682841195,
+            "node_work": 422510617250077105714816
+          },
+          {
+            "level": 31,
+            "nodes": 34359738368,
+            "digits": 13365682100,
+            "node_work": 1289847364012512762221056
+          },
+          {
+            "level": 32,
+            "nodes": 17179869184,
+            "digits": 26731363909,
+            "node_work": 3937097907608332650086528
+          },
+          {
+            "level": 33,
+            "nodes": 8589934592,
+            "digits": 53462727527,
+            "node_work": 12015787006053921627507712
+          },
+          {
+            "level": 34,
+            "nodes": 4294967296,
+            "digits": 106925454764,
+            "node_work": 36666314298077764702355968
+          },
+          {
+            "level": 35,
+            "nodes": 2147483648,
+            "digits": 213850909238,
+            "node_work": 111872214705084264971607040
+          },
+          {
+            "level": 36,
+            "nodes": 1073741824,
+            "digits": 427701818185,
+            "node_work": 341285678496770559501631616
+          },
+          {
+            "level": 37,
+            "nodes": 536870912,
+            "digits": 855403636079,
+            "node_work": 1041011760896150574330684928
+          },
+          {
+            "level": 38,
+            "nodes": 268435456,
+            "digits": 1710807271867,
+            "node_work": 3174942255191624571164619392
+          },
+          {
+            "level": 39,
+            "nodes": 134217728,
+            "digits": 3421614543444,
+            "node_work": 9681875928264713909157646848
+          },
+          {
+            "level": 40,
+            "nodes": 67108864,
+            "digits": 6843229086598,
+            "node_work": 29520759715638284421506374400
+          },
+          {
+            "level": 41,
+            "nodes": 33554432,
+            "digits": 13686458172905,
+            "node_work": 89999627671307249502506730496
+          },
+          {
+            "level": 42,
+            "nodes": 16777216,
+            "digits": 27372916345520,
+            "node_work": 274346785567678394268256147456
+          },
+          {
+            "level": 43,
+            "nodes": 8388608,
+            "digits": 54745832690749,
+            "node_work": 836191632831476844042169549568
+          },
+          {
+            "level": 44,
+            "nodes": 4194304,
+            "digits": 109491665381208,
+            "node_work": 2548351427242164990528973178880
+          },
+          {
+            "level": 45,
+            "nodes": 2097152,
+            "digits": 218983330762126,
+            "node_work": 7765351958797088776700398529024
+          },
+          {
+            "level": 46,
+            "nodes": 1048576,
+            "digits": 437966661523961,
+            "node_work": 23659853159198926261075124416384
+          },
+          {
+            "level": 47,
+            "nodes": 524288,
+            "digits": 875933323047631,
+            "node_work": 72079664038294847833210475458304
+          },
+          {
+            "level": 48,
+            "nodes": 262144,
+            "digits": 1751866646094970,
+            "node_work": 219565443847285550019673729316096
+          },
+          {
+            "level": 49,
+            "nodes": 131072,
+            "digits": 3503733292189650,
+            "node_work": 668754100713929470610434195201536
+          },
+          {
+            "level": 50,
+            "nodes": 65536,
+            "digits": 7007466584379010,
+            "node_work": 2036670851224433944242244252295936
+          },
+          {
+            "level": 51,
+            "nodes": 32768,
+            "digits": 14014933168757730,
+            "node_work": 6201943924891885067147966962231296
+          },
+          {
+            "level": 52,
+            "nodes": 16384,
+            "digits": 28029866337515169,
+            "node_work": 18883743058761320575438829482132608
+          },
+          {
+            "level": 53,
+            "nodes": 8192,
+            "digits": 56059732675030047,
+            "node_work": 57491314536816715658736475023478272
+          },
+          {
+            "level": 54,
+            "nodes": 4096,
+            "digits": 112119465350059803,
+            "node_work": 175013254210746961283580834862992000
+          },
+          {
+            "level": 55,
+            "nodes": 2048,
+            "digits": 224238930700119315,
+            "node_work": 532714857976766335270458265119772416
+          },
+          {
+            "level": 56,
+            "nodes": 1024,
+            "digits": 448477861400238340,
+            "node_work": 1621341350573982700630748923462524416
+          },
+          {
+            "level": 57,
+            "nodes": 512,
+            "digits": 896955722800476389,
+            "node_work": 4934128853400097985752613010388169728
+          },
+          {
+            "level": 58,
+            "nodes": 256,
+            "digits": 1793911445600952488,
+            "node_work": 15014244380430330312482297627878558720
+          },
+          {
+            "level": 59,
+            "nodes": 128,
+            "digits": 3587822891201904686,
+            "node_work": 45682936847350675452722857744002817024
+          },
+          {
+            "level": 60,
+            "nodes": 64,
+            "digits": 7175645782403809082,
+            "node_work": 138983312395898658755260110674942877952
+          },
+          {
+            "level": 61,
+            "nodes": 32,
+            "digits": 14351291564807617872,
+            "node_work": 422795114955342648448060117551985224192
+          },
+          {
+            "level": 62,
+            "nodes": 16,
+            "digits": 28702583129615235454,
+            "node_work": 1286045894785468810167230266747185959168
+          },
+          {
+            "level": 63,
+            "nodes": 8,
+            "digits": 57405166259230470618,
+            "node_work": 3911494383960537068391718514791999073280
+          },
+          {
+            "level": 64,
+            "nodes": 4,
+            "digits": 114810332518460940945,
+            "node_work": 11895678400223926268520723907958743264896
+          },
+          {
+            "level": 65,
+            "nodes": 2,
+            "digits": 229620665036921881600,
+            "node_work": 36173996394273265764421045001659940512256
+          },
+          {
+            "level": 66,
+            "nodes": 1,
+            "digits": 254475613313508186999,
+            "node_work": 36173996394288107774696902579337021242368
+          }
+        ],
+        "finite_algebra": {
+          "model_id": "crucible-bit-ram-v1",
+          "kind": "finite-etale-inverse-square-root-seeds",
+          "degree_capacity": 8,
+          "prime_bit_capacity": 68,
+          "address_bits": 94,
+          "base_field_action_bound": 51899192,
+          "polynomial_block_actions": 93312,
+          "factoring_base_field_actions": 91738479744,
+          "root_base_field_actions": 1884484362240,
+          "crt_base_field_actions": 818159616,
+          "branch_base_field_actions": 2654208,
+          "random_coefficient_capacity": 15360,
+          "sampling_bound": 4240465920,
+          "exponent_construction_bound": 446716643328,
+          "branch_capacity_up_to_global_sign": 128,
+          "split_failure_bound": "7/340282366920938463463374607431768211456",
+          "draw_failure_bound": "15/332306998946228968225951765070086144",
+          "nonsquare_search_failure_bound": "2722258935367507707706996859454145691648/11790184577738583171520872861412518665678211592275841109096961",
+          "failure_bound": "926336713898710743154973988877100024079421203499459989393199174913628530119175/4011991914547630480065053387702443812690402487741812225955731622655455723258857248542161222254985216",
+          "work_bound": 102606968736125850112,
+          "log2_work": 66.47569061523834,
+          "memory_bits": 835328,
+          "heuristic_assumptions": [],
+          "limits": [
+            "Known odd prime and reduced squarefree monic input are caller preconditions.",
+            "The element must be a unit square for the success conclusion; nonsquares are rejected.",
+            "Seeds are enumerated sequentially up to global sign, not retained simultaneously."
+          ]
+        },
+        "lifting_bound_per_branch": 53169129285542219020285110001007823615616,
+        "recovery_bound_per_branch": 113134482480295079485294179314452650241408,
+        "branch_capacity": 128,
+        "target_verification_setup_bound": 72347992788580579198884566727903990693888,
+        "largest_radix_account": {
+          "model_id": "crucible-bit-ram-v1",
+          "kind": "radix-power-residue-arithmetic",
+          "digits": 258273756795799354035,
+          "radix_bit_capacity": 68,
+          "padded_digits": 295147905179352825856,
+          "input_coefficient_bits": 137,
+          "convolution_coefficient_bits": 276,
+          "address_bits": 94,
+          "coefficient_stride_bits": 512,
+          "convolution_work_bound": 301449969951081872658309122769860610048,
+          "carry_normalization_bound": 1274996293988197457524013280,
+          "validation_bound": 2694311830893778861307904,
+          "cold_initialization_bound": 52701609948825240689700864,
+          "multiply_work_bound": 301449969952412264874077039246935632096,
+          "log2_multiply_work": 127.82518619129215,
+          "add_work_bound": 1925689130669479983695392,
+          "subtract_work_bound": 1925689130669479983695392,
+          "halve_work_bound": 1925689130669479983695392,
+          "memory_bits": 4835703278458516711931392,
+          "log2_memory": 82.0,
+          "heuristic_assumptions": [],
+          "limits": [
+            "Inputs/outputs are e least-significant-first digits in [0,q).",
+            "The radix q has at most k bits and is at least two; halving requires odd q.",
+            "Caller conversion to/from another representation is additional work.",
+            "A fixed public layout and depth-first scratch reuse implement the space bound."
+          ]
+        },
+        "tree_stack_memory_bits": 730846150028648415746048,
+        "prior_memory_bits": 41174195467965943370269916,
+        "additional_memory_bits": 9835885591692498918606080,
+        "memory_bits": 51010081059658442288875996,
+        "log2_memory": 85.39898476549438,
+        "work_bound": 14801017201564011472975874743057987592791552,
+        "log2_work": 143.40860440879618,
+        "failure_bound": "926336713898710743154973988877100024079421203499459989393199174913628530119175/4011991914547630480065053387702443812690402487741812225955731622655455723258857248542161222254985216",
+        "heuristic_assumptions": [],
+        "complete_attack": false,
+        "limits": [
+          "Caller supplies a square dependency and verified B-smooth relation norms.",
+          "The return value represents integral y=g'(beta)*sqrt(delta), not a unit-cost huge integer.",
+          "Useful-factor success and the rational-side congruence are separate stages."
+        ]
+      },
+      "collection_replacement": {
+        "model_id": "crucible-bit-ram-v1",
+        "kind": "nfs-selected-norm-factorization",
+        "status": "derived deterministic alternative; not independently reviewed",
+        "parameters": {
+          "modulus_bits": 3072,
+          "degree": 8,
+          "bound_log2": 67,
+          "side_log2": 70,
+          "scale": 32,
+          "polynomial_strategy": "eisenstein",
+          "relation_limit": null,
+          "extra_rows": 2575,
+          "kernel_surplus": 32,
+          "collection_strategy": "selected"
+        },
+        "factor_label_capacity": 40886969045575653291,
+        "relation_quota_capacity": 40886969045575655898,
+        "norm_bit_capacities": {
+          "rational": 413,
+          "algebraic": 915
+        },
+        "prime_capacity": 4542996560619517032,
+        "arithmetic_bits": 915,
+        "address_bits": 94,
+        "trial_division_bound": 1691560,
+        "trial_divisions_per_relation_bound": 9085993121239035392,
+        "label_checks_per_relation_bound": 13280,
+        "group_setup_bound": 2705154560000255134807296,
+        "selected_factorization_bound": 682811674444718254097074540865648248280796672,
+        "removed_trace_work_bound": 38043725861129010382809117494079472447278948870,
+        "baseline_work_bound": 61417159131870496899423703582439791714586972788,
+        "work_bound": 24056244945186204770714365783785967770723627886,
+        "log2_work": 154.0751038277088,
+        "saved_collection_work_bits": 1.3522303186983322,
+        "group_memory_bits": 5233532037833683620864,
+        "scratch_bits": 73792,
+        "allocated_memory_bits": 12152750794720059699095454,
+        "memory_bits": 39704967743298280646919102,
+        "log2_memory": 85.03752189567953,
+        "root_failure_bound": "445016343250877549247425/42535295865117307932921825928971026432",
+        "heuristic_assumptions": [],
+        "same_selected_coordinates_and_parities": true,
+        "limits": [
+          "Factoring is restricted to retained, certified-smooth norms, not the RSA modulus.",
+          "The prime scan is quadratic in factor-base size when the quota is proportional to it; it is an explicit optional algorithm, not an unavoidable model overhead.",
+          "The baseline memory envelope is retained. No tighter memory claim is made.",
+          "Finite smoothness yield and subsequent factoring success are unchanged assumptions."
+        ]
+      },
+      "factor_finish_per_attempt": {
+        "kind": "nfs-rational-partner-and-proper-factor",
+        "address_bits": 94,
+        "exponent_sum_bits": 74,
+        "aggregation_bound": 389741130857474443965234176,
+        "rational_square_root_bound": 4602469206189848969898577743696,
+        "algebraic_image_bound": 769487585868371966166133114944,
+        "gcd_bound": 7433936486144,
+        "verification_bound": 5440168256,
+        "work_bound": 5372346659120943078321096330912,
+        "log2_work": 102.08339524655725,
+        "memory_bits": 15741483082546630447962,
+        "heuristic_assumptions": []
+      },
+      "kem_finish": {
+        "work_bound": 4670202748413,
+        "memory_bits": 807424,
+        "breakdown": {
+          "private_exponent": 2139859173,
+          "inversion_and_verification": 4667450454464,
+          "kdf3_sha256": 1343776,
+          "input_output_and_control": 611091000
+        },
+        "conditional_success": "1"
+      },
+      "useful_hypothesis_id": "gnfs-nontrivial-useful-functional-v1",
+      "useful_hypothesis": {
+        "exceptional_key_probability_upper_bound": "1/4",
+        "statement": "On honest keys with no early factor, a sufficient relation collection and separating characters, the exact useful-dependency functional is nonzero except on a key set of at most the declared probability.",
+        "kernel_dimension_lower_bound": 32,
+        "motivation": "The conventional GNFS useful-dependency heuristic. A uniform functional on a k-dimensional kernel is zero with probability 2^-k; neither uniformity nor that numerical tail is assumed here.",
+        "calibrated": false
+      },
+      "useful_density_when_functional_nonzero": "1/2",
+      "useful_success_per_attempt_lower_bound": "1936523081834665702819978788738335874417222902685109689938448691090992011387015624086294316608810489/4011991914547630480065053387702443812690402487741812225955731622655455723258857248542161222254985216",
+      "good_key_bounded_success_lower_bound": "16877085792327999119381579523762153667624570496867724293422307885474667890248439578469458664302454425881530667327027498113528820881093387615947676822664404336311514814560141433313516466840377387368558587412155/23044044474839105956620528513629163775641234131021817056256597181344157988711995343200430873977551119486523466468696059668592789370280213046929747683489467922652790634620277244370570694212180594169050292027392",
+      "conditional_success_lower_bound": "597209628616207676866526623450713973453824699393128194255453897634864392716273304106050303325831657686835403124174893382889894512757388001697807313561115164868048007048038767308829375853887600371912110907504492520284811985561083009448952355028480217325559182744307751709448592696218576853357499828435318308765648485732949341158657215098008032475522588978029650294710983121022439262726548086882995966858024118780336675670849054286988322051818162478870218806493212779742967/1128326665038054950503744812330083778384121152009140631697962397233736026131471959681309788285313845414143192489111220166844704597699555988245065075706154175008352038777125917596096714033317328831959092350928946516715958561227626778474089593827608364047727015649180278895359613782348308147095507103199833755291131016513912296324502464318132583298309948698643842297307037846604608650793825420900939229004170628504269860107514156026050645320083986719740831437664024862392320",
+      "conditional_success_decimal": 0.5292878801158756,
+      "meets_half_success_target": true,
+      "heuristic_assumptions": [
+        "gnfs-smooth-tail-with-slack-v1",
+        "gnfs-finite-character-separation-with-slack-v1",
+        "gnfs-nontrivial-useful-functional-v1"
+      ],
+      "probability_relaxation": {
+        "smoothness": "The actual shortage probability may exceed the nominal binomial comparison by at most the declared additive slack.",
+        "characters": "The actual unavailable/nonseparating-character probability may exceed 2^-margin by at most the declared additive slack.",
+        "scope": "These weaken the earlier component hypotheses. Only their deterministic work accounts and model quantities are used in this relaxed composition.",
+        "calibrated": false
+      },
+      "work_bound": 35827716604266643912264839477249186418775633937,
+      "log2_work": 154.64976846450256,
+      "memory_bits": 51025822542740988920131382,
+      "log2_memory": 85.39942990605682,
+      "complete_attack": true,
+      "best_known_comparison_established": false,
+      "conditions": [
+        "Valid honest release-5 two-prime RSA key of this exact bit size, with fixed e=65537.",
+        "All three finite heuristic statements hold for the stated key distribution and actual deterministic construction.",
+        "Independent charged random bits for bounded field/solver/root subroutines; all setup and both attempts charged."
+      ],
+      "limits": [
+        "The finite numerical heuristic probabilities are assumptions, not proved or empirically validated tails.",
+        "This is a complete conditional account for the stated parameters, not a 5\u201310-bit accuracy guarantee.",
+        "No website curve adoption or claim that this implementation is the fastest known attack."
+      ]
+    },
+    {
+      "model_id": "crucible-bit-ram-v1",
+      "kind": "conditional-complete-rsa-kem-nfs-recovery",
+      "status": "research derivation; finite heuristics uncalibrated; not independently reviewed",
+      "parameters": {
+        "modulus_bits": 3072,
+        "degree": 8,
+        "bound_log2": 69,
+        "side_log2": 69,
+        "scale": 32,
+        "polynomial_strategy": "eisenstein",
+        "relation_limit": null,
+        "extra_rows": 2575,
+        "kernel_surplus": 32,
+        "character_margin": 32,
+        "discount_bits": 2,
+        "collection_strategy": "selected",
+        "attempts": 2,
+        "useful_exception": "1/4",
+        "smoothness_probability_slack": "1/100",
+        "character_probability_slack": "1/100"
+      },
+      "character_stage": {
+        "model_id": "crucible-bit-ram-v1",
+        "kind": "conditional-nfs-algebraic-square-dependency",
+        "status": "derived-stage-composition; not independently reviewed",
+        "parameters": {
+          "modulus_bits": 3072,
+          "degree": 8,
+          "bound_log2": 69,
+          "side_log2": 69,
+          "scale": 32,
+          "polynomial_strategy": "eisenstein",
+          "relation_limit": null,
+          "extra_rows": 2575,
+          "kernel_surplus": 32,
+          "character_margin": 32,
+          "discount_bits": 2,
+          "collection_strategy": "selected"
+        },
+        "obstruction": {
+          "discriminant_upper_bound": 158980253525817211083804687072427637766002364564162991220512408832476914729589278194637170481807809717850611152666929274867487194895966515958408218621537542062379548823136188455177267519953704177505360862266738468795512759716305294278086718147728233901858430341305097871883062914494589434800418408216369375628323546727211018388711179968621339145354934699841536594064387969679104700437090634566242470050489618664414281819878314979271122797120171546315843910446733553139901120295556969176623239365623530719971052844176786814654063530787994896975448117759527237683260015574589161666154508893365166395893089921144793849677349271713887571930122371997734242343388956446919686742237797586107674816253176410139910523726901063009550740551511834345308800307471227790844721402091329802787920809751613321412028757539442968145378142882072677141179274897380960355153299005161359152832333841160848531342454741439297478334583234283974728458491582721540947944712619493952799059905313707061261889071453178065310554019273547528567902342861428859796567934638436983616748938074815972049017847621444707978201315909134091204779462057825931559505420896809100287768812906325387712028692625143159153358644598587167277420259147833257019735546613543197072845216447154344991062996770973490621441086169206128204562050647258913465689741304632946967301358047715947116676471593693127614624523548701139713112614114601849525823369444537372491610476859828616518600855800970334983416495361980289835187200542113792,
+          "discriminant_bit_capacity": 4901,
+          "dimension_upper_bound": 2543,
+          "half_discriminant_bits": 2451,
+          "order": "natural binary-form order of discriminant Disc(f)",
+          "heuristic_assumptions": []
+        },
+        "character_count": 2575,
+        "character_selection": "First simple pairs (q,r), ordered by q then r, with B<q<2B.",
+        "character_hypothesis_id": "gnfs-finite-character-separation-v1",
+        "assumed_character_failure_bound": "1/4294967296",
+        "heuristic_assumptions": [
+          "gnfs-smooth-tail-v1",
+          "gnfs-finite-character-separation-v1"
+        ],
+        "dependency": {
+          "model_id": "crucible-bit-ram-v1",
+          "kind": "nfs-collection-and-integer-parity-dependencies",
+          "status": "derived-stage-composition; not independently reviewed",
+          "parameters": {
+            "modulus_bits": 3072,
+            "degree": 8,
+            "bound_log2": 69,
+            "side_log2": 69,
+            "scale": 32,
+            "polynomial_strategy": "eisenstein",
+            "relation_limit": null,
+            "extra_rows": 2575,
+            "kernel_surplus": 32,
+            "collection_strategy": "selected"
+          },
+          "norm_bit_capacities": {
+            "rational": 412,
+            "algebraic": 907
+          },
+          "distinct_prime_capacities": {
+            "rational": 81,
+            "algebraic": 153
+          },
+          "nonzeros_per_column_bound": 235,
+          "uncompacted_list_capacity": 1320,
+          "matrix_preparation_bound": 5773033924474329904931281690336,
+          "matrix_preparation_address_bits": 94,
+          "matrix_preparation_scratch_bits": 462848,
+          "solver": {
+            "model_id": "crucible-bit-ram-v1",
+            "kind": "bounded-binary-kernel-sampler",
+            "status": "derived-component-bound; not independently reviewed",
+            "rows": 158661089242253319910,
+            "columns": 158661089242253319942,
+            "entry_capacity": 37285355971929530186370,
+            "field_bits": 75,
+            "dense_tail": {
+              "rows": 2575,
+              "block_bits": 60,
+              "blocks": 43,
+              "widths": [
+                60,
+                60,
+                60,
+                60,
+                60,
+                60,
+                60,
+                60,
+                60,
+                60,
+                60,
+                60,
+                60,
+                60,
+                60,
+                60,
+                60,
+                60,
+                60,
+                60,
+                60,
+                60,
+                60,
+                60,
+                60,
+                60,
+                60,
+                60,
+                60,
+                60,
+                60,
+                60,
+                60,
+                60,
+                60,
+                60,
+                60,
+                60,
+                60,
+                60,
+                60,
+                60,
+                55
+              ],
+              "pattern_bits": 436635317594681136480384,
+              "pattern_bank_extent": 812247035053578976755712,
+              "table_entries": 1152921504606846976,
+              "table_entries_over_blocks": 48458731990506536960,
+              "forward_bound": 21893730443513467692732799,
+              "transpose_bound": 21814597334172970513946981,
+              "validation_bound": 19621299584410983570587256
+            },
+            "attempts": 2,
+            "field_candidates": 4800,
+            "address_bits": 87,
+            "offset_bits": 75,
+            "row_index_bits": 68,
+            "field_arithmetic": {
+              "degree": 75,
+              "multiply_bits": 23108,
+              "inverse_bits": 3466283,
+              "binary_polynomial_gcd_bits": 56188928,
+              "scratch_bits": 369664
+            },
+            "one_scatter_bound": 85910306730977837222889135,
+            "one_gather_bound": 82811377110089532605691887,
+            "one_operator_bound": 176572551858952548605162170,
+            "one_dot_bound": 3925434008942589388690654,
+            "matrix_validation_bound": 101362064812216713724830145,
+            "field_setup_bound": 9993116249580,
+            "one_attempt": {
+              "cold_initialization": 7433260943862915592181894,
+              "random_sampling": 1001944778564829715389506,
+              "scalar_sequence": 57276014087666178102504436922610807112160337060,
+              "berlekamp_massey": 2797463065267409110874615382450314523373256028,
+              "reconstruction": 28639895044426054421668031286912152850890683457,
+              "verification": 90306646852791434465122589,
+              "remaining_control": 3310304965950373267290752
+            },
+            "one_attempt_bound": 88713372197359641635149135749514444039464261286,
+            "work_bound": 177426744394719283270399633563841114785769613561,
+            "log2_work": 156.95784395016523,
+            "matrix_bits": 5229469501424669425288448,
+            "working_bits": 284626906963949879430918,
+            "scratch_bits": 20864,
+            "memory_bits": 5514096408388619304740230,
+            "log2_memory": 82.18939876892631,
+            "field_failure_bound": "1/4294967296",
+            "coupling_error_per_attempt": "79330544621126659963/4722366482869645213696",
+            "nonzero_dependency_success_lower_bound": "70199684192318729597315338615180768410437866053920025/95780971304118053647396689196894323976171195136475136",
+            "nonzero_dependency_success_lower_bound_decimal": 0.7329189006595564,
+            "heuristic_assumptions": [],
+            "complete_attack": false,
+            "limits": [
+              "Input construction and relation/character correctness are caller obligations.",
+              "All returned vectors are verified binary dependencies; zero is an allowed sampler output.",
+              "A binary dependency alone does not establish algebraic squarehood or a useful factor.",
+              "This is a scalar construction, not a bound for a tuned block-Wiedemann implementation."
+            ]
+          },
+          "collection_work_bound": 17201155004550263141347798533925150398695048904,
+          "dependency_work_bound": 177426744394719289043433558038171019717051303897,
+          "log2_dependency_work": 156.95784395016523,
+          "work_bound": 194627899399269552184781356572096170115746352801,
+          "log2_work": 157.09133899120195,
+          "memory_bits": 65358508553947554488272744,
+          "log2_memory": 85.75657743451751,
+          "dependency_success_given_collection": "70199684192318729597315338615180768410437866053920025/95780971304118053647396689196894323976171195136475136",
+          "collection_success": "Requires the separately stated finite smoothness hypothesis and root-success account.",
+          "complete_attack": false,
+          "limits": [
+            "Dense tail allocation and products are charged; the caller must construct and justify its extra rows.",
+            "An integer norm-square dependency does not yet imply an algebraic square or a useful factor.",
+            "All factor-base rows retain their unconditional capacity; no mean-root-count heuristic is used."
+          ]
+        },
+        "character_root_account": {
+          "model_id": "crucible-bit-ram-v1",
+          "kind": "bounded-prime-field-root-extraction",
+          "status": "derived-component-bound; not independently reviewed",
+          "degree_capacity": 8,
+          "prime_bit_capacity": 70,
+          "calls": 590295810358705651712,
+          "split_attempts": 128,
+          "draw_attempts": 128,
+          "coefficient_action_bound": 56559512,
+          "actions_per_algebra_block": 14929920,
+          "maximum_split_trials_per_call": 896,
+          "algebra_bound_per_call": 757452803490938880,
+          "sampling_bound_per_call": 922607616,
+          "initialization_bound_per_call": 16783680,
+          "work_bound": 447121216999676612239666794171040006712,
+          "log2_work": 128.39393361264695,
+          "local_memory_bits": 2097990,
+          "split_failure_bound": "7/576460752303423488",
+          "sampling_failure_bound": "7/562949953421312",
+          "failure_bound": "7175/576460752303423488",
+          "log2_failure_bound": -46.191236883549585,
+          "heuristic_assumptions": [],
+          "randomness_convention": "Independent uniform tape bits, each consumed bit charged one operation, as in the existing bounded coding-attack samplers.",
+          "limits": [
+            "Prime generation, primality certification and coefficient reduction are caller work.",
+            "Local storage is reused; retention of all roots across calls is additional storage.",
+            "No prime-power lifting, root-density or relation-yield claim is included.",
+            "Random bits are independent uniform tape bits charged one operation each."
+          ]
+        },
+        "character_setup_bound": 447121217107611203563836617086886717496,
+        "character_matrix_build_bound": 23559881396106606041462628821472,
+        "character_evaluation_bound_per_entry": 57663696,
+        "character_address_bits": 94,
+        "prime_table_memory_bits": 151115727451828646838272,
+        "collection_yield": {
+          "kind": "conditional-finite-gnfs-smoothness-tail-model",
+          "parameters": {
+            "modulus_bits": 3072,
+            "degree": 8,
+            "bound_log2": 69,
+            "side_log2": 69,
+            "discount_bits": 2,
+            "extra_rows": 2575,
+            "kernel_surplus": 32,
+            "dickman_mesh": 1024,
+            "dickman_precision": 192
+          },
+          "hypothesis_id": "gnfs-smooth-tail-v1",
+          "primitive_trials_lower": 201908222154443199942379082761029669347063,
+          "quota_upper": 158661089242253319942,
+          "rational_norm_bits": 412,
+          "algebraic_norm_bits": 907,
+          "rho_rational_interval": [
+            "4166430737465341857284897368566645966012750386266551/196159429230833773869868419475239575503198607639501078528",
+            "135680555972189277469822499003073284198759054561023819/6277101735386680763835789423207666416102355444464034512896"
+          ],
+          "rho_algebraic_interval": [
+            "933531509898662725600236783322814558878667/6277101735386680763835789423207666416102355444464034512896",
+            "982913892101624476032048365576873866474387/6277101735386680763835789423207666416102355444464034512896"
+          ],
+          "joint_density_lower_in_model": "3889494377234219421787241573705856017327402469027413531686134754053355102070924274899129567517/4925250774549309901534880012517951725634967408808180833493536675530715221437151326426783281860614455100828498788352",
+          "mean_lower_in_model": "785320894787064478788873771822349242999753955372494273195906057502809006555020353594705476650983542382285628559318254168892266964152571/4925250774549309901534880012517951725634967408808180833493536675530715221437151326426783281860614455100828498788352",
+          "log2_mean_lower_in_model": 67.11164699785343,
+          "log2_quota_upper": 67.10451025629058,
+          "log2_mean_over_quota": 0.007136741562874249,
+          "conditional_shortage_bound": "1289300781773248810910524460738257316525202259809056503613203485384566791209642971452217256237490110286533454327619542702600789710109956442262158010459963108875929202704566263836249154353808491409408831563915177114129746953810113459628340830655217664/5005833792904505208927241921025451493901282255054312740499952416789144839184186191933247559467172827170097873969360988646596524274322373996590424010845733835074040957727909171106313897447075595249817360437131294112539525744055597620110411661972791451467677157612723",
+          "log2_conditional_shortage_bound": -51.785942943611644,
+          "base_collection_log2_work": 153.51600367871896,
+          "base_collection_log2_memory": 85.62941891682576,
+          "full_attack_bound": null,
+          "limits": [
+            "The finite lower-tail comparison is an assumption, motivated by the conventional GNFS smoothness heuristic.",
+            "Discount bits are explicit sensitivity parameters, not a proved approximation error.",
+            "Dickman enclosures certify numerical evaluation only; they do not prove actual polynomial-value smoothness.",
+            "Extra rows change the required yield; their construction and retention costs are not included in the base collector.",
+            "Character behavior, full solver, square-root recovery and useful factor probability remain separate."
+          ]
+        },
+        "combined_proved_root_failure_bound": "4397181998405354729852575/85070591730234615865843651857942052864",
+        "conditional_square_dependency_success_lower_bound": "351407951269474573241635872726211489647140921325038630246437525091530683867052055214761251262741390190278877765992713453366544479903756265306918272114472046048478752889979382234638187545982324612783609400028810139111908635122698473778571102778922157556085595214335877645167839304885288220006881384971345629480477076603/479463622871370849166092662811342717515260638915095920174911627768012317847276738933948748305049185227003960499656902239811844354249451191915984334702281008520871404993489786569503968236020281248943648924635943212891046219174916279654492526567056830315077604799131660260729907180403320053578047731232797803274806755328",
+        "conditional_square_dependency_success_decimal": 0.7329189004266738,
+        "work_bound": 194627899846390792852273956242538828665261891769,
+        "log2_work": 157.09133899451626,
+        "memory_bits": 65509624281399383139487662,
+        "log2_memory": 85.75990924651435,
+        "complete_attack": false,
+        "limits": [
+          "The finite availability/separation hypothesis is not proved by the dimension bound.",
+          "The idealized uniform-character failure calculation motivates, but does not prove, the finite hypothesis.",
+          "A field square is produced implicitly as a dependency; its square root is not yet computed.",
+          "Useful-factor success and the complete common-unit comparison remain outside this stage."
+        ]
+      },
+      "square_root_stage_per_attempt": {
+        "model_id": "crucible-bit-ram-v1",
+        "kind": "finite-nfs-algebraic-square-root-recovery",
+        "status": "derived-component-bound; not independently reviewed",
+        "geometry": {
+          "degree": 8,
+          "coefficient_capacity": 80630810718400951580067922100463994012379237900447383256399607634696507362485794033711589757777856168089,
+          "leading_coefficient": 3359617113266706315836163420852666417182468245851974302349983651445687806770241418071316239907410673664,
+          "bound_log2": 69,
+          "side_log2": 69,
+          "relation_capacity": 158661089242253319942,
+          "embedding_root_bits": 346,
+          "relation_embedding_bits": 416,
+          "monic_coefficient_bits": 2730,
+          "product_height_constant": 19436,
+          "root_numerator_bits": 33001506562388690550369,
+          "product_coefficient_bits": 66003013124777381115308,
+          "ring_multiplication_height_constant": 19113,
+          "derivative_coefficient_bits": 2733,
+          "candidate_coefficient_bits": 33479789266191425196060,
+          "exact_check_bits": 66959578532382850411235,
+          "root_digits": 478282703802734645658,
+          "verify_digits": 970428674382360150888,
+          "leaf_bits": 412,
+          "padded_leaves": 295147905179352825856,
+          "tree_digits": [
+            6,
+            294,
+            306,
+            330,
+            379,
+            475,
+            668,
+            1054,
+            1826,
+            3369,
+            6456,
+            12630,
+            24977,
+            49672,
+            99061,
+            197840,
+            395398,
+            790513,
+            1580745,
+            3161207,
+            6322132,
+            12643981,
+            25287680,
+            50575078,
+            101149874,
+            202299466,
+            404598651,
+            809197019,
+            1618393756,
+            3236787230,
+            6473574178,
+            12947148073,
+            25894295864,
+            51788591446,
+            103577182609,
+            207154364936,
+            414308729589,
+            828617458896,
+            1657234917510,
+            3314469834737,
+            6628939669193,
+            13257879338103,
+            26515758675924,
+            53031517351565,
+            106063034702848,
+            212126069405414,
+            424252138810546,
+            848504277620810,
+            1697008555241339,
+            3394017110482395,
+            6788034220964508,
+            13576068441928734,
+            27152136883857186,
+            54304273767714089,
+            108608547535427896,
+            217217095070855510,
+            434434190141710737,
+            868868380283421192,
+            1737736760566842101,
+            3475473521133683920,
+            6950947042267367558,
+            13901894084534734833,
+            27803788169069469385,
+            55607576338138938487,
+            111215152676277876692,
+            222430305352555753101,
+            444860610705111505920,
+            889721221410223011558,
+            956565407605469291527
+          ],
+          "lifting_digits": [
+            2,
+            4,
+            8,
+            16,
+            32,
+            64,
+            128,
+            256,
+            512,
+            1024,
+            2048,
+            4096,
+            8192,
+            16384,
+            32768,
+            65536,
+            131072,
+            262144,
+            524288,
+            1048576,
+            2097152,
+            4194304,
+            8388608,
+            16777216,
+            33554432,
+            67108864,
+            134217728,
+            268435456,
+            536870912,
+            1073741824,
+            2147483648,
+            4294967296,
+            8589934592,
+            17179869184,
+            34359738368,
+            68719476736,
+            137438953472,
+            274877906944,
+            549755813888,
+            1099511627776,
+            2199023255552,
+            4398046511104,
+            8796093022208,
+            17592186044416,
+            35184372088832,
+            70368744177664,
+            140737488355328,
+            281474976710656,
+            562949953421312,
+            1125899906842624,
+            2251799813685248,
+            4503599627370496,
+            9007199254740992,
+            18014398509481984,
+            36028797018963968,
+            72057594037927936,
+            144115188075855872,
+            288230376151711744,
+            576460752303423488,
+            1152921504606846976,
+            2305843009213693952,
+            4611686018427387904,
+            9223372036854775808,
+            18446744073709551616,
+            36893488147419103232,
+            73786976294838206464,
+            147573952589676412928,
+            295147905179352825856,
+            478282703802734645658
+          ],
+          "bad_prime_capacity": 75,
+          "interval_prime_lower_bound": 11903854629089142318,
+          "prime_existence_proved": true
+        },
+        "address_bits": 95,
+        "prime_selection_bound": 1817015506881189114179653632,
+        "small_setup_bound": 111760842424320,
+        "input_scan_bound": 9463816651121926027900416,
+        "product_tree_bound": 2351063094573318619048131473787425057271552,
+        "product_tree_levels": [
+          {
+            "level": 1,
+            "nodes": 147573952589676412928,
+            "digits": 294,
+            "node_work": 1194556518144
+          },
+          {
+            "level": 2,
+            "nodes": 73786976294838206464,
+            "digits": 306,
+            "node_work": 1197088901376
+          },
+          {
+            "level": 3,
+            "nodes": 36893488147419103232,
+            "digits": 330,
+            "node_work": 1202153667840
+          },
+          {
+            "level": 4,
+            "nodes": 18446744073709551616,
+            "digits": 379,
+            "node_work": 1212494232704
+          },
+          {
+            "level": 5,
+            "nodes": 9223372036854775808,
+            "digits": 475,
+            "node_work": 1232753298560
+          },
+          {
+            "level": 6,
+            "nodes": 4611686018427387904,
+            "digits": 668,
+            "node_work": 3296097799168
+          },
+          {
+            "level": 7,
+            "nodes": 2305843009213693952,
+            "digits": 1054,
+            "node_work": 9570261741824
+          },
+          {
+            "level": 8,
+            "nodes": 1152921504606846976,
+            "digits": 1826,
+            "node_work": 9741031303936
+          },
+          {
+            "level": 9,
+            "nodes": 576460752303423488,
+            "digits": 3369,
+            "node_work": 29044460926464
+          },
+          {
+            "level": 10,
+            "nodes": 288230376151711744,
+            "digits": 6456,
+            "node_work": 87791868919296
+          },
+          {
+            "level": 11,
+            "nodes": 144115188075855872,
+            "digits": 12630,
+            "node_work": 266917504243200
+          },
+          {
+            "level": 12,
+            "nodes": 72057594037927936,
+            "digits": 24977,
+            "node_work": 813738300414592
+          },
+          {
+            "level": 13,
+            "nodes": 36028797018963968,
+            "digits": 49672,
+            "node_work": 2484262209784832
+          },
+          {
+            "level": 14,
+            "nodes": 18014398509481984,
+            "digits": 99061,
+            "node_work": 7589879179684736
+          },
+          {
+            "level": 15,
+            "nodes": 9007199254740992,
+            "digits": 197840,
+            "node_work": 23197756818503680
+          },
+          {
+            "level": 16,
+            "nodes": 4503599627370496,
+            "digits": 395398,
+            "node_work": 70915633987874048
+          },
+          {
+            "level": 17,
+            "nodes": 2251799813685248,
+            "digits": 790513,
+            "node_work": 216804247061385728
+          },
+          {
+            "level": 18,
+            "nodes": 1125899906842624,
+            "digits": 1580745,
+            "node_work": 662808790577481600
+          },
+          {
+            "level": 19,
+            "nodes": 562949953421312,
+            "digits": 3161207,
+            "node_work": 2026192808694698752
+          },
+          {
+            "level": 20,
+            "nodes": 281474976710656,
+            "digits": 6322132,
+            "node_work": 6193422795447898112
+          },
+          {
+            "level": 21,
+            "nodes": 140737488355328,
+            "digits": 12643981,
+            "node_work": 18929050513034110976
+          },
+          {
+            "level": 22,
+            "nodes": 70368744177664,
+            "digits": 25287680,
+            "node_work": 57845457618528064000
+          },
+          {
+            "level": 23,
+            "nodes": 35184372088832,
+            "digits": 50575078,
+            "node_work": 176745563156750617088
+          },
+          {
+            "level": 24,
+            "nodes": 17592186044416,
+            "digits": 101149874,
+            "node_work": 539963795259947279104
+          },
+          {
+            "level": 25,
+            "nodes": 8796093022208,
+            "digits": 202299466,
+            "node_work": 1649364607321024649216
+          },
+          {
+            "level": 26,
+            "nodes": 4398046511104,
+            "digits": 404598651,
+            "node_work": 5037375517397587015296
+          },
+          {
+            "level": 27,
+            "nodes": 2199023255552,
+            "digits": 809197019,
+            "node_work": 15382529797958819179264
+          },
+          {
+            "level": 28,
+            "nodes": 1099511627776,
+            "digits": 1618393756,
+            "node_work": 46966416590199836374016
+          },
+          {
+            "level": 29,
+            "nodes": 549755813888,
+            "digits": 3236787230,
+            "node_work": 143378467364272637148160
+          },
+          {
+            "level": 30,
+            "nodes": 274877906944,
+            "digits": 6473574178,
+            "node_work": 437641025424311390882048
+          },
+          {
+            "level": 31,
+            "nodes": 137438953472,
+            "digits": 12947148073,
+            "node_work": 1335643373452400731950848
+          },
+          {
+            "level": 32,
+            "nodes": 68719476736,
+            "digits": 25894295864,
+            "node_work": 4075700305238540553132544
+          },
+          {
+            "level": 33,
+            "nodes": 34359738368,
+            "digits": 51788591446,
+            "node_work": 12435237335006400962471936
+          },
+          {
+            "level": 34,
+            "nodes": 17179869184,
+            "digits": 103577182609,
+            "node_work": 37935594747354279511739264
+          },
+          {
+            "level": 35,
+            "nodes": 8589934592,
+            "digits": 207154364936,
+            "node_work": 115712844544481319268796416
+          },
+          {
+            "level": 36,
+            "nodes": 4294967296,
+            "digits": 414308729589,
+            "node_work": 352905933689765587140407424
+          },
+          {
+            "level": 37,
+            "nodes": 2147483648,
+            "digits": 828617458896,
+            "node_work": 1076167623882300034603293696
+          },
+          {
+            "level": 38,
+            "nodes": 1073741824,
+            "digits": 1657234917510,
+            "node_work": 3281295137101348990509162240
+          },
+          {
+            "level": 39,
+            "nodes": 536870912,
+            "digits": 3314469834737,
+            "node_work": 10003590454234190026909733632
+          },
+          {
+            "level": 40,
+            "nodes": 268435456,
+            "digits": 6628939669193,
+            "node_work": 30493870936891097212951285888
+          },
+          {
+            "level": 41,
+            "nodes": 134217728,
+            "digits": 13257879338103,
+            "node_work": 92942864270040262650013843968
+          },
+          {
+            "level": 42,
+            "nodes": 67108864,
+            "digits": 26515758675924,
+            "node_work": 283248204178059774491455002624
+          },
+          {
+            "level": 43,
+            "nodes": 33554432,
+            "digits": 53031517351565,
+            "node_work": 863111015122410455161258743040
+          },
+          {
+            "level": 44,
+            "nodes": 16777216,
+            "digits": 106063034702848,
+            "node_work": 2629754953526216898041555015168
+          },
+          {
+            "level": 45,
+            "nodes": 8388608,
+            "digits": 212126069405414,
+            "node_work": 8011498675941453252955263069184
+          },
+          {
+            "level": 46,
+            "nodes": 4194304,
+            "digits": 424252138810546,
+            "node_work": 24404101725614726769688605430016
+          },
+          {
+            "level": 47,
+            "nodes": 2097152,
+            "digits": 848504277620810,
+            "node_work": 74329834982680450438230407564800
+          },
+          {
+            "level": 48,
+            "nodes": 1048576,
+            "digits": 1697008555241339,
+            "node_work": 226368232416192114535732925901184
+          },
+          {
+            "level": 49,
+            "nodes": 524288,
+            "digits": 3394017110482395,
+            "node_work": 689319293628477043516349411520000
+          },
+          {
+            "level": 50,
+            "nodes": 262144,
+            "digits": 6788034220964508,
+            "node_work": 2098836911592530753717227657110528
+          },
+          {
+            "level": 51,
+            "nodes": 131072,
+            "digits": 13576068441928734,
+            "node_work": 6389853550871098400599521267807744
+          },
+          {
+            "level": 52,
+            "nodes": 65536,
+            "digits": 27152136883857186,
+            "node_work": 19451706271326076529232357206566656
+          },
+          {
+            "level": 53,
+            "nodes": 32768,
+            "digits": 54304273767714089,
+            "node_work": 59207907178395450839001466938763264
+          },
+          {
+            "level": 54,
+            "nodes": 16384,
+            "digits": 108608547535427896,
+            "node_work": 180201141148272971690055164632987136
+          },
+          {
+            "level": 55,
+            "nodes": 8192,
+            "digits": 217217095070855510,
+            "node_work": 548392845823179863386247561155770880
+          },
+          {
+            "level": 56,
+            "nodes": 4096,
+            "digits": 434434190141710737,
+            "node_work": 1668718295211315532767741814362717312
+          },
+          {
+            "level": 57,
+            "nodes": 2048,
+            "digits": 868868380283421192,
+            "node_work": 5077288630626718644698118983234552832
+          },
+          {
+            "level": 58,
+            "nodes": 1024,
+            "digits": 1737736760566842101,
+            "node_work": 15446810542053893654045088074216338816
+          },
+          {
+            "level": 59,
+            "nodes": 512,
+            "digits": 3475473521133683920,
+            "node_work": 46989895822052028170555863242462003200
+          },
+          {
+            "level": 60,
+            "nodes": 256,
+            "digits": 6950947042267367558,
+            "node_work": 142931970789493596424192884913818489088
+          },
+          {
+            "level": 61,
+            "nodes": 128,
+            "digits": 13901894084534734833,
+            "node_work": 434724434544597424446550571261482963968
+          },
+          {
+            "level": 62,
+            "nodes": 64,
+            "digits": 27803788169069469385,
+            "node_work": 1322083886778636745369851436843339176320
+          },
+          {
+            "level": 63,
+            "nodes": 32,
+            "digits": 55607576338138938487,
+            "node_work": 4020358459616237243156780496917092888832
+          },
+          {
+            "level": 64,
+            "nodes": 16,
+            "digits": 111215152676277876692,
+            "node_work": 12224520926219583162280245409685108826112
+          },
+          {
+            "level": 65,
+            "nodes": 8,
+            "digits": 222430305352555753101,
+            "node_work": 37167274869345832301476655800617068560896
+          },
+          {
+            "level": 66,
+            "nodes": 4,
+            "digits": 444860610705111505920,
+            "node_work": 112993087225791298050039609052297149995520
+          },
+          {
+            "level": 67,
+            "nodes": 2,
+            "digits": 889721221410223011558,
+            "node_work": 343483428567650348346521331506515202969088
+          },
+          {
+            "level": 68,
+            "nodes": 1,
+            "digits": 956565407605469291527,
+            "node_work": 343483428567692583450920722571779578682112
+          }
+        ],
+        "finite_algebra": {
+          "model_id": "crucible-bit-ram-v1",
+          "kind": "finite-etale-inverse-square-root-seeds",
+          "degree_capacity": 8,
+          "prime_bit_capacity": 70,
+          "address_bits": 95,
+          "base_field_action_bound": 56564184,
+          "polynomial_block_actions": 93312,
+          "factoring_base_field_actions": 94416907392,
+          "root_base_field_actions": 1993413058560,
+          "crt_base_field_actions": 842047488,
+          "branch_base_field_actions": 2654208,
+          "random_coefficient_capacity": 15360,
+          "sampling_bound": 4307865600,
+          "exponent_construction_bound": 473232181248,
+          "branch_capacity_up_to_global_sign": 128,
+          "split_failure_bound": "7/340282366920938463463374607431768211456",
+          "draw_failure_bound": "15/332306998946228968225951765070086144",
+          "nonsquare_search_failure_bound": "2722258935367507707706996859454145691648/11790184577738583171520872861412518665678211592275841109096961",
+          "failure_bound": "926336713898710743154973988877100024079421203499459989393199174913628530119175/4011991914547630480065053387702443812690402487741812225955731622655455723258857248542161222254985216",
+          "work_bound": 118144178694527848448,
+          "log2_work": 66.67911044305191,
+          "memory_bits": 839680,
+          "heuristic_assumptions": [],
+          "limits": [
+            "Known odd prime and reduced squarefree monic input are caller preconditions.",
+            "The element must be a unit square for the success conclusion; nonsquares are rejected.",
+            "Seeds are enumerated sequentially up to global sign, not retained simultaneously."
+          ]
+        },
+        "lifting_bound_per_branch": 505124943765368168654532031160878301011200,
+        "recovery_bound_per_branch": 1074594546784693763110429579791151078229760,
+        "branch_capacity": 128,
+        "target_verification_setup_bound": 686966857135402025918978803176881564479488,
+        "largest_radix_account": {
+          "model_id": "crucible-bit-ram-v1",
+          "kind": "radix-power-residue-arithmetic",
+          "digits": 970428674382360150888,
+          "radix_bit_capacity": 70,
+          "padded_digits": 1180591620717411303424,
+          "input_coefficient_bits": 141,
+          "convolution_coefficient_bits": 284,
+          "address_bits": 95,
+          "coefficient_stride_bits": 512,
+          "convolution_work_bound": 2862361904725522693899385743433612040192,
+          "carry_normalization_bound": 5070482060218436729508592896,
+          "validation_bound": 10309834236638194243049216,
+          "cold_initialization_bound": 212166481342367420271443968,
+          "multiply_work_bound": 2862361904730815652275183185777635126272,
+          "log2_multiply_work": 131.07240179236138,
+          "add_work_bound": 7390784784096054909173632,
+          "subtract_work_bound": 7390784784096054909173632,
+          "halve_work_bound": 7390784784096054909173632,
+          "memory_bits": 19342813113834066809112576,
+          "log2_memory": 84.0,
+          "heuristic_assumptions": [],
+          "limits": [
+            "Inputs/outputs are e least-significant-first digits in [0,q).",
+            "The radix q has at most k bits and is at least two; halving requires odd q.",
+            "Caller conversion to/from another representation is additional work.",
+            "A fixed public layout and depth-first scratch reuse implement the space bound."
+          ]
+        },
+        "tree_stack_memory_bits": 2801672038836137300973568,
+        "prior_memory_bits": 65509624281399383139487662,
+        "additional_memory_bits": 38195104281202621481799680,
+        "memory_bits": 103704728562602004621287342,
+        "log2_memory": 86.42261214442688,
+        "work_bound": 140586131940149524455142372416454112067384576,
+        "log2_work": 146.6562904624277,
+        "failure_bound": "926336713898710743154973988877100024079421203499459989393199174913628530119175/4011991914547630480065053387702443812690402487741812225955731622655455723258857248542161222254985216",
+        "heuristic_assumptions": [],
+        "complete_attack": false,
+        "limits": [
+          "Caller supplies a square dependency and verified B-smooth relation norms.",
+          "The return value represents integral y=g'(beta)*sqrt(delta), not a unit-cost huge integer.",
+          "Useful-factor success and the rational-side congruence are separate stages."
+        ]
+      },
+      "collection_replacement": {
+        "model_id": "crucible-bit-ram-v1",
+        "kind": "nfs-selected-norm-factorization",
+        "status": "derived deterministic alternative; not independently reviewed",
+        "parameters": {
+          "modulus_bits": 3072,
+          "degree": 8,
+          "bound_log2": 69,
+          "side_log2": 69,
+          "scale": 32,
+          "polynomial_strategy": "eisenstein",
+          "relation_limit": null,
+          "extra_rows": 2575,
+          "kernel_surplus": 32,
+          "collection_strategy": "selected"
+        },
+        "factor_label_capacity": 158661089242253317335,
+        "relation_quota_capacity": 158661089242253319942,
+        "norm_bit_capacities": {
+          "rational": 412,
+          "algebraic": 907
+        },
+        "prime_capacity": 17629009915805924148,
+        "arithmetic_bits": 907,
+        "address_bits": 94,
+        "trial_division_bound": 1720328,
+        "trial_divisions_per_relation_bound": 35258019831611849615,
+        "label_checks_per_relation_bound": 13190,
+        "group_setup_bound": 10677820789963985033752832,
+        "selected_factorization_bound": 10439932831468209350034973601016534623565328080,
+        "removed_trace_work_bound": 9566361639578692160755171247959783220298409824,
+        "baseline_work_bound": 16327583812660745952057318360078435010394377816,
+        "work_bound": 17201155004550263141347798533925150398695048904,
+        "log2_work": 153.59119780552462,
+        "saved_collection_work_bits": -0.07519412680565551,
+        "group_memory_bits": 20308619423008424618496,
+        "scratch_bits": 73536,
+        "allocated_memory_bits": 45334997016219221610514226,
+        "memory_bits": 59844412145558935183069666,
+        "log2_memory": 85.62941891682576,
+        "root_failure_bound": "3338338888574426467094175/85070591730234615865843651857942052864",
+        "heuristic_assumptions": [],
+        "same_selected_coordinates_and_parities": true,
+        "limits": [
+          "Factoring is restricted to retained, certified-smooth norms, not the RSA modulus.",
+          "The prime scan is quadratic in factor-base size when the quota is proportional to it; it is an explicit optional algorithm, not an unavoidable model overhead.",
+          "The baseline memory envelope is retained. No tighter memory claim is made.",
+          "Finite smoothness yield and subsequent factoring success are unchanged assumptions."
+        ]
+      },
+      "factor_finish_per_attempt": {
+        "kind": "nfs-rational-partner-and-proper-factor",
+        "address_bits": 95,
+        "exponent_sum_bits": 76,
+        "aggregation_bound": 1534031876736364387057000960,
+        "rational_square_root_bound": 18339248550702346606190261126640,
+        "algebraic_image_bound": 2892479835440173636952941655424,
+        "gcd_bound": 7433938059520,
+        "verification_bound": 5440168512,
+        "work_bound": 21233262906695411481109886862560,
+        "log2_work": 104.06609702813537,
+        "memory_bits": 61084519358267531106438,
+        "heuristic_assumptions": []
+      },
+      "kem_finish": {
+        "work_bound": 4670202748413,
+        "memory_bits": 807424,
+        "breakdown": {
+          "private_exponent": 2139859173,
+          "inversion_and_verification": 4667450454464,
+          "kdf3_sha256": 1343776,
+          "input_output_and_control": 611091000
+        },
+        "conditional_success": "1"
+      },
+      "useful_hypothesis_id": "gnfs-nontrivial-useful-functional-v1",
+      "useful_hypothesis": {
+        "exceptional_key_probability_upper_bound": "1/4",
+        "statement": "On honest keys with no early factor, a sufficient relation collection and separating characters, the exact useful-dependency functional is nonzero except on a key set of at most the declared probability.",
+        "kernel_dimension_lower_bound": 32,
+        "motivation": "The conventional GNFS useful-dependency heuristic. A uniform functional on a k-dimensional kernel is zero with probability 2^-k; neither uniformity nor that numerical tail is assumed here.",
+        "calibrated": false
+      },
+      "useful_density_when_functional_nonzero": "1/2",
+      "useful_success_per_attempt_lower_bound": "1938598921327715902998348324305727248173542331267468243197310801756325573880631578396068818974305785/4011991914547630480065053387702443812690402487741812225955731622655455723258857248542161222254985216",
+      "good_key_bounded_success_lower_bound": "16889415743249004064734902172912893971393653848624429276801738290427304847055708218085487584137231708800714222719098984356714259263326858051377450671530212483344996123681705614334145374540599063014511984639675/23044044474839105956620528513629163775641234131021817056256597181344157988711995343200430873977551119486523466468696059668592789370280213046929747683489467922652790634620277244370570694212180594169050292027392",
+      "conditional_success_lower_bound": "678912365494066095091627592828122905292907337996560766529964296450974804631935728764037618690985353137390556367324463108259091357458508767295087181351018473415195461450542995316620302523693298696309006573674325831998009963718052829225899322382493216393401677571974342237857883697899906779602688514345776956230032769379929264640396023852157165456610962391524560536807485132040027240830777090921678506138764171412277169607394931990394711142887135508732983122390110136306704627/1281718406192710540255139201347747164840543110840600429921957020452278944095070056969485248469144756630321522386077295173549417748343699473740154988544393109597025313850290871576482295479821136752404592463449120400473248007105764406917927929380939322265808239321030679333997409694954897178304373023971078103758278024358367662537381890382753584482893762870882709199072808190003940489721730627659112493259964527770480771864743071633945337302334929030383817691393986293818982400",
+      "conditional_success_decimal": 0.5296891752617847,
+      "meets_half_success_target": true,
+      "heuristic_assumptions": [
+        "gnfs-smooth-tail-with-slack-v1",
+        "gnfs-finite-character-separation-with-slack-v1",
+        "gnfs-nontrivial-useful-functional-v1"
+      ],
+      "probability_relaxation": {
+        "smoothness": "The actual shortage probability may exceed the nominal binomial comparison by at most the declared additive slack.",
+        "characters": "The actual unavailable/nonseparating-character probability may exceed 2^-margin by at most the declared additive slack.",
+        "scope": "These weaken the earlier component hypotheses. Only their deterministic work accounts and model quantities are used in this relaxed composition.",
+        "calibrated": false
+      },
+      "work_bound": 194909072110271134367710054378194703779373134454,
+      "log2_work": 157.09342170260504,
+      "memory_bits": 103765813081960272153201204,
+      "log2_memory": 86.42346167549766,
+      "complete_attack": true,
+      "best_known_comparison_established": false,
+      "conditions": [
+        "Valid honest release-5 two-prime RSA key of this exact bit size, with fixed e=65537.",
+        "All three finite heuristic statements hold for the stated key distribution and actual deterministic construction.",
+        "Independent charged random bits for bounded field/solver/root subroutines; all setup and both attempts charged."
+      ],
+      "limits": [
+        "The finite numerical heuristic probabilities are assumptions, not proved or empirically validated tails.",
+        "This is a complete conditional account for the stated parameters, not a 5\u201310-bit accuracy guarantee.",
+        "No website curve adoption or claim that this implementation is the fastest known attack."
+      ]
+    },
+    {
+      "model_id": "crucible-bit-ram-v1",
+      "kind": "conditional-complete-rsa-kem-nfs-recovery",
+      "status": "research derivation; finite heuristics uncalibrated; not independently reviewed",
+      "parameters": {
+        "modulus_bits": 3072,
+        "degree": 9,
+        "bound_log2": 70,
+        "side_log2": 70,
+        "scale": 32,
+        "polynomial_strategy": "eisenstein",
+        "relation_limit": null,
+        "extra_rows": 2669,
+        "kernel_surplus": 32,
+        "character_margin": 32,
+        "discount_bits": 2,
+        "collection_strategy": "selected",
+        "attempts": 2,
+        "useful_exception": "1/4",
+        "smoothness_probability_slack": "1/100",
+        "character_probability_slack": "1/100"
+      },
+      "character_stage": {
+        "model_id": "crucible-bit-ram-v1",
+        "kind": "conditional-nfs-algebraic-square-dependency",
+        "status": "derived-stage-composition; not independently reviewed",
+        "parameters": {
+          "modulus_bits": 3072,
+          "degree": 9,
+          "bound_log2": 70,
+          "side_log2": 70,
+          "scale": 32,
+          "polynomial_strategy": "eisenstein",
+          "relation_limit": null,
+          "extra_rows": 2669,
+          "kernel_surplus": 32,
+          "character_margin": 32,
+          "discount_bits": 2,
+          "collection_strategy": "selected"
+        },
+        "obstruction": {
+          "discriminant_upper_bound": 745444870101952522498499521155287020838469126497485632100792188559806920924750614001165910688340752087744483239883004501578863101583792632393625360070952979482882902754077069460236723105099059707156857599206263528203408257245748172736726187590243971791395815364626413604258624968152008070328094653435195636167303313464045659638538042981782729807034138639302701216867098417302244948942068669435395005183729302913637834679075310857495853353281828958268808679761185513513588631388334708456928676107007431876579854141309891660732157860908064812611660515849686506801314953777564719071845363307772971886205686650243426840907015171439831287083738707979125864287167235626747645294563586006673515867761780105179289713350551061261374969662359348821261753078220867140467506490919107293559802418765359228555224564587547223765576912257441962553550327098927497109837799704464925322923112735679976709054192260966164780648341284470716710354681839057092616869761120510517295554903733811753604788766525823587838246996138189479789225383455682145960791965191555368763940480407169484091961246258037638850064381632535399210900860318283331316396276875377077808150664897899934027668847923685183908645562238979904602752452332368370296705157185610223901962000502180747131212563715445084127604362715309408626042381519404082769423667614717266319477204011369510977035908951803004857788058407297678164541929288000549354133358587169863839152862169810678217728160423184408754770251343106293870460551304272005033823007822907346012407752294400000000000000000,
+          "discriminant_bit_capacity": 5063,
+          "dimension_upper_bound": 2637,
+          "half_discriminant_bits": 2532,
+          "order": "natural binary-form order of discriminant Disc(f)",
+          "heuristic_assumptions": []
+        },
+        "character_count": 2669,
+        "character_selection": "First simple pairs (q,r), ordered by q then r, with B<q<2B.",
+        "character_hypothesis_id": "gnfs-finite-character-separation-v1",
+        "assumed_character_failure_bound": "1/4294967296",
+        "heuristic_assumptions": [
+          "gnfs-smooth-tail-v1",
+          "gnfs-finite-character-separation-v1"
+        ],
+        "dependency": {
+          "model_id": "crucible-bit-ram-v1",
+          "kind": "nfs-collection-and-integer-parity-dependencies",
+          "status": "derived-stage-composition; not independently reviewed",
+          "parameters": {
+            "modulus_bits": 3072,
+            "degree": 9,
+            "bound_log2": 70,
+            "side_log2": 70,
+            "scale": 32,
+            "polynomial_strategy": "eisenstein",
+            "relation_limit": null,
+            "extra_rows": 2669,
+            "kernel_surplus": 32,
+            "collection_strategy": "selected"
+          },
+          "norm_bit_capacities": {
+            "rational": 379,
+            "algebraic": 952
+          },
+          "distinct_prime_capacities": {
+            "rational": 76,
+            "algebraic": 159
+          },
+          "nonzeros_per_column_bound": 236,
+          "uncompacted_list_capacity": 1332,
+          "matrix_preparation_bound": 13028804066492218581788869448064,
+          "matrix_preparation_address_bits": 95,
+          "matrix_preparation_scratch_bits": 471808,
+          "solver": {
+            "model_id": "crucible-bit-ram-v1",
+            "kind": "bounded-binary-kernel-sampler",
+            "status": "derived-component-bound; not independently reviewed",
+            "rows": 347390334044640592472,
+            "columns": 347390334044640592504,
+            "entry_capacity": 81984118834535179830944,
+            "field_bits": 76,
+            "dense_tail": {
+              "rows": 2669,
+              "block_bits": 61,
+              "blocks": 44,
+              "widths": [
+                61,
+                61,
+                61,
+                61,
+                61,
+                61,
+                61,
+                61,
+                61,
+                61,
+                61,
+                61,
+                61,
+                61,
+                61,
+                61,
+                61,
+                61,
+                61,
+                61,
+                61,
+                61,
+                61,
+                61,
+                61,
+                61,
+                61,
+                61,
+                61,
+                61,
+                61,
+                61,
+                61,
+                61,
+                61,
+                61,
+                61,
+                61,
+                61,
+                61,
+                61,
+                61,
+                61,
+                46
+              ],
+              "pattern_bits": 978251180669707908491264,
+              "pattern_bank_extent": 1662273001970115115220992,
+              "table_entries": 2305843009213693952,
+              "table_entries_over_blocks": 99151319764933017600,
+              "forward_bound": 50068727743080434289093568,
+              "transpose_bound": 49903343341712526011573876,
+              "validation_bound": 44953698786712671232387616
+            },
+            "attempts": 2,
+            "field_candidates": 4864,
+            "address_bits": 89,
+            "offset_bits": 77,
+            "row_index_bits": 69,
+            "field_arithmetic": {
+              "degree": 76,
+              "multiply_bits": 23720,
+              "inverse_bits": 3605524,
+              "binary_polynomial_gcd_bits": 58436224,
+              "scratch_bits": 379456
+            },
+            "one_scatter_bound": 193805299747724970484098360,
+            "one_gather_bound": 186908880233908106086266812,
+            "one_operator_bound": 398353271583083747294538740,
+            "one_dot_bound": 8819545800725335362497312,
+            "matrix_validation_bound": 228723532886661589307600177,
+            "field_setup_bound": 10815581081760,
+            "one_attempt": {
+              "cold_initialization": 16630912609624258574052792,
+              "random_sampling": 2241362435256021102790624,
+              "scalar_sequence": 282895802089717758471997234132751207886720792064,
+              "berlekamp_massey": 13755594156684752992654825722892156335346511904,
+              "reconstruction": 141457072728217140406233255308685236370668936596,
+              "verification": 203678827821941745404206728,
+              "remaining_control": 7381349817780523309546240
+            },
+            "one_attempt_bound": 438108468974619651871115247617013203141126836948,
+            "work_bound": 876216937949239303742459218766913078687142367353,
+            "log2_work": 159.26190856304436,
+            "matrix_bits": 11516684354247924922692736,
+            "working_bits": 623166016847219935557304,
+            "scratch_bits": 21248,
+            "memory_bits": 12139850371095144858271288,
+            "log2_memory": 83.32795301204706,
+            "field_failure_bound": "1/4294967296",
+            "coupling_error_per_attempt": "43423791755580074061/2361183241434822606848",
+            "nonzero_dependency_success_lower_bound": "17510463849307085935911727237813065685261568912107305/23945242826029513411849172299223580994042798784118784",
+            "nonzero_dependency_success_lower_bound_decimal": 0.731271091152705,
+            "heuristic_assumptions": [],
+            "complete_attack": false,
+            "limits": [
+              "Input construction and relation/character correctness are caller obligations.",
+              "All returned vectors are verified binary dependencies; zero is an allowed sampler output.",
+              "A binary dependency alone does not establish algebraic squarehood or a useful factor.",
+              "This is a scalar construction, not a bound for a tuned block-Wiedemann implementation."
+            ]
+          },
+          "collection_work_bound": 77950489763477778047975943579890425148525910474,
+          "dependency_work_bound": 876216937949239316771263285259131660476011815417,
+          "log2_dependency_work": 159.26190856304436,
+          "work_bound": 954167427712717094819239228839022085624537725891,
+          "log2_work": 159.38486289777904,
+          "memory_bits": 144499420121316025610516275,
+          "log2_memory": 86.90119417024871,
+          "dependency_success_given_collection": "17510463849307085935911727237813065685261568912107305/23945242826029513411849172299223580994042798784118784",
+          "collection_success": "Requires the separately stated finite smoothness hypothesis and root-success account.",
+          "complete_attack": false,
+          "limits": [
+            "Dense tail allocation and products are charged; the caller must construct and justify its extra rows.",
+            "An integer norm-square dependency does not yet imply an algebraic square or a useful factor.",
+            "All factor-base rows retain their unconditional capacity; no mean-root-count heuristic is used."
+          ]
+        },
+        "character_root_account": {
+          "model_id": "crucible-bit-ram-v1",
+          "kind": "bounded-prime-field-root-extraction",
+          "status": "derived-component-bound; not independently reviewed",
+          "degree_capacity": 9,
+          "prime_bit_capacity": 71,
+          "calls": 1180591620717411303424,
+          "split_attempts": 128,
+          "draw_attempts": 128,
+          "coefficient_action_bound": 58993313,
+          "actions_per_algebra_block": 20992000,
+          "maximum_split_trials_per_call": 1024,
+          "algebra_bound_per_call": 1269347317158400000,
+          "sampling_bound_per_call": 1196750848,
+          "initialization_bound_per_call": 16783808,
+          "work_bound": 1498580807850023572273698529639338607168,
+          "log2_work": 130.13879258088252,
+          "local_memory_bits": 2097991,
+          "split_failure_bound": "1/36028797018963968",
+          "sampling_failure_bound": "9/281474976710656",
+          "failure_bound": "1153/36028797018963968",
+          "log2_failure_bound": -44.82882320234823,
+          "heuristic_assumptions": [],
+          "randomness_convention": "Independent uniform tape bits, each consumed bit charged one operation, as in the existing bounded coding-attack samplers.",
+          "limits": [
+            "Prime generation, primality certification and coefficient reduction are caller work.",
+            "Local storage is reused; retention of all roots across calls is additional storage.",
+            "No prime-power lifting, root-density or relation-yield claim is included.",
+            "Random bits are independent uniform tape bits charged one operation each."
+          ]
+        },
+        "character_setup_bound": 1498580808075164095577034319777444904512,
+        "character_matrix_build_bound": 55752595143500088104351731106328,
+        "character_evaluation_bound_per_entry": 60127969,
+        "character_address_bits": 95,
+        "prime_table_memory_bits": 302231454903657293676544,
+        "collection_yield": {
+          "kind": "conditional-finite-gnfs-smoothness-tail-model",
+          "parameters": {
+            "modulus_bits": 3072,
+            "degree": 9,
+            "bound_log2": 70,
+            "side_log2": 70,
+            "discount_bits": 2,
+            "extra_rows": 2669,
+            "kernel_surplus": 32,
+            "dickman_mesh": 1024,
+            "dickman_precision": 192
+          },
+          "hypothesis_id": "gnfs-smooth-tail-v1",
+          "primitive_trials_lower": 807632888907452450894019765911156232780766,
+          "quota_upper": 347390334044640592504,
+          "rational_norm_bits": 379,
+          "algebraic_norm_bits": 952,
+          "rho_rational_interval": [
+            "342854301415896255132800053143272574507107996678139297/3138550867693340381917894711603833208051177722232017256448",
+            "174053514384017318093245983992885383620466823975617951/1569275433846670190958947355801916604025588861116008628224"
+          ],
+          "rho_algebraic_interval": [
+            "74251862418583208707346827502257996855419/3138550867693340381917894711603833208051177722232017256448",
+            "78363943426352602489176295498355652687579/3138550867693340381917894711603833208051177722232017256448"
+          ],
+          "joint_density_lower_in_model": "25457570418352586948219160290297991769748699370160600753212107619198980576393334730486051300443/39402006196394479212279040100143613805079739270465446667948293404245721771497210611414266254884915640806627990306816",
+          "mean_lower_in_model": "10280185570769501334601249009135070522351085007890823810692627680653658001517833096175297303129782396875707323201359835774008070208839669/19701003098197239606139520050071806902539869635232723333974146702122860885748605305707133127442457820403313995153408",
+          "log2_mean_lower_in_model": 68.82208721197696,
+          "log2_quota_upper": 68.23511951011488,
+          "log2_mean_over_quota": 0.5869677018620791,
+          "conditional_shortage_bound": "202529967779772503789914094889273906831007548367684809548110608822789777843277429815839478858554313769216422119113463201090060091923501679500415328134148181410260233158939977369223590335642001024709092175537482000987140424858429319848221253465330941952/11807797042569260785783507249873487509430798907835458949342917808564134697425285577155321235148580630640254536771100271544169197670813185824297395467310021403971513399356010089101710525249244887179117462552788053164205001408885429119953363281293292495674247328909030965369",
+          "log2_conditional_shortage_bound": -65.66016633156721,
+          "base_collection_log2_work": 155.68075875048683,
+          "base_collection_log2_memory": 86.77459297419843,
+          "full_attack_bound": null,
+          "limits": [
+            "The finite lower-tail comparison is an assumption, motivated by the conventional GNFS smoothness heuristic.",
+            "Discount bits are explicit sensitivity parameters, not a proved approximation error.",
+            "Dickman enclosures certify numerical evaluation only; they do not prove actual polynomial-value smoothness.",
+            "Extra rows change the required yield; their construction and retention costs are not included in the base collector.",
+            "Character behavior, full solver, square-root recovery and useful factor probability remain separate."
+          ]
+        },
+        "combined_proved_root_failure_bound": "3093542774996437060612835/21267647932558653966460912964485513216",
+        "conditional_square_dependency_success_lower_bound": "206760003187992368380950546890409928757679750544185653779793128743736695970766059167257915053156536887252151326403909223639731065016152220162922082740993716667286665891075067901646439529724346254144743548995147335306995898607520156956858200400116379191372838627890739476354670300585013956914775477173706695867149314726675041/282740567424794096816054435017093066847713023190697128567975321162080299165817288185495045481737458316113077943094249570913442749906855225634084681632425585545345931709666563785411362300955975610812585832733721398348048188304807686391512818508057015510504575877665923040558691104120685138559234693743704963439269645486391296",
+        "conditional_square_dependency_success_decimal": 0.731271090919729,
+        "work_bound": 954167429211297958646998467916144509753713736731,
+        "log2_work": 159.38486290004488,
+        "memory_bits": 144801651576219682908594554,
+        "log2_memory": 86.904208524653,
+        "complete_attack": false,
+        "limits": [
+          "The finite availability/separation hypothesis is not proved by the dimension bound.",
+          "The idealized uniform-character failure calculation motivates, but does not prove, the finite hypothesis.",
+          "A field square is produced implicitly as a dependency; its square root is not yet computed.",
+          "Useful-factor success and the complete common-unit comparison remain outside this stage."
+        ]
+      },
+      "square_root_stage_per_attempt": {
+        "model_id": "crucible-bit-ram-v1",
+        "kind": "finite-nfs-algebraic-square-root-recovery",
+        "status": "derived-component-bound; not independently reviewed",
+        "geometry": {
+          "degree": 9,
+          "coefficient_capacity": 5279997250658987935607811224357108193445406076382106761648876044726556328986568742427365998808,
+          "leading_coefficient": 195555453728110664281770786087300303460940965791929880061069483138020604777280323793606148096,
+          "bound_log2": 70,
+          "side_log2": 70,
+          "relation_capacity": 347390334044640592504,
+          "embedding_root_bits": 312,
+          "relation_embedding_bits": 383,
+          "monic_coefficient_bits": 2765,
+          "product_height_constant": 22541,
+          "root_numerator_bits": 66525248969548673467025,
+          "product_coefficient_bits": 133050497939097346951573,
+          "ring_multiplication_height_constant": 22124,
+          "derivative_coefficient_bits": 2768,
+          "candidate_coefficient_bits": 67475609669113654516559,
+          "exact_check_bits": 134951219338227309055244,
+          "root_digits": 950360699564981049529,
+          "verify_digits": 1927874561974675843647,
+          "leaf_bits": 379,
+          "padded_leaves": 590295810358705651712,
+          "tree_digits": [
+            6,
+            333,
+            344,
+            366,
+            410,
+            498,
+            673,
+            1023,
+            1723,
+            3124,
+            5925,
+            11528,
+            22734,
+            45144,
+            89966,
+            179610,
+            358898,
+            717474,
+            1434625,
+            2868927,
+            5737531,
+            11474740,
+            22949157,
+            45897992,
+            91795662,
+            183591000,
+            367181678,
+            734363034,
+            1468725746,
+            2937451170,
+            5874902017,
+            11749803711,
+            23499607099,
+            46999213876,
+            93998427429,
+            187996854536,
+            375993708750,
+            751987417176,
+            1503974834030,
+            3007949667738,
+            6015899335154,
+            12031798669986,
+            24063597339649,
+            48127194678975,
+            96254389357627,
+            192508778714932,
+            385017557429541,
+            770035114858760,
+            1540070229717198,
+            3080140459434072,
+            6160280918867822,
+            12320561837735322,
+            24641123675470322,
+            49282247350940322,
+            98564494701880321,
+            197128989403760319,
+            394257978807520315,
+            788515957615040308,
+            1577031915230080293,
+            3154063830460160264,
+            6308127660920320206,
+            12616255321840640088,
+            25232510643681279854,
+            50465021287362559386,
+            100930042574725118450,
+            201860085149450236578,
+            403720170298900472833,
+            807440340597800945343,
+            1614880681195601890363,
+            1900721399129962099309
+          ],
+          "lifting_digits": [
+            2,
+            4,
+            8,
+            16,
+            32,
+            64,
+            128,
+            256,
+            512,
+            1024,
+            2048,
+            4096,
+            8192,
+            16384,
+            32768,
+            65536,
+            131072,
+            262144,
+            524288,
+            1048576,
+            2097152,
+            4194304,
+            8388608,
+            16777216,
+            33554432,
+            67108864,
+            134217728,
+            268435456,
+            536870912,
+            1073741824,
+            2147483648,
+            4294967296,
+            8589934592,
+            17179869184,
+            34359738368,
+            68719476736,
+            137438953472,
+            274877906944,
+            549755813888,
+            1099511627776,
+            2199023255552,
+            4398046511104,
+            8796093022208,
+            17592186044416,
+            35184372088832,
+            70368744177664,
+            140737488355328,
+            281474976710656,
+            562949953421312,
+            1125899906842624,
+            2251799813685248,
+            4503599627370496,
+            9007199254740992,
+            18014398509481984,
+            36028797018963968,
+            72057594037927936,
+            144115188075855872,
+            288230376151711744,
+            576460752303423488,
+            1152921504606846976,
+            2305843009213693952,
+            4611686018427387904,
+            9223372036854775808,
+            18446744073709551616,
+            36893488147419103232,
+            73786976294838206464,
+            147573952589676412928,
+            295147905179352825856,
+            590295810358705651712,
+            950360699564981049529
+          ],
+          "bad_prime_capacity": 76,
+          "interval_prime_lower_bound": 23471721133707625626,
+          "prime_existence_proved": true
+        },
+        "address_bits": 96,
+        "prime_selection_bound": 3728629459147001895252039808,
+        "small_setup_bound": 157254471680000,
+        "input_scan_bound": 20987934421641006036721664,
+        "product_tree_bound": 9235902720196512769569576835003270201519040,
+        "product_tree_levels": [
+          {
+            "level": 1,
+            "nodes": 295147905179352825856,
+            "digits": 333,
+            "node_work": 1544891195808
+          },
+          {
+            "level": 2,
+            "nodes": 147573952589676412928,
+            "digits": 344,
+            "node_work": 1547921980224
+          },
+          {
+            "level": 3,
+            "nodes": 73786976294838206464,
+            "digits": 366,
+            "node_work": 1553983549056
+          },
+          {
+            "level": 4,
+            "nodes": 36893488147419103232,
+            "digits": 410,
+            "node_work": 1566106686720
+          },
+          {
+            "level": 5,
+            "nodes": 18446744073709551616,
+            "digits": 498,
+            "node_work": 1590352962048
+          },
+          {
+            "level": 6,
+            "nodes": 9223372036854775808,
+            "digits": 673,
+            "node_work": 4273796270448
+          },
+          {
+            "level": 7,
+            "nodes": 4611686018427387904,
+            "digits": 1023,
+            "node_work": 4372513692048
+          },
+          {
+            "level": 8,
+            "nodes": 2305843009213693952,
+            "digits": 1723,
+            "node_work": 12638453814720
+          },
+          {
+            "level": 9,
+            "nodes": 1152921504606846976,
+            "digits": 3124,
+            "node_work": 37736136097344
+          },
+          {
+            "level": 10,
+            "nodes": 576460752303423488,
+            "digits": 5925,
+            "node_work": 114142727987424
+          },
+          {
+            "level": 11,
+            "nodes": 288230376151711744,
+            "digits": 11528,
+            "node_work": 347152012169472
+          },
+          {
+            "level": 12,
+            "nodes": 144115188075855872,
+            "digits": 22734,
+            "node_work": 1058499861086016
+          },
+          {
+            "level": 13,
+            "nodes": 72057594037927936,
+            "digits": 45144,
+            "node_work": 3231583499740032
+          },
+          {
+            "level": 14,
+            "nodes": 36028797018963968,
+            "digits": 89966,
+            "node_work": 9872627697274752
+          },
+          {
+            "level": 15,
+            "nodes": 18014398509481984,
+            "digits": 179610,
+            "node_work": 30171948262002144
+          },
+          {
+            "level": 16,
+            "nodes": 9007199254740992,
+            "digits": 358898,
+            "node_work": 92224384155076032
+          },
+          {
+            "level": 17,
+            "nodes": 4503599627370496,
+            "digits": 717474,
+            "node_work": 281909524720714272
+          },
+          {
+            "level": 18,
+            "nodes": 2251799813685248,
+            "digits": 1434625,
+            "node_work": 861714458064460512
+          },
+          {
+            "level": 19,
+            "nodes": 1125899906842624,
+            "digits": 2868927,
+            "node_work": 2633820213584557008
+          },
+          {
+            "level": 20,
+            "nodes": 562949953421312,
+            "digits": 5737531,
+            "node_work": 8049423942867670272
+          },
+          {
+            "level": 21,
+            "nodes": 281474976710656,
+            "digits": 11474740,
+            "node_work": 24597503072932161600
+          },
+          {
+            "level": 22,
+            "nodes": 140737488355328,
+            "digits": 22949157,
+            "node_work": 75155295519342495648
+          },
+          {
+            "level": 23,
+            "nodes": 70368744177664,
+            "digits": 45897992,
+            "node_work": 229597622701505542656
+          },
+          {
+            "level": 24,
+            "nodes": 35184372088832,
+            "digits": 91795662,
+            "node_work": 701314328950705821888
+          },
+          {
+            "level": 25,
+            "nodes": 17592186044416,
+            "digits": 183591000,
+            "node_work": 2141878207138464458880
+          },
+          {
+            "level": 26,
+            "nodes": 8796093022208,
+            "digits": 367181678,
+            "node_work": 6540536628795002151168
+          },
+          {
+            "level": 27,
+            "nodes": 4398046511104,
+            "digits": 734363034,
+            "node_work": 19969571949586978372704
+          },
+          {
+            "level": 28,
+            "nodes": 2199023255552,
+            "digits": 1468725746,
+            "node_work": 60962302817738738289216
+          },
+          {
+            "level": 29,
+            "nodes": 1099511627776,
+            "digits": 2937451170,
+            "node_work": 186076634285762183157408
+          },
+          {
+            "level": 30,
+            "nodes": 549755813888,
+            "digits": 5874902017,
+            "node_work": 567885694797051097323168
+          },
+          {
+            "level": 31,
+            "nodes": 274877906944,
+            "digits": 11749803711,
+            "node_work": 1732883731730482593258000
+          },
+          {
+            "level": 32,
+            "nodes": 137438953472,
+            "digits": 23499607099,
+            "node_work": 5287107785650401011397696
+          },
+          {
+            "level": 33,
+            "nodes": 68719476736,
+            "digits": 46999213876,
+            "node_work": 16129020695937066751795776
+          },
+          {
+            "level": 34,
+            "nodes": 34359738368,
+            "digits": 93998427429,
+            "node_work": 49197131960293831722290784
+          },
+          {
+            "level": 35,
+            "nodes": 17179869184,
+            "digits": 187996854536,
+            "node_work": 150042529184708792786363136
+          },
+          {
+            "level": 36,
+            "nodes": 8589934592,
+            "digits": 375993708750,
+            "node_work": 457543738389487145222320704
+          },
+          {
+            "level": 37,
+            "nodes": 4294967296,
+            "digits": 751987417176,
+            "node_work": 1395067879418559866162457984
+          },
+          {
+            "level": 38,
+            "nodes": 2147483648,
+            "digits": 1503974834030,
+            "node_work": 4253078182653849096851812992
+          },
+          {
+            "level": 39,
+            "nodes": 1073741824,
+            "digits": 3007949667738,
+            "node_work": 12964551665844007109980154592
+          },
+          {
+            "level": 40,
+            "nodes": 536870912,
+            "digits": 6015899335154,
+            "node_work": 39514686458498356035467890368
+          },
+          {
+            "level": 41,
+            "nodes": 268435456,
+            "digits": 12031798669986,
+            "node_work": 120422393374276210128023628576
+          },
+          {
+            "level": 42,
+            "nodes": 134217728,
+            "digits": 24063597339649,
+            "node_work": 366947899529263520258488595040
+          },
+          {
+            "level": 43,
+            "nodes": 67108864,
+            "digits": 48127194678975,
+            "node_work": 1118023006110977469327087296592
+          },
+          {
+            "level": 44,
+            "nodes": 33554432,
+            "digits": 96254389357627,
+            "node_work": 3406018382857848514277491291008
+          },
+          {
+            "level": 45,
+            "nodes": 16777216,
+            "digits": 192508778714932,
+            "node_work": 10375137555892878220346519198784
+          },
+          {
+            "level": 46,
+            "nodes": 8388608,
+            "digits": 385017557429541,
+            "node_work": 31600362806205853886090277516576
+          },
+          {
+            "level": 47,
+            "nodes": 4194304,
+            "digits": 770035114858760,
+            "node_work": 96237047533727142324011958635520
+          },
+          {
+            "level": 48,
+            "nodes": 2097152,
+            "digits": 1540070229717198,
+            "node_work": 293052345943018022756136922368960
+          },
+          {
+            "level": 49,
+            "nodes": 1048576,
+            "digits": 3080140459434072,
+            "node_work": 892280625636472557851314127385216
+          },
+          {
+            "level": 50,
+            "nodes": 524288,
+            "digits": 6160280918867822,
+            "node_work": 2716512573255183151740186623935488
+          },
+          {
+            "level": 51,
+            "nodes": 262144,
+            "digits": 12320561837735322,
+            "node_work": 8269449606714850322650446214191456
+          },
+          {
+            "level": 52,
+            "nodes": 131072,
+            "digits": 24641123675470322,
+            "node_work": 25170783872982987590219830179910464
+          },
+          {
+            "level": 53,
+            "nodes": 65536,
+            "digits": 49282247350940322,
+            "node_work": 76607754950610099464738677758984096
+          },
+          {
+            "level": 54,
+            "nodes": 32768,
+            "digits": 98564494701880321,
+            "node_work": 233133769353981297207957349578681888
+          },
+          {
+            "level": 55,
+            "nodes": 16384,
+            "digits": 197128989403760319,
+            "node_work": 709405705084634751136479091518113424
+          },
+          {
+            "level": 56,
+            "nodes": 8192,
+            "digits": 394257978807520315,
+            "node_work": 2158448956840182227273829440548901568
+          },
+          {
+            "level": 57,
+            "nodes": 4096,
+            "digits": 788515957615040308,
+            "node_work": 6566698346772032097069786606252316224
+          },
+          {
+            "level": 58,
+            "nodes": 2048,
+            "digits": 1577031915230080293,
+            "node_work": 19976117323422665581875050625564670944
+          },
+          {
+            "level": 59,
+            "nodes": 1024,
+            "digits": 3154063830460160264,
+            "node_work": 60762322382388505892911668835648320768
+          },
+          {
+            "level": 60,
+            "nodes": 512,
+            "digits": 6308127660920320206,
+            "node_work": 184806589071410601483563336356379125056
+          },
+          {
+            "level": 61,
+            "nodes": 256,
+            "digits": 12616255321840640088,
+            "node_work": 562031765049564363002002775621387024256
+          },
+          {
+            "level": 62,
+            "nodes": 128,
+            "digits": 25232510643681279854,
+            "node_work": 1709090684840344381036969710256339326336
+          },
+          {
+            "level": 63,
+            "nodes": 64,
+            "digits": 50465021287362559386,
+            "node_work": 5196736412148607601855847333506568439776
+          },
+          {
+            "level": 64,
+            "nodes": 32,
+            "digits": 100930042574725118450,
+            "node_work": 15800036874977599095669322066049725585344
+          },
+          {
+            "level": 65,
+            "nodes": 16,
+            "digits": 201860085149450236578,
+            "node_work": 48033897237457408651859522972981565740064
+          },
+          {
+            "level": 66,
+            "nodes": 8,
+            "digits": 403720170298900472833,
+            "node_work": 146015962640697633928682049034597257529824
+          },
+          {
+            "level": 67,
+            "nodes": 4,
+            "digits": 807440340597800945343,
+            "node_work": 443829433979250250002406561087718944197840
+          },
+          {
+            "level": 68,
+            "nodes": 2,
+            "digits": 1614880681195601890363,
+            "node_work": 1348949139925616856800512752683364324217344
+          },
+          {
+            "level": 69,
+            "nodes": 1,
+            "digits": 1900721399129962099309,
+            "node_work": 1348949139925853573582093024893667259382656
+          }
+        ],
+        "finite_algebra": {
+          "model_id": "crucible-bit-ram-v1",
+          "kind": "finite-etale-inverse-square-root-seeds",
+          "degree_capacity": 9,
+          "prime_bit_capacity": 71,
+          "address_bits": 96,
+          "base_field_action_bound": 58998049,
+          "polynomial_block_actions": 128000,
+          "factoring_base_field_actions": 168726912000,
+          "root_base_field_actions": 3975413760000,
+          "crt_base_field_actions": 1481472000,
+          "branch_base_field_actions": 6553600,
+          "random_coefficient_capacity": 19584,
+          "sampling_bound": 5555863296,
+          "exponent_construction_bound": 844111872000,
+          "branch_capacity_up_to_global_sign": 256,
+          "split_failure_bound": "1/42535295865117307932921825928971026432",
+          "draw_failure_bound": "153/2658455991569831745807614120560689152",
+          "nonsquare_search_failure_bound": "340282366920938463463374607431768211456/1310020508637620352391208095712502073964245732475093456566329",
+          "failure_bound": "14474011154667732668172026658328994550285148000784208942731029504864272144713/55722109924272645556459074829200608509588923440858503138274050314659107267484128451974461420208128",
+          "work_bound": 244584005886487706368,
+          "log2_work": 67.72889196235379,
+          "memory_bits": 1016064,
+          "heuristic_assumptions": [],
+          "limits": [
+            "Known odd prime and reduced squarefree monic input are caller preconditions.",
+            "The element must be a unit square for the success conclusion; nonsquares are rejected.",
+            "Seeds are enumerated sequentially up to global sign, not retained simultaneously."
+          ]
+        },
+        "lifting_bound_per_branch": 1984267549210519135054356803963187914375568,
+        "recovery_bound_per_branch": 4220875557095129191924338646295169978582000,
+        "branch_capacity": 256,
+        "target_verification_setup_bound": 2697898279851750628075601558911083569358336,
+        "largest_radix_account": {
+          "model_id": "crucible-bit-ram-v1",
+          "kind": "radix-power-residue-arithmetic",
+          "digits": 1927874561974675843647,
+          "radix_bit_capacity": 71,
+          "padded_digits": 2361183241434822606848,
+          "input_coefficient_bits": 143,
+          "convolution_coefficient_bits": 288,
+          "address_bits": 96,
+          "coefficient_stride_bits": 512,
+          "convolution_work_bound": 8816661045256302952247220611299861831680,
+          "carry_normalization_bound": 10357097374801807338714654336,
+          "validation_bound": 20728507290351714670907840,
+          "cold_initialization_bound": 425844119959253126903791616,
+          "multiply_work_bound": 8816661045267106622249272023480151185472,
+          "log2_multiply_work": 132.69542809726752,
+          "add_work_bound": 14867768621948700106216416,
+          "subtract_work_bound": 14867768621948700106216416,
+          "halve_work_bound": 14867768621948700106216416,
+          "memory_bits": 38685626227668133604790272,
+          "log2_memory": 85.0,
+          "heuristic_assumptions": [],
+          "limits": [
+            "Inputs/outputs are e least-significant-first digits in [0,q).",
+            "The radix q has at most k bits and is at least two; halving requires odd q.",
+            "Caller conversion to/from another representation is additional work.",
+            "A fixed public layout and depth-first scratch reuse implement the space bound."
+          ]
+        },
+        "tree_stack_memory_bits": 5910316141272383118314880,
+        "prior_memory_bits": 144801651576219682908594554,
+        "additional_memory_bits": 80432757750161399179941504,
+        "memory_bits": 225234409326381082088536058,
+        "log2_memory": 87.5415577135499,
+        "work_bound": 1092477943616401340923355571999575103975549248,
+        "log2_work": 149.61436842292358,
+        "failure_bound": "14474011154667732668172026658328994550285148000784208942731029504864272144713/55722109924272645556459074829200608509588923440858503138274050314659107267484128451974461420208128",
+        "heuristic_assumptions": [],
+        "complete_attack": false,
+        "limits": [
+          "Caller supplies a square dependency and verified B-smooth relation norms.",
+          "The return value represents integral y=g'(beta)*sqrt(delta), not a unit-cost huge integer.",
+          "Useful-factor success and the rational-side congruence are separate stages."
+        ]
+      },
+      "collection_replacement": {
+        "model_id": "crucible-bit-ram-v1",
+        "kind": "nfs-selected-norm-factorization",
+        "status": "derived deterministic alternative; not independently reviewed",
+        "parameters": {
+          "modulus_bits": 3072,
+          "degree": 9,
+          "bound_log2": 70,
+          "side_log2": 70,
+          "scale": 32,
+          "polynomial_strategy": "eisenstein",
+          "relation_limit": null,
+          "extra_rows": 2669,
+          "kernel_surplus": 32,
+          "collection_strategy": "selected"
+        },
+        "factor_label_capacity": 347390334044640589803,
+        "relation_quota_capacity": 347390334044640592504,
+        "norm_bit_capacities": {
+          "rational": 379,
+          "algebraic": 952
+        },
+        "prime_capacity": 34739033404464058980,
+        "arithmetic_bits": 952,
+        "address_bits": 95,
+        "trial_division_bound": 1828504,
+        "trial_divisions_per_relation_bound": 69478066808928119291,
+        "label_checks_per_relation_bound": 14641,
+        "group_setup_bound": 23406882795660647229287936,
+        "selected_factorization_bound": 47803006751328586133547386631007630850419109312,
+        "removed_trace_work_bound": 43063819181482664016835986204872946874494494100,
+        "baseline_work_bound": 73211302193631855931241136270960080525372007326,
+        "work_bound": 77950489763477778047975943579890425148525910474,
+        "log2_work": 155.77125045223335,
+        "saved_collection_work_bits": -0.09049170174651522,
+        "group_memory_bits": 40019366481942595944960,
+        "scratch_bits": 76608,
+        "allocated_memory_bits": 100124532827587186819099227,
+        "memory_bits": 132359569750220880751773179,
+        "log2_memory": 86.77459297419843,
+        "root_failure_bound": "2412931705652849444188899/21267647932558653966460912964485513216",
+        "heuristic_assumptions": [],
+        "same_selected_coordinates_and_parities": true,
+        "limits": [
+          "Factoring is restricted to retained, certified-smooth norms, not the RSA modulus.",
+          "The prime scan is quadratic in factor-base size when the quota is proportional to it; it is an explicit optional algorithm, not an unavoidable model overhead.",
+          "The baseline memory envelope is retained. No tighter memory claim is made.",
+          "Finite smoothness yield and subsequent factoring success are unchanged assumptions."
+        ]
+      },
+      "factor_finish_per_attempt": {
+        "kind": "nfs-rational-partner-and-proper-factor",
+        "address_bits": 96,
+        "exponent_sum_bits": 77,
+        "aggregation_bound": 3127424558638298469282077696,
+        "rational_square_root_bound": 40678889448963071055745100528880,
+        "algebraic_image_bound": 6465867524681577658268468562744,
+        "gcd_bound": 7433939632896,
+        "verification_bound": 5440168768,
+        "work_bound": 47147885468165515877415279254056,
+        "log2_work": 105.21696401054224,
+        "memory_bits": 133745278607186631035384,
+        "heuristic_assumptions": []
+      },
+      "kem_finish": {
+        "work_bound": 4670202748413,
+        "memory_bits": 807424,
+        "breakdown": {
+          "private_exponent": 2139859173,
+          "inversion_and_verification": 4667450454464,
+          "kdf3_sha256": 1343776,
+          "input_output_and_control": 611091000
+        },
+        "conditional_success": "1"
+      },
+      "useful_hypothesis_id": "gnfs-nontrivial-useful-functional-v1",
+      "useful_hypothesis": {
+        "exceptional_key_probability_upper_bound": "1/4",
+        "statement": "On honest keys with no early factor, a sufficient relation collection and separating characters, the exact useful-dependency functional is nonzero except on a key set of at most the declared probability.",
+        "kernel_dimension_lower_bound": 32,
+        "motivation": "The conventional GNFS useful-dependency heuristic. A uniform functional on a k-dimensional kernel is zero with probability 2^-k; neither uniformity nor that numerical tail is assumed here.",
+        "calibrated": false
+      },
+      "useful_density_when_functional_nonzero": "1/2",
+      "useful_success_per_attempt_lower_bound": "26836286847967090967942320604926884004932218686059150405077456197644259064190587966231456601974455/55722109924272645556459074829200608509588923440858503138274050314659107267484128451974461420208128",
+      "good_key_bounded_success_lower_bound": "3250664264600126919734017549171432061110875733883060011988927809655494707936058431620582552007545303671202662684687299091642280655256817095658230148734175925039400351697767226477169703921358099683556018075/4445224628634086797187601950931551654251781275274270265481596678500030476217591694290206572912336249900949742760165134966935337455686769492077497624129912793721603131678294221522100828358831133134461861888",
+      "conditional_success_lower_bound": "924587390024962188048212667916112162829666312280033452299780476679927693848952951335283962757929461517434287901528128029554413686603157833071751061226929031773988927532926097231363547146862540729968972402940919982674881704828932333040849966225538358818352363314886258004759365872477735941622354903588407329759832895527298386013744533389114530441060129017257858301413984197491549932190847852565921899905378462508845008931260517458662820090817139501394812765946901360532664114827/1749610340784720354976115322901971433673897721564246054220116115852300019301565521542167546310018364367139716995510356035622715587098731588953206441144947081072694439928953547233840511856096493875396870117796496937380876668736588070743214776190113852654884818685026090619787785100762666512838279854579609184054087569967955302046940967646896690000347368994677482516385607647763430675680857487824912132694521165057184899690241623148940920419139792486098084852035481945392965222400",
+      "conditional_success_decimal": 0.5284533181315527,
+      "meets_half_success_target": true,
+      "heuristic_assumptions": [
+        "gnfs-smooth-tail-with-slack-v1",
+        "gnfs-finite-character-separation-with-slack-v1",
+        "gnfs-nontrivial-useful-functional-v1"
+      ],
+      "probability_relaxation": {
+        "smoothness": "The actual shortage probability may exceed the nominal binomial comparison by at most the declared additive slack.",
+        "characters": "The actual unavailable/nonseparating-character probability may exceed 2^-margin by at most the declared additive slack.",
+        "scope": "These weaken the earlier component hypotheses. Only their deterministic work accounts and model quantities are used in this relaxed composition.",
+        "calibrated": false
+      },
+      "work_bound": 956352385098530855624616115391175419462426091752,
+      "log2_work": 159.3881627625993,
+      "memory_bits": 225368154604988268720378866,
+      "log2_memory": 87.54241413857409,
+      "complete_attack": true,
+      "best_known_comparison_established": false,
+      "conditions": [
+        "Valid honest release-5 two-prime RSA key of this exact bit size, with fixed e=65537.",
+        "All three finite heuristic statements hold for the stated key distribution and actual deterministic construction.",
+        "Independent charged random bits for bounded field/solver/root subroutines; all setup and both attempts charged."
+      ],
+      "limits": [
+        "The finite numerical heuristic probabilities are assumptions, not proved or empirically validated tails.",
+        "This is a complete conditional account for the stated parameters, not a 5\u201310-bit accuracy guarantee.",
+        "No website curve adoption or claim that this implementation is the fastest known attack."
+      ]
+    }
+  ],
+  "source_sha256": {
+    "crucible/attack_models/rsa_nfs_selected_relations.py": "fc999f0a2de7c566cebe0eaf2fef7ecc156b213c4bda1ae1580d1e27d0c7bf3e",
+    "crucible/attack_models/rsa_nfs_relations.py": "cec9a027946e64ea8d3c2ab92cc856ddb04f00a1e1ecd7fb41eb46b0f08d2fab",
+    "crucible/attack_models/rsa_nfs_factor.py": "fc96d71ad0e5fc7b30712363dd3b4953804eb4f0d4dc33e00453e1505d491b5b",
+    "scripts/check_rsa_nfs_selected_relations.py": "9ea415b38f431dc92fb69296ee4215474d93af5251d3bb140b17de3b10a6b13a",
+    "docs/rsa-nfs-selected-relations-proof.txt": "ef1ef2bdd984df998383402e0a2a216f5781fc1c5230523426ba5ff2b1cec01d"
+  },
+  "limits": [
+    "Arithmetic witnesses corroborate the derivation; not a formal proof assistant certificate.",
+    "No extra number-theory hypothesis is introduced or calibrated by these checks.",
+    "The full-size work remains a symbolic account, not an executed RSA factorization."
+  ]
+}

@@ -1,0 +1,133 @@
+REFERENCE WORKER — LOCAL ENGINEERING CHECKPOINT
+1 December 2026
+
+Outcome
+The companion repository now has a checked reference-machine profile, durable
+dependency/evidence storage, serialized collection, per-configuration reuse and
+read-only graph regeneration. The measurement algorithms, operation boundaries
+and sample counts are unchanged. This is local work: no deployment, migration,
+new hosting service, model call, GitHub Actions run or automatic publication.
+
+User clarification about attacks
+The participant attack workflow should make code, instructions and original
+challenge inputs available for later researchers. Compute claims can be honest
+self-reports. Independent replay is optional, not a certification hurdle or a
+requirement to share successful work. The more controlled reference measurements
+below concern the platform's scheme implementations. They are not requirements
+imposed on every participant's attack project. The companion ATTACKS.md now makes
+this distinction explicit; existing optional replay tools remain available.
+
+Implementation
+- reference-init freezes a named CPU/ISA, RAM topology, OS/kernel, toolchain,
+  dependency-independent machine profile and the existing measurement policy.
+- reference-check fails on real machine/toolchain changes; it does not silently
+  rewrite a profile. New epochs preserve older observations.
+- retain-dependency copies reviewed static libraries and complete header trees
+  out of temporary directories. It preserves original build provenance and
+  explicitly records relocation. It does not claim to rebuild or rerun KATs.
+- reference-evaluate uses one store-wide lock and a persistent per-input attempt
+  history. It audits and reuses matching completed observations per configuration;
+  only missing or deliberately repeated tuples execute the implementation.
+- Keys bind definition, parameters, source/implementation, dependency libraries
+  and headers, machine profile, measurement producers and instrument/sampling plan.
+  Failure, interruption or corrupted evidence cannot trigger a silent retry.
+  A deliberate rerun records a reason and retains earlier attempts.
+- reference-report verifies copied evidence and regenerates graphs without the
+  original machine or execution. Its CLI explicitly distinguishes the original
+  batch's counts from the current report-only invocation.
+- Reporting is separate from collection, so presentation-only changes need not
+  recollect data. The graph payload links to the batch's detailed inventories
+  instead of embedding them again.
+
+Reference profile
+Name: lima-apple-m5-20261201-v2
+Profile digest: b6576412106070337ba6ed546686a1afa5074866835f827656eec8ef514cb85a
+Physical host: Apple M5 / Mac17,2, 24 GiB RAM, ten CPU cores.
+Guest: existing Lima 2.2.0 Apple-VZ Debian 13 ARM64 VM, two vCPUs, 4 GiB RAM,
+kernel 6.12.113+deb13-cloud-arm64. Reference process pinned to guest CPU 0.
+CPU features, online CPUs and exposed governor settings are retained. Physical
+host scheduling/frequency and other Mac workloads are not isolated or attested.
+
+The first restart exposed a 4-KiB difference in Linux MemTotal despite unchanged
+VM settings. The final profile pins memory-block topology and allows a bounded
+1-MiB change in usable RAM from its frozen baseline for boot reservations.
+Larger changes or any memory-block change fail. Raw observations remain present.
+Only records with that exact bound profile receive this graph normalization;
+historical/unprofiled data keeps its earlier identity. The initial v1 profile
+and preliminary runs remain retained, not overwritten.
+
+Measured workflow times (single local validation runs, not an SLA)
+                                                        End-to-end seconds
+Three DH configurations, new runtime/RSS measurements          3.989
+Same three, audit and reuse                                    0.585
+Add one DH configuration; reuse the existing three              1.521
+ML-KEM-512, new timing/RSS/stack/Massif observations              2.889
+Same ML-KEM-512, audit and reuse                                0.603
+Re-render four DH curves from stored evidence                   0.138
+
+Those are workflow durations, not KEM operation times. The native standard still
+collects five workers with 100 warm observations per operation, first calls and
+warmups retained, plus the selected fresh-process memory instruments. Full mode
+retains the companion stack and Massif trials. RSS-only mode explicitly omits
+those extra instruments; it is not relabeled as a full memory report.
+
+This does not establish a whole-catalogue speedup. Slow key generation and memory
+instrumentation remain intrinsically expensive in fresh runs. The main savings
+come from retaining dependency builds and not repeating unchanged observations.
+Core orchestration timing receipts separate build, native collection, audits,
+stack and Massif work so further changes can target measured overhead.
+
+Validation
+- 149 companion Python tests discovered: 147 passed, two Linux-specific skips
+  on macOS. The Linux native-RSS suite passed all five checks, including those
+  two platform-specific cases. All 17 reference tests passed on Linux; the final
+  reporting-summary clarification also passed the 17 targeted macOS tests.
+- Real compiled DH and ML-KEM measurements, with execution prohibited during
+  the repeat checks. One extra tuple executes exactly once.
+- Tests cover source/producer changes, modified dependency headers, corrupted
+  evidence, interrupted/failed attempts, explicit repeats, overlapping jobs,
+  machine drift, bounded boot-memory changes and read-only report regeneration.
+- A normal VM stop/start preserved the store and matched the corrected profile.
+  Four configurations reused without execution; a fifth was freshly measured
+  and all five shared one comparison profile. Usable RAM changed by 8 KiB,
+  demonstrating the tested distinction between topology and reservations.
+- Portable reports and the complete store backup were copied outside the VM,
+  hash-checked and extracted on macOS. Graphs and a recovered full-memory bundle
+  were rebuilt without scheme execution or machine checks. The VM is stopped.
+
+Locations
+Website summary: docs/evidence/reference-worker-20261201.json
+Companion checkout: ../schemes-reproduction-20261130
+Companion guide: docs/REFERENCE-WORKER.md
+Companion machine files: reference-machines/
+Companion raw portable evidence: evidence/reference-worker-20261201.tar.gz
+Evidence SHA-256: 3ea11d8911e7120845a2f5a0c6c983afb6772f8890915c5920a51641473d4578
+Full store backup (ignored, local):
+  ../schemes-reproduction-20261130/.local/reference-validation-20261201/reference-store-backup-20261201.tar.gz
+Backup SHA-256: d8fa8fe354e0d14088eb5b96a4031608f6fab4fc1a52290db1e012492eb77045
+Restored dashboard (local):
+  ../schemes-reproduction-20261130/.local/reference-validation-20261201/restored-graphs/dashboard.html
+Guest profiles/store/source snapshots: /var/lib/crucible-reference/
+
+What this does not yet claim
+- Not a production canonical measurement service or an always-on remote worker.
+  The current local VM can be shut down between deliberate runs. Moving to new
+  hardware requires a new profile; do not relabel old observations.
+- No automatic ingestion into the live website. Existing publication provenance
+  checks remain intact. A local batch cannot bypass reviewed release bindings.
+- No full 395-configuration recollection or independent implementation/security
+  review. Public-key/ciphertext feasibility and scientific admission remain
+  separately assessed for the same exact proposed configuration.
+- Fresh-worker 10/1/1-second and 512-MiB feasibility caps remain provisional and
+  separate from warm runtime medians. Neither cgroup charges nor process RSS is
+  a universal RAM-complexity measure. No new RAM graph has been added.
+- The backup is outside the VM on this computer, not independent disaster
+  recovery or automatic remote replication. Before canonical shared operation,
+  retain the committed source/profile and evidence off this computer as well.
+
+Suggested next operational step
+Review this reference contract and decide where the shared reference worker
+should live before collecting a full canonical catalogue under it. Keep ordinary
+website/graph-format edits on the read-only report path. Integrating reference
+receipts with the existing reviewed publication/admission workflow should be a
+small explicit follow-up, rather than weakening its present provenance checks.

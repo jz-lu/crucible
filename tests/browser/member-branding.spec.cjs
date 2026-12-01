@@ -34,7 +34,7 @@ for (const width of [1440, 640, 390]) for (const theme of ['light', 'dark']) {
     await expect(wording).toHaveCSS('animation-name','scrutiny-reveal');
     await expect(wording).toHaveCSS('animation-duration','0.52s');
     await wording.evaluate(element => element.getAnimations().forEach(animation => animation.finish()));
-    await expect(page.locator('#home-title')).toHaveText('Find new cryptography.');
+    await expect(page.locator('#home-title')).toHaveText('Build new cryptography.');
     expect(await wording.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
     const baselineColor = await wording.evaluate(element => getComputedStyle(element).color);
     await page.locator('#brand-animate').click();await expect(brand).toHaveClass(/brand-ignited/);

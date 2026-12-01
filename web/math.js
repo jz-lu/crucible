@@ -1,4 +1,4 @@
-// Render only explicitly selected fields and explicit \(inline TeX\) spans.
+// Render TeX only in explicitly selected fields and Markdown passages.
 // Prose is always appended as text; there is no page-wide auto-render or HTML input.
 (() => {
   'use strict';
@@ -118,6 +118,38 @@
     return -1;
   }
 
+  function mathSpan(source, start, displayOnly = false) {
+    const opening = ['\\[', '\\(', '$$', '$'].find(token => source.startsWith(token, start));
+    if (!opening || delimiter(source, opening, start) !== start) return null;
+    const displayMode = opening === '\\[' || opening === '$$';
+    if (displayOnly && !displayMode) return null;
+    if (opening[0] === '$' && (source[start - 1] === '$' || source[start + opening.length] === '$')) return null;
+    const closing = {'\\[':'\\]', '\\(':'\\)', '$$':'$$', '$':'$'}[opening];
+    const from = start + opening.length;
+    const end = delimiter(source, closing, from);
+    if (end === -1) return null;
+    if (opening === '$') {
+      // Inline dollars stay on one line. Tight delimiters and no digit after
+      // the closer keep ordinary prices such as "$5 and $10" as prose.
+      if (!source[from] || /\s/.test(source[from]) || /\s/.test(source[end - 1]) ||
+          /[\d$]/.test(source[end + 1] || '') || /[\r\n]/.test(source.slice(from, end))) return null;
+    } else if (opening === '$$' && source[end + 2] === '$') return null;
+    return {start, end:end + closing.length, expression:source.slice(from, end).trim(), displayMode};
+  }
+
+  function nextMath(source, from, displayOnly) {
+    const tokens = /\\[([]|\$+/g;
+    tokens.lastIndex = from;
+    let token;
+    while ((token = tokens.exec(source))) {
+      // Preserve the existing field renderer's opt-in for bracket display math.
+      if (!displayOnly && token[0] === '\\[') continue;
+      const span = mathSpan(source, token.index, displayOnly);
+      if (span) return span;
+    }
+    return null;
+  }
+
   function render(element, value, options = {}) {
     const source = String(value ?? '');
     const document = element.ownerDocument;
@@ -125,10 +157,7 @@
     pending.delete(element);
     element.removeAttribute?.('data-crucible-math-pending');
     element.replaceChildren();
-    const opening = options.displayMode ? '\\[' : '\\(', closing = options.displayMode ? '\\]' : '\\)';
-    const start = delimiter(source, opening, 0);
-    const hasExpression = start >= 0 && delimiter(source, closing, start + 2) >= 0;
-    if (source.length > MAX_TEXT_LENGTH || !hasExpression) {
+    if (source.length > MAX_TEXT_LENGTH || !nextMath(source, 0, options.displayMode === true)) {
       element.append(source); return element;
     }
     if (!rendererReady || !katex || typeof katex.render !== 'function') {
@@ -145,21 +174,19 @@
     let cursor = 0;
     let expressions = 0;
     while (cursor < source.length && expressions < MAX_EXPRESSIONS) {
-      const start = delimiter(source, opening, cursor);
-      if (start === -1) break;
-      const end = delimiter(source, closing, start + 2);
-      if (end === -1) break;
+      const match = nextMath(source, cursor, options.displayMode === true);
+      if (!match) break;
+      const {start, end, expression, displayMode} = match;
       element.append(source.slice(cursor, start));
-      const original = source.slice(start, end + 2);
-      const expression = source.slice(start + 2, end).trim();
+      const original = source.slice(start, end);
       if (!expression || expression.length > MAX_EXPRESSION_LENGTH) {
         element.append(original);
       } else {
         const span = document.createElement('span');
-        span.className = options.displayMode ? 'math-display' : 'math-inline';
+        span.className = displayMode ? 'math-display' : 'math-inline';
         try {
           katex.render(expression, span, {
-            displayMode: options.displayMode === true,
+            displayMode,
             output: 'htmlAndMathml',
             trust: false,
             throwOnError: false,
@@ -176,7 +203,7 @@
         }
         element.append(span);
       }
-      cursor = end + 2;
+      cursor = end;
       expressions++;
     }
     element.append(source.slice(cursor));
@@ -195,33 +222,37 @@
     const node = (tag, text) => { const n = doc.createElement(tag); if (text !== undefined) n.textContent = text; return n; };
     let expressions = 0;
     function inline(parent, text) {
-      const token = /\\\([\s\S]*?\\\)|\\\[[\s\S]*?\\\]|\*\*([^*\n]+)\*\*|`([^`\n]+)`|\[([^\]\n]+)\]\((https?:\/\/[^\s)]+|\/(?!\/)[^\s)]+|#[^\s)]+)\)/g;
+      const token = /\\[([]|\$+|\*\*(?<strong>[^*\n]+)\*\*|(?<ticks>`+)(?<code>[\s\S]*?)\k<ticks>(?!`)|\[(?<label>[^\]\n]+)\]\((?<href>https?:\/\/[^\s)]+|\/(?!\/)[^\s)]+|#[^\s)]+)\)/g;
+      const prose = text => text.replace(/\\([\\$])/g, (whole, char) => char === '$' ? '$' : whole);
       let at = 0, match;
       while ((match = token.exec(text))) {
-        parent.append(text.slice(at, match.index));
-        if (match[0].startsWith('\\(') || match[0].startsWith('\\[')) {
-          if (delimiter(text, match[0].slice(0, 2), match.index) !== match.index) {
-            parent.append(match[0]); at = token.lastIndex; continue;
-          }
+        const mathToken = /^(?:\\[([]|\$)/.test(match[0]);
+        const math = mathToken ? mathSpan(text, match.index) : null;
+        if (mathToken && !math) continue;
+        parent.append(prose(text.slice(at, match.index)));
+        if (math) {
           const span = node('span');
-          const displayMode = match[0].startsWith('\\[');
+          const {displayMode} = math;
+          const original = text.slice(math.start, math.end);
           if (displayMode) span.className = 'nb-reading-equation';
-          if (++expressions <= MAX_READING_EXPRESSIONS) render(span, match[0], {displayMode}); else span.textContent = match[0];
+          if (++expressions <= MAX_READING_EXPRESSIONS) render(span, original, {displayMode}); else span.textContent = original;
           parent.append(span);
-        } else if (match[3] !== undefined) {
-          const link = node('a', match[3]);
+          token.lastIndex = math.end;
+        } else if (match.groups.label !== undefined) {
+          const {label,href} = match.groups;
+          const link = node('a', label);
           try {
-            const internal = /^[/#]/.test(match[4]);
+            const internal = /^[/#]/.test(href);
             const base = new URL(window.location?.href || 'https://crucible.invalid/');
-            const url = new URL(match[4], base);
+            const url = new URL(href, base);
             if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) throw new Error();
-            if (internal && (url.origin !== base.origin || /[\\\u0000-\u001f\u007f]/.test(match[4]))) throw new Error();
-            link.href = internal ? match[4] : url.href; link.rel = 'noreferrer noopener'; parent.append(link);
+            if (internal && (url.origin !== base.origin || /[\\\u0000-\u001f\u007f]/.test(href))) throw new Error();
+            link.href = internal ? href : url.href; link.rel = 'noreferrer noopener'; parent.append(link);
           } catch (_) { parent.append(match[0]); }
-        } else parent.append(node(match[1] !== undefined ? 'strong' : 'code', match[1] ?? match[2]));
+        } else parent.append(node(match.groups.strong !== undefined ? 'strong' : 'code', match.groups.strong ?? match.groups.code));
         at = token.lastIndex;
       }
-      parent.append(text.slice(at));
+      parent.append(prose(text.slice(at)));
     }
     const lines = source.replace(/\r\n?/g, '\n').split('\n');
     const structure = source.trim() && window.TheoryStore?.markdownStructure?.(source);
@@ -240,6 +271,11 @@
     for (let i = 0; i < lines.length;) {
       const startLine = i, line = lines[i];
       if (!line.trim()) { i++; continue; }
+      if (/^(?: {4}|\t)/.test(line)) {
+        const body = [];
+        while (i < lines.length && /^(?: {4}|\t)/.test(lines[i])) body.push(lines[i++].replace(/^(?: {4}|\t)/, ''));
+        const pre = node('pre'); pre.append(node('code', body.join('\n'))); append(pre, startLine, i, 'code'); continue;
+      }
       if (mathAt(line, i)) {
         const closing = line.trim() === '$$' ? '$$' : '\\]';
         const start = i++;
@@ -276,7 +312,7 @@
         append(list, startLine, i, 'list'); continue;
       }
       const body = [];
-      while (i < lines.length && lines[i].trim() && !mathAt(lines[i], i) && !headingAt(i) && !/^[-*] /.test(lines[i]) && !fenceAt(lines[i], i)) body.push(lines[i++]);
+      while (i < lines.length && lines[i].trim() && !/^(?: {4}|\t)/.test(lines[i]) && !mathAt(lines[i], i) && !headingAt(i) && !/^[-*] /.test(lines[i]) && !fenceAt(lines[i], i)) body.push(lines[i++]);
       const p = node('p'); inline(p, body.join('\n')); append(p, startLine, i, 'paragraph');
     }
     return target;

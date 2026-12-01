@@ -57,3 +57,23 @@ beta preflight must confirm that selected releases are registered and current;
 database implementation-build approval is still separate. A changed algorithm or
 native dependency still needs its own runtime review. With no restrictive env
 override, the deployed reviewed image supplies the new default automatically.
+
+RSA release 5 selection (2026-12-01)
+----------------------------------
+The owner requested deployment of the completed RSA research collection and its
+graphs. New RSA challenges select the distinct RFC 9690/KDF3 reference release 5;
+release 4's structured-prime sampler, transcript KDF, challenge identities and
+receipts remain historical and incompatible. This is beta deployment selection,
+not independent scientific review or approval for production cryptography.
+
+The exact 50-size progression is tested with the RFC Appendix D vector, independent
+integer/KDF checks, nonunit inputs, malformed encodings and bounded prime search.
+tests/test_rsa_v5.py runs in the retained Linux AMD64 release image before rollout.
+Existing generation concurrency, process deadlines and memory caps remain active.
+The native C measurement report is a separate implementation of this construction;
+it describes its actual Linux ARM64 reference machine, not the hosted worker.
+
+The displayed classical bound is conditional on the explicitly linked premises.
+Its 3072-bit endpoint is 154.64976846450256 log2 bit-RAM work at success >= 1/2;
+the desired 5–10-bit agreement with a comparable best-known account is unfinished.
+No heuristic proxy has been relabelled as a proof or used to replace this bound.

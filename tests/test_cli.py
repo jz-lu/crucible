@@ -516,7 +516,7 @@ def test_run_measures_only_local_command_then_submit_uploads_only_selected_sourc
     assert result["compute"]["peak_memory"] == "Not measured"
     assert "Remote compute" in result["compute"]["notes"] and not state["answers"]
     assert invoke(server, "submit", "--path", root) == 0
-    assert [item["path"] for item in state["source"]["files"]] == ["attack/solve.py", "method.md"]
+    assert [item["path"] for item in state["source"]["files"]] == ["attack/solve.py", "method.md", "attack/reproduce.json"]
     assert "DO_NOT_UPLOAD" not in json.dumps(state["source"])
     assert state["methods"] == state["uploads"] == len(state["answers"]) == 1
     assert state["answers"][0]["ai_model"] == result["ai_model"]

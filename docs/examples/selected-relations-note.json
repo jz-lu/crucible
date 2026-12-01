@@ -1,0 +1,86 @@
+{
+  "title": "Retaining smooth relations without per-hit factor lists",
+  "claim": "Exact score selection followed by bounded factor-base scans returns the same relations and exponent totals as tracing every sieve hit. Short-divisor arithmetic lowers the finite reconstruction cost without a new number-theory hypothesis.",
+  "conditions": "The pinned positive-box NFS construction, exact primitive/smoothness masks, successful bounded root setup and the declared finite capacities. This is an optional collection implementation; the complete RSA hypotheses remain separate.",
+  "kind": "Research draft",
+  "tags": [
+    "ram-model",
+    "rsa",
+    "sieving",
+    "ai-written"
+  ],
+  "statements": [],
+  "arguments": [],
+  "body": "# Retain smooth factorizations after selection\n\n## 1. Interface and exact output equivalence\n\nUse the same polynomial, factor-base labels, exact valuation covers, positive box, primitive mask and certified score thresholds as the traced NFS collector. Complete root extraction first. Keep its deterministic line-then-coordinate order and its actual-label-count-plus-extra-rows-plus-surplus quota. On each selected coordinate, reconstruct the two integer norm factorizations by scanning the certified factor-base primes. Do not allocate or append any per-hit contribution list.\n\nConditional on successful setup, the threshold theorem proves that every selected primitive pair is smooth on both sides. The prime scans below therefore finish with residual value one. For each dividing prime p, primitivity gives either p not dividing b, hence the unique finite label with root a/b mod p, or the proved projective case at 2 or 3. Search only that prime's at most d finite labels and its possible projective label. Reject a missing or ambiguous label. The valuation-cover theorem says that the old contribution multiplicities sum to exactly this prime exponent. Consequently both collectors return identical coordinates, labels and total exponent per label. Coalescing repeated labels does not change any parity column, rational square-root exponent, character evaluation or algebraic linear factor.\n\nThis is pointwise equivalence for each polynomial and successful root setup. It preserves the finite smoothness, character and useful-functional premises and their success bounds. No average root census, smoothness independence or uncharged factorization oracle is introduced. Root exhaustion, early factors and quota shortage have the same behavior. The selected factors are still checked by the full existing bounded verifier.\n\n## 2. Rectangular restoring division\n\nLet 0<=x<2^t and 0<p<2^k, with public positive widths t,k. Process the t bits of x from most significant to least significant. Initially remainder r=0 and quotient q=0. At each bit b, form r'=2r+b. Set c to the comparison r'>=p, replace r by r'-c*p, and append c to q. The invariant r<p gives r'<2p<2^(k+1), so only k+1 remainder bits are used. Induction on the processed prefix proves prefix=q*p+r, 0<=r<p. Thus the final pair is exactly divmod(x,p), including x=0, p=1 and k>t.\n\nThe numerator and quotient reside in fixed-width register banks. Their shifts and the remainder shift are fixed wiring/permutations under the declared bit-RAM semantics; the new quotient bit and the remainder comparison/subtraction/selection are charged. No variable-position register lookup is required: shift the next numerator bit into a fixed position. With h=bitlength(t), one round needs at most 24(k+1)+16(h+1)+8 operations: remainder compare/subtract/select, the bounded loop counter and flags. Initial/final transfers and zeroing fit 8(t+k+h+2). Therefore\n\n\\[\nD(t,k)=t[24(k+1)+16(h+1)+8]+8(t+k+h+2).\n\\]\n\nThe primitive costs O(t(k+log t)), not O(t^2) when p is short. Registers/scratch are linear in the widths. The Python bit-at-a-time routine is an arithmetic witness of this program, not a timing meter. Its public index loop is represented in the account by the shifting-register implementation just described.\n\n## 3. Bounded factorization of only the retained norms\n\nWrite P for the proved prime capacity, R for the quota capacity, r_0 for the label capacity, u=bitlength(r_0), w=ell+1, Q=T_R+T_A, and V=max(T_R,T_A,w+beta+2). The last width contains the signed residue-label product a-b*r. Set a_0=8+bitlength(M_old), where M_old is the old collector's peak envelope.\n\nThe finite label streams are ordered by prime within each side. Group consecutive equal primes and merge the two streams and the two projective labels with a constant number of sequential pointers. Each group retains its prime and the offsets/counts of its labels. A padded storage bound is\n\n\\[\nM_g=P[s(beta+1)+8s(u)],\n\\]\n\nwhere s(v) is the least power of two at least v. Add 64(a_0+V+u+bitlength(R)+bitlength(Q)+1) scratch bits. This includes fewer than 16 arithmetic registers of width V, fewer than 16 address/group registers of width a_0+u and the bounded output counters. The grouping and cold initialization budget is\n\n\\[\nW_g=256(r_0+P+4)(a_0+u+beta+2)+8(M_g+M_{scratch}).\n\\]\n\nBank tags, padded group indices and padded field offsets give fixed concatenated addresses; pointer updates and comparisons are included. This group construction is a merge, not a unit-cost hash table or uncharged sort.\n\nFor each retained pair, compute its two positive norms by the existing homogeneous Horner routine. For each group prime and each side, test divisibility. After each successful division, test again until the remainder is nonzero. The product of removed prime factors stays below 2^T on that side, so fewer than T successful divisions occur. There are at most 2P+Q total division calls. Each uses the rectangular bound D(V,beta+1), plus 128(a_0+V+u+beta+2) for transfers, counters and bounded control. The group scan continues even when a residual reaches one; its work is already included.\n\nAt most Q dividing groups inspect labels. Allow Q(d+2) checks, each paying MUL(V)+2 DIVMOD(V)+128(a_0+V+u+beta+2). These generic larger arithmetic bounds deliberately overcharge this small term. Norm construction costs at most (3d+8) MUL(V)+256(d+1)(V+w+1). Call the sum W_one. The new collector is\n\n\\[\nW_{new}=W_{old}-W_{all\\ trace\\ lists}+W_g+R W_{one}.\n\\]\n\nThe old copy budget pays the new retained output appends and offsets; the old verification budget remains in full. All label setup, exact score processing and primitive marking also remain. The allocated memory is M_old minus both obsolete trace banks plus M_g and the new scratch. The account verifies that this fits M_old and retains M_old as its public peak, avoiding any downstream address change. Parameter choices failing that check are refused.\n\nScanning a factor base of size P for R retained norms is an explicit O(RP) choice. With a quota proportional to the factor base it is quadratic in that size, like the existing sparse dependency stage before logarithmic factors. This is not claimed to be an optimal reconstruction algorithm or an inherent RAM-model overhead. The old traced collector remains available and can be cheaper at other parameters. Choose the declared algorithm by its full finite cost, never by dropping a paid phase.\n\n## 4. Composition and scope of the evidence\n\nFor RSA-3072, d=8, B=2^67, L=2^70 and the existing 32 surplus columns, replacing the traced collection lowers the complete account from log2 work 155.68031192077 to 154.64976846450. The complete conditional success remains 0.52928788011588 with both one-percentage-point probability slacks; the conservative peak remains 85.39942990606 log2 bits. This is an algorithm/accounting improvement with the same finite number-theory hypotheses.\n\nThe check script compares rectangular division against independent integer divmod; compares complete collector outputs and exponent totals across several polynomial degrees, shortfalls and successful quotas; independently divides each returned norm by its stated primes; and verifies that all 1,212 columns of the balanced small RSA fixture are unchanged. It also checks that the replacement changes only the charged work in the complete probability composition. These are executable corroboration and a written derivation, not a proof-assistant verification or a large-instance calibration.\n\nThe parameter search and the comparison against the differently normalized hardware-gate reference remain separate. Neither the local improvement nor a close-looking numerical gap establishes the requested 5–10-bit accuracy.\n",
+  "sections": [
+    {
+      "id": "selection",
+      "title": "Keep factors only for the selected relations",
+      "body": "The exact sieve already tells us which primitive pairs have smooth norms on both sides. The earlier collector also built factor lists for every sieve hit, including pairs that were discarded.\n\nThis variant selects the required pairs first. It then reconstructs each selected pair’s factorizations by scanning the known factor base. Every norm is checked exactly. The coordinates, factor labels and total exponents are identical to the earlier collector, so all later dependency and recovery arguments continue to apply.\n\n**No new number-theory heuristic is introduced.** The finite smoothness hypothesis still governs whether enough selected pairs exist."
+    },
+    {
+      "id": "division",
+      "title": "A short divisor needs a short remainder",
+      "body": "The selected norms are much wider than a factor-base prime. Ordinary bit-by-bit restoring division needs only a remainder slightly wider than that prime, even while it processes all the numerator bits.\n\nFor a \\(t\\)-bit numerator and a \\(k\\)-bit divisor, the proved program uses \\(O(t(k+\\log t))\\) bit operations. All input bits, quotient bits, loop control and transfers are included. This improves a blanket quadratic-in-\\(t\\) allowance without treating division as a free machine instruction."
+    },
+    {
+      "id": "cost",
+      "title": "What changes in the complete RSA account",
+      "body": "At the current RSA-3072 parameters, degree 8, \\(B=2^{67}\\) and \\(L=2^{70}\\), this variant lowers complete work from about \\(2^{155.68}\\) to \\(2^{154.65}\\) bit operations: roughly a **twofold improvement**.\n\nThe complete conditional success remains above **0.5292**, including the one-percentage-point allowances for smoothness and character failure. The conservative peak-memory envelope is unchanged. The same result is best in the declared 936-choice parameter grid.\n\nThe factor-base scan can be more expensive at other parameters, so the earlier traced implementation remains available. This is an explicit algorithm choice, not a claim that quadratic reconstruction is inherent in the RAM model."
+    },
+    {
+      "id": "checks",
+      "title": "Exact checks and remaining limits",
+      "body": "The checks compare 32,512 small and 200 wide divisions against independent arithmetic. Complete collector comparisons span degrees 2 through 5, successful quotas and shortages. Independent norm factorizations agree, and all 1,212 columns of the balanced small RSA fixture are unchanged.\n\nThese checks corroborate the written derivation; they are not a proof-assistant certificate or a full-size RSA run. The smoothness, character and useful-dependency probabilities remain explicit, uncalibrated finite assumptions. **The 5–10-bit comparison with best-known attacks is still unestablished.**"
+    }
+  ],
+  "references": [],
+  "artifacts": [
+    {
+      "path": "crucible/attack_models/rsa_nfs_selected_relations.py",
+      "sha256": "fc999f0a2de7c566cebe0eaf2fef7ecc156b213c4bda1ae1580d1e27d0c7bf3e"
+    },
+    {
+      "path": "crucible/attack_models/rsa_nfs_relations.py",
+      "sha256": "cec9a027946e64ea8d3c2ab92cc856ddb04f00a1e1ecd7fb41eb46b0f08d2fab"
+    },
+    {
+      "path": "crucible/attack_models/rsa_nfs_factor.py",
+      "sha256": "fc96d71ad0e5fc7b30712363dd3b4953804eb4f0d4dc33e00453e1505d491b5b"
+    },
+    {
+      "path": "scripts/check_rsa_nfs_selected_relations.py",
+      "sha256": "9ea415b38f431dc92fb69296ee4215474d93af5251d3bb140b17de3b10a6b13a"
+    },
+    {
+      "path": "scripts/search_rsa_nfs_parameters.py",
+      "sha256": "52fca5749d4624eb86c979d2b2f3a679d1f2cf984063837d391558d3ec6fe7fe"
+    },
+    {
+      "path": "docs/rsa-nfs-selected-relations-proof.txt",
+      "sha256": "ef1ef2bdd984df998383402e0a2a216f5781fc1c5230523426ba5ff2b1cec01d"
+    },
+    {
+      "path": "docs/evidence/rsa-nfs-selected-relations-20261201.json",
+      "sha256": "e0d5218c66505c8de8561a080ff769fa76ac5f3a04c941379a85969f53ce3347"
+    },
+    {
+      "path": "docs/evidence/rsa-nfs-selected-parameters-20261201.json",
+      "sha256": "6c9ee4c73643f6ae61a3154458a644c0005d117dddb617e3c19e6a527b865c09"
+    }
+  ],
+  "extensions": {
+    "authoring": "AI-written; private local research draft for review.",
+    "ram_component": {
+      "model_id": "crucible-bit-ram-v1",
+      "operation": "selected-smooth-norm-factorization",
+      "heuristic_assumptions": [],
+      "complete_attack": false
+    },
+    "rsa_example": {
+      "complete_log2_work": 154.64976846450256,
+      "complete_conditional_success_lower_decimal": 0.5292878801158756,
+      "complete_comparison_established": false
+    }
+  }
+}

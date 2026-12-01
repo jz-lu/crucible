@@ -12,7 +12,7 @@ const stages = [
   {route:'#activity?kind=notes', target:'.activity-tabs', title:'Follow your work', body:'Find your notes and their status.'},
 ];
 
-function harness({identity='researcher:one', steps=stages, targets=true, navigate,features=null,initialHash='#home',animationFrames=false}={}) {
+function harness({identity='researcher:one', steps=stages, targets=true, navigate,features=null,initialHash='#home',animationFrames=false,journey=false}={}) {
   const document = parseHTML('<body><button id="launcher">Take a tour</button><main><h1>Current page</h1><button id="site-action">Publish</button></main></body>');
   const prototype = Object.getPrototypeOf(document);
   prototype.removeEventListener = function(type, callback) { this.listeners.set(type, (this.listeners.get(type) || []).filter(item => item !== callback)); };
@@ -44,7 +44,7 @@ function harness({identity='researcher:one', steps=stages, targets=true, navigat
   }, fetch() { throw Error('The tour must never request data'); }};
   vm.runInNewContext(source, sandbox, {filename:'orientation.js'});
   const presentation={create:()=>{const svg=document.createElement('svg');svg.className='guide-overlay';return svg;},place:value=>{layouts.push(value);if(value.minimized)value.overlay.setAttribute('hidden','');else value.overlay.removeAttribute('hidden');}};
-  const controller = window.CrucibleOrientation.create({launcher,presentation,onStop:reason=>stops.push(reason),context:()=>currentIdentity, steps:route=>features?steps.filter(step=>step.route===(route||hash)):steps,overview:features?()=>features:undefined,isHome:()=>hash==='#home',allowedRoute:features?route=>stages.some(step=>step.route===route)||route===hash:undefined,navigate:route=>{calls.push(route); if (navigate) navigate(route, window); else window.location.hash=route;}});
+  const controller = window.CrucibleOrientation.create({launcher,presentation,onStop:reason=>stops.push(reason),context:()=>currentIdentity, steps:route=>features?steps.filter(step=>step.route===(route||hash)):steps,journey:journey?()=>({steps,total:steps.length}):undefined,overview:features?()=>features:undefined,isHome:()=>hash==='#home',allowedRoute:features?route=>stages.some(step=>step.route===route)||route===hash:undefined,navigate:route=>{calls.push(route); if (navigate) navigate(route, window); else window.location.hash=route;}});
   return {controller, window, document, calls, layouts, stops, timers, observers, launcher, listeners, addTarget,
     setIdentity(value) { currentIdentity=value; },
     mutate() { for (const observer of [...observers]) observer.callback(); },
@@ -77,7 +77,7 @@ test('no account, an existing editor or an action route prevents start',()=>{
  }
 });
 
-test('the native modal labels its title and body and keeps copied text inert',()=>{
+test('the guide labels its title and body and keeps copied text inert',()=>{
  const app=harness({steps:[{...stages[0],title:'<img src=x>',body:'<script>publish()</script>'}]});app.controller.start();
  const title=app.document.querySelector('.orientation-title'),body=app.document.querySelector('.orientation-body');
  assert.equal(title.textContent,'<img src=x>');assert.equal(body.textContent,'<script>publish()</script>');assert.equal(app.document.querySelector('img'),null);
@@ -114,13 +114,13 @@ test('a minimized guide cannot open above a new editing dialog',()=>{
  editor.close();assert.equal(app.controller.start(),true);assert.equal(app.dialog().open,true);app.controller.cancel();closed(app);
 });
 
-test('Tab wraps across the clear header controls and bottom navigation',()=>{
+test('the guide does not trap keyboard navigation inside its controls',()=>{
  const app=harness();app.controller.start();
  const press=(control,shiftKey=false)=>{control.focus();const event={type:'keydown',key:'Tab',shiftKey};app.dialog().dispatchEvent(event);return event;};
  const hide=app.button('Hide guide'),next=app.button('Next'),close=app.button('Exit guide'),title=app.document.querySelector('.orientation-title');
- assert.equal(press(next).defaultPrevented,true);assert.equal(app.document.activeElement,hide);
- assert.equal(press(hide,true).defaultPrevented,true);assert.equal(app.document.activeElement,next);
- assert.equal(press(title,true).defaultPrevented,true);assert.equal(app.document.activeElement,close);
+ assert.equal(press(next).defaultPrevented,undefined);
+ assert.equal(press(hide,true).defaultPrevented,undefined);
+ assert.equal(press(title,true).defaultPrevented,undefined);
  assert.equal(press(close).defaultPrevented,undefined);app.controller.cancel();closed(app);
 });
 
@@ -143,7 +143,8 @@ test('late targets use the shared presentation and the target watch is bounded',
  const app=harness({targets:false});app.controller.start();assert.equal(app.layouts.at(-1).target,null);assert.equal(app.observers.size,1);
  assert.equal([...app.timers.values()][0].delay,8000);const target=app.addTarget('.catalogue-heading');app.mutate();
  assert.equal(app.layouts.at(-1).target,target);assert.ok(target.classList.contains('orientation-target'));
- app.window.dispatch('scroll');assert.equal(app.layouts.at(-1).target,target);app.expire();assert.equal(app.observers.size,0);assert.equal(app.timers.size,0);
+ app.window.dispatch('scroll');assert.equal(app.layouts.at(-1).target,target);app.expire();assert.equal(app.observers.size,1);assert.equal(app.timers.size,0);
+ const before=app.layouts.length;app.mutate();assert.equal(app.layouts.length,before+1);
  app.button('Next').click();assert.equal(target.classList.contains('orientation-target'),false);app.controller.cancel();closed(app);
 });
 
@@ -154,23 +155,53 @@ test('a shorter capability-based itinerary omits excluded pages',()=>{
 });
 
 const features=[{route:'#challenge',title:'Schemes',body:'Explore constructions.',icon:'schemes'},{route:'#notebook',title:'Notes',body:'Read and share evidence.',icon:'notes'}];
-test('Home overview is inert until a feature is chosen and can summarize another page',()=>{
+test('Home overview is inert until a feature is chosen; page help has no All features control',()=>{
  const app=harness({features});assert.equal(app.controller.start(),true);assert.deepEqual(app.calls,[]);
  assert.equal(app.document.querySelector('.orientation-title').textContent,'Explore Crucible');
  app.document.querySelectorAll('.orientation-feature')[1].click();assert.deepEqual(app.calls,['#notebook']);
  assert.equal(app.document.querySelector('.orientation-title').textContent,'Read the evidence');
- app.button('All features').click();assert.equal(app.window.location.hash,'#notebook');
- assert.equal(app.document.querySelector('.orientation-title').textContent,'Explore Crucible');app.controller.cancel();closed(app);
+ assert.equal(app.button('All features'),undefined);app.controller.cancel();closed(app);
+});
+test('an explicit generation click delegates once to the page, then becomes Next when ready',()=>{
+ let ready=false;
+ const app=harness({journey:true,steps:[{...stages[0],ready:()=>ready,waitLabel:'Generate a challenge',waitAction:'#site-action',interaction:'#site-action'},stages[1]]});
+ const action=app.document.querySelector('#site-action');
+ action.addEventListener('click',()=>{action.disabled=true;action.setAttribute('aria-busy','true');});
+ app.controller.startJourney();assert.equal(app.siteActions(),0);assert.equal(app.button('Generate a challenge').disabled,false);
+ app.button('Generate a challenge').click();assert.equal(app.siteActions(),1);assert.equal(app.window.location.hash,'#challenge');
+ assert.equal(app.button('Preparing…').disabled,true);app.button('Preparing…').click();assert.equal(app.siteActions(),1);
+ ready=true;action.disabled=false;action.removeAttribute('aria-busy');app.mutate();
+ assert.equal(app.button('Next').disabled,false);app.button('Next').click();assert.equal(app.window.location.hash,'#notebook');assert.equal(app.siteActions(),1);
+ app.controller.cancel();closed(app);
+});
+test('a conceptual explanation can leave the page unhighlighted',()=>{
+ const app=harness({steps:[{...stages[1],target:null}]});assert.equal(app.controller.start(),true);
+ assert.equal(app.layouts.at(-1).target,null);assert.equal(app.document.querySelector('.orientation-target'),null);
+ app.button('Finish').click();closed(app);
+});
+test('the step menu skips explanations in either direction without activating page controls',()=>{
+ const app=harness();app.controller.start();
+ const select=app.document.querySelector('.orientation-sections');select.value='3';select.dispatchEvent({type:'change'});
+ assert.equal(app.window.location.hash,'#activity?kind=notes');assert.equal(app.document.querySelector('.orientation-progress').textContent,'4 / 4');
+ select.value='1';select.dispatchEvent({type:'change'});assert.equal(app.window.location.hash,'#notebook');assert.equal(app.siteActions(),0);
+ app.setIdentity('another-reader');select.value='2';select.dispatchEvent({type:'change'});closed(app);assert.equal(app.window.location.hash,'#notebook');
 });
 test('page help highlights only the current page without navigating or reloading it',()=>{
  const app=harness({features,initialHash:'#notebook'});app.controller.start();
  assert.equal(app.document.querySelector('.orientation-title').textContent,'Read the evidence');assert.deepEqual(app.calls,[]);
  app.button('Finish').click();closed(app);assert.equal(app.window.location.hash,'#notebook');assert.equal(app.siteActions(),0);
 });
-test('a minimized overview resumes in place and owner changes retire its choices',()=>{
+test('a minimized overview returns to its original page and owner changes retire its choices',()=>{
  const app=harness({features});app.controller.start();app.controller.minimize();app.window.location.hash='#notebook';
- app.button('Continue guide').click();assert.equal(app.document.querySelector('.orientation-title').textContent,'Explore Crucible');assert.deepEqual(app.calls,[]);
+ app.button('Continue guide').click();assert.equal(app.document.querySelector('.orientation-title').textContent,'Explore Crucible');assert.deepEqual(app.calls,['#home']);assert.equal(app.window.location.hash,'#home');
  app.setIdentity('another-owner');app.controller.checkContext();closed(app);
+});
+test('Continue guide returns to the same page and step after browsing elsewhere',()=>{
+ const app=harness({features,initialHash:'#notebook',steps:[stages[1],{...stages[1],title:'The second note step'}]});
+ app.controller.start();app.button('Next').click();app.controller.minimize();app.window.location.hash='#challenge';
+ app.button('Continue guide').click();assert.equal(app.window.location.hash,'#notebook');
+ assert.equal(app.document.querySelector('.orientation-title').textContent,'The second note step');assert.equal(app.document.querySelector('.orientation-progress').textContent,'2 / 2');
+ app.controller.cancel();closed(app);
 });
 test('page tour reveals its native target after navigation resets scroll',()=>{
  const app=harness({features,animationFrames:true});app.controller.start();
@@ -203,5 +234,14 @@ test('a tall phone target leaves room for the prompt instead of centering beneat
   app.document.querySelector('.orientation-feature').click();assert.deepEqual(reveals,offscreen?['center','start']:['start']);
   app.controller.cancel();closed(app);
  }
+});
+test('a section taller than the viewport starts below the header and stays freely scrollable',()=>{
+ const app=harness({steps:[{...stages[0],interactive:true}]});app.window.innerWidth=390;app.window.innerHeight=844;
+ const header=app.document.createElement('header');header.className='site-header';header.rect={bottom:74};app.document.body.append(header);
+ const target=app.document.querySelector('.catalogue-heading');target.rect={top:1400,bottom:2500,width:348,height:1100};
+ const shifts=[];app.window.scrollBy=({top})=>{shifts.push(top);target.rect={...target.rect,top:target.rect.top-top,bottom:target.rect.bottom-top};};
+ app.controller.start();assert.equal(target.rect.top,90);assert.equal(shifts.length,1);
+ target.rect={...target.rect,top:-80,bottom:1020};app.window.dispatch('scroll');assert.equal(shifts.length,1);
+ app.controller.cancel();closed(app);
 });
 console.log(`${passed} orientation frontend tests passed`);

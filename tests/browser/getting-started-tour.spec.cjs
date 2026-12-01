@@ -1,0 +1,206 @@
+const {test,expect,signIn,useDataSaver}=require('./helpers.cjs');
+
+// Read-only synthetic bounty, confined to this disposable browser test. The
+// walkthrough must never create a task, spend allowance or submit a solution.
+async function tourBounty(page) {
+ const id='11111111-1111-4111-8111-111111111111',policy={id:'tour-policy',status:'ready',monthly_units:10,proposal_cost_units:1,boost_cost_units:1,proposal_reward_points:100,points_per_boost:100};
+ const terms={title:'Compare a bounded result',summary:'Synthetic tour fixture.',background_tags:['theory'],scope:4,completion_criteria:'Supply an independent comparison.',verification_plan:'Check exact outputs.',source_notes:[]};
+ const task={...terms,id,terms,sources:[],status:'open',version:1,revision:1,terms_sha256:'a'.repeat(64),owner:{id:'22222222-2222-4222-8222-222222222222',handle:'fixture_poster'},reward_points:100,pending_claim_count:0,capabilities:{boost:true,submit:true},submissions:[],decisions:[],award:null};
+ await page.route(url=>url.pathname.startsWith('/api/bounties')||url.pathname==='/api/me/bounty-allowance',async route=>{
+  expect(route.request().method()).toBe('GET');const url=new URL(route.request().url());
+  const response=await route.fetch({url:url.origin+'/api/session'});expect((await response.json()).access.allowed).toBe(true);
+  const body=url.pathname==='/api/me/bounty-allowance'?{allowance:{available_units:7,monthly_units:10,policy_id:policy.id,policy_status:'ready',version:1},policy}:
+   url.pathname==='/api/bounties/'+id?{bounty:task,policy}:{bounties:[task],pagination:{offset:0,limit:6,has_more:false},policy};
+  await route.fulfill({response,json:body});
+ });
+}
+
+for(const width of [1440,390])test('guide sections can be skipped and revisited without issuing a challenge at '+width+'px',async({page},testInfo)=>{
+ await tourBounty(page);await page.setViewportSize({width,height:900});await useDataSaver(page);
+ await page.goto('/#home');await signIn(page,'formsdesktop',{navigate:false});
+ const writes=[];page.on('request',request=>{if(request.method()==='POST')writes.push(new URL(request.url()).pathname);});
+ await page.locator('#home-get-started').click();
+ const card=page.locator('.orientation-card'),menu=card.getByRole('combobox',{name:'Jump to a guide section'}),title=card.locator('.orientation-title');
+ await menu.selectOption('leaderboard');await expect(title).toHaveText('Leaderboard');await expect(page).toHaveURL(/#people$/);await expect(card.locator('.orientation-progress')).toHaveText('23 / 23');
+ await menu.selectOption('proposals');await expect(title).toHaveText('Proposals');await expect(page.locator('.orientation-target')).toHaveCount(0);
+ await menu.selectOption('schemes');await expect(title).toHaveText('Schemes');await page.locator('.kem-name').first().click();await expect(title).toHaveText('Establishing a shared secret');
+ await expect(card.locator('.orientation-progress')).toHaveText('3 / 23');
+ await menu.selectOption('challenges');await expect(title).toHaveText('The challenge page');await expect(page).toHaveURL(/view=challenge/);
+ await menu.selectOption('notes');await expect(title).toHaveText('Notes');await expect(card.locator('.orientation-progress')).toHaveText('14 / 23');
+ await menu.selectOption('bounties');await expect(title).toHaveText('Bounties');await expect(card).not.toHaveClass(/is-minimized/);
+ await menu.selectOption('leaderboard');await expect(title).toHaveText('Leaderboard');await expect(card.locator('.orientation-progress')).toHaveText('23 / 23');
+ await card.locator('.guide-back').click();await expect(title).toHaveText('Propose a bounty');await card.locator('.guide-next').click();await expect(title).toHaveText('Leaderboard');
+ await page.waitForTimeout(250);await page.screenshot({path:testInfo.outputPath('Guide-sections.png')});
+ await card.locator('.guide-next').click();await expect(card).toHaveCount(0);expect(writes).toEqual([]);
+ await page.goto('/#notebook');await page.locator('#how-it-works').click();await menu.selectOption('3');await expect(title).toHaveText('Proposals');
+ await menu.selectOption('1');await expect(title).toHaveText('Add a note');await expect(page).toHaveURL(/#notebook$/);expect(writes).toEqual([]);
+});
+
+for(const [width,height] of [[1440,1000],[390,844],[320,780]])test('the introductory tour follows a chosen scheme and preserves its controls at '+width+'px',async({page},testInfo)=>{
+ test.setTimeout(75000);await tourBounty(page);
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await useDataSaver(page);
+ await page.goto('/#home');await signIn(page,'discoverydesktop',{navigate:false});
+ const writes=[];page.on('request',r=>{if(r.method()==='POST')writes.push(new URL(r.url()).pathname);});
+ const card=page.locator('.orientation-card'),next=card.locator('.guide-next'),title=card.locator('.orientation-title');
+ await page.locator('#home-get-started').click();await expect(title).toHaveText('Welcome to Crucible');await expect(page).toHaveURL(/#home$/);
+ await expect.poll(()=>card.locator('.orientation-body').evaluate(body=>body.scrollHeight<=body.clientHeight+1)).toBe(true);
+ await card.getByRole('button',{name:'Connect it to Crucible',exact:true}).click();await expect(card).toHaveClass(/is-minimized/);
+ await expect(page.locator('#home-agent-entry .agent-workflow-panel')).toBeVisible();await expect(page.locator('#home-agent-entry pre')).toContainText('Help me understand how Crucible works');
+ await page.locator('#home-agent-entry [aria-label="Close agent prompt"]').click();await card.getByRole('button',{name:'Continue guide',exact:true}).click();await expect(title).toHaveText('Welcome to Crucible');
+ await expect(page.locator('html')).toHaveCSS('overscroll-behavior-y','none');
+ await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));await page.mouse.move(4,4);await page.mouse.wheel(0,-1200);
+ await expect.poll(()=>page.evaluate(()=>{
+  const expected=guideRectangle(document.querySelector('#home-title')),ring=document.querySelector('.orientation-tour .guide-ring').getBoundingClientRect();
+  return window.scrollY===0&&Math.abs(ring.top-expected.top)<1&&Math.abs(ring.height-expected.height)<1;
+ })).toBe(true);
+ await next.click();await expect(title).toHaveText('Schemes');await expect(next).toBeDisabled();
+ // The portable browser fixture can contain only DH; the local preview audit
+ // separately runs this shared sequence against every available scheme.
+ const chosen=page.locator('.kem-name').last(),destination=await chosen.getAttribute('href');
+ await chosen.click();await expect(title).toHaveText('Establishing a shared secret');expect(new URL(page.url()).hash).toBe(destination);
+ await expect(card.locator('strong')).toHaveText(['public key','private key','shared secret','ciphertext']);
+ await page.keyboard.press('Escape');await expect(card).toHaveClass(/is-minimized/);await card.getByRole('button',{name:'Continue guide',exact:true}).click();
+ await expect(title).toHaveText('Establishing a shared secret');
+ const sectionTitles=['Parameters and stages','Reading the security graph','Security assumptions','Resource estimates','How it works'];
+ let selected;
+ for(const [index,name] of sectionTitles.entries()){
+  await next.click();await expect(title).toHaveText(name);await expect(card.locator('.orientation-progress')).toHaveText((index+4)+' / 23');
+  await expect.poll(()=>card.evaluate(el=>{const r=el.getBoundingClientRect();return r.left>=0&&r.top>=0&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1&&document.documentElement.scrollWidth<=innerWidth;})).toBe(true);
+  if(index===0){
+   const slider=page.locator('#overview-stage-slider');await slider.focus();await page.keyboard.press('Home');await page.keyboard.press('ArrowRight');selected=await slider.inputValue();expect(Number(selected)).toBeGreaterThan(0);
+   // The outline must keep following the panel after the initial target lookup
+   // has stopped, including native details toggles and changes to long values.
+   if(width===1440)await page.waitForTimeout(8250);
+   const matchesPanel=()=>page.evaluate(()=>{
+    const panel=document.querySelector('#overview-stage-control').getBoundingClientRect(),ring=document.querySelector('.orientation-tour .guide-ring').getBoundingClientRect();
+    return Math.abs(ring.height-panel.height-10)<1&&Math.abs(ring.top-panel.top+5)<1;
+   });
+   const toggleAtNextPaint=()=>page.evaluate(()=>{
+    document.querySelector('.overview-stage-parameters summary').click();
+    return new Promise(resolve=>requestAnimationFrame(()=>{
+     const panel=document.querySelector('#overview-stage-control').getBoundingClientRect(),ring=document.querySelector('.orientation-tour .guide-ring').getBoundingClientRect();
+     resolve(Math.abs(ring.height-panel.height-10)<1&&Math.abs(ring.top-panel.top+5)<1);
+    }));
+   });
+   expect(await toggleAtNextPaint()).toBe(true);
+   await slider.focus();await page.keyboard.press('End');await expect.poll(matchesPanel).toBe(true);
+   await page.keyboard.press('Home');await page.keyboard.press('ArrowRight');await expect.poll(matchesPanel).toBe(true);
+   expect(await toggleAtNextPaint()).toBe(true);
+   await expect(card.locator('.orientation-body')).toContainText('different parameters into stages');
+   const previousScroll=await page.evaluate(()=>window.scrollY);
+   const beforeScroll=await card.boundingBox();
+   await page.evaluate(()=>{const target=document.querySelector('#overview-stage-control').getBoundingClientRect(),header=document.querySelector('.site-header').getBoundingClientRect();window.scrollBy({top:target.top-header.bottom+24,behavior:'instant'});});
+   await expect.poll(()=>page.evaluate(()=>{
+    const overlay=document.querySelector('.orientation-tour .guide-overlay'),clip=overlay.querySelector('.guide-visible-area'),header=document.querySelector('.site-header').getBoundingClientRect(),target=document.querySelector('#overview-stage-control').getBoundingClientRect();
+    const reference='url(#'+clip.parentElement.id+')';
+    return target.top<header.bottom&&Math.abs(Number(clip.getAttribute('y'))-header.bottom)<1&&['cutouts','ring','lead','arrow'].every(name=>overlay.querySelector('.guide-'+name).getAttribute('clip-path')===reference);
+   })).toBe(true);
+   await expect.poll(async()=>{const after=await card.boundingBox();return Math.abs(after.x-beforeScroll.x)<1&&Math.abs(after.y-beforeScroll.y)<1;}).toBe(true);
+   await page.screenshot({path:testInfo.outputPath('Highlight-behind-header.png')});
+   await page.evaluate(()=>{const target=document.querySelector('#overview-stage-control').getBoundingClientRect(),header=document.querySelector('.site-header').getBoundingClientRect();window.scrollBy({top:target.bottom-header.bottom+12,behavior:'instant'});});
+   await expect(page.locator('.orientation-tour .guide-lead')).toHaveAttribute('d','');
+   await page.evaluate(top=>window.scrollTo({top,behavior:'instant'}),previousScroll);
+   const originalRoute=page.url();await card.getByRole('button',{name:'Hide guide',exact:true}).click();
+   await expect(page.locator('html')).toHaveCSS('overscroll-behavior-y','auto');
+   await page.locator('#site-brand .brand-wordmark').click();await expect(page).toHaveURL(/#home$/);
+   await card.getByRole('button',{name:'Continue guide',exact:true}).click();await expect(page).toHaveURL(originalRoute);
+   await expect(title).toHaveText('Parameters and stages');await expect(slider).toHaveValue(selected);
+   if(width===1440){
+    const onLeft=()=>page.evaluate(()=>document.querySelector('.orientation-card').getBoundingClientRect().right<=document.querySelector('#overview-stage-control').getBoundingClientRect().left);
+    await expect.poll(onLeft).toBe(true);
+    for(const viewport of [{width:1200,height:833},{width:960,height:667},{width,height}]){await page.setViewportSize(viewport);await expect.poll(onLeft).toBe(true);await expect.poll(matchesPanel).toBe(true);}
+   }
+  }
+  if(index===1){
+   await card.locator('.guide-back').click();await expect(page.locator('#overview-stage-slider')).toHaveValue(selected);await next.click();
+   await page.locator('[data-overview-metric="quantum"]').click();await expect(card.locator('.orientation-body')).toContainText('quantum attack');
+   await page.locator('[data-overview-metric="ram"]').click();await expect(card.locator('.orientation-body')).toContainText('standardized RAM model');
+   await expect(card.locator('.orientation-body')).toContainText('based on the attacks analyzed on Crucible');
+  }
+  if(index===2)await expect(card.getByRole('link',{name:'How they’re used',exact:true})).toHaveAttribute('href',/^#/);
+  if(index===3){
+   await expect(page.locator('#overview-resources')).toHaveAttribute('open','');
+   await page.locator('#overview-size-tab-cipher').click();await expect(page.locator('#overview-size-tab-cipher')).toHaveAttribute('aria-selected','true');await expect(card).not.toHaveClass(/is-minimized/);
+  }
+  if(index===4)await expect.poll(()=>page.evaluate(()=>{
+   const section=document.querySelector('#overview-construction'),box=section.getBoundingClientRect(),ring=document.querySelector('.orientation-tour .guide-ring').getBoundingClientRect();
+   return section.open&&section.classList.contains('orientation-target')&&Math.abs(ring.height-box.height-10)<1&&Math.abs(ring.top-box.top+5)<1;
+  })).toBe(true);
+  await page.screenshot({path:testInfo.outputPath(name.replaceAll(' ','-')+'.png')});
+ }
+ const overview=page.url(),profile=await page.evaluate(()=>new URLSearchParams(location.hash.split('?')[1]).get('profile'));
+ await expect(next).toHaveText('View challenges');await next.click();await expect(title).toHaveText('The challenge page');
+ await expect(card).toContainText('The goal is to break the highest stage you can');
+ expect(await page.evaluate(()=>new URLSearchParams(location.hash.split('?')[1]).get('profile'))).toBe(profile);
+ expect(writes).toEqual([]);
+ await next.click();await expect(title).toHaveText('Choose a stage');await expect(card).toContainText('until the end of the current hour');
+ await page.screenshot({path:testInfo.outputPath('Choose-a-stage.png')});
+ const stageSlider=page.locator('#size-slider');await stageSlider.focus();await page.keyboard.press('ArrowRight');
+ await page.waitForFunction(()=>!state.challengeLoading);const challengeRoute=page.url();
+ if(!await page.locator('#challenge-active').isVisible()){
+  await expect(next).toHaveText('Generate a challenge');await expect(next).toBeEnabled();
+  if(width===1440)await page.waitForTimeout(8250);
+  await next.click();await expect(next).toHaveText('Next');await expect(next).toBeEnabled();
+  await expect(title).toHaveText('Choose a stage');
+ }
+ expect(writes.filter(path=>path!=='/api/challenges')).toEqual([]);expect(writes.length).toBeLessThanOrEqual(1);
+ const issued=await page.evaluate(()=>state.challenge.id),writeCount=writes.length;
+ await next.click();await expect(title).toHaveText('Work on the challenge');await expect(page.locator('#manual-tools')).toHaveAttribute('open','');
+ await page.screenshot({path:testInfo.outputPath('Work-on-the-challenge.png')});
+ await page.locator('#use-agent').click();await expect(page.locator('#agent-instructions')).toBeVisible();
+ await expect(page.locator('#agent-instructions-text')).toContainText(issued);await page.locator('#close-agent-instructions').click();await expect(card).not.toHaveClass(/is-minimized/);
+ const [download]=await Promise.all([page.waitForEvent('download'),page.locator('#download-button').click()]);expect(download.suggestedFilename()).toMatch(/\.json$/);
+ await next.click();await expect(title).toHaveText('Submit your result');
+ await page.screenshot({path:testInfo.outputPath('Submit-your-result.png')});
+ await page.locator('#open-submission').click();await expect(page.locator('#submission-dialog')).toBeVisible();
+ await expect(page.locator('#candidate')).toHaveValue('');await page.locator('#submission-dialog [data-close]').click();await expect(card).not.toHaveClass(/is-minimized/);
+ await next.click();await expect(title).toHaveText('Recovery records');await expect(page.locator('#panel-leaderboard')).toBeVisible();
+ await expect(card.locator('.orientation-progress')).toHaveText('13 / 23');
+ await card.locator('.guide-back').click();await expect(page).toHaveURL(challengeRoute);await expect(title).toHaveText('Submit your result');await next.click();
+ await page.screenshot({path:testInfo.outputPath('Recovery-records.png')});
+ const records=page.url();let bountyRoute;
+ for(const [index,name] of ['Notes','Add a note','Publish a note','Proposals','Bounties','Boost a bounty','The bounty’s requirements','Submit a solution','Propose a bounty','Leaderboard'].entries()){
+  await next.click();await expect(title).toHaveText(name);await expect(card.locator('.orientation-progress')).toHaveText((14+index)+' / 23');
+  await expect.poll(()=>card.evaluate((el,noTarget)=>{const r=el.getBoundingClientRect(),t=document.querySelector('.orientation-target')?.getBoundingClientRect();return (noTarget?!t:!!t&&t.width>0&&t.height>0)&&r.left>=0&&r.top>=0&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1&&document.documentElement.scrollWidth<=innerWidth;},name==='Proposals')).toBe(true);
+  if(name==='Add a note'){
+   await page.locator('#notebook-workspace [data-nb="new"]').click();await expect(page.locator('#notebook-workspace dialog[data-nb="dialog"]')).toBeVisible();
+   await page.locator('#notebook-workspace [data-nb="close"]').click();await expect(card).not.toHaveClass(/is-minimized/);
+  }
+  if(name==='Publish a note'){
+   await page.locator('#notebook-workspace [data-nb="publish-all"]').click();await expect(page.locator('#notebook-workspace dialog[data-nb="dialog"]')).toBeVisible();
+   await page.locator('#notebook-workspace [data-nb="close"]').click();await expect(card).not.toHaveClass(/is-minimized/);
+  }
+  if(name==='Proposals'){await page.locator('#notebook-workspace .nb-visibility-filter select').selectOption('proposals');await expect(title).toHaveText(name);}
+  if(name==='Boost a bounty'){
+   await expect(card).toContainText('100 points');await expect(card).toContainText('10 per month');
+   await page.locator('[data-boost-task]').first().click();await expect(page.locator('.bty-boost-dialog')).toBeVisible();await page.keyboard.press('Escape');await expect(page.locator('.bty-boost-dialog')).not.toBeVisible();
+  }
+  if(name==='The bounty’s requirements'){
+   await expect(page.locator('.bty-detail-heading h1')).toHaveText('Compare a bounded result');bountyRoute=page.url();
+   await expect(page.locator('.bty-detail-heading')).toHaveClass(/orientation-target/);await expect(page.locator('.bty-detail-tabs')).not.toHaveClass(/orientation-target/);
+   await page.locator('.bty-detail-tabs').getByRole('button',{name:'Starting notes'}).click();await expect(title).toHaveText(name);
+  }
+  if(name==='Submit a solution'){
+   await expect(page).toHaveURL(bountyRoute);await page.locator('[data-bounty-submit]').click();await expect(page.locator('.bty-contribution-form')).toBeVisible();await expect(title).toHaveText(name);
+  }
+  if(name==='Leaderboard'){
+   await expect(page).toHaveURL(/#people$/);await expect(card).toContainText('receiving upvotes on your notes');
+   await card.getByRole('button',{name:'How points work',exact:true}).click();await expect(page.locator('#points-help-dialog')).toBeVisible();
+   await page.locator('#points-help-dialog [data-close]').click();await card.getByRole('button',{name:'Continue guide',exact:true}).click();await expect(title).toHaveText(name);
+  }
+  await page.waitForTimeout(250);await page.screenshot({path:testInfo.outputPath(name.replaceAll(' ','-')+'.png')});
+ }
+ await expect(next).toHaveText('Finish');await next.click();await expect(card).toHaveCount(0);
+ await expect(page.locator('html')).toHaveCSS('overscroll-behavior-y','auto');
+ for(const [route,steps] of [['/#notebook',4],['/#bounties',3],[bountyRoute,2],['/#bounties?compose=bounty',1]]){
+  await page.goto(route);await page.locator('#how-it-works').click();await expect(card.locator('.orientation-progress')).toHaveText('1 / '+steps);
+  for(let step=0;step<steps;step++)await next.click();await expect(card).toHaveCount(0);expect(new URL(page.url()).hash).toBe(route.slice(route.indexOf('#')));
+ }
+ await page.goto(records);await page.locator('#how-it-works').click();await expect(title).toHaveText('Recovery records');await expect(next).toHaveText('Finish');await next.click();await expect(page).toHaveURL(records);
+ await page.goto(challengeRoute);await page.locator('#how-it-works').click();await expect(title).toHaveText('The challenge page');await expect(card.locator('.orientation-progress')).toHaveText('1 / 4');
+ for(let step=0;step<4;step++)await next.click();await expect(card).toHaveCount(0);await expect(page).toHaveURL(challengeRoute);
+ await page.goto(overview);const finished=page.url();
+ await page.locator('#how-it-works').click();await expect(title).toHaveText('Establishing a shared secret');await expect(card.locator('.orientation-progress')).toHaveText('1 / 6');await expect(page.locator('#overview-stage-slider')).toHaveValue(selected);
+ for(let step=0;step<6;step++)await next.click();await expect(card).toHaveCount(0);await expect(page).toHaveURL(finished);
+ expect(writes).toHaveLength(writeCount);
+});

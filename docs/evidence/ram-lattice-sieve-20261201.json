@@ -1,0 +1,81 @@
+{
+  "format": "crucible-ordered-long-congruence-hits-v1",
+  "checks": {
+    "floor_sums": 648,
+    "congruences": 14214,
+    "primitive_hits": 10405,
+    "subinterval_counts": 42642,
+    "maximum_euclidean_round_fraction": 0.6428571428571429,
+    "maximum_output_fraction": 1.0,
+    "huge_collinear_box_skipped": true
+  },
+  "capacity_examples": [
+    {
+      "model_id": "crucible-bit-ram-v1",
+      "kind": "ordered-long-congruence-hits",
+      "modulus_bits": 71,
+      "side_log2": 70,
+      "working_bits": 146,
+      "floor_sum_work_bound": 1604035776,
+      "count_work_bound": 3219246464,
+      "selection_work_bound": 231791388416,
+      "setup_work_bound": 1009318016,
+      "local_memory_bits": 34560,
+      "heuristic_assumptions": [],
+      "limits": [
+        "Contains every primitive hit, but may omit nonprimitive hits.",
+        "Known congruence construction, heap merging and score updates are caller costs.",
+        "Includes one bounded exhaustion selection after the last output.",
+        "Arithmetic specification plus written bit-RAM translation; not a full bit interpreter."
+      ]
+    },
+    {
+      "model_id": "crucible-bit-ram-v1",
+      "kind": "ordered-long-congruence-hits",
+      "modulus_bits": 141,
+      "side_log2": 70,
+      "working_bits": 286,
+      "floor_sum_work_bound": 12018862016,
+      "count_work_bound": 24080079744,
+      "selection_work_bound": 1733787010816,
+      "setup_work_bound": 7537905536,
+      "local_memory_bits": 59904,
+      "heuristic_assumptions": [],
+      "limits": [
+        "Contains every primitive hit, but may omit nonprimitive hits.",
+        "Known congruence construction, heap merging and score updates are caller costs.",
+        "Includes one bounded exhaustion selection after the last output.",
+        "Arithmetic specification plus written bit-RAM translation; not a full bit interpreter."
+      ]
+    },
+    {
+      "model_id": "crucible-bit-ram-v1",
+      "kind": "ordered-long-congruence-hits",
+      "modulus_bits": 985,
+      "side_log2": 70,
+      "working_bits": 1974,
+      "floor_sum_work_bound": 3940314852800,
+      "count_work_bound": 7882627872640,
+      "selection_work_bound": 567550206437120,
+      "setup_work_bound": 2463943269760,
+      "local_memory_bits": 266240,
+      "heuristic_assumptions": [],
+      "limits": [
+        "Contains every primitive hit, but may omit nonprimitive hits.",
+        "Known congruence construction, heap merging and score updates are caller costs.",
+        "Includes one bounded exhaustion selection after the last output.",
+        "Arithmetic specification plus written bit-RAM translation; not a full bit interpreter."
+      ]
+    }
+  ],
+  "source_sha256": {
+    "crucible/attack_models/ram_lattice_sieve.py": "4c0cce7a222339b817d8961a5b5c3a5fae86c8c6379d4f10d9ecd3cf1974bc7e",
+    "scripts/check_ram_lattice_sieve.py": "3bc27d6989f85935a34fdc4036dffd8dfb71d953a61e5b8179ef9175b4660e9c",
+    "crucible/attack_models/common.py": "0c1cefa286eaa540931c989ab1a6b6b3a1d9ba86d61dc2f6303d0f3925ef1393"
+  },
+  "limits": [
+    "No smoothness or root-distribution hypothesis.",
+    "Only primitive hits are guaranteed complete; omitted hits are nonprimitive.",
+    "Checks validate arithmetic and ordering; written proof expands finite bit costs."
+  ]
+}

@@ -1,0 +1,497 @@
+CRUCIBLE — FINITE QUANTUM RECOVERY ACCOUNTS FOR DH AND RSA
+30 November 2026 · shared technical appendix · logical-clifford-toffoli-v1
+
+Presentation decision: DH and RSA have separate follow-up notes. This working
+appendix supplies their common arithmetic/controller derivation and checks; it
+is not a proposed combined scheme note. Each note carries its own recovery
+argument, assumptions and curve, with precise references for reused material.
+
+HUMAN EXPLANATION
+
+What the graph would mean
+
+A quantum attack still has to do a particular computation. Saying that Shor's
+algorithm is polynomial-time does not say how much computation a given instance
+needs. This note specifies a deliberately simple attack and counts a complete
+run with a stated chance of recovering the challenge's shared secret.
+
+The graph counts Toffoli gates, a conventional way of describing the expensive
+reversible operations in a quantum attack. The full account also reports the
+other logical gates, circuit depth, quantum memory, and ordinary classical work
+and memory. These are separate quantities; there is no custom score that adds
+them together. Logical gates are ideal building blocks of a computation, not
+seconds or physical devices. Showing one count does not make the others free.
+
+For Diffie–Hellman, the quantum part extracts the recipient's private exponent
+from the public group elements. For RSA, it finds a factor of the public modulus.
+The remaining work is ordinary arithmetic and the same key-derivation hash used
+by the scheme. Neither attack needs a guess about whether the final hash is hard
+to invert: once its input is known, computing it gives the actual shared secret.
+
+Why the quantum step helps
+
+Multiplication in a finite group cycles through a finite list of states. Quantum
+phase estimation reveals information about that cycle. For RSA, this supplies
+an order from which a factor can often be extracted. For prime-order DH, two
+measurements on the same quantum register give related phases whose ratio
+reveals the exponent. These are established Shor/Kitaev ideas, not new attacks
+introduced by this note.
+
+This uses the standard logical quantum circuit setup, with an explicitly stated
+Clifford+Toffoli gate set. Its phase estimation uses only exact operations from
+that set. There is no free arbitrary-precision rotation,
+free quantum memory lookup, or unexpanded multiplication oracle. Multiplication
+is built from explicit reversible bit operations. Ordinary processing is charged
+too, including constructing those circuits and handling measurement results.
+
+What is deliberately conservative
+
+This particular attack uses much more temporary memory and repeated measurement
+than optimized quantum algorithms. It even charges for rebuilding a circuit
+when a better implementation could reuse it. Its purpose is a fully inspectable
+baseline that a later note can improve. A large value means this particular
+account is expensive; it does not mean every quantum attack is that expensive.
+
+The success target is at least one half within the reported finite budgets.
+There is no unbounded repeat-until-success loop. The detailed argument below
+includes the randomness, measurement error and retries needed for that target.
+For the candidate RSA release 5, the theorem is conditional on the modulus
+having the specified valid prime factors; its key-generation assurance remains
+the separate premise already identified in the RSA note.
+
+Physical engineering is a different question. Error correction, noisy gates,
+connectivity and a machine's clock would change the resources substantially.
+This note does not turn logical qubits into physical qubits or work into hours.
+
+RESEARCH DETAILS
+
+1. Status, scope and reproducibility
+
+This is a candidate analytical account with executable small-instance witnesses.
+It has not been independently reviewed or adopted as the website's curve. It
+does not replace the existing classical accounts or qualitative Shor references.
+No cryptographically large quantum circuit has been executed or simulated.
+
+Supported construction identities:
+- teaching-dh-kem@7: certified prime p,q, ord_p(g)=q, honest recipient exponent
+  1<=x<=M<q, public y=g^x and encapsulation c=g^r. Output is the release's
+  transcript SHA-256 applied to z=c^x, including its exact framing.
+- rsa-kem@4 and the local candidate rsa-kem@5: N=pq with distinct odd primes,
+  e=65537 and gcd(e,phi(N))=1. Honest ciphertext c=z^e mod N. The exact release's
+  KDF is applied to recovered z. Release 5 permits z=0 and other nonunits; CRT
+  still proves inversion for every z when the key is valid.
+
+The account binds the complete frozen profile hash, source hashes, computation
+model and algorithm identity. A changed release or configuration does not inherit
+a curve point merely because its human-readable name is unchanged.
+
+Executable artifacts:
+- crucible/attack_models/quantum_arithmetic.py: Boolean circuit, clean reversible
+  compiler, explicit X/CNOT/Toffoli witness and analytical size bounds.
+- crucible/attack_models/quantum.py: finite schedules, integer-only phase decoder,
+  continued-fraction postprocessing and complete resource budgets.
+- tests/test_quantum_attack_accounts.py: arithmetic, controller, factoring and
+  exact-release binding checks. Small-case checks supplement the derivation;
+  they do not prove its universal claims by extrapolation.
+- scripts/check_quantum_accounts.py: regenerate the candidate account artifact
+  and source identities without a database, network or challenge submission.
+
+2. Computation model
+
+Quantum primitives are X, H, S-dagger, CNOT, Toffoli, single-qubit computational
+basis measurement and reset to |0>. Counts are reported by operation type. Gates
+are ideal/exact, with arbitrary connectivity. All qubits, including constants,
+ancillas and the measurement control, count toward peak quantum storage.
+Reset/initialization is charged. No arbitrary-angle rotation, arithmetic unit,
+qRAM lookup, or other oracle is an elementary operation.
+
+Classical processing uses crucible-bit-ram-v1 as specified and derived in
+docs/attack-cost-accounting.txt: Boolean operations of at most two bits cost one,
+indirect one-bit reads/writes cost one, and address arithmetic is additional.
+A requested independent unbiased random bit also costs one classical operation.
+This is an explicit randomized classical control primitive, not a free infinite
+random tape. All required randomness is finitely bounded below.
+
+The model identifier freezes the gate-set and resource conventions; it does not
+name a novel quantum computation model. Toffoli count, Clifford counts, qubits,
+quantum depth and classical resources form a resource vector. They are not
+combined with invented exchange rates. A quantum serial schedule has depth at
+most its total quantum-operation count, excluding classical waiting time. The
+report gives that conservative quantum-depth bound, not a time estimate or
+optimized depth. A comparison to another paper must first reconcile the gate
+set, success criterion, connectivity and auxiliary resources. There is no single
+universal scalar called quantum security bits.
+
+Inputs are one honest public challenge. All attacker preprocessing, circuit
+generation, verification and KDF work are charged for that target. Public group
+parameters may be reused by the scheme, but the present account takes no
+amortization credit. There is no target-dependent advice. Uniformity means an
+explicit classical procedure constructs the circuit from the public modulus
+and multipliers; this procedure is included in the account.
+
+3. A total modular permutation
+
+Let n be the actual modulus bit length, N<2^n, and let a be a unit modulo N.
+Define f_a on ALL n-bit strings, not just the valid residues:
+
+  f_a(x) = a*x mod N  when x<N;  f_a(x)=x otherwise.
+
+This is a permutation. Its inverse is f_b with b=a^(-1) mod N. Defining the
+outside-domain branch is necessary to specify a unitary on the whole register.
+It also makes clear that a reversible implementation cannot silently discard
+out-of-range computational basis states.
+
+The Boolean evaluator computes the product with a most-significant-bit scan.
+Starting with r=0, for each bit t of x compute d=2r mod N, h=d+a mod N, and
+select h if t=1, d otherwise. The invariant r=(processed prefix)*a mod N proves
+the product after n iterations. Select x instead when the final comparison
+finds x>=N.
+
+All arithmetic uses explicit ripple circuits. A full adder uses two XORs,
+two ANDs and one OR: at most five Boolean operations per bit. Subtraction uses
+the complemented subtrahend and a carry-in of one: at most six per bit. The
+final carry is the no-borrow flag. A selector uses b XOR (s AND (a XOR b)),
+at most three per bit.
+
+For two n-bit values below N, compute their (n+1)-bit sum, subtract the padded
+N, then select the sum or difference by the no-borrow flag. Their sum is below
+2N, so one subtraction suffices. A modular addition therefore costs at most
+5(n+1)+6(n+1)+3n <=14(n+1) Boolean operations.
+
+Two such additions and an n-bit selector per scanned bit, followed by the final
+comparison/selection, cost at most
+
+  n[28(n+1)+3n]+9n = 31n^2+37n <= C(n)=40(n+1)^2.
+
+Constants and wiring are public. Constant folding in the executable witness can
+reduce the count; the bound does not depend on obtaining that reduction.
+
+4. Reversibility, cleanup and an external control
+
+Give every Boolean operation a fresh initially-zero output wire. Compute XOR
+with two CNOTs, AND with one Toffoli, OR with two CNOTs and one Toffoli, and NOT
+with X followed by CNOT. At most three reversible gates implement each Boolean
+operation while preserving its inputs. Repeated/constant arguments are folded
+before emission so no elementary gate illegally reuses one physical wire twice.
+
+Compute f_a, copy its n output bits by CNOT into a target register, and reverse
+the entire computation. This performs (x,y)->(x,y XOR f_a(x)) with all scratch
+reset to zero, using at most 6C+n gates. The copy is of computational basis
+values in a reversible circuit; it is not a claim to clone arbitrary states.
+
+Starting from (x,0), do this forward computation, swap the two n-bit registers
+with 3n CNOTs, and apply the same XOR construction for f_b. The result is
+(f_a(x),0), with scratch clean. Its cost is at most 12C+5n gates. The two
+scratch areas are reused sequentially; peak storage needs only C scratch bits.
+
+To externally control this permutation, control every emitted elementary gate.
+Controlled X is CNOT; controlled CNOT is Toffoli. A controlled Toffoli is built
+using one clean temporary t:
+
+  Toffoli(control,u,t); Toffoli(t,v,target); Toffoli(control,u,t).
+
+It costs three Toffolis and restores t=0. Constants |0> and |1> remain prepared
+independently of the external control. This gives the bounds
+
+  G(n) = 36C(n)+15n        controlled-multiplication gates;
+  Q(n) = C(n)+2n+4         peak logical qubits.
+
+For the conventional resource vector a tighter count by gate type is useful.
+A controlled Boolean XOR uses two Toffolis, AND three, OR five, and NOT one
+CNOT plus one Toffoli. Two compute/uncompute pairs therefore use at most 20C
+Toffolis and 4C CNOTs. The two output-copy stages and register swap add 5n
+Toffolis. Thus one controlled multiplication has the simultaneous bounds
+
+  T(n)=20C(n)+5n Toffolis;  B(n)=4C(n) CNOTs.
+
+G remains a convenient generous bound for classical circuit-emission accounting.
+
+The four extra qubits are the constant zero, constant one, external control and
+temporary for the controlled Toffoli. The initial |1> work state and |1> constant
+need two X gates. Each complete attempt pays 2Q+2 for preparing and clearing
+the workspace, in addition to its measurement operations. Since every gate is
+phase-free on basis states and the circuit gives the required clean permutation
+on each basis state, linearity establishes its action on superpositions.
+
+5. Finite phase measurement without arbitrary rotations
+
+Suppose U|psi>=exp(2*pi*i*theta)|psi>. Prepare a control in |0>, apply H,
+controlled U, and H, then measure it. The expectation of (-1)^outcome is
+cos(2*pi*theta). Inserting S-dagger before the final H gives sin instead.
+Each test costs one controlled multiplication plus at most five operations:
+control reset, two H, S-dagger if needed, and measurement.
+
+Use the powers U^(2^j) for j=0,...,L-1. For multiplication by a, these are
+multiplications by a^(2^j) mod N. Compute both the multipliers and their inverses
+classically by one extended Euclidean inverse and repeated modular squaring.
+They are not exponentially many repeated applications of U.
+
+Crucially, use the SAME work register throughout an attempt. Its eigenphase is
+not freshly resampled for each test. For an eigenstate, the test leaves the
+eigenstate unchanged up to a scalar; its outcomes are independent conditional
+on that eigenphase. For a superposition in the common eigenbasis, the joint
+outcome distribution is the corresponding mixture of these conditional product
+distributions. This is the measurement principle in Kitaev's Lemma 8, not an
+assumption that arbitrary noncommuting quantum measurements are independent.
+
+Repeat each quadrature M times. For independent values in {-1,1}, the probability
+that the empirical mean differs from its conditional mean by more than 1/16 is
+at most 2*exp(-M/512). One derivation: the second derivative of the logarithmic
+moment-generating function under exponential tilting is a variance at most one;
+integrating twice bounds the centered log MGF by t^2/2. Markov's inequality,
+optimized at t=1/16, bounds each tail by exp(-M/(2*16^2)).
+
+Let E=2*L*o be the number of quadratures, with o=1 for RSA and o=2 for DH. Set
+
+  M=512*ceil(log2(16E)).
+
+Since exp(-x)<=2^(-x) for x>=0, a union bound gives joint quadrature failure
+at most 2E*2^(-M/512)<=1/8. This bound holds conditional on ANY eigenphase;
+it does not require a favorable unknown value. There are EM Hadamard tests.
+
+6. Integer-only decoding and its precision
+
+Do not use a real-valued arctangent as a free operation. From the count of ones
+in the cosine and sine tests form the integer sums X=M-2*c and Y=M-2*s.
+Choose the nearest of eight rational directions
+
+  (256,0), (181,181), (0,256), (-181,181),
+  (-256,0), (-181,-181), (0,-256), (181,-181),
+
+by minimizing (256X-M*u)^2+(256Y-M*v)^2. A tie can use the smallest index.
+These points divided by 256 approximate the eight equally spaced unit-circle
+directions within 1/1000 in Euclidean distance. On the good quadrature event,
+the empirical point is within sqrt(2)/16<1/8 of the true unit vector. A nearest
+true octant is within pi/8<2/5 of it. Thus the chosen true octant is within
+2/5+2/8+2/1000<3/4 of the true vector. The chord at an angular separation
+pi/4 is sqrt(2-sqrt(2))>3/4. The selected phase k_j/8 is therefore within
+1/8 turn of 2^j*theta modulo one. All strict inequalities have slack.
+
+Recover theta by working backward. Start t=k_(L-1)/8. At step j choose between
+t/2 and (t+1)/2, whichever is closer on the circle to k_j/8. If the old phase
+error is below 1/8, one candidate is within 1/16 of the true phase and therefore
+within 3/16 of k_j/8. The other candidate is half a turn away and farther than
+5/16. The correct branch is selected; error halves at every step. Consequently
+
+  distance_circle(t,theta) < 2^(-L-2)
+
+with probability at least 7/8. The returned t is dyadic with denominator at
+most 2^(L+2). Comparisons, products and circular distances can all use bounded
+integers. The Python Fraction implementation is an executable functional witness;
+the budget charges the corresponding bit algorithms, not Python time.
+
+7. DH: recovering the exponent and complete key
+
+In the order-q subgroup define
+
+  |psi_k> = q^(-1/2) sum_(j=0)^(q-1) exp(-2*pi*i*k*j/q) |g^j>.
+
+Multiplication by g has eigenphase k/q, and multiplication by y=g^x has
+eigenphase kx/q. The initial work state |1> is the uniform superposition of
+these q eigenstates. Both permutations commute and have this same eigenbasis,
+so the two phase estimations in one attempt refer to the SAME uniformly random k.
+
+Choose L=bit_length(q)+2, o=2 and the joint M above. The phase error is below
+1/(2q). Multiplying each dyadic result by q and rounding to the nearest integer
+mod q recovers k and kx mod q on the good event, including wraparound at zero.
+If k!=0, invert k modulo prime q and obtain x modulo q. Check g^x=y; compute
+z=c^x and the exact transcript hash. No hash-hardness premise is used.
+
+Because q>=3, Pr[k!=0]>=2/3. The conditional good-measurement probability is
+at least 7/8 for each k. One bounded attempt succeeds with probability at least
+(2/3)(7/8)=7/12>1/2. If k=0 or verification fails, output failure. There is no
+unbounded retry. The actual exponent interval can be much shorter than q;
+this attack still works, though an interval-specific quantum algorithm may be
+better. That is an improvement opportunity, not a reason to alter the theorem.
+
+8. RSA: sampling, order finding and bounded factoring
+
+For N=pq with distinct odd primes, sample a uniformly from {1,...,N-1} using
+at most three independent n-bit draws. Accept the first draw in the set; otherwise
+fail this attempt. Since N has n bits and is odd, one draw succeeds with
+probability at least 1/2, so acceptance is at least 7/8. Conditional on acceptance,
+the result is exactly uniform. Compute gcd(a,N); a nonunit immediately yields
+a proper factor, since zero and N were excluded.
+
+For a unit of order r, initialize |1>. It is a uniform superposition of the r
+eigenstates of multiplication by a, with phases k/r for uniform k. Use o=1 and
+L=2n+2. The phase error is below 2^(-2n-4)<1/(2r^2). When gcd(k,r)=1, the reduced
+fraction k/r is a continued-fraction convergent of the observed dyadic phase.
+This is the usual Legendre approximation criterion. Enumerate convergents with
+denominator below N, require the stated proximity, and check a^r=1 mod N.
+For k=0/r=1 the convergent 0 or 1 has denominator one, covering circle wrap.
+For k!=0 the true fraction is at least 1/r from a boundary, so the ordinary
+linear approximation criterion applies. Denominators below N have pairwise
+separation greater than 1/N^2; the proximity tolerance cannot select a different
+close reduced rational. The executable decoder rejects missing candidates.
+
+A deliberately elementary lower bound suffices here. If r has t distinct prime
+divisors ell_1<...<ell_t, then ell_i>=i+1 and t<=n. Therefore
+
+  phi(r)/r = product_i(1-1/ell_i) >= product_i i/(i+1)
+           = 1/(t+1) >= 1/(n+1).
+
+For a uniform unit modulo pq, a useful order (even r with a^(r/2) not equal to
+-1 mod N) occurs with probability at least 1/2. To see this directly, write
+p-1=2^s*u and q-1=2^t*v with u,v odd. In a cyclic group, the 2-adic valuation
+of the order has probabilities 2^(-s) at zero and 2^(j-1-s) at 1<=j<=s.
+Every value has probability at most 1/2. The two valuations are independent
+under CRT, so equality has probability at most 1/2. When they differ, the
+half-order power is +1 in one prime component and -1 in the other; one of
+gcd(a^(r/2)-1,N), gcd(a^(r/2)+1,N) is a proper factor.
+
+Conditional on a unit, combining the useful-base event, coprime eigenindex
+and uniform conditional measurement assurance gives at least
+7/[16(n+1)] success. Nonunits are immediately successful, so the same lower
+bound applies conditional on sampling acceptance without needing a lower bound
+on the fraction of units. Including bounded sampling gives at least
+49/[128(n+1)] >= 1/[4(n+1)] per attempt.
+
+Use R=4(n+1) independent attempts, resetting the work state and randomness.
+The probability all fail is at most (1-1/R)^R<=exp(-1)<1/2. All attempts are
+charged even if an earlier one succeeds. Verify the proper factor, compute
+phi(N) and d=e^(-1) mod phi(N), recover z=c^d, check z^e=c and apply the exact
+KDF. A valid RSA key makes exponentiation a permutation even on nonunits,
+so successful factor recovery gives the complete honest shared secret.
+
+This proof is conditional on valid prime factors. The uncertainty of a practical
+prime-generation procedure belongs in the construction's correctness/validity
+note. If validity holds with probability at least 1-delta, the unconditional
+success is at least (1-delta)(1-exp(-1)); do not silently erase delta or infer
+it from a library name. Release 4 has its own certified construction; release 5
+retains the explicitly documented generation premise.
+
+9. Complete resource census
+
+The following formulas describe the same construction and controller, with
+generous padding rather than optimized counts. All are integer budgets.
+Let C,G,Q be Section 4's bounds, L,o,M,E the phase plan, H=EM the test count,
+R=1 for DH or 4(n+1) for RSA, and h the charged SHA-256 input-byte bound.
+Set
+
+  W=4[n+L+bit_length(M)+16],
+  A=bit_length(max(G,Q)), D=128(A+1)^2.
+
+W covers signed arithmetic and all dyadic/continued-fraction intermediates:
+the input fractions have at most L+3 bits, Euclid coefficients/products at most
+2n+O(1), and octant scores at most 2*bit_length(M)+O(1). No unbounded real or
+integer operation is unit-cost. Temporary outputs may use two W-bit registers;
+the memory bound includes these and the larger polynomial workspace.
+
+Use the earlier, independently specified classical charges:
+ADD(w)=8w, MUL(w)=16(w+1)^2, DIV(w)=64(w+1)^2,
+MODMUL(w)=80(w+1)^2, LOOP(w)=16(w+1), and MODPOW(w,e) from
+crucible.attack_models.common. Euclid takes at most 2W+1 quotient steps because
+the remainder decreases by at least a factor two every two steps. Charge
+
+  EUC(W)=(2W+1)[2DIV(W)+4MUL(W)+16ADD(W)+8LOOP(W)].
+
+This covers signed extended-Euclid coefficients, quotient/remainder work,
+branches and counters; ordinary gcd is cheaper. Working values are bounded
+above, so the W-bit arithmetic preconditions hold.
+
+Classical circuit construction and dispatch are NOT free. One multiplier can
+be emitted as a linear Boolean-operation table and a reversible instruction
+array. Wire/instruction indices use at most A bits. A power-of-two record slot
+of at most 8(A+8) bits stores opcode and indices. Indirect bit addresses need
+at most 2A bits for these n>=2 schedules. Each fixed template instruction
+requires a bounded number of index increments, field copies, constant tests
+and output transfers. D=128(A+1)^2 per emitted/dispatched elementary gate
+dominates 16 operations on 2A-bit indices plus 32A bit transfers and loop
+control. Public modulus/multiplier bits are read from bounded arrays; their
+classical inverses and powers are accounted separately. This is a uniform
+straight-line/template emitter, not a Python dictionary charged at unit cost.
+Charging this whole construction/dispatch cost for EACH test is conservative;
+the same circuit can in fact be reused for its M measurements.
+
+Per attempt, the classical account includes:
+- Circuit emission/dispatch: H*G*D.
+- Measurement counters/control: 64H(W+1); each outcome updates a bounded count.
+- Octant classification and backward decoding:
+  o(L+1)[32MUL(W)+128ADD(W)+64LOOP(W)]. Eight squared-distance comparisons,
+  exact circular-distance comparisons and dyadic updates fit this count.
+- Multipliers/inverses: o[EUC(W)+2L*MODMUL(n)].
+- Workspace/input setup: 2Q*D+128(W+1)^2+8h.
+- RSA only, three bounded n-bit draws and their tests:
+  3[n+ADD(n)+LOOP(n)].
+- RSA only, continued fractions and factoring:
+  (2W+2)[2DIV(W)+4MUL(W)+16ADD(W)+MODPOW(W,W)+16LOOP(W)]
+  +2EUC(W).
+  This allows a modular-power check for EVERY convergent, though only close
+  candidates need one. Euclid on the dyadic numerator/denominator takes at most
+  2W+1 steps; convergent numerators/denominators are bounded by those inputs.
+- Final private-value arithmetic, verification and hash, conservatively paid
+  on every attempt:
+  3EUC(W)+4MODPOW(W,W)+8MUL(W)+SHA256(h)+128(W+1)^2+8(h+32).
+
+Each of these classical terms is multiplied by R. The simultaneous quantum
+resource bounds are
+
+  Toffoli gates: R*H*T(n);      CNOT gates: R*H*B(n);
+  H gates: 2R*H;               S-dagger gates: R*H/2;
+  X gates for preparation: 2R;
+  measurements: R*H;           resets: R*(H+2Q).
+
+Exactly half the tests measure the sine quadrature and need S-dagger. Summing
+these quantum-operation bounds gives a serial quantum-depth upper bound.
+The primary graph plots log2 of the Toffoli count; the other resources remain
+available in the same account. Classical bit operations are reported separately
+and are never added to the Toffoli count. Peak quantum storage is Q.
+One circuit at a time, streamed outcomes and reusable arithmetic workspace need
+at most the conservative classical-bit bound
+
+  8(G+C+Q)(A+8)+128(W+1)^2+16384+8h.
+
+It includes Boolean/instruction tables, their addresses, working integers,
+phase records, loop counters, hash state, inputs and output. It does not store
+the exponentially many basis amplitudes of a classical simulator. Trials reuse
+the same storage. A serial quantum schedule supplies depth <= quantum count;
+no parallel speedup or hidden coherent-address primitive is assumed.
+
+10. Configuration binding, hash lengths and checking limits
+
+DH uses the actual field width bit_length(p), NOT the stage's exponent width.
+Its phase precision uses bit_length(q). Reusing the same field at several
+stages can therefore give equal or nearly equal quantum costs; this reflects
+the chosen full-subgroup attack, not a claim that an interval attack cannot
+improve it. Hash input is exactly the v7 domain bytes, seven four-byte length
+fields, the profile identifier and six fixed-width group integers.
+
+RSA uses its actual modulus width. Release 5 has h=4+ceil(n/8), the exact
+KDF3/SHA-256 input for a 32-byte output with empty otherInfo. Release 4's
+framed transcript is conservatively covered by h=4096+6*ceil(n/8), with the
+extra bytes explicitly charged. Historical KDFs are not interchanged.
+
+The test suite checks complete emitted small reversible circuits on every
+basis input, including the control-off and x>=N cases; all scratch is verified
+zero afterward. Exact rational tests cover phase reconstruction, wraparound,
+common-eigenphase DH extraction, continued fractions, and small RSA success
+counts. The integer estimator is stressed with perturbed sine/cosine values;
+floating trigonometry appears only in that test oracle. The uniform proof,
+not a finite numerical grid, establishes the angle bound in Section 6.
+
+The resource script generates every supported profile account and retains
+hashes. Passing a code test or matching a stored hash does not independently
+review the mathematics, attest a quantum experiment, or approve catalogue
+admission. Better arithmetic, fewer samples, better order postprocessing,
+short-exponent DH algorithms and practical fault-tolerance estimates should
+receive separate model/algorithm identities and their own notes.
+
+Attribution and primary sources
+- A. Yu. Kitaev, Quantum measurements and the Abelian Stabilizer Problem (1995),
+  Sections 2–4; especially Lemmas 8–10 and the simultaneous-eigenphase method:
+  https://arxiv.org/abs/quant-ph/9511026v1
+- P. W. Shor, Polynomial-Time Algorithms for Prime Factorization and Discrete
+  Logarithms on a Quantum Computer (1996 revision), Sections 3–5:
+  https://arxiv.org/abs/quant-ph/9508027v2
+- W. Hoeffding, Probability Inequalities for Sums of Bounded Random Variables
+  (1963), Theorem 2; the required special case is derived in Section 5 here:
+  https://doi.org/10.1080/01621459.1963.10500830
+- The simple baseline deliberately differs from optimized resource estimates:
+  C. Gidney and M. Ekera, How to factor 2048 bit RSA integers in 8 hours using
+  20 million noisy qubits (2021): https://arxiv.org/abs/1905.09749v3
+  Its hardware assumptions and approximate coefficients are not imported here.
+
+The finite constants, integer octant decoder, padding and accounting organization
+in this candidate are local derivations of these established methods. They are
+not attributed to the papers as if those papers reported these exact formulas.

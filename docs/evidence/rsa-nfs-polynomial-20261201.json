@@ -1,0 +1,52 @@
+{
+  "format": "crucible-small-eisenstein-nfs-polynomial-v1",
+  "checks": {
+    "polynomials": 185,
+    "parity_adjusted": 89,
+    "primitive_pairs": 18040,
+    "nonprimitive_pairs": 10600,
+    "integral_model_norm_pairs": 185,
+    "early_proper_factors": 11
+  },
+  "illustrative_3072_bit_capacities": {
+    "strategy": "smooth-leading-reversed-eisenstein-3",
+    "leading_exponent": 305,
+    "leading_coefficient": 195555453728110664281770786087300303460940965791929880061069483138020604777280323793606148096,
+    "m_minimum": 290762589501214163507236930179378002235280820210012674551556480473736597939243598253454271854,
+    "m_maximum": 314040966496332172699679139962065427969826066349701018454689497836304464767948000382981405944,
+    "coefficient_capacity": 5279997250658987935607811224357108193445406076382106761648876044726556328986568742427365998808,
+    "coefficient_bits": 312,
+    "coefficient_sum_capacity": 13954658799788067262780918789420175052091650833615964139986561969444797482498445076561470107391,
+    "rational_bits": 379,
+    "algebraic_bits": 952,
+    "rational_certificate": {
+      "minimum": 343271876783229789582957240196595467588089859395873602414887833069579506958997638963918931585331519319724154421249,
+      "maximum": 741508267215134125856286654753032153546618223630082567163193142513306806584689045910941493785878922189781809595144,
+      "smoothness_bound": 1180591620717411303424,
+      "scale": 32,
+      "norm_bits": 379,
+      "threshold": 11690,
+      "score_bits": 14,
+      "certified": true,
+      "hypothesis": "Exact prime multiplicities for every prime <=B are accumulated",
+      "heuristic_assumptions": [],
+      "relation_yield_claim": null,
+      "complete_sieve_budget": false
+    },
+    "base_polynomial_bound": 5079966544236,
+    "algebraic_line_bonus": true,
+    "heuristic_assumptions": [],
+    "relation_yield_claim": null
+  },
+  "source_sha256": {
+    "crucible/attack_models/rsa_nfs_polynomial.py": "bbea1580beb4c18a0aa9ab7167dca7a3a4f54d4a27b0b7455c3fad5d23e0f612",
+    "scripts/check_rsa_nfs_polynomial.py": "099de9ba5865256890402ab642ec12292546a41864b268a3706391d692cdaaaa",
+    "crucible/attack_models/rsa_nfs_sieve.py": "a41b60ce87137c0e9d92cad5851c5f5e18c548a0bafbf5f6af7a7f4a4dd6a248",
+    "crucible/attack_models/common.py": "0c1cefa286eaa540931c989ab1a6b6b3a1d9ba86d61dc2f6303d0f3925ef1393"
+  },
+  "limits": [
+    "Irreducibility follows from the displayed Eisenstein proof, not a factorization heuristic.",
+    "All score claims use the homogeneous numerator F=A*Norm(a-b*alpha).",
+    "No smoothness yield, useful dependency or complete RSA attack is claimed."
+  ]
+}

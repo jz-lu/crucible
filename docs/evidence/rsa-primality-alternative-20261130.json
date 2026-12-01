@@ -1,0 +1,63 @@
+{
+  "format": "crucible-rsa-primality-comparison-v1",
+  "selected_for_keygen": false,
+  "scope": "Same published test key per stage; repeated exact validation only. Not a distributional timing study, resource curve or latency guarantee. No key generation, encapsulation or decapsulation is timed.",
+  "machine": {
+    "system": "Darwin",
+    "release": "25.5.0",
+    "architecture": "arm64",
+    "python": "3.11.14"
+  },
+  "verifier": {
+    "python_flint": "0.9.0",
+    "flint": "3.6.0"
+  },
+  "sources": {
+    "docs/evidence/rsa-v5-20261130.json": "495a3aa4f50b704420fdf969138b2c78527c392b339f39aeeca09273def4e8fa",
+    "scripts/check_rsa_primality_alternative.py": "c176ddd43bf3e8438db2622cfdee4260be7e2a5198e083f5d90cf2999081c3a8",
+    "scripts/check_rsa_v5.py": "d0c8c6bcd5c8c61eaeddbf8099ae58a1f2ab1fc43cc5bafe9e1aab64850d8557"
+  },
+  "samples_per_key": 3,
+  "measurements": [
+    {
+      "stage": 1,
+      "modulus_bits": 32,
+      "seconds_for_both_factors": [
+        0.06250850000651553,
+        1.7079873941838741e-06,
+        7.080088835209608e-07
+      ],
+      "median_seconds": 1.7079873941838741e-06
+    },
+    {
+      "stage": 30,
+      "modulus_bits": 994,
+      "seconds_for_both_factors": [
+        0.16652962498483248,
+        0.14566670800559223,
+        0.14290133301983587
+      ],
+      "median_seconds": 0.14566670800559223
+    },
+    {
+      "stage": 40,
+      "modulus_bits": 1862,
+      "seconds_for_both_factors": [
+        1.3649342910212,
+        1.3468171670101583,
+        1.4834310000005644
+      ],
+      "median_seconds": 1.3649342910212
+    },
+    {
+      "stage": 50,
+      "modulus_bits": 3072,
+      "seconds_for_both_factors": [
+        6.225139082991518,
+        6.348084333003499,
+        6.131016541010467
+      ],
+      "median_seconds": 6.225139082991518
+    }
+  ]
+}

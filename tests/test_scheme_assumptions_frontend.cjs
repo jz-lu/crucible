@@ -147,7 +147,7 @@ process.once('beforeExit', () => {
     assert.ok(section.children[0]===section.querySelector('.scheme-argument-premises'));
     const read=section.querySelector('[aria-label="Read security argument"]');assert.equal(read.textContent,'Full explanation →');
     checkPin(read,pin('security'));
-    const links=rows(section);assert.equal(links.length,2);checkPin(links[0],canonicalPin('statement','algebra'));
+    const links=rows(section);assert.equal(links.length,2);checkPin(links[0],pin('security'));
     assert.doesNotMatch(links[0].textContent,/Precisely stated premise/);
     assert.match(links[0].textContent,/Shared algebraic premise/);
     for(const item of section.querySelectorAll('li')) {
@@ -191,7 +191,7 @@ process.once('beforeExit', () => {
     assert.equal(app.$('#overview-correctness-details').hidden,false);
     assert.match(app.$('#correctness-facts').textContent,/Exact arithmetic and encoding/);
   });
-  await test('heading-backed premises need no duplicate display label and retain their exact source', async () => {
+  await test('heading-backed premises need no duplicate display label and open the pinned explanation', async () => {
     const data=argumentPacket(),premise=data.scheme_arguments.security.dependencies[0].statement;
     premise.label='';premise.title='Assumption · A bounded failure event';
     premise.source_passage={heading:premise.title,start_line:3,end_line:8};
@@ -199,16 +199,16 @@ process.once('beforeExit', () => {
     const links=rows(content(app));assert.equal(links.length,2);
     const link=links.find(item=>item.textContent.includes(premise.title));
     assert.ok(link);assert.equal(link.querySelector('.assumption-number'),null);
-    checkPin(link,premise.source);
+    checkPin(link,pin('security'));
     assert.doesNotMatch(content(app).textContent,/undefined|unavailable/);
   });
-  await test('unregistered premise passages keep their exact selector in the scheme view', async () => {
+  await test('unregistered premise passages open the human explanation from the scheme view', async () => {
     const data=argumentPacket(),premise=data.scheme_arguments.security.dependencies[0].statement;
     premise.id='p1-b-3-8';premise.label='§2';premise.source=canonicalPin('passage',premise.id);
     premise.source_passage={id:premise.id,heading:premise.title,start_line:3,end_line:8};
     const app=await boot({data});await open(app);
     const link=rows(content(app)).find(item=>item.textContent.includes(premise.title));
-    assert.ok(link);checkPin(link,premise.source);assert.equal(noteQuery(link).has('statement'),false);
+    assert.ok(link);checkPin(link,pin('security'));assert.equal(noteQuery(link).has('statement'),false);
   });
   await test('canonical missing premises are distinct from an authored claim of no unproved premises', async () => {
     for(const status of [null,'conditional','incomplete','unconditional']) {
@@ -280,7 +280,7 @@ process.once('beforeExit', () => {
     assert.match(links[1].textContent, /A-11.*<img src=x> hardness/);
     assert.equal(content(app).querySelector('img'), null);
     assert.equal(links.every(link => link.classList.contains('chart-assumption-link')), true);
-    checkPin(links[0], pin('algebra')); checkPin(links[1], pin('hardness'));
+    checkPin(links[0], pin('security')); checkPin(links[1], pin('security'));
   });
   await test('legacy records link to their source without inventing an explanation of their use', async () => {
     const data = packet();
@@ -295,7 +295,7 @@ process.once('beforeExit', () => {
     assert.match(links[1].textContent, /Structured search remains hard/);
     assert.equal(links[0].querySelector('.assumption-summary'), null);
     assert.equal(content(app).querySelector('img'), null);
-    checkPin(links[0], pin('algebra')); checkPin(links[1], pin('hardness'));
+    checkPin(links[0], pin('security')); checkPin(links[1], pin('security'));
     checkPin(group(app, 'security').querySelector('[aria-label="Read security argument"]'), pin('security'));
     await open(app, 'correctness');
     checkPin(group(app, 'correctness').querySelector('[aria-label="Read correctness argument"]'), pin('correctness'));
@@ -309,7 +309,7 @@ process.once('beforeExit', () => {
     assert.match(links[0].textContent, /Shared algebraic premise/);
     assert.match(links[1].textContent, /A-11/);
     assert.doesNotMatch(content(app).textContent, /undefined|\[object Object\]/);
-    checkPin(links[1], pin('hardness'));
+    checkPin(links[1], pin('security'));
   });
   await test('compact premise links keep exact source and scope without duplicating the formal definition', async () => {
     const data = packet();
@@ -328,11 +328,11 @@ process.once('beforeExit', () => {
     assert.match(link.textContent, /Hardness assumption.*Used at stages 1–3/);
     assert.doesNotMatch(link.textContent, /older descriptive shortcut/);
     assert.equal(link.querySelector('img'), null);
-    checkPin(link, pin('hardness'));
+    checkPin(link, pin('security'));
   });
-  await test('reading a premise closes the dialog and preserves exact source and scheme return context', async () => {
+  await test('reading a premise opens the human explanation and preserves its revision and scheme return context', async () => {
     const app = await boot(); await open(app, 'correctness');
-    const link = rows(group(app, 'correctness'))[0]; checkPin(link, pin('decoding'));
+    const link = rows(group(app, 'correctness'))[0]; checkPin(link, pin('correctness'));
     const destination = link.href; link.click(); await flush();
     assert.equal(dialog(app).open, false); assert.equal(app.location.hash, destination);
     const origin = vm.runInContext('state.noteOrigin', app.sandbox);
@@ -344,7 +344,7 @@ process.once('beforeExit', () => {
     const link = rows(group(app, 'security'))[0], event = {type: 'click', ctrlKey: true, bubbles: true};
     link.dispatchEvent(event);
     assert.notEqual(event.defaultPrevented, true); assert.equal(dialog(app).open, true);
-    checkPin(link, pin('algebra'));
+    checkPin(link, pin('security'));
   });
   await test('explicit empty categories differ from uncategorized or incomplete evidence', async () => {
     const data = packet();

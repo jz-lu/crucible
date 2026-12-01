@@ -55,6 +55,14 @@ _DEFAULTS = {
         "The attack reference is incomplete. Short exponents change the secret distribution and require their own justification. "
         "These registered groups do not enumerate every admissible group or establish an optimal parameter frontier.",
     ),
+    ("rsa-kem", "5"): _Progression(
+        _ids("rsa-v5-stage-", 50),
+        "50 increasing modulus lengths from 32 through 3072 bits, using the historical restricted rho/NFS grid with native sizes rounded upward to even lengths.",
+        "RSA-KEM/KDF3-SHA256, e=65537, balanced factors. Native cryptography/OpenSSL generation from 1024 bits; ordinary random-candidate sampling below it.",
+        "3072-bit RSA-KEM with a 32-byte KDF3/SHA-256 output.",
+        "Standard KEM algorithm; reduced research configurations and a qualified attack reference.",
+        "The grid is not an exhaustive security estimate or global optimum. Small stages are deliberately weak. Keygen backend changes at stage 31; timings must disclose that boundary. Prior-release recoveries and resource measurements do not transfer.",
+    ),
     ("rsa-kem", "4"): _Progression(
         _ids("rsa-v4-tier-", 50),
         "The 50 existing modulus lengths from 32 through 3072 bits, ordered by length. "

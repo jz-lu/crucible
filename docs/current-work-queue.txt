@@ -1,20 +1,264 @@
 Crucible — current local work queue
-Updated 30 November 2026
+Updated 1 December 2026
 
 Working rule
 Finish the quickest independent requested task first and make it immediately
 viewable. New small UI edits can move ahead of longer research. Dependencies,
-correctness and access checks still come first. Keep one research note active;
-review it with the user before multiplying examples. Update this file as work
-arrives and label proposed ideas separately from agreed work. Local iteration;
-no deployment is part of the current requests.
+correctness and access checks still come first. The current research goal is a
+linked collection of notes pursuing a competitive conditional RSA bound.
+Separate notes only for useful modular results; RSA-specific material may stay
+in one longer note. Update this file as work arrives and label proposed ideas
+separately from agreed work. Local iteration continues. On 1 December the user
+authorized publication of this website version after the RSA work is complete
+and the graph is updated. The latest clarification says the other model is
+finishing its work and the user will return before deployment. HOLD the release
+until that update; preserve finalized changes and leave other agents' drafts
+untouched. No commit, push, main update or deployment occurred in this pass. Preserve the
+existing hosted audience and access policy unless separately instructed.
+
+Active RSA proof-of-concept goal — latest clarification
+- Keep the analysis analogous to modular theorem proving: proved costed
+  components, precise hypotheses, and rigorous composition to a finite bound.
+- Heuristic assumptions are allowed but should be minimized and justified as
+  necessary, with quantitative scope, evidence and cost/success sensitivity.
+- Latest user clarification: do not pursue extremely hard unconditional
+  proofs of customary GNFS heuristics. Use those as explicit premises. Keep
+  working on reasonable algorithm/model design and cost translation that an
+  ordinary explanation in another computation model would already support.
+- Provisionally retain the bit-RAM machine while testing efficient GNFS
+  kernels. A richer proved macro library changes the analysis language without
+  silently changing units. Revise the machine if a concrete comparison shows
+  an avoidable substantial/asymptotic loss; flexibility is explicitly allowed.
+- Prioritize GNFS sieving and sparse linear algebra, then their complete
+  integration and remaining square-root/success analysis. Intermediate work
+  must feed the RSA bound; do not resume unrelated multiplication optimization.
+- Current checkpoint: main RSA note revision23 gives a COMPLETE CONDITIONAL
+  factoring/RSA-KEM account (119,213 research-detail characters), displayed in
+  the isolated local preview following the user's graph-update request.
+  The useful-half-kernel theorem, rational partner, modular numerator image,
+  both bounded attempts and verified KEM finish are now included. Five reusable
+  components plus the selected-factorization refinement are pinned, including
+  solver revision4, recovery revision2 and selected-factorization revision1.
+  A936-point parameter grid gives d8,B2^67,L2^70, log2 work154.64977,
+  log2 memory bits85.39943, conditional success>=0.52928. This uses explicit
+  finite smoothness, character and useful-dependency hypotheses, with an extra
+  one-percentage-point failure allowance on each of the first two: tiny nominal
+  heuristic tails need not be accurate. None of those finite distributions is
+  empirically calibrated by the small checks.
+  Selected-norm factoring and a short-divisor routine save1.03 work bits over
+  tracing every sieve hit, without a new heuristic. The5–10-bit competitive
+  comparison remains unestablished. Collection now costs67% and matrix
+  work33%; root recovery is negligible. No unavoidable
+  model limitation has been established. Continue cost/algorithm tightening.
+  Detailed proofs, evidence, limits and next steps:
+  docs/rsa-proof-collection-working.txt.
+- The local classical RSA graph now uses independently evaluated complete GNFS
+  accounts at43 configurations and the earlier elementary bound at7. Its four
+  scoped premises are smoothness, character separation, a useful dependency,
+  and issued-key validity; the last also applies to elementary stages5–7.
+  All50 points meet the shared >=1/2 recovery-success requirement. The model,
+  docs/attack-comparison-model-draft.txt and catalogue validation specify this
+  convention. Publication/display approval is not independent scientific review.
+- Desktop1440/mobile320 graph and assumption-link checks pass with revision23
+  and no overflow, browser errors or browser writes. Evidence is in
+  .local/rsa-nfs-graph-qa. The main note and six components are locally visible;
+  other constructions are unchanged. The quantum graph now pins its unchanged
+  calculation to revision7, whose key-validity premise links to the readable
+  construction revision9. Hosting remains deferred. The5–10-bit competitive
+  research target is still unresolved.
+- Key-generation peak investigated after the graph update: the retained local
+  20-sample medians are187.502ms atStage30 (994 bits, Python prime generator)
+  and9.418ms atStage31 (1068 bits, OpenSSL). The implementation switch at1024
+  bits explains the discontinuity; prime-search variation adds smaller bumps.
+  This is measured implementation timing, separate from the attack-work model.
+  The transition is already recorded in the downloadable measurement report.
+
+1 DECEMBER — NATIVE REFERENCE MEASUREMENTS AND READABLE ASSUMPTIONS
+- The isolated preview now plots the native RSA v5 report at all50 stages.
+  Same declared key-generation rules, C/OpenSSL execution throughout. On the
+  same Linux reference, the994/1068-bit medians are6.081562/10.059438ms; the
+  earlier roughly20x interpreter/backend discontinuity is gone. No smoothing.
+- Shared report infrastructure records exact machine/VM/OS/compiler, source,
+  libraries, build commands, affinity, sampling, timestamps and raw receipts.
+  A readable Machine & measurement settings disclosure is available on the
+  website, with the complete archive. Different computers retain distinct
+  comparison identities. Host load/frequency remain explicitly uncontrolled.
+- All50 configurations have100 warm samples/operation and separate first-call
+  and5 fresh RSS observations. Extra8MiB-stack/Massif instruments were not
+  requested; no total-working-RAM claim. Independent native conformance passed
+  on macOS and Linux:600 integer/KDF cases and10006 prime-screen cases.
+- Companion full suite:192passed,2platform skips. Website critical workflows:
+  1228passed. Three resource frontend suites pass. All20 graph assumption uses
+  resolve to16 readable targets, outside Research details; desktop1440/mobile320
+  RSA/report checks pass without overflow, errors or writes. Saved DH and ML-KEM
+  reports also rebuild offline with the new settings format, zero measurements.
+- Companion evidence/rsa-v5-native-20261201.tar.gz retains the portable report,
+  conformance, original source snapshot and report sources (4,719,365bytes).
+  This is research/reference evidence, not a production publication or admission.
+  The original frozen RSA proposal and archived RSA v4 remain unchanged.
+- Read-only release check: live schema0033, candidate0038, DB162059955bytes.
+  Existing backup role works with verified TLS but has no schema CREATE right;
+  prior temporary administrator credential capture no longer exists. GitHub
+  access works and the registry secret name exists; no deployment was attempted.
+  See docs/release-preparation-20261201.txt for the remaining release steps.
+
+Next research and engineering cycle — agreed scope, 30 November
+- Audit scheme implementations and successful-attack reproduction across the
+  website and crucible-schemes repositories; repair concrete contract gaps.
+- Develop and evaluate a common admission bar: an exact parameter choice,
+  comparable security target, sensible resource envelope and one bounded initial
+  attack screen. Preserve explicit judgment about genuinely distinct schemes.
+- Add rigorous quantum attack curves, first for DH/RSA, using a separately
+  specified logical circuit model and complete success/resource accounts.
+- Finish the other scheme notes to the accepted explanatory/technical standard,
+  applying what the audit and first quantum examples establish.
+Work in that dependency order, with small visible fixes still allowed to move
+ahead. Detailed checkpoints, admission questions and primary sources are in
+docs/research-engineering-next-cycle.txt. The admission rule is a proposal to
+calibrate, not an implemented replacement for the current review process.
 
 Ready locally
+- Notes style: five local comparisons were built with the same real preview
+  notes. User selected B / Journal, then approximately 80% of its original text
+  scale, retaining larger tags. Default list titles are 18.4px Georgia, reading
+  prose 17px, reader titles up to 30px, and tags 13px. Review workspaces are
+  excluded. Desktop, tablet, mobile and dark-mode checks passed. The temporary
+  comparison lives at /preview/note-styles; normal Notes uses the chosen style.
+  Screenshots: outputs/notes-style-study-20261130 (workspace root).
+- Repository contract follow-up: source bundles can carry a frozen optional
+  attack/reproduce.json, with runtime, argv, entrypoint and dependency files.
+  New client workspaces supply it; old submissions preserve their hashes.
+  The end-to-end replay test runs the actual pinned DH solver on the original
+  public input and checks the key with no new score. 181 targeted checks pass.
+  Companion work is isolated in ../schemes-reproduction-20261130, based on
+  fetched main 2c70ddc, branch feature/reproducible-attack-contract. Generic v2
+  run validation removes the HQC/three-attempt limitation without rewriting
+  v1 archives; 25 focused companion checks pass. RSA v5 is a frozen candidate
+  archive, not a relabelled v4 native implementation or measurement. Its copied
+  checker reproduced 50 profiles, 300 agreement cases, 350 invalid inputs and
+  the RFC example. See docs/repository-contract-followup-20261130.txt. Local
+  changes only; no commit, push, hosted deployment or catalogue admission.
+- Latest research direction: reduce complete RSA and other inflated attack
+  estimates and rigorize them as far as possible. The multiplication example
+  was about asymptotic modelling overhead, not a priority to optimize that
+  component. Do not resume that tangent without an attack-level need.
+- The existing private RSA estimate-review note now contains a numerical GNFS
+  comparison, beyond the earlier NIST-only orientation. Five EMVCo table rows
+  reproduce; 23 exact RSA configurations have explicitly heuristic references.
+  Extending the source method to 3072 bits gives 130.89 log2 FLOP-equivalents
+  and a 140.12 hardware-gate proxy, not an admitted bit-RAM bound. The note
+  proves finite conditional phase/splitting composition and identifies the
+  unestablished costs, distributions and memory caps. Exhaustive small checks
+  cover 1,872 unit square-root fibres / 7,488 roots; the comparison also exposes
+  sensitivity too large to certify the requested 5–10-bit tolerance.
+  Evidence: docs/evidence/rsa-gnfs-reference-20261130.json. Private revision 5
+  was saved and read back; its six readable sections, three GNFS orientation
+  rows and mathematics pass 1440/390/320px checks without overflow, browser
+  errors or browser writes. All ten artifact hashes and three checkers pass.
+- A fresh eight-family classical coverage audit identifies attack-level gaps:
+  trial division for RSA; exhaustive inputs for SNTRUP/ML-KEM; omitted finite-
+  field NFS, lattice/hybrid recovery and stronger code attacks. The current
+  SNTRUP endpoint is (653,4621,288), so do not import sntrup761 tables. The 2026
+  GIJS/Weis McEliece structural attacks need full-paper review, beyond the
+  abstract screened here. Evidence:
+  docs/evidence/classical-attack-coverage-20261130.json. Historical curves and
+  their source/manifest checks remain intact; these are fresh audit records.
+- Reusable bit-RAM multiplication note, explicitly authorized as an intermediate
+  result. An actual Karatsuba Boolean program has exact recurrence
+  G(n)=3G(n/2)+32n+29 above a 16-bit base case; work, padding, transfers and
+  retained-wire/program storage are explicit. 3,092 input pairs, 14 materialized
+  widths, ten larger accounts and seven focused tests pass. At width 3072 its
+  transfer-inclusive execution count is 17,166,304, versus the old helper's
+  151,093,264. This is a component result, not a complete factoring speedup.
+  The note excludes runtime compilation/interpreter work and modular reduction.
+  It leaves common.py and all archived curves intact. Source:
+  docs/examples/bit-multiplication-note.json; reproducible evidence:
+  docs/evidence/bit-multiplication-20261130.json.
+  User clarification: reconsider the computation model if it forces large
+  unavoidable losses; separate such losses from implementation, accounting and
+  unit-conversion effects. Reusable intermediate notes are welcome when useful.
+- Separate private RSA estimate-review draft, requested after the trial-division
+  graph diagnosis. The working quality target is within 5 bits of the best
+  applicable normalized attack cost, with 10 bits a review threshold; disclose
+  when that precision cannot be justified. This replaces the older quantum
+  working target of five orders of magnitude, without conflating the models.
+  The draft checks current primary sources, the nine applicable NIST size
+  references and all 50 exact profile identities, and derives conditional
+  factoring-to-KEM success/budget composition. It does not establish a finite
+  optimized factoring account or certify a 5–10-bit gap. No replacement curve
+  is adopted. Content: docs/examples/rsa-estimate-review-note.json; arithmetic:
+  scripts/check_rsa_estimate_review.py; private preview receipt:
+  .local/rsa-estimate-note-receipt.json. Source/formula checks passed, and the
+  saved private note was checked at 1440/390/320px with rendered mathematics,
+  all nine reference rows and no page overflow or browser errors.
+- Landing now says “Build new cryptography.” Getting started has no arrow.
+  Getting started, the softly highlighted Propose a bounty and Connect your AI agent
+  sit in that order on desktop; mobile stacks the entries. Below Getting started is
+  “New to Crucible?” with “Start with a guided challenge.” on a second line;
+  below Propose a bounty is “Bring attention to problems you think are important.”
+  The agent has no caption. The bounty button opens the existing proposal form,
+  respecting the bounty feature flag.
+  Introductory captions are plain text. Checked desktop/mobile alignment,
+  entry actions and the agent panel; 40 Home frontend checks passed during
+  this layout pass. The guided-challenge caption stays on one line. The revised
+  Getting started tour now implements twenty-three steps from Home through
+  scheme details, challenges, recovery records, Notes, Proposals, Bounties and
+  the Leaderboard.
+  Page help reuses the relevant
+  explanations and retains the selected configuration. The full challenge
+  walkthrough waits for an explicit generation action or an existing instance.
+  Generate a challenge in the guide now invokes the same guarded page action;
+  it becomes Next once ready and does not submit a solution. Manual download and
+  submission controls are available for open instances. Copy and the graph
+  wording adaptations are recorded in docs/getting-started-tour-draft.txt.
+  The opening box offers connecting an AI agent as an alternative to the guide;
+  it opens the existing prompt while keeping the participant’s place. Its phone
+  layout shows both the platform introduction and this choice without scrolling.
+  Notes and Bounties explanations use actual page controls, with boost/allowance
+  amounts from the current policy. They never create, publish or spend through
+  a tour button. Home, About us and user profiles have no question-mark button
+  or page tour.
+  All features has been removed from guide controls. The proposal explanation
+  has no filter highlight. The guide allows background scrolling and its
+  spotlight clips below the sticky header. Scrolling keeps the explanation in
+  place, and the step counter opens a menu to skip ahead or revisit sections.
+  Bounty requirements highlights the heading instead of its tabs. The final
+  Leaderboard step links to the points explanation after Notes and Bounties.
+  Open header dropdowns cover tour highlights cleanly; Escape closes the account
+  menu without minimizing the guide.
+  The Notes introduction now mentions upvoting helpful notes.
+- DH/RSA quantum curves are now incorporated into the local scheme pages at
+  the user's request, bypassing proposal review for this preview. Each has 50
+  exact configurations, cached hover/selection, separate Toffoli/qubit readouts,
+  and exact note-revision links. RSA keeps its original key-validity premise.
+  Draft labels distinguish display from independent scientific approval. No
+  hosted deployment or packaged binding was changed. Desktop/mobile checks
+  and 33 targeted Python checks passed; four frontend suites also passed.
+  Follow-up: generalize the proposal UI to request a specific figure change,
+  using the existing exact-source review and implementation lifecycle.
+- Audit finding to resolve separately: the current local McEliece manifests
+  do not match the frozen RAM account's profile hashes. Three broader binding
+  tests fail for that reason. The representative failure also occurs with
+  committed note_sections.py loaded in an isolated test process. Do not loosen
+  the exact-profile check or regenerate historical evidence just to pass it.
+- Separate quantum follow-up drafts for DH and RSA, with exact RSA-to-DH
+  citations for shared circuit machinery. The model is conventional logical
+  Clifford+Toffoli computation, with Toffoli, other gates, qubits/depth and
+  classical resources kept separate. Ten account/dependency checks and local
+  desktop/mobile reader checks passed. 150 exact configuration accounts and two
+  candidate figures are saved. The initial checkpoint did not incorporate them;
+  the subsequent local incorporation is recorded above. No hosted change occurred.
+  Review boundary and reproduction: docs/quantum-followup-review-20261130.txt.
+- Independent replay: CLI reproduce downloads the original successful challenge
+  and frozen solver after the round closes; verify-reproduction checks its key
+  without new scores. Receipt/source/export consistency checks are shared.
+  118 related integration checks and 105 existing CLI checks passed. Scope and
+  remaining gaps: docs/repository-pipeline-audit-20261130.txt.
 - Play the Home entrance sequence only on the first visit in a loaded page.
   Returning from another section shows the settled title, controls and cards.
   Reload starts a fresh visit; hover effects and reduced-motion support remain.
 - Weekly stage-bar clicks no longer open the points tooltip through incidental
-  link focus. Points hover and keyboard focus retain the explanation.
+  link focus. Only points hover opens the explanation; card focus/click does not.
 - Weekly progress bars preview the pointed-to stage and open that exact stage
   on click/tap. Arrow keys and Home/End choose a destination; Enter opens it.
   Previewing never changes personal/community records or issues an instance.
@@ -91,7 +335,36 @@ Ready locally — first scheme note
 - Verification and editorial decisions: docs/finite-field-dh-note-review.txt.
   No hosted publication, scientific approval, commit, push or deployment.
 
-Next priority — scheme and attack-reproduction pipeline audit
+Editorial standard confirmed by the user
+- Use familiar cryptographic terms precisely and explain them in context. Do not
+  replace public key, ciphertext, or assumptions with vague metaphors such as
+  "scrambling rule" or "hopes".
+- Attribute construction choices to the note/specification that describes and
+  supports them. Crucible hosts implementations and challenges; it does not
+  impose the particular sampler, exponent distribution or KDF on every scheme.
+- Distinguish established ingredients, construction-specific choices and actual
+  implementation behavior. A descriptive note must not pretend to be the
+  original proposal of inherited choices.
+- Explain meaningful departures from standards, including when no comparative
+  justification has been recorded. RSA's inherited custom KDF should be assessed
+  against RFC 9690 as part of the queued scheme audit, not silently changed.
+
+Scheme-note progress — resume under the cycle above
+- User requested other schemes at the same standard as the approved DH note.
+  Draft RSA first, then review before multiplying examples. Keep the scheme and
+  attack-reproduction audit below on the docket, not silently discarded.
+- Dollar math now supports $inline$ and $$display$$, including multiline display,
+  while retaining backslash delimiters, safe code and exact passage boundaries.
+- RSA candidate: docs/examples/rsa-note.json. It follows the same Human Explanation
+  / Research details structure, states the selected ordinary-prime distribution,
+  keeps RSA inversion distinct from factoring, and separately exposes the ideal-
+  hash-to-SHA-256 premise. No new security lower bound is claimed.
+- Archived v4 evidence: scripts/check_rsa_note.py, docs/evidence/rsa-note-20261130.json.
+  All 50 profiles, 100 certified factors, 300 agreement cases and 350 malformed-
+  input rejections. Deterministic public test entropy and a documented 60-second
+  conformance deadline; not proof of live five-second availability or security.
+
+Queued — scheme and attack-reproduction pipeline audit
 - User explicitly selected this as the task after the DH note, not a parallel
   redesign. Inspect current repositories and integration state before changes.
 - Evaluate the common executable scheme contract, parameter/configuration identity,
@@ -135,3 +408,582 @@ Optional prominent work tags: Construction, Implementation, Stress-test, Theory.
 Technical background tags appear inside the task. Existing exact terms stay
 unchanged; unknown tags are not silently reclassified. Both use the existing
 background_tags field, with the four reserved labels recognized for display.
+
+
+30 NOVEMBER — STANDARD RSA-KEM AND NOTE COMPLETENESS
+- Local candidate rsa-kem@5: RFC 9690 KDF3/SHA-256; ordinary prime generation,
+  even native modulus sizes and explicit width checks. Archived releases and
+  hosted admission/scoring remain unchanged. Preview selects the candidate.
+- Both DH and RSA explanations include the complete constructive bit-RAM
+  attack account, peak storage, success scope and derivation through the final
+  key. RSA v5 has a new exact catalogue and reproducible evidence. DH retains
+  its existing curve values. No silent heuristic fallback in the classical UI.
+- Conditional claims must name their premises and prove the implication. The
+  RSA generator-validity prerequisite remains explicit; sample tests do not
+  establish an unconditional <=2^-128 bound.
+- Remaining: independent review/admission and scoring transition; new RSA
+  runtime benchmarks; broader native artifact identity mismatch; audit other
+  scheme notes to the same complete model/algorithm/proof/evidence standard.
+- Evidence and limits: docs/rsa-note-review.txt.
+- Scientific curve requirement clarified: unproved, precise premises are fine;
+  the derivation of each concrete plotted bound from them must be rigorous.
+  Labelled heuristic estimates alone do not qualify. The proposal and admission
+  guides now reference the full requirement in attack-comparison-model-draft.txt.
+  Audit remaining classical and quantum accounts against it; current identity,
+  dependency and arithmetic checks are not proof certification. Do not mark old
+  curves reviewed merely because this policy is recorded.
+
+30 NOVEMBER — HUMAN ENTRY LINKS AND THE RSA PRIMALITY CHOICE
+- Removed the question-mark control and loading placeholder beside Largest recovery.
+- Human Explanation links to exact passages of the same saved revision in Research
+  details. Plain heading fragments resolve to pinned note/revision/hash/passages;
+  missing or duplicate targets do not navigate to a guessed/latest passage.
+- DH and RSA attack explanations now describe inputs, steps, why they work,
+  dominant work and memory, with a Full derivation link for the actual proof.
+- User selected the standard library RSA key-generation procedure. Keep the
+  generator-output validity premise explicit, including successful-issuance
+  conditioning. Exact primality verification is an unselected alternative,
+  documented with its proof consequence and a reproducible local timing audit.
+  It is an optional research-audit dependency, not a hosted runtime dependency.
+- Reproduced all 50 RSA profiles: 300 agreement cases, 350 malformed rejections,
+  RFC known answer; optionally proved all 100 public test factors prime. This
+  does not prove the generator's future output distribution meets its premise.
+- Candidate note/implementation work remains local. No hosted admission, scoring
+  change or deployment. Review checkpoint and evidence: docs/rsa-note-review.txt.
+
+30 NOVEMBER — RESOURCE DETAIL AND PASSAGE NAVIGATION
+- Removed the inserted Notes / Argument / Back-to-top row at cited passages;
+  ordinary note navigation and exact revision/passage selection remain.
+- Strengthened the DH/RSA resource derivations with the shared pinned appendix
+  docs/attack-cost-accounting.txt: primitive algorithms and invariants, finite
+  constants, hash/block control, search/setup ledgers and live-storage slots.
+- Separate bit-vector witnesses count Boolean operations rather than charging
+  the declared macro budget. All 5,538 cases pass; all 100 profile substitutions
+  satisfy the setup/storage inequalities. Three focused evidence tests pass.
+- Do not conflate this with independent review or whole-program verification.
+  Remaining scientific/admission/runtime work listed above is still pending.
+- Detail standard: reviewers/models should check the reasoning and extend it
+  without reconstructing missing algorithms or locally chosen constants.
+  Human Explanation stays concise; shared lemmas may use pinned appendices.
+- Research details now reserves one shared gutter for section references, with
+  numbers in normal layout rather than positioned over source text. Removed
+  redundant paragraph buttons on raw source lines; exact line destinations and
+  section citation dialogs remain. Checked DH/RSA at five desktop/mobile widths,
+  long reference numbers, unchanged source text and direct cited destinations.
+
+
+30 NOVEMBER — LEADERBOARD LABEL AND PROFILE ENTRY
+- Renamed Accepted proposals to Accepted scheme proposals in the Leaderboard,
+  its loading/mobile labels and the matching profile statistic.
+- Moved the points badge beside the account icon. Clicking it now opens the
+  points explanation without leaving the page; closing restores focus.
+- Researcher profile is the first account-menu link, followed by My activity
+  and Sign out. Its exact destination and accessible label retain the account
+  identity; the points badge no longer duplicates the profile link.
+- Allowed the longer mobile statistic label to wrap with a separate value
+  column, and kept large point balances within narrow header layouts.
+- Validation: 75 affected standalone frontend checks and five Chromium journeys
+  passed, covering desktop and 390/320px layouts, points-help focus return,
+  account-menu actions and sign-out. Visually checked the local preview and
+  mobile screenshot. Updated stale username-label and weekly-dialog expectations
+  in existing browser checks. No full release gate or deployment in this pass.
+
+
+30 NOVEMBER — MERGED ACCOUNT CONTROL PREVIEW
+- Tried the user's proposed combined points/user control locally: one rounded
+  outline and an inset vertical divider. The balance opens the researcher profile;
+  the icon opens only My activity and Sign out. Removed the separate profile menu
+  entry and balance-hover points help. Leaderboard/site-guide points help remains.
+- Keyboard focus, Escape, profile navigation and session-owned balance updates
+  remain intact. This supersedes the previous separate badge/menu arrangement.
+- Validation: 75 affected standalone frontend checks and 11 Chromium journeys
+  passed, including widths 320, 390, 768, 1100 and 1440px. Visually checked the
+  local dark desktop preview and light mobile screenshot. Local design preview;
+  no deployment or final design acceptance implied.
+
+30 NOVEMBER — UNIFIED ACCOUNT HOVER AND PROFILE LINK
+- The full points-and-user control now keeps the same appearance on hover and
+  opens the same My activity / Sign out dropdown from either side or the divider.
+- Made the entire rounded control one profile link, including the user icon and
+  divider. The menu actions retain their own destinations. Keyboard focus opens
+  the menu, arrows reach its actions, and Escape returns to the combined link.
+  Touch opens the profile while leaving the account actions available.
+- Validation: 51 affected standalone frontend checks and seven Chromium journeys
+  passed, covering steady hover colours, profile clicks across the full control,
+  keyboard navigation, touch actions, sign-out and 1440/390/320px layouts. Inspected
+  the desktop and mobile screenshots. Local preview only; no deployment.
+
+30 NOVEMBER — LANDING ANIMATION ONLY ON DIRECT LOAD
+- Home's entrance sequence now requires the document to have loaded directly
+  into Home. Reloading another page and then clicking Home shows the settled
+  landing immediately. Leaving Home still prevents replay within that visit.
+- Validation: 40 home frontend checks and two Chromium journeys passed. Desktop
+  and mobile checks cover reloading Leaderboard then opening Home, reloading
+  Home itself, and returning to Home through navigation. Local preview only.
+
+30 NOVEMBER — NOTES PANEL EXPERIMENT
+- Tried individual lightly tinted panels with a thin outline, 8px corners and
+  10px gaps for the existing Notes rows. Existing typography, labels, actions
+  and external vote gutter remain; added modest padding inside each frame.
+  CSS-only local experiment for the user's comparison, not a final selection.
+- Desktop Notes frame check passed. The 390px loading-frame check reports a
+  52.8px heading-height mismatch before rows render; reproduced identically
+  after temporarily removing the panel CSS, then restored the experiment.
+- Inspected the native desktop preview and isolated screenshots at 1440, 390
+  and 320px in both themes. Finished cards and vote gutters fit without overflow.
+  No deployment.
+
+30 NOVEMBER — COMPACT NOTES COMPARISONS
+- User rejected the rounded panel experiment; removed it. Reduced desktop row
+  height from 88px to 64px before separators. Mobile rows use less padding and
+  put author and publication status on the same line, preserving type size.
+- Default Notes now uses compact horizontal rules. Local-only comparison links
+  #notebook?rows=rails and #notebook?rows=bands try short left rules and alternating
+  backgrounds with the same compact contents. #notebook?rows=rules is the default.
+  These are comparison options awaiting the user's preference, not new settings.
+- Checked all three at 1440, 390 and 320px in both themes: rows and external votes
+  fit without horizontal overflow; note links open the reader in every variant.
+  Inspected the screenshots and left the native preview on compact horizontal
+  rules. No deployment. The previously recorded mobile loading-header issue
+  remains outside this styling experiment.
+
+30 NOVEMBER — MORE COMPACT NOTES FRAMES
+- Added three local comparison options at the user's request: rows=cards restores
+  the original lightly filled rounded rectangles with the compact row height and
+  6px gaps; rows=outline uses square outlines without fill; rows=joined puts the
+  compact rows inside one shared frame. Existing compact options remain available.
+- Checked all three at 1440/390/320px in light and dark themes, including external
+  vote gutters and opening a note from each option. No horizontal overflow;
+  inspected desktop comparisons and the mobile rectangle screenshot. Local only.
+
+30 NOVEMBER — COMPACT RECTANGLES SELECTED
+- User chose compact rectangles. Made that the normal Notes presentation with
+  64px desktop row content, thin borders, faint fill, 8px corners and 6px gaps.
+  Retained compact mobile spacing and the external vote gutter.
+- Removed all temporary row-variant CSS and local query-switching JavaScript.
+- Verified the normal Notes URL at 1440/390/320px in both themes, with no
+  horizontal overflow, correct card dimensions and working note navigation.
+  Refreshed and visually confirmed the native preview. No deployment.
+
+30 NOVEMBER — TIGHTER LOGICAL QUANTUM ACCOUNTS
+- Replaced the excessive first DH/RSA quantum bounds in the isolated preview
+  with clean linear-space modular arithmetic and counted phase-kickback Fourier
+  estimation. RSA now combines two independent order samples per base (a
+  standard improvement already described by Shor) and budgets four attempts.
+- Largest stages: DH 466,837,136,652 logical Toffolis / 15,410 logical qubits;
+  RSA 7,432,996,957,456 / 24,626. No physical error correction is included.
+  The RSA count is ~838x the comparable-width Gidney–Ekerå approximate formula,
+  with its differing retry normalization explicitly documented.
+- Added one reusable resource-lemma note. The separate DH and RSA notes cite
+  exact passages for arithmetic, measurement accuracy and classical bit-RAM
+  control. Retained the original notes/revisions and first-baseline evidence.
+  Current derivation: docs/quantum-phase-kickback-accounting.txt.
+- Validation: 43 targeted Python checks, four frontend suites, all 150 exact
+  profile substitutions, and desktop/mobile Chrome graph checks passed. Source
+  pins, access restrictions, cached stage selection and existing classical
+  curves remain intact. No large quantum computation or independent scientific
+  approval is claimed. Current curves are monotone; early plateaus are paid
+  setup costs of this algorithm, not evidence that easy stages resist attacks.
+- Local only: no commit/push/deploy. No new proposal workflow was enabled.
+  Longer-term refinements can improve the identified algorithms or their
+  classical controller; do not simply rescale a curve to a desirable number.
+
+30 NOVEMBER — ADMISSION POLICY DRAFT AND CALIBRATION
+- Completed docs/scheme-admission-draft.txt: an exact candidate, existing
+  correctness/conformance requirements, a bounded scientific attack screen and
+  a recorded reviewer decision. No high attack upper bound or unsuccessful run
+  is treated as a security floor. Novel unestimated claims retain a reasoned
+  research-review path; passive recovery does not exhaust IND-CPA/IND-CCA.
+- Proposed, not enabled: <=1 MiB public key plus new public setup, <=64 KiB
+  ciphertext for a routine reference configuration. Matched-platform medians
+  >1s key generation or >100ms encap/decap trigger review, not rejection. No
+  new working-memory cutoff or production execution budget was invented.
+- Re-audited five published-reference resource receipts from the companion
+  checkout, retaining source/package/configuration and machine identities.
+  All fit the proposed envelope. A 4 KiB/4 KiB rule excludes Frodo, HQC and
+  McEliece; cost dominance alone would suppress useful foundation diversity.
+- scripts/check_admission_calibration.py reproduces the cost experiment and
+  exact small-game calculations for a one-bit leak and ignored ciphertext
+  suffix. Damaged export rejection and deterministic repeat were also checked.
+  Evidence: docs/evidence/admission-calibration-20261130.json. No new benchmark
+  execution, model-provider call or independent scientific approval claimed.
+- Added a scientific screening prompt and an explicitly unreviewed illustrative
+  assessment attachment. Both are drafts; no worker, API or live gate uses them.
+  Next: review this direction, evaluate actual screening on held-out examples,
+  then continue the outstanding scheme notes/native-conformance work.
+- Local only. No account, publication, score, schema, activation or deployment
+  changes; collaborator edits and archived research remain intact.
+
+1 DECEMBER — FINITE RSA SCREENING PROOF AND SPARSE EVENTS
+- Extended the private RSA research note with complete finite smooth-pair
+  screening accounts: prime generation, roots, every prime multiplicity,
+  exact scores, line updates, storage and proved root-extraction failure.
+- One reusable polynomial-divisibility note combines prime-field roots,
+  compact weighted prime-power covers and ordered long-modulus hit streams.
+  Together with the sparse-product and progression-sieve notes, there are
+  three reusable components; RSA-specific composition stays in one long note.
+- A deterministic event iterator removes repeated empty-line work. The same
+  illustrative RSA-3072 screening capacity falls from 2^157.44 to 2^154.39 bit
+  operations, about 8.33x, without a new heuristic assumption. Its memory
+  bound is 2^84.85 bits; this is a mathematical stage account, not practical
+  hardware or a complete RSA attack/security estimate.
+- Exact small-box checks preserve every primitive smooth pair. Additional
+  root/valuation, floor-sum, sparse-event and bit-level line checks pass.
+  All 53 current note artifact hashes and exact component links verified;
+  desktop/mobile preview and complete long-note editor contents checked.
+- Main private note revision 12; polynomial component revision 3. See
+  docs/rsa-proof-collection-working.txt for receipts, formulas and next work.
+  Remaining: tighter attack design, finite relation yield/processing, complete
+  sparse solver, algebraic roots and common-unit competitive comparison.
+  The 5–10-bit goal remains open. No attack curve replaced or live deployment.
+
+1 DECEMBER — RESOURCE DEFAULTS ACCEPTED
+- User accepted the generous admission resource defaults. Clarified that the
+  security-target assessment, <=1 MiB public setup plus public key, and <=64 KiB
+  ciphertext must hold at one exact reference configuration, with correctness
+  and implementation evidence bound to it. Smaller exploratory stages need not
+  meet that reference security target. No mixing costs/security across settings.
+- Recorded in the policy draft, screening prompt and next-cycle plan. The
+  official-screen runner and enforced admission changes remain unimplemented;
+  neither acceptance nor an unsuccessful screen establishes a security floor.
+
+1 DECEMBER — MAP ENTRY VS NUMERICAL ADMISSION
+- User wants every qualifying, sufficiently distinct construction on the full
+  scheme map; numerical challenges are an additional request, possible together
+  with map inclusion or later. Documented the split in admission/proposal guidance.
+- Proposed a short comparison argument in the note: nearest entries/prior art,
+  shared and different premises, known reductions and attack transfer, and gaps.
+  "Distinct enough for an entry" need not claim independent cryptanalytic failure.
+- Numerical additions: exact reproducible implementation, faithful settings and
+  common correctness, trustworthy result verification, original-input replay,
+  enforced operational bounds and stable historical/scoring identities. No fixed
+  stage count or invented easy settings. Map-only sizes can be derived from the
+  encoding; no fabricated timings or runnable controls for unimplemented schemes.
+- User clarified parameter definitions need not be elaborate. Keep meanings,
+  allowed combinations and claim coverage in current prose/formula fields;
+  configurations choose parameters, stages select configurations, and instances
+  are fresh random samples. No new parameter language or schema was implemented.
+- Updated the draft screening prompt and illustrative assessment template. These
+  remain design/guidance changes, not automatic map insertion or live activation.
+
+1 DECEMBER — MAP-TO-LIST FEASIBILITY CASE REVIEW
+- Latest user direction: the extra constraint for the main numerical scheme list
+  is feasibility at the assessed reference target, not another scientific-merit
+  decision. Moved the accepted byte envelope out of map eligibility in the draft.
+- Compared all eight existing families / 14 frozen releases / 395 configurations.
+  New report: docs/scheme-admission-cases-20261201.txt; exact metadata hashes and
+  declared-size checks: docs/evidence/admission-parameter-examples-20261201.json.
+  394 configurations fit both byte caps; the largest named McEliece key does not.
+  This is no security, correctness or operational-admission result.
+- Revised recommendation after counterexamples: require parameter/claim scope and
+  a scaling statement, allowing finite menus or fixed settings. A dense playable
+  ladder is not a prerequisite; reduced research settings need their own coverage.
+  ML-KEM's three standard settings and fixed X25519 illustrate why this matters.
+- Recommended feasibility also covers generation, working memory, bounded answer
+  checking, original-input replay and record integrity. No new timing/memory hard
+  cutoff was chosen; screen quality and actual serving limits still need trials.
+- Updated the design/prompt/guide references only. No runtime, schema, native
+  implementation, stage mapping, account, score, map entry or live site changed.
+
+1 DECEMBER — TIME/MEMORY FEASIBILITY AND GRAPH BOUNDARY
+- User endorsed the map/list distinction and no required stage count, then
+  requested upper bounds for computation time and memory as well as byte sizes.
+- Added local guidance in docs/admission-resource-limits.txt. Suggested numbers
+  are 10 s KeyGen, 1 s Encaps, 1 s Decaps and 512 MiB per isolated operation
+  worker, under a frozen reference profile. Values are provisional, unapproved
+  and unenforced; their inclusion as feasibility criteria was requested.
+- Memory instruments already exist: process RSS, stack probe and coherent
+  tracked heap+stack. Re-audited five anchors / 30 raw Massif-v2 attempts; all
+  passed offline consistency checks. Evidence is preserved in
+  docs/evidence/admission-memory-calibration-20261201.json. No native rerun.
+- User's display instruction: do not add a memory graph until measurements are
+  useful. Existing graphs remain unchanged. Worker-budget feasibility and an
+  interpretable cross-scheme RAM curve are distinct goals; historical flat RSS
+  includes launcher overhead, and heap/stack traces do not cover all memory.
+- Pending: calibrate proposed ceilings, run exact capped-worker tests, verify
+  aggregate hosting capacity and abort/distribution behavior. No claim of a
+  full-RAM bound or current runtime enforcement; no production/score changes.
+
+1 DECEMBER — RSA SMALLER-POLYNOMIAL PROOF CHECKPOINT
+- Main private RSA note advanced to revision 13, hash
+  7a52be982fabee77f2f642ec2bf6c3bc452d513cb0937e070cea0b031197d782.
+  Three reusable component pins unchanged. RSA-specific construction stays
+  within the main note; 45 artifact pins refreshed and checked.
+- Deterministic reversed-Eisenstein polynomial proves irreducibility and
+  handles the derivative condition by a charged gcd or early factor.
+  Exact 2/3 exceptional-prime scores preserve primitive-pair classification.
+  RSA-3072 intermediate norm capacities fall from 413/985 to 379/952 bits.
+- Same-box screening costs 2^154.39435 bit operations and 2^84.76925 bits
+  storage, with proved root failure below 2^-43.00. These are stage bounds,
+  not a complete RSA security estimate or a 5–10-bit comparison.
+- New and old screen witnesses pass. Longer main body is 60865 characters;
+  body ceiling raised to 80000, with backend boundary/history and all 19
+  portable-store checks passing. Private readback and desktop/mobile QA pass.
+- Remaining: finite usable-relation yield, full relation processing, solver
+  beyond matrix products, algebraic square-root/success and common-unit
+  comparison. See docs/rsa-proof-collection-working.txt. No full competitive
+  GNFS bound yet at any modulus size; worked numerical example is RSA-3072.
+  Active goal continues. No live-site/curve adoption or deployment.
+
+
+1 DECEMBER — PROPOSAL / REFERENCE-WORKER VALIDATION CHECKPOINT
+- Local engineering pilot complete: 1,221 website critical-workflow checks pass.
+  Previously omitted proposal/specification/machine/request suites now run in
+  that existing gate. Stale lifecycle, historical-schema and scoring fixtures
+  were corrected; runtime permissions, database history and scoring are unchanged.
+- Isolated companion adds check-feasibility / audit-feasibility. Thirteen exact
+  settings (five named anchors, eight research endpoints) passed 117 operation
+  trials plus 78 fixture preparations on the local ARM64 reference VM. Actual
+  timeout, child OOM, output and network controls, incorrect/insecure KEM fixtures
+  and five tampering cases were exercised. Mac suite: 130 pass / 2 Linux skips;
+  all five Linux RSS tests pass on the VM. Portable archive re-audit passed.
+- New work retained at /var/lib/crucible-reference/admission-20261201 in the VM;
+  temporary-directory cleanup was found to remove old unused source directories.
+  Final evidence and documented relocation preserve failures and artifact hashes.
+- Cutoff recommendation: mathematical parameter family, reviewed configuration
+  domain, finite served menu and human stage route are distinct. Infinite scaling
+  is useful where justified, not required; upper-bound curves cannot certify a
+  security floor. Current schemes have scientific gaps despite resource passes.
+- No deployment, production policy change, model screen or new cloud spend.
+  Time/RAM limits remain provisional. No memory graph added.
+- Next for this admission work: settle the reference profile and pilot limits,
+  review per-scheme target/correctness/attack coverage, then evaluate the scientific
+  screen and connect trusted receipts to the existing manual admission decision.
+  This is separate from the concurrently active RSA proof work above.
+- Report: docs/proposal-pipeline-validation-20261201.txt.
+  Evidence: docs/evidence/admission-reference-worker-20261201.json.
+  Companion: ../schemes-reproduction-20261130/docs/FEASIBILITY.md.
+
+1 DECEMBER — RSA RELATION / FINITE-HEURISTIC CHECKPOINT AND NOTE CAPACITY
+- Main RSA note revision 14, hash
+  17bad2579eb06ca2d91fda051ce89277dc45b9a023ba098030808ea3c836d612.
+  New bounded verified-relation collector and explicit finite smoothness-tail
+  assumption; 53 artifact pins verified, three reusable component pins unchanged.
+- Conventional GNFS heuristics are acceptable per user. Conditional collection
+  at RSA-3072 d=8,B=L=2^69 costs 2^153.516 bit operations under the declared
+  fourfold smoothness discount. This is not a full attack/security estimate.
+  Character construction, full sparse solver, algebraic sqrt and success remain.
+- Desktop/mobile revision-14 QA and editor completeness verified; body limit
+  120000 with backend boundary and portable-store tests passing. Full detail in
+  docs/rsa-proof-collection-working.txt. Active RSA goal continues.
+- User asked why history fills the 2 MiB account limit and what per-user amount
+  the hosting budget supports. Recommendation: 256 MiB including retained history,
+  remove the 100-revision ceiling and separate account storage from bounded
+  requests/history reads. Budget calculation recorded in operating-budget.txt.
+  This quota/history redesign is not implemented or deployed; only the ignored
+  synthetic localhost launcher currently uses a 16 MiB temporary override.
+
+1 DECEMBER — ACCEPTED NOTEBOOK ALLOWANCE IMPLEMENTED LOCALLY
+- User accepted 256 MiB per account, including retained revision history.
+  This supersedes the proposal-only status immediately above. Removed the
+  account's 200-note and 100-revision ceilings; storage is charged in bytes.
+  Request/import bounds remain separate from the account allowance.
+- Added persisted revision sizes and migration 0038, bounded body reads,
+  metadata-only history pagination, complete streamed notebook downloads,
+  and CLI storage/history commands. Own profile -> Notebook storage -> Manage
+  notebook files displays usage and offers the complete download.
+- Migration preserves old research content and hashes. All 76 local revisions
+  survived the additive preview backfill unchanged; the temporary 16 MiB
+  launcher override is removed. Preview PID 47174, loopback port 8018.
+- Validation: 1,227 critical workflow tests pass, followed by 19 targeted
+  storage/CLI/migration checks including disconnected-download cleanup;
+  234 notebook, 11 profile and 53 statement frontend checks pass. Desktop
+  1440/mobile 320 browser checks verify the reachable allowance and native
+  download, every RSA revision, complete latest text and no writes/errors/
+  overflow. Screenshots inspected; final download-button spacing corrected.
+- PostgreSQL-specific tests were added to CI but skipped locally because the
+  fixed disposable PG17 service is unavailable. An unrelated general frontend
+  numerical-table precision assertion remains outside this change; no claim
+  that every repository frontend test passes.
+- Complete archives can exceed 2 MiB, but single-file import still has a 2 MiB
+  transfer limit. Large-archive segmented restore is not implemented. Account
+  storage is logical research payload plus metadata allowances; physical DB
+  indexes/duplication/backups require separate operating capacity.
+- No deployment, hosted migration, resource change or new cloud spend. RSA
+  mathematics remains at main revision 14; its active proof goal continues
+  with the full sparse solver, characters and algebraic square-root stages.
+
+1 DECEMBER — COMPLETE BINARY SOLVER AND COMPACT RSA PARITY MATRIX
+- Progress: new reusable scalar Wiedemann component accounts for field
+  construction/arithmetic, sparse M/M^T products, projection, Berlekamp-Massey,
+  reconstruction, verification and bounded trials. Diagonal Gram and Hankel
+  determinant arguments prove failure bounds without a matrix-rank heuristic.
+  Two attempts give a nonzero binary dependency with probability >2/3.
+- Deterministic parity compaction and factorial bounds reduce the RSA-3072
+  d=8,B=L=2^69 matrix to <=235 entries/column. Combined collection plus
+  dependency budget is log2 W=156.73607177133, memory log2 bits=85.74690372037.
+  Under the already stated eta=2 smoothness hypothesis, early-factor-or-
+  dependency success exceeds 0.73. This excludes characters and square roots.
+- New private solver note 86274771-d79b-4c54-8f41-eafc6ca80005, rev1,
+  c299e33340623b0a5fa44b4997203a97d73efbdaad9a69a698dedf7a1f1ef85e.
+  Main RSA note rev15, hash
+  50390ca9c5e91e1f73b196297b9e60f9581fb4dbb035e87453a7f06de3c3f731;
+  58 artifact pins verified, 87675 body characters, 13 reader sections.
+- Checks include 27648 exhaustive solver draws, 672 recurrence cases, 432
+  explicit bit-multiplier cases, 4095 small factor-count checks and 1131
+  actual collected-relation columns. Desktop1440/mobile320 QA passes: exact
+  component link, math, full editor text, no errors/overflow/mutations.
+- User asked remaining distance and storage. Actual local quota accounting:
+  five-note collection 1056444 bytes with history (1.0075 MiB, 0.3936% of
+  256 MiB); current versions 228567 bytes (~223 KiB). Whole local account
+  including other/retained notes is 2159326 bytes (2.0593 MiB, 0.8044%).
+  Main technical text ~11913 words; reader overview2056. History is ~78% of
+  collection storage. No drafts/history deleted or condensed without review.
+- Remaining: character rows and increased quota, algebraic square-root
+  algorithm/cost, useful-factor success, complete common-unit comparison.
+  No complete competitive RSA bound at any bitsize. Active goal continues;
+  no live-site, curve or deployment change.
+
+1 DECEMBER — DURABLE REFERENCE WORKER CHECKPOINT
+- User prioritizes the enduring reference-machine profile and efficient resource
+  measurement. Participant attack sharing remains honor-based; independent replay
+  is optional, not a certification prerequisite. Companion ATTACKS.md clarified.
+- Companion local workflow now freezes/compares a named machine profile, retains
+  reviewed dependencies outside temporary storage, serializes jobs, and reuses
+  audited dated observations per exact configuration. Reporting is read-only.
+- Actual final validation: three DH configurations 3.989 s fresh vs 0.585 s reused;
+  one additional configuration 1.521 s; ML-KEM-512 with all memory instruments
+  2.889 s fresh vs 0.603 s reused. No sampling reduction or whole-catalogue claim.
+- Fixed a real restart identity bug: Linux MemTotal varies by reserved pages.
+  Online-memory topology stays pinned and usable-RAM variation is bounded to
+  1 MiB, with raw observations retained. Corrected profile survives restart;
+  cached and freshly added configurations retain a common comparison profile.
+- 149 Python tests: 147 passed / two Linux-only skips on Mac; Linux RSS 5/5 and
+  reference 17/17. Real restart, retained-store restore and offline graph rebuild
+  succeeded. VM stopped. No deployment, schema change, new cloud spend or CI run.
+- Report: docs/reference-worker-checkpoint-20261201.txt.
+  Evidence: docs/evidence/reference-worker-20261201.json.
+  Companion guide: ../schemes-reproduction-20261130/docs/REFERENCE-WORKER.md.
+- Still separate: choosing a production canonical worker, full reference matrix,
+  off-machine retention, trusted publication/admission integration, and scientific
+  per-scheme reviews. Do not treat cached observations as fresh correctness checks.
+
+1 DECEMBER — CONDITIONAL WEBSITE PUBLICATION AND HOSTING READINESS
+- User requests publication for review after completing the RSA work and
+  updating the graph. This supersedes earlier no-deployment scope statements;
+  it does not authorize early publication of an incomplete bound or expanding
+  access to private data. Existing hosted audience is the default.
+- Read-only checks: both public and provider /health return HTTP200/status ok,
+  source09958b267fa1d60ac7a159702f91ae9e1960cc2d. Anonymous private-note access
+  returns401/authentication_required. Latest Release beta run43875325994
+  succeeded2026-11-16 for that same source; preceding three releases succeeded.
+- GitHub identity has WRITE on jz-lu/crucible. DIGITALOCEAN_REGISTRY_TOKEN
+  secret exists, updated2026-10-24; values were not requested or read. Presence
+  and historical success do not establish current token validity/expiry.
+- No doctl/configured DO CLI session found. Browser automation inventory was
+  unavailable; the native browser was actively changing, so dashboard probing
+  was stopped without changing provider settings. Current DB usage/backups,
+  token expiry and app settings therefore remain to be verified before release.
+- No identified user-side blocker to continuing research, and no demonstrated
+  need for a new cloud product or larger app plan. Release preparation still
+  needs the reviewed source/runtime contract, full candidate checks, live
+  schema discovery, migration0038 and any missing predecessors, a fresh backup
+  and restore/rollback compatibility, then the existing publish/promote path.
+  The release workflow does not migrate the database automatically.
+- Recorded Nov16 database allocation is10GiB with configured growth;256MiB is
+  an account allowance, not reserved disk per user. Actual usage must govern
+  capacity changes. No hosting tier/spend/access changes, deploy, hosted
+  migration, commit, push or workflow dispatch performed during this audit.
+- Continue RSA character rows, algebraic square root and complete comparison.
+  Goal remains active; no complete competitive RSA bound is yet established.
+
+1 DECEMBER — LOCAL AUTHOR PROPOSAL WORKFLOW CHECKPOINT
+- Added a shared status presentation for scheme and research-change proposals:
+  Awaiting review, Awaiting implementation, In progress, Completed, and Changes
+  requested. Returned proposals show reviewer feedback and an author next step;
+  implementation progress does not imply that a reviewer has started review.
+- Lists expose implementation state. Source-note readers link to their proposal;
+  a newer saved revision can be deliberately submitted after changes requested.
+  The new request pins that revision and preserves the earlier decision. General
+  research requests do not yet have a formal parent/supersession relationship.
+- Kept existing reviewer permissions, exact source pins, update history and
+  implementation evidence. No model call, scientific decision or publication is
+  performed merely by viewing a status or opening the revision flow.
+- Validation: 317 related frontend checks passed (17 lifecycle, 237 notebook,
+  41 protocol proposals, 12 review proposals, 10 retractions). Scoped diff check
+  passed. Native Chrome checks verified the author list, returned feedback and
+  source-note navigation, completed evidence/review disclosure, and pending view.
+- Local examples: http://127.0.0.1:8018/#notebook?research=1
+  Start: #notebook?research_request=659a4c2b-1a71-43f8-a0b1-0f043dbdc412
+  Synthetic example receipt: .local/proposal-walkthrough-20261201.json.
+- Next: walk one example together as author and reviewer; refine discoverability,
+  revision follow-up, reviewer assignment and notifications based on that trial.
+  This UI pass did not deploy, migrate, commit, push, or change real research.
+
+1 DECEMBER — CONDITIONAL CHARACTER STAGE AND PACKED DENSE ROWS
+- Previous goal turn made progress by verifying live hosting/GitHub readiness
+  and recording conditional publication authorization; it was not a wait.
+  User then clarified: table hosting/publication until later, do all preparation,
+  and focus on RSA now. No extra access is currently required for research.
+- Added rsa_nfs_characters.py and docs/rsa-nfs-characters-proof.txt. For the
+  nonmonic binary-form order, parity plus the negative-sign row puts each
+  selected product in the even-length group V. A new Sylvester/Hadamard,
+  class-number and unit argument proves dim(V/K*2)<=2543 for RSA3072,d8.
+  This does not reuse the monic source theorem's log2(N) bound.
+- Explicit H_char(lambda): the first kmax+lambda simple degree-one prime
+  characters in B<q<2B exist and span the dual obstruction space except on
+  at most2^-lambda of honest keys with no early factor. This is the ordinary
+  GNFS character-separation heuristic in a finite, uncalibrated form; the
+  idealized uniform-dual calculation motivates but does not prove its tail.
+  lambda32 gives2575 rows. Prime generation, input reduction, root search,
+  derivative tests, symbol powering and all writes have finite accounts.
+- Collector now accepts extra_rows and stops at actual_labels+extra_rows+1;
+  capacities, retention, verification and H_smooth use the enlarged quota.
+  Default zero-extra-row behavior and its previous numerical accounts agree.
+- Extended the generic solver to sparse columns plus a packed dense tail.
+  Transpose products build subset-sum tables; forward products bucket inputs
+  and run the transposed addition circuit. Every table is charged per call,
+  reused per block, and transfers/XORs pay bit costs. Default2^b<=n/128;
+  RSA uses43 blocks of at most60 bits, last55. No new matrix-rank assumption
+  or extra power of matrix dimension. Proof is section10 of the solver note.
+- RSA3072,d8,B=L=2^69 collection+characters+dependency: log2W157.08484900162,
+  log2M85.75990924651 bits, conditional early-factor-or-square-dependency
+  success0.73291890042667 under H_smooth(eta2),H_char(32). Added cost0.34878
+  bits over integer-parity-only156.73607177133. Still excludes computing
+  the algebraic square root, useful-factor success and complete comparison.
+- Character checker passes240 independent discriminants,1024 exhaustive
+  forward/512 transpose products,176 hybrid/expanded solver comparisons,
+  48 all-index cases,12 independent prime/root searches,284 square-necessity
+  checks, bounded shortage/exhaustion/undefined-character paths,68962 actual
+  character entries, and3 huge symbolic substitutions. Actual34-bit example
+  collects1189 relations for1130 labels+58 characters and verifies a216-
+  relation quadratic-field square exactly (4618-bit product coefficients).
+  Its independent quadratic square-root oracle is NOT the costed general
+  recovery algorithm. No large-instance heuristic is validated by this test.
+- Existing solver checker still passes27648 exhaustive draws and all prior
+  recurrence/gate/compaction cases. Existing collector checker passes135412
+  independently enumerated pairs plus349524 primitive-mask pairs and failure
+  cases. Evidence files regenerated, source hashes and note artifact pins checked.
+- Solver private revision2, hash
+  961686817306b489d861ecbeb2a9f018555979f484bca9e24b6896f7ff778885;
+  main RSA private revision17, hash
+  c0d07a0b3c41f379f5795f5ffe697176f4dce89bc894abdb9e3e7cd1e6e1aca2.
+  Main body99193 chars,14 reader sections/2272 words,62 artifact pins.
+  Solver body24972 chars,6 reader sections,8 artifact pins. No new note.
+- Desktop1440/mobile320 QA passes exact links, math, complete editor contents,
+  no errors/overflow/mutations. Visual review found two math expressions inside
+  bold markup rendering as raw TeX; removed that emphasis in revision17 and
+  strengthened the formula-specific check. Corrected screenshots inspected.
+  .local/rsa-characters-note-qa/report.json; .local/rsa-nfs-characters-check.log.
+- Preview bindings remain f63f0070f37edddf5374dec2d1d4cbd42f3f89b0693eaf9226dc5253996d7666.
+  No graph adoption, hosted change, workflow dispatch, commit, push or spending.
+  Active goal remains incomplete, with no external blocker to the next proof.
+
+1 DECEMBER — PROPOSAL CHECKPOINT AND RELEASE HANDOFF
+- User clarified that another model owns the final tests, push and deployment.
+  Target remains the CURRENT full local version; no older UI was substituted.
+- Isolated the simple proposal-author pass into local commit
+  45b3e08d56484c89726002608a914174bd92efb8 on prep/proposal-status-20261201.
+  Its nine-file checkpoint is clean and passed 315 focused frontend checks.
+  The full local tree previously passed 317; the two extra checks cover storage.
+  Implementation hunks are already present in the main development worktree;
+  do not blindly cherry-pick them over that dirty copy.
+- Preserved a hash-indexed 276-file source snapshot before separating the patch.
+  Original code, native artifacts, preview database and other active work remain
+  in place. No source reset, push, hosted access, migration or deployment.
+- Handoff: docs/deployment-handoff-20261201.txt. It records shared-file overlap,
+  migrations 0034..0038, native/runtime contract review, full release gates, the
+  separate schemes checkout, and deliberate publication of local research data.
+- Roadmap: docs/proposal-workflow-next.txt. Near-term follow-up relationship and
+  author navigation; then reviewer ownership/updates and exact catalogue delivery.
+  No automatic scientific admission or new workflow service was enabled.

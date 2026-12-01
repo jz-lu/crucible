@@ -100,7 +100,7 @@ def capture_submission(session, user, record, proposal_revision, now, *, content
         created_at=now, content=value, content_sha256=digest, idempotency_key=key, request_sha256=digest)
     session.add(revision)
     session.flush()
-    notebook.workspace_for(session, user)
+    notebook.check_capacity(session, user)
     link_revision(session, record, proposal_revision, note, revision, now, origin=origin)
     return note
 

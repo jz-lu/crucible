@@ -1,0 +1,231 @@
+## 20. Useful dependencies and complete conditional RSA-KEM recovery
+
+This section finishes one conditional attack account. It does not prove the
+usual hard GNFS heuristics, empirically calibrate their finite constants, or
+establish the requested 5–10-bit comparison. The distinction is deliberate:
+number-theoretic distribution hypotheses remain hypotheses; arithmetic, RAM
+translation and probability composition are obligations of the analysis.
+
+### 20.1 An exactly half-sized useful subset, under one nontriviality premise
+
+Fix an honest modulus N=pq with distinct odd primes, both larger than B. The
+nonmonic polynomial has leading coefficient A=3*2^h and f(m)=N. If the initial
+gcd(f'(m),N) is nontrivial, the algorithm already has a factor. Otherwise A and
+g'(A*m)=A^(d-2)f'(m) are units modulo N. Put beta=A alpha and let rho_j=Aa_j-b_j beta.
+
+Let V be the binary kernel of all sign, factor-label and character constraints.
+On the character-separation premise, every subset S represented in V has even
+cardinality t, positive rational square product product_S(a_j-b_j*m)=R_S^2,
+and field square product_S rho_j=gamma_S^2. Take R_S positive. Field square
+roots differ only by a global sign because K is a field of characteristic zero.
+
+The integral derivative numerator y_S=g'(beta)gamma_S permits a well-defined
+map of gamma_S to Z/NZ: evaluate y_S at A*m and divide by g'(A*m). More
+formally this is the homomorphism on Z[beta,1/g'(beta)], where the denominator
+is a unit. Every rho_j has unit image A(a_j-b_j*m), since its rational norm
+is B-smooth and both p,q>B. Consequently the following ratio is a unit:
+
+  z_S = image(gamma_S)/(A^(t/2)*R_S) modulo N.
+
+It satisfies z_S^2=1. Changing gamma_S's sign changes only its global sign.
+The group G={z in (Z/NZ)*:z^2=1}/{+1,-1} has order two, by CRT. Define
+ell(S) to be the class of z_S in G, identified with F2.
+
+This map is linear. For U=S symmetric-difference T and I=S intersection T,
+  gamma_S gamma_T = +/- gamma_U product_I rho_j,
+  R_S R_T = R_U |product_I(a_j-b_j*m)|,
+  |S|+|T|=|U|+2|I|.
+After evaluation, the factors A^|I| and all overlapping rational factors
+cancel in the ratios. The remaining sign disappears in G. Thus
+ell(S)+ell(T)=ell(U), including empty S or T.
+
+If ell is nonzero, its kernel has index two, so EXACTLY HALF of V has ell=1.
+These are precisely the useful dependencies: the two CRT signs differ, and
+gcd(X-Y,N) is p or q for X=g'(A*m)A^(t/2)R_S and Y=y_S(A*m). The global sign
+of the recovered field square root only swaps the two factors. If ell=0, this
+entire retained dependency space gives trivial congruences. Rank-nullity alone
+cannot rule that out. No uniform distribution among the four modular square
+roots, random matrix rank or conditional uniformity of accepted outputs is
+assumed in this proof.
+
+### 20.2 The remaining useful-dependency heuristic
+
+Collect r+c+kappa relations, where r is the actual label count, c the character
+count and kappa=32 the chosen surplus. The matrix has r+c constraints, hence
+dim(V)>=32 unconditionally. The extra columns are not extra constraints.
+Collector storage, verification, matrix work and the finite smoothness quota
+all use the enlarged capacity; no uncharged extra relations are presumed.
+
+FINITE H_useful(delta_U): for the stated honest-key distribution and actual
+deterministic collection/character rules, the event
+  no early factor, enough retained relations, separating characters, ell=0
+has probability at most delta_U.
+
+The illustrative account uses delta_U=1/4. This is an explicitly uncalibrated
+finite formulation of the customary GNFS useful-dependency heuristic. It is
+not a consequence of dim(V)>=32. A uniformly random functional on a k-dimensional
+space is zero with probability 2^-k, which motivates reserving a surplus, but
+we assume neither that distribution nor a 2^-32 exceptional-key tail. The much
+weaker one-quarter bound suffices for the stated half-success target.
+
+Buhler–Lenstra–Pomerance, sections 8 and 11, explicitly use character and
+useful-dependency heuristics. Their section 11 bounds repeated trivial-factor
+attempts heuristically; it does not supply our finite one-quarter number.
+Source: https://www.cs.umd.edu/~gasarch/TOPICS/factoring/1993_Book_TheDevelopmentOfTheNumberField.pdf
+This assumption is a property of the exact relation space that can be tested
+or challenged independently of the cost model. It does not assume the desired
+cost estimate or grant the machine an unimplemented arithmetic primitive.
+
+We do not attempt an unconditional proof of H_useful, H_smooth or H_char here.
+The conditional theorem is kept explicit, and numerical sensitivity is shown.
+
+### 20.3 Construct the rational partner and modular algebraic image
+
+For a verified binary dependency, sum the rational prime exponents into a
+bounded array indexed by the existing labels. Each sum is below n*T_R, where
+n is the retained-column capacity and T_R the rational norm bit capacity.
+Reject odd total exponents or an odd selected-relation count. Compute
+  R = product_labels prime^(total_exponent/2) modulo N.
+This equals R_S modulo N, without multiplying the enormous rational integers
+or taking an uncharged integer square root. All primes and exponents come
+from the preceding verified factorization lists.
+
+Consume each coefficient of y directly from its q-adic digits using Horner
+arithmetic modulo N. For a negative centered coefficient subtract q^e modulo
+N after reading its e digits. Evaluate the resulting degree<d polynomial at
+A*m modulo N. Independently compute
+  X=g'(A*m)*A^(t/2)*R modulo N, Y=y(A*m) modulo N.
+Check X^2=Y^2 modulo N and compute gcd(X-Y,N) and gcd(X+Y,N). Return a factor
+only if 1<factor<N and factor divides N. A zero dependency, exhausted root
+search or trivial congruence is an explicit failed attempt.
+
+All residue arithmetic in this finishing step has at most the RSA modulus
+width. There is no unpriced conversion of y's enormous coefficient values.
+For honest balanced n-bit RSA keys, beta<=floor(n/2)-2 ensures all primes in
+the rational factor base are smaller than both private factors.
+
+The finite finish_account charges n_columns*T_R exponent-entry visits,
+bounded-width additions, label scans and all modular powers. It charges d*e
+Horner iterations for the signed coefficient image, its polynomial evaluation,
+the derivative/rational partner and final verification. Every two Euclidean
+divisions halve the larger remainder, so 2n+2 divisions per gcd suffice. Arrays,
+compacted selected pairs, scratch and initialization are charged. The common
+global address width is rechecked after adding this memory.
+
+### 20.4 Bounded attempts and the exact probability calculation
+
+Use the existing binary-kernel sampler as a generator. Consume and process each
+verified output before requesting the next; stop only at a proper factor.
+Do not stop merely at the first nonzero dependency, and do not retain all
+candidate roots simultaneously. The previous matrix/field costs already
+charge a attempts; each attempt now also charges a full algebraic recovery
+and modular finishing budget, even if it would fail earlier.
+
+Let epsilon be the solver's proved coupling error per attempt, f the finite
+binary-field construction failure bound, and h the proved algebraic-root
+search failure bound. On any key satisfying the number-theoretic premises
+and having ell nonzero, an ideal uniform kernel draw is useful with probability
+1/2 by section20.1. Coupling and root failure therefore leave
+  s=max(0,1/2-epsilon-h)
+success per attempt. Fresh solver/root randomness yields the same conditional
+bound after earlier failed attempts. Field construction is shared, giving
+  q=(1-f)*(1-(1-s)^a).
+This does not pretend that the accepted outputs themselves are uniform.
+
+Let c=2^-lambda be the nominal character-exception bound, z the nominal
+smoothness-shortage bound, and r the proved root-generation failure from
+relation/character setup. We may weaken the earlier hypotheses by additive
+probability slacks sigma_C,sigma_S: actual character failure is at most
+c+sigma_C, and actual shortage at most the binomial comparison plus sigma_S.
+The complete conservative success lower bound is
+  P=max(0,(1-delta_U)*q-c-z-r-sigma_C-sigma_S).
+Key-dependent bad events are subtracted by a union bound; no independence
+between smoothness, character separation and useful-functionality is needed.
+Early-factor keys can only improve success and are included as successes.
+Only fresh algorithmic random bits use independence in the retry calculation.
+
+At RSA3072,d8,B=L=2^69,kappa32,lambda32, smoothness discount eta2, zero additive slacks:
+  two attempts, delta_U=1/4: P>=0.54968917526178;
+  two attempts, delta_U=1/8: P>=0.64130403784423;
+  two attempts, delta_U=1/2: P>=0.36645945009690;
+  one attempt, delta_U=1/4: P>=0.36240082749192;
+  three attempts, delta_U=1/4: P>=0.64647958667057.
+In particular the weaker one-half exceptional-key assumption does NOT meet
+the target. The account reports this rather than silently converting it into
+a half-success attack. The bounds are conditional calculations, not measured
+success rates on full-size RSA.
+
+The current illustration also permits sigma_C=sigma_S=1/100. It therefore
+requires only that each of these actual failure events has probability within
+one percentage point above its nominal comparison. It does not require the
+earlier extremely small numerical failure tails to be accurate. Success at
+B=L=2^69 remains at least0.52968917526178 with unchanged work and memory.
+These weaker finite assumptions are still uncalibrated assumptions; allowing
+slack does not turn them into empirical confidence bounds. In this composition
+the earlier components supply deterministic costs and nominal model quantities;
+their stronger conditional success theorems are not silently reused unchanged.
+
+### 20.5 Finish the registered RSA-KEM experiment
+
+Given a checked proper factor p of an honest two-prime N, set q=N/p and
+phi=(p-1)(q-1). The public exponent e=65537 is prime and coprime to phi for
+these valid keys. Compute t=-phi^(-1) modulo e by Fermat powering in 17 bits,
+then d=(1+t*phi)/e. This is an exact integer and e*d=1 modulo phi.
+For the public ciphertext c, compute z=c^d modulo N, check z^e=c modulo N,
+and output SHA256(00000001 || I2OSP(z,width)). This is exactly the first
+32-byte KDF3 block used by release5. CRT proves correct inversion also for
+z=0 and other nonunits, not just for units.
+
+The finite private-exponent, modular-power, verification, encoding and SHA256
+budgets are the same elementary finish as in the earlier complete trial-
+division account. No key-generation work is charged to the attacker, and no
+private challenge data is read. Conditional on a proper factor and a valid
+honest public instance, this step succeeds with probability one.
+
+For the stated RSA3072 illustration, total work is
+  W_character_stage + 2*(W_algebraic_recovery + W_modular_finish) + W_KEM_finish,
+with log2W=157.08694109311 and log2 peak memory bits=86.42346167550.
+Each modular finish has log2 work104.06609702814 and is negligible beside
+sieving and solving. All initialization, failed attempts and both complete
+root recoveries are included. This is a COMPLETE CONDITIONAL attack account
+for these parameters and the stated three finite hypotheses, at success>1/2.
+It is not an unconditional bound or a demonstrated best-known cost.
+
+### 20.6 Independent checks and the remaining comparison
+
+The actual balanced 34-bit example N=10002200057=100003*100019 collects1212
+relations for1180 constraints, leaving a proved kernel dimension of at least32.
+An independent Gaussian oracle selects six independent dependencies for tests;
+it is not substituted for the costed large-matrix solver. All64 combinations
+are checked using separate exact quadratic-field and integer arithmetic.
+Exactly32 are useful, and all4096 pairwise additions satisfy the claimed
+useful-functional identity. Six general q-adic recoveries exercise both useful
+factors and trivial congruences; actual recovered factors are verified.
+
+Further checks cover zero dependencies, the existing sampler on a small
+coefficient subspace,144 independently evaluated signed-radix images, six
+registered 3072-bit RSA-KEM finishes including nonunits, the RFC9690 known
+answer, and five exact finite work/probability compositions. The small tests
+do not calibrate any exceptional-key probability. Existing collector, yield,
+character and solver checkers also retain their default numerical accounts
+after adding the separate surplus-column parameter.
+
+The useful-success heuristic is no longer an unfinished proof obligation.
+A declared grid of936 choices (degrees6–11, log2B60–72, log2L62–73), with
+the same heuristic settings and both one-percentage-point slacks, gives126
+complete accounts meeting the half-success
+target. The best in that grid is d8,B=2^67,L=2^70, with
+  log2W155.68031192077, log2 memory bits85.39942990606,
+  conditional success>=0.52928788011588.
+The executing algorithm uses the predeclared public parameter triple; this
+research search is not repeated on an unknown target. All finite hypotheses
+apply to those exact parameters; the search does not
+validate them. This is a finite-grid minimum, not a global optimum. Collection
+is about84% of its work, with matrix preparation/solving about16%; two algebraic
+recoveries together are about0.04%. Evidence and the full account are in
+docs/evidence/rsa-nfs-parameters-20261201.json.
+
+Remaining work concerns competitiveness: tighten/choose the concrete algorithm
+and finite capacities, quantify modelling overhead, and normalize the reference
+comparison. The current cost still does not establish the user's5–10-bit target.
+Publication and website graph replacement remain deferred.

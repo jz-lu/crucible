@@ -1,0 +1,65 @@
+RSA GNFS graph application — finite per-configuration composition
+
+The graph selects an explicit complete algorithm for each registered RSA-KEM
+release-5 configuration. It never scales the3072-bit example or plots a proxy
+used to rank candidates. Every selected GNFS point reruns the entire finite
+collector, character, solver, algebraic root, factor and KEM accounts with its
+own public degree, factor-base bound, box and collector implementation.
+
+The finite design search shortlists candidates by an approximate score, then
+uses only exact complete accounts with proved/conditional success at least1/2.
+The shortlist is an optimization aid, not evidence of a globally optimal attack.
+The chosen parameters are public configuration constants; the executing attack
+does not perform this design search. The original elementary account remains
+an unchanged-work fallback wherever it is cheaper or no complete GNFS point
+was selected. A change of algorithm may create a small nonmonotone join; no
+smoothing, interpolation or monotonicity inference is used.
+
+Primitive-count certificate for smaller boxes
+The earlier CRT/tail lemma applies to each cutoff q in
+{2,3,5,7,11,13,17,19,23,29,31}. Put L=2^ell, M=product_(p<=q)p,
+A=product_(p<=q)(p^2-1). The number of primitive pairs in [L,2L)^2 is at least
+J_q=max(0,floor(L/M)^2 A - ceil(L^2/q) - 2L(ell+1)).
+Each fully contained M-by-M residue block contributes exactly A pairs not
+divisible in both coordinates by a prime<=q. A union bound on primes>q,
+expanded as the previous proof's square/cross terms, gives the two subtractions.
+The bound is valid for each q; taking the maximum of these finitely many lower
+bounds is therefore valid. The existing independent check already compares
+all88 small-box/cutoff combinations to exact gcd counts. The graph additionally
+rechecks these cases and all selected parameter substitutions.
+
+Using J=max J_q only changes an analytic count certificate. It changes no
+executing coordinate, descriptor, quota, matrix entry, root or bit-operation
+budget. The finite smoothness premise is stated with that exact J, density
+p=rho_lower(T_R/beta)*rho_lower(T_A/beta)/4 and quota capacity Q. Its shortage
+allowance is z+1/100, z=min(1,Jp/(Jp-Q)^2) if Jp>Q and1 otherwise. The canonical
+statement explicitly identifies this version of the hypothesis. No correctness
+or independence theorem about actual polynomial smoothness is inferred from J.
+
+Complete probability
+All three number-theory statements are measured on the honest issued-key law
+conditioned on valid two-prime outputs. The useful-exception EVENT has probability
+at most1/4 on that law. Characters may fail with probability2^-32+1/100;
+smoothness shortage has the stated comparison plus1/100. The complete factor
+account supplies q=(1-field_failure)[1-(1-(1/2-coupling-root_failure))^2].
+Thus P_valid=max(0,(3/4)q-character_nominal-setup_root_failure-z-1/50).
+The graph rejects a point unless the full issued-instance probability below
+is at least1/2; an incomplete stage bound is never admitted as a graph point.
+
+The construction note's existing key-generator premise is
+Pr[not V_s | successful generation G_s]<=2^-128. Therefore the issued-instance
+success is at least(1-2^-128)P_valid. This multiplication uses conditioning on
+valid outputs; it does not assume independence of validity and attack success.
+It is explicitly charged in the exact rational success record. The same
+premise transfers the elementary valid-key success-one account at stages5+.
+At stages1–4, deterministic primality checks establish the required validity
+under the declared arithmetic/randomness prerequisites, so no unproved
+key-validity premise is added there.
+
+The four canonical graph statements spell out these definitions, probabilities
+and configuration sets. They include no RSA-inversion hardness or random-oracle
+assumption: after factoring, the attack computes the actual SHA-256 KDF.
+Source/manifest hashes, exact integer work sums, peak memory, probability and
+canonical note dependencies are checked before the graph is made visible.
+The scope is the requested local website graph. Independent scientific review,
+best-known common-unit closeness and hosted deployment are not asserted.

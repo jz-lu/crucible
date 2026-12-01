@@ -1,0 +1,196 @@
+{
+  "format": "crucible-resident-progression-sieve-v1",
+  "model_id": "crucible-bit-ram-v1",
+  "checks": {
+    "single_progression_cases": 2730,
+    "batched_cases": 180,
+    "overflow_rejections": 7,
+    "invalid_step_rejections": 11,
+    "carry_potential_cases": 1986,
+    "maximum_measured_budget_fraction": 0.8867595818815331
+  },
+  "large_stride_one_substitutions": [
+    {
+      "model_id": "crucible-bit-ram-v1",
+      "kind": "resident-progression-sieve-work-account",
+      "status": "derived-component-bound; not independently reviewed",
+      "shape": {
+        "length_log2": 16,
+        "score_bits": 16,
+        "progressions": 1
+      },
+      "index_bits": 17,
+      "counter_bits": 1,
+      "address_bits": 22,
+      "hits_bound": 65536,
+      "weighted_step_bits_bound": 65536,
+      "clearing_bound": 1572864,
+      "update_bound": 8257536,
+      "descriptors_and_control_bound": 200,
+      "setup_and_final_bound": 1136,
+      "work_bound": 9831736,
+      "log2_work": 23.22901474656808,
+      "storage_banks": {
+        "starts": 32,
+        "steps": 32,
+        "weights": 16,
+        "scores": 1048576
+      },
+      "scratch_bits": 134,
+      "memory_bits": 1048790,
+      "log2_memory": 20.00029440425736,
+      "same_traversal_score_payload": 7340032,
+      "excess_over_score_payload_bits": 0.4216598245104741,
+      "heuristic_assumptions": [],
+      "attack_success_claim": null
+    },
+    {
+      "model_id": "crucible-bit-ram-v1",
+      "kind": "resident-progression-sieve-work-account",
+      "status": "derived-component-bound; not independently reviewed",
+      "shape": {
+        "length_log2": 32,
+        "score_bits": 16,
+        "progressions": 1
+      },
+      "index_bits": 33,
+      "counter_bits": 1,
+      "address_bits": 38,
+      "hits_bound": 4294967296,
+      "weighted_step_bits_bound": 4294967296,
+      "clearing_bound": 103079215104,
+      "update_bound": 541165879296,
+      "descriptors_and_control_bound": 328,
+      "setup_and_final_bound": 1648,
+      "work_bound": 644245096376,
+      "log2_work": 39.228818694920854,
+      "storage_banks": {
+        "starts": 64,
+        "steps": 64,
+        "weights": 16,
+        "scores": 68719476736
+      },
+      "scratch_bits": 198,
+      "memory_bits": 68719477078,
+      "log2_memory": 36.00000000717994,
+      "same_traversal_score_payload": 481036337152,
+      "excess_over_score_payload_bits": 0.4214637728632482,
+      "heuristic_assumptions": [],
+      "attack_success_claim": null
+    },
+    {
+      "model_id": "crucible-bit-ram-v1",
+      "kind": "resident-progression-sieve-work-account",
+      "status": "derived-component-bound; not independently reviewed",
+      "shape": {
+        "length_log2": 64,
+        "score_bits": 16,
+        "progressions": 1
+      },
+      "index_bits": 65,
+      "counter_bits": 1,
+      "address_bits": 70,
+      "hits_bound": 18446744073709551616,
+      "weighted_step_bits_bound": 18446744073709551616,
+      "clearing_bound": 442721857769029238784,
+      "update_bound": 2324289753287403503616,
+      "descriptors_and_control_bound": 584,
+      "setup_and_final_bound": 2672,
+      "work_bound": 2767011611056432745656,
+      "log2_work": 71.22881869049587,
+      "storage_banks": {
+        "starts": 128,
+        "steps": 128,
+        "weights": 16,
+        "scores": 295147905179352825856
+      },
+      "scratch_bits": 326,
+      "memory_bits": 295147905179352826454,
+      "log2_memory": 68.0,
+      "same_traversal_score_payload": 2066035336255469780992,
+      "excess_over_score_payload_bits": 0.42146376843825806,
+      "heuristic_assumptions": [],
+      "attack_success_claim": null
+    },
+    {
+      "model_id": "crucible-bit-ram-v1",
+      "kind": "resident-progression-sieve-work-account",
+      "status": "derived-component-bound; not independently reviewed",
+      "shape": {
+        "length_log2": 128,
+        "score_bits": 16,
+        "progressions": 1
+      },
+      "index_bits": 129,
+      "counter_bits": 1,
+      "address_bits": 134,
+      "hits_bound": 340282366920938463463374607431768211456,
+      "weighted_step_bits_bound": 340282366920938463463374607431768211456,
+      "clearing_bound": 8166776806102523123120990578362437074944,
+      "update_bound": 42875578232038246396385200536402794643456,
+      "descriptors_and_control_bound": 1096,
+      "setup_and_final_bound": 4720,
+      "work_bound": 51042355038140769519506191114765231724216,
+      "log2_work": 135.22881869049587,
+      "storage_banks": {
+        "starts": 256,
+        "steps": 256,
+        "weights": 16,
+        "scores": 5444517870735015415413993718908291383296
+      },
+      "scratch_bits": 582,
+      "memory_bits": 5444517870735015415413993718908291384406,
+      "log2_memory": 132.0,
+      "same_traversal_score_payload": 38111625095145107907897956032358039683072,
+      "excess_over_score_payload_bits": 0.42146376843825806,
+      "heuristic_assumptions": [],
+      "attack_success_claim": null
+    },
+    {
+      "model_id": "crucible-bit-ram-v1",
+      "kind": "resident-progression-sieve-work-account",
+      "status": "derived-component-bound; not independently reviewed",
+      "shape": {
+        "length_log2": 256,
+        "score_bits": 16,
+        "progressions": 1
+      },
+      "index_bits": 257,
+      "counter_bits": 1,
+      "address_bits": 262,
+      "hits_bound": 115792089237316195423570985008687907853269984665640564039457584007913129639936,
+      "weighted_step_bits_bound": 115792089237316195423570985008687907853269984665640564039457584007913129639936,
+      "clearing_bound": 2779010141695588690165703640208509788478479631975373536946982016189915111358464,
+      "update_bound": 14589803243901840623369944111094676389512018067870711068971655584997054334631936,
+      "descriptors_and_control_bound": 2120,
+      "setup_and_final_bound": 8816,
+      "work_bound": 17368813385597429313535647751303186177990497699846084605918637601186969446001336,
+      "log2_work": 263.22881869049587,
+      "storage_banks": {
+        "starts": 512,
+        "steps": 512,
+        "weights": 16,
+        "scores": 1852673427797059126777135760139006525652319754650249024631321344126610074238976
+      },
+      "scratch_bits": 1094,
+      "memory_bits": 1852673427797059126777135760139006525652319754650249024631321344126610074241110,
+      "log2_memory": 260.0,
+      "same_traversal_score_payload": 12968713994579413887439950320973045679566238282551743172419249408886270519672832,
+      "excess_over_score_payload_bits": 0.4214637684382865,
+      "heuristic_assumptions": [],
+      "attack_success_claim": null
+    }
+  ],
+  "source_sha256": {
+    "crucible/attack_models/ram_sieve.py": "5234e69045c1908015d74ba2a03bb8df863319fe30e037e2a0c5414ddf9d8f26",
+    "scripts/check_ram_sieve.py": "36e848d39cc50a53cd7705fa1e17097742d597a3bfa422cbd3d6ec4d804d4578",
+    "crucible/attack_models/common.py": "0c1cefa286eaa540931c989ab1a6b6b3a1d9ba86d61dc2f6303d0f3925ef1393"
+  },
+  "limits": [
+    "No prime/root generation, smoothness distribution or relation yield is assumed or proved.",
+    "Scores are exact only on successful non-overflow completion.",
+    "Descriptors are resident caller inputs; this includes clearing the score array.",
+    "Final threshold scanning, relation reconstruction and factoring are caller work.",
+    "Small witnesses corroborate the general proof; they are not a machine-checked proof."
+  ]
+}

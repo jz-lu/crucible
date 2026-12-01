@@ -1,0 +1,1179 @@
+RSA proof-of-concept collection — working record, updated 1 December 2026
+
+Active user goal
+Develop a collection of notes in pursuit of a competitive finite conditional
+RSA attack-work bound. Heuristic assumptions are permitted but are a sacrifice:
+derive what can be derived, weaken/minimize remaining premises, and disclose
+their quantitative effect. The model may be revised if concrete evidence shows
+it cannot represent efficient attacks closely enough. Separate notes only for
+useful reusable components; RSA-specific analysis may remain in one long note.
+
+Earlier checkpoint (30 November; superseded by the 1 December entry below)
+- Main RSA note: docs/examples/rsa-estimate-review-note.json; private receipt
+  .local/rsa-estimate-note-receipt.json (revision 9; hash
+  7bccf4b61e0ed7a8267904b29c6848a40dc8f6902768d403803737ccad032b8e).
+  It contains the GNFS hardware-based reference, finite conditional composition
+  theorem, root-splitting lemma, exact score certificates and bounded factor-base
+  root extraction, but no complete bit-RAM GNFS budget. 43,819 body characters.
+- Existing multiplication note is retained, not the main objective.
+- New reusable sparse product component:
+  crucible/attack_models/ram_sparse.py
+  scripts/check_ram_sparse.py
+  docs/evidence/ram-sparse-20261130.json
+  docs/examples/ram-sparse-note.json
+  .local/ram-sparse-note-receipt.json
+  Saved private revision 1; desktop/mobile rendering and exact pinned links
+  verified at 1440, 390 and 320 pixels with no overflow, errors or browser writes.
+
+Sparse component result
+CSR GF(2) resident matrix/block product, including direct indexed bit reads,
+output writes, control, optional validation and repeated-product storage.
+For r rows, c columns, E stored entries, b block width and a address bits:
+ K = E(q+2b+16a+16) + r(2b+p+24a+24) + 20a+40.
+ V = r(p+32a+32) + E(q+24a+24) + p+44a+64.
+p=max(1,ceil(log2(E+1))), q=max(1,ceil(log2(c))).
+Padded power-of-two slots permit fixed-wiring address concatenation. If b>=a,
+K+V<=128(E+r+1)b; no dense-matrix or full-memory scan is introduced.
+504 direct bit-interpreter cases, four repeated-product cases and five rejected
+malformed inputs pass. The general proof is in the note; tests corroborate it.
+
+Illustrative substitution from the first-party RSA-896 report:
+rows=1,482,375,753; columns=1,482,341,556; E=296,475,150,709;
+b=3584; t=827234. Square-pad to max(rows,columns) only for the kernel census.
+W=1,960,238,456,542,872,746,445 bit operations; log2W=70.7315191567.
+M=21,725,699,043,708 bits (~2.716 TB expressed as bytes).
+Excess over this same uncached traversal's 2tbE X-bit reads/XORs: 0.157108 bits.
+64-bit-block census with 56 times as many products: excess 2.841525 bits.
+These are neither complete solver costs nor RSA security levels, and no claim
+of reproducing CADO's padding/balancing or success follows.
+
+Completed second component: progression sieve accumulation
+crucible/attack_models/ram_sieve.py, scripts/check_ram_sieve.py,
+docs/evidence/ram-sieve-20261130.json, docs/examples/ram-sieve-note.json.
+Private note f2de5295-c919-47b4-afc6-1c07b4c5cdde, revision 1, hash
+ec52102b902e8a7153bdd7902984d83925f17869a62d1acc4d0aab4872dbd8bc.
+Composer .local/compose-ram-sieve-note.py; saver .local/save-proof-component.py.
+Exact link in main RSA note; QA .local/ram-sieve-note-qa.cjs checked 1440/390/320.
+Only the generic kernel gets its own note. RSA-specific mathematics stays in
+the main note, following the user's latest direction.
+
+Proved kernel derivation (ordinary unreviewed proof, not curve adoption):
+- Array length L=2^ell, index width w=ell+1; starts in [0,2L), steps 1..L.
+  A progression with start>=L has zero hits. Otherwise
+  H=1+floor((L-1-start)/step). Its final next index is below 2L.
+- Let delta=bit_length(step). Add step with a 5delta-gate low-word ripple
+  adder. Carry into the remaining high bits is a binary increment.
+  Across H updates, the high counter changes at most H times; its total bit
+  flips are <=2H+(w-delta), via the popcount potential. Implement each flip
+  with NOT and a branch. A public family of delta-specific straight-line
+  bodies (size polynomial in w) avoids variable-register indexing costs.
+- With h-bit scores, an update costs 7h gates/transfers plus index/control.
+  Hit-loop bound H(7h+5delta+9)+2(w-delta)+1, before per-progression
+  descriptor loads/validation and outer-loop costs.
+- Clearing a length-L score array can use an amortized binary counter:
+  <=L(h+8)+O(w) operations, rather than paying a full w-bit increment each time.
+- Require a deterministic pointwise no-overflow bound, or abort on overflow.
+  A generic sum-of-all-weights bound is valid but may be unnecessarily loose;
+  RSA norm-size reasoning may justify a substantially smaller score width.
+Full call bound:
+ W=L(h+8)+(7h+9)H+5D+K(8w+h+16u+32)+32(w+u+h+1)+8u+8,
+ D=sum H_i*bitlength(step_i), u=max(1,bitlength(K)).
+Storage: starts/steps/weights/scores in padded slots, plus 2h+4w+2u+32 scratch.
+Checks: 2730 single progressions, 180 batches, 7 overflow rejections, 11 invalid
+steps, 1986 exact carry-potential cases; maximum measured/budget 0.8867596.
+Symbolic substitutions through L=2^256. No smoothness premise.
+
+RSA-specific results now in the main note (sections 11–12)
+1. Monic base-m polynomial for N>2^(d^2), m=floor(N^(1/d)); proof from the
+   binomial digits of (m+1)^d, source Buhler–Lenstra–Pomerance section 3.
+   Irreducibility/factor-splitting handling remains unaccounted.
+2. IMPORTANT sign correction: use a-b*alpha, not a+b*alpha, for the positive
+   homogeneous polynomial F(a,b)=sum c_i a^i b^(d-i). On [U,2U)^2,
+   (m-2)U+1 <= |a-bm| <= (2m-1)U-m; rational sign is NEGATIVE.
+   U^d*C <= F <= (2U-1)^d*C, C=sum c_i; algebraic ratio <2^d.
+3. Integer weights w_p=floor(G log2 p)=bitlength(p^G)-1. If all multiplicities
+   <=B are counted, z=sum v_p(x)w_p, T=bitlength(M), x in [A,M]:
+   G log2(smooth part)-T < z <= G log2(smooth part).
+   Certificates 2^(t+T)<=A^G and M^G<=B^G*2^t imply z>=t iff x is B-smooth.
+   Score width bitlength(G*T) prevents overflow.
+   For d=9,U=B=2^70,G=32 at n=3072, uniform rational certificate T=413,
+   t=12738,h=14; actual C-dependent algebraic certificates have T<=985,h<=15.
+   Margin 32(70-9)>986 proves the latter uniformly. The coefficient-envelope
+   example in evidence is for width only, NOT a uniform lower bound on C.
+   Modules rsa_nfs_sieve.py and check_rsa_nfs_sieve.py, evidence
+   rsa-nfs-sieve-20261130.json. 1794 root cases, 237 base-m polynomials,
+   20145 norm pairs, 1862 intervals, 36243 classifications.
+   Missing multiplicity example: x=32,[A,M]=[32,63],B=7,G=32,t=154;
+   full score=160, distinct-prime-only score=32.
+4. Bounded root extraction over known prime fields, kept inside the main note.
+   Source/proof docs/rsa-root-extraction-proof.txt; ram_poly_roots.py and checker;
+   evidence ram-poly-roots-20261130.json. Extract gcd(f,X^p-X), then split via
+   the zero/square/nonsquare classes of a uniform random polynomial.
+   Pair evaluations are provably independent uniform (invertible 2x2 matrix).
+   Split probability >=(p^2+2p-3)/(2p^2)>=1/2. No root-distribution heuristic.
+   Q calls, degree<=d, t split tries/node, r rejection draws/coefficient:
+   failure <=Q(d-1)2^-t+Q(d-1)t*d*2^-r.
+   Explicit coin convention: independent uniform tape, each bit charged one
+   operation, consistent with existing codes.py samplers. PRNG witness is not
+   proof of the distribution.
+   S=64*s(d+1)^2*s(k), a=max(bitlength(S),bitlength(t),bitlength(r)).
+   I=MODPOW(k,k)+64(k+a+1), C=256(d+1)^3(k+d+2).
+   J=d*(r*(9k+16(a+1))+2k+32(a+1))+32(a+1).
+   Wcall=(1+(d-1)t)*C*I+(d-1)t*J+8S+64(a+k+d+1); plus outer Q control.
+   Initialize only writable banks; do not clear resident input. a includes
+   storage-clearing sentinel. Local storage reused; retained roots extra.
+   d=9,k=71,Q=2^70,t=r=128: log2W=130.1387925809,
+   log2 failure bound=-44.8288232023. This is ONLY root-extraction setup.
+   864 polynomial cases, 80 fully split cases, 2 exhaustion cases, exact
+   small-field probability/sampling enumerations. Field-operation witness,
+   NOT an independent bit-level interpreter; written proof gives translation.
+
+Previous next-work list (see the updated completion/status entry below)
+1. Prime generation/input coefficient reduction need finite accounts. Elementary
+   trial primality even with B^(3/2) divisions may be tolerable for setup at
+   B=2^70 (rough estimate only); check rather than treating setup as free.
+2. Prime-power roots, ramified primes, residue initialization/update across
+   lines, exact relation reconstruction and storage must be fully counted.
+   Progression kernel accepts step<=L only. For q>L normalize to zero/singleton
+   hit with charged comparison, or add an explicitly costed direct update.
+   All prime powers through the maximum norm can make per-line setup large;
+   investigate carefully. Hensel simple-root lifting is deterministic, but
+   bad primes and multiplicities cannot be silently ignored.
+   A partial non-overcounting score still gives sound acceptance (<= full
+   score); completeness fails. A truncated design could be analysed under a
+   finite yield premise for its actual predicate, but do not assert the old
+   iff theorem or marginal Dickman yield for truncated scores.
+3. Sparse product lemma does not yet supply block-Wiedemann/Lanczos success or
+   non-product costs (projections, generator computation, reconstruction).
+4. Algebraic square-root stage can involve very large coefficients; need a
+   genuine fast arithmetic account or another justified algorithm. Existing
+   multiplication lemma may be relevant here, only when that dependency is
+   concrete. Do not treat arbitrary algebraic-root cost as a free primitive.
+5. Joint finite relation yield requires a quantitatively justified hypothesis
+   about the actual polynomial/search distribution and a tail/moment statement.
+   Marginal Dickman values do not prove joint density or enough relations.
+
+Unpublished feasibility probe — not a bound or a note result
+SageMath 10.1 is available at /usr/local/bin/sage; dickman_rho works.
+A coarse unskewed positive-norm sweep used placeholder operation multipliers
+and heuristic factor-base size/independence. Its best trial was around 151 bits
+at degree 9, log2 smoothness bound 70, log2 box size 69.5. This only suggests a
+direct finite model may be worth pursuing; it is NOT a numerical attack claim.
+Do not copy that number into the chart or represent its placeholder costs as
+proved. No probe file was saved; the command is in tool history.
+
+Primary sources and local research copies
+- CADO-NFS: https://cado-nfs.gitlabpages.inria.fr/
+- RSA-896: https://saweis.net/posts/rsa-896.html
+- Buhler/Lenstra/Pomerance, Factoring integers with the number field sieve,
+  in The Development of the Number Field Sieve (1993), especially sections
+  3–5 (construction/sieving), 8 (characters), 9 (square roots), 10–11 (analysis).
+  https://www.cs.umd.edu/~gasarch/TOPICS/factoring/1993_Book_TheDevelopmentOfTheNumberField.pdf
+  .local/development-number-field-sieve-1993.pdf (12.5 MB)
+  SHA256 e033ed9cb8665872aaed0c2ea7176d2cab84df7b4d09be7d2a21a6bad62bc859
+  .local/development-number-field-sieve-1993.txt from pdftotext -layout.
+  Relevant text: ~3475–3605 square roots, ~3825–4010 heuristic analysis.
+- Sage Dickman function documentation:
+  https://doc.sagemath.org/html/en/reference/functions/sage/functions/transcendental.html
+  It evaluates the delay differential equation via cached power series.
+- Elia–Schipani (2011), primary author PDF:
+  https://www.math.uzh.ch/aa/fileadmin/user/davide/publikation/CantorZas26.pdf
+  Algorithm-family background only; our probability proof uses full random
+  coefficient sampling and a proved pair-evaluation bijection. Do not import
+  the paper's heuristic coset independence for random shifts.
+- FLINT first-party algorithm documentation:
+  https://flintlib.org/doc/algorithms/polynomials/factoring-finite-fields.html
+- Original Cantor–Zassenhaus AMS PDF returned 403; do not claim to have read it.
+
+Operational constraints
+Shared dirty repository; no reset/revert/commit/deploy. No subagents are
+authorized. Preview http://127.0.0.1:8018, synthetic preview_researcher only.
+Generic saver .local/save-proof-component.py allows ram-sparse and ram-sieve.
+Its receipt guard and anonymous-access check preserve private note history.
+Do not use user Firefox sessions or mutate hosted bindings.
+Goal remains active; the complete conditional RSA bound is not achieved.
+
+Longer-note support (user explicitly allowed longer integrated arguments)
+The main body exceeded the previous 40,000-character cap. Raised only the
+body/editor/parser cap to the existing 50,000-character text ceiling, preserving
+the total-content byte limits and 40,000-character human-section limits.
+Changed crucible/notebook.py, web/notebook/store.js and the body field in
+web/notebook/notebook.js; preserved concurrent changes in those shared files.
+Meaningful boundary regressions: save/read/revise 50k without history rewrite,
+reject 50,001; portable import/export and heading parsing at the boundary.
+Focused backend test passes, all 19 store tests pass, full notebook frontend
+script passes (.local/rsa-long-note-frontend.log). A fresh synthetic localhost
+preview was restarted via its guarded helper; PID 22119 as of this entry.
+Main revision 9 was saved/read back with bindings unchanged and 24 artifact
+hashes verified. Composer is idempotent. Long-note browser QA completed at
+1440 and 320 pixels: all 43,819 characters retained in the editor, limit 50,000,
+no horizontal overflow, JavaScript errors or browser writes. Report:
+.local/rsa-long-note-qa/report.json; screenshot visually inspected on mobile.
+
+
+1 DECEMBER — CURRENT CHECKPOINT
+
+The user asked "how is it going?" during the work. Replied candidly that the
+screening stage now has finite work/storage/failure accounts and was improved
+from 2^157.44 to 2^154.39 bit operations without a new heuristic. This is NOT
+a full RSA attack bound or the requested 5–10-bit accuracy result. Main remaining
+pieces are finite relation yield, relation processing, the whole sparse solver
+and algebraic square-root recovery. No unavoidable quadratic model loss has
+been established.
+
+Saved private notes, exact current versions:
+- Main 05662675-75f5-4a9c-b2b4-53103d44f260, revision 12,
+  07be022c22a84f10f6537c4cccc2b2d3e7ab0126c25532de1b59deda7de66e06.
+  docs/examples/rsa-estimate-review-note.json; 49,722 body characters,
+  9 human sections / 1,437 words, 39 artifact hashes checked.
+  .local/rsa-estimate-note-receipt.json contains the complete preview URL.
+- New reusable component: Polynomial divisibility in the bit-RAM model,
+  84d93adc-5b31-4eee-b49f-b29474d4b3f1, revision 3,
+  01ddc2c575f0a10e3ec5ee79300cf03144a4f53e60dd2861374f8952104f7294.
+  docs/examples/ram-valuation-sieve-note.json; 31,963 body characters,
+  6 human sections / 669 words, 14 artifact hashes checked.
+  .local/compose-ram-valuation-sieve-note.py and
+  .local/ram-valuation-sieve-note-receipt.json.
+- Existing sparse-matrix and progression-sieve component pins unchanged.
+  The collection has THREE reusable components. Prime-field root extraction
+  moved from main section 12 into the polynomial component together with
+  compact valuation covers and long-modulus event enumeration. RSA-specific
+  thresholds and stage composition remain in the longer main note, per user.
+
+Reusable compact valuation covers
+Files: ram_valuation_sieve.py, check_ram_valuation_sieve.py,
+docs/evidence/ram-valuation-sieve-20261130.json,
+docs/ram-valuation-sieve-proof.txt.
+Known prime p, degree d, primitive integer f mod p, valuation cap K:
+at most dK records (R,p^e,nu) represent min(v_p(f(x)),K) exactly for all x.
+At node f(R+p^eY)=p^V g(Y), take each root r of g mod p,
+factor g(r+pY)=p^c g_r(Y), emit clipped weight c and recurse.
+If r has multiplicity m, 1<=c<=m and deg(g_r mod p)<=c<=m.
+Sum of residual degrees never increases; at most d records at each depth.
+This handles repeated/ramified roots without enumerating all residues modulo
+p^K. X^2 mod 2^40 has 2^20 roots but just 20 weighted cover records.
+
+Signed input coefficient capacity c0, p<2^b:
+C=c0+d*b*K+d+bitlength(d+1)+2 bounds intermediate coefficients.
+E=dK, N0=1+E, S=16*s(N0+1)*s(d+1)*s(C).
+Integer action DIVMOD(C)+128(C+a+1), a=max(bitlen S,bitlen(N0Q)).
+At most 16(d+1)^2 actions per edge, plus coefficient reductions,
+normalization and the already-costed prime-field root calls at nodes.
+The root extractor has proved bounded-tape failure; no root-density premise.
+Retaining all calls' output records is additional caller storage.
+
+For homogeneous F(a,b) with p not dividing b, a=br mod p^e gives the valuation
+contributions. At primitive pairs and unit leading coefficient (e.g. monic),
+p|b contributes zero. This leading-coefficient qualification is ESSENTIAL:
+general primitive nonmonic f alone does not justify skipping p|b.
+Line preparation stores p,t=b mod p,R,q,s=(bR-U) mod q and weight. Update
+t+1 mod p and s+R mod q. Normalize q>L to a zero/one-hit progression.
+D_line(k)=56k+16max(k,w)+8w+2h+24u+96 includes two modular additions,
+comparisons, transfers, width tags, counter and control. Common padded banks,
+existence flags and width tags avoid hidden bucket-address multiplication.
+
+Checks: 1524 polynomials, 212490 integer and 59472 homogeneous valuations,
+360 full line cases, 1686 degree/multiplicity cases, failure propagation.
+Separate bit interpreter: 1440 line-preparation cases, max budget fraction
+0.6724754245. Setup tree witness counts arithmetic actions, not all bit gates.
+
+First finite whole screening account
+Files: rsa_nfs_screen.py, check_rsa_nfs_screen.py,
+docs/evidence/rsa-nfs-screen-20261201.json, docs/rsa-nfs-screen-proof.txt.
+Scope: primes, base-m polynomial, exact log weights/certificates, all prime powers,
+line updates, score kernels and joint threshold mask. Consuming the mask,
+primitive filtering, factoring/retaining relations and all recovery are extra.
+All primitive pairs classified iff both norms are B-smooth, conditional only
+on successful bounded root extraction; nonprimitive scores may undercount,
+but cannot give false positives. No large-yield claim.
+
+Prime bin p in [2^j,2^(j+1)): P1=2,
+Pj=min(2^(j-1),floor(2^(j+1)/j)) for j>=2, proved by the central binomial
+coefficient plus the odd-integer count. No prime-density heuristic.
+Prime generation uses explicit trial testing to 2^ceil(beta/2); all work paid.
+T_R=ceil(n/d)+ell+1, T_A=ceil(n/d)+d(ell+1)+bitlen(d+1).
+Use ACTUAL target C=sum coefficients for algebraic threshold lower endpoint.
+Record cap per side K=sum Pj*D*floor((T-1)/j), D=1 or d.
+At depth e, k<=min(T,e(j+1)), hits/line<=2^max(0,ell-je).
+Width tags and full retained banks counted; one score clear per side per line.
+
+For n=3072,d=9,beta=ell=70,G=32:
+W=248565261366215827628645171560138427927806407358,
+log2W=157.44424514404238;
+M=24967919877025465561718058 bits, log2M=84.36827800489972.
+Root failure=5112531003070201309622499/
+42535295865117307932921825928971026432, log2=-42.91968803592715.
+Dominant cost was eager maintenance of every long prime-power record per line.
+16 small boxes, 1600 primitive and 960 nonprimitive pairs, 48 accepted pairs,
+14 prime-bin checks. No large-instance yield inferred.
+
+Deterministic improvement: ordered sparse long-modulus events
+Files: ram_lattice_sieve.py, check_ram_lattice_sieve.py,
+docs/evidence/ram-lattice-sieve-20261201.json, docs/ram-lattice-sieve-proof.txt.
+For q>L and a=Rb mod q, lattice basis (q,0),(R,1). Run Euclidean remainders
+until r^2<=q while tracking t: u=(r,t), r^2,t^2<=q, determinant of consecutive
+vectors remains +/-q. At most 2bitlen(q)+2 rounds. u is a BASIS direction.
+Discard its collinear integer multiples, except restore u if primitive and
+inside the positive box. Only nonprimitive pairs are removed.
+Other points have det(u,x)=lq, l!=0. With s=|r|+|t|<=2sqrt(q), there are
+<=4Ls/q rows and <=2L/s+1 points per row. After possible restoration:
+E_q<=min(L,floor(12L^2/q)+5).
+This handles badly shaped lattices; R=1,q>4L^2's huge nonprimitive diagonal
+does not force L outputs.
+
+Count a b-interval using two exact Euclidean floor sums, subtract its collinear
+multiplier interval and restore u if appropriate. Binary-search the next
+occupied b using prefix counts. One stream is b-ordered and needs only its
+current state, not an array of all events. Gcd(u) is computed once/cached.
+Specialized counts fit W=2k+4 working bits for q<2^k, L<q.
+CF=(2k+2)[8DIVMOD(W)+512(W+1)]+64(W+1).
+Ccount=2CF+8DIVMOD(W)+512(W+ell+1).
+Cnext=(ell+2)Ccount+4DIVMOD(W)+512(W+ell+1).
+Direction and gcd setup separately charged, local scratch reused.
+Heap key width ell+2 (sentinel 2L); record IDs/index width u.
+One build/root-replacement bound:
+(u+1)*128(ell+2+u+1)+32u+32.
+Only one next event per record retained. Whole event list never stored.
+Known-prime p|b skip and score updates remain charged by caller.
+
+Checks: 648 floor sums, 14214 complete small congruences, 10405 primitive hits,
+42642 subintervals; ordered enumeration, Euclidean round/event bounds, huge
+diagonal skipped symbolically. Integer witnesses plus written bit census,
+not a full bit interpreter. Source background: AtCoder official floor-sum
+implementation read 1 December, https://github.com/atcoder/ac-library/blob/master/atcoder/internal_math.hpp .
+Self-contained recurrence/count/primitive-preservation proof in component;
+no novelty claim and no imported word-cost constants.
+
+Improved RSA screening composition (current main section 13)
+Files: rsa_nfs_event_screen.py, check_rsa_nfs_event_screen.py,
+docs/evidence/rsa-nfs-event-screen-20261201.json,
+docs/rsa-nfs-event-screen-proof.txt.
+Short capacity when je<=ell; long capacity when e(j+1)>ell.
+Ambiguous bins reserve both; actual records are partitioned by guarded kind.
+Global short records append from start, long ones from end; no hidden variable
+bucket-address multiplication. Existing cover/prime/setup budgets retained.
+All primitive scores exact; omitted nonprimitive contributions only undercount.
+
+Same n=3072,d=9,beta=ell=70,G=32:
+W=29848513950519163040136369330020811705435291277,
+log2W=154.38635147153204.
+M=34925749475845856417327685 bits, log2M=84.85249344711684.
+Unchanged root-failure bound. Saves 3.057893672510346 bits (~8.33x).
+Algebraic short-kernel per line log2=84.0333707642 (154.03337 for L lines);
+algebraic short normalization per line 81.1512688335.
+All algebraic long-event work log2=145.1887439843; event bound log2=107.12465.
+The score-hit census now dominates, not long-record maintenance.
+16 boxes: 1600 primitive/960 nonprimitive pairs, 968 long records, 2161 merged
+events, 48 accepted pairs. Same exact correctness check. No yield extrapolation.
+
+Next work toward the full objective
+- Finite relation yield for the actual polynomial/box/smoothness predicate,
+  factorization/ideal labels and primitive filtering, duplicate/retention work.
+- Irreducibility or factor-handling; complete sparse solver beyond products;
+  algebraic square root and its success/unit/character conditions.
+- Improve polynomial choice or justify a tighter root/hit census before claiming
+  the current stage bound competitive. 154.39 is NOT a full security level and
+  NOT a common-unit gap against the 140.1 hardware proxy. The huge memory budget
+  is explicitly separate; it is not a practical implementation proposal.
+- A possibly useful next design (UNPROVED / NOT ADOPTED): fixed smooth
+  nonmonic leading coefficient A=2^h near N^(1/(d+1)), m=floor((N/A)^(1/d)).
+  Expand N-A*m^d into lower powers of m while allowing c_(d-1) to exceed m.
+  Coefficients can be about N^(1/(d+1)) instead of N^(1/d), reducing both norm
+  scales. But must prove exact bounds and account for the other projective chart
+  at primes dividing A; the existing monic p|b skip is invalid there.
+  Could use reverse-polynomial covers for a-unit pairs, with charged congruence
+  normalization. This is a research direction, not a new estimate or theorem.
+- GRH prime-ideal bounds were only searched as a possible census tool (Grenie–
+  Molteni); no theorem was imported, no PDF fully reviewed, no GRH assumption
+  adopted. Prefer algorithmic improvements or exact verified census where possible.
+
+Current verification/operational state
+Both composers are idempotent; 14/39 artifact pins match current files.
+All relevant executable evidence checks pass. New checks did not require
+rerunning unrelated frontend/backend suites because app code is unchanged.
+Private save/readback and anonymous-access rejection verified, bindings hash
+still f63f0070f37edddf5374dec2d1d4cbd42f3f89b0693eaf9226dc5253996d7666.
+Latest QA .local/ram-valuation-sieve-note-qa/report.json: main revision 12 /
+component revision 3, 1440px and 320px, correct exact links, complete editor
+text, no overflow, math errors, JavaScript errors or browser writes. Screenshots
+inspected. A math-inside-bold authoring issue was fixed by ordinary math markup.
+No processes remain pending. No curve adoption, commit, deployment or live-site
+mutation. The user goal remains active and meaningful progress is continuing.
+
+1 DECEMBER — SMALLER POLYNOMIAL, PROVED IRREDUCIBILITY, EXACT BAD PRIMES
+
+The speculative direction above is superseded by a specific construction.
+Files: rsa_nfs_polynomial.py, check_rsa_nfs_polynomial.py,
+docs/evidence/rsa-nfs-polynomial-20261201.json,
+docs/rsa-nfs-polynomial-proof.txt (main section 14).
+For n-bit N coprime to 6, d>=2:
+h=floor((n-1)/(d+1))-2>=2, A=3*2^h,
+r0=floorroot(floor(N/A),d), m=2floor((r0-1)/2), require m>=6d.
+Expand R=N-A*m^d: c0=R mod 3m, remaining quotient expanded in base m,
+scale digits by 3, allowing c_(d-1) to exceed a digit.
+If c_(d-1) is even, subtract 3 and add 3m to c_(d-2).
+Coefficients stay nonnegative; c0 coprime to 6, c_(d-1) odd, other
+coefficients divisible by 3, and A not divisible by 9.
+Reversed polynomial is Eisenstein at 3: irreducibility PROVED.
+0<f'(m)<=dN/m<=N/6: gcd(f'(m),N) verifies the condition or returns a proper
+factor. No heuristic for these prerequisites.
+Uniform coefficient caps use extreme-target m_min,m_max and the decreasing
+ratio A*((m+3)^d-m^d)/m^(d-1), strictly rounded to a multiple of 3.
+Actual coefficient sum is used for the algebraic lower threshold.
+Norm(a-b alpha)=F/A; beta=A alpha is integral with monic
+g(X)=A^(d-1)f(X/A). Norm(Aa-b beta)=A^(d-1)F.
+The known smooth factor A still matters for ideal/parity/sqrt arguments.
+
+For h>ell and primitive pairs: v_3(F)=[3|b]; for even b, v_2(F)=v_2(b).
+Odd b uses the ordinary p=2 cover. Nonprimitive scores only undercount.
+One whole-line descriptor adds G*v_2(b)+[3|b]*floor(G log2 3), with charged
+preparation. Forward covers skip p|b; other p|b cannot divide F.
+Integrated as polynomial_strategy="eisenstein" in both screening accounts.
+Default monic numerical results remain identical; source hashes refreshed.
+Arbitrary claimed coefficient capacities cannot enter the strategy switch.
+
+New check_rsa_nfs_small_polynomial_screen.py and matching evidence:
+185 construction polynomials, 89 parity adjustments, 18040 primitive and
+10600 nonprimitive checks, 185 integral-norm checks, 11 early factors.
+22 complete score boxes, 312 primitive / 232 other pairs, 835 events,
+48 even lines, 34 lines divisible by 3. Per-side exact primitive scores
+and nonprimitive undercounts checked; 3 passing pairs. No yield extrapolation.
+
+3072-bit example d=9,beta=ell=70,G=32:
+h=305, coefficient capacity 312 bits; norm capacities 379/952 bits versus
+monic 413/985. These 34/33-bit savings are NOT security-bit reductions.
+W=30014375452797242186615638617685174896689713866,
+log2W=154.3943460131091.
+M=32967591694447193857294309 bits, log2M=84.76925087316323.
+Root failure=2412931705652849444188899/
+21267647932558653966460912964485513216, log2=-43.00293863985178.
+Smaller capacity examples beta=ell=68: log2W=150.3788427372136;
+beta=68,ell=69: 152.27136283754237. Neither proves enough relation yield.
+Exploratory beta>ell was expensive because many first-prime hits invoke the
+generic long-event iterator. This is a design limitation, not an unavoidable
+RAM-model overhead.
+
+Saved main revision 13, id 05662675-75f5-4a9c-b2b4-53103d44f260,
+sha256 7a52be982fabee77f2f642ec2bf6c3bc452d513cb0937e070cea0b031197d782.
+Body 60865 characters; 10 human sections / 1585 words; 45 current artifact pins.
+Three component pins unchanged (sparse rev1, progression rev1, divisibility
+rev3). RSA-specific construction remains in the main note.
+Composer idempotency, private readback and anonymous rejection verified.
+Bindings hash unchanged:
+f63f0070f37edddf5374dec2d1d4cbd42f3f89b0693eaf9226dc5253996d7666.
+
+Body limit increased 50000->80000 in backend, portable validator and editor
+to retain one longer RSA note. Other explicit field and whole-content caps
+retained. Existing backend boundary/history test and all 19 portable-store
+tests pass. Both old screening checkers and both new checkers pass.
+Only owned localhost preview restarted: PID 29388, port 8018.
+Desktop 1440 / mobile 320 QA passed, screenshots inspected: full editor text,
+maxlength 80000, exact component link, no overflow, math/JS errors or writes.
+No live-site, curve, commit or deployment change.
+
+Status supplied to user: a complete competitive GNFS bound is NOT established
+at any modulus size. RSA-3072 is the worked example; 154.39 is log2 SCREENING
+work only. Mathematical derivations plus executable witnesses, not formal
+proof-assistant certificates. Finite usable-relation yield, complete relation
+processing, full solver, and algebraic square-root/success accounting remain
+substantial obligations. Goal active; not blocked.
+
+Next concrete direction (not yet proved/adopted): SPF table and progression
+marker to filter primitive pairs without per-cell gcd; capture prime/exponent
+labels during existing hits using per-line linked-list pools; copy a bounded
+quota of accepted relations and verify factorizations explicitly. This could
+complete relation collection without an unpriced factoring oracle. Columns
+greater than rows guarantee a nonzero binary dependency without a full-rank
+heuristic. Squarehood/usefulness and finite yield remain separate.
+
+1 DECEMBER — VERIFIED RELATIONS AND EXPLICIT FINITE HEURISTICS
+
+User clarified that conventional GNFS heuristics are acceptable: prove the
+algorithm/cost conditional on those assumptions, rather than mistaking the
+usual open heuristic steps for limitations of the computation model.
+
+New rsa_nfs_relations.py / check_rsa_nfs_relations.py and matching evidence /
+proof text (main section 15) complete a bounded relation collector. An SPF table
+and progression marker filter primitive pairs without per-cell gcd. Per-line
+linked-list pools retain labels/exponents during charged sieve hits. A fixed
+quota of accepted pairs is copied and their factorizations explicitly checked;
+there is no factoring oracle. At r+1 columns the r-row binary label matrix has
+a nonzero kernel by rank-nullity. This proves the two integer products square,
+not algebraic field-squarehood. Extra character rows must increase the quota
+before collection and their construction still needs a work account.
+
+Executable witnesses: 2030 SPF entries; 349524 primitive-mask pairs; ten complete
+boxes / 135412 independent pair checks; 1223 retained relations; two quota
+successes and eight shortfalls; six corrupt-record rejections; bounded root
+exhaustion and early-factor cases; a 216-relation binary dependency with both
+integer products perfect squares. Dense toy elimination is a lemma witness,
+not the proposed costed large solver.
+
+New rsa_nfs_heuristics.py / check_rsa_nfs_heuristics.py and matching evidence /
+proof text (section 16) state H_smooth(eta), a finite lower-tail comparison over
+honest RSA keys for the fixed polynomial rule. A binomial comparison uses a
+proved primitive-pair count and certified lower Dickman enclosures, discounted
+by 2^-eta. Eta 0/2/4 are nominal / fourfold / sixteenfold sensitivities, not
+proved approximation errors. The comparison to actual polynomial values is
+the heuristic assumption; no literal independence theorem is claimed.
+
+The Dickman delay identity gives positive grid sum lower/upper recurrences,
+evaluated with directed 192-bit fixed-point rounding on a 1/1024 mesh. Checks:
+257 exact first-segment points, 77 positive/refined enclosures, 88 primitive
+lower bounds versus enumeration. An independent Sage 192-bit comparison put
+all ten distinct norm/beta values inside their brackets (width 0.022–0.080 bits).
+That auxiliary comparison was read-only and not saved as a separate artifact.
+Primary reference reread: Lenstra, The development of the number field sieve,
+sections 8, 11, 12.6–12.8; the ordinary smoothness, character and useful-factor
+heuristics remain explicitly separated from rigorous deterministic work.
+
+RSA-3072, d=8, beta=ell=69:
+  W=16327583812660745952057318360077661883292135768;
+  log2 W=153.51600367871896.
+  M=59844412145558934687095746 bits; log2 M=85.62941891682576.
+  root-failure log2 bound=-44.534595306633975.
+Under eta=2 the smoothness mean/quota margin is 0.00713674 bits and the
+conditional shortage bound has log2=-51.78594294. Under eta=4 this box fails
+the sufficient-yield test. d=8,beta=ell=68 costs log2 W=151.49968489 but only
+passes the nominal eta=0 model. These are CONDITIONAL COLLECTION results,
+not complete factoring or security estimates. Full solver, character rows,
+algebraic square-root recovery and useful-factor success remain outstanding.
+
+Main note saved privately at revision 14, id
+05662675-75f5-4a9c-b2b4-53103d44f260, sha256
+17bad2579eb06ca2d91fda051ce89277dc45b9a023ba098030808ea3c836d612.
+Body 80538 characters, 12 reader sections / 1876 words, 53 verified artifact
+pins. Three reusable note pins unchanged. Composer idempotency, exact private
+readback and anonymous rejection checked. Backend/editor/portable body limit
+is now 120000; backend history boundary and all 19 portable-store tests pass.
+Desktop 1440 / mobile 320 QA passed for revision 14 and component revision 3:
+full editor text, exact component link, no overflow/math errors/JS errors/writes.
+Finite-heuristics screenshots inspected. Report remains
+.local/ram-valuation-sieve-note-qa/report.json.
+Bindings SHA remains
+f63f0070f37edddf5374dec2d1d4cbd42f3f89b0693eaf9226dc5253996d7666.
+
+Saving exposed the old 2 MiB account-plus-history limit. Only the ignored
+localhost launcher temporarily raises it to 16 MiB. User asked for a realistic
+per-user allowance; recommended 256 MiB including history, with bounded history
+loading and separate request/import limits. See the explicit proposal and cost
+arithmetic in docs/operating-budget.txt. Production/account-cap implementation,
+removal of the 100-revision ceiling and paginated history are NOT done yet.
+No history was discarded; no live-site, curve, commit, resource or deployment
+change. Goal remains active and there is no repeated external blocker.
+
+1 DECEMBER — ACCEPTED STORAGE ALLOWANCE, LOCAL IMPLEMENTATION COMPLETE
+
+User accepted 256 MiB/account including retained history. Supersedes the
+proposal-only capacity status above: notebook_limits.py and migration 0038
+now implement that allowance, remove the 200-note/100-revision account caps,
+and keep import/request size bounds distinct. Saves sum persisted byte counts
+instead of serializing the account's entire history. Detail responses retain
+four recent bodies plus an explicitly selected older revision; history pages
+contain metadata and preserve exact visibility/pins. Full downloads read in
+bounded batches, close their database snapshot before delivery, and remove
+private temporary archives after completion, failure or disconnect.
+
+Own researcher profile -> Notebook storage -> Manage notebook files opens
+usage/download/import tools. CLI adds notebook storage and notebook history;
+export streams a complete archive into a private atomically replaced file.
+Single-file import remains limited to 2 MiB, so a large archive cannot yet be
+restored through that picker; segmented restore is a separate unfinished item.
+
+The synthetic preview's 16 MiB override is removed. A private pre-migration
+backup exists at .local/notebook-before-storage-0038.db. Additive backfill of
+76 revisions preserved every original note/revision field, evidenced by the
+same before/after digest:
+eb905ff20cdf98915a15e5600cc39b9b99c1f58cd2d6ec9b275779f189c2af91.
+Only the owned loopback preview restarted, latest ready PID 47174 / port 8018.
+Main RSA revision 14 and all three reusable component pins are unchanged.
+
+Validation: 1,227 critical workflow checks pass; final 19 targeted capacity,
+CLI and migration checks pass after disconnect cleanup. Notebook 234,
+people/profile 11, statement 53, readable-section 19 and portable-store 19
+frontend checks pass. New PG17 storage/concurrent-save checks are in CI but
+both skipped locally because the fixed disposable service is unavailable.
+An existing general frontend numerical-table precision assertion is unrelated
+and was left unchanged; this is not an all-repository-tests-green claim.
+
+Final browser QA at 1440/320 verified own-profile entry, 1.9 MiB of 256 MiB
+usage, native complete download (1,972,104 bytes / 22 notes / 14 RSA revisions),
+exact latest RSA body, no page errors, no overflow and no mutation requests.
+Both final screenshots inspected. Report .local/notebook-capacity-qa/report.json.
+RSA reader/editor regression QA also passed with the new bounded history.
+Bindings hash remains f63f0070f37edddf5374dec2d1d4cbd42f3f89b0693eaf9226dc5253996d7666.
+No hosted migration/deployment, live-site, curve, resource or cloud-spend change.
+
+Next mathematical work remains the complete sparse dependency solver, then
+character construction and algebraic square-root/useful-factor composition.
+Candidate direction under investigation (not proved/costed/adopted): diagonal
+preconditioning over a small extension of GF(2), scalar Krylov/Wiedemann and
+Berlekamp-Massey with explicit arithmetic, memory and failure bounds. Source
+papers located for reading: Wiedemann 1986, Massey 1969, Kaltofen/Saunders 1991.
+Do not treat the existing matrix-product kernel as a complete solver. No full
+competitive GNFS bound yet at any bitsize. The explicit RSA goal stays active.
+
+1 DECEMBER — FULL BINARY DEPENDENCY SAMPLER AND RSA COMPOSITION
+
+Previous turn made concrete authorized progress by completing the storage
+implementation. This turn adds the complete solver and a charged matrix
+conversion; it is mathematical/authoritative-state progress, not a wait.
+
+New ram_sparse_solver.py, rsa_nfs_dependencies.py, check_ram_sparse_solver.py,
+docs/ram-sparse-solver-proof.txt and dated evidence. For arbitrary binary
+r-by-n M, n>r, sample D,E over GF(2^s), A=M^T D M E. Its rank-rho principal
+characteristic coefficient is a nonzero Cauchy-Binet polynomial of degree
+2rho. With E invertible and this coefficient nonzero, rank(A)=rho and zero
+is semisimple. A Hankel determinant bounds scalar projection loss by n/2^s.
+Berlekamp-Massey plus normalized quotient-by-X evaluation gives Pv; E Pv
+maps to the original kernel. A coefficient bit gives a uniform binary sample
+up to an explicit coupling error <=(2r+2n)/2^s. Verified outputs are always
+valid; accepted outputs are NOT claimed exactly uniform conditionally.
+
+The field is constructed by bounded random monic polynomials with deterministic
+irreducibility tests, failure <=2^-32. Choose s=ceil(log2(128n)); two attempts
+find a nonzero binary dependency with probability >2/3 without a rank or
+genericity heuristic. All phases, memory, transfers and index/control work are
+charged. Scalar s-bit school arithmetic is explicit; no extra power of n is
+introduced, but no constant-factor optimality versus a tuned block solver is
+claimed. Source papers read: Wiedemann1986 sectionII, Massey1969 sectionIII
+and Theorems2–3, Kaltofen/Saunders1991 section2. New finite proof is separate.
+
+RSA conversion: take odd contributions, insertion-sort one reused short list,
+cancel duplicate labels, append sign row. Primitive pairs permit only one root
+label per side/prime. Distinct factors k of x<2^T obey (k+1)!<2^T, giving
+norm capacities412/907 -> distinct counts81/153 -> <=235 entries/column.
+This deterministic compaction costs O(n H^2) with H=1320, independent of the
+matrix dimension's extra powers. The actual label-count+1 collection quota
+is safely padded to public capacities; restrict samples back to original
+columns. No mean-root-count hypothesis is introduced.
+
+RSA3072 d8 beta=ell=69:
+  rows=158661089242253317335; columns=158661089242253317336;
+  s=75; public row capacities retain the conservative d-times-prime census.
+  preparation=5773033924474329810109505542112 bit operations;
+  dependency W=135817879029728278384576886622203479276438654831;
+  collection+dependency W=152145462842389024336634204982281141159730790599;
+  log2 W=156.73607177132794;
+  memory=64921725662400283096018842 bits; log2 M=85.74690372036784.
+  conditional dependency success~0.73291890066 including field setup.
+Under prior H_smooth(eta2), subtract collection/root failures to retain >0.73
+probability of an early factor or nonzero integer-parity dependency. This is
+NOT a complete attack: no character rows, algebraic square root or useful-
+factor conclusion. Additional character rows require more retained relations
+before the same rank-nullity guarantee can be used.
+
+Checker passes:254 exhaustive polynomial candidates;432 bit-multiplication
+witnesses;1 bounded field exhaustion;2 bounded driver cases;27648 exhaustive
+solver draws over256 preconditioners;288 larger random draws;672 recurrence
+cases including nilpotent operators;4095 exact small distinct-factor checks;
+128 parity-compaction cases;1131 ACTUAL collected columns;4 huge symbolic
+accounts. Independent dense elimination is only an oracle, not the costed
+algorithm. New evidence .local/ram-sparse-solver-check.log and
+docs/evidence/ram-sparse-solver-20261201.json. No full-size factoring run.
+
+New private component id86274771-d79b-4c54-8f41-eafc6ca80005 revision1 hash
+c299e33340623b0a5fa44b4997203a97d73efbdaad9a69a698dedf7a1f1ef85e.
+Body19734 chars,5 human sections,6 current artifact pins.
+Main id05662675-75f5-4a9c-b2b4-53103d44f260 revision15 hash
+50390ca9c5e91e1f73b196297b9e60f9581fb4dbb035e87453a7f06de3c3f731.
+Body87675 chars,13 sections/2056 words,58 current artifact pins. Old three
+component pins unchanged; no binding/curve edits. Exact private readback and
+anonymous rejection verified. Desktop1440/mobile320 QA verifies math, exact
+solver link, complete editor body and no overflow/errors/mutations. Initial
+QA used the wrong edit-button name; corrected to the actual Edit label after
+that run terminated, then passed. Final mobile intro/desktop RSA screenshots
+inspected. Report .local/ram-sparse-solver-note-qa/report.json.
+
+User asked whether nearly finished: candid answer is no; character/squarehood
+and algebraic recovery remain substantial, followed by success/comparison.
+User also asked whether this consumes2–3% of the256MiB allowance and whether
+notes are too extensive. Measured local accounting (includes retained trash):
+  Whole account28 notes/83 revisions:2159326 bytes=2.05929MiB=0.80441%.
+  Five-note RSA collection21 revisions:1056444 bytes=1.00750MiB=0.39356%.
+  Five CURRENT versions:228567 bytes=223.21KiB (0.08515%).
+  Main technical text11913 words, overview2056; all five technical texts22327
+  words, reader sections4065. About78% of collection storage is saved history.
+Evidence .local/rsa-notebook-storage-20261201.json. Full-snapshot history and
+earlier designs explain growth; reusable foundations need not recur in every
+new estimate. No automatic pruning/deletion was performed.
+
+Next: Lenstra book section8 reread locally (text lines3292–3478). Its standard
+character premise is that small first-degree prime characters span the dual
+square-class obstruction space; not an unconditional finite theorem. For our
+nonmonic f, choose simple roots at odd primes q>B, so B-smooth relation norms
+ensure nonzero evaluations. Need charge bounded prime/root search and symbol
+evaluation, state finite availability/separation assumption precisely, and
+increase quota BEFORE collection. Existing collector's relation_limit permits
+only reductions, so adding character rows requires a careful explicit extension.
+
+Further recovery direction only, NOT proved/adopted: turn alpha into the
+integral generator beta=A alpha; even sign parity makes leading-coefficient
+denominators square. Multiply chosen factors by a balanced product tree, then
+lift square roots over an unramified finite etale algebra. Enumerating <=2^d
+residue square roots avoids an unjustified irreducible-mod-prime assumption.
+Need rigorous coefficient-height bounds and fast modular multiplication/
+division (school division at huge precision may dominate). Book section9
+discusses inverse-square-root Newton lifting to avoid repeated inversions.
+Do not treat this outline as completed algebraic recovery or an obstacle.
+No new cloud/deployment/production changes. Goal remains active, no blocker.
+
+1 DECEMBER — CONDITIONAL WEBSITE PUBLICATION AND HOSTING READINESS
+- User requests publication for review after completing the RSA work and
+  updating the graph. This supersedes earlier no-deployment scope statements;
+  it does not authorize early publication of an incomplete bound or expanding
+  access to private data. Existing hosted audience is the default.
+- Read-only checks: both public and provider /health return HTTP200/status ok,
+  source09958b267fa1d60ac7a159702f91ae9e1960cc2d. Anonymous private-note access
+  returns401/authentication_required. Latest Release beta run43875325994
+  succeeded2026-11-16 for that same source; preceding three releases succeeded.
+- GitHub identity has WRITE on jz-lu/crucible. DIGITALOCEAN_REGISTRY_TOKEN
+  secret exists, updated2026-10-24; values were not requested or read. Presence
+  and historical success do not establish current token validity/expiry.
+- No doctl/configured DO CLI session found. Browser automation inventory was
+  unavailable; the native browser was actively changing, so dashboard probing
+  was stopped without changing provider settings. Current DB usage/backups,
+  token expiry and app settings therefore remain to be verified before release.
+- No identified user-side blocker to continuing research, and no demonstrated
+  need for a new cloud product or larger app plan. Release preparation still
+  needs the reviewed source/runtime contract, full candidate checks, live
+  schema discovery, migration0038 and any missing predecessors, a fresh backup
+  and restore/rollback compatibility, then the existing publish/promote path.
+  The release workflow does not migrate the database automatically.
+- Recorded Nov16 database allocation is10GiB with configured growth;256MiB is
+  an account allowance, not reserved disk per user. Actual usage must govern
+  capacity changes. No hosting tier/spend/access changes, deploy, hosted
+  migration, commit, push or workflow dispatch performed during this audit.
+- Continue RSA character rows, algebraic square root and complete comparison.
+  Goal remains active; no complete competitive RSA bound is yet established.
+
+1 DECEMBER — CONDITIONAL CHARACTER STAGE AND PACKED DENSE ROWS
+- Previous goal turn made progress by verifying live hosting/GitHub readiness
+  and recording conditional publication authorization; it was not a wait.
+  User then clarified: table hosting/publication until later, do all preparation,
+  and focus on RSA now. No extra access is currently required for research.
+- Added rsa_nfs_characters.py and docs/rsa-nfs-characters-proof.txt. For the
+  nonmonic binary-form order, parity plus the negative-sign row puts each
+  selected product in the even-length group V. A new Sylvester/Hadamard,
+  class-number and unit argument proves dim(V/K*2)<=2543 for RSA3072,d8.
+  This does not reuse the monic source theorem's log2(N) bound.
+- Explicit H_char(lambda): the first kmax+lambda simple degree-one prime
+  characters in B<q<2B exist and span the dual obstruction space except on
+  at most2^-lambda of honest keys with no early factor. This is the ordinary
+  GNFS character-separation heuristic in a finite, uncalibrated form; the
+  idealized uniform-dual calculation motivates but does not prove its tail.
+  lambda32 gives2575 rows. Prime generation, input reduction, root search,
+  derivative tests, symbol powering and all writes have finite accounts.
+- Collector now accepts extra_rows and stops at actual_labels+extra_rows+1;
+  capacities, retention, verification and H_smooth use the enlarged quota.
+  Default zero-extra-row behavior and its previous numerical accounts agree.
+- Extended the generic solver to sparse columns plus a packed dense tail.
+  Transpose products build subset-sum tables; forward products bucket inputs
+  and run the transposed addition circuit. Every table is charged per call,
+  reused per block, and transfers/XORs pay bit costs. Default2^b<=n/128;
+  RSA uses43 blocks of at most60 bits, last55. No new matrix-rank assumption
+  or extra power of matrix dimension. Proof is section10 of the solver note.
+- RSA3072,d8,B=L=2^69 collection+characters+dependency: log2W157.08484900162,
+  log2M85.75990924651 bits, conditional early-factor-or-square-dependency
+  success0.73291890042667 under H_smooth(eta2),H_char(32). Added cost0.34878
+  bits over integer-parity-only156.73607177133. Still excludes computing
+  the algebraic square root, useful-factor success and complete comparison.
+- Character checker passes240 independent discriminants,1024 exhaustive
+  forward/512 transpose products,176 hybrid/expanded solver comparisons,
+  48 all-index cases,12 independent prime/root searches,284 square-necessity
+  checks, bounded shortage/exhaustion/undefined-character paths,68962 actual
+  character entries, and3 huge symbolic substitutions. Actual34-bit example
+  collects1189 relations for1130 labels+58 characters and verifies a216-
+  relation quadratic-field square exactly (4618-bit product coefficients).
+  Its independent quadratic square-root oracle is NOT the costed general
+  recovery algorithm. No large-instance heuristic is validated by this test.
+- Existing solver checker still passes27648 exhaustive draws and all prior
+  recurrence/gate/compaction cases. Existing collector checker passes135412
+  independently enumerated pairs plus349524 primitive-mask pairs and failure
+  cases. Evidence files regenerated, source hashes and note artifact pins checked.
+- Solver private revision2, hash
+  961686817306b489d861ecbeb2a9f018555979f484bca9e24b6896f7ff778885;
+  main RSA private revision17, hash
+  c0d07a0b3c41f379f5795f5ffe697176f4dce89bc894abdb9e3e7cd1e6e1aca2.
+  Main body99193 chars,14 reader sections/2272 words,62 artifact pins.
+  Solver body24972 chars,6 reader sections,8 artifact pins. No new note.
+- Desktop1440/mobile320 QA passes exact links, math, complete editor contents,
+  no errors/overflow/mutations. Visual review found two math expressions inside
+  bold markup rendering as raw TeX; removed that emphasis in revision17 and
+  strengthened the formula-specific check. Corrected screenshots inspected.
+  .local/rsa-characters-note-qa/report.json; .local/rsa-nfs-characters-check.log.
+- Preview bindings remain f63f0070f37edddf5374dec2d1d4cbd42f3f89b0693eaf9226dc5253996d7666.
+  No graph adoption, hosted change, workflow dispatch, commit, push or spending.
+  Active goal remains incomplete, with no external blocker to the next proof.
+
+NEXT RECOVERY DERIVATION — WORKING, NOT YET A COSTED COMPONENT
+A useful height/integrality route avoids a huge inverse discriminant bound.
+Let beta=A alpha, g(X)=A^(d-1) f(X/A), and delta=product(Aa-b beta)=gamma^2.
+Since delta is integral, gamma is an algebraic integer. Define
+  y(X)=sum_j gamma_j g(X)/(X-beta_j), over all embeddings.
+Each coefficient is the trace of gamma times an element of Z[beta], hence
+an integer. Evaluation gives y(beta)=g'(beta)gamma. This directly explains
+both the necessary derivative factor and an integral coefficient bound.
+Cauchy gives |beta_j|<=A+C, and every relation factor has absolute value
+at most(2L-1)(2A+C). With t selected relations, use
+  H_bits=ceil(t*bitlength((2L-1)(2A+C))/2)
+         +(d-1)*bitlength(A+C)+(d-1)+ceil(log2 d)+1.
+Then every coefficient of y has absolute value<2^H_bits, by bounding the
+coefficients of the d products g(X)/(X-beta_j). Taking public t<=quota in
+RSA3072 gives root bound346 bits, factor bound416 bits,
+  H_bits<=33001506562388690543921 (log2H about74.80495).
+This is a BIT-LENGTH capacity, not work or storage already accounted.
+A reconstruction modulus with H_bits+2 bits suffices for centered y.
+The algebra and width formula need their own independent small witnesses
+and formal integration before the main note claims a recovery algorithm.
+
+Continue with an explicit bounded unramified-prime choice, full finite-field
+factorization of g, all <=2^d etale residue-root branches, inverse-square-root
+Newton lifting, exact reconstruction/verification, and rational-side congruence.
+Do not assume an irreducible-mod-prime branch exists. Balanced products and
+fast modular arithmetic are essential. Existing Karatsuba keeps all circuit
+wires; derive reusable linear-space evaluation or appropriate digit-based
+modular multiplication to avoid inflating memory. School division at enormous
+precision may dominate, so it cannot be treated as a unit-cost primitive.
+Then account useful-factor success and the complete common-unit comparison.
+
+1 DECEMBER — GENERAL ALGEBRAIC RECOVERY IMPLEMENTED AND CHECKED
+- User asked for current status; answered that the157.08-bit work figure was
+  an intermediate square-dependency bound, not complete factoring success.
+  Continued the authorized RSA work; hosting/publication stays deferred.
+- Added ram_radix.py: additive Karatsuba convolution of short radix digits,
+  depth-first linear-space scratch, short carry normalization, add/subtract,
+  centered extension and modular halving. No division at total root precision.
+- Added ram_finite_algebra.py: bounded DDF/Cantor-Zassenhaus factorization,
+  finite-field Tonelli-Shanks inverse roots, CRT and sequential enumeration
+  of every branch up to global sign. Exponents are precomputed outside split
+  trials. Bounded failures are proved; no splitting-density assumption.
+- Added rsa_nfs_square_root.py and docs/rsa-nfs-square-root-proof.txt. Select
+  q in(B,2B) avoiding A*Disc(f), using an exact small census or Dusart2010,
+  Theorem6.9(6.6). A finite divisor bound limits algebraic prime tests. The
+  account refuses parameter capacities lacking the proved prime inequality.
+- Derivative numerator y=g'(beta)*sqrt(delta) is integral by a trace argument.
+  Conjugate bounds give finite heights for y and every product-tree node.
+  Balanced products use increasing precision; inverse-root Newton doubles it.
+  Candidate numerators are centered and checked at a separately larger modulus
+  whose difference-height bound makes the accepted square identity EXACT.
+- RSA3072,d8,B=L2^69, previous character-stage column capacity:
+  log2 recovery work146.65629046243;
+  log2 earlier stages+ONE recovery157.08589542659;
+  log2 conservatively summed memory bits86.42261214443;
+  global address95bits;
+  root radix digits478282703802734645565;
+  verification digits970428674382360150699.
+  Recovery adds0.00104642497bits of work and no new GNFS heuristic. Conditional
+  early-factor-or-reconstructed-square success remains0.73291890042667 after
+  subtracting the fresh finite-field search failure. This is NOT a useful-
+  factor probability. Additional recovery attempts must each be charged later.
+- Checker passes4779 exhaustive radix pairs,303 centered extensions,101 halves,
+  200 carry/space cases,23 independently factored finite algebras,342 complete
+  inverse-root seed sets up to sign,782 nonsquare/267 nonunit cases, repeated
+  factors and bounded failures,15 recoveries in degrees2–6, a residue-square
+  nonsquare rejected by exact verification,18 prime-interval censuses, and the
+  large symbolic account. Actual216-relation dependency from1189 retained
+  relations: q4099,1142digits,2321-bit integral numerator agrees with a separate
+  quadratic oracle; identity checked against4618-bit exact product. Oracle is
+  only a checker, not an uncosted step of the general recovery algorithm.
+  Evidence: docs/evidence/rsa-nfs-square-root-20261201.json;
+  log .local/rsa-nfs-square-root-check.log. Proof/code evidence hashes checked.
+- New reusable private component "Recovering algebraic square roots in the
+  bit-RAM model": id2d6fba35-c514-40b0-9f3c-48f18be48efd, revision1,
+  sha25608e5dc3c9c8ae2ed2c13a7acf427416f82f0d370631a4cd1b96c6726473b7210.
+  Body19861chars,6 reader sections,9 artifact pins. It is separate because the
+  radix arithmetic and finite number-field recovery are reusable components.
+- Main note revision18,
+  sha25682aeccfc5bed176ee3f1b8def0f46d54b1a7373fe0c32faca039dbbd95638df3;
+  body103744chars,15 reader sections/2440words,68 artifact pins. Section19 and
+  a readable recovery section cite the exact new component. Existing source
+  and older phase bounds remain scoped rather than being silently overwritten.
+- Local API verifies exact private readback and anonymous denial. Headless
+  desktop1440/mobile320 QA verifies links, rendered math, full editor contents,
+  no page errors, overflow or browser writes. Screenshots inspected:
+  .local/rsa-recovery-note-qa/1440-main.png and320-contribution.png;
+  report .local/rsa-recovery-note-qa/report.json. Preview bindings remain
+  f63f0070f37edddf5374dec2d1d4cbd42f3f89b0693eaf9226dc5253996d7666.
+- No graph change, hosted change, deploy, commit, push or spending. Overall
+  objective remains incomplete; there is no external blocker to the math.
+
+NEXT — RATIONAL PARTNER AND USEFUL DEPENDENCY (NOT YET IMPLEMENTED/PROVED)
+For a selected even t, aggregate verified rational-prime exponents and compute
+R=sqrt(product(a-bm)) modulo N by modular powering, avoiding full integer
+products. Evaluate y at A*m modulo N directly from its signed radix digits.
+The partner is X=g'(A*m)*A^(t/2)*R. Since g'(A*m)=A^(d-2)f'(m) and the
+polynomial construction already checks gcd(f'(m),N), the derivative factor is
+a unit when there was no earlier factor. For honest balanced RSA keys with
+their prime factors>B, smooth rational norms are also units. Then check
+gcd(X+-y(A*m),N). These formulas still need executable/finite-work integration.
+
+Potentially cleaner success argument: on the binary dependency subspace whose
+products are field squares, the class of the modular square-root ratio modulo
+global sign should define a linear functional to F2. Under symmetric difference
+of relation subsets, the overlapping linear factors cancel as squares; rational
+sign differences contribute only a global sign. If this functional is nonzero,
+exactly half the whole kernel is useful. This could combine directly with the
+existing solver's coupling to a uniform kernel sample, without asserting that
+accepted outputs or the four modular roots are conditionally uniform.
+
+Nontriviality is still a real GNFS heuristic to justify; the current minimum
+kernel dimension is only1. A small extra relation surplus could give dimension
+at least32 or33, motivating a finite exceptional-key tail for an otherwise
+random useful functional. Do not silently impose that tail or increase both
+matrix rows and columns so the claimed surplus disappears. Separate actual
+constraint rows from reserved nullity in collector/dependency/yield accounts.
+Read the original NFS useful-dependency heuristic before fixing quantitative
+scope. Then integrate attempts and RSA-KEM recovery and revisit the complete
+comparison. The current157-bit work vs140.12 hardware proxy still does not
+establish the user's5–10-bit target or an unavoidable model limitation.
+
+1 DECEMBER — COMPLETE CONDITIONAL FACTORING/KEM COMPOSITION
+- User clarified again: do not try to prove customary very hard GNFS
+  heuristics unconditionally; use normal heuristics explicitly and keep doing
+  reasonable model/algorithm design. They expressly said to go ahead.
+- New rsa_nfs_factor.py and docs/rsa-nfs-factor-proof.txt (section20) complete
+  the conditional attack account. Given the algebraic-square premise, the
+  ratio image(gamma_S)/(A^(|S|/2)*R_S) modulo global sign defines a LINEAR
+  map from the binary dependency space to the two CRT-sign classes. Proof
+  cancels overlapping factors under symmetric difference. If this map is
+  nonzero, EXACTLY HALF of the whole kernel is useful. There is no assumption
+  of uniform accepted solver outputs or uniformity among four modular roots.
+- Remaining genuine useful-dependency heuristic H_useful(delta_U): on the
+  honest key distribution, the event(no early factor, preceding collection/
+  character premises hold, useful functional identically zero) has probability
+  <=delta_U. Use delta_U1/4. Nullity32 motivates this qualitatively; we do NOT
+  assume a uniform functional or its idealized2^-32 triviality probability.
+  BLP1993 sections8/11 explicitly treat character/useful-dependency behavior
+  heuristically; they do not provide this finite one-quarter number.
+- Added kernel_surplus separately from extra constraint rows in collector,
+  dependency, yield and character accounts. Default1 returns the identical
+  previous numerical account; actual surplus32 adds31 columns and no rows.
+  Enlarged quotas/copies/storage/yield and solver widths are all charged.
+- Rational exponent aggregation gives sqrt(product(a-bm)) modN by powers;
+  y is evaluated directly from signed radix digits, no huge-integer conversion.
+  X=g'(Am)*A^(t/2)*R and Y=y(Am), with g'(Am)=A^(d-2)f'(m). Check congruence
+  and gcd(X+-Y,N), then verify a proper divisor. For honest balanced keys,
+  beta<=floor(n/2)-2 makes smooth rational norms units. Existing initial
+  derivative gcd either gives a factor or makes the derivative a unit.
+- Given a factor, exact release5 KEM recovery uses phi=(p-1)(q-1), the short
+  e65537 inverse to form a private exponent, RSA inversion/re-encryption and
+  KDF3 SHA256. Correct for zero and other nonunit encapsulated integers too.
+- Per-attempt useful success>=1/2-solver_coupling_error-root_search_failure.
+  Shared field construction and fresh bounded attempts give q. Union bounds
+  with earlier bad-key/root events give P>=(1-delta_U)q-c-z-r. Both full
+  recoveries and modular finishes are charged; stop only at a proper factor.
+- WEAKENED finite assumptions also supported: actual smoothness-shortage and
+  character failure may each exceed their nominal comparison by1/100. This
+  removes any need for the extremely small nominal tails to be accurate. The
+  new complete bound subtracts both slacks. They remain uncalibrated finite
+  assumptions, not empirical confidence intervals. Earlier components provide
+  deterministic costs/model quantities; their stronger success theorems are
+  not silently reused under the weaker premises.
+- Earlier d8,B=L2^69, two attempts: log2W157.08694109311,
+  log2M86.42346167550. Success0.54968917526 with zero slack,0.52968917526
+  with both1/100 slacks. A1/2 useful-exception bound gives only0.36645945
+  before slacks and is explicitly insufficient. One attempt also insufficient.
+- scripts/search_rsa_nfs_parameters.py searches936 fixed public choices:
+  degrees6–11,beta60–72,ell62–73, eta2,lambda32,kappa32,delta_U1/4,
+  two attempts,both probability slacks1/100.126 meet half success. Best:
+  d8,beta67,ell70,log2W155.68031192077,log2M85.39942990606,
+  success0.52928788011588. This is a finite-grid minimum, not a global optimum.
+  Hypotheses apply at those exact parameters; optimization does not validate
+  them. The executing algorithm uses the predeclared triple, no per-key search.
+- At that best point collection log2W155.42733414641 (83.916% of total),
+  matrix preparation/solver153.04035449552 (16.043%), one root143.40860440880
+  (two roots together0.0404%). Modular finishing is negligible. Thus after
+  retuning, collection rather than the solver is the primary bottleneck.
+- Checker independently constructs an actual balanced34-bit relation set:
+  N10002200057=100003*100019,1212 relations,1180constraints, surplus32.
+  Gaussian elimination selects only the fixture subspace (not the costed
+  large solver).64 exact quadratic-oracle congruences,32 useful,4096 pairwise
+  additivity checks. Six GENERAL q-adic recoveries exercise useful and trivial
+  cases; examples factor218/216/226-relation subsets, needing2 residue branches.
+  Also12 sampler/subspace draws,144 signed-radix image checks, zero-dependency
+  failure,6 registered3072-bit KEM finishes including nonunits, RFC9690 known
+  answer,5 complete probability/work cases,2 weakened-premise compositions.
+  No full-size factoring run or empirical large-key-tail calibration claimed.
+- Old collector/yield/character/solver checks pass after the surplus change:
+  349524 primitive pairs,135412 independent collection pairs,68962 character
+  entries,27648 exhaustive solver draws and all prior small cases. Existing
+  default numerical accounts are unchanged. Evidence regenerated; six evidence
+  source/proof pin sets checked and all74 main-note artifact pins match.
+  Solver evidence has no source-hash mapping; its note pins the files directly.
+  When only a concluding proof paragraph changed, its non-executable proof
+  hash was refreshed explicitly, without pretending to rerun unchanged code.
+- Saved main note revision20,
+  c556fad5c784b3d7b1f44c9e0e539e0ea3d4821bfed1867d3430645823126e2e,
+  body117605chars,17 reader sections/2921words,74artifact pins. Section20 and
+  readable complete-account/current-cost sections explain all assumptions,
+  weakened tails, complete success, cost breakdown and remaining comparison.
+  Solver revision3 hash35fa7cebc42d5b0b0cdc40c1ec3b51ff384201e2c1109936364a3a2afc05d80b;
+  recovery revision2 hash904ee19981672e65dc0c45c8a19117d58509bd6da5fed976338225c4b3f3f584.
+- Private API readbacks/anonymous denials and binding hash verified. Focused
+  desktop/mobile QA is .local/rsa-complete-note-qa.cjs and output folder.
+  Binding hash remains f63f0070f37edddf5374dec2d1d4cbd42f3f89b0693eaf9226dc5253996d7666.
+  No graph change, deployment, hosted mutation, commit/push or spending.
+- COMPLETE CONDITIONAL ALGORITHM is now established as a research derivation;
+  the overall competitive-bound objective is NOT complete. Still about15.56
+  bits above the140.12 hardware proxy before resolving unlike normalization.
+  This does not prove an unavoidable RAM-model loss.
+
+NEXT COST WORK — CONCRETE LEADS, NOT IMPLEMENTED BOUNDS
+1. Collection currently records factor-list nodes for EVERY score hit, even
+   though exact threshold certificates already identify jointly smooth pairs.
+   At beta67,ell70 the base screen is154.0253bits, algebraic tracing154.5717,
+   rational tracing151.5232; total collection155.4273. A first score/primitive
+   pass could select only the quota's pairs, then a replay could append factors
+   only at those positions. Total retained append entries<=R*(T_R+T_A), rather
+   than all hits in the box. Need explicitly charge replay/event states,
+   selection-mask reads, mapping retained coordinates to output slots, and
+   selected-hit copies/verification. Use two long-event iterator states or
+   another proved replay; do not assume free rewind. Fixed padded per-relation
+   blocks can use concatenated addresses and avoid variable stride multiply.
+   This is an algorithmic improvement with no new number-theory heuristic.
+2. Sparse matrix products conservatively charge16*a or24*a control per entry.
+   Sequential pointer increments may admit an amortized carry implementation
+   and sentinel-delimited columns, while actual row-label gathers still pay
+   their transferred bits. Check this as a concrete bit-RAM program, not a
+   free-word or free-address instruction. At beta69 solver work is ~65% Krylov,
+   ~32% reconstruction, only3% Berlekamp-Massey: optimizing recurrence synthesis
+   alone will barely matter. Retuning changes the dominant phase to collection.
+3. Current finite capacity allows d roots at every prime, although practical
+   factor-base censuses are smaller. Do not prove hard effective Chebotarev
+   just to improve this. Any ordinary finite prime-splitting/census heuristic
+   must be explicit and justified as an added assumption; prefer measured
+   input-conditioned counts or useful algorithm design where possible. Do not
+   silently smuggle a rank/census promise into H_useful or assume a random
+   root count is a rigorous worst-case capacity.
+4. eta0 vs eta2 is a valid sensitivity study, not permission to choose an
+   optimistic density just to hit a desired number. Likewise the hardware
+   proxy has unresolved normalization/extrapolation uncertainty. Distinguish
+   better code, tighter proved accounting and stronger modelling assumptions.
+5. Main body has only2395characters below the120000 ceiling. A substantial
+   reusable masked-replay component could justify a separate note; avoid
+   repeated full-body revisions or unrequested storage/capacity changes.
+
+CHECKPOINT — SELECTED FACTORIZATIONS, 1 DECEMBER 2026
+- The complete conditional algorithm milestone above remains valid. No hard
+  unconditional smoothness/character/useful-dependency proof was attempted.
+- Resolved the all-hit trace bookkeeping lead by an alternative simpler than
+  replay: retain the exact selected coordinates and factor only their two
+  smooth norms over the certified factor base. Both collector strategies are
+  available. The replacement is not always cheaper; costs decide the choice.
+- New rsa_nfs_selected_relations.py and proof derive exact coordinate/label/
+  exponent equivalence. All downstream parities, characters, algebraic factors
+  and useful-functional probabilities therefore remain identical pointwise.
+- Short-divisor restoring division keeps a k+1-bit remainder while processing
+  a t-bit numerator. D(t,k)=t[24(k+1)+16(bitlength(t)+1)+8]
+  +8(t+k+bitlength(t)+2), including register transfers and control. This is
+  O(t(k+log t)), not a full-width quadratic division allowance. No free word
+  arithmetic, hash lookup or factoring oracle is introduced.
+- At most2P+Q divisions per retained pair, Q=T_R+T_A; at mostQ(d+2) residue
+  label checks. Prime groups are merged from the ordered label streams.
+  The old copy/verification costs stay; both obsolete trace banks are removed
+  from actual allocation. The account checks new group/scratch banks fit the
+  old peak envelope, which is retained for downstream address compatibility.
+- A base scan is O(RP), quadratic in factor-base size when R is proportional
+  to P. It is an optional explicit algorithm, not a model-imposed loss; the
+  old traced collector is kept. No claim of optimal reconstruction is made.
+- At d8,beta67,ell70, collection log2W154.07510382771 and complete
+  log2W154.64976846450, saving1.03054345626 bits over the traced best.
+  Success exactly unchanged0.52928788011588 and log2M85.39942990606.
+  Another936-point fixed-assumption search finds126 admissible choices and
+  the same best triple. This remains a finite-grid minimum, not global.
+  Costs: collection67.1442%, dependency preparation/solving32.7731%, both
+  algebraic roots0.08262%. Compared with earlier157.08694, total gain2.43717.
+- New check:32512 exhaustive and200 wide rectangular divisions;180 independent
+  norm factorizations across90 identical retained relations in8 boxes,
+  degrees2–5;7 shortages and1 success; all1212 columns in the actual balanced
+  RSA fixture identical;3 complete probability/account equivalences.
+  No trace nodes are allocated by selected mode. Runtime checks bound division
+  and label census. Default collector regressions and complete factor/KEM,
+  character and heuristic checks rerun successfully after the optional mode.
+- Final evidence: rsa-nfs-selected-relations-20261201.json and
+  rsa-nfs-selected-parameters-20261201.json, plus refreshed original evidence.
+  All NFS evidence source pins and changed-note artifact pins match. Scoped
+  whitespace checks include the untracked source/proof files. No unrelated
+  test/CI claims; unrelated shared-workspace edits are preserved.
+- New private selected-factorization component7091a5a0-081b-4064-ac27-f33d77a9039d
+  revision1 bbca5fae5bf8b868496b8c5dc6046de879a8bcece87f64f290aac7866926dbe9,
+  body7733chars,4 readable sections,8 pins. This reusable smooth-factorization
+  interface and arithmetic lemma justify the separate component.
+- Main05662675-75f5-4a9c-b2b4-53103d44f260 revision21
+  810399dba98f3278ee5a47569e14f5aa29e7762a89f0099188b383775ec80621,
+  body118725chars,18 sections/3021 reader words,79 pins. Section21 links the
+  refinement; earlier traced derivations remain explicitly historical.
+- Solver note revision4 f7c943835a63933098a3c6a4cf089e34b12fc0c21955e911fda052eea8bc1405
+  refreshes only the character-evidence artifact pin. Recovery revision2 and
+  other prior components unchanged.
+- Private API readback and anonymous denial passed. Desktop1440/mobile320
+  headless QA checks exact revision/hash links, rendered math, complete editor
+  contents, no overflow, no page errors and no browser writes. Latest desktop
+  current-cost and mobile division screenshots visually reviewed. Evidence in
+  .local/rsa-selected-note-qa. No native browser interference.
+- Binding hash still f63f0070f37edddf5374dec2d1d4cbd42f3f89b0693eaf9226dc5253996d7666.
+  No graph adoption, hosted mutation, deployment, commit/push or spending.
+- Overall competitive objective still NOT complete: gap14.53 bits to the
+  differently normalized140.12 hardware proxy, before unit reconciliation.
+  No unavoidable bit-RAM loss established. Next useful work is better finite
+  GNFS cost/capacity accounting or more effective algorithm choices, not
+  unconditional proof of its conventional hard heuristics. Candidate leads:
+  tighter proved prime census; sparse traversal control; filtering/large-prime
+  variants with explicit cofactor/merge costs; justified reference units.
+  Average polynomial-root census must remain a separately declared premise
+  unless proved. Do not silently use it as a worst-case capacity reduction.
+  Main body now has1275characters of headroom; avoid unnecessary revisions.
+
+CHECKPOINT — LOCAL GRAPH ADOPTION, 1 DECEMBER 2026
+- User explicitly requested updating the graph and corresponding assumptions.
+  Hosted publication remains deferred. The completed conditional account can
+  now be inspected in the isolated local preview without claiming independent
+  scientific review or satisfaction of the5–10-bit comparison target.
+- New rsa_nfs_curve.py and build_rsa_nfs_curves.py evaluate every configuration
+  independently, retain the cheaper complete account, and never interpolate.
+  Stages8–50 use GNFS; stages1–7 retain the elementary cost. At3072 bits the
+  endpoint remains154.64976846450256 work bits and85.39942990605682 memory bits.
+- Small stages use the maximum of existing proved primitive-pair lower bounds
+  over finite prime cutoffs2 through31. This improves only the yield certificate;
+  no executing sieve, charged work or original arithmetic source was changed.
+  Parameter search uses approximate proxies only for selecting candidates;
+  every plotted value is recomputed by the exact complete account.
+- All points have success>=1/2 under their scoped premises. The complete GNFS
+  valid-key bound is multiplied by1-2^-128 for issued-key validity. The three
+  customary finite GNFS premises are linked separately; validity is also a
+  dependency of elementary stages5–7. Stages1–4 use deterministic primality.
+- New graph artifact analysis SHA256:
+  6e77f5cbb04d21eeb13d00037c4f7fe6548769710fc11fa8f2aa300be46d60a4.
+  New proof supplement docs/rsa-nfs-graph-application.txt derives the per-stage
+  application and validity transfer. Existing baseline catalogue is preserved.
+- Main note05662675-75f5-4a9c-b2b4-53103d44f260 revision23:
+  311abbb0cf92ab3f226ab77f6e885eb73b825f655bb831967345d43d960b1ceb.
+  Body119213chars,20 readable sections,4 canonical premises,2 graph arguments,
+  84 artifact pins. Parameter selections use43 compact list entries because
+  the note renderer does not support Markdown tables. Six component pins are
+  unchanged and displayed alongside it in the owned synthetic preview.
+- Only release5 RSA classical graph bindings changed. Construction/correctness
+  and all quantum bindings remain unchanged. Final binding SHA256:
+  c3356efe43a35f93bffd5d73aca70921004872992d6bb26c0cf744c5e1597351.
+  Installation receipt: .local/rsa-nfs-graph-integration-receipt.json; SQLite and
+  original binding backups retained. Local display approval explicitly records
+  the user's request and the absence of independent scientific review.
+- Validation:93 targeted Python tests and13 RAM frontend checks passed. After
+  the presentation-only fixes, the two scoped pin/replay tests passed again.
+  Final headless QA at1440/320 checks all50 plotted values, exact revision/hash,
+  premise counts0/1/4/4 atStages1/5/8/50, all four assumption destinations,
+  all43 parameter entries and unchanged quantum endpoint. No overflow, page
+  errors, external requests or browser writes. Desktop/mobile screenshots
+  visually inspected. Evidence: .local/rsa-nfs-graph-qa/report.json.
+- Follow-up questions: the >=50% convention is already specified in common.MODEL
+  (success_target=1/2), the comparison design's current scientific requirement,
+  and classical/quantum catalogue checks. These checks enforce declared account
+  consistency; they are not a mathematical proof checker.
+- Recurrent key-generation peak comes from the registered1024-bit implementation
+  boundary: Stage30/994 bits uses the Python probable-prime sampler with96
+  random Miller-Rabin rounds; Stage31/1068 bits uses cryptography/OpenSSL.
+  Retained20-sample medians187.5020625ms and9.417792ms differ by19.91x;
+  corresponding interquartile ranges132.85–297.13ms and7.56–11.41ms. The local
+  measurement report already identifies this transition. The new attack curve
+  does not alter key-generation code or these measurements.

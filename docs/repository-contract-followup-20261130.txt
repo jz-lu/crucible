@@ -1,0 +1,107 @@
+REPOSITORY CONTRACT FOLLOW-UP — LOCAL CHECKPOINT, 30 NOVEMBER 2026
+
+Scope and boundaries
+
+This continues repository-pipeline-audit-20261130.txt. All changes are local.
+No deployment, production database change, new research-note publication,
+scientific approval or new scheme admission occurred. The website checkout
+contains other collaborators' work, which was preserved rather than staged or
+reverted. No commit or push was made for this checkpoint.
+
+The companion repository was cloned into:
+  ../schemes-reproduction-20261130
+Branch: feature/reproducible-attack-contract
+Base: fetched origin/main 2c70ddc
+Original ~/git/crucible-schemes was left intact. The fetched base includes newer
+shared dependency/build and resource-publication fixes than the original audit.
+
+1. A reproducible source contract
+
+New client workspaces contain an optional attack/reproduce.json. It names the
+runtime/version, entrypoint, argument vector, input/output formats and exact
+dependency-file paths. Referenced files must be included in the same immutable
+source snapshot. The reserved manifest is an ordinary file, so the existing
+source SHA-256 binds its bytes without a database migration or changing old
+artifact identities. Old clients and snapshots without a recipe still work.
+
+The standalone client and server validate the bounded contract. The client
+includes the entrypoint and lockfiles automatically and permits explicitly
+selected helper sources. It does not traverse a repository or include local
+credentials/results. A recipe is a declaration, not a proof that the original
+program used that environment. Inspect source and dependency files before
+running; there is no automatic installer, shell expansion or server execution.
+
+The replay download still binds the original public inputs, exact manifest and
+source, even if current registry entries later change. It never creates a new
+challenge. Original-key verification after the round has no scoring effect.
+Candidate keys do not appear in the exported verification receipt. Hash checking
+does not establish independent execution or accuracy of the compute report.
+
+The end-to-end test attaches the real local DH solver and recipe, issues a
+disposable challenge, records a correct answer, closes that round, downloads as
+a different participant, explicitly executes the frozen solver from its source
+directory against the original input, then verifies the key. The website never
+executes it. No live participants, challenges or submissions are involved.
+
+2. General native investigation records
+
+The companion now has a reusable, read-only research auditor and the
+crucible-attack-run-v2 envelope. New runs declare their attempt count, complete
+attack-source inventory, checker/generator file inventory and native runner
+contract. Original public input paths/hashes, exact configuration, package and
+all attempts (including interrupted work) are checked. Filenames and counts are
+not inferred from the first HQC example. The old HQC v1 record and its bytes keep
+their original three-trial interpretation. Unknown versions are rejected.
+
+The auditor can inspect a new run before catalogue registration:
+  python3 scripts/audit_research.py --run PATH/run.json --attack PATH/attack.json
+
+docs/ATTACKS.md in the companion explains both native records and website
+replay. These are distinct envelopes: the website's frozen challenge includes
+its original web manifest, while native investigations bind an archived native
+package. One must not rename fields or substitute regenerated inputs to make
+them interchangeable. No population success-rate claim follows from a count of
+attempts, and repeating a public input does not produce independent trials.
+
+3. RSA candidate reconciliation
+
+The existing RSA v5 candidate now has a hash-inventoried companion archive at
+research/proposals/rsa-kem-v5, including the precise proposal specification,
+50 manifests, source, public conformance inputs, RFC fixture/license, existing
+note, provenance and an executable retained reference checker. This is a copy of
+the existing candidate, not a newly submitted proposal or duplicate research
+note. The source hash is 264b079e27920fe385c0faece71aa1c6aed47ca836bfe6c212e7ccaa07d561a2.
+
+RSA v4 remains current in the companion catalogue. Its native adapter implements
+a different sampler, KDF and private-key codec; promoting it under v5 would be
+incorrect. A v5 native implementation needs a chosen serialization, conformance
+against these exact bytes, independent review and fresh resource measurements.
+The reference's cryptography version is pinned directly, but this is not a
+complete wheel/OS build lock. No runtime benchmark is inferred from arithmetic
+replay. Native admission is deliberately not represented as complete.
+
+Validation
+
+- 181 website Python checks passed: attack recipes, replay API, replay CLI,
+  source snapshots and the general CLI. The first unprivileged run could not
+  bind its disposable HTTP sockets; the loopback-enabled rerun passed.
+- 25 companion checks passed: generic/legacy research records, catalogue,
+  archived evidence and materialization. Tests cover changed source and input
+  hashes, missing inventory, scope substitution, unsafe paths, changed attempt
+  plans, failures/interruptions and other scheme families.
+- Registered research audit passes: three archived proposal candidates, two
+  attack packages, one historical run and its original three attempts.
+- Retained RSA v5 checker runs from the copied candidate source: RFC example,
+  50 profiles, 300 agreement checks and 350 malformed-input rejections pass.
+- Recipe tests were added to portable CI and critical-workflow selections.
+- Focused diff whitespace checks pass. These are scoped validations, not the
+  entire production release gate or an independent mathematical review.
+
+Remaining work
+
+Calibrate the admission policy using exact contracts and useful failure cases.
+Do not use success in a one-hour key-recovery game as the whole KEM security
+notion. Native conformance across all families and the existing local frozen-
+manifest mismatch remain separate findings. Complete the other scheme notes,
+including an elliptic-curve-specific logical quantum attack account. Notes
+style work in the same session is independently recorded in current-work-queue.

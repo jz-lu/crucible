@@ -1,0 +1,59 @@
+# Retain smooth factorizations after selection
+
+## 1. Interface and exact output equivalence
+
+Use the same polynomial, factor-base labels, exact valuation covers, positive box, primitive mask and certified score thresholds as the traced NFS collector. Complete root extraction first. Keep its deterministic line-then-coordinate order and its actual-label-count-plus-extra-rows-plus-surplus quota. On each selected coordinate, reconstruct the two integer norm factorizations by scanning the certified factor-base primes. Do not allocate or append any per-hit contribution list.
+
+Conditional on successful setup, the threshold theorem proves that every selected primitive pair is smooth on both sides. The prime scans below therefore finish with residual value one. For each dividing prime p, primitivity gives either p not dividing b, hence the unique finite label with root a/b mod p, or the proved projective case at 2 or 3. Search only that prime's at most d finite labels and its possible projective label. Reject a missing or ambiguous label. The valuation-cover theorem says that the old contribution multiplicities sum to exactly this prime exponent. Consequently both collectors return identical coordinates, labels and total exponent per label. Coalescing repeated labels does not change any parity column, rational square-root exponent, character evaluation or algebraic linear factor.
+
+This is pointwise equivalence for each polynomial and successful root setup. It preserves the finite smoothness, character and useful-functional premises and their success bounds. No average root census, smoothness independence or uncharged factorization oracle is introduced. Root exhaustion, early factors and quota shortage have the same behavior. The selected factors are still checked by the full existing bounded verifier.
+
+## 2. Rectangular restoring division
+
+Let 0<=x<2^t and 0<p<2^k, with public positive widths t,k. Process the t bits of x from most significant to least significant. Initially remainder r=0 and quotient q=0. At each bit b, form r'=2r+b. Set c to the comparison r'>=p, replace r by r'-c*p, and append c to q. The invariant r<p gives r'<2p<2^(k+1), so only k+1 remainder bits are used. Induction on the processed prefix proves prefix=q*p+r, 0<=r<p. Thus the final pair is exactly divmod(x,p), including x=0, p=1 and k>t.
+
+The numerator and quotient reside in fixed-width register banks. Their shifts and the remainder shift are fixed wiring/permutations under the declared bit-RAM semantics; the new quotient bit and the remainder comparison/subtraction/selection are charged. No variable-position register lookup is required: shift the next numerator bit into a fixed position. With h=bitlength(t), one round needs at most 24(k+1)+16(h+1)+8 operations: remainder compare/subtract/select, the bounded loop counter and flags. Initial/final transfers and zeroing fit 8(t+k+h+2). Therefore
+
+\[
+D(t,k)=t[24(k+1)+16(h+1)+8]+8(t+k+h+2).
+\]
+
+The primitive costs O(t(k+log t)), not O(t^2) when p is short. Registers/scratch are linear in the widths. The Python bit-at-a-time routine is an arithmetic witness of this program, not a timing meter. Its public index loop is represented in the account by the shifting-register implementation just described.
+
+## 3. Bounded factorization of only the retained norms
+
+Write P for the proved prime capacity, R for the quota capacity, r_0 for the label capacity, u=bitlength(r_0), w=ell+1, Q=T_R+T_A, and V=max(T_R,T_A,w+beta+2). The last width contains the signed residue-label product a-b*r. Set a_0=8+bitlength(M_old), where M_old is the old collector's peak envelope.
+
+The finite label streams are ordered by prime within each side. Group consecutive equal primes and merge the two streams and the two projective labels with a constant number of sequential pointers. Each group retains its prime and the offsets/counts of its labels. A padded storage bound is
+
+\[
+M_g=P[s(beta+1)+8s(u)],
+\]
+
+where s(v) is the least power of two at least v. Add 64(a_0+V+u+bitlength(R)+bitlength(Q)+1) scratch bits. This includes fewer than 16 arithmetic registers of width V, fewer than 16 address/group registers of width a_0+u and the bounded output counters. The grouping and cold initialization budget is
+
+\[
+W_g=256(r_0+P+4)(a_0+u+beta+2)+8(M_g+M_{scratch}).
+\]
+
+Bank tags, padded group indices and padded field offsets give fixed concatenated addresses; pointer updates and comparisons are included. This group construction is a merge, not a unit-cost hash table or uncharged sort.
+
+For each retained pair, compute its two positive norms by the existing homogeneous Horner routine. For each group prime and each side, test divisibility. After each successful division, test again until the remainder is nonzero. The product of removed prime factors stays below 2^T on that side, so fewer than T successful divisions occur. There are at most 2P+Q total division calls. Each uses the rectangular bound D(V,beta+1), plus 128(a_0+V+u+beta+2) for transfers, counters and bounded control. The group scan continues even when a residual reaches one; its work is already included.
+
+At most Q dividing groups inspect labels. Allow Q(d+2) checks, each paying MUL(V)+2 DIVMOD(V)+128(a_0+V+u+beta+2). These generic larger arithmetic bounds deliberately overcharge this small term. Norm construction costs at most (3d+8) MUL(V)+256(d+1)(V+w+1). Call the sum W_one. The new collector is
+
+\[
+W_{new}=W_{old}-W_{all\ trace\ lists}+W_g+R W_{one}.
+\]
+
+The old copy budget pays the new retained output appends and offsets; the old verification budget remains in full. All label setup, exact score processing and primitive marking also remain. The allocated memory is M_old minus both obsolete trace banks plus M_g and the new scratch. The account verifies that this fits M_old and retains M_old as its public peak, avoiding any downstream address change. Parameter choices failing that check are refused.
+
+Scanning a factor base of size P for R retained norms is an explicit O(RP) choice. With a quota proportional to the factor base it is quadratic in that size, like the existing sparse dependency stage before logarithmic factors. This is not claimed to be an optimal reconstruction algorithm or an inherent RAM-model overhead. The old traced collector remains available and can be cheaper at other parameters. Choose the declared algorithm by its full finite cost, never by dropping a paid phase.
+
+## 4. Composition and scope of the evidence
+
+For RSA-3072, d=8, B=2^67, L=2^70 and the existing 32 surplus columns, replacing the traced collection lowers the complete account from log2 work 155.68031192077 to 154.64976846450. The complete conditional success remains 0.52928788011588 with both one-percentage-point probability slacks; the conservative peak remains 85.39942990606 log2 bits. This is an algorithm/accounting improvement with the same finite number-theory hypotheses.
+
+The check script compares rectangular division against independent integer divmod; compares complete collector outputs and exponent totals across several polynomial degrees, shortfalls and successful quotas; independently divides each returned norm by its stated primes; and verifies that all 1,212 columns of the balanced small RSA fixture are unchanged. It also checks that the replacement changes only the charged work in the complete probability composition. These are executable corroboration and a written derivation, not a proof-assistant verification or a large-instance calibration.
+
+The parameter search and the comparison against the differently normalized hardware-gate reference remain separate. Neither the local improvement nor a close-looking numerical gap establishes the requested 5–10-bit accuracy.

@@ -1,0 +1,255 @@
+CRUCIBLE — NEXT RESEARCH AND ENGINEERING CYCLE
+30 November 2026
+
+Status
+The user requested all four workstreams below. Their ordering and the detailed
+admission policy are recommendations to evaluate, not implemented policy. This
+record does not admit schemes/curves, publish notes, or authorize a deployment.
+Preserve the current local candidates, collaborators' work and historical data.
+
+1 December user priority and clarification
+The immediate engineering priority is an enduring reference-machine profile and
+an efficient resource-measurement workflow. Attack replay is a different, lighter
+participant requirement: a useful place for code, instructions and original
+inputs, with compute/resource claims self-reported. Independent reproduction is
+optional, not an automated certification hurdle. Preserve available replay tools
+without making them prerequisites for sharing an attack. The resource worker's
+stricter measurement identities do not impose those requirements on participants.
+See the companion repository's docs/REFERENCE-WORKER.md for the local workflow;
+its integration/validation report is reference-worker-checkpoint-20261201.txt.
+
+Working order and reviewable checkpoints
+
+1. Audit the two repositories' scheme and attack contracts.
+   Begin with the website checkout and ~/git/crucible-schemes; reconcile exact
+   source/release/configuration/implementation identities before changing them.
+   Trace specification -> keygen/encapsulation/decapsulation -> serialization ->
+   issuance -> submitted result -> independent replay. Include normal errors,
+   malformed inputs, correctness coverage, resource limits and artifact safety.
+   A successful-key check, replay of a solver, and verification of its resource
+   claim are different results; preserve that distinction in receipts and UI.
+   Exercise original public inputs, pinned solver/dependencies/commands and an
+   independent replay receipt on disposable local examples. Never distribute
+   generator secrets or silently change access to unsuccessful attempts.
+   Inventory old audit findings afresh: the October handoff is evidence of its
+   historical state, not proof that each finding remains open today.
+   Deliverable: current gap/evidence table, smallest necessary fixes, and one
+   reproducible end-to-end scheme/attack example that another agent can follow.
+
+2. Draft and evaluate an admission rule using those contracts.
+   The user proposes a bounded first-pass attack attempt by the best available
+   models/tools, alongside the existing correctness and implementation checks.
+   Admission should normally follow from meeting an explicit, reproducible bar;
+   sufficiently different mathematics/constructions remains an editorial judgment.
+   Test the policy below before setting numerical thresholds or enabling it.
+
+3. Add concrete quantum attack functionality, starting with DH and RSA.
+   User clarification: separate follow-up notes for the two schemes, reusing
+   shared machinery through exact citations. Use conventional circuit/resource
+   accounting, not a bespoke combined quantum/classical score. Primary figures
+   may show Toffoli counts with the other resources retained in the account.
+   Use a separately versioned logical quantum circuit model. Freeze a finite
+   gate basis, initialization/measurement rules, connectivity convention,
+   classical control, uniform circuit generation and any allowed advice.
+   Count all logical operations, peak logical qubits and depth; retain the
+   classical work/storage account. Do not count only the expensive gate type
+   while leaving the rest of the algorithm unspecified. No free qRAM oracle in
+   the initial model; compile coherent lookups or declare a separate model.
+   For each exact configuration, derive the bounded circuit/work resources and
+   success probability for recovery of the complete encapsulated key, including
+   approximation/synthesis errors, retries, verification and the final KDF.
+   Use >=1/2 success as for the current recovery curves; stronger guarantees are
+   welcome. Expected cost alone does not establish a bounded-budget statement.
+   Begin with an auditable conservative Shor-family construction, then improve
+   it. Check literature hypotheses against the actual subgroup, exponent and
+   RSA distributions. Approximate leading terms are not complete finite bounds.
+   Reproduce arithmetic/cost checks locally without claiming that a classical
+   simulation establishes the full quantum algorithm at cryptographic scale.
+   Deliverable: explicit model, proof/accounting note and reproducible DH/RSA
+   curves. Keep classical and quantum units distinct. Physical qubits and
+   elapsed seconds require a separate hardware/error-correction model.
+   Existing qualitative Shor references and Core-SVP estimates are not thereby
+   certified or converted into this model. Retain their evidence identities.
+
+4. Finish the remaining scheme notes one at a time.
+   Carry the accepted Human Explanation / Research details standard through
+   elliptic-curve DH, module lattices, Frodo, NTRU, HQC and McEliece. Choose the
+   next note according to dependency gaps revealed by the audit, rather than
+   multiplying incomplete examples. Finish review of the local DH/RSA candidates.
+   Each note connects the exact construction, implementation and natural stage
+   progression to correctness, security premises and fully accounted attacks.
+   Keep accessible entry sections, pinned detailed proofs/sources, reproducible
+   evidence and explicit missing results. Fix substantive implementation issues
+   instead of documenting unjustified choices as though they were necessary.
+   User clarification: the elliptic-curve discrete-log/DH note must also have
+   its own quantum attack account and curve. Audit the exact curve, subgroup,
+   scalar distribution and encodings used by each supported configuration.
+   Count the applicable point/field arithmetic in logical Toffolis, with qubits,
+   classical processing, approximation errors, finite success and KDF completion
+   retained. Reuse proved generic machinery through exact note citations, but
+   do not substitute the finite-field DH multiplier or curve. Compare with
+   efficient published ECDLP circuits before selecting a representative bound.
+
+Next checkpoint after the DH/RSA quantum work
+The tighter local DH/RSA accounts are sufficient to move to the next workstream;
+further optimizations can be separate, precisely cited improvements. This is a
+development checkpoint, not independent scientific approval or release readiness.
+The concrete contract follow-up is now implemented and checked locally; see
+docs/repository-contract-followup-20261130.txt. It adds the optional frozen
+recipe, a generic run-v2 auditor and an original-input end-to-end solver replay.
+RSA v5 is preserved as a candidate archive with a replayable reference checker;
+native catalogue admission and new resource measurements remain separate work.
+The following paragraph records the scope that led to this checkpoint:
+Finish the concrete scheme/attack-contract gaps from
+docs/repository-pipeline-audit-20261130.txt. In particular, generalize the attack
+run manifest beyond the existing HQC demonstration, add an optional structured
+dependency/entrypoint manifest to the website replay path, and reconcile the
+candidate RSA construction identity with the companion repository. Inspect its
+current state first because collaborators are developing it independently.
+That contributor workflow has now been exercised against a disposable local
+app. The admission draft and offline cost calibration are also complete locally:
+docs/scheme-admission-draft.txt, docs/scheme-admission-screen-prompt.txt and
+docs/evidence/admission-calibration-20261130.json. Five archived native receipts
+were re-audited on a matched comparison profile; two exact small-game examples
+show why passive recovery alone misses confidentiality flaws. On 1 December the
+user accepted the generous resource defaults; they must hold together with the
+security assessment for the same exact reference configuration. No model attack
+screen was run and no admission rule was enabled. Next, evaluate the prompt on
+held-out packets before relying on it. Native-conformance
+gaps and the remaining scheme notes still need their own work; do not restart
+the completed audit or claim those reviews are finished.
+
+ADMISSION POLICY TO EVALUATE
+
+Purpose: decide which new candidates merit a place in the research catalogue.
+The user explicitly understands attack curves as upper bounds. The proposed
+screen uses the strongest relevant attack assessments we have as a heuristic;
+it does not turn failure to find an attack into a mathematical lower bound.
+
+Candidate witness
+- At least one exact parameter configuration aimed at a declared security
+  target, with a specified KEM security notion and explicit assumptions.
+- Separate classical/quantum reference budgets in declared models. A NIST-style
+  reference category is a useful starting point; do not identify AES-128-level
+  comparison with exactly 2^128 elementary operations or a shared quantum count.
+- Complete encoded public-key/ciphertext sizes and declared setup boundary;
+  map-only claims may derive sizes from precise encodings. Numerical admission
+  additionally needs measured costs with pinned implementation/machine/method. Compare
+  reference code fairly: Python versus optimized native code is not a comparison
+  of constructions. Memory and key-generation cost should remain available.
+- Reviewed correctness argument and conformance for the admitted domain, under
+  the current common correctness policy. Easy stages need not meet the endpoint
+  security target; they must still implement the same faithful progression.
+
+One bounded screening run
+- Freeze the exact submission, model/prompt/tool versions and a common research
+  budget. A single run may include literature search, structural analysis and
+  executable tests; it is not just an LLM's unsupported pass/fail opinion.
+- Analyze the meaningful endpoint and scaling, with small cases to expose
+  structure. Use relevant known attacks, not only the proposer's expensive
+  baseline. Do not suppress a known attack because its rigorous plotted account
+  is unfinished; record that gap explicitly in the admission assessment.
+- Assess the declared security notion. Our one-instance full-secret recovery
+  challenge alone does not cover distinguishing or chosen-ciphertext attacks.
+  Quantum algorithms need analytical checks even without executable hardware.
+- Record what ran, its outcomes, resource/assumption scope and omissions. A
+  timeout, unsupported estimator or broken harness is inconclusive. Do not treat
+  missing quantum analysis as infinite quantum work or count model confidence
+  as reproducible evidence.
+- Preserve exact outputs and costs. One initial screen does not require an
+  unbounded review cycle; material revisions get a new identified assessment.
+
+Resource rule
+The user's latest 1 December clarification puts the resource envelope at the
+map-to-main-list transition, not at scientific map inclusion. Prefer a published,
+generous hosting envelope at a common target to requiring
+every new scheme to outperform every incumbent on every metric. Different
+constructions can legitimately exchange larger keys for smaller ciphertexts or
+slower key generation for faster encapsulation. A Pareto comparison is useful
+evidence, but not a universal exclusion rule when assumptions differ.
+The user accepted <=1 MiB public key plus new public setup and <=64 KiB ciphertext
+on 1 December after the reference calibration. Both apply to the configuration
+assessed against the security target for numerical-list feasibility. Map entries
+still disclose costs, including costs outside that envelope. The user subsequently
+requested actual time/memory ceilings. admission-resource-limits.txt proposes
+10 s KeyGen, 1 s Encaps/Decaps and 512 MiB per isolated worker on a frozen
+reference profile. These suggested values are unapproved and unenforced; they
+supersede the earlier timing-only review-trigger recommendation. Trial complete
+operations under actual caps and assess abort/distribution effects before adoption.
+Distinguish
+novel-candidate admission from retaining DH/RSA as quantum-vulnerable references.
+
+Judgment and calibration
+The 1 December direction separates map inclusion from numerical activation.
+Every qualifying reviewed construction that merits a separate entry belongs on
+the full map; a curated homepage subset must not become a hidden admission cap.
+Request numerical challenges additionally (or both uses together). Require a
+short comparison argument naming shared foundations, material differences,
+known reductions/attack transfer and unknown relationships. Do not equate
+distinctness with proof of independent future failures. Ordinary parameter
+definitions in the existing specification are sufficient; no general typed
+parameter language is needed. See scheme-admission-draft.txt for the operational
+requirements specific to numerical admission and the current implementation gap.
+The eight-family comparison in scheme-admission-cases-20261201.txt recommends
+parameter/claim scope and a scaling statement for every proposal, accepting fixed
+settings and finite menus. Do not force a dense ladder to make a scheme qualify.
+For the same reviewed scope, numerical activation adds feasibility evidence, not
+another scientific-merit contest. Added reduced settings remain scientific work.
+
+Novelty is a necessary subjective decision, but whether an attack applies and
+whether the mathematical justification is sound also contain judgment. Aim for
+a reproducible default decision with explicit exceptional/inconclusive cases,
+not an assertion that all remaining scientific judgments became mechanical.
+Keep the current configured reviewer authority until a replacement is agreed.
+
+Before adoption, replay a fixed screen on known broken constructions, established
+reference constructions and genuinely unfamiliar candidates, with exact targets.
+Include poor-correctness examples, deliberately incomplete/expensive attack
+accounts, invalid models and duplicated assumptions. Ask whether the procedure
+finds documented defects, distinguishes uncertainty from success, preserves
+useful tradeoffs and stays within its cost. Compare it with an independent
+expert assessment and test run-to-run variability on held-out examples.
+These tests can show usefulness and failure modes; they cannot measure discovery
+of unknown attacks or establish equivalence to years of public cryptanalysis.
+Do not enable automatic admission merely because the pipeline runs end to end.
+
+Evidence behind the recommendation
+- NIST's PQC security criteria define broad reference-based categories to make
+  performance comparisons meaningful, and distinguish general-use IND-CCA2 from
+  passive-only applications. They do not require a security proof at intake:
+  https://csrc.nist.gov/Projects/Post-Quantum-Cryptography/Post-Quantum-Cryptography-Standardization/Evaluation-Criteria/Security-%28Evaluation-Criteria%29
+- NIST evaluates key/ciphertext sizes, operations, key generation and failures,
+  while recognizing application-dependent performance tradeoffs:
+  https://csrc.nist.gov/Projects/Post-Quantum-Cryptography/Post-Quantum-Cryptography-Standardization/Evaluation-Criteria/Cost-%28Evaluation-Criteria%29
+- Its initial minimum-acceptability rules distinguish entry into public review
+  from eventual standardization:
+  https://csrc.nist.gov/projects/post-quantum-cryptography/post-quantum-cryptography-standardization/minimum-acceptability-requirements
+- The fourth-round report treats confidence in security and diversity of
+  assumptions as substantive judgments, beyond performance measurements:
+  https://nvlpubs.nist.gov/nistpubs/ir/2025/NIST.IR.8545.pdf
+- Gidney/Ekera give concrete quantum resource estimates for factoring and
+  finite-field DLP, with a distinction between abstract circuits and physical
+  assumptions. Their approximate coefficients are not yet our audited bounds:
+  https://arxiv.org/abs/1905.09749v3
+- Roetteler et al. provide reversible-arithmetic/gate-count precedent for ECDLP:
+  https://arxiv.org/abs/1706.06752v3
+- qRAM is coherent access to memory cells; it is an additional primitive whose
+  implementation/cost must be specified, not a synonym for quantum computation:
+  https://arxiv.org/abs/0708.1879v2
+
+Current evidence boundary — updated at the local checkpoint
+The initial audit and independent-replay implementation are recorded in
+docs/repository-pipeline-audit-20261130.txt. Two separate quantum attack notes
+now cite a third reusable arithmetic/resource note. Small reversible circuit
+witnesses, tighter finite resource accounts and 150 exact configuration
+substitutions are recorded in docs/quantum-followup-review-20261130.txt.
+The first excessive quantum counts were replaced locally by in-place arithmetic,
+counted phase-kickback Fourier estimation and paired RSA order samples. The
+earlier evidence remains archived; no claim of best-known attack cost is made.
+The user subsequently requested incorporating the DH/RSA figures into the local
+preview without proposal review. Exact note/analysis bindings now support that
+display; it is not hosted adoption, scientific approval or a best-known attack
+assessment. General proposal-to-figure UI consolidation is still pending.
+No full native measurement matrix, independent mathematical audit,
+new admission thresholds, change of reviewer authority, automated scientific
+screen evaluation, or remaining scheme-note completion is claimed.

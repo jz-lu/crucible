@@ -1,0 +1,190 @@
+## 12. A finite smooth-pair screening stage
+
+The two reusable sieve components now compose into a complete account for one particular screening stage. This is not yet relation collection: the stage makes one line's mask available to a caller, which must pay to consume it, filter primitive pairs, reconstruct factorizations or retain relations. Its correctness needs no smoothness-yield assumption. It is not a reconstruction of optimized lattice sieving.
+
+### 12.1 Public parameters and result
+
+Let N have n bits, d>=2, n>=d^2+2, B=2^beta with beta>=2, and U=L=2^ell with ell>=1. Construct the monic base-m polynomial from section 11, and screen the box U<=a,b<2U with integer weight scale G. Write
+
+\[
+c=\lceil n/d\rceil,\quad a_0=\lfloor(n-1)/d\rfloor,\qquad
+T_R=c+\ell+1,\quad T_A=c+d(\ell+1)+\operatorname{bitlength}(d+1).
+\]
+
+Here T_R,T_A are public bit capacities for the absolute rational and positive algebraic norms. Indeed 2^a_0<=m<2^c, |a-bm|<2^(c+ell+1), and C=sum c_i<(d+1)2^c gives F(a,b)<2^T_A. For each side let T be its public capacity and h=bitlength(GT) its score width.
+
+Use the target's actual C in the algebraic interval [CU^d,C(2U-1)^d], not the coefficient envelope as a lower bound. The rational interval is [(m-2)U+1,(2m-1)U-m]. The implementation requires the following sufficient uniform certificate margins:
+
+\[
+G[\beta-(c-a_0+2)]\ge T_R+1,\qquad
+G(\beta-d)\ge T_A+1,
+\]
+\[
+G(a_0-1+\ell)>T_R,\qquad Gd\ell>T_A,\qquad a_0\ge2.
+\]
+
+The rational ratio is below 2^(c-a_0+2); the algebraic ratio is below 2^d. Thus these margins imply the integer threshold certificates of section 11 for the actual intervals, and positive thresholds. Exact powers and comparisons construct/check the certificates; the executing program does not obtain free real logarithms.
+
+For every primitive pair gcd(a,b)=1, conditional on successful bounded root extraction, the emitted mask is one if and only if BOTH norms are B-smooth. For a nonprimitive pair, the score may undercount primes dividing b. This can cause false negatives but cannot cause a false positive. A mask alone does not certify primitivity, irreducibility, useful matrix rank or a recovered RSA key.
+
+### 12.2 A proved prime census
+
+Split primes into bins 2^j<=p<2^(j+1), 1<=j<beta. The endpoint B is composite. Use
+
+\[
+P_1=2,\qquad
+P_j=\min\{2^{j-1},\lfloor2^{j+1}/j\rfloor\}\quad(j\ge2).
+\]
+
+These are upper bounds, not prime-density heuristics. For m=2^j, every prime m<p<=2m divides the central binomial coefficient binom(2m,m). Their product is at most that coefficient, which is less than 4^m. Since each is greater than m, their number is at most floor(2m/log2 m). Also at most m/2 odd integers occur. For j>=2 both power-of-two endpoints are nonprime, so these bounds apply to the stated bin. Handle 2 and 3 directly.
+
+Generate primes by a deliberately simple deterministic test. Set J=2^ceil(beta/2) and k=beta+1. For each candidate 2<=p<=B test all divisors 2<=v<=J, performing division only when v<p. Every composite candidate has a proper divisor no larger than sqrt(B); a prime has none. No primality assumption is made. The finite budget is
+
+\[
+W_{\rm primes}=BJ[\operatorname{DIVMOD}(k)+32(k+1)]
++32B(k+1)+64k+64.
+\]
+
+The linear allowances include comparisons, loop counters and flags. Process each confirmed prime immediately; a B-bit primality array is unnecessary. This elementary setup is slow asymptotically, but its finite contribution is explicitly visible below.
+
+### 12.3 Prime-power coverage and setup
+
+For one side let D=1 for f_R(X)=X-m, or D=d for the algebraic f. Both are monic and hence primitive modulo every prime. For each p<=B construct the compact weighted cover through
+
+\[
+K_p=\lfloor\log_p(2^T-1)\rfloor.
+\]
+
+Powers are formed and compared as integers. At most floor((T-1)/j)+1 multiplication/comparison steps determine this cap; reserve these in the cover's generous per-edge action allowance. There cannot be a larger valuation of a positive norm below 2^T. For a bin j, K_p<=floor((T-1)/j), and the cover has at most D records at each depth. Thus a public retained-record capacity is
+
+\[
+K=\sum_{j=1}^{\beta-1}P_jD\lfloor(T-1)/j\rfloor,\qquad
+u=\max(1,\operatorname{bitlength}(K)).
+\]
+
+Use the pinned polynomial-divisibility component's setup account with degree D, prime bit capacity j+1, input coefficient capacity c, valuation cap floor((T-1)/j), and at most P_j calls. Sum its finite work and failure bounds over bins and both sides; reuse its local work banks between calls. Conditional failure bounds apply to adaptive calls with fresh random bits, so a union bound is valid. The rational linear case has no splitting or sampling failure.
+
+Append records sequentially to global banks. Each existing record stores p, t=U mod p, R, q=p^e, s=(UR-U) mod q, its weight nu*w_p, an existence bit and a width tag. The tag selects a public fixed-width normalization body; a flat record counter avoids an unpriced multiplication to find a variable-sized bucket. Unused capacity has a cleared existence flag and emits an inactive descriptor without reading its unset fields.
+
+For width w=ell+1 and v=max(T,w), charge each capacity slot by
+
+\[
+I_{\rm rec}=3\operatorname{DIVMOD}(v)+\operatorname{MULMOD}(v)
++2\operatorname{MODADD}(v)+\operatorname{MUL}(h)
++32v+8h+\operatorname{LOOP}(u).
+\]
+
+Two reductions find U mod p and U mod q; modular multiplication/subtraction give s, and the remaining division is spare capacity. The small multiplication forms nu*w_p. Transfers, scanning the modulus width, tags, flags and appending fit the linear terms and the additional counter allowance. The total retained-record initialization allowance is
+
+\[
+K(I_{\rm rec}+8u)+8K+64(v+u+1).
+\]
+
+The separate cover account already pays for generating local R,q,nu records, so copying them is not free but their construction is not repeated on each line. The padded retained banks occupy
+
+\[
+K[5s(T)+s(h)+s(u)+1]
+\]
+
+bits, where s(x) is the least power of two at least x. Width tags count toward storage.
+
+### 12.4 All line work, including large moduli
+
+At depth e in bin j, an actual record has q=p^e<2^T and needs no more than
+
+\[
+\kappa_{j,e}=\min\{T,e(j+1)\}
+\]
+
+bits. Because its start is the least residue, it has at most
+
+\[
+H_{j,e}=2^{\max(0,\ell-je)}
+\]
+
+hits per line. For q<=L this follows from ceil(L/q)<=ceil(L/2^(je)); for q>L there is at most one hit. Normalize that latter case to a zero-or-one-hit progression of step L, as proved in the component. Its normalized step uses at most min(kappa,w) bits.
+
+Consequently the whole side has public per-line bounds
+
+\[
+H=\sum_{j,e}P_jD H_{j,e},\qquad
+V=\sum_{j,e}P_jD H_{j,e}\min(\kappa_{j,e},w),
+\]
+
+where e runs from 1 through floor((T-1)/j). Empty capacity may be included in these upper sums. Use the progression kernel ONCE for the whole side: it clears the score array once per line, not once per bin.
+
+For an existing record, update t and s using t+1 mod p and s+R mod q, with two charged modular additions. Tests for p|b and large q, descriptor transfers, width-tag dispatch and record-counter control fit
+
+\[
+D_{\rm line}(\kappa)
+=56\kappa+16\max(\kappa,w)+8w+2h+24u+96.
+\]
+
+Summing P_jD D_line(kappa) gives the preparation cost. Then use the exact progression budget from section 10 with (L,h,K,H,V). It includes all descriptor reads, validation, score updates, clearing and kernel control. Score overflow cannot occur because every partial score is a nonnegative undercount of the full integer-log score, which is below GT<2^h.
+
+Write W_side for cover setup plus retained-record initialization plus L times the sum of line preparation and the kernel. This also pays for the final line's unnecessary counter updates, making the envelope uniform. Retained record memory and the kernel's separate padded descriptor/score banks are both counted.
+
+### 12.5 Remaining screening setup and final scan
+
+Compute each exact weight once per prime, reusing it on both sides. With b=j+1 and z=Gb+1 bits, binary powering p^G takes at most 2 bitlength(G) multiplications of z-bit integers plus 64z transfers/control. Sum this budget against P_j.
+
+For the base-m polynomial, let w0=n+d+2. Binary search takes at most c+1 trials in [0,2^c). Computing a trial's d-th power by d multiplications fits w0 bits, even at the endpoint. Charge per trial
+
+\[
+d[\operatorname{MUL}(w0)+\operatorname{LOOP}(w0)]
++4\operatorname{ADD}(w0)+2\operatorname{MUX}(w0)+\operatorname{LOOP}(w0).
+\]
+
+The comparisons for the binary search fit the ADD allowance, which dominates the comparator. Extract d+1 base-m digits with successive divisions, allowing (d+1)[DIVMOD(w0)+3w0+LOOP(w0)], plus n+64w0 input/setup work. This stage makes no irreducibility claim.
+
+Threshold preparation uses z0=G T_A+1 bits. The allowance
+
+\[
+8(\operatorname{bitlength}(G)+1)\operatorname{MUL}(z0)
++128(z0+dT_A+n)
+\]
+
+covers the two endpoints' G-th powers for each side, norm-interval endpoint construction, coefficient sums, scans, shifts and integer certificate checks. In particular, build (2U-1)^d by d repetitions of x -> (x << (ell+1))-x, so its construction fits the linear 128dT_A term; then multiply by C within the spare multiplication allowance. Public powers of two use fixed wiring; target-dependent powers and arithmetic are charged. Only setup computes the intervals, not every cell's full norm.
+
+For each cell, read the two scores, compare them with their thresholds and write the conjunction into a line mask. Charge 9(h_R+h_A)+8 per cell: h bits read plus an at-most-8h comparator on each side, conjunction/write and amortized scan control. Thus
+
+\[
+W_{\rm scan}=L^2[9(h_R+h_A)+8].
+\]
+
+The outer line loop costs at most 16L(w+1)+32w+32. Total screening work is the sum of the two W_side budgets, prime generation, weight generation, base polynomial, certificates, scan and outer control. The executable formula adds the two sides' retained/kernel memory, L mask bits, the largest reused cover workspace, and 128(n+z0+w+bitlength(sum P_j)+1) scratch bits. All resident input/working allocations are included; arbitrary consumer storage is not.
+
+### 12.6 A concrete conservative account and its limitation
+
+For n=3072, d=9, B=U=2^70 and G=32, with 128 split trials and 128 rejection draws, the current formula gives
+
+\[
+W_{\rm screen}=248565261366215827628645171560138427927806407358,
+\quad \log_2W_{\rm screen}=157.4442451440,
+\]
+\[
+M_{\rm screen}=24967919877025465561718058\ {\rm bits},
+\quad \log_2M_{\rm screen}=84.3682780049.
+\]
+
+The proved root-extraction failure bound is
+
+\[
+{5112531003070201309622499\over
+42535295865117307932921825928971026432}
+<2^{-42.91}.
+\]
+
+No heuristic assumption is used for this stage. The budget is not a lower bound: its worst-case degree-per-prime record capacity and eager maintenance of all prime-power records make it conservative. In this example algebraic line preparation alone has per-line log2 cost 87.1795; the algebraic progression kernel has 84.5817. Maintaining prime-power records on every line dominates. Prime generation has log2 cost 123.3498, and algebraic cover setup 131.8892.
+
+These figures identify a concrete design/cost obstacle before any relation-yield claim. They do not establish an unavoidable overhead of the bit-RAM model. Nor may 157.44 be compared as an achieved RSA security gap to the differently normalized 140.1 hardware proxy: the former is only a screening-stage upper bound, while a complete attack and common-unit comparison are still missing. The displayed memory is also a very large mathematical allocation, not a practical implementation proposal.
+
+### 12.7 Checks and remaining factoring obligations
+
+Run:
+
+    python scripts/check_rsa_nfs_screen.py --check docs/evidence/rsa-nfs-screen-20261201.json
+
+The end-to-end witness constructs primes, base-m polynomials, integer certificates and complete weighted covers for 16 small boxes. It checks exact classification of 1600 primitive pairs and absence of false positives among 960 nonprimitive pairs, with 48 accepted pairs overall. Fourteen prime-bin counts fit the proved elementary bound. Actual small progression budgets fit the public envelopes. These cases validate the composition but supply no extrapolated large-instance relation yield.
+
+Before an RSA attack follows, account for primitive filtering, factorization/ideal labels of accepted norms, relation retention and duplicates, irreducibility or factor handling, useful dependencies, the whole sparse solver, algebraic square roots and verified KEM recovery. Any yield or dependency hypothesis must specify the actual finite experiment and tail event needed. The component failure probability proved here does not settle those number-theoretic premises.

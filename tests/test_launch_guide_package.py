@@ -6,14 +6,25 @@ import json
 import pytest
 
 from scripts import package_launch_guides as package
-from scripts.prepare_launch_guides import prepared_guides
-from scripts.package_scheme_dossiers import preserve_history
+from scripts.package_scheme_dossiers import contents, preserve_history
 
 
 def inputs():
     workspace = json.loads((package.ROOT / "web/map/notes.json").read_text())
-    bindings = json.loads((package.ROOT / "crucible/data/scheme_note_bindings.json").read_text())
-    return workspace, prepared_guides(), bindings
+    # These are archived guide-packaging unit tests. The live research release
+    # no longer features these guides or regenerates them from current prose.
+    # CI separately reruns their historical source checks in the retained tree.
+    workspace["notes"] = [n for n in workspace["notes"] if not n["id"].startswith("research-")]
+    rows = json.loads((package.ROOT / "crucible/data/scheme_note_presentations.json").read_text())["releases"]
+    bindings = {"releases": [{"note": row["source_note"]} for row in rows.values()]}
+    guides = [{"id": name, "content": contents(next(n for n in workspace["notes"]
+        if n["id"] == "launch-" + name)["revisions"][-1])} for name in sorted(package.GUIDES)]
+    # Recreate only this generator's original editorial selection for its tests.
+    featured = {row["note"]["id"].removeprefix("curated:") for row in bindings["releases"]} | {"launch-" + name for name in package.GUIDES}
+    workspace["extensions"]["editorial_selection"]["archived"] = {
+        n["id"]: "Historical archived note." for n in workspace["notes"] if n["id"] not in featured}
+    workspace = package.package(workspace, guides, bindings, created_at=0)
+    return workspace, guides, bindings
 
 
 def test_repeated_packaging_is_identical_and_a_guide_revision_retains_all_citations():

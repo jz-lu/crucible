@@ -36,7 +36,7 @@ for (const width of [1440, 390]) test(`an unlinked GitHub callback offers a work
   await expect(page.locator('#auth-github-error')).toBeHidden();
   await page.locator('#auth-password').fill('Synthetic browser fixture password');
   await page.locator('#auth-submit').click();
-  await expect(page.locator('#account-handle')).toHaveText('browser_alice');
+  await expect(page.locator('#account-handle')).toHaveAttribute('href', '#person/browser_alice');
   await expect(page.locator('#auth-dialog')).not.toBeVisible();
   expect(writes).toEqual(['/api/auth/login', '/api/auth/login']);
 });
@@ -58,7 +58,7 @@ test('a changed profile refresh retains native keyboard focus without interrupti
   await page.evaluate(() => loadPerson('browser_alice', {preserve: true}));
   await expect(summary).toBeFocused();
   await expect(page.locator('#personal-records')).toHaveAttribute('open', '');
-  const outside = page.locator('#account-menu-trigger');
+  const outside = page.locator('#account-handle');
   await outside.focus();
   await page.evaluate(() => loadPerson('browser_alice', {preserve: true}));
   await expect(outside).toBeFocused();
@@ -76,7 +76,7 @@ test('GitHub return opens the requested page without a continuation round trip',
   await page.locator('#access-sign-in').click();
   await page.locator('#auth-github').click();
   await notebookReady(page);
-  await expect(page.locator('#account-handle')).toHaveText('browser_alice');
+  await expect(page.locator('#account-handle')).toHaveAttribute('href', '#person/browser_alice');
   expect(requests).toContain('/api/auth/github/callback');
   expect(requests).not.toContain('/api/auth/github/pending');
   expect(new URL(page.url()).hash).toBe('#notebook');
@@ -216,7 +216,7 @@ test('a response authorized for Alice cannot reappear after logout and Bob signs
   } finally {pending.release(); await pending.delivered; await pending.remove();}
   await expect(page.locator('#nb-note-list')).not.toContainText('Alice browser-only private note');
   await expect(page.locator('body')).not.toContainText('ALICE_PRIVATE_BROWSER_BODY');
-  await expect(page.locator('#account-handle')).toHaveText('browser_bob');
+  await expect(page.locator('#account-handle')).toHaveAttribute('href', '#person/browser_bob');
 });
 
 test('notebook Back restores visible focus and changing linked filters survives navigation', async ({page}) => {

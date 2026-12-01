@@ -31,7 +31,7 @@ for (const width of [1440, 390]) test('one shared link admits a verified new acc
   await page.locator('#access-code-form button[type=submit]').click();
   await expect(page.locator('#auth-title')).toHaveText("You're in.");
   await page.locator('#auth-enter').click();
-  await expect(page.locator('#account-handle')).toHaveText('shared_signup_' + width);
+  await expect(page.locator('#account-handle')).toHaveAttribute('href', '#person/shared_signup_' + width);
   await expect(page.locator('#home-workspace')).toBeVisible();
   await expect(page.locator('#signup-links-button')).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -53,7 +53,7 @@ test('an existing member opening a shared link returns to their workspace', asyn
   await expect(page.locator('#notebook-workspace')).toBeVisible();
   await expect(page).not.toHaveURL(/#signup/);
   await expect(page.locator('#auth-dialog')).not.toBeVisible();
-  await expect(page.locator('#account-handle')).toHaveText('browser_alice');
+  await expect(page.locator('#account-handle')).toHaveAttribute('href', '#person/browser_alice');
 });
 
 test('closing a pending email request leaves signup usable and ignores the old response', async ({page}) => {

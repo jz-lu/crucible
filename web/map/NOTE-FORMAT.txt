@@ -613,3 +613,33 @@ authorship from the account submitting them. The human editor offers one choice;
 API creation/revision rejects contradictory labels, but permits no declaration.
 Historical imports and exact retries preserve the original bytes. No author
 identity or label is inferred from the account, import, or missing declaration.
+
+Math in human-facing Markdown
+
+Use $x^2$ for inline math and $$x^2$$ for a display equation. Display
+equations may span multiple lines, with $$ on its own opening/closing lines.
+The existing \(x^2\) and \[x^2\] forms remain supported. Single-dollar
+expressions stay on one line, with no whitespace just inside the delimiters
+and no digit immediately after the closing dollar. Escape a literal dollar
+as \$; code spans and fenced/indented code remain literal. This is bounded
+KaTeX syntax, not a full LaTeX document compiler. Source text and exact
+revision citations are unchanged by rendering.
+
+Links from an explanation to its full derivation
+----------------------------------------------
+Use an ordinary Markdown heading link, for example:
+
+  [Full derivation](#theorem-honest-agreement)
+
+This resolves a unique heading "Theorem: honest agreement" in the SAME saved
+revision, across Human Explanation and Research details. The reader generates
+an exact note/revision/hash/passage URL and opens the right view. There is no
+latest-revision substitution and no self-referential content hash to author.
+The slug is NFC, lowercase, punctuation removed except underscore/hyphen,
+then whitespace trimmed and collapsed to hyphens; Unicode letters/digits stay.
+Duplicate or missing headings disable the link rather than choose a target.
+Use the existing exact passage citation when a heading is ambiguous. External
+citations retain their exact source/revision; this shorthand does not register
+an assumption or change access. For application routes use /#home, /#notebook?
+etc., not a bare note-heading fragment. Rename the local link if its heading
+changes. The rigorous claim remains the detailed passage, not its explanation.

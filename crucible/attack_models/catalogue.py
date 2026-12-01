@@ -15,6 +15,15 @@ SOURCE_PATHS = frozenset({
     "scripts/build_ram_attack_notes.py",
 })
 
+# Independently versioned candidate analysis. Frozen historical accounts retain
+# their original source set and file, and are never regenerated incidentally.
+CANDIDATE_PATH = PATH.with_name("rsa_v5_attack_curves.json")
+RSA_NFS_PATH = PATH.with_name("rsa_nfs_attack_curves.json")
+CANDIDATE_SOURCE_PATHS = frozenset({
+    "crucible/rsa_v5.py", "crucible/attack_models/rsa_standard.py",
+    "crucible/attack_models/common.py", "scripts/check_rsa_v5_attack.py",
+})
+
 
 def digest(value):
     return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()).hexdigest()
@@ -39,8 +48,8 @@ def _check_sources(expected, signatures):
     return True
 
 
-def _verify_sources(hashes):
-    if not isinstance(hashes, dict) or set(hashes) != SOURCE_PATHS:
+def _verify_sources(hashes, allowed=SOURCE_PATHS):
+    if not isinstance(hashes, dict) or set(hashes) != allowed:
         raise ValueError("Unrecognized attack accounting source identity")
     expected = tuple(sorted(hashes.items()))
     if any(not isinstance(value, str) or len(value) != 64 for _, value in expected):
@@ -55,7 +64,9 @@ def _verify_sources(hashes):
 
 
 def for_release(scheme_id, version, *, path=None, expected_manifests=None):
-    path = Path(path or PATH)
+    candidate = (scheme_id, str(version)) == ("rsa-kem", "5")
+    path = Path(path or (RSA_NFS_PATH if candidate and RSA_NFS_PATH.exists()
+                        else CANDIDATE_PATH if candidate else PATH))
     if not path.exists():
         return None
     stat = path.stat()
@@ -65,10 +76,14 @@ def for_release(scheme_id, version, *, path=None, expected_manifests=None):
     model_digest = digest(MODEL)
     if digest(data["computation_model"]) != model_digest:
         raise ValueError("Attack computation rules do not match their current model identity")
-    _verify_sources(data.get("source_sha256"))
     row = data["releases"].get(scheme_id + "@" + str(version))
     if row is None:
         return None
+    conditional_nfs = candidate and row.get('analysis_kind') == 'finite-conditional-gnfs-with-elementary-fallback'
+    if conditional_nfs:
+        from .rsa_nfs_curve import SOURCE_PATHS as nfs_sources, MODEL_ID as nfs_model, PREMISES
+    _verify_sources(data.get("source_sha256"), nfs_sources if conditional_nfs
+                    else CANDIDATE_SOURCE_PATHS if candidate else SOURCE_PATHS)
     value = {key: item for key, item in row.items() if key != "analysis_sha256"}
     if (row.get("analysis_sha256") != digest(value) or row.get("scheme_id") != scheme_id
             or str(row.get("version")) != str(version)):
@@ -104,6 +119,13 @@ def for_release(scheme_id, version, *, path=None, expected_manifests=None):
                 or sum(int(x) for x in point["breakdown"].values()) != work
                 or point["success_lower_bound"] != "1/2"):
             raise ValueError("Invalid attack work account")
+        if conditional_nfs:
+            from fractions import Fraction
+            expected_premises = ([p['id'] for p in PREMISES] if point['model_id'] == nfs_model
+                else [PREMISES[-1]['id']] if int(point['profile_id'].rsplit('-', 1)[-1]) >= 5 else [])
+            if ([p.get('id') for p in point.get('assumptions', [])] != expected_premises
+                    or Fraction(point['analysis_success_statement']) < Fraction(1, 2)):
+                raise ValueError('Conditional RSA point has missing premises or insufficient success')
     if expected is not None and seen != set(expected):
         raise ValueError("Attack analysis does not cover the exact registered profiles")
     return deepcopy(row)
@@ -114,7 +136,9 @@ def presentation(row):
     return {"format": "crucible-ram-attack-comparison-v1", "scheme_id": row["scheme_id"],
             "version": row["version"], "computation_model_id": MODEL_ID,
             "analysis_sha256": row["analysis_sha256"],
-            "explanation": "Reproducible baseline work bounds for shared-key recovery with at least 50% success under the linked premises. These are not best-known attack costs or security lower bounds.",
+            "explanation": ("Reproducible attack work bounds for shared-key recovery with at least 50% success under the linked premises. These are not best-known attack costs or security lower bounds."
+                if row.get('analysis_kind') == 'finite-conditional-gnfs-with-elementary-fallback' else
+                "Reproducible baseline work bounds for shared-key recovery with at least 50% success under the linked premises. These are not best-known attack costs or security lower bounds."),
             "models": row["models"],
             "estimates": [{key: point[key] for key in (
                 "profile_id", "model_id", "bits", "work_bound", "memory_bits", "memory_log2_bits",

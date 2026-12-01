@@ -6,8 +6,10 @@ async function start(page,actor){
  await useDataSaver(page);await page.goto('/#home');await signIn(page,actor,{navigate:false});await enter(page);
 }
 async function enter(page){
- await page.locator('#home-get-started').click();
- for(const text of ['Start with a scheme.','Understand what you’re testing.','Choose a stage.']){await title(page,text);await next(page);}
+ // Exercise the challenge coach independently of the read-only site tour.
+ await page.goto('/#challenge');await expect(page.locator('.kem-name')).not.toHaveCount(0);
+ await page.evaluate(()=>{const scheme=state.schemes.find(item=>item.id==='teaching-dh-kem');askChallengeGuide(document.querySelector('#catalogue-title'),scheme,orderedProfiles(scheme)[0]);});
+ await page.locator('#challenge-start-guided').click();
  await page.waitForFunction(()=>!state.challengeLoading);await title(page,'Let’s try a challenge.');
 }
 async function geometry(page,label,testInfo){
@@ -22,7 +24,7 @@ async function geometry(page,label,testInfo){
 for(const [width,actor] of [[1440,'alice'],[390,'bob'],[320,'formsdesktop']])test('agent-first guide is reversible, unobstructed and restarts without reissuing at '+width+'px',async({page,context},testInfo)=>{
  await page.setViewportSize({width,height:900});await page.emulateMedia({reducedMotion:'no-preference',colorScheme:width===390?'dark':'light'});await context.grantPermissions(['clipboard-read','clipboard-write']);await start(page,actor);
  const posts=[];page.on('request',r=>{if(r.method()==='POST')posts.push(new URL(r.url()).pathname);});
- await geometry(page,'first',testInfo);for(const text of ['Choose a stage.','Understand what you’re testing.','Start with a scheme.']){await back(page);await title(page,text);}await back(page);await expect(page).toHaveURL(/#home$/);expect(posts).toEqual([]);
+ await geometry(page,'first',testInfo);await back(page);await expect(page).toHaveURL(/#home$/);expect(posts).toEqual([]);
  await enter(page);await next(page);await title(page,'Connect your agent.');const id=await page.evaluate(()=>state.challenge.id);expect(posts.filter(p=>p.startsWith('/api/challenges'))).toHaveLength(1);
  await page.getByRole('button',{name:'View prompt',exact:true}).click();await expect(page.locator('#agent-instructions')).toBeVisible();expect(await page.locator('#agent-instructions').evaluate(el=>{const r=el.getBoundingClientRect();return el.matches(':popover-open')&&r.top>=0&&r.left>=0&&r.bottom<=innerHeight&&r.right<=innerWidth;})).toBe(true);await page.screenshot({path:testInfo.outputPath('view-prompt.png')});await page.keyboard.press('Escape');await expect(page.locator('#agent-instructions')).toBeHidden();
  await page.getByRole('button',{name:'View prompt',exact:true}).click();await page.mouse.click(2,2);await expect(page.locator('#agent-instructions')).toBeHidden();
@@ -33,7 +35,7 @@ for(const [width,actor] of [[1440,'alice'],[390,'bob'],[320,'formsdesktop']])tes
  await next(page);await expect(page.locator('#participation-guide')).toBeHidden();await expect(page.locator('#agent-instructions')).toBeHidden();await expect(page.locator('#challenge-description')).toHaveText('Your result will appear here when your agent submits.');await expect(page.locator('#use-agent')).toBeFocused();
  expect(await page.evaluate(()=>navigator.clipboard.readText())).toContain("get --challenge-id '"+id+"'");await page.screenshot({path:testInfo.outputPath('handoff-complete.png')});
  await page.reload();await expect(page.locator('#use-agent')).toBeVisible();await expect(page.locator('#participation-guide')).toBeHidden();expect(await page.evaluate(()=>sessionStorage.getItem('crucible-participation-guide-v1'))).toBeNull();
- await page.locator('#site-brand .brand-wordmark').click();await page.locator('#home-get-started').click();await title(page,'Start with a scheme.');await expect(page.locator('.live-guide-progress')).toHaveText('1 / 5');expect(posts.filter(p=>p.startsWith('/api/challenges'))).toHaveLength(1);expect(posts.some(p=>p.endsWith('/submit'))).toBe(false);
+ await page.locator('#site-brand .brand-wordmark').click();await page.locator('#home-get-started').click();await expect(page.locator('.orientation-title')).toHaveText('Welcome to Crucible');await expect(page.locator('.orientation-progress')).toHaveText('1 / 22');expect(posts.filter(p=>p.startsWith('/api/challenges'))).toHaveLength(1);expect(posts.some(p=>p.endsWith('/submit'))).toBe(false);
 });
 test('blocked clipboard offers a real fallback without claiming that the prompt was copied',async({page},testInfo)=>{
  await start(page,'discoverydesktop');await next(page);await title(page,'Connect your agent.');await page.evaluate(()=>{navigator.clipboard.writeText=async()=>{throw Error('Synthetic denied clipboard');};});await next(page);await title(page,'Copy the prompt manually.');await expect(page.locator('#agent-copy-status')).toBeVisible();expect(await page.evaluate(()=>liveGuide.toolsReady)).not.toBe(true);await page.keyboard.press('Escape');await geometry(page,'clipboard-blocked',testInfo);

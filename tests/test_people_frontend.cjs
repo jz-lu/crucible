@@ -17,6 +17,9 @@ async function test(name, run) {await run(); passed++; console.log('PASS ' + nam
     const accountActions = app.$('.account-actions').children;
     assert.equal(accountActions.indexOf(app.$('#nav-people')),accountActions.indexOf(app.$('#how-it-works'))-1);
     assert.equal(accountActions.indexOf(app.$('#how-it-works')),accountActions.indexOf(app.$('#account-menu'))-1);
+    assert.equal(app.$('#account-points-wrap').parentElement,app.$('#account-menu'));
+    assert.equal(app.$('#account-handle').parentElement,app.$('#account-points-wrap'));
+    assert.deepEqual(app.$('#account-menu-panel').children.map(item=>item.textContent),['My activity','Sign out']);
     assert.equal(app.$('#history-button').parentElement,app.$('#account-menu-panel'));
     assert.equal(app.$('#history-button').hidden, true);
     assert.equal(app.$('#nav-people').hidden, false);
@@ -62,6 +65,7 @@ async function test(name, run) {await run(); passed++; console.log('PASS ' + nam
     assert.equal(app.$('#history-button').hidden, false);
     assert.equal(app.$('#nav-people').hidden, false);
     assert.equal(app.$('#account-handle').href, '#person/alpha');
+    assert.match(app.$('#account-handle').getAttribute('aria-label'), /Researcher profile: alpha/);
     const recovered = app.$('#kem-catalogue').querySelector('.kem-first-handle');
     assert.equal(recovered.tagName, 'A');
     recovered.click(); await flush();
@@ -81,7 +85,7 @@ async function test(name, run) {await run(); passed++; console.log('PASS ' + nam
       assert.equal(link.textContent,expected);assert.equal(link.href,'#people');
       assert.equal(link.querySelector('.person-rank-number').textContent,String(rank));assert.equal(link.querySelector('sup').textContent,expected.slice(String(rank).length));
       assert.equal(stats.children[0].querySelector('dt').textContent,'Place on leaderboard');
-      assert.ok(stats.children[1].classList.contains('person-points-stat'));assert.equal(stats.children[2].querySelector('dt').textContent,'Accepted proposals');
+      assert.ok(stats.children[1].classList.contains('person-points-stat'));assert.equal(stats.children[2].querySelector('dt').textContent,'Accepted scheme proposals');
       assert.equal(app.$('#person-workspace').querySelector('.profile-title-row').querySelector('a'),null);assert.equal(app.$('#person-workspace').querySelector('.scheme-back'),null);
       link.click();await flush();assert.equal(app.location.hash,'#people');assert.equal(app.$('#people-workspace').hidden,false);
     }
@@ -128,7 +132,7 @@ async function test(name, run) {await run(); passed++; console.log('PASS ' + nam
     assert.equal(content.querySelector('.person-points-stat'), null);
     assert.equal(content.querySelector('.person-score-breakdown'), null);
     assert.equal(content.querySelector('.person-record-points'), null);
-    assert.doesNotMatch(content.textContent, /Pending|Scoring is being finalized|Place on leaderboard|Points|Accepted proposals|First to reach|Personal records|Recent solves|No solved challenges/);
+    assert.doesNotMatch(content.textContent, /Pending|Scoring is being finalized|Place on leaderboard|Points|Accepted scheme proposals|First to reach|Personal records|Recent solves|No solved challenges/);
     assert.equal(content.querySelector('.person-proposals-stat'), null);
     assert.equal(content.querySelector('.person-section'), null);
     assert.match(app.$('#researcher-profile-summary').textContent, /Researcher Example/);

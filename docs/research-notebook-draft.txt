@@ -222,17 +222,36 @@ cookie authority and cannot review, moderate or read others' private notes.
 Human notebook mutations still require same-origin session/CSRF authorization.
 Both paths use the same validators, quotas, immutable history and request pins.
 
-INITIAL CAPACITY
-At most 200 notes per account and 100 revisions per note. The complete exportable
-account workspace, including revision history and retained legacy metadata, must
-fit in 2 MiB. A larger save/import fails before commit and preserves prior data;
-the unsaved draft remains available in the editor. This deliberately bounded
-first version keeps every successful workspace export re-importable. Expanding
-capacity and segmented archives is future work, not an unbounded read endpoint.
+ACCOUNT CAPACITY (1 DECEMBER LOCAL CANDIDATE)
+Each account has 256 MiB for notes and their immutable revision history. There
+is no separate 200-note or 100-revision ceiling. A save exceeding the allowance
+fails atomically; previous history and the unsaved browser draft are preserved.
+Usage counts logical UTF-8 revision payloads (imported provenance once), a
+256-byte revision allowance, and 512 bytes/note plus source metadata. Migration
+0038 records revision byte counts without rewriting content or commitment hashes.
+Permanent deletion frees content capacity; ordinary old revisions are retained.
+
+GET /api/notebook/storage reports owned usage and allowance. Detail reads include
+four recent bodies and, when necessary, one exact requested historical body.
+The history field and GET /api/notebook/notes/{id}/history page revision metadata
+with an exclusive before cursor (default 50, maximum 100). Only readable revisions
+contribute counts or pages. Ownership, agent scopes, private drafts, withdrawals,
+exact pins and compare-and-set saves retain their existing boundaries.
+
+Complete downloads use /api/notebook/export?download=true and bounded database
+batches into a private temporary file, removed after delivery. Browser and CLI
+downloads do not materialize the whole account in memory. A coherent read
+transaction ends before the file is sent to a slow client. The legacy JSON
+response and single-file import remain limited to 2 MiB, at most 1000 notes and
+1000 revisions/note per import. Large downloads preserve the complete history,
+but segmented import/restoration of archives larger than 2 MiB is not implemented.
+Those transfer bounds no longer restrict normal account saves.
 Original private import artifacts have a separate 20 MiB/1,000-import account
 limit. An exact idempotent retry adds no artifact and consumes no extra capacity.
 Reimporting with a new identifier can consume archive capacity even if its note
 history is unchanged. No capacity limit silently deletes old research.
+The account allowance is approved by the user and implemented/tested locally;
+hosted deployment and additional database storage have not been performed.
 
 IMPLEMENTATION
 crucible/notebook.py owns the durable contract; migration0011 adds four tables

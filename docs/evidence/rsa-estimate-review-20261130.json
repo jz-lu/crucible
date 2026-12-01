@@ -1,0 +1,958 @@
+{
+  "format": "crucible-rsa-estimate-review-v1",
+  "as_of": "2026-11-30",
+  "scheme_id": "rsa-kem",
+  "version": "5",
+  "status": "research comparison; not eligible as an attack-bound curve",
+  "quality_target": {
+    "preferred_gap_bits": 5,
+    "review_limit_bits": 10
+  },
+  "reference": {
+    "url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-56Br2.pdf#page=127",
+    "section": "Appendix D, Table 4",
+    "source_reaffirmed": "2026-01-06"
+  },
+  "source_sha256": {
+    "scripts/check_rsa_estimate_review.py": "72370b7f6f32589f600b64f8bf48e34a2e7e948d314e1141cc0a952621565056",
+    "crucible/rsa_v5.py": "264b079e27920fe385c0faece71aa1c6aed47ca836bfe6c212e7ccaa07d561a2",
+    "crucible/attack_models/rsa_standard.py": "819ee16e2bbf2d30981f4c03f3612d1ca76bc82658e818cac3429ed03f203b6c",
+    "crucible/attack_models/common.py": "0c1cefa286eaa540931c989ab1a6b6b3a1d9ba86d61dc2f6303d0f3925ef1393"
+  },
+  "profiles": [
+    {
+      "profile_id": "rsa-v5-stage-1",
+      "stage": 1,
+      "modulus_bits": 32,
+      "manifest_sha256": "f42557d5ae717c2240cc3ce4880e73fe5a1650a9a67dbad02fec8a5121a2a64e",
+      "trial_division": {
+        "unit": "log2 bit operations",
+        "model_id": "crucible-bit-ram-v1",
+        "log2_work": 30.11261747159254,
+        "work_bound": "1160916829"
+      },
+      "existing_recovery_tail_bit_operations": "10366813",
+      "nist_reference": null,
+      "competitive_bit_ram_estimate": null,
+      "best_known_gap_bits": null,
+      "comparison_status": "not-yet-comparable"
+    },
+    {
+      "profile_id": "rsa-v5-stage-2",
+      "stage": 2,
+      "modulus_bits": 42,
+      "manifest_sha256": "e7c8e4c4304b72596f292018dc0a83f77b6342beabf46941cba2fb5af586d092",
+      "trial_division": {
+        "unit": "log2 bit operations",
+        "model_id": "crucible-bit-ram-v1",
+        "log2_work": 35.86134641184873,
+        "work_bound": "62422470799"
+      },
+      "existing_recovery_tail_bit_operations": "19615887",
+      "nist_reference": null,
+      "competitive_bit_ram_estimate": null,
+      "best_known_gap_bits": null,
+      "comparison_status": "not-yet-comparable"
+    },
+    {
+      "profile_id": "rsa-v5-stage-3",
+      "stage": 3,
+      "modulus_bits": 52,
+      "manifest_sha256": "f16ac0bfebaee760927f37d616d96fafca146a80c553460c71e72eccf1281f02",
+      "trial_division": {
+        "unit": "log2 bit operations",
+        "model_id": "crucible-bit-ram-v1",
+        "log2_work": 41.46264605493085,
+        "work_bound": "3030401429113"
+      },
+      "existing_recovery_tail_bit_operations": "33566329",
+      "nist_reference": null,
+      "competitive_bit_ram_estimate": null,
+      "best_known_gap_bits": null,
+      "comparison_status": "not-yet-comparable"
+    },
+    {
+      "profile_id": "rsa-v5-stage-4",
+      "stage": 4,
+      "modulus_bits": 62,
+      "manifest_sha256": "0188539046fa71b0cf647042b10cdf54eccb225414b592f1c6fc51b390d55d01",
+      "trial_division": {
+        "unit": "log2 bit operations",
+        "model_id": "crucible-bit-ram-v1",
+        "log2_work": 46.96027405854106,
+        "work_bound": "136915020640059"
+      },
+      "existing_recovery_tail_bit_operations": "53178171",
+      "nist_reference": null,
+      "competitive_bit_ram_estimate": null,
+      "best_known_gap_bits": null,
+      "comparison_status": "not-yet-comparable"
+    },
+    {
+      "profile_id": "rsa-v5-stage-5",
+      "stage": 5,
+      "modulus_bits": 72,
+      "manifest_sha256": "5bf90bb491cf49b104c4beee7a9e2f958fdf4d735819ebbed47f5a0210807381",
+      "trial_division": {
+        "unit": "log2 bit operations",
+        "model_id": "crucible-bit-ram-v1",
+        "log2_work": 52.384581432788465,
+        "work_bound": "5879363631036629"
+      },
+      "existing_recovery_tail_bit_operations": "79411413",
+      "nist_reference": null,
+      "competitive_bit_ram_estimate": null,
+      "best_known_gap_bits": null,
+      "comparison_status": "not-yet-comparable"
+    },
+    {
+      "profile_id": "rsa-v5-stage-6",
+      "stage": 6,
+      "modulus_bits": 81,
+      "manifest_sha256": "cd8b33fc98aa6eea1c4f136e4f18c2ac78b7c22c7233738e0a5b54a1582813fb",
+      "trial_division": {
+        "unit": "log2 bit operations",
+        "model_id": "crucible-bit-ram-v1",
+        "log2_work": 56.719469041075065,
+        "work_bound": "118648299862784263"
+      },
+      "existing_recovery_tail_bit_operations": "109476103",
+      "nist_reference": null,
+      "competitive_bit_ram_estimate": null,
+      "best_known_gap_bits": null,
+      "comparison_status": "not-yet-comparable"
+    },
+    {
+      "profile_id": "rsa-v5-stage-7",
+      "stage": 7,
+      "modulus_bits": 91,
+      "manifest_sha256": "e99bb923784de62789f7c6f67e6ce3ddf6ccdede8a4c9be2fce7ca2a0faf8b3b",
+      "trial_division": {
+        "unit": "log2 bit operations",
+        "model_id": "crucible-bit-ram-v1",
+        "log2_work": 62.0510177134051,
+        "work_bound": "4777685886093432085"
+      },
+      "existing_recovery_tail_bit_operations": "150934805",
+      "nist_reference": null,
+      "competitive_bit_ram_estimate": null,
+      "best_known_gap_bits": null,
+      "comparison_status": "not-yet-comparable"
+    },
+    {
+      "profile_id": "rsa-v5-stage-8",
+      "stage": 8,
+      "modulus_bits": 101,
+      "manifest_sha256": "9b1bf80c756c319e40f4480b996ce0d08dffe4f8a737af8f2586f234c82b9477",
+      "trial_division": {
+        "unit": "log2 bit operations",
+        "model_id": "crucible-bit-ram-v1",
+        "log2_work": 67.34836508377325,
+        "work_bound": "187878917455030465787"
+      },
+      "existing_recovery_tail_bit_operations": "201798907",
+      "nist_reference": null,
+      "competitive_bit_ram_estimate": null,
+      "best_known_gap_bits": null,
+      "comparison_status": "not-yet-comparable"
+    },
+    {
+      "profile_id": "rsa-v5-stage-9",
+      "stage": 9,
+      "modulus_bits": 111,
+      "manifest_sha256": "06f44ceb8dab3021865ae0e959b4544629effd1a8e737c52f3e68e04af2cd9cf",
+      "trial_division": {
+        "unit": "log2 bit operations",
+        "model_id": "crucible-bit-ram-v1",
+        "log2_work": 72.6179122124004,
+        "work_bound": "7247192520364865191609"
+      },
+      "existing_recovery_tail_bit_operations": "263028409",
+      "nist_reference": null,
+      "competitive_bit_ram_estimate": null,
+      "best_known_gap_bits": null,
+      "comparison_status": "not-yet-comparable"
+    },
+    {
+      "profile_id": "rsa-v5-stage-10",
+      "stage": 10,
+      "modulus_bits": 121,
+      "manifest_sha256": "c96644fe8c7f03d9252e763569e64675c7f6ecbcddee03be56fc01caf2d1200c",
+      "trial_division": {
+        "unit": "log2 bit operations",
+        "model_id": "crucible-bit-ram-v1",
+        "log2_work": 77.86441590108493,
+        "work_bound": "275121658644332229466223"
+      },
+      "existing_recovery_tail_bit_operations": "335583343",
+      "nist_reference": null,
+      "competitive_bit_ram_estimate": null,
+      "best_known_gap_bits": null,
+      "comparison_status": "not-yet-comparable"
+    },
+    {
+      "profile_id": "rsa-v5-stage-11",
+      "stage": 11,
+      "modulus_bits": 141,
+      "manifest_sha256": "1a60054b82386cb77619597e111f2288e00d2eb348db28c9278da25e8a759848",
+      "trial_division": {
+        "unit": "log2 bit operations",
+        "model_id": "crucible-bit-ram-v1",
+        "log2_work": 88.30202303399433,
+        "work_bound": "381555405899660159672111907"
+      },
+      "existing_recovery_tail_bit_operations": "518509347",
+      "nist_reference": null,
+      "competitive_bit_ram_estimate": null,
+      "best_known_gap_bits": null,
+      "comparison_status": "not-yet-comparable"
+    },
+    {
+      "profile_id": "rsa-v5-stage-12",
+      "stage": 12,
+      "modulus_bits": 164,
+      "manifest_sha256": "181f1215271619a7442bd6531e7fc5076f023a0b5d28d49104f86094fc2d6af6",
+      "trial_division": {
+        "unit": "log2 bit operations",
+        "model_id": "crucible-bit-ram-v1",
+        "log2_work": 100.7348286757535,
+        "work_bound": "2109623912260312495030064961737"
+      },
+      "existing_recovery_tail_bit_operations": "799594697",
+      "nist_reference": null,
+      "competitive_bit_ram_estimate": null,
+      "best_known_gap_bits": null,
+      "comparison_status": "not-yet-comparable"
+    },
+    {
+      "profile_id": "rsa-v5-stage-13",
+      "stage": 13,
+      "modulus_bits": 190,
+      "manifest_sha256": "d5413984b5d8ec89f36423b52d1cdf610ec5aca2fe36b1283d6c275e14c07119",
+      "trial_division": {
+        "unit": "log2 bit operations",
+        "model_id": "crucible-bit-ram-v1",
+        "log2_work": 114.15674476561577,
+        "work_bound": "23152845931543467374961349829197499"
+      },
+      "existing_recovery_tail_bit_operations": "1222508219",
+      "nist_reference": null,
+      "competitive_bit_ram_estimate": null,
+      "best_known_gap_bits": null,
+      "comparison_status": "not-yet-comparable"
+    },
+    {
+      "profile_id": "rsa-v5-stage-14",
+      "stage": 14,
+      "modulus_bits": 217,
+      "manifest_sha256": "f9016e75997569cdff4b81d7a25bea9a06c510d241fa00bb27c1c9e569432f36",
+      "trial_division": {
+        "unit": "log2 bit operations",
+        "model_id": "crucible-bit-ram-v1",
+        "log2_work": 127.53801837809947,
+        "work_bound": "247041047046691979470584653289554398415"
+      },
+      "existing_recovery_tail_bit_operations": "1797213391",
+      "nist_reference": null,
+      "competitive_bit_ram_estimate": null,
+      "best_known_gap_bits": null,
+      "comparison_status": "not-yet-comparable"
+    },
+    {
+      "profile_id": "rsa-v5-stage-15",
+      "stage": 15,
+      "modulus_bits": 247,
+      "manifest_sha256": "48a0153179dd7591163a5e51c7338f69030a301a2dcd8ce6ec6188a6af584d7c",
+      "trial_division": {
+        "unit": "log2 bit operations",
+        "model_id": "crucible-bit-ram-v1",
+        "log2_work": 142.9098432887488,
+        "work_bound": "10474890833279316162139094079659158988169249"
+      },
+      "existing_recovery_tail_bit_operations": "2620432417",
+      "nist_reference": null,
+      "competitive_bit_ram_estimate": null,
+      "best_known_gap_bits": null,
+      "comparison_status": "not-yet-comparable"
+    },
+    {
+      "profile_id": "rsa-v5-stage-16",
+      "stage": 16,
+      "modulus_bits": 279,
+      "manifest_sha256": "0f64fa213acc836354c9620e37a59214e3eb49ba4bc9a3b3e0a17502f3fd5368",
+      "trial_division": {
+        "unit": "log2 bit operations",
+        "model_id": "crucible-bit-ram-v1",
+        "log2_work": 159.25985128158518,
+        "work_bound": "874968344067774090794207560444966423168288529089"
+      },
+      "existing_recovery_tail_bit_operations": "3741031105",
+      "nist_reference": null,
+      "competitive_bit_ram_estimate": null,
+      "best_known_gap_bits": null,
+      "comparison_status": "not-yet-comparable"
+    },
+    {
+      "profile_id": "rsa-v5-stage-17",
+      "stage": 17,
+      "modulus_bits": 313,
+      "manifest_sha256": "5a84ac30e101a6be5cbd2f7bc903f284b3be401b4a3994a345eaf7f922a226e7",
+      "trial_division": {
+        "unit": "log2 bit operations",
+        "model_id": "crucible-bit-ram-v1",
+        "log2_work": 176.59038785571744,
+        "work_bound": "144212760625103513639424723565258779287661863960729903"
+      },
+      "existing_recovery_tail_bit_operations": "5240412463",
+      "nist_reference": null,
+      "competitive_bit_ram_estimate": null,
+      "best_known_gap_bits": null,
+      "comparison_status": "not-yet-comparable"
+    },
+    {
+      "profile_id": "rsa-v5-stage-18",
+      "stage": 18,
+      "modulus_bits": 350,
+      "manifest_sha256": "b403c84eda0caca63345626bd10f07c95b80eab22660b37b343b8c971322f475",
+      "trial_division": {
+        "unit": "log2 bit operations",
+        "model_id": "crucible-bit-ram-v1",
+        "log2_work": 195.91168163541283,
+        "work_bound": "94469729806964677492963828521788840680937411475064068214299"
+      },
+      "existing_recovery_tail_bit_operations": "7276826139",
+      "nist_reference": null,
+      "competitive_bit_ram_estimate": null,
+      "best_known_gap_bits": null,
+      "comparison_status": "not-yet-comparable"
+    },
+    {
+      "profile_id": "rsa-v5-stage-19",
+      "stage": 19,
+      "modulus_bits": 389,
+      "manifest_sha256": "4c6cb4075998eac094418d80adf728f79278393ec80d24c5069de554aecbffd5",
+      "trial_division": {
+        "unit": "log2 bit operations",
+        "model_id": "crucible-bit-ram-v1",
+        "log2_work": 215.21558395083977,
+        "work_bound": "61142938030963035022003333200958138138011918717720597435351327515"
+      },
+      "existing_recovery_tail_bit_operations": "9932137243",
+      "nist_reference": null,
+      "competitive_bit_ram_estimate": null,
+      "best_known_gap_bits": null,
+      "comparison_status": "not-yet-comparable"
+    },
+    {
+      "profile_id": "rsa-v5-stage-20",
+      "stage": 20,
+      "modulus_bits": 430,
+      "manifest_sha256": "2b39f912bc1f9adb21b662d9c29b934c6f83ba5f71cce6c9f7d9c58c4ae346a0",
+      "trial_division": {
+        "unit": "log2 bit operations",
+        "model_id": "crucible-bit-ram-v1",
+        "log2_work": 236.503924705642,
+        "work_bound": "156594112096561108760469211264233749336581062105846500979597721395434187"
+      },
+      "existing_recovery_tail_bit_operations": "13348278987",
+      "nist_reference": null,
+      "competitive_bit_ram_estimate": null,
+      "best_known_gap_bits": null,
+      "comparison_status": "not-yet-comparable"
+    },
+    {
+      "profile_id": "rsa-v5-stage-21",
+      "stage": 21,
+      "modulus_bits": 474,
+      "manifest_sha256": "de168f3ed9805711bf268d7ef5c4259ecdc7d471dfa93ce2653515d6b19cb94d",
+      "trial_division": {
+        "unit": "log2 bit operations",
+        "model_id": "crucible-bit-ram-v1",
+        "log2_work": 258.78432651986685,
+        "work_bound": "797709364159130795002739030366668423414661135890631014354928679806119471542623"
+      },
+      "existing_recovery_tail_bit_operations": "17800425823",
+      "nist_reference": null,
+      "competitive_bit_ram_estimate": null,
+      "best_known_gap_bits": null,
+      "comparison_status": "not-yet-comparable"
+    },
+    {
+      "profile_id": "rsa-v5-stage-22",
+      "stage": 22,
+      "modulus_bits": 521,
+      "manifest_sha256": "bf5dc129ec2600955c99e1a350b55410077bb9e6e1db31246ad1404e39b577d3",
+      "trial_division": {
+        "unit": "log2 bit operations",
+        "model_id": "crucible-bit-ram-v1",
+        "log2_work": 282.0565021121281,
+        "work_bound": "8081046537568046410950314072647122833786057875426095703107636378451771620141338285311"
+      },
+      "existing_recovery_tail_bit_operations": "23545599231",
+      "nist_reference": null,
+      "competitive_bit_ram_estimate": null,
+      "best_known_gap_bits": null,
+      "comparison_status": "not-yet-comparable"
+    },
+    {
+      "profile_id": "rsa-v5-stage-23",
+      "stage": 23,
+      "modulus_bits": 571,
+      "manifest_sha256": "aec1139f531d3616fda4a9c3da57b2e9de4f6ef077ef4eb6f6f394f146bd71ec",
+      "trial_division": {
+        "unit": "log2 bit operations",
+        "model_id": "crucible-bit-ram-v1",
+        "log2_work": 307.320372533396,
+        "work_bound": "325574521677803361986929071432746813549913995830049173276340144213020214067368771323762294133"
+      },
+      "existing_recovery_tail_bit_operations": "30888934773",
+      "nist_reference": null,
+      "competitive_bit_ram_estimate": null,
+      "best_known_gap_bits": null,
+      "comparison_status": "not-yet-comparable"
+    },
+    {
+      "profile_id": "rsa-v5-stage-24",
+      "stage": 24,
+      "modulus_bits": 623,
+      "manifest_sha256": "51bbd0d3da38f3abe173e34734bb6ab291c936ae2a4584588ade0195402ac99e",
+      "trial_division": {
+        "unit": "log2 bit operations",
+        "model_id": "crucible-bit-ram-v1",
+        "log2_work": 333.5713818618326,
+        "work_bound": "26001094846186389253179290495935146972231449145767699131294211506187622388916211004733616126821594297"
+      },
+      "existing_recovery_tail_bit_operations": "39999173817",
+      "nist_reference": null,
+      "competitive_bit_ram_estimate": null,
+      "best_known_gap_bits": null,
+      "comparison_status": "not-yet-comparable"
+    },
+    {
+      "profile_id": "rsa-v5-stage-25",
+      "stage": 25,
+      "modulus_bits": 678,
+      "manifest_sha256": "27b57633bc5ed41da1d0c318e31f073156abb6677d860cc8609aa7ce76626e83",
+      "trial_division": {
+        "unit": "log2 bit operations",
+        "model_id": "crucible-bit-ram-v1",
+        "log2_work": 361.81506661446673,
+        "work_bound": "8263954818787053706434846978421460894765541688109725103827001185978689374007243317918588354639343023996462227"
+      },
+      "existing_recovery_tail_bit_operations": "51417375891",
+      "nist_reference": null,
+      "competitive_bit_ram_estimate": null,
+      "best_known_gap_bits": null,
+      "comparison_status": "not-yet-comparable"
+    },
+    {
+      "profile_id": "rsa-v5-stage-26",
+      "stage": 26,
+      "modulus_bits": 735,
+      "manifest_sha256": "cae497464fa69ca68c9bc20155a8e1f6587cd746c094134e26e7a9f2c61a8b94",
+      "trial_division": {
+        "unit": "log2 bit operations",
+        "model_id": "crucible-bit-ram-v1",
+        "log2_work": 390.04761354197626,
+        "work_bound": "2606342064508235576933577235667213004241318784291065360381712370160644065286094610468974142018280789407451295156364777"
+      },
+      "existing_recovery_tail_bit_operations": "65351804393",
+      "nist_reference": null,
+      "competitive_bit_ram_estimate": null,
+      "best_known_gap_bits": null,
+      "comparison_status": "not-yet-comparable"
+    },
+    {
+      "profile_id": "rsa-v5-stage-27",
+      "stage": 27,
+      "modulus_bits": 796,
+      "manifest_sha256": "0629addb4d9f201f5ab49f4967188c7bd1129c7d687a656602e97a6e89f6d75c",
+      "trial_division": {
+        "unit": "log2 bit operations",
+        "model_id": "crucible-bit-ram-v1",
+        "log2_work": 421.27732429624274,
+        "work_bound": "6563131504391663739452942812895531079188233123345917844586327232342475837489530136030129408193456556925928886690610212663963377"
+      },
+      "existing_recovery_tail_bit_operations": "82832240369",
+      "nist_reference": null,
+      "competitive_bit_ram_estimate": null,
+      "best_known_gap_bits": null,
+      "comparison_status": "not-yet-comparable"
+    },
+    {
+      "profile_id": "rsa-v5-stage-28",
+      "stage": 28,
+      "modulus_bits": 859,
+      "manifest_sha256": "81fa819fb27f9f8334cab1d15e4dd53294f4d95dee28023f3d15116aab2eb72f",
+      "trial_division": {
+        "unit": "log2 bit operations",
+        "model_id": "crucible-bit-ram-v1",
+        "log2_work": 452.496804782567,
+        "work_bound": "16410098265378231041897176338720339617378918122916202540661411636979667888052443556848926282041066071621393732508075306537648407489603605"
+      },
+      "existing_recovery_tail_bit_operations": "103899260949",
+      "nist_reference": null,
+      "competitive_bit_ram_estimate": null,
+      "best_known_gap_bits": null,
+      "comparison_status": "not-yet-comparable"
+    },
+    {
+      "profile_id": "rsa-v5-stage-29",
+      "stage": 29,
+      "modulus_bits": 925,
+      "manifest_sha256": "c4e8888f25fcfd85a80e24e0a56f682f01b665f52cc0b2ff1d9a6cd75317f174",
+      "trial_division": {
+        "unit": "log2 bit operations",
+        "model_id": "crucible-bit-ram-v1",
+        "log2_work": 485.7101260001989,
+        "work_bound": "163424484527684638507000877885325223696415864433291498428597199130447911224504807626259456289982126276676688387844694874955418864071423289809933491"
+      },
+      "existing_recovery_tail_bit_operations": "129512740019",
+      "nist_reference": null,
+      "competitive_bit_ram_estimate": null,
+      "best_known_gap_bits": null,
+      "comparison_status": "not-yet-comparable"
+    },
+    {
+      "profile_id": "rsa-v5-stage-30",
+      "stage": 30,
+      "modulus_bits": 994,
+      "manifest_sha256": "709ab841fb79f26dcddb92ebd97edc95e828c10ac541a97f4ee90d97e5f18cc8",
+      "trial_division": {
+        "unit": "log2 bit operations",
+        "model_id": "crucible-bit-ram-v1",
+        "log2_work": 520.9174678715224,
+        "work_bound": "6483105584992184040299947821077659431924789862685476861149159010854377550134787177987673373180838663684795745032128779737127714408811950498287182156281439831"
+      },
+      "existing_recovery_tail_bit_operations": "160461776471",
+      "nist_reference": null,
+      "competitive_bit_ram_estimate": null,
+      "best_known_gap_bits": null,
+      "comparison_status": "not-yet-comparable"
+    },
+    {
+      "profile_id": "rsa-v5-stage-31",
+      "stage": 31,
+      "modulus_bits": 1068,
+      "manifest_sha256": "43099041a7fd7bebc4f9e6f5394c5413a745b289bddd1a7a219290ec5ba76bda",
+      "trial_division": {
+        "unit": "log2 bit operations",
+        "model_id": "crucible-bit-ram-v1",
+        "log2_work": 558.1244296295969,
+        "work_bound": "1028477112295513862170051982399583878735115375032536548155809743168051327823832921061400003423225936927814817223967956018222855746989210451700589468456548345658324767265"
+      },
+      "existing_recovery_tail_bit_operations": "198746264097",
+      "nist_reference": null,
+      "competitive_bit_ram_estimate": null,
+      "best_known_gap_bits": null,
+      "comparison_status": "not-yet-comparable"
+    },
+    {
+      "profile_id": "rsa-v5-stage-32",
+      "stage": 32,
+      "modulus_bits": 1142,
+      "manifest_sha256": "be78f38cd15aeb842ef912e63af1e7fbcf1f6ac417a0b6ef7f759081b3318608",
+      "trial_division": {
+        "unit": "log2 bit operations",
+        "model_id": "crucible-bit-ram-v1",
+        "log2_work": 595.3175348920214,
+        "work_bound": "161597615168178442519708623339489207979379927342467389163571604543894016112638821406918304880831582541860332885728671667786235575131786982834569466550266796652107585626261345994435"
+      },
+      "existing_recovery_tail_bit_operations": "242681841347",
+      "nist_reference": null,
+      "competitive_bit_ram_estimate": null,
+      "best_known_gap_bits": null,
+      "comparison_status": "not-yet-comparable"
+    },
+    {
+      "profile_id": "rsa-v5-stage-33",
+      "stage": 33,
+      "modulus_bits": 1222,
+      "manifest_sha256": "88d784c515769cba5bf08658379c3568c4161a89c4d41203244b66d1973b58a8",
+      "trial_division": {
+        "unit": "log2 bit operations",
+        "model_id": "crucible-bit-ram-v1",
+        "log2_work": 635.5127122559604,
+        "work_bound": "203417828940578294347853675569323715781086977915003077495219100526491184531338270656824906057148602388053870288799849621726404091586670966203702110477843665259123617102440905109971914788510835"
+      },
+      "existing_recovery_tail_bit_operations": "296986156147",
+      "nist_reference": null,
+      "competitive_bit_ram_estimate": null,
+      "best_known_gap_bits": null,
+      "comparison_status": "not-yet-comparable"
+    },
+    {
+      "profile_id": "rsa-v5-stage-34",
+      "stage": 34,
+      "modulus_bits": 1302,
+      "manifest_sha256": "6e4672375994eb94af65ed577f130aab8bee32e1bb420b418196bee12faf9a89",
+      "trial_division": {
+        "unit": "log2 bit operations",
+        "model_id": "crucible-bit-ram-v1",
+        "log2_work": 675.6955195131642,
+        "work_bound": "253874633362496293177210348645677884503645597461689352374652582021849289891811019049037713420065887113060509735556820024031134873021864314840785992646693757256130688232525002537131836890550712810136627235"
+      },
+      "existing_recovery_tail_bit_operations": "358841280547",
+      "nist_reference": null,
+      "competitive_bit_ram_estimate": null,
+      "best_known_gap_bits": null,
+      "comparison_status": "not-yet-comparable"
+    },
+    {
+      "profile_id": "rsa-v5-stage-35",
+      "stage": 35,
+      "modulus_bits": 1388,
+      "manifest_sha256": "c76b2c65e6710eb9dc32906804506cc35f5c3e47f2bf6bd573780d51a373d2e7",
+      "trial_division": {
+        "unit": "log2 bit operations",
+        "model_id": "crucible-bit-ram-v1",
+        "log2_work": 718.8799214089319,
+        "work_bound": "2537579309975755549016020818891250710456839873554784740225948397058265001475294482529160051535583905224845644573126480765600302511551435744726272463701991569735402259956250303253615242066266180068035306078882996507105"
+      },
+      "existing_recovery_tail_bit_operations": "434318954977",
+      "nist_reference": null,
+      "competitive_bit_ram_estimate": null,
+      "best_known_gap_bits": null,
+      "comparison_status": "not-yet-comparable"
+    },
+    {
+      "profile_id": "rsa-v5-stage-36",
+      "stage": 36,
+      "modulus_bits": 1476,
+      "manifest_sha256": "d02be2d880b1afdea4aa87756021557f6f42de858afbb4b36e359503d83da0b0",
+      "trial_division": {
+        "unit": "log2 bit operations",
+        "model_id": "crucible-bit-ram-v1",
+        "log2_work": 763.057152394339,
+        "work_bound": "50476737449828614285005954431924663721554397064393615448850812739550680340487339006748684066325549782944213841178142557280773813992575352188454648523176041328358750110621517485868768598963838688536925520457645865734708659439050793"
+      },
+      "existing_recovery_tail_bit_operations": "521809731625",
+      "nist_reference": null,
+      "competitive_bit_ram_estimate": null,
+      "best_known_gap_bits": null,
+      "comparison_status": "not-yet-comparable"
+    },
+    {
+      "profile_id": "rsa-v5-stage-37",
+      "stage": 37,
+      "modulus_bits": 1566,
+      "manifest_sha256": "cf1452153045282ed985e301ce6900f4eaa0cfa1e43bbf140067e5b8ae0aff65",
+      "trial_division": {
+        "unit": "log2 bit operations",
+        "model_id": "crucible-bit-ram-v1",
+        "log2_work": 808.2278090789083,
+        "work_bound": "1999004917777319479311270993125654985326564566305900179429331290521047680009703932499036688787913013331965913821488497512351040603383777698130684708778720476284998799773567225262356390150612824818345843573188878172576435615031582015159991223643"
+      },
+      "existing_recovery_tail_bit_operations": "622697334107",
+      "nist_reference": null,
+      "competitive_bit_ram_estimate": null,
+      "best_known_gap_bits": null,
+      "comparison_status": "not-yet-comparable"
+    },
+    {
+      "profile_id": "rsa-v5-stage-38",
+      "stage": 38,
+      "modulus_bits": 1662,
+      "manifest_sha256": "47f0041b7f26b97e08259ca7779faacfc7f68d9e1613b9f6e6478f2ef854d113",
+      "trial_division": {
+        "unit": "log2 bit operations",
+        "model_id": "crucible-bit-ram-v1",
+        "log2_work": 856.3993617716694,
+        "work_bound": "633718171961735887586111911792716917792394776349613194351871807155875542360640410183685010109486946086839064838137901087840404658415507316675490081954563946963995180116298431935083301764252941925339543407271054563227199226682349228255458167320036960255542523"
+      },
+      "existing_recovery_tail_bit_operations": "743809680635",
+      "nist_reference": null,
+      "competitive_bit_ram_estimate": null,
+      "best_known_gap_bits": null,
+      "comparison_status": "not-yet-comparable"
+    },
+    {
+      "profile_id": "rsa-v5-stage-39",
+      "stage": 39,
+      "modulus_bits": 1760,
+      "manifest_sha256": "e49b676e9c717ec3f0e1ea780fe985fa8142da8ff6f5046739c6212fafded48d",
+      "trial_division": {
+        "unit": "log2 bit operations",
+        "model_id": "crucible-bit-ram-v1",
+        "log2_work": 905.5645631850282,
+        "work_bound": "400033653895824663344267803645117771425867739526306302080835077304603757948294372816784161912229464662619918183173906639815718383687890315740161923148251453327745834742995412014337435761448800792350868188252594914735074173999487247598581990560550076371213108617194788447645"
+      },
+      "existing_recovery_tail_bit_operations": "882681931165",
+      "nist_reference": null,
+      "competitive_bit_ram_estimate": null,
+      "best_known_gap_bits": null,
+      "comparison_status": "not-yet-comparable"
+    },
+    {
+      "profile_id": "rsa-v5-stage-40",
+      "stage": 40,
+      "modulus_bits": 1862,
+      "manifest_sha256": "3e1a3fe21d4e568bf8cfcec2d84c870c3fad47b6fce529be334b5a63dceb99ba",
+      "trial_division": {
+        "unit": "log2 bit operations",
+        "model_id": "crucible-bit-ram-v1",
+        "log2_work": 956.7270175032631,
+        "work_bound": "1008161087215947298934778667236278424486737299471112834029657708228438366811139059668353310132419270625096157329329991652060831953354054566085327508688540143209198113202720363996186049642491415248111433049170262801200250032340246361004684629087195127660116335667937281581020490234264833523"
+      },
+      "existing_recovery_tail_bit_operations": "1044537691635",
+      "nist_reference": null,
+      "competitive_bit_ram_estimate": null,
+      "best_known_gap_bits": null,
+      "comparison_status": "not-yet-comparable"
+    },
+    {
+      "profile_id": "rsa-v5-stage-41",
+      "stage": 41,
+      "modulus_bits": 1966,
+      "manifest_sha256": "393577c3f146365208cb30861d63143ffef9f997c3fd1aa2847aa326be89c1a7",
+      "trial_division": {
+        "unit": "log2 bit operations",
+        "model_id": "crucible-bit-ram-v1",
+        "log2_work": 1008.8837458352647,
+        "work_bound": "5061388036898549425654415664868638429093699648844125385549796399710613156952293291722805728267119739337489489897839348213705801446494419978104556723624913588103055141727316754728872184578027822261529584062673607599099761471674423037191342152956401449067821825503375012944588844395597657993873840726397131"
+      },
+      "existing_recovery_tail_bit_operations": "1228793761995",
+      "nist_reference": null,
+      "competitive_bit_ram_estimate": null,
+      "best_known_gap_bits": null,
+      "comparison_status": "not-yet-comparable"
+    },
+    {
+      "profile_id": "rsa-v5-stage-42",
+      "stage": 42,
+      "modulus_bits": 2074,
+      "manifest_sha256": "b2f2ab75b76b2e9c3974a876cbe1bdcee7aebfc3712c4092d8f508009977400a",
+      "trial_division": {
+        "unit": "log2 bit operations",
+        "model_id": "crucible-bit-ram-v1",
+        "log2_work": 1063.0379650504528,
+        "work_bound": "101464474348490178646430505227501127929226414725743182594227959895079429877351604291225915253575115891047956005925218066218865419294362179842039399468463555081148544217533723969226778351636756614924815115531373387474055636232074939159790449983283832702989701040536224989391727287035142454357506711595816401906279530086687"
+      },
+      "existing_recovery_tail_bit_operations": "1441834189087",
+      "nist_reference": {
+        "model_id": "nist-sp800-56br2-appendix-d",
+        "unit": "conventional security-strength reference bits",
+        "unrounded": 110.74612505971892,
+        "nearest_multiple_of_eight": 112,
+        "bit_ram_conversion": null,
+        "uncertainty_bits": null
+      },
+      "competitive_bit_ram_estimate": null,
+      "best_known_gap_bits": null,
+      "comparison_status": "not-yet-comparable"
+    },
+    {
+      "profile_id": "rsa-v5-stage-43",
+      "stage": 43,
+      "modulus_bits": 2186,
+      "manifest_sha256": "2f54eeadf621ac405dfd114936cd9213cd1cbfa8efa18f0b9ca2be1e3ea69768",
+      "trial_division": {
+        "unit": "log2 bit operations",
+        "model_id": "crucible-bit-ram-v1",
+        "log2_work": 1119.1896399177995,
+        "work_bound": "8121803008636962172306670844801936617376969777282611535873377974159740177807658453329770814368584576542447227930921310243642184436998949183396201399709150825130364925023197975341382026715252608668084391882808356608000174261418382277473840760099805274994605487221181986041924109735960132918994992185350770740217550321579444064552492442415"
+      },
+      "existing_recovery_tail_bit_operations": "1687392854831",
+      "nist_reference": {
+        "model_id": "nist-sp800-56br2-appendix-d",
+        "unit": "conventional security-strength reference bits",
+        "unrounded": 113.40047893678565,
+        "nearest_multiple_of_eight": 112,
+        "bit_ram_conversion": null,
+        "uncertainty_bits": null
+      },
+      "competitive_bit_ram_estimate": null,
+      "best_known_gap_bits": null,
+      "comparison_status": "not-yet-comparable"
+    },
+    {
+      "profile_id": "rsa-v5-stage-44",
+      "stage": 44,
+      "modulus_bits": 2302,
+      "manifest_sha256": "06b69889fd19ba82e786de7293fe0f3f30ac637c739e91378a84be3fc107c339",
+      "trial_division": {
+        "unit": "log2 bit operations",
+        "model_id": "crucible-bit-ram-v1",
+        "log2_work": 1177.33875399349,
+        "work_bound": "2595852488600509835117113446001205115192369368796382296077367611162987907713590346557774670591120709328722662285048892523819748487348610745666657758758205337416949423573671972312233792528461392191980630823357814936387200785792257836654747433806899660825106696179309255123980485214789766760782947460730130776047671483125681012530990599596848332160813465211"
+      },
+      "existing_recovery_tail_bit_operations": "1969578278523",
+      "nist_reference": {
+        "model_id": "nist-sp800-56br2-appendix-d",
+        "unit": "conventional security-strength reference bits",
+        "unrounded": 116.0642672657826,
+        "nearest_multiple_of_eight": 120,
+        "bit_ram_conversion": null,
+        "uncertainty_bits": null
+      },
+      "competitive_bit_ram_estimate": null,
+      "best_known_gap_bits": null,
+      "comparison_status": "not-yet-comparable"
+    },
+    {
+      "profile_id": "rsa-v5-stage-45",
+      "stage": 45,
+      "modulus_bits": 2422,
+      "manifest_sha256": "9b24dacadfeb24d628eb6a71deac45de8060e27655e1a7e9eee4fbc3b6b4d410",
+      "trial_division": {
+        "unit": "log2 bit operations",
+        "model_id": "crucible-bit-ram-v1",
+        "log2_work": 1237.4853062254379,
+        "work_bound": "3312808770611774886996101889515454040339991184843960720340794743110904017530550028040686945008651929487128938167848102244052240102662254791465659789635914586917961778841969967195668766885278768559960133417925966429606141306963151207650567475502458163088964029215221139090748490048210750872747438890003762174988019447496711869286788835105772042411797009501603749863114639811"
+      },
+      "existing_recovery_tail_bit_operations": "2292899613123",
+      "nist_reference": {
+        "model_id": "nist-sp800-56br2-appendix-d",
+        "unit": "conventional security-strength reference bits",
+        "unrounded": 118.73574452172238,
+        "nearest_multiple_of_eight": 120,
+        "bit_ram_conversion": null,
+        "uncertainty_bits": null
+      },
+      "competitive_bit_ram_estimate": null,
+      "best_known_gap_bits": null,
+      "comparison_status": "not-yet-comparable"
+    },
+    {
+      "profile_id": "rsa-v5-stage-46",
+      "stage": 46,
+      "modulus_bits": 2544,
+      "manifest_sha256": "993eeaea2be7b39efc004489e4e256e8f2218da15841abcbcd8dd81bcb8e418e",
+      "trial_division": {
+        "unit": "log2 bit operations",
+        "model_id": "crucible-bit-ram-v1",
+        "log2_work": 1298.6270415935358,
+        "work_bound": "8427382383750629335940338083187956441896682864713431516575550994575734223541726707465291932178888655573948980609263169472649176371696598262649085324776876338726758801619007975190818884156005047317013551413028008388225459916085664256620862552630883963646041468232600086442649406149357685680215472165946118702647781133959122669931833875123786727692466386802361951189667956417393050478369649741"
+      },
+      "existing_recovery_tail_bit_operations": "2656041514061",
+      "nist_reference": {
+        "model_id": "nist-sp800-56br2-appendix-d",
+        "unit": "conventional security-strength reference bits",
+        "unrounded": 121.37080475278736,
+        "nearest_multiple_of_eight": 120,
+        "bit_ram_conversion": null,
+        "uncertainty_bits": null
+      },
+      "competitive_bit_ram_estimate": null,
+      "best_known_gap_bits": null,
+      "comparison_status": "not-yet-comparable"
+    },
+    {
+      "profile_id": "rsa-v5-stage-47",
+      "stage": 47,
+      "modulus_bits": 2670,
+      "manifest_sha256": "876b513757c27bfcd896aa05bafd6e143ffa319fbe3b5cada5be39c3fa0342f5",
+      "trial_division": {
+        "unit": "log2 bit operations",
+        "model_id": "crucible-bit-ram-v1",
+        "log2_work": 1361.7664635481822,
+        "work_bound": "85615543357194482251992032111760176088684852304231964443253224882941641802956381656685026874678669597478375238811495156299786816363276506377655548214542984862012523615891847845127178544954680559509173079714239946586429660714318206075549363919870462971310169773729215920031680414895485894432261061637451525427115121502062050007115091691384996876775611378563905252291700775782627456240990781176385259465239075339"
+      },
+      "existing_recovery_tail_bit_operations": "3069371652619",
+      "nist_reference": {
+        "model_id": "nist-sp800-56br2-appendix-d",
+        "unit": "conventional security-strength reference bits",
+        "unrounded": 124.01309357107769,
+        "nearest_multiple_of_eight": 128,
+        "bit_ram_conversion": null,
+        "uncertainty_bits": null
+      },
+      "competitive_bit_ram_estimate": null,
+      "best_known_gap_bits": null,
+      "comparison_status": "not-yet-comparable"
+    },
+    {
+      "profile_id": "rsa-v5-stage-48",
+      "stage": 48,
+      "modulus_bits": 2802,
+      "manifest_sha256": "2b5335b9d0da272550ef61648c149d669172325fc6455024149cd349c80f4afd",
+      "trial_division": {
+        "unit": "log2 bit operations",
+        "model_id": "crucible-bit-ram-v1",
+        "log2_work": 1427.905640726519,
+        "work_bound": "6957109461198768990167419648953783170568855768476154782513627550594240542038564442680896602489893337995606947059848898241920828308871897364995059907933077701500318190014022848103826881157992398995089278360106404642530909050535750577391027238119880035996789160819159750774550457649883942985244863823418067649525037171347154212333966632719438781606832698379538781187553387946045828477660795229091973592930182151587707730866795920839"
+      },
+      "existing_recovery_tail_bit_operations": "3546177027527",
+      "nist_reference": {
+        "model_id": "nist-sp800-56br2-appendix-d",
+        "unit": "conventional security-strength reference bits",
+        "unrounded": 126.70136619591135,
+        "nearest_multiple_of_eight": 128,
+        "bit_ram_conversion": null,
+        "uncertainty_bits": null
+      },
+      "competitive_bit_ram_estimate": null,
+      "best_known_gap_bits": null,
+      "comparison_status": "not-yet-comparable"
+    },
+    {
+      "profile_id": "rsa-v5-stage-49",
+      "stage": 49,
+      "modulus_bits": 2936,
+      "manifest_sha256": "910956e742d935a291bbe8db641dbebbdc2ae722333661c720b2fa6dc2e0aae5",
+      "trial_division": {
+        "unit": "log2 bit operations",
+        "model_id": "crucible-bit-ram-v1",
+        "log2_work": 1495.0403778988828,
+        "work_bound": "1127193501668919552023652355546562927087851266368856922134192157785623477474924646262398740536777063200821477871541019218118585024255003637033240878916634754537679416143697130274453798436097325560236619576305795535961366626320227884275242972681546160083093136584814491823037081393950718134715989126363754016315118616952941417079588148193003562635283791126482187483215967678047263466913993290491287505541943510439492530052672788184113534413585420342757"
+      },
+      "existing_recovery_tail_bit_operations": "4078277187045",
+      "nist_reference": {
+        "model_id": "nist-sp800-56br2-appendix-d",
+        "unit": "conventional security-strength reference bits",
+        "unrounded": 129.35294694895654,
+        "nearest_multiple_of_eight": 128,
+        "bit_ram_conversion": null,
+        "uncertainty_bits": null
+      },
+      "competitive_bit_ram_estimate": null,
+      "best_known_gap_bits": null,
+      "comparison_status": "not-yet-comparable"
+    },
+    {
+      "profile_id": "rsa-v5-stage-50",
+      "stage": 50,
+      "modulus_bits": 3072,
+      "manifest_sha256": "d72035d5ea1dc7c5308b83b4082899475ff922000d3db7d272be72f41e7f2e74",
+      "trial_division": {
+        "unit": "log2 bit operations",
+        "model_id": "crucible-bit-ram-v1",
+        "log2_work": 1563.1709814670292,
+        "work_bound": "364211599403611997391517770298741355774228629354679186798260652757277438439589147679681664579013928518799038706387634137200612569084652387691362053640056770978846220745877175772613998438586585239583566121896970937431198969982971443392267761616086038377423471270524930212378333337014338099454354103907450031258529002395753377760330066260189044493124223424461239756241303974848302220209770638610866866512075133293326098701837430367600519902536677564568396805723874256130557"
+      },
+      "existing_recovery_tail_bit_operations": "4670202745341",
+      "nist_reference": {
+        "model_id": "nist-sp800-56br2-appendix-d",
+        "unit": "conventional security-strength reference bits",
+        "unrounded": 131.97008244496163,
+        "nearest_multiple_of_eight": 128,
+        "bit_ram_conversion": null,
+        "uncertainty_bits": null
+      },
+      "competitive_bit_ram_estimate": null,
+      "best_known_gap_bits": null,
+      "comparison_status": "not-yet-comparable"
+    }
+  ],
+  "tolerance_factors": [
+    {
+      "bits": 1,
+      "work_ratio": 2
+    },
+    {
+      "bits": 5,
+      "work_ratio": 32
+    },
+    {
+      "bits": 10,
+      "work_ratio": 1024
+    }
+  ],
+  "limitations": [
+    "NIST reference bits are not this implementation's bit-RAM operations.",
+    "Nearest-eight rounding is not a confidence interval or an attack-cost error bound.",
+    "No extrapolation of the NIST formula to the 41 sub-2048-bit profiles.",
+    "No numerical gap to the best applicable normalized attack has been established.",
+    "The saved source identities establish reproducibility, not mathematical review."
+  ]
+}

@@ -1,0 +1,209 @@
+CRUCIBLE — SEPARATE QUANTUM FOLLOW-UP DRAFTS
+30 November 2026 · local research checkpoint
+
+CURRENT CHECKPOINT — TIGHTER ACCOUNTS AND A REUSABLE LEMMA NOTE
+The first baseline below proved far too loose to be a useful representative
+curve. Its historical records remain, but the current local figures use
+phase-kickback-dlp-v2 and phase-kickback-rsa-factoring-v2 in the SAME logical
+Clifford+Toffoli model. No physical error-correction overhead was removed to
+obtain the improvement; it comes from better algorithms and accounting.
+
+Three current notes:
+- docs/examples/arithmetic-quantum-note.json: Logical resources for quantum
+  recovery attacks. Reusable clean arithmetic, counted phase-gradient preparation,
+  Fourier accuracy, and explicit classical bit-RAM control/memory bounds.
+- docs/examples/dh-quantum-note.json: the independent DH recovery theorem, with
+  exact links into that shared note. Success >=5/8, one bounded attempt.
+- docs/examples/rsa-quantum-note.json: the independent RSA recovery theorem,
+  also citing the shared note. Two independent order samples per base, four
+  bounded attempts, success >1/2. Combining denominators is in Shor's section 5,
+  printed page 19 (crediting Knill), not a new attack claimed by these notes.
+
+Largest-stage resources:
+  DH:  466,837,136,652 logical Toffolis; 15,410 logical qubits.
+  RSA: 7,432,996,957,456 logical Toffolis; 24,626 logical qubits.
+The reductions from the first baseline are ~867,000x and ~1.42 billion x.
+RSA's count is ~838x the Gidney–Ekerå approximate formula at the same 3072-bit
+modulus width. Their tabulated Toffoli counts omit retry effects, so this is an
+order-of-magnitude comparison, not an identical success-normalized experiment.
+It is still a conservative account, not a claim of best-known cost or physical
+feasibility. Early plateaus reflect setup cost in this particular algorithm.
+
+Current proof and witnesses:
+  docs/quantum-phase-kickback-accounting.txt
+  crucible/attack_models/quantum_inplace.py
+  crucible/attack_models/quantum_efficient.py
+  scripts/check_quantum_efficient.py
+  tests/test_quantum_efficient.py
+  docs/evidence/dh-rsa-quantum-phase-kickback-20261130.json
+
+Reproduce the current, rather than archived, display:
+  python scripts/check_quantum_efficient.py --check docs/evidence/dh-rsa-quantum-phase-kickback-20261130.json
+  python scripts/build_quantum_curves.py --check
+  python -m pytest -q tests/test_quantum_attack_accounts.py tests/test_quantum_efficient.py tests/test_quantum_note_examples.py tests/test_quantum_graphs.py tests/test_note_presentations.py
+
+Validation: 43 targeted Python checks and four frontend suites passed. The full
+150-point account regenerated, with monotone DH/RSA Toffoli bounds. Local Chrome
+checks passed at desktop/mobile widths: 50 points per scheme, exact source pins,
+cached stage selection, no external requests, and anonymous access denied.
+All three note readers also passed desktop/mobile checks, with rendered human
+math, the shared human-facing link, and exact Markdown passage destinations.
+Research details intentionally remain Markdown source; their source passages
+can be opened by exact URL without changing the accepted reader presentation.
+Current screenshots/receipts are in outputs/quantum-tightening-20261130 under
+the containing workspace. The preview remains http://127.0.0.1:8018/ .
+
+The shared note and two attack notes are readable only in the isolated local
+preview, under the user's display exception. No hosted publication, independent
+scientific approval, commit, push or deployment occurred. The other workstreams
+and pre-existing McEliece manifest mismatch below are not claimed resolved.
+
+HISTORICAL RECORD — THE FIRST, EXCESSIVELY PADDED BASELINE
+The remainder records the earlier implementation and its checks. Its numerical
+formulas are superseded for the current local figures by the checkpoint above.
+
+Presentation and dependency decision
+The user requested separate DH and RSA follow-ups, with exact citations for
+shared machinery. Neither construction note was expanded or rewritten here.
+
+docs/examples/dh-quantum-note.json
+  A quantum attack on finite-field Diffie–Hellman
+  Defines the logical-circuit convention, clean modular arithmetic, finite
+  phase measurement, integer decoding, DH recovery and resource census.
+
+docs/examples/rsa-quantum-note.json
+  A quantum attack on RSA
+  Pins five exact passages of the DH draft for the common machinery. Supplies
+  its own base sampling, order-finding, factoring, success/repetition argument,
+  KDF completion and resource census. The human explanation links directly to
+  the shared model and arithmetic. The detailed Markdown retains all five pins.
+
+Initially each was a private draft in the isolated local notebook. The user
+subsequently requested local incorporation while bypassing proposal review.
+They are now readable in that isolated preview and bound to its quantum curves,
+still explicitly draft bounds, without independent scientific approval. Saved
+revisions and hashes are in .local/*-quantum-note-receipt.json. The local sharing
+receipts explicitly describe this display-only exception; no hosted catalogue,
+database or publication request was changed.
+The common docs/quantum-attack-accounting.txt is a working derivation appendix,
+not a proposed third combined scheme note. Code can share arithmetic without
+merging the mathematical claims or their review histories.
+
+Model choice
+Use conventional ideal logical Clifford+Toffoli circuits: X, H, S-dagger,
+CNOT, Toffoli, computational-basis measurement and reset, with arbitrary
+connectivity. Primary figure: log2 Toffoli gates. Retain the other gate counts,
+measurements, resets, serial-depth bound and peak logical qubits. Count classical
+processing and memory separately in the existing bit-RAM convention.
+There is no quantum/classical weighted sum, free qRAM, unexpanded arithmetic
+oracle, free arbitrary-angle rotation or conversion to physical qubits/seconds.
+The versioned identifier freezes these conventions; it does not propose a new
+quantum computation model.
+
+Claims to assess
+- Valid prime-order DH: one bounded attempt has success at least 7/12. Both
+  phases use the same eigenindex. The cost uses the actual field and subgroup
+  widths, not the exponent-interval width or stage ordinal. Final verification
+  and the exact release-7 transcript hash are included.
+- Valid two-prime RSA: 4(n+1) bounded attempts give success at least 1-exp(-1).
+  Bounded base sampling, useful-base probability, coprime eigenindex probability,
+  measurement error, continued fractions, factoring and final KDF are included.
+  The candidate release-5 key-validity premise remains explicit. Its KDF3 account
+  is separate from the historical release-4 transcript account.
+- Counts cover a deliberately conservative explicit construction. They are NOT
+  estimates of the best known quantum attacks and must not be used as evidence
+  that DH/RSA withstand quantum cryptanalysis or pass a proposed admission bar.
+  Optimized arithmetic and short-exponent/order-finding algorithms are valuable
+  next improvements; they need their own finite success/error and cost account.
+
+Executable evidence
+crucible/attack_models/quantum_arithmetic.py emits clean controlled modular
+multipliers using elementary gates. Its small-width cap prevents accidental
+materialization of enormous classical circuit objects; the analytical census
+applies to the described construction at all supported widths.
+
+crucible/attack_models/quantum.py specifies finite measurement schedules,
+integer-only postprocessing, success budgets and separate resource vectors.
+scripts/check_quantum_accounts.py regenerates and checks 150 exact configuration
+accounts: 50 DH release-7, 50 historical RSA release-4 and 50 candidate RSA
+release-5. The catalogue freezes profile, model and source identities:
+docs/evidence/dh-rsa-quantum-candidates-20261130.json.
+
+Reproduce from the website repository root:
+  python scripts/check_quantum_accounts.py --check docs/evidence/dh-rsa-quantum-candidates-20261130.json
+  python -m pytest -q tests/test_quantum_attack_accounts.py tests/test_quantum_note_examples.py
+
+Ten checks passed. They cover small reversible circuits on all basis inputs,
+control-off and outside-domain behavior, clean ancillas, gate counts, dyadic
+phase recovery and wraparound, small DH/RSA reconstruction and useful-order
+counts, profile identities, frozen artifact freshness, and exact cross-note
+dependencies. They are now listed in the portable CI gate. Their general
+mathematical claims still require review; tests are not a proof by extrapolation.
+
+Two separate figures are generated by scripts/plot_quantum_candidates.py. The
+review copies and local reader screenshots are in outputs/quantum-baseline-20261130
+under the containing workspace. The later local integration uses the same
+accounts on the DH/RSA scheme pages. Existing classical curve identities stay
+intact, and the packaged production bindings do not activate quantum curves.
+
+Local Chrome checks passed at 1280px and 390px: human explanations and research
+details, LaTeX rendering, technical-section jumps and exact RSA-to-DH navigation.
+Both private drafts returned 401 without the synthetic preview session. No
+uncaught browser errors or third-party requests occurred. The detailed reader
+intentionally shows Markdown source; clickable human links supply the entry
+points without changing that accepted presentation.
+
+What this does not establish
+No large quantum circuit was run or simulated. No proof-assistant verification,
+independent scientific review, live deployment or automatic graph admission
+occurred. The classical instruction-generation padding is a written construction
+bound, not a claim that Python's dictionary/list operations cost one bit-RAM
+step. Depth is a serial quantum-operation bound, not optimized depth or elapsed
+time including classical feed-forward.
+
+Local figure incorporation — subsequent user-authorized step
+scripts/build_quantum_curves.py projects the checked full accounts into
+crucible/data/quantum_attack_curves.json. Run it with --check to verify freshness.
+The cached quantum_catalogue reader validates model, source and profile hashes;
+no circuit generation or attack work occurs in web requests. Integer budgets
+remain decimal strings at the API boundary; logarithms are display coordinates.
+
+Canonical graph bindings carry an exact independent source note. Each note pins
+its analysis hash. RSA's graph argument separately cites the exact construction
+note's key-generation-validity premise for every configuration. Editing a note
+does not retarget a graph; a later published revision can remove the original
+premise or entire argument without changing the historical graph citation.
+Actual withdrawal or loss of access still fails closed. No fallback to latest.
+
+The UI adds the finite curves only when their authenticated bindings resolve.
+The quantum view labels Toffoli gates, logical qubits and draft status explicitly;
+its resource-cost axes use the same gate-count coordinates without calling them
+security bits. Stage selection, hover and keyboard interaction use cached data.
+The source link opens the human explanation at the exact saved revision; its
+technical links lead to the full account. No extra research-tool panel was added.
+
+Validation: 33 targeted Python checks, four frontend suites and real local Chrome
+checks at 1280px/390px passed. Both pages have 50 plotted configurations, exact
+note links and no extra data request on stage selection. Anonymous access to
+the graph-binding endpoint was denied; no browser errors or external requests.
+The broader binding run had 45 passes and three McEliece failures: its current
+local manifest hashes disagree with the frozen RAM evidence. A representative
+failure reproduces with committed note_sections.py, so it predates this quantum
+integration. It remains a separate audit item; no historical check was weakened.
+
+The ordinary contributor proposal path still needs the UI consolidation agreed
+with the user: a proposal note plus a specific requested figure change, followed
+by independent review and explicit implementation. This local exception neither
+implements that path nor creates scientific-review records for these drafts.
+
+Primary literature (attribution, not the source of the local finite constants)
+- Kitaev, Quantum measurements and the Abelian Stabilizer Problem (1995),
+  Sections 2–4, especially Lemmas 8–10:
+  https://arxiv.org/abs/quant-ph/9511026v1
+- Shor, Polynomial-Time Algorithms for Prime Factorization and Discrete
+  Logarithms on a Quantum Computer (1996 revision), Sections 3–5:
+  https://arxiv.org/abs/quant-ph/9508027v2
+- Hoeffding (1963), Probability Inequalities for Sums of Bounded Random Variables:
+  https://doi.org/10.1080/01621459.1963.10500830
+- Gidney and Ekerå (2021), optimized factoring/finite-field DLP estimates:
+  https://arxiv.org/abs/1905.09749v3

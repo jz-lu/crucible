@@ -164,8 +164,12 @@ def test_graph_evidence_can_keep_its_exact_note_when_scheme_explanation_changes(
     assert graph["source"]["content_sha256"] == graph_pin["content_sha256"]
     assert graph["assumptions"][0]["source"]["id"] == graph_note["id"]
     assert "note" not in graph  # No extra frontend representation of the pin.
-    changed = content(); changed["body"] += " Private later revision."
-    revise(owner, graph_note, changed)
+    changed = content(); changed["body"] += " A later revision removes the original premise."
+    changed["statements"] = [s for s in changed["statements"] if s["id"] != "premise"]
+    changed["sections"][0]["body"] = changed["sections"][0]["body"].replace("[[statement:premise]]", "The old premise is no longer used here.")
+    changed["arguments"][0].update(status="unconditional", dependencies=[])
+    later = revise(owner, graph_note, changed)
+    publish(owner, reviewer, later)
     assert reader.client.get(binding_url()).json()["graph_models"][model] == graph
     assert withdraw(reviewer, graph_note).status_code == 200
     assert reader.client.get(binding_url()).status_code == 404

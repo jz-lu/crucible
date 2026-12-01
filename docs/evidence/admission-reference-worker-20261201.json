@@ -1,0 +1,547 @@
+{
+  "controls": [
+    {
+      "case": "normal",
+      "passed": true,
+      "status": "completed-within-envelope"
+    },
+    {
+      "case": "nonzero-exit",
+      "passed": true,
+      "status": "worker-failed"
+    },
+    {
+      "case": "deadline",
+      "passed": true,
+      "status": "timeout"
+    },
+    {
+      "case": "child-memory",
+      "passed": true,
+      "status": "memory-limit"
+    },
+    {
+      "case": "oversized-output",
+      "passed": true,
+      "status": "worker-failed"
+    },
+    {
+      "case": "network-isolated",
+      "passed": true,
+      "status": "completed-within-envelope"
+    }
+  ],
+  "environment": {
+    "architecture": "aarch64",
+    "background_load": "not isolated",
+    "clock": "CLOCK_MONOTONIC_RAW",
+    "cpu": "CPU architecture=8; CPU implementer=0x61; CPU part=0x000",
+    "cpu_affinity": [
+      0,
+      1
+    ],
+    "frequency_control": "OS managed; not fixed",
+    "hardware": {
+      "CPU architecture": "8",
+      "CPU implementer": "0x61",
+      "CPU part": "0x000"
+    },
+    "identified": true,
+    "memory": "MemTotal:        4016268 kB",
+    "os": "Linux",
+    "os_release": "6.12.113+deb13-cloud-arm64",
+    "rss_method": "linux-proc-status-vmhwm-v1",
+    "threads": 1,
+    "virtualization": "apple"
+  },
+  "evidence_bundle": {
+    "path": "evidence/admission-feasibility-20261201-v2.tar.gz",
+    "sha256": "6a24bf43be05ba437c5210a5b624fc862f53170a3671809bcabc8c97beb4cd9f",
+    "size_bytes": 1807702
+  },
+  "format": "crucible-admission-reference-summary-v1",
+  "limitations": [
+    "Observed finite trials, not a worst-case guarantee or scientific admission.",
+    "Three trials per operation at each selected tuple; intermediate configurations and full production concurrency were not exercised here.",
+    "Cgroup peak is charged memory; shared file-backed pages can be charged outside this cgroup. Current executable VmHWM is recorded separately.",
+    "Fresh adapter/harness builds reuse hash-checked existing static libraries; no new independent library build or KAT claim.",
+    "RSA v4 was tested; the distinct v5 candidate still needs a corresponding native profile.",
+    "Kernel changed since archived graphs; these are a new comparison profile, not replacement graph points."
+  ],
+  "policy": {
+    "ciphertext_bytes": 65536,
+    "fixture_wall_seconds": 12,
+    "id": "challenge-feasibility-pilot-v1",
+    "operation_wall_seconds": {
+      "decapsulate": 1,
+      "encapsulate": 1,
+      "keygen": 10
+    },
+    "setup_plus_public_key_bytes": 1048576,
+    "status": "provisional-not-production-policy",
+    "worker_memory_bytes": 536870912
+  },
+  "results": [
+    {
+      "audit": {
+        "operations_checked": 9,
+        "scope": "Internal receipt/source/configuration consistency only; not independent machine attestation or admission",
+        "status": "consistent-observed-pass"
+      },
+      "case": "01-ml-kem-published-reference",
+      "configuration": "5c2dd90f8c8f2afbc7633ebf016401d09003588812c78a11fcb2b2614205e1f2",
+      "measurements": {
+        "decapsulate": {
+          "cgroup_peak_bytes_max": 2203648,
+          "process_peak_rss_bytes_max": 1777664,
+          "worker_wall_seconds_max": 0.037295
+        },
+        "encapsulate": {
+          "cgroup_peak_bytes_max": 2113536,
+          "process_peak_rss_bytes_max": 1781760,
+          "worker_wall_seconds_max": 0.02581
+        },
+        "keygen": {
+          "cgroup_peak_bytes_max": 2220032,
+          "process_peak_rss_bytes_max": 1712128,
+          "worker_wall_seconds_max": 0.044927
+        }
+      },
+      "receipt": "01-ml-kem-published-reference/feasibility.json",
+      "receipt_sha256": "4125f9a8874825e07e7a5b6de7efffe39e053b6139d4df2ad123b941722d989f",
+      "release": "fips203-oqs016-v1",
+      "scheme": "ml-kem",
+      "status": "observed-pass"
+    },
+    {
+      "audit": {
+        "operations_checked": 9,
+        "scope": "Internal receipt/source/configuration consistency only; not independent machine attestation or admission",
+        "status": "consistent-observed-pass"
+      },
+      "case": "02-frodokem-published-reference",
+      "configuration": "e9fa4d120e370b94c6ee9b0451354dd0134ee6f2d7409862bc5c8bb29f85fb55",
+      "measurements": {
+        "decapsulate": {
+          "cgroup_peak_bytes_max": 2121728,
+          "process_peak_rss_bytes_max": 1613824,
+          "worker_wall_seconds_max": 0.039298
+        },
+        "encapsulate": {
+          "cgroup_peak_bytes_max": 2383872,
+          "process_peak_rss_bytes_max": 1581056,
+          "worker_wall_seconds_max": 0.034523
+        },
+        "keygen": {
+          "cgroup_peak_bytes_max": 2093056,
+          "process_peak_rss_bytes_max": 1572864,
+          "worker_wall_seconds_max": 0.029116
+        }
+      },
+      "receipt": "02-frodokem-published-reference/feasibility.json",
+      "receipt_sha256": "e675c6db7d31667bb39007b78ebe40ee55bd4cd77649756d8d28602a294d7a21",
+      "release": "salted-oqs016-v1",
+      "scheme": "frodokem",
+      "status": "observed-pass"
+    },
+    {
+      "audit": {
+        "operations_checked": 9,
+        "scope": "Internal receipt/source/configuration consistency only; not independent machine attestation or admission",
+        "status": "consistent-observed-pass"
+      },
+      "case": "03-hqc-published-reference",
+      "configuration": "40202e464d505121ebda50aef89dbe3ae836e7d87be2c1bf7dbb21c5ca0f2e73",
+      "measurements": {
+        "decapsulate": {
+          "cgroup_peak_bytes_max": 2117632,
+          "process_peak_rss_bytes_max": 1839104,
+          "worker_wall_seconds_max": 0.02943
+        },
+        "encapsulate": {
+          "cgroup_peak_bytes_max": 2379776,
+          "process_peak_rss_bytes_max": 1765376,
+          "worker_wall_seconds_max": 0.029843
+        },
+        "keygen": {
+          "cgroup_peak_bytes_max": 2117632,
+          "process_peak_rss_bytes_max": 1753088,
+          "worker_wall_seconds_max": 0.035256
+        }
+      },
+      "receipt": "03-hqc-published-reference/feasibility.json",
+      "receipt_sha256": "5a4ce680dc8e786637c650c7ed378cfc24ef94081cc29b9f16710973fab8adca",
+      "release": "20250822-oqs016-v1",
+      "scheme": "hqc",
+      "status": "observed-pass"
+    },
+    {
+      "audit": {
+        "operations_checked": 9,
+        "scope": "Internal receipt/source/configuration consistency only; not independent machine attestation or admission",
+        "status": "consistent-observed-pass"
+      },
+      "case": "04-classic-mceliece-published-reference",
+      "configuration": "75c7b10d4c674ac52bcbfbb057d7a7719cca54ce50236ef0f7b4514f2ee558dc",
+      "measurements": {
+        "decapsulate": {
+          "cgroup_peak_bytes_max": 2117632,
+          "process_peak_rss_bytes_max": 1601536,
+          "worker_wall_seconds_max": 0.049769
+        },
+        "encapsulate": {
+          "cgroup_peak_bytes_max": 2351104,
+          "process_peak_rss_bytes_max": 1835008,
+          "worker_wall_seconds_max": 0.029326
+        },
+        "keygen": {
+          "cgroup_peak_bytes_max": 2117632,
+          "process_peak_rss_bytes_max": 2260992,
+          "worker_wall_seconds_max": 0.261749
+        }
+      },
+      "receipt": "04-classic-mceliece-published-reference/feasibility.json",
+      "receipt_sha256": "61600bc5f9237ee9f3ae6c6e127b1385298f955a33d5c3dae3b07e59f1780e79",
+      "release": "20221023-oqs016-v1",
+      "scheme": "classic-mceliece",
+      "status": "observed-pass"
+    },
+    {
+      "audit": {
+        "operations_checked": 9,
+        "scope": "Internal receipt/source/configuration consistency only; not independent machine attestation or admission",
+        "status": "consistent-observed-pass"
+      },
+      "case": "05-sntrup-published-reference",
+      "configuration": "d8410a958856850c4a2498716df3556c78979d8155a4136345c5f5b2628d941b",
+      "measurements": {
+        "decapsulate": {
+          "cgroup_peak_bytes_max": 2125824,
+          "process_peak_rss_bytes_max": 1540096,
+          "worker_wall_seconds_max": 0.027551
+        },
+        "encapsulate": {
+          "cgroup_peak_bytes_max": 2093056,
+          "process_peak_rss_bytes_max": 1531904,
+          "worker_wall_seconds_max": 0.035437
+        },
+        "keygen": {
+          "cgroup_peak_bytes_max": 2117632,
+          "process_peak_rss_bytes_max": 1527808,
+          "worker_wall_seconds_max": 0.040743
+        }
+      },
+      "receipt": "05-sntrup-published-reference/feasibility.json",
+      "receipt_sha256": "318898c169330edc2958b6ad6530c587c19e04840baca5fa7b0284e70bb191fb",
+      "release": "1",
+      "scheme": "sntrup",
+      "status": "observed-pass"
+    },
+    {
+      "audit": {
+        "operations_checked": 9,
+        "scope": "Internal receipt/source/configuration consistency only; not independent machine attestation or admission",
+        "status": "consistent-observed-pass"
+      },
+      "case": "06-teaching-dh-kem-research-route-endpoint",
+      "configuration": "369444a8fbf11a5e2f6fc3c6a93f20e69fd8405baeb3168b8e93b08a58d249a0",
+      "measurements": {
+        "decapsulate": {
+          "cgroup_peak_bytes_max": 2387968,
+          "process_peak_rss_bytes_max": 4313088,
+          "worker_wall_seconds_max": 0.040647
+        },
+        "encapsulate": {
+          "cgroup_peak_bytes_max": 2093056,
+          "process_peak_rss_bytes_max": 4878336,
+          "worker_wall_seconds_max": 0.031088
+        },
+        "keygen": {
+          "cgroup_peak_bytes_max": 2121728,
+          "process_peak_rss_bytes_max": 4837376,
+          "worker_wall_seconds_max": 0.039685
+        }
+      },
+      "receipt": "06-teaching-dh-kem-research-route-endpoint/feasibility.json",
+      "receipt_sha256": "1361f8e01e979173adb9632fe93a9fdff34081220a1077089a65da073655832a",
+      "release": "7",
+      "scheme": "teaching-dh-kem",
+      "status": "observed-pass"
+    },
+    {
+      "audit": {
+        "operations_checked": 9,
+        "scope": "Internal receipt/source/configuration consistency only; not independent machine attestation or admission",
+        "status": "consistent-observed-pass"
+      },
+      "case": "07-rsa-kem-research-route-endpoint",
+      "configuration": "9b67292f08bc1ead8895a9debaa0c2efbcaad28a26c6d81b534e26919f40c964",
+      "measurements": {
+        "decapsulate": {
+          "cgroup_peak_bytes_max": 2117632,
+          "process_peak_rss_bytes_max": 4321280,
+          "worker_wall_seconds_max": 0.041279
+        },
+        "encapsulate": {
+          "cgroup_peak_bytes_max": 2093056,
+          "process_peak_rss_bytes_max": 5001216,
+          "worker_wall_seconds_max": 0.036669
+        },
+        "keygen": {
+          "cgroup_peak_bytes_max": 2117632,
+          "process_peak_rss_bytes_max": 4915200,
+          "worker_wall_seconds_max": 0.440772
+        }
+      },
+      "receipt": "07-rsa-kem-research-route-endpoint/feasibility.json",
+      "receipt_sha256": "81a15aac8b7b62d3c6fdcb843d7d790dce1fbda45aa43301b6c9189b965d7bcc",
+      "release": "4",
+      "scheme": "rsa-kem",
+      "status": "observed-pass"
+    },
+    {
+      "audit": {
+        "operations_checked": 9,
+        "scope": "Internal receipt/source/configuration consistency only; not independent machine attestation or admission",
+        "status": "consistent-observed-pass"
+      },
+      "case": "08-dhkem-x25519-research-route-endpoint",
+      "configuration": "efb6405397e799c6ece59c08532a103bd0525b30b2187d53813bdd1c6c56202f",
+      "measurements": {
+        "decapsulate": {
+          "cgroup_peak_bytes_max": 2121728,
+          "process_peak_rss_bytes_max": 5132288,
+          "worker_wall_seconds_max": 0.028787
+        },
+        "encapsulate": {
+          "cgroup_peak_bytes_max": 2347008,
+          "process_peak_rss_bytes_max": 5132288,
+          "worker_wall_seconds_max": 0.033446
+        },
+        "keygen": {
+          "cgroup_peak_bytes_max": 2199552,
+          "process_peak_rss_bytes_max": 5099520,
+          "worker_wall_seconds_max": 0.03206
+        }
+      },
+      "receipt": "08-dhkem-x25519-research-route-endpoint/feasibility.json",
+      "receipt_sha256": "ec9ce145730564fd5a230a0e4ad9cba5b0e9cb4f2d0354402f3e4af7d599a85b",
+      "release": "curve-compressed-v2",
+      "scheme": "dhkem-x25519",
+      "status": "observed-pass"
+    },
+    {
+      "audit": {
+        "operations_checked": 9,
+        "scope": "Internal receipt/source/configuration consistency only; not independent machine attestation or admission",
+        "status": "consistent-observed-pass"
+      },
+      "case": "09-ml-kem-research-route-endpoint",
+      "configuration": "5fa2341b3f9769c79ef52304b20872fffd6aeb03e0ee3be283070df1931ec24b",
+      "measurements": {
+        "decapsulate": {
+          "cgroup_peak_bytes_max": 2117632,
+          "process_peak_rss_bytes_max": 4304896,
+          "worker_wall_seconds_max": 0.032739
+        },
+        "encapsulate": {
+          "cgroup_peak_bytes_max": 2375680,
+          "process_peak_rss_bytes_max": 5001216,
+          "worker_wall_seconds_max": 0.03519
+        },
+        "keygen": {
+          "cgroup_peak_bytes_max": 2088960,
+          "process_peak_rss_bytes_max": 5001216,
+          "worker_wall_seconds_max": 0.033984
+        }
+      },
+      "receipt": "09-ml-kem-research-route-endpoint/feasibility.json",
+      "receipt_sha256": "98eabf919760e23a3edfe16766669342ca53f7a7eb24a1473e20b143014aaf46",
+      "release": "compressed-research-v4",
+      "scheme": "ml-kem",
+      "status": "observed-pass"
+    },
+    {
+      "audit": {
+        "operations_checked": 9,
+        "scope": "Internal receipt/source/configuration consistency only; not independent machine attestation or admission",
+        "status": "consistent-observed-pass"
+      },
+      "case": "10-frodokem-research-route-endpoint",
+      "configuration": "f247910ab7f8f221c730e0e72adfb53650714843fe364e34c23bde5153e30b72",
+      "measurements": {
+        "decapsulate": {
+          "cgroup_peak_bytes_max": 2113536,
+          "process_peak_rss_bytes_max": 1392640,
+          "worker_wall_seconds_max": 0.03666
+        },
+        "encapsulate": {
+          "cgroup_peak_bytes_max": 2375680,
+          "process_peak_rss_bytes_max": 1359872,
+          "worker_wall_seconds_max": 0.029569
+        },
+        "keygen": {
+          "cgroup_peak_bytes_max": 2228224,
+          "process_peak_rss_bytes_max": 1347584,
+          "worker_wall_seconds_max": 0.032255
+        }
+      },
+      "receipt": "10-frodokem-research-route-endpoint/feasibility.json",
+      "receipt_sha256": "4257df66f2e2be37e755d33f0fd3e0b00732701ecbc942e87d8a862a840954d9",
+      "release": "anchor-research-v3",
+      "scheme": "frodokem",
+      "status": "observed-pass"
+    },
+    {
+      "audit": {
+        "operations_checked": 9,
+        "scope": "Internal receipt/source/configuration consistency only; not independent machine attestation or admission",
+        "status": "consistent-observed-pass"
+      },
+      "case": "11-sntrup-research-route-endpoint",
+      "configuration": "701d5b9ebc707622ef7dc41b328e92dc84698859053d2b01df39a9ef4600e036",
+      "measurements": {
+        "decapsulate": {
+          "cgroup_peak_bytes_max": 2383872,
+          "process_peak_rss_bytes_max": 4440064,
+          "worker_wall_seconds_max": 0.053799
+        },
+        "encapsulate": {
+          "cgroup_peak_bytes_max": 2371584,
+          "process_peak_rss_bytes_max": 5070848,
+          "worker_wall_seconds_max": 0.029884
+        },
+        "keygen": {
+          "cgroup_peak_bytes_max": 2113536,
+          "process_peak_rss_bytes_max": 5066752,
+          "worker_wall_seconds_max": 0.055416
+        }
+      },
+      "receipt": "11-sntrup-research-route-endpoint/feasibility.json",
+      "receipt_sha256": "1f7c98b9fd484e0640148ca2f68acedea881054c4decf6a99a1c7eb3e9b875d8",
+      "release": "3",
+      "scheme": "sntrup",
+      "status": "observed-pass"
+    },
+    {
+      "audit": {
+        "operations_checked": 9,
+        "scope": "Internal receipt/source/configuration consistency only; not independent machine attestation or admission",
+        "status": "consistent-observed-pass"
+      },
+      "case": "12-hqc-research-route-endpoint",
+      "configuration": "e4d4adea4b171d6bb3061478c32626f050dc5785337b6e5911336f22f35b0369",
+      "measurements": {
+        "decapsulate": {
+          "cgroup_peak_bytes_max": 2117632,
+          "process_peak_rss_bytes_max": 1363968,
+          "worker_wall_seconds_max": 0.038419
+        },
+        "encapsulate": {
+          "cgroup_peak_bytes_max": 2146304,
+          "process_peak_rss_bytes_max": 1355776,
+          "worker_wall_seconds_max": 0.025653
+        },
+        "keygen": {
+          "cgroup_peak_bytes_max": 2129920,
+          "process_peak_rss_bytes_max": 1343488,
+          "worker_wall_seconds_max": 0.042901
+        }
+      },
+      "receipt": "12-hqc-research-route-endpoint/feasibility.json",
+      "receipt_sha256": "e82d1d161446d73e7952409c9c536ebe6feb4d6af90ec8990b4352d2d39c96cf",
+      "release": "modeled-research-v3",
+      "scheme": "hqc",
+      "status": "observed-pass"
+    },
+    {
+      "audit": {
+        "operations_checked": 9,
+        "scope": "Internal receipt/source/configuration consistency only; not independent machine attestation or admission",
+        "status": "consistent-observed-pass"
+      },
+      "case": "13-classic-mceliece-research-route-endpoint",
+      "configuration": "220ba9d3a28facb5f750a480e61b4ba2cd77948627ddb6290c4d30ff1d6b63ca",
+      "measurements": {
+        "decapsulate": {
+          "cgroup_peak_bytes_max": 2191360,
+          "process_peak_rss_bytes_max": 1323008,
+          "worker_wall_seconds_max": 0.048143
+        },
+        "encapsulate": {
+          "cgroup_peak_bytes_max": 2359296,
+          "process_peak_rss_bytes_max": 1560576,
+          "worker_wall_seconds_max": 0.037925
+        },
+        "keygen": {
+          "cgroup_peak_bytes_max": 2224128,
+          "process_peak_rss_bytes_max": 1990656,
+          "worker_wall_seconds_max": 0.282297
+        }
+      },
+      "receipt": "13-classic-mceliece-research-route-endpoint/feasibility.json",
+      "receipt_sha256": "4f8f5dafcfa89170be2917a575e608e8fa6531ce5064188c889f6f23e5dd89a5",
+      "release": "length-research-v1",
+      "scheme": "classic-mceliece",
+      "status": "observed-pass"
+    }
+  ],
+  "systemd_version": "systemd 257 (257.13-1~deb13u1)",
+  "validation": {
+    "companion_macos": {
+      "discovered": 132,
+      "passed": 130,
+      "skipped": 2
+    },
+    "linux_rss_suite": {
+      "passed": 5,
+      "skipped": 0
+    },
+    "native_fixture_preparations": 78,
+    "native_operation_trials": 117,
+    "website_critical_workflows": {
+      "backend": "disposable SQLite; portable registry",
+      "passed": 1221,
+      "skipped": 0
+    }
+  },
+  "workflow_controls": [
+    {
+      "audit": {
+        "operations_checked": 3,
+        "scope": "Internal receipt/source/configuration consistency only; not independent machine attestation or admission",
+        "status": "consistent-observed-pass"
+      },
+      "case": "insecure-but-feasible",
+      "status": "observed-pass",
+      "tamper_cases_rejected": 5
+    },
+    {
+      "audit": {
+        "scope": "No successful feasibility claim; inspect unfinished/failed trials",
+        "status": "not-passed"
+      },
+      "case": "wrong-key-length",
+      "status": "not-passed",
+      "tamper_cases_rejected": 0
+    },
+    {
+      "audit": {
+        "scope": "No successful feasibility claim; inspect unfinished/failed trials",
+        "status": "not-passed"
+      },
+      "case": "disagreeing-secret",
+      "status": "not-passed",
+      "tamper_cases_rejected": 0
+    },
+    {
+      "audit": {
+        "scope": "No successful feasibility claim; inspect unfinished/failed trials",
+        "status": "not-passed"
+      },
+      "case": "oversized-ciphertext",
+      "status": "outside-byte-envelope",
+      "tamper_cases_rejected": 0
+    }
+  ]
+}

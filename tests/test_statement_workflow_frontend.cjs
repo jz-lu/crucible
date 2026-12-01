@@ -199,7 +199,7 @@ let passed=0;async function test(name,fn){await fn();passed++;console.log('PASS 
   await test('shared placement grammar preserves literal code/math examples and only expands standalone IDs',async()=>{
     const fixtures=JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures/statement-placements.json'),'utf8'));
     for(const fixture of fixtures) assert.deepEqual(store.readableStatementBlocks(fixture.body).filter(part=>part.kind==='statement').map(part=>part.id),fixture.ids,fixture.name);
-    assert.throws(()=>store.readableStatementBlocks('a'.repeat(40001)),/bounded/);
+    assert.throws(()=>store.readableStatementBlocks('a'.repeat(120001)),/bounded/);
   });
   await test('ordinary notes embed canonical statements without requiring readable sections',async()=>{
     const value=content();value.body='Opening explanation.\n\n[[statement:failure-bound]]\n\nA consequence.';
@@ -236,22 +236,18 @@ let passed=0;async function test(name,fn){await fn();passed++;console.log('PASS 
     delete value.statements;delete value.arguments;value.body='[[statement:literal-example]]';
     const app=await boot({record:note(value),enabled:false});assert.match(app.q('full').textContent,/\[\[statement:literal-example\]\]/);
   });
-  await test('precise premise navigation keeps a local return to its argument and clears it on independent entry',async()=>{
+  await test('precise premise and passage links land directly on the source without an inserted navigation row',async()=>{
     const app=await boot({params:query({argument:'attack'})});
     await app.show(query({statement:'failure-bound'}));
-    const nav=app.q('full').querySelector('.nb-destination-nav');assert.ok(nav);
-    byText(nav,'← Argument').click();await app.whenNavigated();assert.equal(app.document.activeElement.dataset.noteArgument,'attack');
-    await app.show(new URLSearchParams());await app.show(query({statement:'failure-bound'}));
-    assert.equal(byText(app.document.activeElement,'← Argument'),undefined);
-  });
-  await test('passage links preserve the local argument return and keep navigation outside the cited range',async()=>{
-    const value=JSON.parse(JSON.stringify(content()));delete value.statements;value.body='## Premise\nExact source.';
-    value.arguments[0].dependencies[0].statement={passage:'p1-b-1-2'};
-    const app=await boot({record:note(value),params:query({argument:'attack'}),enabled:false,realMarkdown:true});
-    await app.show(query({passage:'p1-b-1-2'}));
-    const nav=app.q('full').querySelector('.nb-destination-nav');assert.ok(byText(nav,'← Argument'));
-    assert.equal(nav.closest('.nb-linked-passage'),null);
-    byText(nav,'← Argument').click();await app.whenNavigated();assert.equal(app.document.activeElement.dataset.noteArgument,'attack');
+    assert.equal(app.document.activeElement.dataset.noteStatement,'failure-bound');
+    assert.equal(app.q('full').querySelector('.nb-destination-nav'),null);
+    assert.ok(app.q('full').querySelector('.nb-back'));
+    const value=JSON.parse(JSON.stringify(content()));delete value.statements;delete value.arguments;value.body='## Premise\nExact source.';
+    value.sections=[{id:'explanation',title:'The idea',body:'A short explanation with separate research details.'}];
+    const reading=await boot({record:note(value),params:query({passage:'p1-b-1-2'}),enabled:false,realMarkdown:true});
+    assert.equal(reading.document.activeElement.dataset.notePassage,'p1-b-1-2');
+    assert.equal(reading.q('full').querySelector('.nb-destination-nav'),null);
+    assert.equal(reading.q('full').querySelector('.nb-full-text').hidden,false);
   });
   await test('ordinary articles have no separate statement or argument inventory',async()=>{
     const value=content();value.arguments.push({...argument,id:'direct',title:'Direct enumeration',status:'unconditional',dependencies:[]});
@@ -304,7 +300,7 @@ let passed=0;async function test(name,fn){await fn();passed++;console.log('PASS 
     const value=canonicalContent();value.sections=[{id:'experiment',title:'The experiment',body:'Before the premise.\n\n[[statement:failure-bound]]\n\nBetween premise and conclusion.\n\n[[statement:success-claim]]\n\nAfter the conclusion.'}];
     const app=await boot({record:note(value),params:query({statement:'failure-bound'}),enabled:false}),full=app.q('full'),section=full.querySelector('.nb-readable-section');
     assert.equal(section.dataset.noteSection,'experiment');assert.equal(app.document.activeElement.closest('.nb-readable-section'),section);
-    const children=[...section.querySelector('.nb-readable-flow').children].filter(child=>!child.classList.contains('nb-destination-nav'));
+    const children=[...section.querySelector('.nb-readable-flow').children];
     assert.deepEqual(Array.from(children,x=>x.dataset.noteStatement || x.textContent),['Before the premise.\n','failure-bound','\nBetween premise and conclusion.\n','success-claim','\nAfter the conclusion.']);
     assert.equal(full.querySelectorAll('[data-note-statement="failure-bound"]').length,1);
     assert.equal(full.querySelectorAll('[data-note-statement="success-claim"]').length,1);

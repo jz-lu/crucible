@@ -15,6 +15,7 @@ from fastapi import HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 
+from .notebook_limits import REVISION_MAX
 from . import beta_access, notebook, notebook_moderation, notebook_trash
 from . import publication_screening_jobs as jobs
 from .publication_screening_models import ScreeningJob
@@ -30,7 +31,7 @@ class ExactRequest(BaseModel):
     author_id: UUID
     note_id: UUID
     revision_id: UUID
-    revision: int = Field(strict=True, ge=1, le=100)
+    revision: int = Field(strict=True, ge=1, le=REVISION_MAX)
     content_sha256: str = Field(pattern=r'^[0-9a-f]{64}$')
     requested_at: float = Field(ge=0)
 

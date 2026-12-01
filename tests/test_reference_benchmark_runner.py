@@ -82,7 +82,7 @@ def test_untrusted_output_is_bounded_and_not_retained():
     assert invalid and not timeout and not events.trials and elapsed < 3
 
 
-@pytest.mark.parametrize("target", ["dh", "module", "frodo", "ec", "rsa"])
+@pytest.mark.parametrize("target", ["dh", "module", "frodo", "ec", "rsa", "rsa-v5"])
 def test_real_small_profile_has_three_operations_and_no_secret_output(target):
     manifest = profiles(target)[0]
     result = benchmark.record(target, manifest, 1, 2, 5)

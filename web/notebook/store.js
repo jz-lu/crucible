@@ -26,7 +26,7 @@
       return;
     }
     if (typeof value === 'string') {
-      if (value.length > 50000 || /[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(value)) {
+      if (value.length > 120000 || /[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(value)) {
         fail('invalid_snapshot', 'Text is too long or contains unsupported control characters.');
       }
       return;
@@ -85,7 +85,7 @@
     value.forEach(item => text(item, 'Tag', 100));
   }
   function readableStatementBlocks(body, headings = null, structure = null) {
-    text(body, 'Section text', 40000);
+    text(body, 'Note or section text', 120000);
     const blocks = [], buffer = [];
     let fence = null, ticks = 0, math = null, lineNumber = 0, firstLine = 1;
     const flush = () => { if (buffer.length) { blocks.push({kind:'text', text:buffer.join('\n'), line:firstLine}); buffer.length = 0; } };
@@ -126,6 +126,19 @@
             if (line[i] === '`') {
               let end = i + 1; while (line[end] === '`') end++;
               ticks = end - i; slashes = 0; i = end; continue;
+            }
+            // Match the single-line dollar rule in math.js and note_sections.py.
+            // Prices or unmatched dollars must not hide later section headings.
+            if (line[i] === '$' && line[i - 1] !== '$' && line[i + 1] && line[i + 1] !== '$' && !/\s/.test(line[i + 1])) {
+              let end = i + 1, escapedDollar = false;
+              for (; end < line.length; end++) {
+                if (line[end] === '$' && !escapedDollar) {
+                  if (!/\s/.test(line[end - 1]) && !/[\d$]/.test(line[end + 1] || '')) { i = end + 1; slashes = 0; }
+                  break;
+                }
+                escapedDollar = line[end] === '\\' ? !escapedDollar : false;
+              }
+              if (i === end + 1) continue;
             }
             const opening = ['\\[','\\(','$$'].find(token => line.startsWith(token, i));
             if (opening) { math = {'\\[':'\\]','\\(':'\\)','$$':'$$'}[opening]; i += opening.length; slashes = 0; continue; }
@@ -227,7 +240,7 @@
     text(revision.title, 'Note title', 240);
     text(revision.claim, 'Summary', 20000, true);
     text(revision.conditions, 'Conditions', 20000, true);
-    text(revision.body, 'Supporting body', 40000);
+    text(revision.body, 'Supporting body', 120000);
     if (revision.sections !== undefined) {
       if (!Array.isArray(revision.sections) || revision.sections.length > 32) fail('invalid_snapshot', 'Use at most 32 readable sections.');
       const ids = new Set();
@@ -301,14 +314,14 @@
     object(value, 'Snapshot');
     if (bytes(JSON.stringify(value)) > MAX_BYTES) fail('too_large', 'Snapshots must fit within 2 MiB.');
     if (value.format !== FORMAT) fail('invalid_snapshot', 'Unknown snapshot format.');
-    if (!Array.isArray(value.notes) || value.notes.length > 200) fail('invalid_snapshot', 'Use at most 200 notes.');
+    if (!Array.isArray(value.notes) || value.notes.length > 1000) fail('invalid_snapshot', 'Use at most 1000 notes per import file.');
     if (!Array.isArray(value.views) || value.views.length > 50) fail('invalid_snapshot', 'Use at most 50 views.');
     const notes = new Map();
     for (const note of value.notes) {
       object(note, 'Note'); id(note.id, 'Note ID');
       if (notes.has(note.id)) fail('invalid_snapshot', 'Duplicate note ID.');
-      if (!Array.isArray(note.revisions) || note.revisions.length < 1 || note.revisions.length > 100) {
-        fail('invalid_snapshot', 'Each note needs 1–100 immutable revisions.');
+      if (!Array.isArray(note.revisions) || note.revisions.length < 1 || note.revisions.length > 1000) {
+        fail('invalid_snapshot', 'Each import file supports 1–1000 immutable revisions per note.');
       }
       note.revisions.forEach((revision, index) => validateRevision(revision, index + 1));
       notes.set(note.id, note);

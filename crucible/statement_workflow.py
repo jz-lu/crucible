@@ -14,6 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 from sqlalchemy import Float, ForeignKey, JSON, String, UniqueConstraint, func, select
 from sqlalchemy.orm import Mapped, mapped_column
 
+from .notebook_limits import REVISION_MAX
 from .db import Base, User
 from .note_sections import PASSAGE_PATTERN
 
@@ -44,7 +45,7 @@ class StrictModel(BaseModel):
 
 class NoteSource(StrictModel):
     note_id: str = Field(min_length=1, max_length=108)
-    revision: int = Field(ge=1, le=100)
+    revision: int = Field(ge=1, le=REVISION_MAX)
     content_sha256: str = Field(pattern=HASH)
     section_id: str | None = Field(default=None, pattern=IDENTIFIER)
 
@@ -76,7 +77,7 @@ class StatementReference(StrictModel):
     statement_id: str | None = Field(default=None, pattern=IDENTIFIER)
     passage: str | None = Field(default=None, pattern=PASSAGE_PATTERN)
     note_id: str | None = Field(default=None, min_length=1, max_length=108)
-    revision: int | None = Field(default=None, ge=1, le=100)
+    revision: int | None = Field(default=None, ge=1, le=REVISION_MAX)
     content_sha256: str | None = Field(default=None, pattern=HASH)
 
     @model_serializer(mode="wrap")
@@ -718,7 +719,7 @@ def register_routes(app, db, settings, clock, account, visible, throttle):
     app.state.statement_workflow_baselines = presentation_baselines
 
     @app.get("/api/notebook/statement-workflow/context")
-    def context(request: Request, note_id: str = Query(min_length=1, max_length=108), revision: int = Query(ge=1, le=100),
+    def context(request: Request, note_id: str = Query(min_length=1, max_length=108), revision: int = Query(ge=1, le=REVISION_MAX),
                 sha256: str = Query(pattern=HASH), statement: str | None = Query(default=None, pattern=IDENTIFIER),
                 argument: str | None = Query(default=None, pattern=IDENTIFIER),
                 passage: str | None = Query(default=None, pattern=PASSAGE_PATTERN)):

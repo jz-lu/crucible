@@ -34,7 +34,8 @@
     charts.get(svg)?.dispose();
     for (const chart of charts.keys()) if (!chart.isConnected) charts.delete(chart);
     const valid = points.filter(p => typeof p.id === 'string' && Number.isFinite(p.position));
-    const measured = p => p && Number.isFinite(p.value);
+    const positioned = p => p && Number.isFinite(x(p.position));
+    const measured = p => positioned(p) && Number.isFinite(p.value);
     if (!valid.length) return;
     if (!selections.has(key) && initialId && valid.some(p => p.id === initialId)) selections.set(key, initialId);
     let preview = null, cursor = 0, readoutKey = null, selectionKey = null, keyboardPreview = false, unavailablePreview = null;
@@ -124,7 +125,21 @@
       const px = (event.clientX - rect.left) * width / rect.width;
       const py = (event.clientY - rect.top) * height / rect.height;
       if (px < 40 || px > width - 7 || py < 35 || py > height - 42) return null;
-      return valid.reduce((a, b) => Math.abs(x(a.position) - px) <= Math.abs(x(b.position) - px) ? a : b);
+      const candidates = valid.filter(positioned);
+      if (!candidates.length) return null;
+      const hits = candidates.filter(measured).map(point => ({point,
+        distance: Math.hypot(x(point.position) - px, y(point.value) - py)}));
+      const hit = hits.reduce((best, next) => !best || next.distance < best.distance ? next : best, null);
+      if (hit?.distance <= 10) return hit.point;
+      return candidates.reduce((a, b) => {
+        const da = Math.abs(x(a.position) - px), db = Math.abs(x(b.position) - px);
+        if (Math.abs(da - db) > 1e-6) return da < db ? a : b;
+        // Equal security estimates share an x coordinate; use height to
+        // distinguish their resource costs without inventing an offset.
+        const ya = measured(a) ? Math.abs(y(a.value) - py) : Infinity;
+        const yb = measured(b) ? Math.abs(y(b.value) - py) : Infinity;
+        return ya <= yb ? a : b;
+      });
     }
     svg.addEventListener('pointermove', event => {
       if (!canInteract() || event.pointerType === 'touch') return;

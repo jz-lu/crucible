@@ -1,0 +1,276 @@
+CRUCIBLE — TESTING THE MAP / CHALLENGE-LIST BOUNDARY
+1 December 2026 · Design review, not an admission decision or new security audit
+
+Follow-up decision: the user endorsed the map/list feasibility distinction and
+no required stage count, then requested upper limits for time and memory too.
+See admission-resource-limits.txt for proposed values, evidence and gaps. The
+case review below predates that follow-up; it does not implement these limits.
+
+Recommendation
+
+The map asks whether a precisely described construction is worth studying as a
+distinct research object. The main list additionally asks whether we can offer
+it as a dependable numerical challenge at its stated reference target. Reuse the
+scientific review; do not introduce a second merit contest at the list boundary.
+
+The user explicitly placed the byte envelope at that boundary. A scientifically
+qualified construction can stay on the map while its cost or implementation is
+improved. The accepted starting envelope is 1 MiB for new public setup plus the
+public key and 64 KiB for the complete ciphertext, jointly at ONE assessed
+reference configuration. These are operating choices, not physical limits on
+what a website could serve, and are not enforced by this local design work.
+
+My earlier suggestion that every map entry should require a natural progression
+was too strong. The cases below support requiring a clear parameter domain and
+scaling explanation, while allowing a finite menu or fixed configuration. A
+dense progression is useful when it is authentic. Manufacturing one is harmful.
+The user subsequently endorsed this direction. It is not a newly enabled rule.
+
+Evidence examined
+
+Eight existing families, 14 frozen construction releases, 395 configurations.
+The companion base is 2c70ddc3bde79a6d0ae144aada8936ba78f2e985. All inspected
+schemes/*/constructions/*/definition.json files match that base. The separate
+RSA-v5 candidate and its results are not substituted for archived RSA-v4 data.
+The website's current working-tree progression definitions were read separately.
+File hashes, counts, endpoints and size-only comparisons are recorded in:
+
+  evidence/admission-parameter-examples-20261201.json
+
+The five matched-machine resource anchors and their limitations remain in
+evidence/admission-calibration-20261130.json. No new benchmark, paid model run,
+independent cryptanalysis, live-site audit or production change happened here.
+The examples test policy consequences; they do not recertify the schemes.
+
+Snapshot: configurations and human stages are different
+
+Family             Local research configurations / stages   Frozen named references
+Finite-field DH                 50 / 50                       none in this snapshot
+RSA                             50 / 50                       none in this snapshot
+Elliptic-curve DH                50 / 50                       one X25519 configuration
+Module lattice                   6 / 6                        three ML-KEM settings
+Frodo                           80 / 80                       three salted SHAKE settings
+Streamlined NTRU Prime           27 / 25                       one sntrup761 configuration
+HQC                             66 / 66                       three August-2025 settings
+Classic McEliece                 50 / 50                       five published settings
+
+These are repository counts, not the full parameter spaces of the literature.
+Named-reference releases have no declared default progression in the inspected
+website code; that absence does not make them undefined or invalid KEMs.
+
+What the individual cases teach us
+
+1. Finite-field Diffie–Hellman
+   The local family supplies certified groups and a declared exponent interval.
+   Scaling field size alone is insufficient: subgroup size, generator, exponent
+   sampling and precomputation all affect the problem. Its fifty chosen groups
+   are a navigation sample, not fifty universally spaced security levels.
+   A map proposal should identify these parameters and the claim's domain.
+   Hosting adds generation/verifier bounds and faithful enabled instances.
+   Increasing parameters does not remove its known quantum vulnerability [8].
+   Keep its existing classical-reference role separate from a new PQ candidate.
+
+2. RSA
+   Modulus length provides a natural broad family, but the prime-generation law,
+   exponent and KEM/KDF transform are also part of the scheme. An efficient
+   implementation and cheap serialization do not settle these choices. RFC 9690
+   is relevant to the current candidate algorithm [7]; old v4 receipts cannot
+   establish the new candidate's conformance or measured performance.
+   The policy should not demand fifty lengths or a smooth timing curve. It should
+   identify the exact configuration assessed and the implementation that ran.
+   As with DH, quantum vulnerability prevents treating it as a new PQ candidate.
+
+3. Elliptic-curve Diffie–Hellman
+   RFC 9180 defines named DHKEM choices, including X25519/HKDF-SHA256 [2].
+   Our companion has one such reference configuration. The fifty small research
+   curves are different, explicitly specified curves, not resized X25519.
+   Requiring easy stages for every construction would pressure us to blur that
+   distinction. Permit the fixed reference; assess the separate research domain
+   when it is proposed. Small group orders still need the correct group, scalar,
+   encoding and KDF definitions. The generic-rho curve is not a complete review
+   of every selected curve or its quantum security.
+
+4. Module-lattice encryption / ML-KEM
+   FIPS 203 specifies three parameter sets, all with degree 256 [1]. Our local
+   six-degree research family ranges from 8 to 256; the lower degrees are not
+   additional FIPS-approved sets. Their correctness, message domain and transform
+   scope need their own justification, even when the endpoint matches ML-KEM-512.
+   Therefore a map proposal can legitimately identify the three standard settings
+   without inventing easier ones. A faithful reduced family may be added, but
+   passage from map to list cannot itself authorize that scientific extension.
+
+5. FrodoKEM
+   The cited proposal uses dimensions 640, 976 and 1344 with coordinated changes
+   to other parameters [3]. Our research route varies dimension by eight up to
+   640 while holding the 640 choices fixed. That route has a common conditional
+   correctness claim; it does not justify extending dimension indefinitely with
+   every other choice frozen, nor prove optimality at each security target.
+   Ask what changes together and where the analysis stops. The 640 reference's
+   9,616-byte key and 9,752-byte ciphertext fit the generous envelope; a much
+   tighter 4 KiB-each cap would exclude it. That is a policy tradeoff, not evidence
+   that the construction lacks research value.
+
+6. Streamlined NTRU Prime
+   The core's degree p, modulus q and weight w obey coupled restrictions, including
+   primality, irreducibility and the inequalities stated in the specification [4].
+   Irregular valid tuples are expected. The local release contains 27 tuples,
+   with 25 displayed stages; its final tuple is (653,4621,288). The measured
+   sntrup761 anchor is a different tuple and release. No count or cost assessment
+   may quietly transfer between them. A finite certified domain plus a clear
+   selection rationale is better than filling every integer with arbitrary steps.
+
+7. HQC
+   Secret/error weights, ring length and decoder parameters interact. The dated
+   reference and our local reduced release must be distinguished [5]. The latter
+   selects 66 weight settings under a conditional noise-model argument. A tidy
+   stage ladder does not validate the transfer of that model to correlated noise.
+   Require correctness coverage and a current attack assessment for the exact
+   domain, not a fresh proof-free blessing because it generates fast instances.
+   The frozen HQC-1 sizes fit the envelope; this fact does not establish today's
+   security of that dated version or settle the reduced family's premises.
+
+8. Classic McEliece
+   Our path shortens code length with field degree m=12 and error weight t=64
+   fixed. It contains 50 settings, ending at the 348864 reference. This is a
+   bounded path, not joint optimization over (m,n,t). A constant 96-byte ciphertext
+   is understandable on that path; every cost need not increase at every stage.
+   The reference key is 261,120 bytes [6]. The same published family also includes
+   a 1,357,824-byte key, above 1 MiB. The larger setting should not disqualify the
+   whole construction if the intended target has another qualifying setting.
+   Conversely, that setting is not automatically enabled merely because a smaller
+   one fits. Key generation and working memory remain separate feasibility costs.
+
+Source-backed parameter variation does not prove future security. Shor's result
+is an especially clear counterexample to the idea that an extensible family must
+eventually outrun every attack [8]. A proposed scaling rule is useful because it
+makes evaluation and improvement possible, not because it guarantees that outcome.
+
+Proposed minimum for a map candidate
+
+One proposal note should contain:
+- The complete construction: algorithms, distributions, encodings, rejection and
+  the exact confidentiality game, with links to detailed sections and sources.
+- Parameters: meanings, valid combinations, one exact reference setting, and a
+  short statement of what can vary together and which settings the claims cover.
+  A finite menu is acceptable. Fixed parameters should be stated as fixed.
+- Correctness reasoning and security analysis, with separately linkable unproved
+  premises, known attacks and gaps. Apply the existing correctness policy to the
+  claimed domain; do not require actual failure probabilities to be identical.
+- Costs at the reference setting, labelled derived or measured. Byte counts can
+  come from fully specified encodings. Claims about runtime/implementation need
+  relevant evidence; a missing executable cannot be presented as a benchmark.
+- An attributed case for a distinct entry, comparing nearest constructions,
+  common premises, known reductions/attack transfer and unresolved relationships.
+- The initial bounded scientific-screen evidence and recorded inclusion decision.
+  This screen remains a proposed, unevaluated workflow, not an enabled service.
+
+A plausible target remains conditional. A high attack upper bound or failed
+attack search cannot establish a security floor. If a new idea has no defensible
+finite target assessment, document that gap and use the existing explicit
+unestimated/conjectural review path; do not fill a graph with invented bits.
+
+My recommendation is not to require a production implementation to appear on the
+map. A precise construction can be worth studying before integration; require
+executable evidence whenever a particular claim depends on it. If Crucible
+instead chooses implementation as a common map requirement, say so explicitly:
+that is a narrower research scope, not a mathematical necessity for defining a
+KEM. The current dedicated executable-spec approval path already requires more
+than a map-only note request. The two should not be confused in the interface.
+
+Proposed additional requirement for the main list
+
+Demonstrated feasibility of that reviewed construction:
+- The same exact reference configuration meets both byte caps and has the
+  required security-target assessment and correctness coverage.
+- A pinned conforming implementation can generate the declared public challenge
+  and reliably verify a recovered key. Preserve inputs and reproducible evidence.
+- Generation, memory, failure handling and verification fit explicit operational
+  budgets under the intended concurrent workload. Median timings alone do not
+  establish this. Do not use the participant's one-hour deadline as a server
+  computation allowance, or confuse an upload limit with algorithm memory.
+- Declare the enabled configurations and a stable default order. A fixed single
+  challenge or sparse menu can qualify; add useful smaller settings when justified.
+- Preserve existing account, release, record and scoring identities. Equivalent
+  wrappers or more stage labels cannot manufacture a new construction award.
+
+There is no additional requirement to outperform ML-KEM, collect votes, have a
+minimum number of stages or acquire another endorsement of the same mathematics.
+If implementation exposes a flaw or new configurations extend the scientific
+claim, resolve that changed evidence under the common review, not by ignoring it.
+
+Stress cases for the distinction
+
+Case                                    Map                         Main list
+Plausible novel KEM, 2 MiB key           Can qualify                 Outside default envelope
+Small key/CT, hours of fresh generation Can qualify                 Needs workload/hosting plan
+Correct exact KEM, three hard settings  Can qualify                 Can qualify; no fake easy stages
+Many easy toys, no justified endpoint   Incomplete as target claim  Small toy costs do not qualify
+Legitimate family with larger variants Can qualify                 Enable only checked settings
+Tiny byte sizes, incorrect answer check Claim needs investigation   Cannot issue trustworthy challenges
+Duplicate name or parameter preset      Usually existing entry      No separate novelty/points shortcut
+
+This table assumes the common scientific/distinctness review; it is not a list
+of automatic approvals. In particular, byte-size pass is never a security pass.
+
+What changed and what remains open
+
+The admission draft, screen prompt and linked proposal guidance now place the
+resource envelope at the main-list boundary and distinguish parameter scope from
+a displayed progression. No schema, reviewer permissions, stage definitions,
+catalogue entries, curves, scores, native code or hosted controls changed.
+
+Before enforcement: evaluate the scientific-screen prompt on held-out examples;
+calibrate actual service-generation/memory limits; implement the chosen map-only
+versus executable request presentation using existing review identities. The
+precise map implementation bar still needs to be reflected in the request flow;
+the direction to accept finite settings without a stage-count requirement was
+subsequently endorsed. Time/memory caps were requested after this case review;
+their values and enforcement remain separate work.
+
+Primary sources and exact-snapshot evidence
+
+[1] NIST FIPS 203, sections 7–8 and Tables 2–3:
+https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.203.pdf
+
+[2] RFC 9180, sections 4.1 and 7.1 (named DHKEMs):
+https://www.rfc-editor.org/rfc/rfc9180.html
+
+[3] FrodoKEM preliminary standardization proposal, revision 2025-09-29,
+section 1 and Annex A (parameters, distributions and sizes):
+https://frodokem.org/files/FrodoKEM_standard_proposal_20250929.pdf
+
+[4] NTRU Prime round-3 submission, 2020-10-07, core parameter restrictions:
+https://ntruprime.cr.yp.to/nist/ntruprime-20201007/Supporting_Documentation/doc.pdf
+The search index exposed the parameter passage, but full retrieval returned 502
+in this pass. The exact local tuples/claims were read from pinned definitions;
+this review does not claim to have rechecked the full proof from that PDF today.
+
+[5] HQC, dated 2025-08-22, sections 4 and 6:
+https://pqc-hqc.org/doc/hqc_specifications_2025_08_22.pdf
+This is the implementation's dated reference, not an assertion of latest status.
+
+[6] Classic McEliece authors' implementation sizes:
+https://classic.mceliece.org/impl.html
+Retrieved through their available mirror:
+https://classic-mceliece-org.viacache.net/impl.html
+
+[7] RSA-KEM in CMS, RFC 9690:
+https://www.rfc-editor.org/rfc/rfc9690.html
+
+[8] Shor, Polynomial-Time Algorithms for Prime Factorization and Discrete
+Logarithms on a Quantum Computer:
+https://arxiv.org/abs/quant-ph/9508027
+
+[9] NIST cost-evaluation criteria include sizes, operation costs, generation and
+failure rates, with application-dependent tradeoffs. They do not prescribe our
+map/list boundary or byte cutoffs:
+https://csrc.nist.gov/projects/post-quantum-cryptography/post-quantum-cryptography-standardization/evaluation-criteria/cost-(evaluation-criteria)
+
+Local verification: re-read each recorded definition at the companion base,
+check SHA-256 and configuration_count, and evaluate setup.delivery_bytes plus
+sizes.public_key <= 1048576 and sizes.ciphertext <= 65536 separately for each
+configuration. Compare declared default membership with the recorded website
+progressions.py hash. All 395 satisfy the CT bound; 394 satisfy both byte bounds.
+The excluded size is the 8192128 reference key. These are codec declarations,
+not an extra native measurement or a statement that all configurations meet a
+security target. Five endpoint receipt audits are the separate November report.

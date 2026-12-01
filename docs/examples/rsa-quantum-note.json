@@ -1,0 +1,221 @@
+{
+  "title": "A quantum attack on RSA",
+  "claim": "An explicit quantum shared-secret recovery attack with bounded logical resources and success above one half.",
+  "conditions": "",
+  "body": "## Scope and claim\n\nThis follow-up specifies a complete quantum attack on the [construction](/#notebook?note=b0630291-610a-472a-a8b7-092db0bbd096&revision=9&sha256=5cde753f593960df2555db20e25b0bd69b370592a71296c992fed25e6c4c27b8). It uses the exact logical Clifford+Toffoli model and separately charged classical bit-RAM algorithms in the [shared resource note](/#notebook?note=c2007c98-4008-40a1-9165-3f4df2deb958&revision=1&sha256=cb271a867e8ff5dd7cac35f335675d5e5fefe27d00a58a688e4a7a763843e510). The claim is a finite upper bound for one honest challenge, not the best known attack, a security lower bound or a physical-runtime estimate.\n\nFor every honest valid two-prime RSA key, success exceeds **1/2**. Candidate release 5 uses RFC 9690 KDF3/SHA-256; the separate release-4 account retains its historical KDF. The construction note's valid-prime-output premise remains an explicit dependency for release 5. It is not silently promoted to a theorem by this attack analysis.\n\n## Reused circuit results\n\nThe exact shared passages are:\n\n- [Computation model](/#notebook?note=c2007c98-4008-40a1-9165-3f4df2deb958&revision=1&sha256=cb271a867e8ff5dd7cac35f335675d5e5fefe27d00a58a688e4a7a763843e510&passage=p1-b-5-32)\n- [Clean arithmetic on valid residues](/#notebook?note=c2007c98-4008-40a1-9165-3f4df2deb958&revision=1&sha256=cb271a867e8ff5dd7cac35f335675d5e5fefe27d00a58a688e4a7a763843e510&passage=p1-b-33-98)\n- [Preparing a reusable phase gradient](/#notebook?note=c2007c98-4008-40a1-9165-3f4df2deb958&revision=1&sha256=cb271a867e8ff5dd7cac35f335675d5e5fefe27d00a58a688e4a7a763843e510&passage=p1-b-99-167)\n- [Fourier precision and reconstruction](/#notebook?note=c2007c98-4008-40a1-9165-3f4df2deb958&revision=1&sha256=cb271a867e8ff5dd7cac35f335675d5e5fefe27d00a58a688e4a7a763843e510&passage=p1-b-168-222)\n\nFor an n-bit modulus, a controlled modular multiplication uses at most `16n^2+9n` Toffolis, `32n^2+6n` CNOTs, `16n^2` X gates and `4n+4` qubits including its control. Its workspace is clean on the invariant valid-residue subspace. A retained dyadic Fourier phase uses at most `2b+2` Toffolis and `6b` CNOTs. A good reusable b-bit phase gradient is prepared with probability at least `63/64`, with all eight bounded preparation attempts charged. The two Fourier estimates are jointly accurate with conditional probability at least `31/32`. These are proved circuit/controller statements, not extra unproved hardness assumptions.\n\n## RSA recovery and finite success\n\nAssume N=pq with distinct odd primes and e coprime to phi(N). Sample a using at\nmost three fresh n-bit draws, accepting the first in [1,N). Since N is odd and\nhas n bits, N-1>=2^(n-1). Acceptance is at least 7/8 and the accepted value is\nuniform. Every nonunit in this interval immediately gives a proper factor by\ngcd(a,N). There is no accepted zero or multiple of N to spoil that statement.\n\nFor a unit a of order r, perform TWO phase estimations of multiplication by a,\neach on a freshly prepared |1> group register. The two eigenindices k_1,k_2 are\nindependent uniform residues modulo r. Reset the group register between them;\nin contrast, DH must retain its group register. The phase-gradient resource is\nretained in both algorithms, since it plays a different role.\n\nOn accurate measurements, the reduced denominators are d_i=r/gcd(k_i,r).\nTheir least common multiple equals r exactly when gcd(k_1,k_2,r)=1. CRT gives\nthis event probability product_(p|r)(1-1/p^2). It is at least 1/2: enlarging the\nproduct to all integers j>=2 can only decrease it, and the finite product\nproduct_(j=2..m)(1-1/j^2)=(m+1)/(2m) tends to 1/2. This elementary lemma holds\nuniformly for every r; no conjecture or typical-order estimate is involved.\nCombining two denominators is already described in Shor's paper, section 5,\nprinted page 19 (which credits Knill). The finite bound here spells out that\nstandard improvement; it is not a new factoring technique.\n\nAt least half the uniform units have a useful even order. To verify this,\nwrite p-1=2^s*u, q-1=2^v*w, with odd u,w. In a cyclic group, the valuation of\nthe order has probability 2^(-s) at zero and 2^(j-1-s) at 1<=j<=s. Every atom\nhas probability at most one half. The two prime components are independent\nunder CRT, so matching valuations have probability at most one half. When the\nvaluations differ, a^(r/2) is +1 modulo one prime and -1 modulo the other, and\ngcd(a^(r/2)-1,N) or gcd(a^(r/2)+1,N) produces a proper factor.\n\nThe Fourier accuracy guarantee is uniform in both eigenindices and r. Among\nuniform units, the useful-base event, denominator-combination event and accurate\nmeasurement therefore give success at least (1/2)*(1/2)*(31/32)=31/128.\nNonunits succeed immediately, so this same lower bound holds among all accepted\nbases, without paying an unnecessary additional unit-density factor.\nConditional on a good gradient, a trial thus succeeds with probability at least\n\n```text\np = (7/8)*(1/2)*(1/2)*(31/32) = 217/1024 > 1/5.\n```\n\nUse R=4 attempts, with fresh bases, group and phase registers. Conditional on\nany correctly known retained gradient index, they have the standard independent\noutcome law: every compiled phase is exact and preserves that index. Including\ngradient failure gives success at least\n\n```text\n(63/64)*(1-(1-p)^4) >= (63/64)*(1-(4/5)^4) = 23247/40000 > 1/2.\n```\n\nAll four attempts and both order samples per attempt are charged. No favorable\norder, unbounded retry or uncharged early failure is assumed.\n\nGiven a factor, compute the other prime, phi(N), d=e^(-1) mod phi(N), and z=c^d\nmod N. Check z^e=c and apply the exact release's KDF. RSA inversion is valid\non all residues by CRT, not just units. Candidate release 5 uses the RFC 9690\none-block KDF3 input 00000001 || I2OSP(z,ceil(n/8)), with empty otherInfo;\nrelease 4 retains its original transcript hash. This completion needs no\nhash-inversion assumption. The release-5 valid-prime-output premise remains\nlinked to the exact construction note; this theorem does not remove it.\n\n## Exact resource substitution\n\nUse the shared [simultaneous resource census](/#notebook?note=c2007c98-4008-40a1-9165-3f4df2deb958&revision=1&sha256=cb271a867e8ff5dd7cac35f335675d5e5fefe27d00a58a688e4a7a763843e510&passage=p1-b-223-259) and [classical controller and memory bounds](/#notebook?note=c2007c98-4008-40a1-9165-3f4df2deb958&revision=1&sha256=cb271a867e8ff5dd7cac35f335675d5e5fefe27d00a58a688e4a7a763843e510&passage=p1-b-260-326).\n\nHere n=bit_length(N), t=2n+8, o=2, T=2t, R=4 and u=2. Each trial uses TWO independent group preparations for the same base; the gradient remains live. The reset and X counts include that extra preparation. All four full trials are included even when a particular run finishes early.\n\nAfter inversion, release 5 hashes exactly 4+ceil(n/8) bytes: the four-byte counter followed by the fixed-width recovered integer. The separate release-4 account conservatively reserves 4096+6*ceil(n/8) bytes for its original transcript. No historical result is relabelled.\n\n| Stage | Logical Toffolis (upper bound) | Logical qubits | Classical bit operations (upper bound) |\n| --- | ---: | ---: | ---: |\n| 1 | 132551200 | 300 | 10650309448448 |\n| 10 | 606905104 | 1013 | 125899427753036 |\n| 25 | 80509973824 | 5472 | 19699574421556968 |\n| 50 | 7432996957456 | 24626 | 1997792922842860992 |\n\nAt stage 50 this gives **7,432,996,957,456 logical Toffolis** and **24,626 logical qubits**. The first, excessively padded account used about 1.052e22 Toffolis. The reduction is about 1.42 billion times. The two-denominator improvement also removes the size-dependent retry and primorial calculation considered in the intervening working draft.\n\n## Reproduction and interpretation\n\nThe frozen catalogue identifies all 50 configurations by their complete manifest hashes, algorithm, model and source identities. It also contains separate historical RSA-release-4 rows. The account is regenerated offline:\n\n```sh\npython scripts/check_quantum_efficient.py --check docs/evidence/dh-rsa-quantum-phase-kickback-20261130.json\npython -m pytest -q tests/test_quantum_attack_accounts.py tests/test_quantum_efficient.py\n```\n\nSmall arithmetic, Fourier and reconstruction checks support the implementation; the general claim rests on the derivation. No large quantum attack was run, and independent scientific review is still outstanding. Prior exact note revisions and first-baseline evidence are retained.\n\nThe early points are relatively flat because this attack pays a fixed-size state-preparation overhead. That is not evidence of resistance to cheaper quantum or classical attacks. The figure plots this identified algorithm, not a minimum over all attacks.\n\n## Attribution and further improvements\n\nThe factoring reduction is Shor's. Section 5, printed page 19 of that paper explicitly describes combining two candidate order denominators by their least common multiple and credits Knill. The elementary constant-success proof here makes that standard improvement finite and reproducible; it is not a new attack discovery.\n\nFor scale, Gidney–Ekerå's approximate logical formula `(0.3+0.0005*log2(n))*n^3` gives about **8.87 billion** Toffolis at n=3072. This note's bounded-retry account is about **838 times** larger. Their Appendix A says the tabulated Toffoli count omits retry effects, and their arithmetic/approximation choices differ. This is a sanity comparison, not an assertion of identical success normalization or a finite theorem for that approximate formula.\n\nWindowed arithmetic and stronger order-finding postprocessing can improve this baseline further. An improvement should preserve a complete error/success/resource account. The classical resource bounds are also conservative; they are not hidden by plotting Toffolis.\n",
+  "sections": [
+    {
+      "id": "question",
+      "title": "From the modulus to the shared key",
+      "body": "An RSA public key includes a modulus $N=pq$, the product of two secret primes. Factoring it lets an attacker reconstruct the private exponent, recover the encapsulated value and derive the shared key. This note specifies a quantum route to that result, with a finite budget and success above one half.\n\nThe curve is an **upper bound for this attack**, not a claim that cheaper attacks are impossible. It counts logical operations, without physical error-correction overhead.\n\n[(Technical details)](#scope-and-claim)"
+    },
+    {
+      "id": "idea",
+      "title": "Combine two views of the same cycle",
+      "body": "For a number $a$ invertible modulo $N$, its powers eventually return to one. The length of this cycle is its **order**. Quantum phase estimation reveals information about that order.\n\nOne measurement may reveal only part of it. Taking two independent measurements and combining their answers often reveals the full order. For many choices of $a$, that order gives a factor of $N$ through an ordinary greatest-common-divisor calculation. This useful combination is already described in Shor's paper.\n\n[(Technical details)](#rsa-recovery-and-finite-success)"
+    },
+    {
+      "id": "resources",
+      "title": "Read the quantum curve",
+      "body": "The vertical axis counts **logical Toffoli gates**, a conventional resource for quantum arithmetic. An increase of one on the logarithmic scale means twice as many gates. Other gates, qubits, classical work and memory are recorded in the full account.\n\nThe [shared resource note](/#notebook?note=c2007c98-4008-40a1-9165-3f4df2deb958&revision=1&sha256=cb271a867e8ff5dd7cac35f335675d5e5fefe27d00a58a688e4a7a763843e510) explains how multiplication, temporary workspace and measurement precision are paid for. These costs are built from explicit operations rather than assuming an arithmetic oracle. They do not predict physical qubits or elapsed time.\n\n[(Technical details)](#exact-resource-substitution)"
+    },
+    {
+      "id": "guarantee",
+      "title": "What the bound includes",
+      "body": "The account pays for **four complete attempts**, each with two independent order measurements. Together they give success above one half, including failures of state preparation, sampling and measurement. There is no unlimited retry hidden in the curve.\n\nThis guarantee assumes a valid two-prime RSA key. The construction note records the remaining assurance about the practical key generator; this attack does not remove that premise.\n\nSmall executable checks support the circuit and accounting. The general result comes from the mathematical derivation, which remains a candidate for independent review.\n\n[(Technical details)](#reproduction-and-interpretation)"
+    }
+  ],
+  "statements": [],
+  "arguments": [
+    {
+      "id": "quantum-recovery",
+      "title": "A quantum attack on RSA",
+      "conclusion": "Complete shared-secret recovery with at least 50% success within the simultaneous logical-gate, qubit, classical-work and memory bounds in this exact note and account.",
+      "conclusion_statement": null,
+      "scope": "One fresh honest instance of this exact release in the declared ideal logical Clifford+Toffoli model. An upper bound, not the best known attack or a physical-runtime prediction.",
+      "status": "conditional",
+      "section_id": "question",
+      "dependencies": [
+        {
+          "statement": {
+            "statement_id": "key-generation-validity",
+            "note_id": "b0630291-610a-472a-a8b7-092db0bbd096",
+            "revision": 9,
+            "content_sha256": "5cde753f593960df2555db20e25b0bd69b370592a71296c992fed25e6c4c27b8"
+          },
+          "configuration_ids": [
+            "rsa-v5-stage-1",
+            "rsa-v5-stage-2",
+            "rsa-v5-stage-3",
+            "rsa-v5-stage-4",
+            "rsa-v5-stage-5",
+            "rsa-v5-stage-6",
+            "rsa-v5-stage-7",
+            "rsa-v5-stage-8",
+            "rsa-v5-stage-9",
+            "rsa-v5-stage-10",
+            "rsa-v5-stage-11",
+            "rsa-v5-stage-12",
+            "rsa-v5-stage-13",
+            "rsa-v5-stage-14",
+            "rsa-v5-stage-15",
+            "rsa-v5-stage-16",
+            "rsa-v5-stage-17",
+            "rsa-v5-stage-18",
+            "rsa-v5-stage-19",
+            "rsa-v5-stage-20",
+            "rsa-v5-stage-21",
+            "rsa-v5-stage-22",
+            "rsa-v5-stage-23",
+            "rsa-v5-stage-24",
+            "rsa-v5-stage-25",
+            "rsa-v5-stage-26",
+            "rsa-v5-stage-27",
+            "rsa-v5-stage-28",
+            "rsa-v5-stage-29",
+            "rsa-v5-stage-30",
+            "rsa-v5-stage-31",
+            "rsa-v5-stage-32",
+            "rsa-v5-stage-33",
+            "rsa-v5-stage-34",
+            "rsa-v5-stage-35",
+            "rsa-v5-stage-36",
+            "rsa-v5-stage-37",
+            "rsa-v5-stage-38",
+            "rsa-v5-stage-39",
+            "rsa-v5-stage-40",
+            "rsa-v5-stage-41",
+            "rsa-v5-stage-42",
+            "rsa-v5-stage-43",
+            "rsa-v5-stage-44",
+            "rsa-v5-stage-45",
+            "rsa-v5-stage-46",
+            "rsa-v5-stage-47",
+            "rsa-v5-stage-48",
+            "rsa-v5-stage-49",
+            "rsa-v5-stage-50"
+          ],
+          "use": "The attack is proved for valid two-prime RSA keys; the construction note records the generator-output premise.",
+          "required": null,
+          "mapping": null,
+          "justification": null
+        }
+      ]
+    }
+  ],
+  "tags": [
+    "literature",
+    "quantum algorithms",
+    "ai-written"
+  ],
+  "kind": "research-note",
+  "references": [
+    {
+      "title": "Exact construction note",
+      "url": "/#notebook?note=b0630291-610a-472a-a8b7-092db0bbd096&revision=9&sha256=5cde753f593960df2555db20e25b0bd69b370592a71296c992fed25e6c4c27b8",
+      "relation": "extends",
+      "scope": "The exact construction, encoding, KDF and validity conditions."
+    },
+    {
+      "title": "Logical resources for quantum recovery attacks",
+      "url": "/#notebook?note=c2007c98-4008-40a1-9165-3f4df2deb958&revision=1&sha256=cb271a867e8ff5dd7cac35f335675d5e5fefe27d00a58a688e4a7a763843e510",
+      "relation": "uses",
+      "scope": "Exact reusable circuit and classical-control lemmas; individual passages linked in Research details."
+    },
+    {
+      "title": "Kitaev (1995), Sections 2–4: reversible computation and eigenvalue measurement",
+      "url": "https://arxiv.org/abs/quant-ph/9511026v1",
+      "relation": "cites",
+      "scope": "Established algorithm or circuit family; this note supplies its own finite constants and proof."
+    },
+    {
+      "title": "Shor (1996), Sections 3–5: reversible arithmetic and factoring reduction",
+      "url": "https://arxiv.org/abs/quant-ph/9508027v2",
+      "relation": "cites",
+      "scope": "Established algorithm or circuit family; this note supplies its own finite constants and proof."
+    },
+    {
+      "title": "Hoeffding (1963), Theorem 2: sums of independent bounded variables",
+      "url": "https://doi.org/10.1080/01621459.1963.10500830",
+      "relation": "cites",
+      "scope": "Established algorithm or circuit family; this note supplies its own finite constants and proof."
+    },
+    {
+      "title": "Cuccaro et al. (2004): MAJ/UMA ripple addition",
+      "url": "https://arxiv.org/abs/quant-ph/0410184v1",
+      "relation": "cites",
+      "scope": "Established algorithm or circuit family; this note supplies its own finite constants and proof."
+    },
+    {
+      "title": "Cleve et al. (1997): phase estimation and phase kickback",
+      "url": "https://arxiv.org/abs/quant-ph/9708016v1",
+      "relation": "cites",
+      "scope": "Established algorithm or circuit family; this note supplies its own finite constants and proof."
+    },
+    {
+      "title": "Barenco et al. (1996): approximate quantum Fourier transforms",
+      "url": "https://arxiv.org/abs/quant-ph/9601018v1",
+      "relation": "cites",
+      "scope": "Established algorithm or circuit family; this note supplies its own finite constants and proof."
+    },
+    {
+      "title": "Gidney–Ekerå (2021), optimized logical resource estimates",
+      "url": "https://arxiv.org/abs/1905.09749v3",
+      "relation": "compares",
+      "scope": "Approximate comparison only; its tabulated Toffoli counts omit retry effects. Not the source of our finite bounds."
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "crucible/attack_models/quantum_efficient.py",
+      "sha256": "bea6f9268c55cc616fb22cf3704bf3e25e0a7b1c7fc9c96f769b25852a117f47"
+    },
+    {
+      "path": "crucible/attack_models/quantum_inplace.py",
+      "sha256": "dae05a935376477f3f86f922a6b63c710bb0b98783f4d489b64ce255511a3324"
+    },
+    {
+      "path": "crucible/attack_models/quantum.py",
+      "sha256": "5ef47401de645b2be42276e1b46515f3ad61063acda0f50e7d1bb9aa9d6fe486"
+    },
+    {
+      "path": "crucible/attack_models/quantum_arithmetic.py",
+      "sha256": "eb24e3adbd5d72576df40647253e05da77a5d5837fb536db70c944e33435f670"
+    },
+    {
+      "path": "crucible/attack_models/common.py",
+      "sha256": "0c1cefa286eaa540931c989ab1a6b6b3a1d9ba86d61dc2f6303d0f3925ef1393"
+    },
+    {
+      "path": "docs/quantum-phase-kickback-accounting.txt",
+      "sha256": "c3c37a51b32dfb867897d3573c88e6765e4f9258315c22263431f07afbaa273f"
+    },
+    {
+      "path": "scripts/check_quantum_efficient.py",
+      "sha256": "003d5a4a0836f8ca2ab864d5c8ff1de05f8041b2aca798da8aa9b30c03fb8361"
+    },
+    {
+      "path": "tests/test_quantum_efficient.py",
+      "sha256": "06697f1283db8c0f9524a7a6a0c17a3f164536009096449ad301ae0ae40fd1af"
+    },
+    {
+      "path": "tests/test_quantum_attack_accounts.py",
+      "sha256": "c6a7f214c499e0d7ce76d090b3f466d281e159377770506c19bcc3368a448edd"
+    },
+    {
+      "path": "docs/evidence/dh-rsa-quantum-phase-kickback-20261130.json",
+      "sha256": "97d62eb1b1e437eed3fab527000cc34c0ff4d33dec0e307b6f22a1a0bd1e6a45"
+    }
+  ],
+  "extensions": {
+    "scheme_context": {
+      "scheme_id": "rsa-kem",
+      "version": "5"
+    },
+    "draft": "quantum-followup-20261130",
+    "authoring": "AI-written; local candidate, not independent scientific approval.",
+    "computation_model_id": "logical-clifford-toffoli-v1",
+    "curve_status": "candidate-not-adopted",
+    "quantum_analysis_sha256": "ff2106672a489ca9ecee847da5791c11d78e007f45ffcb4a8b02f1e7d853a58a"
+  }
+}

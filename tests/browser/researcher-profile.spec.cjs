@@ -68,7 +68,7 @@ for (const width of [1440, 390]) {
       await page.locator('#save-researcher-profile').click();
       await expect(page.locator('#researcher-profile-status')).toHaveText('Profile saved.');
       await expect(page.locator('#person-title')).toHaveText('browser_alice');
-      await expect(page.locator('#account-handle')).toHaveText('browser_alice');
+      await expect(page.locator('#account-handle')).toHaveAttribute('href', '#person/browser_alice');
       const summary = page.locator('#researcher-profile-summary');
       await expect(summary).toContainText('Example Institute for Cryptographic Research · Research fellow');
       await expect(summary).toContainText('Self-reported');

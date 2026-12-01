@@ -12,6 +12,26 @@ the immediate catalogue trial recommendation is in section 9. The current common
 correctness goal is a claimed honest disagreement probability at most 2^-128;
 conditional claims and their premises are reviewed under correctness-policy-v1.txt.
 See proposal-guide.txt for a concise entry point for people and agents.
+The local reference-worker pilot and current verification results are recorded
+in proposal-pipeline-validation-20261201.txt. That pilot does not replace this
+manual admission gate or automatically activate submitted implementations.
+
+The proposed bounded security screen and resource defaults are evaluated in
+scheme-admission-draft.txt (30 November 2026), with reproducible cost calibration
+and a draft assessment prompt. The resource defaults were accepted on 1 December;
+the user subsequently placed them at map-to-main-list challenge feasibility,
+not map entry. The target assessment and resource bounds must refer to the same
+configuration. See scheme-admission-cases-20261201.txt for the eight-family review.
+They are not enabled admission checks. The current
+review authority, correctness policy and unestimated-candidate path remain intact.
+
+Numerical attack-curve adoption has its own scientific requirement, clarified
+30 November 2026 in attack-comparison-model-draft.txt. Unproved premises are
+eligible, but the inference from them to each concrete work/memory/success bound
+must be rigorous. Review the full derivation and its exact configuration scope;
+neither scheme admission, note publication, source hashes nor account-sum checks
+establish that requirement. Missing derivations remain research work rather than
+adopted curve points. No proof assistant is mandatory.
 
 1. Describe the scheme
 

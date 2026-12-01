@@ -65,6 +65,20 @@ def create(actor, value=None, key=None):
     return response.json()["note"]
 
 
+def test_long_research_body_round_trips_and_keeps_the_text_ceiling(system):
+    _, owner, *_ = system
+    body = "# Complete argument\n\n" + "x" * (120000 - len("# Complete argument\n\n"))
+    saved = create(owner, content(body=body))
+    readback = owner.client.get("/api/notebook/notes/" + saved["id"]).json()["note"]
+    assert readback["revisions"][-1]["content"]["body"] == body
+    changed = revise(owner, saved, content(body=body[:-1] + "y"))
+    assert changed["revisions"][0]["content"]["body"] == body
+    assert changed["revisions"][-1]["content"]["body"] == body[:-1] + "y"
+    rejected = owner.post("/api/notebook/notes", {
+        "content": content(body=body + "z"), "idempotency_key": str(uuid4())})
+    assert rejected.status_code == 422
+
+
 @pytest.mark.parametrize("tag", ["human-written", "human-ai-hybrid", "ai-written"])
 def test_authorship_tags_are_explicit_mutually_exclusive_revision_data(system, tag):
     _, owner, *_ = system
@@ -558,12 +572,14 @@ def test_account_capacity_rejects_change_without_losing_history_and_exports_roun
     app, owner, *_ = system
     first = create(owner)
     before = owner.client.get("/api/notebook/export").json()
-    monkeypatch.setattr(notebook, "MAX_WORKSPACE_BYTES", len(notebook._export_bytes(before)) + 100)
+    usage = owner.client.get('/api/notebook/storage').json()
+    monkeypatch.setattr(notebook, "MAX_ACCOUNT_BYTES", usage['used_bytes'] + 100)
     response = owner.post(f'/api/notebook/notes/{first["id"]}/revisions', revision_body(first, content(body="a" * 500)))
     assert response.status_code == 409
-    assert "capacity" in response.json()["detail"]
+    assert "allowance" in response.json()["detail"]
     assert count(app, notebook.NotebookRevision) == 1
     assert owner.client.get("/api/notebook/export").json() == before
+    monkeypatch.setattr(notebook, "MAX_ACCOUNT_BYTES", usage['limit_bytes'])
     assert import_workspace(owner, before).status_code == 200
 
 

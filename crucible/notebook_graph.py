@@ -8,6 +8,7 @@ from fastapi import HTTPException, Query, Request
 from sqlalchemy import ForeignKey, Index, Integer, String, Text, select, tuple_, update
 from sqlalchemy.orm import Mapped, mapped_column
 
+from .notebook_limits import REVISION_MAX
 from .db import Base
 
 RELATIONS = {"cites", "builds_on", "supports", "challenges", "reproduces", "responds_to"}
@@ -142,7 +143,7 @@ def register_routes(app, db, settings, account, visible):
 
     @app.get("/api/notebook/graph")
     def graph(request: Request, note_id: str = Query(min_length=1, max_length=100),
-              revision_number: int = Query(alias="revision", ge=1, le=100),
+              revision_number: int = Query(alias="revision", ge=1, le=REVISION_MAX),
               content_sha256: str = Query(pattern=r"^[0-9a-f]{64}$"),
               direction: str = Query(default="outgoing", pattern=r"^(incoming|outgoing)$"),
               limit: int = Query(default=25, ge=1, le=50), after: str | None = Query(default=None, max_length=512)):

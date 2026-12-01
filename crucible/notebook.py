@@ -9,6 +9,7 @@ import binascii
 import hashlib
 import json
 import math
+import tempfile
 from datetime import date, datetime, timedelta, timezone
 from functools import lru_cache
 from pathlib import Path
@@ -16,22 +17,25 @@ from typing import Any, Literal
 from uuid import UUID, uuid4
 
 from fastapi import HTTPException, Query, Request
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
-from sqlalchemy import Boolean, Float, ForeignKey, Index, Integer, JSON, String, Text, UniqueConstraint, and_, case, cast, event, func, literal, or_, select, tuple_, union_all
+from sqlalchemy import Boolean, Float, ForeignKey, Index, Integer, JSON, LargeBinary, String, Text, UniqueConstraint, and_, case, cast, event, func, literal, or_, select, text, tuple_, union_all
 from sqlalchemy.orm import Mapped, aliased, load_only, mapped_column
 
 from .db import Base, User
+from . import notebook_limits
 from . import notebook_locs
 from . import notebook_section_refs
 from . import protocol_proposals, proposal_notes, proposal_retractions, notebook_sharing, notebook_moderation, notebook_graph, note_ratings, machine_auth, notebook_trash, notebook_numbers, publication_screening, note_sections, statement_workflow
 
 
 FORMAT = "crucible-theory-local-v1"
-MAX_WORKSPACE_BYTES = 2 * 1024 * 1024
+MAX_WORKSPACE_BYTES = notebook_limits.WORKSPACE_BYTES
+MAX_ACCOUNT_BYTES = notebook_limits.ACCOUNT_BYTES
 MAX_IMPORT_ARCHIVE_BYTES = 20 * 1024 * 1024
 MAX_CONTENT_BYTES = 384 * 1024
-MAX_NOTES = 200
-MAX_REVISIONS = 100
+MAX_NOTES = 1000  # A single portable import, not an account quota.
+MAX_REVISIONS = notebook_limits.REVISION_MAX
 SUMMARY_INDEX_MAX_NOTES = 500
 SUMMARY_INDEX_MAX_BYTES = 512 * 1024
 CONTENT_FIELDS = {"title", "claim", "conditions", "body", "sections", "statements", "arguments", "tags", "kind", "references", "artifacts", "extensions"}
@@ -69,6 +73,7 @@ class NotebookRevision(Base):
     revision: Mapped[int] = mapped_column(Integer)
     created_at: Mapped[float] = mapped_column(Float)
     content: Mapped[dict] = mapped_column(JSON)
+    storage_bytes: Mapped[int] = mapped_column(Integer, default=notebook_limits.storage_default, server_default="0")
     content_sha256: Mapped[str] = mapped_column(String(64))
     idempotency_key: Mapped[str] = mapped_column(String(36))
     request_sha256: Mapped[str] = mapped_column(String(64))
@@ -136,7 +141,7 @@ def _inspect(value, depth=0):
             raise ValueError("Use finite JSON numbers within the exact integer range.")
         return
     if type(value) is str:
-        if len(value) > 50000 or any(ord(char) < 32 and char not in "\t\n\r" for char in value):
+        if len(value) > 120000 or any(ord(char) < 32 and char not in "\t\n\r" for char in value):
             raise ValueError("Text is too long or contains unsupported controls.")
         value.encode("utf-8")
         return
@@ -177,7 +182,7 @@ class NoteContent(BaseModel):
     # Formal dependency/admission records have their own validation contracts.
     claim: str = Field(max_length=20000)
     conditions: str = Field(max_length=20000)
-    body: str = Field(min_length=1, max_length=40000)
+    body: str = Field(min_length=1, max_length=120000)
     sections: list[note_sections.ReadableSection] = Field(default_factory=list, max_length=32)
     statements: list[statement_workflow.Statement] = Field(default_factory=list, max_length=32)
     arguments: list[statement_workflow.Argument] = Field(default_factory=list, max_length=32)
@@ -291,7 +296,7 @@ def _workspace(value):
             raise ValueError("Unknown workspace format.")
         notes = value.get("notes")
         if not isinstance(notes, list) or len(notes) > MAX_NOTES:
-            raise ValueError("Use at most 200 notes per workspace.")
+            raise ValueError("Use at most 1000 notes per import file.")
         views = value.get("views")
         if not isinstance(views, list) or len(views) > 50:
             raise ValueError("Use at most 50 inert legacy views.")
@@ -306,7 +311,7 @@ def _workspace(value):
             identifiers.add(identifier)
             revisions = note.get("revisions")
             if not isinstance(revisions, list) or not 1 <= len(revisions) <= MAX_REVISIONS:
-                raise ValueError("Use 1–100 revisions per note.")
+                raise ValueError("Include at least one consecutive revision per note.")
             revision_counts[identifier] = len(revisions)
             for number, revision in enumerate(revisions, 1):
                 if not isinstance(revision, dict) or type(revision.get("revision")) is not int or revision["revision"] != number:
@@ -371,12 +376,32 @@ def _legacy_revision(revision):
     return {**revision.content, "revision": revision.revision, "createdAt": int(revision.created_at * 1000)}
 
 
-def check_capacity(session, user, added=1):
-    count = session.scalar(select(func.count()).select_from(NotebookNote).where(NotebookNote.author_id == user.id,
-        NotebookNote.id.not_in(select(NotebookNote.id).where(NotebookNote.latest_revision == 0,
-            NotebookNote.id.in_(notebook_trash.deleted_ids())))))
-    if count + added > MAX_NOTES:
-        raise HTTPException(409, "This notebook currently supports 200 notes per account. Existing notes remain saved.")
+def storage_for(session, user):
+    """Sum persisted byte counts; ordinary saves never deserialize old bodies."""
+    def byte_length(value):
+        value = cast(value, Text)
+        return (func.length(cast(value, LargeBinary)) if session.bind.dialect.name == "sqlite"
+                else func.octet_length(value))
+    owned = select(NotebookNote.id).where(NotebookNote.author_id == user.id,
+        NotebookNote.latest_revision > 0)
+    # Zero supports an old application process during a rolling migration.
+    # SQL measures that legacy row rather than trusting an absent byte count.
+    content_size = byte_length(NotebookRevision.content)
+    source_size = func.coalesce(byte_length(NotebookRevision.source_revision), 0)
+    legacy_size = case((source_size > content_size, source_size), else_=content_size) + notebook_limits.REVISION_OVERHEAD
+    sizes = case((NotebookRevision.storage_bytes > 0, NotebookRevision.storage_bytes), else_=legacy_size)
+    revisions = session.scalar(select(func.coalesce(func.sum(sizes), 0))
+        .where(NotebookRevision.note_id.in_(owned)))
+    metadata = session.scalar(select(func.coalesce(func.sum(notebook_limits.NOTE_OVERHEAD +
+        func.coalesce(byte_length(NotebookNote.source_metadata), 0)), 0)).where(NotebookNote.id.in_(owned)))
+    return {"used_bytes": revisions + metadata, "limit_bytes": MAX_ACCOUNT_BYTES}
+
+
+def check_capacity(session, user, added=0):
+    usage = storage_for(session, user)
+    if usage["used_bytes"] + added * notebook_limits.NOTE_OVERHEAD > MAX_ACCOUNT_BYTES:
+        raise HTTPException(409, f"This change would exceed your {MAX_ACCOUNT_BYTES // (1024 * 1024)} MiB notebook allowance, including revision history. Existing notes are unchanged; your draft has not been saved.")
+    return usage
 
 def workspace_for(session, user, note_id=None, *, include_deleted=True):
     query = select(NotebookNote).where(NotebookNote.author_id == user.id, NotebookNote.latest_revision > 0)
@@ -388,14 +413,13 @@ def workspace_for(session, user, note_id=None, *, include_deleted=True):
     if note_id and not notes:
         raise HTTPException(404, "Note not found.")
     note_ids = [note.id for note in notes]
-    # Every successful mutation keeps this complete history below 2 MiB.
-    # A defensive SQL preflight also protects against externally written or
-    # inconsistent databases before materializing any note bodies.
+    # This legacy JSON response has a transfer limit, independent of storage.
+    # The streaming download below preserves larger complete histories.
     estimated = session.scalar(select(func.sum(func.length(cast(NotebookRevision.content, Text)) +
         func.coalesce(func.length(cast(NotebookRevision.source_revision, Text)), 0))).where(
             NotebookRevision.note_id.in_(note_ids))) or 0
     if estimated > 4 * MAX_WORKSPACE_BYTES:
-        raise HTTPException(409, "This notebook exceeds its workspace capacity. Existing notes remain saved; contact the operator.")
+        raise HTTPException(409, "Use the notebook download for a complete archive; this JSON transfer is limited to 2 MiB.")
     imported = session.scalar(select(NotebookImport).where(NotebookImport.author_id == user.id)
         .order_by(NotebookImport.sequence.desc()).limit(1)) if not note_id else None
     workspace = {**(imported.workspace if imported else {}), "format": FORMAT, "notes": [], "views": []}
@@ -418,8 +442,84 @@ def workspace_for(session, user, note_id=None, *, include_deleted=True):
                 view["bindings"] = [binding for binding in view.get("bindings", [])
                                     if binding.get("noteId") in note_ids]
     if len(_export_bytes(workspace)) > MAX_WORKSPACE_BYTES:
-        raise HTTPException(409, "This change would exceed the notebook's 2 MiB capacity, including revision history. Existing notes are unchanged; your draft has not been saved.")
+        raise HTTPException(409, "Use the notebook download for a complete archive; this JSON transfer is limited to 2 MiB.")
     return workspace
+
+
+class NotebookDownload(FileResponse):
+    async def __call__(self, scope, receive, send):
+        try:
+            await super().__call__(scope, receive, send)
+        finally:
+            # A disconnected client must not leave a potentially large private
+            # archive behind. Background callbacks alone miss failed sends.
+            Path(self.path).unlink(missing_ok=True)
+
+
+def workspace_download(session, user, note_id=None):
+    """Build a complete portable archive with bounded body reads and memory.
+
+    Finish the database read before handing the file to a slow downloader. The
+    temporary file is private and removed on completion or preparation failure.
+    Ordinary JSON/API transfers retain their smaller independent size bound.
+    """
+    query = select(NotebookNote).where(NotebookNote.author_id == user.id,
+        NotebookNote.latest_revision > 0, NotebookNote.id.not_in(notebook_trash.deleted_ids()))
+    if note_id:
+        query = query.where(NotebookNote.id == str(note_id))
+        if session.scalar(query.with_only_columns(NotebookNote.id).limit(1)) is None:
+            raise HTTPException(404, "Note not found.")
+    imported = session.scalar(select(NotebookImport).where(NotebookImport.author_id == user.id)
+        .order_by(NotebookImport.sequence.desc()).limit(1)) if not note_id else None
+    root = {key: value for key, value in (imported.workspace if imported else {}).items()
+            if key not in {"format", "notes", "views"}}
+    root["format"] = FORMAT
+    views = json.loads(json.dumps(imported.workspace.get("views", []))) if imported else []
+    for view in views:
+        for binding in view.get("bindings", []):
+            binding["noteId"] = imported.id_map.get(binding["noteId"], binding["noteId"])
+    refs = {binding["noteId"] for view in views for binding in view.get("bindings", [])}
+    active_ids = set(session.scalars(query.with_only_columns(NotebookNote.id)
+        .where(NotebookNote.id.in_(refs))).all()) if refs else set()
+    for view in views:
+        view["bindings"] = [binding for binding in view.get("bindings", []) if binding["noteId"] in active_ids]
+    temporary = tempfile.NamedTemporaryFile(prefix="crucible-notebook-", suffix=".json", delete=False)
+    path = Path(temporary.name)
+    try:
+        with temporary as output:
+            def write(value):
+                if output.tell() + len(value) > 2 * MAX_ACCOUNT_BYTES + MAX_WORKSPACE_BYTES:
+                    raise HTTPException(409, "The archive exceeds its transfer bound. Export individual notes; existing history remains saved.")
+                output.write(value)
+            write(_bytes(root)[:-1] + b',"notes":[')
+            cursor, comma, count = "", b"", 0
+            while True:
+                notes = session.scalars(query.where(NotebookNote.id > cursor)
+                    .order_by(NotebookNote.id).limit(25)).all()
+                if not notes:
+                    break
+                for note in notes:
+                    count += 1
+                    write(comma + _bytes({**(note.source_metadata or {}), "id": note.id})[:-1] + b',"revisions":[')
+                    after, revision_comma = 0, b""
+                    while True:
+                        revisions = session.scalars(select(NotebookRevision).where(NotebookRevision.note_id == note.id,
+                            NotebookRevision.revision > after).order_by(NotebookRevision.revision).limit(8)).all()
+                        if not revisions:
+                            break
+                        for revision in revisions:
+                            write(revision_comma + _bytes(_legacy_revision(revision)))
+                            revision_comma = b",\n"
+                        after = revisions[-1].revision
+                    write(b"]}")
+                    comma = b",\n"
+                cursor = notes[-1].id
+            write(b'],"views":' + _bytes(views) + b"}\n")
+        return NotebookDownload(path, media_type="application/json", filename="crucible-notebook.json",
+            headers={"X-Crucible-Notebook-Format": FORMAT, "X-Crucible-Note-Count": str(count)})
+    except BaseException:
+        path.unlink(missing_ok=True)
+        raise
 
 
 
@@ -794,7 +894,34 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                 "publication_status": "approved", "publication": {"test_only_self_review": test_only}, "summary": True}
                 for identifier, number, digest, created, title, claim, tags, kind, test_only in rows}
 
-    def note_data(session, note, user, revisions, *, selected=None, summary=False, agent=False, screening_detail=False):
+    def revision_window(session, query, selected=None):
+        rows = session.scalars(query.order_by(NotebookRevision.revision.desc())
+            .limit(notebook_limits.DETAIL_REVISIONS)).all()
+        if selected is not None and all(row.revision != selected for row in rows):
+            pinned = session.scalar(query.where(NotebookRevision.revision == selected))
+            if pinned is not None:
+                rows.append(pinned)
+        return sorted(rows, key=lambda row: row.revision)
+
+    def history_page(session, user, note_id, *, before=None, limit=notebook_limits.HISTORY_PAGE_SIZE,
+                     include_deleted=False):
+        query = visible(session, user, note_id, review=True, include_deleted=include_deleted)
+        if before is not None:
+            query = query.where(NotebookRevision.revision < before)
+        rows = session.execute(query.with_only_columns(NotebookRevision.id, NotebookRevision.revision,
+            NotebookRevision.content_sha256, NotebookRevision.created_at,
+            NotebookPublication.id, NotebookPublication.decision)
+            .order_by(NotebookRevision.revision.desc()).limit(limit + 1)).all()
+        page = rows[:limit]
+        private = notebook_visibility.hidden_set(session, [row[0] for row in page])
+        withdrawn = notebook_moderation.records(session, [row[0] for row in page])
+        return {"revisions": [{"revision": number, "content_sha256": digest, "created_at": created,
+            "publication_status": ("withdrawn" if identifier in withdrawn else "private" if identifier in private
+                else (decision or "submitted") if publication else "private")}
+            for identifier, number, digest, created, publication, decision in page],
+            "next_before": page[-1][1] if len(rows) > limit else None}
+
+    def note_data(session, note, user, revisions, *, selected=None, summary=False, agent=False, screening_detail=False, with_history=True):
         publications, reviewer_handles = publication_map(session, revisions)
         withdrawals = notebook_moderation.records(session, [item.id for item in revisions])
         chosen = next((item for item in revisions if item.revision == selected), None) if selected is not None else revisions[-1]
@@ -831,6 +958,22 @@ def register_routes(app, db, settings, clock, user_for, throttle):
             "requests": proposals} for item in reversed(revisions)
             if (proposals := proposal_records(requests.get((note.id, item.revision, item.content_sha256), [])))), None)
         deletion = notebook_trash.active(session, note.id)
+        history = None
+        count = len(revisions)
+        if not summary and with_history:
+            readable = visible(session, user, note.id, review=True, include_deleted=deletion is not None)
+            count = session.scalar(select(func.count()).select_from(readable.with_only_columns(NotebookRevision.id).subquery()))
+            history = history_page(session, user, note.id, include_deleted=deletion is not None)
+            proposed = session.execute(readable.where(proposal_request_clause(settings, user, own_only=agent))
+                .with_only_columns(NotebookRevision.revision, NotebookRevision.content_sha256)
+                .order_by(NotebookRevision.revision.desc()).limit(1)).first()
+            if proposed:
+                pin = (note.id, proposed[0], proposed[1])
+                records = requests.get(pin)
+                if records is None:
+                    records = request_summaries(session, settings, user, [pin], own_only=agent).get(pin, [])
+                proposal_revision = {"revision": proposed[0], "content_sha256": proposed[1],
+                    "requests": proposal_records(records)}
         return {"id": note.id, "number": session.scalar(select(notebook_numbers.NotebookNumber.number)
                     .where(notebook_numbers.NotebookNumber.note_id == note.id)),
                 "owner": {"id": owner.id, "handle": owner.handle}, "can_edit": user.id == owner.id and deletion is None,
@@ -841,7 +984,8 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                 "can_self_review": not agent and protocol_proposals.can_self_review(settings, user),
                 "can_moderate": not agent and protocol_proposals.is_reviewer(settings, user),
                 "created_at": note.created_at, "revision": chosen.revision, "content_sha256": chosen.content_sha256,
-                "publication_status": current["publication_status"], "revision_count": len(revisions), "revisions": serial,
+                "publication_status": current["publication_status"], "revision_count": count, "revisions": serial,
+                **({"history": history} if history is not None else {}),
                 "shared_revision": shared, "proposal_revision": proposal_revision, "imported": note.source_id is not None,
                 **({"publication_policy": publication_screening.public_policy(settings)}
                    if settings.publication_screening_mode != "disabled" and user.id == note.author_id else {})}
@@ -858,9 +1002,8 @@ def register_routes(app, db, settings, clock, user_for, throttle):
         notebook_trash.require_active(session, note.id)
         return note
 
-    def all_revisions(session, note):
-        return session.scalars(select(NotebookRevision).where(NotebookRevision.note_id == note.id)
-            .order_by(NotebookRevision.revision)).all()
+    def recent_revisions(session, note, selected=None):
+        return revision_window(session, select(NotebookRevision).where(NotebookRevision.note_id == note.id), selected)
 
     @app.get("/api/notebook/timeline")
     def timeline(request: Request):
@@ -1243,8 +1386,8 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                 raise HTTPException(404, "Note not found.")
             if owner and not include_deleted:
                 notebook_trash.require_active(session, str(note_id))
-            revisions = session.scalars(visible(session, user, str(note_id), review=True,
-                include_deleted=include_deleted).order_by(NotebookRevision.revision)).all()
+            revisions = revision_window(session, visible(session, user, str(note_id), review=True,
+                include_deleted=include_deleted), revision)
             # A pinned link must not fall through to another revision or expose
             # a private moderation reason. Only previously shared targets get
             # a neutral tombstone; unrelated private drafts still return 404.
@@ -1283,6 +1426,29 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                 result["my_vote"] = note_ratings.viewer_votes(session, user.id, [note.id]).get(note.id)
             return {"note": result, "capabilities": {"curated_notes": not settings.local_note_corpus_only}}
 
+    @app.get("/api/notebook/notes/{note_id}/history")
+    def get_history(note_id: UUID, request: Request,
+                    before: int | None = Query(default=None, ge=1, le=MAX_REVISIONS),
+                    limit: int = Query(default=notebook_limits.HISTORY_PAGE_SIZE, ge=1, le=100),
+                    include_deleted: bool = False):
+        with db.transaction() as session:
+            user = account(request, session)
+            note = session.get(NotebookNote, str(note_id))
+            owner = note is not None and note.author_id == user.id
+            if ("authorization" in request.headers or include_deleted) and not owner:
+                raise HTTPException(404, "Note not found.")
+            readable = visible(session, user, str(note_id), review=True, include_deleted=include_deleted)
+            if session.scalar(readable.with_only_columns(NotebookRevision.id).limit(1)) is None:
+                raise HTTPException(404, "Note not found.")
+            return {"note_id": str(note_id), **history_page(session, user, str(note_id), before=before,
+                limit=limit, include_deleted=include_deleted)}
+
+    @app.get("/api/notebook/storage")
+    def get_storage(request: Request):
+        with db.transaction() as session:
+            user = account(request, session)
+            return storage_for(session, user)
+
     @app.post("/api/notebook/notes")
     def create_note(body: CreateInput, request: Request):
         throttle(request, "notebook-write", 120, 3600)
@@ -1296,7 +1462,7 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                 notebook_trash.require_active(session, existing.id)
                 if existing.request_sha256 != commitment:
                     raise HTTPException(409, "This save identifier was already used for different content.")
-                return {"note": note_data(session, existing, user, all_revisions(session, existing), selected=1, agent="authorization" in request.headers)}
+                return {"note": note_data(session, existing, user, recent_revisions(session, existing, 1), selected=1, agent="authorization" in request.headers)}
             check_capacity(session, user)
             now = clock()
             note = NotebookNote(id=str(uuid4()), author_id=user.id, created_at=now, latest_revision=1,
@@ -1307,7 +1473,7 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                 content=content, content_sha256=commitment, idempotency_key=str(body.idempotency_key), request_sha256=commitment)
             session.add(revision)
             session.flush()
-            workspace_for(session, user)
+            check_capacity(session, user)
             return {"note": note_data(session, note, user, [revision], agent="authorization" in request.headers)}
 
     @app.post("/api/notebook/notes/{note_id}/revisions")
@@ -1318,24 +1484,26 @@ def register_routes(app, db, settings, clock, user_for, throttle):
         with db.transaction(write=True) as session:
             user = account(request, session, True)
             note = owned(session, user, str(note_id))
-            history = all_revisions(session, note)
-            replay = next((item for item in history if item.idempotency_key == str(body.idempotency_key)), None)
+            replay = session.scalar(select(NotebookRevision).where(NotebookRevision.note_id == note.id,
+                NotebookRevision.idempotency_key == str(body.idempotency_key)))
             if replay:
                 if replay.request_sha256 != commitment:
                     raise HTTPException(409, "This save identifier was already used for a different revision.")
-                return {"note": note_data(session, note, user, history, selected=replay.revision, agent="authorization" in request.headers)}
-            if note.latest_revision != body.expected_revision or history[-1].content_sha256 != body.content_sha256:
+                return {"note": note_data(session, note, user, recent_revisions(session, note, replay.revision), selected=replay.revision, agent="authorization" in request.headers)}
+            latest_hash = session.scalar(select(NotebookRevision.content_sha256).where(
+                NotebookRevision.note_id == note.id, NotebookRevision.revision == note.latest_revision))
+            if note.latest_revision != body.expected_revision or latest_hash != body.content_sha256:
                 raise HTTPException(409, "This note changed. Reload the latest revision before saving; your draft has not been overwritten.")
             if note.latest_revision >= MAX_REVISIONS:
-                raise HTTPException(409, "This note currently supports 100 revisions. Its existing history remains saved.")
+                raise HTTPException(409, "The revision number cannot be represented. Existing history remains saved; contact the operator.")
             revision = NotebookRevision(id=str(uuid4()), note_id=note.id, revision=note.latest_revision + 1,
                 created_at=clock(), content=content, content_sha256=_hash(content),
                 idempotency_key=str(body.idempotency_key), request_sha256=commitment)
             note.latest_revision = revision.revision
             session.add(revision)
             session.flush()
-            workspace_for(session, user)
-            return {"note": note_data(session, note, user, [*history, revision], agent="authorization" in request.headers)}
+            check_capacity(session, user)
+            return {"note": note_data(session, note, user, recent_revisions(session, note), agent="authorization" in request.headers)}
 
     @app.post("/api/notebook/notes/{note_id}/proposal-submissions")
     def submit_proposal_note(note_id: UUID, body: PublicationInput, request: Request):
@@ -1348,9 +1516,15 @@ def register_routes(app, db, settings, clock, user_for, throttle):
             return proposal_notes.submit_note(session, user, note, revision, body, clock())
 
     @app.get("/api/notebook/export")
-    def export_notebook(request: Request, note_id: UUID | None = Query(default=None)):
+    def export_notebook(request: Request, note_id: UUID | None = Query(default=None), download: bool = False):
+        if download:
+            throttle(request, "notebook-export", 10, 3600)
         with db.transaction() as session:
+            if download:
+                session.execute(text("BEGIN" if db.sqlite else "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY"))
             user = account(request, session)
+            if download:
+                return workspace_download(session, user, note_id)
             return workspace_for(session, user, note_id, include_deleted=False)
 
     @app.post("/api/notebook/import")
@@ -1392,11 +1566,17 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                     session.add(note)
                     session.flush()
                     added_notes += 1
-                history = all_revisions(session, note)
-                if len(incoming["revisions"]) < len(history) or any(_bytes(_legacy_revision(old)) != _bytes(new)
-                        for old, new in zip(history, incoming["revisions"])):
+                existing_count = note.latest_revision
+                if len(incoming["revisions"]) < existing_count:
                     raise HTTPException(409, "An import must preserve each existing note's exact revision history. Append new revisions instead of rewriting or removing old ones.")
-                for source in incoming["revisions"][len(history):]:
+                for start in range(1, existing_count + 1, 8):
+                    history = session.scalars(select(NotebookRevision).where(NotebookRevision.note_id == note.id,
+                        NotebookRevision.revision >= start, NotebookRevision.revision < start + 8)
+                        .order_by(NotebookRevision.revision)).all()
+                    if len(history) != min(8, existing_count - start + 1) or any(
+                            _bytes(_legacy_revision(old)) != _bytes(incoming["revisions"][old.revision - 1]) for old in history):
+                        raise HTTPException(409, "An import must preserve each existing note's exact revision history. Append new revisions instead of rewriting or removing old ones.")
+                for source in incoming["revisions"][existing_count:]:
                     content = _content({key: item for key, item in source.items() if key in CONTENT_FIELDS})
                     revision = NotebookRevision(id=str(uuid4()), note_id=note.id, revision=source["revision"],
                         created_at=clock(), content=content, content_sha256=_hash(content), source_revision=source,
@@ -1414,7 +1594,7 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                 id_map=mapping, added_notes=added_notes, added_revisions=added_revisions)
             session.add(record)
             session.flush()
-            workspace_for(session, user)
+            check_capacity(session, user)
             return {"import_id": record.id, "id_map": mapping, "added_notes": added_notes,
                     "added_revisions": added_revisions, "replayed": False}
 
@@ -1479,7 +1659,7 @@ def register_routes(app, db, settings, clock, user_for, throttle):
         with db.transaction(write=True) as session:
             user = account(request, session, True)
             note = owned(session, user, str(note_id), metadata_only=summary)
-            history = None if summary else all_revisions(session, note)
+            history = None if summary else recent_revisions(session, note, body.revision)
 
             def result(publication):
                 if not summary:
@@ -1646,7 +1826,7 @@ def register_routes(app, db, settings, clock, user_for, throttle):
             rows = session.execute(query.order_by(NotebookPublication.requested_at, NotebookPublication.id).limit(limit + 1)).all()
             page = rows[:limit]
             notes = (publication_queue_summaries(session, user, page) if summary else
-                     [note_data(session, note, user, [revision]) for _, revision, note in page])
+                     [note_data(session, note, user, [revision], with_history=False) for _, revision, note in page])
             if screening != "all":
                 findings = publication_screening.queue_summaries(session, [row[0].id for row in page],
                                                                  attention=attention)
@@ -1693,5 +1873,5 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                 publication.review_sha256 = commitment
                 publication.test_only_self_review = self_review
                 session.flush()
-            revisions = session.scalars(visible(session, user, note.id, review=True).order_by(NotebookRevision.revision)).all()
+            revisions = revision_window(session, visible(session, user, note.id, review=True), body.revision)
             return {"note": note_data(session, note, user, revisions, selected=body.revision)}

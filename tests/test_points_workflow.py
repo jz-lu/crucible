@@ -89,8 +89,8 @@ def rehearse(system, monkeypatch, *, recovery="teaching-dh-kem"):
     expected["solver"]["note_contributions"] = 1
     check("one independent note rating")
     assert vote(rater, research_note, 2, 1).status_code == 200
-    expected["solver"]["note_contributions"] = 2
-    check("rating changes from one to two")
+    expected["solver"]["note_contributions"] = 1
+    check("legacy value two remains one account's upvote")
     assert vote(rater, research_note, 0, 2).status_code == 200
     expected["solver"]["note_contributions"] = 0
     check("removing a rating removes its points")
@@ -98,8 +98,8 @@ def rehearse(system, monkeypatch, *, recovery="teaching-dh-kem"):
     assert vote(second_rater, research_note, 2).status_code == 200
     assert vote(agent(solver), research_note, 2).status_code == 403
     assert vote(agent(supporter), research_note, 1, 3).status_code == 200
-    expected["solver"]["note_contributions"] = 3
-    check("two accounts supply three points; self-ratings fail and retries do not stack")
+    expected["solver"]["note_contributions"] = 2
+    check("two accounts supply two points; self-ratings fail and retries do not stack")
 
     method = post(solver, "/api/methods", {"name": "Synthetic public-input reference",
         "pseudocode": "Run the bundled bounded teaching solver on the downloaded public transcript."})["method"]
@@ -138,7 +138,8 @@ def rehearse(system, monkeypatch, *, recovery="teaching-dh-kem"):
     check("genuine enrolled-release recovery adds one hundred")
     if recovery == "teaching-dh-kem":
         recover(solver, 2)
-    check("same participant's exact retries and later DH advance do not stack")
+        expected["solver"]["early_recovery"] = 200
+    check("exact retries earn nothing; a separate frontier advance earns one hundred")
     recover(poster, 1)
     check("another participant copying a lower recovery earns zero")
     # The bounded RSA example solves tier one only. Its companion path uses
@@ -197,7 +198,7 @@ def rehearse(system, monkeypatch, *, recovery="teaching-dh-kem"):
     bounty = post(reviewer, final_path, final_body)
     assert bounty["bounty"]["award"]["points"] == 200
     expected["solver"]["bounty_points"] = 200
-    check("independent bounty approval adds two hundred; combined total is 2303")
+    check("independent bounty approval adds two hundred")
     assert post(reviewer, final_path, final_body)["receipt"] == bounty["receipt"]
     check("completion retry and repeated reads do not duplicate the award")
     with app.state.db.transaction() as session:
@@ -212,8 +213,9 @@ def rehearse(system, monkeypatch, *, recovery="teaching-dh-kem"):
     try:
         client = TestClient(restarted)
         client.cookies.update(solver.client.cookies)
-        assert client.get("/api/people/solver").json()["person"]["points"] == 2303
-        assert next(row for row in client.get("/api/people").json()["people"] if row["handle"] == "solver")["points"] == 2303
+        expected_total = 2302 + (100 if recovery == "teaching-dh-kem" else 0)
+        assert client.get("/api/people/solver").json()["person"]["points"] == expected_total
+        assert next(row for row in client.get("/api/people").json()["people"] if row["handle"] == "solver")["points"] == expected_total
     finally:
         restarted.state.db.engine.dispose()
     check("all four categories survive reopening the same database")
@@ -227,10 +229,10 @@ def rehearse(system, monkeypatch, *, recovery="teaching-dh-kem"):
 
     now[0] = admitted_at + WEEK_SECONDS - 0.01
     refresh_sessions()
-    check("one instant before a full active week remains 2303")
+    check("an incomplete active week earns no weekly points")
     now[0] = admitted_at + WEEK_SECONDS
     expected["solver"]["scheme_contributions"] = 2100
-    check("one complete active week reaches 2403")
+    check("one complete active week earns one hundred more")
     retire_scheme_credit(app.state.db, settings, family_id="rsa-kem", reviewer_id=reviewer.identifier,
         reason="Synthetic retirement after one full active week, to verify accrual stops.", clock=lambda: now[0])
     now[0] = admitted_at + 5 * WEEK_SECONDS
@@ -238,7 +240,7 @@ def rehearse(system, monkeypatch, *, recovery="teaching-dh-kem"):
     check("retirement preserves earned points and stops future weeks")
     for client in (rater, second_rater):
         client.close()
-    return {"checkpoints": checkpoints, "solver_points": 2403, "solver_breakdown": expected["solver"],
+    return {"checkpoints": checkpoints, "solver_points": expected_total + 100, "solver_breakdown": expected["solver"],
             "proposal_id": proposal["id"], "procedure_id": procedure["id"],
             "bounty_id": bounty["bounty"]["id"], "recovery_receipt": first_receipt["id"],
             "contribution_note": pin,

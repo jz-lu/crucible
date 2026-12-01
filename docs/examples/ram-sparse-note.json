@@ -1,0 +1,84 @@
+{
+  "title": "Sparse matrix products in the bit-RAM model",
+  "claim": "A finite deterministic work and storage bound for resident CSR matrix/block products over GF(2), including indexing, control and optional validation.",
+  "conditions": "Public fixed shape; resident inputs; declared bit-RAM semantics. This is a reusable kernel, not a complete linear-system solver or factoring bound. No heuristic assumptions.",
+  "kind": "Research draft",
+  "tags": [
+    "ram-model",
+    "linear-algebra",
+    "rsa",
+    "ai-written"
+  ],
+  "statements": [],
+  "arguments": [],
+  "sections": [
+    {
+      "id": "result",
+      "title": "Sparse work stays sparse",
+      "body": "The number field sieve repeatedly multiplies a sparse binary matrix by blocks of vectors. This note gives that operation a finite account in the existing bit-RAM model.\n\nThe program visits the stored matrix entries and directly reads the corresponding vector bits. It includes indexing, loop control, output writes and an optional check of the matrix representation. It does not introduce a scan of the full memory or a dense matrix.\n\nWith \\(E\\) stored entries, \\(r\\) rows, \\(b\\) vector bits per row and \\(a\\)-bit indices, the product costs\n\n\\[O((E+r)(b+a)).\\]\n\nWhen \\(b\\ge a\\), this is linear in the size of the same entry-by-entry bit traversal. The technical text gives finite constants and a storage allocation. **No heuristic premise is used for this component.**"
+    },
+    {
+      "id": "contract",
+      "title": "What the caller supplies",
+      "body": "The input stores row boundaries, column indices and a block of vectors in padded slots. Empty rows and repeated column entries are allowed; repeated entries cancel over the binary field. The matrix may be validated once and reused.\n\nInputs are already in RAM. The caller must account for constructing the matrix and initial vectors. Repeated products can exchange two vector banks; there is no new copy of the whole matrix.\n\nThis is a component contract: it does not find dependencies, establish matrix rank, generate relations or prove that factoring succeeds. Those obligations remain in the RSA analysis."
+    },
+    {
+      "id": "rsa",
+      "title": "A concrete NFS workload",
+      "body": "Using the matrix and iteration counts in the [RSA-896 report](https://saweis.net/posts/rsa-896.html), an illustrative padded implementation with 3,584-bit blocks has a product-kernel budget of **70.73 log₂ bit operations**, with about **2.72 TB** of stored bits expressed as bytes.\n\nIts complete kernel account is **0.157 bits** above the count for reading and XORing the vector bits at each stored entry. That comparison concerns this particular traversal, not the fastest possible algorithm. The 64-bit-block version has 2.84 bits of overhead on the same basis.\n\n**These are RSA-896-sized matrix products, not RSA-3072 security estimates.** The experiment tests whether our model imposes a large translation penalty on one important kernel. It does not reconstruct the reported implementation or account for the rest of its solver."
+    },
+    {
+      "id": "checks",
+      "title": "Proof and executable checks",
+      "body": "The proof expands every variable-index transfer and control operation into the declared machine. A separate small bit interpreter checks 504 matrix/block cases against a dense mathematical oracle, including empty rows and duplicate entries. Five malformed representations are rejected.\n\nLarge symbolic substitutions exercise the formulas without allocating huge matrices. These checks support the derivation; they are not a machine-checked proof. The result gives the main RSA note a reusable component with explicit limits."
+    }
+  ],
+  "body": "# Sparse matrix products in the bit-RAM model\n\nThis component is part of the RSA proof-of-concept collection. It uses the unchanged crucible-bit-ram-v1 machine. It supplies a concrete program and finite bounds, not a new unit-cost word instruction, a whole linear-system solver or an attack-success claim.\n\n## 1. Input and output contract\n\nFix public positive integers r, c and b and an integer E>=0. A binary matrix is represented by row offsets P[0..r] and E column indices J[0..E-1]. Require P[0]=0, P[r]=E, nondecreasing offsets in [0,E], and 0<=J[t]<c. The represented matrix entry is the parity of occurrences of its column in that row. Thus duplicates are allowed; sorted columns and uniqueness are not prerequisites.\n\nInput X contains c words of b bits, interpreted as c rows of a binary block. Output Y has r such words. Prove that for every row i and bit lane l,\n\n\\[Y_{i,l}=\\bigoplus_{t=P_i}^{P_{i+1}-1}X_{J_t,l}.\\]\n\nThe matrix and block already reside in RAM. Their construction, sampling and file/input parsing are caller obligations; none is asserted free in a complete attack. All subsequent reads, output writes and kernel control are charged here.\n\nThe kernel shape is a public configuration fixed before the matrix values. For a cryptanalytic application with target-dependent dimensions, use public capacity bounds and justify padding, or separately account for the uniform setup that obtains the layout. A target-specific program, uncharged matrix-specific compilation, or unpriced precomputed address table is not admitted by this lemma.\n\n## 2. Layout and elementary operations\n\nSet p=max(1,ceil(log2(E+1))) and q=max(1,ceil(log2(c))). Let s(w) be the smallest power of two at least w. Allocate these four banks:\n\n- (r+1)s(p) bits for row offsets;\n- E s(q) bits for column indices;\n- c s(b) bits for X;\n- r s(b) bits for Y.\n\nLet H be the largest bank size, and a=2+max(1,ceil(log2 H)). Two fixed high bits identify the bank. Below them, the slot index, zero padding and public intra-slot offset are concatenated. Because every stride is a public power of two, this is fixed wiring of existing index bits, not a wide multiplication or an uncharged addition. A load/store transfers one bit at a time at one operation per bit. Unused address-space gaps are neither initialized nor accessed; all allocated padded slots are included in the storage count.\n\nWe have p<=a, q<=a, and row/cursor/sentinel values fit in a bits. The proof follows from the corresponding bank size, including the r+1 offset slots. Allocate at most b+12a+32 scratch bits: the b-bit accumulator, row/cursor/next/end/column words, comparison and increment temporaries, and flags. The checker uses host lists to represent these abstract registers, not to estimate Python memory.\n\nExisting ripple accounts bound a-bit addition and comparison by 8a gates each. The sum 16(a+1) also covers loop increment/comparison, branch and jump. A final comparison/branch costs at most 8a+8. The executable checker actually performs a 2a-gate increment and a 7a-gate comparison, so it independently exercises the more conservative declared envelopes. Fixed constants and register wiring retain the base model's meanings. Resetting each accumulator bit is nevertheless charged one Boolean operation.\n\n## 3. Program and correctness\n\nThe following pseudocode describes a fixed-register program; the b fixed lanes of every word access/XOR are expanded into bit operations:\n\n    i = 0; j = 0\n    while i < r:\n        next = i + 1\n        end = READ_OFFSET(next)\n        acc = 0                         # b charged resets\n        while j < end:\n            col = READ_COLUMN(j)\n            for each fixed lane l:\n                acc[l] = acc[l] XOR READ_X(col, l)\n            j = j + 1\n        WRITE_Y(i, acc)\n        i = next\n\nAt row entry j=P[i], initially because P[0]=0. After processing j-P[i] entries, acc is exactly their XOR. Monotonicity of P ensures the loop terminates at j=P[i+1], yielding the desired row. This preserves the invariant for the next row. After r rows, every output word has been written and exactly E entries have been visited. Repeated columns cancel by XOR, and an empty row writes zero. No probabilistic or cryptanalytic assumption enters this argument.\n\n## 4. Finite work formula\n\nFor each stored entry, pay q index reads, b X reads, b XORs and at most 16a+16 control operations. For each row, pay b resets, b writes, p offset reads, its outer-loop control and the final inner-loop test: at most 2b+p+24a+24. Initial register setup and the final outer test are bounded by 20a+40.\n\nTherefore one product is bounded by\n\n\\[K=E(q+2b+16a+16)+r(2b+p+24a+24)+20a+40.\\]\n\nThis is a constructive upper bound for the specified traversal, not a lower bound or a claim of optimal sparse multiplication. It includes address/control work instead of multiplying an abstract arithmetic count by an unspecified simulator overhead.\n\n## 5. Optional validation and malformed inputs\n\nA caller may prove the CSR preconditions from its construction, or pay for this deterministic validator once. Check P[0]=0; for each next offset check previous<=next<=E; check the final offset is E; and check every column is below c. All words have their declared unsigned widths. The scans use fixed public lengths and reject before any untrusted column is used as an X address.\n\nThe following finite allowance covers the reads, comparisons, loop control and initial/final checks, including early rejection:\n\n\\[V=r(p+32a+32)+E(q+24a+24)+p+44a+64.\\]\n\nValidation does not repair invalid encodings or change their meaning. Inputs outside the declared word widths are rejected by the representation boundary. Validating matrix storage once is sufficient for repeated products because the program never writes the matrix banks.\n\n## 6. Repetition and storage\n\nIf r=c, the output is a valid next input block. Exchange X/Y bank roles by fixed wiring; do not copy the vectors or matrix. For t>=1 products, use W=tK+V+C_t when validation is requested, or omit V after an already justified validation. For t=1, C_t=0. For t>1, set u=max(1,ceil(log2(t+1))) and\n\n\\[C_t=16t(u+1)+8u+8.\\]\n\nThis pays for the public iteration counter. Peak storage is the four allocated bank sizes plus b+12a+32 scratch bits and, if t>1, u further counter bits. The same two vector banks are reused. Storing projections or a complete Krylov history would be an additional solver cost; it is not covered by this repeated-product statement.\n\nFor a collection of independent blocks, the kernel calls can be summed, but block initialization, sequence-level control and any retained outputs are caller costs. A call census alone is not a proof about a particular implementation's complete memory allocation.\n\n## 7. No extra power of the matrix dimension\n\nOne product including validation is O((E+r)(b+a)), and stored data is O((r+1)p+Eq+(r+c)b+b+a), because padding inflates each slot by less than a factor two. This is sparse traversal with explicit index widths, not dense elimination or memory scanning.\n\nFor a finite illustration valid for every b>=a, note a>=3 and p,q<=a. Combining K+V gives:\n\n- entry coefficient 2q+2b+40a+40 <=58b;\n- row coefficient 2b+2p+56a+56 <=79b;\n- final term p+64a+104 <=100b.\n\nConsequently K+V<=128(E+r+1)b. These deliberately loose constants establish a uniform linear-work statement; use the exact formulas for concrete estimates. Choosing a block width at least the address width gives only a constant factor relative to this same uncached bit traversal. This does not establish an overhead bound for all GNFS phases or compare against every possible algorithm.\n\nFor E>0 and t products, D=2tbE counts just the X-bit reads and XORs in this specified traversal. Reporting log2(W/D) exposes the additional index, output and control costs. D is not a general complexity lower bound: algorithms may reuse values, change representation or exploit structure.\n\n## 8. RSA-896 workload substitution\n\nThe first-party September 2026 report gives a filtered matrix with 1,482,375,753 rows, 1,482,341,556 columns and 296,475,150,709 entries, a block width of 3,584 and 827,234 iterations. For an illustrative square-padded kernel shape use n=max(rows,columns), adding zero columns. This substitution prices products; it makes no claim that such padding alone preserves the full solver's useful-kernel distribution or reproduces CADO's balancing.\n\nThe address width is 46 bits. One product costs at most 2,369,629,525,189,474 operations; matrix validation costs at most 345,902,005,460,737. Including iteration control, the census totals 1,960,238,456,542,872,746,445 bit operations, log2 70.731519157. The allocation is 21,725,699,043,708 bits, log2 44.304467831.\n\nThe excess over D for this traversal is 0.157108044 bits. A separate 64-bit-block call census with 56 times as many products has excess 2.841525076 bits. It is a comparison of kernel counts, not a claim that the two whole solver schedules have equal success, identical non-product work or the reported implementation's storage usage.\n\nThis is an actual finite calculation in Crucible's model, unlike converting GPU time or a FLOP proxy. It is still only one subcomputation at the recorded matrix dimensions. In particular, it is not a 70.7-bit RSA security claim, not an RSA-3072 bound, and not yet a complete block-Wiedemann account.\n\n## 9. Checks and remaining use in RSA\n\nThe checker independently executes Boolean operations, indirect bit reads/writes and control for 504 small instances, and compares their outputs with a dense oracle and the executable specification. It covers empty rows, duplicate entries, rectangular shapes, singleton dimensions and non-power-of-two widths. Five malformed inputs are rejected within the validation allowance. Symbolic substitutions through dimension 2^256 exercise large integer accounting without allocating those matrices.\n\nRun:\n\n    python scripts/check_ram_sparse.py --check docs/evidence/ram-sparse-20261130.json\n\nThe invariant and finite derivation are the proof; these tests are corroboration. No claim of machine-checked formalization or independent mathematical review is made.\n\nThe main RSA analysis can now use this component once it proves or assumes justified finite bounds on matrix dimensions, entry count, block width and number of product calls. The operation costs themselves need no heuristic premise. Relation collection, rank/progress, projection, sequence generation, linear-generator/minimal-polynomial computation, reconstruction, algebraic square roots and final factoring success remain separate obligations. Separate notes are appropriate only where those obligations yield reusable components.\n",
+  "references": [
+    {
+      "title": "Crucible bit-RAM model and primitive accounts",
+      "path": "crucible/attack_models/common.py",
+      "scope": "The unchanged machine semantics and existing arithmetic/control envelopes.",
+      "relation": "cites"
+    },
+    {
+      "title": "CADO-NFS project",
+      "url": "https://cado-nfs.gitlabpages.inria.fr/",
+      "scope": "Sparse block Wiedemann is an NFS linear-algebra component; no hardware-time conversion is used here.",
+      "relation": "cites"
+    },
+    {
+      "title": "Steve Weis, RSA-896, September 2026",
+      "url": "https://saweis.net/posts/rsa-896.html",
+      "scope": "Reported matrix dimensions, stored entries, block size and iteration count; illustrative workload only.",
+      "relation": "cites"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "crucible/attack_models/ram_sparse.py",
+      "sha256": "0fced263b7b528547fdd33ba0147d2796123c8eb92ddc437a9ea960ec94e8368"
+    },
+    {
+      "path": "scripts/check_ram_sparse.py",
+      "sha256": "7b3e50f4944f03512b6c3e4bac7e1869bcb03757aea1938d07b6161a07872e4e"
+    },
+    {
+      "path": "docs/evidence/ram-sparse-20261130.json",
+      "sha256": "f52b81d45b1fea700c8d8ad03b7983cf280625c37d5db2ebc6af4eec49de932a"
+    },
+    {
+      "path": "crucible/attack_models/common.py",
+      "sha256": "0c1cefa286eaa540931c989ab1a6b6b3a1d9ba86d61dc2f6303d0f3925ef1393"
+    }
+  ],
+  "extensions": {
+    "authoring": "AI-written; private local research draft for review.",
+    "ram_component": {
+      "model_id": "crucible-bit-ram-v1",
+      "operation": "resident-csr-gf2-block-product",
+      "heuristic_assumptions": [],
+      "complete_attack": false
+    }
+  }
+}

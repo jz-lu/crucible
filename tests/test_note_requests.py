@@ -41,9 +41,16 @@ def test_scheme_request_status_is_exact_revision_and_never_means_active(system):
     result = reviewer.post('/api/protocol/proposals/' + record['id'] + '/reviews', review_body(record))
     assert result.status_code == 200, result.text
     old = detail(owner, first)['revisions'][0]['requests']
+    implementation = old[0]['implementation']
+    assert implementation == {
+        'kind': 'scheme', 'target_id': record['id'],
+        'decision_id': result.json()['review']['id'],
+        'status': 'awaiting_implementation', 'head_event_id': None,
+        'updated_at': None, 'actor': None}
     assert old == [{'id': record['id'], 'kind': 'scheme_admission', 'status': 'approved',
                     'url': '/#propose?proposal=' + record['id'], 'proposal_revision': 1,
-                    'test_only_self_review': False, 'effective': True}]
+                    'test_only_self_review': False, 'effective': True,
+                    'implementation': implementation}]
     second = revise(owner, first, {**scheme_content(), 'body': 'A new unreviewed explanation.'})
     assert listed(owner, first['id'])['revisions'][0]['requests'] == []
     assert listed(owner, first['id'])['proposal_revision'] == {
@@ -67,7 +74,11 @@ def test_research_requests_follow_exact_revision_and_hash(system):
     assert result.status_code == 200
     expected = {'id': record['id'], 'kind': 'scoring_nomination', 'status': 'recommend',
                 'url': '/#notebook?research_request=' + record['id'],
-                'test_only_self_review': False, 'effective': True}
+                'test_only_self_review': False, 'effective': True,
+                'implementation': {
+                    'kind': 'research', 'target_id': record['id'], 'decision_id': record['id'],
+                    'status': 'awaiting_implementation', 'head_event_id': None,
+                    'updated_at': None, 'actor': None}}
     second = revise(owner, first)
     revisions = detail(owner, first)['revisions']
     assert revisions[0]['requests'] == [expected]

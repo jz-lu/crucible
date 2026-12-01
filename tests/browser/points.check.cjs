@@ -15,7 +15,7 @@ for (const width of [1440, 390]) test(`real awards agree on Leaderboard and prof
   await page.locator('#auth-form').getByLabel('Crucible username', {exact: true}).fill('solver');
   await page.locator('#auth-form').getByLabel('Password', {exact: true}).fill('Synthetic points fixture password');
   await page.locator('#auth-submit').click();
-  await expect(page.locator('#account-handle')).toHaveText('solver');
+  await expect(page.locator('#account-handle')).toHaveAttribute('href', '#person/solver');
   await expect(page.locator('#people-content .people-table tbody tr')).toHaveCount(3);
   page.on('request', request => {if (request.method() !== 'GET') writes.push(request.url());});
 

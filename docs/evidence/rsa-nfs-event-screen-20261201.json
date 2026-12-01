@@ -1,0 +1,103 @@
+{
+  "format": "crucible-finite-nfs-smooth-pair-event-screen-v1",
+  "checks": {
+    "complete_small_boxes": 16,
+    "primitive_pairs": 1600,
+    "nonprimitive_pairs": 960,
+    "accepted_pairs": 48,
+    "long_records": 968,
+    "streamed_events": 2161
+  },
+  "illustrative_3072_bit_screen": {
+    "model_id": "crucible-bit-ram-v1",
+    "kind": "finite-positive-box-smooth-pair-event-screen",
+    "status": "derived-stage-bound; not independently reviewed",
+    "parameters": {
+      "modulus_bits": 3072,
+      "degree": 9,
+      "bound_log2": 70,
+      "side_log2": 70,
+      "scale": 32
+    },
+    "sides": {
+      "rational": {
+        "norm_bit_capacity": 413,
+        "score_bits": 14,
+        "all_record_capacity": 191344600559274343026,
+        "small_record_capacity": 34739033408515712763,
+        "long_record_capacity": 156605567152722791999,
+        "long_event_bound": 19655824068751317737284276215154,
+        "small_hits_per_line_bound": 10891859444021241901453,
+        "cover_setup_bound": 1800482572115937083795514842019982,
+        "record_initialization_bound": 8927788518787516254996767216,
+        "small_normalization_per_line_bound": 292720595883208590985468,
+        "small_kernel_per_line_bound": 2143948620026822770847656,
+        "long_event_setup_selection_merge_bound": 5648384619947804258650265518447430038331460,
+        "heap_line_test_bound": 2663414696338479900529056,
+        "work_bound": 2882359643385196033677743846516396934595464290,
+        "log2_work": 151.01401462742768,
+        "additional_record_heap_memory_bits": 311984383951081505772272
+      },
+      "algebraic": {
+        "norm_bit_capacity": 985,
+        "score_bits": 15,
+        "all_record_capacity": 4399372851305164136703,
+        "small_record_capacity": 312651300676641414867,
+        "long_record_capacity": 4086721550646200177460,
+        "long_event_bound": 176902416632148216866916961183731,
+        "small_hits_per_line_bound": 98026734996191177113077,
+        "cover_setup_bound": 5042171930741744772937796230202515142456,
+        "record_initialization_bound": 1163731468492669594829960531696,
+        "small_normalization_per_line_bound": 2685134873658493228077666,
+        "small_kernel_per_line_bound": 19795443526133177891244910,
+        "long_event_setup_selection_merge_bound": 50835485084966445277805391086431566856767435,
+        "heap_line_test_bound": 2738972560064394223948320,
+        "work_bound": 26591223014931776071545002044297787273625690131,
+        "log2_work": 154.21964249767427,
+        "additional_record_heap_memory_bits": 10800030190905273877342055
+      }
+    },
+    "prime_generation_bound": 13551894800778620193558728334907544064,
+    "weight_generation_bound": 32566573940641930760294524160,
+    "base_polynomial_bound": 476067373848,
+    "threshold_certificate_bound": 890303852288,
+    "threshold_mask_scan_bound": 374931278650296101567069263458900577819295744,
+    "outer_line_control_bound": 1360041547066457821546752,
+    "work_bound": 29848513950519163040136369330020811705435291277,
+    "log2_work": 154.38635147153204,
+    "memory_bits": 34925749475845856417327685,
+    "log2_memory": 84.85249344711684,
+    "root_failure_bound": "5112531003070201309622499/42535295865117307932921825928971026432",
+    "log2_root_failure_bound": -42.91968803592715,
+    "eager_log2_work": 157.44424514404238,
+    "saved_work_bits": 3.057893672510346,
+    "heuristic_assumptions": [],
+    "relation_count_claim": null,
+    "complete_attack": false,
+    "limits": [
+      "All primitive pairs remain classified exactly conditional on successful root extraction.",
+      "Long congruences may omit nonprimitive hits, with no false positive introduced.",
+      "One next event per long record is retained; the full event stream is not stored.",
+      "Relation reconstruction, consuming line masks, useful dependencies and recovery remain outside.",
+      "This is a finite algorithm improvement, not an assumption of average root density."
+    ]
+  },
+  "source_sha256": {
+    "crucible/attack_models/rsa_nfs_event_screen.py": "fa60b6657fc0423ea4a3376960335866accd9d543e4b578bd91e14321a32af57",
+    "scripts/check_rsa_nfs_event_screen.py": "2d2aa61a86a5694c58f824bdeebebcb1529e995e1b69e53801d9d49a3665a5c4",
+    "crucible/attack_models/rsa_nfs_polynomial.py": "bbea1580beb4c18a0aa9ab7167dca7a3a4f54d4a27b0b7455c3fad5d23e0f612",
+    "crucible/attack_models/ram_lattice_sieve.py": "4c0cce7a222339b817d8961a5b5c3a5fae86c8c6379d4f10d9ecd3cf1974bc7e",
+    "crucible/attack_models/rsa_nfs_screen.py": "2f49ffad34d53d623e55366c949ce4536e959190f6490061f7321f1247b1a64b",
+    "scripts/check_rsa_nfs_screen.py": "fe52fcb0537aeeefa36adb2411c78d46133ad7a52a22a5d32d379cedd4aa71ea",
+    "crucible/attack_models/rsa_nfs_sieve.py": "a41b60ce87137c0e9d92cad5851c5f5e18c548a0bafbf5f6af7a7f4a4dd6a248",
+    "crucible/attack_models/ram_poly_roots.py": "5bf15195544d17156aba51f84ea046f6b8e0b62871f8199c1b48b4750e6b4884",
+    "crucible/attack_models/ram_valuation_sieve.py": "a02c996537374d1408d1c65f667acc435ea25dd7aaae7f0d68ebf0f7739d63f3",
+    "crucible/attack_models/ram_sieve.py": "5234e69045c1908015d74ba2a03bb8df863319fe30e037e2a0c5414ddf9d8f26",
+    "crucible/attack_models/common.py": "0c1cefa286eaa540931c989ab1a6b6b3a1d9ba86d61dc2f6303d0f3925ef1393"
+  },
+  "limits": [
+    "No large-instance yield inferred from small boxes.",
+    "Stage budgets only; no RSA security estimate or curve adoption.",
+    "The arithmetic witnesses do not execute every bit instruction."
+  ]
+}

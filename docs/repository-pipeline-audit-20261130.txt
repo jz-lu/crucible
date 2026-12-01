@@ -1,0 +1,104 @@
+CRUCIBLE — SCHEME AND ATTACK PIPELINE AUDIT
+30 November 2026; local engineering evidence, not a scientific certification
+
+Scope and identities
+Website base: integration/notebook-landing-20261127 at 1fed36a, with preserved
+uncommitted local and collaborator work. Companion catalogue inspected at
+7ca58ff in ~/git/crucible-schemes. No hosted data, release or access was changed.
+The companion checkout is being developed separately; this pass did not edit it.
+
+Outcome
+The existing separation of construction, configuration, stage route,
+implementation and measurement is appropriate. Do not replace it with one
+mutable scheme record. The main concrete omission was independent replay of a
+successful numerical submission: the ordinary challenge download belonged only
+to its original participant. The local implementation now exports its exact
+original public inputs and frozen manifest after the round closes, alongside
+the existing source snapshot and reported method/compute. A second participant
+can check a recovered candidate without minting another challenge or score.
+
+The submission detail route also used weaker consistency checks than source
+publication. Both now share the same query conditions: account, method,
+configuration, release and round agree; issuance passed its correctness check;
+and receipt time falls inside the original issue/deadline interval. Inconsistent
+records cannot become a publication shortcut. No historical records were edited.
+
+End-to-end example
+Use the first-party client's reproduce and verify-reproduction commands described
+in docs/agent-workflow.txt. The integration test
+tests/test_reproduction_cli.py::test_actual_pinned_solver_replays_original_public_inputs
+downloads a pinned standard-library solver through the actual app routes,
+explicitly executes it against the saved original challenge, and checks its
+candidate through the stateless verifier. It uses disposable accounts and an
+easy finite-field DH instance. Source download itself performs no execution.
+
+Evidence distinctions
+- Key verified: the full candidate matches the server's original commitment.
+- Execution reproduced: a named independent party ran an exact program and
+  environment on the original inputs and retained observations.
+- Compute verified: the measurement method substantiates the stated resources.
+Only the first is established by the new server receipt. A local check does not
+prove which program was run; a source hash proves identity, not behavior.
+The original candidate, target MAC and private generator state are never exported.
+Wrong attempts retain their privacy. Private-beta membership and bearer scopes
+still apply. No replay source is run by the server.
+
+What is already well structured
+1. Specifications bind exact distributions, serialized inputs, setup, error
+   handling and correctness claims. Schema checks and substantive review are
+   separated. Source and runtime artifact identity checks reject silent changes.
+2. The catalogue distinguishes published standard configurations from adapted
+   research progressions. Stage ordinals do not substitute for configuration IDs.
+3. Challenge generation runs outside the main database transaction. A correctness
+   mismatch is quarantined rather than silently retried until it disappears.
+4. Submission retries freeze content and idempotency identity. Source snapshots
+   are bounded inert UTF-8 artifacts, not uploaded executables run by the service.
+5. Native measurements preserve implementation, environment and raw outcomes.
+   Historical measurements do not automatically become measurements of a new
+   runtime. Catalogue integrity and an independently witnessed run are distinct.
+
+Remaining gaps and their appropriate next steps
+- The companion's audit_research.py has a generic package inventory but its run
+  validator is still specifically tied to the three-attempt HQC demonstration,
+  solve.py and reproduce_hqc_attack.py. It is not a generic attack-run contract.
+  Extract versioned run schemas/validators before admitting another run format;
+  preserve the archived demonstration with its own format handler.
+- The website accepts a source snapshot and prose method, but does not require
+  an executable dependency/entrypoint manifest. Replay is therefore honest about
+  missing source or manual setup. Add an optional structured attack manifest
+  before making one mandatory. Do not automatically publish a command line:
+  arguments, environments and dependency URLs can contain credentials.
+- Native conformance strength differs by family. Round trips and a parameter
+  hash do not establish agreement with an independent specification, especially
+  for adapted HQC/McEliece code. Keep each coverage limitation visible; add
+  deterministic independent vectors rather than relabelling smoke tests.
+- Current native timing evidence is tied to its machine/profile, including VM
+  effects. This audit did not rerun the full matrix or establish bare-metal
+  cross-machine comparability.
+- RSA v5 is a local RFC 9690 candidate; the companion currently preserves v4.
+  A future integration must explicitly register a new construction, conformance
+  evidence and measurements. It must not relabel v4's results as v5.
+- Admission remains a recorded scientific review. A bounded model investigation
+  should prepare evidence and a recommendation, never grant itself registry or
+  deployment authority. The proposed trial is separate from publication abuse
+  screening and from proving a plotted attack bound.
+
+Checks completed
+- Companion validate: 14 releases and 395 configurations.
+- Companion research inventory: 2 proposals, 2 attack packages, 1 recorded run,
+  3 attempts; read-only consistency, no target recovery rerun.
+- Companion catalogue/implementation tests: 8 + 5 passed.
+- Website replay/access/source/machine-auth/beta regression: 118 passed using
+  disposable SQLite and the portable DH/RSA/Frodo registry.
+- Existing standalone CLI integration tests: 105 passed. The sandbox initially
+  prevented its disposable loopback server from binding; the permitted local
+  rerun passed. This was not an application failure.
+- Explicit downloaded-solver replay is included in the 118 checks. It exercises
+  the real local source/export/check routes, not a mocked successful answer.
+
+Limits
+No full native matrix, PostgreSQL concurrency run, hosted browser check, CI
+configuration review or independent mathematical audit was claimed by this pass.
+No migration is needed for the replay addition; it reads existing frozen records.
+The new replay suites are included in the critical-workflow gate. Remaining
+scientific and generic-package work is retained in the work queue.

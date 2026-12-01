@@ -1,0 +1,299 @@
+Crucible — Getting started tour draft
+Updated 1 December 2026
+
+Status
+Twenty-three steps are implemented in the local preview, from the landing page
+through scheme details, challenges, notes, proposals, bounties and the leaderboard. Getting started
+lets the participant choose any scheme and preserves their selected stage.
+Question-mark help reuses the explanations for the current page and finishes
+there. The step counter opens a section menu for jumping ahead or revisiting.
+The opening box also offers connecting an AI agent as an alternative to the
+guide. Home, About us and user profiles have no question-mark button or page tour.
+
+The wording below records the agreed draft. The implemented graph step describes
+the current reference attack bounds rather than claiming the best analyzed
+attack: the plotted evidence does not establish that claim. Its explanation
+adapts to the separate quantum operation units. Resource copy likewise refers
+to the plotted attack work; named parameter sets get an appropriate slider
+explanation. These small adaptations are ready for review with the tour.
+
+Validation
+- All eight local schemes: six-step help replay, real slider dragging,
+  classical/quantum switching, assumption dialog open/close, and no POSTs.
+- Full tour checked at 1440px, 390px and 320px. Back preserves the
+  stage; Generate a challenge in the guide invokes the real page action once,
+  shows Preparing while pending, and becomes Next when the instance is ready.
+  Merely opening or advancing an explanation does not generate. Downloading,
+  opening/closing the agent prompt and inspecting the empty submission form
+  leave the guide usable. No answer or method is submitted by these checks.
+- The Notes editor, publication selector, bounty boost confirmation and solution
+  form can be inspected without saving, publishing or spending. Opening bounty
+  tabs keeps the guide active; the next step returns to the relevant control.
+- The real local Notes and Bounties help was checked at all three widths without
+  writes or browser errors. List, detail and proposal help finishes on its own
+  page. Empty bounty boards remain navigable without inventing a task.
+- All eight local schemes: challenge-page help replay without writes. Challenge,
+  scheme-overview and records help finish on their current page. Unavailable
+  releases and denied profiles can reach records without generating an instance.
+- Highlight geometry updates before the next paint when parameters expand or
+  collapse. Zoom retains the chosen side of the target. Continue guide restores
+  the original page and step after browsing elsewhere. How they're used is a
+  clickable link to the existing human-readable explanation.
+- 43 Home, 22 orientation and 42 bounty frontend checks passed across this work,
+  together with eight browser checks for the full tour, section jumps and page help.
+  Earlier checks also covered 13 challenge-readiness and 13 availability scenarios.
+  No deployment or live-service changes.
+
+Shared behavior
+- Start the full tour on the landing page itself.
+- Move to Schemes, then let the participant choose any scheme to explore.
+- Explain the KEM exchange immediately after opening a scheme, before the
+  parameters and stages. This is also the first box in scheme-page help.
+- Reuse the same page explanations for the question-mark help. Page help must
+  make sense without earlier tour sections and keep the current scheme/stage.
+- The full tour connects page sections; local page help ends on the current page.
+- All features has been removed from the guide controls. The step counter opens
+  a menu of guide sections; page help lists the explanations on that page.
+  Before choosing a scheme, readers can jump directly to research sections.
+  Step numbers retain the skipped scheme chapter. Choosing a scheme restores
+  its full sequence; jumping never generates a
+  challenge. All tour presentations are nonmodal: page
+  scrolling and keyboard navigation remain available, including scrolling over
+  an explanation once its own text reaches the end.
+- Spotlight cutouts, outlines and connectors clip beneath the sticky header as
+  page content scrolls behind it. A tour targeting the header itself can use it.
+- Open account and navigation menus sit above the highlight and guide card.
+  Escape closes the account dropdown without also minimizing the guide.
+- Scrolling keeps the explanation at the same viewport position while the
+  spotlight follows the target. A new step chooses a new position; resizing
+  keeps the card on screen.
+- Introduce parameters and stages before explaining bits of security. Introduce
+  challenges later; the early stage explanation is framed around security.
+- The weekly highlight remains a separate shortcut; the tour follows the scheme
+  chosen by the participant.
+
+1. Landing page
+
+Crucible was built to help people develop new cryptographic schemes faster and
+get them ready for standardization. On the platform, you can develop theory,
+test how schemes hold up to attacks, and analyze the resources they need.
+
+Prefer to explore with your AI agent? **Connect it to Crucible** and ask it how
+the platform works.
+
+The inline action opens the existing Home agent prompt and minimizes the guide.
+Continue guide returns to this box. The Home prompt asks the agent to explain
+the platform before exploring the parts the participant is interested in.
+On phones, the first box has enough room to show this choice without scrolling.
+
+2. Schemes
+
+Key encapsulation mechanisms (KEMs) let people establish a shared secret over
+a public connection. They’re a core part of secure browsing and messaging.
+There are many variations, but most build on a handful of mathematical ideas.
+
+Here you can explore known schemes and their implementations: how they work,
+what their security depends on, and the resources they need.
+
+Click a scheme to see its details.
+
+3. The KEM exchange
+
+In a KEM, one person creates a **public key** and a secret **private key**
+(key generation), then publishes the public key. The other uses the public key
+to create a **shared secret** and a **ciphertext** (encapsulation), then sends
+back the ciphertext. The first person uses their private key and the ciphertext
+to recover the same secret (decapsulation).
+
+An attacker can see the public key and ciphertext, but shouldn’t be able to
+recover the shared secret.
+
+4. Parameters and stages
+
+A scheme’s security depends on its parameters—for example, a modulus size or
+lattice dimension. Crucible organizes different parameters into stages, from
+lower to higher security.
+
+Move the slider to see how the parameters change.
+
+5. Security graph
+
+The graph measures attack work in bits of security. Each extra bit means twice
+as much computation in a standardized RAM model—so 40 bits represents roughly
+a trillion basic operations.
+
+The curve shows the estimated security at each stage, based on the attacks
+analyzed on Crucible.
+
+6. Security assumptions
+
+A scheme’s provable security depends on assumptions about the underlying
+mathematics—for example, that a particular problem is hard to solve.
+
+Click an assumption for an explanation, or How they’re used to see how the
+scheme’s security follows from those assumptions.
+
+7. Resource estimates
+
+Moving to higher stages improves security, but may also mean more data to share
+or more computation.
+
+These graphs show that tradeoff: public key and ciphertext sizes, and computation
+time, plotted against estimated security. Use the tabs to switch between the
+different costs.
+
+8. How it works — user-proposed brief pointer
+
+Read here for more details about the protocol that this scheme follows, and
+how we ensure that the key exchange is correct.
+
+Highlight the whole expanded section. If it is taller than the screen, start
+at its heading and let the reader scroll through it.
+
+9. Challenge introduction
+
+This is the challenge page for [scheme name]. The goal is to break the highest
+stage you can, helping us assess the scheme’s security in practice.
+
+Each challenge gives you a public key and a ciphertext. Your task is to recover
+the shared secret.
+
+10. Choose a stage and generate a challenge
+
+Choose a stage, then generate a challenge. You have until the end of the current
+hour to submit the recovered shared secret.
+
+11. Work on the challenge
+
+Download the challenge to work on it with your own code, or click Work with an
+agent for a prompt you can paste into your AI agent.
+
+12. Submit your result
+
+Submit the recovered shared secret, along with your attack method and the
+resources it used. You can submit one answer per challenge, so check it carefully.
+
+13. Recovery records
+
+Successful recoveries are recorded here. You can see which stages have been
+solved, compare the methods and resources used, and find attacks to build on.
+
+14. Notes
+
+This is the **Notes page**. Notes are where cryptographic research can be
+developed: new ideas, attacks, resource estimates, and the reasoning behind
+them. They can also be a place for research advice and suggestions for
+improving Crucible.
+
+You can **upvote** notes you find helpful.
+
+15. Add a note
+
+Click **New note** to start writing. After adding your content, save it as a
+private draft.
+
+16. Publish a note
+
+When you’re ready to share, use **Publish all** to select your drafts. You can
+also open a note and click **Publish**. Once a note passes a quick publication
+check, others can read it and build on your work.
+
+This adapts the approved individual-note wording to the actual list control.
+The walkthrough does not require creating or publishing a note to continue.
+
+17. Proposals
+
+You can tag a note as a **proposal** to ask for an official change to
+Crucible—for example, adding a new cryptographic scheme. Publishing it lets
+others read and discuss the idea. The proposed change is reviewed before it is
+accepted and implemented.
+
+This explains the role of a proposal; tags themselves do not submit a request,
+grant approval or implement a change. Existing explicit review workflows remain
+responsible for that. This is a conceptual explanation with no highlighted
+control; it no longer points at the Notes filter.
+
+18. Bounties
+
+This is the **Bounties page**. Bounties draw attention to open research problems
+and offer points for solving them. You can tackle an existing bounty or propose
+a problem you’d like others to work on.
+
+19. Boost a bounty
+
+Click **Boost** to increase a bounty’s reward by **100 points**. Boosts and new
+bounty proposals share an allowance of **10 per month**. The counter shows how
+much you have left.
+
+The amounts come from the page’s current policy, not hardcoded tour defaults.
+If the terms cannot be read, the guide explains the shared allowance without
+inventing numbers. The board’s Boost button and allowance counter are outlined.
+
+20. The bounty’s requirements
+
+Each bounty describes the problem, what counts as a solution, and how the
+result will be checked. The **Starting notes** tab points you to relevant
+research.
+
+The full tour opens an actual bounty from the current board for this step.
+Highlight the bounty heading, not its Task / Starting notes tabs.
+An empty or unavailable board gets a general explanation on the board instead.
+
+21. Submit a solution
+
+Publish your solution as a note, then link it here. An independent reviewer
+checks whether it meets the bounty’s requirements before the bounty is awarded.
+
+22. Propose a bounty
+
+Click **Propose a bounty** to describe the problem, what counts as a solution,
+and how it will be checked. Save a draft, then submit it for review.
+
+Local replay: Notes has four steps; the bounty board has three; a bounty has two;
+and its proposal form has one. Leaderboard help repeats the final explanation.
+The full guide connects those explanations.
+Disabled bounty features are omitted, including from the total step count.
+
+23. Leaderboard
+
+This is the **leaderboard**. You earn points for setting new challenge records,
+contributing schemes that go live, solving bounties, and receiving upvotes on
+your notes.
+
+Click **How points work** to see how points are awarded.
+
+The inline action opens the existing points explanation. Continue guide returns
+to the final step. Notes stays before Bounties because solutions are published
+as notes; the tour need not mirror the top navigation order.
+
+Implementation checks
+- The RAM/bits explanation describes the classical graph. Quantum graphs now
+  use separate logical-operation units; adapt the step before showing it there.
+- Check the approved attack wording against the plotted evidence for each
+  scheme. A reference attack is not a claim to the best attack known globally.
+- Preserve human-readable assumption entry points and their exact note links.
+- The guide allows page interaction: choosing a scheme, dragging its slider,
+  switching chart tabs and opening assumption explanations. Back/Next and local
+  help retain the selected scheme configuration. In the full walkthrough,
+  the participant explicitly clicks Generate a challenge in the guide or on the
+  page before continuing to the download and submission explanations. Both use
+  the same guarded page action; neither automatically submits an answer or
+  initiates an agent connection. An existing instance
+  can be reused: the guide offers Next even while its status is being rechecked.
+  Selecting a stage without an instance restores the generation prompt.
+  Releases without challenge generation proceed to their records.
+- Disable elastic page overscroll while the guide is expanded so its fixed
+  outline stays aligned with the highlighted section; restore it when hidden.
+- Computation tabs remind readers what key generation, encapsulation and
+  decapsulation mean on hover or keyboard focus.
+
+Background for the KEM terminology discussion (checked 30 November 2026)
+- Conventional TLS 1.3 specifies (EC)DHE and pre-shared-key modes:
+  https://www.rfc-editor.org/rfc/rfc8446.html
+- Diffie–Hellman can itself instantiate a KEM; HPKE specifies DHKEM:
+  https://www.rfc-editor.org/rfc/rfc9180.html#section-4.1
+- Cloudflare reported hybrid ML-KEM for about 70% of its browser-generated
+  visitor traffic on 29 September 2026. This is not a whole-internet share:
+  https://blog.cloudflare.com/post-quantum-visibility/
+- Signal's PQXDH combines elliptic-curve agreement with a post-quantum KEM:
+  https://signal.org/docs/specifications/pqxdh/

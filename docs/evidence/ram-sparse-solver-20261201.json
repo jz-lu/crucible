@@ -1,0 +1,650 @@
+{
+  "format": "crucible-binary-kernel-sampler-v1",
+  "checks": {
+    "polynomial_candidates": 254,
+    "bit_multiplier_cases": 432,
+    "bounded_field_exhaustions": 1,
+    "bounded_attempt_drivers": 2,
+    "exhaustive_solver_draws": 27648,
+    "exhaustive_preconditioners": 256,
+    "random_solver_draws": 288,
+    "recurrence_cases": 672,
+    "distinct_factor_integers": 4095,
+    "parity_compaction_cases": 128,
+    "actual_collected_columns": 1131,
+    "large_symbolic_accounts": 4
+  },
+  "maximum_bit_multiplier_budget_fraction": 0.9866280076164099,
+  "good_exhaustive_preconditioners": 108,
+  "exhaustive_coupling_mismatches": 5976,
+  "exhaustive_coupling_pairs": 27648,
+  "random_profiles": [
+    {
+      "rows": 1,
+      "columns": 2,
+      "field_bits": 8,
+      "outcomes": {
+        "nonzero": 31,
+        "zero": 16,
+        "explicit_failure": 1
+      }
+    },
+    {
+      "rows": 2,
+      "columns": 3,
+      "field_bits": 9,
+      "outcomes": {
+        "nonzero": 35,
+        "zero": 13
+      }
+    },
+    {
+      "rows": 3,
+      "columns": 5,
+      "field_bits": 10,
+      "outcomes": {
+        "nonzero": 42,
+        "zero": 6
+      }
+    },
+    {
+      "rows": 4,
+      "columns": 6,
+      "field_bits": 10,
+      "outcomes": {
+        "nonzero": 32,
+        "zero": 16
+      }
+    },
+    {
+      "rows": 7,
+      "columns": 8,
+      "field_bits": 10,
+      "outcomes": {
+        "nonzero": 28,
+        "zero": 18,
+        "explicit_failure": 2
+      }
+    },
+    {
+      "rows": 8,
+      "columns": 12,
+      "field_bits": 11,
+      "outcomes": {
+        "zero": 2,
+        "nonzero": 46
+      }
+    }
+  ],
+  "illustrative_3072_bit_stage_accounts": [
+    {
+      "model_id": "crucible-bit-ram-v1",
+      "kind": "bounded-binary-kernel-sampler",
+      "status": "derived-component-bound; not independently reviewed",
+      "rows": 80533702577130510495,
+      "columns": 80533702577130510496,
+      "entry_capacity": 105499150376040968749760,
+      "field_bits": 74,
+      "dense_tail": {
+        "rows": 0,
+        "block_bits": 0,
+        "blocks": 0,
+        "widths": [],
+        "pattern_bits": 0,
+        "pattern_bank_extent": 0,
+        "table_entries": 0,
+        "table_entries_over_blocks": 0,
+        "forward_bound": 0,
+        "transpose_bound": 0,
+        "validation_bound": 0
+      },
+      "attempts": 2,
+      "field_candidates": 4736,
+      "address_bits": 89,
+      "offset_bits": 77,
+      "row_index_bits": 67,
+      "field_arithmetic": {
+        "degree": 74,
+        "multiply_bits": 22504,
+        "inverse_bits": 3330674,
+        "binary_polynomial_gcd_bits": 54000000,
+        "scratch_bits": 360000
+      },
+      "one_scatter_bound": 182716072412532359170986486,
+      "one_gather_bound": 174793166752994259548388656,
+      "one_operator_bound": 361401594078484490552646528,
+      "one_dot_bound": 1946177456478935916652096,
+      "matrix_validation_bound": 235184746045963812325256249,
+      "field_setup_bound": 9475838789712,
+      "one_attempt": {
+        "cold_initialization": 3855389943474969058956256,
+        "random_sampling": 518153842381257704535436,
+        "scalar_sequence": 58523482729719824083470130523398269167436725376,
+        "berlekamp_massey": 707405789097263483839087256834514344670571728,
+        "reconstruction": 29262221304976469888826209582319942891794192014,
+        "verification": 184906266987820000534444610,
+        "remaining_control": 1690563484499123676353024
+      },
+      "one_attempt_bound": 88493109823793557456326397736810901754875778444,
+      "work_bound": 176986219647587114912887980219667776797915614369,
+      "log2_work": 156.95425749447736,
+      "matrix_bits": 13514199562063116705312896,
+      "working_bits": 144396928720795005679584,
+      "scratch_bits": 20992,
+      "memory_bits": 13658596490783911711013472,
+      "log2_memory": 83.49801161717261,
+      "field_failure_bound": "1/4294967296",
+      "coupling_error_per_attempt": "161067405154261020991/9444732965739290427392",
+      "nonzero_dependency_success_lower_bound": "280697820589988955434184860925007392293352006283505025/383123885216472214589586756787577295904684780545900544",
+      "nonzero_dependency_success_lower_bound_decimal": 0.7326554971413213,
+      "heuristic_assumptions": [],
+      "complete_attack": false,
+      "limits": [
+        "Input construction and relation/character correctness are caller obligations.",
+        "All returned vectors are verified binary dependencies; zero is an allowed sampler output.",
+        "A binary dependency alone does not establish algebraic squarehood or a useful factor.",
+        "This is a scalar construction, not a bound for a tuned block-Wiedemann implementation."
+      ],
+      "collection_parameters": {
+        "modulus_bits": 3072,
+        "degree": 8,
+        "bound_log2": 68,
+        "side_log2": 68
+      },
+      "collection_plus_solver_work_bound": 181022204113630431211548687760547004387418807247,
+      "collection_plus_solver_log2_work": 156.98678712828476
+    },
+    {
+      "model_id": "crucible-bit-ram-v1",
+      "kind": "bounded-binary-kernel-sampler",
+      "status": "derived-component-bound; not independently reviewed",
+      "rows": 158661089242253317335,
+      "columns": 158661089242253317336,
+      "entry_capacity": 209273976710532125566184,
+      "field_bits": 75,
+      "dense_tail": {
+        "rows": 0,
+        "block_bits": 0,
+        "blocks": 0,
+        "widths": [],
+        "pattern_bits": 0,
+        "pattern_bank_extent": 0,
+        "table_entries": 0,
+        "table_entries_over_blocks": 0,
+        "forward_bound": 0,
+        "transpose_bound": 0,
+        "validation_bound": 0
+      },
+      "attempts": 2,
+      "field_candidates": 4800,
+      "address_bits": 90,
+      "offset_bits": 78,
+      "row_index_bits": 68,
+      "field_arithmetic": {
+        "degree": 75,
+        "multiply_bits": 23108,
+        "inverse_bits": 3466283,
+        "binary_polynomial_gcd_bits": 56188928,
+        "scratch_bits": 369664
+      },
+      "one_scatter_bound": 366633886359909723446715757,
+      "one_gather_bound": 350707327560683093199209376,
+      "one_operator_bound": 725207313403045251612787464,
+      "one_dot_bound": 3933049741226217483447928,
+      "matrix_validation_bound": 471759392208952684193885110,
+      "field_setup_bound": 9993116710476,
+      "one_attempt": {
+        "cold_initialization": 7676816802986426894251224,
+        "random_sampling": 1032407707699342335909570,
+        "scalar_sequence": 231372408453924494347429003938473368303578476688,
+        "berlekamp_massey": 2811962909821383063272241387363309128951453032,
+        "reconstruction": 115688092227555212544068271327861785739816273781,
+        "verification": 371053073678574205094484383,
+        "remaining_control": 3371230824219398486776576
+      },
+      "one_attempt_bound": 349872463591301089955152650182711942545157625254,
+      "work_bound": 699744927182602179910777059757632847767625857742,
+      "log2_work": 158.9374495826903,
+      "matrix_bits": 26807377638371120497090688,
+      "working_bits": 284479333011360198353368,
+      "scratch_bits": 21248,
+      "memory_bits": 27091856971382480695465304,
+      "log2_memory": 84.48606165651717,
+      "field_failure_bound": "1/4294967296",
+      "coupling_error_per_attempt": "317322178484506634671/18889465931478580854784",
+      "nonzero_dependency_success_lower_bound": "1123194947077099673991500323749836293493375856384181665/1532495540865888858358347027150309183618739122183602176",
+      "nonzero_dependency_success_lower_bound_decimal": 0.7329189006595564,
+      "heuristic_assumptions": [],
+      "complete_attack": false,
+      "limits": [
+        "Input construction and relation/character correctness are caller obligations.",
+        "All returned vectors are verified binary dependencies; zero is an allowed sampler output.",
+        "A binary dependency alone does not establish algebraic squarehood or a useful factor.",
+        "This is a scalar construction, not a bound for a tuned block-Wiedemann implementation."
+      ],
+      "collection_parameters": {
+        "modulus_bits": 3072,
+        "degree": 8,
+        "bound_log2": 69,
+        "side_log2": 69
+      },
+      "collection_plus_solver_work_bound": 716072510995262925862834378117710509650917993510,
+      "collection_plus_solver_log2_work": 158.9707261449002
+    },
+    {
+      "model_id": "crucible-bit-ram-v1",
+      "kind": "bounded-binary-kernel-sampler",
+      "status": "derived-component-bound; not independently reviewed",
+      "rows": 347390334044640589803,
+      "columns": 347390334044640589804,
+      "entry_capacity": 462376534613416625029124,
+      "field_bits": 76,
+      "dense_tail": {
+        "rows": 0,
+        "block_bits": 0,
+        "blocks": 0,
+        "widths": [],
+        "pattern_bits": 0,
+        "pattern_bank_extent": 0,
+        "table_entries": 0,
+        "table_entries_over_blocks": 0,
+        "forward_bound": 0,
+        "transpose_bound": 0,
+        "validation_bound": 0
+      },
+      "attempts": 2,
+      "field_candidates": 4864,
+      "address_bits": 91,
+      "offset_bits": 79,
+      "row_index_bits": 69,
+      "field_arithmetic": {
+        "degree": 76,
+        "multiply_bits": 23720,
+        "inverse_bits": 3605524,
+        "binary_polynomial_gcd_bits": 58436224,
+        "scratch_bits": 379456
+      },
+      "one_scatter_bound": 819302733327582599023248140,
+      "one_gather_bound": 783650758125249224572841848,
+      "one_operator_bound": 1620614816035661351181702872,
+      "one_dot_bound": 8830662291414763792823568,
+      "matrix_validation_bound": 1053881530294566603694296987,
+      "field_setup_bound": 10815581393120,
+      "one_attempt": {
+        "cold_initialization": 16986345163780791059687212,
+        "random_sampling": 2285828398013735080914584,
+        "scalar_sequence": 1132107218047144280060811535195007103063547251680,
+        "berlekamp_massey": 13801935293652809217157050017957392729843926208,
+        "reconstruction": 566062780706930401200497803497249195174922948052,
+        "verification": 829209610873867659363287740,
+        "remaining_control": 7470281743295951243166720
+      },
+      "one_attempt_bound": 1711971934047727490479322340776392649105061182196,
+      "work_bound": 3423943868095454980959698563083079875629398066275,
+      "log2_work": 161.22820760508125,
+      "matrix_bits": 59228662393275041999222912,
+      "working_bits": 622870868942040577898284,
+      "scratch_bits": 21504,
+      "memory_bits": 59851533262217082577142700,
+      "log2_memory": 85.62959057844161,
+      "field_failure_bound": "1/4294967296",
+      "coupling_error_per_attempt": "694780668089281179607/37778931862957161709568",
+      "nonzero_dependency_success_lower_bound": "4482678745422614000496615068901794990543820917217175185/6129982163463555433433388108601236734474956488734408704",
+      "nonzero_dependency_success_lower_bound_decimal": 0.731271091152705,
+      "heuristic_assumptions": [],
+      "complete_attack": false,
+      "limits": [
+        "Input construction and relation/character correctness are caller obligations.",
+        "All returned vectors are verified binary dependencies; zero is an allowed sampler output.",
+        "A binary dependency alone does not establish algebraic squarehood or a useful factor.",
+        "This is a scalar construction, not a bound for a tuned block-Wiedemann implementation."
+      ],
+      "collection_parameters": {
+        "modulus_bits": 3072,
+        "degree": 9,
+        "bound_log2": 70,
+        "side_log2": 70
+      },
+      "collection_plus_solver_work_bound": 3497155170289086836890939699354039065720139964801,
+      "collection_plus_solver_log2_work": 161.25873036505283
+    }
+  ],
+  "compact_collection_and_dependency_accounts": [
+    {
+      "model_id": "crucible-bit-ram-v1",
+      "kind": "nfs-collection-and-integer-parity-dependencies",
+      "status": "derived-stage-composition; not independently reviewed",
+      "parameters": {
+        "modulus_bits": 3072,
+        "degree": 8,
+        "bound_log2": 68,
+        "side_log2": 68,
+        "scale": 32,
+        "polynomial_strategy": "eisenstein",
+        "relation_limit": null,
+        "extra_rows": 0
+      },
+      "norm_bit_capacities": {
+        "rational": 411,
+        "algebraic": 899
+      },
+      "distinct_prime_capacities": {
+        "rational": 81,
+        "algebraic": 152
+      },
+      "nonzeros_per_column_bound": 234,
+      "uncompacted_list_capacity": 1311,
+      "matrix_preparation_bound": 2855025292877290633874537328064,
+      "matrix_preparation_address_bits": 93,
+      "matrix_preparation_scratch_bits": 459392,
+      "solver": {
+        "model_id": "crucible-bit-ram-v1",
+        "kind": "bounded-binary-kernel-sampler",
+        "status": "derived-component-bound; not independently reviewed",
+        "rows": 80533702577130510495,
+        "columns": 80533702577130510496,
+        "entry_capacity": 18844886403048539456064,
+        "field_bits": 74,
+        "dense_tail": {
+          "rows": 0,
+          "block_bits": 0,
+          "blocks": 0,
+          "widths": [],
+          "pattern_bits": 0,
+          "pattern_bank_extent": 0,
+          "table_entries": 0,
+          "table_entries_over_blocks": 0,
+          "forward_bound": 0,
+          "transpose_bound": 0,
+          "validation_bound": 0
+        },
+        "attempts": 2,
+        "field_candidates": 4736,
+        "address_bits": 86,
+        "offset_bits": 74,
+        "row_index_bits": 67,
+        "field_arithmetic": {
+          "degree": 74,
+          "multiply_bits": 22504,
+          "inverse_bits": 3330674,
+          "binary_polynomial_gcd_bits": 54000000,
+          "scratch_bits": 360000
+        },
+        "one_scatter_bound": 31976389810465131975503878,
+        "one_gather_bound": 30469765302652174385143408,
+        "one_operator_bound": 66330778790627773664911008,
+        "one_dot_bound": 1942311838755233652148096,
+        "matrix_validation_bound": 40840895520535041526819410,
+        "field_setup_bound": 9475838334960,
+        "one_attempt": {
+          "cold_initialization": 3731690176316496590514016,
+          "random_sampling": 502691371486448646520060,
+          "scalar_sequence": 10996569549536414406423153027293994919846706304,
+          "berlekamp_massey": 703670039000813214600559647727121125268870352,
+          "reconstruction": 5498764714884765050302732431120976874792693854,
+          "verification": 34154987532581666545450434,
+          "remaining_control": 1659638542709505560322176
+        },
+        "one_attempt_bound": 17199004303421992671366494113765187037251077196,
+        "work_bound": 34398008606843985342773829123050918591867319898,
+        "log2_work": 154.5910174106707,
+        "matrix_bits": 2422453773520085755719808,
+        "working_bits": 144396928720795005679584,
+        "scratch_bits": 20608,
+        "memory_bits": 2566850702240880761420000,
+        "log2_memory": 81.0862736630423,
+        "field_failure_bound": "1/4294967296",
+        "coupling_error_per_attempt": "161067405154261020991/9444732965739290427392",
+        "nonzero_dependency_success_lower_bound": "280697820589988955434184860925007392293352006283505025/383123885216472214589586756787577295904684780545900544",
+        "nonzero_dependency_success_lower_bound_decimal": 0.7326554971413213,
+        "heuristic_assumptions": [],
+        "complete_attack": false,
+        "limits": [
+          "Input construction and relation/character correctness are caller obligations.",
+          "All returned vectors are verified binary dependencies; zero is an allowed sampler output.",
+          "A binary dependency alone does not establish algebraic squarehood or a useful factor.",
+          "This is a scalar construction, not a bound for a tuned block-Wiedemann implementation."
+        ]
+      },
+      "collection_work_bound": 4035984466043316298660707540879227589503192878,
+      "dependency_work_bound": 34398008606843988197799122000341552466404647962,
+      "log2_dependency_work": 154.5910174106707,
+      "work_bound": 38433993072887304496459829541220780055907840840,
+      "log2_work": 154.7510752368006,
+      "memory_bits": 32737716605151377349731022,
+      "log2_memory": 84.75915607220915,
+      "dependency_success_given_collection": "280697820589988955434184860925007392293352006283505025/383123885216472214589586756787577295904684780545900544",
+      "collection_success": "Requires the separately stated finite smoothness hypothesis and root-success account.",
+      "complete_attack": false,
+      "limits": [
+        "The matrix currently has sign/prime/root parity rows, not the additional quadratic characters.",
+        "An integer norm-square dependency does not yet imply an algebraic square or a useful factor.",
+        "All factor-base rows retain their unconditional capacity; no mean-root-count heuristic is used."
+      ]
+    },
+    {
+      "model_id": "crucible-bit-ram-v1",
+      "kind": "nfs-collection-and-integer-parity-dependencies",
+      "status": "derived-stage-composition; not independently reviewed",
+      "parameters": {
+        "modulus_bits": 3072,
+        "degree": 8,
+        "bound_log2": 69,
+        "side_log2": 69,
+        "scale": 32,
+        "polynomial_strategy": "eisenstein",
+        "relation_limit": null,
+        "extra_rows": 0
+      },
+      "norm_bit_capacities": {
+        "rational": 412,
+        "algebraic": 907
+      },
+      "distinct_prime_capacities": {
+        "rational": 81,
+        "algebraic": 153
+      },
+      "nonzeros_per_column_bound": 235,
+      "uncompacted_list_capacity": 1320,
+      "matrix_preparation_bound": 5773033924474329810109505542112,
+      "matrix_preparation_address_bits": 94,
+      "matrix_preparation_scratch_bits": 462848,
+      "solver": {
+        "model_id": "crucible-bit-ram-v1",
+        "kind": "bounded-binary-kernel-sampler",
+        "status": "derived-component-bound; not independently reviewed",
+        "rows": 158661089242253317335,
+        "columns": 158661089242253317336,
+        "entry_capacity": 37285355971929529573960,
+        "field_bits": 75,
+        "dense_tail": {
+          "rows": 0,
+          "block_bits": 0,
+          "blocks": 0,
+          "widths": [],
+          "pattern_bits": 0,
+          "pattern_bank_extent": 0,
+          "table_entries": 0,
+          "table_entries_over_blocks": 0,
+          "forward_bound": 0,
+          "transpose_bound": 0,
+          "validation_bound": 0
+        },
+        "attempts": 2,
+        "field_candidates": 4800,
+        "address_bits": 87,
+        "offset_bits": 75,
+        "row_index_bits": 68,
+        "field_arithmetic": {
+          "degree": 75,
+          "multiply_bits": 23108,
+          "inverse_bits": 3466283,
+          "binary_polynomial_gcd_bits": 56188928,
+          "scratch_bits": 369664
+        },
+        "one_scatter_bound": 64016576287464368478733429,
+        "one_gather_bound": 60996779775916561089876024,
+        "one_operator_bound": 132864224081266108217007480,
+        "one_dot_bound": 3925434008942589324215608,
+        "matrix_validation_bound": 81740765227805728811655143,
+        "field_setup_bound": 9993116249580,
+        "one_attempt": {
+          "cold_initialization": 7433113369910325794386776,
+          "random_sampling": 1001944778564829698980914,
+          "scalar_sequence": 43406392299335841277545607086305982066348543888,
+          "berlekamp_massey": 2797463065267409018978249576518297656119958376,
+          "reconstruction": 21705084150260886009126595748974943505679003717,
+          "verification": 68412916409277965648805527,
+          "remaining_control": 3310304965950373212919168
+        },
+        "one_attempt_bound": 67908939514864136305730610691322926722502598366,
+        "work_bound": 135817879029728272611542962147873669166933112719,
+        "log2_work": 156.5722938677842,
+        "matrix_bits": 4792834183829988210086016,
+        "working_bits": 284479333011360198353368,
+        "scratch_bits": 20864,
+        "memory_bits": 5077313516841348408460248,
+        "log2_memory": 82.07033962446828,
+        "field_failure_bound": "1/4294967296",
+        "coupling_error_per_attempt": "317322178484506634671/18889465931478580854784",
+        "nonzero_dependency_success_lower_bound": "1123194947077099673991500323749836293493375856384181665/1532495540865888858358347027150309183618739122183602176",
+        "nonzero_dependency_success_lower_bound_decimal": 0.7329189006595564,
+        "heuristic_assumptions": [],
+        "complete_attack": false,
+        "limits": [
+          "Input construction and relation/character correctness are caller obligations.",
+          "All returned vectors are verified binary dependencies; zero is an allowed sampler output.",
+          "A binary dependency alone does not establish algebraic squarehood or a useful factor.",
+          "This is a scalar construction, not a bound for a tuned block-Wiedemann implementation."
+        ]
+      },
+      "collection_work_bound": 16327583812660745952057318360077661883292135768,
+      "dependency_work_bound": 135817879029728278384576886622203479276438654831,
+      "log2_dependency_work": 156.5722938677842,
+      "work_bound": 152145462842389024336634204982281141159730790599,
+      "log2_work": 156.73607177132794,
+      "memory_bits": 64921725662400283096018842,
+      "log2_memory": 85.74690372036784,
+      "dependency_success_given_collection": "1123194947077099673991500323749836293493375856384181665/1532495540865888858358347027150309183618739122183602176",
+      "collection_success": "Requires the separately stated finite smoothness hypothesis and root-success account.",
+      "complete_attack": false,
+      "limits": [
+        "The matrix currently has sign/prime/root parity rows, not the additional quadratic characters.",
+        "An integer norm-square dependency does not yet imply an algebraic square or a useful factor.",
+        "All factor-base rows retain their unconditional capacity; no mean-root-count heuristic is used."
+      ]
+    },
+    {
+      "model_id": "crucible-bit-ram-v1",
+      "kind": "nfs-collection-and-integer-parity-dependencies",
+      "status": "derived-stage-composition; not independently reviewed",
+      "parameters": {
+        "modulus_bits": 3072,
+        "degree": 9,
+        "bound_log2": 70,
+        "side_log2": 70,
+        "scale": 32,
+        "polynomial_strategy": "eisenstein",
+        "relation_limit": null,
+        "extra_rows": 0
+      },
+      "norm_bit_capacities": {
+        "rational": 379,
+        "algebraic": 952
+      },
+      "distinct_prime_capacities": {
+        "rational": 76,
+        "algebraic": 159
+      },
+      "nonzeros_per_column_bound": 236,
+      "uncompacted_list_capacity": 1332,
+      "matrix_preparation_bound": 13028804066492218480525917467520,
+      "matrix_preparation_address_bits": 95,
+      "matrix_preparation_scratch_bits": 471808,
+      "solver": {
+        "model_id": "crucible-bit-ram-v1",
+        "kind": "bounded-binary-kernel-sampler",
+        "status": "derived-component-bound; not independently reviewed",
+        "rows": 347390334044640589803,
+        "columns": 347390334044640589804,
+        "entry_capacity": 81984118834535179193744,
+        "field_bits": 76,
+        "dense_tail": {
+          "rows": 0,
+          "block_bits": 0,
+          "blocks": 0,
+          "widths": [],
+          "pattern_bits": 0,
+          "pattern_bank_extent": 0,
+          "table_entries": 0,
+          "table_entries_over_blocks": 0,
+          "forward_bound": 0,
+          "transpose_bound": 0,
+          "validation_bound": 0
+        },
+        "attempts": 2,
+        "field_candidates": 4864,
+        "address_bits": 89,
+        "offset_bits": 77,
+        "row_index_bits": 69,
+        "field_arithmetic": {
+          "degree": 76,
+          "multiply_bits": 23720,
+          "inverse_bits": 3605524,
+          "binary_polynomial_gcd_bits": 58436224,
+          "scratch_bits": 379456
+        },
+        "one_scatter_bound": 143736572004644535077897088,
+        "one_gather_bound": 137005536892195579009853436,
+        "one_operator_bound": 298381200498290784675615920,
+        "one_dot_bound": 8819545800725335293949712,
+        "matrix_validation_bound": 183769834099948916646909861,
+        "field_setup_bound": 10815581081760,
+        "one_attempt": {
+          "cold_initialization": 16630617461719079092692012,
+          "random_sampling": 2241362435256021085419576,
+          "scalar_sequence": 213437139751156192581259102723147112599502953504,
+          "berlekamp_massey": 13755594156684752778831350609872865348183219904,
+          "reconstruction": 106727741558936357460721620610791268228397420116,
+          "verification": 153610100078861309921315408,
+          "remaining_control": 7381349817780523252176640
+        },
+        "one_attempt_bound": 333920475466777302820991937373604863109435197160,
+        "work_bound": 667840950933554605642167644581309685951098397461,
+        "log2_work": 158.87012501956016,
+        "matrix_bits": 10538433173578216932294272,
+        "working_bits": 622870868942040577898284,
+        "scratch_bits": 21248,
+        "memory_bits": 11161304042520257510213804,
+        "log2_memory": 83.20670796796844,
+        "field_failure_bound": "1/4294967296",
+        "coupling_error_per_attempt": "694780668089281179607/37778931862957161709568",
+        "nonzero_dependency_success_lower_bound": "4482678745422614000496615068901794990543820917217175185/6129982163463555433433388108601236734474956488734408704",
+        "nonzero_dependency_success_lower_bound_decimal": 0.731271091152705,
+        "heuristic_assumptions": [],
+        "complete_attack": false,
+        "limits": [
+          "Input construction and relation/character correctness are caller obligations.",
+          "All returned vectors are verified binary dependencies; zero is an allowed sampler output.",
+          "A binary dependency alone does not establish algebraic squarehood or a useful factor.",
+          "This is a scalar construction, not a bound for a tuned block-Wiedemann implementation."
+        ]
+      },
+      "collection_work_bound": 73211302193631855931241136270959190090741898526,
+      "dependency_work_bound": 667840950933554618670971711073528166477015864981,
+      "log2_dependency_work": 158.87012501956016,
+      "work_bound": 741052253127186474602212847344487356567757763507,
+      "log2_work": 159.02019573323525,
+      "memory_bits": 143520873792741137743929191,
+      "log2_memory": 86.89139104597396,
+      "dependency_success_given_collection": "4482678745422614000496615068901794990543820917217175185/6129982163463555433433388108601236734474956488734408704",
+      "collection_success": "Requires the separately stated finite smoothness hypothesis and root-success account.",
+      "complete_attack": false,
+      "limits": [
+        "The matrix currently has sign/prime/root parity rows, not the additional quadratic characters.",
+        "An integer norm-square dependency does not yet imply an algebraic square or a useful factor.",
+        "All factor-base rows retain their unconditional capacity; no mean-root-count heuristic is used."
+      ]
+    }
+  ]
+}

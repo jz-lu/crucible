@@ -1,0 +1,437 @@
+{
+  "format": "crucible-rsa-note-evidence-v1",
+  "scheme_id": "rsa-kem",
+  "version": "4",
+  "source_sha256": {
+    "crucible/rsa_v4.py": "480a63ab827d6c575457ebd3aad8d577d20ceaded0555174329a5bd9c4e6a5d0",
+    "scripts/check_rsa_note.py": "bba4eaca6f5b2181c94c31abb75c5c901f04e2af74ffad5d939ad9ed07812536"
+  },
+  "checked": {
+    "profiles": 50,
+    "certified_factors": 100,
+    "agreement_cases": 300,
+    "malformed_rejections": 350
+  },
+  "profiles": [
+    {
+      "stage": 1,
+      "profile_id": "rsa-v4-tier-1",
+      "modulus_bits": 32,
+      "public_key_bytes": 7,
+      "ciphertext_bytes": 4,
+      "reference_bits": 8.0
+    },
+    {
+      "stage": 2,
+      "profile_id": "rsa-v4-tier-2",
+      "modulus_bits": 42,
+      "public_key_bytes": 9,
+      "ciphertext_bytes": 6,
+      "reference_bits": 10.5
+    },
+    {
+      "stage": 3,
+      "profile_id": "rsa-v4-tier-3",
+      "modulus_bits": 52,
+      "public_key_bytes": 10,
+      "ciphertext_bytes": 7,
+      "reference_bits": 13.0
+    },
+    {
+      "stage": 4,
+      "profile_id": "rsa-v4-tier-4",
+      "modulus_bits": 62,
+      "public_key_bytes": 11,
+      "ciphertext_bytes": 8,
+      "reference_bits": 15.5
+    },
+    {
+      "stage": 5,
+      "profile_id": "rsa-v4-tier-5",
+      "modulus_bits": 72,
+      "public_key_bytes": 12,
+      "ciphertext_bytes": 9,
+      "reference_bits": 18.0
+    },
+    {
+      "stage": 6,
+      "profile_id": "rsa-v4-tier-6",
+      "modulus_bits": 81,
+      "public_key_bytes": 14,
+      "ciphertext_bytes": 11,
+      "reference_bits": 20.25
+    },
+    {
+      "stage": 7,
+      "profile_id": "rsa-v4-tier-7",
+      "modulus_bits": 91,
+      "public_key_bytes": 15,
+      "ciphertext_bytes": 12,
+      "reference_bits": 22.75
+    },
+    {
+      "stage": 8,
+      "profile_id": "rsa-v4-tier-8",
+      "modulus_bits": 101,
+      "public_key_bytes": 16,
+      "ciphertext_bytes": 13,
+      "reference_bits": 25.25
+    },
+    {
+      "stage": 9,
+      "profile_id": "rsa-v4-tier-9",
+      "modulus_bits": 111,
+      "public_key_bytes": 17,
+      "ciphertext_bytes": 14,
+      "reference_bits": 27.75
+    },
+    {
+      "stage": 10,
+      "profile_id": "rsa-v4-tier-10",
+      "modulus_bits": 121,
+      "public_key_bytes": 19,
+      "ciphertext_bytes": 16,
+      "reference_bits": 30.218008
+    },
+    {
+      "stage": 11,
+      "profile_id": "rsa-v4-tier-11",
+      "modulus_bits": 141,
+      "public_key_bytes": 21,
+      "ciphertext_bytes": 18,
+      "reference_bits": 32.52676
+    },
+    {
+      "stage": 12,
+      "profile_id": "rsa-v4-tier-12",
+      "modulus_bits": 164,
+      "public_key_bytes": 24,
+      "ciphertext_bytes": 21,
+      "reference_bits": 34.955003
+    },
+    {
+      "stage": 13,
+      "profile_id": "rsa-v4-tier-13",
+      "modulus_bits": 190,
+      "public_key_bytes": 27,
+      "ciphertext_bytes": 24,
+      "reference_bits": 37.469409
+    },
+    {
+      "stage": 14,
+      "profile_id": "rsa-v4-tier-14",
+      "modulus_bits": 217,
+      "public_key_bytes": 31,
+      "ciphertext_bytes": 28,
+      "reference_bits": 39.873958
+    },
+    {
+      "stage": 15,
+      "profile_id": "rsa-v4-tier-15",
+      "modulus_bits": 247,
+      "public_key_bytes": 34,
+      "ciphertext_bytes": 31,
+      "reference_bits": 42.346588
+    },
+    {
+      "stage": 16,
+      "profile_id": "rsa-v4-tier-16",
+      "modulus_bits": 279,
+      "public_key_bytes": 38,
+      "ciphertext_bytes": 35,
+      "reference_bits": 44.795308
+    },
+    {
+      "stage": 17,
+      "profile_id": "rsa-v4-tier-17",
+      "modulus_bits": 313,
+      "public_key_bytes": 43,
+      "ciphertext_bytes": 40,
+      "reference_bits": 47.220987
+    },
+    {
+      "stage": 18,
+      "profile_id": "rsa-v4-tier-18",
+      "modulus_bits": 350,
+      "public_key_bytes": 47,
+      "ciphertext_bytes": 44,
+      "reference_bits": 49.689112
+    },
+    {
+      "stage": 19,
+      "profile_id": "rsa-v4-tier-19",
+      "modulus_bits": 389,
+      "public_key_bytes": 52,
+      "ciphertext_bytes": 49,
+      "reference_bits": 52.128146
+    },
+    {
+      "stage": 20,
+      "profile_id": "rsa-v4-tier-20",
+      "modulus_bits": 430,
+      "public_key_bytes": 57,
+      "ciphertext_bytes": 54,
+      "reference_bits": 54.540139
+    },
+    {
+      "stage": 21,
+      "profile_id": "rsa-v4-tier-21",
+      "modulus_bits": 474,
+      "public_key_bytes": 63,
+      "ciphertext_bytes": 60,
+      "reference_bits": 56.980804
+    },
+    {
+      "stage": 22,
+      "profile_id": "rsa-v4-tier-22",
+      "modulus_bits": 521,
+      "public_key_bytes": 69,
+      "ciphertext_bytes": 66,
+      "reference_bits": 59.442998
+    },
+    {
+      "stage": 23,
+      "profile_id": "rsa-v4-tier-23",
+      "modulus_bits": 571,
+      "public_key_bytes": 75,
+      "ciphertext_bytes": 72,
+      "reference_bits": 61.920913
+    },
+    {
+      "stage": 24,
+      "profile_id": "rsa-v4-tier-24",
+      "modulus_bits": 623,
+      "public_key_bytes": 81,
+      "ciphertext_bytes": 78,
+      "reference_bits": 64.364061
+    },
+    {
+      "stage": 25,
+      "profile_id": "rsa-v4-tier-25",
+      "modulus_bits": 678,
+      "public_key_bytes": 88,
+      "ciphertext_bytes": 85,
+      "reference_bits": 66.818913
+    },
+    {
+      "stage": 26,
+      "profile_id": "rsa-v4-tier-26",
+      "modulus_bits": 735,
+      "public_key_bytes": 95,
+      "ciphertext_bytes": 92,
+      "reference_bits": 69.240348
+    },
+    {
+      "stage": 27,
+      "profile_id": "rsa-v4-tier-27",
+      "modulus_bits": 796,
+      "public_key_bytes": 103,
+      "ciphertext_bytes": 100,
+      "reference_bits": 71.710201
+    },
+    {
+      "stage": 28,
+      "profile_id": "rsa-v4-tier-28",
+      "modulus_bits": 859,
+      "public_key_bytes": 111,
+      "ciphertext_bytes": 108,
+      "reference_bits": 74.144684
+    },
+    {
+      "stage": 29,
+      "profile_id": "rsa-v4-tier-29",
+      "modulus_bits": 925,
+      "public_key_bytes": 119,
+      "ciphertext_bytes": 116,
+      "reference_bits": 76.582822
+    },
+    {
+      "stage": 30,
+      "profile_id": "rsa-v4-tier-30",
+      "modulus_bits": 994,
+      "public_key_bytes": 128,
+      "ciphertext_bytes": 125,
+      "reference_bits": 79.022584
+    },
+    {
+      "stage": 31,
+      "profile_id": "rsa-v4-tier-31",
+      "modulus_bits": 1067,
+      "public_key_bytes": 137,
+      "ciphertext_bytes": 134,
+      "reference_bits": 81.495453
+    },
+    {
+      "stage": 32,
+      "profile_id": "rsa-v4-tier-32",
+      "modulus_bits": 1142,
+      "public_key_bytes": 146,
+      "ciphertext_bytes": 143,
+      "reference_bits": 83.932332
+    },
+    {
+      "stage": 33,
+      "profile_id": "rsa-v4-tier-33",
+      "modulus_bits": 1221,
+      "public_key_bytes": 156,
+      "ciphertext_bytes": 153,
+      "reference_bits": 86.397223
+    },
+    {
+      "stage": 34,
+      "profile_id": "rsa-v4-tier-34",
+      "modulus_bits": 1302,
+      "public_key_bytes": 166,
+      "ciphertext_bytes": 163,
+      "reference_bits": 88.826791
+    },
+    {
+      "stage": 35,
+      "profile_id": "rsa-v4-tier-35",
+      "modulus_bits": 1387,
+      "public_key_bytes": 177,
+      "ciphertext_bytes": 174,
+      "reference_bits": 91.280364
+    },
+    {
+      "stage": 36,
+      "profile_id": "rsa-v4-tier-36",
+      "modulus_bits": 1475,
+      "public_key_bytes": 188,
+      "ciphertext_bytes": 185,
+      "reference_bits": 93.726867
+    },
+    {
+      "stage": 37,
+      "profile_id": "rsa-v4-tier-37",
+      "modulus_bits": 1566,
+      "public_key_bytes": 199,
+      "ciphertext_bytes": 196,
+      "reference_bits": 96.165912
+    },
+    {
+      "stage": 38,
+      "profile_id": "rsa-v4-tier-38",
+      "modulus_bits": 1661,
+      "public_key_bytes": 211,
+      "ciphertext_bytes": 208,
+      "reference_bits": 98.622599
+    },
+    {
+      "stage": 39,
+      "profile_id": "rsa-v4-tier-39",
+      "modulus_bits": 1759,
+      "public_key_bytes": 223,
+      "ciphertext_bytes": 220,
+      "reference_bits": 101.069555
+    },
+    {
+      "stage": 40,
+      "profile_id": "rsa-v4-tier-40",
+      "modulus_bits": 1861,
+      "public_key_bytes": 236,
+      "ciphertext_bytes": 233,
+      "reference_bits": 103.530468
+    },
+    {
+      "stage": 41,
+      "profile_id": "rsa-v4-tier-41",
+      "modulus_bits": 1966,
+      "public_key_bytes": 249,
+      "ciphertext_bytes": 246,
+      "reference_bits": 105.980063
+    },
+    {
+      "stage": 42,
+      "profile_id": "rsa-v4-tier-42",
+      "modulus_bits": 2074,
+      "public_key_bytes": 263,
+      "ciphertext_bytes": 260,
+      "reference_bits": 108.418491
+    },
+    {
+      "stage": 43,
+      "profile_id": "rsa-v4-tier-43",
+      "modulus_bits": 2186,
+      "public_key_bytes": 277,
+      "ciphertext_bytes": 274,
+      "reference_bits": 110.867434
+    },
+    {
+      "stage": 44,
+      "profile_id": "rsa-v4-tier-44",
+      "modulus_bits": 2302,
+      "public_key_bytes": 291,
+      "ciphertext_bytes": 288,
+      "reference_bits": 113.325081
+    },
+    {
+      "stage": 45,
+      "profile_id": "rsa-v4-tier-45",
+      "modulus_bits": 2421,
+      "public_key_bytes": 306,
+      "ciphertext_bytes": 303,
+      "reference_bits": 115.769591
+    },
+    {
+      "stage": 46,
+      "profile_id": "rsa-v4-tier-46",
+      "modulus_bits": 2544,
+      "public_key_bytes": 321,
+      "ciphertext_bytes": 318,
+      "reference_bits": 118.220964
+    },
+    {
+      "stage": 47,
+      "profile_id": "rsa-v4-tier-47",
+      "modulus_bits": 2670,
+      "public_key_bytes": 337,
+      "ciphertext_bytes": 334,
+      "reference_bits": 120.658775
+    },
+    {
+      "stage": 48,
+      "profile_id": "rsa-v4-tier-48",
+      "modulus_bits": 2801,
+      "public_key_bytes": 354,
+      "ciphertext_bytes": 351,
+      "reference_bits": 123.120491
+    },
+    {
+      "stage": 49,
+      "profile_id": "rsa-v4-tier-49",
+      "modulus_bits": 2935,
+      "public_key_bytes": 370,
+      "ciphertext_bytes": 367,
+      "reference_bits": 125.567392
+    },
+    {
+      "stage": 50,
+      "profile_id": "rsa-v4-tier-50",
+      "modulus_bits": 3072,
+      "public_key_bytes": 387,
+      "ciphertext_bytes": 384,
+      "reference_bits": 128.0
+    }
+  ],
+  "public_test_vector": {
+    "purpose": "Public conformance example, never a live challenge",
+    "profile_id": "rsa-v4-tier-1",
+    "p": "64403",
+    "q": "45631",
+    "z": "1469386646",
+    "public_key_hex": "af2a1f2d010001",
+    "ciphertext_hex": "11c6fcac",
+    "shared_key_hex": "0183eed9f07e5c4d1a51f3b05c394e9662cf1ac633905210afc8ae5801a6e65a"
+  },
+  "test_setup": {
+    "seed_format": "crucible-rsa-note-v1:{stage}",
+    "random_generator": "Python random.Random.randrange; public test data only",
+    "generation_deadline_seconds": 60
+  },
+  "limitations": [
+    "One generated key per stage and selected edge cases; not exhaustive software verification.",
+    "Same Python arithmetic and SHA-256 implementation, separately written certificate/KDF checks.",
+    "No entropy, live generation deadline, attack-cost, side-channel or security certification."
+  ]
+}

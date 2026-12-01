@@ -1,0 +1,256 @@
+{
+  "format": "crucible-fixed-register-multiplication-evidence-v1",
+  "as_of": "2026-11-30",
+  "model_id": "crucible-bit-ram-v1",
+  "algorithm_id": "fixed-register-karatsuba-v1",
+  "status": "intermediate execution lemma; not an adopted attack curve",
+  "source_sha256": {
+    "crucible/attack_models/bit_multiplication.py": "388ebbb87f0b7a8a97c6501a169c415e1d852053ea0000021e99717268ddf167",
+    "scripts/check_bit_multiplication.py": "51dee08e7131c891282948cada2a8b3e9486d3846ef0ff6e1eef2f5c8ab87cc4",
+    "crucible/attack_models/common.py": "0c1cefa286eaa540931c989ab1a6b6b3a1d9ba86d61dc2f6303d0f3925ef1393"
+  },
+  "finite_checks": [
+    {
+      "width": 1,
+      "pairs": 4,
+      "selection": "all operand pairs",
+      "gates": 11
+    },
+    {
+      "width": 2,
+      "pairs": 16,
+      "selection": "all operand pairs",
+      "gates": 34
+    },
+    {
+      "width": 3,
+      "pairs": 64,
+      "selection": "all operand pairs",
+      "gates": 116
+    },
+    {
+      "width": 4,
+      "pairs": 256,
+      "selection": "all operand pairs",
+      "gates": 116
+    },
+    {
+      "width": 5,
+      "pairs": 1024,
+      "selection": "all operand pairs",
+      "gates": 424
+    },
+    {
+      "width": 8,
+      "pairs": 192,
+      "selection": "edge/carry/sign cases plus 128 seeded pairs",
+      "gates": 424
+    },
+    {
+      "width": 16,
+      "pairs": 192,
+      "selection": "edge/carry/sign cases plus 128 seeded pairs",
+      "gates": 1616
+    },
+    {
+      "width": 17,
+      "pairs": 192,
+      "selection": "edge/carry/sign cases plus 128 seeded pairs",
+      "gates": 5901
+    },
+    {
+      "width": 31,
+      "pairs": 192,
+      "selection": "edge/carry/sign cases plus 128 seeded pairs",
+      "gates": 5901
+    },
+    {
+      "width": 32,
+      "pairs": 192,
+      "selection": "edge/carry/sign cases plus 128 seeded pairs",
+      "gates": 5901
+    },
+    {
+      "width": 33,
+      "pairs": 192,
+      "selection": "edge/carry/sign cases plus 128 seeded pairs",
+      "gates": 19780
+    },
+    {
+      "width": 64,
+      "pairs": 192,
+      "selection": "edge/carry/sign cases plus 128 seeded pairs",
+      "gates": 19780
+    },
+    {
+      "width": 128,
+      "pairs": 192,
+      "selection": "edge/carry/sign cases plus 128 seeded pairs",
+      "gates": 63465
+    },
+    {
+      "width": 256,
+      "pairs": 192,
+      "selection": "edge/carry/sign cases plus 128 seeded pairs",
+      "gates": 198616
+    }
+  ],
+  "accounts": [
+    {
+      "algorithm_id": "fixed-register-karatsuba-v1",
+      "model_id": "crucible-bit-ram-v1",
+      "input_bits_each": 32,
+      "padded_bits_each": 32,
+      "boolean_operations": 5901,
+      "external_bit_transfers": 128,
+      "execution_with_external_transfers": 6029,
+      "retained_wire_bits": 5967,
+      "serialized_program_bits": 166060,
+      "compiler_and_interpreter_work": null,
+      "scope": "fixed public register program; execution only; no attack-curve adoption",
+      "existing_schoolbook_upper_bound": 17424,
+      "same_width_schoolbook_circuit": 6304
+    },
+    {
+      "algorithm_id": "fixed-register-karatsuba-v1",
+      "model_id": "crucible-bit-ram-v1",
+      "input_bits_each": 64,
+      "padded_bits_each": 64,
+      "boolean_operations": 19780,
+      "external_bit_transfers": 256,
+      "execution_with_external_transfers": 20036,
+      "retained_wire_bits": 19910,
+      "serialized_program_bits": 634880,
+      "compiler_and_interpreter_work": null,
+      "scope": "fixed public register program; execution only; no attack-curve adoption",
+      "existing_schoolbook_upper_bound": 67600,
+      "same_width_schoolbook_circuit": 24896
+    },
+    {
+      "algorithm_id": "fixed-register-karatsuba-v1",
+      "model_id": "crucible-bit-ram-v1",
+      "input_bits_each": 128,
+      "padded_bits_each": 128,
+      "boolean_operations": 63465,
+      "external_bit_transfers": 512,
+      "execution_with_external_transfers": 63977,
+      "retained_wire_bits": 63723,
+      "serialized_program_bits": 2161906,
+      "compiler_and_interpreter_work": null,
+      "scope": "fixed public register program; execution only; no attack-curve adoption",
+      "existing_schoolbook_upper_bound": 266256,
+      "same_width_schoolbook_circuit": 98944
+    },
+    {
+      "algorithm_id": "fixed-register-karatsuba-v1",
+      "model_id": "crucible-bit-ram-v1",
+      "input_bits_each": 256,
+      "padded_bits_each": 256,
+      "boolean_operations": 198616,
+      "external_bit_transfers": 1024,
+      "execution_with_external_transfers": 199640,
+      "retained_wire_bits": 199130,
+      "serialized_program_bits": 7556624,
+      "compiler_and_interpreter_work": null,
+      "scope": "fixed public register program; execution only; no attack-curve adoption",
+      "existing_schoolbook_upper_bound": 1056784,
+      "same_width_schoolbook_circuit": 394496
+    },
+    {
+      "algorithm_id": "fixed-register-karatsuba-v1",
+      "model_id": "crucible-bit-ram-v1",
+      "input_bits_each": 512,
+      "padded_bits_each": 512,
+      "boolean_operations": 612261,
+      "external_bit_transfers": 2048,
+      "execution_with_external_transfers": 614309,
+      "retained_wire_bits": 613287,
+      "serialized_program_bits": 25735442,
+      "compiler_and_interpreter_work": null,
+      "scope": "fixed public register program; execution only; no attack-curve adoption",
+      "existing_schoolbook_upper_bound": 4210704,
+      "same_width_schoolbook_circuit": 1575424
+    },
+    {
+      "algorithm_id": "fixed-register-karatsuba-v1",
+      "model_id": "crucible-bit-ram-v1",
+      "input_bits_each": 1024,
+      "padded_bits_each": 1024,
+      "boolean_operations": 1869580,
+      "external_bit_transfers": 4096,
+      "execution_with_external_transfers": 1873676,
+      "retained_wire_bits": 1871630,
+      "serialized_program_bits": 82304528,
+      "compiler_and_interpreter_work": null,
+      "scope": "fixed public register program; execution only; no attack-curve adoption",
+      "existing_schoolbook_upper_bound": 16810000,
+      "same_width_schoolbook_circuit": 6296576
+    },
+    {
+      "algorithm_id": "fixed-register-karatsuba-v1",
+      "model_id": "crucible-bit-ram-v1",
+      "input_bits_each": 1536,
+      "padded_bits_each": 2048,
+      "boolean_operations": 5674305,
+      "external_bit_transfers": 6144,
+      "execution_with_external_transfers": 5680449,
+      "retained_wire_bits": 5677379,
+      "serialized_program_bits": 272437296,
+      "compiler_and_interpreter_work": null,
+      "scope": "fixed public register program; execution only; no attack-curve adoption",
+      "existing_schoolbook_upper_bound": 37797904,
+      "same_width_schoolbook_circuit": 14163456
+    },
+    {
+      "algorithm_id": "fixed-register-karatsuba-v1",
+      "model_id": "crucible-bit-ram-v1",
+      "input_bits_each": 2048,
+      "padded_bits_each": 2048,
+      "boolean_operations": 5674305,
+      "external_bit_transfers": 8192,
+      "execution_with_external_transfers": 5682497,
+      "retained_wire_bits": 5678403,
+      "serialized_program_bits": 272460848,
+      "compiler_and_interpreter_work": null,
+      "scope": "fixed public register program; execution only; no attack-curve adoption",
+      "existing_schoolbook_upper_bound": 67174416,
+      "same_width_schoolbook_circuit": 25176064
+    },
+    {
+      "algorithm_id": "fixed-register-karatsuba-v1",
+      "model_id": "crucible-bit-ram-v1",
+      "input_bits_each": 3072,
+      "padded_bits_each": 4096,
+      "boolean_operations": 17154016,
+      "external_bit_transfers": 12288,
+      "execution_with_external_transfers": 17166304,
+      "retained_wire_bits": 17160162,
+      "serialized_program_bits": 892162432,
+      "compiler_and_interpreter_work": null,
+      "scope": "fixed public register program; execution only; no attack-curve adoption",
+      "existing_schoolbook_upper_bound": 151093264,
+      "same_width_schoolbook_circuit": 56638464
+    },
+    {
+      "algorithm_id": "fixed-register-karatsuba-v1",
+      "model_id": "crucible-bit-ram-v1",
+      "input_bits_each": 4096,
+      "padded_bits_each": 4096,
+      "boolean_operations": 17154016,
+      "external_bit_transfers": 16384,
+      "execution_with_external_transfers": 17170400,
+      "retained_wire_bits": 17162210,
+      "serialized_program_bits": 892213632,
+      "compiler_and_interpreter_work": null,
+      "scope": "fixed public register program; execution only; no attack-curve adoption",
+      "existing_schoolbook_upper_bound": 268566544,
+      "same_width_schoolbook_circuit": 100683776
+    }
+  ],
+  "limitations": [
+    "Tests supplement the algebraic all-width proof; they do not prove it.",
+    "Gate count excludes runtime compiler/interpreter work.",
+    "The retain-all-wires storage implementation is explicit, not optimal.",
+    "No modular-reduction, complete factoring or near-best-known claim."
+  ]
+}

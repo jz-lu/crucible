@@ -13,6 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import Boolean, Float, ForeignKey, JSON, String, UniqueConstraint, and_, func, or_, select
 from sqlalchemy.orm import Mapped, mapped_column
 
+from .notebook_limits import REVISION_MAX
 from . import notebook, protocol_proposals, proposal_retractions, notebook_moderation
 from .db import Base, User
 
@@ -54,7 +55,7 @@ class ResearchAssessment(Base):
 class SourceRef(BaseModel):
     model_config = ConfigDict(extra='forbid')
     note_id: str = Field(min_length=1, max_length=108)
-    revision: int = Field(ge=1, le=100, strict=True)
+    revision: int = Field(ge=1, le=REVISION_MAX, strict=True)
     content_sha256: str = Field(pattern=r'^[0-9a-f]{64}$')
 
 
@@ -222,9 +223,11 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                       limit: int = Query(default=30, ge=1, le=100),
                       curated_proposals: bool = False,
                       source_note_id: str | None = Query(default=None, min_length=1, max_length=108),
-                      source_revision: str | None = Query(default=None, pattern=r"^(?:[1-9][0-9]?|100)$"),
+                      source_revision: str | None = Query(default=None, pattern=r"^[1-9][0-9]{0,9}$"),
                       source_sha256: str | None = Query(default=None, pattern=r"^[0-9a-f]{64}$")):
         filters = (source_note_id, source_revision, source_sha256)
+        if source_revision is not None and int(source_revision) > REVISION_MAX:
+            raise HTTPException(422, 'Use a positive 32-bit source revision number.')
         if any(value is not None for value in filters) and not all(value is not None for value in filters):
             raise HTTPException(422, 'Supply the source note ID, revision and content hash together.')
         if curated_proposals and (review or any(value is not None for value in filters)):

@@ -74,6 +74,7 @@ class Element extends Events {
   scrollIntoView() {}
   reset() { for (const element of this.querySelectorAll('input, textarea, select')) element.value = ''; }
   showModal() { this.open = true; }
+  show() { this.open = true; }
   showPopover() { this.popoverOpen = true; this.dispatchEvent({type:'toggle',newState:'open'}); }
   hidePopover() { this.popoverOpen = false; this.dispatchEvent({type:'toggle',newState:'closed'}); }
   close() { this.open = false; this.dispatchEvent({type: 'close'}); }

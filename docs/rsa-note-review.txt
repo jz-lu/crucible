@@ -1,0 +1,201 @@
+RSA-KEM AND COMPLETE ATTACK NOTES — LOCAL REVIEW, 30 NOVEMBER 2026
+
+What is implemented
+
+Release 5 implements RFC 9690 Appendix A with KDF3/SHA-256, e=65537 and a
+32-byte shared key. Archived RSA releases 1–4 are unchanged. The new candidate
+is registered separately; the isolated preview selects it. Hosted CURRENT,
+admission policy and scoring enrollment still select release 4. There is no
+cross-release recovery inheritance or copied resource measurement.
+
+The reference uses maintained cryptography/OpenSSL RSA generation for native
+sizes and ordinary random-candidate generation below 1024 bits. Native sizes
+are rounded upward to even bit lengths because the installed backend silently
+rounded some large odd requests down. Exact output sizes are checked. Early
+stages remain deliberately weak research configurations, not recommended RSA
+settings. Python exponentiation is variable-time. The N||010001 research
+container is not CMS/DER. Standard algorithm conformance does not imply FIPS
+validation or a side-channel-hardened production library.
+
+Scientific standard
+
+A proposal note must identify an exact construction, probability distribution,
+encodings and errors; correctness and security games; explicit premises;
+proofs with reduction/resource losses; parameter coverage; and source-pinned,
+reproducible evidence. A numerical point must identify its model and units,
+algorithm, work, peak storage, success probability, preparation and scope.
+A conditional theorem is legitimate when its premises and implication are
+explicit. A missing proof cannot be replaced by a successful sample test.
+
+The initial rho/NFS stage-selection heuristic and the constructive bit-RAM
+attack curves are distinct. The UI no longer substitutes the former when a
+RAM account is missing. Existing historical data remain reproducible.
+Quantum work is a distinct model; it is not relabelled classical bit-RAM.
+
+The RSA and finite-field DH notes now include full constructive attack
+arguments, operation accounts, table/storage costs, final key derivation and
+links to exact evidence. RSA uses a separately pinned new attack catalogue;
+DH preserves its existing curve values and links the complete proof in the new
+explanatory revision; the original evidence note remains archived.
+The baseline RSA trial-division attack is much slower than known factoring
+methods. Its large numbers are sufficient work budgets for that algorithm,
+not high security claims. The DH table method likewise is not a best-known
+finite-field attack or an amortized-preprocessing comparison.
+
+Correctness: what is established and what remains a premise
+
+For valid two-prime RSA keys, Fermat and CRT prove agreement for every honest
+input, including zero and nonunits. For actual generation, the proposed
+<=2^-128 honest-failure claim is conditional on an explicit bound on invalid
+keys given successful key generation. The implication follows by total
+probability; its generator-validity premise is not asserted proved.
+
+The small sampler has an unconditional per-invocation composite acceptance
+bound <=2^-175, under independent uniform bases and correct arithmetic.
+This implies the conditional target if generation success probability is
+>=2^-47. That availability premise and the pinned native backend's assurance
+need review. No conditioning on passing an agreement check is used in the
+proof. The structured proposal explicitly records the conditional claim and
+its open prerequisite; it does not manufacture independent review evidence.
+
+Security: a symbolic inversion/ideal-hash argument states the exact single
+honest-instance, classical-query, one-key-guess game. Query simulation,
+preparation and candidate-verification costs are included. Transfer to
+concrete SHA-256 is explicit. No numerical inversion hardness lower bound
+or implementation CCA certification is inferred. The separate deterministic
+attack bounds need no hash-hardness premise to compute a recovered key.
+
+Evidence and reproduction
+
+python scripts/check_rsa_v5.py --replay docs/evidence/rsa-v5-20261130.json
+python scripts/check_rsa_v5_attack.py --check docs/evidence/rsa-v5-attack-bounds-20261130.json
+python scripts/check_rsa_v5_attack.py --catalogue --check crucible/data/rsa_v5_attack_curves.json
+python -m pytest -q tests/test_rsa_v5.py
+
+The conformance receipt includes all public test keys and checks 50 stages,
+300 agreement cases and 350 malformed-input rejections. The independently
+published RFC 9690 Appendix D ciphertext and 16-byte KDF value also match.
+Registered challenges use 32-byte output. Evidence replay is arithmetic and
+encoding verification, not entropy replay, an attack benchmark or exhaustive
+software proof. The attack receipt reproduces all 50 exact work/storage
+accounts and source identities without executing large attacks.
+
+Tests also exercise the public challenge download, public-only tiny solver,
+submission verification, archive isolation, source-download identity, the
+proposal specification, and curve/manifest tamper rejection. Browser checks
+exercise actual math rendering and exact scheme-note links at desktop/mobile
+widths. The prior v4 evidence remains in rsa-note-20261130.json and the previous
+notebook revision; it has not been rewritten as a v5 result.
+
+Validation checkpoint (selected standard-generator candidate)
+
+- 316 focused Python checks passed for RSA, protocol specifications,
+  progressions and note-section extraction.
+- 102 registry, release-policy and classical/RAM checks passed; the pre-existing
+  aggregate native-manifest mismatch was excluded and remains described below.
+- 52 frontend navigation checks, 54 statement/reader checks, 19 explanation-
+  section checks and 18 store checks passed. Tests include edited later
+  revisions, duplicate/missing headings and exact-passage navigation.
+- Replayed the 50-profile conformance receipt and both 50-profile attack
+  receipts. All 18 source/evidence hashes cited by the two notes match.
+- Optional exact primality audit accepted all 100 PUBLIC TEST factors. The
+  separate comparison records 3 verification timings for each of four test
+  keys; it does not time the selected generator or assert a distribution mean.
+- Headless Chrome at 1440px light and 390px dark exercised both notes, all
+  explanation links and the exact attack passages. The RSA explanation rendered
+  41 mathematical expressions without errors or horizontal page overflow.
+  The overview displayed 50 RAM points and opened its exact security argument.
+
+These are focused checks, not a full release gate or independent proof review.
+
+Known local environment limitation
+
+The existing aggregate RAM-catalogue test encounters an ML-KEM manifest hash
+mismatch in this Mac environment. Running the unchanged HEAD catalogue loader
+against the same local manifest reproduces that failure. It is not repaired by
+weakening exact-identity checks or relabelling the archived evidence. Candidate
+RSA and existing classical-family checks are separate; the broader native
+artifact mismatch remains a distinct review item.
+
+Release boundary
+
+This is a local candidate, not a deployed update. Hosted activation still
+needs independent construction/implementation review, an explicit admission
+and scoring transition, and new runtime reports. Existing accounts, notes,
+submissions, scoring and hosted configuration are untouched. New native
+measurements must pin this source and runtime; prior-release curves cannot
+be reused just because the byte lengths look similar.
+
+Human entry and rigorous sources
+
+The Human Explanation describes the attack's actual public inputs, algorithm,
+correctness, dominant work and storage, not just a graph disclaimer. Each main
+section links to its matching Research details passage. Bare Markdown heading
+links are resolved against one saved revision and rendered as exact
+note/revision/content-hash/passage routes. Missing or duplicate headings never
+silently choose a newer or different passage. Formal scheme dependencies still
+point to the detailed claims. No independent mathematical approval is implied.
+
+The symbolic ideal-hash arguments now give explicit finite simulation and
+storage budgets. DH uses a padded power-of-two query index, avoiding unbounded
+index rejection sampling. RSA also accounts for invalid-key probability after
+issuance conditioning; the scheme's security dependency list includes that
+premise rather than silently assuming every issued key valid.
+
+Selected generation and the documented alternative
+
+The user selected the standard library procedure, with its assurance and
+remaining premise documented. Exact primality verification was explored and
+is recorded as an unselected alternative, not quietly imposed on release 5.
+The ordinary runtime does not import or depend on FLINT. Its optional
+research-audit extra checks public test factors and repeats the local timing
+comparison through scripts/check_rsa_primality_alternative.py. FLINT's pinned
+proved predicate can remove the residual prime-validity premise if it is
+actually made an issuance gate, with errors/unknowns/timeouts rejected and no
+unverified fallback. That would need a different source identity and new
+key-generation measurements. It would not prove software infallibility.
+
+The comparison uses the same test key three times per sampled stage. Added
+median validation time was 0.146 seconds at Stage 30, 1.365 at Stage 40, and
+6.225 at Stage 50. These are one-machine observations, not standard resource
+curves or a promise about new keys. Inputs, raw timings, machine information
+and source hashes are preserved in rsa-primality-alternative-20261130.json.
+
+One unresolved assurance item is deliberately visible: proving the specific
+<=2^-128 generator-output premise for every selected backend/profile and its
+conditioning event. OpenSSL documents strong probable-prime assurances, but
+this note does not silently equate an individual-test bound to the complete
+conditioned two-factor generator. The conditional implication is proved; the
+premise is explicitly available for further analysis. This is consistent with
+the user's chosen scope, not an unconditional correctness certification.
+
+30 November follow-up — checkable resource detail
+
+The initial account specified the macro sums but left some elementary
+arithmetic, control and live-storage constants too compressed. The shared
+appendix docs/attack-cost-accounting.txt now supplies the exact algorithms,
+invariants, all-width arithmetic inequalities, SHA-256 block/control account,
+DH merge/search and configuration ledgers, RSA reconstruction census, and a
+named allocation for the deepest nested arithmetic calls. Both notes pin
+that file and its evidence. Human Explanation remains unchanged.
+
+scripts/check_bit_ram_primitives.py counts actual Boolean operations in its
+bit-vector implementations, separately from the integer answer oracle and
+budget functions: 5,538 cases in nine families pass. It is independent of
+merely replaying the macro sums, but not independent authorship/review.
+scripts/check_attack_account_profiles.py checks all 100 DH/RSA configurations
+against the setup and memory inequalities and substitutes every primitive
+width through the largest reserved register width. Saved receipts are in
+docs/evidence. Three focused tests
+replay them and confirm that an underbudget primitive is detected.
+
+Limits: table control and peak bit storage have explicit manual ledgers, not
+machine-checked whole-program traces. Finite cases supplement, rather than
+replace, the written all-width arguments. No claim of best-known attack cost,
+security lower bound, independent scientific approval or hosted admission.
+Historical curve values and serving primitive identities are unchanged.
+
+Removed the extra Notes / Argument / Back-to-top row at exact passage
+destinations. The normal note header navigation remains. 53 statement and
+19 section frontend checks pass; actual DH/RSA links open their pinned
+technical passages in desktop and mobile Chrome without horizontal overflow.

@@ -1,0 +1,183 @@
+CRUCIBLE — TIME AND MEMORY FOR CHALLENGE FEASIBILITY
+1 December 2026 · Local design and evidence review; no enforced policy change
+
+FOLLOW-UP: the reference-worker pilot is now implemented in the isolated
+companion checkout. Thirteen exact configurations passed 117 bounded native
+operation trials; negative controls and read-only receipt audits passed.
+See proposal-pipeline-validation-20261201.txt and
+evidence/admission-reference-worker-20261201.json. The limits below remain
+provisional and are not new production enforcement. Historical audit text below
+describes the earlier evidence boundary; the follow-up records what changed.
+
+Decisions and recommendations
+
+The user requested upper limits for computation time and memory in addition to
+the accepted main-list communication envelope. These belong to feasibility at
+the assessed reference configuration, not another scientific map-entry test.
+The user also specified that memory should stay off the graphs while we lack a
+useful measurement. No graph, selector or live enforcement was changed here.
+
+Suggested initial limits, still provisional:
+
+  Public setup plus public key             1 MiB       previously accepted
+  Complete ciphertext                     64 KiB       previously accepted
+  Key generation                         10 seconds    proposed
+  Encapsulation                           1 second     proposed
+  Decapsulation                           1 second     proposed
+  One isolated operation worker          512 MiB       proposed
+
+Use one exact reference configuration for all these checks and the security
+target assessment. A cheaper small configuration cannot stand in for its larger
+endpoint. Every enabled smaller or additional setting also needs safe service
+behavior. The reference target remains an assessed conditional claim.
+
+These are deliberately generous proposed hosting limits, not NIST requirements
+or limits for every deployment of a KEM. A map entry can remain useful above
+them. Optimizing an implementation may make it feasible without changing the
+construction. Conversely, changing parameters or distributions requires checking
+the new scientific scope. A Python prototype is not evidence that no efficient
+implementation of the construction is possible.
+
+Why these initial numbers
+
+The existing matched-machine native report has 100 warm-operation samples per
+operation/configuration and five separate first calls. At the five previously
+audited reference anchors, the slowest observed warm KeyGen was about 0.487 s
+(McEliece 348864); the slowest warm Decaps was about 0.0127 s. A scan of all 395
+configurations in that same profile finds a largest warm KeyGen sample of about
+6.50 s (the larger McEliece 6688128 setting) and Decaps about 0.0661 s. That
+motivates testing a 10 s / 1 s envelope instead of using median speed alone.
+These are observations from a selected corpus, not worst-case bounds or a
+statistically optimal threshold. Whole-worker initialization is additional.
+
+The memory suggestion provides broad headroom for future candidates and runtime
+overhead. It is not derived from a measured 512-MiB total-memory pass: our archived
+instrumentation does not establish such a result. The host must reserve enough
+aggregate memory for concurrent workers, the application and the database client.
+Do not silently increase infrastructure spending to make this number workable.
+
+What is measured now
+
+The companion repository has three distinct instruments:
+1. Fresh-worker process resident memory, plus its baseline. It answers how large
+   that particular process became; libraries and runtime overhead are included.
+2. A stack-watermark probe. It measures observed written stack usage, not all RAM.
+3. Linux Massif heap-and-stack snapshots. They record simultaneous tracked
+   allocations and stack activity, including estimated allocator overhead.
+
+Memory is already required in the companion's mature resource-profile contract.
+The current website's prominent computation view intentionally shows time only.
+The other measurements remain in evidence; the removal was a display decision,
+not a conclusion that memory cannot be an independent bottleneck.
+
+Archived Linux native-v1/v2 RSS can include the pre-exec Python launcher's high
+water mark. This explains some nearly constant curves. The v3 collector uses
+the current executable's VmHWM and preserves old measurements under their old
+identity. Corrected code alone does not turn an old receipt into a new one.
+
+Massif evidence is more informative about allocation differences, but it excludes
+some static storage and direct mappings, has sampling limitations and is not
+whole-system or universal algorithm RAM. Instrumented elapsed time is not a
+valid replacement for normal native timing. Do not subtract unrelated RSS
+baselines or add independently observed maxima and call it a simultaneous peak.
+
+Offline check completed in this pass
+
+Re-audited the five reference anchors' existing Massif-v2 records and raw traces:
+30/30 scheduled attempts were measured and passed the repository consistency
+audit. This reads evidence; it does not rerun the algorithms or independently
+attest the machine. The largest observed tracked heap+stack across the three
+operations at each anchor was:
+
+  ML-KEM-512                         20,992 bytes
+  FrodoKEM-640-SHAKE                 114,904 bytes
+  HQC-1 (2025-08-22)                  77,712 bytes
+  sntrup761                          42,384 bytes
+  Classic McEliece 348864            697,696 bytes
+
+These quantities show that some memory observations vary meaningfully. They do
+NOT establish full working-RAM requirements, a capped-worker pass, a new security
+assessment or readiness to restore a single generic Memory graph.
+
+Exact compressed-record hashes, configurations, instrument/comparison identities,
+operation maxima and audit results:
+  evidence/admission-memory-calibration-20261201.json
+
+The time scan and memory records come from companion base
+2c70ddc3bde79a6d0ae144aada8936ba78f2e985, reports/resources.json SHA-256
+2eefaa18cf4f065e65adfb5ebd9c844cf3d6267d3526cafafcfdf1c71b6e0c1f.
+The selected timing comparison profile is
+cfd590cdbeb351ee3f0b85093d9dee156b4b71202ad18a7eff94c66ade544d8b.
+For reproduction, select native_evidence with that profile and inspect each
+operation's duration_ns.max. Select memory_evidence with linux-massif-worker-v2
+and call crucible_schemes.memory.audit on the recorded compressed JSON path.
+
+The proposed feasibility measurement
+
+Freeze a Linux reference machine/profile, complete build and single-core policy.
+Measure full operations with necessary initialization, sampling, validation,
+arithmetic, buffers, serialization and cleanup. Keep warm-operation medians for
+the time graph and separately retain cold/whole-worker results for feasibility.
+Explicitly account for one-time setup, precomputation and legitimate reuse; a
+large table or expensive preparation cannot disappear outside the boundary.
+Queue/network latency is service behavior, not cryptographic operation time.
+
+Run bounded workers under an independently controlled supervisor. The memory
+budget covers the process tree and its retained state, not just malloc calls.
+A Linux cgroup can account for descendants and enforce a memory limit; record
+its actual accounting semantics, peak and OOM events. Control swap, external
+services, accelerators and delegated work so they cannot evade the declared
+CPU/RAM budget. Standard cgroup accounting is not a byte-exact proof and can
+temporarily exceed the configured maximum under documented kernel conditions.
+
+Existing generation wall-time limits and RLIMIT_AS checks are heterogeneous;
+an address-space limit is not a physical-RAM limit. This review did not install
+the proposed supervisor or demonstrate that App Platform exposes the required
+per-worker control. Use the benchmark environment to validate the profile first;
+verify the actual hosting boundary before claiming live enforcement.
+
+Record every planned attempt, including timeouts, OOM, errors and generation
+aborts. Finite successful samples do not prove successful completion for all
+random coins or inputs. A cap guarantees an attempt is bounded only to the
+extent of its enforcement mechanism; it does not guarantee a valid key results.
+Review any sampling bias or restart policy introduced by bounded generation.
+Do not silently discard slow draws or confuse generation aborts with honest
+decapsulation failures. Inspect malformed-input behavior where relevant too.
+
+Per-worker feasibility is necessary but not sufficient for reliable service.
+Benchmark the intended simultaneous stage issuance, cache lifetime and queueing;
+set concurrency within the application's total budget. The public one-hour round
+deadline neither grants each request an hour of server time nor bounds an
+attacker's independent compute.
+
+Graph decision
+
+Keep the existing time graph. Do not add a fifth figure or a generic RAM selector
+from historical RSS or incomplete component accounting. If memory is later shown,
+first choose the exact user question (worker footprint on our reference machine,
+or operation allocations), a matching instrument, meaningful variation, repeatable
+coverage and clear labeling. Do not imply an intrinsic scheme requirement from
+one implementation. Missing evidence stays missing, never zero. Admission can
+check an actual worker budget without exposing a misleading comparison curve.
+
+Remaining work before applying the limits
+
+- Confirm/calibrate the suggested numerical ceilings and reference profile.
+- Exercise the exact implementation under real time and memory enforcement;
+  include initialization, rare/slow outcomes and explicit abort handling.
+- Bind receipts to the same configurations used in the target assessment.
+- Implement operational enforcement and workload checks through the existing
+  runtime/review paths; do not claim the draft modifies the current service.
+
+Primary instrument documentation
+
+Valgrind Massif, measurement scope, stacks and page-level limitations:
+https://valgrind.org/docs/manual/ms-manual.html
+
+Linux cgroup v2, memory.max, memory.peak, memory.events and memory.swap.max:
+https://docs.kernel.org/admin-guide/cgroup-v2.html
+
+Repository contracts inspected:
+  companion docs/MEMORY.md and docs/MEASUREMENT-PROFILES.md
+  companion profiles/linux-massif-worker-v2.json
+  website docs/resource-publications.txt and web/resource-metrics.js

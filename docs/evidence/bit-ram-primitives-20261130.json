@@ -1,0 +1,135 @@
+{
+  "format": "crucible-bit-primitive-audit-v1",
+  "limitations": [
+    "Finite witnesses supplement the all-width mathematical derivations; they do not prove arbitrary programs correct.",
+    "Counts are Boolean operations and fixed-address bit transfers, not CPython runtime.",
+    "Peak bit storage, table control and configuration setup are manual liveness/accounts in the appendix, not measured here.",
+    "SHA-512 and SHA3/SHAKE are not covered by this DH/RSA audit."
+  ],
+  "model_id": "crucible-bit-ram-v1",
+  "results": {
+    "add": {
+      "cases": 356,
+      "max_case": {
+        "budget": 8,
+        "input": [
+          1,
+          0,
+          0
+        ],
+        "operations": 5
+      },
+      "max_observed_fraction": 0.625
+    },
+    "divide": {
+      "cases": 326,
+      "max_case": {
+        "budget": 1600,
+        "input": [
+          4,
+          0,
+          1
+        ],
+        "operations": 372
+      },
+      "max_observed_fraction": 0.2325
+    },
+    "mod_add": {
+      "cases": 1407,
+      "max_case": {
+        "budget": 72,
+        "input": [
+          2,
+          2,
+          0,
+          0
+        ],
+        "operations": 43
+      },
+      "max_observed_fraction": 0.5972222222222222
+    },
+    "mod_multiply": {
+      "cases": 1407,
+      "max_case": {
+        "budget": 6480,
+        "input": [
+          8,
+          254,
+          76,
+          23
+        ],
+        "operations": 2680
+      },
+      "max_observed_fraction": 0.41358024691358025
+    },
+    "multiply": {
+      "cases": 356,
+      "max_case": {
+        "budget": 400,
+        "input": [
+          4,
+          0,
+          0
+        ],
+        "operations": 300
+      },
+      "max_observed_fraction": 0.75
+    },
+    "power": {
+      "cases": 612,
+      "max_case": {
+        "budget": 39160,
+        "input": [
+          8,
+          228,
+          0,
+          6
+        ],
+        "operations": 16290
+      },
+      "max_observed_fraction": 0.41598569969356486
+    },
+    "select": {
+      "cases": 712,
+      "max_case": {
+        "budget": 3,
+        "input": [
+          1,
+          0,
+          0,
+          0
+        ],
+        "operations": 3
+      },
+      "max_observed_fraction": 1.0
+    },
+    "sha256": {
+      "cases": 6,
+      "max_case": {
+        "budget": 192184,
+        "input": "61616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161",
+        "operations": 132176
+      },
+      "max_observed_fraction": 0.6877575656662365
+    },
+    "subtract": {
+      "cases": 356,
+      "max_case": {
+        "budget": 8,
+        "input": [
+          1,
+          0,
+          0
+        ],
+        "operations": 7
+      },
+      "max_observed_fraction": 0.875
+    }
+  },
+  "seed": 20261130,
+  "sources": {
+    "crucible/attack_models/common.py": "0c1cefa286eaa540931c989ab1a6b6b3a1d9ba86d61dc2f6303d0f3925ef1393",
+    "docs/attack-cost-accounting.txt": "435555cc0e5d75f7691ef8096a44a69e989f15208cf8cc5416ab70c3961b27cb",
+    "scripts/check_bit_ram_primitives.py": "0c813600309bb3b242fe17afc0e2bbd0f81cc5094a10f187a2b0e30d8c2a1ce0"
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "format": "crucible-rsa-norm-score-certificates-v1",
+  "checks": {
+    "integer_roots": 1794,
+    "base_m_polynomials": 237,
+    "norm_pairs": 20145,
+    "certified_intervals": 1862,
+    "exact_smoothness_classifications": 36243,
+    "missing_multiplicity_counterexample": {
+      "integer": 32,
+      "bound": 7,
+      "scale": 32,
+      "threshold": 154,
+      "score_once": 32,
+      "score_full": 160
+    }
+  },
+  "illustrative_3072_bit_intervals": {
+    "rational_all_3072_bit_targets": {
+      "minimum": 5288447750321988791615322464262168318627237463714249754277190362195246329890490766601513683517722278778368512958752043827201,
+      "maximum": 21153791001287955166452330878079962057666720085734725239996274866792046721422363110002199566586168471340214683206943625969664,
+      "smoothness_bound": 1180591620717411303424,
+      "scale": 32,
+      "norm_bits": 413,
+      "threshold": 12738,
+      "score_bits": 14,
+      "certified": true,
+      "hypothesis": "Exact prime multiplicities for every prime <=B are accumulated",
+      "heuristic_assumptions": [],
+      "relation_yield_claim": null,
+      "complete_sieve_budget": false
+    },
+    "algebraic_coefficient_envelope": {
+      "minimum": 399168061906943962331274542607367713213490252087091508300509448487442378373792813156991593098527140217868489368838499048794487597678718732147834359656966284064001134590217135303507544288872597436530671348908784798666162091024174077777771053689608831501424181375151208328471699046068801985576960,
+      "maximum": 204374047696355308712833563831140862619647022596036916848764704425939140579675061526704078116352130656370202999073709124187252294762316640304029867308700990150730985138992876028023267877528260519421709362251657210017149454783730938862608138334250362708412868395639736108249255739563982779507015680,
+      "smoothness_bound": 1180591620717411303424,
+      "scale": 32,
+      "norm_bits": 985,
+      "threshold": 30225,
+      "score_bits": 15,
+      "certified": true,
+      "hypothesis": "Exact prime multiplicities for every prime <=B are accumulated",
+      "heuristic_assumptions": [],
+      "relation_yield_claim": null,
+      "complete_sieve_budget": false
+    }
+  },
+  "source_sha256": {
+    "crucible/attack_models/rsa_nfs_sieve.py": "a41b60ce87137c0e9d92cad5851c5f5e18c548a0bafbf5f6af7a7f4a4dd6a248",
+    "scripts/check_rsa_nfs_sieve.py": "5200941c9dd79d72277a9247e7c73484656d8a3afcec618a3f65cf6dcd4a0ec9"
+  },
+  "limits": [
+    "These are deterministic norm/threshold certificates, not a complete GNFS cost.",
+    "The polynomial may be reducible; number-field setup still needs an accounted treatment.",
+    "Prime-power/root generation and exact multiplicity coverage remain caller obligations.",
+    "The algebraic coefficient envelope illustrates width, not a uniform lower bound on all targets.",
+    "No finite relation-yield or useful-dependency probability is established."
+  ]
+}

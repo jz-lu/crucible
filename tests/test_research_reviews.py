@@ -372,8 +372,9 @@ def test_source_filters_require_complete_strict_identity(system):
     complete = source_filter(note)
     for missing in complete:
         assert owner.client.get(endpoint, params={key: value for key, value in complete.items() if key != missing}).status_code == 422
-    for invalid in ('0', '-1', '101', '1.0', '1e0', 'true', '01'):
+    for invalid in ('0', '-1', '2147483648', '1.0', '1e0', 'true', '01'):
         assert owner.client.get(endpoint, params={**complete, 'source_revision': invalid}).status_code == 422
+    assert owner.client.get(endpoint, params={**complete, 'source_revision': '101'}).status_code == 200
     for invalid in ('', 'x', 'A' * 64, '0' * 65):
         assert owner.client.get(endpoint, params={**complete, 'source_sha256': invalid}).status_code == 422
     assert owner.client.get(endpoint, params={**complete, 'source_note_id': 'x' * 109}).status_code == 422

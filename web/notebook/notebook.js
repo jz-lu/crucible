@@ -31,8 +31,9 @@
   const validLocation = value => /^L[1-9][0-9]{0,6}$/.test(value || '') && Number(value.slice(1)) <= 1000000;
   const validSection = value => /^[a-z][a-z0-9-]{0,63}$/.test(value || '') && !['prototype', 'constructor'].includes(value);
   const validStructuredId = value => /^[a-z][a-z0-9-]{0,79}$/.test(value || '') && !['prototype','constructor','__proto__'].includes(value);
+  const validRevision = value => /^[1-9][0-9]{0,9}$/.test(String(value || '')) && Number(value) <= 2147483647;
   const validLoc = value => typeof value === 'string' && (/^P\.[1-9][0-9]{0,9}$/.test(value) ? Number(value.slice(2)) <= 2147483647 :
-    /^[1-9][0-9]{0,9}(?:\.[1-9][0-9]{0,4}){1,8}@(?:[1-9][0-9]?|100)$/.test(value) && Number(value.split('.')[0]) <= 2147483647);
+    /^[1-9][0-9]{0,9}(?:\.[1-9][0-9]{0,4}){1,8}@[1-9][0-9]{0,9}$/.test(value) && Number(value.split('.')[0]) <= 2147483647 && validRevision(value.split('@')[1]));
   function passagePinError(fields, reviewing = false) {
     if (fields.has('loc')) {
       const loc = fields.get('loc');
@@ -46,7 +47,7 @@
     if (anchors.length !== 1) return 'An exact citation must select only one passage, section, statement or argument.';
     const anchor = anchors[0], section = anchor !== 'location', kind = anchor === 'location' ? 'passage' : anchor === 'note_section' ? 'section' : anchor;
     if (anchor === 'passage' ? !window.TheoryStore.validPassage(fields.get(anchor)) : ['statement','argument'].includes(anchor) ? !validStructuredId(fields.get(anchor)) : section ? !validSection(fields.get(anchor)) : !validLocation(fields.get(anchor))) return 'This ' + kind + ' location is invalid. Use a citation copied from the saved note.';
-    if (!fields.get('note') || !/^(?:[1-9][0-9]?|100)$/.test(fields.get('revision') || '') ||
+    if (!fields.get('note') || !validRevision(fields.get('revision')) ||
         !/^[0-9a-f]{64}$/.test(fields.get('sha256') || '') ||
         ['note', 'revision', 'sha256', anchor].some(key => fields.getAll(key).length !== 1)) {
       return 'A ' + kind + ' citation requires one exact note, revision and content hash. No latest revision has been selected.';
@@ -271,7 +272,7 @@
     let accountId = currentAccount?.id == null ? null : String(currentAccount.id);
     let active = false, epoch = 0, request = 0, dialogEpoch = 0, notes = [], nextAfter = null;
     let params = new URLSearchParams(), search = '', tag = '', visibility = 'all', previewId = null;
-    let readerPresentation = null, activeReaderView = null, argumentReturn = null;
+    let readerPresentation = null, activeReaderView = null;
     let mapController = null, mapPreparation = null, mapRequest = 0, timelineRequest = 0, listLoaded = false, cardAction = 0;
     const voteWrites = new Map();
     const voteReceipts = new Map();
@@ -592,7 +593,7 @@
       q('search').value = ''; q('filter').replaceChildren(); q('page').textContent = ''; humanHint.hidden = true;
       closeDialog(true); q('dialog-body').replaceChildren(); q('list').replaceChildren(); q('full').replaceChildren(); q('count').textContent = ''; q('pagination').hidden = true; notice('');
     }
-    function hide() { argumentReturn = null; readerPresentation = null; activeReaderView = null; stopPublicationWatch(); captureReviewDraft(); captureReviewDraft = () => {}; bountyController?.hide(); cancelReviewPagePreparation(); clearPageSpace(); clearViewSpace(); timelinePreparation = null; cancelMapPreparation(); clearTimeout(searchTimer); searchTimer = null; active = false; request++; mapRequest++; timelineRequest++; q('list').removeAttribute('aria-busy'); q('timeline').removeAttribute('aria-busy'); q('timeline').replaceChildren(); mapController?.hide(); if (q('dialog').open) { suspendedDialog = true; q('dialog').close(); } }
+    function hide() { readerPresentation = null; activeReaderView = null; stopPublicationWatch(); captureReviewDraft(); captureReviewDraft = () => {}; bountyController?.hide(); cancelReviewPagePreparation(); clearPageSpace(); clearViewSpace(); timelinePreparation = null; cancelMapPreparation(); clearTimeout(searchTimer); searchTimer = null; active = false; request++; mapRequest++; timelineRequest++; q('list').removeAttribute('aria-busy'); q('timeline').removeAttribute('aria-busy'); q('timeline').replaceChildren(); mapController?.hide(); if (q('dialog').open) { suspendedDialog = true; q('dialog').close(); } }
     const reviewUrl = (section, extra = {}) => '#reviews?' + new URLSearchParams({section:['schemes', 'research'].includes(section) ? 'proposals' : section === 'publication' ? 'flagged' : section, ...extra});
     function pageGuard() { const current = guard(), token = request; return () => current() && token === request; }
     function backToNotes(note = null) {
@@ -617,9 +618,6 @@
       if (typeof account === 'function') setAccount(account());
       if (params.toString() !== new URLSearchParams(nextParams).toString()) { readerPresentation = null; activeReaderView = null; }
       const next = new URLSearchParams(nextParams);
-      const sameSource = ['note','revision','sha256'].every(key => next.get(key) && next.get(key) === params.get(key));
-      if (!sameSource || !['statement','note_section','passage'].some(key => next.has(key))) argumentReturn = null;
-      else if (params.has('argument')) argumentReturn = (reviewOnly ? '#reviews?' : '#notebook?') + params;
       active = true; params = next;
       if (reviewOnly && ['publication', 'schemes', 'research'].includes(params.get('section'))) params.set('section', params.get('section') === 'publication' ? 'flagged' : 'proposals');
       if (reviewOnly && params.get('section') !== 'bounties') {
@@ -637,7 +635,7 @@
       if (inShared || params.get('filter') === 'shared') { params.delete('shared'); params.delete('state'); params.delete('filter'); visibility = 'all'; filter.input.value = 'all'; }
       request++; timelineRequest++;
       q('map').hidden = !inMap; q('timeline').hidden = !inTimeline; q('bounties').hidden = !inBounties;
-      const inNote = !inVisualization && (Boolean(params.get('note')) || params.has('loc') || params.has('statement_update') || params.has('statement_target'));
+      const inNote = !inVisualization && (Boolean(params.get('note')) || params.has('loc') || params.has('statement_update') || params.has('statement_target') || params.has('research') || params.has('research_request'));
       root.classList.toggle('nb-note-reader', !reviewOnly && inNote);
       heading.hidden = !reviewOnly && (inBounties || inNote);
       pageTitle.textContent = inMap ? 'Scheme map' : inTimeline ? 'Timeline' : 'Notes';
@@ -711,6 +709,7 @@
         }).catch(() => {});
       }
       if (!reviewOnly && active && ['proposal','note'].includes(params.get('compose')) && !q('dialog').open) editNote(null, params.get('compose') === 'proposal');
+      if (!reviewOnly && active && params.size === 1 && params.get('files') === '1' && !q('dialog').open) agentFiles();
     }
     function ensureBounties() {
       if (bountyController) return Promise.resolve(bountyController);
@@ -1307,7 +1306,7 @@
         entry.done = true;
         // A consumed intent belongs to loadNote's guarded reader request.
         if (preparingNotes.get(key) !== entry) return;
-        if (!current() || generation !== readEpoch || !result.note || result.note.id !== note.id || !Array.isArray(result.note.revisions) || JSON.stringify(result.note).length > 1000000) { forget(); return; }
+        if (!current() || generation !== readEpoch || !result.note || result.note.id !== note.id || !Array.isArray(result.note.revisions) || JSON.stringify(result.note).length > 3 * 1024 * 1024) { forget(); return; }
         rememberRead(key, result.note);
       }, forget);
     }
@@ -1581,7 +1580,7 @@
         if (action === 'edit') editNote(note);
         else if (action === 'retract') {
           const latest = latestRevision(note);
-          if (canCancelPublication(note, latest) || note.revisions.some(item => item.publication_status === 'approved')) retractionDialog(note, latest);
+          if (canCancelPublication(note, latest) || note.shared_revision || note.revisions.some(item => item.publication_status === 'approved')) retractionDialog(note, latest);
           else { notes = notes.map(item => item.id === note.id ? note : item); renderList(); notice('This note is already private.'); }
         } else publicationDialog(note, latestRevision(note));
         // Disabling the triggering button during the read can move browser
@@ -1605,10 +1604,16 @@
         const location = 'L' + (line + offset), block = el('div', 'nb-passage');
         block.setAttribute('data-nb-location', location); block.tabIndex = -1;
         block.setAttribute('data-markdown-start', line + offset); block.setAttribute('data-markdown-end', end + offset);
-        const cite = button('¶', () => onCite(location), 'nb-passage-link');
-        cite.title = 'Cite passage at line ' + (line + offset);
-        cite.setAttribute('aria-label', cite.title);
-        block.append(node, cite); out.append(block);
+        block.append(node);
+        // Technical source already has section references. Keep exact line
+        // destinations without adding a paragraph button to every source line.
+        if (!plain) {
+          const cite = button('¶', () => onCite(location), 'nb-passage-link');
+          cite.title = 'Cite passage at line ' + (line + offset);
+          cite.setAttribute('aria-label', cite.title);
+          block.append(cite);
+        }
+        out.append(block);
       };
       if (plain) {
         String(text).split('\n').forEach((line, index) => append(el('span', 'nb-source-line', line), index + 1));
@@ -1650,20 +1655,8 @@
       if (exactPassage) activeReaderView?.select(exactPassage.closest('.nb-full-text') ? 'full' : 'readable');
       const selected = exactPassage || passage || section || statement || argument;
       const destination = selected?.closest('.nb-passage') || selected?.closest('.nb-referenced-heading') || selected;
-      if (destination && !reviewOnly && !reviewMode && !q('full').querySelector('.nb-destination-nav')) {
-        const nav = el('nav', 'nb-destination-nav'); nav.setAttribute('aria-label', 'Reading navigation');
-        const back = q('full').querySelector('.nb-back');
-        if (back) nav.append(button(back.textContent, () => back.click(), 'nb-link'));
-        if (argumentReturn) nav.append(button('← Argument', () => navigate(argumentReturn), 'nb-link'));
-        nav.append(button('Note overview ↑', () => {
-          const title = q('full').querySelector('.nb-full-title'); title?.focus({preventScroll:true}); title?.scrollIntoView({block:'start'});
-        }, 'nb-link'));
-        const target = destination.closest('.nb-readable-section-heading') || destination;
-        const parent = target.parentElement, children = [...parent.childNodes], index = children.indexOf(target);
-        children.splice(index, 0, nav); parent.replaceChildren(...children);
-      }
       (selected || q('full').querySelector('.nb-full-title'))?.focus({preventScroll:true});
-      if (selected) (q('full').querySelector('.nb-destination-nav') || destination).scrollIntoView({block:passage ? 'center' : 'start'});
+      if (selected) destination.scrollIntoView({block:passage ? 'center' : 'start'});
     }
     async function loadNote(id, {quiet = false} = {}) {
       captureReviewDraft(); captureReviewDraft = () => {};
@@ -1951,6 +1944,37 @@
         const labels = readerLabels(note, revision);
         headingRow.append(identityRow, toolbar, labels); full.append(headingRow);
       } else { headingRow.append(heading, noteActions); full.append(headingRow, noteStatus); }
+      if (ordinaryReader && ownsNote(note)) {
+        const submitted = requestRecords(revision).some(row => proposalKinds.has(row.kind)) ? revision : proposalRevision(note);
+        if (submitted) {
+          const links = el('div','nb-proposal-links'), present=pageGuard();
+          for (const record of requestRecords(submitted).filter(row => proposalKinds.has(row.kind))) {
+            const row=el('div','nb-proposal-link-row'), link=el('a','nb-proposal-link',
+              (submitted.revision === revision.revision ? 'Proposal · ' : 'Earlier proposal · ') + requestState(record));
+            link.href=record.kind === 'scheme_admission' ? '#propose?proposal='+encodeURIComponent(record.id) : '#notebook?research_request='+encodeURIComponent(record.id);
+            row.append(link);
+            if (!record.retracted && record.status === 'changes_requested' && revision.revision === latestRevision(note).revision && submitted.revision < revision.revision) {
+              const submit=button('Submit revised note',async()=>{
+                if(!present())return;
+                if(record.kind === 'scheme_admission'){schemeSubmissionDialog(note,revision);return;}
+                submit.disabled=true;
+                try {
+                  const result=await api('/api/notebook/research-requests/'+encodeURIComponent(record.id));
+                  if(!present())return;
+                  const primary=result.request?.sources?.[0];
+                  if(result.request?.id!==record.id || result.request.purpose!==record.kind || result.request.retracted || result.request.assessment?.outcome!=='changes_requested' ||
+                    primary?.note_id!==note.id || primary.revision!==submitted.revision || primary.content_sha256!==submitted.content_sha256)throw Error('This request has changed. Reopen it before submitting a revision.');
+                  researchRequestDialog(note,revision,record.kind,result.request);
+                }catch(error){if(present()){row.querySelector('.nb-error')?.remove();row.append(el('span','nb-error',error.message));}}
+                finally{if(present())submit.disabled=false;}
+              },'nb-link');
+              row.append(submit);
+            }
+            links.append(row);
+          }
+          if(links.children.length)full.append(links);
+        }
+      }
       if (reviewOnly && revision.publication_status === 'submitted' && note.can_review === false && accountId !== null && String(note.owner?.id) === accountId) {
         full.append(el('p', 'nb-hint', 'Another reviewer must approve this request.'));
       }
@@ -2056,8 +2080,36 @@
         if (note.source_kind === 'curated-research') {
           record.append(el('p', '', 'Source: curated research collection'), el('p', '', r.extensions?.research_note?.prepared_by || 'Curated research note'));
         }
-        const chooser = field('Read a revision', 'revision', revision.revision, {options:note.revisions.slice().reverse().map(r => ({value:r.revision, label:`Revision ${r.revision} · ${revisionStatusLabel(note, r)}`}))});
-        chooser.input.addEventListener('change', () => openNote(note.id, Number(chooser.input.value))); record.append(chooser.wrap); details.append(record); full.append(details);
+        const history = new Map((note.history?.revisions || note.revisions).map(r => [r.revision, r]));
+        history.set(revision.revision, revision);
+        const options = () => [...history.values()].sort((a,b) => b.revision - a.revision)
+          .map(r => ({value:r.revision, label:`Revision ${r.revision} · ${revisionStatusLabel(note, r)}`}));
+        const chooser = field('Read a revision', 'revision', revision.revision, {options:options()});
+        chooser.input.addEventListener('change', () => openNote(note.id, Number(chooser.input.value))); record.append(chooser.wrap);
+        let before = note.history?.next_before;
+        if (before) {
+          const current = pageGuard(), error = el('p', 'nb-error'); error.setAttribute('role', 'status');
+          const older = button('Load older revisions', async () => {
+            if (older.disabled || !before) return;
+            older.disabled = true; error.textContent = '';
+            try {
+              const query = new URLSearchParams({before:String(before)});
+              if (note.deletion) query.set('include_deleted', 'true');
+              const result = await api('/api/notebook/notes/' + encodeURIComponent(note.id) + '/history?' + query);
+              if (!current()) return;
+              if (result.note_id !== note.id || !Array.isArray(result.revisions) || result.revisions.length > 100 ||
+                  result.revisions.some(r => !validRevision(r.revision)) ||
+                  result.next_before !== null && (!validRevision(result.next_before) || result.next_before >= before)) throw Error('The revision history could not be loaded.');
+              result.revisions.forEach(r => history.set(r.revision, r));
+              chooser.input.replaceChildren(...options().map(r => { const option = el('option', '', r.label); option.value = r.value; return option; }));
+              chooser.input.value = String(revision.revision);
+              before = result.next_before; older.hidden = !before;
+            } catch (err) { if (current()) error.textContent = err.message; }
+            finally { if (current()) older.disabled = false; }
+          });
+          record.append(older, error);
+        }
+        details.append(record); full.append(details);
       }
       if (revision.publication) {
         const publication = el('section', 'nb-publication');
@@ -2139,7 +2191,9 @@
     const requestName = kind => requestNames[kind] || 'Review';
     const retiredRequest = record => record.retired === true || (record.purpose || record.kind) === 'technical_review';
     const purposeLabel = record => purposeNames[record.purpose] || requestName(record.purpose);
-    const researchRequestState = record => record.withdrawn_source ? 'Source withdrawn by moderator' : record.retracted ? 'Retracted' : record.assessment ? outcomeNames[record.assessment.outcome] : retiredRequest(record) ? 'Retired request type' : 'Awaiting assessment';
+    const researchRequestState = record => proposalKinds.has(record.purpose) && window.CrucibleImplementation
+      ? window.CrucibleImplementation.label(window.CrucibleImplementation.status(record))
+      : record.withdrawn_source ? 'Source withdrawn by moderator' : record.retracted ? 'Retracted' : record.assessment ? outcomeNames[record.assessment.outcome] : retiredRequest(record) ? 'Retired request type' : 'Awaiting assessment';
     const requestRecords = revision => Array.isArray(revision.requests) ? revision.requests.filter(record => record && typeof record.id === 'string' && Object.hasOwn(requestNames, record.kind)) : [];
     function proposalRevision(note) {
       const explicit = note.proposal_revision;
@@ -2151,6 +2205,9 @@
     function requestState(record) {
       if (record.retracted) return 'Retracted by proposer';
       if (retiredRequest(record) && record.status === 'submitted') return 'Retired request type';
+      if (record.test_only_self_review) return 'Development test review' + (record.effective === false ? ' (inactive)' : '');
+      if (proposalKinds.has(record.kind) && window.CrucibleImplementation) return window.CrucibleImplementation.label(
+        window.CrucibleImplementation.status(record, record.kind === 'scheme_admission' ? 'scheme' : 'research'));
       const state = record.kind === 'scheme_admission'
         ? ({submitted:'Awaiting scheme review',approved:'Integration review approved',changes_requested:'Changes requested'})[record.status]
         : record.status === 'submitted' ? 'Awaiting assessment' : outcomeNames[record.status];
@@ -2231,15 +2288,17 @@
         return_format:{format:'crucible-theory-local-v1',notes:[{id:'choose-a-new-local-id',revisions:[{revision:1,createdAt:'current Unix milliseconds',title:'Short title',claim:'Short human-facing dropdown summary',conditions:'Exact assumptions and limitations',sections:[{id:'explanation',title:'Explanation',body:'Explain the idea, reasoning and limitations for readers.'}],body:'Complete technical research; LaTeX, prose and code welcome. No fixed outline.',tags:['literature','research-lead'],kind:'Describe the evidence actually supplied',references:[],artifacts:[],extensions:{}}]}],views:[]}
       });
     }
-    function researchRequestDialog(note, revision, initialPurpose = 'source_check') {
+    function researchRequestDialog(note, revision, initialPurpose = 'source_check', previous = null) {
       const proposal = proposalKinds.has(initialPurpose);
       const container = openDialog(proposal ? 'Propose a change' : 'Request source check'), present = dialogGuard();
       container.append(el('p','nb-hint','Reviewers will assess revision ' + revision.revision + ' of this note. The request is private to you and reviewers.'));
+      if(previous)container.append(el('p','nb-hint','This starts a new review of your revised note. The earlier decision stays recorded.'));
       const form = el('form','nb-form');
       const purpose = field(proposal ? 'Proposed change' : 'Requested decision','research-purpose',initialPurpose,{options:Object.entries(purposeNames).filter(([value])=>!proposal||proposalKinds.has(value)).map(([value,label])=>({value,label}))});
-      const title = field(proposal ? 'Proposal title' : 'Request title','research-title',revision.content.title,{required:true,max:240});
-      const question = field(proposal ? 'What should change, and why?' : 'What should be assessed?','research-question','',{required:true,rows:5,max:10000,placeholder:'Explain the claim or decision, supporting evidence, objections and known gaps.'});
-      const supporting = field('Additional exact note references (optional)','research-sources','',{rows:3,help:'JSON array of {note_id, revision, content_sha256}. Use saved IDs and hashes; never guess them.'});
+      const title = field(proposal ? 'Proposal title' : 'Request title','research-title',previous?.title || revision.content.title,{required:true,max:240});
+      const question = field(proposal ? 'What should change, and why?' : 'What should be assessed?','research-question',previous?.question || '',{required:true,rows:5,max:10000,placeholder:'Explain the claim or decision, supporting evidence, objections and known gaps.'});
+      const priorSources=(previous?.sources || []).slice(1).filter(source=>source.note_id!==note.id || source.revision!==revision.revision).map(({note_id,revision,content_sha256})=>({note_id,revision,content_sha256}));
+      const supporting = field('Additional exact note references (optional)','research-sources',priorSources.length?JSON.stringify(priorSources,null,2):'',{rows:3,help:'JSON array of {note_id, revision, content_sha256}. Use saved IDs and hashes; never guess them.'});
       const extra = el('details','nb-details'); extra.append(el('summary','','Supporting notes'),supporting.wrap);
       const error = el('p','nb-error'); error.setAttribute('role','alert');
       const submit = el('button','nb-button nb-primary','Send for review'); submit.type='submit';
@@ -2261,12 +2320,18 @@
     }
     async function listResearchRequests() {
       const current=guard(),token=++request,full=q('full'),review=reviewOnly;
-      full.replaceChildren(...(reviewOnly ? [] : [button('← Notes',()=>navigate('#notebook'),'nb-link nb-back')]),el('h2','nb-full-title',reviewOnly ? 'Research changes' : 'Research requests'));
+      full.replaceChildren(...(reviewOnly ? [] : [button('← Notes',()=>navigate('#notebook'),'nb-link nb-back')]),el(reviewOnly?'h2':'h1','nb-full-title',reviewOnly ? 'Research changes' : 'Research requests'));
       try{
         const result=await api('/api/notebook/research-requests?review='+review+(params.get('after')?'&after='+encodeURIComponent(params.get('after')):''));if(!current()||token!==request)return;
-        full.append(el('p','nb-hint',review?'Pending requests for configured reviewers.':'Your requests and their assessments. Start from Proposals & reviews in any note.'));
+        if (review) full.append(el('p','nb-hint','Pending requests for configured reviewers.'));
 
-        for(const record of result.requests){const row=el('article','nb-research-request');row.append(button(record.title,()=>navigate(reviewOnly ? reviewUrl('research', {research_request:record.id}) : '#notebook?research_request='+encodeURIComponent(record.id)),'nb-title'),el('p','nb-hint',purposeLabel(record)+' · '+researchRequestState(record)));full.append(row);}
+        for(const record of result.requests){
+          const row=el('article','nb-research-request'), link=el('a','nb-request-title',record.title), state=el('span','proposal-list-state',researchRequestState(record));
+          link.href=reviewOnly ? reviewUrl('research', {research_request:record.id}) : '#notebook?research_request='+encodeURIComponent(record.id);
+          const heading=el('div','nb-request-heading'); heading.append(link,state);
+          if (proposalKinds.has(record.purpose)) state.dataset.status=window.CrucibleImplementation.status(record);
+          row.append(heading,el('p','nb-hint',purposeLabel(record)));full.append(row);
+        }
         if(!result.requests.length)full.append(el('p','nb-empty','No research requests here yet.'));
         if(result.next_after)full.append(button('More requests',()=>navigate(reviewOnly ? reviewUrl('research', {after:result.next_after}) : '#notebook?research=1&after='+encodeURIComponent(result.next_after))));
       }catch(err){if(current()&&token===request)full.append(el('p','nb-error',err.message));}
@@ -2275,10 +2340,14 @@
       const current=guard(),token=++request,full=q('full');full.replaceChildren(button(reviewOnly ? '← Proposals' : '← Research requests',()=>navigate(reviewOnly ? reviewUrl('research') : '#notebook?research=1'),'nb-link nb-back'));
       try{
         const {request:record}=await api('/api/notebook/research-requests/'+encodeURIComponent(id));if(!current()||token!==request)return;
-        if(record.withdrawn_source){full.append(el('h2','nb-full-title','Review packet withheld'),el('p','nb-hint',record.scope));return;}
-        full.append(el('h2','nb-full-title',record.title),el('p','nb-kind',purposeLabel(record)),section(proposalKinds.has(record.purpose) ? 'Proposed change' : 'Requested assessment',record.question),el('p','nb-hint',record.scope));
-        window.CrucibleImplementation?.mount(full, {initial:record.implementation, kind:'research', targetId:record.id, api,
-          current:() => current() && token === request && params.get('research_request') === id});
+        if(record.withdrawn_source){full.append(el(reviewOnly?'h2':'h1','nb-full-title','Review packet withheld'),el('p','nb-hint',record.scope));return;}
+        const proposal=proposalKinds.has(record.purpose), source=record.sources[0], present=() => current() && token === request && params.get('research_request') === id;
+        full.append(el(reviewOnly?'h2':'h1','nb-full-title',record.title),el('p','nb-kind',purposeLabel(record)));
+        if (proposal) window.CrucibleImplementation?.mountStatus(full, {record, kind:'research', api, current:present,
+          action:source && record.can_retract && record.assessment?.outcome === 'changes_requested'
+            ? {label:'Open source note',href:url(source.note_id)} : null});
+        full.append(section(proposal ? 'Proposed change' : 'Requested assessment',record.question));
+        if (!proposal || reviewOnly) full.append(el('p','nb-hint',record.scope));
         window.CrucibleRetractions.mount(full, {record, kind:'research', api, current:() => current() && token === request && params.get('research_request') === id,
           onSuccess:async () => { listLoaded = false; await readResearchRequest(id); }});
         if(retiredRequest(record) && !record.assessment)full.append(el('p','nb-hint',researchRequestState(record)));
@@ -2286,7 +2355,7 @@
           const citations=el('section','nb-section');citations.append(el('h3','','Citations'));for(const ref of Array.isArray(source.content.references)?source.content.references:[]){const target=citationTarget(ref?.url);if(target&&typeof ref.title==='string'){const a=el('a','',citationLabel(ref));a.href=target.href;if(!target.internal){a.target='_blank';a.rel='noopener noreferrer';}citations.append(a,el('p','nb-hint',ref.scope||''));}}
           details.append(citations,el('p','nb-hash','Frozen source: '+source.note_id+' · '+source.content_sha256));full.append(details);}
         full.append(button('Download review packet',()=>download('crucible-research-review.json',record)));
-        if(record.assessment){const a=record.assessment;full.append(section('Assessment',outcomeNames[a.outcome]),el('p','nb-hint','Reviewed by '+(a.reviewer?.handle||'configured reviewer')),section('Findings',a.findings),section('Limits and remaining work',a.limitations));for(const [name,value]of Object.entries(a.checks))full.append(el('p','nb-hint',name+': '+value.replaceAll('_',' ')));if(a.test_only_self_review)full.append(el('p','nb-hint','Development self-review'+(a.effective?'':' · no longer effective')));}
+        if(record.assessment && !proposal){const a=record.assessment;full.append(section('Assessment',outcomeNames[a.outcome]),el('p','nb-hint','Reviewed by '+(a.reviewer?.handle||'configured reviewer')),section('Findings',a.findings),section('Limits and remaining work',a.limitations));for(const [name,value]of Object.entries(a.checks))full.append(el('p','nb-hint',name+': '+value.replaceAll('_',' ')));if(a.test_only_self_review)full.append(el('p','nb-hint','Development self-review'+(a.effective?'':' · no longer effective')));}
         if(record.can_review && !record.retracted && !retiredRequest(record)) {
           if (reviewOnly) assessmentForm(record, full, pageGuard());
           else full.append(button('Review request', () => navigate(reviewUrl('research', {research_request:record.id})), 'nb-button'));
@@ -3038,7 +3107,7 @@
       const add = (label, name, value, options) => { const f = field(label, name, value, options); controls[name] = f.input; return f.wrap; };
       form.append(add('Title', 'title', r?.title, {required:true,max:240,placeholder:proposal ? 'e.g. A scheme based on structured lattices' : 'e.g. Testing a lattice parameter choice'}));
       const hasSeparateExplanation = Boolean(r?.sections?.length);
-      form.append(add(hasSeparateExplanation ? 'Research details' : 'Note', 'body', locLinks.compact(r?.body), {required:true,rows:10,max:40000,placeholder:'Write your note. Markdown and LaTeX are supported.'}));
+      form.append(add(hasSeparateExplanation ? 'Research details' : 'Note', 'body', locLinks.compact(r?.body), {required:true,rows:10,max:120000,placeholder:'Write your note. Markdown and LaTeX are supported.'}));
       const context = el('details', 'nb-details nb-writing-context');
       context.append(el('summary', '', 'Summary & conditions'),
         add('Summary', 'claim', r?.claim, {required:false,rows:2,max:20000,placeholder:'An optional short overview.'}),
@@ -3208,8 +3277,17 @@
       const container = openDialog(agentHandoff ? 'Files & import' : 'Work with an agent'), present = dialogGuard();
       container.append(el('p', 'nb-hint', 'Agents can work directly through the CLI after you approve a notebook connection once. File export and import are also available here. ' + importSharingGuidance));
       const summary = el('p', 'nb-hint'); summary.setAttribute('role', 'status');
-      const exportButton = button('Download my notebook', async () => { exportButton.disabled = true; try { const result = await api('/api/notebook/export'); if (present()) download('crucible-notebook.json', result.workspace || result); } catch (err) { if (present()) summary.textContent = err.message; } finally { if (present()) exportButton.disabled = false; } }, 'nb-button'); container.append(exportButton);
-      const contractButton = button('Download agent contract', async () => { contractButton.disabled = true; try { const document = await api('/api/agent/pipeline'); if (document?.format !== 'crucible-agent-pipeline-v1') throw Error('Agent contract unavailable.'); if (present()) download('crucible-pipeline.json', document); } catch (err) { if (present()) summary.textContent = err.message; } finally { if (present()) contractButton.disabled = false; } }, 'nb-button'); container.append(contractButton);
+      const storage = el('p', 'nb-hint'); container.append(storage);
+      api('/api/notebook/storage').then(usage => {
+        if (present() && Number.isFinite(usage.used_bytes) && Number.isFinite(usage.limit_bytes)) {
+          storage.textContent = `${(usage.used_bytes / 1048576).toFixed(1)} MiB of ${usage.limit_bytes / 1048576} MiB used, including revision history.`;
+        }
+      }, () => {});
+      const exportButton = el('a', 'nb-button', 'Download my notebook');
+      exportButton.href = '/api/notebook/export?download=true'; exportButton.download = 'crucible-notebook.json';
+      const fileActions = el('div', 'nb-file-actions');
+      const contractButton = button('Download agent contract', async () => { contractButton.disabled = true; try { const document = await api('/api/agent/pipeline'); if (document?.format !== 'crucible-agent-pipeline-v1') throw Error('Agent contract unavailable.'); if (present()) download('crucible-pipeline.json', document); } catch (err) { if (present()) summary.textContent = err.message; } finally { if (present()) contractButton.disabled = false; } }, 'nb-button');
+      fileActions.append(exportButton, contractButton); container.append(fileActions);
       const prompt = notebookAgentPrompt();
       const promptSection = el('section', 'nb-file-section'); promptSection.append(el('h3', '', 'A starting prompt'), el('pre', 'nb-prompt', prompt), button('Copy prompt', async () => { try { await navigator.clipboard.writeText(prompt); if (present()) summary.textContent = 'Prompt copied.'; } catch (_) { if (present()) summary.textContent = 'Select and copy the prompt.'; } })); if (!agentHandoff) container.append(promptSection);
       const importSection = el('section', 'nb-file-section'); importSection.append(el('h3', '', 'Import notes'), el('p', 'nb-hint', 'Only your explicit import uploads notes. Existing browser drafts remain untouched. Unused, unchanged illustrative examples are excluded.'));

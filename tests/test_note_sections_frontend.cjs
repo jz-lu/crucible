@@ -59,7 +59,7 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
     assert.equal(full.querySelectorAll('strong').length,1);assert.equal(full.querySelectorAll('li').length,2);
     assert.ok(full.querySelector('a[href="https://example.org/"]'));assert.equal(full.querySelectorAll('img').length,0);
     await app.show(query(null,{location:'L2'}));
-    assert.equal(app.document.activeElement.dataset.nbLocation,'L2');assert.ok(app.q('full').querySelector('.nb-destination-nav'));
+    assert.equal(app.document.activeElement.dataset.nbLocation,'L2');assert.equal(app.q('full').querySelector('.nb-destination-nav'),null);
     assert.equal(app.document.activeElement.querySelector('nav'),null);
   });
   await test('section citations retain all three exact pins and cached navigation focuses only the requested section',async()=>{

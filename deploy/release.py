@@ -182,9 +182,9 @@ def verify_runtime(root, contract):
         manifests = registry.adapter_for(*identity).manifests()
         require(len(manifests) == row['profiles'] and digest(canonical(manifests)) == row['manifests_sha256'], 'Reviewed scheme manifest changed: ' + repr(identity))
         profiles += len(manifests)
-    require(len(expected) == 32 and profiles == 1466, 'Unexpected reviewed catalogue')
+    require(len(expected) == 33 and profiles == 1516, 'Unexpected reviewed catalogue')
     require(not any(name in sys.modules for name in ('crucible.app', 'crucible.db', 'crucible.config')), 'Unexpected application initialization')
-    return {'status': 'passed', 'releases': 32, 'profiles': profiles, 'database_access': False,
+    return {'status': 'passed', 'releases': 33, 'profiles': profiles, 'database_access': False,
             'source_revision': release['source_revision']}
 
 

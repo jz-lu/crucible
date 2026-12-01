@@ -6,6 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import Float, ForeignKey, String, UniqueConstraint, select, tuple_, or_
 from sqlalchemy.orm import Mapped, mapped_column
 
+from .notebook_limits import REVISION_MAX
 from .db import Base
 
 NOTICE = "This revision was withdrawn from community visibility. Its audit record is retained privately."
@@ -24,7 +25,7 @@ class PublicationWithdrawal(Base):
 
 class WithdrawalInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    revision: int = Field(ge=1, le=100, strict=True)
+    revision: int = Field(ge=1, le=REVISION_MAX, strict=True)
     content_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     reason: str = Field(min_length=1, max_length=10000)
     idempotency_key: UUID

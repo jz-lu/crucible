@@ -12,6 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import CheckConstraint, Float, ForeignKey, Integer, String, and_, case, func, or_, select
 from sqlalchemy.orm import Mapped, mapped_column
 
+from .notebook_limits import REVISION_MAX
 from .db import Base, User
 from .beta_access import AccountState
 from .note_sections import PASSAGE_PATTERN, passages, resolve_passage
@@ -40,7 +41,7 @@ class NoteRating(Base):
 class RatingInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
     value: int = Field(strict=True, ge=0, le=2)
-    revision: int = Field(strict=True, ge=1, le=100)
+    revision: int = Field(strict=True, ge=1, le=REVISION_MAX)
     content_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     expected_version: int = Field(strict=True, ge=0, le=2147483646)
 
@@ -285,7 +286,7 @@ def register_routes(app, db, clock, user_for, throttle):
                 "rating_policy": policy(), "server_time": clock()}
 
     @app.get("/api/agent/notes/{note_id}")
-    def read_note(note_id: str, request: Request, revision_number: int | None = Query(default=None, alias="revision", ge=1, le=100),
+    def read_note(note_id: str, request: Request, revision_number: int | None = Query(default=None, alias="revision", ge=1, le=REVISION_MAX),
                   content_sha256: str | None = Query(default=None, pattern=r"^[0-9a-f]{64}$"),
                   passage: str | None = Query(default=None, pattern=PASSAGE_PATTERN), include_passages: bool = False):
         if (any(len(request.query_params.getlist(key)) > 1 for key in ("revision", "content_sha256", "passage"))
@@ -314,7 +315,7 @@ def register_routes(app, db, clock, user_for, throttle):
 
     @app.get("/api/notebook/notes/{note_id}/rating")
     def browser_rating(note_id: str, request: Request,
-                       revision_number: int = Query(alias="revision", ge=1, le=100),
+                       revision_number: int = Query(alias="revision", ge=1, le=REVISION_MAX),
                        content_sha256: str = Query(pattern=r"^[0-9a-f]{64}$")):
         with db.transaction() as session:
             user = user_for(request, session)

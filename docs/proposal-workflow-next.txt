@@ -1,0 +1,97 @@
+PROPOSALS — IMPLEMENTED BEHAVIOR AND NEXT WORK
+1 December 2026
+
+Purpose
+-------
+A note is the durable research. A proposal asks for a specific change using
+an exact saved version of that research. Publication, substantive review,
+implementation and making a change live are separate decisions. The interface
+should make the current decision and the next action clear without exposing
+every piece of the review packet by default.
+
+Include in the next integrated release
+--------------------------------------
+The implementation lifecycle backend and migration 0034 already exist on the
+integration branch. The latest author-facing pass adds no further migration:
+
+- Awaiting review: the submitted version is waiting for an assessment. This
+  does not claim that a reviewer is actively working on it.
+- Changes requested: show the findings and remaining work near the heading;
+  provide a way back to the source note. After a saved edit, Submit revised note
+  opens a confirmation for a new review of that exact version. It preserves
+  the previous request's purpose, question and additional references.
+- Awaiting implementation: a qualifying approval/recommendation is recorded,
+  but no implementation work has been reported.
+- In progress: an authorized independent reviewer has recorded an update.
+- Completed: an authorized reviewer recorded what was delivered and evidence.
+  This does not itself publish content, activate a challenge, certify a proof,
+  deploy software or award points.
+- Not recommended, Retracted, test-only decisions and unavailable sources retain
+  distinct states. They must not look like accepted work.
+
+Scheme and research-change lists show the current state; source-note readers
+link to their submitted proposals. Feedback and the latest implementation update
+are prominent, while the review packet and older updates remain available.
+Current permissions, immutable decisions, exact citations and retry behavior
+are preserved. See proposal-implementation.txt for the actual API contract.
+
+Next: close the revision loop
+----------------------------
+General research follow-ups currently create separate request records. Add an
+explicit predecessor relationship; do not infer one from a similar title or
+silently replace an earlier assessment. Scheme proposals already have their own
+revision flow and should keep it. Make both look coherent to the author.
+
+Acceptance: return a proposal, edit its source, resubmit, review and implement.
+Both sides can navigate between versions and see which decision applies. Old
+citations and decisions remain intact; a retry cannot create duplicate requests;
+retraction, loss of access and stale source revisions fail safely. No automatic
+transfer of approval or implementation evidence to a changed construction.
+
+Next: one author entry point
+---------------------------
+Use Your activity for the author's proposals across scheme and research changes,
+with concise status, last relevant update and a link to the same detail page.
+Reuse bounded list caching/pagination and invalidate after relevant mutations.
+Avoid a second competing inbox or another mandatory dashboard.
+
+Acceptance: an author can find a returned request without remembering its URL;
+a reviewer sees it in the existing review center. Pagination and access filtering
+remain correct. Read-only navigation performs no review or publication writes.
+
+Then: ownership and updates
+---------------------------
+Reviewer assignment/claiming is not implemented. Add it only with a clear owner,
+release/reassignment behavior, and a distinction between the reviewer and the
+person doing the implementation. The current Updated by field is an event actor,
+not an assignment. Start with an unobtrusive in-app indication of new feedback;
+email delivery, preferences and retry handling need a separate design decision.
+
+Then: connect decisions to actual catalogue changes
+--------------------------------------------------
+Keep map inclusion and numerical-challenge inclusion distinct uses of a proposal.
+The agreed admission design is recorded in scheme-admission-draft.txt on the
+integration worktree; it is not an enabled automatic admission policy.
+
+A map decision needs a precise construction and parameter domain, exact
+correctness/security premises, comparison with prior work and an explicit
+distinctness judgment. A hosted-challenge decision additionally needs a reviewed
+implementation/configuration menu and bounded resource evidence on the reference
+machine. A stage count, a high attack-cost upper bound, or a model failing to find
+an attack cannot establish a security lower bound.
+
+Acceptance: the completion evidence identifies the exact implementation,
+configuration and catalogue/graph change. Actual activation uses the trusted
+integration path; the review interface cannot execute participant code or
+promote an image. Changes to parameters, samplers, correctness assumptions or
+published graph sources retain their historical identities and require review.
+
+Trial before expanding the interface
+------------------------------------
+Use the synthetic local examples in .local/proposal-walkthrough-20261201.json.
+Walk one returned proposal through revision and follow-through as author and
+reviewer. These are illustrative records, not scientific approvals or real
+implementation claims, and must not be imported into the hosted notebook.
+
+Do not add more required note fields, a second project-management system, or
+automated scientific approval merely to make these screens look complete.

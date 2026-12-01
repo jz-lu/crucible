@@ -1,0 +1,520 @@
+CRUCIBLE — A REPRODUCIBLE BAR FOR KEM RESEARCH CANDIDATES
+30 November 2026 · Updated 1 December: map/list feasibility split; not enabled
+
+Decision record, 1 December 2026
+The user accepted the generous resource defaults, then clarified that they belong
+at the transition from the scheme map to the main numerical-challenge list.
+They apply jointly with the security-target assessment to the SAME exact
+reference configuration. They are not a byte-size exclusion from the map. This is
+agreement on the design, not evidence that a security level is established or
+that the automated screen or production admission checks have been implemented.
+The user also specified map inclusion for qualifying, sufficiently distinct
+constructions, with an additional request for numerical challenges. These are
+two requested uses within official-inclusion review, not a demand that every
+map entry already have a hosted implementation or a playable progression.
+After the eight-family comparison, the user endorsed this distinction and the
+absence of a required stage count. Clear parameter definitions and claim scope
+remain required. The user subsequently requested time and memory upper limits;
+their inclusion is agreed, while the numerical suggestions below remain provisional.
+See scheme-admission-cases-20261201.txt for the comparison, counterexamples and
+remaining implementation choices. This draft changes no enforced admission rule.
+
+Recommendation
+
+Use a reproducible default assessment, followed by a recorded reviewer decision.
+Require a precise construction, a meaningful reference configuration, motivated
+correctness/security premises, disclosed costs and a bounded initial attack
+screen. The main list adds demonstrated challenge feasibility at the reference
+target, without a second scientific-merit or popularity test. Do not require it
+to beat ML-KEM on every cost. Do not read a high attack
+upper bound or an unsuccessful model run as evidence of a security lower bound.
+
+The result should say "admitted for research", identifying the exact release,
+configuration domain and remaining premises. It should never say "passed AI
+security verification". A potentially valuable but incomplete idea can remain
+a note; it need not be forced into a runnable KEM before others can study it.
+
+The current pipeline already has publication review and substantive official-
+inclusion review. This proposal strengthens the evidence inside the latter;
+it does not introduce a third general review workflow. Executable integration
+and challenge activation remain trusted operations implementing that decision.
+
+Map inclusion and numerical challenges
+
+MAP: admit every construction that meets the reviewed scientific bar
+and merits a separate entry. Do not add a discretionary popularity quota or
+require a second endorsement just to display an approved entry. A featured
+homepage subset may stay small, but the full map must retain all qualifying
+entries. Comparison with existing work and evidence of the exact reference
+configuration belong in the proposal note. Correctness/security claims can be
+conditional under the existing policy. Byte counts can be derived from precise
+encodings; label them specified, not measured. Missing implementation/timings
+must be explicit, without inventing benchmarks or a challenge button. Resource
+costs inform research even when they exceed the current hosting envelope.
+Require a parameter definition and claim scope, not a dense or infinite ladder.
+A specified finite menu or fixed setting can be a legitimate construction.
+
+NUMERICAL CHALLENGES: request this additionally, either in the same proposal or
+later, citing the map entry and exact specification revision. It adds evidence
+that the same reviewed construction can be offered as a reliable challenge:
+the byte envelope at an assessed reference setting, a conforming implementation,
+bounded generation/verification, reproducibility and declared enabled settings.
+Stage labels organize those settings; having many easy stages is not an extra
+admission condition. A map-only decision does not activate code, a challenge or scoring.
+Reusable evidence need not be resubmitted under a new identity; cite it exactly.
+The additional requirements are specified below under HOSTED CHALLENGES.
+
+Reusing the reviewed construction does not require another novelty judgment.
+Adding reduced parameters, changing a sampler or weakening a correctness premise
+does change the scientific object or its scope; that addition still needs review.
+Calling it a hosting change cannot exempt it from the common scientific bar.
+
+The current explicit scheme-spec approval path requires implementation and
+progression evidence; it is the executable-challenge path. A map-only proposal
+can use the existing note-backed official-inclusion request. These design
+decisions do not themselves add a new API endpoint, change stored revisions,
+or implement automatic map insertion.
+
+1. What the default assessment would require
+
+CONSTRUCTION
+Pin the existing specification, supporting note revisions/sections and exact
+parameter configurations, plus the source closure when an implementation exists.
+Identify Setup, KeyGen, Encaps and
+Decaps, sampling, reuse, encodings, implicit/explicit rejection and every KDF.
+Compare the nearest prior work and explain what is actually new. A new source
+hash, label, stage count or parameter choice is not a new construction by itself.
+
+PARAMETER CONTRACT
+The user clarified that a reasonable definition is enough; an elaborate uniform
+parameter language is not needed. In the existing parameter section, name the
+construction's inputs, explain their meanings and allowed combinations, and
+distinguish fixed choices or derived values from free inputs. A short table,
+formulas or clear prose is sufficient. State which settings the correctness and
+security claims cover, including the exact reference setting used for admission.
+
+A configuration is one complete choice of those parameters. A stage selects a
+configuration on the default progression. A challenge instance is a fresh random
+sample at that configuration. Those are different objects. A construction with
+fixed parameters need not invent adjustable inputs or a fake progression.
+
+Require a short scaling statement: which parameters can change together, what
+the current analysis covers, and where it stops. "Only these three settings
+have been assessed" is an acceptable answer; an arbitrary tunable input is not
+evidence of a secure scalable family. A route through the parameter space is
+useful research, not a promise that larger inputs always repair an attack.
+
+The current v1 specification's mapping/distribution/reuse fields and the
+companion's exact parameter dictionaries are a reasonable starting point. Keep
+mathematically defined, implemented/checked and enabled settings distinct.
+Numerical integration needs construction-specific checks, but no new universal
+schema or executable parameter language is proposed. More formal definitions
+are appropriate only where needed to remove an ambiguity or justify a claim.
+
+CASE FOR A SEPARATE MAP ENTRY
+Require a short, attributed comparison argument, preferably a section of the
+proposal note rather than a separate form. Address the nearest existing entries
+and relevant prior art; an exhaustive essay about unrelated map entries is not
+required. Explain:
+- What mathematical mechanism, construction or security property changes.
+- Which assumptions and components are shared, and which are different.
+- Known reductions (with direction, distributions, parameter/cost losses and
+  security notion), and whether existing attacks or recovered witnesses transfer.
+- Why the difference deserves a separately studied construction rather than a
+  parameter preset, implementation improvement or release of an existing entry.
+- What remains unknown about these relationships, and what evidence could change
+  the assessment. Attribute imported literature separately from site discoveries.
+
+Recommended interpretation of "sufficiently independent": sufficiently distinct
+to justify a separate research object, with shared dependencies disclosed. Do not
+require a proof that failure of every existing scheme cannot affect this one.
+Different notation or absence of a known reduction does not prove independence;
+a shared broad foundation does not by itself prove duplication. A materially
+different construction or transform can deserve an entry on an existing
+assumption, but routine rewrapping and parameter changes normally stay together.
+The reviewer records the separation argument and its limits, without claiming
+statistical or mathematical independence of future cryptanalytic failures.
+
+CORRECTNESS
+Retain the existing common claim: honest disagreement <=2^-128, or perfect
+agreement, throughout the admitted domain. Keep unproved premises explicit and
+independently meaningful; do not demand proof of every premise. Ordinary sample
+success cannot establish a negligible failure probability. Review generation
+aborts and conditioning separately, and preserve every attempted test outcome.
+This is Crucible's existing research policy, not a NIST numerical cutoff.
+
+SECURITY TARGET
+Normally present at least one reference configuration aimed at the first NIST
+security category, or higher, under the stated confidentiality game. Category 1
+is a reference-based ambition, not exactly 128 bit-RAM operations or 64 logical
+quantum gates in the exponent. Specify classical and quantum assessments,
+precomputation/reuse, memory, success/advantage convention and relevant oracles.
+Use IND-CCA for a general-purpose candidate; a genuinely restricted IND-CPA use
+case needs an explicit application argument and remains labelled accordingly.
+
+A new foundation may lack a calibrated estimator. It should supply a scoped,
+motivated hypothesis, generic attacks and comparison gaps rather than invented
+bits. Such a candidate takes a reasoned reviewer exception to the default target
+comparison, consistent with our existing unestimated/conjectural proposal path.
+Do not exclude unfamiliar mathematics solely because an incumbent estimator
+cannot process it. Do not present an exception as demonstrated target strength.
+
+The default assessment covers the best relevant known attacks, not just the
+adopted chart. A rigorous but very loose curve is compatible with an overlooked
+cheap attack. A heuristic literature attack can require changes or investigation
+even if it is not yet eligible for our rigorously derived upper-bound chart.
+Keep its evidentiary status explicit; never promote it into that chart by fiat.
+
+RESOURCES FOR THE MAIN CHALLENGE LIST
+For at least one assessed reference configuration, the accepted starting bounds are:
+
+  New public setup material + public key:       <=1 MiB (1,048,576 bytes)
+  Complete ciphertext:                         <=64 KiB (65,536 bytes)
+
+One exact configuration must satisfy both byte bounds and have the required
+security-target assessment and correctness claim. Do not combine the security
+assessment of a large configuration with the communication costs of a smaller,
+weaker one, or use different configurations to pass the two size bounds. Tie
+timings to the same configuration and an identified conforming implementation.
+The security target remains an assessed conditional claim, not a proved lower
+bound. Smaller exploratory stages need not meet the reference security target.
+
+Count all new protocol-specific public setup a fresh recipient needs; moving a
+large key into a downloaded table or hard-coded per-candidate data cannot avoid
+the first bound. Ordinary shared arithmetic/library code and genuinely standard
+constants are disclosed but not counted as wire traffic. Show cached-key costs
+separately. Use actual complete encodings, not seeds that require secret data,
+undeclared side information or unavailable expansion to recover the object.
+
+These are generous main-list defaults with headroom, not scientific map-entry
+requirements, optimal network limits or claims of deployment suitability.
+They are chosen operating limits, not physical impossibility thresholds: a
+larger key can still be served with a different resource allocation. Exceeding
+them leaves an otherwise qualified construction on the map while parameters,
+implementation or a documented envelope exception are considered. A stronger
+additional configuration may exceed the
+envelope even when another reference configuration qualifies. Review all enabled
+settings for operational safety; one qualifying setting cannot exempt the rest.
+
+TIME AND MEMORY — REQUESTED ADDITIONS, PROVISIONAL NUMBERS
+Include time and memory in list feasibility. Suggested generous initial ceilings:
+
+  Key generation:                              10 seconds
+  Encapsulation:                                1 second
+  Decapsulation:                                1 second
+  Memory for one isolated operation worker:    512 MiB (536,870,912 bytes)
+
+Freeze the reference Linux machine, implementation/build and single-core workload
+before testing/enforcement. These are proposed operating limits, not NIST limits,
+agreed numeric policy, currently enforced settings or mathematical worst-case
+bounds. They replace the earlier timing-only review-trigger suggestion in this
+draft. The accepted byte limits remain unchanged. See admission-resource-limits.txt
+for measurement boundaries, existing coverage and the necessary capped-run trial.
+
+Measure completed operations including their necessary initialization, allocation,
+arithmetic, sampling and serialization. Keep warm-operation curves, first-call
+costs and whole-worker elapsed time distinguishable. Record costly one-time setup
+and its legitimate reuse; it cannot disappear outside the feasibility accounting.
+Do not compare instrumented execution time with ordinary native timing. Preserve
+all failures, timeouts and out-of-memory outcomes; no successful-only reruns.
+
+For hosting, cap the whole worker process tree under a named memory-accounting
+method, with swap/accelerators/external work controlled. This includes runtime,
+libraries, buffers and retained state. Keep narrower heap/stack measurements as
+explanatory evidence; neither those nor historical launcher-inflated RSS can
+certify a full-memory limit. No baseline subtraction or sum of unrelated peaks.
+
+Measured maxima are observations, not universal guarantees. Runtime ceilings
+bound an attempt by terminating it; they do not establish successful completion
+for every input. Correctness and generation-abort/distribution implications still
+need their scoped arguments. Validate the real concurrent serving workload too;
+a per-worker cap does not limit the whole site's aggregate memory or latency.
+
+HOSTED CHALLENGES
+Keep the existing exact-artifact conformance, malformed-input, bounded-runtime,
+private-data and replay checks. A submitted program is not executed by intake.
+Specification-first proposals remain possible; implementation is needed before
+activation, not before discussing the idea. Server budgets are separate from
+scientific merit. A stalled or crashing benchmark is incomplete evidence.
+
+For numerical admission, require these concrete additions:
+1. A pinned, reproducibly buildable reference implementation and dependencies,
+   with independently checked agreement, encodings, malformed-input behavior
+   and correspondence to the reviewed specification. Tests supplement the
+   correctness argument; passing tests cannot establish a negligible failure rate.
+2. A useful declared set of faithful configurations, normally with smaller
+   approachable stages and a justified reference endpoint. Keep the correctness
+   envelope across every enabled stage. No fixed stage count, artificial padding,
+   leaked secret information or unreviewed sampler changes to manufacture steps.
+   A construction with only one natural configuration may be explicitly admitted
+   as a fixed challenge; do not invent a ladder to make its page look similar.
+3. An exact challenge experiment and reliable server-side answer check. Our
+   current numerical target is full encapsulated-shared-key recovery from the
+   public transcript; it is narrower than general confidentiality. Define public
+   inputs, target encoding, randomness/reuse and the hourly deadline. Public
+   data must not expose generator secrets. A deadline bounds submission timing,
+   not all the participant's computation or precomputation.
+4. Retained original public inputs, immutable configuration/release identities
+   and independent replay support through the existing frozen source/recipe
+   contracts. Separate a verified recovered key, a replayed attack and a verified
+   compute claim. Disclose unverified self-reported hardware/time estimates.
+5. Measured generation/service costs and enforced worker/input/output bounds,
+   isolation, failure handling and concurrency behavior for every enabled
+   setting. Generation aborts remain visible; no silent correctness-conditioned
+   resampling. Hosted limits must protect other users without changing the
+   specified distribution. Do not expose an ad hoc decapsulation oracle.
+6. Explicit version/credit rules: no duplicate credit for equivalent wrappers,
+   no reinterpretation of old stages/receipts, and no automatic scoring merely
+   because a map entry exists. Reuse the current scoring policy and permissions.
+
+These implement feasibility and record integrity, not another ranking of
+scientific merit. Fixed byte caps alone cannot bound generation time, working
+memory or load across all issued stages. The proposed time/memory ceilings above
+need a capped-run trial and operational integration before enforcement. Existing
+15/20-second generation timeouts or address-space limits are not evidence that
+these proposed operation/physical-memory ceilings are implemented.
+Efficient shared-key checking may use a protected stored verifier rather than
+rerunning Decaps on every submission; what matters is correct bounded checking.
+
+Activation may cover a documented subset of valid configurations; only those
+get working challenge controls. Missing points or unknown costs remain missing,
+not fabricated curves. Neither map nor numerical admission requires a new theory
+paper for each stage when one scoped argument covers the whole progression.
+
+NATURAL PROGRESSION
+Every enabled setting must preserve the construction and common correctness
+envelope. Select useful configurations under a declared cost/security model,
+with smaller instances for exploration and a justified reference endpoint.
+Neither a minimum stage count nor equal counts across schemes is required.
+A finite menu, or one fixed reference challenge, is allowed in this recommendation.
+An initial exact reference configuration can be studied before a useful reduced
+progression exists; say so. New stages do not rewrite earlier configurations,
+receipts or awards. The resource envelope does not authorize stage relabelling.
+
+2. What the measurements tell us
+
+The following are existing measurements, re-audited offline, not new benchmarks.
+Five exact configurations use the same recorded single-thread Linux ARM64 guest
+comparison profile, with 100 measured trials per operation. CPU frequency was
+OS-managed and background load unisolated. Values below are rounded medians in
+milliseconds; they are not best implementations, tail guarantees, independent
+host attestations or estimates of mathematical security.
+
+Exact reference                 PK bytes   CT bytes   KeyGen ms  Encaps ms  Decaps ms
+ML-KEM-512                          800        768       0.0047     0.0052     0.0061
+FrodoKEM-640-SHAKE (salted)        9,616      9,752       0.7751     0.8546     0.8615
+HQC-1 (2025-08-22)                2,241      4,433       0.5197     1.0373     1.5825
+Classic McEliece 348864         261,120         96     130.3221     0.0150    12.2581
+sntrup761                        1,158      1,039       1.1812     0.0534     0.0962
+
+The first four are named category-1 reference profiles; sntrup761 is an extra
+resource anchor, not a claim of the same security margin. HQC is deliberately
+the pinned dated implementation, not an automatic upgrade to a newer specification.
+These are published-reference configurations, not all the site's reduced
+research derivatives. No security endorsement or fresh admission is inferred.
+
+All five fit the accepted byte envelope. Their sampled warm-operation maxima
+are below the newly suggested time ceilings; this is not a capped-worker test
+and does not include all initialization or prove a worst-case guarantee. A 4 KiB
+public-key AND 4 KiB ciphertext cutoff excludes Frodo, HQC and McEliece. At these
+recorded implementations, a five-metric Pareto exclusion rule would discard
+Frodo, HQC and sntrup761 in favour of ML-KEM. That would discard mathematical
+diversity and ignore unequal security margins. Cost dominance is useful evidence
+for parameter selection within stated constraints, not a sufficient cross-family
+exclusion rule.
+
+There is also no universal communication winner. Deliver one public key once,
+then N ciphertexts: the two relevant totals are 800+768N and 261120+96N bytes.
+McEliece's total becomes smaller at N=388. This calculation omits transport,
+certificates and key rotation; it does not equate the security or forward-secrecy
+properties of the applications. It demonstrates why both key and ciphertext
+costs need to remain visible.
+
+The accepted maxima are roughly 4 times the largest anchor key and 6.7 times
+the largest anchor ciphertext. That is intentional headroom for research, not
+a statistically optimized threshold. This small, selected anchor set cannot
+establish false-rejection rates for future constructions. Review exceptions and
+actual hosting load before tightening it. Do not calibrate only on winners and
+then claim the thresholds discover future winners.
+
+Reproduce the arithmetic and receipt binding checks from this checkout:
+
+  python3 scripts/check_admission_calibration.py \
+    --schemes-repo ../schemes-reproduction-20261130 \
+    --output /tmp/crucible-admission-calibration.json
+
+Use the recorded companion base commit and exact source/report hashes from
+docs/evidence/admission-calibration-20261130.json when reproducing this snapshot.
+The checker is read-only apart from the chosen output, imports a trusted local
+companion checker, and does not run the archived KEM binaries or attack code.
+It validates raw receipt summaries and package/configuration bindings; it does
+not independently remeasure the machine. Source drift must produce a new dated
+calibration, not a silent replacement of this evidence.
+The dated 30 November calibration retains its original "proposed" labels;
+the 1 December decision accepts the defaults without rewriting that experiment.
+
+3. The bounded attack screen
+
+One initial task can cover literature comparison, structure analysis, generic
+attacks, transform/oracle mistakes and small executable tests. For a first pilot,
+use a 60-minute wall-clock ceiling with one agent. This is a maximum, not a demand
+to spend the hour on every trivial rejection. Fix a model snapshot, prompt hash,
+tool versions, API token/dollar cap and sandbox CPU/RAM/storage limits before
+launch. They are recorded experiment inputs, not advice the model can waive.
+No model service, paid call, new budget or automated scheduler is enabled here.
+
+Research questions are prioritized rather than divided into mandatory timed
+slots. An unfamiliar scheme may merit a structural attack; a standard transform
+may merit close reading of the rejection branches. Use the same initial budget
+across candidates; record deviations. Small cases help expose structure but
+breaking one does not break the reference endpoint. Quantum analysis can be
+analytical. No accessible quantum hardware does not mean no quantum attack.
+
+The task returns an assessment with exact evidence, one of:
+  - No disqualifying issue found in this screen, with remaining uncertainty.
+  - Concrete issue: specify claim, applicability and reproducible evidence.
+  - Inconclusive: specify the missing comparison, failed tool or exhausted budget.
+
+These are assessment outcomes, not admission decisions. A failure to run a
+relevant mandatory check must not be converted to the first outcome. Conversely,
+a conjectural premise isn't automatically a defect merely because it is unproved.
+The configured reviewer assesses applicability, argument quality, novelty and
+the final inclusion scope. "Sufficiently different" is not the only scientific
+judgment left; whether an attack applies and whether a premise is informative
+also require judgment. Record reasons so the normal path becomes predictable.
+
+Do not rerun until the model happens to say pass. Keep all attempts and bounded
+failure/retry records. A material revision receives a newly bound assessment;
+a pure UI change does not invalidate mathematical evidence by itself. A revived
+old proposal needs current-literature consideration. Contradictory findings
+remain visible to reviewers rather than being averaged into a confidence score.
+
+4. Cases the policy must handle
+
+These are desk exercises and exact small-game calculations, not evidence that
+a particular model finds the issues. The five cost receipts above test resource
+bookkeeping; they do not test scientific attack-discovery quality.
+
+Case                                      Intended treatment
+New supported foundation, larger costs    Map on scientific merits; main list
+                                          adds the hosting envelope. No Pareto gate.
+Renamed/retuned existing construction     Existing scheme/release proposal unless
+                                          material new contribution is explained.
+Novel but no finite comparison yet       Inconclusive for default target; a note
+                                          or explicit scoped research exception.
+32-bit DH exponent in a very large group Generic exponent enumeration defeats a
+                                          claimed 128-bit search target; group or
+                                          KDF output size cannot repair entropy.
+An exposed bit of the shared key         Distinguishing flaw even if the passive
+                                          full-key recovery run finds nothing.
+An ignored alternate ciphertext suffix   CCA flaw if the distinct ciphertext is
+                                          accepted and returns the challenge key.
+100 successful round trips               Test evidence, not a <=2^-128 argument.
+Only an intentionally expensive attack   No lower bound and no complete screen.
+Missing quantum case for a PQ claim      Inconclusive, not infinite quantum cost.
+Published SIKEp434 target                Investigate the documented SIDH break;
+                                          do not rely on historical target labels.
+DH/RSA used as classical references      Retain explicit reference role; do not
+                                          qualify as new PQ candidates.
+Crash / wrong version / budget exhaustion Inconclusive; no implicit admission.
+Disputed weak conditional premise        Explain the dispute; neither proof nor
+                                          automatic refutation is inferred.
+Oversized setup hidden outside PK        Count it explicitly; map remains possible;
+                                          main list needs feasibility or exception.
+
+Two exact counterexamples explain why the full confidentiality game matters:
+
+(a) Start from a KEM and append the first bit of K to its ciphertext, leaving K
+as the shared key. Honest agreement is unchanged. A distinguisher compares this
+bit with the offered real-or-random key: it is right with probability 3/4. The
+gap between its probabilities of saying "real" is 1/2; the advantage convention
+Pr[correct]-1/2 instead gives 1/4. No full key need be recovered. The checker
+enumerates the corresponding 8-bit illustrative game; the argument holds for
+any positive key length. This is not a claim about any reference KEM above.
+
+(b) Wrap a KEM ciphertext as (c,0), but let Decaps ignore the suffix. The distinct
+ciphertext (c,1) is a permitted CCA query and returns the challenge shared key.
+With k uniform key bits the real/random distinguishing success is 1-2^(-k-1),
+by comparing the oracle output with the offered key. Honest round trips and the
+original passive target do not test this query. The checker enumerates k=8,
+giving 511/512. Requiring only a passive challenge would miss this wrapper flaw.
+
+For correctness, even failure probability 1/1024 gives about a 90.7% chance of
+zero failures in 100 independent trials. An absence of observed failure cannot
+replace the specified correctness argument and its independently assessable
+premises. The checker records this exact-binomial calculation as well.
+
+Before actually relying on the model screen, run a held-out pilot with a human
+assessment of the same packets: include the two transform flaws, an entropy
+flaw, documented broken prior art, a sound familiar reference, an unfamiliar
+conditional candidate, an estimator/model mismatch and an interrupted tool.
+Repeat some runs to expose variability; keep cost, latency, unsupported claims,
+missed issues and needless exclusions. Known-answer literature retrieval alone
+does not measure discovery of new attacks. No pilot success certifies security.
+
+5. Fit with the existing architecture
+
+Store the assessment as a research note / review attachment referring to exact
+revisions, section IDs, configuration hashes, recipes and evidence hashes. Use
+the existing proposal review's evidence field to cite it. No new mutable live
+"security score" or duplicated proposal database is needed for the first trial.
+The ordinary safety/publication screen is unrelated to this scientific task.
+Publish only within the submitted evidence's access permissions.
+
+Human-facing summary: construction/target, principal premise, measured costs,
+main issue or outcome, and what is not established. Detailed tests, model logs,
+attack accounts and machine-readable identities belong in Research details.
+Keep the visible scheme list compact. Parameter variants normally belong to an
+existing entry. Every qualifying reviewed construction belongs on the full map;
+compactness is achieved through organization, not silently rejecting qualified
+entries. Useful negative results and unready ideas remain discoverable notes.
+Do not hide evidence just because an entry is not featured on the homepage.
+
+Existing immutable revisions, independent-review authority, scoring eligibility,
+old releases, research notes and accounts remain unchanged. No current reference
+scheme is retroactively declared to have passed this proposed assessment.
+The resource defaults were accepted on 1 December, but no new numerical cutoff
+is enforced by this draft or its calibration script.
+
+6. Sources and boundaries
+
+NIST's security criteria distinguish general-use IND-CCA and restricted passive
+use, and compare broad reference-based categories rather than a universal bit
+count. They consider analysis and community judgment, not an automated pass:
+https://csrc.nist.gov/projects/post-quantum-cryptography/post-quantum-cryptography-standardization/evaluation-criteria/security-(evaluation-criteria)
+
+NIST's cost criteria cover object sizes, all three operations and failures;
+key reuse and application requirements change the important tradeoffs:
+https://csrc.nist.gov/projects/post-quantum-cryptography/post-quantum-cryptography-standardization/evaluation-criteria/cost-(evaluation-criteria)
+
+The original minimum-acceptability rules separated entry into public evaluation
+from eventual selection. They are historical submission rules, not Crucible's
+policy or an instruction to copy every old format requirement:
+https://csrc.nist.gov/projects/post-quantum-cryptography/post-quantum-cryptography-standardization/minimum-acceptability-requirements
+
+ML-KEM reference: FIPS 203, Table 3 (byte sizes), Table 1 (conditional modeled
+failure estimates), and Section 8 (categories). The local derivative is distinct:
+https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.203.pdf
+
+Frodo reference: 2025-09-29 specification, Annex A; salted construction and
+unstructured-lattice motivation in the 2025 paper. No older unsalted CT substitution:
+https://frodokem.org/files/FrodoKEM_standard_proposal_20250929.pdf
+https://cic.iacr.org/p/2/3/25
+
+HQC: exact 2025-08-22 specification corresponding to the recorded implementation;
+not a claim that it supersedes newer work or that its failures were re-proved:
+https://pqc-hqc.org/doc/hqc_specifications_2025_08_22.pdf
+
+Classic McEliece: published byte-size table, also accessible through the project's
+cache when its primary host is unavailable; pinned implementation receipt remains
+the source of the timings used above, not this website's speed comparisons:
+https://classic.mceliece.org/impl.html
+https://classic-mceliece-org.viacache.net/impl.html
+
+SIKE historical failure control: Castryck and Decru, EUROCRYPT 2023 / ePrint
+2022/975. Their reported attack applies to SIDH and SIKE's auxiliary structure;
+do not generalize it to every isogeny construction. No attack was rerun here:
+https://eprint.iacr.org/2022/975
+
+This adapts some evaluation principles; it does not make a one-hour assessment
+equivalent to NIST standardization, years of cryptanalysis, or production approval.

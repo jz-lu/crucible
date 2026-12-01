@@ -116,6 +116,10 @@ _REFERENCES = {
             "a security lower bound or a measured runtime; fixed-group preprocessing needs separate accounting."),
         "quantum": _shor_metric("finite-field discrete logarithms"),
     },
+    ("rsa-kem", "5"): {
+        "classical": _metric("Frozen balanced-factor rho and normalized number-field-sieve reference, inherited as a parameter-size heuristic only. Other factoring and inversion routes, finite-size costs and KDF security are outside this reference. New keys do not use the archived structured-prime sampler."),
+        "quantum": _shor_metric("integer factorization"),
+    },
     ("rsa-kem", "4"): {
         "classical": _metric(
             "Every configuration has a frozen balanced-factor rho and normalized number-field-sieve "

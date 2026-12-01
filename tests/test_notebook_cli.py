@@ -24,9 +24,10 @@ def connected_cli(system, tmp_path, monkeypatch, request):
     state = {"requests": [], "lose_once": False, "bad_hash": False}
 
     class Reply(BytesIO):
-        def __init__(self, data, url):
+        def __init__(self, data, url, headers):
             super().__init__(data)
             self.url = url
+            self.headers = headers
 
     class Transport:
         def open(self, request, timeout):
@@ -47,7 +48,7 @@ def connected_cli(system, tmp_path, monkeypatch, request):
                 body = result.json()
                 body["publication"]["content_sha256"] = "f" * 64
                 data = cli.encode(body)
-            return Reply(data, request.full_url)
+            return Reply(data, request.full_url, result.headers)
 
     original = cli.Client.__init__
     def initialize(self, *args, **kwargs):
@@ -61,6 +62,21 @@ def connected_cli(system, tmp_path, monkeypatch, request):
 
 def output(capsys):
     return json.loads(capsys.readouterr().out)
+
+
+def test_cli_storage_and_history_read_pages_without_body_downloads(connected_cli, capsys):
+    _, owner, invoke, state, _, _ = connected_cli
+    first = create(owner)
+    revise(owner, first)
+    assert invoke('storage') == 0
+    assert output(capsys)['limit_bytes'] == 256 * 1024 * 1024
+    assert invoke('history', first['id'], '--limit', 1) == 0
+    page = output(capsys)
+    assert [item['revision'] for item in page['revisions']] == [2]
+    assert page['next_before'] == 2 and 'content' not in page['revisions'][0]
+    assert invoke('history', first['id'], '--before', 2) == 0
+    assert [item['revision'] for item in output(capsys)['revisions']] == [1]
+    assert all(method == 'GET' for method, *_ in state['requests'])
 
 
 @pytest.mark.parametrize("connected_cli", [("notes:read", *machine_auth.NOTEBOOK_SCOPES)], indirect=True)

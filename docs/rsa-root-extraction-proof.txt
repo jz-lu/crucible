@@ -1,0 +1,117 @@
+## 12. Factor-base roots with a proved failure budget
+
+This stage still belongs in the main RSA note. It establishes the finite root-extraction ingredient of factor-base setup; it does not yet assemble or price the complete prime-power sieve. The Cantor–Zassenhaus family supplies the algorithmic idea. The following bounded variant, probability argument and conservative RAM account are specified explicitly.
+
+### 12.1 Contract and algorithm
+
+The caller supplies a known prime p and a resident, reduced, monic polynomial f of degree at most d>=1. Let k>=2 be a public bit capacity for p. Prime generation/certification and reducing the original integer coefficients modulo p are caller work. A composite p does not satisfy this contract.
+
+For p=2, evaluate f at zero and one. For odd p, compute
+
+    g = gcd(f, X^p-X).
+
+Compute the power modulo f; do not write a degree-p polynomial. Every element of F_p satisfies X^p-X=0, and its derivative is -1. Thus g is exactly the product of the distinct linear factors of f, even if f has repeated or inseparable factors.
+
+Recursively process this squarefree, completely split g. A degree-zero factor contributes no root and a monic linear factor X+c contributes -c. For a factor q of degree at least two, make at most t trials:
+
+1. Sample d independent uniform coefficients in F_p to form a polynomial A of degree below d.
+2. Compute q_0=gcd(q,A), and q_rest=q/q_0.
+3. If q_rest has positive degree, compute q_+=gcd(q_rest,A^((p-1)/2)-1), with the power reduced modulo q_rest, and q_-=q_rest/q_+.
+4. Retain the positive-degree factors among q_0,q_+,q_-. If there is more than one, recurse on them. Otherwise retry.
+
+Exhausting t trials returns explicit failure. Exact polynomial divisions ensure that successful splits preserve the entire root set without overlap. At most d-1 non-linear nodes can split successfully, since each increases the number of nonempty factors and there are at most d roots. Including a possible final failed node, at most (d-1)t splitting trials are made.
+
+### 12.2 Proved probability, without a root-distribution heuristic
+
+Fix any two distinct roots x,y of q. Evaluation of the first two random coefficients at x and y has determinant y-x!=0; after conditioning on all remaining coefficients, (A(x),A(y)) is exactly uniform on F_p^2. This is an algebraic bijection, not an independence assumption about the roots.
+
+Euler's criterion partitions field elements into zero, nonzero squares and nonsquares, with probabilities 1/p, (p-1)/(2p) and (p-1)/(2p). The two chosen roots are separated whenever their classes differ. Consequently a trial splits with probability at least
+
+\[
+1-\left({1\over p^2}+2{(p-1)^2\over4p^2}\right)
+={p^2+2p-3\over2p^2}\ge {1\over2}.
+\]
+
+Keeping the zero class in the algorithm matters: the stated constant is not derived by ignoring possible zero evaluations. With fresh independent samples, the conditional probability of t failed trials at any node is at most 2^-t. A union bound over at most d-1 nodes and Q calls gives Q(d-1)2^-t. No average root count or random-polynomial hypothesis for f is needed.
+
+Each coefficient is sampled by at most r rejection draws of bitlength(p) independent bits; accept values below p. The acceptance probability is at least one half. Conditional on acceptance within the cap, every field value has equal probability. The probability of exhausting one coefficient's draws is at most 2^-r. There are at most Q(d-1)t d coefficient requests. Coupling to unlimited rejection sampling and taking a union bound gives total failure at most
+
+\[
+\varepsilon_{\rm roots}\le
+\min\{1,\ Q(d-1)2^{-t}+Q(d-1)t d\,2^{-r}\}.
+\]
+
+The machine contract here explicitly uses independent uniform tape bits, each consumed bit charged one operation, as do the existing bounded coding-attack samplers. This defines the randomized experiment; a deterministic pseudorandom test seed is not a proof of that distribution. No randomness source or hash is treated as free.
+
+### 12.3 Translation to finite bit-RAM work
+
+These setup bounds deliberately prioritize an auditable finite envelope over optimized polynomial arithmetic. Let s(v) be the least power of two at least v, and allocate
+
+\[
+S=64s(d+1)^2s(k)
+\]
+
+local bits. Padded coefficient, polynomial and stack slots make their base addresses fixed concatenations. This contains the pending factors, input, at most degree-2d temporaries, Euclidean/powering scratch and output roots. The slot capacity is generous: a depth-first stack needs at most d polynomials of at most d+1 coefficients, and the remaining constant number of work arrays fit within the 64 banks.
+
+Set a=max(bitlength(S),bitlength(t),bitlength(r)). The extra sentinel bit in bitlength(S) allows the clearing loop to reach S without wrapping. Include another 32a+64 scratch bits for address/control registers. The exponent loop and all polynomial/stack indices fit this width.
+
+A coefficient action means one field arithmetic operation, a coefficient zero test, a coefficient transfer, or one bounded bookkeeping step. Allocate
+
+\[
+I=\operatorname{MODPOW}(k,k)+64(k+a+1)
+\]
+
+bit operations per action, using the existing finite MODPOW account. Inversion of a nonzero field element uses exponent p-2; its exponent fits k bits, and its work is at most MODPOW(k,k). This dominates the declared modular addition/multiplication accounts for k>=2. The bound deliberately charges even an ordinary coefficient multiplication as if it were an inversion.
+
+The extra 64(k+a+1) permits six k-bit transfers, a k-bit zero test, one a-bit address addition, two counter increment/comparison allowances, and further branches/register bookkeeping: these use at most 7k+48a+32 under the existing primitive bounds. The polynomial loops access padded slots; products/remainders require only indices such as i+j or i+offset, not a hidden arbitrary-address multiplication. Fixed register moves keep the original model's meaning.
+
+Here is a conservative coefficient-action census:
+
+- Polynomial long division, numerator degree at most 2d and divisor degree at most d, uses at most 16(d+1)^3 actions. There are at most 2d+1 leading-term cancellations. Each has at most d+1 multiply/subtract updates, at most a full 2d+1-coefficient degree scan, and bounded quotient/loop work. Leading-coefficient inversion, setup and the final scan fit the stated margin.
+- A polynomial product followed by reduction costs at most 32(d+1)^3 actions: at most (d+1)^2 coefficient multiply/add pairs, clearing/scan work, and the preceding division bound.
+- Binary exponentiation with at most k exponent bits costs at most 128(k+1)(d+1)^3 actions, including initialization and exponent control.
+- A monic polynomial gcd costs at most 32(d+1)^4 actions: at most d+1 divisions because degrees strictly decrease, followed by normalization, scans and control.
+
+For d>=1 these inequalities also cover the constant and linear boundary cases. One initial root-extraction block, including final root verification, or one split trial with powering, two gcds, exact quotient divisions and stack movement fits
+
+\[
+C=256(d+1)^3(k+d+2)
+\]
+
+coefficient actions. For the split block, the preceding terms total at most
+(d+1)^3[128(k+1)+64(d+1)+64], which is below C. The initial extraction and final at-most-d root evaluations also fit one such block.
+
+For each split trial, the bounded coefficient sampler costs at most
+
+\[
+J=d\{r[9k+16(a+1)]+2k+32(a+1)\}+32(a+1).
+\]
+
+A draw charges up to k random bits, an 8k comparison and a 16(a+1) counter/control allowance. The remaining terms cover coefficient storage, the outer coefficient loop and initialization/final tests. Draw only bitlength(p) random bits, even when k is a larger public capacity; otherwise the half-acceptance argument could fail.
+
+Initialize the writable work banks with the same short-counter argument as the progression component, leaving the resident input slots untouched. Their capacity is at most S; conservatively charge 8S+64(a+k+d+1) operations. Consequently
+
+\[
+W_{\rm call}=[1+(d-1)t]CI+(d-1)tJ+
+8S+64(a+k+d+1).
+\]
+
+For Q calls add their budgets and 16Q(v+1)+8v+8 outer-loop work, where v=max(1,bitlength(Q)). Peak reused local storage is S+32a+64+v bits. Reading or reducing the original integer polynomial, constructing the list of primes, retaining all returned roots and generating prime-power lifts remain additional work/storage.
+
+This is a conservative constructive account, not a lower bound or a model of a particular computer-algebra library. Its relatively large polynomial constants occur in setup, not per sieve cell.
+
+### 12.4 Capacity example and executable witnesses
+
+For degree capacity d=9, prime capacity k=71, Q=2^70 and t=r=128, the checker reports a root-extraction-only budget of approximately 2^130.14 bit operations. Its proven total failure bound is below 2^-44.8. Q is deliberately a crude upper capacity for calls, not a claim that there are 2^70 primes or roots. The reused local allocation is about 2^21 bits; retaining the factor base is additional.
+
+This number does not factor a 3072-bit modulus and is not an RSA security estimate. It prices one bounded setup subroutine, with no root-density or smoothness hypothesis. The chosen finite capacity shows that this particular part can be given an elementary account; it does not establish the total competitive bound.
+
+Run:
+
+    python scripts/check_ram_poly_roots.py --check docs/evidence/ram-poly-roots-20261130.json
+
+The arithmetic witness checks 864 polynomials and 80 completely split cases against exhaustive root sets, including repeated/inseparable cases. It checks both explicit exhaustion outcomes. Full small-field enumerations verify the pair-evaluation probabilities and uniformity of capped rejection sampling.
+
+This checker counts finite-field operations and coefficient tests, not every elementary bit instruction. The written translation supplies the bit-RAM envelope; the earlier primitive accounts supply its arithmetic expansions. No independent review or proof-assistant certification is claimed.
+
+The algorithmic background is the Cantor–Zassenhaus family, also discussed by Elia–Schipani and implemented in FLINT. The exact three-class probability, capped sampling failure and finite constants above are derived here rather than imported from an asymptotic statement. Prime-power lifting and repeated/ramified-root handling are still separate obligations before this can be integrated into relation collection.

@@ -1,0 +1,157 @@
+{
+  "status": "Offline raw-trace consistency audit, not independent execution, full-RAM proof or capped-worker trial",
+  "resource_export_sha256": "2eefaa18cf4f065e65adfb5ebd9c844cf3d6267d3526cafafcfdf1c71b6e0c1f",
+  "instrument": "linux-massif-worker-v2",
+  "anchors": [
+    {
+      "scheme": "ml-kem",
+      "release": "fips203-oqs016-v1",
+      "configuration": "5c2dd90f8c8f2afbc7633ebf016401d09003588812c78a11fcb2b2614205e1f2",
+      "record": "evidence/runs/linux-reference-v2/5c2dd90f8c8f2afbc7633ebf016401d09003588812c78a11fcb2b2614205e1f2/memory-v2/memory.json.gz",
+      "record_file_sha256": "1737f91fe832aa7ab75c910e621c2e43b8e437a2ea80f3ed0e4ab1686c2ae03e",
+      "comparison_profile": "421032b9b79a97eb201a0570364f2bbe658876051d6b8ff6d488f447d01c7776",
+      "operations": {
+        "decapsulate": {
+          "max_observed_bytes": 20904,
+          "measured": 2,
+          "planned": 2
+        },
+        "encapsulate": {
+          "max_observed_bytes": 20992,
+          "measured": 2,
+          "planned": 2
+        },
+        "keygen": {
+          "max_observed_bytes": 17304,
+          "measured": 2,
+          "planned": 2
+        }
+      },
+      "audit": {
+        "attempts": 6,
+        "measured": 6,
+        "verification": "Offline consistency check; not independent reproduction"
+      }
+    },
+    {
+      "scheme": "frodokem",
+      "release": "salted-oqs016-v1",
+      "configuration": "e9fa4d120e370b94c6ee9b0451354dd0134ee6f2d7409862bc5c8bb29f85fb55",
+      "record": "evidence/runs/linux-reference-v2/e9fa4d120e370b94c6ee9b0451354dd0134ee6f2d7409862bc5c8bb29f85fb55/memory-v2/memory.json.gz",
+      "record_file_sha256": "0d1b72d240e6d70423dbe18f70ad7763dd1000de196e0bb35368138005219f76",
+      "comparison_profile": "421032b9b79a97eb201a0570364f2bbe658876051d6b8ff6d488f447d01c7776",
+      "operations": {
+        "decapsulate": {
+          "max_observed_bytes": 114904,
+          "measured": 2,
+          "planned": 2
+        },
+        "encapsulate": {
+          "max_observed_bytes": 84016,
+          "measured": 2,
+          "planned": 2
+        },
+        "keygen": {
+          "max_observed_bytes": 72264,
+          "measured": 2,
+          "planned": 2
+        }
+      },
+      "audit": {
+        "attempts": 6,
+        "measured": 6,
+        "verification": "Offline consistency check; not independent reproduction"
+      }
+    },
+    {
+      "scheme": "sntrup",
+      "release": "1",
+      "configuration": "d8410a958856850c4a2498716df3556c78979d8155a4136345c5f5b2628d941b",
+      "record": "evidence/runs/linux-reference-v2/d8410a958856850c4a2498716df3556c78979d8155a4136345c5f5b2628d941b/memory-v2/memory.json.gz",
+      "record_file_sha256": "627b1edf0f693475207385cce5b0b1788314fa3506efa591fc802f6c08b650a8",
+      "comparison_profile": "421032b9b79a97eb201a0570364f2bbe658876051d6b8ff6d488f447d01c7776",
+      "operations": {
+        "decapsulate": {
+          "max_observed_bytes": 42384,
+          "measured": 2,
+          "planned": 2
+        },
+        "encapsulate": {
+          "max_observed_bytes": 30376,
+          "measured": 2,
+          "planned": 2
+        },
+        "keygen": {
+          "max_observed_bytes": 29184,
+          "measured": 2,
+          "planned": 2
+        }
+      },
+      "audit": {
+        "attempts": 6,
+        "measured": 6,
+        "verification": "Offline consistency check; not independent reproduction"
+      }
+    },
+    {
+      "scheme": "hqc",
+      "release": "20250822-oqs016-v1",
+      "configuration": "40202e464d505121ebda50aef89dbe3ae836e7d87be2c1bf7dbb21c5ca0f2e73",
+      "record": "evidence/runs/linux-reference-v2/40202e464d505121ebda50aef89dbe3ae836e7d87be2c1bf7dbb21c5ca0f2e73/memory-v2/memory.json.gz",
+      "record_file_sha256": "e3c59645fef70152ba12345c65ee72a9d10d2ae0e0955bf3266d6c408481cc84",
+      "comparison_profile": "421032b9b79a97eb201a0570364f2bbe658876051d6b8ff6d488f447d01c7776",
+      "operations": {
+        "decapsulate": {
+          "max_observed_bytes": 77712,
+          "measured": 2,
+          "planned": 2
+        },
+        "encapsulate": {
+          "max_observed_bytes": 70792,
+          "measured": 2,
+          "planned": 2
+        },
+        "keygen": {
+          "max_observed_bytes": 61984,
+          "measured": 2,
+          "planned": 2
+        }
+      },
+      "audit": {
+        "attempts": 6,
+        "measured": 6,
+        "verification": "Offline consistency check; not independent reproduction"
+      }
+    },
+    {
+      "scheme": "classic-mceliece",
+      "release": "20221023-oqs016-v1",
+      "configuration": "75c7b10d4c674ac52bcbfbb057d7a7719cca54ce50236ef0f7b4514f2ee558dc",
+      "record": "evidence/runs/linux-reference-v2/75c7b10d4c674ac52bcbfbb057d7a7719cca54ce50236ef0f7b4514f2ee558dc/memory-v2/memory.json.gz",
+      "record_file_sha256": "1ebab016f1bbdac2e4b22acf90c9f68f98c7322b81d20e42b16a7fe198aa52fa",
+      "comparison_profile": "421032b9b79a97eb201a0570364f2bbe658876051d6b8ff6d488f447d01c7776",
+      "operations": {
+        "decapsulate": {
+          "max_observed_bytes": 36416,
+          "measured": 2,
+          "planned": 2
+        },
+        "encapsulate": {
+          "max_observed_bytes": 273216,
+          "measured": 2,
+          "planned": 2
+        },
+        "keygen": {
+          "max_observed_bytes": 697696,
+          "measured": 2,
+          "planned": 2
+        }
+      },
+      "audit": {
+        "attempts": 6,
+        "measured": 6,
+        "verification": "Offline consistency check; not independent reproduction"
+      }
+    }
+  ]
+}

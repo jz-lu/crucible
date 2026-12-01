@@ -1,0 +1,676 @@
+{
+  "format": "crucible-finite-gnfs-smoothness-hypothesis-v1",
+  "checks": {
+    "exact_dickman_segment_points": 257,
+    "positive_refined_enclosures": 77,
+    "primitive_lower_bounds": 88
+  },
+  "examples": [
+    {
+      "kind": "conditional-finite-gnfs-smoothness-tail-model",
+      "parameters": {
+        "modulus_bits": 3072,
+        "degree": 9,
+        "bound_log2": 70,
+        "side_log2": 70,
+        "discount_bits": 0,
+        "extra_rows": 0,
+        "dickman_mesh": 1024,
+        "dickman_precision": 192
+      },
+      "hypothesis_id": "gnfs-smooth-tail-v1",
+      "primitive_trials_lower": 807632888907452450894019765911156232780766,
+      "quota_upper": 347390334044640589804,
+      "rational_norm_bits": 379,
+      "algebraic_norm_bits": 952,
+      "rho_rational_interval": [
+        "342854301415896255132800053143272574507107996678139297/3138550867693340381917894711603833208051177722232017256448",
+        "174053514384017318093245983992885383620466823975617951/1569275433846670190958947355801916604025588861116008628224"
+      ],
+      "rho_algebraic_interval": [
+        "74251862418583208707346827502257996855419/3138550867693340381917894711603833208051177722232017256448",
+        "78363943426352602489176295498355652687579/3138550867693340381917894711603833208051177722232017256448"
+      ],
+      "joint_density_lower_in_model": "25457570418352586948219160290297991769748699370160600753212107619198980576393334730486051300443/9850501549098619803069760025035903451269934817616361666987073351061430442874302652853566563721228910201656997576704",
+      "mean_lower_in_model": "10280185570769501334601249009135070522351085007890823810692627680653658001517833096175297303129782396875707323201359835774008070208839669/4925250774549309901534880012517951725634967408808180833493536675530715221437151326426783281860614455100828498788352",
+      "log2_mean_lower_in_model": 70.82208721197696,
+      "log2_quota_upper": 68.23511951011488,
+      "log2_mean_over_quota": 2.586967701862079,
+      "conditional_shortage_bound": "50632491944943125947478523722318476707751887091921202387027652205697444460819357453959869714638578442304105529778365800272515022980875419875103832033537045352565058289734994342305897583910500256177273043884370500246785106214607329962055313366332735488/73431206788627395977532816523914109749437076859671495273145224888263443426261658376263149746793804724333587867124424194426575378100738612434602128217383025645935960462741712870942604940401095841404288555481310005324288575220970309859479974614677416425165244408492156108921",
+      "log2_conditional_shortage_bound": -70.29681981231249,
+      "base_collection_log2_work": 155.68075875048683,
+      "base_collection_log2_memory": 86.77459297419843,
+      "full_attack_bound": null,
+      "limits": [
+        "The finite lower-tail comparison is an assumption, motivated by the conventional GNFS smoothness heuristic.",
+        "Discount bits are explicit sensitivity parameters, not a proved approximation error.",
+        "Dickman enclosures certify numerical evaluation only; they do not prove actual polynomial-value smoothness.",
+        "Extra rows change the required yield; their construction and retention costs are not included in the base collector.",
+        "Character behavior, full solver, square-root recovery and useful factor probability remain separate."
+      ]
+    },
+    {
+      "kind": "conditional-finite-gnfs-smoothness-tail-model",
+      "parameters": {
+        "modulus_bits": 3072,
+        "degree": 9,
+        "bound_log2": 70,
+        "side_log2": 70,
+        "discount_bits": 2,
+        "extra_rows": 0,
+        "dickman_mesh": 1024,
+        "dickman_precision": 192
+      },
+      "hypothesis_id": "gnfs-smooth-tail-v1",
+      "primitive_trials_lower": 807632888907452450894019765911156232780766,
+      "quota_upper": 347390334044640589804,
+      "rational_norm_bits": 379,
+      "algebraic_norm_bits": 952,
+      "rho_rational_interval": [
+        "342854301415896255132800053143272574507107996678139297/3138550867693340381917894711603833208051177722232017256448",
+        "174053514384017318093245983992885383620466823975617951/1569275433846670190958947355801916604025588861116008628224"
+      ],
+      "rho_algebraic_interval": [
+        "74251862418583208707346827502257996855419/3138550867693340381917894711603833208051177722232017256448",
+        "78363943426352602489176295498355652687579/3138550867693340381917894711603833208051177722232017256448"
+      ],
+      "joint_density_lower_in_model": "25457570418352586948219160290297991769748699370160600753212107619198980576393334730486051300443/39402006196394479212279040100143613805079739270465446667948293404245721771497210611414266254884915640806627990306816",
+      "mean_lower_in_model": "10280185570769501334601249009135070522351085007890823810692627680653658001517833096175297303129782396875707323201359835774008070208839669/19701003098197239606139520050071806902539869635232723333974146702122860885748605305707133127442457820403313995153408",
+      "log2_mean_lower_in_model": 68.82208721197696,
+      "log2_quota_upper": 68.23511951011488,
+      "log2_mean_over_quota": 0.5869677018620791,
+      "conditional_shortage_bound": "202529967779772503789914094889273906831007548367684809548110608822789777843277429815839478858554313769216422119113463201090060091923501679500415328134148181410260233158939977369223590335642001024709092175537482000987140424858429319848221253465330941952/11807797042569261151350132022811576346674296786368982365488549008809548204931008421695636261870113113421785114721558632891375052406424216561344306872934184550488529189142732956861766972483571359540798475481948422898635364274810381875439175531445500944341656957593279643769",
+      "log2_conditional_shortage_bound": -65.66016633156721,
+      "base_collection_log2_work": 155.68075875048683,
+      "base_collection_log2_memory": 86.77459297419843,
+      "full_attack_bound": null,
+      "limits": [
+        "The finite lower-tail comparison is an assumption, motivated by the conventional GNFS smoothness heuristic.",
+        "Discount bits are explicit sensitivity parameters, not a proved approximation error.",
+        "Dickman enclosures certify numerical evaluation only; they do not prove actual polynomial-value smoothness.",
+        "Extra rows change the required yield; their construction and retention costs are not included in the base collector.",
+        "Character behavior, full solver, square-root recovery and useful factor probability remain separate."
+      ]
+    },
+    {
+      "kind": "conditional-finite-gnfs-smoothness-tail-model",
+      "parameters": {
+        "modulus_bits": 3072,
+        "degree": 9,
+        "bound_log2": 70,
+        "side_log2": 70,
+        "discount_bits": 4,
+        "extra_rows": 0,
+        "dickman_mesh": 1024,
+        "dickman_precision": 192
+      },
+      "hypothesis_id": "gnfs-smooth-tail-v1",
+      "primitive_trials_lower": 807632888907452450894019765911156232780766,
+      "quota_upper": 347390334044640589804,
+      "rational_norm_bits": 379,
+      "algebraic_norm_bits": 952,
+      "rho_rational_interval": [
+        "342854301415896255132800053143272574507107996678139297/3138550867693340381917894711603833208051177722232017256448",
+        "174053514384017318093245983992885383620466823975617951/1569275433846670190958947355801916604025588861116008628224"
+      ],
+      "rho_algebraic_interval": [
+        "74251862418583208707346827502257996855419/3138550867693340381917894711603833208051177722232017256448",
+        "78363943426352602489176295498355652687579/3138550867693340381917894711603833208051177722232017256448"
+      ],
+      "joint_density_lower_in_model": "25457570418352586948219160290297991769748699370160600753212107619198980576393334730486051300443/157608024785577916849116160400574455220318957081861786671793173616982887085988842445657065019539662563226511961227264",
+      "mean_lower_in_model": "10280185570769501334601249009135070522351085007890823810692627680653658001517833096175297303129782396875707323201359835774008070208839669/78804012392788958424558080200287227610159478540930893335896586808491443542994421222828532509769831281613255980613632",
+      "log2_mean_lower_in_model": 66.82208721197696,
+      "log2_quota_upper": 68.23511951011488,
+      "log2_mean_over_quota": -1.4130322981379209,
+      "conditional_shortage_bound": "1",
+      "log2_conditional_shortage_bound": 0.0,
+      "base_collection_log2_work": 155.68075875048683,
+      "base_collection_log2_memory": 86.77459297419843,
+      "full_attack_bound": null,
+      "limits": [
+        "The finite lower-tail comparison is an assumption, motivated by the conventional GNFS smoothness heuristic.",
+        "Discount bits are explicit sensitivity parameters, not a proved approximation error.",
+        "Dickman enclosures certify numerical evaluation only; they do not prove actual polynomial-value smoothness.",
+        "Extra rows change the required yield; their construction and retention costs are not included in the base collector.",
+        "Character behavior, full solver, square-root recovery and useful factor probability remain separate."
+      ]
+    },
+    {
+      "kind": "conditional-finite-gnfs-smoothness-tail-model",
+      "parameters": {
+        "modulus_bits": 3072,
+        "degree": 9,
+        "bound_log2": 68,
+        "side_log2": 68,
+        "discount_bits": 0,
+        "extra_rows": 0,
+        "dickman_mesh": 1024,
+        "dickman_precision": 192
+      },
+      "hypothesis_id": "gnfs-smooth-tail-v1",
+      "primitive_trials_lower": 50477055538610799965524713138061425178557,
+      "quota_upper": 89481891752367233884,
+      "rational_norm_bits": 377,
+      "algebraic_norm_bits": 934,
+      "rho_rational_interval": [
+        "470917766741217808567367110266844498472513933463755289/6277101735386680763835789423207666416102355444464034512896",
+        "478387291578780232524016038588892195368898586188888745/6277101735386680763835789423207666416102355444464034512896"
+      ],
+      "rho_algebraic_interval": [
+        "42920144677707403336309568392738470523597/3138550867693340381917894711603833208051177722232017256448",
+        "90657637346017100014978247281934164454325/6277101735386680763835789423207666416102355444464034512896"
+      ],
+      "joint_density_lower_in_model": "20211858679835935962200475056269611592137729868068590245115345265282190050255082676089708054533/19701003098197239606139520050071806902539869635232723333974146702122860885748605305707133127442457820403313995153408",
+      "mean_lower_in_model": "1020235113120631302877039011790709919237648679800590298530161415592660937819227503900210149755258258858572370030918493266353690618248881/19701003098197239606139520050071806902539869635232723333974146702122860885748605305707133127442457820403313995153408",
+      "log2_mean_lower_in_model": 65.48919446929096,
+      "log2_quota_upper": 66.27822955984821,
+      "log2_mean_over_quota": -0.7890350905572632,
+      "conditional_shortage_bound": "1",
+      "log2_conditional_shortage_bound": 0.0,
+      "base_collection_log2_work": 151.64817809433993,
+      "base_collection_log2_memory": 84.80108439220416,
+      "full_attack_bound": null,
+      "limits": [
+        "The finite lower-tail comparison is an assumption, motivated by the conventional GNFS smoothness heuristic.",
+        "Discount bits are explicit sensitivity parameters, not a proved approximation error.",
+        "Dickman enclosures certify numerical evaluation only; they do not prove actual polynomial-value smoothness.",
+        "Extra rows change the required yield; their construction and retention costs are not included in the base collector.",
+        "Character behavior, full solver, square-root recovery and useful factor probability remain separate."
+      ]
+    },
+    {
+      "kind": "conditional-finite-gnfs-smoothness-tail-model",
+      "parameters": {
+        "modulus_bits": 3072,
+        "degree": 9,
+        "bound_log2": 68,
+        "side_log2": 68,
+        "discount_bits": 2,
+        "extra_rows": 0,
+        "dickman_mesh": 1024,
+        "dickman_precision": 192
+      },
+      "hypothesis_id": "gnfs-smooth-tail-v1",
+      "primitive_trials_lower": 50477055538610799965524713138061425178557,
+      "quota_upper": 89481891752367233884,
+      "rational_norm_bits": 377,
+      "algebraic_norm_bits": 934,
+      "rho_rational_interval": [
+        "470917766741217808567367110266844498472513933463755289/6277101735386680763835789423207666416102355444464034512896",
+        "478387291578780232524016038588892195368898586188888745/6277101735386680763835789423207666416102355444464034512896"
+      ],
+      "rho_algebraic_interval": [
+        "42920144677707403336309568392738470523597/3138550867693340381917894711603833208051177722232017256448",
+        "90657637346017100014978247281934164454325/6277101735386680763835789423207666416102355444464034512896"
+      ],
+      "joint_density_lower_in_model": "20211858679835935962200475056269611592137729868068590245115345265282190050255082676089708054533/78804012392788958424558080200287227610159478540930893335896586808491443542994421222828532509769831281613255980613632",
+      "mean_lower_in_model": "1020235113120631302877039011790709919237648679800590298530161415592660937819227503900210149755258258858572370030918493266353690618248881/78804012392788958424558080200287227610159478540930893335896586808491443542994421222828532509769831281613255980613632",
+      "log2_mean_lower_in_model": 63.489194469290965,
+      "log2_quota_upper": 66.27822955984821,
+      "log2_mean_over_quota": -2.789035090557263,
+      "conditional_shortage_bound": "1",
+      "log2_conditional_shortage_bound": 0.0,
+      "base_collection_log2_work": 151.64817809433993,
+      "base_collection_log2_memory": 84.80108439220416,
+      "full_attack_bound": null,
+      "limits": [
+        "The finite lower-tail comparison is an assumption, motivated by the conventional GNFS smoothness heuristic.",
+        "Discount bits are explicit sensitivity parameters, not a proved approximation error.",
+        "Dickman enclosures certify numerical evaluation only; they do not prove actual polynomial-value smoothness.",
+        "Extra rows change the required yield; their construction and retention costs are not included in the base collector.",
+        "Character behavior, full solver, square-root recovery and useful factor probability remain separate."
+      ]
+    },
+    {
+      "kind": "conditional-finite-gnfs-smoothness-tail-model",
+      "parameters": {
+        "modulus_bits": 3072,
+        "degree": 9,
+        "bound_log2": 68,
+        "side_log2": 68,
+        "discount_bits": 4,
+        "extra_rows": 0,
+        "dickman_mesh": 1024,
+        "dickman_precision": 192
+      },
+      "hypothesis_id": "gnfs-smooth-tail-v1",
+      "primitive_trials_lower": 50477055538610799965524713138061425178557,
+      "quota_upper": 89481891752367233884,
+      "rational_norm_bits": 377,
+      "algebraic_norm_bits": 934,
+      "rho_rational_interval": [
+        "470917766741217808567367110266844498472513933463755289/6277101735386680763835789423207666416102355444464034512896",
+        "478387291578780232524016038588892195368898586188888745/6277101735386680763835789423207666416102355444464034512896"
+      ],
+      "rho_algebraic_interval": [
+        "42920144677707403336309568392738470523597/3138550867693340381917894711603833208051177722232017256448",
+        "90657637346017100014978247281934164454325/6277101735386680763835789423207666416102355444464034512896"
+      ],
+      "joint_density_lower_in_model": "20211858679835935962200475056269611592137729868068590245115345265282190050255082676089708054533/315216049571155833698232320801148910440637914163723573343586347233965774171977684891314130039079325126453023922454528",
+      "mean_lower_in_model": "1020235113120631302877039011790709919237648679800590298530161415592660937819227503900210149755258258858572370030918493266353690618248881/315216049571155833698232320801148910440637914163723573343586347233965774171977684891314130039079325126453023922454528",
+      "log2_mean_lower_in_model": 61.489194469290965,
+      "log2_quota_upper": 66.27822955984821,
+      "log2_mean_over_quota": -4.789035090557263,
+      "conditional_shortage_bound": "1",
+      "log2_conditional_shortage_bound": 0.0,
+      "base_collection_log2_work": 151.64817809433993,
+      "base_collection_log2_memory": 84.80108439220416,
+      "full_attack_bound": null,
+      "limits": [
+        "The finite lower-tail comparison is an assumption, motivated by the conventional GNFS smoothness heuristic.",
+        "Discount bits are explicit sensitivity parameters, not a proved approximation error.",
+        "Dickman enclosures certify numerical evaluation only; they do not prove actual polynomial-value smoothness.",
+        "Extra rows change the required yield; their construction and retention costs are not included in the base collector.",
+        "Character behavior, full solver, square-root recovery and useful factor probability remain separate."
+      ]
+    },
+    {
+      "kind": "conditional-finite-gnfs-smoothness-tail-model",
+      "parameters": {
+        "modulus_bits": 3072,
+        "degree": 9,
+        "bound_log2": 68,
+        "side_log2": 69,
+        "discount_bits": 0,
+        "extra_rows": 0,
+        "dickman_mesh": 1024,
+        "dickman_precision": 192
+      },
+      "hypothesis_id": "gnfs-smooth-tail-v1",
+      "primitive_trials_lower": 201908222154443199942379082761029669347063,
+      "quota_upper": 89481891752367233884,
+      "rational_norm_bits": 378,
+      "algebraic_norm_bits": 943,
+      "rho_rational_interval": [
+        "225632071751833605601355812807857789835626083780096961/3138550867693340381917894711603833208051177722232017256448",
+        "114612372676541041182180378689546076196601932521420557/1569275433846670190958947355801916604025588861116008628224"
+      ],
+      "rho_algebraic_interval": [
+        "49932945852780072540115349012110607339913/6277101735386680763835789423207666416102355444464034512896",
+        "52771684679088641771197916914433926501723/6277101735386680763835789423207666416102355444464034512896"
+      ],
+      "joint_density_lower_in_model": "11266474021434895593549365225676062635169546903849868935642289046496728360361386732509425304393/19701003098197239606139520050071806902539869635232723333974146702122860885748605305707133127442457820403313995153408",
+      "mean_lower_in_model": "2274793739617139957987276301914436515955255629966908580685652300930691110938743814515927810605991735150248348263189349553347710335547759/19701003098197239606139520050071806902539869635232723333974146702122860885748605305707133127442457820403313995153408",
+      "log2_mean_lower_in_model": 66.64602854880997,
+      "log2_quota_upper": 66.27822955984821,
+      "log2_mean_over_quota": 0.36779898896179475,
+      "conditional_shortage_bound": "462017716618112980076882998775391549512535405581507388008153537845234624254286960039991759876067005819067374073863629790744281861286040490502761617116230048108552599983519064265025566553558829112588151351134327142549580584967065658122708688071294976/2701572969635932434804742479066628799868774913319327509197874832488019219476854870892960185011044236744323856624591104376425843725810529280215732780628981394518545632870321696903233443409392283518805758339123891247792047180379173311752358248977004283433788270051325377",
+      "log2_conditional_shortage_bound": -62.342485278067784,
+      "base_collection_log2_work": 153.611368781883,
+      "base_collection_log2_memory": 85.11246384945662,
+      "full_attack_bound": null,
+      "limits": [
+        "The finite lower-tail comparison is an assumption, motivated by the conventional GNFS smoothness heuristic.",
+        "Discount bits are explicit sensitivity parameters, not a proved approximation error.",
+        "Dickman enclosures certify numerical evaluation only; they do not prove actual polynomial-value smoothness.",
+        "Extra rows change the required yield; their construction and retention costs are not included in the base collector.",
+        "Character behavior, full solver, square-root recovery and useful factor probability remain separate."
+      ]
+    },
+    {
+      "kind": "conditional-finite-gnfs-smoothness-tail-model",
+      "parameters": {
+        "modulus_bits": 3072,
+        "degree": 9,
+        "bound_log2": 68,
+        "side_log2": 69,
+        "discount_bits": 2,
+        "extra_rows": 0,
+        "dickman_mesh": 1024,
+        "dickman_precision": 192
+      },
+      "hypothesis_id": "gnfs-smooth-tail-v1",
+      "primitive_trials_lower": 201908222154443199942379082761029669347063,
+      "quota_upper": 89481891752367233884,
+      "rational_norm_bits": 378,
+      "algebraic_norm_bits": 943,
+      "rho_rational_interval": [
+        "225632071751833605601355812807857789835626083780096961/3138550867693340381917894711603833208051177722232017256448",
+        "114612372676541041182180378689546076196601932521420557/1569275433846670190958947355801916604025588861116008628224"
+      ],
+      "rho_algebraic_interval": [
+        "49932945852780072540115349012110607339913/6277101735386680763835789423207666416102355444464034512896",
+        "52771684679088641771197916914433926501723/6277101735386680763835789423207666416102355444464034512896"
+      ],
+      "joint_density_lower_in_model": "11266474021434895593549365225676062635169546903849868935642289046496728360361386732509425304393/78804012392788958424558080200287227610159478540930893335896586808491443542994421222828532509769831281613255980613632",
+      "mean_lower_in_model": "2274793739617139957987276301914436515955255629966908580685652300930691110938743814515927810605991735150248348263189349553347710335547759/78804012392788958424558080200287227610159478540930893335896586808491443542994421222828532509769831281613255980613632",
+      "log2_mean_lower_in_model": 64.64602854880997,
+      "log2_quota_upper": 66.27822955984821,
+      "log2_mean_over_quota": -1.6322010110382053,
+      "conditional_shortage_bound": "1",
+      "log2_conditional_shortage_bound": 0.0,
+      "base_collection_log2_work": 153.611368781883,
+      "base_collection_log2_memory": 85.11246384945662,
+      "full_attack_bound": null,
+      "limits": [
+        "The finite lower-tail comparison is an assumption, motivated by the conventional GNFS smoothness heuristic.",
+        "Discount bits are explicit sensitivity parameters, not a proved approximation error.",
+        "Dickman enclosures certify numerical evaluation only; they do not prove actual polynomial-value smoothness.",
+        "Extra rows change the required yield; their construction and retention costs are not included in the base collector.",
+        "Character behavior, full solver, square-root recovery and useful factor probability remain separate."
+      ]
+    },
+    {
+      "kind": "conditional-finite-gnfs-smoothness-tail-model",
+      "parameters": {
+        "modulus_bits": 3072,
+        "degree": 9,
+        "bound_log2": 68,
+        "side_log2": 69,
+        "discount_bits": 4,
+        "extra_rows": 0,
+        "dickman_mesh": 1024,
+        "dickman_precision": 192
+      },
+      "hypothesis_id": "gnfs-smooth-tail-v1",
+      "primitive_trials_lower": 201908222154443199942379082761029669347063,
+      "quota_upper": 89481891752367233884,
+      "rational_norm_bits": 378,
+      "algebraic_norm_bits": 943,
+      "rho_rational_interval": [
+        "225632071751833605601355812807857789835626083780096961/3138550867693340381917894711603833208051177722232017256448",
+        "114612372676541041182180378689546076196601932521420557/1569275433846670190958947355801916604025588861116008628224"
+      ],
+      "rho_algebraic_interval": [
+        "49932945852780072540115349012110607339913/6277101735386680763835789423207666416102355444464034512896",
+        "52771684679088641771197916914433926501723/6277101735386680763835789423207666416102355444464034512896"
+      ],
+      "joint_density_lower_in_model": "11266474021434895593549365225676062635169546903849868935642289046496728360361386732509425304393/315216049571155833698232320801148910440637914163723573343586347233965774171977684891314130039079325126453023922454528",
+      "mean_lower_in_model": "2274793739617139957987276301914436515955255629966908580685652300930691110938743814515927810605991735150248348263189349553347710335547759/315216049571155833698232320801148910440637914163723573343586347233965774171977684891314130039079325126453023922454528",
+      "log2_mean_lower_in_model": 62.646028548809966,
+      "log2_quota_upper": 66.27822955984821,
+      "log2_mean_over_quota": -3.6322010110382053,
+      "conditional_shortage_bound": "1",
+      "log2_conditional_shortage_bound": 0.0,
+      "base_collection_log2_work": 153.611368781883,
+      "base_collection_log2_memory": 85.11246384945662,
+      "full_attack_bound": null,
+      "limits": [
+        "The finite lower-tail comparison is an assumption, motivated by the conventional GNFS smoothness heuristic.",
+        "Discount bits are explicit sensitivity parameters, not a proved approximation error.",
+        "Dickman enclosures certify numerical evaluation only; they do not prove actual polynomial-value smoothness.",
+        "Extra rows change the required yield; their construction and retention costs are not included in the base collector.",
+        "Character behavior, full solver, square-root recovery and useful factor probability remain separate."
+      ]
+    },
+    {
+      "kind": "conditional-finite-gnfs-smoothness-tail-model",
+      "parameters": {
+        "modulus_bits": 3072,
+        "degree": 8,
+        "bound_log2": 68,
+        "side_log2": 68,
+        "discount_bits": 0,
+        "extra_rows": 0,
+        "dickman_mesh": 1024,
+        "dickman_precision": 192
+      },
+      "hypothesis_id": "gnfs-smooth-tail-v1",
+      "primitive_trials_lower": 50477055538610799965524713138061425178557,
+      "quota_upper": 80533702577130510496,
+      "rational_norm_bits": 411,
+      "algebraic_norm_bits": 899,
+      "rho_rational_interval": [
+        "106927225938875812382362781173703775054271802207418865/6277101735386680763835789423207666416102355444464034512896",
+        "54424738090825647412196932994966489220784514785016793/3138550867693340381917894711603833208051177722232017256448"
+      ],
+      "rho_algebraic_interval": [
+        "172477785220901432543641103096787389526323/1569275433846670190958947355801916604025588861116008628224",
+        "363344048824892831356276509095523580560623/3138550867693340381917894711603833208051177722232017256448"
+      ],
+      "joint_density_lower_in_model": "18442571109752222897600752049197261563756741802977887534125290638787299581478101125908804283395/9850501549098619803069760025035903451269934817616361666987073351061430442874302652853566563721228910201656997576704",
+      "mean_lower_in_model": "930926686181741970419172176403343287709427392766486561625378108926241177788702803082436802238313756027792601610187282785515904305161015/9850501549098619803069760025035903451269934817616361666987073351061430442874302652853566563721228910201656997576704",
+      "log2_mean_lower_in_model": 66.35703226975102,
+      "log2_quota_upper": 66.12622646640315,
+      "log2_mean_over_quota": 0.23080580334783463,
+      "conditional_shortage_bound": "9170094764330493981595995387213033847133644944608045628490207427140337397712899242114615267665412085757857485573881946784749393516146573039264694994419671734997622589670360120863056969031708687838987856120419116144206757935410312399955962775532994560/18941830877290746906264843976757371973476122890494936522964648257926201350478414751419380965224195374161136866255714365901180901155874241276894661602389977945648798429606476681203542534728768905888016686578074830679581127774406813799871719428172651575837441566366340561",
+      "log2_conditional_shortage_bound": -60.84127294545806,
+      "base_collection_log2_work": 151.49968489164877,
+      "base_collection_log2_memory": 84.64135847456552,
+      "full_attack_bound": null,
+      "limits": [
+        "The finite lower-tail comparison is an assumption, motivated by the conventional GNFS smoothness heuristic.",
+        "Discount bits are explicit sensitivity parameters, not a proved approximation error.",
+        "Dickman enclosures certify numerical evaluation only; they do not prove actual polynomial-value smoothness.",
+        "Extra rows change the required yield; their construction and retention costs are not included in the base collector.",
+        "Character behavior, full solver, square-root recovery and useful factor probability remain separate."
+      ]
+    },
+    {
+      "kind": "conditional-finite-gnfs-smoothness-tail-model",
+      "parameters": {
+        "modulus_bits": 3072,
+        "degree": 8,
+        "bound_log2": 68,
+        "side_log2": 68,
+        "discount_bits": 2,
+        "extra_rows": 0,
+        "dickman_mesh": 1024,
+        "dickman_precision": 192
+      },
+      "hypothesis_id": "gnfs-smooth-tail-v1",
+      "primitive_trials_lower": 50477055538610799965524713138061425178557,
+      "quota_upper": 80533702577130510496,
+      "rational_norm_bits": 411,
+      "algebraic_norm_bits": 899,
+      "rho_rational_interval": [
+        "106927225938875812382362781173703775054271802207418865/6277101735386680763835789423207666416102355444464034512896",
+        "54424738090825647412196932994966489220784514785016793/3138550867693340381917894711603833208051177722232017256448"
+      ],
+      "rho_algebraic_interval": [
+        "172477785220901432543641103096787389526323/1569275433846670190958947355801916604025588861116008628224",
+        "363344048824892831356276509095523580560623/3138550867693340381917894711603833208051177722232017256448"
+      ],
+      "joint_density_lower_in_model": "18442571109752222897600752049197261563756741802977887534125290638787299581478101125908804283395/39402006196394479212279040100143613805079739270465446667948293404245721771497210611414266254884915640806627990306816",
+      "mean_lower_in_model": "930926686181741970419172176403343287709427392766486561625378108926241177788702803082436802238313756027792601610187282785515904305161015/39402006196394479212279040100143613805079739270465446667948293404245721771497210611414266254884915640806627990306816",
+      "log2_mean_lower_in_model": 64.35703226975102,
+      "log2_quota_upper": 66.12622646640315,
+      "log2_mean_over_quota": -1.7691941966521654,
+      "conditional_shortage_bound": "1",
+      "log2_conditional_shortage_bound": 0.0,
+      "base_collection_log2_work": 151.49968489164877,
+      "base_collection_log2_memory": 84.64135847456552,
+      "full_attack_bound": null,
+      "limits": [
+        "The finite lower-tail comparison is an assumption, motivated by the conventional GNFS smoothness heuristic.",
+        "Discount bits are explicit sensitivity parameters, not a proved approximation error.",
+        "Dickman enclosures certify numerical evaluation only; they do not prove actual polynomial-value smoothness.",
+        "Extra rows change the required yield; their construction and retention costs are not included in the base collector.",
+        "Character behavior, full solver, square-root recovery and useful factor probability remain separate."
+      ]
+    },
+    {
+      "kind": "conditional-finite-gnfs-smoothness-tail-model",
+      "parameters": {
+        "modulus_bits": 3072,
+        "degree": 8,
+        "bound_log2": 68,
+        "side_log2": 68,
+        "discount_bits": 4,
+        "extra_rows": 0,
+        "dickman_mesh": 1024,
+        "dickman_precision": 192
+      },
+      "hypothesis_id": "gnfs-smooth-tail-v1",
+      "primitive_trials_lower": 50477055538610799965524713138061425178557,
+      "quota_upper": 80533702577130510496,
+      "rational_norm_bits": 411,
+      "algebraic_norm_bits": 899,
+      "rho_rational_interval": [
+        "106927225938875812382362781173703775054271802207418865/6277101735386680763835789423207666416102355444464034512896",
+        "54424738090825647412196932994966489220784514785016793/3138550867693340381917894711603833208051177722232017256448"
+      ],
+      "rho_algebraic_interval": [
+        "172477785220901432543641103096787389526323/1569275433846670190958947355801916604025588861116008628224",
+        "363344048824892831356276509095523580560623/3138550867693340381917894711603833208051177722232017256448"
+      ],
+      "joint_density_lower_in_model": "18442571109752222897600752049197261563756741802977887534125290638787299581478101125908804283395/157608024785577916849116160400574455220318957081861786671793173616982887085988842445657065019539662563226511961227264",
+      "mean_lower_in_model": "930926686181741970419172176403343287709427392766486561625378108926241177788702803082436802238313756027792601610187282785515904305161015/157608024785577916849116160400574455220318957081861786671793173616982887085988842445657065019539662563226511961227264",
+      "log2_mean_lower_in_model": 62.357032269751016,
+      "log2_quota_upper": 66.12622646640315,
+      "log2_mean_over_quota": -3.7691941966521654,
+      "conditional_shortage_bound": "1",
+      "log2_conditional_shortage_bound": 0.0,
+      "base_collection_log2_work": 151.49968489164877,
+      "base_collection_log2_memory": 84.64135847456552,
+      "full_attack_bound": null,
+      "limits": [
+        "The finite lower-tail comparison is an assumption, motivated by the conventional GNFS smoothness heuristic.",
+        "Discount bits are explicit sensitivity parameters, not a proved approximation error.",
+        "Dickman enclosures certify numerical evaluation only; they do not prove actual polynomial-value smoothness.",
+        "Extra rows change the required yield; their construction and retention costs are not included in the base collector.",
+        "Character behavior, full solver, square-root recovery and useful factor probability remain separate."
+      ]
+    },
+    {
+      "kind": "conditional-finite-gnfs-smoothness-tail-model",
+      "parameters": {
+        "modulus_bits": 3072,
+        "degree": 8,
+        "bound_log2": 69,
+        "side_log2": 69,
+        "discount_bits": 0,
+        "extra_rows": 0,
+        "dickman_mesh": 1024,
+        "dickman_precision": 192
+      },
+      "hypothesis_id": "gnfs-smooth-tail-v1",
+      "primitive_trials_lower": 201908222154443199942379082761029669347063,
+      "quota_upper": 158661089242253317336,
+      "rational_norm_bits": 412,
+      "algebraic_norm_bits": 907,
+      "rho_rational_interval": [
+        "4166430737465341857284897368566645966012750386266551/196159429230833773869868419475239575503198607639501078528",
+        "135680555972189277469822499003073284198759054561023819/6277101735386680763835789423207666416102355444464034512896"
+      ],
+      "rho_algebraic_interval": [
+        "933531509898662725600236783322814558878667/6277101735386680763835789423207666416102355444464034512896",
+        "982913892101624476032048365576873866474387/6277101735386680763835789423207666416102355444464034512896"
+      ],
+      "joint_density_lower_in_model": "3889494377234219421787241573705856017327402469027413531686134754053355102070924274899129567517/1231312693637327475383720003129487931408741852202045208373384168882678805359287831606695820465153613775207124697088",
+      "mean_lower_in_model": "785320894787064478788873771822349242999753955372494273195906057502809006555020353594705476650983542382285628559318254168892266964152571/1231312693637327475383720003129487931408741852202045208373384168882678805359287831606695820465153613775207124697088",
+      "log2_mean_lower_in_model": 69.11164699785343,
+      "log2_quota_upper": 67.10451025629058,
+      "log2_mean_over_quota": 2.0071367415628174,
+      "conditional_shortage_bound": "966975586329936608182893345553692987393901694856792377709902614038425093407232228589162942178117582714900090745714657026950592282582467331696618507844972331656946902028424697877186865765356368557056623672936382835597310215357585094721255622991413248/348052189949508092963254729748135337141940841269178456744258304787711025058219436395153383141742072716177859944878814391269122401783065719281971918020112791765089352150813095926207433351054175392460630593113646860324601543701067582858638184214989295339944693660175210009",
+      "log2_conditional_shortage_bound": -68.28631417928864,
+      "base_collection_log2_work": 153.51600367871896,
+      "base_collection_log2_memory": 85.62941891682576,
+      "full_attack_bound": null,
+      "limits": [
+        "The finite lower-tail comparison is an assumption, motivated by the conventional GNFS smoothness heuristic.",
+        "Discount bits are explicit sensitivity parameters, not a proved approximation error.",
+        "Dickman enclosures certify numerical evaluation only; they do not prove actual polynomial-value smoothness.",
+        "Extra rows change the required yield; their construction and retention costs are not included in the base collector.",
+        "Character behavior, full solver, square-root recovery and useful factor probability remain separate."
+      ]
+    },
+    {
+      "kind": "conditional-finite-gnfs-smoothness-tail-model",
+      "parameters": {
+        "modulus_bits": 3072,
+        "degree": 8,
+        "bound_log2": 69,
+        "side_log2": 69,
+        "discount_bits": 2,
+        "extra_rows": 0,
+        "dickman_mesh": 1024,
+        "dickman_precision": 192
+      },
+      "hypothesis_id": "gnfs-smooth-tail-v1",
+      "primitive_trials_lower": 201908222154443199942379082761029669347063,
+      "quota_upper": 158661089242253317336,
+      "rational_norm_bits": 412,
+      "algebraic_norm_bits": 907,
+      "rho_rational_interval": [
+        "4166430737465341857284897368566645966012750386266551/196159429230833773869868419475239575503198607639501078528",
+        "135680555972189277469822499003073284198759054561023819/6277101735386680763835789423207666416102355444464034512896"
+      ],
+      "rho_algebraic_interval": [
+        "933531509898662725600236783322814558878667/6277101735386680763835789423207666416102355444464034512896",
+        "982913892101624476032048365576873866474387/6277101735386680763835789423207666416102355444464034512896"
+      ],
+      "joint_density_lower_in_model": "3889494377234219421787241573705856017327402469027413531686134754053355102070924274899129567517/4925250774549309901534880012517951725634967408808180833493536675530715221437151326426783281860614455100828498788352",
+      "mean_lower_in_model": "785320894787064478788873771822349242999753955372494273195906057502809006555020353594705476650983542382285628559318254168892266964152571/4925250774549309901534880012517951725634967408808180833493536675530715221437151326426783281860614455100828498788352",
+      "log2_mean_lower_in_model": 67.11164699785343,
+      "log2_quota_upper": 67.10451025629058,
+      "log2_mean_over_quota": 0.007136741562817406,
+      "conditional_shortage_bound": "3867902345319746432731573382214771949575606779427169510839610456153700373628928914356651768712470330859600362982858628107802369130329869326786474031379889326627787608113698791508747463061425474228226494691745531342389240861430340378885022491965652992/15017501378713615105823948871560982461994017412253777018288704944990189546664218255601532468799983451248711810794003173565277238949272324692787921647144128925980351289327601257983558748878209017583985155031951379141340947766048073586990109936927153480565380917925401",
+      "log2_conditional_shortage_bound": -51.785942943611644,
+      "base_collection_log2_work": 153.51600367871896,
+      "base_collection_log2_memory": 85.62941891682576,
+      "full_attack_bound": null,
+      "limits": [
+        "The finite lower-tail comparison is an assumption, motivated by the conventional GNFS smoothness heuristic.",
+        "Discount bits are explicit sensitivity parameters, not a proved approximation error.",
+        "Dickman enclosures certify numerical evaluation only; they do not prove actual polynomial-value smoothness.",
+        "Extra rows change the required yield; their construction and retention costs are not included in the base collector.",
+        "Character behavior, full solver, square-root recovery and useful factor probability remain separate."
+      ]
+    },
+    {
+      "kind": "conditional-finite-gnfs-smoothness-tail-model",
+      "parameters": {
+        "modulus_bits": 3072,
+        "degree": 8,
+        "bound_log2": 69,
+        "side_log2": 69,
+        "discount_bits": 4,
+        "extra_rows": 0,
+        "dickman_mesh": 1024,
+        "dickman_precision": 192
+      },
+      "hypothesis_id": "gnfs-smooth-tail-v1",
+      "primitive_trials_lower": 201908222154443199942379082761029669347063,
+      "quota_upper": 158661089242253317336,
+      "rational_norm_bits": 412,
+      "algebraic_norm_bits": 907,
+      "rho_rational_interval": [
+        "4166430737465341857284897368566645966012750386266551/196159429230833773869868419475239575503198607639501078528",
+        "135680555972189277469822499003073284198759054561023819/6277101735386680763835789423207666416102355444464034512896"
+      ],
+      "rho_algebraic_interval": [
+        "933531509898662725600236783322814558878667/6277101735386680763835789423207666416102355444464034512896",
+        "982913892101624476032048365576873866474387/6277101735386680763835789423207666416102355444464034512896"
+      ],
+      "joint_density_lower_in_model": "3889494377234219421787241573705856017327402469027413531686134754053355102070924274899129567517/19701003098197239606139520050071806902539869635232723333974146702122860885748605305707133127442457820403313995153408",
+      "mean_lower_in_model": "785320894787064478788873771822349242999753955372494273195906057502809006555020353594705476650983542382285628559318254168892266964152571/19701003098197239606139520050071806902539869635232723333974146702122860885748605305707133127442457820403313995153408",
+      "log2_mean_lower_in_model": 65.11164699785343,
+      "log2_quota_upper": 67.10451025629058,
+      "log2_mean_over_quota": -1.9928632584371826,
+      "conditional_shortage_bound": "1",
+      "log2_conditional_shortage_bound": 0.0,
+      "base_collection_log2_work": 153.51600367871896,
+      "base_collection_log2_memory": 85.62941891682576,
+      "full_attack_bound": null,
+      "limits": [
+        "The finite lower-tail comparison is an assumption, motivated by the conventional GNFS smoothness heuristic.",
+        "Discount bits are explicit sensitivity parameters, not a proved approximation error.",
+        "Dickman enclosures certify numerical evaluation only; they do not prove actual polynomial-value smoothness.",
+        "Extra rows change the required yield; their construction and retention costs are not included in the base collector.",
+        "Character behavior, full solver, square-root recovery and useful factor probability remain separate."
+      ]
+    }
+  ],
+  "source_sha256": {
+    "crucible/attack_models/rsa_nfs_heuristics.py": "264e1c149cecf6b607648a7d6c2d469a7ed7c0bcae8deef02c62dca287b1d516",
+    "scripts/check_rsa_nfs_heuristics.py": "35dfe841465d690a4e3127be68ede125bc98962afe8f3136dd9f483f6b7fbcc5",
+    "crucible/attack_models/rsa_nfs_relations.py": "cec9a027946e64ea8d3c2ab92cc856ddb04f00a1e1ecd7fb41eb46b0f08d2fab",
+    "crucible/attack_models/rsa_nfs_polynomial.py": "bbea1580beb4c18a0aa9ab7167dca7a3a4f54d4a27b0b7455c3fad5d23e0f612",
+    "crucible/attack_models/rsa_nfs_event_screen.py": "fa60b6657fc0423ea4a3376960335866accd9d543e4b578bd91e14321a32af57",
+    "crucible/attack_models/rsa_nfs_screen.py": "2f49ffad34d53d623e55366c949ce4536e959190f6490061f7321f1247b1a64b",
+    "crucible/attack_models/ram_sieve.py": "5234e69045c1908015d74ba2a03bb8df863319fe30e037e2a0c5414ddf9d8f26",
+    "crucible/attack_models/ram_valuation_sieve.py": "a02c996537374d1408d1c65f667acc435ea25dd7aaae7f0d68ebf0f7739d63f3",
+    "crucible/attack_models/ram_lattice_sieve.py": "4c0cce7a222339b817d8961a5b5c3a5fae86c8c6379d4f10d9ecd3cf1974bc7e",
+    "crucible/attack_models/ram_poly_roots.py": "5bf15195544d17156aba51f84ea046f6b8e0b62871f8199c1b48b4750e6b4884",
+    "crucible/attack_models/rsa_nfs_sieve.py": "a41b60ce87137c0e9d92cad5851c5f5e18c548a0bafbf5f6af7a7f4a4dd6a248",
+    "crucible/attack_models/common.py": "0c1cefa286eaa540931c989ab1a6b6b3a1d9ba86d61dc2f6303d0f3925ef1393"
+  },
+  "source": {
+    "title": "Buhler, Lenstra and Pomerance, Factoring integers with the number field sieve",
+    "url": "https://pub.math.leidenuniv.nl/~lenstrahw/PUBLICATIONS/1993e/art.pdf",
+    "scope": "Sections 8 and 11 motivate conventional character/smoothness/useful-dependency heuristics; they do not assert the finite RSA-3072 hypotheses here."
+  },
+  "assumptions_are_proved": false,
+  "full_attack_bound": null
+}

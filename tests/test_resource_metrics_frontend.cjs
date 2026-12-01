@@ -292,8 +292,8 @@ const report = {scheme_id: scheme.id, version: scheme.version, state: 'current',
     assert.equal(publicChart.querySelectorAll('.chart-point').length, 0, 'denied reads cannot retain previously visible data');
     assert.equal(app.requests.length, readsBefore, 'render after denied access respects the retry guard');
   }
-  // Local note presentation shows the measurements without report links,
-  // expandable drawers or dropdowns. The legacy report/history UI is unchanged.
+  // Readable note presentation exposes machine/settings provenance while
+  // keeping the legacy report/history selectors out of the chart.
   const cleanReport = structuredClone(report);
   for (const row of cleanReport.resources.configurations) {
     row.native_evidence[0].computation.encapsulate = {complete: true, duration_ns: {median: 4000, q1: 3000, q3: 5000, n: 100}};
@@ -310,7 +310,7 @@ const report = {scheme_id: scheme.id, version: scheme.version, state: 'current',
   cleanRender();
   for (const cardId of ['public', 'cipher', 'computation']) {
     const target = cleanApp.$('#overview-chart-' + cardId);
-    assert.equal(target.querySelector('details'), null);
+    assert.equal(target.querySelectorAll('details').length, cardId === 'computation' ? 1 : 0);
     assert.equal(target.querySelector('select'), null);
     assert.equal(target.querySelector('table'), null);
     assert.equal(target.querySelector('.resource-chart-actions'), null);
@@ -318,11 +318,16 @@ const report = {scheme_id: scheme.id, version: scheme.version, state: 'current',
   }
   assert.deepEqual(cleanApp.$('#overview-chart-public').querySelectorAll('.chart-point').map(p => p.dataset.value), ['32', '33']);
   const cleanChart = cleanApp.$('#overview-chart-computation');
+  assert.match(cleanChart.querySelector('.resource-settings').textContent, /Fixture CPU/);
+  assert.match(cleanChart.querySelector('.resource-settings').textContent, /5 workers × 20/);
+  assert.equal(cleanChart.querySelector('.resource-settings').querySelector('a').href, '/api/resource-publications/' + id + '/download');
+  cleanChart.querySelector('.resource-settings').open = true;
   assert.deepEqual(cleanChart.querySelectorAll('[data-resource-operation]').map(button => button.dataset.resourceOperation), ['keygen', 'encapsulate', 'decapsulate']);
   assert.equal(cleanChart.querySelector('[data-resource-operation="keygen"]').getAttribute('aria-pressed'), 'true');
   const encapButton = cleanChart.querySelector('[data-resource-operation="encapsulate"]'); encapButton.focus(); encapButton.click();
   assert.deepEqual(cleanChart.querySelectorAll('.chart-point').map(p => p.dataset.value), ['4', '4']);
   assert.equal(cleanChart.querySelector('[data-resource-operation="encapsulate"]').getAttribute('aria-pressed'), 'true');
+  assert.equal(cleanChart.querySelector('.resource-settings').open, true, 'operation changes keep settings open');
   assert.equal(cleanApp.document.activeElement, cleanChart.querySelector('[data-resource-operation="encapsulate"]'));
   const cleanAttachment = attachments.get('overview-chart-computation'), readout = cleanApp.document.createElement('span');
   cleanAttachment.onReadout(cleanAttachment.points[0], readout);

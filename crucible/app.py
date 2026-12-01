@@ -29,6 +29,8 @@ from . import benchmark_reports, assumption_sheets, agent_guidance
 from .reference_policy import METHOD as REFERENCE_METHOD
 from . import github_auth, password_recovery, researcher_profiles
 from . import resource_publications
+from . import reproduction
+from .submission_records import record_query
 
 
 SOURCE_REVISION_FILE = ROOT / "SOURCE_REVISION"
@@ -1034,15 +1036,7 @@ def create_app(settings: Settings | None = None, *, clock=time.time, initialize=
     @app.get("/api/submissions/{submission_id}")
     def submission_detail(submission_id: str, request: Request):
         with db.transaction() as session:
-            record = session.execute(select(Submission, Challenge, User, Method)
-                .join(Challenge, Challenge.id == Submission.challenge_id)
-                .join(User, User.id == Submission.user_id)
-                .join(Method, Method.id == Submission.method_id)
-                .where(Submission.id == submission_id,
-                       Submission.user_id == Challenge.user_id,
-                       Submission.user_id == Method.user_id,
-                       Submission.profile_id == Challenge.profile_id,
-                       Submission.scheme_version == Challenge.scheme_version)).first()
+            record = session.execute(record_query(submission_id)).first()
             if record is None:
                 raise HTTPException(404, "Submission not found.")
             result, challenge, user, method = record
@@ -1306,6 +1300,7 @@ def create_app(settings: Settings | None = None, *, clock=time.time, initialize=
 
     machine_auth.register_routes(app, db, settings, clock, user_for, throttle)
     method_sources.register_routes(app, db, user_for, clock, throttle)
+    reproduction.register_routes(app, db, settings, user_for, clock, throttle)
     people.register_routes(app, db, envelope, settings)
     researcher_profiles.register_routes(app, db, clock, user_for, envelope, throttle)
     research.register_routes(app, db, settings, clock, user_for, throttle)

@@ -1,0 +1,447 @@
+{
+  "added_release": {
+    "manifests_sha256": "785bdeec9793d217b429e8bcfd2b9a6a26232f6ed37ac185e741ff4238d0caa0",
+    "profiles": 50,
+    "scheme_id": "rsa-kem",
+    "version": "5"
+  },
+  "base_commit": "1fed36a5979e99ad41c55f1eba0ee524707c948c",
+  "dependencies_installed": false,
+  "format": "crucible-release-source-overlay-v1",
+  "native_base_changed": false,
+  "purpose": "Owner-authorized current UI, research notes and RSA release; no independent scientific review assertion",
+  "source_files": {
+    "crucible/attack_models/bit_multiplication.py": {
+      "previous_sha256": null,
+      "sha256": "388ebbb87f0b7a8a97c6501a169c415e1d852053ea0000021e99717268ddf167"
+    },
+    "crucible/attack_models/catalogue.py": {
+      "previous_sha256": "0b3a5ed9e0f19cb1bc45db336f05d6468d8123b032c01440c2539ee21bf1dbee",
+      "sha256": "0fed44d2b5b680094f6ce4291e69d7dff50be59928ef1707e45ae29f1720e1a5"
+    },
+    "crucible/attack_models/quantum.py": {
+      "previous_sha256": null,
+      "sha256": "5ef47401de645b2be42276e1b46515f3ad61063acda0f50e7d1bb9aa9d6fe486"
+    },
+    "crucible/attack_models/quantum_arithmetic.py": {
+      "previous_sha256": null,
+      "sha256": "eb24e3adbd5d72576df40647253e05da77a5d5837fb536db70c944e33435f670"
+    },
+    "crucible/attack_models/quantum_catalogue.py": {
+      "previous_sha256": null,
+      "sha256": "15ab899ce88719625f3ee55e3b44d2533de8457879c777ef30ecb6efc7591c8a"
+    },
+    "crucible/attack_models/quantum_efficient.py": {
+      "previous_sha256": null,
+      "sha256": "bea6f9268c55cc616fb22cf3704bf3e25e0a7b1c7fc9c96f769b25852a117f47"
+    },
+    "crucible/attack_models/quantum_inplace.py": {
+      "previous_sha256": null,
+      "sha256": "dae05a935376477f3f86f922a6b63c710bb0b98783f4d489b64ce255511a3324"
+    },
+    "crucible/attack_models/ram_finite_algebra.py": {
+      "previous_sha256": null,
+      "sha256": "f5a72172b6f2102a0d0eee9aa955c790d545609b5063406eb429b536509cd874"
+    },
+    "crucible/attack_models/ram_lattice_sieve.py": {
+      "previous_sha256": null,
+      "sha256": "4c0cce7a222339b817d8961a5b5c3a5fae86c8c6379d4f10d9ecd3cf1974bc7e"
+    },
+    "crucible/attack_models/ram_poly_roots.py": {
+      "previous_sha256": null,
+      "sha256": "5bf15195544d17156aba51f84ea046f6b8e0b62871f8199c1b48b4750e6b4884"
+    },
+    "crucible/attack_models/ram_radix.py": {
+      "previous_sha256": null,
+      "sha256": "5d4836348e254bd483605fe73fd530d7603092699eae4cb5a7d2f3c7bca237d3"
+    },
+    "crucible/attack_models/ram_sieve.py": {
+      "previous_sha256": null,
+      "sha256": "5234e69045c1908015d74ba2a03bb8df863319fe30e037e2a0c5414ddf9d8f26"
+    },
+    "crucible/attack_models/ram_sparse.py": {
+      "previous_sha256": null,
+      "sha256": "0fced263b7b528547fdd33ba0147d2796123c8eb92ddc437a9ea960ec94e8368"
+    },
+    "crucible/attack_models/ram_sparse_solver.py": {
+      "previous_sha256": null,
+      "sha256": "9d4161fd611133cdcd507cccb6a58c8319f1653d3f24ac84a96ed378cbbd6864"
+    },
+    "crucible/attack_models/ram_valuation_sieve.py": {
+      "previous_sha256": null,
+      "sha256": "a02c996537374d1408d1c65f667acc435ea25dd7aaae7f0d68ebf0f7739d63f3"
+    },
+    "crucible/attack_models/rsa_nfs_characters.py": {
+      "previous_sha256": null,
+      "sha256": "5958c5902f102b0ea766706fa3f6414bde6b12a1fe7f93f0119fd3b2deba34e1"
+    },
+    "crucible/attack_models/rsa_nfs_curve.py": {
+      "previous_sha256": null,
+      "sha256": "9b881442fe17a2f32d38287dbfd7d2662b198db651d7c4e5c17bef964fd2ae82"
+    },
+    "crucible/attack_models/rsa_nfs_dependencies.py": {
+      "previous_sha256": null,
+      "sha256": "37626cfafc5bccc41e3d3bee7dfaf00d1d55ff3781ebf9f99cf79a23a572b446"
+    },
+    "crucible/attack_models/rsa_nfs_event_screen.py": {
+      "previous_sha256": null,
+      "sha256": "fa60b6657fc0423ea4a3376960335866accd9d543e4b578bd91e14321a32af57"
+    },
+    "crucible/attack_models/rsa_nfs_factor.py": {
+      "previous_sha256": null,
+      "sha256": "fc96d71ad0e5fc7b30712363dd3b4953804eb4f0d4dc33e00453e1505d491b5b"
+    },
+    "crucible/attack_models/rsa_nfs_heuristics.py": {
+      "previous_sha256": null,
+      "sha256": "264e1c149cecf6b607648a7d6c2d469a7ed7c0bcae8deef02c62dca287b1d516"
+    },
+    "crucible/attack_models/rsa_nfs_polynomial.py": {
+      "previous_sha256": null,
+      "sha256": "bbea1580beb4c18a0aa9ab7167dca7a3a4f54d4a27b0b7455c3fad5d23e0f612"
+    },
+    "crucible/attack_models/rsa_nfs_reference.py": {
+      "previous_sha256": null,
+      "sha256": "2b91b2e21fac9faa467f4a1d6c8f6d62b73927c1ff126e762c1fc3f4f09f958f"
+    },
+    "crucible/attack_models/rsa_nfs_relations.py": {
+      "previous_sha256": null,
+      "sha256": "cec9a027946e64ea8d3c2ab92cc856ddb04f00a1e1ecd7fb41eb46b0f08d2fab"
+    },
+    "crucible/attack_models/rsa_nfs_screen.py": {
+      "previous_sha256": null,
+      "sha256": "2f49ffad34d53d623e55366c949ce4536e959190f6490061f7321f1247b1a64b"
+    },
+    "crucible/attack_models/rsa_nfs_selected_relations.py": {
+      "previous_sha256": null,
+      "sha256": "fc999f0a2de7c566cebe0eaf2fef7ecc156b213c4bda1ae1580d1e27d0c7bf3e"
+    },
+    "crucible/attack_models/rsa_nfs_sieve.py": {
+      "previous_sha256": null,
+      "sha256": "a41b60ce87137c0e9d92cad5851c5f5e18c548a0bafbf5f6af7a7f4a4dd6a248"
+    },
+    "crucible/attack_models/rsa_nfs_square_root.py": {
+      "previous_sha256": null,
+      "sha256": "fd33fb562f98c7fa0d029ed52e5fcfe48f6c286616f0ec299f4db1f6467c415e"
+    },
+    "crucible/attack_models/rsa_standard.py": {
+      "previous_sha256": null,
+      "sha256": "819ee16e2bbf2d30981f4c03f3612d1ca76bc82658e818cac3429ed03f203b6c"
+    },
+    "crucible/attack_recipes.py": {
+      "previous_sha256": null,
+      "sha256": "031883271898cf60ff27330feee0696c9bb6ea5438d44d9514429a1b07011553"
+    },
+    "crucible/bounties.py": {
+      "previous_sha256": "209c2eca49beb2ddf1a59caceade6642e62d2c87c217282f8d593f53d42c09c0",
+      "sha256": "b5305c1403021cd7c5d965be6e89c59a646a3fa8e7ae6553ba566d2273751a5f"
+    },
+    "crucible/data/approved_beta_releases.json": {
+      "previous_sha256": "d866a822cb468ac8284a941ba797ac1c87a2d94175c305dca08af41ebd67fe0a",
+      "sha256": "d82d6edcea16eabd127f00f7ed967e477f2c1596597eedb7cdaeeef952dedb83"
+    },
+    "crucible/data/quantum_attack_curves.json": {
+      "previous_sha256": null,
+      "sha256": "8da903dd009533b6300012b6a4e8a13d434b10ad197414ef21da44e1f4b3a714"
+    },
+    "crucible/data/reference_resources/35675cc05d0af204305a4b634e13772edd1f118eb796bb94e68a9189cdeac94e.zip": {
+      "previous_sha256": null,
+      "sha256": "35675cc05d0af204305a4b634e13772edd1f118eb796bb94e68a9189cdeac94e"
+    },
+    "crucible/data/reference_resources/rsa-v5.json": {
+      "previous_sha256": null,
+      "sha256": "58d850976641acbd7ca765456973b3f0c27b712efdfa153e373a1c8f648c2d67"
+    },
+    "crucible/data/rsa_nfs_attack_curves.json": {
+      "previous_sha256": null,
+      "sha256": "a26d45cee364810451e549f64f07f92904f585af8abf1d9ada3fa0cbf2e5d42b"
+    },
+    "crucible/data/rsa_v5_attack_curves.json": {
+      "previous_sha256": null,
+      "sha256": "ca0845e12fc4f124f3667870812a23aa0355b5738c203f02f921f8b2f2b50517"
+    },
+    "crucible/data/scheme_note_bindings.json": {
+      "previous_sha256": "2d0f4a192240c657d780eff14109da50263c63d4ed3499094193d154d7c5e28d",
+      "sha256": "a45ca486e5e845b47c26ff50129d8743d05eadb00adca5adbe7b10fc10cff1b7"
+    },
+    "crucible/note_sections.py": {
+      "previous_sha256": "36d0bd413529890efd28382508ef1956cd9f536cbc1b83a41de4cf8a723e4673",
+      "sha256": "57144320040c4372ab23bb44b9950d245b23d24d0713f61b6ffa538fc67cde16"
+    },
+    "crucible/notebook_limits.py": {
+      "previous_sha256": null,
+      "sha256": "cdfc1eddcc9b52ae88f9a64f0edfeb905529ec40d08b984e77d42130c6ee2219"
+    },
+    "crucible/notebook_locs.py": {
+      "previous_sha256": null,
+      "sha256": "44cdde33850129209bd922cd46ebb53fb84e1201a5d4aba4bcf3214d2c98b5d6"
+    },
+    "crucible/notebook_publication_lifecycle.py": {
+      "previous_sha256": "6fa9699e8f134af719af8c8b4c691970111ea2a9f8dbf2c3e3f38cb0745f008d",
+      "sha256": "b249d95ce30d53af6cae82367b0b1855af553fb1e44511885475907e64edc5c1"
+    },
+    "crucible/notebook_section_refs.py": {
+      "previous_sha256": null,
+      "sha256": "a93a046516d0bbeee9fd23532f7217cbe77e5b438b52b3bd91d54fb5a6df60bd"
+    },
+    "crucible/notebook_visibility.py": {
+      "previous_sha256": null,
+      "sha256": "cad39c58e6e988246c8e20c3f8f44c80488bbdc7a3c13eee5881d73382fb99a2"
+    },
+    "crucible/progressions.py": {
+      "previous_sha256": "0962eef4f8036368614b28a405fb57c3b6c87de092ec2bdde3c9488bc495318e",
+      "sha256": "9338abb12ba3ba9536973fea51815708d4b284959612544182c598ed395772cd"
+    },
+    "crucible/proposal_implementation.py": {
+      "previous_sha256": null,
+      "sha256": "103d9cfc5e05b0b211f54c4722eb946c7eeee884b29d34909b8b670da5634f8f"
+    },
+    "crucible/protocol_specs.py": {
+      "previous_sha256": "ef1a4d0b3bb31be241598f6e4630ed0fb695d5b9b5b2f0c1c1093bafddf187bd",
+      "sha256": "29b7e08eb3d3ab803b1fc5efd10c3d0edb18ff5bdbc9ca4448b1ed4aa226e69c"
+    },
+    "crucible/publication_screening.py": {
+      "previous_sha256": "48deed9e6a6fd9fdc0a1b41eefe0cea33ac803fbc7a9f146f4a314c840210496",
+      "sha256": "56b6654e78be6e3063ba0f3b32bb75de2a317fbb3127499176956e5f70fc525c"
+    },
+    "crucible/publication_screening_adoption.py": {
+      "previous_sha256": "35d6ab53c393840ce0563e45a8ffeab87115873e9b583390ca744f1abba79756",
+      "sha256": "197c77c5232776143468048aa5150d72bd4a080e1046b6d2030d9cc017891619"
+    },
+    "crucible/publication_screening_jobs.py": {
+      "previous_sha256": "a724803b49a11f6726887f47151d59f91d7a0c75e2c49b23515ecbb5a673b26e",
+      "sha256": "14c5343db40a33cc5f9837338dac46ea9b8c64438f76554da5456e99e523cadf"
+    },
+    "crucible/reference_resources.py": {
+      "previous_sha256": null,
+      "sha256": "62661e5831a3497305ffd59e98a9f8ebca794948107985fa7b02ed780d014899"
+    },
+    "crucible/reproduction.py": {
+      "previous_sha256": null,
+      "sha256": "97849b18f8190b33c32f93c4b8bfab2da2dae6c30c0bf0601a6a38f644b2efed"
+    },
+    "crucible/resource_publications.py": {
+      "previous_sha256": "1a5ceeffcb532f6eb732b5660efc39c11707d79e6f50f2742b7c158f216522bf",
+      "sha256": "8a76780d7b71627caf91684001f6ffe4446722e6a10228b43c94cf5e4ca08aa3"
+    },
+    "crucible/rsa_v5.py": {
+      "previous_sha256": null,
+      "sha256": "264b079e27920fe385c0faece71aa1c6aed47ca836bfe6c212e7ccaa07d561a2"
+    },
+    "crucible/rsa_v5_spec.py": {
+      "previous_sha256": null,
+      "sha256": "3c37acfba83b796698b8821034d22a1cd04904413bc06541188d365b080b4e1a"
+    },
+    "crucible/scoring.py": {
+      "previous_sha256": "bda0f74706433215786ae61d81682afdb0f986e45a18cf1036a6015243359512",
+      "sha256": "1d1be3e8bc2b2a6a895d808a793159c2fd43684174cf47088f250e6e358f425f"
+    },
+    "crucible/security_references.py": {
+      "previous_sha256": "4714afbf86165b872a8b1704c07caad27296a5f8127009fca519f9f2a705d22c",
+      "sha256": "0dfe1adef49d4151bdb9c27c417c50d966682278ff31249d2f906d7cef612f57"
+    },
+    "crucible/statement_workflow.py": {
+      "previous_sha256": "f8973500bacf320fe04d7b3f7c214d5fec6448fa0026e355f9e3cca290936038",
+      "sha256": "0f0e24e39bfdd8ac15da4660b11ca87174c052686d006b1142febec90e50771a"
+    },
+    "crucible/submission_records.py": {
+      "previous_sha256": null,
+      "sha256": "a9796123ab308731a336df6a782439e78fd7e317cf98f05421f58a10a27f6854"
+    },
+    "docs/beta-release-policy.txt": {
+      "previous_sha256": "549c69ce412bde8de427c755959450ce0cbaaf87c2c63297468eb864d2375c8a",
+      "sha256": "69a527c5c3befa0ca377968ce4a4534c633ee5872592bcdfb75ce82059310e58"
+    },
+    "migrations/env.py": {
+      "previous_sha256": "cdd84c98ca4eedb4bfef9385742cf573c5c61ea392ee2491875ce1c7a35e19be",
+      "sha256": "e3d35e49b05a83016ecd12b508cf9dd3c8e00e3b78de3c7060daa6445ad40f41"
+    },
+    "migrations/versions/0034_proposal_implementation.py": {
+      "previous_sha256": null,
+      "sha256": "9ef9cc462f7860dee5af1564d074a7d52287e4e2edffc15796cfc693c24d2af4"
+    },
+    "migrations/versions/0035_note_visibility.py": {
+      "previous_sha256": null,
+      "sha256": "e39bd1f7bae61a6cec7c44c21d6072335c6245b0d536b857cb8f6c9be6ddd491"
+    },
+    "migrations/versions/0036_notebook_locs.py": {
+      "previous_sha256": null,
+      "sha256": "586557e4d04dc6809febcfffb0f9d35467fe43fba3e62b7f0d9d08e821fbb9e8"
+    },
+    "migrations/versions/0037_section_reference_index.py": {
+      "previous_sha256": null,
+      "sha256": "a93dcaaffb1cbcf0b38621a679a230d5b69ac6c7290992ad6bf2631ecd59d2fb"
+    },
+    "migrations/versions/0038_notebook_storage.py": {
+      "previous_sha256": null,
+      "sha256": "9f0582242f68bc7555109839627c6f9a8d214d800934c94a0f2e3587625d03af"
+    },
+    "pyproject.toml": {
+      "previous_sha256": "2fe35050de2e0b1fb24bec8bbed613fe646c328c9f8f3e81b762673e77713256",
+      "sha256": "3f245af6da286653995c8978ea442295d8db720938ff3e2a7e9e43f5532dc1b8"
+    },
+    "scripts/build_quantum_curves.py": {
+      "previous_sha256": null,
+      "sha256": "49939d46679c16dfbfb39353a0587febb2ee2acedfc8af57961a0153106c3a89"
+    },
+    "scripts/build_rsa_nfs_curves.py": {
+      "previous_sha256": null,
+      "sha256": "e3e45e2f12e3cfe693d4e2489e8808d650e8ce311f18fd2370e50bb504eec0c5"
+    },
+    "scripts/check_admission_calibration.py": {
+      "previous_sha256": null,
+      "sha256": "931c6ae0fbf788879d28ff615a8851f991f1630e6f6c6da17f50e69d472744db"
+    },
+    "scripts/check_attack_account_profiles.py": {
+      "previous_sha256": null,
+      "sha256": "c3d69ea61b2109a7f7273ac781a7bf38d9584f13749ea69222b00747f1c33497"
+    },
+    "scripts/check_bit_multiplication.py": {
+      "previous_sha256": null,
+      "sha256": "51dee08e7131c891282948cada2a8b3e9486d3846ef0ff6e1eef2f5c8ab87cc4"
+    },
+    "scripts/check_bit_ram_primitives.py": {
+      "previous_sha256": null,
+      "sha256": "0c813600309bb3b242fe17afc0e2bbd0f81cc5094a10f187a2b0e30d8c2a1ce0"
+    },
+    "scripts/check_classical_attack_coverage.py": {
+      "previous_sha256": null,
+      "sha256": "224e4c4097489417110fb5f2cf7315908eaf2dc3bac52b25fd0a8ef96f1a9749"
+    },
+    "scripts/check_dh_note.py": {
+      "previous_sha256": null,
+      "sha256": "6f95892222064c577374414d02668cf67afaf74e5e7d002ad23f3979d89f2b1b"
+    },
+    "scripts/check_quantum_accounts.py": {
+      "previous_sha256": null,
+      "sha256": "31f0b6c6dfd8ca6671400926c257fcea2e20bc341ca99ecd46bc878392bbbb38"
+    },
+    "scripts/check_quantum_efficient.py": {
+      "previous_sha256": null,
+      "sha256": "003d5a4a0836f8ca2ab864d5c8ff1de05f8041b2aca798da8aa9b30c03fb8361"
+    },
+    "scripts/check_ram_lattice_sieve.py": {
+      "previous_sha256": null,
+      "sha256": "3bc27d6989f85935a34fdc4036dffd8dfb71d953a61e5b8179ef9175b4660e9c"
+    },
+    "scripts/check_ram_poly_roots.py": {
+      "previous_sha256": null,
+      "sha256": "99464db592d89155abe9ea3a76a3fc42289681e916e9c69a3eda809a1c73663d"
+    },
+    "scripts/check_ram_sieve.py": {
+      "previous_sha256": null,
+      "sha256": "36e848d39cc50a53cd7705fa1e17097742d597a3bfa422cbd3d6ec4d804d4578"
+    },
+    "scripts/check_ram_sparse.py": {
+      "previous_sha256": null,
+      "sha256": "7b3e50f4944f03512b6c3e4bac7e1869bcb03757aea1938d07b6161a07872e4e"
+    },
+    "scripts/check_ram_sparse_solver.py": {
+      "previous_sha256": null,
+      "sha256": "b2ddca7116c8f47f7b0a97bf9d84a30ec5dcf23d7e1fb1c6bf3802b3302aade7"
+    },
+    "scripts/check_ram_valuation_sieve.py": {
+      "previous_sha256": null,
+      "sha256": "1dc17a5f6d1f3374a8560e640cb1cee751eea4bf33faadde78d408542d82fe67"
+    },
+    "scripts/check_retained_note_history.py": {
+      "previous_sha256": null,
+      "sha256": "264525b04ae83670e47bc408539863968b40840215a30ce8320648679be13dd2"
+    },
+    "scripts/check_rsa_estimate_review.py": {
+      "previous_sha256": null,
+      "sha256": "72370b7f6f32589f600b64f8bf48e34a2e7e948d314e1141cc0a952621565056"
+    },
+    "scripts/check_rsa_nfs_characters.py": {
+      "previous_sha256": null,
+      "sha256": "db46a1106fd30d786d85b892d5ba739d281d1a6483dc9a2ca8cfc1df42934a90"
+    },
+    "scripts/check_rsa_nfs_event_screen.py": {
+      "previous_sha256": null,
+      "sha256": "2d2aa61a86a5694c58f824bdeebebcb1529e995e1b69e53801d9d49a3665a5c4"
+    },
+    "scripts/check_rsa_nfs_factor.py": {
+      "previous_sha256": null,
+      "sha256": "a8642a6450b90fc53cf4c30aed95ec5c0c00fdf740aed339a66bd78a1a907b6c"
+    },
+    "scripts/check_rsa_nfs_heuristics.py": {
+      "previous_sha256": null,
+      "sha256": "35dfe841465d690a4e3127be68ede125bc98962afe8f3136dd9f483f6b7fbcc5"
+    },
+    "scripts/check_rsa_nfs_polynomial.py": {
+      "previous_sha256": null,
+      "sha256": "099de9ba5865256890402ab642ec12292546a41864b268a3706391d692cdaaaa"
+    },
+    "scripts/check_rsa_nfs_reference.py": {
+      "previous_sha256": null,
+      "sha256": "e796f784756c7f11157eac3e0cc423a03974c9eecae7c1a262fb8cda3edd6b5d"
+    },
+    "scripts/check_rsa_nfs_relations.py": {
+      "previous_sha256": null,
+      "sha256": "3e2676d40d52d358d28e70ee8ad673ba636173ed6a2f398084f3006bf9474f27"
+    },
+    "scripts/check_rsa_nfs_screen.py": {
+      "previous_sha256": null,
+      "sha256": "fe52fcb0537aeeefa36adb2411c78d46133ad7a52a22a5d32d379cedd4aa71ea"
+    },
+    "scripts/check_rsa_nfs_selected_relations.py": {
+      "previous_sha256": null,
+      "sha256": "9ea415b38f431dc92fb69296ee4215474d93af5251d3bb140b17de3b10a6b13a"
+    },
+    "scripts/check_rsa_nfs_sieve.py": {
+      "previous_sha256": null,
+      "sha256": "5200941c9dd79d72277a9247e7c73484656d8a3afcec618a3f65cf6dcd4a0ec9"
+    },
+    "scripts/check_rsa_nfs_small_polynomial_screen.py": {
+      "previous_sha256": null,
+      "sha256": "fc6b55a775014d80bd76552820245f6c5b1c0b80e2847a84c59e78c71aab58cb"
+    },
+    "scripts/check_rsa_nfs_square_root.py": {
+      "previous_sha256": null,
+      "sha256": "230811a86bffb7ae92319d260af5016159e58f8d064a3fd4400eafc97a7f3b5a"
+    },
+    "scripts/check_rsa_note.py": {
+      "previous_sha256": null,
+      "sha256": "bba4eaca6f5b2181c94c31abb75c5c901f04e2af74ffad5d939ad9ed07812536"
+    },
+    "scripts/check_rsa_primality_alternative.py": {
+      "previous_sha256": null,
+      "sha256": "c176ddd43bf3e8438db2622cfdee4260be7e2a5198e083f5d90cf2999081c3a8"
+    },
+    "scripts/check_rsa_v5.py": {
+      "previous_sha256": null,
+      "sha256": "d0c8c6bcd5c8c61eaeddbf8099ae58a1f2ab1fc43cc5bafe9e1aab64850d8557"
+    },
+    "scripts/check_rsa_v5_attack.py": {
+      "previous_sha256": null,
+      "sha256": "423d3ff9ca1dc8760ba9c6a96f644c3ed887f5683c810e18ddfbbd076e7f6004"
+    },
+    "scripts/compose_rsa_graph_note.py": {
+      "previous_sha256": null,
+      "sha256": "86e503e4147c47ed70d087b6d228b1a03fa9559f1f3cccf05b57dd555842e304"
+    },
+    "scripts/package_reference_resources.py": {
+      "previous_sha256": null,
+      "sha256": "156b3c221b1f77cc973fa527bc4ef882b5bdf766c8ceeb7d677acea69b5d03ef"
+    },
+    "scripts/package_research_notes.py": {
+      "previous_sha256": null,
+      "sha256": "a0fd51db7cb22325ed7744394b9c2f6eb4ba3e8e8cd4bcdcb35f876779b5207c"
+    },
+    "scripts/plot_quantum_candidates.py": {
+      "previous_sha256": null,
+      "sha256": "b740a2dbf93f213aa5fd55e314cc4e7809534f3ea560e31395187db82c1f1854"
+    },
+    "scripts/reference_benchmark_adapters.py": {
+      "previous_sha256": "29a1b892d8cef4b38c1e2e4ea817d9c3f45ad38faa93496ca9a3fbfd754252fb",
+      "sha256": "328b32291ecefec9e79ae934ff19f1c2e47d57d1c26b0210e1c5226311d7d6c6"
+    },
+    "scripts/search_rsa_nfs_parameters.py": {
+      "previous_sha256": null,
+      "sha256": "52fca5749d4624eb86c979d2b2f3a679d1f2cf984063837d391558d3ec6fe7fe"
+    },
+    "scripts/solve_rsa_frontier.py": {
+      "previous_sha256": "34387b13bc62272e7a3f2e9b95cc27755203cf772e3dbb4b83e3ac70851725e1",
+      "sha256": "9b1869b795c955cfd4ebd9239cd87dffc8442efc178320c02dfc2a358fddf8ed"
+    }
+  }
+}

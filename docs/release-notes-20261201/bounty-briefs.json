@@ -1,0 +1,107 @@
+{
+  "format": "crucible-research-bounty-briefs-v1",
+  "status": "owner-authorized-for-opening",
+  "independent_admission_review": false,
+  "tasks": [
+    {
+      "slug": "classical-rsa",
+      "proposed_base_reward_points": 100,
+      "terms": {
+        "title": "Tighten the complete classical RSA attack bound",
+        "summary": "Improve the full RSA-3072 factoring-to-key-recovery cost in the bit-RAM model, with explicit success probability and assumptions.",
+        "background_tags": [
+          "RSA",
+          "number field sieve",
+          "bit-RAM",
+          "security estimates"
+        ],
+        "scope": 4,
+        "completion_criteria": "Produce an exact, reproducible finite-size attack account for the release-5 RSA-3072 configuration with total log2 work at most 151.64976846450256 (at least three bits, or eight times less total work, below the pinned 154.64976846450256 baseline), success probability at least 1/2 over the actual challenge distribution, and a complete peak-memory bound. Include preparation, relation collection, filtering, sparse dependency solving, square-root recovery, retries, RSA inversion and the specified KDF. Preserve the baseline premises or clearly isolate and justify any additional conventional heuristic. A loose component estimate alone, an asymptotic formula, an uncharged primitive, or a change of work units does not satisfy the task. A stronger memory cost is allowed if explicit; report the tradeoff. A five-bit reduction to 149.64976846450256 is the stretch target, not a condition of acceptance. The longer-term goal is proximity to comparable best-known estimates, not an unsupported claim that this three-bit result achieves it.",
+        "verification_plan": "Submit a readable note with pinned source and deterministic parameter evaluation. Reproduce the original bound and the improved bound side by side. Review every changed lemma and assumption; check probability composition and the complete finishing attack. Give executable small-instance checks for new primitives and independent recomputation of the exact large-instance arithmetic. Use existing modular notes where applicable. No execution of an infeasible full RSA-3072 attack is required. Acceptance requires an independent completion review against these exact terms.",
+        "source_notes": [
+          {
+            "note_id": "curated:research-rsa-estimate",
+            "revision": 1,
+            "content_sha256": "b0b1e4e2dc2358b18b68feede1f23a6e7bff47b4336b50e5f926c611647fc48a"
+          },
+          {
+            "note_id": "curated:research-ram-selected-relations",
+            "revision": 1,
+            "content_sha256": "4f4607764b255bc1a3d3d6065661086584f5d88240338f10a7af3012eb9590d2"
+          },
+          {
+            "note_id": "curated:research-ram-dependencies",
+            "revision": 1,
+            "content_sha256": "eaba1fbe3cbaa5849c006e4d229d64a288ec9a4c0227d76e40eaf750d3d6af7d"
+          }
+        ]
+      },
+      "terms_sha256": "fec4edeb4eaedad827100dd4e5861fda2af450e0676191c09f684956bacc7ba0"
+    },
+    {
+      "slug": "low-memory-dlog",
+      "proposed_base_reward_points": 100,
+      "terms": {
+        "title": "Account for a low-memory finite-field discrete-log attack",
+        "summary": "Give a finite-cost interval discrete-log attack for the actual short-exponent DH configurations, including success, memory and KEM recovery.",
+        "background_tags": [
+          "discrete logarithms",
+          "Pollard kangaroo",
+          "bit-RAM",
+          "memory"
+        ],
+        "scope": 4,
+        "completion_criteria": "Specify a low-memory interval discrete-log attack (for example a Pollard kangaroo variant) for the exact release-7 DH key and encapsulation exponent distributions. Give explicit finite bit-RAM work and peak-memory bounds, with total recovery probability at least 1/2, for all 50 configurations. At the final configuration, demonstrate at least a factor-16 peak-memory reduction relative to the pinned baby-step/giant-step account, at no more than four times its total work under the same bit-RAM rules. Charge setup, group operations, table or distinguished-point storage, collision handling, retries, verification and the actual transcript KDF. Clearly state any necessary random-walk heuristic and the parameter range in which it is used. Fixed-group reusable preparation and per-challenge work must be distinguished. Merely substituting an asymptotic O(sqrt(N)) count is insufficient.",
+        "verification_plan": "Submit a readable algorithm and proof/account note, exact parameter evaluator, and tests on small certified groups. Independently check the exponent-interval mapping, collision recovery, success amplification and KDF finish. Recompute both work and memory against the pinned baseline at identical configurations and report the whole curve. Treat experiments as checks of code and heuristic plausibility, not proofs of the heuristic. Starting literature: Galbraith, Pollard and Ruprai, Computing discrete logarithms in an interval, https://eprint.iacr.org/2010/617. Acceptance requires independent completion review.",
+        "source_notes": [
+          {
+            "note_id": "curated:research-finite-field-dh",
+            "revision": 1,
+            "content_sha256": "5e6ff7d112164814eee42a14f7eb953ff148b4798af2f493926f2f86f912673f"
+          },
+          {
+            "note_id": "curated:research-ram-multiplication",
+            "revision": 1,
+            "content_sha256": "eac44fd0f03f37b603b6ee9b3d89141edab1d0af12911c18175cdf214aceb15b"
+          }
+        ]
+      },
+      "terms_sha256": "5396a6494578a22663b290f34080e4e2da4869278cfac66e4655f4e2c3ec6f9a"
+    },
+    {
+      "slug": "quantum-rsa",
+      "proposed_base_reward_points": 100,
+      "terms": {
+        "title": "Tighten the complete quantum RSA resource account",
+        "summary": "Reduce the RSA-3072 logical Toffoli bound using explicit circuits and success accounting, retaining an honest qubit and classical-cost budget.",
+        "background_tags": [
+          "quantum algorithms",
+          "RSA",
+          "reversible arithmetic",
+          "security estimates"
+        ],
+        "scope": 4,
+        "completion_criteria": "Improve the complete release-5 RSA-3072 attack from the pinned 7,432,996,957,456 logical Toffoli bound to at most 232,281,154,920 (at least a factor of 32), at success probability at least 1/2. Give exact circuit/arithmetic counts, logical qubits, ancillary cleanup, classical postprocessing, retries and KEM completion. Possible routes include windowed arithmetic or tighter order-finding/postprocessing. Preserve the baseline valid-key qualification; explicitly identify and justify any additional conventional heuristic. Do not treat modular exponentiation or phase oracles as free, omit unsuccessful runs, or compare physical qubits/time to logical gates. Report all changed resource tradeoffs; an asymptotic exponent or a quotation of another paper without translation into the declared model is insufficient.",
+        "verification_plan": "Submit a readable, modular account with source-pinned deterministic evaluation at every RSA configuration. Independently recompute the 3072-bit result and success normalization. Test reversible arithmetic and classical recovery on small exhaustive cases, including controls, uncomputation, nonunits and invalid measurement outputs. Relate the count to the arithmetic and postprocessing techniques actually used; Gidney–Ekerå 2021 is a starting reference: https://quantum-journal.org/papers/q-2021-04-15-433/. An independent reviewer must check the circuit counts and complete recovery argument. Full-scale quantum hardware execution is not required.",
+        "source_notes": [
+          {
+            "note_id": "curated:research-rsa-quantum",
+            "revision": 1,
+            "content_sha256": "aef6859cb57506631eeb6c1a4561816352d6272fe722cac4db1367d3427315bb"
+          },
+          {
+            "note_id": "curated:research-quantum-resources",
+            "revision": 1,
+            "content_sha256": "2a3faa18d5448bf748af9e30c8ff081e05a7974c84d13be974307e462494c951"
+          },
+          {
+            "note_id": "curated:research-rsa-kem",
+            "revision": 3,
+            "content_sha256": "2d1cedbe431f7cae27d0d238eb50cc92a5ace699cc7ddb078efbe2df305d3025"
+          }
+        ]
+      },
+      "terms_sha256": "323f55c9a18683bc1bbc0d01b530c6109e139acc030e888f3000288b8a233d93"
+    }
+  ]
+}

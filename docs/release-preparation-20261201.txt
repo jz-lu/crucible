@@ -1,0 +1,63 @@
+Crucible release preparation — 1 December 2026
+
+Latest authorization
+The user requested committing finalized work, pushing and deploying the current
+website, leaving other agents' partial work out. They then said the other model
+is sorting out its work and they will return before deployment. The release is
+on hold until that update. No commit, push, main change, workflow dispatch,
+provider setting, hosted note, catalogue activation or database write occurred.
+
+Completed local work
+The conditional RSA graph, readable quantum key-generation premise, native
+resource report and common measurement-settings infrastructure are saved.
+The website preview uses exact audited native receipts for all50 RSA v5 stages.
+The owned reference VM was stopped after verifying that no measurement/compiler
+process remained; its durable store and portable evidence are retained.
+The settings disclosure and report download work on desktop and mobile.
+All20 graph assumption uses resolve to16 readable targets outside Research
+details. Quantum numbers are unchanged. The 5–10-bit research comparison target
+remains open; publication must not imply that it has been achieved.
+
+Validation
+- Website critical-workflow fixture:1228passed. This is a portable synthetic
+  fixture, not the complete source/native/PostgreSQL/browser release gate.
+- RSA graph/quantum-note/presentation selection:30passed.
+- Resource frontend/cache/security-axis suites:3passed.
+- Companion full suite:192passed,2platform-specific skips.
+- Native conformance on macOS and Linux:50profiles,600integer/KDF cases,
+  10006primality-screen cases, with public-vector and malformed-input checks.
+- Native Linux reference:50profiles,100warm samples/operation, separate
+  first-call and RSS evidence. Extra stack/Massif unavailable by explicit choice.
+- Offline rebuild of RSA, DH and ML-KEM retained reports:zero measurements.
+- Local browser evidence: .local/native-rsa-qa and .local/rsa-nfs-graph-qa.
+- Companion portable archive: evidence/rsa-v5-native-20261201.tar.gz,
+  SHA256 3ad408c476ab0d11ea053cfa929faea5e566e99aa8e485329f235c8e3c91e744.
+
+Actual deployment dependencies
+Read-only inspection on1December found live schema0033 and no storage_bytes
+column. The candidate includes0034..0038. The backup-role connection succeeded
+with verified TLS; it has no schema CREATE right. The old temporary administrator
+capture used for the November migration is gone. Existing GitHub access works;
+DIGITALOCEAN_REGISTRY_TOKEN exists, updated24October. Its current validity has
+not been tested by a new release workflow. No DigitalOcean CLI session was found.
+
+When the user returns, identify the other model's finalized changes, assemble a
+clean isolated release checkout and run the full gates. Review the exact runtime
+overlay and migration hashes; retain the immutable crypto/runtime boundary.
+Rehearse0033→0038 and rollback/forward-fix compatibility against a fresh protected
+backup before any hosted migration. Use an existing authorized migration-role
+connection or obtain it through the provider's normal authenticated interface;
+do not put credentials in chat, Git or logs. The release workflow does not migrate.
+
+The local preview is not a production import bundle. Its synthetic accounts,
+approval receipts, login shortcuts and database must not be deployed. Package
+the exact research notes and their dependency pins through the existing curated
+presentation path, preserving review status. The native report must enter the
+reviewed resource-publication path with its actual machine/implementation identity.
+RSA v5 remains a candidate in the source catalogue; do not silently reinterpret
+the old v4 measurements or activate a new challenge/scoring release as a display
+side effect. Finish these explicit publication preparations before promotion.
+
+Use the existing publish/promote workflows only after source CI, native image
+verification and schema readiness. Verify the resulting live source on both
+domains and access boundaries. Do not dispatch an earlier unfinished snapshot.

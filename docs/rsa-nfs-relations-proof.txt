@@ -1,0 +1,136 @@
+## 15. From exact scores to bounded, verified relations
+
+This stage uses the section 14 polynomial, the same positive box and the pinned sieve components. It retains complete prime/exponent factorizations of the rational absolute value and the homogeneous algebraic numerator F. It either returns an early proper factor, reaches its declared relation quota, or reports an explicit shortage/root/verification failure. No unpriced norm-factoring routine or per-candidate gcd is assumed.
+
+### 15.1 Primitivity by a least-prime-factor sieve
+
+Write L=2^ell, w=ell+1, B=2^beta, m=max(ell+1,beta+1), M=2^m and v=m+1. Construct an array SPF[0..M-1], initially zero. Scan p=2,...,M-1. If SPF[p] is zero, set it to p and scan 2p,3p,...<M, assigning p only to still-zero cells. Induction on p proves that SPF[t] is the least prime dividing t for every 2<=t<M. Every composite has already been reached by its least prime before being mistaken for a new prime.
+
+The number of inner visits is at most M sum_(j=2)^(M-1)1/j <= Mm: group j into dyadic intervals, each contributing at most one. An explicit bit budget is
+
+\[
+W_{\rm SPF}=M(v+8)+32M(v+1)+64Mm(v+1)+128(v+1).
+\]
+
+The terms pay clearing, outer reads/tests/control, inner read/test/write/add/control, and scratch initialization. All indices remain below 2M. An inner iteration needs one v-bit addition, at most 3v transferred bits, a zero test and control; 64(v+1) covers them. The two scans extracting factor-base primes cost at most 64B(v+1)+64(v+1). This replaces the earlier trial-division prime-generation budget; it is not added on top of that superseded work.
+
+For each b in [L,2L), repeatedly read SPF[t] and divide t by that prime. There are fewer than w prime factors with multiplicity. The least factors occur in nondecreasing order, so comparing with the previous one produces the distinct factors of b. For each distinct p|b, mark the multiples of p among a in [L,2L). If p>L, there is only the possible point a=b=p, represented by a one-hit progression of step L. Pad to w descriptors.
+
+The marker score is the number of distinct common prime divisors. Width h=bitlength(w) suffices; zero is equivalent to gcd(a,b)=1. Let u=bitlength(w). Factoring b, computing starts, writing padded descriptors and control cost per line at most
+
+\[
+w[2\operatorname{DIVMOD}(v)+128(v+w+h+u+1)]
+ +64(v+w+h+u+1).
+\]
+
+The first division covers the factor step, the second the first-multiple calculation. No gcd is executed at every cell.
+
+Here are finite bounds for all marker hits and weighted step bits, independent of any prime-density heuristic:
+
+\[
+H_g\le \tfrac34L^2+2L(\ell+1),\qquad
+D_g\le3L^2+L\ell(\ell+3)+2Lw.
+\]
+
+For p<=L, its contribution is n_p^2, where n_p<=L/p+1. Use sum_(p<=L)1/p^2<=sum_(j>=2)1/j^2<=3/4, sum_(p<=L)1/p<=ell, and at most L such primes. Primes in (L,2L) contribute at most L extra diagonal hits. For step widths delta_p, dyadic grouping gives sum delta_p/p^2<=3 and sum_(p<=L)delta_p/p<=ell(ell+3)/2. The remaining terms, including normalized steps for p>L, give D_g. Also cap H_g by wL^2 and D_g by wH_g.
+
+Apply the progression kernel with shape (ell,h,w), zero hit census, on every line; then add (7h+9)H_g+5D_g. Combining its zero test with the two smoothness masks costs at most (2h+8)L^2. The SPF bank has M*s(v) bits, where s(t) is the least power of two at least t; marker banks and factor-list scratch are separately included. The table can remain resident in the peak bound.
+
+### 15.2 Factor labels and contribution lists
+
+Reserve row 0 for the negative rational sign, row 1 for the algebraic projective prime at 2, and row 2 for that at 3. Each p<=B needs at most one rational label and d algebraic finite-root labels (p,r), r in F_p. All deeper cover records with the same r mod p share a label. Thus, with the proved prime-bin capacities P_j,
+
+\[
+r_0=(d+1)\sum_{j=1}^{\beta-1}P_j+3
+\]
+
+is a public label capacity. This construction does not require an average-root-count heuristic. Per prime, at most d stored residues are searched linearly. For a side of norm capacity T and K cover records, reducing each R modulo p, assigning/retrieving its label and retaining its exponent costs at most
+
+\[
+K[\operatorname{DIVMOD}(T)+64(d+1)(T+u+\beta+2)],
+\]
+
+where u=bitlength(r_0). Add 128(d+1)(u+beta+2) per prime for label setup. The label table retains p, r and a two-bit type; no hash-table instruction is used.
+
+At each score hit, append (label,nu) with that cover record's positive multiplicity nu. A primitive pair has b invertible modulo p, so all its records for p have the single residue a/b mod p. The cover theorem makes the sum of their nu exactly v_p of the relevant integer: its cap includes every possible valuation below 2^T. For p|b use the section 14 exceptional formulas. The combined algebraic bonus therefore gives at most two entries per cell: (infinity at 2,v_2(b)) and (infinity at 3,1).
+
+Use one head pointer per cell and an append-only node pool per side and line. A node stores its predecessor, label and exponent. It is not a fully allocated list of T entries at every cell. Let H_s,K_s,K_l,E_l be the screening account's short-hit bound per line, short/long record capacities, and total long-event bound. Put epsilon=1 for the algebraic bonus, and zero otherwise. Since each long record hits at most once per line, safe capacities are
+
+\[
+C=H_s+K_l+\epsilon L,\qquad
+H_{\rm trace}=L(H_s+\epsilon L)+E_l.
+\]
+
+H_s already includes one combined bonus hit per cell; the additional epsilon L allows its second label. Set z=bitlength(C), t=bitlength(T). NULL=C fits the pointer word. Each append transfers 3z+u+t bits: old head, predecessor, new head, label and exponent. The sequential pool counter uses amortized binary carries. Across H appends it flips at most 2H+z bits; the reserved 16H+8z+16 covers those flips and fixed append control. The input/census proof prevents overflow; this is not a full-width comparison on every append.
+
+The complete additional trace work is bounded by
+
+\[
+H_{\rm trace}(3z+u+t+16)+L(8z+16)
++L^2(z+8)+4(u+t+1)[L(K_s+2\epsilon)+E_l].
+\]
+
+The terms cover appending, counter setup, clearing heads, and descriptor/event metadata loads. Old unused nodes need not be cleared: each new head is NULL, and only the newly written pool prefix is reachable. Every bank address is a fixed bank tag followed by the current cell/node index and a padded field offset; no variable stride multiplication is hidden.
+
+Retained additional storage on this side is
+
+\[
+C[s(z)+s(u)+s(t)]+Ls(z)+K[s(u)+s(t)]
++32(z+u+t+w+1).
+\]
+
+Both sides coexist until the line is consumed, and both are included in the peak. Nonprimitive contribution lists may undercount, but their pairs are discarded before retention.
+
+### 15.3 Stop quota, exact verification and failure behavior
+
+After setup the actual number r of labels is known. The default quota is r+1, with public capacity R=r_0+1. A fixed smaller quota is permitted for tests, but loses the automatic dependency guarantee. Retain the first quota-many primitive pairs passing both exact thresholds, in the deterministic b-then-a scan order. Distinct coordinates mean no duplicate relations. Stop on reaching the quota; otherwise report shortage at the end of the box.
+
+For a smooth positive integer less than 2^T, the total multiplicity of all its prime factors is less than T. Every contribution entry has positive multiplicity. Thus one retained relation uses fewer than T_R+T_A entries, even when several records share a prime label. With Q=T_R+T_A, the output capacity is E=RQ. Store concatenated (label,exponent) lists, R+1 offsets, and each pair (a,b); the label type identifies the side. With t=bitlength(max(T_R,T_A)), z_E=bitlength(E), the output banks cost
+
+\[
+E[s(u)+s(t)]+(R+1)s(z_E)+2Rs(w).
+\]
+
+The copy budget is E*128(z_max+u+t+z_E+w+1), plus R*128(bitlength(R)+z_E+w+1). It includes following pool pointers, transfers, offsets, quota tests and control. Only R retained pairs are verified.
+
+For each retained pair, verify its range and gcd, reject oversized lists/exponents before using them as loop bounds, and check every label's side and congruence. Finite-root labels require p not dividing b and a=br mod p; projective labels require p|b and p in {2,3}. The prime table itself was generated deterministically. Recompute b*m-a and F by positive homogeneous Horner evaluation, and multiply the supplied primes repeatedly according to their bounded exponents. Require exact equality with both positive integers, aborting on overflow or mismatch.
+
+Let T=max(T_R,T_A). A conservative verification budget per relation is
+
+\[
+(Q+3d+8)\operatorname{MUL}(T)
++Q[4\operatorname{DIVMOD}(T)+256(T+u+t+z_E+1)]
++(2w+2)\operatorname{DIVMOD}(w)
++256(d+1)(T+w+1).
+\]
+
+Positive coefficients keep every Horner partial sum within the final bound. The gcd has at most 2w+2 divisions. Repeated prime multiplication needs fewer than Q iterations, so verification does not invoke another factoring algorithm. Constant-number arithmetic registers are covered by the stated scratch allocation. Root exhaustion stops during setup; a verification failure stops within the same cap; a shortage does not trigger an uncharged retry.
+
+Consequently, for each fixed valid N, conditional on successful root extraction, the collector returns the quota exactly when the box contains at least that many primitive jointly smooth pairs, unless the polynomial gcd has already returned a proper factor. The only random failure in this stage's correctness account is the previously proved root-extraction failure. This statement does not assert that the box contains enough relations.
+
+### 15.4 What the dependency guarantee does and does not prove
+
+Form the binary matrix with one column per retained relation: its sign row is one, and its other entries are the parity sums of the corresponding multiplicities. Repeated labels are XORed; they need not be treated as independent factors. With r rows and r+1 columns, rank-nullity guarantees a nonzero kernel vector. No full-rank, independent-relation or random-matrix heuristic is needed for this existence statement.
+
+Its selected subset has even cardinality and even total exponent for every rational prime, so the signed rational product is a positive integer square. The algebraic numerator product is also an integer square, because each of its prime exponents is a sum of even label totals. Neither fact alone proves a square in the number field. Even a totally positive algebraic unit can be a nonsquare with square norm: 2+sqrt(3) has norm one but is not a square in Q(sqrt(3)). Writing a putative square as (x+y sqrt(3))^2 would force x^2=1/2 or 3/2, impossible for rational x.
+
+The ordinary GNFS character step addresses that separate issue. Its standard heuristic may be stated as an assumption; it need not be replaced here by an unconditional number-theory theorem. Character setup/evaluation, extra rows, a complete solver and square-root recovery remain additional accounted phases.
+
+### 15.5 Current finite substitutions and witnesses
+
+The collector's total is the section 14 event screen with trial prime generation removed, plus SPF/marker work, label setup, trace work, copies and verification. Its peak sums the resident screen banks, SPF/marker banks, both trace pools, label table, complete retained output and scratch. It deliberately keeps simultaneous allocations rather than claiming unproved memory reuse.
+
+For n=3072,d=9,B=L=2^70,G=32:
+
+- log2 work = 155.68075875048683;
+- log2 peak bits = 86.77459297419843;
+- additional work over screening = 1.2864127373777308 bits;
+- the root-failure bound is unchanged, below 2^-43.00.
+
+At B=L=2^68, the degree-9 and degree-8 collection capacities have log2 work 151.64818 and 151.49968 respectively. These are collection-stage budgets. A finite smoothness heuristic can now be attached to the explicit quota predicate; these numbers alone are not complete RSA attack estimates.
+
+Run:
+
+    python scripts/check_rsa_nfs_relations.py --check docs/evidence/rsa-nfs-relations-20261201.json
+
+The witness independently checks 2030 SPF entries, 349524 primitive-mask pairs, and 10 complete search boxes against integer trial factorizations (135412 pairs). It verifies 1223 retained relations, both quota success and shortage, six corrupted-list rejections, root exhaustion and an early proper factor. A small independent elimination witness finds a 216-relation dependency and checks both integer square products; that witness is not the costed full sparse solver. No full-size sieve was run, no large-instance yield is inferred from these tests, and no attack curve is adopted.

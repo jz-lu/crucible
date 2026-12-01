@@ -1,0 +1,99 @@
+{
+  "title": "Fast multiplication in the bit-RAM model",
+  "claim": "An explicit subquadratic fixed-register multiplication bound, with a Boolean-program witness and work/storage counts, for reuse in attack analyses.",
+  "conditions": "Intermediate execution lemma under crucible-bit-ram-v1. Excludes runtime compilation/interpreter work, modular reduction and complete attack costs. No curve adoption or claim of optimal multiplication.",
+  "body": "# A subquadratic multiplication lemma for the bit-RAM model\n\nIntermediate research draft, 30 November 2026. Model: crucible-bit-ram-v1. Algorithm: fixed-register-karatsuba-v1. This is a reusable execution lemma, not a factoring attack, security estimate or adopted curve. No probabilistic mathematical premise is used for the arithmetic correctness statement.\n\n## 1. Exact scope and representation\n\nInputs are two unsigned w-bit integers, w>=1, stored least-significant-bit first. Output is the full 2w-bit product. Pad both inputs with fixed zero wires to n=2^ceil(log2(w)); n=1 for w=1. A single public acyclic program is defined for each width by the generator. Its structure never depends on input values. Thus it supplies no target-dependent advice.\n\nThe existing model permits one Boolean function of at most two fixed-register bits per operation; constants, fixed wiring and fixed permutations are free. This program uses only XOR, AND, OR and NOT. Each emitted instruction creates one output wire. All shifts, slices and concatenations in the description are fixed public wiring. There are no secret-dependent addresses or branches.\n\nThe lemma counts execution of this fixed program. It does not price a host interpreter or runtime program generator. The current ripple/schoolbook primitive arguments use the same fixed-register convention. If a consumer constructs the program during an attack, that construction must be included separately; the lemma does not waive the attack's setup rule. The packed Python test evaluator simulates many independent inputs at once solely for verification. Those host integer bitwise operations are not unit-cost wide instructions in the claimed model.\n\n## 2. Elementary subcircuits\n\nAn r-bit ripple adder uses five gates per bit: t=x XOR y; sum=t XOR carry; carry'=(x AND y) OR (t AND carry). Hence ADD(r)=5r, including the final carry. Discarding a known-unneeded carry is wiring.\n\nSubtract b from a by complementing each bit of b, adding a+NOT(b)+1, and complementing the final carry to obtain the borrow. SUB(r)=r+5r+1=6r+1. The low result is a-b modulo 2^r; the borrow is exactly [a<b].\n\nTo conditionally negate an r-bit vector v under sign s, first form v XOR repeated(s), then add the one-bit carry s with a ripple increment. The increment uses sum=x XOR carry and carry'=x AND carry. This costs r+2r=3r gates and returns v for s=0 or -v modulo 2^r for s=1.\n\nConsequently ABS-DIFF(r) costs 9r+1. Subtract to get d=(a-b) mod 2^r and borrow s, then conditionally negate d. Since |a-b|<2^r, the result is exactly |a-b| together with the sign [a<b]. Equality causes no problem: its magnitude is zero and borrow zero.\n\n## 3. Base-case multiplier and invariant\n\nFor n<=16 use a 2n-bit accumulator P, initially zero. For each input bit a_i in increasing order, form the n-bit row a_i AND B and add it to P's upper half using an (n+1)-bit adder. Concatenate the unchanged low half with that extended upper sum and shift right by one. The selected row costs n gates and the adder 5(n+1); there are n fixed rounds. Thus G(n)=6n^2+5n.\n\nLet A_i be the integer formed by the first i low bits of A. The invariant after i rounds is P_i=B*A_i*2^(n-i). Initially it holds. Before the next shift the addition produces P_i+a_i*B*2^n; dividing by two gives B*(A_i+a_i*2^i)*2^(n-i-1). The discarded low bit is zero for i<n. The upper carry is retained before the shift, so no required bit is lost. At i=n, P_n=A*B.\n\nThe n rounds are unrolled in a fixed public program. They are not an uncharged data-dependent RAM loop.\n\n## 4. Karatsuba step: algebra and widths\n\nFor n>16 write m=n/2 and B=2^m. Express X=x0+B*x1 and Y=y0+B*y1, with each half below B. Recursively compute\n\n\\[\nz_0=x_0y_0,\\quad z_2=x_1y_1,\\quad\nu=|x_1-x_0|\\,|y_0-y_1|.\n\\]\n\nLet s be the XOR of the two difference signs and let t=(-1)^s*u. Then\n\n\\[\nz_0+z_2+t=x_0y_1+x_1y_0,\\qquad\nXY=z_0+B(z_0+z_2+t)+B^2z_2.\n\\]\n\nThe difference magnitudes have at most m bits, so all three recursive multiplications have the same half width. Each z and u has n bits. Use n+2 bits for z0+z2 and the two's-complement signed t, then add modulo 2^(n+2). The true middle coefficient is nonnegative and below 2^(n+1), so this modular sum represents it exactly.\n\nConcatenating z0 and z2 gives z0+2^n*z2 without an arithmetic operation. Add the middle coefficient shifted by m, zero-extended to 2n bits. Since XY<2^(2n), the final low 2n bits are the exact product. Padding and then retaining the low 2w output bits is exact because the original product is below 2^(2w).\n\n## 5. Exact execution census\n\nAt one nonleaf node:\n\n- Two absolute differences: 2(9m+1)=9n+2.\n- XOR of signs: 1.\n- Sum z0+z2, width n+2: 5n+10.\n- Conditional negation of padded u, width n+2: 3n+6.\n- Add the signed term to the middle coefficient: 5n+10.\n- Assemble with one 2n-bit adder: 10n.\n\nThe nonrecursive sum is 32n+29. Therefore\n\n\\[\nG(n)=3G(n/2)+32n+29\\quad(n>16).\n\\]\n\nWith n=16*2^k, solving the geometric sums gives\n\n\\[\nG(n)=\\frac{5309\\,3^k-128n-29}{2}.\n\\]\n\nThe numerator is even. This exact formula agrees with G(16)=1616 and the recurrence. It implies G(n)=O(n^(log2(3))). Since n<2w when padding is needed, the exponent remains subquadratic in the original width. No assertion is made that Karatsuba is the fastest known multiplication algorithm.\n\nExternal transfer convention: charge 2w input bits and 2w output bits when they move across the attack's memory interface, giving G(n)+4w. If operands already reside in the fixed registers, a composed account can avoid duplicating those transfers, but must identify the interface explicitly.\n\nAt w=3072, n=4096, G=17,154,016 and G+4w=17,166,304. The existing helper MUL(w)=16(w+1)^2 gives 151,093,264. Its ratio to this transfer-inclusive account is about 8.80. A separately counted same-width schoolbook circuit has 6w^2+5w=56,638,464 gates before transfers. These are component-account comparisons; the first also reflects the old helper's conservative padding. They are not measurements of Python runtime or whole-attack speedups.\n\n## 6. Storage and program representation\n\nA simple explicit implementation retains all gate outputs. Besides two constant bits and the 2w input bits, there is one stored bit per gate: D=2+2w+G(n). Output wires are aliases of these bits; the output interface transfer is charged separately. D is a valid live-data bound, not a linear-space or optimal-space claim.\n\nFor a separately serialized program, let a=ceil(log2(D)). Four opcodes need two bits. Each gate stores two a-bit input-wire addresses; the output address is implicit in instruction order. For NOT the second address is unused. An output map has 2w addresses. Thus the stated representation needs P=G(n)*(2+2a)+2w*a bits for the instructions and output map, with the fixed width/format supplied as its public descriptor. If the program is held as attack data, count P as well as D. The physical memory footprint of Python objects is not this representation.\n\nFor w=3072, D=17,160,162 bits and P=892,162,432 bits. This intentionally retains too much to claim an optimized memory layout. Addressing and dispatch of a serialized-program interpreter are not priced by G: the theorem concerns fixed-register execution. Code generation, alternative memory layouts and runtime dispatch are separate intermediate results needed for consumers that use them.\n\n## 7. What this establishes about model suitability\n\nQuadratic schoolbook arithmetic is not forced by the allowed Boolean instructions. The current register convention admits this explicit subquadratic multiplier. Nor does direct bit-memory access require an interpreter to scan an entire table on every access. Such a scan would be a simulation choice, not the stipulated primitive.\n\nThis does not establish a constant-factor simulation of every literature cost model, or show that every useful attack can be represented within five or ten bits of its best published cost. Word-operation, gate-count, circuit, RAM and hardware estimates need matched conventions. A global T-to-T^2 translation loss would be unacceptable for the intended near-best-known comparisons; a width-dependent n^2 multiplier alone would add 2 log2(n), about 23.17 bits at n=3072. These examples motivate auditing the translation rather than silently accepting it. They do not describe a loss proved unavoidable here.\n\nNext reusable components should settle efficient program composition/addressing and modular arithmetic, with finite constants and storage. A complete factoring note must additionally cover its attack strategy, success and preprocessing. Importing this multiplication account into an archived curve without recomputing all those dependencies would invalidate its old identity and potentially its memory claim.\n\n## 8. Reproduction and review status\n\nRun:\n\n    python scripts/check_bit_multiplication.py --check docs/evidence/bit-multiplication-20261130.json\n    python -m pytest -q tests/test_bit_multiplication.py\n\nThe checker builds actual gate programs at 14 widths and checks 3,092 operand pairs, including exhaustive small widths, recursive sign/carry cases, padding boundaries and deterministic random cases. It independently compares outputs with integer multiplication and emitted gate counts with the recurrence. Ten larger accounts use the algebraic formula without materializing huge circuits. Tests supplement the all-width proof above; they do not replace it. The model, generator, checker and exact evidence are source-pinned. No existing attack catalogue or machine definition is changed.\n\n## Sources\n\n- [GNU MP manual: Karatsuba multiplication](https://gmplib.org/manual/Karatsuba-Multiplication) — The established three-product identity and algorithmic context; the local finite gate census is derived here.\n- [Brent and Zimmermann, Modern Computer Arithmetic, section 1.3.2](https://members.loria.fr/PZimmermann/mca/mca-cup-0.5.9.pdf#page=21) — Subtractive Karatsuba and faster arithmetic; no transfer of its word costs into our gate count.\n- [NIST, FAQ on Kyber512, December 2023, page 1](https://csrc.nist.gov/csrc/media/Projects/post-quantum-cryptography/documents/faq/Kyber-512-FAQ.pdf) — Background for bit operations and constant-cost bit-memory access; not approval of this local model or lemma.",
+  "sections": [
+    {
+      "id": "result",
+      "title": "The model does not require schoolbook multiplication",
+      "body": "The current attack accounts use a simple quadratic multiplication algorithm. That is a choice of implementation, not a rule that every multiplication must cost that much.\n\nThis note gives a concrete alternative using the same elementary Boolean operations and fixed-register wiring: **Karatsuba multiplication**. Its execution cost grows as \\(O(w^{\\log_2 3})\\), approximately \\(w^{1.585}\\), instead of \\(w^2\\). The technical text derives an exact recurrence, correctness and explicit storage bounds. A Boolean-program checker exercises the construction on 3,092 operand pairs.\n\nThis is an intermediate arithmetic result. It shows that the quadratic multiplication allowance can be improved without changing the machine's instruction rules. It does not certify the model's suitability for every attack or make the RSA factoring estimate competitive by itself."
+    },
+    {
+      "id": "idea",
+      "title": "Three smaller products instead of four",
+      "body": "Split each operand into low and high halves. The ordinary expansion uses four half-size products. Karatsuba obtains the same result from three products plus additions and subtractions, and repeats that saving recursively.\n\nOur version uses absolute differences, so the recursive products do not need an extra carry bit. A sign bit determines whether to add or subtract the third product. All selections use Boolean gates; no branch depends on a secret operand.\n\nThe algorithm is established; the useful local contribution is an explicit operation census and a checkable program under the site's own conventions. [GNU MP's description](https://gmplib.org/manual/Karatsuba-Multiplication) gives the broader context."
+    },
+    {
+      "id": "cost",
+      "title": "A finite cost that another note can use",
+      "body": "Pad the input width to the next power of two, \\(n\\), using fixed zero wires. At widths up to 16, the fully specified base-case multiplier uses\n\n\\[\nG(n)=6n^2+5n.\n\\]\n\nFor larger widths, the exact Boolean count is\n\n\\[\nG(n)=3G(n/2)+32n+29.\n\\]\n\nAdd \\(4w\\) bit transfers when the two inputs and the result cross a memory boundary.\n\nFor **3072-bit operands**, padding to 4096 gives **17,166,304 operations including those transfers**. The existing schoolbook allowance is 151,093,264, about **8.8 times larger**, a difference of approximately 3.14 bits. This is a comparison of two multiplication accounts, not of complete attacks.\n\nThe deliberately simple storage plan retains every intermediate bit: 17,160,162 data bits at that width. A serialized instruction listing and output map would occupy another 892,162,432 bits. The instruction representation is reported separately; this is not an optimized memory implementation."
+    },
+    {
+      "id": "boundary",
+      "title": "What the bound includes—and what it still needs",
+      "body": "The result is for execution of a fixed public register program. Its shape depends only on operand width. Fixed shifts and wiring are free under the existing model; every one- or two-input Boolean instruction is counted. The Python generator's loops are not secretly treated as one-step arithmetic instructions.\n\nIf an attack generates or interprets this program at runtime, its generation, dispatch and address work must be added. This note does not yet supply that bound. An attack must also account for modular reduction, memory, its main search procedure and success probability.\n\nThe model already permits direct bit-memory access; translating an attack through a full-memory scan would add an avoidable simulation penalty. A genuine incompatibility with efficient known attacks would instead be a reason to revise the model. Merely changing from bit operations to unit-cost wide arithmetic would change the comparison's units."
+    },
+    {
+      "id": "reuse",
+      "title": "How this helps the next attack analysis",
+      "body": "A later note can cite this exact multiplication lemma and reuse its finite formulas. It must select the right width, include padding and transfers, and compose the work and storage accounts with its other steps.\n\nFor RSA, efficient modular arithmetic and a complete factoring account still remain. For other schemes, the same multiplication result may be useful independently. Existing curves retain their original accounts until a new complete analysis justifies changing them.\n\nThe next model check should examine address/control overhead and how to compose precompiled arithmetic blocks efficiently. A proof artifact's convenience is not a justification for a large systematic loss in the reported attack cost."
+    }
+  ],
+  "statements": [],
+  "arguments": [],
+  "tags": [
+    "computation-models",
+    "arithmetic",
+    "cryptanalysis",
+    "ai-written"
+  ],
+  "kind": "Intermediate result",
+  "references": [
+    {
+      "title": "GNU MP manual: Karatsuba multiplication",
+      "url": "https://gmplib.org/manual/Karatsuba-Multiplication",
+      "scope": "The established three-product identity and algorithmic context; the local finite gate census is derived here.",
+      "relation": "cites"
+    },
+    {
+      "title": "Brent and Zimmermann, Modern Computer Arithmetic, section 1.3.2",
+      "url": "https://members.loria.fr/PZimmermann/mca/mca-cup-0.5.9.pdf#page=21",
+      "scope": "Subtractive Karatsuba and faster arithmetic; no transfer of its word costs into our gate count.",
+      "relation": "cites"
+    },
+    {
+      "title": "NIST, FAQ on Kyber512, December 2023, page 1",
+      "url": "https://csrc.nist.gov/csrc/media/Projects/post-quantum-cryptography/documents/faq/Kyber-512-FAQ.pdf",
+      "scope": "Background for bit operations and constant-cost bit-memory access; not approval of this local model or lemma.",
+      "relation": "cites"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "crucible/attack_models/bit_multiplication.py",
+      "sha256": "388ebbb87f0b7a8a97c6501a169c415e1d852053ea0000021e99717268ddf167"
+    },
+    {
+      "path": "scripts/check_bit_multiplication.py",
+      "sha256": "51dee08e7131c891282948cada2a8b3e9486d3846ef0ff6e1eef2f5c8ab87cc4"
+    },
+    {
+      "path": "docs/evidence/bit-multiplication-20261130.json",
+      "sha256": "5899558bd8f63043fb195185007b696bde2beed2d8cb3b20f9617fa4dd741352"
+    },
+    {
+      "path": "crucible/attack_models/common.py",
+      "sha256": "0c1cefa286eaa540931c989ab1a6b6b3a1d9ba86d61dc2f6303d0f3925ef1393"
+    },
+    {
+      "path": "tests/test_bit_multiplication.py",
+      "sha256": "d3b4acec76240dea941e71a0dc6b1cc202ee4d5ec758d3e771e2ee1ede8c992c"
+    }
+  ],
+  "extensions": {
+    "research_note": {
+      "role": "reusable intermediate arithmetic result",
+      "origin": "ai-written",
+      "subjects": [
+        "classical bit-RAM",
+        "integer multiplication"
+      ]
+    },
+    "algorithm_id": "fixed-register-karatsuba-v1",
+    "model_id": "crucible-bit-ram-v1",
+    "as_of": "2026-11-30",
+    "review_status": "private draft; not independently reviewed",
+    "curve_adoption": false
+  }
+}

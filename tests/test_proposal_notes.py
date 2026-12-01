@@ -102,7 +102,7 @@ def test_existing_proposal_api_creates_and_revises_notes_without_overwriting_bro
 
 def test_capacity_failure_rolls_back_proposal_and_note_together(system, monkeypatch):
     app, owner, _, _, _ = system
-    monkeypatch.setattr(notebook, 'MAX_NOTES', 0)
+    monkeypatch.setattr(notebook, 'MAX_ACCOUNT_BYTES', 0)
     result = owner.post('/api/protocol/proposals', {'specification': specification(), 'idempotency_key': str(uuid4())})
     assert result.status_code == 409
     assert counts(app) == [0, 0, 0, 0, 0, 0]

@@ -1,0 +1,78 @@
+## 16. Conventional GNFS heuristics as explicit finite assumptions
+
+The intended result is a rigorous conditional analysis. The user has expressly accepted the ordinary GNFS heuristics; proving them unconditionally is not a prerequisite for this project. The computation model should faithfully accommodate an efficient algorithm. Avoidable algorithmic overhead is an implementation obligation, not a reason to impose a stronger number-theoretic hypothesis.
+
+Buhler–Lenstra–Pomerance, sections 8 and 11, explicitly motivate heuristic smoothness, character behavior and useful dependencies. Those sources do not supply the finite RSA-3072 constants below. We distinguish the conventional heuristic idea, its proposed finite formulation, and the proved consequences of that formulation.
+
+### 16.1 A finite smoothness-tail hypothesis
+
+Fix n,d,beta,ell and the deterministic section 14 polynomial rule. The probability space is the registered honest RSA-key distribution at n bits, not independent random polynomials substituted for those keys. Let Y_N count primitive pairs in the actual box for which both positive integers are B-smooth.
+
+Let rho be the Dickman function: rho(u)=1 for 0<=u<=1, and u*rho'(u)=-rho(u-1) for u>1. Let l_R,l_A be certified lower enclosures for rho(T_R/beta),rho(T_A/beta), using the public norm capacities. Let J be the proved lower bound on the number of primitive pairs below. For a declared sensitivity parameter eta>=0 put
+
+\[
+p=2^{-\eta}l_Rl_A,\qquad \mu=Jp,\qquad X\sim\operatorname{Binomial}(J,p).
+\]
+
+**H_smooth(eta).** At the required public quota R, the actual count has a lower tail no worse than this comparison: Pr_N[Y_N<R]<=Pr[X<R].
+
+This is an explicit finite version of treating the generated values' joint smoothness like that of random integers of comparable size, with a lower-tail/concentration premise. It does not assert literal independence of the polynomial values. Asymptotic Dickman estimates alone do not prove it, and the local biases of the selected polynomial family can matter. The values eta=0,2,4 mean nominal, fourfold-discounted and sixteenfold-discounted density models. They are sensitivity choices, not a proved error bar, measured confidence interval or a source theorem.
+
+Under H_smooth, Var(X)<=mu and Chebyshev give, when mu>R,
+
+\[
+\Pr[Y_N<R]\le\min(1,\mu/(\mu-R)^2).
+\]
+
+If mu<=R this argument reports only the trivial bound one. It must not turn a too-small modelled search box into a claimed success. Add the proved root-extraction failure by a union bound. This produces a conditional success bound for the bounded collector, not yet for factoring RSA.
+
+### 16.2 The numerical and counting parts need no heuristic
+
+The primitive count is bounded by an elementary CRT argument. Let P be the primes at most 31, Q=product_(p in P)p and A=product_(p in P)(p^2-1). The square consisting of floor(L/Q) full periods on each side contains exactly floor(L/Q)^2*A pairs not jointly divisible by any p in P, regardless of the interval's starting residue. A union bound for the remaining primes, as in section 15.1, gives
+
+\[
+J=\max(0,\lfloor L/Q\rfloor^2 A-\lceil L^2/31\rceil-2L(\ell+1)).
+\]
+
+Here sum_(j>31)1/j^2<=1/31 bounds the quadratic tail. This is a lower bound for actual primitive pairs, not the asymptotic approximation 6L^2/pi^2.
+
+To enclose rho, use its positive integral identity
+
+\[
+u\rho(u)=\int_{u-1}^{u}\rho(t)\,dt.
+\]
+
+It follows by differentiating both sides and checking u=1. The identity also proves positivity (a first zero would have a strictly positive integral); the differential equation then proves monotonicity. On a mesh 1/M, monotone lower and upper sums give, for i>M,
+
+\[
+\frac{\sum_{j=i-M+1}^{i-1}\rho(j/M)}{i-1}
+\le\rho(i/M)\le
+\frac{\sum_{j=i-M}^{i-1}\rho(j/M)}{i}.
+\]
+
+Initialize all nodes through i=M to one. Represent endpoints as multiples of 2^-192, rounding the left recurrence down and the right up. Induction proves the enclosures. For non-grid u, use the lower endpoint at ceil(Mu) and upper endpoint at floor(Mu). The implementation uses M=1024 and positive rolling sums, avoiding cancellation of exponentially small values. These enclosures certify the numerical function evaluation; they do not certify H_smooth.
+
+### 16.3 Current conditional collection examples
+
+For RSA-3072 and the present conservative factor-label capacity:
+
+- Degree 9, B=L=2^68 does not justify the quota even in the nominal model.
+- Degree 8, B=L=2^68 exceeds the quota by a factor 2^0.23081 under eta=0. Conditional shortage is bounded by 2^-60.84 and collection costs 2^151.49968 bit operations.
+- Degree 8, B=L=2^69 still exceeds the quota under eta=2, by a factor 2^0.00714. Conditional shortage is bounded by 2^-51.78. The complete collector costs 2^153.51600 bit operations and at most 2^85.62942 stored bits; its separate root failure is below 2^-44.53. The small quota margin makes the displayed sensitivity important.
+- Degree 9, B=L=2^70 has a factor 2^0.58697 quota margin at eta=2, with collection work 2^155.68076.
+
+Decimal work and margin exponents are approximate; failure exponents are rounded outward. The evidence retains exact integer work and rational probability bounds. These examples advance a conditional phase account; the full solver, characters and square root still add work. No common-unit 5–10-bit comparison or full RSA security estimate follows yet.
+
+### 16.4 Remaining heuristic and proof boundaries
+
+The character phase will use a stated finite version of the usual random-character heuristic: sampled eligible prime/root characters separate the relevant nonsquare classes sufficiently often. Its class-space bound, sampling procedure, number of rows, work and failure consequence still need to be supplied. There is no reason to assume unique factorization or to identify a square norm with a square field element.
+
+The final factor extraction will separately state the usual useful-dependency/CRT-sign assumption and derive the bounded-attempt success from it. A nonzero binary kernel vector exists without a rank heuristic once columns exceed rows; finding and sampling dependencies remains algorithmic work.
+
+Neither arithmetic correctness nor RAM overhead is assigned to either heuristic. The full solver, finite field arithmetic, character evaluation and square-root recovery require actual algorithms and finite accounts. The current worst-case root-count allowance may also be improved: a degree-d factor at every prime is a conservative census choice, not a limitation imposed by the machine model.
+
+Run:
+
+    python scripts/check_rsa_nfs_heuristics.py --check docs/evidence/rsa-nfs-heuristics-20261201.json
+
+The checker tests 257 points against the explicit rho(u)=1-log(u) formula on [1,2], 77 positive refined enclosures through u=20, 88 primitive-count lower bounds against exhaustive counts, and the exact rational substitutions in 15 parameter/sensitivity cases. These tests check the numerical derivations, not the truth of the heuristics.

@@ -1,0 +1,364 @@
+{
+  "format": "crucible-rsa-v5-native-checkpoint-v1",
+  "archive": "evidence/rsa-v5-native-20261201.tar.gz",
+  "archive_sha256": "3ad408c476ab0d11ea053cfa929faea5e566e99aa8e485329f235c8e3c91e744",
+  "archive_bytes": 4719365,
+  "profiles": 50,
+  "warm_samples_per_operation": 100,
+  "measurement_profile": "serialized-native-honest-v3",
+  "machine_profile_sha256": "b6576412106070337ba6ed546686a1afa5074866835f827656eec8ef514cb85a",
+  "comparison_profile": "c06e8987f8b9aa28be4816d86955f4632e98bca5a504979494af12312e496f80",
+  "implementation": {
+    "id": "native-reference-v1",
+    "sha256": "ca8b37dca2ee74046ed10797859041b75920ad58f7d7ef5a29b8814e34e6ee4c"
+  },
+  "memory_mode": "rss",
+  "extra_stack_and_massif": "unavailable; not requested",
+  "conformance": {
+    "profiles": 50,
+    "integer_kdf_cases": 600,
+    "prime_screen_cases": 10006,
+    "receipt_sha256": "9ea9ccedd24938db2e6adfb9f1ac33095fbda51abfb0863b0c3fe0cc04cea24a"
+  },
+  "boundary_keygen_ns": {
+    "994": 6081562.0,
+    "1068": 10059438.0
+  },
+  "limitations": [
+    "Operator-declared virtualized reference; physical-host scheduling and frequency uncontrolled.",
+    "Native implementation measurements do not prove equal optimization across schemes.",
+    "No independent scientific review or scheme admission.",
+    "Report replay executes no measurements."
+  ],
+  "keygen": [
+    {
+      "configuration": "57d2d3ff2936ad9e19b5371dab673bada41232c753f77d9f7978eea76ef4dd79",
+      "keygen_median_ns": 15624.5
+    },
+    {
+      "configuration": "d7d516bd14edc7c1ad88a103580832be6392770d852d6c86b3d71332e53d0e39",
+      "keygen_median_ns": 19750.0
+    },
+    {
+      "configuration": "8c30c9545ee49ed80935334f88094ddf4cec898e12bcc4c12bc4e344d0fbf598",
+      "keygen_median_ns": 22270.5
+    },
+    {
+      "configuration": "f26140f2c61537ba5c1b83e6057b1f28d3415178eda0611382985b825b315aca",
+      "keygen_median_ns": 28375.0
+    },
+    {
+      "configuration": "ea98bdc107ae752dc28aae8d33cba9856abaf7f618bd864ab0e668461dd9734f",
+      "keygen_median_ns": 586458.5
+    },
+    {
+      "configuration": "77c4cb0eef48dd46315fd884e086f1ebde14360e0e631f371b53e025798a1f66",
+      "keygen_median_ns": 687958.5
+    },
+    {
+      "configuration": "6951f910f68e9369fbc05b1a07ca1b26b5a94fed27682c92ee20e8f91b2a221b",
+      "keygen_median_ns": 745375.0
+    },
+    {
+      "configuration": "1ac9cb32ed43d88ffdbbb74eec6ae741cdedab7c0e09ebd114acf28775bc3fd1",
+      "keygen_median_ns": 822708.5
+    },
+    {
+      "configuration": "90aa4453e262b1d534e678c6ce339c8fd575edc5f8ca28394afb8671ec2d19ba",
+      "keygen_median_ns": 927854.0
+    },
+    {
+      "configuration": "d7c5accaadb59e9924529b1f4a268cf0b7539671446dfa7f826d83ebac21610f",
+      "keygen_median_ns": 1003625.0
+    },
+    {
+      "configuration": "4b0dc9fa2779955b1c9a12912dec0ac448bb6b14919aefb01191b90856fe7add",
+      "keygen_median_ns": 644937.5
+    },
+    {
+      "configuration": "ddfb4a7e5f228468ac6807d2ff0cd6c341386431441d5a7256156a0b0e62df6f",
+      "keygen_median_ns": 705583.0
+    },
+    {
+      "configuration": "6caeb73acc2d67cf48f34633bee25b3658d642189bd4963bd4b4c30dc8302d98",
+      "keygen_median_ns": 761437.5
+    },
+    {
+      "configuration": "3bc7866d10a4211197b8674e93e0ab94f28ab6554917c8edd67f53bc0192f6d9",
+      "keygen_median_ns": 841791.5
+    },
+    {
+      "configuration": "7fee6917f9407e0a8b5e3a159ed7efbd6aedd74c16b8b096403d29a8b0776da0",
+      "keygen_median_ns": 854687.5
+    },
+    {
+      "configuration": "284ef36e2fdec224afc932d4a6185a49f7532c2ab7dffceadab04985dec10c3e",
+      "keygen_median_ns": 1132646.0
+    },
+    {
+      "configuration": "3e022183d514d6fcfd53dde0744a0faa338e1b8dfe2bc7fd04dd75f5181d6a78",
+      "keygen_median_ns": 1251458.5
+    },
+    {
+      "configuration": "fae6535ba8cebb0eef450cdcddb49e006acaefd63d742f45a57964aab60b2d84",
+      "keygen_median_ns": 1258937.5
+    },
+    {
+      "configuration": "9ca2041697fd2dbb6ef4076804659697b7216ff78225187f08db36379fa940c5",
+      "keygen_median_ns": 1259646.5
+    },
+    {
+      "configuration": "506947194938b84ff494f920b67e642d7021e8caaf31ecb639eee7c5204ad26e",
+      "keygen_median_ns": 1359187.5
+    },
+    {
+      "configuration": "594b6be2eca6082f44237924ae1a1689f4a688101390a98c9875b68ac10e8baa",
+      "keygen_median_ns": 1685708.5
+    },
+    {
+      "configuration": "61bc992772255f3e2fb954948b6a429fd0fbaed1f640a969af99f42d2646395a",
+      "keygen_median_ns": 3106291.5
+    },
+    {
+      "configuration": "7e22c28d08952f4467ab278002813239b6953d2450780abd5fb60a7fd72f18f9",
+      "keygen_median_ns": 3034542.0
+    },
+    {
+      "configuration": "bbfd26443b6bb3ded60f8a24f3937fbd9a4c2d19f6c7540849356a9b99c73024",
+      "keygen_median_ns": 3204458.0
+    },
+    {
+      "configuration": "b74fc0b15e8050b10266fb9533b1d9a78edc0a9f452e23cd89f8fa0b27aaa6e1",
+      "keygen_median_ns": 4187874.5
+    },
+    {
+      "configuration": "6c80a4692edb8d711e3bec6e953b68a15587c73f1b5aeeeadfa77bea7eb3e11d",
+      "keygen_median_ns": 4567729.5
+    },
+    {
+      "configuration": "b95cfd23f1140f3f9b3ec69fe8ad63cd0b16bca58d95843ab5c9559264fd6f9f",
+      "keygen_median_ns": 5921937.5
+    },
+    {
+      "configuration": "ae2b77fb517e3d206feba377f66f7acb99780451d5c5f5415db8b4e266813181",
+      "keygen_median_ns": 6924312.5
+    },
+    {
+      "configuration": "9f9923ec3e527d099b01d0de1ed5b95259f4d5fee5d3d4b356dd2c7971d34ff7",
+      "keygen_median_ns": 7163583.5
+    },
+    {
+      "configuration": "fe4f89c4b1f6a2425a5513d5434a3fd8d7b8d7d66aebfb98de47ff99349dd14c",
+      "keygen_median_ns": 6081562.0
+    },
+    {
+      "configuration": "75a075fd8cf650b15368dd0b5e11c150ed02da7e4ed3d92df04060e2ae4109c2",
+      "keygen_median_ns": 10059438.0
+    },
+    {
+      "configuration": "5b7ffd70a694db2258be719f7f796aff193d93b726d68b187a2c387520f0be98",
+      "keygen_median_ns": 10687791.5
+    },
+    {
+      "configuration": "805b6574a42c0521f4ce5c9337d1d576a98760227dfaec85e45f4d14f06a2d96",
+      "keygen_median_ns": 13538708.5
+    },
+    {
+      "configuration": "4dc2673685108dca422d99dfa7362a666495ff5c443d966e470aac9ac2cf4c9a",
+      "keygen_median_ns": 18575062.5
+    },
+    {
+      "configuration": "e25225034815d7d714b3851c7bd16f1bc49aa8f4a37cf85c1729a9e4dc9c120b",
+      "keygen_median_ns": 21550917.0
+    },
+    {
+      "configuration": "da42e9f55f9bbfddc9bc46343c3a7343e12feff482b300c2d2eccd134ce14437",
+      "keygen_median_ns": 17390292.0
+    },
+    {
+      "configuration": "746fc3aa2ee8178f478d8c969c10f8a837e7c65a8acf3d266596fc65d483528f",
+      "keygen_median_ns": 30926000.0
+    },
+    {
+      "configuration": "953fdadf7a4a92d57bbfcc7226681ba17dd9875f1f5e3a7f41488279848cfde0",
+      "keygen_median_ns": 30434000.0
+    },
+    {
+      "configuration": "ae1dc2c883c08ebf7e2b0d8faeee434039ace9d3fba157ef5a8d70be9d467683",
+      "keygen_median_ns": 40132625.0
+    },
+    {
+      "configuration": "7b349e5cdc5bfa273c74e6dc324bc3465be7545605b66c4608a4531aee25b338",
+      "keygen_median_ns": 54304730.0
+    },
+    {
+      "configuration": "8e8dae8f1ba101b2fd43cda47f6f48f622eb04a640ebab19a0af42f776438c33",
+      "keygen_median_ns": 35257229.0
+    },
+    {
+      "configuration": "25d8175a76d1c3f5e3afdf070810e0e8fc051704d9893673a2a4afc0b0995ab3",
+      "keygen_median_ns": 37029770.5
+    },
+    {
+      "configuration": "49a70d2dfab16f1a3f52246078427681c8b33e791e879fdb233e5f9de264ae32",
+      "keygen_median_ns": 46195937.5
+    },
+    {
+      "configuration": "53ef29cc9e48fcdc412a8c8a92d2fb248852d039ab88a061a9624b18b84c0760",
+      "keygen_median_ns": 44782291.5
+    },
+    {
+      "configuration": "363fc0a4467db067826d1af0edf93702b20a0e3b595a6dc904bea3df5668caa9",
+      "keygen_median_ns": 56134250.0
+    },
+    {
+      "configuration": "d38cad05535296a00c006e45c0c71287819580ffb222924bf294b38a29a8366b",
+      "keygen_median_ns": 48304000.0
+    },
+    {
+      "configuration": "864c55ea20174d3615d387ed3c3e4e4890fa00984843cdeb2026dc0882363cb2",
+      "keygen_median_ns": 94515104.5
+    },
+    {
+      "configuration": "aa3899ac34def292dd835034d46b06815cf6ce5371e494d97227470d93fc13a9",
+      "keygen_median_ns": 102335125.0
+    },
+    {
+      "configuration": "428bfa5c68416639fb4f24ceda62386299962014cb15f13dc39cba6c65b4bb95",
+      "keygen_median_ns": 121668438.0
+    },
+    {
+      "configuration": "bfd81129ba3f3e128d8b5fa172e8f948285f9edc88dba8a37777d8e3a53a0000",
+      "keygen_median_ns": 55670583.5
+    }
+  ],
+  "local_preview_publication_id": "239acce0308c3fe0428313f58ff47d6fd30969e2a54ffd2ab62fe8d4271c9842",
+  "graph_assumption_browser_audit": [
+    {
+      "scheme": "classic-mceliece",
+      "statement": "ram-prange-structured-rank-density-v1",
+      "revision": 3,
+      "readable": true
+    },
+    {
+      "scheme": "frodokem",
+      "statement": "frodo-classical-attack-model",
+      "revision": 3,
+      "readable": true
+    },
+    {
+      "scheme": "frodokem",
+      "statement": "frodo-quantum-attack-model",
+      "revision": 3,
+      "readable": true
+    },
+    {
+      "scheme": "frodokem",
+      "statement": "ram-frodo-v3-independent-public-matrix",
+      "revision": 3,
+      "readable": true
+    },
+    {
+      "scheme": "frodokem",
+      "statement": "ram-frodo-v3-message-correctness",
+      "revision": 3,
+      "readable": true
+    },
+    {
+      "scheme": "hqc",
+      "statement": "ram-hqc-unique-key-transfer-v1",
+      "revision": 3,
+      "readable": true
+    },
+    {
+      "scheme": "hqc",
+      "statement": "ram-prange-structured-rank-density-v1",
+      "revision": 3,
+      "readable": true
+    },
+    {
+      "scheme": "hqc",
+      "statement": "ram-hqc-honest-decoding-transfer-v1",
+      "revision": 3,
+      "readable": true
+    },
+    {
+      "scheme": "ml-kem",
+      "statement": "module-endpoint-attack-model",
+      "revision": 4,
+      "readable": true
+    },
+    {
+      "scheme": "ml-kem",
+      "statement": "ram-module-v4-message-correctness",
+      "revision": 4,
+      "readable": true
+    },
+    {
+      "scheme": "sntrup",
+      "statement": "ntru-hybrid-attack-model",
+      "revision": 3,
+      "readable": true
+    },
+    {
+      "scheme": "rsa-kem",
+      "statement": "key-generation-validity",
+      "revision": 9,
+      "readable": true
+    },
+    {
+      "scheme": "rsa-kem",
+      "statement": "ram-rsa-issued-key-validity-v1",
+      "revision": 23,
+      "readable": true
+    },
+    {
+      "scheme": "rsa-kem",
+      "statement": "ram-gnfs-smooth-tail-with-slack-v2",
+      "revision": 23,
+      "readable": true
+    },
+    {
+      "scheme": "rsa-kem",
+      "statement": "ram-gnfs-finite-character-separation-with-slack-v1",
+      "revision": 23,
+      "readable": true
+    },
+    {
+      "scheme": "rsa-kem",
+      "statement": "ram-gnfs-nontrivial-useful-functional-v1",
+      "revision": 23,
+      "readable": true
+    }
+  ],
+  "local_browser_checks": [
+    {
+      "width": 1440,
+      "profiles": 50,
+      "boundaryMicroseconds": [
+        6081.562,
+        10059.438
+      ],
+      "readableQuantumAssumption": true,
+      "settings": true,
+      "download": true,
+      "errors": [],
+      "writes": []
+    },
+    {
+      "width": 320,
+      "profiles": 50,
+      "boundaryMicroseconds": [
+        6081.562,
+        10059.438
+      ],
+      "readableQuantumAssumption": true,
+      "settings": true,
+      "download": true,
+      "errors": [],
+      "writes": []
+    }
+  ],
+  "source_repository": "countableclouds/crucible-schemes",
+  "hosted_publication": false
+}

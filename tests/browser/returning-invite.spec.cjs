@@ -27,7 +27,7 @@ for(const width of [1440,390]){
     await page.locator('#auth-password-summary').click();await expect(page.locator('#auth-github')).toBeHidden();
     await page.locator('#auth-handle').fill('browser_alice');await page.locator('#auth-password').fill(password);await page.locator('#auth-submit').click();
    }
-   await expect(page.locator('#account-handle')).toHaveText('browser_alice');await expect(page.locator('#auth-dialog')).toBeHidden();
+   await expect(page.locator('#account-handle')).toHaveAttribute('href', '#person/browser_alice');await expect(page.locator('#auth-dialog')).toBeHidden();
    expect(new URL(page.url()).hash).toBe('#home');await navigationAction(page, '#nav-notebook');await expect(page.locator('#nb-note-list')).toContainText('Alice browser-only private note');
    expect(posts.filter(row=>row.path==='/api/auth/register'||row.path==='/api/auth/github/complete'||row.path==='/api/access/invitations/redeem')).toEqual([]);
    if(method==='github')expect(posts.find(row=>row.path==='/api/auth/github/start').body).not.toHaveProperty('invitation_token');
@@ -37,7 +37,7 @@ for(const width of [1440,390]){
  test('signed-in members leave invitation URLs without inspecting or accepting them at '+width+'px',async({page})=>{
   await page.setViewportSize({width,height:1000});await signIn(page);const destination=new URL(page.url()).hash,posts=[];
   page.on('request',request=>{if(request.method()==='POST')posts.push(new URL(request.url()).pathname);});
-  for(const letter of ['r','o','e','v']){await page.goto('/#join?token='+token(letter));await expect(page.locator('#account-handle')).toHaveText('browser_alice');await expect(page.locator('#access-workspace')).toBeHidden();await expect(page).toHaveURL(url=>url.hash===destination);}
+  for(const letter of ['r','o','e','v']){await page.goto('/#join?token='+token(letter));await expect(page.locator('#account-handle')).toHaveAttribute('href', '#person/browser_alice');await expect(page.locator('#access-workspace')).toBeHidden();await expect(page).toHaveURL(url=>url.hash===destination);}
   expect(posts).toEqual([]);
  });
  test('an unused invitation creates and resumes one password account at '+width+'px',async({page},testInfo)=>{

@@ -1,0 +1,78 @@
+{
+  "title": "Progression sieves in the bit-RAM model",
+  "claim": "A finite deterministic work and storage bound for weighted progression updates, using charged amortized carry chains and detecting score overflow.",
+  "conditions": "Public shape and resident descriptors; positive steps no larger than the power-of-two array length. Prime/root generation, final scanning and relation yield remain caller obligations.",
+  "kind": "Research draft",
+  "tags": [
+    "ram-model",
+    "sieving",
+    "rsa",
+    "ai-written"
+  ],
+  "statements": [],
+  "arguments": [],
+  "sections": [
+    {
+      "id": "result",
+      "title": "A small step should stay cheap",
+      "body": "A logarithmic sieve repeatedly adds a small weight at array positions separated by a fixed step. This note accounts for that reusable operation in the current bit-RAM model.\n\nThe array is cleared, every score read and write is charged, and every index update is expanded into bit operations. A short step does not require touching every address bit on every visit: long carry chains are charged when they occur and bounded over the whole progression.\n\nFor an \\(h\\)-bit score and a step with \\(\\delta\\) bits, the repeated update costs at most\n\n\\[7h+5\\delta+9\\]\n\noperations per hit, plus a one-time allowance for the progression and its possible initial carry chain. The technical text gives the full finite formula, including clearing and storage. **No smoothness or other heuristic assumption is used.**"
+    },
+    {
+      "id": "contract",
+      "title": "What this proves",
+      "body": "Each descriptor supplies a starting position, a positive step and a nonnegative integer weight. The result is the sum of the weights of all progressions visiting each cell. Overlapping progressions and zero weights are allowed.\n\nScores have a declared width. The program aborts if a sum overflows; a caller that proves an adequate width gets an exact result on every input. Out-of-range steps are rejected before they can address the score array.\n\nThe descriptors already reside in memory. Computing prime powers and roots, turning them into progressions, inspecting the final scores and reconstructing relations need their own accounts. The operation count does not assume that sufficiently many smooth values will be found."
+    },
+    {
+      "id": "carries",
+      "title": "Why the address width need not dominate",
+      "body": "Adding the step uses an ordinary ripple adder on its occupied low bits. A carry into the remaining high bits increments a binary counter. Over many increments, most bits rarely change; a simple potential argument bounds the total flips.\n\nThe result is \\(O(h+\\log_2(\\text{step})+1)\\) repeated work per hit, plus setup terms. It avoids an extra factor from the total array address width for small strides. This is a property of this particular program, not a proof that every number-field-sieve phase has small overhead.\n\nThe same operation can serve number-field and quadratic sieves, so it is a separate reusable note. The RSA-specific score thresholds and relation assumptions stay in the main RSA note."
+    },
+    {
+      "id": "checks",
+      "title": "Executable checks",
+      "body": "A separate bit interpreter checks **2,730 single progressions** and **180 batches** against direct mathematical sums. It also checks overflow rejection, invalid steps and 1,986 carry-potential cases.\n\nSymbolic examples through an array length of \\(2^{256}\\) test the finite formulas without allocating such arrays. The derivation is an ordinary mathematical proof supported by executable witnesses; it has not been independently reviewed or machine-checked. No RSA security number follows from this kernel alone."
+    }
+  ],
+  "body": "# Progression sieves in the bit-RAM model\n\nThis reusable component uses the unchanged crucible-bit-ram-v1 machine. It introduces no unit-cost wide arithmetic instruction and makes no distributional assumption.\n\n## 1. Contract and exact result\n\nFix public integers ell>=0, h>=1 and K>=0. Let L=2^ell, w=ell+1 and u=max(1,ceil(log2(K+1))). There are K resident descriptors (s_i,d_i,v_i), with 0<=s_i<2L, 1<=d_i<=L and 0<=v_i<2^h. The start word need not be the least residue modulo the step. Starts at least L have no hits.\n\nInitialize an L-cell array of h-bit scores to zero. For each i, visit s_i,s_i+d_i,... while below L and add v_i. Every addition detects overflow; on overflow the program aborts without returning a successful score array. Otherwise, for every j in [0,L),\n\n\\[S[j]=\\sum_{\\substack{0\\le i<K\\\\j\\ge s_i\\\\d_i\\mid(j-s_i)}}v_i.\\]\n\nIn particular, a caller-proved pointwise bound below 2^h ensures successful exact completion. Requiring the sum of all K weights below 2^h is sufficient but often needlessly restrictive; the caller can prove a sharper bound for its actual score meaning.\n\nThe exact hit count and step width are\n\n\\[H_i=\\begin{cases}0&s_i\\ge L,\\\\1+\\lfloor(L-1-s_i)/d_i\\rfloor&s_i<L,\\end{cases}\n\\qquad \\delta_i=\\lfloor\\log_2d_i\\rfloor+1.\\]\n\nDefine H=sum H_i and D=sum H_i delta_i. These are estimator-side formulas. The executing program does not obtain free division or logarithms to calculate them.\n\n## 2. Memory layout\n\nLet s(v) be the least power of two at least v. Allocate separate banks of K s(w) bits for starts, K s(w) for steps, K s(h) for weights and L s(h) for scores. Two high address bits select a bank. Lower bits concatenate the slot index and a public fixed lane offset, with zero padding to a common address width. Hence address formation uses permitted fixed wiring, not uncharged multiplication.\n\nIf Q is the largest bank size, a=2+max(1,ceil(log2 Q)) address bits suffice. All allocated padded slots count toward memory; unused address gaps are never initialized or read. A transfer costs one operation for each bit read or written, independent of a under the declared machine.\n\nAt most 2h+4w+2u+32 scratch bits suffice: score and weight registers, index and step words, reusable setup/validation words, outer counter and comparison scratch, plus flags. The full adder can update its target in place using a constant number of temporary bits. The low/high slices of the current index are fixed register wiring, not copied dynamic arrays.\n\nThe shape and code are fixed by public parameters. A target-dependent caller must charge the uniform setup or supply public capacity bounds; no answer-specific compilation or unpriced address table is allowed.\n\n## 3. Carry lemma and clearing\n\nFor m consecutive non-overflowing increments of a k-bit binary counter starting at x, the number F of changed bits is exactly\n\n\\[F=2m+\\operatorname{popcount}(x)-\\operatorname{popcount}(x+m)\\le2m+k.\\]\n\nFor one increment, if t trailing ones change to zeros, t+1 bits flip and the popcount changes by 1-t. Therefore the flip count equals 2 minus the popcount change; summing telescopes. This proves the formula for arbitrary starting x, not just zero.\n\nAn unrolled increment chain applies NOT and a conditional branch at each changed bit and stops at the first new one. It costs 2F operations, with any return jump counted separately. No scan of untouched high bits occurs.\n\nClear the score bank with a w-bit counter initially zero. Its top bit tests whether it has reached L. The L increments have 2L-1 flips. Lh writes, two operations per flip, L loop-back jumps and L+1 top-bit tests cost at most L(h+6), hence certainly L(h+8). Setup is included below. This avoids an artificial w-bit addition at every cleared cell.\n\n## 4. One progression\n\nLoad its 2w+h descriptor bits. Validate the step: OR together its low w-1 bits; reject an all-zero word, or a set top bit together with any lower bit. The only allowed word with a top bit is L. This uses at most w+3 gates/branches.\n\nSelect delta by a high-to-low chain of at most w branches on the step bits. There are w public, fixed-register loop bodies, one for each delta. Each expands the h-bit score operation, delta-bit low addition and remaining carry ladder. Total code size is O(w^2+wh); this is not a table of target-specific answers or a free dynamic register index.\n\nAt each hit:\n\n- The h score reads, a five-gate-per-bit ripple addition, and h writes cost 7h. The five gates are two XORs, two ANDs and an OR per lane. Test the final carry and abort on overflow.\n- Add the delta low bits of d to the low delta index bits using 5delta gates. The remaining bits of d are zero.\n- If the low sum carries, increment the high w-delta bits with the short chain above.\n- Charge the loop-head test, score-overflow test, carry-dispatch test and loop-back jump.\n\nThe final next index is below 2L, because its predecessor was below L and d<=L. Thus no index addition overflows w bits, and the loop terminates precisely after H_i hits. Its high counter experiences at most H_i increments. The carry lemma bounds the associated NOTs/branches by 4H_i+2(w-delta_i); allowing one extra return jump for every such increment gives 5H_i+2(w-delta_i).\n\nThe whole hit loop is therefore bounded by\n\n\\[H_i(7h+5\\delta_i+9)+2(w-\\delta_i)+1.\\]\n\nThe last term includes the final failed top-bit test. This also holds for H_i=0. A score overflow ends early and fits the same bound for the valid descriptor sequence's full hit census.\n\n## 5. Finite total work and storage\n\nThe outer K-descriptor loop uses a u-bit counter; a 7u-gate comparison and 2u-gate increment, plus branch/jump, fit within 16(u+1) per descriptor and 8u+8 at the end. Descriptor loads, step validation, dispatch and initial carry potential fit in the following conservative combined term:\n\n\\[K(8w+h+16u+32).\\]\n\nThe margin also covers simple per-descriptor flags. Initial register setup is conservatively bounded by 32(w+u+h+1). Consequently a complete call, including clearing and control, costs at most\n\n\\[\nW=L(h+8)+(7h+9)H+5D\n  +K(8w+h+16u+32)+32(w+u+h+1)+8u+8.\n\\]\n\nPeak storage is the four allocated banks plus 2h+4w+2u+32 scratch bits. No previous score array is retained. W remains an upper bound when caller-proved upper bounds replace H and D, by monotonicity.\n\nThis is O(Lh+sum H_i(h+log2 d_i+1)+K(w+h+u)+w+h+u). It does not impose a full address-width factor on each small-stride hit. Large strides still pay for their own occupied bits. The claim is about this concrete traversal, not optimal sieve complexity or a whole factoring attack.\n\n## 6. Correctness and invalid inputs\n\nAfter clearing, all scores are zero. After a prefix of descriptors and a prefix of the current progression, each score is exactly the sum of weights already applied to that cell, unless an overflow has caused explicit failure. Each update preserves the invariant. The positive step and w-bit termination argument give exactly the stated hit set, proving the result at successful completion.\n\nUnrepresentable words are outside the representation boundary. A zero step or a representable step greater than L is rejected before addressing scores. An out-of-range start in [L,2L) simply has no hits. All score addresses are guarded by the top-bit test. Overlap and duplicate descriptors correctly add their contributions; unlike a GF(2) kernel they do not cancel.\n\n## 7. Use in RSA and checks\n\nNumber-field and quadratic sieves can supply progressions for prime divisibility. A logarithmic score is useful only when the caller justifies its weights, thresholds, rounding and multiplicities. This note proves none of the required prime/root generation, exact prime-power coverage, smoothness yield, relation reconstruction or final score scan for those applications. They are not free operations.\n\nThe main RSA note separately derives a sufficient integer-log threshold for a positive-coefficient base-m design. That is an RSA-specific argument, so it remains there. A quantitative relation-yield hypothesis, if needed, must concern number-theoretic behavior rather than replace the operation account.\n\nRun:\n\n    python scripts/check_ram_sieve.py --check docs/evidence/ram-sieve-20261130.json\n\nThe separate interpreter executes gates, transfers and branches and compares outputs with direct mathematical sums. Its exhaustive single-progression cases include last-cell starts, empty progressions, steps L and long carries. Random batches cover overlaps and zero weights. Additional cases exercise overflow, invalid steps and the carry-potential identity. Large symbolic substitutions do not allocate huge arrays.\n\nThe general argument is the proof; the witnesses corroborate it. This has not received independent mathematical review or a proof-assistant formalization. It supplies no standalone RSA security estimate.\n",
+  "references": [
+    {
+      "title": "Crucible bit-RAM semantics",
+      "path": "crucible/attack_models/common.py",
+      "relation": "cites",
+      "scope": "Unchanged elementary operations, memory and fixed-program contract."
+    },
+    {
+      "title": "Buhler, Lenstra and Pomerance, Factoring integers with the number field sieve (1993)",
+      "url": "https://www.cs.umd.edu/~gasarch/TOPICS/factoring/1993_Book_TheDevelopmentOfTheNumberField.pdf",
+      "relation": "cites",
+      "scope": "Sections 4–5 motivate logarithmic relation sieving; the finite RAM and carry bounds here are derived separately."
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "crucible/attack_models/ram_sieve.py",
+      "sha256": "5234e69045c1908015d74ba2a03bb8df863319fe30e037e2a0c5414ddf9d8f26"
+    },
+    {
+      "path": "scripts/check_ram_sieve.py",
+      "sha256": "36e848d39cc50a53cd7705fa1e17097742d597a3bfa422cbd3d6ec4d804d4578"
+    },
+    {
+      "path": "docs/evidence/ram-sieve-20261130.json",
+      "sha256": "13fe6263599e9472a465d96c79bf6bf015d1a799a031361b3b1b88f5ef2bd7dc"
+    },
+    {
+      "path": "crucible/attack_models/common.py",
+      "sha256": "0c1cefa286eaa540931c989ab1a6b6b3a1d9ba86d61dc2f6303d0f3925ef1393"
+    }
+  ],
+  "extensions": {
+    "authoring": "AI-written; private local research draft for review.",
+    "ram_component": {
+      "model_id": "crucible-bit-ram-v1",
+      "operation": "resident-weighted-progression-sieve",
+      "heuristic_assumptions": [],
+      "complete_attack": false
+    }
+  }
+}

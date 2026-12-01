@@ -312,6 +312,9 @@ def builtin_spec(scheme_id, version=None) -> dict:
     """
     from . import registry
     adapter = registry.adapter_for(scheme_id, version)
+    if (scheme_id, adapter.SCHEME_VERSION) == ("rsa-kem", "5"):
+        from .rsa_v5_spec import specification
+        return specification()
     from .standard_schemes import SCHEMES
     if scheme_id in SCHEMES:
         if adapter.manifests()[0].get("profile_kind") == "research-tier":

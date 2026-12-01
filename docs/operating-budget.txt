@@ -239,6 +239,58 @@ For each review:
 4. Explain the largest change and the next price step. Update the rate-check date,
    planning allowance and any configuration PR together. No silent limit increases.
 
+Notebook storage allowance — 1 December 2026 local implementation
+----------------------------------------------------------------
+The user asked for an allowance that ordinary research will not quickly exhaust.
+The user accepted 256 MiB/account as the initial allowance. The local candidate
+implements it separately from the 2 MiB portable import/JSON transfer bound.
+The 200-note and 100-revision account ceilings are removed. Reads retain at most
+four recent bodies plus one selected historical body; history metadata is paged.
+No immutable history is discarded to make room. The synthetic localhost preview
+now uses the same allowance, replacing its temporary 16 MiB export override.
+This has not changed the hosted site or purchased storage.
+
+Quota counts logical UTF-8 revision payloads, including imported provenance once,
+plus 256 bytes/revision and 512 bytes/note with source metadata. Migration 0038
+backfills size counters without rewriting bodies or hashes, so each save need
+not load all old text. Original import artifacts retain their separate 20 MiB
+archive bound; physical duplication is an operating-cost consideration below.
+Complete downloads use bounded database batches and a private temporary file.
+Single-file imports still accept at most 2 MiB; segmented restoration of a larger
+archive is not implemented. This transfer restriction does not block new saves.
+
+Illustrative capacity before metadata overhead, assuming full copies per save:
+  20 KiB/revision x 20 revisions/note -> about 655 notes/account.
+  100 KiB/revision x 20 revisions/note -> about 131 notes/account.
+The synthetic local research fixture has 22 notes / 76 revisions, totaling
+1,985,798 serialized content bytes (median revision 23,139.5 bytes). The current
+RSA note has 14 revisions totaling 769,662 bytes; its latest is 115,223 bytes.
+This is evidence that 2 MiB is cramped, not a representative production sample.
+The original note-count back-of-envelope calculation was not located; these
+are new calculations from the recorded hosting budget and explicit size inputs.
+
+An allowance does not reserve disk. At full use, 100 accounts require 25 GiB raw,
+and 500 accounts require 125 GiB raw. The recorded 10 GiB database cannot hold
+that without growth. With a 2x planning allowance for indexes/row overhead and
+working headroom, those cases become 50 / 250 GiB respectively. This factor is
+an assumption to measure, not a PostgreSQL storage guarantee; other application
+data and recovery copies must also fit their own budgets.
+
+Standard PostgreSQL added storage remains $0.215/GiB/month, rechecked on the
+official pricing page on 2026-12-01. In recorded 10 GiB increments, growth from
+10 GiB to 130 / 250 GiB costs about $25.80 / $51.60 per month for the 500-full-user
+raw / 2x cases. This is incremental disk only, before recovery, compute and tax.
+At the upper case, the existing helper server and other budget items can bring
+the total close to the $175 planning ceiling. Review actual growth; do not treat
+the allowance as a promise that all accounts fit the initial disk or budget.
+https://docs.digitalocean.com/products/databases/postgresql/details/pricing/
+
+Spaces still includes 250 GiB for $5/month and charges $0.02/GiB/month beyond it
+(also rechecked Dec 1). Notes currently live in PostgreSQL. Moving immutable
+bodies to object storage could support larger allowances more cheaply, but no
+such migration has happened and this calculation does not assume one.
+No cloud resource, billing plan, hosted allowance or retention policy changed.
+
 Open confirmations
 ------------------
 Reconcile registry tier, DB allocation, auxiliary VM inventory, billing credits,

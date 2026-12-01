@@ -24,15 +24,6 @@
           "kind": "qualitative",
           "assumption_ids": [],
           "argument_id": "mceliece-structural-reassessment-20261017"
-        },
-        "ram-prange-syndrome-decoding-with-bounded-sampling": {
-          "section_id": "ram-prange-syndrome-decoding-with-bounded-sampling",
-          "metric": "ram",
-          "kind": "explicit-attack-work-upper-bound",
-          "assumption_ids": [
-            "ram-prange-structured-rank-density-v1"
-          ],
-          "argument_id": "ram-prange-syndrome-decoding-with-bounded-sampling"
         }
       }
     },
@@ -110,25 +101,6 @@
             "frodo-quantum-attack-model"
           ],
           "argument_id": "frodo-qrw-core-svp-quantum-v1"
-        },
-        "ram-frodo-bounded-secret-column-enumeration-v1": {
-          "section_id": "ram-frodo-bounded-secret-column-enumeration-v1",
-          "metric": "ram",
-          "kind": "explicit-attack-work-upper-bound",
-          "assumption_ids": [
-            "ram-frodo-v3-independent-public-matrix",
-            "ram-frodo-v3-message-correctness"
-          ],
-          "argument_id": "ram-frodo-bounded-secret-column-enumeration-v1"
-        },
-        "ram-frodo-native-message-enumeration-v1": {
-          "section_id": "ram-frodo-native-message-enumeration-v1",
-          "metric": "ram",
-          "kind": "explicit-attack-work-upper-bound",
-          "assumption_ids": [
-            "ram-frodo-v3-message-correctness"
-          ],
-          "argument_id": "ram-frodo-native-message-enumeration-v1"
         }
       }
     },
@@ -155,26 +127,6 @@
           "kind": "qualitative",
           "assumption_ids": [],
           "argument_id": "hqc2025-endpoint-reassessment-v1"
-        },
-        "ram-exhaustive-private-support-recovery": {
-          "section_id": "ram-exhaustive-private-support-recovery",
-          "metric": "ram",
-          "kind": "explicit-attack-work-upper-bound",
-          "assumption_ids": [
-            "ram-hqc-unique-key-transfer-v1"
-          ],
-          "argument_id": "ram-exhaustive-private-support-recovery"
-        },
-        "ram-prange-recovery-of-the-quasi-cyclic-private-key": {
-          "section_id": "ram-prange-recovery-of-the-quasi-cyclic-private-key",
-          "metric": "ram",
-          "kind": "explicit-attack-work-upper-bound",
-          "assumption_ids": [
-            "ram-prange-structured-rank-density-v1",
-            "ram-hqc-unique-key-transfer-v1",
-            "ram-hqc-honest-decoding-transfer-v1"
-          ],
-          "argument_id": "ram-prange-recovery-of-the-quasi-cyclic-private-key"
         }
       }
     },
@@ -212,15 +164,6 @@
             "module-endpoint-attack-model"
           ],
           "argument_id": "kyber2021-primal-core-svp-quantum"
-        },
-        "ram-module-native-message-enumeration-v1": {
-          "section_id": "ram-module-native-message-enumeration-v1",
-          "metric": "ram",
-          "kind": "explicit-attack-work-upper-bound",
-          "assumption_ids": [
-            "ram-module-v4-message-correctness"
-          ],
-          "argument_id": "ram-module-native-message-enumeration-v1"
         }
       }
     },
@@ -228,9 +171,9 @@
       "scheme_id": "rsa-kem",
       "version": "4",
       "note": {
-        "id": "curated:display-evidence-rsa-kem-4",
-        "revision": 3,
-        "content_sha256": "3491d92979a9b2e146adf7c592b283269ddba5698be31a30e59893b71210fc31"
+        "id": "curated:research-rsa-kem",
+        "revision": 1,
+        "content_sha256": "de6e5a36a63f343b40616ad0265297233aacff53db612ec631ed0e3e123702af"
       },
       "sections": {
         "security": "security",
@@ -246,21 +189,36 @@
           "metric": "classical",
           "kind": "heuristic-reference",
           "assumption_ids": [],
-          "argument_id": "classical-baseline-v2"
+          "argument_id": "classical-baseline-v2",
+          "note": {
+            "id": "curated:display-evidence-rsa-kem-4",
+            "revision": 3,
+            "content_sha256": "3491d92979a9b2e146adf7c592b283269ddba5698be31a30e59893b71210fc31"
+          }
         },
         "shor-polynomial-quantum-v1": {
           "section_id": "quantum",
           "metric": "quantum",
           "kind": "qualitative",
           "assumption_ids": [],
-          "argument_id": "shor-polynomial-quantum-v1"
+          "argument_id": "shor-polynomial-quantum-v1",
+          "note": {
+            "id": "curated:display-evidence-rsa-kem-4",
+            "revision": 3,
+            "content_sha256": "3491d92979a9b2e146adf7c592b283269ddba5698be31a30e59893b71210fc31"
+          }
         },
         "ram-rsa-trial-division-v1": {
           "section_id": "ram-rsa-trial-division-v1",
           "metric": "ram",
           "kind": "explicit-attack-work-upper-bound",
           "assumption_ids": [],
-          "argument_id": "ram-rsa-trial-division-v1"
+          "argument_id": "ram-rsa-trial-division-v1",
+          "note": {
+            "id": "curated:display-evidence-rsa-kem-4",
+            "revision": 3,
+            "content_sha256": "3491d92979a9b2e146adf7c592b283269ddba5698be31a30e59893b71210fc31"
+          }
         }
       }
     },
@@ -289,13 +247,6 @@
             "ntru-hybrid-attack-model"
           ],
           "argument_id": "ntruprime-20200927-hybrid-classical-free-memory-v1"
-        },
-        "ram-ntru-fixed-weight-input-enumeration-v1": {
-          "section_id": "ram-ntru-fixed-weight-input-enumeration-v1",
-          "metric": "ram",
-          "kind": "explicit-attack-work-upper-bound",
-          "assumption_ids": [],
-          "argument_id": "ram-ntru-fixed-weight-input-enumeration-v1"
         }
       }
     },
@@ -303,9 +254,9 @@
       "scheme_id": "teaching-dh-kem",
       "version": "7",
       "note": {
-        "id": "curated:display-evidence-teaching-dh-kem-7",
-        "revision": 3,
-        "content_sha256": "cec22ec5c6dc184c6899dcc488e3133c616c528aafc3101bdcbffcfc6b0abe2f"
+        "id": "curated:research-finite-field-dh",
+        "revision": 1,
+        "content_sha256": "5e6ff7d112164814eee42a14f7eb953ff148b4798af2f493926f2f86f912673f"
       },
       "sections": {
         "security": "security",
@@ -321,22 +272,88 @@
           "metric": "classical",
           "kind": "heuristic-reference",
           "assumption_ids": [],
-          "argument_id": "dh-interval-rho-nfs-v1"
-        },
-        "shor-polynomial-quantum-v1": {
-          "section_id": "quantum",
-          "metric": "quantum",
-          "kind": "qualitative",
-          "assumption_ids": [],
-          "argument_id": "shor-polynomial-quantum-v1"
+          "argument_id": "dh-interval-rho-nfs-v1",
+          "note": {
+            "id": "curated:display-evidence-teaching-dh-kem-7",
+            "revision": 3,
+            "content_sha256": "cec22ec5c6dc184c6899dcc488e3133c616c528aafc3101bdcbffcfc6b0abe2f"
+          }
         },
         "ram-interval-bsgs-v1": {
           "section_id": "ram-interval-bsgs-v1",
           "metric": "ram",
           "kind": "explicit-attack-work-upper-bound",
           "assumption_ids": [],
-          "argument_id": "ram-interval-bsgs-v1"
+          "argument_id": "ram-recovery",
+          "note": {
+            "id": "curated:research-finite-field-dh",
+            "revision": 1,
+            "content_sha256": "5e6ff7d112164814eee42a14f7eb953ff148b4798af2f493926f2f86f912673f"
+          }
+        },
+        "phase-kickback-dlp-v2": {
+          "note": {
+            "id": "curated:research-dh-quantum",
+            "revision": 1,
+            "content_sha256": "c3b9df8a6cf7be2ac27b0b3408b5c970f15f2fe0308ec254c303b0f4339bde16"
+          },
+          "section_id": "question",
+          "metric": "quantum",
+          "kind": "quantum-gate-upper-bound",
+          "argument_id": "quantum-recovery"
         }
+      }
+    },
+    {
+      "scheme_id": "rsa-kem",
+      "version": "5",
+      "graph_models": {
+        "phase-kickback-rsa-factoring-v2": {
+          "note": {
+            "id": "curated:research-rsa-quantum",
+            "revision": 1,
+            "content_sha256": "aef6859cb57506631eeb6c1a4561816352d6272fe722cac4db1367d3427315bb"
+          },
+          "section_id": "question",
+          "metric": "quantum",
+          "kind": "quantum-gate-upper-bound",
+          "argument_id": "quantum-recovery"
+        },
+        "ram-rsa-kdf3-trial-division-v1": {
+          "note": {
+            "id": "curated:research-rsa-estimate",
+            "revision": 1,
+            "content_sha256": "b0b1e4e2dc2358b18b68feede1f23a6e7bff47b4336b50e5f926c611647fc48a"
+          },
+          "section_id": "attack",
+          "metric": "ram",
+          "kind": "conditional-attack-work-upper-bound",
+          "argument_id": "trial-fallback"
+        },
+        "ram-rsa-kdf3-gnfs-conditional-v1": {
+          "note": {
+            "id": "curated:research-rsa-estimate",
+            "revision": 1,
+            "content_sha256": "b0b1e4e2dc2358b18b68feede1f23a6e7bff47b4336b50e5f926c611647fc48a"
+          },
+          "section_id": "current-cost",
+          "metric": "ram",
+          "kind": "conditional-attack-work-upper-bound",
+          "argument_id": "complete-gnfs-recovery"
+        }
+      },
+      "note": {
+        "id": "curated:research-rsa-kem",
+        "revision": 3,
+        "content_sha256": "2d1cedbe431f7cae27d0d238eb50cc92a5ace699cc7ddb078efbe2df305d3025"
+      },
+      "sections": {
+        "security": "security",
+        "correctness": "correctness"
+      },
+      "arguments": {
+        "security": "scheme-security",
+        "correctness": "scheme-correctness"
       }
     }
   ]

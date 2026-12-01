@@ -56,7 +56,7 @@ def test_all_eight_packaged_hosted_bindings_have_exact_context_and_native_accoun
         assert not capabilities["statement_workflow_trial"] and not capabilities["local_note_justifications"]
         assert not any(route.path.startswith("/api/notebook/statement-workflow") for route in app.routes)
         collection = {note["id"]: note for note in notebook.curated_collection()}
-        assert len(manifest["releases"]) == 8
+        assert len(manifest["releases"]) == 9
         total = 0
         for binding in manifest["releases"]:
             response = reader.client.get("/api/protocol/note-justifications", params={
@@ -68,7 +68,13 @@ def test_all_eight_packaged_hosted_bindings_have_exact_context_and_native_accoun
                             if r["revision"] == packet["note"]["revision"])
             assert selected["content_sha256"] == packet["note"]["content_sha256"]
             content = selected["content"]
-            assert packet["attack_comparison"]["analysis_sha256"] == content["extensions"]["ram_analysis_sha256"]
+            ram_notes = [model.get('note', binding['note']) for model in binding['graph_models'].values()
+                         if model['metric'] == 'ram']
+            assert ram_notes
+            for pin in ram_notes:
+                source = next(r for r in collection[pin['id']]['revisions'] if r['revision'] == pin['revision'])
+                assert source['content_sha256'] == pin['content_sha256']
+                assert packet["attack_comparison"]["analysis_sha256"] == source['content']["extensions"]["ram_analysis_sha256"]
             profiles = {m["id"] for m in registry.adapter_for(binding["scheme_id"], binding["version"]).manifests()}
             assert {p["profile_id"] for p in packet["attack_comparison"]["estimates"]} == profiles
             total += len(profiles)
@@ -76,11 +82,17 @@ def test_all_eight_packaged_hosted_bindings_have_exact_context_and_native_accoun
                              *(model["argument"] for model in packet["graph_models"].values())]:
                 assert argument["origin"] == "canonical" and argument["scientific_adoption"] is False
                 assert "presentation" not in argument
-                statements = [argument["resolved_conclusion_statement"], *(use["statement"] for use in argument["dependencies"])]
+                conclusion = argument.get('resolved_conclusion_statement')
+                assert conclusion or argument.get('conclusion')
+                statements = [*([conclusion] if conclusion else []), *(use["statement"] for use in argument["dependencies"])]
                 for statement in statements:
-                    assert statement["source"] == {**binding["note"], "statement": statement["id"]}
+                    pin = statement['source']
+                    source = next(r for r in collection[pin['id']]['revisions'] if r['revision'] == pin['revision'])
+                    assert source['content_sha256'] == pin['content_sha256'] and pin['statement'] == statement['id']
+                    assert statement['definition'].strip()
+                    assert any(s['id'] == statement['id'] for s in source['content']['statements'])
                     assert sum(section["body"].count("[[statement:" + statement["id"] + "]]")
-                               for section in content["sections"]) == 1
-        assert total == 379
+                               for section in source['content']["sections"]) <= 1
+        assert total == 429
     finally:
         app.state.db.engine.dispose()

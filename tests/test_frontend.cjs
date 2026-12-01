@@ -464,23 +464,6 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     assert.match(app.$('#overview-chart-public').querySelector('desc').textContent, /No challenge stages published/);
     assert.equal(app.requests.some(request => request.url.pathname === '/api/challenges'), false);
   });
-  await test('tier help belongs to the catalogue recovery header and remains a single accessible toggle', async () => {
-    const app = await createApp({schemes});
-    const button = app.$('#tier-info');
-    assert.equal(button.closest('th').classList.contains('recovery-heading'), true);
-    assert.equal(button.getAttribute('aria-controls'), 'tier-help');
-    assert.equal(button.getAttribute('aria-expanded'), 'false');
-    button.click(); await flush();
-    assert.equal(app.$('#tier-help').hidden, false);
-    assert.equal(button.getAttribute('aria-expanded'), 'true');
-    assert.match(app.$('#tier-help').textContent, /equal level numbers do not imply equal security/);
-    button.click(); await flush();
-    assert.equal(app.$('#tier-help').hidden, true);
-    await app.navigate(route(schemes[0], 'alpha-3'));
-    assert.equal(app.$('#workspace').querySelector('#tier-info'), null);
-    assert.equal(app.$('#workspace').querySelector('#tier-help'), null);
-    assert.equal(app.document.querySelectorAll('#tier-info').length, 1);
-  });
   await test('overview recovery markers use the displayed release and real tier coordinates on every card, including empty estimates', async () => {
     const old = {...schemes[0], version: '6', profiles: [20, 24, 90].map(tier => profile('alpha-' + tier, tier)), largest_recovered_profile_id: 'alpha-24'};
     const current = {...old, version: '7', largest_recovered_profile_id: 'alpha-90', previous_releases: [old]};
@@ -551,7 +534,6 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     app.$('#size-slider').dispatchEvent({type: 'pointercancel'}); await flush();
     assert.equal(app.$('#profile-note').textContent, 'Initial classical estimate: ≈8.1 bits.');
     await app.navigate('#challenge');
-    assert.match(app.$('#tier-help').textContent, /Stages mark positions.*default progression.*different numbers of stages.*equal level numbers do not imply equal security/);
     await app.navigate(route(old, 'alpha-20', 'leaderboard'));
     assert.equal(app.$('#profile-note').textContent, 'Stages follow this scheme’s default progression through reviewed configurations.');
     assert.match(app.$('#protocol-size-caveat').textContent, /not an estimate of security bits/);

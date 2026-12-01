@@ -70,6 +70,8 @@ no review, moderation, research-request or scheme-admission authority.
 
   python3 crucible_cli.py notebook list --search "noise" --json
   python3 crucible_cli.py notebook show NOTE_UUID --json
+  python3 crucible_cli.py notebook history NOTE_UUID --limit 50 --json
+  python3 crucible_cli.py notebook storage --json
   python3 crucible_cli.py notebook export --out notebook.json
   python3 crucible_cli.py notebook import --file workspace.json --json
   python3 crucible_cli.py notebook create --file content.json --json
@@ -349,10 +351,36 @@ Submitting
 
   python3 ../crucible_cli.py submit result.json
 
-The default source snapshot includes only attack/solve.py and method.md. Add
-explicit additional UTF-8 files with repeated --source flags:
+New workspaces include attack/reproduce.json, an optional replay recipe. Review
+its runtime/version, entrypoint, argv and dependency_files before submitting.
+The default invocation is ["python3", "attack/solve.py", "{challenge}"]. Paths
+are relative to the source bundle root; {challenge} is exactly one argv element
+and is replaced with the original challenge package's absolute filename. This
+is an argument vector, not a shell command. An empty dependency_files array
+declares no dependencies beyond the named runtime's standard library. Otherwise
+include the required lockfiles; this records their bytes, not installation or
+an independent dependency audit. Explicitly select additional helper sources:
 
   python3 ../crucible_cli.py submit result.json --source attack/helpers.py
+
+The client includes method.md, the recipe, its entrypoint and dependency files.
+Changing the entrypoint supports other languages without a dummy Python file.
+Without a recipe, the legacy defaults remain attack/solve.py and method.md.
+The reserved recipe file has exactly these fields:
+
+  {"format":"crucible-attack-recipe-v1", "runtime":"CPython 3.12.9",
+   "entrypoint":"attack/solve.py", "argv":["python3","attack/solve.py","{challenge}"],
+   "dependency_files":[], "input_format":"crucible-challenge-v1",
+   "output_format":"hex-shared-secret-stdout-v1"}
+
+Alternatively, output_format may be candidate-json-stdout-v1 for a stdout JSON
+object containing only candidate. The recipe is bounded to 16 KiB, 32 argv
+elements and 16 dependency files. The entrypoint and dependencies must be exact
+filenames in the frozen bundle; the server never fetches missing files. These
+are declared requirements, not evidence that this command actually ran. Secrets
+must not appear in commands or dependency files. The source artifact's existing
+SHA-256 binds the recipe bytes too; no new database table or hash migration is
+needed, and historical bundles without a recipe retain their original identity.
 
 Only paths beneath attack/ plus method.md are allowed. Hidden paths, traversal,
 symbolic links, ambiguous portable filenames and NUL-containing text are refused.
@@ -377,6 +405,50 @@ starting a process or producing a local result does not meet the deadline. The
 complete final answer must reach the server before the hour ends. Only one final
 answer is accepted per instance, whether correct or incorrect. receipt.json
 contains the verified result and source reference, without printing the key.
+
+Reproducing a successful submission
+
+After its original round closes, an authorized participant can retrieve the
+original public inputs and any frozen source snapshot by submission UUID:
+
+  python3 crucible_cli.py reproduce SUBMISSION_UUID --path replay
+
+This saves challenge.json, reproduction.json, the immutable source under source/,
+and a README.txt. It never executes the downloaded program or installs anything.
+The challenge contains the original public data and manifest, even if today's
+scheme or stage route has changed. Missing source is reported honestly; a method
+description alone is not an executable reproduction package. If a recipe is
+present, the client validates its references and reports recipe_available=true.
+Read the original method and recipe, inspect the program and its dependencies,
+then explicitly run the solver against challenge.json. For a reviewed solver
+that follows the default recipe, for example:
+
+  cd replay
+  cd source
+  python3 attack/solve.py ../challenge.json > ../candidate.txt
+  cd ..
+  python3 /path/to/crucible_cli.py verify-reproduction --path . candidate.txt
+
+Use the solver's actual input convention and include its required files. This
+example is not an instruction to run uninspected code. candidate.txt may contain
+the complete key as hexadecimal or one JSON object containing only candidate.
+Do not add diagnostics to stdout. A check saves reproduction-check.json without
+echoing the key. Keep the original source and inputs unchanged; put experiment
+changes in another directory and distinguish them in any resulting research note.
+
+GET /api/submissions/{id}/reproduction supplies a crucible-reproduction-v1 export
+and a canonical input SHA-256. POST /api/submissions/{id}/reproduction/check takes
+{challenge_sha256,candidate} and checks only the full recovered key against the
+original target. It creates no new challenge, submission, score or public result.
+The receipt does not certify that a particular program was run or that a claimed
+amount of compute was used. Save the explicit command, environment, source hash,
+observations and check receipt in an independently attributable reproduction note.
+
+Existing submissions:read and submissions:write agent scopes cover downloading
+and checking respectively. Beta membership still applies; failed attempts are
+not exposed. The CLI pins the server origin, checks the frozen input and source
+fingerprints, and refuses to overwrite an existing workspace. Do not substitute
+a fresh instance for the original when describing a historical reproduction.
 
 Proposing a scheme
 

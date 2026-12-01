@@ -7,13 +7,21 @@ Run from the repository root, with its existing Python environment:
 
 The runner never accesses the application, accounts or database, never publishes
 evidence, and refuses to replace an existing output. It accepts only explicit
-built-in targets: dh, rsa, ec, frodo, module (historical packed v3), module-v4,
+built-in targets: dh, rsa (archived release 4), rsa-v5, ec, frodo, module (historical packed v3), module-v4,
 hqc (historical growth v2), hqc-v3, mceliece, ntru and mlkem. Native operation drivers are separate from
 challenge generation workers and measure the three operations individually.
 Native preparation uses existing, exact pinned build inputs; no downloads or
 proposal code execution. See scripts/reference_native_benchmarks.txt for paths,
 prepare-only mode and native commands. Keep one family per published report;
 the static reader intentionally limits a report to 256 profile rows / 4 MiB.
+
+For the local RSA release-5 candidate, use --targets rsa-v5 --selection all
+--profile-timeout 120 with a new output filename. This measures the actual
+Python reference, including cryptography/OpenSSL key generation at native sizes;
+it does not run the archived release-4 native implementation. Retain the installed
+cryptography/OpenSSL versions alongside the report. These local measurements
+are separate from the crucible-schemes native publication workflow and must keep
+their own implementation, machine and sampling identity.
 
 PUBLISHED COVERAGE (2026-10-17; HQC v3 replacement included)
 All 379 configurations of the eight current scheme releases have raw evidence:

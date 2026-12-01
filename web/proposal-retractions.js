@@ -8,7 +8,7 @@
     if (link.origin !== base.origin || link.pathname !== '/' || link.username || link.password || !link.hash.startsWith('#notebook?')) throw Error('Use an exact Crucible note link from “Cite this note”.');
     const fields = new URLSearchParams(link.hash.slice(10));
     const revision = Number(fields.get('revision'));
-    if (!fields.get('note') || !Number.isSafeInteger(revision) || revision < 1 || revision > 100 || !/^[a-f0-9]{64}$/.test(fields.get('sha256') || '')) throw Error('The supporting link needs a note ID, revision and content hash. Use “Cite this note”.');
+    if (!fields.get('note') || !Number.isSafeInteger(revision) || revision < 1 || revision > 2147483647 || !/^[a-f0-9]{64}$/.test(fields.get('sha256') || '')) throw Error('The supporting link needs a note ID, revision and content hash. Use “Cite this note”.');
     return {note_id:fields.get('note'), revision, content_sha256:fields.get('sha256')};
   }
   function mount(host, {record, kind, api, current, onSuccess}) {

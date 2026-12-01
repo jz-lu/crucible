@@ -15,6 +15,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.orm import Mapped, mapped_column
 
+from .notebook_limits import REVISION_MAX
 from .db import Base
 from .note_sections import PASSAGE_PATTERN, resolve_passage
 
@@ -38,7 +39,7 @@ class NotebookLoc(Base):
 class PassagePin(BaseModel):
     model_config = ConfigDict(extra="forbid")
     note_id: str = Field(min_length=1, max_length=108)
-    revision: int = Field(strict=True, ge=1, le=100)
+    revision: int = Field(strict=True, ge=1, le=REVISION_MAX)
     content_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     passage: str = Field(pattern=PASSAGE_PATTERN)
 

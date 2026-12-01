@@ -8,6 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 TARGETS = {
     "dh": ("crucible.dh_v7", "Python finite-field DH reference", "Python"),
     "rsa": ("crucible.rsa_v4", "Python certified-prime RSA reference", "Python"),
+    "rsa-v5": ("crucible.rsa_v5", "RSA-KEM/KDF3 Python reference with cryptography/OpenSSL key generation", "Python"),
     "ec": ("crucible.ec_compressed", "Python compressed-curve reference", "Python"),
     "module": ("crucible.lattice_module_v3", "Python packed module-LWE reference", "Python"),
     "module-v4": ("crucible.lattice_module_v4", "Python compressed module-LWE reference", "Python"),
@@ -18,7 +19,7 @@ TARGETS = {
     "ntru": ("crucible.ntru_frontier", "Pinned Streamlined NTRU Prime frontier reference core", "C"),
     "mlkem": ("crucible.pq_mlkem", "Pinned liboqs ML-KEM AArch64 backend", "C"),
 }
-PYTHON_TARGETS = frozenset({"dh", "rsa", "ec", "module", "module-v4", "frodo"})
+PYTHON_TARGETS = frozenset({"dh", "rsa", "rsa-v5", "ec", "module", "module-v4", "frodo"})
 NATIVE_TARGETS = frozenset({"hqc", "hqc-v3", "mceliece", "ntru", "mlkem"})
 
 

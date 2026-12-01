@@ -108,7 +108,8 @@ for (const [route, layout, title] of pendingRoutes) {
       await expect(primary).toBeVisible(); await expect(primary).toHaveAttribute('inert', '');
       await expect(primary).toContainText('Schemes'); await expect(primary).toContainText('Notes');
       await expect(page.locator('#account-handle')).toBeHidden();
-      await expect(page.locator('#account-handle')).toBeEmpty();
+      await expect(page.locator('#account-handle')).toHaveAttribute('href','#people');
+      await expect(page.locator('#account-points-value')).toHaveText('—');
       await page.locator('#nav-about').evaluate(element => element.focus());
       await expect(page.locator('#nav-about')).not.toBeFocused();
       expect(privateReads()).toEqual([]);

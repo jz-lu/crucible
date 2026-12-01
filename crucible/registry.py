@@ -17,7 +17,7 @@ from .legacy import teaching_dh_v1
 from . import dhkem_x25519, pq_mlkem, pq_frodokem, pq_hqc, pq_mceliece, sntrup, standard_schemes, research_schemes
 from . import ec_research, code_hqc, code_mceliece, ntru_tiers, lattice_frodo, lattice_module
 from . import lattice_module_v2, code_hqc_v2, ladder_designs
-from . import dh_v7, rsa_v4, ec_compressed, lattice_module_v3, lattice_frodo_v2, ntru_frontier, lattice_frodo_v3
+from . import dh_v7, rsa_v4, rsa_v5, ec_compressed, lattice_module_v3, lattice_frodo_v2, ntru_frontier, lattice_frodo_v3
 from . import progressions
 from . import lattice_module_v4, code_hqc_v3
 from . import security_references, display_notes
@@ -46,6 +46,11 @@ for _adapter in (lattice_module_v2, code_hqc_v2):
 for _adapter in (dh_v7, rsa_v4, ec_compressed, lattice_module_v3, lattice_frodo_v2, ntru_frontier):
     ADAPTERS[(_adapter.SCHEME_ID, _adapter.SCHEME_VERSION)] = _adapter
     CURRENT[_adapter.SCHEME_ID] = _adapter.SCHEME_VERSION
+# Release 5 replaces the structured-prime research construction for new work.
+# Release 4 and its original challenges/receipts remain separately identified.
+CANDIDATE_RELEASES = frozenset()
+ADAPTERS[(rsa_v5.SCHEME_ID, rsa_v5.SCHEME_VERSION)] = rsa_v5
+CURRENT[rsa_v5.SCHEME_ID] = rsa_v5.SCHEME_VERSION
 ADAPTERS[(lattice_frodo_v3.SCHEME_ID, lattice_frodo_v3.SCHEME_VERSION)] = lattice_frodo_v3
 CURRENT[lattice_frodo_v3.SCHEME_ID] = lattice_frodo_v3.SCHEME_VERSION
 ADAPTERS[(lattice_module_v4.SCHEME_ID, lattice_module_v4.SCHEME_VERSION)] = lattice_module_v4
@@ -177,6 +182,17 @@ OVERVIEWS[(rsa.SCHEME_ID, "4")] = deepcopy(OVERVIEWS[(rsa.SCHEME_ID, "3")])
 OVERVIEWS[(rsa.SCHEME_ID, "4")]["strengths"] = (
     "The same fresh certified balanced-factor distribution with a compact three-byte exponent encoding.",
     "The modulus size is the smallest meeting each target under the declared restricted factoring model.")
+
+
+OVERVIEWS[(rsa.SCHEME_ID, "5")] = {
+    "strengths": ("RSA-KEM with KDF3/SHA-256 as specified in RFC 9690 Appendix A and B.1.",
+                  "Fresh keys; ordinary RSA generation without the archived prescribed factor structure."),
+    "limitations": ("Small configurations are deliberately weak research parameters, not recommended deployment sizes.",
+                    "The frozen rho/NFS reference is incomplete and does not establish KEM confidentiality or quantum resistance.",
+                    "Prime-generation assurance is separate from the algebraic proof. Python exponentiation is variable-time; this is a research reference, not a production encryption library."),
+    "correctness": "For distinct prime factors and a valid inverse exponent, every honest encapsulation agrees, including nonunits. Key generation can abort; probabilistic prime tests and software correctness are separate qualifications.",
+    "security": "RSA inversion and the KDF security model underlie the standardized construction. Factoring suffices for inversion; the converse is not claimed. Reduced configurations inherit no production-strength claim.",
+}
 
 
 def metadata_identity():
@@ -359,6 +375,7 @@ def example_path(adapter):
     overrides = {
         ("teaching-dh-kem", "7"): "scripts/solve_teaching_frontier.py",
         ("rsa-kem", "4"): "scripts/solve_rsa_frontier.py",
+        ("rsa-kem", "5"): "scripts/solve_rsa_frontier.py",
         ("ml-kem", "packed-research-v3"): "scripts/lattice_solve_module_v3_tier1.py",
         ("ml-kem", "compressed-research-v4"): "scripts/lattice_solve_module_v4_tier1.py",
         ("frodokem", "frontier-research-v2"): "scripts/lattice_solve_frodo_v2_tier1.py",
@@ -439,10 +456,14 @@ def descriptor(adapter):
     details = research_schemes.details_for(adapter, DETAILS[adapter.SCHEME_ID], first_manifest=first)
     details = {key: _configuration_prose(value) if key in {"summary", "construction"} else value
                for key, value in details.items()}
-    if (adapter.SCHEME_ID, adapter.SCHEME_VERSION) == ("rsa-kem", "4"):
+    if adapter.SCHEME_ID == "rsa-kem" and adapter.SCHEME_VERSION in {"4", "5"}:
         details = {**details,
             "public_input": "N and e=65537; public key N || 010001, with N at modulus width and the exponent at three bytes; ciphertext c at modulus width.",
             "profile_metrics_note": "N uses modulus width and e uses three bytes. Ciphertext uses modulus width; JSON wrappers and shared conventions are excluded."}
+    rsa_standard = (adapter.SCHEME_ID, adapter.SCHEME_VERSION) == ("rsa-kem", "5")
+    if rsa_standard:
+        details = {**details, "summary": "Standardized RSA key encapsulation with KDF3/SHA-256.",
+                   "construction": "Publish N=pq and e=65537. Encapsulate a uniform integer z from [0,N-1] as c=z^e mod N and derive a 32-byte key using KDF3/SHA-256 on the fixed-width z encoding. Decapsulation recovers z with the private exponent and applies the same KDF."}
     selector = urlencode({"scheme_id": adapter.SCHEME_ID, "version": adapter.SCHEME_VERSION})
     size_parameter = dict(adapter.SIZE_PARAMETER) if hasattr(adapter, "SIZE_PARAMETER") else None
     mapping_math = MAPPING_MATH.get((adapter.SCHEME_ID, adapter.SCHEME_VERSION))
@@ -485,11 +506,14 @@ def descriptor(adapter):
                 **({**MATH_DETAILS.get(adapter.SCHEME_ID, {}),
                     "public_input_math": r"Modulus \(N\), exponent \(e=65537\), public key \(N\,\|\,\mathtt{010001}\), and ciphertext \(c\). The exponent uses three bytes; \(N,c\) use modulus width."}
                    if (adapter.SCHEME_ID, adapter.SCHEME_VERSION) == ("rsa-kem", "4") else MATH_DETAILS.get(adapter.SCHEME_ID, {})),
+                **({"construction_math": r"Choose \(z\) uniformly in \([0,N-1]\), send \(c=z^e \bmod N\), and derive \(K=\operatorname{KDF3}_{\mathrm{SHA256}}(\operatorname{I2OSP}(z,w),32)\).",
+                    "public_input_math": r"Public key \(N\,\|\,\mathtt{010001}\) and ciphertext \(c\); \(N,c\) use the modulus width and \(e\) uses three bytes.",
+                    "correctness_argument_math": r"For distinct primes and \(ed\equiv1\pmod{\operatorname{lcm}(p-1,q-1)}\), CRT gives \((z^e)^d\equiv z\pmod N\) for every \(z\). Identical fixed-width encodings give identical KDF3 outputs."} if rsa_standard else {}),
                 "construction": details["construction"],
                 "assumption": first["assumption_context"],
                 "public_input": details["public_input"],
-                "shared_secret": (first["encoding"]["shared_secret"] if research_tier else f'{", ".join(map(str, secret_lengths))} bytes, according to the exact named parameter set; unmodified published KEM output.' if standard else f'{first["shared_secret_bytes"]} bytes, derived by the published transcript-bound SHA-256 KDF.'),
-                "correctness": (overview["correctness"] if standard or research_tier else "Perfect honest agreement: failure probability 0 for the registered parameters and specified arithmetic and encoding. Independent implementation review is pending."),
+                "shared_secret": (first["encoding"]["shared_secret"] if research_tier or rsa_standard else f'{", ".join(map(str, secret_lengths))} bytes, according to the exact named parameter set; unmodified published KEM output.' if standard else f'{first["shared_secret_bytes"]} bytes, derived by the published transcript-bound SHA-256 KDF.'),
+                "correctness": (overview["correctness"] if standard or research_tier or rsa_standard else "Perfect honest agreement: failure probability 0 for the registered parameters and specified arithmetic and encoding. Independent implementation review is pending."),
                 "source_url": f"/api/protocol/source?{selector}",
                 "example_url": f"/api/protocol/example?{selector}",
                 "correctness_url": f"/api/protocol/correctness?{selector}",
@@ -502,7 +526,8 @@ def catalogue():
     for identifier in CURRENT:
         scheme = descriptor(adapter_for(identifier))
         scheme["previous_releases"] = [descriptor(adapter) for (scheme_id, version), adapter in ADAPTERS.items()
-            if scheme_id == identifier and version != CURRENT[identifier]]
+            if scheme_id == identifier and version != CURRENT[identifier]
+            and (scheme_id, version) not in CANDIDATE_RELEASES]
         result.append(scheme)
     return result
 

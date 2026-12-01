@@ -1,0 +1,143 @@
+CURRENT LOCAL VERSION — RELEASE ASSEMBLY HANDOFF
+1 December 2026
+
+Scope clarified by the user
+---------------------------
+Another model owns release assembly, necessary tests, push and deployment. This
+pass packages the proposal work and records the surrounding state. The intended
+product is the current local version, not a rollback to an earlier UI. Include
+the simple proposal lifecycle/status improvements; queue larger proposal changes
+explicitly. Do not treat this handoff as proof that the whole release is ready.
+
+Authoritative development checkout
+----------------------------------
+/Users/aksharramkumar/Documents/Codex/2026-10-10/we-wa/work/organizational-workflow-20261123
+Branch: integration/notebook-landing-20261127
+Observed HEAD: 1fed36a5979e99ad41c55f1eba0ee524707c948c
+Observed remote integration: 62f61fb (HEAD is one commit ahead)
+Observed origin/main: 09958b267fa1d60ac7a159702f91ae9e1960cc2d
+Fetched origin during this pass; fetch again before final assembly.
+
+The shared working tree contains substantial UNCOMMITTED and UNTRACKED work.
+Its current UI, notebook capacity changes, reproduction API and research code
+will not be included by pushing HEAD alone. Other research is still active here.
+Do not reset, clean, stash everything, or copy an older checkout over this tree.
+Reconcile any changes made since this handoff with their author before freezing
+the final candidate. No original working-tree code was removed in this pass.
+
+Proposal changes ready for inclusion
+------------------------------------
+Isolated local branch: prep/proposal-status-20261201
+Commit: 45b3e08d56484c89726002608a914174bd92efb8
+Base: 1fed36a5979e99ad41c55f1eba0ee524707c948c
+Checkout: ../release-prep-20261201/proposal-status
+
+This is a small reviewable proposal-only commit, NOT the complete release tree.
+It includes the shared status panel, list statuses, returned feedback, source-note
+links, deliberate revised-note submission, tests and proposal-workflow-next.txt.
+It deliberately excludes neighboring UI/scientific/storage hunks so attribution
+and review are possible without capturing another person's unfinished work.
+
+The same implementation hunks are already present in the authoritative working
+tree. Do not blindly cherry-pick over those uncommitted copies or import them
+twice. If assembling from a clean 1fed36a base, the commit is independently
+applicable; if using the current full working tree, retain those hunks and record
+the checkpoint as provenance while committing the complete intended integration.
+
+Validation of the isolated commit: 315 frontend checks passed (17 implementation,
+235 notebook, 41 protocol proposals, 12 review proposals, 10 retractions), plus
+git diff --check. The earlier full-working-tree pass had 317 (the additional two
+are notebook-capacity tests, absent from this isolated commit). Logs and results:
+../release-prep-20261201/proposal-checks/
+
+Native Chrome inspected the current full UI's request list, returned feedback,
+source-note link, pending state and completed evidence/review disclosure. This
+does not establish full CI, PostgreSQL compatibility, native-image safety or
+hosted behavior. Those remain with the release owner.
+
+Current-version work to preserve and validate together
+------------------------------------------------------
+- Christine's landing work is already in the merge ancestry. Subsequent local
+  navigation, onboarding, challenge entry, tooltip and motion changes are in
+  app.js, index.html, orientation.js, styles.css and associated browser tests.
+- Notes includes the selected Journal styling, reading/layout fixes, dollar-math
+  support, exact section links, author actions and the proposal presentation.
+  Shared notebook/app/style files contain multiple workstreams; do not replace
+  whole files with the isolated proposal checkpoint.
+- Notebook capacity/history/download changes span frontend, API validators,
+  storage accounting and migration 0038. Carry matching tests/contracts together;
+  merely raising a textarea limit would not reproduce the current behavior.
+- Reproduction/attack-project API and CLI changes have their own source, access
+  checks and tests. See repository-pipeline-audit-20261130.txt and
+  repository-contract-followup-20261130.txt. The website does not execute attacks.
+- Scheme charts include newer graph interaction/measurement presentation and
+  optional exact quantum evidence. Their runtime/analysis/note bindings must be
+  reviewed as a complete unit; frontend availability is not scientific approval.
+- RSA v5 is currently a distinct candidate. The GNFS derivation is active work;
+  the queue records unfinished steps. Recheck its actual current status with the
+  research owner rather than treating every tracked draft/evidence file as a
+  final adopted bound. Never replace the live curve based solely on this handoff.
+- Admission and reference-worker policy/evidence are documented separately.
+  Draft policy is not automatic admission. The companion schemes checkout also
+  has uncommitted work; a website push does not push or deploy that repository.
+
+Snapshot and inventory for reconciliation
+-----------------------------------------
+../release-prep-20261201/snapshot.json identifies the source HEAD and hashes of
+276 modified/untracked source files at capture. source-snapshot/ holds copies;
+source.diff holds the tracked delta. change-inventory.json groups the paths into
+overlapping work areas. These are private local recovery/review aids, not an
+automatic release selection. They exclude ignored .local data, credentials,
+databases, installed packages and native build trees. Do not copy the snapshot
+over later work. At the post-copy check only current-work-queue.txt had changed;
+that result is time-specific, not a promise the source remains frozen.
+
+Database and runtime exceptions
+-------------------------------
+The branch already adds migrations 0034 through 0037; the current working tree
+also adds 0038. Inspect the ACTUAL hosted schema rather than assuming its head.
+Use docs/operations.txt and docs/schema-change-template.txt for backup, restoration,
+old/new compatibility, runtime grants and the migration/rollback decision. The
+ordinary release workflow does not perform these migrations. Do not relax the
+exact schema-head check to make an untested rolling deployment appear safe.
+
+The retained runtime contract fixes cryptographic releases and source hashes.
+New RSA/quantum/reproduction modules and modified pinned files require an explicit
+reviewed contract treatment. Run deploy/release.py contract on the final source;
+do not turn pinned cryptographic paths into a broadly mutable directory. A new
+registered adapter also affects the exact native catalogue check, even when it
+is not selected as current. Inspect candidate registration and admission together.
+
+Retain and run the complete release gates. Relevant prior reports distinguish
+portable checks from native/PostgreSQL/browser evidence. Some earlier browser
+fixtures described old UI; retain their actual behavioral assertions when fixing
+them. A known local McEliece artifact issue is not permission to skip its native
+gate. Re-run required checks on the final assembled source, not this small commit.
+
+Local content is separate from application code
+-----------------------------------------------
+The loopback preview uses .local/current-preview.db, synthetic accounts and local
+presentation/graph bindings. Do not deploy that database, login shortcut, sample
+proposal states or the local serving script. Preserve hosted accounts, notes,
+submissions and review history.
+
+Review intended scientific content from docs/examples and its evidence. Import
+or revise through the normal durable note procedure, retaining each resulting
+hosted ID/revision/hash and deliberate publication decision. Bind graphs to those
+exact hosted revisions; local UUIDs and preview bindings are not portable. A code
+deployment alone does not publish the local DH/RSA/quantum research collection.
+
+Proposal work deliberately queued
+---------------------------------
+docs/proposal-workflow-next.txt is the maintained next-work list: an explicit
+research-request follow-up relationship, a coherent author entry point, optional
+reviewer ownership/update notifications, and traceable catalogue activation.
+The current UI supports the existing lifecycle without pretending these larger
+features are already implemented. No new service or automatic scientific-review
+policy was introduced by this cleanup.
+
+Actions performed here
+-----------------------
+Read-only remote fetch; preserved local source snapshot; isolated proposal commit
+and focused checks; roadmap and this handoff. No production connection, database
+mutation, credential change, source reset, push, paid CI or deployment occurred.

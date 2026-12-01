@@ -62,7 +62,7 @@ test('an interrupted response body stays private until a user retries fresh acce
   await page.locator('#retry-button').click();
   await notebookReady(page);
   await expect(page.locator('#global-message')).not.toBeVisible();
-  await expect(page.locator('#account-handle')).toHaveText('browser_alice');
+  await expect(page.locator('#account-handle')).toHaveAttribute('href', '#person/browser_alice');
 });
 
 test('rapid reloads discard pending access responses without stale private content', async ({page}) => {
@@ -101,7 +101,7 @@ test('rapid reloads discard pending access responses without stale private conte
     release.resolve();
     await Promise.all(held);
     await expect(page.locator('#global-message')).not.toBeVisible();
-    await expect(page.locator('#account-handle')).toHaveText('browser_alice');
+    await expect(page.locator('#account-handle')).toHaveAttribute('href', '#person/browser_alice');
     expect(reads).toBe(4);
   } finally {
     release.resolve();

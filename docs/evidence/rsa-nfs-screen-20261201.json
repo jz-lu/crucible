@@ -1,0 +1,391 @@
+{
+  "format": "crucible-finite-nfs-smooth-pair-screen-v1",
+  "checks": {
+    "complete_small_boxes": 16,
+    "primitive_pairs": 1600,
+    "nonprimitive_pairs": 960,
+    "accepted_pairs": 48,
+    "prime_bin_checks": 14
+  },
+  "small_profiles": [
+    {
+      "modulus": 77,
+      "degree": 2,
+      "bound": 16,
+      "side": 8
+    },
+    {
+      "modulus": 77,
+      "degree": 2,
+      "bound": 32,
+      "side": 8
+    },
+    {
+      "modulus": 77,
+      "degree": 2,
+      "bound": 32,
+      "side": 16
+    },
+    {
+      "modulus": 77,
+      "degree": 2,
+      "bound": 64,
+      "side": 16
+    },
+    {
+      "modulus": 221,
+      "degree": 2,
+      "bound": 16,
+      "side": 8
+    },
+    {
+      "modulus": 221,
+      "degree": 2,
+      "bound": 32,
+      "side": 8
+    },
+    {
+      "modulus": 221,
+      "degree": 2,
+      "bound": 32,
+      "side": 16
+    },
+    {
+      "modulus": 221,
+      "degree": 2,
+      "bound": 64,
+      "side": 16
+    },
+    {
+      "modulus": 2021,
+      "degree": 3,
+      "bound": 16,
+      "side": 8
+    },
+    {
+      "modulus": 2021,
+      "degree": 3,
+      "bound": 32,
+      "side": 8
+    },
+    {
+      "modulus": 2021,
+      "degree": 3,
+      "bound": 32,
+      "side": 16
+    },
+    {
+      "modulus": 2021,
+      "degree": 3,
+      "bound": 64,
+      "side": 16
+    },
+    {
+      "modulus": 3599,
+      "degree": 3,
+      "bound": 16,
+      "side": 8
+    },
+    {
+      "modulus": 3599,
+      "degree": 3,
+      "bound": 32,
+      "side": 8
+    },
+    {
+      "modulus": 3599,
+      "degree": 3,
+      "bound": 32,
+      "side": 16
+    },
+    {
+      "modulus": 3599,
+      "degree": 3,
+      "bound": 64,
+      "side": 16
+    }
+  ],
+  "illustrative_3072_bit_screen": {
+    "model_id": "crucible-bit-ram-v1",
+    "kind": "finite-positive-box-smooth-pair-screen",
+    "status": "derived-stage-bound; not independently reviewed",
+    "parameters": {
+      "modulus_bits": 3072,
+      "degree": 9,
+      "bound_log2": 70,
+      "side_log2": 70,
+      "scale": 32
+    },
+    "prime_capacity": 34739033404464058980,
+    "sides": {
+      "rational": {
+        "norm_bit_capacity": 413,
+        "score_bits": 14,
+        "record_capacity": 191344600559274343026,
+        "hits_per_line_bound": 11048465011172000531716,
+        "cover_setup_bound": 1800482572115937083795514842019982,
+        "record_initialization_bound": 8927788518787516254996767216,
+        "normalization_per_line_bound": 3551012633795146991160112,
+        "kernel_per_line_bound": 2484510540944673200949532,
+        "work_bound": 7125488086745380438247193199551365552199408254,
+        "log2_work": 152.31975311023072,
+        "memory_bits": 588522341796438300043666,
+        "failure_bound": "0"
+      },
+      "algebraic": {
+        "norm_bit_capacity": 985,
+        "score_bits": 15,
+        "record_capacity": 4399372851305164136703,
+        "hits_per_line_bound": 102113456546819699834913,
+        "cover_setup_bound": 5042171930741744772937796230202515142456,
+        "record_initialization_bound": 1163731468492669594829960531696,
+        "normalization_per_line_bound": 175241499141211253100459162,
+        "kernel_per_line_bound": 28948360175771033485183942,
+        "work_bound": 241064841987268256255484354921380434878392862248,
+        "log2_work": 157.4000417166638,
+        "memory_bits": 24378216943608172405779785,
+        "failure_bound": "5112531003070201309622499/42535295865117307932921825928971026432"
+      }
+    },
+    "prime_generation_bound": 13551894800778620193558728334907544064,
+    "weight_generation_bound": 32566573940641930760294524160,
+    "base_polynomial_bound": 476067373848,
+    "threshold_certificate_bound": 890303852288,
+    "threshold_mask_scan_bound": 374931278650296101567069263458900577819295744,
+    "outer_line_control_bound": 1360041547066457821546752,
+    "work_bound": 248565261366215827628645171560138427927806407358,
+    "log2_work": 157.44424514404238,
+    "memory_bits": 24967919877025465561718058,
+    "log2_memory": 84.36827800489972,
+    "root_failure_bound": "5112531003070201309622499/42535295865117307932921825928971026432",
+    "log2_root_failure_bound": -42.91968803592715,
+    "heuristic_assumptions": [],
+    "relation_count_claim": null,
+    "complete_attack": false,
+    "limits": [
+      "This screens pairs; it does not reconstruct or factor their norms into relations.",
+      "All primitive pairs are classified exactly conditional on successful root extraction.",
+      "Nonprimitive pairs have no false positive, but may have false negatives; gcd filtering is a caller cost.",
+      "Each line mask is made available to a consumer; consuming, retaining or acting on it is additional work.",
+      "No irreducibility, useful-dependency, square-root or RSA recovery claim is made.",
+      "This is a deliberately simple design, not a reconstruction of optimized lattice sieving."
+    ]
+  },
+  "other_stage_capacities": [
+    {
+      "model_id": "crucible-bit-ram-v1",
+      "kind": "finite-positive-box-smooth-pair-screen",
+      "status": "derived-stage-bound; not independently reviewed",
+      "parameters": {
+        "modulus_bits": 3072,
+        "degree": 9,
+        "bound_log2": 68,
+        "side_log2": 69,
+        "scale": 32
+      },
+      "prime_capacity": 8948189175236723388,
+      "sides": {
+        "rational": {
+          "norm_bit_capacity": 412,
+          "score_bits": 14,
+          "record_capacity": 53709558672568464294,
+          "hits_per_line_bound": 5456219426535086209606,
+          "cover_setup_bound": 446496630764390252028441680665674,
+          "record_initialization_bound": 2493901093961004069135904880,
+          "normalization_per_line_bound": 1028900198541678276574416,
+          "kernel_per_line_bound": 1137299619073287254107882,
+          "work_bound": 1278698676738352962496844182952222146928364730,
+          "log2_work": 149.84144060546322,
+          "memory_bits": 169338089133975608631102,
+          "failure_bound": "0"
+        },
+        "algebraic": {
+          "norm_bit_capacity": 976,
+          "score_bits": 15,
+          "record_capacity": 1149045857950052625453,
+          "hits_per_line_bound": 49771634668712712333261,
+          "cover_setup_bound": 1175216831081678944820188740988441298494,
+          "record_initialization_bound": 298425520504420958868783386016,
+          "normalization_per_line_bound": 44997694334750090322079038,
+          "kernel_per_line_bound": 11966017407846162535649891,
+          "work_bound": 33625441559352403308284874301317987750405460958,
+          "log2_work": 154.55824557765686,
+          "memory_bits": 6371711648435180677561135,
+          "failure_bound": "1335167136335458619213673/42535295865117307932921825928971026432"
+        }
+      },
+      "prime_generation_bound": 1601499062304997027982476711873745280,
+      "weight_generation_bound": 7909588753158649665803830016,
+      "base_polynomial_bound": 476067373848,
+      "threshold_certificate_bound": 874109744768,
+      "threshold_mask_scan_bound": 93732819662574025391767315864725144454823936,
+      "outer_line_control_bound": 670576040567489620347104,
+      "work_bound": 34997873057354829366388742157316630259263690640,
+      "log2_work": 154.6159596119378,
+      "memory_bits": 6541640033379652436387516,
+      "log2_memory": 82.43592665176689,
+      "root_failure_bound": "1335167136335458619213673/42535295865117307932921825928971026432",
+      "log2_root_failure_bound": -44.8567053727983,
+      "heuristic_assumptions": [],
+      "relation_count_claim": null,
+      "complete_attack": false,
+      "limits": [
+        "This screens pairs; it does not reconstruct or factor their norms into relations.",
+        "All primitive pairs are classified exactly conditional on successful root extraction.",
+        "Nonprimitive pairs have no false positive, but may have false negatives; gcd filtering is a caller cost.",
+        "Each line mask is made available to a consumer; consuming, retaining or acting on it is additional work.",
+        "No irreducibility, useful-dependency, square-root or RSA recovery claim is made.",
+        "This is a deliberately simple design, not a reconstruction of optimized lattice sieving."
+      ]
+    },
+    {
+      "model_id": "crucible-bit-ram-v1",
+      "kind": "finite-positive-box-smooth-pair-screen",
+      "status": "derived-stage-bound; not independently reviewed",
+      "parameters": {
+        "modulus_bits": 3072,
+        "degree": 9,
+        "bound_log2": 69,
+        "side_log2": 69,
+        "scale": 32
+      },
+      "prime_capacity": 17629009915805924148,
+      "sides": {
+        "rational": {
+          "norm_bit_capacity": 412,
+          "score_bits": 14,
+          "record_capacity": 105794483115983668854,
+          "hits_per_line_bound": 5516985171719070614926,
+          "cover_setup_bound": 932217961457585986932739259345842,
+          "record_initialization_bound": 4912367929862443613938075200,
+          "normalization_per_line_bound": 2054109395941438287760992,
+          "kernel_per_line_bound": 1253240612569774244011946,
+          "work_bound": 1952314853414930458641585926708109585292390898,
+          "log2_work": 150.4519500076838,
+          "memory_bits": 324394909202022672606224,
+          "failure_bound": "0"
+        },
+        "algebraic": {
+          "norm_bit_capacity": 976,
+          "score_bits": 15,
+          "record_capacity": 2242829271261771921213,
+          "hits_per_line_bound": 50943545468689554435861,
+          "cover_setup_bound": 2429424463703860921709112133022348368774,
+          "record_initialization_bound": 582498557301851505818878726552,
+          "normalization_per_line_bound": 88395033811337203626883350,
+          "kernel_per_line_bound": 14433851968298293617704859,
+          "work_bound": 60699462888997184125509404215997122615642959134,
+          "log2_work": 155.41037611538843,
+          "memory_bits": 12427990407942170418184257,
+          "failure_bound": "2606308398197747255701233/42535295865117307932921825928971026432"
+        }
+      },
+      "prime_generation_bound": 6589673750589354266139901133062148544,
+      "weight_generation_bound": 16051231356042362796058347776,
+      "base_polynomial_bound": 476067373848,
+      "threshold_certificate_bound": 874109744768,
+      "threshold_mask_scan_bound": 93732819662574025391767315864725144454823936,
+      "outer_line_control_bound": 670576040567489620347104,
+      "work_bound": 62745510568664362376184013656792790114308136008,
+      "log2_work": 155.45820460297324,
+      "memory_bits": 12752975612954689240985888,
+      "log2_memory": 83.39903627818501,
+      "root_failure_bound": "2606308398197747255701233/42535295865117307932921825928971026432",
+      "log2_root_failure_bound": -43.89171791806585,
+      "heuristic_assumptions": [],
+      "relation_count_claim": null,
+      "complete_attack": false,
+      "limits": [
+        "This screens pairs; it does not reconstruct or factor their norms into relations.",
+        "All primitive pairs are classified exactly conditional on successful root extraction.",
+        "Nonprimitive pairs have no false positive, but may have false negatives; gcd filtering is a caller cost.",
+        "Each line mask is made available to a consumer; consuming, retaining or acting on it is additional work.",
+        "No irreducibility, useful-dependency, square-root or RSA recovery claim is made.",
+        "This is a deliberately simple design, not a reconstruction of optimized lattice sieving."
+      ]
+    },
+    {
+      "model_id": "crucible-bit-ram-v1",
+      "kind": "finite-positive-box-smooth-pair-screen",
+      "status": "derived-stage-bound; not independently reviewed",
+      "parameters": {
+        "modulus_bits": 3072,
+        "degree": 9,
+        "bound_log2": 71,
+        "side_log2": 70,
+        "scale": 32
+      },
+      "prime_capacity": 68470222567818667649,
+      "sides": {
+        "rational": {
+          "norm_bit_capacity": 413,
+          "score_bits": 14,
+          "record_capacity": 360000546376047386371,
+          "hits_per_line_bound": 11217120956988773575061,
+          "cover_setup_bound": 3610303346057691229829799942489634,
+          "record_initialization_bound": 16796974612918523154396332144,
+          "normalization_per_line_bound": 6538116650032384073905716,
+          "kernel_per_line_bound": 2855242016434186824930088,
+          "work_bound": 11089720532027320617883359371568334346137814674,
+          "log2_work": 152.9579153739487,
+          "memory_bits": 1090611092492971650081733,
+          "failure_bound": "0"
+        },
+        "algebraic": {
+          "norm_bit_capacity": 985,
+          "score_bits": 15,
+          "record_capacity": 8649502685887844828997,
+          "hits_per_line_bound": 106363586381402380527207,
+          "cover_setup_bound": 10479917355712876408167120504754471494718,
+          "record_initialization_bound": 2287985064200832744808358509320,
+          "normalization_per_line_bound": 348496159227731107677885510,
+          "kernel_per_line_bound": 38590042528872113030417318,
+          "work_bound": 456990736769092416573744410494194489897215287110,
+          "log2_work": 158.32278538176675,
+          "memory_bits": 47911185837692475399011665,
+          "failure_bound": "5025911381724690005816419/21267647932558653966460912964485513216"
+        }
+      },
+      "prime_generation_bound": 55718537588942751005812747854470451776,
+      "weight_generation_bound": 66061377089135856786437126976,
+      "base_polynomial_bound": 476067373848,
+      "threshold_certificate_bound": 890303852288,
+      "threshold_mask_scan_bound": 374931278650296101567069263458900577819295744,
+      "outer_line_control_bound": 1360041547066457821546752,
+      "work_bound": 468455388635488570948200327265717397286272749168,
+      "log2_work": 158.35853212518109,
+      "memory_bits": 49002977521806301904988133,
+      "log2_memory": 85.34107178519629,
+      "root_failure_bound": "5025911381724690005816419/21267647932558653966460912964485513216",
+      "log2_root_failure_bound": -41.94434048926297,
+      "heuristic_assumptions": [],
+      "relation_count_claim": null,
+      "complete_attack": false,
+      "limits": [
+        "This screens pairs; it does not reconstruct or factor their norms into relations.",
+        "All primitive pairs are classified exactly conditional on successful root extraction.",
+        "Nonprimitive pairs have no false positive, but may have false negatives; gcd filtering is a caller cost.",
+        "Each line mask is made available to a consumer; consuming, retaining or acting on it is additional work.",
+        "No irreducibility, useful-dependency, square-root or RSA recovery claim is made.",
+        "This is a deliberately simple design, not a reconstruction of optimized lattice sieving."
+      ]
+    }
+  ],
+  "source_sha256": {
+    "crucible/attack_models/rsa_nfs_screen.py": "2f49ffad34d53d623e55366c949ce4536e959190f6490061f7321f1247b1a64b",
+    "scripts/check_rsa_nfs_screen.py": "fe52fcb0537aeeefa36adb2411c78d46133ad7a52a22a5d32d379cedd4aa71ea",
+    "crucible/attack_models/rsa_nfs_polynomial.py": "bbea1580beb4c18a0aa9ab7167dca7a3a4f54d4a27b0b7455c3fad5d23e0f612",
+    "crucible/attack_models/ram_valuation_sieve.py": "a02c996537374d1408d1c65f667acc435ea25dd7aaae7f0d68ebf0f7739d63f3",
+    "crucible/attack_models/ram_poly_roots.py": "5bf15195544d17156aba51f84ea046f6b8e0b62871f8199c1b48b4750e6b4884",
+    "crucible/attack_models/ram_sieve.py": "5234e69045c1908015d74ba2a03bb8df863319fe30e037e2a0c5414ddf9d8f26",
+    "crucible/attack_models/rsa_nfs_sieve.py": "a41b60ce87137c0e9d92cad5851c5f5e18c548a0bafbf5f6af7a7f4a4dd6a248",
+    "crucible/attack_models/common.py": "0c1cefa286eaa540931c989ab1a6b6b3a1d9ba86d61dc2f6303d0f3925ef1393"
+  },
+  "limits": [
+    "No large-instance relation yield is inferred from small boxes.",
+    "All numerical examples are screening-stage budgets, not RSA security estimates.",
+    "The parameter variants are not ranked by factoring success.",
+    "Root failure bounds use explicitly charged independent uniform tape bits.",
+    "Relation reconstruction, gcd filtering, linear algebra and recovery remain outside."
+  ]
+}

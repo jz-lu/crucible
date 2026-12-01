@@ -1,0 +1,33 @@
+## 13. Stream long-modulus hits instead of updating every line
+
+The polynomial-divisibility component now supplies an ordered iterator for q>L. It preserves all primitive hits, may discard nonprimitive hits, and proves at most min(L,floor(12L^2/q)+5) outputs. Euclidean floor sums select the next hit; a charged heap retains one pending event per record. No root-density or lattice-shape heuristic is added.
+
+Keep section 12's primes, covers, weights, thresholds and setup. For each bin/depth (j,e), retain its capacity C=P_jD. Reserve a short-record slot when je<=ell, and a long-record slot when e(j+1)>ell; ambiguous bins may reserve both, but each actual record has one kind. Short records are appended from the start of the global banks, long records from the end. Their total actual count cannot exceed K. Kind flags guard unset or differently typed slots.
+
+Short records use k=min(ell+1,e(j+1)), the previous hit bound, and line preparation D_line(k)+16u+16, with u=bitlength(K). The extra margin pays kind dispatch and global-counter handling. Run the progression kernel only on this short capacity, once per side per line.
+
+For long records put
+
+\[
+k=\min(T,e(j+1)),\quad
+E=\min\{L,\lfloor12L^2/\max(L+1,2^{je})\rfloor+5\}.
+\]
+
+Let S_k and Q_k be the pinned iterator's setup and next-selection bounds, W=2k+4, H the heap-operation bound with index width u and key width ell+2, and A=64(k+h+u+ell+2). Each capacity slot costs at most
+
+\[
+S_k+A+(E+1)(Q_k+A)
++E[2\operatorname{DIVMOD}(W)+7h+64(u+\ell+k+2)+H]+H.
+\]
+
+This includes exhaustion, coordinate recovery, p|b rejection, score updates, transfers and heap building/replacement. Add 16L(u+ell+3)+32(u+ell+3) for heap inspection on every line. Sum against C, then add short-line work and the unchanged setup and final scan. Every primitive score remains exact; other scores only decrease.
+
+Retain the original record banks, replace the kernel banks by their short-capacity versions, and add K kind bits, K_long[2s(T)+2] direction/flag bits and 2s(K_long)[s(ell+2)+s(u)] heap bits per side. Add the largest reused iterator workspace. Global long-record IDs are obtained from their descending append indices with charged u-bit arithmetic. The full event stream is never stored.
+
+For the same 3072-bit example, the executable account gives log2 work **154.3863514715** and log2 memory **84.8524934471**. The root-failure bound is unchanged. This saves **3.0578936725 bits** of screening work, about 8.33-fold, without a new assumption. It remains a stage bound; relation yield and the rest of factoring are unresolved.
+
+Run:
+
+    python scripts/check_rsa_nfs_event_screen.py --check docs/evidence/rsa-nfs-event-screen-20261201.json
+
+Sixteen boxes check 1600 primitive and 960 nonprimitive pairs, with 968 long records and 2161 merged events. All 48 accepted pairs are genuinely smooth on both sides. These cases do not establish large-instance yield.

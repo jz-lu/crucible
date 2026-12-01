@@ -1,0 +1,202 @@
+{
+  "format": "crucible-selected-research-package-v1",
+  "input_sha256": "8666765d7e49cc522388a92671fc16b988b1cfe7a1154b96d7ce7f9fd0295f4a",
+  "featured": [
+    "research-dh-quantum",
+    "research-finite-field-dh",
+    "research-quantum-resources",
+    "research-ram-dependencies",
+    "research-ram-multiplication",
+    "research-ram-selected-relations",
+    "research-ram-sieve",
+    "research-ram-sparse",
+    "research-ram-square-roots",
+    "research-ram-valuations",
+    "research-rsa-estimate",
+    "research-rsa-kem",
+    "research-rsa-quantum"
+  ],
+  "mappings": [
+    {
+      "source": {
+        "id": "05662675-75f5-4a9c-b2b4-53103d44f260",
+        "revision": 23,
+        "content_sha256": "311abbb0cf92ab3f226ab77f6e885eb73b825f655bb831967345d43d960b1ceb"
+      },
+      "packaged": {
+        "id": "curated:research-rsa-estimate",
+        "revision": 1,
+        "content_sha256": "b0b1e4e2dc2358b18b68feede1f23a6e7bff47b4336b50e5f926c611647fc48a"
+      }
+    },
+    {
+      "source": {
+        "id": "16eb0016-041d-493e-9262-f7212664171b",
+        "revision": 1,
+        "content_sha256": "c2e2eefdbda2024b4120cd8339434c5d3e0c8176727934a8037c707e9600e00b"
+      },
+      "packaged": {
+        "id": "curated:research-ram-sparse",
+        "revision": 1,
+        "content_sha256": "64cd2ef4157fe3f291dfc80471563e640c7a70a8433be60a731867790d934f73"
+      }
+    },
+    {
+      "source": {
+        "id": "191cecbb-58a3-4d9f-af15-711535f35b32",
+        "revision": 10,
+        "content_sha256": "8eea9c46e97e57e8c6c33344dc08a858e23e50a24eb017612639afd01221ce6d"
+      },
+      "packaged": {
+        "id": "curated:research-finite-field-dh",
+        "revision": 1,
+        "content_sha256": "5e6ff7d112164814eee42a14f7eb953ff148b4798af2f493926f2f86f912673f"
+      }
+    },
+    {
+      "source": {
+        "id": "2d6fba35-c514-40b0-9f3c-48f18be48efd",
+        "revision": 2,
+        "content_sha256": "904ee19981672e65dc0c45c8a19117d58509bd6da5fed976338225c4b3f3f584"
+      },
+      "packaged": {
+        "id": "curated:research-ram-square-roots",
+        "revision": 1,
+        "content_sha256": "3dd31d82bf851139f2e7604487e8e2558482d5e1f1c0b5077ca14f516a055dab"
+      }
+    },
+    {
+      "source": {
+        "id": "31ef07ca-0b07-458b-b963-c00585fe1ddf",
+        "revision": 5,
+        "content_sha256": "3cd020090f5ff53ebfb20af1608fcbd373cff1e658e8712ef0ac84babff89e59"
+      },
+      "packaged": {
+        "id": "curated:research-dh-quantum",
+        "revision": 1,
+        "content_sha256": "c3b9df8a6cf7be2ac27b0b3408b5c970f15f2fe0308ec254c303b0f4339bde16"
+      }
+    },
+    {
+      "source": {
+        "id": "56ff60d3-4102-4b30-83dc-d00a353724c6",
+        "revision": 2,
+        "content_sha256": "f11b3ab4570a6d6ab14b69047064aff7211d89871a0fb965cea7a729f6384d07"
+      },
+      "packaged": {
+        "id": "curated:research-ram-multiplication",
+        "revision": 1,
+        "content_sha256": "eac44fd0f03f37b603b6ee9b3d89141edab1d0af12911c18175cdf214aceb15b"
+      }
+    },
+    {
+      "source": {
+        "id": "7091a5a0-081b-4064-ac27-f33d77a9039d",
+        "revision": 1,
+        "content_sha256": "bbca5fae5bf8b868496b8c5dc6046de879a8bcece87f64f290aac7866926dbe9"
+      },
+      "packaged": {
+        "id": "curated:research-ram-selected-relations",
+        "revision": 1,
+        "content_sha256": "4f4607764b255bc1a3d3d6065661086584f5d88240338f10a7af3012eb9590d2"
+      }
+    },
+    {
+      "source": {
+        "id": "84d93adc-5b31-4eee-b49f-b29474d4b3f1",
+        "revision": 3,
+        "content_sha256": "01ddc2c575f0a10e3ec5ee79300cf03144a4f53e60dd2861374f8952104f7294"
+      },
+      "packaged": {
+        "id": "curated:research-ram-valuations",
+        "revision": 1,
+        "content_sha256": "c624902f60225a37a554d2cddda82b2f7cf72f3539050ed72c394d8f403544ca"
+      }
+    },
+    {
+      "source": {
+        "id": "86274771-d79b-4c54-8f41-eafc6ca80005",
+        "revision": 4,
+        "content_sha256": "f7c943835a63933098a3c6a4cf089e34b12fc0c21955e911fda052eea8bc1405"
+      },
+      "packaged": {
+        "id": "curated:research-ram-dependencies",
+        "revision": 1,
+        "content_sha256": "eaba1fbe3cbaa5849c006e4d229d64a288ec9a4c0227d76e40eaf750d3d6af7d"
+      }
+    },
+    {
+      "source": {
+        "id": "9b66f4cf-c446-4483-bfe8-dcece3524d3d",
+        "revision": 7,
+        "content_sha256": "aed3312529158858a3eb3f3ee55a59bdbcca39ea4e0325bed7d942369ad5483c"
+      },
+      "packaged": {
+        "id": "curated:research-rsa-quantum",
+        "revision": 1,
+        "content_sha256": "aef6859cb57506631eeb6c1a4561816352d6272fe722cac4db1367d3427315bb"
+      }
+    },
+    {
+      "source": {
+        "id": "b0630291-610a-472a-a8b7-092db0bbd096",
+        "revision": 2,
+        "content_sha256": "1415bea1dbc01932631a0ee062ebef8ee5a6a1813a8874620d30a1443f943cff"
+      },
+      "packaged": {
+        "id": "curated:research-rsa-kem",
+        "revision": 1,
+        "content_sha256": "de6e5a36a63f343b40616ad0265297233aacff53db612ec631ed0e3e123702af"
+      }
+    },
+    {
+      "source": {
+        "id": "b0630291-610a-472a-a8b7-092db0bbd096",
+        "revision": 8,
+        "content_sha256": "57f189568e6a115fa91b606171fb91fed90f85bda702b0eac014b893e5c69734"
+      },
+      "packaged": {
+        "id": "curated:research-rsa-kem",
+        "revision": 2,
+        "content_sha256": "5a39c9b0577d6e5506d880652cf14b12d987d08d5733fb8fa2b0d310c28edb4a"
+      }
+    },
+    {
+      "source": {
+        "id": "b0630291-610a-472a-a8b7-092db0bbd096",
+        "revision": 9,
+        "content_sha256": "5cde753f593960df2555db20e25b0bd69b370592a71296c992fed25e6c4c27b8"
+      },
+      "packaged": {
+        "id": "curated:research-rsa-kem",
+        "revision": 3,
+        "content_sha256": "2d1cedbe431f7cae27d0d238eb50cc92a5ace699cc7ddb078efbe2df305d3025"
+      }
+    },
+    {
+      "source": {
+        "id": "c2007c98-4008-40a1-9165-3f4df2deb958",
+        "revision": 1,
+        "content_sha256": "cb271a867e8ff5dd7cac35f335675d5e5fefe27d00a58a688e4a7a763843e510"
+      },
+      "packaged": {
+        "id": "curated:research-quantum-resources",
+        "revision": 1,
+        "content_sha256": "2a3faa18d5448bf748af9e30c8ff081e05a7974c84d13be974307e462494c951"
+      }
+    },
+    {
+      "source": {
+        "id": "f2de5295-c919-47b4-afc6-1c07b4c5cdde",
+        "revision": 1,
+        "content_sha256": "ec52102b902e8a7153bdd7902984d83925f17869a62d1acc4d0aab4872dbd8bc"
+      },
+      "packaged": {
+        "id": "curated:research-ram-sieve",
+        "revision": 1,
+        "content_sha256": "4cbb0bcf89871b88bc022b22a6c6397645ef874b72a823ead90bfca4a31689de"
+      }
+    }
+  ],
+  "independent_scientific_review": false
+}

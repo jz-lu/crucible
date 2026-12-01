@@ -6,6 +6,7 @@ protocol source is a reference artifact; this client never executes it.
 """
 import argparse
 import hashlib
+from http.client import HTTPException as HTTPTransferError
 import ipaddress
 import json
 import math
@@ -37,6 +38,7 @@ MAX_AGENT_PIPELINE = 64 * 1024
 MAX_NOTE_LIST_RESPONSE = 8 * 1024 * 1024
 MAX_NOTEBOOK_RESPONSE = 8 * 1024 * 1024
 MAX_NOTE_WORKSPACE = 2 * 1024 * 1024
+MAX_NOTE_DOWNLOAD = 514 * 1024 * 1024
 MAX_NOTE_CONTENT = 384 * 1024
 NOTEBOOK = "/api/notebook"
 DEFAULT_SCOPES = ("challenges:read", "challenges:write", "methods:read", "methods:write",
@@ -48,6 +50,7 @@ AGENT_PIPELINE = "/api/agent/pipeline"
 AGENT_GUIDANCE = "/api/agent/guidance/"
 PROPOSALS = "/api/protocol/proposals"
 METHOD_TODO = "CRUCIBLE_METHOD_TODO"
+RECIPE_PATH = "attack/reproduce.json"
 
 # Only schema field names can appear in validation diagnostics. Unknown JSON
 # keys and arbitrary server messages can contain submitted secrets or terminals
@@ -173,6 +176,43 @@ class NoRedirect(HTTPRedirectHandler):
         return None
 
 
+def private_download(response, destination, limit):
+    """Stream an authenticated archive to an atomic private file."""
+    path = Path(destination).expanduser().absolute()
+    if any(part.is_symlink() for part in (path, *path.parents)):
+        raise ClientError("Refusing to write through a symbolic link.")
+    if response.headers.get("X-Crucible-Notebook-Format") != "crucible-theory-local-v1":
+        raise ClientError("The server did not return a notebook archive. Update the client and server together.")
+    try:
+        notes = int(response.headers.get("X-Crucible-Note-Count", ""))
+        length = int(response.headers.get("Content-Length", ""))
+        if not 0 <= notes <= 2147483647 or not 1 <= length <= limit:
+            raise ValueError
+    except ValueError:
+        raise ClientError("The notebook archive has invalid transfer metadata.") from None
+    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    temporary = None
+    try:
+        with tempfile.NamedTemporaryFile(dir=path.parent, prefix=".crucible-", delete=False) as output:
+            temporary = Path(output.name)
+            os.chmod(temporary, 0o600)
+            size = 0
+            while chunk := response.read(min(65536, length - size + 1)):
+                size += len(chunk)
+                if size > length:
+                    raise ClientError("The notebook archive exceeded its announced size.")
+                output.write(chunk)
+            if size != length:
+                raise ClientError("The notebook archive was incomplete. The previous file was preserved.")
+            output.flush()
+            os.fsync(output.fileno())
+        os.replace(temporary, path)
+        return {"status": "exported", "notes": notes, "bytes": size, "path": str(path)}
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
+
+
 class Client:
     def __init__(self, server, config_path=DEFAULT_CONFIG):
         self.server, self.config_path = origin(server), Path(config_path).expanduser()
@@ -181,12 +221,15 @@ class Client:
         # Environment proxy settings must not redirect loopback credentials.
         self.opener = build_opener(ProxyHandler({}), NoRedirect())
 
-    def request(self, path, body=None, *, auth=True, raw=False):
+    def request(self, path, body=None, *, auth=True, raw=False, download_to=None):
         if not isinstance(path, str) or not path.startswith("/") or path.startswith("//") or "\\" in path:
             raise ClientError("Only same-origin API paths are allowed.")
         parts = urlsplit(path)
         if parts.scheme or parts.netloc or parts.fragment:
             raise ClientError("Only same-origin API paths are allowed.")
+        if download_to is not None and (parts.path != NOTEBOOK + "/export" or body is not None or not auth
+                or Path(download_to).expanduser().absolute() == self.config_path.absolute()):
+            raise ClientError("Use a separate output file for an authenticated notebook export.")
         headers = {"Accept": "application/json", "User-Agent": "crucible-cli/1"}
         if auth:
             credential = configuration(self.config_path)["servers"].get(self.server)
@@ -231,12 +274,16 @@ class Client:
         elif parts.path == "/api/challenges" or re.fullmatch(r"/api/challenges/[A-Za-z0-9_-]+(?:/(?:download|submit))?", parts.path):
             # Submission receipts include the complete public challenge too.
             response_limit = MAX_CHALLENGE_RESPONSE
+        elif re.fullmatch(r"/api/submissions/[A-Za-z0-9_-]+/reproduction", parts.path):
+            response_limit = MAX_CHALLENGE_RESPONSE
         elif parts.path == "/api/me/protocol-proposals" or re.fullmatch(r"/api/protocol/proposals/[0-9a-f-]{36}(?:/revisions)?", parts.path):
             response_limit = MAX_PROPOSAL_RESPONSE
         try:
             with self.opener.open(request, timeout=30) as response:
                 if response.url != self.server + path:
                     raise ClientError("Redirects are not followed. Check the configured server.", "redirect_rejected")
+                if download_to is not None:
+                    return private_download(response, download_to, MAX_NOTE_DOWNLOAD)
                 value = response.read(response_limit + 1)
         except HTTPError as error:
             if 300 <= error.code < 400:
@@ -280,7 +327,7 @@ class Client:
             # Never echo a request body, candidate, token, or arbitrary server error text.
             raise ClientError(messages.get(error.code, "The server could not complete the request."),
                               "http_" + str(error.code), details) from None
-        except (URLError, TimeoutError, OSError):
+        except (URLError, TimeoutError, OSError, HTTPTransferError):
             raise ClientError("Could not reach the configured server. Preserve the retry file and retry.", "network_error") from None
         if len(value) > response_limit:
             raise ClientError("Server response exceeds the client size limit.")
@@ -456,10 +503,16 @@ This stub deliberately performs no attack and never submits a result.
 """
 import json
 from pathlib import Path
+import sys
 
-challenge = json.loads(Path("challenge.json").read_text())["challenge"]
+challenge = json.loads(Path(sys.argv[1] if len(sys.argv) > 1 else "challenge.json").read_text())["challenge"]
 raise SystemExit("Implement the attack using the public challenge inputs first.")
 ''')
+    save_json(root / RECIPE_PATH, {"format": "crucible-attack-recipe-v1",
+        "runtime": platform.python_implementation() + " " + platform.python_version(),
+        "entrypoint": "attack/solve.py", "argv": ["python3", "attack/solve.py", "{challenge}"],
+        "dependency_files": [], "input_format": "crucible-challenge-v1",
+        "output_format": "hex-shared-secret-stdout-v1"})
     private_write(root / "method.md", "# Local attack\n\n" + METHOD_TODO +
                   ": describe your actual algorithm, key derivation, preparation, and reused data before running.\n")
     save_json(root / "result.json", {"format": "crucible-recovery-v1", "challenge_id": challenge["id"],
@@ -484,7 +537,11 @@ raise SystemExit("Implement the attack using the public challenge inputs first."
         "Optionally add --ai-model \"Model name and version\" before -- to credit the AI model(s) that helped implement this result.\n"
         "Submit explicitly: python /path/to/crucible_cli.py submit result.json\n"
         "Use --source attack/helper.py to include additional selected UTF-8 source files.\n"
-        "The defaults are attack/solve.py and method.md. Credentials, results and local state are excluded.\n"
+        "Review attack/reproduce.json: declare the runtime you actually used, argv, and any dependency lockfiles.\n"
+        "The recipe, its entrypoint and dependency files are included automatically, alongside method.md.\n"
+        "An empty dependency_files list declares no dependencies beyond the runtime's standard library.\n"
+        "Remove the optional recipe if you cannot supply one; legacy submissions still attach attack/solve.py and method.md.\n"
+        "Credentials, results and local state are excluded. Do not put secrets in the recipe or selected source.\n"
         "Results, source and compute declarations are uploaded to the configured Crucible server.\n"
         "A verified key does not verify your reported compute or method. Do not put credentials in source.\n"
         "Once submission starts, keep .crucible/submission.json: retries reuse its frozen payload.\n")
@@ -678,8 +735,7 @@ def validate_result(result, package):
             **({"ai_model": ai_model} if ai_model else {})}
 
 
-def source_bundle(root, selected):
-    paths = list(dict.fromkeys(["attack/solve.py", "method.md", *(selected or [])]))
+def portable_source_paths(paths, *, upload=False):
     reserved = {"CON", "PRN", "AUX", "NUL", *[f"COM{i}" for i in range(1, 10)],
                 *[f"LPT{i}" for i in range(1, 10)]}
     # Match the service's portable artifact contract before freezing a retry.
@@ -692,34 +748,220 @@ def source_bundle(root, selected):
         if len(parts) > 12 or any(not part or part.startswith(".") or part.endswith((".", " "))
                 or len(part) > 100 or part.split(".")[0].upper() in reserved for part in parts):
             raise ClientError("Selected source paths must be unambiguous and nonhidden.")
-        if not (value == "method.md" or len(parts) > 1 and parts[0] == "attack"):
+        if upload and not (value == "method.md" or len(parts) > 1 and parts[0] == "attack"):
             raise ClientError("Source files must be explicitly selected beneath attack/, or method.md.")
     names = {value.casefold() for value in paths}
     if len(names) != len(paths) or any("/".join(value.split("/")[:i]) in names
             for value in names for i in range(1, len(value.split("/")))):
         raise ClientError("Selected source paths conflict when treated as portable filenames.")
+
+
+def attack_recipe(content, filenames=None):
+    """Standalone validation of the public replay recipe; never an executor."""
+    def pairs(items):
+        result = {}
+        for key, value in items:
+            if key in result:
+                raise ValueError()
+            result[key] = value
+        return result
+    try:
+        if len(content.encode("utf-8")) > 16 * 1024:
+            raise ValueError()
+        recipe = json.loads(content, object_pairs_hook=pairs)
+        fields = {"format", "runtime", "entrypoint", "argv", "dependency_files", "input_format", "output_format"}
+        if not isinstance(recipe, dict) or set(recipe) != fields or recipe["format"] != "crucible-attack-recipe-v1":
+            raise ValueError()
+        runtime, argv, dependencies = recipe["runtime"], recipe["argv"], recipe["dependency_files"]
+        if (not isinstance(runtime, str) or not runtime.strip() or len(runtime) > 160
+                or any(ord(c) < 32 or ord(c) == 127 for c in runtime)
+                or not isinstance(argv, list) or not 2 <= len(argv) <= 32
+                or any(not isinstance(arg, str) or not arg or len(arg) > 512
+                    or any(ord(c) < 32 or ord(c) == 127 for c in arg)
+                    or (("{" in arg or "}" in arg) and arg != "{challenge}") for arg in argv)
+                or argv.count("{challenge}") != 1 or recipe["entrypoint"] not in argv
+                or not isinstance(dependencies, list) or len(dependencies) > 16
+                or recipe["input_format"] != "crucible-challenge-v1"
+                or recipe["output_format"] not in {"hex-shared-secret-stdout-v1", "candidate-json-stdout-v1"}):
+            raise ValueError()
+        portable_source_paths([recipe["entrypoint"], *dependencies])
+        if any(name == RECIPE_PATH or (filenames is not None and name not in filenames)
+               for name in [recipe["entrypoint"], *dependencies]):
+            raise ValueError()
+    except (TypeError, ValueError, UnicodeError, RecursionError):
+        raise ClientError("Invalid replay recipe: check its format, runtime, argv, and included entrypoint/dependency files.") from None
+    return recipe
+
+
+def source_text(root, value):
+    local = root.joinpath(*PurePosixPath(value).parts)
+    if any(part.is_symlink() for part in (local, *local.parents)) or not local.is_file():
+        raise ClientError("Selected source must be a regular file without symbolic links: " + value)
+    with local.open("rb") as stream:
+        raw = stream.read(256 * 1024 + 1)
+    if len(raw) > 256 * 1024:
+        raise ClientError("A selected source file exceeds 256 KiB: " + value)
+    try:
+        content = raw.decode("utf-8")
+    except UnicodeError:
+        raise ClientError("Only UTF-8 source files can be included: " + value) from None
+    if "\x00" in content:
+        raise ClientError("Selected source text cannot contain NUL bytes: " + value)
+    return content
+
+
+def source_bundle(root, selected):
+    recipe = None
+    defaults = ["attack/solve.py", "method.md"]
+    if (root / RECIPE_PATH).exists() or (root / RECIPE_PATH).is_symlink():
+        recipe = attack_recipe(source_text(root, RECIPE_PATH))
+        defaults = [recipe["entrypoint"], "method.md", RECIPE_PATH, *recipe["dependency_files"]]
+    paths = list(dict.fromkeys([*defaults, *(selected or [])]))
+    portable_source_paths(paths, upload=True)
     files, total = [], 0
     for value in paths:
-        path = PurePosixPath(value)
-        local = root.joinpath(*path.parts)
-        if any(part.is_symlink() for part in (local, *local.parents)) or not local.is_file():
-            raise ClientError("Selected source must be a regular file without symbolic links: " + value)
-        with local.open("rb") as stream:
-            raw = stream.read(256 * 1024 + 1)
-        if len(raw) > 256 * 1024:
-            raise ClientError("A selected source file exceeds 256 KiB: " + value)
-        try:
-            content = raw.decode("utf-8")
-        except UnicodeError:
-            raise ClientError("Only UTF-8 source files can be included: " + value) from None
-        if "\x00" in content:
-            raise ClientError("Selected source text cannot contain NUL bytes: " + value)
-        total += len(raw)
+        content = source_text(root, value)
+        total += len(content.encode("utf-8"))
         files.append({"path": value, "content": content})
     bundle = {"format": "crucible-source-v1", "files": files}
     if len(files) > 100 or total > 1024 * 1024 or len(encode(bundle)) > 2 * 1024 * 1024:
         raise ClientError("Selected source exceeds the upload limit.")
     return bundle
+
+
+def reproduction_digest(package):
+    return hashlib.sha256(json.dumps(package, sort_keys=True, separators=(",", ":"),
+                                    ensure_ascii=True, allow_nan=False).encode()).hexdigest()
+
+
+def reproduction_metadata(path):
+    root = Path(path).expanduser().absolute()
+    metadata = load_json(root / ".crucible-reproduction.json", 4096)
+    if metadata.get("format") != "crucible-reproduction-workspace-v1":
+        raise ClientError("Download a reproduction workspace first.")
+    safe_id(metadata.get("submission_id"))
+    origin(metadata["server"])
+    return root, metadata
+
+
+def reproduce(client, args):
+    root = Path(args.path).expanduser().absolute()
+    if root.exists() and (not root.is_dir() or any(root.iterdir())):
+        raise ClientError("Choose a new or empty reproduction directory; existing files are never overwritten.")
+    if any(part.is_symlink() for part in (root, *root.parents)):
+        raise ClientError("Refusing to write through a symbolic link.")
+    identifier = safe_id(args.submission_id)
+    evidence = client.request("/api/submissions/" + identifier + "/reproduction")
+    package = evidence.get("challenge_package", {})
+    submission = evidence.get("submission", {})
+    challenge = package.get("challenge", {})
+    if (evidence.get("format") != "crucible-reproduction-v1"
+            or submission.get("id") != identifier or submission.get("status") != "correct"
+            or package.get("format") != "crucible-challenge-v1"
+            or not isinstance(package.get("scheme_manifest"), dict)
+            or not isinstance(challenge.get("public"), dict)
+            or reproduction_digest(package) != evidence.get("challenge_sha256")):
+        raise ClientError("The reproduction inputs or their fingerprint do not match the requested receipt.")
+    safe_id(challenge.get("id"))
+    source = None
+    recipe = None
+    descriptor = evidence.get("source")
+    if descriptor is not None:
+        # Derive the same-origin route ourselves; never follow supplied URLs.
+        method_id = safe_id(submission.get("method", {}).get("id"))
+        source = client.request("/api/methods/" + method_id + "/source")
+        if (set(source) != {"format", "files"} or source.get("format") != "crucible-source-v1"
+                or not isinstance(source.get("files"), list) or not 1 <= len(source["files"]) <= 100):
+            raise ClientError("The attached source snapshot has an invalid format.")
+        if any(not isinstance(item, dict) or set(item) != {"path", "content"} for item in source["files"]):
+            raise ClientError("The attached source snapshot has an invalid file entry.")
+        portable_source_paths([item["path"] for item in source["files"]])
+        total = 0
+        for item in source["files"]:
+            if not isinstance(item["content"], str) or "\x00" in item["content"]:
+                raise ClientError("Source must be bounded UTF-8 text without NUL bytes.")
+            count = len(item["content"].encode("utf-8"))
+            if count > 256 * 1024:
+                raise ClientError("An attached source file exceeds 256 KiB.")
+            total += count
+        source = {"format": source["format"], "files": sorted(source["files"], key=lambda item: item["path"])}
+        if (total > 1024 * 1024 or descriptor.get("total_bytes") != total
+                or descriptor.get("files") != len(source["files"])
+                or hashlib.sha256(encode(source)).hexdigest() != descriptor.get("sha256")):
+            raise ClientError("The attached source differs from the receipt's immutable fingerprint or size.")
+        recipe_file = next((item for item in source["files"] if item["path"] == RECIPE_PATH), None)
+        if recipe_file is not None:
+            recipe = attack_recipe(recipe_file["content"], {item["path"] for item in source["files"]})
+    # All network reads and content checks precede workspace creation.
+    root.mkdir(mode=0o700, parents=True, exist_ok=True)
+    save_json(root / "challenge.json", package)
+    save_json(root / "reproduction.json", evidence)
+    if source is not None:
+        save_json(root / "source.json", source)
+        for item in source["files"]:
+            private_write(root / "source" / item["path"], item["content"])
+    save_json(root / ".crucible-reproduction.json", {
+        "format": "crucible-reproduction-workspace-v1", "server": client.server,
+        "submission_id": identifier, "challenge_sha256": evidence["challenge_sha256"]})
+    private_write(root / "README.txt", "Crucible independent replay\n\n"
+        "challenge.json contains the exact original public inputs and frozen protocol manifest.\n"
+        "reproduction.json records the original method and self-reported compute.\n"
+        + ("source/ contains the hash-checked attached text snapshot.\n" if source else
+           "No executable source was attached; only the method description is available.\n") +
+        ("source/attack/reproduce.json contains the contributor's runtime, argv and dependency-file declaration.\n"
+         "Its paths are relative to source/. Replace {challenge} with the absolute path to challenge.json.\n"
+         "Pass argv as an argument list, not a shell string. The declaration is not an execution attestation.\n" if recipe else
+         "No structured replay recipe was supplied; infer requirements from the method and source.\n") +
+        "Inspect the source, its entry point and dependencies before running anything.\n"
+        "No command has been executed, dependency installed, or scored submission made.\n"
+        "Run a command you have reviewed locally. Save its hexadecimal recovered key,\n"
+        "or a JSON object containing only candidate, in candidate.txt.\n"
+        "Then: python /path/to/crucible_cli.py verify-reproduction --path . candidate.txt\n"
+        "This checks the key against the original server verifier after the round.\n"
+        "It never awards points or verifies that the solver ran or its compute report is accurate.\n"
+        "Record your exact command, environment and observations in a research note.\n")
+    private_write(root / ".gitignore", ".crucible-reproduction.json\ncandidate.txt\nreproduction-check.json\n.env\n")
+    return {"status": "downloaded", "path": str(root), "submission_id": identifier,
+            "challenge_sha256": evidence["challenge_sha256"],
+            "source_available": source is not None, "recipe_available": recipe is not None, "code_executed": False}
+
+
+def verify_reproduction(client, args):
+    root, metadata = reproduction_metadata(args.path)
+    package = load_json(root / "challenge.json", MAX_CHALLENGE_RESPONSE)
+    if reproduction_digest(package) != metadata["challenge_sha256"]:
+        raise ClientError("The local challenge differs from the frozen reproduction inputs.")
+    path = Path(args.result)
+    path = path if path.is_absolute() else root / path
+    if any(part.is_symlink() for part in (path, *path.parents)):
+        raise ClientError("The candidate must be a regular local file, not a symbolic link.")
+    with path.open("rb") as stream:
+        raw = stream.read(16385)
+    if len(raw) > 16384:
+        raise ClientError("The candidate file is too large.")
+    candidate = raw.decode("utf-8").strip()
+    if candidate.startswith("{"):
+        value = json.loads(candidate)
+        if not isinstance(value, dict) or set(value) != {"candidate"}:
+            raise ClientError("Provide one hexadecimal key or one JSON object containing only candidate.")
+        candidate = value["candidate"]
+    size = package.get("scheme_manifest", {}).get("shared_secret_bytes")
+    if (type(size) is not int or not 1 <= size <= 4096 or not isinstance(candidate, str)
+            or len(candidate) != 2 * size or not re.fullmatch(r"[0-9a-fA-F]+", candidate)):
+        raise ClientError("Provide the complete hexadecimal shared secret of the declared length.")
+    receipt = client.request("/api/submissions/" + safe_id(metadata["submission_id"]) + "/reproduction/check",
+        {"challenge_sha256": metadata["challenge_sha256"], "candidate": candidate.lower()})
+    if (receipt.get("format") != "crucible-reproduction-check-v1"
+            or receipt.get("submission_id") != metadata["submission_id"]
+            or receipt.get("challenge_sha256") != metadata["challenge_sha256"]
+            or type(receipt.get("candidate_matches")) is not bool
+            or receipt.get("scoring_effect") != "none"):
+        raise ClientError("The server returned an unrecognized reproduction check.")
+    # Whitelist output so a malformed server response cannot echo the candidate.
+    result = {key: receipt[key] for key in ("format", "submission_id", "challenge_sha256", "candidate_matches", "scoring_effect")}
+    result.update(solver_execution_verified=False, compute_verified=False)
+    save_json(root / "reproduction-check.json", result)
+    return result
 
 
 def submit(client, args):
@@ -1114,9 +1356,10 @@ def notes_command(client, args):
     identifier = args.note_id
     if args.notes_action == "resolve":
         legacy = re.fullmatch(r"P\.[1-9][0-9]{0,9}", identifier)
-        derived = re.fullmatch(r"[1-9][0-9]{0,9}(?:\.[1-9][0-9]{0,4}){1,8}@(?:[1-9][0-9]?|100)", identifier)
+        derived = re.fullmatch(r"[1-9][0-9]{0,9}(?:\.[1-9][0-9]{0,4}){1,8}@[1-9][0-9]{0,9}", identifier)
         number = int(identifier[2:] if legacy else identifier.split('.')[0]) if legacy or derived else 0
-        if (not 1 <= number <= 2147483647 or args.revision is not None or args.sha256 is not None):
+        if (not 1 <= number <= 2147483647 or derived and int(identifier.split('@')[1]) > 2147483647
+                or args.revision is not None or args.sha256 is not None):
             raise ClientError("Use an exact section reference, such as notes resolve 56.2@3, without revision overrides. Historical P.33 references also work.")
         result = client.request("/api/notebook/locs/" + identifier)
         if result.get("loc") != identifier:
@@ -1135,8 +1378,8 @@ def notes_command(client, args):
         except ValueError:
             raise ClientError("Use a full note UUID or curated: note ID.") from None
     path = "/api/agent/notes/" + quote(identifier, safe="")
-    if args.revision is not None and not 1 <= args.revision <= 100:
-        raise ClientError("--revision must be between 1 and 100.")
+    if args.revision is not None and not 1 <= args.revision <= 2147483647:
+        raise ClientError("--revision must be a positive 32-bit revision number.")
     if args.sha256 is not None and not re.fullmatch(r"[0-9a-f]{64}", args.sha256):
         raise ClientError("--sha256 must be the exact note content hash.")
     if args.notes_action == "cite":
@@ -1175,8 +1418,8 @@ def notebook_id(value):
 
 
 def notebook_pin(revision, digest):
-    if type(revision) is not int or not 1 <= revision <= 100:
-        raise ClientError("Use an exact note revision between 1 and 100.")
+    if type(revision) is not int or not 1 <= revision <= 2147483647:
+        raise ClientError("Use an exact positive 32-bit note revision.")
     if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
         raise ClientError("Use the exact saved note content hash.")
 
@@ -1247,8 +1490,19 @@ def notebook_command(client, args):
     client.expected_handle = owner
     if action == "publication-policy":
         return client.request(NOTEBOOK + "/publication-policy")
+    if action == "storage":
+        return client.request(NOTEBOOK + "/storage")
     identifier = notebook_id(args.note_id) if getattr(args, "note_id", None) else None
     endpoint = NOTEBOOK + "/notes" + ("/" + identifier if identifier else "")
+    if action == "history":
+        query = {"limit": args.limit}
+        if args.before is not None:
+            if not 1 <= args.before <= 2147483647:
+                raise ClientError("--before must be a positive 32-bit revision number.")
+            query["before"] = args.before
+        if args.deleted:
+            query["include_deleted"] = "true"
+        return client.request(endpoint + "/history?" + urlencode(query))
     if action == "list":
         query = {"scope": "trash" if args.deleted else "mine", "limit": args.limit}
         for key, value in (("q", args.search), ("tag", args.tag), ("after", args.after)):
@@ -1258,8 +1512,8 @@ def notebook_command(client, args):
     if action == "show":
         query = {"include_deleted": "true"} if args.deleted else {}
         if args.revision is not None:
-            if not 1 <= args.revision <= 100:
-                raise ClientError("--revision must be between 1 and 100.")
+            if not 1 <= args.revision <= 2147483647:
+                raise ClientError("--revision must be a positive 32-bit revision number.")
             query["revision"] = args.revision
         if args.sha256 is not None:
             if args.revision is None:
@@ -1274,11 +1528,8 @@ def notebook_command(client, args):
             return {"status": "saved", "path": str(Path(args.out).expanduser())}
         return result
     if action == "export":
-        result = client.request(NOTEBOOK + "/export" + ("?" + urlencode({"note_id": identifier}) if identifier else ""))
-        if result.get("format") != "crucible-theory-local-v1" or not isinstance(result.get("notes"), list):
-            raise ClientError("The server returned an invalid notebook workspace.")
-        save_json(args.out, result)
-        return {"status": "exported", "notes": len(result["notes"]), "path": str(Path(args.out).expanduser())}
+        query = {"download": "true", **({"note_id": identifier} if identifier else {})}
+        return client.request(NOTEBOOK + "/export?" + urlencode(query), download_to=args.out)
     if action == "import":
         value = load_json(args.file, MAX_NOTE_WORKSPACE)
         if (value.get("format") != "crucible-theory-local-v1" or not isinstance(value.get("notes"), list)
@@ -1741,7 +1992,7 @@ def parser():
         target.add_argument("--json", action="store_true", default=argparse.SUPPRESS if suppress else False, help="Print one machine-readable record")
     common(command)
     commands = command.add_subparsers(dest="action", required=True)
-    for name in ("login", "guide", "schemes", "init", "get", "run", "submit"):
+    for name in ("login", "guide", "schemes", "init", "get", "run", "submit", "reproduce", "verify-reproduction"):
         item = commands.add_parser(name)
         common(item, True)
         if name == "login":
@@ -1752,7 +2003,7 @@ def parser():
                               help="Request only these permissions; repeat for each scope")
         if name == "guide":
             item.add_argument("--resource", help="Read a guidance file named in the model pipeline contract")
-        if name in {"init", "get", "run", "submit"}:
+        if name in {"init", "get", "run", "submit", "reproduce", "verify-reproduction"}:
             item.add_argument("--path", default=".", help="Local challenge workspace directory")
         if name == "init":
             item.add_argument("scheme")
@@ -1762,6 +2013,10 @@ def parser():
             selection.add_argument("--profile-id", help="Exact published parameter-profile identifier")
         if name == "get":
             item.add_argument("--challenge-id", required=True)
+        if name == "reproduce":
+            item.add_argument("submission_id", help="Successful submission to replay after its round closes")
+        if name == "verify-reproduction":
+            item.add_argument("result", nargs="?", default="candidate.txt", help="Local hexadecimal key or candidate-only JSON file")
         if name == "run":
             item.add_argument("--hardware")
             item.add_argument("--workers", type=int, default=1)
@@ -1810,10 +2065,10 @@ def parser():
     notebook = commands.add_parser("notebook", help="Read, save and submit your own research notes through the API")
     common(notebook, True)
     actions = notebook.add_subparsers(dest="notebook_action", required=True)
-    for name in ("list", "show", "export", "import", "create", "revise", "publication-policy", "request-publication", "cancel-publication", "retract-publication", "delete", "restore"):
+    for name in ("list", "show", "history", "storage", "export", "import", "create", "revise", "publication-policy", "request-publication", "cancel-publication", "retract-publication", "delete", "restore"):
         item = actions.add_parser(name)
         common(item, True)
-        if name in {"show", "revise", "request-publication", "cancel-publication", "retract-publication", "delete", "restore"}:
+        if name in {"show", "history", "revise", "request-publication", "cancel-publication", "retract-publication", "delete", "restore"}:
             item.add_argument("note_id", help="Full saved note UUID")
         if name in {"show", "revise", "request-publication", "cancel-publication", "retract-publication", "delete"}:
             item.add_argument("--revision", type=int, required=name != "show")
@@ -1824,7 +2079,7 @@ def parser():
             item.add_argument("--passages", action="store_true", help="List exact citable Markdown heading ranges")
         if name == "export":
             item.add_argument("--note-id", help="Export one owned note instead of the whole notebook")
-        if name in {"list", "show"}:
+        if name in {"list", "show", "history"}:
             item.add_argument("--deleted", action="store_true", help="Read drafts removed by the former recoverable-deletion workflow")
         if name == "delete":
             item.add_argument("--permanent", action="store_true", help="Confirm irreversible content erasure and pending-publication cancellation; minimal audit and usage records remain")
@@ -1837,6 +2092,9 @@ def parser():
             item.add_argument("--search")
             item.add_argument("--tag")
             item.add_argument("--after")
+        if name == "history":
+            item.add_argument("--limit", type=int, choices=range(1, 101), default=50, metavar="1..100")
+            item.add_argument("--before", type=int, help="Exclusive revision cursor from history.next_before")
         if name in {"import", "create", "revise"}:
             item.add_argument("--file", required=True, help="Workspace JSON for import, or note content JSON for create/revise")
         if name in {"import", "create", "revise", "request-publication", "cancel-publication", "retract-publication", "delete", "restore"}:
@@ -1871,6 +2129,11 @@ def main(argv=None):
             server = origin(metadata["server"])
             if args.server and origin(args.server) != server:
                 raise ClientError("The selected server differs from this workspace's bound server.")
+        elif args.action == "verify-reproduction":
+            _, metadata = reproduction_metadata(args.path)
+            server = origin(metadata["server"])
+            if args.server and origin(args.server) != server:
+                raise ClientError("The selected server differs from this reproduction workspace's bound server.")
         elif args.action == "bounty" and args.bounty_action in {"save", "request", "boost", "submit", "status"}:
             _, metadata = bounty_metadata(args.path)
             server = metadata["server"]
@@ -1894,6 +2157,8 @@ def main(argv=None):
         elif args.action == "init": result = init_workspace(client, args)
         elif args.action == "get": result = workspace(client, download_challenge(client, args.challenge_id), args.path)
         elif args.action == "run": result = run_solver(args)
+        elif args.action == "reproduce": result = reproduce(client, args)
+        elif args.action == "verify-reproduction": result = verify_reproduction(client, args)
         elif args.action == "proposal":
             if args.proposal_action in {"init", "revise"}:
                 result = proposal_workspace(client, args, revise=args.proposal_action == "revise")

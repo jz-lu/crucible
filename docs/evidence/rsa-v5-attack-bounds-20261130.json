@@ -1,0 +1,1393 @@
+{
+  "format": "crucible-rsa-v5-bit-ram-account-v1",
+  "status": "manually reasoned conditional upper bounds; not formal verification or best-known attacks",
+  "sources": {
+    "crucible/rsa_v5.py": "264b079e27920fe385c0faece71aa1c6aed47ca836bfe6c212e7ccaa07d561a2",
+    "crucible/attack_models/rsa_standard.py": "819ee16e2bbf2d30981f4c03f3612d1ca76bc82658e818cac3429ed03f203b6c",
+    "crucible/attack_models/common.py": "0c1cefa286eaa540931c989ab1a6b6b3a1d9ba86d61dc2f6303d0f3925ef1393",
+    "scripts/check_rsa_v5_attack.py": "423d3ff9ca1dc8760ba9c6a96f644c3ed887f5683c810e18ddfbbd076e7f6004"
+  },
+  "model": {
+    "id": "crucible-bit-ram-v1",
+    "label": "Classical bit-RAM \u00b7 v1",
+    "unit": "log2 bit operations",
+    "status": "research-draft",
+    "experiment": "one-fresh-honest-kem-shared-secret-v1",
+    "success_target": "1/2",
+    "preprocessing": "Single target; all attack setup charged. No amortization or target-specific advice.",
+    "memory": "Unbounded capacity; each indirect one-bit read/write costs one operation. Peak storage is reported separately.",
+    "semantics": [
+      "One Boolean operation of at most two bit-register inputs costs one; fixed wiring, constants and bit permutations are free.",
+      "Indirect reads and writes cost one per transferred bit, independently of memory size. Address construction is additional work.",
+      "Register layouts and executable program are fixed by the public configuration, never by an unknown target answer.",
+      "Integer/field arithmetic, comparisons, branches and hashes are expanded into the declared elementary algorithms.",
+      "Every reported cost is a conservative work budget, not expected Python runtime or a lower bound on all attacks."
+    ],
+    "sources": [
+      {
+        "title": "NIST IR 8413-upd1, Appendix B: bit-operation RAM",
+        "url": "https://nvlpubs.nist.gov/nistpubs/ir/2022/NIST.IR.8413-upd1.pdf#page=90"
+      },
+      {
+        "title": "NIST Kyber512 FAQ (December 2023): gate-count and RAM conventions",
+        "url": "https://csrc.nist.gov/csrc/media/Projects/post-quantum-cryptography/documents/faq/Kyber-512-FAQ.pdf"
+      },
+      {
+        "title": "Bernstein\u2013Chou: executable attacks, cost and success predictors",
+        "url": "https://iacr.org/submit/files/slides/2024/crypto/crypto2024/407/slides.pdf"
+      }
+    ]
+  },
+  "profiles": [
+    {
+      "scheme_id": "rsa-kem",
+      "version": "5",
+      "profile_id": "rsa-v5-stage-1",
+      "algorithm": "rsa-kdf3-trial-division-v1",
+      "model_id": "crucible-bit-ram-v1",
+      "kind": "explicit-attack-work-upper-bound",
+      "work_bound": 1160916829,
+      "memory_bits": 29184,
+      "log2_work": 30.11261747159254,
+      "log2_memory": 14.832890014164741,
+      "breakdown": {
+        "trial_division": 1150550016,
+        "private_exponent": 1450213,
+        "inversion_and_verification": 8564384,
+        "kdf3_sha256": 191808,
+        "input_output_and_control": 160408
+      },
+      "factor_bits": 16,
+      "trial_candidates": 16384,
+      "hash_input_bytes": 8,
+      "success_lower_bound": "1",
+      "conditions": [
+        "A valid honest two-prime RSA key from this exact profile; the defined bit-RAM operations and accounting implementation."
+      ],
+      "not_best_known": true
+    },
+    {
+      "scheme_id": "rsa-kem",
+      "version": "5",
+      "profile_id": "rsa-v5-stage-2",
+      "algorithm": "rsa-kdf3-trial-division-v1",
+      "model_id": "crucible-bit-ram-v1",
+      "kind": "explicit-attack-work-upper-bound",
+      "work_bound": 62422470799,
+      "memory_bits": 31744,
+      "log2_work": 35.86134641184873,
+      "log2_memory": 14.954196310386875,
+      "breakdown": {
+        "trial_division": 62402854912,
+        "private_exponent": 1697253,
+        "inversion_and_verification": 17495954,
+        "kdf3_sha256": 191824,
+        "input_output_and_control": 230856
+      },
+      "factor_bits": 21,
+      "trial_candidates": 524288,
+      "hash_input_bytes": 10,
+      "success_lower_bound": "1",
+      "conditions": [
+        "A valid honest two-prime RSA key from this exact profile; the defined bit-RAM operations and accounting implementation."
+      ],
+      "not_best_known": true
+    },
+    {
+      "scheme_id": "rsa-kem",
+      "version": "5",
+      "profile_id": "rsa-v5-stage-3",
+      "algorithm": "rsa-kdf3-trial-division-v1",
+      "model_id": "crucible-bit-ram-v1",
+      "kind": "explicit-attack-work-upper-bound",
+      "work_bound": 3030401429113,
+      "memory_bits": 34304,
+      "log2_work": 41.46264605493085,
+      "log2_memory": 15.066089190457772,
+      "breakdown": {
+        "trial_division": 3030367862784,
+        "private_exponent": 1989093,
+        "inversion_and_verification": 31071324,
+        "kdf3_sha256": 191832,
+        "input_output_and_control": 314080
+      },
+      "factor_bits": 26,
+      "trial_candidates": 16777216,
+      "hash_input_bytes": 11,
+      "success_lower_bound": "1",
+      "conditions": [
+        "A valid honest two-prime RSA key from this exact profile; the defined bit-RAM operations and accounting implementation."
+      ],
+      "not_best_known": true
+    },
+    {
+      "scheme_id": "rsa-kem",
+      "version": "5",
+      "profile_id": "rsa-v5-stage-4",
+      "algorithm": "rsa-kdf3-trial-division-v1",
+      "model_id": "crucible-bit-ram-v1",
+      "kind": "explicit-attack-work-upper-bound",
+      "work_bound": 136915020640059,
+      "memory_bits": 36864,
+      "log2_work": 46.96027405854106,
+      "log2_memory": 15.169925001442312,
+      "breakdown": {
+        "trial_division": 136914967461888,
+        "private_exponent": 2325733,
+        "inversion_and_verification": 50250494,
+        "kdf3_sha256": 191840,
+        "input_output_and_control": 410104
+      },
+      "factor_bits": 31,
+      "trial_candidates": 536870912,
+      "hash_input_bytes": 12,
+      "success_lower_bound": "1",
+      "conditions": [
+        "A valid honest two-prime RSA key from this exact profile; the defined bit-RAM operations and accounting implementation."
+      ],
+      "not_best_known": true
+    },
+    {
+      "scheme_id": "rsa-kem",
+      "version": "5",
+      "profile_id": "rsa-v5-stage-5",
+      "algorithm": "rsa-kdf3-trial-division-v1",
+      "model_id": "crucible-bit-ram-v1",
+      "kind": "explicit-attack-work-upper-bound",
+      "work_bound": 5879363631036629,
+      "memory_bits": 39424,
+      "log2_work": 52.384581432788465,
+      "log2_memory": 15.266786540694902,
+      "breakdown": {
+        "trial_division": 5879363551625216,
+        "private_exponent": 2707173,
+        "inversion_and_verification": 75993464,
+        "kdf3_sha256": 191848,
+        "input_output_and_control": 518928
+      },
+      "factor_bits": 36,
+      "trial_candidates": 17179869184,
+      "hash_input_bytes": 13,
+      "success_lower_bound": "1",
+      "conditions": [
+        "A valid honest two-prime RSA key from this exact profile; the defined bit-RAM operations and accounting implementation."
+      ],
+      "not_best_known": true
+    },
+    {
+      "scheme_id": "rsa-kem",
+      "version": "5",
+      "profile_id": "rsa-v5-stage-6",
+      "algorithm": "rsa-kdf3-trial-division-v1",
+      "model_id": "crucible-bit-ram-v1",
+      "kind": "explicit-attack-work-upper-bound",
+      "work_bound": 118648299862784263,
+      "memory_bits": 41728,
+      "log2_work": 56.719469041075065,
+      "log2_memory": 15.348728154231077,
+      "breakdown": {
+        "trial_division": 118648299753308160,
+        "private_exponent": 3088773,
+        "inversion_and_verification": 105567626,
+        "kdf3_sha256": 191864,
+        "input_output_and_control": 627840
+      },
+      "factor_bits": 40,
+      "trial_candidates": 274877906944,
+      "hash_input_bytes": 15,
+      "success_lower_bound": "1",
+      "conditions": [
+        "A valid honest two-prime RSA key from this exact profile; the defined bit-RAM operations and accounting implementation."
+      ],
+      "not_best_known": true
+    },
+    {
+      "scheme_id": "rsa-kem",
+      "version": "5",
+      "profile_id": "rsa-v5-stage-7",
+      "algorithm": "rsa-kdf3-trial-division-v1",
+      "model_id": "crucible-bit-ram-v1",
+      "kind": "explicit-attack-work-upper-bound",
+      "work_bound": 4777685886093432085,
+      "memory_bits": 44288,
+      "log2_work": 62.0510177134051,
+      "log2_memory": 15.434628227636725,
+      "breakdown": {
+        "trial_division": 4777685885942497280,
+        "private_exponent": 3555333,
+        "inversion_and_verification": 146426616,
+        "kdf3_sha256": 191872,
+        "input_output_and_control": 760984
+      },
+      "factor_bits": 45,
+      "trial_candidates": 8796093022208,
+      "hash_input_bytes": 16,
+      "success_lower_bound": "1",
+      "conditions": [
+        "A valid honest two-prime RSA key from this exact profile; the defined bit-RAM operations and accounting implementation."
+      ],
+      "not_best_known": true
+    },
+    {
+      "scheme_id": "rsa-kem",
+      "version": "5",
+      "profile_id": "rsa-v5-stage-8",
+      "algorithm": "rsa-kdf3-trial-division-v1",
+      "model_id": "crucible-bit-ram-v1",
+      "kind": "explicit-attack-work-upper-bound",
+      "work_bound": 187878917455030465787,
+      "memory_bits": 46848,
+      "log2_work": 67.34836508377325,
+      "log2_memory": 15.515699838284043,
+      "breakdown": {
+        "trial_division": 187878917454828666880,
+        "private_exponent": 4066693,
+        "inversion_and_verification": 196633406,
+        "kdf3_sha256": 191880,
+        "input_output_and_control": 906928
+      },
+      "factor_bits": 50,
+      "trial_candidates": 281474976710656,
+      "hash_input_bytes": 17,
+      "success_lower_bound": "1",
+      "conditions": [
+        "A valid honest two-prime RSA key from this exact profile; the defined bit-RAM operations and accounting implementation."
+      ],
+      "not_best_known": true
+    },
+    {
+      "scheme_id": "rsa-kem",
+      "version": "5",
+      "profile_id": "rsa-v5-stage-9",
+      "algorithm": "rsa-kdf3-trial-division-v1",
+      "model_id": "crucible-bit-ram-v1",
+      "kind": "explicit-attack-work-upper-bound",
+      "work_bound": 7247192520364865191609,
+      "memory_bits": 49408,
+      "log2_work": 72.6179122124004,
+      "log2_memory": 15.59245703726808,
+      "breakdown": {
+        "trial_division": 7247192520364602163200,
+        "private_exponent": 4622853,
+        "inversion_and_verification": 257147996,
+        "kdf3_sha256": 191888,
+        "input_output_and_control": 1065672
+      },
+      "factor_bits": 55,
+      "trial_candidates": 9007199254740992,
+      "hash_input_bytes": 18,
+      "success_lower_bound": "1",
+      "conditions": [
+        "A valid honest two-prime RSA key from this exact profile; the defined bit-RAM operations and accounting implementation."
+      ],
+      "not_best_known": true
+    },
+    {
+      "scheme_id": "rsa-kem",
+      "version": "5",
+      "profile_id": "rsa-v5-stage-10",
+      "algorithm": "rsa-kdf3-trial-division-v1",
+      "model_id": "crucible-bit-ram-v1",
+      "kind": "explicit-attack-work-upper-bound",
+      "work_bound": 275121658644332229466223,
+      "memory_bits": 51968,
+      "log2_work": 77.86441590108493,
+      "log2_memory": 15.665335917185176,
+      "breakdown": {
+        "trial_division": 275121658644331893882880,
+        "private_exponent": 5223813,
+        "inversion_and_verification": 328930386,
+        "kdf3_sha256": 191904,
+        "input_output_and_control": 1237240
+      },
+      "factor_bits": 60,
+      "trial_candidates": 288230376151711744,
+      "hash_input_bytes": 20,
+      "success_lower_bound": "1",
+      "conditions": [
+        "A valid honest two-prime RSA key from this exact profile; the defined bit-RAM operations and accounting implementation."
+      ],
+      "not_best_known": true
+    },
+    {
+      "scheme_id": "rsa-kem",
+      "version": "5",
+      "profile_id": "rsa-v5-stage-11",
+      "algorithm": "rsa-kdf3-trial-division-v1",
+      "model_id": "crucible-bit-ram-v1",
+      "kind": "explicit-attack-work-upper-bound",
+      "work_bound": 381555405899660159672111907,
+      "memory_bits": 57088,
+      "log2_work": 88.30202303399433,
+      "log2_memory": 15.800899899920305,
+      "breakdown": {
+        "trial_division": 381555405899660159153602560,
+        "private_exponent": 6560133,
+        "inversion_and_verification": 510138566,
+        "kdf3_sha256": 191920,
+        "input_output_and_control": 1618728
+      },
+      "factor_bits": 70,
+      "trial_candidates": 295147905179352825856,
+      "hash_input_bytes": 22,
+      "success_lower_bound": "1",
+      "conditions": [
+        "A valid honest two-prime RSA key from this exact profile; the defined bit-RAM operations and accounting implementation."
+      ],
+      "not_best_known": true
+    },
+    {
+      "scheme_id": "rsa-kem",
+      "version": "5",
+      "profile_id": "rsa-v5-stage-12",
+      "algorithm": "rsa-kdf3-trial-division-v1",
+      "model_id": "crucible-bit-ram-v1",
+      "kind": "explicit-attack-work-upper-bound",
+      "work_bound": 2109623912260312495030064961737,
+      "memory_bits": 62976,
+      "log2_work": 100.7348286757535,
+      "log2_memory": 15.94251450533924,
+      "breakdown": {
+        "trial_division": 2109623912260312495029265367040,
+        "private_exponent": 8318437,
+        "inversion_and_verification": 788963564,
+        "kdf3_sha256": 191944,
+        "input_output_and_control": 2120752
+      },
+      "factor_bits": 82,
+      "trial_candidates": 1208925819614629174706176,
+      "hash_input_bytes": 25,
+      "success_lower_bound": "1",
+      "conditions": [
+        "A valid honest two-prime RSA key from this exact profile; the defined bit-RAM operations and accounting implementation."
+      ],
+      "not_best_known": true
+    },
+    {
+      "scheme_id": "rsa-kem",
+      "version": "5",
+      "profile_id": "rsa-v5-stage-13",
+      "algorithm": "rsa-kdf3-trial-division-v1",
+      "model_id": "crucible-bit-ram-v1",
+      "kind": "explicit-attack-work-upper-bound",
+      "work_bound": 23152845931543467374961349829197499,
+      "memory_bits": 69632,
+      "log2_work": 114.15674476561577,
+      "log2_memory": 16.08746284125034,
+      "breakdown": {
+        "trial_division": 23152845931543467374961348606689280,
+        "private_exponent": 10591461,
+        "inversion_and_verification": 1208955006,
+        "kdf3_sha256": 191968,
+        "input_output_and_control": 2769784
+      },
+      "factor_bits": 95,
+      "trial_candidates": 9903520314283042199192993792,
+      "hash_input_bytes": 28,
+      "success_lower_bound": "1",
+      "conditions": [
+        "A valid honest two-prime RSA key from this exact profile; the defined bit-RAM operations and accounting implementation."
+      ],
+      "not_best_known": true
+    },
+    {
+      "scheme_id": "rsa-kem",
+      "version": "5",
+      "profile_id": "rsa-v5-stage-14",
+      "algorithm": "rsa-kdf3-trial-division-v1",
+      "model_id": "crucible-bit-ram-v1",
+      "kind": "explicit-attack-work-upper-bound",
+      "work_bound": 247041047046691979470584653289554398415,
+      "memory_bits": 76544,
+      "log2_work": 127.53801837809947,
+      "log2_memory": 16.224001674198107,
+      "breakdown": {
+        "trial_division": 247041047046691979470584653287757185024,
+        "private_exponent": 13272453,
+        "inversion_and_verification": 1780213554,
+        "kdf3_sha256": 192000,
+        "input_output_and_control": 3535384
+      },
+      "factor_bits": 108,
+      "trial_candidates": 81129638414606681695789005144064,
+      "hash_input_bytes": 32,
+      "success_lower_bound": "1",
+      "conditions": [
+        "A valid honest two-prime RSA key from this exact profile; the defined bit-RAM operations and accounting implementation."
+      ],
+      "not_best_known": true
+    },
+    {
+      "scheme_id": "rsa-kem",
+      "version": "5",
+      "profile_id": "rsa-v5-stage-15",
+      "algorithm": "rsa-kdf3-trial-division-v1",
+      "model_id": "crucible-bit-ram-v1",
+      "kind": "explicit-attack-work-upper-bound",
+      "work_bound": 10474890833279316162139094079659158988169249,
+      "memory_bits": 84224,
+      "log2_work": 142.9098432887488,
+      "log2_memory": 16.36194377373524,
+      "breakdown": {
+        "trial_division": 10474890833279316162139094079659156367736832,
+        "private_exponent": 16634373,
+        "inversion_and_verification": 2599110564,
+        "kdf3_sha256": 192024,
+        "input_output_and_control": 4495456
+      },
+      "factor_bits": 123,
+      "trial_candidates": 2658455991569831745807614120560689152,
+      "hash_input_bytes": 35,
+      "success_lower_bound": "1",
+      "conditions": [
+        "A valid honest two-prime RSA key from this exact profile; the defined bit-RAM operations and accounting implementation."
+      ],
+      "not_best_known": true
+    },
+    {
+      "scheme_id": "rsa-kem",
+      "version": "5",
+      "profile_id": "rsa-v5-stage-16",
+      "algorithm": "rsa-kdf3-trial-division-v1",
+      "model_id": "crucible-bit-ram-v1",
+      "kind": "explicit-attack-work-upper-bound",
+      "work_bound": 874968344067774090794207560444966423168288529089,
+      "memory_bits": 92416,
+      "log2_work": 159.25985128158518,
+      "log2_memory": 16.49585502688717,
+      "breakdown": {
+        "trial_division": 874968344067774090794207560444966423164547497984,
+        "private_exponent": 20664837,
+        "inversion_and_verification": 3714527684,
+        "kdf3_sha256": 192056,
+        "input_output_and_control": 5646528
+      },
+      "factor_bits": 139,
+      "trial_candidates": 174224571863520493293247799005065324265472,
+      "hash_input_bytes": 39,
+      "success_lower_bound": "1",
+      "conditions": [
+        "A valid honest two-prime RSA key from this exact profile; the defined bit-RAM operations and accounting implementation."
+      ],
+      "not_best_known": true
+    },
+    {
+      "scheme_id": "rsa-kem",
+      "version": "5",
+      "profile_id": "rsa-v5-stage-17",
+      "algorithm": "rsa-kdf3-trial-division-v1",
+      "model_id": "crucible-bit-ram-v1",
+      "kind": "explicit-attack-work-upper-bound",
+      "work_bound": 144212760625103513639424723565258779287661863960729903,
+      "memory_bits": 101120,
+      "log2_work": 176.59038785571744,
+      "log2_memory": 16.625708843064466,
+      "breakdown": {
+        "trial_division": 144212760625103513639424723565258779287661858720317440,
+        "private_exponent": 25449861,
+        "inversion_and_verification": 5207757330,
+        "kdf3_sha256": 192096,
+        "input_output_and_control": 7013176
+      },
+      "factor_bits": 156,
+      "trial_candidates": 22835963083295358096932575511191922182123945984,
+      "hash_input_bytes": 44,
+      "success_lower_bound": "1",
+      "conditions": [
+        "A valid honest two-prime RSA key from this exact profile; the defined bit-RAM operations and accounting implementation."
+      ],
+      "not_best_known": true
+    },
+    {
+      "scheme_id": "rsa-kem",
+      "version": "5",
+      "profile_id": "rsa-v5-stage-18",
+      "algorithm": "rsa-kdf3-trial-division-v1",
+      "model_id": "crucible-bit-ram-v1",
+      "kind": "explicit-attack-work-upper-bound",
+      "work_bound": 94469729806964677492963828521788840680937411475064068214299,
+      "memory_bits": 110592,
+      "log2_work": 195.91168163541283,
+      "log2_memory": 16.75488750216347,
+      "breakdown": {
+        "trial_division": 94469729806964677492963828521788840680937411475056791388160,
+        "private_exponent": 31245541,
+        "inversion_and_verification": 7236719966,
+        "kdf3_sha256": 192128,
+        "input_output_and_control": 8668504
+      },
+      "factor_bits": 175,
+      "trial_candidates": 11972621413014756705924586149611790497021399392059392,
+      "hash_input_bytes": 48,
+      "success_lower_bound": "1",
+      "conditions": [
+        "A valid honest two-prime RSA key from this exact profile; the defined bit-RAM operations and accounting implementation."
+      ],
+      "not_best_known": true
+    },
+    {
+      "scheme_id": "rsa-kem",
+      "version": "5",
+      "profile_id": "rsa-v5-stage-19",
+      "algorithm": "rsa-kdf3-trial-division-v1",
+      "model_id": "crucible-bit-ram-v1",
+      "kind": "explicit-attack-work-upper-bound",
+      "work_bound": 61142938030963035022003333200958138138011918717720597435351327515,
+      "memory_bits": 120576,
+      "log2_work": 215.21558395083977,
+      "log2_memory": 16.879583249612782,
+      "breakdown": {
+        "trial_division": 61142938030963035022003333200958138138011918717720597425419190272,
+        "private_exponent": 38018437,
+        "inversion_and_verification": 9883323614,
+        "kdf3_sha256": 192168,
+        "input_output_and_control": 10603024
+      },
+      "factor_bits": 194,
+      "trial_candidates": 6277101735386680763835789423207666416102355444464034512896,
+      "hash_input_bytes": 53,
+      "success_lower_bound": "1",
+      "conditions": [
+        "A valid honest two-prime RSA key from this exact profile; the defined bit-RAM operations and accounting implementation."
+      ],
+      "not_best_known": true
+    },
+    {
+      "scheme_id": "rsa-kem",
+      "version": "5",
+      "profile_id": "rsa-v5-stage-20",
+      "algorithm": "rsa-kdf3-trial-division-v1",
+      "model_id": "crucible-bit-ram-v1",
+      "kind": "explicit-attack-work-upper-bound",
+      "work_bound": 156594112096561108760469211264233749336581062105846500979597721395434187,
+      "memory_bits": 131072,
+      "log2_work": 236.503924705642,
+      "log2_memory": 17.0,
+      "breakdown": {
+        "trial_division": 156594112096561108760469211264233749336581062105846500979597708047155200,
+        "private_exponent": 45873381,
+        "inversion_and_verification": 13289175246,
+        "kdf3_sha256": 383696,
+        "input_output_and_control": 12846664
+      },
+      "factor_bits": 215,
+      "trial_candidates": 13164036458569648337239753460458804039861886925068638906788872192,
+      "hash_input_bytes": 58,
+      "success_lower_bound": "1",
+      "conditions": [
+        "A valid honest two-prime RSA key from this exact profile; the defined bit-RAM operations and accounting implementation."
+      ],
+      "not_best_known": true
+    },
+    {
+      "scheme_id": "rsa-kem",
+      "version": "5",
+      "profile_id": "rsa-v5-stage-21",
+      "algorithm": "rsa-kdf3-trial-division-v1",
+      "model_id": "crucible-bit-ram-v1",
+      "kind": "explicit-attack-work-upper-bound",
+      "work_bound": 797709364159130795002739030366668423414661135890631014354928679806119471542623,
+      "memory_bits": 142336,
+      "log2_work": 258.78432651986685,
+      "log2_memory": 17.11894107272351,
+      "breakdown": {
+        "trial_division": 797709364159130795002739030366668423414661135890631014354928679806101671116800,
+        "private_exponent": 55140837,
+        "inversion_and_verification": 17729407394,
+        "kdf3_sha256": 383744,
+        "input_output_and_control": 15493848
+      },
+      "factor_bits": 237,
+      "trial_candidates": 55213970774324510299478046898216203619608871777363092441300193790394368,
+      "hash_input_bytes": 64,
+      "success_lower_bound": "1",
+      "conditions": [
+        "A valid honest two-prime RSA key from this exact profile; the defined bit-RAM operations and accounting implementation."
+      ],
+      "not_best_known": true
+    },
+    {
+      "scheme_id": "rsa-kem",
+      "version": "5",
+      "profile_id": "rsa-v5-stage-22",
+      "algorithm": "rsa-kdf3-trial-division-v1",
+      "model_id": "crucible-bit-ram-v1",
+      "kind": "explicit-attack-work-upper-bound",
+      "work_bound": 8081046537568046410950314072647122833786057875426095703107636378451771620141338285311,
+      "memory_bits": 154368,
+      "log2_work": 282.0565021121281,
+      "log2_memory": 17.236014191900086,
+      "breakdown": {
+        "trial_division": 8081046537568046410950314072647122833786057875426095703107636378451771620117792686080,
+        "private_exponent": 65998213,
+        "inversion_and_verification": 23460621986,
+        "kdf3_sha256": 383792,
+        "input_output_and_control": 18595240
+      },
+      "factor_bits": 260,
+      "trial_candidates": 463168356949264781694283940034751631413079938662562256157830336031652518559744,
+      "hash_input_bytes": 70,
+      "success_lower_bound": "1",
+      "conditions": [
+        "A valid honest two-prime RSA key from this exact profile; the defined bit-RAM operations and accounting implementation."
+      ],
+      "not_best_known": true
+    },
+    {
+      "scheme_id": "rsa-kem",
+      "version": "5",
+      "profile_id": "rsa-v5-stage-23",
+      "algorithm": "rsa-kdf3-trial-division-v1",
+      "model_id": "crucible-bit-ram-v1",
+      "kind": "explicit-attack-work-upper-bound",
+      "work_bound": 325574521677803361986929071432746813549913995830049173276340144213020214067368771323762294133,
+      "memory_bits": 167168,
+      "log2_work": 307.320372533396,
+      "log2_memory": 17.35093918154643,
+      "breakdown": {
+        "trial_division": 325574521677803361986929071432746813549913995830049173276340144213020214067368771292873359360,
+        "private_exponent": 78635013,
+        "inversion_and_verification": 30787710936,
+        "kdf3_sha256": 383840,
+        "input_output_and_control": 22204984
+      },
+      "factor_bits": 285,
+      "trial_candidates": 15541351137805832567355695254588151253139254712417116170014499277911234281641667985408,
+      "hash_input_bytes": 76,
+      "success_lower_bound": "1",
+      "conditions": [
+        "A valid honest two-prime RSA key from this exact profile; the defined bit-RAM operations and accounting implementation."
+      ],
+      "not_best_known": true
+    },
+    {
+      "scheme_id": "rsa-kem",
+      "version": "5",
+      "profile_id": "rsa-v5-stage-24",
+      "algorithm": "rsa-kdf3-trial-division-v1",
+      "model_id": "crucible-bit-ram-v1",
+      "kind": "explicit-attack-work-upper-bound",
+      "work_bound": 26001094846186389253179290495935146972231449145767699131294211506187622388916211004733616126821594297,
+      "memory_bits": 180480,
+      "log2_work": 333.5713818618326,
+      "log2_memory": 17.461479447286155,
+      "breakdown": {
+        "trial_division": 26001094846186389253179290495935146972231449145767699131294211506187622388916211004733616086822420480,
+        "private_exponent": 92965381,
+        "inversion_and_verification": 39879525980,
+        "kdf3_sha256": 383888,
+        "input_output_and_control": 26298568
+      },
+      "factor_bits": 311,
+      "trial_candidates": 1042962419883256876169444192465601618458351817556959360325703910069443225478828393565899456512,
+      "hash_input_bytes": 82,
+      "success_lower_bound": "1",
+      "conditions": [
+        "A valid honest two-prime RSA key from this exact profile; the defined bit-RAM operations and accounting implementation."
+      ],
+      "not_best_known": true
+    },
+    {
+      "scheme_id": "rsa-kem",
+      "version": "5",
+      "profile_id": "rsa-v5-stage-25",
+      "algorithm": "rsa-kdf3-trial-division-v1",
+      "model_id": "crucible-bit-ram-v1",
+      "kind": "explicit-attack-work-upper-bound",
+      "work_bound": 8263954818787053706434846978421460894765541688109725103827001185978689374007243317918588354639343023996462227,
+      "memory_bits": 194560,
+      "log2_work": 361.81506661446673,
+      "log2_memory": 17.569855608330947,
+      "breakdown": {
+        "trial_division": 8263954818787053706434846978421460894765541688109725103827001185978689374007243317918588354639342972579086336,
+        "private_exponent": 109440741,
+        "inversion_and_verification": 51276546230,
+        "kdf3_sha256": 383944,
+        "input_output_and_control": 31004976
+      },
+      "factor_bits": 339,
+      "trial_candidates": 279968092772225526319680285071055534765205687154331191862498637620473983897520118172609686658950889472,
+      "hash_input_bytes": 89,
+      "success_lower_bound": "1",
+      "conditions": [
+        "A valid honest two-prime RSA key from this exact profile; the defined bit-RAM operations and accounting implementation."
+      ],
+      "not_best_known": true
+    },
+    {
+      "scheme_id": "rsa-kem",
+      "version": "5",
+      "profile_id": "rsa-v5-stage-26",
+      "algorithm": "rsa-kdf3-trial-division-v1",
+      "model_id": "crucible-bit-ram-v1",
+      "kind": "explicit-attack-work-upper-bound",
+      "work_bound": 2606342064508235576933577235667213004241318784291065360381712370160644065286094610468974142018280789407451295156364777,
+      "memory_bits": 209152,
+      "log2_work": 390.04761354197626,
+      "log2_memory": 17.674192268145685,
+      "breakdown": {
+        "trial_division": 2606342064508235576933577235667213004241318784291065360381712370160644065286094610468974142018280789407451229804560384,
+        "private_exponent": 127945221,
+        "inversion_and_verification": 65187184076,
+        "kdf3_sha256": 384000,
+        "input_output_and_control": 36291096
+      },
+      "factor_bits": 367,
+      "trial_candidates": 75153362648762663292463379097258784876021841565066235862633311089030688803667470190838367948312598497021919232,
+      "hash_input_bytes": 96,
+      "success_lower_bound": "1",
+      "conditions": [
+        "A valid honest two-prime RSA key from this exact profile; the defined bit-RAM operations and accounting implementation."
+      ],
+      "not_best_known": true
+    },
+    {
+      "scheme_id": "rsa-kem",
+      "version": "5",
+      "profile_id": "rsa-v5-stage-27",
+      "algorithm": "rsa-kdf3-trial-division-v1",
+      "model_id": "crucible-bit-ram-v1",
+      "kind": "explicit-attack-work-upper-bound",
+      "work_bound": 6563131504391663739452942812895531079188233123345917844586327232342475837489530136030129408193456556925928886690610212663963377,
+      "memory_bits": 224768,
+      "log2_work": 421.27732429624274,
+      "log2_memory": 17.778077129535358,
+      "breakdown": {
+        "trial_division": 6563131504391663739452942812895531079188233123345917844586327232342475837489530136030129408193456556925928886690610129831723008,
+        "private_exponent": 149360613,
+        "inversion_and_verification": 82640086836,
+        "kdf3_sha256": 384064,
+        "input_output_and_control": 42408856
+      },
+      "factor_bits": 398,
+      "trial_candidates": 161390617380431786853494948250188242145606612051826469551916209783790476376052574664352834580008614464743948248296718336,
+      "hash_input_bytes": 104,
+      "success_lower_bound": "1",
+      "conditions": [
+        "A valid honest two-prime RSA key from this exact profile; the defined bit-RAM operations and accounting implementation."
+      ],
+      "not_best_known": true
+    },
+    {
+      "scheme_id": "rsa-kem",
+      "version": "5",
+      "profile_id": "rsa-v5-stage-28",
+      "algorithm": "rsa-kdf3-trial-division-v1",
+      "model_id": "crucible-bit-ram-v1",
+      "kind": "explicit-attack-work-upper-bound",
+      "work_bound": 16410098265378231041897176338720339617378918122916202540661411636979667888052443556848926282041066071621393732508075306537648407489603605,
+      "memory_bits": 240896,
+      "log2_work": 452.496804782567,
+      "log2_memory": 17.878050912728536,
+      "breakdown": {
+        "trial_division": 16410098265378231041897176338720339617378918122916202540661411636979667888052443556848926282041066071621393732508075306537648303590342656,
+        "private_exponent": 173228037,
+        "inversion_and_verification": 103676421624,
+        "kdf3_sha256": 384128,
+        "input_output_and_control": 49227160
+      },
+      "factor_bits": 429,
+      "trial_candidates": 346583711765101857447301773017885462929554634421977071896309947576827663475703202879996800763017447262173901370175446478621769728,
+      "hash_input_bytes": 112,
+      "success_lower_bound": "1",
+      "conditions": [
+        "A valid honest two-prime RSA key from this exact profile; the defined bit-RAM operations and accounting implementation."
+      ],
+      "not_best_known": true
+    },
+    {
+      "scheme_id": "rsa-kem",
+      "version": "5",
+      "profile_id": "rsa-v5-stage-29",
+      "algorithm": "rsa-kdf3-trial-division-v1",
+      "model_id": "crucible-bit-ram-v1",
+      "kind": "explicit-attack-work-upper-bound",
+      "work_bound": 163424484527684638507000877885325223696415864433291498428597199130447911224504807626259456289982126276676688387844694874955418864071423289809933491,
+      "memory_bits": 257792,
+      "log2_work": 485.7101260001989,
+      "log2_memory": 17.975847968006786,
+      "breakdown": {
+        "trial_division": 163424484527684638507000877885325223696415864433291498428597199130447911224504807626259456289982126276676688387844694874955418864071423160297193472,
+        "private_exponent": 200139141,
+        "inversion_and_verification": 129255110166,
+        "kdf3_sha256": 575680,
+        "input_output_and_control": 56915032
+      },
+      "factor_bits": 462,
+      "trial_candidates": 2977131414714805823690030317109266572712515013375254774912983855843898524112477893944078543723575564536883288499266264815757728270805630976,
+      "hash_input_bytes": 120,
+      "success_lower_bound": "1",
+      "conditions": [
+        "A valid honest two-prime RSA key from this exact profile; the defined bit-RAM operations and accounting implementation."
+      ],
+      "not_best_known": true
+    },
+    {
+      "scheme_id": "rsa-kem",
+      "version": "5",
+      "profile_id": "rsa-v5-stage-30",
+      "algorithm": "rsa-kdf3-trial-division-v1",
+      "model_id": "crucible-bit-ram-v1",
+      "kind": "explicit-attack-work-upper-bound",
+      "work_bound": 6483105584992184040299947821077659431924789862685476861149159010854377550134787177987673373180838663684795745032128779737127714408811950498287182156281439831,
+      "memory_bits": 275456,
+      "log2_work": 520.9174678715224,
+      "log2_memory": 18.071462362556623,
+      "breakdown": {
+        "trial_division": 6483105584992184040299947821077659431924789862685476861149159010854377550134787177987673373180838663684795745032128779737127714408811950498287181995819663360,
+        "private_exponent": 230360037,
+        "inversion_and_verification": 160165292154,
+        "kdf3_sha256": 575752,
+        "input_output_and_control": 65548528
+      },
+      "factor_bits": 497,
+      "trial_candidates": 102293456496754433437912178025862473506770063938845774671352855253004181137646079840102190385184504910965208878986252219038039267058918532916516487168,
+      "hash_input_bytes": 129,
+      "success_lower_bound": "1",
+      "conditions": [
+        "A valid honest two-prime RSA key from this exact profile; the defined bit-RAM operations and accounting implementation."
+      ],
+      "not_best_known": true
+    },
+    {
+      "scheme_id": "rsa-kem",
+      "version": "5",
+      "profile_id": "rsa-v5-stage-31",
+      "algorithm": "rsa-kdf3-trial-division-v1",
+      "model_id": "crucible-bit-ram-v1",
+      "kind": "explicit-attack-work-upper-bound",
+      "work_bound": 1028477112295513862170051982399583878735115375032536548155809743168051327823832921061400003423225936927814817223967956018222855746989210451700589468456548345658324767265,
+      "memory_bits": 294400,
+      "log2_work": 558.1244296295969,
+      "log2_memory": 18.16741814583174,
+      "breakdown": {
+        "trial_division": 1028477112295513862170051982399583878735115375032536548155809743168051327823832921061400003423225936927814817223967956018222855746989210451700589468456548345459578503168,
+        "private_exponent": 265141221,
+        "inversion_and_verification": 198405062180,
+        "kdf3_sha256": 575824,
+        "input_output_and_control": 75484872
+      },
+      "factor_bits": 534,
+      "trial_candidates": 14059105607947488696282932836518693308967803494693489478439861164411992439598399594747002144074658928593502845729752797260025831423419686528151609940203637047296,
+      "hash_input_bytes": 138,
+      "success_lower_bound": "1",
+      "conditions": [
+        "A valid honest two-prime RSA key from this exact profile; the defined bit-RAM operations and accounting implementation."
+      ],
+      "not_best_known": true
+    },
+    {
+      "scheme_id": "rsa-kem",
+      "version": "5",
+      "profile_id": "rsa-v5-stage-32",
+      "algorithm": "rsa-kdf3-trial-division-v1",
+      "model_id": "crucible-bit-ram-v1",
+      "kind": "explicit-attack-work-upper-bound",
+      "work_bound": 161597615168178442519708623339489207979379927342467389163571604543894016112638821406918304880831582541860332885728671667786235575131786982834569466550266796652107585626261345994435,
+      "memory_bits": 313344,
+      "log2_work": 595.3175348920214,
+      "log2_memory": 18.25738784269265,
+      "breakdown": {
+        "trial_division": 161597615168178442519708623339489207979379927342467389163571604543894016112638821406918304880831582541860332885728671667786235575131786982834569466550266796652107585626018664153088,
+        "private_exponent": 302375653,
+        "inversion_and_verification": 242292767654,
+        "kdf3_sha256": 575896,
+        "input_output_and_control": 86122144
+      },
+      "factor_bits": 571,
+      "trial_candidates": 1932268761508629172347675945465993672149463664853217499328617625725759571144780212268096883290961288981231808015751088588682539330521493827871454336733540374348490407411712,
+      "hash_input_bytes": 147,
+      "success_lower_bound": "1",
+      "conditions": [
+        "A valid honest two-prime RSA key from this exact profile; the defined bit-RAM operations and accounting implementation."
+      ],
+      "not_best_known": true
+    },
+    {
+      "scheme_id": "rsa-kem",
+      "version": "5",
+      "profile_id": "rsa-v5-stage-33",
+      "algorithm": "rsa-kdf3-trial-division-v1",
+      "model_id": "crucible-bit-ram-v1",
+      "kind": "explicit-attack-work-upper-bound",
+      "work_bound": 203417828940578294347853675569323715781086977915003077495219100526491184531338270656824906057148602388053870288799849621726404091586670966203702110477843665259123617102440905109971914788510835,
+      "memory_bits": 333824,
+      "log2_work": 635.5127122559604,
+      "log2_memory": 18.34872815423108,
+      "breakdown": {
+        "trial_division": 203417828940578294347853675569323715781086977915003077495219100526491184531338270656824906057148602388053870288799849621726404091586670966203702110477843665259123617102440905109971617802354688,
+        "private_exponent": 345388773,
+        "inversion_and_verification": 296541781014,
+        "kdf3_sha256": 575976,
+        "input_output_and_control": 98410384
+      },
+      "factor_bits": 611,
+      "trial_candidates": 2124551971267068394758352826209874509318372470908127692797776552801614239443408970956650009060917142675557317944986004061386317350610828957638079915066349407775325083341572876126912512,
+      "hash_input_bytes": 157,
+      "success_lower_bound": "1",
+      "conditions": [
+        "A valid honest two-prime RSA key from this exact profile; the defined bit-RAM operations and accounting implementation."
+      ],
+      "not_best_known": true
+    },
+    {
+      "scheme_id": "rsa-kem",
+      "version": "5",
+      "profile_id": "rsa-v5-stage-34",
+      "algorithm": "rsa-kdf3-trial-division-v1",
+      "model_id": "crucible-bit-ram-v1",
+      "kind": "explicit-attack-work-upper-bound",
+      "work_bound": 253874633362496293177210348645677884503645597461689352374652582021849289891811019049037713420065887113060509735556820024031134873021864314840785992646693757256130688232525002537131836890550712810136627235,
+      "memory_bits": 354304,
+      "log2_work": 675.6955195131642,
+      "log2_memory": 18.434628227636725,
+      "breakdown": {
+        "trial_division": 253874633362496293177210348645677884503645597461689352374652582021849289891811019049037713420065887113060509735556820024031134873021864314840785992646693757256130688232525002537131836890550712451295346688,
+        "private_exponent": 391269093,
+        "inversion_and_verification": 358337917574,
+        "kdf3_sha256": 576056,
+        "input_output_and_control": 111517824
+      },
+      "factor_bits": 651,
+      "trial_candidates": 2335969596222563951944279862118549158345332995711262684456546569164428885610842821891027359394494156686664862501680336543072616817344224255105362595697773664385021273272455654442431586430261133312,
+      "hash_input_bytes": 167,
+      "success_lower_bound": "1",
+      "conditions": [
+        "A valid honest two-prime RSA key from this exact profile; the defined bit-RAM operations and accounting implementation."
+      ],
+      "not_best_known": true
+    },
+    {
+      "scheme_id": "rsa-kem",
+      "version": "5",
+      "profile_id": "rsa-v5-stage-35",
+      "algorithm": "rsa-kdf3-trial-division-v1",
+      "model_id": "crucible-bit-ram-v1",
+      "kind": "explicit-attack-work-upper-bound",
+      "work_bound": 2537579309975755549016020818891250710456839873554784740225948397058265001475294482529160051535583905224845644573126480765600302511551435744726272463701991569735402259956250303253615242066266180068035306078882996507105,
+      "memory_bits": 376320,
+      "log2_work": 718.8799214089319,
+      "log2_memory": 18.521600439723727,
+      "breakdown": {
+        "trial_division": 2537579309975755549016020818891250710456839873554784740225948397058265001475294482529160051535583905224845644573126480765600302511551435744726272463701991569735402259956250303253615242066266180068035306078448677552128,
+        "private_exponent": 443788261,
+        "inversion_and_verification": 433748068580,
+        "kdf3_sha256": 576144,
+        "input_output_and_control": 126521992
+      },
+      "factor_bits": 694,
+      "trial_candidates": 20547405865423334012660116730000502599806014854778022888665159777612234977722971961381509907334329887605402222094446162941482157227280483840343026447858909570137592465345486711686186554235635614340989264592896,
+      "hash_input_bytes": 178,
+      "success_lower_bound": "1",
+      "conditions": [
+        "A valid honest two-prime RSA key from this exact profile; the defined bit-RAM operations and accounting implementation."
+      ],
+      "not_best_known": true
+    },
+    {
+      "scheme_id": "rsa-kem",
+      "version": "5",
+      "profile_id": "rsa-v5-stage-36",
+      "algorithm": "rsa-kdf3-trial-division-v1",
+      "model_id": "crucible-bit-ram-v1",
+      "kind": "explicit-attack-work-upper-bound",
+      "work_bound": 50476737449828614285005954431924663721554397064393615448850812739550680340487339006748684066325549782944213841178142557280773813992575352188454648523176041328358750110621517485868768598963838688536925520457645865734708659439050793,
+      "memory_bits": 398848,
+      "log2_work": 763.057152394339,
+      "log2_memory": 18.60547951806167,
+      "breakdown": {
+        "trial_division": 50476737449828614285005954431924663721554397064393615448850812739550680340487339006748684066325549782944213841178142557280773813992575352188454648523176041328358750110621517485868768598963838688536925520457645865734708137629319168,
+        "private_exponent": 500958693,
+        "inversion_and_verification": 521165150156,
+        "kdf3_sha256": 767720,
+        "input_output_and_control": 142855056
+      },
+      "factor_bits": 738,
+      "trial_candidates": 361473786714651839609485931802192366508973300717001923159475447150424810286233407987951861887389439612274926783780351561999781998832434041296198795326329101623141899709787663433296905279066051548640942013290819886814068736,
+      "hash_input_bytes": 189,
+      "success_lower_bound": "1",
+      "conditions": [
+        "A valid honest two-prime RSA key from this exact profile; the defined bit-RAM operations and accounting implementation."
+      ],
+      "not_best_known": true
+    },
+    {
+      "scheme_id": "rsa-kem",
+      "version": "5",
+      "profile_id": "rsa-v5-stage-37",
+      "algorithm": "rsa-kdf3-trial-division-v1",
+      "model_id": "crucible-bit-ram-v1",
+      "kind": "explicit-attack-work-upper-bound",
+      "work_bound": 1999004917777319479311270993125654985326564566305900179429331290521047680009703932499036688787913013331965913821488497512351040603383777698130684708778720476284998799773567225262356390150612824818345843573188878172576435615031582015159991223643,
+      "memory_bits": 421888,
+      "log2_work": 808.2278090789083,
+      "log2_memory": 18.686500527183217,
+      "breakdown": {
+        "trial_division": 1999004917777319479311270993125654985326564566305900179429331290521047680009703932499036688787913013331965913821488497512351040603383777698130684708778720476284998799773567225262356390150612824818345843573188878172576435615031582014537293889536,
+        "private_exponent": 563016933,
+        "inversion_and_verification": 621972964766,
+        "kdf3_sha256": 767808,
+        "input_output_and_control": 160584600
+      },
+      "factor_bits": 783,
+      "trial_candidates": 12718228212127407596740439969484820932664410252219978638451114295509409404406799452822555925124271947370395489870897751704957583721388559494711601357137355892362895163562802426267773219894054460008554489394925312007314201426461145956352,
+      "hash_input_bytes": 200,
+      "success_lower_bound": "1",
+      "conditions": [
+        "A valid honest two-prime RSA key from this exact profile; the defined bit-RAM operations and accounting implementation."
+      ],
+      "not_best_known": true
+    },
+    {
+      "scheme_id": "rsa-kem",
+      "version": "5",
+      "profile_id": "rsa-v5-stage-38",
+      "algorithm": "rsa-kdf3-trial-division-v1",
+      "model_id": "crucible-bit-ram-v1",
+      "kind": "explicit-attack-work-upper-bound",
+      "work_bound": 633718171961735887586111911792716917792394776349613194351871807155875542360640410183685010109486946086839064838137901087840404658415507316675490081954563946963995180116298431935083301764252941925339543407271054563227199226682349228255458167320036960255542523,
+      "memory_bits": 446464,
+      "log2_work": 856.3993617716694,
+      "log2_memory": 18.768184324776925,
+      "breakdown": {
+        "trial_division": 633718171961735887586111911792716917792394776349613194351871807155875542360640410183685010109486946086839064838137901087840404658415507316675490081954563946963995180116298431935083301764252941925339543407271054563227199226682349228255458167320036216445861888,
+        "private_exponent": 633212133,
+        "inversion_and_verification": 742995061694,
+        "kdf3_sha256": 767904,
+        "input_output_and_control": 180638904
+      },
+      "factor_bits": 831,
+      "trial_candidates": 3579862989809370150552347991709354811340217396521331566180181212788883000669113019918160533228078546928669938652374965009299607594634172087555628255195572452564109288497401512783350157684872347030630001028968155934491319200842197951919848388309286912,
+      "hash_input_bytes": 212,
+      "success_lower_bound": "1",
+      "conditions": [
+        "A valid honest two-prime RSA key from this exact profile; the defined bit-RAM operations and accounting implementation."
+      ],
+      "not_best_known": true
+    },
+    {
+      "scheme_id": "rsa-kem",
+      "version": "5",
+      "profile_id": "rsa-v5-stage-39",
+      "algorithm": "rsa-kdf3-trial-division-v1",
+      "model_id": "crucible-bit-ram-v1",
+      "kind": "explicit-attack-work-upper-bound",
+      "work_bound": 400033653895824663344267803645117771425867739526306302080835077304603757948294372816784161912229464662619918183173906639815718383687890315740161923148251453327745834742995412014337435761448800792350868188252594914735074173999487247598581990560550076371213108617194788447645,
+      "memory_bits": 471552,
+      "log2_work": 905.5645631850282,
+      "log2_memory": 18.847057346091336,
+      "breakdown": {
+        "trial_division": 400033653895824663344267803645117771425867739526306302080835077304603757948294372816784161912229464662619918183173906639815718383687890315740161923148251453327745834742995412014337435761448800792350868188252594914735074173999487247598581990560550076371213108616312106516480,
+        "private_exponent": 709128421,
+        "inversion_and_verification": 881769706976,
+        "kdf3_sha256": 768000,
+        "input_output_and_control": 202327768
+      },
+      "factor_bits": 880,
+      "trial_candidates": 2015283703367863641175612582841936517787350944656835640441744648081489191271686017892521880674961806849191265080479159083871259916315786503793865121700056369432017074581165634798933096605020298206421786911816362015335190936094519572595203013485093980749277423468544,
+      "hash_input_bytes": 224,
+      "success_lower_bound": "1",
+      "conditions": [
+        "A valid honest two-prime RSA key from this exact profile; the defined bit-RAM operations and accounting implementation."
+      ],
+      "not_best_known": true
+    },
+    {
+      "scheme_id": "rsa-kem",
+      "version": "5",
+      "profile_id": "rsa-v5-stage-40",
+      "algorithm": "rsa-kdf3-trial-division-v1",
+      "model_id": "crucible-bit-ram-v1",
+      "kind": "explicit-attack-work-upper-bound",
+      "work_bound": 1008161087215947298934778667236278424486737299471112834029657708228438366811139059668353310132419270625096157329329991652060831953354054566085327508688540143209198113202720363996186049642491415248111433049170262801200250032340246361004684629087195127660116335667937281581020490234264833523,
+      "memory_bits": 497664,
+      "log2_work": 956.7270175032631,
+      "log2_memory": 18.924812503605782,
+      "breakdown": {
+        "trial_division": 1008161087215947298934778667236278424486737299471112834029657708228438366811139059668353310132419270625096157329329991652060831953354054566085327508688540143209198113202720363996186049642491415248111433049170262801200250032340246361004684629087195127660116335667937281581020489189727141888,
+        "private_exponent": 792712933,
+        "inversion_and_verification": 1043518003094,
+        "kdf3_sha256": 768104,
+        "input_output_and_control": 226207504
+      },
+      "factor_bits": 931,
+      "trial_candidates": 4538015467766671944574165338592225830478699345884382504442663144885072806275648112625635725391102144133907238129251016389326737199538896813326509341743147661691195191795226666084858428449394948944821764472508048114220424520501343042471615418544488778723282182172070046459244838912,
+      "hash_input_bytes": 237,
+      "success_lower_bound": "1",
+      "conditions": [
+        "A valid honest two-prime RSA key from this exact profile; the defined bit-RAM operations and accounting implementation."
+      ],
+      "not_best_known": true
+    },
+    {
+      "scheme_id": "rsa-kem",
+      "version": "5",
+      "profile_id": "rsa-v5-stage-41",
+      "algorithm": "rsa-kdf3-trial-division-v1",
+      "model_id": "crucible-bit-ram-v1",
+      "kind": "explicit-attack-work-upper-bound",
+      "work_bound": 5061388036898549425654415664868638429093699648844125385549796399710613156952293291722805728267119739337489489897839348213705801446494419978104556723624913588103055141727316754728872184578027822261529584062673607599099761471674423037191342152956401449067821825503375012944588844395597657993873840726397131,
+      "memory_bits": 524288,
+      "log2_work": 1008.8837458352647,
+      "log2_memory": 19.0,
+      "breakdown": {
+        "trial_division": 5061388036898549425654415664868638429093699648844125385549796399710613156952293291722805728267119739337489489897839348213705801446494419978104556723624913588103055141727316754728872184578027822261529584062673607599099761471674423037191342152956401449067821825503375012944588844395597657993872611932635136,
+        "private_exponent": 882735333,
+        "inversion_and_verification": 1227658140366,
+        "kdf3_sha256": 959696,
+        "input_output_and_control": 251926600
+      },
+      "factor_bits": 983,
+      "trial_candidates": 20437404769635530871361256581497226916530700906859085224986083762557049772738192033637969566644589579154866655684531151298277765001150399085969119214436673744076858091019117327539586267590276988750370373064129781691707499060437712782221877948907972172872918086407741866417750991158722661661540352,
+      "hash_input_bytes": 250,
+      "success_lower_bound": "1",
+      "conditions": [
+        "A valid honest two-prime RSA key from this exact profile; the defined bit-RAM operations and accounting implementation."
+      ],
+      "not_best_known": true
+    },
+    {
+      "scheme_id": "rsa-kem",
+      "version": "5",
+      "profile_id": "rsa-v5-stage-42",
+      "algorithm": "rsa-kdf3-trial-division-v1",
+      "model_id": "crucible-bit-ram-v1",
+      "kind": "explicit-attack-work-upper-bound",
+      "work_bound": 101464474348490178646430505227501127929226414725743182594227959895079429877351604291225915253575115891047956005925218066218865419294362179842039399468463555081148544217533723969226778351636756614924815115531373387474055636232074939159790449983283832702989701040536224989391727287035142454357506711595816401906279530086687,
+      "memory_bits": 551936,
+      "log2_work": 1063.0379650504528,
+      "log2_memory": 19.074141462752504,
+      "breakdown": {
+        "trial_division": 101464474348490178646430505227501127929226414725743182594227959895079429877351604291225915253575115891047956005925218066218865419294362179842039399468463555081148544217533723969226778351636756614924815115531373387474055636232074939159790449983283832702989701040536224989391727287035142454357506711595816401904837695897600,
+        "private_exponent": 981348837,
+        "inversion_and_verification": 1440571780194,
+        "kdf3_sha256": 959808,
+        "input_output_and_control": 280100248
+      },
+      "factor_bits": 1037,
+      "trial_candidates": 368167554019802297902961703073592265444961685287384386095984806211036520049665972495786961556290633771253993225976613596485201446531925242865351537949643006725668645734124513845866945743352000756639913885870091814580532597437363981258574050387614181710541845882032738795411959682006458992302809763070411033018368,
+      "hash_input_bytes": 264,
+      "success_lower_bound": "1",
+      "conditions": [
+        "A valid honest two-prime RSA key from this exact profile; the defined bit-RAM operations and accounting implementation."
+      ],
+      "not_best_known": true
+    },
+    {
+      "scheme_id": "rsa-kem",
+      "version": "5",
+      "profile_id": "rsa-v5-stage-43",
+      "algorithm": "rsa-kdf3-trial-division-v1",
+      "model_id": "crucible-bit-ram-v1",
+      "kind": "explicit-attack-work-upper-bound",
+      "work_bound": 8121803008636962172306670844801936617376969777282611535873377974159740177807658453329770814368584576542447227930921310243642184436998949183396201399709150825130364925023197975341382026715252608668084391882808356608000174261418382277473840760099805274994605487221181986041924109735960132918994992185350770740217550321579444064552492442415,
+      "memory_bits": 580608,
+      "log2_work": 1119.1896399177995,
+      "log2_memory": 19.14720492494223,
+      "breakdown": {
+        "trial_division": 8121803008636962172306670844801936617376969777282611535873377974159740177807658453329770814368584576542447227930921310243642184436998949183396201399709150825130364925023197975341382026715252608668084391882808356608000174261418382277473840760099805274994605487221181986041924109735960132918994992185350770740217550321579444062865099587584,
+        "private_exponent": 1089134053,
+        "inversion_and_verification": 1685991866546,
+        "kdf3_sha256": 959920,
+        "input_output_and_control": 310894312
+      },
+      "factor_bits": 1093,
+      "trial_candidates": 26529268145495817368698270085141929269599489197885635737275774799371349467856286107823031412514766781833160669831733170849685010826630722599913180357032477972433131834778106116763406531571642052278978829152779641626559444867441321393272043031646641368702655727187888642763445320447492427898726319213249332944267869040606548328448,
+      "hash_input_bytes": 278,
+      "success_lower_bound": "1",
+      "conditions": [
+        "A valid honest two-prime RSA key from this exact profile; the defined bit-RAM operations and accounting implementation."
+      ],
+      "not_best_known": true
+    },
+    {
+      "scheme_id": "rsa-kem",
+      "version": "5",
+      "profile_id": "rsa-v5-stage-44",
+      "algorithm": "rsa-kdf3-trial-division-v1",
+      "model_id": "crucible-bit-ram-v1",
+      "kind": "explicit-attack-work-upper-bound",
+      "work_bound": 2595852488600509835117113446001205115192369368796382296077367611162987907713590346557774670591120709328722662285048892523819748487348610745666657758758205337416949423573671972312233792528461392191980630823357814936387200785792257836654747433806899660825106696179309255123980485214789766760782947460730130776047671483125681012530990599596848332160813465211,
+      "memory_bits": 610304,
+      "log2_work": 1177.33875399349,
+      "log2_memory": 19.219168520462162,
+      "breakdown": {
+        "trial_division": 2595852488600509835117113446001205115192369368796382296077367611162987907713590346557774670591120709328722662285048892523819748487348610745666657758758205337416949423573671972312233792528461392191980630823357814936387200785792257836654747433806899660825106696179309255123980485214789766760782947460730130776047671483125681012530990599596848330191235186688,
+        "private_exponent": 1206693093,
+        "inversion_and_verification": 1968026144574,
+        "kdf3_sha256": 960032,
+        "input_output_and_control": 344480824
+      },
+      "factor_bits": 1151,
+      "trial_candidates": 7646540936605883684004049214900715851141976717930099881274424696364962224511494790223357992269746474039480563359188630818057376044379518831291702111276328210758059121435077756638722899626994299951506601517728490261014722259354212323631016519537502855612480246234345483953100325439456499764130713571240904682818279146104317908084764801177130893312,
+      "hash_input_bytes": 292,
+      "success_lower_bound": "1",
+      "conditions": [
+        "A valid honest two-prime RSA key from this exact profile; the defined bit-RAM operations and accounting implementation."
+      ],
+      "not_best_known": true
+    },
+    {
+      "scheme_id": "rsa-kem",
+      "version": "5",
+      "profile_id": "rsa-v5-stage-45",
+      "algorithm": "rsa-kdf3-trial-division-v1",
+      "model_id": "crucible-bit-ram-v1",
+      "kind": "explicit-attack-work-upper-bound",
+      "work_bound": 3312808770611774886996101889515454040339991184843960720340794743110904017530550028040686945008651929487128938167848102244052240102662254791465659789635914586917961778841969967195668766885278768559960133417925966429606141306963151207650567475502458163088964029215221139090748490048210750872747438890003762174988019447496711869286788835105772042411797009501603749863114639811,
+      "memory_bits": 641024,
+      "log2_work": 1237.4853062254379,
+      "log2_memory": 19.290018846932618,
+      "breakdown": {
+        "trial_division": 3312808770611774886996101889515454040339991184843960720340794743110904017530550028040686945008651929487128938167848102244052240102662254791465659789635914586917961778841969967195668766885278768559960133417925966429606141306963151207650567475502458163088964029215221139090748490048210750872747438890003762174988019447496711869286788835105772042411797009501603747570215026688,
+        "private_exponent": 1334649573,
+        "inversion_and_verification": 2291182965414,
+        "kdf3_sha256": 960152,
+        "input_output_and_control": 381037984
+      },
+      "factor_bits": 1211,
+      "trial_candidates": 8815861481669504316450497380378949367592921469669729239927417249997179233915773757131512083064855640722621910544364332947755482772898130444795704259957103280465665777487867331012956107018268223440111136982556941430448990857339171435464997768211438891384414093178590197101864236944743106968187275508555711772665196926090937800820488297123284191187717704210565824512,
+      "hash_input_bytes": 307,
+      "success_lower_bound": "1",
+      "conditions": [
+        "A valid honest two-prime RSA key from this exact profile; the defined bit-RAM operations and accounting implementation."
+      ],
+      "not_best_known": true
+    },
+    {
+      "scheme_id": "rsa-kem",
+      "version": "5",
+      "profile_id": "rsa-v5-stage-46",
+      "algorithm": "rsa-kdf3-trial-division-v1",
+      "model_id": "crucible-bit-ram-v1",
+      "kind": "explicit-attack-work-upper-bound",
+      "work_bound": 8427382383750629335940338083187956441896682864713431516575550994575734223541726707465291932178888655573948980609263169472649176371696598262649085324776876338726758801619007975190818884156005047317013551413028008388225459916085664256620862552630883963646041468232600086442649406149357685680215472165946118702647781133959122669931833875123786727692466386802361951189667956417393050478369649741,
+      "memory_bits": 672256,
+      "log2_work": 1298.6270415935358,
+      "log2_memory": 19.358651200892886,
+      "breakdown": {
+        "trial_division": 8427382383750629335940338083187956441896682864713431516575550994575734223541726707465291932178888655573948980609263169472649176371696598262649085324776876338726758801619007975190818884156005047317013551413028008388225459916085664256620862552630883963646041468232600086442649406149357685680215472165946118702647781133959122669931833875123786727692466386802361951189667956417393047822328135680,
+        "private_exponent": 1471352037,
+        "inversion_and_verification": 2654148916304,
+        "kdf3_sha256": 1151760,
+        "input_output_and_control": 420093960
+      },
+      "factor_bits": 1272,
+      "trial_candidates": 20327992567703904456885235014382979567607934076692782822888891309382046991549531832055155159633445673520354714754455093342546027828756767398710755089213517115086190448025820987838248729807780372017498868257206662522839213178805622787036135516480977132289743916623360993239094892633311727863720374786950784857555121490508830130270381813931558650152443104953490040458438887804107751424,
+      "hash_input_bytes": 322,
+      "success_lower_bound": "1",
+      "conditions": [
+        "A valid honest two-prime RSA key from this exact profile; the defined bit-RAM operations and accounting implementation."
+      ],
+      "not_best_known": true
+    },
+    {
+      "scheme_id": "rsa-kem",
+      "version": "5",
+      "profile_id": "rsa-v5-stage-47",
+      "algorithm": "rsa-kdf3-trial-division-v1",
+      "model_id": "crucible-bit-ram-v1",
+      "kind": "explicit-attack-work-upper-bound",
+      "work_bound": 85615543357194482251992032111760176088684852304231964443253224882941641802956381656685026874678669597478375238811495156299786816363276506377655548214542984862012523615891847845127178544954680559509173079714239946586429660714318206075549363919870462971310169773729215920031680414895485894432261061637451525427115121502062050007115091691384996876775611378563905252291700775782627456240990781176385259465239075339,
+      "memory_bits": 704512,
+      "log2_work": 1361.7664635481822,
+      "log2_memory": 19.4262647547021,
+      "breakdown": {
+        "trial_division": 85615543357194482251992032111760176088684852304231964443253224882941641802956381656685026874678669597478375238811495156299786816363276506377655548214542984862012523615891847845127178544954680559509173079714239946586429660714318206075549363919870462971310169773729215920031680414895485894432261061637451525427115121502062050007115091691384996876775611378563905252291700775782627456240990781176385256395867422720,
+        "private_exponent": 1619536101,
+        "inversion_and_verification": 3067288534286,
+        "kdf3_sha256": 1151888,
+        "input_output_and_control": 462430344
+      },
+      "factor_bits": 1335,
+      "trial_candidates": 187492638214351905367728143929836909460923493556049254929270348243201169625497097406565086752770904387613872862274463120104257676130223166785541292430997682832165958884661296135022352565464398369822295116322966171839683786938581655992511300336949086269214221235067512075819470919336139666888392803633989024008004835866992627111197926347395904145181804573192476997979522109740163671156338328206512750592,
+      "hash_input_bytes": 338,
+      "success_lower_bound": "1",
+      "conditions": [
+        "A valid honest two-prime RSA key from this exact profile; the defined bit-RAM operations and accounting implementation."
+      ],
+      "not_best_known": true
+    },
+    {
+      "scheme_id": "rsa-kem",
+      "version": "5",
+      "profile_id": "rsa-v5-stage-48",
+      "algorithm": "rsa-kdf3-trial-division-v1",
+      "model_id": "crucible-bit-ram-v1",
+      "kind": "explicit-attack-work-upper-bound",
+      "work_bound": 6957109461198768990167419648953783170568855768476154782513627550594240542038564442680896602489893337995606947059848898241920828308871897364995059907933077701500318190014022848103826881157992398995089278360106404642530909050535750577391027238119880035996789160819159750774550457649883942985244863823418067649525037171347154212333966632719438781606832698379538781187553387946045828477660795229091973592930182151587707730866795920839,
+      "memory_bits": 738304,
+      "log2_work": 1427.905640726519,
+      "log2_memory": 19.493855449240822,
+      "breakdown": {
+        "trial_division": 6957109461198768990167419648953783170568855768476154782513627550594240542038564442680896602489893337995606947059848898241920828308871897364995059907933077701500318190014022848103826881157992398995089278360106404642530909050535750577391027238119880035996789160819159750774550457649883942985244863823418067649525037171347154212333966632719438781606832698379538781187553387946045828477660795229091973592930182151587707727320618893312,
+        "private_exponent": 1782405093,
+        "inversion_and_verification": 3543884508074,
+        "kdf3_sha256": 1152024,
+        "input_output_and_control": 508962336
+      },
+      "factor_bits": 1401,
+      "trial_candidates": 13834514851379060073245971093437442064916097798343796961470576664322307518530609448736479062454180652614698766082999646933942772686489303602588315090726338466960536920615225071992089480779025598319909176616250787667116220112182629206630612274534323748366946746429346919468009683447028062439814471403094002781711941980383706754893715357622207336441009304783909871197489979144724073675307870340798761005614290980492634226688,
+      "hash_input_bytes": 355,
+      "success_lower_bound": "1",
+      "conditions": [
+        "A valid honest two-prime RSA key from this exact profile; the defined bit-RAM operations and accounting implementation."
+      ],
+      "not_best_known": true
+    },
+    {
+      "scheme_id": "rsa-kem",
+      "version": "5",
+      "profile_id": "rsa-v5-stage-49",
+      "algorithm": "rsa-kdf3-trial-division-v1",
+      "model_id": "crucible-bit-ram-v1",
+      "kind": "explicit-attack-work-upper-bound",
+      "work_bound": 1127193501668919552023652355546562927087851266368856922134192157785623477474924646262398740536777063200821477871541019218118585024255003637033240878916634754537679416143697130274453798436097325560236619576305795535961366626320227884275242972681546160083093136584814491823037081393950718134715989126363754016315118616952941417079588148193003562635283791126482187483215967678047263466913993290491287505541943510439492530052672788184113534413585420342757,
+      "memory_bits": 772608,
+      "log2_work": 1495.0403778988828,
+      "log2_memory": 19.559377090526684,
+      "breakdown": {
+        "trial_division": 1127193501668919552023652355546562927087851266368856922134192157785623477474924646262398740536777063200821477871541019218118585024255003637033240878916634754537679416143697130274453798436097325560236619576305795535961366626320227884275242972681546160083093136584814491823037081393950718134715989126363754016315118616952941417079588148193003562635283791126482187483215967678047263466913993290491287505541943510439492530052672788184113534409507143155712,
+        "private_exponent": 1955726053,
+        "inversion_and_verification": 4075761828296,
+        "kdf3_sha256": 1152152,
+        "input_output_and_control": 558480544
+      },
+      "factor_bits": 1468,
+      "trial_candidates": 2041614038778587637214664600340233766096877858527635039300413221632535793502077122897438290912248733316847961791525450383737598833480731104161301564774749617085906006706011089524650172771854730470611375310699142832969982308856347955611046600930565074357731067095385068998977610222129754011758469853409372404797131324749081828202281655569371841575321283521753710425271611721370906281090768384078398346911129387766650114233732604094939045822464,
+      "hash_input_bytes": 371,
+      "success_lower_bound": "1",
+      "conditions": [
+        "A valid honest two-prime RSA key from this exact profile; the defined bit-RAM operations and accounting implementation."
+      ],
+      "not_best_known": true
+    },
+    {
+      "scheme_id": "rsa-kem",
+      "version": "5",
+      "profile_id": "rsa-v5-stage-50",
+      "algorithm": "rsa-kdf3-trial-division-v1",
+      "model_id": "crucible-bit-ram-v1",
+      "kind": "explicit-attack-work-upper-bound",
+      "work_bound": 364211599403611997391517770298741355774228629354679186798260652757277438439589147679681664579013928518799038706387634137200612569084652387691362053640056770978846220745877175772613998438586585239583566121896970937431198969982971443392267761616086038377423471270524930212378333337014338099454354103907450031258529002395753377760330066260189044493124223424461239756241303974848302220209770638610866866512075133293326098701837430367600519902536677564568396805723874256130557,
+      "memory_bits": 807424,
+      "log2_work": 1563.1709814670292,
+      "log2_memory": 19.62296694479051,
+      "breakdown": {
+        "trial_division": 364211599403611997391517770298741355774228629354679186798260652757277438439589147679681664579013928518799038706387634137200612569084652387691362053640056770978846220745877175772613998438586585239583566121896970937431198969982971443392267761616086038377423471270524930212378333337014338099454354103907450031258529002395753377760330066260189044493124223424461239756241303974848302220209770638610866866512075133293326098701837430367600519902536677564568396805719204053385216,
+        "private_exponent": 2139859173,
+        "inversion_and_verification": 4667450454464,
+        "kdf3_sha256": 1343776,
+        "input_output_and_control": 611087928
+      },
+      "factor_bits": 1536,
+      "trial_candidates": 602578106730258147145029151507078528228023311986422237839918759766314347897950800167271256026836512415862191570222001196965604244698739581242403246972693662863803334845406306192695519479420374919211385784346955014399336464476149777365346780524876991249453910335575169407368338820404357102948540991946467592592242277305397985763558002890689612520144896962725248428723070869161657795378765951218343795565126561748209474676492753131460831100308246714251190084829184,
+      "hash_input_bytes": 388,
+      "success_lower_bound": "1",
+      "conditions": [
+        "A valid honest two-prime RSA key from this exact profile; the defined bit-RAM operations and accounting implementation."
+      ],
+      "not_best_known": true
+    }
+  ]
+}

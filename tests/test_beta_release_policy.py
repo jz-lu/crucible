@@ -11,7 +11,7 @@ from scripts import beta_preflight
 
 
 APPROVED = (
-    "teaching-dh-kem@7", "rsa-kem@4", "dhkem-x25519@curve-compressed-v2",
+    "teaching-dh-kem@7", "rsa-kem@5", "dhkem-x25519@curve-compressed-v2",
     "ml-kem@compressed-research-v4", "frodokem@anchor-research-v3", "sntrup@3",
     "hqc@modeled-research-v3", "classic-mceliece@length-research-v1",
 )
@@ -48,14 +48,14 @@ def test_unset_or_blank_production_uses_packaged_selection(production, monkeypat
 
 
 def test_override_only_restricts_and_can_be_removed(production, monkeypatch):
-    monkeypatch.setenv("CRUCIBLE_BETA_RELEASES", "teaching-dh-kem@7, rsa-kem@4")
+    monkeypatch.setenv("CRUCIBLE_BETA_RELEASES", "teaching-dh-kem@7, rsa-kem@5")
     assert config.load_settings().beta_releases == APPROVED[:2]
     monkeypatch.delenv("CRUCIBLE_BETA_RELEASES")
     assert config.load_settings().beta_releases == APPROVED
 
 
 @pytest.mark.parametrize("override", ["new-scheme@1", "dhkem-x25519@wrong", "*", "NONE",
-    "teaching-dh-kem@7,", ",rsa-kem@4", "rsa-kem@4,rsa-kem@4", "none,rsa-kem@4"])
+    "teaching-dh-kem@7,", ",rsa-kem@5", "rsa-kem@5,rsa-kem@5", "none,rsa-kem@5"])
 def test_invalid_override_never_falls_back(production, monkeypatch, override):
     monkeypatch.setenv("CRUCIBLE_BETA_RELEASES", override)
     with pytest.raises(RuntimeError, match="subset"):
@@ -76,7 +76,7 @@ def test_none_is_explicit_browse_only_not_accidental_empty_selection(production,
         replace(settings, beta_releases=APPROVED)
 
 
-@pytest.mark.parametrize("override", [None, "rsa-kem@4", "none"])
+@pytest.mark.parametrize("override", [None, "rsa-kem@5", "none"])
 @pytest.mark.parametrize("damage", ["missing", "json", "duplicate-key", "duplicates", "empty",
     "type", "identity", "format", "review", "extra", "oversize"])
 def test_invalid_catalogue_fails_closed_even_with_override(production, monkeypatch, tmp_path, override, damage):
@@ -84,14 +84,14 @@ def test_invalid_catalogue_fails_closed_even_with_override(production, monkeypat
     path = tmp_path / "policy.json"
     if damage == "duplicates": data["releases"].append(data["releases"][0])
     if damage == "empty": data["releases"] = []
-    if damage == "type": data["releases"] = "rsa-kem@4"
+    if damage == "type": data["releases"] = "rsa-kem@5"
     if damage == "identity": data["releases"][0] = "any@*"
     if damage == "format": data["format"] = "future-format"
     if damage == "review": data["review_record"] = "unknown-review"
     if damage == "extra": data["allow_all"] = True
     raw = json.dumps(data)
     if damage == "json": raw = "not json"
-    if damage == "duplicate-key": raw = raw[:-1] + ',"releases":["rsa-kem@4"]}'
+    if damage == "duplicate-key": raw = raw[:-1] + ',"releases":["rsa-kem@5"]}'
     if damage == "oversize": raw = " " * 65537 + raw
     if damage != "missing": path.write_text(raw)
     monkeypatch.setattr(config, "APPROVED_BETA_RELEASES", path)

@@ -11,6 +11,12 @@
   const usable = entry => entry?.data && Date.now() - entry.loadedAt < retainFor ? entry.data : null;
   const currentData = scheme => usable(cache.get(requestKey(scheme)));
   const operations = [['keygen', 'Key generation'], ['encapsulate', 'Encapsulation'], ['decapsulate', 'Decapsulation']];
+  const operationDescriptions = {
+    keygen: 'Create a public key and a private key.',
+    encapsulate: 'Use the public key to create a shared secret and a ciphertext.',
+    decapsulate: 'Use the private key and ciphertext to recover the shared secret.'
+  };
+  let operationHintSequence = 0;
   const views = {
     public: [['public_key', 'Public key'], ['fresh', 'Fresh exchange']],
     cipher: [['ciphertext', 'Ciphertext']],
@@ -65,11 +71,56 @@
       if (focused) chart?.querySelector('select[aria-label="' + caption + '"]')?.focus();
     }); label.append(select); return label;
   }
+  function measurementSettings(record, method, binding, publication) {
+    const profile = record?.profile || {}, environment = profile.environment || record?.environment || {};
+    const reference = profile.platform_context?.declaration?.reference_profile;
+    const sampling = profile.sampling, details = element('details', undefined, 'resource-settings');
+    details.append(element('summary', 'Machine & measurement settings'));
+    const facts = element('dl', undefined, 'resource-settings-facts');
+    const add = (title, value) => {
+      if (value === undefined || value === null || value === '') return;
+      facts.append(element('dt', title), element('dd', Array.isArray(value) ? value.join(', ') : String(value)));
+    };
+    add('Reference machine', reference?.name);
+    add('Physical CPU', reference?.physical_host?.cpu || environment.hardware?.['machdep.cpu.brand_string']);
+    add('CPU / architecture', [environment.cpu, environment.architecture].filter(Boolean).join(' · ') || 'Not recorded');
+    add('OS / kernel', [environment.os, environment.os_release].filter(Boolean).join(' · ') || 'Not recorded');
+    add('Virtualization', reference?.physical_host?.virtualization || environment.virtualization);
+    const guest = reference?.physical_host?.guest;
+    if (guest) add('Guest resources', [guest.cpus && guest.cpus + ' CPUs', guest.memory_bytes && guest.memory_bytes.toLocaleString('en-US') + ' bytes RAM'].filter(Boolean).join(' · '));
+    add('Implementation', binding?.implementation?.id);
+    add('Procedure', profile.method?.id || profile.method?.implementation);
+    add('Compiler', profile.compiler || record?.compiler);
+    if (sampleCount(sampling?.workers) && sampleCount(sampling?.trials)) add('Sampling', sampling.workers + ' workers × ' + sampling.trials + ' measured calls per operation');
+    if (Number.isSafeInteger(sampling?.warmups) && sampling.warmups >= 0) add('Warmups per worker', sampling.warmups);
+    add('CPU affinity', environment.cpu_affinity);
+    add('Frequency control', environment.frequency_control);
+    add('Background load', environment.background_load);
+    add('Timer', environment.clock);
+    add('Comparison profile', method);
+    add('Machine profile', reference?.sha256);
+    details.append(facts);
+    details.append(element('p', 'Timings describe this implementation on this machine. Different machines and procedures retain separate comparison profiles.', 'overview-chart-note'));
+    if (/^[a-f0-9]{64}$/.test(publication?.id)) {
+      const link = element('a', 'Download exact builds, settings & raw samples', 'overview-chart-note');
+      link.href = '/api/resource-publications/' + publication.id + '/download'; details.append(link);
+    }
+    return details;
+  }
   function operationButtons(current, change) {
     const group = element('div', undefined, 'overview-metric-options resource-operation-options');
     group.setAttribute('role', 'group'); group.setAttribute('aria-label', 'Operation');
+    group.addEventListener('keydown', event => {
+      const options = [...group.children];
+      if (event.key !== 'Escape' || options.every(option => option.classList.contains('is-hint-dismissed'))) return;
+      event.preventDefault(); options.forEach(option => option.classList.add('is-hint-dismissed'));
+    });
     for (const [value, text] of operations) {
+      const option = element('div', undefined, 'resource-operation');
       const button = element('button', text); button.type = 'button'; button.dataset.resourceOperation = value;
+      const hint = element('span', operationDescriptions[value], 'resource-operation-hint');
+      hint.id = 'resource-operation-hint-' + ++operationHintSequence; hint.setAttribute('role', 'tooltip');
+      button.setAttribute('aria-describedby', hint.id);
       button.setAttribute('aria-pressed', String(value === current));
       button.addEventListener('click', () => {
         if (value === current) return;
@@ -77,7 +128,9 @@
         change(value);
         if (focused) card?.querySelector('[data-resource-operation="' + value + '"]')?.focus({preventScroll: true});
       });
-      group.append(button);
+      option.addEventListener('mouseenter', () => option.classList.remove('is-hint-dismissed'));
+      option.addEventListener('focusin', () => option.classList.remove('is-hint-dismissed'));
+      option.append(button, hint); group.append(option);
     }
     return group;
   }
@@ -187,7 +240,7 @@
     refresh.addEventListener('click', () => load(scheme, api, redraw, {refresh: true, publicationId: choice.report === 'current' ? null : choice.report}));
     return refresh;
   }
-  function render({scheme, cardId, target, profiles, profileId, profileLabel, stagePosition, named, recoveryFor, redraw, api, cleanPresentation = false}) {
+  function render({scheme, cardId, target, profiles, profileId, profileLabel, stagePosition, named, recoveryFor, redraw, api, cleanPresentation = false, securityAxis = null}) {
     if (!views[cardId]) return false;
     const choice = selection(scheme, cardId);
     if (cleanPresentation) { choice.view = views[cardId][0][0]; choice.report = 'current'; }
@@ -195,6 +248,7 @@
     const entry = cache.get(requestKey(scheme, publicationId)), data = usable(entry);
     if (!data) load(scheme, api, redraw, {publicationId});
     const publication = data?.publication, binding = publication?.binding;
+    const localReport = ['local-reference', 'packaged-reference'].includes(publication?.source?.kind);
     const complete = publication?.completeness === 'complete';
     const eligible = complete && (historical || data?.state === 'current');
     const reportLabel = historical ? data?.selected_historical === false ? 'Selected report' : 'Historical' : 'Main';
@@ -209,10 +263,22 @@
     const measurement = evidence.find(row => row.comparison_profile === method && row.implementation?.sha256 === binding?.implementation?.sha256);
     const record = measurement ? {...(data.resources.measurement_profiles?.[method] || {}), ...measurement} : null;
     const rss = view === 'rss' ? rssScope(record) : null;
-    const points = profiles.map((profile, index) => ({...point(rows.get(mapping.get(profileId(profile))), view, choice.op, method, binding?.implementation), label: profileLabel(profile, scheme), x: named ? index + 1 : stagePosition(profile), id: profileId(profile)}));
-    const recovery = recoveryFor?.(points.map(p => ({tier: p.x, profileId: p.id, label: p.label}))) || {points: [], tier: null, label: '', meaning: ''};
+    let segment = 0;
+    const points = profiles.map((profile, index) => {
+      const reference = securityAxis?.reference(profile), stage = named ? index + 1 : stagePosition(profile);
+      const x = securityAxis ? number(reference?.bits) : stage;
+      if (x === null) segment++;
+      return {...point(rows.get(mapping.get(profileId(profile))), view, choice.op, method, binding?.implementation),
+        label: profileLabel(profile, scheme), x, stage, segment, id: profileId(profile),
+        securityModel: securityAxis ? [reference?.model?.computation_model_id || reference?.model?.id, reference?.model?.unit].join(':') : ''};
+    });
+    const plottedPoints = securityAxis ? points.slice().sort((a, b) => (a.x ?? Infinity) - (b.x ?? Infinity) || a.stage - b.stage) : points;
+    const recovery = recoveryFor?.(points.map(p => ({tier: p.stage, profileId: p.id, label: p.label}))) || {points: [], tier: null, label: '', meaning: ''};
+    const axisLabel = securityAxis?.label || (named ? 'Parameter set (see values)' : 'Challenge level');
+    const bitsLabel = p => Number.isFinite(p.x) ? p.x.toLocaleString('en-US', {maximumFractionDigits: 1}) + ' ' + (securityAxis?.valueUnit || 'bits') : 'Security estimate unavailable';
+    const description = p => p.label + (securityAxis ? ' · ' + bitsLabel(p) : '') + ' · ' + (p.value === null ? 'No comparable measurement' : p.value.toLocaleString('en-US', {maximumSignificantDigits: 4}) + (timed ? ' µs' : ' bytes'));
     const plotWidth = Math.max(220, Math.round(target.clientWidth || 480)), right = plotWidth - 15;
-    const renderKey = JSON.stringify([key(scheme), cardId, choice, cleanPresentation, entry?.revision, Boolean(data), entry?.status === 'error', cache.get(requestKey(scheme))?.revision, profiles.map(p => [profileId(p), profileLabel(p, scheme), stagePosition(p)]), named, recovery, plotWidth]);
+    const renderKey = JSON.stringify([key(scheme), cardId, choice, cleanPresentation, entry?.revision, Boolean(data), entry?.status === 'error', cache.get(requestKey(scheme))?.revision, points.map(p => [p.id, p.label, p.stage, p.x, p.securityModel]), securityAxis?.metric, axisLabel, named, recovery, plotWidth]);
     if (target.dataset.resourceRenderKey === renderKey) return true;
     const focused = document.activeElement?.closest('.resource-chart') === target ? document.activeElement : null;
     const focusChart = focused?.matches?.('.overview-svg') === true;
@@ -227,7 +293,7 @@
     target.classList.add('resource-chart');
     const heading = document.querySelector('#overview-title-' + cardId);
     if (heading) heading.textContent = computational ? 'Computation' : labels[view];
-    document.querySelector('#overview-badge-' + cardId).textContent = historical ? reportLabel : stateLabels[data?.state] || '';
+    document.querySelector('#overview-badge-' + cardId).textContent = historical ? reportLabel : localReport ? 'Local measurement' : stateLabels[data?.state] || '';
     const controls = element('div', undefined, 'resource-controls' + (cleanPresentation ? ' resource-clean-controls' : ''));
     if (!cleanPresentation && views[cardId].length > 1) controls.append(control('Measure', views[cardId], view, value => { choice.view = value; redraw(); }));
     if (computational) controls.append(cleanPresentation
@@ -235,36 +301,40 @@
       : control('Operation', operations, choice.op, value => { choice.op = value; redraw(); }));
     if (controls.childElementCount) target.append(controls);
     const measured = points.filter(p => p.value !== null && Number.isFinite(p.x));
-    const xs = points.map(p => p.x).filter(Number.isFinite), low = Math.min(...xs), high = Math.max(...xs);
+    const xs = points.map(p => p.x).filter(Number.isFinite), low = xs.length ? Math.min(...xs) : 0, high = xs.length ? Math.max(...xs) : 0;
     const maximum = Math.max(1, ...measured.map(p => p.value));
-    const x = value => high === low ? plotWidth / 2 + 15 : 48 + (value - low) * (right - 48) / (high - low);
+    const scaleX = value => !Number.isFinite(value) ? NaN : high === low ? plotWidth / 2 + 15 : 48 + (value - low) * (right - 48) / (high - low);
+    const coordinates = new Map(points.map(p => [p.stage, p.x]));
+    const x = stage => scaleX(coordinates.get(stage));
     const y = value => 190 - value * 147 / maximum;
     const chartLabel = labels[view] + (rss?.includesLauncher ? ' · includes launcher memory' : '');
-    const chart = svg('svg', {viewBox: `0 0 ${plotWidth} 240`, role: 'img', class: 'overview-svg', 'aria-label': `${chartLabel} by ${named ? 'parameter set' : 'level'}`});
-    const positions = !points.length ? ' No challenge stages published.' : named ? ' Distinct named parameter sets are not interpolated.' : xs.length ? ` Challenge stages ${low} to ${high}.` : ' No valid level coordinates published.';
-    chart.append(svg('title', {}, chartLabel), svg('desc', {}, `${measured.length} comparable observations. Missing values are gaps.${positions}${timed ? ' Dots show medians. Sample variation is retained in ' + (cleanPresentation ? 'the measurement report.' : 'Values, method & source.') : ''}${rss?.text ? ' ' + rss.text : ''}${recovery.label ? ' ' + recovery.label + '. ' + recovery.meaning : ''}`));
+    const chart = svg('svg', {viewBox: `0 0 ${plotWidth} 240`, role: 'img', class: 'overview-svg', 'aria-label': `${chartLabel} by ${securityAxis ? axisLabel.toLowerCase() : named ? 'parameter set' : 'level'}`});
+    const positions = securityAxis ? ' ' + securityAxis.description + ' Configurations without a numerical estimate are not positioned on this axis.' : !points.length ? ' No challenge stages published.' : named ? ' Distinct named parameter sets are not interpolated.' : xs.length ? ` Challenge stages ${low} to ${high}.` : ' No valid level coordinates published.';
+    const recoveryMeaning = securityAxis ? 'Red markers identify recovered configurations at their estimated security; other configurations do not inherit the recovery.' : recovery.meaning;
+    chart.append(svg('title', {}, chartLabel), svg('desc', {}, `${measured.length} comparable observations. Missing values are gaps.${positions}${timed ? ' Dots show medians. Sample variation is retained in ' + (cleanPresentation ? 'the measurement report.' : 'Values, method & source.') : ''}${rss?.text ? ' ' + rss.text : ''}${recovery.label ? ' ' + recovery.label + '. ' + recoveryMeaning : ''}`));
     chart.append(svg('text', {x: 48, y: 19, class: 'chart-axis-title'}, unit));
-    if (Number.isFinite(recovery.tier) && x(recovery.tier) > 48) chart.append(svg('rect', {x: 48, y: 43, width: x(recovery.tier) - 48, height: 147, class: 'chart-recovery-area', 'aria-hidden': 'true'}));
+    if (!securityAxis && Number.isFinite(recovery.tier) && x(recovery.tier) > 48) chart.append(svg('rect', {x: 48, y: 43, width: x(recovery.tier) - 48, height: 147, class: 'chart-recovery-area', 'aria-hidden': 'true'}));
     for (let i = 0; i <= 3; i++) chart.append(svg('line', {x1: 48, x2: right, y1: 43 + i * 49, y2: 43 + i * 49, class: 'chart-gridline'}));
     chart.append(svg('path', {d: `M48 43V190H${right}`, class: 'chart-axis'}));
     for (const value of [0, maximum]) chart.append(svg('text', {x: 40, y: y(value) + 4, 'text-anchor': 'end', class: 'chart-tick'}, value.toLocaleString('en-US', {maximumSignificantDigits: 4})));
-    if (xs.length) for (const value of [...new Set([low, xs[Math.floor((xs.length - 1) / 2)], high])]) chart.append(svg('text', {x: x(value), y: 210, 'text-anchor': 'middle', class: 'chart-tick'}, value));
-    chart.append(svg('text', {x: plotWidth / 2 + 10, y: 235, 'text-anchor': 'middle', class: 'chart-axis-title'}, named ? 'Parameter set (see values)' : 'Challenge level'));
-    let path = '', connected = false;
-    for (const p of points) {
+    if (xs.length) for (const value of [...new Set([low, securityAxis ? (low + high) / 2 : xs[Math.floor((xs.length - 1) / 2)], high])]) chart.append(svg('text', {x: scaleX(value), y: 210, 'text-anchor': 'middle', class: 'chart-tick'}, securityAxis ? value.toLocaleString('en-US', {maximumFractionDigits: 1}) : value));
+    chart.append(svg('text', {x: plotWidth / 2 + 10, y: 235, 'text-anchor': 'middle', class: 'chart-axis-title'}, axisLabel));
+    let path = '', connected = false, previous = null;
+    for (const p of plottedPoints) {
       if (p.value === null || !Number.isFinite(p.x)) { connected = false; continue; }
-      path += `${connected ? 'L' : 'M'}${x(p.x)} ${y(p.value)} `; connected = true;
+      path += `${connected && (!securityAxis || previous.securityModel === p.securityModel && previous.segment === p.segment) ? 'L' : 'M'}${scaleX(p.x)} ${y(p.value)} `; connected = true; previous = p;
     }
     if (!named && path) chart.append(svg('path', {d: path, class: 'chart-series'}));
     for (const p of measured) {
-      const dot = svg('circle', {cx: x(p.x), cy: y(p.value), r: 3, class: 'chart-point' + (measured.length > 20 ? ' chart-idle-muted' : ''), 'data-profile-id': p.id, 'data-tier': p.x, 'data-value': p.value, 'aria-hidden': 'true'});
-      dot.append(svg('title', {}, pointDescription(p, unit, timed) + (rss?.includesLauncher ? ' Includes pre-exec launcher memory.' : ''))); chart.append(dot);
+      const dot = svg('circle', {cx: scaleX(p.x), cy: y(p.value), r: 3, class: 'chart-point' + (measured.length > 20 ? ' chart-idle-muted' : ''), 'data-profile-id': p.id, 'data-tier': p.stage, 'data-value': p.value, 'aria-hidden': 'true', ...(securityAxis ? {'data-security-bits': p.x} : {})});
+      dot.append(svg('title', {}, pointDescription(p, unit, timed) + (securityAxis ? ' Security estimate: ' + bitsLabel(p) + '.' : '') + (rss?.includesLauncher ? ' Includes pre-exec launcher memory.' : ''))); chart.append(dot);
     }
     if (!measured.length) {
-      const empty = publication ? complete ? 'No comparable measurements' : 'Incomplete report · not plotted' : data ? 'Resources not calculated' : entry?.status === 'error' ? 'Resources unavailable' : '';
+      const empty = securityAxis && points.some(p => p.value !== null) ? 'No numerical security estimate' : publication ? complete ? 'No comparable measurements' : 'Incomplete report · not plotted' : data ? 'Resources not calculated' : entry?.status === 'error' ? 'Resources unavailable' : '';
       chart.append(svg('text', {x: plotWidth / 2 + 10, y: 110, 'text-anchor': 'middle', class: 'chart-empty-label'}, empty));
     }
     for (const p of recovery.points) {
+      if (!Number.isFinite(x(p.tier))) continue;
       const marker = svg('line', {x1: x(p.tier), x2: x(p.tier), y1: 43, y2: 190, class: 'chart-recovery-line', 'data-tier': p.tier, 'data-profile-id': p.profileId});
       marker.append(svg('title', {}, named ? 'Recovered · ' + p.label : recovery.label)); chart.append(marker);
     }
@@ -273,9 +343,9 @@
     window.CrucibleGraphPoints?.attach({svg: chart, readout,
       key: JSON.stringify([scheme.id, String(scheme.version)]),
       interactionKey: JSON.stringify([cardId, view, choice.op, choice.report]), previewState,
-      points: points.map(p => ({...p, position: p.x})), x, y,
+      points: plottedPoints.map(p => ({...p, position: p.stage})), x, y,
       onReadout: cleanPresentation ? (p, content) => {
-        content.append(element('span', p.label, 'chart-point-stage'));
+        content.append(element('span', p.label + (securityAxis ? ' · ' + bitsLabel(p) : ''), 'chart-point-stage'));
         const value = element('span', undefined, 'chart-point-value');
         if (p.value === null) value.append(element('span', 'Not measured', 'chart-point-unit'));
         else {
@@ -284,18 +354,34 @@
         }
         content.append(value);
       } : undefined,
-      describe: p => p.label + ' · ' + (p.value === null ? 'No comparable measurement' : p.value.toLocaleString('en-US', {maximumSignificantDigits: 4}) + (timed ? ' µs' : ' bytes'))});
+      describe: description});
     if (recovery.label) target.append(element('p', recovery.label, 'overview-recovery-note'));
     if (cleanPresentation) {
+      target.classList.toggle('overview-chart-empty', !measured.length);
+      const unpositioned = securityAxis && points.some(p => p.value !== null) && !measured.length;
+      target.classList.toggle('resource-coordinate-missing', Boolean(unpositioned));
+      if (!measured.length) {
+        chart.setAttribute('aria-hidden', 'true'); chart.setAttribute('tabindex', '-1');
+        const empty = element('div', undefined, 'overview-empty-state');
+        empty.append(element('p', unpositioned ? 'No numerical security estimate' : entry?.status === 'loading' ? 'Loading measurements…' : publication ? complete ? 'No comparable measurements' : 'This report is incomplete' : 'No measurements available in this view', 'overview-empty-title'));
+        empty.append(element('p', unpositioned ? 'Resource values are available, but this security model does not provide coordinates for the graph.' : publication ? 'No compatible values are available for this operation and measurement profile.' : 'A complete report for this release is needed to plot these values.'));
+        target.append(empty);
+      }
       const actions = element('div', undefined, 'resource-evidence-links resource-chart-actions');
       if (entry?.status === 'error') {
         target.append(element('p', data ? 'Refresh failed · retained measurements shown.' : 'Measurements unavailable.', 'overview-chart-note resource-summary'));
         const retry = retryControl(scheme, choice, api, redraw); retry.textContent = 'Try again'; retry.dataset.resourceRefresh = 'true'; actions.append(retry);
       }
       if (actions.childElementCount) target.append(actions);
+      if (computational && record) {
+        const settings = measurementSettings(record, method, binding, publication);
+        settings.open = detailsOpen;
+        target.append(settings);
+      }
       if (focusChart) chart.focus({preventScroll: true});
       else if (focusOperation) target.querySelector('[data-resource-operation="' + focusOperation + '"]')?.focus({preventScroll: true});
       else if (focusRefresh) target.querySelector('[data-resource-refresh]')?.focus({preventScroll: true});
+      else if (focused?.tagName === 'SUMMARY') target.querySelector('.resource-settings > summary')?.focus({preventScroll: true});
       return true;
     }
     const notes = {
@@ -348,7 +434,7 @@
     scroll.setAttribute('aria-label', chartLabel + ' values by ' + (named ? 'parameter set' : 'challenge level'));
     scroll.append(table); details.append(scroll);
     const source = publication?.source || {};
-    if (publication) details.append(element('p', `${reportLabel} implementation: ${binding.implementation.id}. Published ${new Date(publication.received_at * 1000).toLocaleString()}.`, 'overview-chart-note'));
+    if (publication) details.append(element('p', `${reportLabel} implementation: ${binding.implementation.id}. ${localReport ? 'Measured locally' : 'Published'} ${new Date(publication.received_at * 1000).toLocaleString()}.`, 'overview-chart-note'));
     if (computational) {
       const methodDetails = {comparison_profile: method, implementation_sha256: binding?.implementation?.sha256,
         environment: record?.environment || record?.profile?.environment, method: record?.profile,
@@ -362,7 +448,7 @@
       const commit = element('a', 'Source commit ' + source.commit.slice(0, 8)); commit.href = 'https://github.com/' + source.repository + '/tree/' + source.commit; links.append(commit);
       if (/^[1-9][0-9]+$/.test(source.run_id)) { const run = element('a', 'Measurement workflow'); run.href = 'https://github.com/' + source.repository + '/actions/runs/' + source.run_id; links.append(run); }
     }
-    details.append(links, element('p', 'Repository workflow provenance and receipt consistency checks. Security, correctness guarantees and side-channel resistance are assessed separately.', 'overview-chart-note'));
+    details.append(links, element('p', (localReport ? 'Local reference measurements with raw samples, source and runtime identities. ' : 'Repository workflow provenance and receipt consistency checks. ') + 'Security, correctness guarantees and side-channel resistance are assessed separately.', 'overview-chart-note'));
     const refresh = retryControl(scheme, choice, api, redraw); refresh.dataset.resourceRefresh = 'true'; details.append(refresh); target.append(details);
     if (focusChart) chart.focus({preventScroll: true});
     else if (focusLabel) target.querySelector('select[aria-label="' + focusLabel + '"]')?.focus({preventScroll: true});

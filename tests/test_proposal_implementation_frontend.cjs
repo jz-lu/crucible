@@ -22,6 +22,40 @@ async function mount({initial=base(),api}={}) {
 }
 let passed=0; async function test(name,fn) {await fn(); console.log('PASS '+name);passed++;}
 (async()=>{
+  await test('one status vocabulary preserves review outcomes, implementation and withdrawals',async()=>{
+    const app=await createApp({schemes:[],hash:'#about'}), state=app.window.CrucibleImplementation.status;
+    assert.equal(state({assessment:null}),'awaiting_review');
+    assert.equal(state({assessment:{outcome:'recommend'}}),'awaiting_implementation');
+    for(const status of ['in_progress','completed'])assert.equal(state({assessment:{outcome:'recommend'},implementation:{status}}),status);
+    assert.equal(state({assessment:{outcome:'changes_requested'},implementation:{status:'completed'}}),'changes_requested');
+    assert.equal(state({assessment:{outcome:'decline'}}),'declined');
+    assert.equal(state({status:'approved',implementation:{status:'in_progress'}},'scheme'),'in_progress');
+    assert.equal(state({status:'approved',test_only_self_review:true},'scheme'),'test_review');
+    assert.equal(state({retracted:true,status:'approved',test_only_self_review:true},'scheme'),'retracted');
+    assert.equal(state({withdrawn_source:true,retracted:true}),'withheld');
+  });
+  await test('a pending proposal has a clear read-only panel without speculative progress requests',async()=>{
+    const app=await createApp({schemes:[],hash:'#about'}), host=app.document.createElement('section');app.document.body.append(host);
+    app.window.CrucibleImplementation.mountStatus(host,{record:{id:'request-one',assessment:null},kind:'research',current:()=>true,api:()=>{throw Error('No request is needed');}});
+    assert.match(host.textContent,/Awaiting review/);assert.match(host.textContent,/No action is needed/);
+    assert.equal(host.querySelector('form'),null);assert.equal(host.querySelector('[aria-current="step"]').textContent,'Review');
+  });
+  await test('returned feedback is visible, inert, and links to the source without granting review powers',async()=>{
+    const app=await createApp({schemes:[],hash:'#about'}), host=app.document.createElement('section');app.document.body.append(host);
+    app.window.CrucibleImplementation.mountStatus(host,{record:{id:'request-one',assessment:{outcome:'changes_requested',findings:'<script>literal feedback</script>',limitations:'Specify the units.',reviewer:{handle:'reviewer'}}},kind:'research',current:()=>true,
+      action:{label:'Open source note',href:'#notebook?note=source'},api:()=>{throw Error('No mutation');}});
+    assert.match(host.textContent,/Changes requested.*literal feedback.*To address.*Specify the units/);
+    assert.equal(host.querySelector('script'),null);assert.equal(host.querySelector('form'),null);
+    assert.equal(host.querySelector('a').href,'#notebook?note=source');
+  });
+  await test('completion presents the latest evidence while retaining the review and earlier work',async()=>{
+    const app=await createApp({schemes:[],hash:'#about'}), host=app.document.createElement('section');app.document.body.append(host);
+    const implementation=base({status:'completed',can_update:false,head_event_id:'done',events:[{id:'start',status:'in_progress',summary:'Preparing the implementation.',evidence:[]},{id:'done',status:'completed',summary:'The agreed change is complete.',evidence:[{label:'Validation report',url:'https://example.org/report'}]}]});
+    app.window.CrucibleImplementation.mountStatus(host,{record:{id:'proposal-one',status:'approved',implementation},kind:'scheme',review:{notes:'Approved for integration.'},current:()=>true,api:()=>{throw Error('No mutation');}});
+    assert.match(host.textContent,/Completed.*The agreed change is complete/);assert.equal(host.querySelector('a').href,'https://example.org/report');
+    assert.equal(host.querySelector('.proposal-feedback').tagName,'DETAILS');assert.equal(host.querySelector('.proposal-feedback').open,false);
+    assert.match(host.querySelector('.implementation-history').textContent,/Preparing the implementation/);assert.equal(host.querySelector('form'),null);
+  });
   await test('author progress is read-only and does not grant authority from an authored label',async()=>{
     for(const can_update of [false,undefined,'true']) {
       const app=await mount({initial:base({can_update})});assert.equal(app.host.querySelector('form'),null);assert.equal(app.calls.length,0);

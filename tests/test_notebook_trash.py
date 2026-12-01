@@ -188,9 +188,11 @@ def test_erasure_releases_capacity_but_old_create_retry_cannot_resurrect(system,
     app, owner, *_ = system
     key = str(uuid4())
     note = create(owner, key=key)
+    used = owner.client.get('/api/notebook/storage').json()['used_bytes']
     assert delete(owner, note).status_code == 200
     assert owner.post('/api/notebook/notes', {'content':content(), 'idempotency_key':key}).status_code == 410
-    monkeypatch.setattr(notebook, 'MAX_NOTES', 1)
+    assert owner.client.get('/api/notebook/storage').json()['used_bytes'] == 0
+    monkeypatch.setattr(notebook, 'MAX_ACCOUNT_BYTES', used)
     assert create(owner)['id'] != note['id']
 
 

@@ -186,7 +186,7 @@ test('signout clears resource values and choices, and a late old-account refresh
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     await chartPointsReady(page, '96');
     await expect(card.getByLabel('Measure', {exact: true})).toHaveValue('public_key');
-    await expect(page.locator('#account-handle')).toHaveText('browser_bob');
+    await expect(page.locator('#account-handle')).toHaveAttribute('href', '#person/browser_bob');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   } finally { await fixture.close(); }
 });

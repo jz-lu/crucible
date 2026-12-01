@@ -10,7 +10,7 @@ from crucible import progressions, registry
 
 CURRENT_PATHS = [
     ("teaching-dh-kem", "7", 50, 50),
-    ("rsa-kem", "4", 50, 50),
+    ("rsa-kem", "5", 50, 50),
     ("dhkem-x25519", "curve-compressed-v2", 50, 50),
     ("ml-kem", "compressed-research-v4", 6, 6),
     ("frodokem", "anchor-research-v3", 80, 80),
@@ -19,11 +19,14 @@ CURRENT_PATHS = [
     ("classic-mceliece", "length-research-v1", 50, 50),
 ]
 
-HISTORICAL_PATHS = [("ml-kem", "packed-research-v3", 10, 11), ("hqc", "growth-research-v2", 25, 27)]
+CANDIDATE_PATHS = []
+
+HISTORICAL_PATHS = [("rsa-kem", "4", 50, 50), ("ml-kem", "packed-research-v3", 10, 11), ("hqc", "growth-research-v2", 25, 27)]
 
 # Reviewed revision-1 membership: changing an order or selection is an explicit
 # progression revision, not an incidental consequence of a presentation edit.
 REVISION_ONE_MEMBERSHIP = {
+    ("rsa-kem", "5"): "edfdd5ee1d1b15244a33a803f047c8e29a2ed4307e8aeeb9d4cf18a542b17ed2",
     ("hqc", "modeled-research-v3"): "32c9987251f1cb961a42fae866cca5fef5332aafcf6e93bb0358eb0124fa6e47",
     ("ml-kem", "compressed-research-v4"): "5d7d7cbade1db320fae79d0ed496befc8c87c44eac29b4d03f39e402a4a95cfe",
     ("teaching-dh-kem", "7"): "8587b3bf4721aadd798d9672c7084aff20413ad3f0ef8be04b617eb722559cd1",
@@ -37,7 +40,7 @@ REVISION_ONE_MEMBERSHIP = {
 }
 
 
-@pytest.mark.parametrize("scheme_id,version,count,config_count", CURRENT_PATHS + HISTORICAL_PATHS)
+@pytest.mark.parametrize("scheme_id,version,count,config_count", CURRENT_PATHS + HISTORICAL_PATHS + CANDIDATE_PATHS)
 def test_current_paths_preserve_every_configuration_and_frozen_manifest(scheme_id, version, count, config_count):
     adapter = registry.adapter_for(scheme_id, version)
     profiles = registry.presentation_manifests(adapter)
@@ -130,7 +133,7 @@ def test_hqc_default_uses_native_weight_spacing_without_inventing_security_estim
 def test_archived_and_named_reference_releases_do_not_gain_invented_stages():
     current = set(registry.CURRENT.items())
     for identity in registry.ADAPTERS:
-        if identity in {(s, v) for s, v, _, _ in HISTORICAL_PATHS}:
+        if identity in {(s, v) for s, v, _, _ in HISTORICAL_PATHS + CANDIDATE_PATHS}:
             profiles = registry.presentation_manifests(registry.adapter_for(*identity))
             assert progressions.for_release(*identity, profiles)["membership_sha256"] == REVISION_ONE_MEMBERSHIP[identity]
         elif identity not in current:

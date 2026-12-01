@@ -1,0 +1,870 @@
+{
+  "format": "crucible-rsa-gnfs-research-reference-v1",
+  "as_of": "2026-11-30",
+  "scheme_id": "rsa-kem",
+  "version": "5",
+  "eligible_for_attack_bound_curve": false,
+  "source": {
+    "url": "https://www.emvco.com/resources/the-cost-of-factoring-a-2048-bit-integer/",
+    "pdf_sha256": "50e21b35edff543cd55fbdb13f69f89fb2c6486d28ff287258aeb530509a9046",
+    "sections": "2.4, 3, Table 1; report dated 2025",
+    "record_url": "https://caramba.loria.fr/rsa250.txt"
+  },
+  "anchor": {
+    "bits": 829,
+    "core_years": 2700,
+    "hertz": 2100000000,
+    "flops_per_cycle": 16,
+    "seconds_per_year_reconstruction_convention": 31557600,
+    "gates_per_flop_hardware_proxy": 600,
+    "scaling_coefficient": 1.923
+  },
+  "reference_examples": [
+    {
+      "modulus_bits": 829,
+      "reference_id": "jaques-emvco-2025-rsa250-gnfs-extrapolation-v1",
+      "status": "heuristic-extrapolation-not-a-work-bound",
+      "log2_flop_equivalents": 71.27797002855755,
+      "log2_hardware_gate_proxy": 80.50678871905343,
+      "unit": "log2 FLOP-equivalents; separately, log2 hardware-gate proxy",
+      "extends_beyond_report_table": false,
+      "bit_ram_work_bound": null,
+      "success_probability_lower_bound": null,
+      "peak_memory_bound": null,
+      "uncertainty_interval": null,
+      "eligible_for_attack_bound_curve": false
+    },
+    {
+      "modulus_bits": 1024,
+      "reference_id": "jaques-emvco-2025-rsa250-gnfs-extrapolation-v1",
+      "status": "heuristic-extrapolation-not-a-work-bound",
+      "log2_flop_equivalents": 78.92186671247728,
+      "log2_hardware_gate_proxy": 88.15068540297317,
+      "unit": "log2 FLOP-equivalents; separately, log2 hardware-gate proxy",
+      "extends_beyond_report_table": false,
+      "bit_ram_work_bound": null,
+      "success_probability_lower_bound": null,
+      "peak_memory_bound": null,
+      "uncertainty_interval": null,
+      "eligible_for_attack_bound_curve": false
+    },
+    {
+      "modulus_bits": 1536,
+      "reference_id": "jaques-emvco-2025-rsa250-gnfs-extrapolation-v1",
+      "status": "heuristic-extrapolation-not-a-work-bound",
+      "log2_flop_equivalents": 95.52675218470753,
+      "log2_hardware_gate_proxy": 104.75557087520342,
+      "unit": "log2 FLOP-equivalents; separately, log2 hardware-gate proxy",
+      "extends_beyond_report_table": false,
+      "bit_ram_work_bound": null,
+      "success_probability_lower_bound": null,
+      "peak_memory_bound": null,
+      "uncertainty_interval": null,
+      "eligible_for_attack_bound_curve": false
+    },
+    {
+      "modulus_bits": 1984,
+      "reference_id": "jaques-emvco-2025-rsa250-gnfs-extrapolation-v1",
+      "status": "heuristic-extrapolation-not-a-work-bound",
+      "log2_flop_equivalents": 107.47161187342067,
+      "log2_hardware_gate_proxy": 116.70043056391656,
+      "unit": "log2 FLOP-equivalents; separately, log2 hardware-gate proxy",
+      "extends_beyond_report_table": false,
+      "bit_ram_work_bound": null,
+      "success_probability_lower_bound": null,
+      "peak_memory_bound": null,
+      "uncertainty_interval": null,
+      "eligible_for_attack_bound_curve": false
+    },
+    {
+      "modulus_bits": 2048,
+      "reference_id": "jaques-emvco-2025-rsa250-gnfs-extrapolation-v1",
+      "status": "heuristic-extrapolation-not-a-work-bound",
+      "log2_flop_equivalents": 109.03956973104295,
+      "log2_hardware_gate_proxy": 118.26838842153883,
+      "unit": "log2 FLOP-equivalents; separately, log2 hardware-gate proxy",
+      "extends_beyond_report_table": false,
+      "bit_ram_work_bound": null,
+      "success_probability_lower_bound": null,
+      "peak_memory_bound": null,
+      "uncertainty_interval": null,
+      "eligible_for_attack_bound_curve": false
+    },
+    {
+      "modulus_bits": 3072,
+      "reference_id": "jaques-emvco-2025-rsa250-gnfs-extrapolation-v1",
+      "status": "heuristic-extrapolation-not-a-work-bound",
+      "log2_flop_equivalents": 130.89204379850594,
+      "log2_hardware_gate_proxy": 140.1208624890018,
+      "unit": "log2 FLOP-equivalents; separately, log2 hardware-gate proxy",
+      "extends_beyond_report_table": true,
+      "bit_ram_work_bound": null,
+      "success_probability_lower_bound": null,
+      "peak_memory_bound": null,
+      "uncertainty_interval": null,
+      "eligible_for_attack_bound_curve": false
+    }
+  ],
+  "endpoint_sensitivity": {
+    "meaning": "illustrative sensitivity only; no confidence coverage",
+    "anchored_scaling_coefficient_shifts_bits": {
+      "1.902": -0.6510117260368986,
+      "1.903": -0.6200111676541695,
+      "1.923": 0.0,
+      "3.114": 36.92166503380574
+    },
+    "conversion_factor_shifts_bits": {
+      "60_gates_per_flop_proxy": -3.321928094887362,
+      "600_gates_per_flop_proxy": 0.0,
+      "6000_gates_per_flop_proxy": 3.321928094887362
+    }
+  },
+  "profiles": [
+    {
+      "profile_id": "rsa-v5-stage-1",
+      "stage": 1,
+      "modulus_bits": 32,
+      "manifest_sha256": "f42557d5ae717c2240cc3ce4880e73fe5a1650a9a67dbad02fec8a5121a2a64e",
+      "gnfs_reference": null,
+      "comparison_status": "not-yet-normalized-to-bit-ram-or-half-success",
+      "best_known_gap_bits": null
+    },
+    {
+      "profile_id": "rsa-v5-stage-2",
+      "stage": 2,
+      "modulus_bits": 42,
+      "manifest_sha256": "e7c8e4c4304b72596f292018dc0a83f77b6342beabf46941cba2fb5af586d092",
+      "gnfs_reference": null,
+      "comparison_status": "not-yet-normalized-to-bit-ram-or-half-success",
+      "best_known_gap_bits": null
+    },
+    {
+      "profile_id": "rsa-v5-stage-3",
+      "stage": 3,
+      "modulus_bits": 52,
+      "manifest_sha256": "f16ac0bfebaee760927f37d616d96fafca146a80c553460c71e72eccf1281f02",
+      "gnfs_reference": null,
+      "comparison_status": "not-yet-normalized-to-bit-ram-or-half-success",
+      "best_known_gap_bits": null
+    },
+    {
+      "profile_id": "rsa-v5-stage-4",
+      "stage": 4,
+      "modulus_bits": 62,
+      "manifest_sha256": "0188539046fa71b0cf647042b10cdf54eccb225414b592f1c6fc51b390d55d01",
+      "gnfs_reference": null,
+      "comparison_status": "not-yet-normalized-to-bit-ram-or-half-success",
+      "best_known_gap_bits": null
+    },
+    {
+      "profile_id": "rsa-v5-stage-5",
+      "stage": 5,
+      "modulus_bits": 72,
+      "manifest_sha256": "5bf90bb491cf49b104c4beee7a9e2f958fdf4d735819ebbed47f5a0210807381",
+      "gnfs_reference": null,
+      "comparison_status": "not-yet-normalized-to-bit-ram-or-half-success",
+      "best_known_gap_bits": null
+    },
+    {
+      "profile_id": "rsa-v5-stage-6",
+      "stage": 6,
+      "modulus_bits": 81,
+      "manifest_sha256": "cd8b33fc98aa6eea1c4f136e4f18c2ac78b7c22c7233738e0a5b54a1582813fb",
+      "gnfs_reference": null,
+      "comparison_status": "not-yet-normalized-to-bit-ram-or-half-success",
+      "best_known_gap_bits": null
+    },
+    {
+      "profile_id": "rsa-v5-stage-7",
+      "stage": 7,
+      "modulus_bits": 91,
+      "manifest_sha256": "e99bb923784de62789f7c6f67e6ce3ddf6ccdede8a4c9be2fce7ca2a0faf8b3b",
+      "gnfs_reference": null,
+      "comparison_status": "not-yet-normalized-to-bit-ram-or-half-success",
+      "best_known_gap_bits": null
+    },
+    {
+      "profile_id": "rsa-v5-stage-8",
+      "stage": 8,
+      "modulus_bits": 101,
+      "manifest_sha256": "9b1bf80c756c319e40f4480b996ce0d08dffe4f8a737af8f2586f234c82b9477",
+      "gnfs_reference": null,
+      "comparison_status": "not-yet-normalized-to-bit-ram-or-half-success",
+      "best_known_gap_bits": null
+    },
+    {
+      "profile_id": "rsa-v5-stage-9",
+      "stage": 9,
+      "modulus_bits": 111,
+      "manifest_sha256": "06f44ceb8dab3021865ae0e959b4544629effd1a8e737c52f3e68e04af2cd9cf",
+      "gnfs_reference": null,
+      "comparison_status": "not-yet-normalized-to-bit-ram-or-half-success",
+      "best_known_gap_bits": null
+    },
+    {
+      "profile_id": "rsa-v5-stage-10",
+      "stage": 10,
+      "modulus_bits": 121,
+      "manifest_sha256": "c96644fe8c7f03d9252e763569e64675c7f6ecbcddee03be56fc01caf2d1200c",
+      "gnfs_reference": null,
+      "comparison_status": "not-yet-normalized-to-bit-ram-or-half-success",
+      "best_known_gap_bits": null
+    },
+    {
+      "profile_id": "rsa-v5-stage-11",
+      "stage": 11,
+      "modulus_bits": 141,
+      "manifest_sha256": "1a60054b82386cb77619597e111f2288e00d2eb348db28c9278da25e8a759848",
+      "gnfs_reference": null,
+      "comparison_status": "not-yet-normalized-to-bit-ram-or-half-success",
+      "best_known_gap_bits": null
+    },
+    {
+      "profile_id": "rsa-v5-stage-12",
+      "stage": 12,
+      "modulus_bits": 164,
+      "manifest_sha256": "181f1215271619a7442bd6531e7fc5076f023a0b5d28d49104f86094fc2d6af6",
+      "gnfs_reference": null,
+      "comparison_status": "not-yet-normalized-to-bit-ram-or-half-success",
+      "best_known_gap_bits": null
+    },
+    {
+      "profile_id": "rsa-v5-stage-13",
+      "stage": 13,
+      "modulus_bits": 190,
+      "manifest_sha256": "d5413984b5d8ec89f36423b52d1cdf610ec5aca2fe36b1283d6c275e14c07119",
+      "gnfs_reference": null,
+      "comparison_status": "not-yet-normalized-to-bit-ram-or-half-success",
+      "best_known_gap_bits": null
+    },
+    {
+      "profile_id": "rsa-v5-stage-14",
+      "stage": 14,
+      "modulus_bits": 217,
+      "manifest_sha256": "f9016e75997569cdff4b81d7a25bea9a06c510d241fa00bb27c1c9e569432f36",
+      "gnfs_reference": null,
+      "comparison_status": "not-yet-normalized-to-bit-ram-or-half-success",
+      "best_known_gap_bits": null
+    },
+    {
+      "profile_id": "rsa-v5-stage-15",
+      "stage": 15,
+      "modulus_bits": 247,
+      "manifest_sha256": "48a0153179dd7591163a5e51c7338f69030a301a2dcd8ce6ec6188a6af584d7c",
+      "gnfs_reference": null,
+      "comparison_status": "not-yet-normalized-to-bit-ram-or-half-success",
+      "best_known_gap_bits": null
+    },
+    {
+      "profile_id": "rsa-v5-stage-16",
+      "stage": 16,
+      "modulus_bits": 279,
+      "manifest_sha256": "0f64fa213acc836354c9620e37a59214e3eb49ba4bc9a3b3e0a17502f3fd5368",
+      "gnfs_reference": null,
+      "comparison_status": "not-yet-normalized-to-bit-ram-or-half-success",
+      "best_known_gap_bits": null
+    },
+    {
+      "profile_id": "rsa-v5-stage-17",
+      "stage": 17,
+      "modulus_bits": 313,
+      "manifest_sha256": "5a84ac30e101a6be5cbd2f7bc903f284b3be401b4a3994a345eaf7f922a226e7",
+      "gnfs_reference": null,
+      "comparison_status": "not-yet-normalized-to-bit-ram-or-half-success",
+      "best_known_gap_bits": null
+    },
+    {
+      "profile_id": "rsa-v5-stage-18",
+      "stage": 18,
+      "modulus_bits": 350,
+      "manifest_sha256": "b403c84eda0caca63345626bd10f07c95b80eab22660b37b343b8c971322f475",
+      "gnfs_reference": null,
+      "comparison_status": "not-yet-normalized-to-bit-ram-or-half-success",
+      "best_known_gap_bits": null
+    },
+    {
+      "profile_id": "rsa-v5-stage-19",
+      "stage": 19,
+      "modulus_bits": 389,
+      "manifest_sha256": "4c6cb4075998eac094418d80adf728f79278393ec80d24c5069de554aecbffd5",
+      "gnfs_reference": null,
+      "comparison_status": "not-yet-normalized-to-bit-ram-or-half-success",
+      "best_known_gap_bits": null
+    },
+    {
+      "profile_id": "rsa-v5-stage-20",
+      "stage": 20,
+      "modulus_bits": 430,
+      "manifest_sha256": "2b39f912bc1f9adb21b662d9c29b934c6f83ba5f71cce6c9f7d9c58c4ae346a0",
+      "gnfs_reference": null,
+      "comparison_status": "not-yet-normalized-to-bit-ram-or-half-success",
+      "best_known_gap_bits": null
+    },
+    {
+      "profile_id": "rsa-v5-stage-21",
+      "stage": 21,
+      "modulus_bits": 474,
+      "manifest_sha256": "de168f3ed9805711bf268d7ef5c4259ecdc7d471dfa93ce2653515d6b19cb94d",
+      "gnfs_reference": null,
+      "comparison_status": "not-yet-normalized-to-bit-ram-or-half-success",
+      "best_known_gap_bits": null
+    },
+    {
+      "profile_id": "rsa-v5-stage-22",
+      "stage": 22,
+      "modulus_bits": 521,
+      "manifest_sha256": "bf5dc129ec2600955c99e1a350b55410077bb9e6e1db31246ad1404e39b577d3",
+      "gnfs_reference": null,
+      "comparison_status": "not-yet-normalized-to-bit-ram-or-half-success",
+      "best_known_gap_bits": null
+    },
+    {
+      "profile_id": "rsa-v5-stage-23",
+      "stage": 23,
+      "modulus_bits": 571,
+      "manifest_sha256": "aec1139f531d3616fda4a9c3da57b2e9de4f6ef077ef4eb6f6f394f146bd71ec",
+      "gnfs_reference": null,
+      "comparison_status": "not-yet-normalized-to-bit-ram-or-half-success",
+      "best_known_gap_bits": null
+    },
+    {
+      "profile_id": "rsa-v5-stage-24",
+      "stage": 24,
+      "modulus_bits": 623,
+      "manifest_sha256": "51bbd0d3da38f3abe173e34734bb6ab291c936ae2a4584588ade0195402ac99e",
+      "gnfs_reference": null,
+      "comparison_status": "not-yet-normalized-to-bit-ram-or-half-success",
+      "best_known_gap_bits": null
+    },
+    {
+      "profile_id": "rsa-v5-stage-25",
+      "stage": 25,
+      "modulus_bits": 678,
+      "manifest_sha256": "27b57633bc5ed41da1d0c318e31f073156abb6677d860cc8609aa7ce76626e83",
+      "gnfs_reference": null,
+      "comparison_status": "not-yet-normalized-to-bit-ram-or-half-success",
+      "best_known_gap_bits": null
+    },
+    {
+      "profile_id": "rsa-v5-stage-26",
+      "stage": 26,
+      "modulus_bits": 735,
+      "manifest_sha256": "cae497464fa69ca68c9bc20155a8e1f6587cd746c094134e26e7a9f2c61a8b94",
+      "gnfs_reference": null,
+      "comparison_status": "not-yet-normalized-to-bit-ram-or-half-success",
+      "best_known_gap_bits": null
+    },
+    {
+      "profile_id": "rsa-v5-stage-27",
+      "stage": 27,
+      "modulus_bits": 796,
+      "manifest_sha256": "0629addb4d9f201f5ab49f4967188c7bd1129c7d687a656602e97a6e89f6d75c",
+      "gnfs_reference": null,
+      "comparison_status": "not-yet-normalized-to-bit-ram-or-half-success",
+      "best_known_gap_bits": null
+    },
+    {
+      "profile_id": "rsa-v5-stage-28",
+      "stage": 28,
+      "modulus_bits": 859,
+      "manifest_sha256": "81fa819fb27f9f8334cab1d15e4dd53294f4d95dee28023f3d15116aab2eb72f",
+      "gnfs_reference": {
+        "reference_id": "jaques-emvco-2025-rsa250-gnfs-extrapolation-v1",
+        "status": "heuristic-extrapolation-not-a-work-bound",
+        "log2_flop_equivalents": 72.51947726890018,
+        "log2_hardware_gate_proxy": 81.74829595939606,
+        "unit": "log2 FLOP-equivalents; separately, log2 hardware-gate proxy",
+        "extends_beyond_report_table": false,
+        "bit_ram_work_bound": null,
+        "success_probability_lower_bound": null,
+        "peak_memory_bound": null,
+        "uncertainty_interval": null,
+        "eligible_for_attack_bound_curve": false
+      },
+      "comparison_status": "not-yet-normalized-to-bit-ram-or-half-success",
+      "best_known_gap_bits": null
+    },
+    {
+      "profile_id": "rsa-v5-stage-29",
+      "stage": 29,
+      "modulus_bits": 925,
+      "manifest_sha256": "c4e8888f25fcfd85a80e24e0a56f682f01b665f52cc0b2ff1d9a6cd75317f174",
+      "gnfs_reference": {
+        "reference_id": "jaques-emvco-2025-rsa250-gnfs-extrapolation-v1",
+        "status": "heuristic-extrapolation-not-a-work-bound",
+        "log2_flop_equivalents": 75.16212020804636,
+        "log2_hardware_gate_proxy": 84.39093889854225,
+        "unit": "log2 FLOP-equivalents; separately, log2 hardware-gate proxy",
+        "extends_beyond_report_table": false,
+        "bit_ram_work_bound": null,
+        "success_probability_lower_bound": null,
+        "peak_memory_bound": null,
+        "uncertainty_interval": null,
+        "eligible_for_attack_bound_curve": false
+      },
+      "comparison_status": "not-yet-normalized-to-bit-ram-or-half-success",
+      "best_known_gap_bits": null
+    },
+    {
+      "profile_id": "rsa-v5-stage-30",
+      "stage": 30,
+      "modulus_bits": 994,
+      "manifest_sha256": "709ab841fb79f26dcddb92ebd97edc95e828c10ac541a97f4ee90d97e5f18cc8",
+      "gnfs_reference": {
+        "reference_id": "jaques-emvco-2025-rsa250-gnfs-extrapolation-v1",
+        "status": "heuristic-extrapolation-not-a-work-bound",
+        "log2_flop_equivalents": 77.80652409310636,
+        "log2_hardware_gate_proxy": 87.03534278360225,
+        "unit": "log2 FLOP-equivalents; separately, log2 hardware-gate proxy",
+        "extends_beyond_report_table": false,
+        "bit_ram_work_bound": null,
+        "success_probability_lower_bound": null,
+        "peak_memory_bound": null,
+        "uncertainty_interval": null,
+        "eligible_for_attack_bound_curve": false
+      },
+      "comparison_status": "not-yet-normalized-to-bit-ram-or-half-success",
+      "best_known_gap_bits": null
+    },
+    {
+      "profile_id": "rsa-v5-stage-31",
+      "stage": 31,
+      "modulus_bits": 1068,
+      "manifest_sha256": "43099041a7fd7bebc4f9e6f5394c5413a745b289bddd1a7a219290ec5ba76bda",
+      "gnfs_reference": {
+        "reference_id": "jaques-emvco-2025-rsa250-gnfs-extrapolation-v1",
+        "status": "heuristic-extrapolation-not-a-work-bound",
+        "log2_flop_equivalents": 80.52275010900465,
+        "log2_hardware_gate_proxy": 89.75156879950053,
+        "unit": "log2 FLOP-equivalents; separately, log2 hardware-gate proxy",
+        "extends_beyond_report_table": false,
+        "bit_ram_work_bound": null,
+        "success_probability_lower_bound": null,
+        "peak_memory_bound": null,
+        "uncertainty_interval": null,
+        "eligible_for_attack_bound_curve": false
+      },
+      "comparison_status": "not-yet-normalized-to-bit-ram-or-half-success",
+      "best_known_gap_bits": null
+    },
+    {
+      "profile_id": "rsa-v5-stage-32",
+      "stage": 32,
+      "modulus_bits": 1142,
+      "manifest_sha256": "be78f38cd15aeb842ef912e63af1e7fbcf1f6ac417a0b6ef7f759081b3318608",
+      "gnfs_reference": {
+        "reference_id": "jaques-emvco-2025-rsa250-gnfs-extrapolation-v1",
+        "status": "heuristic-extrapolation-not-a-work-bound",
+        "log2_flop_equivalents": 83.12808927320344,
+        "log2_hardware_gate_proxy": 92.35690796369933,
+        "unit": "log2 FLOP-equivalents; separately, log2 hardware-gate proxy",
+        "extends_beyond_report_table": false,
+        "bit_ram_work_bound": null,
+        "success_probability_lower_bound": null,
+        "peak_memory_bound": null,
+        "uncertainty_interval": null,
+        "eligible_for_attack_bound_curve": false
+      },
+      "comparison_status": "not-yet-normalized-to-bit-ram-or-half-success",
+      "best_known_gap_bits": null
+    },
+    {
+      "profile_id": "rsa-v5-stage-33",
+      "stage": 33,
+      "modulus_bits": 1222,
+      "manifest_sha256": "88d784c515769cba5bf08658379c3568c4161a89c4d41203244b66d1973b58a8",
+      "gnfs_reference": {
+        "reference_id": "jaques-emvco-2025-rsa250-gnfs-extrapolation-v1",
+        "status": "heuristic-extrapolation-not-a-work-bound",
+        "log2_flop_equivalents": 85.8328713353302,
+        "log2_hardware_gate_proxy": 95.06169002582608,
+        "unit": "log2 FLOP-equivalents; separately, log2 hardware-gate proxy",
+        "extends_beyond_report_table": false,
+        "bit_ram_work_bound": null,
+        "success_probability_lower_bound": null,
+        "peak_memory_bound": null,
+        "uncertainty_interval": null,
+        "eligible_for_attack_bound_curve": false
+      },
+      "comparison_status": "not-yet-normalized-to-bit-ram-or-half-success",
+      "best_known_gap_bits": null
+    },
+    {
+      "profile_id": "rsa-v5-stage-34",
+      "stage": 34,
+      "modulus_bits": 1302,
+      "manifest_sha256": "6e4672375994eb94af65ed577f130aab8bee32e1bb420b418196bee12faf9a89",
+      "gnfs_reference": {
+        "reference_id": "jaques-emvco-2025-rsa250-gnfs-extrapolation-v1",
+        "status": "heuristic-extrapolation-not-a-work-bound",
+        "log2_flop_equivalents": 88.43308324990832,
+        "log2_hardware_gate_proxy": 97.6619019404042,
+        "unit": "log2 FLOP-equivalents; separately, log2 hardware-gate proxy",
+        "extends_beyond_report_table": false,
+        "bit_ram_work_bound": null,
+        "success_probability_lower_bound": null,
+        "peak_memory_bound": null,
+        "uncertainty_interval": null,
+        "eligible_for_attack_bound_curve": false
+      },
+      "comparison_status": "not-yet-normalized-to-bit-ram-or-half-success",
+      "best_known_gap_bits": null
+    },
+    {
+      "profile_id": "rsa-v5-stage-35",
+      "stage": 35,
+      "modulus_bits": 1388,
+      "manifest_sha256": "c76b2c65e6710eb9dc32906804506cc35f5c3e47f2bf6bd573780d51a373d2e7",
+      "gnfs_reference": {
+        "reference_id": "jaques-emvco-2025-rsa250-gnfs-extrapolation-v1",
+        "status": "heuristic-extrapolation-not-a-work-bound",
+        "log2_flop_equivalents": 91.12315034006798,
+        "log2_hardware_gate_proxy": 100.35196903056386,
+        "unit": "log2 FLOP-equivalents; separately, log2 hardware-gate proxy",
+        "extends_beyond_report_table": false,
+        "bit_ram_work_bound": null,
+        "success_probability_lower_bound": null,
+        "peak_memory_bound": null,
+        "uncertainty_interval": null,
+        "eligible_for_attack_bound_curve": false
+      },
+      "comparison_status": "not-yet-normalized-to-bit-ram-or-half-success",
+      "best_known_gap_bits": null
+    },
+    {
+      "profile_id": "rsa-v5-stage-36",
+      "stage": 36,
+      "modulus_bits": 1476,
+      "manifest_sha256": "d02be2d880b1afdea4aa87756021557f6f42de858afbb4b36e359503d83da0b0",
+      "gnfs_reference": {
+        "reference_id": "jaques-emvco-2025-rsa250-gnfs-extrapolation-v1",
+        "status": "heuristic-extrapolation-not-a-work-bound",
+        "log2_flop_equivalents": 93.77374351198358,
+        "log2_hardware_gate_proxy": 103.00256220247947,
+        "unit": "log2 FLOP-equivalents; separately, log2 hardware-gate proxy",
+        "extends_beyond_report_table": false,
+        "bit_ram_work_bound": null,
+        "success_probability_lower_bound": null,
+        "peak_memory_bound": null,
+        "uncertainty_interval": null,
+        "eligible_for_attack_bound_curve": false
+      },
+      "comparison_status": "not-yet-normalized-to-bit-ram-or-half-success",
+      "best_known_gap_bits": null
+    },
+    {
+      "profile_id": "rsa-v5-stage-37",
+      "stage": 37,
+      "modulus_bits": 1566,
+      "manifest_sha256": "cf1452153045282ed985e301ce6900f4eaa0cfa1e43bbf140067e5b8ae0aff65",
+      "gnfs_reference": {
+        "reference_id": "jaques-emvco-2025-rsa250-gnfs-extrapolation-v1",
+        "status": "heuristic-extrapolation-not-a-work-bound",
+        "log2_flop_equivalents": 96.38779102847113,
+        "log2_hardware_gate_proxy": 105.61660971896701,
+        "unit": "log2 FLOP-equivalents; separately, log2 hardware-gate proxy",
+        "extends_beyond_report_table": false,
+        "bit_ram_work_bound": null,
+        "success_probability_lower_bound": null,
+        "peak_memory_bound": null,
+        "uncertainty_interval": null,
+        "eligible_for_attack_bound_curve": false
+      },
+      "comparison_status": "not-yet-normalized-to-bit-ram-or-half-success",
+      "best_known_gap_bits": null
+    },
+    {
+      "profile_id": "rsa-v5-stage-38",
+      "stage": 38,
+      "modulus_bits": 1662,
+      "manifest_sha256": "47f0041b7f26b97e08259ca7779faacfc7f68d9e1613b9f6e6478f2ef854d113",
+      "gnfs_reference": {
+        "reference_id": "jaques-emvco-2025-rsa250-gnfs-extrapolation-v1",
+        "status": "heuristic-extrapolation-not-a-work-bound",
+        "log2_flop_equivalents": 99.07807339886494,
+        "log2_hardware_gate_proxy": 108.30689208936083,
+        "unit": "log2 FLOP-equivalents; separately, log2 hardware-gate proxy",
+        "extends_beyond_report_table": false,
+        "bit_ram_work_bound": null,
+        "success_probability_lower_bound": null,
+        "peak_memory_bound": null,
+        "uncertainty_interval": null,
+        "eligible_for_attack_bound_curve": false
+      },
+      "comparison_status": "not-yet-normalized-to-bit-ram-or-half-success",
+      "best_known_gap_bits": null
+    },
+    {
+      "profile_id": "rsa-v5-stage-39",
+      "stage": 39,
+      "modulus_bits": 1760,
+      "manifest_sha256": "e49b676e9c717ec3f0e1ea780fe985fa8142da8ff6f5046739c6212fafded48d",
+      "gnfs_reference": {
+        "reference_id": "jaques-emvco-2025-rsa250-gnfs-extrapolation-v1",
+        "status": "heuristic-extrapolation-not-a-work-bound",
+        "log2_flop_equivalents": 101.72933782624563,
+        "log2_hardware_gate_proxy": 110.95815651674151,
+        "unit": "log2 FLOP-equivalents; separately, log2 hardware-gate proxy",
+        "extends_beyond_report_table": false,
+        "bit_ram_work_bound": null,
+        "success_probability_lower_bound": null,
+        "peak_memory_bound": null,
+        "uncertainty_interval": null,
+        "eligible_for_attack_bound_curve": false
+      },
+      "comparison_status": "not-yet-normalized-to-bit-ram-or-half-success",
+      "best_known_gap_bits": null
+    },
+    {
+      "profile_id": "rsa-v5-stage-40",
+      "stage": 40,
+      "modulus_bits": 1862,
+      "manifest_sha256": "3e1a3fe21d4e568bf8cfcec2d84c870c3fad47b6fce529be334b5a63dceb99ba",
+      "gnfs_reference": {
+        "reference_id": "jaques-emvco-2025-rsa250-gnfs-extrapolation-v1",
+        "status": "heuristic-extrapolation-not-a-work-bound",
+        "log2_flop_equivalents": 104.39577551465376,
+        "log2_hardware_gate_proxy": 113.62459420514965,
+        "unit": "log2 FLOP-equivalents; separately, log2 hardware-gate proxy",
+        "extends_beyond_report_table": false,
+        "bit_ram_work_bound": null,
+        "success_probability_lower_bound": null,
+        "peak_memory_bound": null,
+        "uncertainty_interval": null,
+        "eligible_for_attack_bound_curve": false
+      },
+      "comparison_status": "not-yet-normalized-to-bit-ram-or-half-success",
+      "best_known_gap_bits": null
+    },
+    {
+      "profile_id": "rsa-v5-stage-41",
+      "stage": 41,
+      "modulus_bits": 1966,
+      "manifest_sha256": "393577c3f146365208cb30861d63143ffef9f997c3fd1aa2847aa326be89c1a7",
+      "gnfs_reference": {
+        "reference_id": "jaques-emvco-2025-rsa250-gnfs-extrapolation-v1",
+        "status": "heuristic-extrapolation-not-a-work-bound",
+        "log2_flop_equivalents": 107.02512936669248,
+        "log2_hardware_gate_proxy": 116.25394805718837,
+        "unit": "log2 FLOP-equivalents; separately, log2 hardware-gate proxy",
+        "extends_beyond_report_table": false,
+        "bit_ram_work_bound": null,
+        "success_probability_lower_bound": null,
+        "peak_memory_bound": null,
+        "uncertainty_interval": null,
+        "eligible_for_attack_bound_curve": false
+      },
+      "comparison_status": "not-yet-normalized-to-bit-ram-or-half-success",
+      "best_known_gap_bits": null
+    },
+    {
+      "profile_id": "rsa-v5-stage-42",
+      "stage": 42,
+      "modulus_bits": 2074,
+      "manifest_sha256": "b2f2ab75b76b2e9c3974a876cbe1bdcee7aebfc3712c4092d8f508009977400a",
+      "gnfs_reference": {
+        "reference_id": "jaques-emvco-2025-rsa250-gnfs-extrapolation-v1",
+        "status": "heuristic-extrapolation-not-a-work-bound",
+        "log2_flop_equivalents": 109.66808641326321,
+        "log2_hardware_gate_proxy": 118.8969051037591,
+        "unit": "log2 FLOP-equivalents; separately, log2 hardware-gate proxy",
+        "extends_beyond_report_table": true,
+        "bit_ram_work_bound": null,
+        "success_probability_lower_bound": null,
+        "peak_memory_bound": null,
+        "uncertainty_interval": null,
+        "eligible_for_attack_bound_curve": false
+      },
+      "comparison_status": "not-yet-normalized-to-bit-ram-or-half-success",
+      "best_known_gap_bits": null
+    },
+    {
+      "profile_id": "rsa-v5-stage-43",
+      "stage": 43,
+      "modulus_bits": 2186,
+      "manifest_sha256": "2f54eeadf621ac405dfd114936cd9213cd1cbfa8efa18f0b9ca2be1e3ea69768",
+      "gnfs_reference": {
+        "reference_id": "jaques-emvco-2025-rsa250-gnfs-extrapolation-v1",
+        "status": "heuristic-extrapolation-not-a-work-bound",
+        "log2_flop_equivalents": 112.32244029032995,
+        "log2_hardware_gate_proxy": 121.55125898082584,
+        "unit": "log2 FLOP-equivalents; separately, log2 hardware-gate proxy",
+        "extends_beyond_report_table": true,
+        "bit_ram_work_bound": null,
+        "success_probability_lower_bound": null,
+        "peak_memory_bound": null,
+        "uncertainty_interval": null,
+        "eligible_for_attack_bound_curve": false
+      },
+      "comparison_status": "not-yet-normalized-to-bit-ram-or-half-success",
+      "best_known_gap_bits": null
+    },
+    {
+      "profile_id": "rsa-v5-stage-44",
+      "stage": 44,
+      "modulus_bits": 2302,
+      "manifest_sha256": "06b69889fd19ba82e786de7293fe0f3f30ac637c739e91378a84be3fc107c339",
+      "gnfs_reference": {
+        "reference_id": "jaques-emvco-2025-rsa250-gnfs-extrapolation-v1",
+        "status": "heuristic-extrapolation-not-a-work-bound",
+        "log2_flop_equivalents": 114.98622861932688,
+        "log2_hardware_gate_proxy": 124.21504730982276,
+        "unit": "log2 FLOP-equivalents; separately, log2 hardware-gate proxy",
+        "extends_beyond_report_table": true,
+        "bit_ram_work_bound": null,
+        "success_probability_lower_bound": null,
+        "peak_memory_bound": null,
+        "uncertainty_interval": null,
+        "eligible_for_attack_bound_curve": false
+      },
+      "comparison_status": "not-yet-normalized-to-bit-ram-or-half-success",
+      "best_known_gap_bits": null
+    },
+    {
+      "profile_id": "rsa-v5-stage-45",
+      "stage": 45,
+      "modulus_bits": 2422,
+      "manifest_sha256": "9b24dacadfeb24d628eb6a71deac45de8060e27655e1a7e9eee4fbc3b6b4d410",
+      "gnfs_reference": {
+        "reference_id": "jaques-emvco-2025-rsa250-gnfs-extrapolation-v1",
+        "status": "heuristic-extrapolation-not-a-work-bound",
+        "log2_flop_equivalents": 117.65770587526669,
+        "log2_hardware_gate_proxy": 126.88652456576257,
+        "unit": "log2 FLOP-equivalents; separately, log2 hardware-gate proxy",
+        "extends_beyond_report_table": true,
+        "bit_ram_work_bound": null,
+        "success_probability_lower_bound": null,
+        "peak_memory_bound": null,
+        "uncertainty_interval": null,
+        "eligible_for_attack_bound_curve": false
+      },
+      "comparison_status": "not-yet-normalized-to-bit-ram-or-half-success",
+      "best_known_gap_bits": null
+    },
+    {
+      "profile_id": "rsa-v5-stage-46",
+      "stage": 46,
+      "modulus_bits": 2544,
+      "manifest_sha256": "993eeaea2be7b39efc004489e4e256e8f2218da15841abcbcd8dd81bcb8e418e",
+      "gnfs_reference": {
+        "reference_id": "jaques-emvco-2025-rsa250-gnfs-extrapolation-v1",
+        "status": "heuristic-extrapolation-not-a-work-bound",
+        "log2_flop_equivalents": 120.29276610633164,
+        "log2_hardware_gate_proxy": 129.5215847968275,
+        "unit": "log2 FLOP-equivalents; separately, log2 hardware-gate proxy",
+        "extends_beyond_report_table": true,
+        "bit_ram_work_bound": null,
+        "success_probability_lower_bound": null,
+        "peak_memory_bound": null,
+        "uncertainty_interval": null,
+        "eligible_for_attack_bound_curve": false
+      },
+      "comparison_status": "not-yet-normalized-to-bit-ram-or-half-success",
+      "best_known_gap_bits": null
+    },
+    {
+      "profile_id": "rsa-v5-stage-47",
+      "stage": 47,
+      "modulus_bits": 2670,
+      "manifest_sha256": "876b513757c27bfcd896aa05bafd6e143ffa319fbe3b5cada5be39c3fa0342f5",
+      "gnfs_reference": {
+        "reference_id": "jaques-emvco-2025-rsa250-gnfs-extrapolation-v1",
+        "status": "heuristic-extrapolation-not-a-work-bound",
+        "log2_flop_equivalents": 122.93505492462197,
+        "log2_hardware_gate_proxy": 132.16387361511784,
+        "unit": "log2 FLOP-equivalents; separately, log2 hardware-gate proxy",
+        "extends_beyond_report_table": true,
+        "bit_ram_work_bound": null,
+        "success_probability_lower_bound": null,
+        "peak_memory_bound": null,
+        "uncertainty_interval": null,
+        "eligible_for_attack_bound_curve": false
+      },
+      "comparison_status": "not-yet-normalized-to-bit-ram-or-half-success",
+      "best_known_gap_bits": null
+    },
+    {
+      "profile_id": "rsa-v5-stage-48",
+      "stage": 48,
+      "modulus_bits": 2802,
+      "manifest_sha256": "2b5335b9d0da272550ef61648c149d669172325fc6455024149cd349c80f4afd",
+      "gnfs_reference": {
+        "reference_id": "jaques-emvco-2025-rsa250-gnfs-extrapolation-v1",
+        "status": "heuristic-extrapolation-not-a-work-bound",
+        "log2_flop_equivalents": 125.62332754945564,
+        "log2_hardware_gate_proxy": 134.8521462399515,
+        "unit": "log2 FLOP-equivalents; separately, log2 hardware-gate proxy",
+        "extends_beyond_report_table": true,
+        "bit_ram_work_bound": null,
+        "success_probability_lower_bound": null,
+        "peak_memory_bound": null,
+        "uncertainty_interval": null,
+        "eligible_for_attack_bound_curve": false
+      },
+      "comparison_status": "not-yet-normalized-to-bit-ram-or-half-success",
+      "best_known_gap_bits": null
+    },
+    {
+      "profile_id": "rsa-v5-stage-49",
+      "stage": 49,
+      "modulus_bits": 2936,
+      "manifest_sha256": "910956e742d935a291bbe8db641dbebbdc2ae722333661c720b2fa6dc2e0aae5",
+      "gnfs_reference": {
+        "reference_id": "jaques-emvco-2025-rsa250-gnfs-extrapolation-v1",
+        "status": "heuristic-extrapolation-not-a-work-bound",
+        "log2_flop_equivalents": 128.27490830250085,
+        "log2_hardware_gate_proxy": 137.50372699299672,
+        "unit": "log2 FLOP-equivalents; separately, log2 hardware-gate proxy",
+        "extends_beyond_report_table": true,
+        "bit_ram_work_bound": null,
+        "success_probability_lower_bound": null,
+        "peak_memory_bound": null,
+        "uncertainty_interval": null,
+        "eligible_for_attack_bound_curve": false
+      },
+      "comparison_status": "not-yet-normalized-to-bit-ram-or-half-success",
+      "best_known_gap_bits": null
+    },
+    {
+      "profile_id": "rsa-v5-stage-50",
+      "stage": 50,
+      "modulus_bits": 3072,
+      "manifest_sha256": "d72035d5ea1dc7c5308b83b4082899475ff922000d3db7d272be72f41e7f2e74",
+      "gnfs_reference": {
+        "reference_id": "jaques-emvco-2025-rsa250-gnfs-extrapolation-v1",
+        "status": "heuristic-extrapolation-not-a-work-bound",
+        "log2_flop_equivalents": 130.89204379850594,
+        "log2_hardware_gate_proxy": 140.1208624890018,
+        "unit": "log2 FLOP-equivalents; separately, log2 hardware-gate proxy",
+        "extends_beyond_report_table": true,
+        "bit_ram_work_bound": null,
+        "success_probability_lower_bound": null,
+        "peak_memory_bound": null,
+        "uncertainty_interval": null,
+        "eligible_for_attack_bound_curve": false
+      },
+      "comparison_status": "not-yet-normalized-to-bit-ram-or-half-success",
+      "best_known_gap_bits": null
+    }
+  ],
+  "checks": {
+    "published_table_rows": 5,
+    "unit_root_fibres": 1872,
+    "square_roots_checked": 7488,
+    "synthetic_budget_cases": 2
+  },
+  "source_sha256": {
+    "crucible/attack_models/rsa_nfs_reference.py": "2b91b2e21fac9faa467f4a1d6c8f6d62b73927c1ff126e762c1fc3f4f09f958f",
+    "scripts/check_rsa_nfs_reference.py": "e796f784756c7f11157eac3e0cc423a03974c9eecae7c1a262fb8cda3edd6b5d",
+    "crucible/rsa_v5.py": "264b079e27920fe385c0faece71aa1c6aed47ca836bfe6c212e7ccaa07d561a2"
+  },
+  "limits": [
+    "The reported core years are approximate; decimals reproduce a formula only.",
+    "A FLOP-equivalent is not an executed instruction count.",
+    "600 hardware gates per FLOP is not a proven bit-RAM work conversion.",
+    "Above 2048 bits this extends the report's method beyond its printed table.",
+    "The 2026 GPU reports do not supply a comparable bit-RAM re-anchoring.",
+    "No probability tail, complete storage account, or 5\u201310-bit guarantee is supplied.",
+    "Synthetic lemma checks neither instantiate nor verify the GNFS premises."
+  ]
+}

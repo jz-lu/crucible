@@ -1,0 +1,36 @@
+{
+  "format": "crucible-compact-valuation-sieve-v1",
+  "checks": {
+    "polynomial_cases": 1524,
+    "integer_valuations": 212490,
+    "homogeneous_valuations": 59472,
+    "line_cases": 360,
+    "explicit_root_failure": true,
+    "largest_integer_action_fraction": 0.2857142857142857,
+    "local_multiplicity_degree_cases": 1686,
+    "bit_executed_line_records": 1440,
+    "maximum_line_budget_fraction": 0.6724754244861484
+  },
+  "compressed_example": {
+    "polynomial": "X^2",
+    "prime": 2,
+    "cap": 40,
+    "roots_modulo_p_to_cap": 1048576,
+    "weighted_records": 20,
+    "record_bound": 80
+  },
+  "source_sha256": {
+    "crucible/attack_models/ram_valuation_sieve.py": "a02c996537374d1408d1c65f667acc435ea25dd7aaae7f0d68ebf0f7739d63f3",
+    "scripts/check_ram_valuation_sieve.py": "1dc17a5f6d1f3374a8560e640cb1cee751eea4bf33faadde78d408542d82fe67",
+    "scripts/check_ram_sieve.py": "36e848d39cc50a53cd7705fa1e17097742d597a3bfa422cbd3d6ec4d804d4578",
+    "crucible/attack_models/ram_poly_roots.py": "5bf15195544d17156aba51f84ea046f6b8e0b62871f8199c1b48b4750e6b4884",
+    "crucible/attack_models/ram_sieve.py": "5234e69045c1908015d74ba2a03bb8df863319fe30e037e2a0c5414ddf9d8f26",
+    "crucible/attack_models/common.py": "0c1cefa286eaa540931c989ab1a6b6b3a1d9ba86d61dc2f6303d0f3925ef1393"
+  },
+  "limits": [
+    "Exact arithmetic witnesses corroborate, rather than replace, the proof.",
+    "No smoothness or relation-count assumption is used.",
+    "Prime generation and complete relation-search accounting are separate.",
+    "A separate bit interpreter checks the per-line normalization cost."
+  ]
+}

@@ -1,0 +1,160 @@
+## 14. Smaller coefficients with proved irreducibility and exceptional-prime scores
+
+The monic construction above is a useful baseline, but it needlessly restricts polynomial selection. Buhler–Lenstra–Pomerance, section 12, describe the general nonmonic homogeneous formulation and coefficients of size about N^(1/(d+1)). The following particular construction keeps those smaller scales while making irreducibility and the exceptional primes explicit. It is an additional RSA-specific design, not a claim of optimal polynomial selection or a new novelty result.
+
+### 14.1 A deterministic construction
+
+Let N be an n-bit integer coprime to 6, d>=2, and set
+
+\[
+h=\lfloor(n-1)/(d+1)\rfloor-2,\qquad A=3\cdot2^h.
+\]
+
+Require h>=2. Known factors 2 or 3 are checked first and can be returned immediately. Let r0=floor((N/A)^(1/d)), computed by an integer root of floor(N/A), and choose m as the largest even integer strictly below r0:
+
+\[
+m=2\lfloor(r0-1)/2\rfloor.
+\]
+
+Require m>=6d. Then m+1<=r0<=m+2 and
+
+\[
+A(m+1)^d\le N<A(m+3)^d.
+\]
+
+Put R=N-Am^d. Divide R by 3m, taking c0=R mod 3m and quotient Q. Expand Q in base m for d-2 digits b1,...,b_(d-2), leaving its final quotient b_(d-1) without a digit-size restriction. Set c_i=3b_i for 1<=i<=d-1 and c_d=A. Thus
+
+\[
+f(X)=\sum_{i=0}^d c_iX^i,\qquad f(m)=N.
+\]
+
+If c_(d-1) is even, replace it by c_(d-1)-3 and add 3m to c_(d-2). These two changes cancel at X=m. The subtraction is safe: before adjustment the lower-degree part at m is below 3m^(d-1), while R>=dA m^(d-1). Therefore c_(d-1)>dA-3, and since it is a multiple of 3 it is at least dA>=24.
+
+All coefficients remain nonnegative; c_(d-1) is now odd. The constant is odd because N is odd and 3m is even, and it is not divisible by 3 because N is not. When d=2 the adjustment changes c0 by the even multiple 3m, preserving both properties.
+
+### 14.2 Exact irreducibility and the modular derivative condition
+
+The reversed polynomial X^d f(1/X) has leading coefficient c0 not divisible by 3. Every other coefficient is divisible by 3, and its constant coefficient A is not divisible by 9. Eisenstein's criterion at 3 proves irreducibility over Q.
+
+For completeness, the relevant argument is elementary. The coefficient content is one: any common prime divisor would divide A, hence be 2 or 3, but c0 is coprime to 6. A factorization over Q would therefore give a factorization into positive-degree primitive integer polynomials. Their leading coefficients are units modulo 3. Reducing the product modulo 3 gives a nonzero multiple of X^d, so both reduced factors are monomials of positive degree. Both constant terms would be divisible by 3, making A divisible by 9, a contradiction. Reversal preserves reducibility since c0 and A are nonzero.
+
+There is also no need to assume the usual derivative condition. Positive coefficients give
+
+\[
+0<f'(m)\le d f(m)/m=dN/m\le N/6.
+\]
+
+Compute gcd(f'(m),N). If it is one, the condition is verified. Otherwise it is a proper factor of N, since f'(m) is positive and smaller than N. Also gcd(A,N)=1 is already guaranteed by N being coprime to 6. These checks meet the polynomial/common-root prerequisites; they do not settle relation yield or square-root recovery.
+
+### 14.3 Coefficient and norm envelopes
+
+The penultimate coefficient is bounded before adjustment by
+
+\[
+c_{d-1}<{A[(m+3)^d-m^d]\over m^{d-1}}
+\le3dA(1+3/m)^{d-1}<6dA.
+\]
+
+The last inequality follows by bounding the binomial expansion by the geometric sum of powers of 1/2, using m>=6d. Adjustment only decreases this coefficient. Each other lower coefficient is below 3m, except the one increased by 3m, which is below 6m. Consequently, with C=sum c_i,
+
+\[
+C<(6d+1)A+3dm.
+\]
+
+The executable capacity uses a sharper entirely integer envelope. Compute m_- and m_+ by the same even-root rule at N=2^(n-1) and N=2^n-1. Every target's m lies between them. The positive binomial expansion shows that
+A[(m+3)^d-m^d]/m^(d-1) decreases with m. Thus a uniform penultimate cap is the largest multiple of 3 no larger than
+
+\[
+\left\lceil{A[(m_-+3)^d-m_-^d]\over m_-^{d-1}}\right\rceil-1.
+\]
+
+Call it P. Use max(A,P,6m_+-1) for individual coefficients and C_*=A+P+3dm_+-1 for their sum. These are public capacity constants, not target-specific advice.
+
+For U=L=2^ell and a,b in [L,2L), the rational value a-bm is negative and
+
+\[
+(m-2)L+1\le|a-bm|\le(2m-1)L-m,
+\]
+\[
+CL^d\le F(a,b)=b^df(a/b)\le C(2L-1)^d.
+\]
+
+Use m_-,m_+ to enclose the rational interval uniformly. Use the target's ACTUAL C for the algebraic threshold; C_* is only its upper capacity. The within-target algebraic ratio remains below 2^d, so the earlier integer threshold proof applies with the same sufficient margin G(beta-d)>=T_A+1 and positive-threshold check G(h+1+d ell)>T_A.
+
+For n=3072,d=9,L=B=2^70,G=32, h=305 and the individual coefficient capacity is 312 bits. The rational and homogeneous algebraic capacities are respectively **379 and 952 bits**, versus 413 and 985 for the monic baseline. Scores still fit 14 and 15 bits. Smaller norms may improve yield; they do not by themselves prove how many smooth pairs occur.
+
+### 14.4 The nonmonic norm and its integral model
+
+This distinction must not be suppressed: if f(alpha)=0, then
+
+\[
+\operatorname{Norm}(a-b\alpha)=F(a,b)/A.
+\]
+
+It is F, the integer homogeneous numerator, that the sieve factors. For beta=A alpha, the polynomial
+
+\[
+g(X)=A^{d-1}f(X/A)
+=X^d+\sum_{i=0}^{d-1}c_iA^{d-1-i}X^i
+\]
+
+is monic integral and irreducible. It satisfies g(Am)=A^(d-1)N and gives the required map beta -> Am modulo N. Its integral element Aa-b beta has norm A^(d-1)F(a,b). Since A has only the factors 2 and 3, this known normalization does not change B-smoothness for B>=4. It still matters for ideal labels, product parity and square-root arithmetic; those are not free consequences of a small score.
+
+### 14.5 Exceptional primes without a general projective-root routine
+
+Require h>ell. For a primitive pair and a prime p dividing b, the ordinary a/b chart is unavailable. If p does not divide A, however, F(a,b)=A a^d modulo p is a unit. Only 2 and 3 need more work.
+
+For 3 dividing b and gcd(a,b)=1, the term A a^d has 3-adic valuation one. Every other term has valuation at least two: c_i is divisible by 3 for i>=1, and the remaining term c0 b^d has d>=2 factors of 3. Hence v_3(F)=1. When 3 does not divide b, F=c0 b^d modulo 3 is a unit, so v_3(F)=0.
+
+If b is even, put s=v_2(b). Since L<=b<2L, 1<=s<=ell<h. For a primitive pair a is odd. The term c_(d-1)a^(d-1)b has valuation exactly s because c_(d-1) is odd. The leading term has valuation h>s, and every remaining term contains at least b^2 and has valuation at least 2s. Thus v_2(F)=s exactly.
+
+When a pair is not primitive these same contributions remain lower bounds: v_3(F)>=1 if 3|b and v_2(F)>=v_2(b) if 2|b. Therefore the deterministic line bonus
+
+\[
+z_{\rm bonus}(b)=Gv_2(b)+[3\mid b]\lfloor G\log_2 3\rfloor
+\]
+
+completes every primitive score while only undercounting other scores. Forward covers continue to skip p|b. At p=3 the forward polynomial is a nonzero constant modulo 3 and has no root, so there is no double counting. At p=2, odd b still uses the ordinary cover. Every f is primitive modulo every prime, since its integer coefficient content is one.
+
+### 14.6 Finite construction and screening cost
+
+The implementation has an explicit strategy switch; it does not accept arbitrary purported coefficient capacities as proved bounds. Let w0=n+d+h+8 and c=bitlength(m_+). Binary search for the integer root uses at most c+1 trials, each charged
+
+\[
+d[\operatorname{MUL}(w0)+\operatorname{LOOP}(w0)]
++4\operatorname{ADD}(w0)+2\operatorname{MUX}(w0)+\operatorname{LOOP}(w0).
+\]
+
+Add
+
+\[
+(4d+16)\operatorname{MUL}(w0)
++(2n+2d+16)\operatorname{DIVMOD}(w0)
++256(d+1)(w0+1)+64(n+w0+1).
+\]
+
+This covers initial small-factor checks, division by A, forming the remainder, extracting/scaling digits, the parity adjustment, derivative evaluation, transfers and control. Euclidean gcd has at most 2n+2 divisions by the same two-step remainder-halving argument. All powers/products fit w0 bits or its reusable double-width multiplication temporary. Existing setup storage allowances dominate these constant-number polynomial registers.
+
+All preceding cover and event bounds now use the new proved coefficient and norm capacities. Add one algebraic progression of step 1 and weight z_bonus on each line. Reserve L additional hits and L weighted step bits per line; it is harmless to charge even a zero bonus. With w=ell+1, score width s and record-counter width u, preparation costs at most
+
+\[
+\operatorname{DIVMOD}(w)+\operatorname{MUL}(s)
++2\operatorname{ADD}(s)+128(w+s+u+1).
+\]
+
+This pays a trailing-zero scan, reduction of b modulo 3, scaling and adding the weights, descriptor writes and control. The bonus and all partial sums are nonnegative undercounts of the full score, so the old no-overflow argument remains valid. The extra descriptor's kernel work and storage are included.
+
+For the same 3072-bit box B=L=2^70, this gives log2 screening work **154.39435** and log2 storage **84.76925**; root failure is below 2^-43.00. The work is essentially unchanged from the event-stream baseline because the score widths are unchanged. The advantage is smaller values to smooth, plus proved irreducibility.
+
+Two smaller-capacity examples are also recorded: B=L=2^68 gives log2 work **150.37884**, and B=2^68,L=2^69 gives **152.27136**. These are NOT demonstrated attack improvements: shrinking a box changes its cost, but sufficient relation yield has not been established for either example.
+
+### 14.7 Checks and remaining obligations
+
+Run:
+
+    python scripts/check_rsa_nfs_polynomial.py --check docs/evidence/rsa-nfs-polynomial-20261201.json
+    python scripts/check_rsa_nfs_small_polynomial_screen.py --check docs/evidence/rsa-nfs-small-polynomial-screen-20261201.json
+
+The construction witness checks 185 polynomials, including both parity-adjustment branches and 3072-bit capacity substitutions. It verifies 18,040 primitive and 10,600 nonprimitive pairs, the integral-model norm identity, derivative conditions and 11 genuine early factors. The end-to-end score witness checks 22 boxes: exact scores on 312 primitive pairs, undercounts on 232 others, 835 streamed events, and both exceptional-prime branches.
+
+The original monic stage results were separately recomputed and remained identical apart from refreshed source hashes. No full-size sieve or factorization was run. The proof is an ordinary mathematical derivation with executable witnesses, not independent review or a proof-assistant certificate. Finite relation yield, relation processing, the complete solver and square-root recovery remain necessary.

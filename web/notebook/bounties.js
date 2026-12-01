@@ -55,6 +55,7 @@
     const titleRow = el('div', 'bty-title-row'); titleRow.append(title);
     const headingActions = el('div', 'bty-heading-actions'), allowanceNode = el('span', 'bty-allowance');
     const propose = button('Propose a bounty', () => change({compose: true, id: ''}, 'bounty-title'), 'nb-button nb-primary');
+    propose.setAttribute('data-bounty-propose','');
     headingActions.append(allowanceNode, propose); heading.append(titleRow, headingActions);
     const notice = el('div', 'bty-notice'); notice.setAttribute('role', 'status');
     const board = el('section'), listHeading = el('div', 'bty-list-heading'), count = el('span', 'bty-count');
@@ -117,6 +118,10 @@
       else control.removeAttribute('title');
     }
     function updateAllowanceActions() {
+      // Read-only tour copy uses the same current terms as the real controls.
+      for (const [name,value] of Object.entries({monthlyUnits:policy?.monthly_units,boostPoints:policy?.points_per_boost,boostCost:policy?.boost_cost_units,proposalCost:policy?.proposal_cost_units})) {
+        allowanceNode.dataset[name] = policy?.status === 'ready' && Number.isSafeInteger(value) && value > 0 ? String(value) : '';
+      }
       setAllowanceDisabled(propose, lacksAllowance(policy?.proposal_cost_units));
       root.querySelectorAll('[data-boost-task]').forEach(control => {
         const key = 'boost:' + control.dataset.boostTask;
@@ -588,7 +593,7 @@
     }
     function contributionForm(task) {
       const key = 'contribute:' + task.id;
-      const draft = draftFor(key, {sources: [], explanation: ''}), form = el('form', 'nb-form bty-form');
+      const draft = draftFor(key, {sources: [], explanation: ''}), form = el('form', 'nb-form bty-form bty-contribution-form');
       form.append(sourceNotePicker(form, draft, key, {solution: true}));
       const fields = {explanation: field('What does it establish?', 'contribution-explanation', draft.values.explanation, {rows: 4, max: 6000})};
       attachForm(form, fields, draft, key);
@@ -673,7 +678,10 @@
         if (task.capabilities.edit) actions.append(button('Edit draft', () => change({compose: true}, 'bounty-title')));
         if (task.capabilities.request_admission) actions.append(actionButton('Submit for review', 'admission', () => { void beginAction('admission'); }));
         if (task.capabilities.boost) actions.append(actionButton('Boost this bounty', 'boost', () => { void beginAction('boost'); }, 'nb-button nb-primary'));
-        if (task.capabilities.submit) actions.append(button('Submit a solution', () => change({detail: 'contribute'}, 'contribution-note'), 'nb-link'));
+        if (task.capabilities.submit) {
+          const submit = button('Submit a solution', () => change({detail: 'contribute'}, 'contribution-note'), 'nb-link');
+          submit.setAttribute('data-bounty-submit',''); actions.append(submit);
+        }
         if (task.capabilities.withdraw) actions.append(actionButton('Withdraw proposal', 'withdraw', () => showAction({bounty: task}, 'withdraw'), 'nb-link'));
         body.append(actions);
         if (action) {

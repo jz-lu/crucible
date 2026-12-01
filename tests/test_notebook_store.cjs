@@ -79,6 +79,20 @@ test('minimal prose content needs no theorem taxonomy, structured game, or proof
   assert.equal(record.revisions[0].kind, undefined);
 });
 
+test('long research bodies survive portable validation within the text ceiling', () => {
+  const snapshot = Store.clone(Seed);
+  const prefix = '# Complete argument\n\n';
+  const body = prefix + 'x'.repeat(120000 - prefix.length);
+  snapshot.notes[0].revisions[0].body = body;
+  const {store} = fixture({...Store.clone(Seed), notes:[], views:[]});
+  const imported = store.importJSON(JSON.stringify(snapshot));
+  assert.equal(imported.notes[0].revisions[0].body, body);
+  assert.equal(JSON.parse(store.exportJSON()).notes[0].revisions[0].body, body);
+  assert.equal(Store.markdownHeadings(body)[0].title, 'Complete argument');
+  snapshot.notes[0].revisions[0].body += 'y';
+  assert.throws(() => Store.validateSnapshot(snapshot), /too long|bounded text/);
+});
+
 test('canonical conclusion references survive portable validation without a second prose authority', () => {
   const snapshot=Store.clone(Seed),revision=snapshot.notes[0].revisions[0];
   revision.statements=[{id:'claim',label:'S-1',title:'A statement',definition:'The exact scoped proposition.'}];

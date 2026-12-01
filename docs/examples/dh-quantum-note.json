@@ -1,0 +1,156 @@
+{
+  "title": "A quantum attack on finite-field Diffie–Hellman",
+  "claim": "An explicit quantum shared-secret recovery attack with bounded logical resources and success above one half.",
+  "conditions": "",
+  "body": "## Scope and claim\n\nThis follow-up specifies a complete quantum attack on the [construction](/#notebook?note=191cecbb-58a3-4d9f-af15-711535f35b32&revision=10&sha256=8eea9c46e97e57e8c6c33344dc08a858e23e50a24eb017612639afd01221ce6d). It uses the exact logical Clifford+Toffoli model and separately charged classical bit-RAM algorithms in the [shared resource note](/#notebook?note=c2007c98-4008-40a1-9165-3f4df2deb958&revision=1&sha256=cb271a867e8ff5dd7cac35f335675d5e5fefe27d00a58a688e4a7a763843e510). The claim is a finite upper bound for one honest challenge, not the best known attack, a security lower bound or a physical-runtime estimate.\n\nFor every valid release-7 configuration, success is at least **5/8**. Certified prime group facts are sufficient; no discrete-log or hash-hardness premise is used. The actual short exponent interval is not exploited by this general subgroup attack.\n\n## Reused circuit results\n\nThe exact shared passages are:\n\n- [Computation model](/#notebook?note=c2007c98-4008-40a1-9165-3f4df2deb958&revision=1&sha256=cb271a867e8ff5dd7cac35f335675d5e5fefe27d00a58a688e4a7a763843e510&passage=p1-b-5-32)\n- [Clean arithmetic on valid residues](/#notebook?note=c2007c98-4008-40a1-9165-3f4df2deb958&revision=1&sha256=cb271a867e8ff5dd7cac35f335675d5e5fefe27d00a58a688e4a7a763843e510&passage=p1-b-33-98)\n- [Preparing a reusable phase gradient](/#notebook?note=c2007c98-4008-40a1-9165-3f4df2deb958&revision=1&sha256=cb271a867e8ff5dd7cac35f335675d5e5fefe27d00a58a688e4a7a763843e510&passage=p1-b-99-167)\n- [Fourier precision and reconstruction](/#notebook?note=c2007c98-4008-40a1-9165-3f4df2deb958&revision=1&sha256=cb271a867e8ff5dd7cac35f335675d5e5fefe27d00a58a688e4a7a763843e510&passage=p1-b-168-222)\n\nFor an n-bit modulus, a controlled modular multiplication uses at most `16n^2+9n` Toffolis, `32n^2+6n` CNOTs, `16n^2` X gates and `4n+4` qubits including its control. Its workspace is clean on the invariant valid-residue subspace. A retained dyadic Fourier phase uses at most `2b+2` Toffolis and `6b` CNOTs. A good reusable b-bit phase gradient is prepared with probability at least `63/64`, with all eight bounded preparation attempts charged. The two Fourier estimates are jointly accurate with conditional probability at least `31/32`. These are proved circuit/controller statements, not extra unproved hardness assumptions.\n\n## DH recovery and finite success\n\nFor certified prime subgroup order q, define\n\n```text\n|psi_k> = q^(-1/2) sum_j exp(-2*pi*i*k*j/q)|g^j>.\n```\n\nMultiplication by g has phase k/q; multiplication by y=g^x has phase kx/q.\nThe initial group register |1> is a uniform superposition of these q common\neigenstates. Use the SAME group register for both phase estimations. Conditional\non its latent k, the two phase measurements concern that same k; an independently\nreset register would invalidate the argument. These two multiplication operators\ncommute, so the mixture argument is exact.\n\nRound q times each measured phase modulo q. On the good Fourier event this\ngives k and kx mod q. If k!=0, invert k modulo q to recover x mod q. Verify\ng^x=y, compute c^x from the encapsulation c, and apply the exact construction's\ntranscript KDF. All actual secret exponents are below q, so the residue is the\noriginal exponent. Verification failure or k=0 returns failure; no retry is\nhidden in the count. The shorter declared exponent interval is not exploited.\n\nSince q>=3, the nonzero-index probability is at least 2/3. The resource\npreparation is independent of the target group index; the Fourier accuracy\nbound holds for every index. Success is at least\n\n```text\n(63/64)*(2/3)*(31/32) = 651/1024 > 5/8 > 1/2.\n```\n\nNo conjecture about discrete logarithms, hash inversion or quantum hardness is\nused in this attack theorem. Certified group validity and the ideal computation\nmodel are its explicit scope. The exact transcript framing remains charged.\n\n## Exact resource substitution\n\nUse the shared [simultaneous resource census](/#notebook?note=c2007c98-4008-40a1-9165-3f4df2deb958&revision=1&sha256=cb271a867e8ff5dd7cac35f335675d5e5fefe27d00a58a688e4a7a763843e510&passage=p1-b-223-259) and [classical controller and memory bounds](/#notebook?note=c2007c98-4008-40a1-9165-3f4df2deb958&revision=1&sha256=cb271a867e8ff5dd7cac35f335675d5e5fefe27d00a58a688e4a7a763843e510&passage=p1-b-260-326).\n\nHere n=bit_length(p), m=bit_length(q), t=m+8, o=2, T=2t, R=1 and u=1. The two estimations use the SAME group register and hence the same eigenindex. The field width, subgroup width and secret-exponent interval are different quantities.\n\nThe KDF charge includes the exact v7 domain string, seven four-byte lengths, profile identifier and six fixed-width field integers. This is a computation of the known hash input after recovering the secret exponent, not a hash-inversion attack.\n\n| Stage | Logical Toffolis (upper bound) | Logical qubits | Classical bit operations (upper bound) |\n| --- | ---: | ---: | ---: |\n| 1 | 101124352 | 204 | 4757104360760 |\n| 10 | 155596380 | 652 | 15612957820147 |\n| 25 | 5271001884 | 3438 | 1024494538389034 |\n| 50 | 466837136652 | 15410 | 101203905638727824 |\n\nAt stage 50 this gives **466,837,136,652 logical Toffolis** and **15,410 logical qubits**. The first, excessively padded account used about 4.048e17 Toffolis. The new algorithm reduces that count by about 867,000 times, principally by efficient phase estimation and reusable linear-space arithmetic.\n\n## Reproduction and interpretation\n\nThe frozen catalogue identifies all 50 configurations by their complete manifest hashes, algorithm, model and source identities. It also contains separate historical RSA-release-4 rows. The account is regenerated offline:\n\n```sh\npython scripts/check_quantum_efficient.py --check docs/evidence/dh-rsa-quantum-phase-kickback-20261130.json\npython -m pytest -q tests/test_quantum_attack_accounts.py tests/test_quantum_efficient.py\n```\n\nSmall arithmetic, Fourier and reconstruction checks support the implementation; the general claim rests on the derivation. No large quantum attack was run, and independent scientific review is still outstanding. Prior exact note revisions and first-baseline evidence are retained.\n\nThe early points are relatively flat because this attack pays a fixed-size state-preparation overhead. That is not evidence of resistance to cheaper quantum or classical attacks. The figure plots this identified algorithm, not a minimum over all attacks.\n\n## Attribution and further improvements\n\nThe discrete-log recovery method is established Shor/Kitaev phase estimation. Arithmetic and Fourier ingredients are attributed in the shared note; the finite counts and complete success budget are derived here. Gidney–Ekerå provides a much more efficient finite-field comparison. Short-exponent methods may further exploit the actual secret interval, and windowed arithmetic can reduce the multiplication cost. An elliptic-curve gate count is not a like-for-like benchmark for this finite-field construction.\n",
+  "sections": [
+    {
+      "id": "question",
+      "title": "What this attack shows",
+      "body": "The Diffie–Hellman construction hides a private exponent behind public group elements. This follow-up asks **how much work one explicit quantum attack needs to recover the shared secret**. It specifies an attack that succeeds more than half the time within a finite budget.\n\nThe curve is an **upper bound for this attack**, not a claim that cheaper attacks are impossible. It counts logical operations, without physical error-correction overhead.\n\n[(Technical details)](#scope-and-claim)"
+    },
+    {
+      "id": "idea",
+      "title": "Find the hidden exponent",
+      "body": "The recipient publishes $y=g^x$ and keeps $x$ private. Multiplication by $g$ cycles through the group; multiplication by $y$ has a related action. **Phase estimation** extracts information about these two actions. Measuring them on the same quantum register gives two values whose relationship reveals $x$.\n\nOnce $x$ is known, computing the shared group element and the scheme's ordinary key-derivation hash finishes the attack. No hash-inversion conjecture is needed.\n\n[(Technical details)](#dh-recovery-and-finite-success)"
+    },
+    {
+      "id": "resources",
+      "title": "Read the quantum curve",
+      "body": "The vertical axis counts **logical Toffoli gates**, a conventional resource for quantum arithmetic. An increase of one on the logarithmic scale means twice as many gates. Other gates, qubits, classical work and memory are recorded in the full account.\n\nThe [shared resource note](/#notebook?note=c2007c98-4008-40a1-9165-3f4df2deb958&revision=1&sha256=cb271a867e8ff5dd7cac35f335675d5e5fefe27d00a58a688e4a7a763843e510) explains how multiplication, temporary workspace and measurement precision are paid for. These costs are built from explicit operations rather than assuming an arithmetic oracle. They do not predict physical qubits or elapsed time.\n\n[(Technical details)](#exact-resource-substitution)"
+    },
+    {
+      "id": "guarantee",
+      "title": "What the bound includes",
+      "body": "The single bounded attack succeeds with probability at least $5/8$ on a valid honest challenge. Its proof includes state-preparation failure and inaccurate measurements. The group facts needed for correctness are certified by the construction.\n\nSmall executable checks support the circuit and accounting. The general result comes from the mathematical derivation, which remains a candidate for independent review.\n\n[(Technical details)](#reproduction-and-interpretation)"
+    }
+  ],
+  "statements": [],
+  "arguments": [
+    {
+      "id": "quantum-recovery",
+      "title": "A quantum attack on finite-field Diffie–Hellman",
+      "conclusion": "Complete shared-secret recovery with at least 50% success within the simultaneous logical-gate, qubit, classical-work and memory bounds in this exact note and account.",
+      "conclusion_statement": null,
+      "scope": "One fresh honest instance of this exact release in the declared ideal logical Clifford+Toffoli model. An upper bound, not the best known attack or a physical-runtime prediction.",
+      "status": "unconditional",
+      "section_id": "question",
+      "dependencies": []
+    }
+  ],
+  "tags": [
+    "literature",
+    "quantum algorithms",
+    "ai-written"
+  ],
+  "kind": "research-note",
+  "references": [
+    {
+      "title": "Exact construction note",
+      "url": "/#notebook?note=191cecbb-58a3-4d9f-af15-711535f35b32&revision=10&sha256=8eea9c46e97e57e8c6c33344dc08a858e23e50a24eb017612639afd01221ce6d",
+      "relation": "extends",
+      "scope": "The exact construction, encoding, KDF and validity conditions."
+    },
+    {
+      "title": "Logical resources for quantum recovery attacks",
+      "url": "/#notebook?note=c2007c98-4008-40a1-9165-3f4df2deb958&revision=1&sha256=cb271a867e8ff5dd7cac35f335675d5e5fefe27d00a58a688e4a7a763843e510",
+      "relation": "uses",
+      "scope": "Exact reusable circuit and classical-control lemmas; individual passages linked in Research details."
+    },
+    {
+      "title": "Kitaev (1995), Sections 2–4: reversible computation and eigenvalue measurement",
+      "url": "https://arxiv.org/abs/quant-ph/9511026v1",
+      "relation": "cites",
+      "scope": "Established algorithm or circuit family; this note supplies its own finite constants and proof."
+    },
+    {
+      "title": "Shor (1996), Sections 3–5: reversible arithmetic and factoring reduction",
+      "url": "https://arxiv.org/abs/quant-ph/9508027v2",
+      "relation": "cites",
+      "scope": "Established algorithm or circuit family; this note supplies its own finite constants and proof."
+    },
+    {
+      "title": "Hoeffding (1963), Theorem 2: sums of independent bounded variables",
+      "url": "https://doi.org/10.1080/01621459.1963.10500830",
+      "relation": "cites",
+      "scope": "Established algorithm or circuit family; this note supplies its own finite constants and proof."
+    },
+    {
+      "title": "Cuccaro et al. (2004): MAJ/UMA ripple addition",
+      "url": "https://arxiv.org/abs/quant-ph/0410184v1",
+      "relation": "cites",
+      "scope": "Established algorithm or circuit family; this note supplies its own finite constants and proof."
+    },
+    {
+      "title": "Cleve et al. (1997): phase estimation and phase kickback",
+      "url": "https://arxiv.org/abs/quant-ph/9708016v1",
+      "relation": "cites",
+      "scope": "Established algorithm or circuit family; this note supplies its own finite constants and proof."
+    },
+    {
+      "title": "Barenco et al. (1996): approximate quantum Fourier transforms",
+      "url": "https://arxiv.org/abs/quant-ph/9601018v1",
+      "relation": "cites",
+      "scope": "Established algorithm or circuit family; this note supplies its own finite constants and proof."
+    },
+    {
+      "title": "Gidney–Ekerå (2021), optimized logical resource estimates",
+      "url": "https://arxiv.org/abs/1905.09749v3",
+      "relation": "compares",
+      "scope": "Approximate comparison only; its tabulated Toffoli counts omit retry effects. Not the source of our finite bounds."
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "crucible/attack_models/quantum_efficient.py",
+      "sha256": "bea6f9268c55cc616fb22cf3704bf3e25e0a7b1c7fc9c96f769b25852a117f47"
+    },
+    {
+      "path": "crucible/attack_models/quantum_inplace.py",
+      "sha256": "dae05a935376477f3f86f922a6b63c710bb0b98783f4d489b64ce255511a3324"
+    },
+    {
+      "path": "crucible/attack_models/quantum.py",
+      "sha256": "5ef47401de645b2be42276e1b46515f3ad61063acda0f50e7d1bb9aa9d6fe486"
+    },
+    {
+      "path": "crucible/attack_models/quantum_arithmetic.py",
+      "sha256": "eb24e3adbd5d72576df40647253e05da77a5d5837fb536db70c944e33435f670"
+    },
+    {
+      "path": "crucible/attack_models/common.py",
+      "sha256": "0c1cefa286eaa540931c989ab1a6b6b3a1d9ba86d61dc2f6303d0f3925ef1393"
+    },
+    {
+      "path": "docs/quantum-phase-kickback-accounting.txt",
+      "sha256": "c3c37a51b32dfb867897d3573c88e6765e4f9258315c22263431f07afbaa273f"
+    },
+    {
+      "path": "scripts/check_quantum_efficient.py",
+      "sha256": "003d5a4a0836f8ca2ab864d5c8ff1de05f8041b2aca798da8aa9b30c03fb8361"
+    },
+    {
+      "path": "tests/test_quantum_efficient.py",
+      "sha256": "06697f1283db8c0f9524a7a6a0c17a3f164536009096449ad301ae0ae40fd1af"
+    },
+    {
+      "path": "tests/test_quantum_attack_accounts.py",
+      "sha256": "c6a7f214c499e0d7ce76d090b3f466d281e159377770506c19bcc3368a448edd"
+    },
+    {
+      "path": "docs/evidence/dh-rsa-quantum-phase-kickback-20261130.json",
+      "sha256": "97d62eb1b1e437eed3fab527000cc34c0ff4d33dec0e307b6f22a1a0bd1e6a45"
+    }
+  ],
+  "extensions": {
+    "scheme_context": {
+      "scheme_id": "teaching-dh-kem",
+      "version": "7"
+    },
+    "draft": "quantum-followup-20261130",
+    "authoring": "AI-written; local candidate, not independent scientific approval.",
+    "computation_model_id": "logical-clifford-toffoli-v1",
+    "curve_status": "candidate-not-adopted",
+    "quantum_analysis_sha256": "543a86a3ca99e5f6370c6f8b0c4e521d1312a71a68e55361fd5db1008ae8f601"
+  }
+}

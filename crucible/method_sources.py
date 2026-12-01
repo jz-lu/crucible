@@ -21,6 +21,8 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from .db import Base, Challenge, Method, Submission, User
 from .schemas import Input
+from .submission_records import integrity_conditions
+from .attack_recipes import RECIPE_PATH, parse_recipe
 
 MAX_FILE_BYTES = 256 * 1024
 MAX_TOTAL_BYTES = 1024 * 1024
@@ -90,6 +92,9 @@ class SourceBundle(Input):
             raise ValueError("A source file cannot also be a directory.")
         if sum(len(item.content.encode("utf-8")) for item in self.files) > MAX_TOTAL_BYTES:
             raise ValueError("The complete source snapshot must be at most 1 MiB.")
+        recipe = next((item for item in self.files if item.path == RECIPE_PATH), None)
+        if recipe is not None:
+            parse_recipe(recipe.content, {item.path for item in self.files})
         return self
 
 
@@ -112,12 +117,9 @@ def source_descriptor(session, method_id):
 
 
 def _is_published(session, method):
-    return session.scalar(select(Submission.id).join(Challenge, Challenge.id == Submission.challenge_id).where(
-        Submission.method_id == method.id, Submission.user_id == method.user_id,
-        Submission.user_id == Challenge.user_id, Submission.profile_id == Challenge.profile_id,
-        Submission.scheme_version == Challenge.scheme_version,
-        Submission.round_id == Challenge.round_id, Challenge.correctness_passed.is_(True),
-        Submission.received_at >= Challenge.issued_at, Submission.received_at < Challenge.ends_at,
+    return session.scalar(select(Submission.id).join(Challenge, Challenge.id == Submission.challenge_id)
+        .join(Method, Method.id == Submission.method_id).where(
+        Submission.method_id == method.id, *integrity_conditions(),
         Submission.correct.is_(True)).limit(1)) is not None
 
 

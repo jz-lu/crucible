@@ -8,6 +8,139 @@ unfinished. Existing parameters, legacy references and scores are unchanged.
 The implementation plots a sufficient work budget W with success >=1/2; it does
 not claim the optimized minimum C_50 discussed below.
 
+Current scientific requirement — clarified 30 November 2026
+
+This requirement supersedes any suggestion below that labelling a heuristic
+prediction is sufficient to admit it to the attack-bound chart. Unproved
+premises are allowed; an unproved inference from those premises to the plotted
+number is not. An ordinary research note may still discuss estimates, failed
+arguments and incomplete analyses without qualifying for a numerical curve.
+
+For each covered configuration, the supporting note must specify an attack A,
+its actual input distribution and game, a computation model, resource budgets
+W and M, and precise premises H_1,...,H_k. It must give a rigorous derivation
+that, under those premises, A recovers the complete shared key with probability
+at least 1/2 within W operations and M stored bits. Stronger success statements
+are welcome. Every operation and stopping rule must be covered; an expected
+cost does not become a bounded budget without a justified tail/stopping argument.
+The plotted log2(W) is a presentation of that result, not an independent claim.
+
+Premises may concern a subroutine's cost, success, rank, distribution or other
+unproved property. Give their quantitative scope and exact note locations so
+they can be challenged separately. They must be independently assessable, not
+the circular premise that the final curve is correct. Separate the theorem
+conditional on the premises from evidence for those premises.
+
+The user further clarified that heuristic assumptions are permitted but are a
+sacrifice: use one only when needed, after attempting a derivation or a weaker
+premise. Explain why it is needed, its exact quantitative role, evidence for
+it, and sensitivity of the final budget to it. A rigorous conditional estimate
+is an intended outcome; lack of an unconditional GNFS theorem is not by itself
+a reason to stop. Do not replace routine operation counting with an assumption
+for convenience, or confuse a hardware-calibrated proxy with a gate program.
+
+Concrete plotted numbers require concrete bounds. Asymptotic notation with
+unspecified constants, a calibrated exponent, small-instance extrapolation or
+an estimator's output is insufficient by itself. Derive any finite-parameter
+conversion, success amplification, preprocessing charge and memory account.
+Reproduction must preserve the exact formula, source and inputs. Tests support
+the derivation; passing tests or reproducing a formula does not prove it.
+
+The technical record should permit checking and extension without requiring
+the reviewer to reconstruct an unspecified algorithm. Give the precise inputs,
+preconditions, pseudocode, invariants, finite constants, control/address charges
+and live-storage allocation. Standard lemmas may be cited with their applicable
+hypotheses; reusable elementary accounts may live in a pinned shared appendix.
+Keep the human explanation concise. The details need not repeat textbook
+material, but local constants and implementation-specific claims must be
+derived rather than delegated to the reader or disguised as assumptions.
+
+This standard applies to classical and quantum curves. Quantum work needs its
+own explicit computation model; it must not be relabelled classical bit-RAM.
+Ordinary mathematical proofs are acceptable; machine-checked formalization is
+not required. Imported literature can supply proofs, but the source theorem,
+hypotheses, constants and applicability to the registered configuration must be
+identified. A missing result stays missing rather than being interpolated.
+
+Enforcement boundary: current code checks identities, account consistency and
+scoped dependencies. It is not a mathematical proof checker. Scientific review
+must establish the derivation before curve adoption; an approved publication,
+a populated argument field or a source hash is not that review. Existing curves
+are not retroactively certified by this policy. The remaining cross-scheme audit
+must distinguish rigorous conditional accounts from still-incomplete ones.
+
+Competitive-estimate quality target — 30 November 2026
+
+The user additionally wants the displayed estimates to approach the best known
+applicable attacks: preferably within 5 bits, with 10 bits as a review threshold.
+These mean factors of 32 and 1024 in work, not percentages or orders of magnitude.
+The user explicitly allows reporting when the target cannot be justified. Treat
+these as research quality targets, not an invented numerical guarantee or a
+reason to weaken the derivation requirements above.
+
+Compare the same exact construction/distribution, recovery game, success level,
+computation model, memory conditions and setup/amortization convention. Identify
+the dated attack set and use its smallest supported normalized cost. Explain
+5–10-bit slack. A larger gap belongs as a baseline, not a headline competitive
+estimate. A lower candidate cost also needs review for an improvement or model
+mismatch. Unresolved conversions or uncertainties are "not yet comparable";
+closeness to NIST categories or a leading asymptotic exponent does not pass.
+Preserve uncertainty intervals; do not test only a convenient midpoint.
+
+This is not yet an automated admission rule, and no existing curve is certified
+by this text. The separate RSA draft and reproducible review are
+docs/examples/rsa-estimate-review-note.json and
+docs/evidence/rsa-estimate-review-20261130.json. They identify the current
+classical RSA gap without inventing a replacement finite bit-RAM bound.
+For quantum work, this stricter bit-based target replaces the older working
+"five orders of magnitude" target; models and success normalization stay separate.
+
+Model suitability and reusable intermediate results — 30 November 2026
+
+Latest clarification: the objective is to reduce RSA and other substantially
+inflated COMPLETE attack estimates, rigorizing them as far as possible. The
+multiplication example concerned unwanted asymptotic modelling overhead; it was
+not a request to prioritize multiplication optimization. Further intermediate
+work should resolve a specific obstacle in a competitive attack account.
+
+RSA is the agreed proof of concept. Build a collection of linked notes toward
+its complete bound, separating a note only for a useful reusable component.
+Keep RSA-specific phase accounting and assumptions together when splitting
+them would not add modular value. Longer individual notes are acceptable.
+The user permits a better justified, more flexible model if the present model
+cannot track efficient attacks sufficiently closely. Evaluate concrete mapped
+algorithms and overhead before changing machine semantics or counting units.
+
+The user clarified that unavoidable large losses introduced by the model are
+a reason to reconsider it now, not to tolerate permanently inflated estimates.
+Distinguish instruction semantics from an algorithm choice, a loose upper bound,
+a compiler/interpreter simulation cost and a change of units. In particular,
+common.py's quadratic multiplication/division accounts are replaceable
+algorithms, not lower bounds imposed by its Boolean and random-access rules.
+Do not introduce a full-memory scan when the specified machine permits direct
+access. Conversely, counting a wide word multiply as one operation is a
+different unit, not evidence that bit accounting has an artificial loss.
+
+The user explicitly permits separate reusable notes establishing intermediate
+RAM results when useful to attack analyses. Keep each lemma's scope precise,
+including work, storage, control and any compilation boundary. Prefer a small
+checked component to assuming away a missing finite account. Preserve original
+source/curve identities; using a new component requires a fresh complete account.
+The first such note is docs/examples/bit-multiplication-note.json. It establishes
+an explicit subquadratic fixed-register multiplication execution bound. It does
+not establish near-best-known complete attacks or a runtime-compiler budget.
+
+The revised RSA research note now reproduces a primary-source GNFS numerical
+reference for 23 configurations, states finite conditional phase/splitting
+lemmas, and includes a fresh eight-family attack-coverage audit. See
+docs/evidence/rsa-gnfs-reference-20261130.json and
+docs/evidence/classical-attack-coverage-20261130.json. FLOP-equivalents and the
+source's hardware-gate proxy are kept outside the bound catalogue. The concrete
+GNFS bit-RAM conversion, success/storage premises and 5–10-bit comparison remain
+unestablished. Do not interpret a conditional composition theorem as validation
+of the numerical premises. Sparse computation and direct memory access must not
+be replaced by dense elimination or full-memory scans merely for accounting.
+
 Human-facing meaning
 
 For each exact scheme configuration, ask how much work a specified attack needs

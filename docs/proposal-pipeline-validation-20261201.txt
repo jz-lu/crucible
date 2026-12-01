@@ -1,0 +1,196 @@
+CRUCIBLE — PROPOSAL AND REFERENCE-WORKER CHECKPOINT
+1 December 2026 · Local only; no database, live-site or admission changes
+
+Conclusion
+
+Use a precisely defined construction and parameter domain, with a finite reviewed
+service menu and a separate default stage route. An extensible family is valuable,
+but an infinite family is not an admission requirement. The settings offered today
+should not masquerade as the full mathematical domain. Conversely, a mathematical
+formula does not authorize execution at arbitrary input sizes.
+
+Our current endpoint implementations fit the proposed resource envelope in the
+local trials below. This does not settle the scientific qualifications of all
+current research releases. Keep the engineering result, the security assessment,
+and the correctness premises distinct.
+
+What was implemented
+
+In ../schemes-reproduction-20261130:
+
+- check-feasibility: rebuild a selected native implementation and run fresh,
+  bounded workers at the exact selected configuration. A parameter JSON can
+  select a valid tuple outside the displayed stage route.
+- audit-feasibility: inspect the saved source/configuration/build/limit bindings,
+  attempt schedule, agreement and exact encoding checks without execution.
+- Controls for timeout, child-process memory exhaustion, output overflow,
+  nonzero exit and network isolation. Unfinished/failing trials stay in evidence.
+- Native fixtures covering cheap-but-insecure, wrong key length, disagreeing
+  secrets and a ciphertext above the envelope. The insecure fixture passes
+  resources, deliberately demonstrating why feasibility cannot approve science.
+- Tampering controls: removed trial, weaker limit, incorrect length, substituted
+  executable and another admissible configuration. Recomputing a receipt digest
+  does not hide these consistency failures. This is not cryptographic attestation;
+  an invented internally consistent measurement still needs a trusted evaluator.
+- Maintained workflow instructions: docs/FEASIBILITY.md, linked from AUTHORING.md.
+
+In this website checkout:
+
+- Added previously omitted specification, machine-proposal, proposal-note,
+  proposal-guide and exact-revision-request suites to the existing critical gate.
+- Updated exact-request fixtures for the implementation lifecycle: approval
+  correctly yields awaiting implementation, not automatic activation.
+- Repaired the historical migration fixture to inspect its actual old schema,
+  rather than reading it with a modern graph model requiring newer columns.
+- Updated the end-to-end scoring rehearsal for the already implemented one-vote
+  policy and per-frontier awards. No scoring policy or stored points changed.
+- Added explicit fixed/sparse configuration-menu acceptance cases. No forced
+  stage count or artificial interpolation is required by intake.
+- Corrected proposal-guide wording about legacy value-2 votes: they now count as
+  one vote/author point under the existing support policy.
+
+The reference experiment
+
+Existing local Lima VM, Debian 13 ARM64, kernel 6.12.113+deb13-cloud-arm64,
+2 guest CPUs and 4 GiB RAM; every worker pinned to guest CPU0. Frequency and
+background host load remain OS-managed. This is an identified local reference
+candidate, not a claim to measure DigitalOcean's serving machine. No additional
+cloud infrastructure, paid model calls or GitHub Actions runs were requested.
+
+Final verification: the expanded website critical-workflow gate passed all 1,221
+checks (disposable SQLite and the existing portable registry; no PostgreSQL race
+or hosted-browser claim). The companion suite passed 130 checks on macOS with
+two Linux-only skips; the five-check Linux RSS suite, including those two, passed
+on the VM. Six actual supervisor controls and four native workflow fixtures with
+five tampering cases passed. The fixture repairs changed tests, not runtime
+permissions, scores, migrations or any user's records.
+
+All thirteen selected configurations passed three fresh workers per operation:
+117 operation trials and 78 separately bounded fixture preparations. New native
+adapters/harnesses were compiled; existing static libraries were reused after
+hash checks. Their archived provenance was retained, not represented as a new
+independent build or a fresh upstream KAT result.
+
+                       Frozen release                     Result
+ML-KEM-512             fips203-oqs016-v1                    observed pass
+FrodoKEM-640-SHAKE      salted-oqs016-v1                     observed pass
+HQC-1                  20250822-oqs016-v1                   observed pass
+McEliece 348864        20221023-oqs016-v1                   observed pass
+sntrup761              1                                   observed pass
+Finite-field DH end    7                                   observed pass
+RSA end                4                                   observed pass
+Elliptic-curve DH end  curve-compressed-v2                 observed pass
+Module lattice end    compressed-research-v4              observed pass
+Frodo end             anchor-research-v3                  observed pass
+sntrup end            3                                   observed pass
+HQC end               modeled-research-v3                 observed pass
+McEliece end          length-research-v1                  observed pass
+
+Maximum observed fresh-worker wall time:
+  KeyGen 0.440772 s; Encaps 0.037925 s; Decaps 0.053799 s.
+These are three-trial maxima, not worst-case bounds. Keep 10 s / 1 s / 1 s as
+generous pilot limits pending broader sampling and actual hosting load tests.
+New source and kernel identity mean these are NOT replacements for old graph
+points. No graphs were modified.
+
+Largest measured current-executable VmHWM: 5,132,288 bytes.
+Largest cgroup charged-memory peak: 2,387,968 bytes.
+They differ because cgroup charging of shared file-backed pages is not a sum
+of process RSS. Pages already charged to another cgroup do not magically become
+free RAM. Preserve both scopes and test aggregate concurrency separately. Do not
+add a RAM graph or claim a universal 512-MiB working-space theorem from these data.
+
+Evidence and reruns
+
+  docs/evidence/admission-reference-worker-20261201.json
+  ../schemes-reproduction-20261130/evidence/admission-feasibility-20261201-v2.tar.gz
+  ../schemes-reproduction-20261130/docs/FEASIBILITY.md
+
+The archive preserves numeric reports, exact definitions/packages, build records,
+supervisor sources and controls. Objects/executables are omitted from transport;
+their hashes and build recipes remain, with originals on the local VM.
+The final portable archive also passed a fresh read-only audit on macOS: all
+thirteen configuration bindings and 117 operation receipts were checked without
+executing native code. The test VM was returned to its original stopped state.
+
+A second native pass had three incomplete builds after systemd-tmpfiles cleaned
+old unused search directories from /var/tmp. Those outcomes were retained. The
+rerun records exactly which missing UNUSED directories were omitted, checks that
+none supplied a compiler input, and still requires every used header and linked
+library. New work was moved to /var/lib/crucible-reference/admission-20261201.
+Future reference caches should use durable storage from the outset.
+
+Finite families, expanding stages and security cutoffs
+
+Define these separately:
+1. Mathematical domain: which parameter tuples define the claimed construction,
+   and why. It can be an asymptotic family, a constrained finite set or one fixed
+   suite. Explain scaling limits and coupled parameters honestly.
+2. Reviewed implementation domain: exact tuples or supported rules whose
+   encodings, honest agreement and implementation behavior have been checked.
+3. Service menu: a finite, versioned collection we are willing to generate and
+   verify under explicit resource limits.
+4. Default stages: a human navigation route through that menu, not the complete
+   domain, universally spaced security bits or evidence of monotonic hardness.
+
+Improved attacks can invalidate an endpoint assessment and motivate adding
+reviewed settings, revising parameters or retaining a scheme only on the map.
+They must not silently relabel old configurations, rewrite solved stages or
+transfer old benchmark/security evidence to a different construction. A family
+extension should preserve exact configuration identities whenever semantics are
+unchanged. Changes to distributions, KDF, encoding or assumptions need new scope.
+
+A large attack-cost upper bound cannot certify the target. The upper-bound chart
+answers what an analyzed attack can do under its premises; it is not the whole
+assessment of the best applicable known attacks. Keep a serious unresolved
+attack in the assessment even before it is sufficiently derived for a graph.
+Extensible parameters do not guarantee that increasing them defeats a structural
+attack. Correctness and memory/time costs can impose their own ceilings.
+
+This distinction is consistent with NIST preferring parameter flexibility while
+also considering simplicity. FIPS 203 itself specifies three named ML-KEM
+parameter sets. A small finite standardized menu is not a defective construction.
+Sources:
+https://csrc.nist.gov/projects/post-quantum-cryptography/post-quantum-cryptography-standardization/evaluation-criteria/algorithm-and-implementation-characteristics
+https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.203.pdf
+https://docs.kernel.org/admin-guide/cgroup-v2.html
+
+Scientific status of our current schemes
+
+- DH/RSA/elliptic DH: useful classical research references, with known quantum
+  vulnerability. Finite-field subgroups/exponent distributions and curve-specific
+  checks matter, not just field/modulus width. RSA v5 is a distinct standardized-
+  transform candidate; the native resource evidence here is for v4.
+- Module lattice: six research degrees ending at the ML-KEM-512 setting. Smaller
+  degrees are research variants, not six FIPS-approved schemes. Do not extend the
+  degree or keep noise/compression fixed without checking algebra and correctness.
+- Frodo: the reduced route is scoped to its chosen anchor/noise schedule. It does
+  not automatically extend past dimension 640 with the same failure claim.
+- NTRU Prime: admissible degree/modulus/weight tuples are coupled and sparse.
+  The research endpoint is 653; the sntrup761 reference is a different tuple and
+  release. Costs or security estimates cannot silently transfer between them.
+- HQC: the frozen 2025 reference and reduced route are distinct. The reduced
+  noise-model transfer premise and current applicable cryptanalysis need explicit
+  review before claiming a current target. Passing native workers settles neither.
+- McEliece: fixed m=12,t=64 with shortening explains its bounded route and constant
+  ciphertext size. Extending n past its algebraic domain, or changing m/t, needs
+  new choices and claims. Prange-only plots do not cover every applicable attack.
+
+Detailed parameter cases and sources remain in scheme-admission-cases-20261201.txt.
+The correct current verdict is engineering evidence with explicit scientific
+gaps, not blanket approval of every stage as standardized or target-secure.
+
+Remaining work before enabling a new automatic admission policy
+
+- Calibrate and version the permanent reference machine and resource limits;
+  exercise realistic concurrency and all settings intended for live issuance.
+- Complete scheme-specific endpoint assessments and correctness dependencies;
+  review missing attacks separately from the requirements for plotted curves.
+- Run/evaluate the draft scientific screening prompt with retained exact inputs,
+  budgets and outcomes. No such model screen was run or enabled in this pass.
+- Connect trusted, audited feasibility receipts to the reviewed proposal decision
+  when this draft policy is adopted. The current production binding gate and
+  manual activation still apply; participant-uploaded measurements do not grant
+  authority, and a passing resource report cannot directly activate a scheme.
+- Support explicit-setup/variable-encoding feasibility profiles when needed.
+  Current lack of this collector is an engineering gap, not a map rejection.

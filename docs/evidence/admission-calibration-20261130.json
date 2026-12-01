@@ -1,0 +1,511 @@
+{
+  "anchors": [
+    {
+      "ciphertext_bytes": 768,
+      "configuration": "5c2dd90f8c8f2afbc7633ebf016401d09003588812c78a11fcb2b2614205e1f2",
+      "decapsulate_median_ns": 6125.0,
+      "decapsulate_samples": 100,
+      "encapsulate_median_ns": 5209.0,
+      "encapsulate_samples": 100,
+      "keygen_median_ns": 4709.0,
+      "keygen_samples": 100,
+      "label": "ML-KEM-512",
+      "parameters": {
+        "parameter_set": "ML-KEM-512"
+      },
+      "public_key_bytes": 800,
+      "release": "fips203-oqs016-v1",
+      "scheme": "ml-kem",
+      "shared_secret_bytes": 32
+    },
+    {
+      "ciphertext_bytes": 9752,
+      "configuration": "e9fa4d120e370b94c6ee9b0451354dd0134ee6f2d7409862bc5c8bb29f85fb55",
+      "decapsulate_median_ns": 861479.0,
+      "decapsulate_samples": 100,
+      "encapsulate_median_ns": 854604.5,
+      "encapsulate_samples": 100,
+      "keygen_median_ns": 775063.0,
+      "keygen_samples": 100,
+      "label": "FrodoKEM-640-SHAKE",
+      "parameters": {
+        "parameter_set": "FrodoKEM-640-SHAKE"
+      },
+      "public_key_bytes": 9616,
+      "release": "salted-oqs016-v1",
+      "scheme": "frodokem",
+      "shared_secret_bytes": 16
+    },
+    {
+      "ciphertext_bytes": 4433,
+      "configuration": "40202e464d505121ebda50aef89dbe3ae836e7d87be2c1bf7dbb21c5ca0f2e73",
+      "decapsulate_median_ns": 1582479.5,
+      "decapsulate_samples": 100,
+      "encapsulate_median_ns": 1037270.5,
+      "encapsulate_samples": 100,
+      "keygen_median_ns": 519687.5,
+      "keygen_samples": 100,
+      "label": "HQC-1",
+      "parameters": {
+        "parameter_set": "HQC-1"
+      },
+      "public_key_bytes": 2241,
+      "release": "20250822-oqs016-v1",
+      "scheme": "hqc",
+      "shared_secret_bytes": 32
+    },
+    {
+      "ciphertext_bytes": 96,
+      "configuration": "75c7b10d4c674ac52bcbfbb057d7a7719cca54ce50236ef0f7b4514f2ee558dc",
+      "decapsulate_median_ns": 12258083.5,
+      "decapsulate_samples": 100,
+      "encapsulate_median_ns": 15021.0,
+      "encapsulate_samples": 100,
+      "keygen_median_ns": 130322062.5,
+      "keygen_samples": 100,
+      "label": "Classic-McEliece-348864",
+      "parameters": {
+        "parameter_set": "Classic-McEliece-348864"
+      },
+      "public_key_bytes": 261120,
+      "release": "20221023-oqs016-v1",
+      "scheme": "classic-mceliece",
+      "shared_secret_bytes": 32
+    },
+    {
+      "ciphertext_bytes": 1039,
+      "configuration": "d8410a958856850c4a2498716df3556c78979d8155a4136345c5f5b2628d941b",
+      "decapsulate_median_ns": 96187.0,
+      "decapsulate_samples": 100,
+      "encapsulate_median_ns": 53417.0,
+      "encapsulate_samples": 100,
+      "keygen_median_ns": 1181229.0,
+      "keygen_samples": 100,
+      "label": "sntrup761",
+      "parameters": {
+        "p": 761,
+        "polynomial": "x^761-x-1",
+        "q": 4591,
+        "w": 286
+      },
+      "public_key_bytes": 1158,
+      "release": "1",
+      "scheme": "sntrup",
+      "shared_secret_bytes": 32
+    }
+  ],
+  "comparison_profile": "cfd590cdbeb351ee3f0b85093d9dee156b4b71202ad18a7eff94c66ade544d8b",
+  "evaluation": {
+    "communication_crossover": {
+      "first_exchange_count_with_less_total_bytes": 388,
+      "lower_at_large_counts": "Classic-McEliece-348864",
+      "lower_at_small_counts": "ML-KEM-512",
+      "scope": "One public key delivered once, N ciphertexts to that recipient; no certificates, framing or forward-secrecy comparison."
+    },
+    "cost_dominance_examples": [
+      {
+        "higher_measured_costs": "FrodoKEM-640-SHAKE",
+        "lower_measured_costs": "ML-KEM-512"
+      },
+      {
+        "higher_measured_costs": "HQC-1",
+        "lower_measured_costs": "ML-KEM-512"
+      },
+      {
+        "higher_measured_costs": "sntrup761",
+        "lower_measured_costs": "ML-KEM-512"
+      }
+    ],
+    "dominance_scope": "These five measured cost dimensions only; not equivalent security, mathematical foundations, or universal implementation performance.",
+    "envelopes": {
+      "illustrative-timing-review-triggers": {
+        "limits": {
+          "decapsulate_median_ns": 100000000,
+          "encapsulate_median_ns": 100000000,
+          "keygen_median_ns": 1000000000
+        },
+        "results": [
+          {
+            "exceeded": [],
+            "label": "ML-KEM-512"
+          },
+          {
+            "exceeded": [],
+            "label": "FrodoKEM-640-SHAKE"
+          },
+          {
+            "exceeded": [],
+            "label": "HQC-1"
+          },
+          {
+            "exceeded": [],
+            "label": "Classic-McEliece-348864"
+          },
+          {
+            "exceeded": [],
+            "label": "sntrup761"
+          }
+        ],
+        "scope": "Matched recorded platform only. Review triggers, not exclusion, tail bounds or server SLAs."
+      },
+      "proposed-routine-byte-envelope": {
+        "limits": {
+          "ciphertext_bytes": 65536,
+          "public_key_bytes": 1048576
+        },
+        "results": [
+          {
+            "exceeded": [],
+            "label": "ML-KEM-512"
+          },
+          {
+            "exceeded": [],
+            "label": "FrodoKEM-640-SHAKE"
+          },
+          {
+            "exceeded": [],
+            "label": "HQC-1"
+          },
+          {
+            "exceeded": [],
+            "label": "Classic-McEliece-348864"
+          },
+          {
+            "exceeded": [],
+            "label": "sntrup761"
+          }
+        ]
+      },
+      "small-messages-example": {
+        "limits": {
+          "ciphertext_bytes": 4096,
+          "public_key_bytes": 4096
+        },
+        "results": [
+          {
+            "exceeded": [],
+            "label": "ML-KEM-512"
+          },
+          {
+            "exceeded": [
+              "public_key_bytes",
+              "ciphertext_bytes"
+            ],
+            "label": "FrodoKEM-640-SHAKE"
+          },
+          {
+            "exceeded": [
+              "ciphertext_bytes"
+            ],
+            "label": "HQC-1"
+          },
+          {
+            "exceeded": [
+              "public_key_bytes"
+            ],
+            "label": "Classic-McEliece-348864"
+          },
+          {
+            "exceeded": [],
+            "label": "sntrup761"
+          }
+        ]
+      }
+    }
+  },
+  "format": "crucible-admission-calibration-draft-v1",
+  "generator_sha256": "931c6ae0fbf788879d28ff615a8851f991f1630e6f6c6da17f50e69d472744db",
+  "limitations": [
+    "Four named category-1 reference profiles plus sntrup761 as an additional resource anchor; this does not certify their security or equalize their security margins.",
+    "HQC is the pinned 2025-08-22 construction, not an automatic substitute for later specifications.",
+    "Receipt audits check internal consistency and artifact identity, not independent remeasurement or host attestation.",
+    "Single-thread Linux ARM64 guest with OS-managed frequency and unisolated background load; sample medians are not tail guarantees.",
+    "Process RSS is not a per-operation working-memory bound. No algorithm-memory cutoff is calibrated here.",
+    "The proposed limits are research-intake defaults for discussion, not NIST requirements or enabled service limits."
+  ],
+  "platform_and_method": {
+    "compiler": "Debian clang version 19.1.7 (3+b1)\nTarget: aarch64-unknown-linux-gnu\nThread model: posix\nInstalledDir: /usr/lib/llvm-19/bin",
+    "environment": {
+      "architecture": "aarch64",
+      "background_load": "not isolated",
+      "clock": "CLOCK_MONOTONIC_RAW",
+      "cpu": "CPU architecture=8; CPU implementer=0x61; CPU part=0x000",
+      "cpu_affinity": [
+        0
+      ],
+      "frequency_control": "OS managed; not fixed",
+      "hardware": {
+        "CPU architecture": "8",
+        "CPU implementer": "0x61",
+        "CPU part": "0x000"
+      },
+      "identified": true,
+      "memory": "MemTotal:        4016264 kB",
+      "os": "Linux",
+      "os_release": "6.12.107+deb13-cloud-arm64",
+      "threads": 1,
+      "virtualization": "apple"
+    },
+    "method": {
+      "clock": "CLOCK_MONOTONIC_RAW; clock resolution and minimum positive clock-pair interval retained, no subtraction",
+      "compatibility": "Compare only matched profile, environment, sampling, workload and encoding semantics. Source/build identity remains explicit.",
+      "failures": "All planned calls retain outcomes. Dependent calls after failure are not-run. No complete-series number from successful-only samples.",
+      "format": "crucible-evaluation-profile-draft-1",
+      "id": "serialized-native-honest-v2",
+      "implementation": "Single-thread native adapter with serialized public/private/ciphertext inputs and byte outputs",
+      "limits": {
+        "core_dumps": "disabled",
+        "per_buffer_bytes": 67108864,
+        "worker_timeout_seconds": 300
+      },
+      "memory": {
+        "fixture": "Constructed in another worker, transferred only through anonymous pipes, never persisted",
+        "heap": "Not supplied by this generic collector; library-specific probes are separate evidence",
+        "process_rss": "Uninstrumented fresh-worker lifetime RSS high-water mark through one operation, including initialization and declared I/O capacities",
+        "rss_baseline": "Matching fresh worker and inputs without the operation, reported alongside, never subtracted",
+        "stack": "Guarded 1 MiB thread stack; deepest overwritten canary byte after the operation, including runtime/probe frames; misses reserved unwritten space and canary collisions",
+        "total_working_ram": "Not supplied; neither RSS nor stack is substituted for total algorithm working RAM"
+      },
+      "not_timed": [
+        "process creation",
+        "ce_open library/global initialization",
+        "runner I/O buffer allocation",
+        "post-call lengths and honest-agreement checks"
+      ],
+      "platforms": [
+        "Darwin",
+        "Linux"
+      ],
+      "sampling_defaults": {
+        "measured_trials_per_worker": 20,
+        "memory_trials": 5,
+        "warmups_per_worker": 3,
+        "workers": 5
+      },
+      "state": "No prepared per-key object may survive a call; fixed public setup/library caches must be declared",
+      "statistics": "Arithmetic mean, median, inclusive sample quartiles and sample min/max; not confidence intervals or tail guarantees",
+      "timed": [
+        "complete adapter operation",
+        "sampling and RNG calls",
+        "validation and import",
+        "KDFs",
+        "internal allocations",
+        "serialization",
+        "temporary per-operation state cleanup"
+      ],
+      "trust": "Local execution, not a sandbox for hostile submissions, host attestation, side-channel review, NIST platform compliance or security certification",
+      "workload": "Fresh key per trial, followed by one honest encapsulation and decapsulation; first exchange and warmups retained separately"
+    },
+    "platform_context": {
+      "declaration": {
+        "capture_scope": "Supplementary context captured after native collection; per-run observations and build hashes remain in each receipt. This is not independent host attestation.",
+        "format": "crucible-platform-context-v1",
+        "guest_software": {
+          "compiler": "Debian clang version 19.1.7 (3+b1)\nTarget: aarch64-unknown-linux-gnu\nThread model: posix\nInstalledDir: /usr/lib/llvm-19/bin",
+          "libc": [
+            "glibc",
+            "2.41"
+          ],
+          "os_release": "PRETTY_NAME=\"Debian GNU/Linux 13 (trixie)\"\nNAME=\"Debian GNU/Linux\"\nVERSION_ID=\"13\"\nVERSION=\"13 (trixie)\"\nVERSION_CODENAME=trixie\nDEBIAN_VERSION_FULL=13.6\nID=debian\nHOME_URL=\"https://www.debian.org/\"\nSUPPORT_URL=\"https://www.debian.org/support\"\nBUG_REPORT_URL=\"https://bugs.debian.org/\"\n",
+          "platform": "Linux-6.12.107+deb13-cloud-arm64-aarch64-with-glibc2.41",
+          "python": "3.13.5",
+          "valgrind": "valgrind-3.24.0"
+        },
+        "host_platform": "macOS-26.5.1-arm64-arm-64bit-Mach-O",
+        "physical_host_hardware": {
+          "hw.logicalcpu": "10",
+          "hw.memsize": "25769803776",
+          "hw.model": "Mac17,2",
+          "hw.physicalcpu": "10",
+          "machdep.cpu.brand_string": "Apple M5"
+        },
+        "storage_remediation": "After native timing completed, the workspace moved from a RAM-backed temporary filesystem to VM disk with old paths preserved. Original infrastructure failures were retained; no native timing run was replaced.",
+        "virtual_machine": {
+          "architecture": "aarch64",
+          "disk_gib": 15,
+          "frequency": "Physical host OS managed; not fixed",
+          "isolation": "Native matrix ran serially; instrumentation followed native timing. Shared physical host, not a controlled bare-metal benchmark.",
+          "manager": "Lima 2.2.0 / Apple Virtualization.framework",
+          "massif_affinity": [
+            0
+          ],
+          "memory_gib": 4,
+          "native_timing_affinity": [
+            0
+          ],
+          "supplemental_stack_affinity": [
+            1
+          ],
+          "vcpus": 2
+        },
+        "vm_configuration_sha256": "349805baeed5401482e5f42a17964030ba0a80e0d2a230db86224503724dac33"
+      },
+      "record": "evidence/runs/linux-reference-v2/platform.json",
+      "sha256": "e0b07f9166748c246f6e2a615f43d152e910e4002a3c352ffeb1d3452d00cbc5"
+    },
+    "sampling": {
+      "memory_trials": 5,
+      "trials": 20,
+      "warmups": 3,
+      "workers": 5
+    }
+  },
+  "receipts": [
+    {
+      "audit": {
+        "configuration": "5c2dd90f8c8f2afbc7633ebf016401d09003588812c78a11fcb2b2614205e1f2",
+        "implementation": {
+          "id": "reference-v1",
+          "sha256": "d266ea55fc51155a908ebbe69a3e656ba7f3f4207dfa0e2696c302599696b0fd"
+        },
+        "status": "measured",
+        "verification": "Offline consistency check; not independent reproduction"
+      },
+      "build_sha256": "9acdd90124e2c4452357f125723665aa2781345f0edc71eacb803561655432e7",
+      "implementation": {
+        "id": "reference-v1",
+        "sha256": "d266ea55fc51155a908ebbe69a3e656ba7f3f4207dfa0e2696c302599696b0fd"
+      },
+      "label": "ML-KEM-512",
+      "package_id": "183218b433c05077345935e46e1b28b9aa377a75c01d3b2dccc871f00be2e035",
+      "payload_sha256": "81b72168e3c65e01948dc8dccaa1c5a1cb276fc0b3de21d0165dcd24d50a3b08",
+      "receipt_sha256": "66ff959e4fc5c19a3ff6db7df86037c0a5b7b67e0298b7ed5ac2386744faa485",
+      "record": "evidence/runs/linux-reference-v2/5c2dd90f8c8f2afbc7633ebf016401d09003588812c78a11fcb2b2614205e1f2/record.json"
+    },
+    {
+      "audit": {
+        "configuration": "e9fa4d120e370b94c6ee9b0451354dd0134ee6f2d7409862bc5c8bb29f85fb55",
+        "implementation": {
+          "id": "reference-v1",
+          "sha256": "bb6ec12eb6a3bd30a6a436d7c311a8624dcba325d41754e0210834fb8ec69aba"
+        },
+        "status": "measured",
+        "verification": "Offline consistency check; not independent reproduction"
+      },
+      "build_sha256": "f4ce97211008616424adb56bc18f2adc482621fd650103958b23c41fc2de49c6",
+      "implementation": {
+        "id": "reference-v1",
+        "sha256": "bb6ec12eb6a3bd30a6a436d7c311a8624dcba325d41754e0210834fb8ec69aba"
+      },
+      "label": "FrodoKEM-640-SHAKE",
+      "package_id": "f6c78c48e81a059acc6954416b4529e91c49df92b5afe5316143cbdf00a570ac",
+      "payload_sha256": "f24cafe2b7c0ddc89a3dfbdde457debad69a0a46d36a15c0396849ab6b259961",
+      "receipt_sha256": "35240754fe9945baf9cb4d9f5b1ae9f34b4fa2326b1b76447d6fc8f0990de204",
+      "record": "evidence/runs/linux-reference-v2/e9fa4d120e370b94c6ee9b0451354dd0134ee6f2d7409862bc5c8bb29f85fb55/record.json"
+    },
+    {
+      "audit": {
+        "configuration": "40202e464d505121ebda50aef89dbe3ae836e7d87be2c1bf7dbb21c5ca0f2e73",
+        "implementation": {
+          "id": "reference-v1",
+          "sha256": "2d30fbb43e482f50649ac5a077e1d701c1e9d4b1caf10942271201d32955a673"
+        },
+        "status": "measured",
+        "verification": "Offline consistency check; not independent reproduction"
+      },
+      "build_sha256": "1bc2e29729546b7c878d873d97c8d7c46be4cd96ad0d2d84d352127936c58934",
+      "implementation": {
+        "id": "reference-v1",
+        "sha256": "2d30fbb43e482f50649ac5a077e1d701c1e9d4b1caf10942271201d32955a673"
+      },
+      "label": "HQC-1",
+      "package_id": "3e810b1f5b657dff8eaf7638d6619df8301a8d218cb8120a6f40b134189b857a",
+      "payload_sha256": "a0a4fdace84866f99bbb3402040407d215d92ace9d207948b5e7dfcd79dc86a2",
+      "receipt_sha256": "4d5dcaec78b140669a4d18293eb07c4386ef0ef022cd79158a972e54742ce862",
+      "record": "evidence/runs/linux-reference-v2/40202e464d505121ebda50aef89dbe3ae836e7d87be2c1bf7dbb21c5ca0f2e73/record.json"
+    },
+    {
+      "audit": {
+        "configuration": "75c7b10d4c674ac52bcbfbb057d7a7719cca54ce50236ef0f7b4514f2ee558dc",
+        "implementation": {
+          "id": "reference-v1",
+          "sha256": "a063c4848d65d89a1f265d633d4656584805a6faf4e24fde88e5335b300840d5"
+        },
+        "status": "measured",
+        "verification": "Offline consistency check; not independent reproduction"
+      },
+      "build_sha256": "3378363b5b168ce46b1d73d1d06960e38a265ab72ff06963e074992d31dc2a22",
+      "implementation": {
+        "id": "reference-v1",
+        "sha256": "a063c4848d65d89a1f265d633d4656584805a6faf4e24fde88e5335b300840d5"
+      },
+      "label": "Classic-McEliece-348864",
+      "package_id": "791e3efeffdc3a585f6ac229c516e475a7082e37137f68a6004b623b48a1535e",
+      "payload_sha256": "7434a6771ec0d037ffc7aceff0ffbff4cfdca215c0c0a457e8626bb5e1c26fa2",
+      "receipt_sha256": "f0f349f92b17f88b441454de013f729140e1e8d79591bb38713cc2326c50c3ab",
+      "record": "evidence/runs/linux-reference-v2/75c7b10d4c674ac52bcbfbb057d7a7719cca54ce50236ef0f7b4514f2ee558dc/record.json"
+    },
+    {
+      "audit": {
+        "configuration": "d8410a958856850c4a2498716df3556c78979d8155a4136345c5f5b2628d941b",
+        "implementation": {
+          "id": "reference-v1",
+          "sha256": "c63f40c0177274c36dde7476d8ed6699cd65a40950128c53c34143cca59ac91c"
+        },
+        "status": "measured",
+        "verification": "Offline consistency check; not independent reproduction"
+      },
+      "build_sha256": "efaaf43b2b07993f4888fd39b207a5c16325f1247af8bde8f7f91e99c84d6e9e",
+      "implementation": {
+        "id": "reference-v1",
+        "sha256": "c63f40c0177274c36dde7476d8ed6699cd65a40950128c53c34143cca59ac91c"
+      },
+      "label": "sntrup761",
+      "package_id": "67fe9e7a1b5f0d3b34a0d2bb1c7480508f8498ea4d2254515494fee661113502",
+      "payload_sha256": "844e9d4b571ca874808184004e4e89f40d27856d7708bacc8bdfc63ca3216dfe",
+      "receipt_sha256": "019996709799ef1d23ccb55105403e84c3488ae64372649d73d42b8ed37c2c1b",
+      "record": "evidence/runs/linux-reference-v2/d8410a958856850c4a2498716df3556c78979d8155a4136345c5f5b2628d941b/record.json"
+    }
+  ],
+  "scope": "Offline cost calibration; no new measurements, attack screens or admission decisions.",
+  "security_diagnostics": {
+    "ignored_ciphertext_suffix": {
+      "advantage_real_minus_random": "255/256",
+      "decapsulation_queries": 1,
+      "generalization": "For k uniform shared-key bits, full-key recovery takes one allowed related-ciphertext query; distinguishing success is 1-2^(-k-1). Assumes the described suffix is ignored.",
+      "guessing_success": "511/512",
+      "toy_key_bits": 8
+    },
+    "one_bit_leak": {
+      "advantage_real_minus_random": "1/2",
+      "advantage_win_minus_half": "1/4",
+      "generalization": "Same 3/4 guessing success for any key length >=1; no full-key recovery required.",
+      "guessing_success": "3/4",
+      "toy_key_bits": 8
+    },
+    "scope": "Counterexample arithmetic only. No actual KEM, provider model, scientific reviewer, or admission gate was exercised by these games.",
+    "small_correctness_sample": {
+      "independent_trials": 100,
+      "probability_of_zero_failures_approx": 0.9069173434910411,
+      "scope": "Even a failure rate far above 2^-128 will often give 100 passing tests; round trips do not prove a negligible failure bound.",
+      "true_failure_probability": "1/1024"
+    }
+  },
+  "source": {
+    "base_commit": "2c70ddc3bde79a6d0ae144aada8936ba78f2e985",
+    "dirty_paths": [
+      " M research/README.md",
+      " M research/proposals/index.json",
+      " M scripts/audit_research.py",
+      "?? crucible_schemes/research.py",
+      "?? docs/ATTACKS.md",
+      "?? research/proposals/rsa-kem-v5/",
+      "?? tests/test_research.py"
+    ],
+    "files_sha256": {
+      "crucible_schemes/catalogue.py": "8b824a161f3b584a828ebe589d6565d85ca1dba078bfc56b4af13199300ea7a0",
+      "crucible_schemes/evidence.py": "aacea4366381c587535ea3640e778ae194bd6073c84500e604785075ba90a2ef",
+      "crucible_schemes/implementations.py": "33d9ce4101c91b440e7961a8dfc3e81624a047fce4e5e2b86bd27ecc949a64b2",
+      "crucible_schemes/materialize.py": "f00a4ded136c13c7562bf1d968e76352e1d25505145323814ae1e9c2177fa029",
+      "crucible_schemes/runners.py": "1d6c72bc66585f85f824c97dff76ebd607ad494f0510feb9fbb1bd691e944377",
+      "evidence/runs/linux-reference-v2/40202e464d505121ebda50aef89dbe3ae836e7d87be2c1bf7dbb21c5ca0f2e73/record.json": "b12ea042cbe41f8e78cb1f52e516ed7a554d08e3bf8afa13547a00fb670ecd70",
+      "evidence/runs/linux-reference-v2/5c2dd90f8c8f2afbc7633ebf016401d09003588812c78a11fcb2b2614205e1f2/record.json": "a82c0e0d5364564fe4069824ae1a3d693234b94272a261131c464803ae7bc598",
+      "evidence/runs/linux-reference-v2/75c7b10d4c674ac52bcbfbb057d7a7719cca54ce50236ef0f7b4514f2ee558dc/record.json": "f7c9f1989a3d72f5a2eac33c7f07f8b60c47493671107f3fab8f334476ecec20",
+      "evidence/runs/linux-reference-v2/d8410a958856850c4a2498716df3556c78979d8155a4136345c5f5b2628d941b/record.json": "e57ce36d69d8345a7502a70e1d5d75f79dd21ccc7285233313fcd1c189bf0ffc",
+      "evidence/runs/linux-reference-v2/e9fa4d120e370b94c6ee9b0451354dd0134ee6f2d7409862bc5c8bb29f85fb55/record.json": "0990fbe68125fa0afa8733ee00ec4e85b80b77fb9fcb605a57e98e2774ac0be8",
+      "reports/manifest.json": "6078d6469d8123e8d754043ac4a550e87dbcd399c2008bb52c0e2fcb08400f86",
+      "reports/resources.json": "2eefaa18cf4f065e65adfb5ebd9c844cf3d6267d3526cafafcfdf1c71b6e0c1f"
+    },
+    "repository": "https://github.com/countableclouds/crucible-schemes"
+  }
+}

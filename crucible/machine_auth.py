@@ -109,10 +109,10 @@ def required_scope(method, path):
             return "notebook:read"
         if path in {"/api/bounties", "/api/me/bounty-allowance"} or re.fullmatch(rf"/api/bounties/{_UUID}", path):
             return "bounties:read"
-        if re.fullmatch(r"/api/notebook/locs/(?:P\.[1-9][0-9]{0,9}|[1-9][0-9]{0,9}(?:\.[1-9][0-9]{0,4}){1,8}@(?:[1-9][0-9]?|100))", path):
+        if re.fullmatch(r"/api/notebook/locs/(?:P\.[1-9][0-9]{0,9}|[1-9][0-9]{0,9}(?:\.[1-9][0-9]{0,4}){1,8}@[1-9][0-9]{0,9})", path):
             return "notes:read"
-        if path in {"/api/notebook/notes", "/api/notebook/export", "/api/notebook/publication-policy", "/api/notebook/publication-status"} or re.fullmatch(
-                rf"/api/notebook/(?:notes|imports)/{_UUID}", path):
+        if path in {"/api/notebook/notes", "/api/notebook/export", "/api/notebook/storage", "/api/notebook/publication-policy", "/api/notebook/publication-status"} or re.fullmatch(
+                rf"/api/notebook/(?:notes/{_UUID}(?:/history)?|imports/{_UUID})", path):
             return "notebook:read"
         if path in {"/api/agent/notes", "/api/protocol/note-justifications"} or re.fullmatch(r"/api/agent/notes/[^/]{1,108}", path):
             return "notes:read"
@@ -124,13 +124,15 @@ def required_scope(method, path):
             return "challenges:read"
         if path == "/api/methods" or re.fullmatch(rf"/api/methods/{_UUID}/source(?:/download)?", path):
             return "methods:read"
-        if path == "/api/me/submissions" or re.fullmatch(rf"/api/submissions/{_UUID}", path):
+        if path == "/api/me/submissions" or re.fullmatch(rf"/api/submissions/{_UUID}(?:/reproduction)?", path):
             return "submissions:read"
         if path in {"/api/protocol/spec-schema", "/api/protocol/spec-template", "/api/protocol/proposal-guide",
                     "/api/me/protocol-proposals"} or re.fullmatch(
                         rf"/api/protocol/proposals/{_UUID}(?:/revisions)?", path):
             return "proposals:read"
     if method == "POST":
+        if re.fullmatch(rf"/api/submissions/{_UUID}/reproduction/check", path):
+            return "submissions:write"
         if path == "/api/notebook/statement-workflow/updates":
             return "notebook:write"
         if re.fullmatch(rf"/api/bounties/{_UUID}/(?:admission-requests|boosts)", path):

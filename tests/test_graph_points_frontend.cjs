@@ -28,6 +28,11 @@ async function fixture(){
 }
 let passed=0;async function test(name,run){await run();console.log('PASS '+name);passed++;}
 (async()=>{
+ await test('tightly clustered horizontal coordinates select the point being clicked',async()=>{
+   const app=await fixture(),chart=app.chart({values:[{id:'low',position:2,value:20},{id:'high',position:2.001,value:80}]});
+   chart.event('click',2,{clientY:20+y(80)});
+   assert.equal(app.api.selected('release-one'),'high','vertical proximity resolves subpixel x spacing');
+ });
  await test('larger hover and selected dots keep separate positions with the pinned guide',async()=>{
    const app=await fixture(),chart=app.chart({initialId:'p1'});
    chart.event('pointermove',3,{pointerType:'mouse'});
@@ -225,7 +230,7 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
    assert.equal(app.window.CrucibleGraphPoints.selected(JSON.stringify(['late-note','1'])),'p1');
    replacement.dispatchEvent({type:'keydown',key:'Enter'});
    assert.equal(app.window.CrucibleGraphPoints.selected(JSON.stringify(['late-note','1'])),'p3');
-   assert.match(host.querySelector('.chart-point-readout').textContent,/Stage 3/);
+   assert.equal(host.querySelector('.chart-point-values').getAttribute('aria-label'),'Stage 3');
  });
  await test('late resource data preserves a focused preview as an exact profile becomes measured',async()=>{
    const profiles=[1,2,3].map(n=>({id:'p'+n,instance_size:n,parameters:{n}}));

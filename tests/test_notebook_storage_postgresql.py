@@ -1,0 +1,48 @@
+"""Storage sums, downloads and competing saves on the fixed disposable PG17."""
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
+from uuid import uuid4
+
+from sqlalchemy import select
+
+from crucible import notebook
+from test_notebook import Actor, content, create
+from test_publication_screening_postgresql import pg_screened
+from test_researcher_profiles_postgresql import postgres
+
+
+def test_pg_storage_and_complete_readonly_download(pg_screened):
+    system = pg_screened
+    saved = create(system.owner, content(body='Unicode research: λ 数学'))
+    used = system.owner.client.get('/api/notebook/storage').json()['used_bytes']
+    assert 0 < used < 256 * 1024 * 1024
+    # An older process may insert the rolling-deploy default. Count its payload
+    # in SQL rather than letting that row bypass the allowance.
+    with system.db.transaction(write=True) as session:
+        row = session.scalar(select(notebook.NotebookRevision).where(notebook.NotebookRevision.note_id == saved['id']))
+        row.storage_bytes = 0
+    assert system.owner.client.get('/api/notebook/storage').json()['used_bytes'] >= used
+    response = system.owner.client.get('/api/notebook/export?download=true')
+    assert response.status_code == 200, response.text[:200]
+    assert response.json()['notes'][0]['revisions'][0]['body'] == 'Unicode research: λ 数学'
+    assert response.headers['x-crucible-note-count'] == '1'
+
+
+def test_pg_competing_new_notes_cannot_both_spend_the_remaining_allowance(pg_screened, monkeypatch):
+    system = pg_screened
+    value = content(body='One remaining note-sized allocation.')
+    create(system.owner, value)
+    used = system.owner.client.get('/api/notebook/storage').json()['used_bytes']
+    monkeypatch.setattr(notebook, 'MAX_ACCOUNT_BYTES', 2 * used)
+    barrier = Barrier(2, timeout=10)
+    def save():
+        actor = Actor(system.app, system.owner.identifier)
+        try:
+            barrier.wait()
+            return actor.post('/api/notebook/notes', {'content': value, 'idempotency_key': str(uuid4())}).status_code
+        finally:
+            actor.client.close()
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        tasks = [executor.submit(save) for _ in range(2)]
+        assert sorted(task.result(timeout=20) for task in tasks) == [200, 409]
+    assert system.owner.client.get('/api/notebook/storage').json()['used_bytes'] == 2 * used

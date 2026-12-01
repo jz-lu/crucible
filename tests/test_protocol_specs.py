@@ -108,6 +108,18 @@ def test_every_builtin_is_valid_uniform_and_preserves_exact_source_provenance(id
     assert spec["name"] == registry.research_schemes.details_for(adapter, registry.DETAILS[identity[0]])["name"]
     assert spec["version"] == identity[1]
     assert set(spec["algorithms"]) == {"setup", "keygen", "encapsulate", "decapsulate"}
+    if identity == ("rsa-kem", "5"):
+        # This new authored specification includes its own conditional argument,
+        # rather than manufacturing a review for an archived release.
+        assert spec["correctness"]["kind"] == "statistical"
+        assert "unproved" in spec["correctness"]["evidence"]
+        assert spec["encoding"]["private_key"].startswith("Internal PrivateKey")
+        assert "Below 1024" in spec["parameters"]["distribution"]
+        assert "At or above 1024" in spec["parameters"]["distribution"]
+        assert spec["implementation"]["sha256"] == hashlib.sha256(source_before).hexdigest()
+        assert adapter.manifests() == before
+        assert Path(inspect.getfile(adapter)).read_bytes() == source_before
+        return
     assert "justification" not in spec["correctness"]  # Never manufacture new review evidence.
     assert "private_key" not in spec["encoding"]
     if before[0].get("profile_kind") == "research-tier":
@@ -269,6 +281,17 @@ def test_large_declared_range_remains_a_small_description_without_expansion(exam
     parsed = canonical_spec(ProtocolSpec.model_validate(example))
     assert parsed["parameters"]["supported_tiers"]["max"] == 1_000_000_000
     assert len(json.dumps(parsed)) < 10000
+
+
+@pytest.mark.parametrize("selectors", [
+    {"kind": "list", "values": [1]},
+    {"kind": "list", "values": [128, 192, 256]},
+    {"kind": "range", "min": 761, "max": 761, "step": 1},
+])
+def test_fixed_and_sparse_configuration_menus_do_not_need_artificial_stages(example, selectors):
+    example['parameters']['supported_tiers'] = selectors
+    parsed = canonical_spec(ProtocolSpec.model_validate(example))
+    assert parsed['parameters']['supported_tiers'] == selectors
 
 
 @pytest.mark.parametrize("kind,bound", [("perfect", None), ("perfect", "2^-128"), ("statistical", None), ("unknown", "0")])

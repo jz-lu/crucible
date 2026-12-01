@@ -1,0 +1,336 @@
+FINITE ALGEBRAIC SQUARE-ROOT RECOVERY IN THE BIT-RAM MODEL
+
+Research derivation, 1 December 2026. This is not a proof-assistant certificate
+or independent mathematical review. Executable small witnesses corroborate the
+algebra and operation census. The component introduces no heuristic assumption;
+its caller must supply an algebraic-square dependency and verified smooth norms.
+
+1. Input and output contract
+
+Let f in Z[X] be the preceding irreducible degree-d polynomial, d>=2, with
+positive leading coefficient A and |f_i|<=C, A<=C. Put alpha a root,
+beta=A alpha, and g(X)=A^(d-1)f(X/A). Thus g is monic, g_i=f_i A^(d-1-i)
+for i<d, and beta is an algebraic integer. The preceding construction proves
+irreducibility; recovery does not assume it from random polynomial behavior.
+
+The selected t<=n relations have |a|,|b|<=2L-1, L=2^ell. Define
+  delta=product_j(A a_j-b_j beta).
+The rational and algebraic factor lists have already been verified; their
+homogeneous algebraic norms F(a,b)=A Norm(a-b alpha) are B-smooth, B=2^b.
+In particular Norm(Aa-b beta)=A^(d-1)F(a,b). The component's success theorem
+assumes delta is a square in K=Q(alpha). The preceding character stage supplies
+this premise under its explicitly stated finite character heuristic.
+
+Output: q, an e-digit radix-q representation of each coefficient of y in Z[X],
+degree<d, with y(beta)^2=g'(beta)^2 delta. The coefficient representatives are
+centered and their signs are recorded. There is no uncharged conversion of an
+enormous integer to a machine word. A later modular image can consume the
+digits directly. Either sign of y is acceptable.
+
+The component's only random failure is bounded finite-field search. It does not
+claim that the resulting congruence gives a useful factor of the RSA modulus.
+
+2. A finite unramified-prime choice without a splitting heuristic
+
+Let D be the existing Sylvester/Hadamard upper bound on |Disc(f)|. It is
+nonzero because f is irreducible in characteristic zero. If q does not divide
+A, Disc(g)=A^((d-1)(d-2))Disc(f), so q is unramified for g precisely when it
+does not divide Disc(f). It suffices to exclude prime divisors of A*Disc(f).
+If T=bitlength(A*D), at most floor((T-1)/b) primes greater than 2^b divide
+this nonzero integer: a product of k distinct such primes exceeds 2^(bk),
+whereas |A Disc(f)|<2^T. Denote this capacity by J.
+
+For b<16, an exact Eratosthenes census gives the number of primes in (B,2B).
+For b>=16 use Dusart, Estimates of Some Functions Over Primes without R.H.,
+Theorem 6.9, equation (6.6), printed page 9:
+  pi(x)>=x/(ln(x)-1) for x>5393;
+  pi(x)<=x/(ln(x)-1.1) for x>60184.
+Source: https://arxiv.org/pdf/1002.0442#page=9
+Together with .69<ln(2)<.70 these imply the following integer lower bound:
+  floor(200B/(70b-30))+1-floor(100B/(69b-110)).
+The first comparison is strict because .70>ln(2). Both endpoints B,2B are
+composite for b>=2. No prime-density heuristic or GRH assumption is used.
+
+The account requires this lower bound to exceed J. Otherwise it refuses to
+claim a guaranteed prime for that capacity. Build a least-prime-factor table
+through 2B-1, scan primes in increasing order, skip divisors of A and check
+gcd(g mod q,g' mod q)=1. At most J+1 primes need the algebraic test. Prime
+enumeration may still scan the entire table and is charged accordingly.
+
+Since q>B, q does not divide any retained smooth F(a,b). Thus delta is a unit
+in F_q[X]/g. Importantly, g need not be irreducible modulo q. Requiring that
+extra property would introduce an unnecessary availability problem.
+
+3. Integral reconstruction using a derivative numerator
+
+Write delta=gamma^2 in K. Gamma is integral, since it satisfies the monic
+equation X^2-delta over the ring of integers and integrality is transitive.
+For the d distinct conjugate roots beta_j and corresponding gamma_j define
+  y(X)=sum_j gamma_j g(X)/(X-beta_j).
+Each coefficient of g(X)/(X-beta) belongs to Z[beta], by synthetic division.
+The corresponding coefficient of y is its trace after multiplying by gamma.
+It is therefore a rational algebraic integer, hence an integer. Evaluation
+at beta gives y(beta)=g'(beta)gamma. This works even when gamma itself does
+not have integral coefficients in the power basis Z[beta].
+
+Cauchy's bound gives |beta_j|<=R=A+C. Let
+  r=bitlength(R), V=(2L-1)(2A+C), F=bitlength(V), c=ceil(log2 d).
+Each selected linear factor has conjugate magnitude at most V. The absolute
+value of each coefficient of g(X)/(X-beta_j) is at most 2^(d-1)R^(d-1).
+Consequently the integer coefficients of y have absolute value less than
+  2^H, H=ceil(nF/2)+(d-1)r+(d-1)+c+1.
+Choose e_root=ceil((H+2)/b). For every q>B, q^e_root>2^(H+2), so centered
+reconstruction uniquely recovers the coefficients of the true y or -y.
+
+The coefficient height of a product of t linear factors also has a finite
+bound, needed before a complete square root exists. Lagrange interpolation
+expresses that product as sum_j delta_j g(X)/((X-beta_j)g'(beta_j)).
+Now |g'(beta_j)|<=(2R)^(d-1), and the product of all these absolute values
+is |Disc(g)|>=1. Therefore 1/|g'(beta_j)|<=(2R)^((d-1)^2), giving
+  H_product(t)=tF+K_product,
+  K_product=c+(d-1)+(d-1)r+(d-1)^2(r+1)+1.
+Every coefficient has absolute value less than 2^H_product(t). The coarse
+discriminant lower bound is used only here; it adds a polynomial-size term
+to a bit-length capacity, not an exponential inverse-discriminant cost.
+
+4. Short-digit residue multiplication with linear scratch space
+
+Represent integers modulo q^e by e least-significant-first digits in [0,q).
+Let k be the radix bit capacity, N the least power of two >=e, h=log2 N,
+v=k+h+1, u=2v+2. Pad each input to N digits and convolve using additive
+Karatsuba with school multiplication at blocks of at most 16 digits.
+
+At recursion depth j, an input coefficient is a sum of at most 2^j original
+digits, hence <2^j q. An output convolution coefficient is bounded by
+N*2^j*q^2<=N^2 q^2. Summed child products and reconstruction fit the u-bit
+capacity with slack. In the additive formula, (a0+a1)(b0+b1)-a0b0-a1b1
+has nonnegative integer coefficients. Sequentially subtracting the two child
+products therefore needs no signed or unbounded intermediate.
+
+Run the three recursive calls sequentially and reuse their scratch frames.
+Retain the child outputs only until recombination. The explicit depth-first
+arena needs at most 32N coefficient slots of stride S(u), the least power of
+two >=u; frame storage is 512(h+1)(a+u+1) bits. This is linear in padded digit
+count, with logarithmic-width words. It does not retain every circuit wire.
+
+The finite recurrence in ram_radix.account is:
+  leaf m<=16:
+    m^2*(MUL(v)+ADD(u)+4u+64(a+u+1))+128m(a+u+1);
+  internal block m:
+    3 T(m/2)+128m(a+u+v+1)+256(a+h+1).
+The internal term covers copying/summing child inputs, two subtractions for
+the middle product, clearing/recombining outputs, address construction and
+loop control. A fused half-block loop copies the four input halves and forms
+their sums; its source/target sub-block offsets are fixed public wiring. The
+middle loop and recombination loop use bounded-width add/subtract circuits.
+At most 80ma address/control work and 59mu+9mv coefficient work suffice for
+these loops, below the stated envelope. Frame setup is charged separately.
+
+Normalize only the first e convolution coefficients: add the carry, divide
+by q, write the remainder digit and retain the quotient as carry. The
+normalization operand is at most (e+1)q^2 and fits u bits. Charge e times
+DIVMOD(u)+ADD(u)+64(a+u+1). Discarding higher coefficients implements reduction
+modulo q^e. No restoring division on an e*k-bit integer is performed.
+
+Input validation, initialization of the full declared pool and final copies
+are additional explicit terms in the code. The supplied address width must
+cover the complete memory layout, including frames and a five-bit bank tag.
+ADD, SUBTRACT and modular HALVE each have linear bounds
+  e*(64(k+1)+32(a+1))+64(a+k+1).
+For halving, q is odd: the parity of the represented integer is the XOR of
+the digit parities. Divide X+parity(X)*q^e by two in one high-to-low pass.
+This is an exact inverse of two modulo q^e using only short-digit operations.
+Validation can share the parity pass; it is not a third uncharged traversal.
+
+Thus multiplication has O(e^log2(3)*poly(k+log e+a)) work and linear digit
+space. Converting inputs from another representation is caller work. This
+is used here for enormous square-root precision; it does not change the
+existing elementary multiplication convention elsewhere in the model.
+
+5. Finite etale seeds, with bounded independent randomness
+
+Factor the reduced squarefree monic g over the known odd prime q. For each
+i=1,...,d, compute X^(q^i) modulo g and take its gcd with the remaining
+factor product. Removing previously found degrees gives the distinct-degree
+blocks. An equal-degree block is split with Cantor-Zassenhaus: sample a
+uniform polynomial, separate its zero components, then split the nonzero
+ones according to the sign of a^((q^i-1)/2). Precompute this exponent once
+per distinct-degree block, outside the bounded splitting attempts.
+
+On r>=2 irreducible factors of common residue field size Q, the independent
+categories have probabilities 1/Q,(Q-1)/(2Q),(Q-1)/(2Q). A split fails only
+if all categories agree. For Q>=3 its probability is at most their sum of
+squares, at most 1/2. There are at most d-1 successful splitting nodes.
+Allowing T trials per node gives failure at most (d-1)*2^-T.
+
+Use rejection from k_actual independent bits to sample a field coefficient.
+Acceptance probability exceeds 1/2. R attempts per coefficient give failure
+at most 2^-R. The total coefficient capacity d*((d-1)T+dU) conservatively
+covers all splitting and nonsquare-search draws; it is multiplied by 2^-R
+in the failure bound. Random tape bits are charged, not supplied as free
+advice. Reproducible PRNGs used by the checker are only witnesses.
+
+In each irreducible factor field of size Q=q^i, reject zero and nonsquares
+by exponentiation. Invert delta by exponent Q-2. Apply Tonelli-Shanks to the
+inverse: write Q-1=2^s*t with t odd; a nonsquare is found with U independent
+uniform trials. Each succeeds with probability (Q-1)/(2Q)>=1/3. Failure in
+at most d fields is at most d*(2/3)^U. The usual update decreases s each
+time; checking candidate powers to find the least order is bounded by
+O((ik)^2) ring multiplications. The Q congruent to 3 modulo 4 case uses the
+single powering shortcut. A final exact field identity checks delta*z^2=1.
+
+CRT constructs one term per irreducible factor: if g=h_i*f_i, use
+  h_i * (h_i^(-1)*z_i mod f_i) modulo g.
+Each term is zero on all other factors. Fix the first sign and enumerate
+the remaining signs sequentially. There are at most 2^(d-1) seeds up to a
+global negative; none must be stored simultaneously. Both signs of a field
+square root produce the same eventual factoring opportunity.
+
+For a fully explicit operation envelope let P=128(d+1)^3. School polynomial
+product/reduction, Euclidean gcd, copying and coefficient checks of degrees
+at most 2d fit one P-action block. A powering with at most dk exponent bits
+uses at most 2dk+2 blocks. Each base-field action costs
+  MODPOW(k,k)+64(a+k+1),
+including a possible inversion, memory transfers, control and addressing.
+ram_finite_algebra.account enumerates the DDF, bounded splitting, Tonelli-
+Shanks, CRT and branch blocks separately. The generous quadratic-in-dk term
+covers every successive squaring in the order search. Exponent construction
+uses bounded ordinary integer arithmetic of at most dk+2 bits and is charged.
+Factor/CRT storage and working polynomials fit 64(d+1)^2*S(k) bits plus the
+declared frame/exponent scratch. Neither factoring the RSA modulus nor a
+number-field splitting-density heuristic occurs in this procedure.
+
+6. Ring products and a balanced tree for delta
+
+In (Z/q^e Z)[X]/g, a school polynomial product uses d^2 scalar residue
+multiplications; monic high-degree reduction adds d(d-1). Thus 2d^2-d
+scalar multiplications, matching additions/subtractions and transfers suffice.
+The code charges the radix accounts at a global address width. It also
+charges conversion of each small coefficient of g at its original bit width;
+zero-extension beyond that width only copies digits. A quadratic bound on
+arithmetic in these original small widths is not a quadratic bound in e.
+
+Pad the relation capacity n to N_pad, a power of two less than 2n (equal to n
+if n is already a power of two). Leaves past the selected t are identities.
+Leaf products Aa-bX have ordinary coefficient width at most
+bitlength(A)+ell+2, and their multiplication/conversion/initialization is charged.
+At level j>=1 choose
+  e_j=min(e_verify, max(e_leaf,
+          ceil((H_product(min(2^j,n))+2)/b))).
+Compute depth-first. A child at smaller precision has exact centered integer
+coefficients by the height bound, so extending negative coefficients with
+q-1 digits and nonnegative coefficients with zero digits is valid. Once
+precision is capped, no further extension is needed. Multiply the two
+children using the explicit radix ring operation.
+
+The work is the finite sum over levels of (N_pad/2^j) times the charged
+ring product and extensions, plus N_pad charged leaves. This avoids n
+multiplications all performed at the final enormous precision. The stack
+holds one saved polynomial per level: d*S(k)*sum_j e_j bits, plus bounded
+temporary polynomials. The root is centered-extended to e_verify if needed.
+
+7. Newton lifting and a larger exact verification modulus
+
+For each seed z with delta*z^2=1 modulo q, lift precision from e to
+min(2e,e_root) by
+  z_new=z*(3-delta*z^2)/2 modulo (g,q^new_precision).
+Zero-extension gives a valid initial lift of the old z. If error=1-delta*z^2,
+the new error is error^2*(3+error)/4, divisible by q^(2e). Three ring
+multiplications and linear-time short-digit subtraction/halving implement
+each step. Delta is read at the needed precision from its retained digits.
+
+For the true algebraic root gamma, the integral polynomial y from section 3
+and the inverse of g' modulo q define gamma=y/g' in the localized order.
+Because delta and g' are units there, gamma and its inverse reduce modulo q.
+One enumerated seed matches gamma^(-1) or its negative. Unique simple-root
+lifting then follows that sign at every precision. At e_root compute
+  candidate_y=g'*(delta*z)
+with two ring products. Center its coefficients. The true branch gives the
+integer y or -y by the reconstruction bound.
+
+Wrong CRT branches can also be lifted and cannot be accepted on a congruence
+at reconstruction precision alone. Let G=C*A^(d-1), w=bitlength(G), and
+K_mul=ceil(log2 d)+(d-1)w. For coefficient input heights <2^U and <2^V,
+school convolution and the d-1 monic reduction steps bound the output by
+2^(U+V+K_mul): at each reduction the current maximum is multiplied by at
+most 1+G<=2^w. Put S=bitlength(dG) and Y=(b+1)*e_root. Every centered
+candidate has coefficient magnitude <2^Y, whether or not it is valid.
+The exact difference candidate_y^2-g'^2*delta has coefficient magnitude less
+than 2^(max(2Y+K_mul,H_product(n)+2S+2K_mul)+1).
+
+Take e_verify to be at least e_root and
+  ceil((max(2Y+K_mul,H_product(n)+2S+2K_mul)+2)/b).
+Compute g'^2*delta once modulo q^e_verify. Center-extend each candidate to
+this precision and compare its square. A congruence implies exact equality
+of the integer coefficients: a nonzero multiple of q^e_verify exceeds the
+proved difference bound. The algorithm therefore never reports a false
+square root because a wrong residue branch happened to pass a small modulus.
+
+8. Complete finite composition and the RSA substitution
+
+rsa_nfs_square_root.account exposes separate budgets for prime selection,
+small setup, input scanning, every product-tree level, finite-field seeds,
+every lift per branch, reconstruction and exact verification. The scalar
+pool is reused, while the accounting conservatively sums earlier-stage
+resident memory, the new prime table, 16*d*e_verify radix-digit lanes, the
+tree stack, the largest scalar pool, finite-algebra storage and extra scratch.
+Address width is chosen from that global layout and checked again after
+primitive accounts have been recomputed at that width. Cold initialization
+of the declared additional memory is charged; old memory is not free new work.
+
+The procedure is bounded even on a nonsquare dependency: it may reject in a
+residue field or fail exact reconstruction on every branch. On the stated
+unit-square premise, it succeeds except for the proved bounded field-search
+failure from section 5. Fresh root randomness may be coupled/subtracted
+without assuming independence of the earlier GNFS hypotheses about keys.
+
+For RSA-3072, d=8, B=L=2^69 and the previous character-stage relation capacity:
+  root numerator height: 33001506562388690543921 bits;
+  root radix precision: 478282703802734645565 digits;
+  exact verification precision: 970428674382360150699 digits;
+  global address width: 95 bits;
+  recovery work alone: log2 W=146.65629046243;
+  collection + characters + dependency + ONE recovery: log2 W=157.08589542659;
+  conservatively summed peak storage: log2 M=86.42261214443 bits.
+The added work is about 0.0010464 bits above the preceding 157.08484900162.
+This is an enormous mathematical budget, not a practical full-size run. The
+conditional probability of an early factor or correctly reconstructed square
+still exceeds 0.7329 after subtracting the root-search failure. It is NOT a
+probability of useful factoring success.
+
+The finite contribution is subdominant in this example. Asymptotically the
+balanced radix procedure also avoids full-precision quadratic division; it
+does not impose an additional quadratic power on the preceding matrix size.
+No claim of optimal multiplication, physical feasibility, 5-10-bit closeness
+to best known complete attacks, or replacement of the website curve follows.
+
+9. Reproducible evidence and remaining work
+
+scripts/check_rsa_nfs_square_root.py checks 4779 exhaustive small radix pairs,
+303 centered extensions, 101 modular halves, 200 nontrivial Karatsuba carry/
+space cases and invalid inputs. Independent integer polynomial arithmetic
+checks 23 finite-algebra factorizations, 342 complete inverse-root seed sets
+up to sign, 782 nonsquare rejections and 267 nonunit cases, with repeated
+factors and bounded search exhaustion also exercised.
+
+Fifteen known-square products in degrees 2 through 6 test multiple CRT
+branches, padded relation capacities, lifting and exact reconstruction.
+A residue-square that is not a number-field square must fail the larger
+exact check. Eighteen independent prime interval censuses cover the transition
+from direct counting to the analytic bound. The actual 34-bit RSA collection
+supplies 216 selected relations from 1189 retained: prime 4099, irreducible
+residue degree 2, 1142 radix digits. General recovery produces a 2321-bit
+integral numerator matching a separate quadratic-field oracle, with its
+square identity checked against the exact 4618-bit product coefficients.
+The oracle is used only to check the output, never to execute recovery.
+
+Large substitutions evaluate finite formulas without allocating giant arrays.
+Source and proof hashes accompany docs/evidence/rsa-nfs-square-root-20261201.json.
+These checks do not prove the earlier smoothness or character-separation tails.
+
+The caller's complete attack must also obtain the rational partner modulo N,
+evaluate the numerator, check a proper factor and account useful-dependency
+probability under any necessary explicit GNFS heuristic. The main RSA analysis
+now supplies that conditional composition, including bounded attempts and
+verified RSA-KEM recovery. It still needs a competitive common-unit comparison.
+Those application-specific conclusions are outside this recovery component.

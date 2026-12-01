@@ -17,13 +17,13 @@ import stat
 import zipfile
 
 from fastapi import HTTPException, Request
-from fastapi.responses import JSONResponse, Response
+from fastapi.responses import FileResponse, JSONResponse, Response
 from sqlalchemy import BigInteger, Float, Integer, JSON, LargeBinary, String, UniqueConstraint, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Mapped, defer, mapped_column
 from starlette.concurrency import run_in_threadpool
 
-from . import registry, resource_identity, resource_state
+from . import registry, resource_identity, resource_state, reference_resources
 from .db import Base
 from .public_json import catalogue_response
 
@@ -410,6 +410,12 @@ def register_routes(app, db):
                 .where(ResourcePublication.scheme_id == scheme_id,
                 ResourcePublication.version == version).order_by(ResourcePublication.run_id.desc(),
                 ResourcePublication.run_attempt.desc()).limit(20)).all()
+            reference = reference_resources.document(scheme_id, version, publication_id, projection=projection)
+            if reference and (publication_id is not None or not activation and not history):
+                reference['selected_historical'] = bool(activation or history)
+                if reference['selected_historical']:
+                    reference['state'] = 'outdated'
+                return catalogue_response(reference, request.headers.get('accept-encoding'))
             lifecycle = resource_state.latest_lifecycle(session, activation)
             incomplete = next((row for row in history if activation and
                 row.publication.get("expected", {}).get("activation_id") == activation.id and
@@ -463,6 +469,10 @@ def register_routes(app, db):
     def download(publication_id: str):
         if not SHA.fullmatch(publication_id):
             raise HTTPException(404, "Resource publication not found.")
+        reference = reference_resources.archive(publication_id)
+        if reference:
+            return FileResponse(reference, media_type='application/zip',
+                filename='rsa-v5-native-reference.zip', headers={'X-Content-SHA256': publication_id})
         with db.transaction() as session:
             row = session.get(ResourcePublication, publication_id)
             if row is None:

@@ -5,7 +5,7 @@ for(const width of [320,390,768,1100,1440])test('navigation stays on one row and
  await page.goto('/#home');await signIn(page,'alice',{navigate:false});await page.evaluate(()=>document.fonts.ready);
  const layout=await page.evaluate(()=>{
   const center=selector=>{const r=document.querySelector(selector).getBoundingClientRect();return r.top+r.height/2;};
-  return {centers:['#site-brand','#account-points','#how-it-works','#account-menu-trigger','#theme-toggle'].map(center),overflow:document.documentElement.scrollWidth>innerWidth,
+  return {centers:['#site-brand','#account-points','#how-it-works','.account-profile-icon','#theme-toggle'].map(center),overflow:document.documentElement.scrollWidth>innerWidth,
    left:document.querySelector('#site-brand').getBoundingClientRect().left,right:document.querySelector('.site-header').getBoundingClientRect().right-document.querySelector('#theme-toggle').getBoundingClientRect().right};
  });
  expect(layout.overflow).toBe(false);expect(Math.max(...layout.centers)-Math.min(...layout.centers)).toBeLessThan(1);
@@ -24,8 +24,8 @@ for(const width of [320,390,768,1100,1440])test('navigation stays on one row and
   await expect(page.locator('#primary-nav-panel')).toBeHidden();await expect.poll(()=>page.evaluate(()=>scrollY)).toBe(0);
   await navigationAction(page,'#nav-people');await expect(page.locator('#people-workspace')).toBeVisible();
   await toggle.click();await expect(page.locator('#nav-menu-people')).toHaveAttribute('aria-current','page');
-  await page.locator('#account-menu-trigger').click();await expect(toggle).toHaveAttribute('aria-expanded','false');
-  await page.locator('#account-menu-trigger').click();await toggle.click();
+  await page.locator('#account-handle').hover();await expect(toggle).toHaveAttribute('aria-expanded','false');
+  await page.mouse.move(0,200);await toggle.click();
   await page.setViewportSize({width:1440,height:900});await expect(toggle).toBeHidden();
   await page.setViewportSize({width,height:900});await expect(page.locator('#primary-nav-panel')).toBeHidden();
  }else{
@@ -54,9 +54,8 @@ for(const width of [1440,390])test('feature overview starts a guided proposal an
  await page.locator('#how-it-works').click();await page.locator('.orientation-points').click();
  await expect(page.locator('#points-help-dialog')).toBeVisible();await expect(page.locator('#points-help-records')).toBeVisible();
  await page.getByRole('button',{name:'Close points explanation'}).click();await expect(page.locator('#home-workspace')).toBeVisible();
- await expect(page.locator('#account-points-popover')).toBeHidden();await page.locator('#account-points').hover();await page.locator('#account-points').focus();await expect(page.locator('#account-points-popover')).toBeVisible();
- await page.locator('#account-points-help').click();await expect(page.locator('#points-help-dialog')).toBeVisible();
- await page.getByRole('button',{name:'Close points explanation'}).click();await expect(page.locator('#account-points-popover')).toBeHidden();await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));await expect(page.locator('#account-points-popover')).toBeHidden();
+ await page.locator('#account-handle').hover();await expect(page.locator('#account-points-popover')).toHaveCount(0);await expect(page.locator('#account-menu-panel')).toBeVisible();
+ await page.locator('#account-handle').focus();await page.keyboard.press('Enter');await expect(page).toHaveURL(/#person\/browser_alice$/);await expect(page.locator('#points-help-dialog')).toBeHidden();
  const initial=await page.locator('html').getAttribute('data-theme');await page.locator('#theme-toggle').click();
  const chosen=initial==='dark'?'light':'dark';await expect(page.locator('html')).toHaveAttribute('data-theme',chosen);
  await page.reload();await expect(page.locator('html')).toHaveAttribute('data-theme',chosen);await expect(page.locator('#participation-guide')).toBeHidden();
@@ -73,10 +72,10 @@ for(const reduced of [false,true])test('tabs sweep into the right-aligned icon m
   expect(motion.interactive).toBe(0);expect(motion.hidden).toBe('true');expect(motion.inert).toBe(true);expect(motion.frames.at(-1).transform).toMatch(/^translate\([\d.]+px/);
   await page.screenshot({path:testInfo.outputPath('navigation-sweep.png')});
  }
- const menu=await toggle.boundingBox(),points=await page.locator('#account-points').boundingBox();expect(points.x-menu.x-menu.width).toBeGreaterThan(0);expect(points.x-menu.x-menu.width).toBeLessThanOrEqual(28);
+ const helpButton=await page.locator('#how-it-works').boundingBox(),points=await page.locator('#account-points').boundingBox();expect(points.x-helpButton.x-helpButton.width).toBeGreaterThan(0);expect(points.x-helpButton.x-helpButton.width).toBeLessThanOrEqual(28);
  await toggle.click();await expect(page.locator('.navigation-sweep')).toHaveCount(0);await expect(page.locator('#primary-nav-panel')).toBeVisible();await page.keyboard.press('Escape');await expect(toggle).toBeFocused();
- await page.locator('#account-points').hover();const help=page.locator('#account-points-help'),popover=page.locator('#account-points-popover');await expect(popover).toBeVisible();await help.hover();await expect(help).toHaveCSS('text-decoration-line','none');await expect(popover).toHaveCSS('box-shadow','none');await expect(help).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
- const popup=await popover.boundingBox();await expect.poll(async()=>{const help=await popover.boundingBox();return help.y-points.y-points.height;}).toBeCloseTo(14,0);expect(Math.abs(popup.x+popup.width/2-points.x-points.width/2)).toBeLessThan(1);
- if(!reduced)await expect(help.locator('.action-arrow')).toHaveCSS('transform','matrix(1, 0, 0, 1, 4, 0)');
+ await page.locator('#account-handle').hover();await expect(page.locator('#account-menu-panel')).toBeVisible();await expect(page.locator('#account-points-popover')).toHaveCount(0);
+ await page.locator('.account-profile-icon').hover();await expect(page.locator('#account-menu-panel')).toBeVisible();await expect(page.locator('#account-menu-panel > button')).toHaveText(['My activity','Sign out']);
+ const popup=await page.locator('#account-menu-panel').boundingBox(),control=await page.locator('.account-control').boundingBox();expect(Math.abs(popup.x+popup.width-control.x-control.width)).toBeLessThan(1);
  await page.setViewportSize({width:1220,height:900});await expect(toggle).toBeHidden();await expect(page.locator('#nav-notebook')).toBeVisible();expect(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)).toBe(false);
 });

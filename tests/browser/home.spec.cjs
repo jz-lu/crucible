@@ -38,7 +38,7 @@ for(const width of [1440,390]) {
    await expect(page.locator('#access-workspace')).not.toContainText('Welcome back');
    expect(protectedReads).toEqual([]);expect(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)).toBe(false);
    const tagline=page.locator('#access-branding .scrutiny-tagline');
-   await expect(tagline).toHaveText('Find new cryptography.');
+   await expect(tagline).toHaveText('Build new cryptography.');
    const brand=await tagline.boundingBox(),card=await page.locator('#access-workspace').boundingBox();
    expect(brand.y+brand.height).toBeLessThan(card.y);
    const line=await tagline.evaluate(element=>({height:element.getBoundingClientRect().height,lineHeight:parseFloat(getComputedStyle(element).lineHeight)}));
@@ -97,7 +97,7 @@ for(const width of [1440,390]) {
   const reads=[];page.on('request',request=>{if(new URL(request.url()).pathname.startsWith('/api/'))reads.push(request.url());});
   await page.getByRole('banner').getByRole('link',{name:'Crucible home',exact:true}).click();
   await expect(page.locator('.home-weekly-card')).toBeVisible();await expect(page.locator('#home-get-started')).toBeVisible();
-  await expect(page.locator('#home-title')).toHaveText('Find new cryptography.');
+  await expect(page.locator('#home-title')).toHaveText('Build new cryptography.');
   await expect(page.locator('#home-entry .home-path')).toHaveCount(0);await expect(page.locator('#home-walkthrough')).toBeHidden();
   expect(reads.filter(url=>/\/api\/challenges/.test(url))).toEqual([]);
   await expect(page.locator('#home-featured-challenge a')).toBeVisible();
@@ -105,12 +105,12 @@ for(const width of [1440,390]) {
   await expect(page.locator('#home-challenge-guide')).toHaveCount(0);await expect(page.locator('#home-get-started')).toBeVisible();
   await expect(page.locator('.home-bounty-action,.home-challenge-start,.home-start-copy')).toHaveCount(0);
   await expect(page.locator('#home-highlights > section')).toHaveCount(2);
-  const cards=await page.locator('#home-highlights').boundingBox(),started=await page.locator('#home-get-started').boundingBox();expect(cards.y).toBeGreaterThan(started.y+started.height);await expect(page.locator('#home-intro-trigger')).toHaveText('New to Crucible? Start with a guided challenge.');
+  const cards=await page.locator('#home-highlights').boundingBox(),started=await page.locator('#home-get-started').boundingBox();expect(cards.y).toBeGreaterThan(started.y+started.height);await expect(page.locator('#home-intro-label')).toHaveText('New to Crucible? Start with a guided challenge.');
   await expect(page.locator('#home-tour')).toHaveCount(0);expect(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)).toBe(false);
   await page.screenshot({path:testInfo.outputPath('two-paths-'+width+'.png'),fullPage:true});
   await expectFooterClearOfTheme(page);
   await page.locator('.footer-brand').click();await expect.poll(()=>page.evaluate(()=>scrollY)).toBe(0);
-  const intro=page.locator('#home-intro-trigger'),start=page.locator('#home-get-started'),color=await start.evaluate(el=>getComputedStyle(el).backgroundColor);await intro.hover();await expect(start).not.toHaveCSS('background-color',color);await intro.click();await expect(page.locator('#live-guide-title')).toHaveText('Let’s try a challenge.');await expect(page.locator('.live-guide-progress')).toHaveText('1 / 3');await page.locator('#participation-guide').getByRole('button',{name:'Exit guide',exact:true}).click();
+  const intro=page.locator('#home-intro-label'),start=page.locator('#home-get-started'),color=await start.evaluate(el=>getComputedStyle(el).backgroundColor);await intro.hover();await expect(start).toHaveCSS('background-color',color);await intro.click();await expect(page).toHaveURL(/#home$/);await expect(page.locator('#participation-guide')).toBeHidden();
  });
  test('challenge guidance is offered on the challenge page and restarts at step one at '+width+'px',async({page},testInfo)=>{
   await page.setViewportSize({width,height:1000});await useDataSaver(page);await page.goto('/#home');await signIn(page,'alice',{navigate:false});
@@ -252,6 +252,7 @@ for(const width of [1440,390])test('featured opportunities and an optional site 
  await page.reload();await expect(page.locator('.home-weekly-card')).toHaveAttribute('href',featured);
  await expect(page.locator('#participation-guide')).toBeHidden();await expect(page.locator('#how-it-works')).toBeVisible();
  expect(await page.locator('#how-it-works').evaluate(element=>element.nextElementSibling.id)).toBe('account-menu');
+ expect(await page.locator('#account-points-wrap').evaluate(element=>element.parentElement.id)).toBe('account-menu');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)).toBe(false);
  await page.screenshot({path:testInfo.outputPath('featured-home-'+width+'.png'),fullPage:true});
  const writes=[];page.on('request',r=>{if(r.method()==='POST')writes.push(new URL(r.url()).pathname);});
@@ -265,7 +266,7 @@ for(const width of [1440,390])test('featured opportunities and an optional site 
  for(const [feature,title,route] of [['Schemes','Schemes',/#challenge$/],['Notes','Research notes',/#notebook$/],['Bounties','Research bounties',/#bounties$/],['My activity','Your activity',/#activity\?kind=notes$/]]){
   await page.locator('.orientation-feature').filter({has:page.locator('strong',{hasText:feature})}).click();
   await expect(page.locator('.orientation-title')).toHaveText(title);await expect(page).toHaveURL(route);await expectSpotlightClear(page,{orientation:true});
-  const before=page.url();await page.locator('.orientation-controls .guide-next').click();await expect(page).toHaveURL(before);await expectSpotlightClear(page,{orientation:true});
+  const before=page.url();if(await page.locator('.orientation-controls .guide-next').textContent()!=='Finish')await page.locator('.orientation-controls .guide-next').click();await expect(page).toHaveURL(before);await expectSpotlightClear(page,{orientation:true});
   await page.getByRole('button',{name:'All features',exact:true}).click();await expect(page.locator('.orientation-title')).toHaveText('Explore Crucible');
  }
  await page.getByRole('button',{name:'Exit guide',exact:true}).click();expect(writes).toEqual([]);
@@ -286,11 +287,11 @@ for(const width of [1440,390])test('compact account controls and tagline links w
  await expect(page.locator('.home-weekly-card')).toBeVisible();
  await expect(page.locator('#how-it-works')).toHaveText('?');
  await expect(page.locator('#account-menu-panel')).toBeHidden();
- await page.locator('#account-menu-trigger').hover();await expect(page.locator('#account-menu-panel')).toBeVisible();
- await expect(page.locator('#account-handle')).toHaveText('browser_alice');await expect(page.locator('#history-button')).toBeVisible();
+ await page.locator('.account-profile-icon').hover();await expect(page.locator('#account-menu-panel')).toBeVisible();
+ await expect(page.locator('#account-handle')).toHaveAttribute('aria-label',/Researcher profile: browser_alice/);await expect(page.locator('#account-handle')).toHaveAttribute('href','#person/browser_alice');await expect(page.locator('#account-menu-panel > button')).toHaveText(['My activity','Sign out']);
  await page.mouse.move(4,950);await expect(page.locator('#account-menu-panel')).toBeHidden();
- await page.locator('#account-menu-trigger').click();await expect(page.locator('#account-menu-panel')).toBeVisible();
- await page.keyboard.press('Escape');await expect(page.locator('#account-menu-panel')).toBeHidden();await expect(page.locator('#account-menu-trigger')).toBeFocused();
+ await page.locator('#account-handle').focus();await expect(page.locator('#account-menu-panel')).toBeVisible();
+ await page.keyboard.press('Escape');await expect(page.locator('#account-menu-panel')).toBeHidden();await expect(page.locator('#account-handle')).toBeFocused();
  for(const feature of ['bounties']){
   await page.locator('[data-home-feature="'+feature+'"]').hover();
   await expect(page.locator('#home-connections')).toHaveCount(0);
@@ -301,8 +302,8 @@ for(const width of [1440,390])test('compact account controls and tagline links w
  }
  await page.locator('[data-home-feature="bounties"]').click();await expect(page).toHaveURL(/#home$/);
  await expect(page.locator('#home-bounties')).toHaveClass(/is-feature-linked/);await expect(page.locator('[data-home-feature="bounties"]')).toHaveAttribute('aria-pressed','true');
- await page.locator('.home-weekly-card').click();await expect(page.locator('#challenge-start-dialog')).toBeVisible();
- await page.locator('#challenge-start-own').click();await expect(page.locator('#workspace')).toBeVisible();await expect(page.locator('#participation-guide')).toBeHidden();
+ await page.locator('.home-weekly-card').click();await expect(page.locator('#challenge-start-dialog')).toBeHidden();
+ await expect(page).toHaveURL(/#challenge\/.+\?profile=.+&view=challenge$/);await expect(page.locator('#workspace')).toBeVisible();await expect(page.locator('#participation-guide')).toBeHidden();
  await expect.poll(()=>page.evaluate(()=>scrollY)).toBe(0);
  await accountAction(page,'#history-button');await expect(page.locator('#activity-workspace')).toBeVisible();
  await expect.poll(()=>page.evaluate(()=>scrollY)).toBe(0);
@@ -352,8 +353,8 @@ test('touching the tagline reveals its panel without leaving Home',async({browse
  }finally{await page.close();}
 });
 
-for(const width of [1440,390,320])test('your points remain beside Leaderboard across pages at '+width+'px',async({page})=>{
- await page.setViewportSize({width,height:1000});await useDataSaver(page);
+for(const width of [1440,390,320])test('merged account control opens the profile and a two-item menu at '+width+'px',async({page},testInfo)=>{
+ await page.setViewportSize({width,height:1000});await useDataSaver(page);await page.emulateMedia({reducedMotion:'reduce'});
  // Explicit display fixture for a large balance; the real endpoint's owner and
  // authentication are retained. Backend tests check canonical score equality.
  await page.route('**/api/me/points',async route=>{
@@ -361,7 +362,7 @@ for(const width of [1440,390,320])test('your points remain beside Leaderboard ac
   await route.fulfill({response,json:data});
  });
  await page.goto('/#home');await signIn(page,'alice',{navigate:false});
- const badge=page.locator('#account-points');await expect(page.locator('#account-points-value')).toHaveText('12.3K');
+ const badge=page.locator('#account-handle');await expect(page.locator('#account-points-value')).toHaveText('12.3K');
  await expect(badge).toHaveAttribute('aria-label',/12,340/);
  await expect(page.locator('#theme-toggle')).toBeVisible();
  const bounds=await page.locator('.account-actions').evaluate(element=>[...element.children].filter(item=>item.getClientRects().length).map(item=>{const r=item.getBoundingClientRect();return {id:item.id,left:r.left,right:r.right,center:r.top+r.height/2};}));
@@ -370,8 +371,42 @@ for(const width of [1440,390,320])test('your points remain beside Leaderboard ac
  if(tabs.length)expect(Math.max(...tabs)-Math.min(...tabs)).toBeLessThan(2);
  await expect(page.locator('#nav-challenge')).toHaveCSS('font-family',/IBM Plex Sans/);
  await navigationAction(page, '#nav-about');await expect(badge).toBeVisible();await expect(page.locator('#account-points-value')).toHaveText('12.3K');
- await badge.click();await expect(page).toHaveURL(/#person\/browser_alice$/);await expect.poll(()=>page.evaluate(()=>scrollY)).toBe(0);
+ const panel=page.locator('#account-menu-panel'),points=page.locator('#account-points'),icon=page.locator('.account-profile-icon');
+ const appearance=()=>page.locator('.account-control, .account-control *').evaluateAll(elements=>elements.map(element=>{const style=getComputedStyle(element);return {background:style.backgroundColor,color:style.color,border:style.borderColor,shadow:style.boxShadow};}));
+ await page.mouse.move(0,200);const restingAppearance=await appearance();
+ for(const [target,options] of [[points,{}],[icon,{position:{x:0,y:12}}],[icon,{}],[points,{}]]){
+  await target.hover(options);await expect(panel).toBeVisible();await expect(panel.locator('button')).toHaveText(['My activity','Sign out']);
+  expect(await appearance()).toEqual(restingAppearance);
+ }
+ await page.locator('#history-button').hover();await expect(panel).toBeVisible();
+ await page.mouse.move(0,200);await expect(panel).toBeHidden();
+ await icon.hover();await expect(panel).toBeVisible();await expect(page.locator('#account-points-popover')).toHaveCount(0);
+ for(const [target,options] of [[points,{}],[icon,{position:{x:0,y:12}}],[icon,{}]]){
+  await navigationAction(page,'#nav-about');await target.click(options);await expect(page).toHaveURL(/#person\/browser_alice$/);await expect(panel).toBeHidden();
+ }
+ await expect(page.locator('#points-help-dialog')).toBeHidden();await expect.poll(()=>page.evaluate(()=>scrollY)).toBe(0);
+ await badge.focus();await page.keyboard.press('ArrowDown');await expect(page.locator('#history-button')).toBeFocused();
+ await expect(page.locator('#account-menu-panel > button')).toHaveText(['My activity','Sign out']);
+ await page.keyboard.press('Escape');await expect(badge).toBeFocused();await expect(page.locator('#account-menu-panel')).toBeHidden();
+ await navigationAction(page,'#nav-people');await expect(page.locator('#people-content th').last()).toHaveText('Accepted scheme proposals');
+ await expect(page.locator('#people-content td[data-label="Accepted scheme proposals"]').first()).toBeVisible();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ await page.screenshot({path:testInfo.outputPath('leaderboard-'+width+'.png'),fullPage:true});
  await expect(badge).toBeVisible();await accountAction(page,'#logout-button');await expect(badge).toBeHidden();
+});
+
+test.describe('touch account control',()=>{
+ test.use({hasTouch:true,isMobile:true,viewport:{width:390,height:844},reducedMotion:'reduce'});
+ test('merged account control keeps profile and account actions available on touch',async({page})=>{
+  await useDataSaver(page);await page.goto('/#home');await signIn(page,'alice',{navigate:false});
+  const profile=page.locator('#account-handle'),panel=page.locator('#account-menu-panel');
+  await page.locator('#account-points').tap();await expect(page).toHaveURL(/#person\/browser_alice$/);await expect(panel).toBeVisible();
+  await page.locator('#person-workspace h1').tap();await expect(panel).toBeHidden();
+  await page.locator('.account-profile-icon').tap();await expect(page).toHaveURL(/#person\/browser_alice$/);await expect(panel).toBeVisible();
+  await page.locator('#history-button').tap();await expect(page.locator('#activity-workspace')).toBeVisible();await expect(panel).toBeHidden();
+  await profile.tap();await expect(page).toHaveURL(/#person\/browser_alice$/);await expect(panel).toBeVisible();
+  await page.locator('#logout-button').tap();await expect(profile).toBeHidden();await expect(panel).toBeHidden();
+ });
 });
 
 for(const width of [1440,390])test('weekly cards keep their reward through compact refresh and route changes at '+width+'px',async({page})=>{
@@ -406,14 +441,15 @@ for(const width of [1440,390])test('weekly cards keep their reward through compa
  await page.locator('[data-contribution="note"]').click();await expect(page.locator('#live-guide-title')).toHaveText('Write your note.');
 });
 
-for(const width of [1440,390])test('Get started opens the first teaching challenge with its guide at '+width+'px',async({page})=>{
+for(const width of [1440,390])test('Getting started opens on Home and scheme help repeats the same introduction at '+width+'px',async({page})=>{
  await page.setViewportSize({width,height:1000});await useDataSaver(page);await page.emulateMedia({reducedMotion:'reduce'});
  await page.goto('/#home');await signIn(page,width===390?'discoverymobile':'discoverydesktop',{navigate:false});const writes=[];page.on('request',r=>{if(r.method()==='POST')writes.push(new URL(r.url()).pathname);});
- const data=await(await page.request.get('/api/schemes?projection=navigation')).json(),intro=data.schemes.find(s=>s.id==='teaching-dh-kem');
- await page.locator('#home-get-started').click();await expect(page.locator('#live-guide-title')).toHaveText('Let’s try a challenge.');
- const route=new URL(page.url()).hash;expect(route).toContain('/teaching-dh-kem/'+intro.version+'?profile='+intro.profiles[0].id);
- await expect(page.locator('#participation-guide .live-guide-progress')).toHaveText('1 / 3');await expectSpotlightClear(page);
- const before=page.url();await page.locator('#how-it-works').click();await expect(page.locator('#participation-guide')).toHaveClass(/is-minimized/);await page.locator('#how-it-works').click();await expect(page.locator('.orientation-title')).toHaveText('Choose a level');await expect(page).toHaveURL(before);
- await page.locator('.orientation-controls .guide-next').click();await expect(page.locator('.orientation-title')).toHaveText('Your challenge');await expect(page).toHaveURL(before);
- await page.getByRole('button',{name:'Exit guide',exact:true}).click();await expect(page.locator('#live-guide-title')).toHaveText('Let’s try a challenge.');expect(writes).toEqual([]);
+ await page.locator('#home-get-started').click();await expect(page.locator('.orientation-title')).toHaveText('Welcome to Crucible');await expect(page).toHaveURL(/#home$/);
+ await page.locator('.orientation-card .guide-next').click();await expect(page.locator('.orientation-title')).toHaveText('Schemes');
+ await page.locator('.kem-name').first().click();await expect(page.locator('.orientation-title')).toHaveText('Establishing a shared secret');
+ const before=page.url(),copy=await page.locator('.orientation-body').innerText();
+ await page.getByRole('button',{name:'Exit guide',exact:true}).click();await page.locator('#how-it-works').click();
+ await expect(page.locator('.orientation-title')).toHaveText('Establishing a shared secret');await expect(page.locator('.orientation-body')).toHaveText(copy,{useInnerText:true});await expect(page).toHaveURL(before);
+ await expect(page.locator('.orientation-progress')).toHaveText('1 / 6');
+ await page.getByRole('button',{name:'Exit guide',exact:true}).click();await expect(page.locator('#participation-guide')).toBeHidden();expect(writes).toEqual([]);
 });

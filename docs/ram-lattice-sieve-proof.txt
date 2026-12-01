@@ -1,0 +1,123 @@
+## 3. Ordered sparse hits for moduli longer than a line
+
+The previous normalization is correct but wasteful if a long-modulus record is revisited on every line. This section gives a deterministic alternative. It preserves EVERY primitive pair in the box, may discard nonprimitive pairs, and stores only one next event per record. It requires neither an average root-count assumption nor a hypothesis about random lattice shapes.
+
+### 3.1 Contract and a short direction
+
+Fix L=2^ell, q>L, and 0<=R<q. Consider the integer lattice
+
+\[
+\Lambda=\{(a,b)\in\mathbb Z^2:a\equiv Rb\pmod q\}
+\]
+
+of determinant q, with basis (q,0),(R,1). The output is an ordered subset of its points in [L,2L)^2 that contains every pair with gcd(a,b)=1. There is at most one point on each b-line because q>L.
+
+Apply the Euclidean algorithm to the two first coordinates, making the same integer column operations on the second coordinates. Write consecutive vectors as v=(r_prev,t_prev) and u=(r,t). Stop at the first r with r^2<=q; no real square root is computed. The determinant remains +/-q and these two vectors remain a lattice basis. The remainders are nonnegative, the t coefficients alternate signs, and
+
+\[
+q=r_{\rm prev}|t|+r|t_{\rm prev}|.
+\]
+
+If the initial R already meets the stopping condition, u=(R,1) is short. Otherwise r_prev>sqrt(q) at the stopping step, so |t|<sqrt(q). In both cases r<=sqrt(q), |t|<=sqrt(q), and s=|r|+|t|<=2sqrt(q). A remainder falls by at least half every two Euclidean steps, giving at most 2 bitlength(q)+2 rounds. This includes R=0, which immediately gives (0,1).
+
+Delete the points collinear with u, except restore u itself if it lies in the positive box and is primitive in Z^2. Because u belongs to a lattice BASIS, every collinear lattice point is an INTEGER multiple of u. The deleted points therefore all have gcd>1: if u is primitive, only its first positive multiple is primitive; if u is not, none is. Negative multiples cannot enter the positive box since r>=0. If r=0 or t<=0 there are no collinear points in this box. No primitive hit is lost.
+
+### 3.2 A finite bound on the retained events
+
+Every other point x has det(u,x)=lq for some nonzero integer l. Coordinates of x are below 2L in magnitude, so |l|<=2Ls/q. There are at most 4Ls/q possible nonzero rows. Points in a fixed row differ by integer multiples of u. At least one coordinate of u has magnitude at least s/2; the interval width L therefore allows at most 2L/s+1 points in a row. Hence the noncollinear count is at most
+
+\[
+8L^2/q+4Ls/q\le8L^2/q+8L/\sqrt q.
+\]
+
+With x=L/sqrt(q), the inequality 8x<=4x^2+4 and the possible restored point yield the integer bound
+
+\[
+E_q\le\min\{L,\lfloor12L^2/q\rfloor+5\}.
+\]
+
+This controls even a badly shaped lattice. Simply counting all hits without deleting the collinear multiples would fail: R=1 and q>4L^2 gives L points (a,b)=(b,b), all nonprimitive when L>1. The selected stream is empty in that example.
+
+### 3.3 Floor sums count a b-interval without enumerating it
+
+Define the integer floor sum
+
+\[
+\mathcal F(n,m,a,c)=\sum_{i=0}^{n-1}\left\lfloor{ai+c\over m}\right\rfloor
+\]
+
+for nonnegative n,a,c and positive m. First extract the quotients a=Am+a' and c=Cm+c', adding A n(n-1)/2+Cn. For 0<=a',c'<m, put y=a'n+c'. If y<m the remainder is zero. Otherwise, for n'=floor(y/m), c''=y mod m, lattice-point counting gives
+
+\[
+\mathcal F(n,m,a',c')=\mathcal F(n',a',m,c'').
+\]
+
+Indeed summing by positive height j gives floor((y-jm)/a') points for 1<=j<=n'; reversing j gives the displayed sum. The branch y>=m implies a'>0, so the new modulus is nonzero. The successive moduli follow Euclidean remainders; there are at most 2 bitlength(m)+2 rounds. This standard recurrence is also used by AtCoder's floor-sum implementation; the finite bit account below is derived here.
+
+For b in a half-open interval [B0,B1) within [L,2L), let n=B1-B0 and c=RB0+2q-L. The number of ALL congruence hits is exactly
+
+\[
+\mathcal F(n,q,R,c)-\mathcal F(n,q,R,c-L).
+\]
+
+The difference of floors counts the multiples of q between Rb-2L and Rb-L, with the correct strict/lax endpoints. Adding 2q changes neither difference and makes both offsets nonnegative since q>L.
+
+If r,t>0, the deleted collinear multiples have integer multiplier between
+
+\[
+\max\{\lceil L/r\rceil,\lceil B0/t\rceil\}
+\quad\hbox{and}\quad
+\min\{\lfloor(2L-1)/r\rfloor,\lfloor(B1-1)/t\rfloor\}.
+\]
+
+Subtract the nonnegative size of that interval, and restore the primitive u if it falls inside the queried rectangle. Cache the flag gcd(r,|t|)=1 after one charged Euclidean gcd. Other sign cases have no collinear correction. Thus every queried selected count is exact and nonnegative.
+
+To obtain the next event, first count the remaining b-range. If zero, return exhaustion. Otherwise binary search its first occupied b using prefix counts, in at most ell+1 queries. Reduce Rb modulo q and, if its least residue is below L, add q to obtain the unique a in [L,2L). Advance the lower b endpoint to b+1. A stream with E outputs makes exactly E+1 bounded selection calls, including the final exhaustion check.
+
+### 3.4 Finite arithmetic and storage for the iterator
+
+Let q<2^k, k>=ell+1, k>=2, and W=2k+4. In the specialized floor sums, n<=L, R<q and c<q(2L+2). Each sum is below 4L^2, and the nonnegative quotient contributions cannot exceed that total. Intermediate Euclidean products, offsets and signed direction coordinates fit W bits; multiplication may use a reusable 2W-bit temporary. The first quotient extraction reduces the offset before recurrence, after which n never increases. No large intermediate is silently a machine word.
+
+Put J=2k+2 and D=DIVMOD(W). One floor-sum iteration uses at most three divisions, four multiplications, a bounded number of additions/subtractions, comparisons, transfers and loop operations. At equal capacity, the declared DIVMOD envelope dominates four MUL envelopes. The following deliberately generous finite counts include setup and control:
+
+\[
+C_F=J[8D+512(W+1)]+64(W+1),
+\]
+\[
+C_{\rm count}=2C_F+8D+512(W+\ell+1),
+\]
+\[
+C_{\rm next}=(\ell+2)C_{\rm count}+4D+512(W+\ell+1).
+\]
+
+The count allowance includes forming RB0, four divisions for the collinear interval, comparisons and restoration. The selection allowance includes binary-search arithmetic, its final coordinate reduction and transfers. Direction construction costs at most J[4D+512(W+1)]; its once-only primitivity gcd costs at most J[D+128(W+1)]. Add 128(W+ell+1) for initializing/storing the iterator's fixed fields.
+
+Local scratch of 64s(W)+128(k+ell+1) bits suffices for the constant number of floor-sum, Euclidean, search and division registers, including double-width temporaries. It is reused between records and outputs. Global retained records and the merge structure below are separate storage. Fixed padded banks allow address concatenation; variable indices, signed normalization and branch control fit the stated linear margins.
+
+The Python specification uses host integers to state the algorithm. This is an ordinary finite mathematical translation to the declared arithmetic circuits, not a claim that Python's arithmetic is one bit operation.
+
+### 3.5 Merge streams into score lines
+
+A caller can retain one next b-value for each record and merge streams with a binary min-heap. Inactive/exhausted streams use key 2L, so keys need ell+2 bits. A heap slot contains a key and record ID; ties may be processed in any order. At a line b, repeatedly process minimum keys equal to b. Advance that iterator and replace the root by its strictly larger next key, then sift down. Once the minimum exceeds b, all and only that line's retained hits have been handled.
+
+For index width u and key width v, charge each root replacement, or a conservative individual build step, by
+
+\[
+C_{\rm heap}=(u+1)128(v+u+1)+32u+32.
+\]
+
+There are at most u+1 levels. At each, read the parent and up to two children, check child indices, compare keys, select a child, and exchange at most two key/ID records. At most twelve field transfers, three comparisons and bounded index/control steps fit the 128(v+u+1) allowance. Children have indices 2i+1 and 2i+2: shifts are fixed wiring, additions and comparisons are charged. Build by bottom-up sifts, allowing this full budget per capacity slot. Unused storage gaps are not read or initialized.
+
+Two padded banks with a combined allowance 2s(K)[s(v)+s(u)] bits suffice for a capacity-K heap. Initialization writes a valid key and ID or sentinel into each of its K addressed slots. It never materializes all E output events. Per-line heap-head inspection, record-field transfers, any p|b test and each h-bit score update are additional caller work. A score update costs at most 7h plus its index/control allowance, as in the progression kernel.
+
+For a prime-power polynomial record, the caller still skips p|b. On primitive pairs this loses no contribution; every primitive congruence hit was retained above. On other pairs, deleting contributions only undercounts the true score, preserving sound acceptance under the earlier threshold certificate.
+
+### 3.6 Executable checks and scope
+
+Run:
+
+    python scripts/check_ram_lattice_sieve.py --check docs/evidence/ram-lattice-sieve-20261201.json
+
+The witness checks 648 floor sums against direct summation, 14,214 congruences against complete finite boxes, all 10,405 primitive hits in those boxes, and 42,642 subinterval counts. It verifies Euclidean round bounds, ordered enumeration and the event-count envelope. A symbolic example with L=2^70, R=1 and q=2^200+1 skips the entire nonprimitive diagonal without enumerating its points.
+
+These checks corroborate the integer algorithms and ordering; they are not independent elementary-bit traces. The RAM constants are supported by the written operation census and existing arithmetic circuits. The construction does not assert smoothness yield, relation independence, matrix rank or factoring success.

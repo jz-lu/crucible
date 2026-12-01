@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import CheckConstraint, Float, ForeignKey, Integer, JSON, String, Text, UniqueConstraint, select
 from sqlalchemy.orm import Mapped, mapped_column
 
+from .notebook_limits import REVISION_MAX
 from .db import Base
 
 SCHEME = "scheme_admission"
@@ -37,7 +38,7 @@ class ProposalRetraction(Base):
 class SupportingNote(BaseModel):
     model_config = ConfigDict(extra="forbid")
     note_id: str = Field(min_length=1, max_length=108)
-    revision: int = Field(ge=1, le=100, strict=True)
+    revision: int = Field(ge=1, le=REVISION_MAX, strict=True)
     content_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
 
 

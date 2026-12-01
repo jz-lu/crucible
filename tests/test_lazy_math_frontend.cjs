@@ -30,14 +30,14 @@ async function test(name,fn){await fn();passed++;console.log('PASS '+name);}
     const app=await fixture();
     assert.equal(app.$('#catalogue-workspace').hidden,false);
     assert.equal(assets(app).length,0);
-    for(const text of ['Plain text','$x$',String.raw`\\(x\\)`,String.raw`\(unclosed`,'a'.repeat(64001)+String.raw`\(x\)`]) {
+    for(const text of ['Plain text','$5 and $10',String.raw`\\(x\\)`,String.raw`\(unclosed`,'a'.repeat(64001)+String.raw`\(x\)`]) {
       const node=app.target();app.render(node,text);assert.equal(node.textContent,text);
     }
     assert.equal(assets(app).length,0);assert.equal(app.timers.size,0);
   });
   await test('first math starts both fixed versioned assets in parallel and hydrates after both finish',async()=>{
     const app=await fixture(),one=app.target(),two=app.target();
-    app.render(one,String.raw`Before \(x^2\) after`);app.render(two,String.raw`\(y\)`);
+    app.render(one,String.raw`Before \(x^2\) after`);app.render(two,'$y$');
     assert.equal(assets(app).length,2);
     const [css,js]=assets(app);assert.match(css.href,/\.css\?v=a{24}$/);assert.match(js.src,/\.js\?v=a{24}$/);assert.equal(js.async,true);
     app.renderer();js.onload();await flush();assert.equal(app.rendered.length,0,'CSS is still pending');

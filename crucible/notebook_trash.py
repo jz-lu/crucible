@@ -7,6 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import Float, ForeignKey, Index, Integer, String, UniqueConstraint, delete, or_, select, text
 from sqlalchemy.orm import Mapped, mapped_column
 
+from .notebook_limits import REVISION_MAX
 from .db import Base
 
 NOTICE = "This private draft was previously removed."
@@ -15,7 +16,7 @@ PERMANENT_NOTICE = "This private note was permanently deleted."
 
 class DeleteInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    revision: int = Field(strict=True, ge=1, le=100)
+    revision: int = Field(strict=True, ge=1, le=REVISION_MAX)
     content_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     idempotency_key: UUID
     permanent: bool = Field(strict=True)

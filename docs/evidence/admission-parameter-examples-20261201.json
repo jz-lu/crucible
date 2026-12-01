@@ -1,0 +1,919 @@
+{
+  "format": "crucible-admission-parameter-examples-v1",
+  "date": "2026-12-01",
+  "status": "offline metadata comparison; no model screen, native execution or admission decision",
+  "companion_base_commit": "2c70ddc3bde79a6d0ae144aada8936ba78f2e985",
+  "companion_definition_drift": [],
+  "website_progression_source": "crucible/progressions.py",
+  "website_progression_sha256": "9338abb12ba3ba9536973fea51815708d4b284959612544182c598ed395772cd",
+  "website_source_notice": "Working-tree snapshot; file has concurrent local changes, including a separate RSA-v5 candidate. The v4 frozen companion resource data are not attributed to that candidate.",
+  "families": [
+    {
+      "scheme_id": "classic-mceliece",
+      "release": "length-research-v1",
+      "kind": "research",
+      "definition": "schemes/classic-mceliece/constructions/length-research-v1/definition.json",
+      "definition_sha256": "06f81019d1cc711b2ae6f43bcc968dae28fc2d29e08a3a1861145584113641b0",
+      "package_sha256": "5823f9ec6d421c8f9bdc787fa50a12f5b7e5583fc7d50e8ea895bbcf295eb543",
+      "configuration_count": 50,
+      "default_stage_count": 50,
+      "default_stage_count_notice": "Null means no default progression declared in inspected website source; it does not mean zero valid configurations.",
+      "first_and_last_configurations": [
+        {
+          "alias": "classic-mceliece-length-research-v1-tier-1",
+          "configuration_id": "724d384f1e9374b80770b1b95d8ab87597015ba11879c5ecc56ce46d8594cbb1",
+          "parameters_brief": {
+            "base_field_polynomial": "x^12+x^3+1",
+            "code_dimension": 72,
+            "extension_polynomial": "y^64+y^3+y+z; z is encoded as 0x002",
+            "fixed_weight_sampling_batch": 512,
+            "m": 12,
+            "n": 840,
+            "t": 64
+          },
+          "parameter_keys": [
+            "base_field_polynomial",
+            "code_dimension",
+            "extension_polynomial",
+            "fixed_weight_sampling_batch",
+            "m",
+            "n",
+            "t"
+          ],
+          "sizes_bytes": {
+            "ciphertext": 96,
+            "private_key": 6161,
+            "public_key": 6912,
+            "shared_secret": 32
+          },
+          "public_setup_delivery_bytes": 0
+        },
+        {
+          "alias": "classic-mceliece-length-research-v1-tier-50",
+          "configuration_id": "220ba9d3a28facb5f750a480e61b4ba2cd77948627ddb6290c4d30ff1d6b63ca",
+          "parameters_brief": {
+            "base_field_polynomial": "x^12+x^3+1",
+            "code_dimension": 2720,
+            "extension_polynomial": "y^64+y^3+y+z; z is encoded as 0x002",
+            "fixed_weight_sampling_batch": 128,
+            "m": 12,
+            "n": 3488,
+            "t": 64
+          },
+          "parameter_keys": [
+            "base_field_polynomial",
+            "code_dimension",
+            "extension_polynomial",
+            "fixed_weight_sampling_batch",
+            "m",
+            "n",
+            "t"
+          ],
+          "sizes_bytes": {
+            "ciphertext": 96,
+            "private_key": 6492,
+            "public_key": 261120,
+            "shared_secret": 32
+          },
+          "public_setup_delivery_bytes": 0
+        }
+      ],
+      "byte_envelope_only": {
+        "public_setup_plus_pk_max": 1048576,
+        "ciphertext_max": 65536,
+        "configurations_fitting": 50,
+        "notice": "Declared codec sizes only; this is not a security-target, correctness, performance or admission result."
+      }
+    },
+    {
+      "scheme_id": "classic-mceliece",
+      "release": "20221023-oqs016-v1",
+      "kind": "published-reference",
+      "definition": "schemes/classic-mceliece/constructions/20221023-oqs016-v1/definition.json",
+      "definition_sha256": "f66167b6b8bc03c4fa4d98cc3f89536f529658830643930c8ab139b4dee8d6ad",
+      "package_sha256": "5823f9ec6d421c8f9bdc787fa50a12f5b7e5583fc7d50e8ea895bbcf295eb543",
+      "configuration_count": 5,
+      "default_stage_count": null,
+      "default_stage_count_notice": "Null means no default progression declared in inspected website source; it does not mean zero valid configurations.",
+      "first_and_last_configurations": [
+        {
+          "alias": "classic-mceliece-20221023-oqs016-v1-classic-mceliece-348864",
+          "configuration_id": "75c7b10d4c674ac52bcbfbb057d7a7719cca54ce50236ef0f7b4514f2ee558dc",
+          "parameters_brief": {
+            "parameter_set": "Classic-McEliece-348864"
+          },
+          "parameter_keys": [
+            "parameter_set"
+          ],
+          "sizes_bytes": {
+            "ciphertext": 96,
+            "private_key": 6492,
+            "public_key": 261120,
+            "shared_secret": 32
+          },
+          "public_setup_delivery_bytes": 0
+        },
+        {
+          "alias": "classic-mceliece-20221023-oqs016-v1-classic-mceliece-8192128",
+          "configuration_id": "1240217429af919a7963a3114d081ecbfdc594201f9c59d99e8c1f681f587104",
+          "parameters_brief": {
+            "parameter_set": "Classic-McEliece-8192128"
+          },
+          "parameter_keys": [
+            "parameter_set"
+          ],
+          "sizes_bytes": {
+            "ciphertext": 208,
+            "private_key": 14120,
+            "public_key": 1357824,
+            "shared_secret": 32
+          },
+          "public_setup_delivery_bytes": 0
+        }
+      ],
+      "byte_envelope_only": {
+        "public_setup_plus_pk_max": 1048576,
+        "ciphertext_max": 65536,
+        "configurations_fitting": 4,
+        "notice": "Declared codec sizes only; this is not a security-target, correctness, performance or admission result."
+      }
+    },
+    {
+      "scheme_id": "dhkem-x25519",
+      "release": "curve-compressed-v2",
+      "kind": "research",
+      "definition": "schemes/dhkem-x25519/constructions/curve-compressed-v2/definition.json",
+      "definition_sha256": "9b720bf4d4cbc8ed0f87de5d24cd98fcc6d873c134329e4d4c2b421f3097748a",
+      "package_sha256": "fd26718afbd18c01d7d5aa644e98c509f151cde8f835443bbcee827e3b84d88c",
+      "configuration_count": 50,
+      "default_stage_count": 50,
+      "default_stage_count_notice": "Null means no default progression declared in inspected website source; it does not mean zero valid configurations.",
+      "first_and_last_configurations": [
+        {
+          "alias": "ec-compressed-v2-tier-1",
+          "configuration_id": "88ea8efbce642e71c639affcffa7570a7a6ea3d8b94e2c4457c134d7638da6a5",
+          "parameters_brief": {
+            "a": 79084,
+            "b": 31870,
+            "p": 79087,
+            "q": 79187,
+            "transcript_profile": "ec-compressed-v2-tier-1"
+          },
+          "parameter_keys": [
+            "a",
+            "b",
+            "g",
+            "p",
+            "q",
+            "transcript_profile"
+          ],
+          "sizes_bytes": {
+            "ciphertext": 4,
+            "private_key": 4,
+            "public_key": 4,
+            "shared_secret": 32
+          },
+          "public_setup_delivery_bytes": 0
+        },
+        {
+          "alias": "ec-compressed-v2-tier-50",
+          "configuration_id": "efb6405397e799c6ece59c08532a103bd0525b30b2187d53813bdd1c6c56202f",
+          "parameters_brief": {
+            "a": 161436514114974235392863579276153526849336702389222926751199169055975156791388,
+            "b": 104503976021760058980964001521318220519071706174283702466110907197941349842080,
+            "p": 161436514114974235392863579276153526849336702389222926751199169055975156791391,
+            "q": 161436514114974235392863579276153526849061809174001541807706801616222686679373,
+            "transcript_profile": "ec-compressed-v2-tier-50"
+          },
+          "parameter_keys": [
+            "a",
+            "b",
+            "g",
+            "p",
+            "q",
+            "transcript_profile"
+          ],
+          "sizes_bytes": {
+            "ciphertext": 34,
+            "private_key": 34,
+            "public_key": 34,
+            "shared_secret": 32
+          },
+          "public_setup_delivery_bytes": 0
+        }
+      ],
+      "byte_envelope_only": {
+        "public_setup_plus_pk_max": 1048576,
+        "ciphertext_max": 65536,
+        "configurations_fitting": 50,
+        "notice": "Declared codec sizes only; this is not a security-target, correctness, performance or admission result."
+      }
+    },
+    {
+      "scheme_id": "dhkem-x25519",
+      "release": "1",
+      "kind": "published-reference",
+      "definition": "schemes/dhkem-x25519/constructions/1/definition.json",
+      "definition_sha256": "28e047017d8b31a2246eb276a10b952cb848e60d282ee730924e8e2a344b9ca4",
+      "package_sha256": "fd26718afbd18c01d7d5aa644e98c509f151cde8f835443bbcee827e3b84d88c",
+      "configuration_count": 1,
+      "default_stage_count": null,
+      "default_stage_count_notice": "Null means no default progression declared in inspected website source; it does not mean zero valid configurations.",
+      "first_and_last_configurations": [
+        {
+          "alias": "dhkem-x25519-v1-rfc9180",
+          "configuration_id": "db7e73604bde582c9eac1c27f2461100fd0483450ed14b06e646a8a5fbb5793d",
+          "parameters_brief": {
+            "curve": "X25519",
+            "kdf": "HKDF-SHA256",
+            "kem_id": "0x0020"
+          },
+          "parameter_keys": [
+            "curve",
+            "kdf",
+            "kem_id"
+          ],
+          "sizes_bytes": {
+            "ciphertext": 32,
+            "private_key": 32,
+            "public_key": 32,
+            "shared_secret": 32
+          },
+          "public_setup_delivery_bytes": 0
+        }
+      ],
+      "byte_envelope_only": {
+        "public_setup_plus_pk_max": 1048576,
+        "ciphertext_max": 65536,
+        "configurations_fitting": 1,
+        "notice": "Declared codec sizes only; this is not a security-target, correctness, performance or admission result."
+      }
+    },
+    {
+      "scheme_id": "frodokem",
+      "release": "anchor-research-v3",
+      "kind": "research",
+      "definition": "schemes/frodokem/constructions/anchor-research-v3/definition.json",
+      "definition_sha256": "0841d75c4d1490c78e25410570786a1d8cc90480af2d7ad5fce4a423460dd62c",
+      "package_sha256": "5566d36af41f407de6f8471a96186cfbcde0cd4bf35515f57cce62494502f4bb",
+      "configuration_count": 80,
+      "default_stage_count": 80,
+      "default_stage_count_notice": "Null means no default progression declared in inspected website source; it does not mean zero valid configurations.",
+      "first_and_last_configurations": [
+        {
+          "alias": "frodo-lwe-v3-tier-1",
+          "configuration_id": "130747a8a3862ab1f9c89de00bdebc78e6eaff6a2eafe5ae777e5686550c2150",
+          "parameters_brief": {
+            "extracted_bits": 2,
+            "message_bytes": 16,
+            "message_entropy_bits": 128,
+            "n": 8,
+            "nbar": 8,
+            "q": 32768,
+            "salt_bytes": 32,
+            "seed_SE_bytes": 32
+          },
+          "parameter_keys": [
+            "CDF",
+            "extracted_bits",
+            "message_bytes",
+            "message_entropy_bits",
+            "n",
+            "nbar",
+            "q",
+            "salt_bytes",
+            "seed_SE_bytes"
+          ],
+          "sizes_bytes": {
+            "ciphertext": 272,
+            "private_key": 296,
+            "public_key": 136,
+            "shared_secret": 16
+          },
+          "public_setup_delivery_bytes": 0
+        },
+        {
+          "alias": "frodo-lwe-v3-tier-80",
+          "configuration_id": "f247910ab7f8f221c730e0e72adfb53650714843fe364e34c23bde5153e30b72",
+          "parameters_brief": {
+            "extracted_bits": 2,
+            "message_bytes": 16,
+            "message_entropy_bits": 128,
+            "n": 640,
+            "nbar": 8,
+            "q": 32768,
+            "salt_bytes": 32,
+            "seed_SE_bytes": 32
+          },
+          "parameter_keys": [
+            "CDF",
+            "extracted_bits",
+            "message_bytes",
+            "message_entropy_bits",
+            "n",
+            "nbar",
+            "q",
+            "salt_bytes",
+            "seed_SE_bytes"
+          ],
+          "sizes_bytes": {
+            "ciphertext": 9752,
+            "private_key": 19888,
+            "public_key": 9616,
+            "shared_secret": 16
+          },
+          "public_setup_delivery_bytes": 0
+        }
+      ],
+      "byte_envelope_only": {
+        "public_setup_plus_pk_max": 1048576,
+        "ciphertext_max": 65536,
+        "configurations_fitting": 80,
+        "notice": "Declared codec sizes only; this is not a security-target, correctness, performance or admission result."
+      }
+    },
+    {
+      "scheme_id": "frodokem",
+      "release": "salted-oqs016-v1",
+      "kind": "published-reference",
+      "definition": "schemes/frodokem/constructions/salted-oqs016-v1/definition.json",
+      "definition_sha256": "7c74e2aaad5fdb50fda4d8cfc224899de280c061bae2f0492fcb59a8e949b547",
+      "package_sha256": "5566d36af41f407de6f8471a96186cfbcde0cd4bf35515f57cce62494502f4bb",
+      "configuration_count": 3,
+      "default_stage_count": null,
+      "default_stage_count_notice": "Null means no default progression declared in inspected website source; it does not mean zero valid configurations.",
+      "first_and_last_configurations": [
+        {
+          "alias": "frodokem-salted-oqs016-v1-frodokem-640-shake",
+          "configuration_id": "e9fa4d120e370b94c6ee9b0451354dd0134ee6f2d7409862bc5c8bb29f85fb55",
+          "parameters_brief": {
+            "parameter_set": "FrodoKEM-640-SHAKE"
+          },
+          "parameter_keys": [
+            "parameter_set"
+          ],
+          "sizes_bytes": {
+            "ciphertext": 9752,
+            "private_key": 19888,
+            "public_key": 9616,
+            "shared_secret": 16
+          },
+          "public_setup_delivery_bytes": 0
+        },
+        {
+          "alias": "frodokem-salted-oqs016-v1-frodokem-1344-shake",
+          "configuration_id": "d8c285061b4f4c8fb887689bb12312d3244f3b3ae4cb565f074d0be723fdd408",
+          "parameters_brief": {
+            "parameter_set": "FrodoKEM-1344-SHAKE"
+          },
+          "parameter_keys": [
+            "parameter_set"
+          ],
+          "sizes_bytes": {
+            "ciphertext": 21696,
+            "private_key": 43088,
+            "public_key": 21520,
+            "shared_secret": 32
+          },
+          "public_setup_delivery_bytes": 0
+        }
+      ],
+      "byte_envelope_only": {
+        "public_setup_plus_pk_max": 1048576,
+        "ciphertext_max": 65536,
+        "configurations_fitting": 3,
+        "notice": "Declared codec sizes only; this is not a security-target, correctness, performance or admission result."
+      }
+    },
+    {
+      "scheme_id": "hqc",
+      "release": "modeled-research-v3",
+      "kind": "research",
+      "definition": "schemes/hqc/constructions/modeled-research-v3/definition.json",
+      "definition_sha256": "04471621ae7d3231c19be4f2ab3c5f3d0adeca86c9e84cd22dd61b66369f594a",
+      "package_sha256": "618c59be6d4cb60c79e8f7e6d4613854e816d81674f5c19f47097dc622e5f387",
+      "configuration_count": 66,
+      "default_stage_count": 66,
+      "default_stage_count_notice": "Null means no default progression declared in inspected website source; it does not mean zero valid configurations.",
+      "first_and_last_configurations": [
+        {
+          "alias": "hqc-modeled-research-v3-tier-1",
+          "configuration_id": "6b80839ec2bfc4a630c68f65186c81e9a6f8a44c019bf0c4e39e196eaed4b7d4",
+          "parameters_brief": {
+            "code_length": 2304,
+            "encryption_weight": 2,
+            "error_weight": 2,
+            "n": 2309,
+            "rm_length": 128,
+            "rm_repetitions": 1,
+            "rs_delta": 1,
+            "rs_dimension": 16,
+            "rs_length": 18,
+            "secret_weight": 1
+          },
+          "parameter_keys": [
+            "code_length",
+            "encryption_weight",
+            "error_weight",
+            "n",
+            "rm_length",
+            "rm_repetitions",
+            "rs_delta",
+            "rs_dimension",
+            "rs_length",
+            "secret_weight"
+          ],
+          "sizes_bytes": {
+            "ciphertext": 593,
+            "private_key": 401,
+            "public_key": 321,
+            "shared_secret": 32
+          },
+          "public_setup_delivery_bytes": 0
+        },
+        {
+          "alias": "hqc-modeled-research-v3-tier-66",
+          "configuration_id": "e4d4adea4b171d6bb3061478c32626f050dc5785337b6e5911336f22f35b0369",
+          "parameters_brief": {
+            "code_length": 17664,
+            "encryption_weight": 75,
+            "error_weight": 75,
+            "n": 17669,
+            "rm_length": 384,
+            "rm_repetitions": 3,
+            "rs_delta": 15,
+            "rs_dimension": 16,
+            "rs_length": 46,
+            "secret_weight": 66
+          },
+          "parameter_keys": [
+            "code_length",
+            "encryption_weight",
+            "error_weight",
+            "n",
+            "rm_length",
+            "rm_repetitions",
+            "rs_delta",
+            "rs_dimension",
+            "rs_length",
+            "secret_weight"
+          ],
+          "sizes_bytes": {
+            "ciphertext": 4433,
+            "private_key": 2321,
+            "public_key": 2241,
+            "shared_secret": 32
+          },
+          "public_setup_delivery_bytes": 0
+        }
+      ],
+      "byte_envelope_only": {
+        "public_setup_plus_pk_max": 1048576,
+        "ciphertext_max": 65536,
+        "configurations_fitting": 66,
+        "notice": "Declared codec sizes only; this is not a security-target, correctness, performance or admission result."
+      }
+    },
+    {
+      "scheme_id": "hqc",
+      "release": "20250822-oqs016-v1",
+      "kind": "published-reference",
+      "definition": "schemes/hqc/constructions/20250822-oqs016-v1/definition.json",
+      "definition_sha256": "51237e2df9d942bad33f76b1220d7fa7dfb7501a235fd5d5e5c84c83a23203ff",
+      "package_sha256": "618c59be6d4cb60c79e8f7e6d4613854e816d81674f5c19f47097dc622e5f387",
+      "configuration_count": 3,
+      "default_stage_count": null,
+      "default_stage_count_notice": "Null means no default progression declared in inspected website source; it does not mean zero valid configurations.",
+      "first_and_last_configurations": [
+        {
+          "alias": "hqc-20250822-oqs016-v1-hqc-1",
+          "configuration_id": "40202e464d505121ebda50aef89dbe3ae836e7d87be2c1bf7dbb21c5ca0f2e73",
+          "parameters_brief": {
+            "parameter_set": "HQC-1"
+          },
+          "parameter_keys": [
+            "parameter_set"
+          ],
+          "sizes_bytes": {
+            "ciphertext": 4433,
+            "private_key": 2321,
+            "public_key": 2241,
+            "shared_secret": 32
+          },
+          "public_setup_delivery_bytes": 0
+        },
+        {
+          "alias": "hqc-20250822-oqs016-v1-hqc-5",
+          "configuration_id": "0009b0d653d81e17da2973e9309a7f5a2b207dacba1c5d4749cdf05880180943",
+          "parameters_brief": {
+            "parameter_set": "HQC-5"
+          },
+          "parameter_keys": [
+            "parameter_set"
+          ],
+          "sizes_bytes": {
+            "ciphertext": 14421,
+            "private_key": 7333,
+            "public_key": 7237,
+            "shared_secret": 32
+          },
+          "public_setup_delivery_bytes": 0
+        }
+      ],
+      "byte_envelope_only": {
+        "public_setup_plus_pk_max": 1048576,
+        "ciphertext_max": 65536,
+        "configurations_fitting": 3,
+        "notice": "Declared codec sizes only; this is not a security-target, correctness, performance or admission result."
+      }
+    },
+    {
+      "scheme_id": "ml-kem",
+      "release": "compressed-research-v4",
+      "kind": "research",
+      "definition": "schemes/ml-kem/constructions/compressed-research-v4/definition.json",
+      "definition_sha256": "8651d44669bad7e10a1ebf1e202b57d72a3657608c2dbd17fe7990c37a350b00",
+      "package_sha256": "310d2f008d18920c719c616df3e3c8093b00bf3fca1c4e48e1f715877f288ba0",
+      "configuration_count": 6,
+      "default_stage_count": 6,
+      "default_stage_count_notice": "Null means no default progression declared in inspected website source; it does not mean zero valid configurations.",
+      "first_and_last_configurations": [
+        {
+          "alias": "module-lwe-v4-tier-1",
+          "configuration_id": "e33d78b0483e0403723338c1cef2927821b1e0947c26c5ddb2a08971bdf1c15a",
+          "parameters_brief": {
+            "compression": "FIPS203 nearest-integer coefficient quantization",
+            "du": 10,
+            "dv": 4,
+            "eta1": 3,
+            "eta2": 2,
+            "flattened_dimension": 16,
+            "generic_message_search_bits": 8,
+            "hash_domains": "Crucible/module-compressed-v4 purpose and parameter prefix",
+            "message_bits": 8,
+            "message_bytes": 1,
+            "n": 8,
+            "q": "3329",
+            "rank": 2
+          },
+          "parameter_keys": [
+            "compression",
+            "du",
+            "dv",
+            "eta1",
+            "eta2",
+            "flattened_dimension",
+            "generic_message_search_bits",
+            "hash_domains",
+            "message_bits",
+            "message_bytes",
+            "n",
+            "q",
+            "rank"
+          ],
+          "sizes_bytes": {
+            "ciphertext": 24,
+            "private_key": 144,
+            "public_key": 56,
+            "shared_secret": 32
+          },
+          "public_setup_delivery_bytes": 0
+        },
+        {
+          "alias": "module-lwe-v4-tier-6",
+          "configuration_id": "5fa2341b3f9769c79ef52304b20872fffd6aeb03e0ee3be283070df1931ec24b",
+          "parameters_brief": {
+            "compression": "FIPS203 nearest-integer coefficient quantization",
+            "du": 10,
+            "dv": 4,
+            "eta1": 3,
+            "eta2": 2,
+            "flattened_dimension": 512,
+            "generic_message_search_bits": 256,
+            "hash_domains": "FIPS203 unmodified",
+            "message_bits": 256,
+            "message_bytes": 32,
+            "n": 256,
+            "q": "3329",
+            "rank": 2
+          },
+          "parameter_keys": [
+            "compression",
+            "du",
+            "dv",
+            "eta1",
+            "eta2",
+            "flattened_dimension",
+            "generic_message_search_bits",
+            "hash_domains",
+            "message_bits",
+            "message_bytes",
+            "n",
+            "q",
+            "rank"
+          ],
+          "sizes_bytes": {
+            "ciphertext": 768,
+            "private_key": 1632,
+            "public_key": 800,
+            "shared_secret": 32
+          },
+          "public_setup_delivery_bytes": 0
+        }
+      ],
+      "byte_envelope_only": {
+        "public_setup_plus_pk_max": 1048576,
+        "ciphertext_max": 65536,
+        "configurations_fitting": 6,
+        "notice": "Declared codec sizes only; this is not a security-target, correctness, performance or admission result."
+      }
+    },
+    {
+      "scheme_id": "ml-kem",
+      "release": "fips203-oqs016-v1",
+      "kind": "published-reference",
+      "definition": "schemes/ml-kem/constructions/fips203-oqs016-v1/definition.json",
+      "definition_sha256": "14d250698d876c0b2e3d441a4219d27cfb4a24e3aaf1c7985bacf58b1b918c2c",
+      "package_sha256": "310d2f008d18920c719c616df3e3c8093b00bf3fca1c4e48e1f715877f288ba0",
+      "configuration_count": 3,
+      "default_stage_count": null,
+      "default_stage_count_notice": "Null means no default progression declared in inspected website source; it does not mean zero valid configurations.",
+      "first_and_last_configurations": [
+        {
+          "alias": "ml-kem-fips203-oqs016-v1-ml-kem-512",
+          "configuration_id": "5c2dd90f8c8f2afbc7633ebf016401d09003588812c78a11fcb2b2614205e1f2",
+          "parameters_brief": {
+            "parameter_set": "ML-KEM-512"
+          },
+          "parameter_keys": [
+            "parameter_set"
+          ],
+          "sizes_bytes": {
+            "ciphertext": 768,
+            "private_key": 1632,
+            "public_key": 800,
+            "shared_secret": 32
+          },
+          "public_setup_delivery_bytes": 0
+        },
+        {
+          "alias": "ml-kem-fips203-oqs016-v1-ml-kem-1024",
+          "configuration_id": "b3cc9ccffdaff6c973e62664dd107b2cec7a8f6c33989252700130432cef5855",
+          "parameters_brief": {
+            "parameter_set": "ML-KEM-1024"
+          },
+          "parameter_keys": [
+            "parameter_set"
+          ],
+          "sizes_bytes": {
+            "ciphertext": 1568,
+            "private_key": 3168,
+            "public_key": 1568,
+            "shared_secret": 32
+          },
+          "public_setup_delivery_bytes": 0
+        }
+      ],
+      "byte_envelope_only": {
+        "public_setup_plus_pk_max": 1048576,
+        "ciphertext_max": 65536,
+        "configurations_fitting": 3,
+        "notice": "Declared codec sizes only; this is not a security-target, correctness, performance or admission result."
+      }
+    },
+    {
+      "scheme_id": "rsa-kem",
+      "release": "4",
+      "kind": "research",
+      "definition": "schemes/rsa-kem/constructions/4/definition.json",
+      "definition_sha256": "12f83424f20e005952f1bf4da91d6715ba06454507c8a56c0f59dc25e186905a",
+      "package_sha256": "3d39268a0c521c0c56ca9690bc846ea32772ebcc00a04e2e9be79700ea785294",
+      "configuration_count": 50,
+      "default_stage_count": 50,
+      "default_stage_count_notice": "Null means no default progression declared in inspected website source; it does not mean zero valid configurations.",
+      "first_and_last_configurations": [
+        {
+          "alias": "rsa-v4-tier-1",
+          "configuration_id": "dc628ef82da512f915c5cff855b0a86fda01222713aa07cfc577c3744a4b9718",
+          "parameters_brief": {
+            "e": "010001",
+            "modulus_bits": 32,
+            "transcript_profile": "rsa-v4-tier-1"
+          },
+          "parameter_keys": [
+            "e",
+            "modulus_bits",
+            "transcript_profile"
+          ],
+          "sizes_bytes": {
+            "ciphertext": 4,
+            "private_key": 8,
+            "public_key": 7,
+            "shared_secret": 32
+          },
+          "public_setup_delivery_bytes": 0
+        },
+        {
+          "alias": "rsa-v4-tier-50",
+          "configuration_id": "9b67292f08bc1ead8895a9debaa0c2efbcaad28a26c6d81b534e26919f40c964",
+          "parameters_brief": {
+            "e": "010001",
+            "modulus_bits": 3072,
+            "transcript_profile": "rsa-v4-tier-50"
+          },
+          "parameter_keys": [
+            "e",
+            "modulus_bits",
+            "transcript_profile"
+          ],
+          "sizes_bytes": {
+            "ciphertext": 384,
+            "private_key": 1162,
+            "public_key": 387,
+            "shared_secret": 32
+          },
+          "public_setup_delivery_bytes": 0
+        }
+      ],
+      "byte_envelope_only": {
+        "public_setup_plus_pk_max": 1048576,
+        "ciphertext_max": 65536,
+        "configurations_fitting": 50,
+        "notice": "Declared codec sizes only; this is not a security-target, correctness, performance or admission result."
+      }
+    },
+    {
+      "scheme_id": "sntrup",
+      "release": "3",
+      "kind": "research",
+      "definition": "schemes/sntrup/constructions/3/definition.json",
+      "definition_sha256": "f8de39bbbbfd2ef53f0d8e34af28699961a30d3417dc8624753ed105ef3959d8",
+      "package_sha256": "bd162e348399fbbdf5ca86c9b24384aba16f4052cbb66ff0dcae6865737dab57",
+      "configuration_count": 27,
+      "default_stage_count": 25,
+      "default_stage_count_notice": "Null means no default progression declared in inspected website source; it does not mean zero valid configurations.",
+      "first_and_last_configurations": [
+        {
+          "alias": "sntrup-v3-tier-1",
+          "configuration_id": "b9a4ce792c34a4ed401cca8fc9c9c14864d64d75bb56fb9df2a2dcc782d0baa7",
+          "parameters_brief": {
+            "p": 5,
+            "polynomial": "x^5-x-1",
+            "q": 79,
+            "w": 3
+          },
+          "parameter_keys": [
+            "p",
+            "polynomial",
+            "q",
+            "w"
+          ],
+          "sizes_bytes": {
+            "ciphertext": 35,
+            "private_key": 42,
+            "public_key": 4,
+            "shared_secret": 32
+          },
+          "public_setup_delivery_bytes": 0
+        },
+        {
+          "alias": "sntrup-v3-tier-27",
+          "configuration_id": "701d5b9ebc707622ef7dc41b328e92dc84698859053d2b01df39a9ef4600e036",
+          "parameters_brief": {
+            "p": 653,
+            "polynomial": "x^653-x-1",
+            "q": 4621,
+            "w": 288
+          },
+          "parameter_keys": [
+            "p",
+            "polynomial",
+            "q",
+            "w"
+          ],
+          "sizes_bytes": {
+            "ciphertext": 897,
+            "private_key": 1518,
+            "public_key": 994,
+            "shared_secret": 32
+          },
+          "public_setup_delivery_bytes": 0
+        }
+      ],
+      "byte_envelope_only": {
+        "public_setup_plus_pk_max": 1048576,
+        "ciphertext_max": 65536,
+        "configurations_fitting": 27,
+        "notice": "Declared codec sizes only; this is not a security-target, correctness, performance or admission result."
+      }
+    },
+    {
+      "scheme_id": "sntrup",
+      "release": "1",
+      "kind": "published-reference",
+      "definition": "schemes/sntrup/constructions/1/definition.json",
+      "definition_sha256": "ca16df40455bc10284f410d89132318975d14021d90a5d6d6361ffc9185e6701",
+      "package_sha256": "bd162e348399fbbdf5ca86c9b24384aba16f4052cbb66ff0dcae6865737dab57",
+      "configuration_count": 1,
+      "default_stage_count": null,
+      "default_stage_count_notice": "Null means no default progression declared in inspected website source; it does not mean zero valid configurations.",
+      "first_and_last_configurations": [
+        {
+          "alias": "sntrup-v1-761",
+          "configuration_id": "d8410a958856850c4a2498716df3556c78979d8155a4136345c5f5b2628d941b",
+          "parameters_brief": {
+            "p": 761,
+            "polynomial": "x^761-x-1",
+            "q": 4591,
+            "w": 286
+          },
+          "parameter_keys": [
+            "p",
+            "polynomial",
+            "q",
+            "w"
+          ],
+          "sizes_bytes": {
+            "ciphertext": 1039,
+            "private_key": 1763,
+            "public_key": 1158,
+            "shared_secret": 32
+          },
+          "public_setup_delivery_bytes": 0
+        }
+      ],
+      "byte_envelope_only": {
+        "public_setup_plus_pk_max": 1048576,
+        "ciphertext_max": 65536,
+        "configurations_fitting": 1,
+        "notice": "Declared codec sizes only; this is not a security-target, correctness, performance or admission result."
+      }
+    },
+    {
+      "scheme_id": "teaching-dh-kem",
+      "release": "7",
+      "kind": "research",
+      "definition": "schemes/teaching-dh-kem/constructions/7/definition.json",
+      "definition_sha256": "26b77889cc95edf408f6af6eb18995cd3e2e44a692717a8c8cbef9ed090d9ced",
+      "package_sha256": "ae65f741ab8f887f4fcba1d706e306c616fdc71e506d2b32000e65c0464c9116",
+      "configuration_count": 50,
+      "default_stage_count": 50,
+      "default_stage_count_notice": "Null means no default progression declared in inspected website source; it does not mean zero valid configurations.",
+      "first_and_last_configurations": [
+        {
+          "alias": "dh-v7-tier-1",
+          "configuration_id": "944e514b7cfe9db2385566da5a0bbf382e10ca8be7b71e4326da71d378383432",
+          "parameters_brief": {
+            "exponent_upper_bound": "183b8",
+            "g": "837925c5",
+            "p": "93e482f7",
+            "q": "000183b9",
+            "transcript_profile": "dh-v7-tier-1"
+          },
+          "parameter_keys": [
+            "exponent_upper_bound",
+            "g",
+            "p",
+            "q",
+            "transcript_profile"
+          ],
+          "sizes_bytes": {
+            "ciphertext": 4,
+            "private_key": 3,
+            "public_key": 4,
+            "shared_secret": 32
+          },
+          "public_setup_delivery_bytes": 0
+        },
+        {
+          "alias": "dh-v7-tier-50",
+          "configuration_id": "369444a8fbf11a5e2f6fc3c6a93f20e69fd8405baeb3168b8e93b08a58d249a0",
+          "parameters_brief": {
+            "exponent_upper_bound": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+            "transcript_profile": "dh-v7-tier-50"
+          },
+          "parameter_keys": [
+            "exponent_upper_bound",
+            "g",
+            "p",
+            "q",
+            "transcript_profile"
+          ],
+          "sizes_bytes": {
+            "ciphertext": 384,
+            "private_key": 36,
+            "public_key": 384,
+            "shared_secret": 32
+          },
+          "public_setup_delivery_bytes": 0
+        }
+      ],
+      "byte_envelope_only": {
+        "public_setup_plus_pk_max": 1048576,
+        "ciphertext_max": 65536,
+        "configurations_fitting": 50,
+        "notice": "Declared codec sizes only; this is not a security-target, correctness, performance or admission result."
+      }
+    }
+  ]
+}

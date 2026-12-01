@@ -1,0 +1,78 @@
+{
+  "archive": {
+    "bytes": 5457527,
+    "file": "reference-worker-20261201.tar.gz",
+    "sha256": "3ea11d8911e7120845a2f5a0c6c983afb6772f8890915c5920a51641473d4578"
+  },
+  "date": "2026-12-01",
+  "format": "crucible-reference-worker-validation-v1",
+  "limits": [
+    "Local operator-controlled VM; physical-host load/frequency not isolated or attested.",
+    "No full-catalogue recollection, production deployment, new infrastructure or automatic publication.",
+    "Resource caches reuse original dated measurements; they are not fresh correctness checks.",
+    "Fresh-worker admission caps remain separately scoped and provisional."
+  ],
+  "linux_report_only_seconds": 0.137562906,
+  "local_store_backup": {
+    "bytes": 47046506,
+    "file": "reference-store-backup-20261201.tar.gz",
+    "sha256": "d8fa8fe354e0d14088eb5b96a4031608f6fab4fc1a52290db1e012492eb77045"
+  },
+  "profile_file": "reference-machines/lima-apple-m5-20261201-v2.json",
+  "profile_sha256": "b6576412106070337ba6ed546686a1afa5074866835f827656eec8ef514cb85a",
+  "restart": {
+    "after_usable_ram_bytes": 4112654336,
+    "before_usable_ram_bytes": 4112646144,
+    "new_configuration_count": 1,
+    "reused_without_execution": 4,
+    "same_comparison_profile": true,
+    "status": "passed"
+  },
+  "restore": {
+    "full_memory_store_bundle_on_macos": true,
+    "independent_off_machine_backup": false,
+    "portable_report_on_macos": true,
+    "scheme_execution": false,
+    "status": "passed"
+  },
+  "status": "passed-local",
+  "tests": {
+    "linux_native_rss_passed": 5,
+    "linux_reference_passed": 17,
+    "macos_discovered": 149,
+    "macos_passed": 147,
+    "macos_platform_skipped": 2
+  },
+  "timings": [
+    {
+      "case": "dh-first",
+      "measured": 3,
+      "reused": 0,
+      "wall_seconds": 3.989279534
+    },
+    {
+      "case": "dh-repeat",
+      "measured": 0,
+      "reused": 3,
+      "wall_seconds": 0.584500115
+    },
+    {
+      "case": "dh-one-more",
+      "measured": 1,
+      "reused": 3,
+      "wall_seconds": 1.520857602
+    },
+    {
+      "case": "ml-full-first",
+      "measured": 1,
+      "reused": 0,
+      "wall_seconds": 2.888515489
+    },
+    {
+      "case": "ml-full-repeat",
+      "measured": 0,
+      "reused": 1,
+      "wall_seconds": 0.603452625
+    }
+  ]
+}

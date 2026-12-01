@@ -78,3 +78,23 @@ Audit scheme standardization and the complete independent-reproduction path, the
 propose the smallest justified improvements. Include canonical internal naming and
 historical aliases. Do not conflate a verified submitted key, source upload,
 author-reported compute, independent rerun and scientific acceptance.
+
+30 November follow-up — explanation and exact derivation
+
+The attack explanation now describes the public inputs, the two-part exponent
+search, the table/work tradeoff and the complete-key computation. Full derivation
+links resolve within the same saved revision to the detailed Markdown passage.
+Formal dependencies remain pinned to those detailed claims. The passive-key
+reduction now includes finite simulation/storage budgets and uses a power-of-two
+padded query index, so its query selection needs no unbounded rejection loop.
+These changes do not alter the existing bit-RAM curve values or adapter identity.
+Desktop/mobile Chrome exercised the links and math without errors or page
+overflow. See docs/rsa-note-review.txt for the combined validation checkpoint.
+
+The 30 November resource-detail follow-up adds a shared, hash-pinned
+docs/attack-cost-accounting.txt appendix with explicit primitive algorithms,
+table/control/setup ledgers and a live-register allocation. The two added
+checkers exercise 5,538 bit-algorithm cases and all 100 DH/RSA profile
+substitutions. The tests support the mathematical arguments; they are not
+whole-attack gate traces or independent scientific approval. See the RSA
+review checkpoint for exact files, scope and retained limitations.

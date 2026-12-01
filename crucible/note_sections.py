@@ -11,6 +11,7 @@ from typing import Literal
 
 from fastapi import HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from .notebook_limits import REVISION_MAX
 
 
 SECTION_PATTERN = r"^[a-z][a-z0-9-]{0,63}$"
@@ -81,6 +82,20 @@ def statement_markers(body, headings=None, placements=None):
                         slashes = 0
                         i = end
                         continue
+                    # Single-dollar math is confined to this line. In
+                    # particular an unmatched price cannot swallow headings.
+                    if line[i] == "$" and (i == 0 or line[i - 1] != "$") and i + 1 < len(line) and line[i + 1] != "$" and not line[i + 1].isspace():
+                        end, escaped_dollar = i + 1, False
+                        while end < len(line):
+                            if line[end] == "$" and not escaped_dollar:
+                                if not line[end - 1].isspace() and (end + 1 == len(line) or line[end + 1] not in "0123456789$"):
+                                    i = end + 1
+                                    slashes = 0
+                                break
+                            escaped_dollar = not escaped_dollar if line[end] == "\\" else False
+                            end += 1
+                        if i == end + 1:
+                            continue
                     opening = next((token for token in ("\\[", "\\(", "$$") if line.startswith(token, i)), None)
                     if opening:
                         math = {"\\[": "\\]", "\\(": "\\)", "$$": "$$"}[opening]
@@ -215,7 +230,7 @@ def section_record(content, identifier):
 class NotePin(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     id: str = Field(min_length=1, max_length=100)
-    revision: int = Field(ge=1, le=100)
+    revision: int = Field(ge=1, le=REVISION_MAX)
     content_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
 
 
@@ -485,7 +500,8 @@ def _premise_cards(argument):
             for use in argument["dependencies"]]
 
 
-def _canonical_binding(binding, reader, source, allowed_models, ram_evidence, attack_catalogue):
+def _canonical_binding(binding, reader, source, allowed_models, ram_evidence, attack_catalogue,
+                       quantum_evidence=None):
     if set(binding.arguments or {}) != {"security", "correctness"}:
         raise ValueError("Canonical scheme bindings require both argument roles")
     if binding.assumptions is not None:
@@ -505,6 +521,9 @@ def _canonical_binding(binding, reader, source, allowed_models, ram_evidence, at
         if graph.metric == "ram" and (not ram_evidence or
                 graph_extensions.get("ram_analysis_sha256") != ram_evidence["analysis_sha256"]):
             raise ValueError("The graph source must pin the exact attack analysis")
+        if quantum_evidence and identifier in {m["id"] for m in quantum_evidence["models"]}:
+            if graph.metric != "quantum" or graph_extensions.get("quantum_analysis_sha256") != quantum_evidence["analysis_sha256"]:
+                raise ValueError("The graph source must pin the exact quantum analysis")
         argument = reader.argument(graph_source, graph.argument_id)
         expected_reasoning = reader.section(graph_source, graph.section_id)
         if argument["reasoning_source"] is not None and argument["reasoning_source"] != expected_reasoning:
@@ -514,6 +533,17 @@ def _canonical_binding(binding, reader, source, allowed_models, ram_evidence, at
             "source": argument["source"], "reasoning_source": expected_reasoning,
             "argument": argument, "assumptions": cards}
         all_cards.extend(cards)
+    if quantum_evidence:
+        profiles = {p["profile_id"] for p in quantum_evidence["estimates"]}
+        for model in quantum_evidence["models"]:
+            selected = graph_models.get(model["id"])
+            if selected is None or selected["metric"] != "quantum":
+                raise ValueError("Every quantum model needs its exact canonical argument")
+            actual = {}
+            for use in selected["argument"]["dependencies"]:
+                actual.setdefault(use["statement"]["id"], set()).update(use["configuration_ids"])
+            if actual != {identifier: profiles for identifier in quantum_evidence["premise_ids"]}:
+                raise ValueError("Quantum dependencies differ from the exact account")
     if ram_evidence:
         for model in ram_evidence["models"]:
             selected = graph_models.get(model["id"])
@@ -660,9 +690,20 @@ def register_routes(app, db, settings, account, visible):
                             or {p["profile_id"] for p in ram_evidence["estimates"]} != profiles):
                         raise ValueError("Exact attack analysis is not pinned by this note")
                     allowed_models["ram"].update(model["id"] for model in ram_evidence["models"])
+                quantum_evidence = None
+                if any(graph.metric == "quantum" and graph.kind == "quantum-gate-upper-bound"
+                       for graph in binding.graph_models.values()):
+                    from .attack_models import quantum_catalogue
+                    quantum_evidence = quantum_catalogue.for_release(scheme_id, version,
+                        expected_manifests=[adapter.get_manifest(identifier) for identifier in profiles])
+                    if not quantum_evidence or binding.arguments is None:
+                        raise ValueError("Quantum curves require an exact analysis and canonical arguments")
+                    allowed_models["quantum"].update(model["id"] for model in quantum_evidence["models"])
                 if binding.arguments is not None:
                     packet = _canonical_binding(binding, reader, source.model_dump(), allowed_models,
-                                                ram_evidence, attack_catalogue if ram_evidence else None)
+                                                ram_evidence, attack_catalogue if ram_evidence else None, quantum_evidence)
+                    if quantum_evidence:
+                        packet["quantum_attack_comparison"] = quantum_catalogue.presentation(quantum_evidence)
                     return _project_argument_rosters(app, session, user, packet, reader)
                 if any(graph.note is not None for graph in binding.graph_models.values()):
                     raise ValueError("Separate graph sources require canonical arguments")

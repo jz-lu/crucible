@@ -4,7 +4,7 @@ import hashlib
 import copy
 import re
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import urlparse, parse_qs
 
 ROOT = Path(__file__).resolve().parent
 CONTENT_FIELDS = {'title', 'claim', 'conditions', 'body', 'sections', 'statements', 'arguments',
@@ -18,15 +18,44 @@ def validate_citation(reference, sources):
         if not isinstance(reference['id'], str) or sources.get(reference['id']) != reference:
             raise ValueError('Note source metadata must match the source registry.')
         return
-    if (not {'title', 'url'} <= set(reference) <= {'title', 'url', 'scope', 'relation'}
+    extra = {'path', 'sha256', 'checked_on', 'note_id', 'revision', 'content_sha256', 'section_id'}
+    if (not {'title'} <= set(reference) <= {'title', 'url', 'scope', 'relation'} | extra
+            or ('url' in reference) == ('path' in reference)
             or not isinstance(reference['title'], str)
-            or not reference['title'].strip() or len(reference['title']) > 500
-            or not isinstance(reference['url'], str) or not 1 <= len(reference['url']) <= 2048
-            or any(ord(char) <= 32 or ord(char) == 127 for char in reference['url'])):
+            or not reference['title'].strip() or len(reference['title']) > 500):
         raise ValueError('An unregistered citation needs a bounded title and HTTPS URL.')
+    target = reference.get('url', reference.get('path'))
+    if (not isinstance(target, str) or not 1 <= len(target) <= 2048
+            or any(ord(char) <= 32 or ord(char) == 127 for char in target)):
+        raise ValueError('Invalid citation target')
+    for field in ('sha256', 'content_sha256'):
+        if field in reference and not re.fullmatch('[0-9a-f]{64}', str(reference[field])):
+            raise ValueError('Invalid citation hash')
+    if 'checked_on' in reference and not re.fullmatch(r'\d{4}-\d{2}-\d{2}', str(reference['checked_on'])):
+        raise ValueError('Invalid citation date')
     if ('scope' in reference and (not isinstance(reference['scope'], str) or len(reference['scope']) > 2000)
-            or 'relation' in reference and reference['relation'] != 'cites'):
+            or 'relation' in reference and reference['relation'] not in {'cites', 'uses', 'extends', 'compares'}):
         raise ValueError('Invalid citation scope or relation.')
+    if 'path' in reference:
+        if (not re.fullmatch(r'[A-Za-z0-9_./-]+', target) or target.startswith('/')
+                or '..' in target.split('/') or 'note_id' in reference):
+            raise ValueError('Use a relative inert source path')
+        return
+    if target.startswith(('#notebook?', '/#notebook?')):
+        query = parse_qs(target.partition('?')[2], strict_parsing=True)
+        if (not {'note', 'revision', 'sha256'} <= query.keys()
+                or not query.keys() <= {'note', 'revision', 'sha256', 'note_section', 'statement', 'argument'}
+                or any(len(v) != 1 for v in query.values())
+                or not re.fullmatch(r'curated:[a-z0-9-]{1,100}', query['note'][0])
+                or not re.fullmatch(r'[1-9][0-9]{0,9}', query['revision'][0])
+                or not re.fullmatch(r'[0-9a-f]{64}', query['sha256'][0])
+                or any(not re.fullmatch(r'[A-Za-z0-9_-]{1,100}', query[name][0])
+                       for name in ('note_section', 'statement', 'argument') if name in query)
+                or 'note_id' in reference and (reference['note_id'] != query['note'][0]
+                    or reference.get('revision') != int(query['revision'][0])
+                    or reference.get('content_sha256') != query['sha256'][0])):
+            raise ValueError('Use an exact curated note citation')
+        return
     if re.fullmatch(r'/api/agent/(?:pipeline|guidance/[a-z0-9][a-z0-9._-]{0,99})', reference['url']):
         return
     try:
@@ -62,8 +91,9 @@ def validate_notes(workspace, data):
         for number, revision in enumerate(note['revisions'], 1):
             if revision['revision'] != number or type(revision['createdAt']) is not int or revision['createdAt'] < 0:
                 raise ValueError('Notes need consecutive revisions with integer millisecond dates.')
-            for field, limit in [('title', 240), ('claim', 20000), ('conditions', 20000), ('body', 40000)]:
-                if not isinstance(revision[field], str) or not revision[field].strip() or len(revision[field]) > limit:
+            for field, limit in [('title', 240), ('claim', 20000), ('conditions', 20000), ('body', 120000)]:
+                if (not isinstance(revision[field], str) or len(revision[field]) > limit
+                        or field in {'title', 'body'} and not revision[field].strip()):
                     raise ValueError('Invalid global note content.')
             if not isinstance(revision['tags'], list) or len(revision['tags']) > 40 or len(set(revision['tags'])) != len(revision['tags']):
                 raise ValueError('Use a small, deduplicated tag set.')
@@ -77,7 +107,7 @@ def validate_notes(workspace, data):
             for reference in revision['references']:
                 validate_citation(reference, sources)
             revisions[note['id'], number] = revision
-    if len((json.dumps(workspace, ensure_ascii=False, indent=2) + '\n').encode()) > 2 * 1024 * 1024:
+    if len(json.dumps(workspace, ensure_ascii=False, separators=(',', ':')).encode()) > 2 * 1024 * 1024:
         raise ValueError('Notes must remain portable within the global workspace bound.')
     for scheme in data['schemes']:
         binding = scheme['note_ref']

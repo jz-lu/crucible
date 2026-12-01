@@ -1,0 +1,137 @@
+{
+  "format": "crucible-resident-sparse-kernel-v1",
+  "model_id": "crucible-bit-ram-v1",
+  "checks": {
+    "bit_executed_cases": 504,
+    "rejected_malformed_inputs": 5,
+    "repeated_product_cases": 4,
+    "maximum_measured_budget_fraction": 0.6764167143674871
+  },
+  "record_source": "https://saweis.net/posts/rsa-896.html",
+  "record_interpretation": "Illustrative square-padded resident product census from reported dimensions, entries, block width and iterations; not a full linear-algebra or RSA account.",
+  "record_wide_block": {
+    "model_id": "crucible-bit-ram-v1",
+    "kind": "resident-sparse-kernel-work-account",
+    "status": "derived-component-bound; not independently reviewed",
+    "shape": {
+      "rows": 1482375753,
+      "columns": 1482375753,
+      "entries": 296475150709,
+      "block_bits": 3584
+    },
+    "iterations": 827234,
+    "offset_bits": 39,
+    "column_bits": 31,
+    "address_bits": 46,
+    "per_entry_bound": 7951,
+    "per_row_bound": 8335,
+    "one_product_bound": 2369629525189474,
+    "matrix_validation_bound": 345902005460737,
+    "iteration_control_bound": 277950792,
+    "work_bound": 1960238456542872746445,
+    "log2_work": 70.73151915674376,
+    "memory_bits": 21725699043708,
+    "log2_memory": 44.3044678313195,
+    "storage_banks": {
+      "row_offsets": 94872048256,
+      "column_indices": 9487204822688,
+      "input_block": 6071811084288,
+      "output_block": 6071811084288
+    },
+    "scratch_bits": 4188,
+    "uncached_entry_payload_count": 1757983000321292638208,
+    "excess_over_entry_payload_bits": 0.15710804440755055,
+    "heuristic_assumptions": [],
+    "attack_success_claim": null
+  },
+  "record_64_bit_blocks": {
+    "model_id": "crucible-bit-ram-v1",
+    "kind": "resident-sparse-kernel-work-account",
+    "status": "derived-component-bound; not independently reviewed",
+    "shape": {
+      "rows": 1482375753,
+      "columns": 1482375753,
+      "entries": 296475150709,
+      "block_bits": 64
+    },
+    "iterations": 46325104,
+    "offset_bits": 39,
+    "column_bits": 31,
+    "address_bits": 46,
+    "per_entry_bound": 911,
+    "per_row_bound": 1295,
+    "one_product_bound": 272008538896994,
+    "matrix_validation_bound": 345902005460737,
+    "iteration_control_bound": 20012445144,
+    "work_bound": 12600824199213310243257,
+    "log2_work": 73.41593618864633,
+    "memory_bits": 9771820968002,
+    "log2_memory": 43.151764570515724,
+    "storage_banks": {
+      "row_offsets": 94872048256,
+      "column_indices": 9487204822688,
+      "input_block": 94872048192,
+      "output_block": 94872048192
+    },
+    "scratch_bits": 674,
+    "uncached_entry_payload_count": 1757983000321292638208,
+    "excess_over_entry_payload_bits": 2.84152507631012,
+    "heuristic_assumptions": [],
+    "attack_success_claim": null
+  },
+  "large_symbolic_substitutions": [
+    {
+      "dimension_log2": 8,
+      "block_bits": 32,
+      "address_bits": 21,
+      "work_bound": "49493432",
+      "memory_bits": "430412"
+    },
+    {
+      "dimension_log2": 16,
+      "block_bits": 32,
+      "address_bits": 30,
+      "work_bound": "17632331776",
+      "memory_bits": "216007112"
+    },
+    {
+      "dimension_log2": 32,
+      "block_bits": 64,
+      "address_bits": 47,
+      "work_bound": "1826632411122768",
+      "memory_bits": "28312424415956"
+    },
+    {
+      "dimension_log2": 64,
+      "block_bits": 128,
+      "address_bits": 80,
+      "work_bound": "13461253233372513358058672",
+      "memory_bits": "243201873867786728506592"
+    },
+    {
+      "dimension_log2": 128,
+      "block_bits": 256,
+      "address_bits": 145,
+      "work_bound": "452766106130323881945827717664413511434904880",
+      "memory_bits": "8972565450971305404602261648760864199674092"
+    },
+    {
+      "dimension_log2": 256,
+      "block_bits": 512,
+      "address_bits": 274,
+      "work_bound": "292276833632550149310797548951649599983647138333745961001324939588741942006903752176",
+      "memory_bits": "6106411618019106881857439465418165508550045911327220785184835150241306804691669240"
+    }
+  ],
+  "source_sha256": {
+    "crucible/attack_models/ram_sparse.py": "0fced263b7b528547fdd33ba0147d2796123c8eb92ddc437a9ea960ec94e8368",
+    "scripts/check_ram_sparse.py": "7b3e50f4944f03512b6c3e4bac7e1869bcb03757aea1938d07b6161a07872e4e",
+    "crucible/attack_models/common.py": "0c1cefa286eaa540931c989ab1a6b6b3a1d9ba86d61dc2f6303d0f3925ef1393"
+  },
+  "limits": [
+    "No relation-yield, rank, splitting or factoring-success premise is established.",
+    "Matrix construction, vector generation and non-product solver phases are caller costs.",
+    "The payload comparison concerns this uncached traversal, not an optimality lower bound.",
+    "Small execution witnesses support the general proof but do not replace it."
+  ]
+}

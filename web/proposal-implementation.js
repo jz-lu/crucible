@@ -1,11 +1,33 @@
 /* Implementation follows a recorded decision; it never activates a release. */
 (() => {
   'use strict';
-  const labels = {awaiting_review:'Awaiting review', awaiting_implementation:'Awaiting implementation', in_progress:'In progress', completed:'Completed', changes_requested:'Changes requested', declined:'Not recommended', retracted:'Retracted'};
+  const labels = {awaiting_review:'Awaiting review', awaiting_implementation:'Awaiting implementation', in_progress:'In progress', completed:'Completed', changes_requested:'Changes requested', declined:'Not recommended', retracted:'Retracted', test_review:'Test review only', withheld:'Review unavailable', retired:'Retired request'};
   const node = (tag, text, cls) => { const n = document.createElement(tag); if (text !== undefined) n.textContent = text; if (cls) n.className = cls; return n; };
   const label = status => labels[status] || 'Progress unavailable';
   const dateLabel = value => typeof value === 'number' && Number.isFinite(value) && value > 0 ? new Date(value * 1000).toLocaleDateString('en-GB', {day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}) : '';
   const endpoint = (kind, id) => '/api/proposal-implementations/' + encodeURIComponent(kind) + '/' + encodeURIComponent(id);
+  // One presentation of existing decisions; these labels never grant authority.
+  function status(record, kind = 'research') {
+    if (record.withdrawn_source) return 'withheld';
+    if (record.retracted) return 'retracted';
+    const decision = kind === 'scheme' ? record.status : record.assessment?.outcome ?? record.status;
+    if (record.retired && !record.assessment) return 'retired';
+    if (record.assessment?.test_only_self_review || record.test_only_self_review) return 'test_review';
+    if (decision === 'changes_requested') return 'changes_requested';
+    if (['decline','declined'].includes(decision)) return 'declined';
+    if (['approved','recommend'].includes(decision)) {
+      return ['awaiting_implementation','in_progress','completed'].includes(record.implementation?.status)
+        ? record.implementation.status : 'awaiting_implementation';
+    }
+    return 'awaiting_review';
+  }
+  function mountStatus(host, {record, kind, review = null, action = null, ...options}) {
+    const state = status(record, kind), initial = record.implementation;
+    const progress = valid(initial, kind, record.id) && initial.status === state ? initial :
+      {kind, target_id:record.id, status:state, eligible:false, can_update:false, events:[]};
+    return mount(host, {...options, initial:progress, kind, targetId:record.id,
+      proposal:{review:review || record.assessment, action}});
+  }
   function evidenceLink(value) {
     if (typeof value !== 'string' || !value.trim()) throw Error('Add an HTTPS evidence link or an exact note citation.');
     const base = new URL(window.location.href), link = new URL(value.trim(), base.origin + '/');
@@ -27,9 +49,9 @@
       typeof record.eligible === 'boolean' && typeof record.can_update === 'boolean' &&
       (!record.eligible || typeof record.decision_id === 'string' && record.decision_id && (compact || /^[a-f0-9]{64}$/.test(record.decision_sha256 || '')));
   }
-  function mount(host, {initial, kind, targetId, api, current, onChange = () => {}}) {
+  function mount(host, {initial, kind, targetId, api, current, onChange = () => {}, proposal = null}) {
     if (!valid(initial, kind, targetId)) return;
-    const box = node('section', undefined, 'proposal-implementation'); host.append(box);
+    const box = node('section', undefined, 'proposal-implementation' + (proposal ? ' proposal-progress' : '')); host.append(box);
     let record = initial, request = 0;
     const present = () => current() && box.isConnected;
     const linkList = evidence => {
@@ -46,13 +68,16 @@
     function render() {
       if (!present()) return;
       box.replaceChildren();
+      box.dataset.status = record.status;
       const heading = node('div', undefined, 'implementation-heading');
-      heading.append(node('h3', 'Implementation'), node('span', label(record.status), 'implementation-status'));
+      heading.append(node('h3', proposal ? label(record.status) : 'Implementation'));
+      if (!proposal) heading.append(node('span', label(record.status), 'implementation-status'));
+      else heading.querySelector('h3').className = 'implementation-status';
       box.append(heading);
-      if (record.eligible) {
+      if (record.eligible || proposal && record.status === 'awaiting_review') {
         const steps = node('ol', undefined, 'implementation-steps'); steps.setAttribute('aria-label', 'Implementation progress');
-        for (const status of ['awaiting_implementation','in_progress','completed']) {
-          const step = node('li', label(status)); if (status === record.status) step.setAttribute('aria-current', 'step'); steps.append(step);
+        for (const status of [...(proposal ? ['awaiting_review'] : []),'awaiting_implementation','in_progress','completed']) {
+          const step = node('li', proposal ? ({awaiting_review:'Review',awaiting_implementation:'Accepted',in_progress:'In progress',completed:'Completed'})[status] : label(status)); if (status === record.status) step.setAttribute('aria-current', 'step'); steps.append(step);
         }
         box.append(steps);
       }
@@ -63,6 +88,51 @@
         box.append(node('p', latest.summary, 'implementation-update'));
         if (latest.evidence?.length) box.append(linkList(latest.evidence));
       }
+      if (proposal) {
+        const review = proposal.review;
+        if (review) {
+          const feedback = node(latest ? 'details' : 'div', undefined, 'proposal-feedback');
+          if (latest) feedback.append(node('summary', 'Review decision'));
+          if (review.reviewer?.handle) feedback.append(node('p', ['Reviewed by ' + review.reviewer.handle,dateLabel(review.created_at)].filter(Boolean).join(' · '), 'implementation-meta'));
+          const findings = review.findings || review.notes;
+          if (findings) feedback.append(node('p', findings, 'implementation-update'));
+          if (review.limitations) {
+            const remaining = node(record.status === 'changes_requested' ? 'div' : 'details', undefined, 'proposal-review-limits');
+            remaining.append(node(record.status === 'changes_requested' ? 'h4' : 'summary', record.status === 'changes_requested' ? 'To address' : 'Review scope'), node('p', review.limitations, 'implementation-update'));
+            feedback.append(remaining);
+          }
+          if (review.evidence) {
+            const evidence = node('details', undefined, 'proposal-review-limits');
+            evidence.append(node('summary', 'Review evidence'), node('p', review.evidence, 'implementation-update')); feedback.append(evidence);
+          }
+          if (review.checks) {
+            const checks = node('details', undefined, 'proposal-review-limits'); checks.append(node('summary', 'Review checks'));
+            for (const [key,title] of Object.entries({sources:'Sources',mathematics:'Mathematics',reproduction:'Reproduction',correctness:'Correctness',tier_design:'Default progression',parameter_selection:'Parameter selection'})) {
+              const value = review.checks[key]; if (value === undefined) continue;
+              checks.append(node('p', title + ': ' + ({checked:'checked within the review’s scope',not_checked:'not checked',gaps:'gaps found',true:'reviewed',false:'not reviewed'})[String(value)], 'implementation-meta'));
+            }
+            feedback.append(checks);
+          }
+          box.append(feedback);
+        }
+        const next = {awaiting_review:'A reviewer will assess the submitted version. No action is needed from you.',
+          awaiting_implementation:'Accepted for follow-through. Implementation has not started yet.',
+          in_progress:'Implementation is underway. Updates and evidence appear here.',
+          completed:'The agreed work is recorded as completed; see the evidence above.',
+          changes_requested:'Address the feedback in your source note, then submit it for another review.',
+          declined:'The proposal was not recommended. The reviewer’s explanation is retained here.',
+          retracted:'This request has been withdrawn. Its earlier review remains recorded.',
+          test_review:'This test decision does not replace independent review.',
+          withheld:'A source is no longer available for this review.',retired:'This request type is no longer used.'}[record.status];
+        if (next) box.append(node('p', next, 'proposal-next-step'));
+        if (proposal.action) {
+          const action = proposal.action, link = node(action.run ? 'button' : 'a', action.label, 'text-button proposal-next-action');
+          if (action.run) { link.type = 'button'; link.addEventListener('click', () => { if (present()) action.run(); }); }
+          else if (typeof action.href === 'string' && action.href.startsWith('#')) link.href = action.href;
+          else return;
+          box.append(link);
+        }
+      }
       if (events.length > 1) {
         const history = node('details', undefined, 'implementation-history'); history.append(node('summary', 'Earlier updates'));
         for (const event of events.filter(value => value.id !== record.head_event_id).reverse()) {
@@ -72,7 +142,7 @@
         }
         box.append(history);
       }
-      box.append(node('p', record.eligible ? 'Tracks delivery of the approved next step. Completion does not certify research, activate a challenge or award points.' :
+      if (!proposal) box.append(node('p', record.eligible ? 'Tracks delivery of the approved next step. Completion does not certify research, activate a challenge or award points.' :
         events.length ? 'Earlier progress remains recorded. This decision is no longer eligible for implementation updates.' :
           'Implementation starts after an independent approval of this proposal.', 'implementation-scope'));
       if (record.can_update === true && record.eligible === true && Array.isArray(record.events)) editor();
@@ -147,5 +217,5 @@
     }
     render(); if (!Array.isArray(initial.events) && initial.decision_id) void load();
   }
-  window.CrucibleImplementation = Object.freeze({mount, label, valid, evidenceLink});
+  window.CrucibleImplementation = Object.freeze({mount, mountStatus, status, label, valid, evidenceLink});
 })();

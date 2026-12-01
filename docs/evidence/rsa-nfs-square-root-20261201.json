@@ -1,0 +1,851 @@
+{
+  "format": "crucible-nfs-square-root-v1",
+  "checks": {
+    "exhaustive_radix_pairs": 4779,
+    "exhaustive_centered_extensions": 303,
+    "exhaustive_modular_halves": 101,
+    "karatsuba_carry_and_space_witnesses": 200,
+    "invalid_radix_inputs_rejected": 3,
+    "repeated_factor_rejections": 9,
+    "independent_irreducible_factorizations": 23,
+    "exhaustive_nonunit_rejections": 267,
+    "exhaustive_seed_sets_up_to_sign": 342,
+    "exhaustive_nonsquare_rejections": 782,
+    "bounded_finite_algebra_failures": 3,
+    "known_square_recoveries_degrees_2_through_6": 15,
+    "residue_squares_rejected_by_exact_check": 1,
+    "actual_collected_dependency_recovered_without_oracle": 1,
+    "independent_prime_interval_censuses": 18,
+    "large_symbolic_recovery_accounts": 1
+  },
+  "largest_witness_arena_fraction": "95/256",
+  "small_recovery_examples": [
+    {
+      "degree": 2,
+      "relations": 2,
+      "branches_tried": 1,
+      "residue_factor_degrees": [
+        2
+      ]
+    },
+    {
+      "degree": 2,
+      "relations": 6,
+      "branches_tried": 1,
+      "residue_factor_degrees": [
+        2
+      ]
+    },
+    {
+      "degree": 2,
+      "relations": 10,
+      "branches_tried": 1,
+      "residue_factor_degrees": [
+        2
+      ]
+    },
+    {
+      "degree": 3,
+      "relations": 2,
+      "branches_tried": 1,
+      "residue_factor_degrees": [
+        3
+      ]
+    },
+    {
+      "degree": 3,
+      "relations": 6,
+      "branches_tried": 1,
+      "residue_factor_degrees": [
+        3
+      ]
+    },
+    {
+      "degree": 3,
+      "relations": 10,
+      "branches_tried": 1,
+      "residue_factor_degrees": [
+        3
+      ]
+    },
+    {
+      "degree": 4,
+      "relations": 2,
+      "branches_tried": 1,
+      "residue_factor_degrees": [
+        1,
+        3
+      ]
+    },
+    {
+      "degree": 4,
+      "relations": 6,
+      "branches_tried": 2,
+      "residue_factor_degrees": [
+        1,
+        3
+      ]
+    },
+    {
+      "degree": 4,
+      "relations": 10,
+      "branches_tried": 2,
+      "residue_factor_degrees": [
+        1,
+        3
+      ]
+    },
+    {
+      "degree": 5,
+      "relations": 2,
+      "branches_tried": 2,
+      "residue_factor_degrees": [
+        1,
+        2,
+        2
+      ]
+    },
+    {
+      "degree": 5,
+      "relations": 6,
+      "branches_tried": 4,
+      "residue_factor_degrees": [
+        1,
+        2,
+        2
+      ]
+    },
+    {
+      "degree": 5,
+      "relations": 10,
+      "branches_tried": 3,
+      "residue_factor_degrees": [
+        1,
+        2,
+        2
+      ]
+    },
+    {
+      "degree": 6,
+      "relations": 2,
+      "branches_tried": 1,
+      "residue_factor_degrees": [
+        6
+      ]
+    },
+    {
+      "degree": 6,
+      "relations": 6,
+      "branches_tried": 1,
+      "residue_factor_degrees": [
+        6
+      ]
+    },
+    {
+      "degree": 6,
+      "relations": 10,
+      "branches_tried": 1,
+      "residue_factor_degrees": [
+        6
+      ]
+    }
+  ],
+  "actual_collected_dependency": {
+    "modulus": 8589934649,
+    "relations": 216,
+    "retained_quota": 1189,
+    "prime": 4099,
+    "root_digits": 1142,
+    "verified_product_bits": 4618,
+    "root_numerator_coefficient_bits": 2321,
+    "attempted_branches": 1,
+    "residue_factor_degrees": [
+      2
+    ],
+    "census": {
+      "ring_multiplications": 2085,
+      "scalar_multiplications": 12510
+    }
+  },
+  "rsa3072_recovery_account": {
+    "model_id": "crucible-bit-ram-v1",
+    "kind": "finite-nfs-algebraic-square-root-recovery",
+    "status": "derived-component-bound; not independently reviewed",
+    "geometry": {
+      "degree": 8,
+      "coefficient_capacity": 80630810718400951580067922100463994012379237900447383256399607634696507362485794033711589757777856168089,
+      "leading_coefficient": 3359617113266706315836163420852666417182468245851974302349983651445687806770241418071316239907410673664,
+      "bound_log2": 69,
+      "side_log2": 69,
+      "relation_capacity": 158661089242253319911,
+      "embedding_root_bits": 346,
+      "relation_embedding_bits": 416,
+      "monic_coefficient_bits": 2730,
+      "product_height_constant": 19436,
+      "root_numerator_bits": 33001506562388690543921,
+      "product_coefficient_bits": 66003013124777381102412,
+      "ring_multiplication_height_constant": 19113,
+      "derivative_coefficient_bits": 2733,
+      "candidate_coefficient_bits": 33479789266191425189550,
+      "exact_check_bits": 66959578532382850398215,
+      "root_digits": 478282703802734645565,
+      "verify_digits": 970428674382360150699,
+      "leaf_bits": 412,
+      "padded_leaves": 295147905179352825856,
+      "tree_digits": [
+        6,
+        294,
+        306,
+        330,
+        379,
+        475,
+        668,
+        1054,
+        1826,
+        3369,
+        6456,
+        12630,
+        24977,
+        49672,
+        99061,
+        197840,
+        395398,
+        790513,
+        1580745,
+        3161207,
+        6322132,
+        12643981,
+        25287680,
+        50575078,
+        101149874,
+        202299466,
+        404598651,
+        809197019,
+        1618393756,
+        3236787230,
+        6473574178,
+        12947148073,
+        25894295864,
+        51788591446,
+        103577182609,
+        207154364936,
+        414308729589,
+        828617458896,
+        1657234917510,
+        3314469834737,
+        6628939669193,
+        13257879338103,
+        26515758675924,
+        53031517351565,
+        106063034702848,
+        212126069405414,
+        424252138810546,
+        848504277620810,
+        1697008555241339,
+        3394017110482395,
+        6788034220964508,
+        13576068441928734,
+        27152136883857186,
+        54304273767714089,
+        108608547535427896,
+        217217095070855510,
+        434434190141710737,
+        868868380283421192,
+        1737736760566842101,
+        3475473521133683920,
+        6950947042267367558,
+        13901894084534734833,
+        27803788169069469385,
+        55607576338138938487,
+        111215152676277876692,
+        222430305352555753101,
+        444860610705111505920,
+        889721221410223011558,
+        956565407605469291340
+      ],
+      "lifting_digits": [
+        2,
+        4,
+        8,
+        16,
+        32,
+        64,
+        128,
+        256,
+        512,
+        1024,
+        2048,
+        4096,
+        8192,
+        16384,
+        32768,
+        65536,
+        131072,
+        262144,
+        524288,
+        1048576,
+        2097152,
+        4194304,
+        8388608,
+        16777216,
+        33554432,
+        67108864,
+        134217728,
+        268435456,
+        536870912,
+        1073741824,
+        2147483648,
+        4294967296,
+        8589934592,
+        17179869184,
+        34359738368,
+        68719476736,
+        137438953472,
+        274877906944,
+        549755813888,
+        1099511627776,
+        2199023255552,
+        4398046511104,
+        8796093022208,
+        17592186044416,
+        35184372088832,
+        70368744177664,
+        140737488355328,
+        281474976710656,
+        562949953421312,
+        1125899906842624,
+        2251799813685248,
+        4503599627370496,
+        9007199254740992,
+        18014398509481984,
+        36028797018963968,
+        72057594037927936,
+        144115188075855872,
+        288230376151711744,
+        576460752303423488,
+        1152921504606846976,
+        2305843009213693952,
+        4611686018427387904,
+        9223372036854775808,
+        18446744073709551616,
+        36893488147419103232,
+        73786976294838206464,
+        147573952589676412928,
+        295147905179352825856,
+        478282703802734645565
+      ],
+      "bad_prime_capacity": 75,
+      "interval_prime_lower_bound": 11903854629089142318,
+      "prime_existence_proved": true
+    },
+    "address_bits": 95,
+    "prime_selection_bound": 1817015506881189114179653632,
+    "small_setup_bound": 111760842424320,
+    "input_scan_bound": 9463816651121926026051328,
+    "product_tree_bound": 2351063094573318619048131473787306838171648,
+    "product_tree_levels": [
+      {
+        "level": 1,
+        "nodes": 147573952589676412928,
+        "digits": 294,
+        "node_work": 1194556518144
+      },
+      {
+        "level": 2,
+        "nodes": 73786976294838206464,
+        "digits": 306,
+        "node_work": 1197088901376
+      },
+      {
+        "level": 3,
+        "nodes": 36893488147419103232,
+        "digits": 330,
+        "node_work": 1202153667840
+      },
+      {
+        "level": 4,
+        "nodes": 18446744073709551616,
+        "digits": 379,
+        "node_work": 1212494232704
+      },
+      {
+        "level": 5,
+        "nodes": 9223372036854775808,
+        "digits": 475,
+        "node_work": 1232753298560
+      },
+      {
+        "level": 6,
+        "nodes": 4611686018427387904,
+        "digits": 668,
+        "node_work": 3296097799168
+      },
+      {
+        "level": 7,
+        "nodes": 2305843009213693952,
+        "digits": 1054,
+        "node_work": 9570261741824
+      },
+      {
+        "level": 8,
+        "nodes": 1152921504606846976,
+        "digits": 1826,
+        "node_work": 9741031303936
+      },
+      {
+        "level": 9,
+        "nodes": 576460752303423488,
+        "digits": 3369,
+        "node_work": 29044460926464
+      },
+      {
+        "level": 10,
+        "nodes": 288230376151711744,
+        "digits": 6456,
+        "node_work": 87791868919296
+      },
+      {
+        "level": 11,
+        "nodes": 144115188075855872,
+        "digits": 12630,
+        "node_work": 266917504243200
+      },
+      {
+        "level": 12,
+        "nodes": 72057594037927936,
+        "digits": 24977,
+        "node_work": 813738300414592
+      },
+      {
+        "level": 13,
+        "nodes": 36028797018963968,
+        "digits": 49672,
+        "node_work": 2484262209784832
+      },
+      {
+        "level": 14,
+        "nodes": 18014398509481984,
+        "digits": 99061,
+        "node_work": 7589879179684736
+      },
+      {
+        "level": 15,
+        "nodes": 9007199254740992,
+        "digits": 197840,
+        "node_work": 23197756818503680
+      },
+      {
+        "level": 16,
+        "nodes": 4503599627370496,
+        "digits": 395398,
+        "node_work": 70915633987874048
+      },
+      {
+        "level": 17,
+        "nodes": 2251799813685248,
+        "digits": 790513,
+        "node_work": 216804247061385728
+      },
+      {
+        "level": 18,
+        "nodes": 1125899906842624,
+        "digits": 1580745,
+        "node_work": 662808790577481600
+      },
+      {
+        "level": 19,
+        "nodes": 562949953421312,
+        "digits": 3161207,
+        "node_work": 2026192808694698752
+      },
+      {
+        "level": 20,
+        "nodes": 281474976710656,
+        "digits": 6322132,
+        "node_work": 6193422795447898112
+      },
+      {
+        "level": 21,
+        "nodes": 140737488355328,
+        "digits": 12643981,
+        "node_work": 18929050513034110976
+      },
+      {
+        "level": 22,
+        "nodes": 70368744177664,
+        "digits": 25287680,
+        "node_work": 57845457618528064000
+      },
+      {
+        "level": 23,
+        "nodes": 35184372088832,
+        "digits": 50575078,
+        "node_work": 176745563156750617088
+      },
+      {
+        "level": 24,
+        "nodes": 17592186044416,
+        "digits": 101149874,
+        "node_work": 539963795259947279104
+      },
+      {
+        "level": 25,
+        "nodes": 8796093022208,
+        "digits": 202299466,
+        "node_work": 1649364607321024649216
+      },
+      {
+        "level": 26,
+        "nodes": 4398046511104,
+        "digits": 404598651,
+        "node_work": 5037375517397587015296
+      },
+      {
+        "level": 27,
+        "nodes": 2199023255552,
+        "digits": 809197019,
+        "node_work": 15382529797958819179264
+      },
+      {
+        "level": 28,
+        "nodes": 1099511627776,
+        "digits": 1618393756,
+        "node_work": 46966416590199836374016
+      },
+      {
+        "level": 29,
+        "nodes": 549755813888,
+        "digits": 3236787230,
+        "node_work": 143378467364272637148160
+      },
+      {
+        "level": 30,
+        "nodes": 274877906944,
+        "digits": 6473574178,
+        "node_work": 437641025424311390882048
+      },
+      {
+        "level": 31,
+        "nodes": 137438953472,
+        "digits": 12947148073,
+        "node_work": 1335643373452400731950848
+      },
+      {
+        "level": 32,
+        "nodes": 68719476736,
+        "digits": 25894295864,
+        "node_work": 4075700305238540553132544
+      },
+      {
+        "level": 33,
+        "nodes": 34359738368,
+        "digits": 51788591446,
+        "node_work": 12435237335006400962471936
+      },
+      {
+        "level": 34,
+        "nodes": 17179869184,
+        "digits": 103577182609,
+        "node_work": 37935594747354279511739264
+      },
+      {
+        "level": 35,
+        "nodes": 8589934592,
+        "digits": 207154364936,
+        "node_work": 115712844544481319268796416
+      },
+      {
+        "level": 36,
+        "nodes": 4294967296,
+        "digits": 414308729589,
+        "node_work": 352905933689765587140407424
+      },
+      {
+        "level": 37,
+        "nodes": 2147483648,
+        "digits": 828617458896,
+        "node_work": 1076167623882300034603293696
+      },
+      {
+        "level": 38,
+        "nodes": 1073741824,
+        "digits": 1657234917510,
+        "node_work": 3281295137101348990509162240
+      },
+      {
+        "level": 39,
+        "nodes": 536870912,
+        "digits": 3314469834737,
+        "node_work": 10003590454234190026909733632
+      },
+      {
+        "level": 40,
+        "nodes": 268435456,
+        "digits": 6628939669193,
+        "node_work": 30493870936891097212951285888
+      },
+      {
+        "level": 41,
+        "nodes": 134217728,
+        "digits": 13257879338103,
+        "node_work": 92942864270040262650013843968
+      },
+      {
+        "level": 42,
+        "nodes": 67108864,
+        "digits": 26515758675924,
+        "node_work": 283248204178059774491455002624
+      },
+      {
+        "level": 43,
+        "nodes": 33554432,
+        "digits": 53031517351565,
+        "node_work": 863111015122410455161258743040
+      },
+      {
+        "level": 44,
+        "nodes": 16777216,
+        "digits": 106063034702848,
+        "node_work": 2629754953526216898041555015168
+      },
+      {
+        "level": 45,
+        "nodes": 8388608,
+        "digits": 212126069405414,
+        "node_work": 8011498675941453252955263069184
+      },
+      {
+        "level": 46,
+        "nodes": 4194304,
+        "digits": 424252138810546,
+        "node_work": 24404101725614726769688605430016
+      },
+      {
+        "level": 47,
+        "nodes": 2097152,
+        "digits": 848504277620810,
+        "node_work": 74329834982680450438230407564800
+      },
+      {
+        "level": 48,
+        "nodes": 1048576,
+        "digits": 1697008555241339,
+        "node_work": 226368232416192114535732925901184
+      },
+      {
+        "level": 49,
+        "nodes": 524288,
+        "digits": 3394017110482395,
+        "node_work": 689319293628477043516349411520000
+      },
+      {
+        "level": 50,
+        "nodes": 262144,
+        "digits": 6788034220964508,
+        "node_work": 2098836911592530753717227657110528
+      },
+      {
+        "level": 51,
+        "nodes": 131072,
+        "digits": 13576068441928734,
+        "node_work": 6389853550871098400599521267807744
+      },
+      {
+        "level": 52,
+        "nodes": 65536,
+        "digits": 27152136883857186,
+        "node_work": 19451706271326076529232357206566656
+      },
+      {
+        "level": 53,
+        "nodes": 32768,
+        "digits": 54304273767714089,
+        "node_work": 59207907178395450839001466938763264
+      },
+      {
+        "level": 54,
+        "nodes": 16384,
+        "digits": 108608547535427896,
+        "node_work": 180201141148272971690055164632987136
+      },
+      {
+        "level": 55,
+        "nodes": 8192,
+        "digits": 217217095070855510,
+        "node_work": 548392845823179863386247561155770880
+      },
+      {
+        "level": 56,
+        "nodes": 4096,
+        "digits": 434434190141710737,
+        "node_work": 1668718295211315532767741814362717312
+      },
+      {
+        "level": 57,
+        "nodes": 2048,
+        "digits": 868868380283421192,
+        "node_work": 5077288630626718644698118983234552832
+      },
+      {
+        "level": 58,
+        "nodes": 1024,
+        "digits": 1737736760566842101,
+        "node_work": 15446810542053893654045088074216338816
+      },
+      {
+        "level": 59,
+        "nodes": 512,
+        "digits": 3475473521133683920,
+        "node_work": 46989895822052028170555863242462003200
+      },
+      {
+        "level": 60,
+        "nodes": 256,
+        "digits": 6950947042267367558,
+        "node_work": 142931970789493596424192884913818489088
+      },
+      {
+        "level": 61,
+        "nodes": 128,
+        "digits": 13901894084534734833,
+        "node_work": 434724434544597424446550571261482963968
+      },
+      {
+        "level": 62,
+        "nodes": 64,
+        "digits": 27803788169069469385,
+        "node_work": 1322083886778636745369851436843339176320
+      },
+      {
+        "level": 63,
+        "nodes": 32,
+        "digits": 55607576338138938487,
+        "node_work": 4020358459616237243156780496917092888832
+      },
+      {
+        "level": 64,
+        "nodes": 16,
+        "digits": 111215152676277876692,
+        "node_work": 12224520926219583162280245409685108826112
+      },
+      {
+        "level": 65,
+        "nodes": 8,
+        "digits": 222430305352555753101,
+        "node_work": 37167274869345832301476655800617068560896
+      },
+      {
+        "level": 66,
+        "nodes": 4,
+        "digits": 444860610705111505920,
+        "node_work": 112993087225791298050039609052297149995520
+      },
+      {
+        "level": 67,
+        "nodes": 2,
+        "digits": 889721221410223011558,
+        "node_work": 343483428567650348346521331506515202969088
+      },
+      {
+        "level": 68,
+        "nodes": 1,
+        "digits": 956565407605469291340,
+        "node_work": 343483428567692583450920722571661423836160
+      }
+    ],
+    "finite_algebra": {
+      "model_id": "crucible-bit-ram-v1",
+      "kind": "finite-etale-inverse-square-root-seeds",
+      "degree_capacity": 8,
+      "prime_bit_capacity": 70,
+      "address_bits": 95,
+      "base_field_action_bound": 56564184,
+      "polynomial_block_actions": 93312,
+      "factoring_base_field_actions": 94416907392,
+      "root_base_field_actions": 1993413058560,
+      "crt_base_field_actions": 842047488,
+      "branch_base_field_actions": 2654208,
+      "random_coefficient_capacity": 15360,
+      "sampling_bound": 4307865600,
+      "exponent_construction_bound": 473232181248,
+      "branch_capacity_up_to_global_sign": 128,
+      "split_failure_bound": "7/340282366920938463463374607431768211456",
+      "draw_failure_bound": "15/332306998946228968225951765070086144",
+      "nonsquare_search_failure_bound": "2722258935367507707706996859454145691648/11790184577738583171520872861412518665678211592275841109096961",
+      "failure_bound": "926336713898710743154973988877100024079421203499459989393199174913628530119175/4011991914547630480065053387702443812690402487741812225955731622655455723258857248542161222254985216",
+      "work_bound": 118144178694527848448,
+      "log2_work": 66.67911044305191,
+      "memory_bits": 839680,
+      "heuristic_assumptions": [],
+      "limits": [
+        "Known odd prime and reduced squarefree monic input are caller preconditions.",
+        "The element must be a unit square for the success conclusion; nonsquares are rejected.",
+        "Seeds are enumerated sequentially up to global sign, not retained simultaneously."
+      ]
+    },
+    "lifting_bound_per_branch": 505124943765368168654532031160704487076480,
+    "recovery_bound_per_branch": 1074594546784693763110429579790741947706496,
+    "branch_capacity": 128,
+    "target_verification_setup_bound": 686966857135402025918978803176642855919104,
+    "largest_radix_account": {
+      "model_id": "crucible-bit-ram-v1",
+      "kind": "radix-power-residue-arithmetic",
+      "digits": 970428674382360150699,
+      "radix_bit_capacity": 70,
+      "padded_digits": 1180591620717411303424,
+      "input_coefficient_bits": 141,
+      "convolution_coefficient_bits": 284,
+      "address_bits": 95,
+      "coefficient_stride_bits": 512,
+      "convolution_work_bound": 2862361904725522693899385743433612040192,
+      "carry_normalization_bound": 5070482060218436728521069408,
+      "validation_bound": 10309834236638194241041280,
+      "cold_initialization_bound": 212166481342367420271443968,
+      "multiply_work_bound": 2862361904730815652275183185776645594848,
+      "log2_multiply_work": 131.07240179236138,
+      "add_work_bound": 7390784784096054907734208,
+      "subtract_work_bound": 7390784784096054907734208,
+      "halve_work_bound": 7390784784096054907734208,
+      "memory_bits": 19342813113834066809112576,
+      "log2_memory": 84.0,
+      "heuristic_assumptions": [],
+      "limits": [
+        "Inputs/outputs are e least-significant-first digits in [0,q).",
+        "The radix q has at most k bits and is at least two; halving requires odd q.",
+        "Caller conversion to/from another representation is additional work.",
+        "A fixed public layout and depth-first scratch reuse implement the space bound."
+      ]
+    },
+    "tree_stack_memory_bits": 2801672038836137300782080,
+    "prior_memory_bits": 65509624281399383132518335,
+    "additional_memory_bits": 38195104281202621478511616,
+    "memory_bits": 103704728562602004611029951,
+    "log2_memory": 86.42261214442688,
+    "work_bound": 140586131940149524455142372416401386404592896,
+    "log2_work": 146.6562904624277,
+    "failure_bound": "926336713898710743154973988877100024079421203499459989393199174913628530119175/4011991914547630480065053387702443812690402487741812225955731622655455723258857248542161222254985216",
+    "heuristic_assumptions": [],
+    "complete_attack": false,
+    "limits": [
+      "Caller supplies a square dependency and verified B-smooth relation norms.",
+      "The return value represents integral y=g'(beta)*sqrt(delta), not a unit-cost huge integer.",
+      "Useful-factor success and the rational-side congruence are separate stages."
+    ]
+  },
+  "combined_conditional_log2_work": 157.0858954265928,
+  "combined_conditional_work_bound": 193894914786441425118948995927999510986500268172,
+  "combined_conditional_success_lower_bound": "198871901162499408478048024417722798493152291697139186950011981484944506412980516832523375966262338196244973830703849977964402949487426761561999541264562444666320485801468854619237366432263515088700551037232466679976267885073348747050035792541153227380379620241477772204951480119487295705814704049058759294089215625842804423563181159540052066290448756463501410913992473686383847937/271342301374305851968471008886486189790751021453756508905393124886536322252713016014282624113374964430012060768943646400300501379330098766357581964846792553963361866649399847388262110585945934828539492722702308299478535421515602471434744717275034248058381403220328754576084065964073174002325033797183052265739827183494158455202615100656304076337329489919320645606918986264620302336",
+  "combined_conditional_success_decimal": 0.7329189004266738,
+  "source_sha256": {
+    "crucible/attack_models/ram_radix.py": "5d4836348e254bd483605fe73fd530d7603092699eae4cb5a7d2f3c7bca237d3",
+    "crucible/attack_models/ram_finite_algebra.py": "f5a72172b6f2102a0d0eee9aa955c790d545609b5063406eb429b536509cd874",
+    "crucible/attack_models/rsa_nfs_square_root.py": "fd33fb562f98c7fa0d029ed52e5fcfe48f6c286616f0ec299f4db1f6467c415e",
+    "scripts/check_rsa_nfs_square_root.py": "230811a86bffb7ae92319d260af5016159e58f8d064a3fd4400eafc97a7f3b5a",
+    "docs/rsa-nfs-square-root-proof.txt": "2f88f2b3a3f7620deebcc770dbf22c27c653495ca26b7fde20f90d7bc10349a0"
+  },
+  "limits": [
+    "Derived finite recovery, not independent proof review.",
+    "Small witnesses do not validate the GNFS collection/character hypotheses.",
+    "No useful-factor success or complete factoring estimate yet."
+  ]
+}

@@ -10,7 +10,7 @@ from sqlalchemy import select, tuple_
 
 from . import note_sections
 
-PATTERN = r"^[1-9][0-9]{0,9}(?:\.[1-9][0-9]{0,4}){1,8}@(?:[1-9][0-9]?|100)$"
+PATTERN = r"^[1-9][0-9]{0,9}(?:\.[1-9][0-9]{0,4}){1,8}@[1-9][0-9]{0,9}$"
 KINDS = r"Assumption|Lemma|Theorem|Definition|Proposition|Corollary|Conjecture|Claim"
 
 
@@ -19,7 +19,7 @@ def parse(value):
         return None
     label, revision = value.split('@')
     number, *parts = label.split('.')
-    if int(number) > 2147483647:
+    if int(number) > 2147483647 or int(revision) > 2147483647:
         return None
     return int(number), '.'.join(parts), int(revision)
 

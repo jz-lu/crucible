@@ -1,0 +1,59 @@
+"""Selected research keeps exact content links and does not invent review."""
+from copy import deepcopy
+import json
+from pathlib import Path
+
+import pytest
+from crucible import notebook
+from scripts.package_research_notes import package
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def inputs():
+    return json.loads((ROOT / 'docs/release-notes-20261201/inputs.json').read_text())
+
+
+def workspace():
+    return json.loads((ROOT / 'web/map/notes.json').read_text())
+
+
+def test_selected_exact_closure_is_reproducible_and_history_is_unchanged():
+    original = workspace()
+    bindings = json.loads((ROOT / 'docs/release-notes-20261201/input-bindings.json').read_text())
+    updated, actual, receipt = package(original, inputs(), bindings)
+    assert updated == original
+    assert actual == json.loads((ROOT / 'crucible/data/scheme_note_bindings.json').read_text())
+    assert receipt == json.loads((ROOT / 'docs/release-notes-20261201/receipt.json').read_text())
+    assert len(receipt['featured']) == 13 and len(receipt['mappings']) == 15
+    assert receipt['independent_scientific_review'] is False
+    all_ids = {n['id'] for n in original['notes']}
+    archived = original['extensions']['editorial_selection']['archived']
+    assert all_ids - set(archived) == set(receipt['featured'])
+    assert len(notebook._bytes(original)) <= notebook.MAX_WORKSPACE_BYTES
+    for row in receipt['mappings']:
+        pin = row['packaged']
+        note = next(n for n in original['notes'] if 'curated:' + n['id'] == pin['id'])
+        revision = note['revisions'][pin['revision'] - 1]
+        content = {k: v for k, v in revision.items() if k in notebook.CONTENT_FIELDS}
+        assert notebook._hash(content) == pin['content_sha256']
+
+
+def test_packager_rejects_changed_content_and_missing_dependencies():
+    data = inputs()
+    damaged = deepcopy(data)
+    damaged['records'][0]['content']['body'] += '\nChanged.'
+    with pytest.raises(ValueError, match='hash mismatch'):
+        package(workspace(), damaged, {})
+    damaged = deepcopy(data)
+    damaged['records'][0]['dependencies'].append({'id': 'missing', 'revision': 1, 'content_sha256': '0' * 64})
+    with pytest.raises(ValueError, match='missing research dependencies'):
+        package(workspace(), damaged, {})
+
+
+def test_packaged_notes_have_no_loopback_links_or_preview_identity():
+    data = workspace()
+    selected = set(inputs()['selection'].values())
+    raw = json.dumps([note for note in data['notes'] if note['id'] in selected])
+    assert '127.0.0.1' not in raw and 'localhost:' not in raw
+    assert 'preview_researcher' not in raw

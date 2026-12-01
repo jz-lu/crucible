@@ -1,0 +1,103 @@
+Quantum-account tightening — working derivation, 30 November 2026
+
+Status: archived intervening design. The final local candidate is documented in
+docs/quantum-phase-kickback-accounting.txt and quantum-followup-review-20261130.txt.
+Its paired RSA order samples supersede the primorial/retry construction below:
+four attempts now suffice, with a shorter proof and smaller gate count.
+The following is retained as the reasoning record, not the current algorithm.
+The user correctly rejected the practical usefulness of the first baseline:
+DH stage 50 is 4.0479345697849344e17 logical Toffolis (log2 58.49),
+RSA stage 50 is 1.051970496400484204544e22 (log2 73.16). These already
+exclude physical error correction. Both use 3072-bit modular arithmetic.
+The DH subgroup is 1537 bits, while the secret exponent interval is shorter.
+Its 53,581,824 controlled multiplications each cost at most 7,554,678,560
+Toffolis in the padded first construction. RSA also budgets 12,292 trials.
+
+Target: a defensible logical-gate upper bound within roughly five orders of
+magnitude of efficient published estimates for comparable parameters. This is
+a quality target, never a reason to round a bound down. Retain the first account
+and exact note history. No physical-runtime or best-known-security claim.
+
+Proposed replacement keeps the original Clifford+Toffoli computation model:
+
+1. In-place arithmetic rather than fresh-wire compilation.
+   A Cuccaro MAJ/UMA ripple adder modulo 2^n uses 2n Toffolis; load a classical
+   constant into its addend register conditional on a control, then unload it.
+   A comparator with a constant uses n borrow bits, one Toffoli per bit each
+   way, plus a controlled output flip: <=2n+1 Toffolis.
+   To add a modulo N on a valid residue x, compute f=c*[x>=N-a], add c*a
+   modulo 2^n, subtract f*N modulo 2^n, then erase f with c*[result<a].
+   Cost <=8n+2 Toffolis; all workspace is clean on the valid-residue subspace.
+   Controlled multiplication accumulates a*x in a clean n-bit register using
+   n controlled modular additions, performs a controlled swap, and subtracts
+   a^{-1}*new_x from the old-x register. Cost <=16n^2+9n Toffolis. Scratch
+   space is linear. No assumption of clean behavior outside the invariant
+   valid-residue subspace is needed; the actual gate circuit remains unitary.
+
+2. Efficient Fourier measurement, with no free rotation oracle.
+   Use standard phase estimation and a truncated inverse QFT. A b-bit phase
+   gradient implements its dyadic controlled phases by modular addition.
+   Bootstrap the gradient using the original finite Kitaev estimator, but on
+   b-bit modular increments, which cost only 2b Toffolis per controlled shift.
+   Initial |0> decomposes uniformly into Fourier eigenstates of increment.
+   Set L=b+2, E=2L, M=512*ceil(log2(2048E)); joint decoding error <=1/1024.
+   Try at most eight fresh gradients; retain the first whose measured k is odd.
+   With probability >=1-8/1024-1/256=253/256, an odd eigenindex is correctly
+   known. Compute k^{-1} modulo 2^b classically. No postselection success is
+   silently assumed. Conditional shifts preserve the retained eigenindex;
+   tracing it gives the same latent-eigenindex analysis as in the first note.
+   For an inverse-QFT phase -2pi/2^d, controlled-add -k^{-1}2^(b-d) to the
+   gradient. A two-qubit control costs two additional Toffolis; total <=2b+2
+   per retained controlled phase. The resource is reused without further error.
+
+3. Precision and success budgets.
+   Ideal t-bit phase estimation has mass <=1/[2(K-2)] outside distance K from
+   2^t*theta, using sin(pi*d/2^t)>=2d/2^t and a convergent squared-tail bound.
+   K=128 gives failure <1/128. Use t=bit_length(q)+8 per DH phase and t=2n+8
+   for RSA; the resulting errors suffice respectively for rounding k/q and
+   continued-fraction reconstruction of a coprime k/r.
+   Let T be the total phase-register lengths in one attempt. Choose
+   b=ceil(log2(4096*T)). Omitted inverse-QFT phases have total operator-norm
+   error <=2pi*T/2^b; even charging twice this gives distribution error <1/256.
+   Both DH phases succeed with probability >31/32 conditional on nonzero k.
+   Combined with gradient preparation and Pr[k!=0]>=2/3, success exceeds 5/8.
+
+4. RSA retries use an actual totient lower bound.
+   Let K be the greatest index for which the product of the first K primes
+   is <2^n. Then every r<2^n has phi(r)/r >= B_n=product_{i<=K}(1-1/p_i).
+   This follows by ordering the distinct prime factors of r; it is not a
+   heuristic typical-order assertion. Compute the finite rational B_n offline.
+   Three n-bit draws accepting 0<=a<N succeed with probability >=7/8. Sampling
+   is uniform when accepted. For valid distinct odd primes, phi(N)/N>=1/2;
+   at least half of units give a useful even order. Conditional coprime phase
+   probability is >=B_n, and Fourier accuracy >=31/32. Thus one trial has
+   success >=217*B_n/1024, conservatively ignoring useful nonunit bases.
+   Choose the smallest R with (1-217*B_n/1024)^R <=1/3, using exact rationals.
+   Conditional on a good reusable gradient, fresh trials are independent.
+   Overall success >=(63/64)*(2/3)>1/2. Include all R attempts in the bound.
+
+Still to implement/check
+- Materialize and exhaustively test small adders, comparisons, modular adders
+  and controlled multipliers, including control-off and clean scratch.
+- Check phase-kickback identity for all small odd eigenindices, inverse-QFT
+  schedules and the truncation-error bound against exact small matrices.
+- Verify primorial rational bounds against all small r, retry budgets and
+  exact account substitutions across every registered DH/RSA configuration.
+- Complete other-gate, qubit, measurement, classical processing/memory counts.
+- Update the two explanatory/technical notes, source hashes and exact bindings;
+  do not silently reuse the first account's algorithm ID or note revision.
+
+Primary sources to verify/use
+Gidney–Ekerå, 2021, sections 2.2–2.5:
+https://arxiv.org/pdf/1905.09749v3
+Their simple reference costs 20*n_e*n^2 Toffolis; their optimized approximate
+RSA count is 0.3*n^3+0.0005*n^3*log2(n). These are sanity comparisons, not a
+finite success/accounting proof for this new baseline. Their reported Toffoli
+counts omit retry chances (Appendix A), so do not silently treat them as the
+same success-normalized quantity as ours.
+Kitaev, finite phase measurements:
+https://arxiv.org/abs/quant-ph/9511026v1
+Ekerå, stronger single-run order finding (possible later improvement):
+https://arxiv.org/abs/2201.07791v2
+Ekerå, short-DLP success analysis (may exploit the actual DH exponent interval):
+https://arxiv.org/abs/2309.01754v4

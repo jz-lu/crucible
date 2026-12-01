@@ -67,8 +67,8 @@ check('explicit inline expressions render with MathML and preserve prose as text
   assert.equal(node.childNodes.at(-1).textContent, '.');
 });
 
-check('dollars, display delimiters, escaped delimiters, and plain HTML stay literal', () => {
-  for (const text of ['$x^2$', '$$x^2$$', String.raw`\[x^2\]`, String.raw`\\(x^2\\)`, '<img src=x onerror=alert(1)>']) {
+check('unselected bracket display, escaped delimiters, and plain HTML stay literal', () => {
+  for (const text of [String.raw`\[x^2\]`, String.raw`\\(x^2\\)`, '<img src=x onerror=alert(1)>']) {
     const node = render(text);
     assert.equal(node.textContent, text);
     assert.equal(node.querySelectorAll('.katex').length, 0);
@@ -236,4 +236,43 @@ check('note reference boundaries and rendered heading boundaries agree', () => {
   }
 });
 
+
+check('dollar math renders inline, compact display and multiline display', () => {
+  const element = target();
+  const blocks = [];
+  context.CrucibleMath.markdown(element, 'Given $x^2$, compute $$x+y$$.\n\n$$\n\\Pr[K=K_1]=1\n$$', {
+    onBlock(node,start,end,kind) { element.append(node); blocks.push([start,end,kind]); }
+  });
+  assert.equal(element.querySelectorAll('.katex').length, 3);
+  assert.equal(element.querySelectorAll('.katex-display').length, 2);
+  assert.deepEqual(blocks, [[1,1,'paragraph'],[3,5,'math']]);
+  assert.equal(render('$x$ and $$y$$').querySelectorAll('.katex').length, 2);
+});
+check('prices, escaped dollars, invalid delimiters and code stay literal', () => {
+  const element = target();
+  context.CrucibleMath.markdown(element, String.raw`Prices $5 and $10; escaped \$x\$; $ spaced $; unmatched $x.
+
+Inline \`$x$\` and \`\`$y$ with \` ticks\`\`.
+
+\`\`\`tex
+$$x^2$$
+\`\`\`
+
+    $y^2$`.replaceAll('\\`', '`'));
+  assert.equal(element.querySelectorAll('.katex').length, 0);
+  assert.ok(element.textContent.includes('Prices $5 and $10; escaped $x$;'));
+  assert.deepEqual(element.querySelectorAll('code').map(n => n.textContent), ['$x$', '$y$ with ` ticks', '$$x^2$$', '$y^2$']);
+  context.CrucibleMath.markdown(element, '$5 and $10, followed by $x$; $x$ and $y$.');
+  assert.equal(element.querySelectorAll('.katex').length, 3);
+});
+check('dollar expressions retain the existing safety and size bounds', () => {
+  for (const value of [String.raw`$\href{javascript:alert(1)}{x}$`, String.raw`$$\includegraphics{https://example.invalid/x}$$`]) {
+    const element = render(value);
+    assert.equal(element.querySelectorAll('a').length, 0);
+    assert.equal(element.querySelectorAll('img').length, 0);
+  }
+  const long = '$' + 'x'.repeat(2001) + '$';
+  assert.equal(render(long).textContent, long);
+  assert.equal(render(Array(70).fill('$x$').join(' ')).querySelectorAll('.katex').length, 64);
+});
 console.log(`${groups} math rendering groups passed.`);
