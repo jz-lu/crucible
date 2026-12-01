@@ -1,6 +1,12 @@
 const {test, expect, signIn, useDataSaver, navigationAction} = require('./helpers.cjs');
 
 test('account controls appear only after the tagline finishes', async ({page}) => {
+  // Freeze from the first style calculation. A busy runner may otherwise finish
+  // the short entrance before goto returns; its absence is not a UI failure.
+  await page.route('**/styles.css', async route => {
+    const response = await route.fetch();
+    await route.fulfill({response, body:await response.text() + '\n.scrutiny-wording, #access-workspace { animation-play-state: paused !important; }'});
+  });
   await page.emulateMedia({reducedMotion:'no-preference'});await page.goto('/');
   const samples=await page.evaluate(()=>{
     const animations=document.getAnimations().filter(animation=>['scrutiny-reveal','landing-arrive'].includes(animation.animationName));

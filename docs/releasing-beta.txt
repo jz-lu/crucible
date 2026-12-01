@@ -15,6 +15,12 @@ tests/run_critical_workflows.py and fails on skipped checks.
 Standalone frontend regressions have one required pinned-Node job alongside the
 Python matrix. The same test-file glob is preserved; failed, cancelled or skipped
 frontend checks fail the aggregate and prevent the release image job from starting.
+Every frontend suite runs even after a failure, with a per-suite duration in the
+log. Independent participant and points jobs report alongside the four browser
+shards, so a failure in shard one cannot hide the end-to-end journey results.
+The frontend job reports every suite failure and its duration in one run rather
+than stopping at the first failure. Independent participant and points browser
+jobs expose their failures alongside the four ordinary shards.
 See
 docs/browser-checks.txt for the browser fixture and its scope. It does not mean native workers were rebuilt or
 every backend/platform test ran. Optional PostgreSQL fixtures are explicitly
@@ -35,6 +41,28 @@ added for candidate builds.
 Pushes and merges never trigger this workflow. Moving beta can trigger an existing
 App Platform Autodeploy subscription; the workflow itself never edits an app,
 its environment or its database.
+
+Prepare, review, then promote
+-----------------------------
+For an ordinary code-only release, complete local checks, push the finalized
+commit to main, and run Release beta with Publish enabled and Promote disabled.
+The push starts source CI; the release waits for that exact commit's result.
+It then builds and publishes one verified image. Hand the reviewable candidate
+and immutable release receipt to the owner. After their go-ahead, use the separate
+Promote published beta workflow with the successful main publication's run ID.
+That reuses the checked image and source evidence without rebuilding them.
+None of these preparation steps switches the live beta tag.
+
+For branch-only feedback, CI can also be dispatched directly. This runs all
+source/browser checks without starting a native image build. Use candidate
+Release beta only when native-image feedback is actually needed before main;
+otherwise it creates a second native build when main is published.
+
+Database changes additionally require the schema-change procedure, tested backup
+restoration, explicit old/new schema compatibility, maintenance and worker
+coordination. Image publication never performs those operations. Keep these
+receipts and the content-curation plan together before scheduling the cutover;
+do not discover migration requirements after promotion has begun.
 
 Focused local feedback
 ----------------------

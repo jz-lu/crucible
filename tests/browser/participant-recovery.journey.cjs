@@ -1,12 +1,12 @@
 const {readFileSync} = require('node:fs');
 const {resolve} = require('node:path');
 const {execFileSync} = require('node:child_process');
-const {test, expect, signIn} = require('./helpers.cjs');
+const {test, expect, signIn, accountAction} = require('./helpers.cjs');
 
 test('participant downloads public inputs, submits a real recovery and finds its durable receipt', async ({page}) => {
   // Only the disposable, deliberately weak DH fixture. The solver receives
   // exactly the downloaded public JSON, never a database or a private key.
-  await signIn(page, 'queueauthor');
+  await signIn(page, 'discoverydesktop');
   await page.goto('/#challenge/teaching-dh-kem/4?profile=dh-22&view=challenge');
   await page.locator('#issue-button').click();
   await expect(page.locator('#challenge-active')).toBeVisible();
@@ -35,16 +35,15 @@ test('participant downloads public inputs, submits a real recovery and finds its
   expect(JSON.stringify(body)).not.toContain(candidate);
   await expect(page.locator('#submission-dialog')).toBeHidden();
   await expect(page.locator('#challenge-status')).toHaveText('Recovered');
-  await expect(page.locator('#use-agent')).toHaveText('Inspect with an agent →');
+  await expect(page.locator('#use-agent')).toHaveText('Work with an agent');
   await page.locator('#use-agent').click();
   await expect(page.locator('#agent-instructions-text')).toContainText('cannot accept a new answer');
 
-  await page.getByRole('button', {name:'My activity', exact:true}).click();
+  await accountAction(page, '#history-button');
   await expect(page).toHaveURL(/#activity$/);
   const record = page.locator('#history-content [data-activity-id="' + body.submission.id + '"]');
   await expect(record).toHaveCount(1);
-  await record.locator('.activity-toggle').click();
-  await expect(record.locator('.activity-preview')).toContainText('Disposable browser recovery journey');
+  await expect(record).toContainText('Recovered');
   await record.locator('[data-submission-id]').click();
   await expect(page.locator('#recovery-dialog')).toBeVisible();
   await expect(page.locator('#recovery-title')).toHaveText('Disposable browser recovery journey');

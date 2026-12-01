@@ -10,7 +10,7 @@ test('the bounty guide follows a participant through a real evidence submission'
   if(await page.locator('#account-menu').isVisible()){await accountAction(page, '#logout-button');await expect(page.locator('#access-sign-in')).toBeVisible();}
   await signIn(page,actor);
  }
- async function write(path,click){const received=page.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).pathname===path);await click();const response=await received;expect(response.status()).toBe(200);return response.json();}
+ async function write(path,click){const received=page.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).pathname===path);await click();const response=await received;expect(response.status()).toBe(200);await expect(panel().locator('button[type="submit"]:disabled')).toHaveCount(0);await expect(panel().locator('[aria-busy="true"]:visible')).toHaveCount(0);return response.json();}
  await as('queueauthor');await navigationAction(page, '#nav-bounties');await panel().getByRole('button',{name:'Propose a bounty',exact:true}).click();
  for(const [label,value]of [['The task','Synthetic guided bounty'],['A short description','Disposable follow-along interface verification.'],['What counts as completion?','A synthetic note recording the test workflow, with no research claim.'],['How will it be verified?','An independent reviewer inspects the exact cited test revision.']])await panel().getByLabel(label,{exact:true}).fill(value);
  const created=await write('/api/bounties',()=>panel().getByRole('button',{name:'Save private draft',exact:true}).click()),id=created.bounty.id;
@@ -31,12 +31,13 @@ test('the bounty guide follows a participant through a real evidence submission'
  await as('alice');await page.goto('/#home');
  await expect(page.locator('.home-bounty[href*="'+id+'"]')).toContainText('Synthetic guided bounty');
  await page.goto('/#home?guide=tour');await page.locator('[data-contribution="bounty"]').click();
- await expect(page.locator('#live-guide-title')).toHaveText('Choose a bounty to contribute to.');
- await panel().locator('[data-bounty="'+id+'"]').click();
+ await expect(page.locator('#live-guide-title')).toHaveText('Choose a bounty.');
+ await panel().locator('[data-bounty="'+id+'"] .bty-card-open').click();
  await expect(page.locator('#live-guide-title')).toHaveText('Prepare evidence for this task.');
  await page.locator('#participation-guide').getByRole('button',{name:'Use an existing published note',exact:true}).click();
- await expect(page.locator('#live-guide-title')).toHaveText('Link the published evidence.');
- await panel().getByLabel('Exact contribution-note citation',{exact:true}).fill(JSON.stringify(pin));
+ await expect(page.locator('#live-guide-title')).toHaveText('Choose your solution note.');
+ await panel().getByRole('combobox',{name:'Solution note',exact:true}).fill('Synthetic guided bounty evidence');
+ await panel().getByRole('option',{name:/Synthetic guided bounty evidence/}).click();
  await expect(page.locator('#live-guide-title')).toHaveText('Explain what your work establishes.');
  await panel().getByLabel('What does it establish?',{exact:true}).fill('The exact synthetic note records the disposable workflow; this is partial test evidence only.');
  await expect(page.locator('#live-guide-title')).toHaveText('Review and submit your contribution.');

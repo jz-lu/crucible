@@ -307,8 +307,8 @@ test('unexecuted HTML starts neutral with inert decorative variants and no fabri
   assert.doesNotMatch(html.slice(0, html.indexOf('<body')), /data-pending-page=/);
   const preview = html.slice(html.indexOf('<div id="access-loading-preview"'), html.indexOf('<div id="access-auth-actions"'));
   assert.deepEqual([...preview.matchAll(/data-pending-layout="([^"]+)"/g)].map(match => match[1]),
-    ['neutral', 'gate', 'catalogue', 'people', 'profile', 'notebook', 'activity', 'list', 'chart', 'timeline']);
-  assert.equal((preview.match(/class="pending-page-preview[^>]*aria-hidden="true"/g) || []).length, 10);
+    ['neutral', 'gate', 'catalogue-weekly', 'catalogue', 'people', 'profile', 'notebook', 'activity', 'list', 'chart', 'timeline']);
+  assert.equal((preview.match(/class="pending-page-preview[^>]*aria-hidden="true"/g) || []).length, 11);
   const document = parseHTML(html), frame = document.querySelector('#notebook-frame-template'), activity = document.querySelector('#activity-frame');
   assert.equal(frame.getAttribute('aria-hidden'), 'true');
   assert.notEqual(frame.getAttribute('inert'), null);

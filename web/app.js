@@ -1974,7 +1974,10 @@ function liveGuideNoteView(guide) {
   }
   const publish = guideButton('Publish');
   return {step:3, title:'Submit your saved note.', copy:'Review the publication notice, then request publication.', target:publish,
-    action:'Review publication request', run:() => publish ? guideActivate(publish) : navigateTop('#notebook?' + new URLSearchParams({note:guide.noteId}))};
+    action:'Review publication request', disabled:state.screen === 'notebook' && !publish, run:() => {
+      const current = guideButton('Publish');
+      if (current) guideActivate(current); else navigateTop('#notebook?' + new URLSearchParams({note:guide.noteId}));
+    }};
 }
 function moveChallengeGuide(guide,step) {
   if (liveGuide !== guide) return;

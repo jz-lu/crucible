@@ -17,7 +17,10 @@ test('a reviewed bounty spends explicit allowance and awards one independently a
   async function write(path, click) {
     const receipt = page.waitForResponse(r => new URL(r.url()).pathname === path && r.request().method() === 'POST');
     await click(); const response = await receipt;
-    expect(response.status()).toBe(200); return response.json();
+    expect(response.status()).toBe(200);
+    await expect(panel().locator('button[type="submit"]:disabled')).toHaveCount(0);
+    await expect(panel().locator('[aria-busy="true"]:visible')).toHaveCount(0);
+    return response.json();
   }
   async function visit(id, reviewer = false, detail = '') {
     await page.goto('/' + (reviewer ? '#reviews?section=bounties' : '#notebook?view=bounties') + '&bounty=' + id + (detail ? '&detail=' + detail : ''));
@@ -59,6 +62,7 @@ test('a reviewed bounty spends explicit allowance and awards one independently a
   await panel().getByRole('button', {name:'Boost this bounty',exact:true}).click();
   const boosted = await write(base + '/boosts', () => panel().getByRole('button', {name:'Confirm boost',exact:true}).click());
   expect(boosted.bounty.reward_points).toBe(200); expect(boosted.allowance.available_units).toBe(9);
+  await expect(panel().locator('.bty-boost-dialog')).not.toBeVisible();
 
   await as('alice');
   const pin = await page.evaluate(async () => {
@@ -75,11 +79,12 @@ test('a reviewed bounty spends explicit allowance and awards one independently a
     decision:'approved', reason:'Disposable synthetic evidence is explicitly labeled; this is not technical certification.'}), pin);
 
   await as('alice'); await visit(id);
-  await panel().getByRole('button', {name:'Link a contribution',exact:true}).click();
-  await panel().getByLabel('Exact contribution-note citation', {exact:true}).fill(JSON.stringify(pin));
-  await panel().getByRole('combobox', {name:'What does it offer?', exact:true}).selectOption('solution');
+  await panel().getByRole('button', {name:'Submit a solution',exact:true}).click();
+  await panel().getByRole('combobox', {name:'Solution note', exact:true}).fill('Synthetic bounty evidence');
+  await panel().getByRole('option', {name:/Synthetic bounty evidence/}).click();
   await panel().getByLabel('What does it establish?', {exact:true}).fill('The exact published fixture note supplies the requested synthetic evidence.');
-  const submitted = await write(base + '/submissions', () => panel().getByRole('button', {name:'Submit contribution',exact:true}).click());
+  const submitted = await write(base + '/submissions', () => panel().getByRole('button', {name:'Submit solution',exact:true}).click());
+  expect(submitted.bounty.submissions.find(item => item.id === submitted.receipt.submission_id).contribution_note).toMatchObject(pin);
   expect(submitted.bounty.award).toBeNull(); const submissionId = submitted.receipt.submission_id;
 
   await as('queueauthor'); await visit(id, false, 'contributions');

@@ -445,7 +445,7 @@
     },
     "web/app.js": {
       "previous_sha256": "92dc9e27a73c16097cf0aaacb593b3390c442079d7d834c8d85b0cdc5b97f504",
-      "sha256": "1685bb259927f2a55afa3f8c62a1fea60bbf599de55d07209a3d0eebc0a3ecf4"
+      "sha256": "10e9983a2ae680f9f2856a4866d031d49ac2582680993d6f509cd8e4381ba554"
     },
     "web/index.html": {
       "previous_sha256": "5f0b7dc5a50d6c286283067fc1433d76c60e1f16e317cc870183b7373c205730",
@@ -454,6 +454,10 @@
     "web/styles.css": {
       "previous_sha256": "b2ca40e8646c8182a8c9e0f72be0c41c807636fe96c85788a9d2603f67a3dba0",
       "sha256": "0d684e2f883d46f96c58062012bcf9b4d6cadba3197a9d0212b7ccb7fae1e22b"
+    },
+    "web/notebook/notebook.js": {
+      "previous_sha256": "1e887d616d687e8210d9ce7a7cfad32be99ecb837c189821473b014b7adb508f",
+      "sha256": "74a258518054194c71191e8f18ee08420442d27285c38d00ed1e98c386a7d324"
     }
   }
 }

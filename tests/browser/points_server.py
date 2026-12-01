@@ -44,7 +44,7 @@ def main():
                 output = ROOT / ".local" / "points-rehearsal-evidence.json"
                 output.parent.mkdir(exist_ok=True)
                 output.write_text(json.dumps(evidence, indent=2) + "\n")
-                print(f"Points rehearsal: {len(evidence['checkpoints'])} checked stages; solver total 2403. Disposable port 8030.", flush=True)
+                print(f"Points rehearsal: {len(evidence['checkpoints'])} checked stages; solver total {evidence['solver_points']}. Disposable port 8030.", flush=True)
                 uvicorn.run(ui, host="127.0.0.1", port=8030, access_log=False, log_level="warning")
             finally:
                 for actor in system[1:-1]:

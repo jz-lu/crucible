@@ -26,6 +26,7 @@ EXPECTED_JOBS = frozenset({
     'Critical research and account workflows',
     'Reviewed runtime source contract',
     *('Real Chromium UI and private-access checks (shard '+str(index)+')' for index in range(1,5)),
+    *('Isolated browser journey ('+name+')' for name in ('participant','points')),
     'SQLite and PostgreSQL 17 metadata-query parity',
     'CI passed',
 })

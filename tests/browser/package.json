@@ -1,6 +1,11 @@
 {
   "name": "crucible-browser-checks",
   "private": true,
-  "scripts": {"test": "playwright test"},
-  "devDependencies": {"playwright": "1.62.1"}
+  "scripts": {
+    "test": "playwright test",
+    "test:release": "node run-release.cjs"
+  },
+  "devDependencies": {
+    "playwright": "1.62.1"
+  }
 }

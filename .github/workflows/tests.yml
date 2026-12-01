@@ -4,6 +4,7 @@ on:
     branches: [main]
   pull_request:
   workflow_call:
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -134,9 +135,17 @@ jobs:
           set -euo pipefail
           shopt -s failglob
           node --version
+          status=0
           for test in tests/test_*.cjs; do
-            node "$test"
+            started=$SECONDS
+            if node "$test"; then
+              printf 'PASS %s (%ss)\n' "$test" "$((SECONDS-started))"
+            else
+              status=$?
+              printf 'FAIL %s (%ss)\n' "$test" "$((SECONDS-started))"
+            fi
           done
+          exit "$status"
   critical-workflows:
     name: Critical research and account workflows
     runs-on: ubuntu-latest
@@ -207,14 +216,6 @@ jobs:
       - name: Run disposable loopback browser checks
         working-directory: tests/browser
         run: npm test -- --shard=${{ matrix.shard }}/4
-      - name: Verify the complete participant recovery journey in isolation
-        if: matrix.shard == 1
-        working-directory: tests/browser
-        run: npx --no-install playwright test --config participant.config.cjs
-      - name: Verify combined points and Leaderboard in isolation
-        if: matrix.shard == 1
-        working-directory: tests/browser
-        run: npx --no-install playwright test --config points.config.cjs
       - name: Retain synthetic browser failure evidence
         if: failure()
         uses: actions/upload-artifact@v5
@@ -241,6 +242,44 @@ jobs:
           hosted beta, PostgreSQL, OAuth/mail providers or native KEM workers.
           There are no test retries or skips. Only synthetic failure traces are saved.
           EOF
+  browser-journeys:
+    name: Isolated browser journey (${{ matrix.journey }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        journey: [participant, points]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: tests/browser/package-lock.json
+      - name: Install pinned test dependencies
+        run: |
+          python -m pip install -r requirements.lock
+          npm ci --prefix tests/browser --ignore-scripts --no-audit --no-fund
+      - name: Install locked Chromium
+        working-directory: tests/browser
+        run: npx --no-install playwright install --with-deps chromium
+      - name: Verify the isolated journey
+        working-directory: tests/browser
+        run: npx --no-install playwright test --config ${{ matrix.journey }}.config.cjs
+      - name: Retain synthetic journey failure evidence
+        if: failure()
+        uses: actions/upload-artifact@v5
+        with:
+          name: synthetic-journey-failures-${{ matrix.journey }}
+          path: |
+            tests/browser/${{ matrix.journey }}-report
+            tests/browser/${{ matrix.journey }}-results
+            .local/points-rehearsal-evidence.json
+          retention-days: 7
   metadata-postgresql:
     name: SQLite and PostgreSQL 17 metadata-query parity
     runs-on: ubuntu-latest
@@ -300,7 +339,7 @@ jobs:
   ci:
     name: CI passed
     if: always()
-    needs: [portable-source-checks, frontend-checks, critical-workflows, release-contract, browser-checks, metadata-postgresql]
+    needs: [portable-source-checks, frontend-checks, critical-workflows, release-contract, browser-checks, browser-journeys, metadata-postgresql]
     runs-on: ubuntu-latest
     steps:
       - name: Require every source check
@@ -309,6 +348,7 @@ jobs:
           FRONTEND_RESULT: ${{ needs.frontend-checks.result }}
           CONTRACT_RESULT: ${{ needs.release-contract.result }}
           BROWSER_RESULT: ${{ needs.browser-checks.result }}
+          JOURNEY_RESULT: ${{ needs.browser-journeys.result }}
           METADATA_RESULT: ${{ needs.metadata-postgresql.result }}
           WORKFLOW_RESULT: ${{ needs.critical-workflows.result }}
-        run: test "$SOURCE_RESULT" = success && test "$FRONTEND_RESULT" = success && test "$WORKFLOW_RESULT" = success && test "$CONTRACT_RESULT" = success && test "$BROWSER_RESULT" = success && test "$METADATA_RESULT" = success
+        run: test "$SOURCE_RESULT" = success && test "$FRONTEND_RESULT" = success && test "$WORKFLOW_RESULT" = success && test "$CONTRACT_RESULT" = success && test "$BROWSER_RESULT" = success && test "$JOURNEY_RESULT" = success && test "$METADATA_RESULT" = success

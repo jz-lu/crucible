@@ -1931,6 +1931,7 @@
       if (!reviewOnly && ownsNote(note)) {
         noteActions.append(button('Edit', () => editNote(note), 'nb-button'));
         if (canPublish(note, revision)) noteActions.append(button('Publish', () => publicationDialog(note, revision), 'nb-button'));
+        if (ordinaryReader && !showReaderTools && canRequestSchemeReview(note, revision)) noteActions.append(button('Submit for scheme review', () => schemeSubmissionDialog(note, revision), 'nb-button'));
       }
       if (reviewOnly && canCancelPublication(note, revision)) noteActions.append(button('Cancel publish request', () => cancellationDialog(note, revision), 'nb-button nb-publication-cancel'));
       else if (!reviewOnly && ownsNote(note) && ['submitted', 'approved'].includes(revision.publication_status)) noteActions.append(button('Retract', () => retractionDialog(note, latestRevision(note)), 'nb-button'));
@@ -2891,6 +2892,11 @@
       return ['research-note', 'scheme-proposal'].includes(chosen) ? chosen :
         content?.extensions?.kem_specification ? 'scheme-proposal' : 'research-note';
     }
+    function canRequestSchemeReview(note, revision) {
+      return note.can_edit && !revision.scheme_review && revision.revision === latestRevision(note).revision &&
+        Boolean(revision.content.extensions?.kem_specification) && !(note.revisions || []).some(row =>
+          row.scheme_review?.retracted || requestRecords(row).some(value => value.kind === 'scheme_admission' && value.retracted));
+    }
     function schemePanel(note, revision) {
       const panel = el('section', 'nb-scheme-panel'), review = revision.scheme_review;
       const heading = el('div', 'nb-scheme-heading');
@@ -2904,7 +2910,7 @@
         const withdrawnScheme = (note.revisions || []).some(row => row.scheme_review?.retracted || requestRecords(row).some(value => value.kind === 'scheme_admission' && value.retracted));
         if (!review && revision.revision === latestRevision(note).revision) {
           if (withdrawnScheme) actions.append(el('p', 'nb-hint', 'The earlier scheme proposal was retracted. Start a new proposal note to pursue a revised idea.'));
-          else if (revision.content.extensions?.kem_specification) actions.append(button('Submit for scheme review', () => schemeSubmissionDialog(note, revision), 'nb-button nb-primary'));
+          else if (canRequestSchemeReview(note, revision)) actions.append(button('Submit for scheme review', () => schemeSubmissionDialog(note, revision), 'nb-button nb-primary'));
         }
       }
       panel.append(actions, el('p', 'nb-hint', review ? 'Review is tied to this exact note and specification. Publication for all approved participants is a separate decision.' : 'Save your research here. Submit a saved revision when it is ready for reviewers.'));

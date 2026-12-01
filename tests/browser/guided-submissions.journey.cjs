@@ -1,19 +1,30 @@
 const {readFileSync} = require('node:fs');
 const {resolve} = require('node:path');
 const {execFileSync} = require('node:child_process');
-const {test, expect, signIn, useDataSaver} = require('./helpers.cjs');
+const {test, expect, signIn, useDataSaver, accountAction} = require('./helpers.cjs');
 
 // These are real submissions to the isolated, disposable browser server.
 // The recovery solver sees only the public download. All prose explicitly
 // identifies synthetic test data; no hosted research or accounts are used.
 async function startChallenge(page, actor, approach) {
   await useDataSaver(page); await page.goto('/#home'); await signIn(page, actor, {navigate:false});
-  await page.locator('#home-get-started').click();
+  if (approach === 'manual') {
+    await page.goto('/#challenge/teaching-dh-kem/4?profile=dh-22&view=challenge');
+    await page.locator('#issue-button').click();
+    await expect(page.locator('#challenge-active')).toBeVisible();
+    await page.locator('#manual-tools > summary').click();
+    return;
+  }
+  await page.goto('/#challenge'); await expect(page.locator('.kem-name')).not.toHaveCount(0);
+  await page.evaluate(() => {
+    const scheme = state.schemes.find(item => item.id === 'teaching-dh-kem');
+    askChallengeGuide(document.querySelector('#catalogue-title'), scheme, orderedProfiles(scheme)[0]);
+  });
+  await page.locator('#challenge-start-guided').click();
+  await page.waitForFunction(() => !state.challengeLoading);
   await expect(page.locator('#live-guide-title')).toHaveText('Let’s try a challenge.');
   await page.locator('#participation-guide .button-primary').click();
-  await expect(page.locator('#challenge-active')).toBeVisible();
-  await expect(page.locator('#live-guide-title')).toHaveText('Choose how to work.');
-  await page.locator('#participation-guide').getByRole('button',{name:approach==='agent'?'Use an agent':'Use my own tools',exact:true}).click();
+  await expect(page.locator('#live-guide-title')).toHaveText('Connect your agent.');
 }
 function recover(publicJSON) {
   return execFileSync(process.env.CRUCIBLE_BROWSER_PYTHON || 'python', ['-B','-c',
@@ -27,8 +38,7 @@ async function startContribution(page, kind, actor = 'alice') {
 }
 async function writeNote(page, title) {
   const dialog=page.locator('[data-nb="dialog"]'); await expect(dialog).toBeVisible();
-  for(const [name,value] of [['title',title],['claim','Synthetic guided interface verification; no research claim.'],
-    ['conditions','Only the disposable local browser fixture.'],['body','This note checks the real save and submission workflow. It establishes no mathematical result.']])
+  for(const [name,value] of [['title',title],['body','This synthetic note checks the real save and submission workflow. It establishes no mathematical result.']])
     await dialog.locator('[name="'+name+'"]').fill(value);
   await expect(page.locator('#live-guide-title')).toHaveText('Save your private draft.');
   const saved=page.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).pathname==='/api/notebook/notes');
@@ -45,41 +55,42 @@ async function publishNote(page) {
   await expect(page.locator('#participation-guide .button-primary')).toHaveText('Send publish request');
   await page.locator('#participation-guide .button-primary').click();const response=await sent;expect(response.status()).toBe(200);return response.json();
 }
-for(const width of [1440,390]) test('a follow-along manual guide ends in a verified real recovery at '+width+'px',async({page},testInfo)=>{
+for(const width of [1440,390]) test('the manual tools record a verified recovery and durable activity at '+width+'px',async({page},testInfo)=>{
   await page.setViewportSize({width,height:1000});
   await startChallenge(page,width===1440?'queueauthor':'bob','manual');
-  const download=page.waitForEvent('download');await page.locator('#participation-guide .button-primary').click();
-  const candidate=recover(readFileSync(await(await download).path(),'utf8'));expect(candidate).toMatch(/^[a-f0-9]{64}$/);
-  await expect(page.locator('#live-guide-title')).toHaveText('Recover the secret locally.');
-  await page.reload();await expect(page.locator('#live-guide-title')).toHaveText('Recover the secret locally.');
-  await page.locator('#participation-guide .button-primary').click();await expect(page.locator('#submission-dialog')).toBeVisible();
-  await expect(page.locator('#live-guide-title')).toHaveText('Enter your recovered key.');
-  await page.locator('#candidate').fill(candidate);await expect(page.locator('#live-guide-title')).toHaveText('Enter your recovered key.');
-  await page.locator('#participation-guide .guide-next').click();await expect(page.locator('#live-guide-title')).toHaveText('Choose your method.');
-  await page.locator('#participation-guide .guide-next').click();await expect(page.locator('#live-guide-title')).toHaveText('Name your method.');
-  await page.locator('#method-name').fill('Synthetic guided public-input recovery '+width);
-  await page.locator('#participation-guide .guide-next').click();await expect(page.locator('#live-guide-title')).toHaveText('Describe your method.');
-  await page.locator('#method-pseudocode').fill('Baby-step giant-step on the downloaded toy DH inputs, followed by the published transcript KDF. Disposable UI verification.');
-  await page.locator('#participation-guide .guide-next').click();await expect(page.locator('#live-guide-title')).toHaveText('Record your hardware.');
-  for(const [id,value] of [['hardware','Disposable CI runner'],['workers','1'],['wall-seconds','1'],['precomputation','None'],['peak-memory','Not measured']]){await page.locator('#'+id).fill(value);await page.locator('#participation-guide .guide-next').click();}
-  await expect(page.locator('#live-guide-title')).toHaveText('Review and submit your answer.');
-  await page.locator('#participation-guide .guide-back').click();await expect(page.locator('#live-guide-title')).toHaveText('Record peak memory.');await expect(page.locator('#peak-memory')).toHaveValue('Not measured');await page.locator('#participation-guide .guide-next').click();
-  await page.screenshot({path:testInfo.outputPath('guided-review-'+width+'.png'),fullPage:true});
+  const download=page.waitForEvent('download'); await page.locator('#download-button').click();
+  const candidate=recover(readFileSync(await(await download).path(),'utf8')); expect(candidate).toMatch(/^[a-f0-9]{64}$/);
+  await page.reload(); await page.locator('#manual-tools > summary').click();
+  await page.locator('#open-submission').click(); await expect(page.locator('#submission-dialog')).toBeVisible();
+  for(const [id,value] of [
+    ['candidate',candidate], ['method-name','Synthetic public-input recovery '+width],
+    ['method-pseudocode','Baby-step giant-step on the downloaded toy DH inputs, followed by the published transcript KDF. Disposable UI verification.'],
+    ['hardware','Disposable CI runner'], ['workers','1'], ['wall-seconds','1'],
+    ['precomputation','None'], ['peak-memory','Not measured']
+  ]) await page.locator('#'+id).fill(value);
+  await page.screenshot({path:testInfo.outputPath('manual-review-'+width+'.png'),fullPage:true});
   const submitted=page.waitForResponse(r=>new URL(r.url()).pathname.endsWith('/submit')&&r.request().method()==='POST');
-  await page.locator(width===390?'#submit-answer':'#participation-guide .button-primary').click();const response=await submitted,body=await response.json();
-  expect(response.status()).toBe(200);expect(body.submission.status).toBe('correct');expect(JSON.stringify(body)).not.toContain(candidate);
-  await expect(page.locator('#live-guide-title')).toHaveText('Recovery recorded.');
-  const balance=await page.waitForResponse(r=>new URL(r.url()).pathname==='/api/me/points');
-  expect(balance.ok()).toBe(true);const score=(await balance.json()).account_points;
+  const balance=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/me/points');
+  await page.locator('#submit-answer').click(); const response=await submitted,body=await response.json();
+  expect(response.status()).toBe(200); expect(body.submission.status).toBe('correct'); expect(JSON.stringify(body)).not.toContain(candidate);
+  await expect(page.locator('#challenge-status')).toHaveText('Recovered');
+  const scoreResponse=await balance; expect(scoreResponse.ok()).toBe(true);
+  const score=(await scoreResponse.json()).account_points;
   await expect(page.locator('#account-points-value')).toHaveText(score.points.toLocaleString('en-US'));
-  await page.locator('#participation-guide .button-primary').click();await expect(page.locator('#history-content')).toContainText('Synthetic guided public-input recovery '+width);
-  await page.locator('#site-brand .brand-wordmark').click();await page.reload();await page.locator('#home-get-started').click();await expect(page.locator('#live-guide-title')).toHaveText('Let’s try a challenge.');await expect(page.locator('.live-guide-progress')).toHaveText('1 / 3');await expect(page.locator('#participation-guide .guide-next')).toHaveText('View result');
+  await accountAction(page,'#history-button');
+  const record=page.locator('#history-content [data-activity-id="'+body.submission.id+'"]');
+  await expect(record).toContainText('Recovered');
+  await record.locator('[data-submission-id]').click();
+  await expect(page.locator('#recovery-title')).toHaveText('Synthetic public-input recovery '+width);
+  await expect(page.locator('#recovery-content')).toContainText('Not measured');
+  await expect(page.locator('#recovery-content')).not.toContainText(candidate);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)).toBe(false);
 });
 
 test('the agent guide notices a real result submitted by a separate worker',async({page,context})=>{
   await context.grantPermissions(['clipboard-read','clipboard-write']);
   await startChallenge(page,'alice','agent');
-  await page.locator('#participation-guide .guide-next').click();await expect(page.locator('#live-guide-title')).toHaveText('Recover the secret locally.');
+  await page.locator('#participation-guide .guide-next').click();await expect(page.locator('#participation-guide')).toBeHidden();
   expect(await page.evaluate(()=>navigator.clipboard.readText())).toContain('get --challenge-id');
   const downloaded=await page.request.get(await page.locator('#download-button').getAttribute('href'));expect(downloaded.ok()).toBe(true);
   const publicJSON=await downloaded.text(),challenge=JSON.parse(publicJSON).challenge,candidate=recover(publicJSON);
@@ -89,7 +100,8 @@ test('the agent guide notices a real result submitted by a separate worker',asyn
   const response=await page.request.post('/api/challenges/'+challenge.id+'/submit',{headers,data:{candidate,method_id:methodId,
     compute:{hardware:'Disposable CI runner',workers:1,wall_seconds:1,precomputation:'None',peak_memory:'Not measured'},idempotency_key:crypto.randomUUID()}});
   expect(response.ok()).toBe(true);expect((await response.json()).submission.status).toBe('correct');
-  await expect(page.locator('#live-guide-title')).toHaveText('Recovery recorded.',{timeout:15000});
+  await expect(page.locator('#challenge-status')).toHaveText('Recovered',{timeout:15000});
+  await expect(page.locator('#participation-guide')).toBeHidden();
 });
 
 for(const width of [1440,390])test('the note guide follows a real private save through publication submission at '+width+'px',async({page},testInfo)=>{
@@ -107,8 +119,7 @@ test('the scheme guide submits the exact saved proposal revision for real review
   const specification=execFileSync(process.env.CRUCIBLE_BROWSER_PYTHON||'python',['-B','-c',
     'import sys,json; sys.path.insert(0,"tests"); from crucible.protocol_specs import builtin_spec; from proposal_fixtures import correctness_review_spec,tier_design; s=builtin_spec("teaching-dh-kem","4"); s["tier_design"]=tier_design(); s=correctness_review_spec(s); s["name"]="Synthetic guided proposal"; print(json.dumps(s))'],
     {cwd:resolve(__dirname,'../..'),encoding:'utf8'});
-  await dialog.locator('[name="title"]').fill('Synthetic guided proposal');await dialog.locator('[name="claim"]').fill('Disposable proposal-submission UI check.');
-  await dialog.locator('[name="conditions"]').fill('Not novel research; isolated fixture only.');await dialog.locator('[name="body"]').fill('This fixture reuses the registered toy DH specification to exercise review intake.');
+  await dialog.locator('[name="title"]').fill('Synthetic guided proposal');await dialog.locator('[name="body"]').fill('This fixture reuses the registered toy DH specification to exercise review intake.');
   await expect(page.locator('#live-guide-title')).toHaveText('Attach your scheme specification.');
   await dialog.locator('[name="kem-specification"]').setInputFiles({name:'synthetic-proposal.json',mimeType:'application/json',buffer:Buffer.from(specification)});
   await expect(page.locator('#live-guide-title')).toHaveText('Complete this citation.');

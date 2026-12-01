@@ -1234,7 +1234,7 @@ let passed=0;async function test(name,fn){await fn();console.log('PASS '+name);p
  await test('scheme review explicitly freezes the saved note revision and retries the same request',async()=>{
   const rev={...revision(),content:{...content(),extensions:{kem_specification:{name:'Candidate'}}}};
   const draft=note({revisions:[rev]});let writes=0;
-  const app=await bootWithReaderTools({respond:(url,body)=>{
+  const app=await boot({respond:(url,body)=>{
     if(url.endsWith('/proposal-submissions')){writes++;if(writes===1)throw Object.assign(Error('Lost response'),{status:0});return{proposal:{id:'proposal-one',source_note:{id:'note-one',revision:1}}};}
     if(url.startsWith('/api/notebook/notes/note-one'))return{note:draft};
   }});

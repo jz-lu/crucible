@@ -317,3 +317,13 @@ Helper VM: https://www.digitalocean.com/pricing/droplets
 Domain: https://porkbun.com/products/domains/tld_pricing
 
 Operational entry point: docs/operations.txt. Release detail: docs/releasing-beta.txt.
+
+Release-check scheduling (1 December 2026)
+-----------------------------------------
+The participant and points journeys now use two additional ephemeral GitHub
+Linux jobs instead of sequential steps after browser shard one. Test coverage is
+unchanged. This trades two extra dependency/browser setup phases for earlier,
+independent failure reporting and shorter elapsed time. No permanent worker,
+DigitalOcean service or production capacity is added. Direct source-only CI
+dispatch avoids an unnecessary candidate native build; promotion of a verified
+main image reuses its completed native checks and registry image.

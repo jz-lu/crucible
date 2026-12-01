@@ -1,5 +1,6 @@
 const {test, expect} = require('playwright/test');
 const {randomUUID} = require('node:crypto');
+const {navigationAction} = require('./helpers.cjs');
 
 for (const width of [1440, 390]) test(`real awards agree on Leaderboard and profiles at ${width}px`, async ({page}, testInfo) => {
   const errors = [], external = [], writes = [];
@@ -12,6 +13,7 @@ for (const width of [1440, 390]) test(`real awards agree on Leaderboard and prof
   await page.setViewportSize({width, height: 1000});
   await page.goto('/#people');
   await page.locator('#access-sign-in').click();
+  if (await page.locator('#auth-password-summary').isVisible()) await page.locator('#auth-password-summary').click();
   await page.locator('#auth-form').getByLabel('Crucible username', {exact: true}).fill('solver');
   await page.locator('#auth-form').getByLabel('Password', {exact: true}).fill('Synthetic points fixture password');
   await page.locator('#auth-submit').click();
@@ -20,7 +22,7 @@ for (const width of [1440, 390]) test(`real awards agree on Leaderboard and prof
   page.on('request', request => {if (request.method() !== 'GET') writes.push(request.url());});
 
   const rows = page.locator('#people-content .people-table tbody tr');
-  await expect(rows.nth(0).locator('td')).toHaveText(['1', 'solver', '2,403', '1']);
+  await expect(rows.nth(0).locator('td')).toHaveText(['1', 'solver', '2,502', '1']);
   await expect(rows.nth(1).locator('td')).toHaveText(['2', 'poster', '100', '0']);
   await expect(rows.nth(2).locator('td')).toHaveText(['3', 'supporter', '0', '0']);
   await expect(rows.getByRole('link', {name: /^reviewer2?$/})).toHaveCount(0);
@@ -28,19 +30,19 @@ for (const width of [1440, 390]) test(`real awards agree on Leaderboard and prof
   await page.screenshot({path: testInfo.outputPath(`points-leaderboard-${width}.png`), fullPage: true});
   await rows.nth(0).getByRole('link', {name: 'solver', exact: true}).click();
   const points = page.locator('.person-stats > div').filter({has: page.getByLabel('Points breakdown', {exact: true})});
-  await expect(points.locator(':scope > dd')).toHaveText('2,403');
+  await expect(points.locator(':scope > dd')).toHaveText('2,502');
   await page.getByLabel('Points breakdown', {exact: true}).click();
-  for (const [label, amount] of [['Record breakthroughs','100'], ['Admitted schemes','2,100'], ['Research bounties','200'], ['Research notes','3']]) {
+  for (const [label, amount] of [['Record breakthroughs','200'], ['Admitted schemes','2,100'], ['Research bounties','200'], ['Note upvotes','2']]) {
     await expect(page.locator('.person-score-parts > div').filter({has: page.getByText(label, {exact: true})}).locator('dd')).toHaveText(amount);
   }
   await page.screenshot({path: testInfo.outputPath(`points-breakdown-${width}.png`), fullPage: true});
   await page.reload();
-  await expect(points.locator(':scope > dd')).toHaveText('2,403');
+  await expect(points.locator(':scope > dd')).toHaveText('2,502');
   await navigationAction(page, '#nav-people');
-  await expect(rows.nth(0).locator('td')).toHaveText(['1', 'solver', '2,403', '1']);
+  await expect(rows.nth(0).locator('td')).toHaveText(['1', 'solver', '2,502', '1']);
   await page.locator('#refresh-people').click();
   await expect(page.locator('#refresh-people')).toBeEnabled();
-  await expect(rows.nth(0).locator('td')).toHaveText(['1', 'solver', '2,403', '1']);
+  await expect(rows.nth(0).locator('td')).toHaveText(['1', 'solver', '2,502', '1']);
   expect(writes, 'Viewing and refreshing points must not create awards').toEqual([]);
   expect(errors, 'Uncaught browser errors').toEqual([]);
   expect(external, 'Unexpected external requests').toEqual([]);
@@ -74,7 +76,7 @@ test('an open Leaderboard refreshes after a real bounty award without double cou
       expect(profile.person.points).toBe(amount);
       expect(Object.values(profile.person.score_breakdown).reduce((a, b) => a + b, 0)).toBe(amount);
     };
-    await assertPoints(2403);
+    await assertPoints(2502);
 
     const note = (await solver.post('/api/notebook/notes', {idempotency_key: randomUUID(), content: {
       title: 'Synthetic live points refresh evidence', claim: 'Disposable interface verification.',
@@ -83,7 +85,7 @@ test('an open Leaderboard refreshes after a real bounty award without double cou
     await solver.post('/api/notebook/notes/' + note.id + '/publication-requests', {...revision, idempotency_key: randomUUID()});
     await reviewer.post('/api/notebook/notes/' + note.id + '/publication-reviews', {...revision,
       idempotency_key: randomUUID(), decision: 'approved', reason: 'Synthetic workflow evidence is explicitly labeled.'});
-    await assertPoints(2403);
+    await assertPoints(2502);
 
     let value = await poster.post('/api/bounties', {idempotency_key: randomUUID(), terms: {
       title: 'Synthetic award refresh check', summary: 'Verify the cached Leaderboard updates.', background_tags: [], scope: 4,
@@ -105,17 +107,17 @@ test('an open Leaderboard refreshes after a real bounty award without double cou
     expect(retired.detail).toContain('Poster completion decisions are retired');
     value = await (await solver.client.get(base)).json();
     expect(value.bounty.award).toBeNull();
-    await assertPoints(2403);
+    await assertPoints(2502);
     const finalBody = change({kind: 'pipeline', decision: 'approved', reason: 'Independent check of the exact synthetic evidence.'});
     value = await reviewer.post(path, finalBody);
     expect(value.bounty.award.points).toBe(100);
     // The already rendered row stays stable until explicit revalidation.
-    await expect(row.locator('td').nth(2)).toHaveText('2,403');
-    await assertPoints(2503);
+    await expect(row.locator('td').nth(2)).toHaveText('2,502');
+    await assertPoints(2602);
     expect((await reviewer.post(path, finalBody)).receipt).toEqual(value.receipt);
     await page.reload();
-    await expect(row.locator('td').nth(2)).toHaveText('2,503');
-    await assertPoints(2503);
+    await expect(row.locator('td').nth(2)).toHaveText('2,602');
+    await assertPoints(2602);
   } finally {
     for (const client of clients) await client.dispose();
   }

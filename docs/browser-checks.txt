@@ -6,22 +6,23 @@ suite. The required Chromium job adds actual script loading, CSS/shadow DOM,
 layout, focus, native dialogs and HTTP behavior. It runs once, not once for each
 Python version. Failed tests are not retried or skipped.
 
-The browser job uses ubuntu-24.04, matching the native release job's runner.
-GitHub began moving ubuntu-latest to Ubuntu 26.04 in October 2026; slow dependency
-downloads on that image consumed most of the browser job's 12-minute budget.
-Pinning the tested distro avoids an implicit OS change, but does not guarantee
-fast package mirrors. Playwright, Chromium, the 12-minute limit, retries and
-required CI gate remain unchanged. GitHub's migration guidance explicitly offers
-this pin: https://github.com/actions/runner-images/issues/14748
+The four ordinary Chromium shards use ubuntu-24.04 and separate disposable
+servers/databases. Participant submissions and points each run in their own
+required job, alongside the shards. They no longer wait for shard one to finish,
+and a failure there cannot hide their results. All six jobs must pass; the
+source-CI verifier checks each exact job name. Shards retain their 18-minute
+limits; each isolated journey has a 10-minute limit. Browser retries remain zero.
 
 Run from the repository with the existing Python dependencies installed:
 
   npm ci --prefix tests/browser --ignore-scripts --no-audit --no-fund
   cd tests/browser
   npx --no-install playwright install --with-deps chromium
-  npm test
-  npx --no-install playwright test --config participant.config.cjs
-  npx --no-install playwright test --config points.config.cjs
+  npm run test:release
+
+The test:release command runs ordinary, participant and points configurations in
+sequence, always reports all three outcomes, and exits unsuccessfully if any one
+fails. Run npm test for the ordinary suite alone.
 
 Playwright 1.62.1 and its transitive packages are pinned in package-lock.json.
 They are development-only dependencies. CI installs the matching browser. For a
@@ -33,7 +34,7 @@ target. The runner refuses to reuse an existing server on port 8029.
 The separate points.config.cjs command uses port 8030 and points_server.py,
 preserving an already running local preview on port 8029. Its temporary SQLite
 database and portable DH7/RSA4 catalogue run the real submission/review/rating
-and operator-credit handlers, checking profiles and ranking at 31 stages before
+and operator-credit handlers, checking profiles and ranking at 30 stages before
 serving the actual UI. It does not inject points or replace API responses.
 Registered RSA source stands in for a new-family admission only inside the empty
 synthetic ledger; this verifies the gates, not scientific novelty. The browser
@@ -42,7 +43,7 @@ an additional real bounty and verifies that an open Leaderboard refreshes exactl
 once. Week boundaries use a consistent test clock, without changing the OS clock.
 The synthetic evidence is written to .local/points-rehearsal-evidence.json.
 Both servers refuse to reuse their own fixed port and delete their temporary
-databases on exit. The points command is a separate required browser-job step.
+databases on exit. The points command is a separate required CI job.
 
 server.py creates an ephemeral SQLite database, random test application key and
 synthetic accounts/notes. It passes explicit Settings, never loads an .env or

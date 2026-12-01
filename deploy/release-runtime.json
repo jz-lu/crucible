@@ -977,8 +977,9 @@
     "scripts/serve_claims_preview.py": "baac057d3bde233ba72f25b44234e5f292bfe4d5eca253d9e0550e68479f5baa",
     "scripts/solve_rsa_frontier.py": "9b1869b795c955cfd4ebd9239cd87dffc8442efc178320c02dfc2a358fddf8ed",
     "scripts/verify_tii254_key.py": "09d2230fd5c44a33935ef4d4d2e6698df35f53074b84f7e3817d76346baaa98f",
-    "web/app.js": "1685bb259927f2a55afa3f8c62a1fea60bbf599de55d07209a3d0eebc0a3ecf4",
+    "web/app.js": "10e9983a2ae680f9f2856a4866d031d49ac2582680993d6f509cd8e4381ba554",
     "web/index.html": "46940d2e175002e5fd65cf2093a61e21467d15af2fa7bc96ebded99de3623c4d",
-    "web/styles.css": "0d684e2f883d46f96c58062012bcf9b4d6cadba3197a9d0212b7ccb7fae1e22b"
+    "web/styles.css": "0d684e2f883d46f96c58062012bcf9b4d6cadba3197a9d0212b7ccb7fae1e22b",
+    "web/notebook/notebook.js": "74a258518054194c71191e8f18ee08420442d27285c38d00ed1e98c386a7d324"
   }
 }

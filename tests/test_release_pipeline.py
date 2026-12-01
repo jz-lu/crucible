@@ -312,7 +312,7 @@ def test_workflow_is_manual_and_promotes_only_after_successful_publication():
     assert 'if: always()\n        run: rm -rf -- "$RUNNER_TEMP/crucible-registry-auth"' in workflow
     aggregate = (ROOT / '.github/workflows/tests.yml').read_text()
     assert 'name: CI passed' in aggregate
-    assert 'needs: [portable-source-checks, frontend-checks, critical-workflows, release-contract, browser-checks, metadata-postgresql]' in aggregate
+    assert 'needs: [portable-source-checks, frontend-checks, critical-workflows, release-contract, browser-checks, browser-journeys, metadata-postgresql]' in aggregate
     assert 'FRONTEND_RESULT: ${{ needs.frontend-checks.result }}' in aggregate
     assert 'test "$FRONTEND_RESULT" = success' in aggregate
     assert 'WORKFLOW_RESULT: ${{ needs.critical-workflows.result }}' in aggregate
@@ -365,8 +365,6 @@ def test_actual_frontend_ci_command_enumerates_every_suite_and_fails_closed(tmp_
                             env={'PATH': str(binary), 'RECORD': str(record), 'FAIL_TEST': failed},
                             capture_output=True, text=True)
     expected = ['tests/' + name for name in suites]
-    if failed:
-        expected = expected[:expected.index(failed) + 1]
     assert record.read_text().splitlines() == expected
     assert result.returncode == (23 if failed else 0)
 
@@ -385,7 +383,7 @@ def test_frontend_ci_refuses_an_empty_suite_directory(tmp_path):
 
 @pytest.mark.parametrize('changed_job', [
     'portable-source-checks', 'frontend-checks', 'critical-workflows',
-    'release-contract', 'browser-checks', 'metadata-postgresql',
+    'release-contract', 'browser-checks', 'browser-journeys', 'metadata-postgresql',
 ])
 @pytest.mark.parametrize('status', ['success', 'failure', 'cancelled', 'skipped', ''])
 def test_actual_ci_aggregate_requires_success_from_every_job(changed_job, status):
