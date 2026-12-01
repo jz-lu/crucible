@@ -1,11 +1,19 @@
 const {test, expect, signIn, useDataSaver, navigationAction} = require('./helpers.cjs');
 
 test('account controls appear only after the tagline finishes', async ({page}) => {
-  // Freeze from the first style calculation. A busy runner may otherwise finish
-  // the short entrance before goto returns; its absence is not a UI failure.
-  await page.route('**/styles.css', async route => {
-    const response = await route.fetch();
-    await route.fulfill({response, body:await response.text() + '\n.scrutiny-wording, #access-workspace { animation-play-state: paused !important; }'});
+  // The production shell embeds its trusted stylesheet. Observe its first style
+  // calculation directly; intercepting /styles.css never reaches that CSS and
+  // allows a busy runner to finish the entrance before goto returns.
+  await page.addInitScript(() => {
+    const paused = new WeakSet();
+    const freeze = () => {
+      for (const animation of document.getAnimations()) {
+        if (!['scrutiny-reveal','landing-arrive'].includes(animation.animationName) || paused.has(animation)) continue;
+        paused.add(animation); animation.pause(); animation.currentTime = 0;
+      }
+    };
+    new MutationObserver(freeze).observe(document, {subtree:true,childList:true,attributes:true});
+    document.addEventListener('animationstart', freeze, true);
   });
   await page.emulateMedia({reducedMotion:'no-preference'});await page.goto('/');
   const samples=await page.evaluate(()=>{
