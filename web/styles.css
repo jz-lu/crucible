@@ -4104,6 +4104,22 @@ dialog.assumption-reader { width: min(760px, calc(100% - 40px)); padding: 0; bor
 .implementation-editor textarea { resize:vertical; }
 .implementation-editor button[type="submit"] { justify-self:start; }
 .implementation-read-error { color:var(--muted); font-size:.85rem; }
+.proposal-progress { padding:1.2rem 0; margin:1rem 0 1.8rem; }
+.proposal-progress .implementation-heading .implementation-status { color:var(--ink); font:600 1.15rem/1.4 var(--sans); }
+.proposal-progress[data-status="changes_requested"] .implementation-status,
+.proposal-list-state[data-status="changes_requested"] { color:var(--amber); }
+.proposal-progress .implementation-steps { margin:.8rem 0 1rem; font-size:.84rem; }
+.proposal-progress .implementation-update { font-size:1rem; line-height:1.65; }
+.proposal-next-step { margin:.9rem 0 .3rem; color:var(--muted); font:.9rem/1.55 var(--sans); }
+.proposal-next-action { display:inline-block; margin-top:.4rem; }
+.proposal-feedback > summary,.proposal-review-limits > summary { cursor:pointer; font:500 .88rem/1.5 var(--sans); }
+.proposal-feedback > summary { margin-top:1rem; }
+.proposal-review-limits { margin:.7rem 0; }
+.proposal-review-limits h4 { margin:1rem 0 .3rem; font:600 .9rem/1.5 var(--sans); }
+.proposal-review-limits .implementation-update { margin:.3rem 0; }
+.proposal-list-heading { display:flex; justify-content:space-between; align-items:baseline; gap:.5rem 1.5rem; width:100%; min-width:0; }
+.proposal-list-state { flex:none; font:500 .86rem/1.5 var(--sans); color:var(--primary); }
+@media(max-width:560px) { .proposal-list-heading { flex-wrap:wrap; gap:.35rem; } .proposal-list-state { flex-basis:100%; } }
 @media(max-width:560px) { .implementation-heading { align-items:flex-start; } .implementation-steps { gap:.4rem .6rem; } .implementation-steps li + li::before { margin-right:.6rem; } }
 .proposal-review-workspace { padding-top: 0; }
 .proposal-review-workspace .catalogue-heading h1 { font-size: clamp(1.4rem, 2vw, 1.8rem); }

@@ -79,3 +79,26 @@ tests/test_proposal_implementation_migration.py, plus the neighboring proposal,
 research-review, retraction and frontend review-center tests. Native crypto
 artifacts are required by the app test fixtures, but these tests never execute
 submitted code or change a scientific runtime.
+
+Author presentation (local pass, 1 December 2026)
+------------------------------------------------
+Scheme and research-change detail pages share a status panel. It distinguishes
+Awaiting review, Awaiting implementation, In progress, Completed, Changes
+requested, Not recommended and Retracted. Withdrawn sources and test-only
+decisions take precedence over apparent approval. These are presentations of
+existing server records, not new decisions or authorization.
+
+The author lists include implementation state. Returned feedback is visible
+near the heading, with remaining work and a link to the source note. Approved
+work shows the latest progress and evidence; review details and older updates
+can be expanded. Ordinary source notes link back to their own saved proposals.
+After editing a returned note, Submit revised note prepares an explicitly
+confirmed new request using the latest saved revision/hash and the previous
+request's purpose, question and supporting references. It does not submit on
+open or publish the note. Scheme revisions use the existing revision flow.
+
+General research follow-ups are still separate request records; this pass does
+not add a formal parent/follow-up relationship or automatically supersede the
+old decision. Pending also does not mean a reviewer has claimed the work.
+Reviewer assignment, notifications and a unified author inbox remain future
+work. This presentation pass requires no schema or hosting changes.

@@ -8153,7 +8153,10 @@ async function loadProposals(cursor = null) {
     for (const record of result.proposals) {
       const link = node('a', undefined, 'proposal-list-entry');
       link.href = reviewing ? reviewerRoute('schemes', {proposal: record.id}) : '#propose?proposal=' + encodeURIComponent(record.id);
-      link.append(node('span', record.specification.name, 'proposal-list-name'), node('span', 'Revision ' + record.revision + ' · ' + (record.retracted ? 'Retracted' : proposalStatusLabel(record.status)) + (reviewing && record.author?.handle ? ' · ' + record.author.handle : '') + ' · ' + utcDate(record.created_at), 'proposal-list-meta'));
+      const progressStatus = window.CrucibleImplementation.status(record, 'scheme');
+      const badge = node('span', window.CrucibleImplementation.label(progressStatus), 'proposal-list-state'); badge.dataset.status = progressStatus;
+      const heading = node('span', undefined, 'proposal-list-heading'); heading.append(node('span', record.specification.name, 'proposal-list-name'), badge);
+      link.append(heading, node('span', 'Revision ' + record.revision + (reviewing && record.author?.handle ? ' · ' + record.author.handle : '') + ' · ' + utcDate(record.created_at), 'proposal-list-meta'));
       target.append(link);
     }
     if (reviewing && typeof result.next_after === 'string' && /^[A-Za-z0-9_-]{1,100}$/.test(result.next_after)) {
@@ -8191,7 +8194,10 @@ async function loadProposalDetail(id) {
     }
     target.prepend(node('p', 'Revision ' + record.revision + ' · ' + (record.retracted ? 'Retracted' : proposalStatusLabel(record.status)) + ' · ' + utcDate(record.created_at), 'proposal-status'));
     const implementation = node('div'); target.prepend(implementation);
-    window.CrucibleImplementation.mount(implementation, {initial:record.implementation, kind:'scheme', targetId:record.id, api, current});
+    const currentReview = (result.reviews || []).find(review => review.revision === record.revision && review.content_sha256 === record.content_sha256);
+    window.CrucibleImplementation.mountStatus(implementation, {record:{...record,test_only_self_review:currentReview?.checks?.test_only_self_review}, review:currentReview,
+      kind:'scheme', api, current, action:result.author?.id === account && record.status === 'changes_requested' && !record.retracted
+        ? {label:record.source_note ? 'Open source note' : 'Revise specification',href:record.source_note?.id ? '#notebook?note=' + encodeURIComponent(record.source_note.id) : '#propose?revise=' + encodeURIComponent(record.id)} : null});
     window.CrucibleRetractions.mount(target, {record, kind:'scheme', api, current, onSuccess:async () => { await loadProposalDetail(id); if (proposalPageActive()) loadProposals(); }});
     const testOnlyReview = (result.reviews || []).some(review => review.revision === record.revision && review.checks?.test_only_self_review === true);
     target.append(node('p', record.retracted ? 'The proposer withdrew this request. Earlier evidence and review decisions remain in the history.' : testOnlyReview ? 'Development self-review only. This decision does not satisfy independent admission review or earn scheme contribution points.' : record.status === 'approved' ? 'A manual reviewer approved this revision for trusted integration. Approval does not activate a live challenge or certify security.' : 'Format checked only. This submitted specification has not been approved or activated as a live challenge.', 'panel-footnote'),

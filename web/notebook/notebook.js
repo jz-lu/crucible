@@ -637,7 +637,7 @@
       if (inShared || params.get('filter') === 'shared') { params.delete('shared'); params.delete('state'); params.delete('filter'); visibility = 'all'; filter.input.value = 'all'; }
       request++; timelineRequest++;
       q('map').hidden = !inMap; q('timeline').hidden = !inTimeline; q('bounties').hidden = !inBounties;
-      const inNote = !inVisualization && (Boolean(params.get('note')) || params.has('loc') || params.has('statement_update') || params.has('statement_target'));
+      const inNote = !inVisualization && (Boolean(params.get('note')) || params.has('loc') || params.has('statement_update') || params.has('statement_target') || params.has('research') || params.has('research_request'));
       root.classList.toggle('nb-note-reader', !reviewOnly && inNote);
       heading.hidden = !reviewOnly && (inBounties || inNote);
       pageTitle.textContent = inMap ? 'Scheme map' : inTimeline ? 'Timeline' : 'Notes';
@@ -1951,6 +1951,37 @@
         const labels = readerLabels(note, revision);
         headingRow.append(identityRow, toolbar, labels); full.append(headingRow);
       } else { headingRow.append(heading, noteActions); full.append(headingRow, noteStatus); }
+      if (ordinaryReader && ownsNote(note)) {
+        const submitted = requestRecords(revision).some(row => proposalKinds.has(row.kind)) ? revision : proposalRevision(note);
+        if (submitted) {
+          const links = el('div','nb-proposal-links'), present=pageGuard();
+          for (const record of requestRecords(submitted).filter(row => proposalKinds.has(row.kind))) {
+            const row=el('div','nb-proposal-link-row'), link=el('a','nb-proposal-link',
+              (submitted.revision === revision.revision ? 'Proposal · ' : 'Earlier proposal · ') + requestState(record));
+            link.href=record.kind === 'scheme_admission' ? '#propose?proposal='+encodeURIComponent(record.id) : '#notebook?research_request='+encodeURIComponent(record.id);
+            row.append(link);
+            if (!record.retracted && record.status === 'changes_requested' && revision.revision === latestRevision(note).revision && submitted.revision < revision.revision) {
+              const submit=button('Submit revised note',async()=>{
+                if(!present())return;
+                if(record.kind === 'scheme_admission'){schemeSubmissionDialog(note,revision);return;}
+                submit.disabled=true;
+                try {
+                  const result=await api('/api/notebook/research-requests/'+encodeURIComponent(record.id));
+                  if(!present())return;
+                  const primary=result.request?.sources?.[0];
+                  if(result.request?.id!==record.id || result.request.purpose!==record.kind || result.request.retracted || result.request.assessment?.outcome!=='changes_requested' ||
+                    primary?.note_id!==note.id || primary.revision!==submitted.revision || primary.content_sha256!==submitted.content_sha256)throw Error('This request has changed. Reopen it before submitting a revision.');
+                  researchRequestDialog(note,revision,record.kind,result.request);
+                }catch(error){if(present()){row.querySelector('.nb-error')?.remove();row.append(el('span','nb-error',error.message));}}
+                finally{if(present())submit.disabled=false;}
+              },'nb-link');
+              row.append(submit);
+            }
+            links.append(row);
+          }
+          if(links.children.length)full.append(links);
+        }
+      }
       if (reviewOnly && revision.publication_status === 'submitted' && note.can_review === false && accountId !== null && String(note.owner?.id) === accountId) {
         full.append(el('p', 'nb-hint', 'Another reviewer must approve this request.'));
       }
@@ -2139,7 +2170,9 @@
     const requestName = kind => requestNames[kind] || 'Review';
     const retiredRequest = record => record.retired === true || (record.purpose || record.kind) === 'technical_review';
     const purposeLabel = record => purposeNames[record.purpose] || requestName(record.purpose);
-    const researchRequestState = record => record.withdrawn_source ? 'Source withdrawn by moderator' : record.retracted ? 'Retracted' : record.assessment ? outcomeNames[record.assessment.outcome] : retiredRequest(record) ? 'Retired request type' : 'Awaiting assessment';
+    const researchRequestState = record => proposalKinds.has(record.purpose) && window.CrucibleImplementation
+      ? window.CrucibleImplementation.label(window.CrucibleImplementation.status(record))
+      : record.withdrawn_source ? 'Source withdrawn by moderator' : record.retracted ? 'Retracted' : record.assessment ? outcomeNames[record.assessment.outcome] : retiredRequest(record) ? 'Retired request type' : 'Awaiting assessment';
     const requestRecords = revision => Array.isArray(revision.requests) ? revision.requests.filter(record => record && typeof record.id === 'string' && Object.hasOwn(requestNames, record.kind)) : [];
     function proposalRevision(note) {
       const explicit = note.proposal_revision;
@@ -2151,6 +2184,9 @@
     function requestState(record) {
       if (record.retracted) return 'Retracted by proposer';
       if (retiredRequest(record) && record.status === 'submitted') return 'Retired request type';
+      if (record.test_only_self_review) return 'Development test review' + (record.effective === false ? ' (inactive)' : '');
+      if (proposalKinds.has(record.kind) && window.CrucibleImplementation) return window.CrucibleImplementation.label(
+        window.CrucibleImplementation.status(record, record.kind === 'scheme_admission' ? 'scheme' : 'research'));
       const state = record.kind === 'scheme_admission'
         ? ({submitted:'Awaiting scheme review',approved:'Integration review approved',changes_requested:'Changes requested'})[record.status]
         : record.status === 'submitted' ? 'Awaiting assessment' : outcomeNames[record.status];
@@ -2231,15 +2267,17 @@
         return_format:{format:'crucible-theory-local-v1',notes:[{id:'choose-a-new-local-id',revisions:[{revision:1,createdAt:'current Unix milliseconds',title:'Short title',claim:'Short human-facing dropdown summary',conditions:'Exact assumptions and limitations',sections:[{id:'explanation',title:'Explanation',body:'Explain the idea, reasoning and limitations for readers.'}],body:'Complete technical research; LaTeX, prose and code welcome. No fixed outline.',tags:['literature','research-lead'],kind:'Describe the evidence actually supplied',references:[],artifacts:[],extensions:{}}]}],views:[]}
       });
     }
-    function researchRequestDialog(note, revision, initialPurpose = 'source_check') {
+    function researchRequestDialog(note, revision, initialPurpose = 'source_check', previous = null) {
       const proposal = proposalKinds.has(initialPurpose);
       const container = openDialog(proposal ? 'Propose a change' : 'Request source check'), present = dialogGuard();
       container.append(el('p','nb-hint','Reviewers will assess revision ' + revision.revision + ' of this note. The request is private to you and reviewers.'));
+      if(previous)container.append(el('p','nb-hint','This starts a new review of your revised note. The earlier decision stays recorded.'));
       const form = el('form','nb-form');
       const purpose = field(proposal ? 'Proposed change' : 'Requested decision','research-purpose',initialPurpose,{options:Object.entries(purposeNames).filter(([value])=>!proposal||proposalKinds.has(value)).map(([value,label])=>({value,label}))});
-      const title = field(proposal ? 'Proposal title' : 'Request title','research-title',revision.content.title,{required:true,max:240});
-      const question = field(proposal ? 'What should change, and why?' : 'What should be assessed?','research-question','',{required:true,rows:5,max:10000,placeholder:'Explain the claim or decision, supporting evidence, objections and known gaps.'});
-      const supporting = field('Additional exact note references (optional)','research-sources','',{rows:3,help:'JSON array of {note_id, revision, content_sha256}. Use saved IDs and hashes; never guess them.'});
+      const title = field(proposal ? 'Proposal title' : 'Request title','research-title',previous?.title || revision.content.title,{required:true,max:240});
+      const question = field(proposal ? 'What should change, and why?' : 'What should be assessed?','research-question',previous?.question || '',{required:true,rows:5,max:10000,placeholder:'Explain the claim or decision, supporting evidence, objections and known gaps.'});
+      const priorSources=(previous?.sources || []).slice(1).filter(source=>source.note_id!==note.id || source.revision!==revision.revision).map(({note_id,revision,content_sha256})=>({note_id,revision,content_sha256}));
+      const supporting = field('Additional exact note references (optional)','research-sources',priorSources.length?JSON.stringify(priorSources,null,2):'',{rows:3,help:'JSON array of {note_id, revision, content_sha256}. Use saved IDs and hashes; never guess them.'});
       const extra = el('details','nb-details'); extra.append(el('summary','','Supporting notes'),supporting.wrap);
       const error = el('p','nb-error'); error.setAttribute('role','alert');
       const submit = el('button','nb-button nb-primary','Send for review'); submit.type='submit';
@@ -2261,12 +2299,18 @@
     }
     async function listResearchRequests() {
       const current=guard(),token=++request,full=q('full'),review=reviewOnly;
-      full.replaceChildren(...(reviewOnly ? [] : [button('← Notes',()=>navigate('#notebook'),'nb-link nb-back')]),el('h2','nb-full-title',reviewOnly ? 'Research changes' : 'Research requests'));
+      full.replaceChildren(...(reviewOnly ? [] : [button('← Notes',()=>navigate('#notebook'),'nb-link nb-back')]),el(reviewOnly?'h2':'h1','nb-full-title',reviewOnly ? 'Research changes' : 'Research requests'));
       try{
         const result=await api('/api/notebook/research-requests?review='+review+(params.get('after')?'&after='+encodeURIComponent(params.get('after')):''));if(!current()||token!==request)return;
-        full.append(el('p','nb-hint',review?'Pending requests for configured reviewers.':'Your requests and their assessments. Start from Proposals & reviews in any note.'));
+        if (review) full.append(el('p','nb-hint','Pending requests for configured reviewers.'));
 
-        for(const record of result.requests){const row=el('article','nb-research-request');row.append(button(record.title,()=>navigate(reviewOnly ? reviewUrl('research', {research_request:record.id}) : '#notebook?research_request='+encodeURIComponent(record.id)),'nb-title'),el('p','nb-hint',purposeLabel(record)+' · '+researchRequestState(record)));full.append(row);}
+        for(const record of result.requests){
+          const row=el('article','nb-research-request'), link=el('a','nb-request-title',record.title), state=el('span','proposal-list-state',researchRequestState(record));
+          link.href=reviewOnly ? reviewUrl('research', {research_request:record.id}) : '#notebook?research_request='+encodeURIComponent(record.id);
+          const heading=el('div','nb-request-heading'); heading.append(link,state);
+          if (proposalKinds.has(record.purpose)) state.dataset.status=window.CrucibleImplementation.status(record);
+          row.append(heading,el('p','nb-hint',purposeLabel(record)));full.append(row);
+        }
         if(!result.requests.length)full.append(el('p','nb-empty','No research requests here yet.'));
         if(result.next_after)full.append(button('More requests',()=>navigate(reviewOnly ? reviewUrl('research', {after:result.next_after}) : '#notebook?research=1&after='+encodeURIComponent(result.next_after))));
       }catch(err){if(current()&&token===request)full.append(el('p','nb-error',err.message));}
@@ -2275,10 +2319,14 @@
       const current=guard(),token=++request,full=q('full');full.replaceChildren(button(reviewOnly ? '← Proposals' : '← Research requests',()=>navigate(reviewOnly ? reviewUrl('research') : '#notebook?research=1'),'nb-link nb-back'));
       try{
         const {request:record}=await api('/api/notebook/research-requests/'+encodeURIComponent(id));if(!current()||token!==request)return;
-        if(record.withdrawn_source){full.append(el('h2','nb-full-title','Review packet withheld'),el('p','nb-hint',record.scope));return;}
-        full.append(el('h2','nb-full-title',record.title),el('p','nb-kind',purposeLabel(record)),section(proposalKinds.has(record.purpose) ? 'Proposed change' : 'Requested assessment',record.question),el('p','nb-hint',record.scope));
-        window.CrucibleImplementation?.mount(full, {initial:record.implementation, kind:'research', targetId:record.id, api,
-          current:() => current() && token === request && params.get('research_request') === id});
+        if(record.withdrawn_source){full.append(el(reviewOnly?'h2':'h1','nb-full-title','Review packet withheld'),el('p','nb-hint',record.scope));return;}
+        const proposal=proposalKinds.has(record.purpose), source=record.sources[0], present=() => current() && token === request && params.get('research_request') === id;
+        full.append(el(reviewOnly?'h2':'h1','nb-full-title',record.title),el('p','nb-kind',purposeLabel(record)));
+        if (proposal) window.CrucibleImplementation?.mountStatus(full, {record, kind:'research', api, current:present,
+          action:source && record.can_retract && record.assessment?.outcome === 'changes_requested'
+            ? {label:'Open source note',href:url(source.note_id)} : null});
+        full.append(section(proposal ? 'Proposed change' : 'Requested assessment',record.question));
+        if (!proposal || reviewOnly) full.append(el('p','nb-hint',record.scope));
         window.CrucibleRetractions.mount(full, {record, kind:'research', api, current:() => current() && token === request && params.get('research_request') === id,
           onSuccess:async () => { listLoaded = false; await readResearchRequest(id); }});
         if(retiredRequest(record) && !record.assessment)full.append(el('p','nb-hint',researchRequestState(record)));
@@ -2286,7 +2334,7 @@
           const citations=el('section','nb-section');citations.append(el('h3','','Citations'));for(const ref of Array.isArray(source.content.references)?source.content.references:[]){const target=citationTarget(ref?.url);if(target&&typeof ref.title==='string'){const a=el('a','',citationLabel(ref));a.href=target.href;if(!target.internal){a.target='_blank';a.rel='noopener noreferrer';}citations.append(a,el('p','nb-hint',ref.scope||''));}}
           details.append(citations,el('p','nb-hash','Frozen source: '+source.note_id+' · '+source.content_sha256));full.append(details);}
         full.append(button('Download review packet',()=>download('crucible-research-review.json',record)));
-        if(record.assessment){const a=record.assessment;full.append(section('Assessment',outcomeNames[a.outcome]),el('p','nb-hint','Reviewed by '+(a.reviewer?.handle||'configured reviewer')),section('Findings',a.findings),section('Limits and remaining work',a.limitations));for(const [name,value]of Object.entries(a.checks))full.append(el('p','nb-hint',name+': '+value.replaceAll('_',' ')));if(a.test_only_self_review)full.append(el('p','nb-hint','Development self-review'+(a.effective?'':' · no longer effective')));}
+        if(record.assessment && !proposal){const a=record.assessment;full.append(section('Assessment',outcomeNames[a.outcome]),el('p','nb-hint','Reviewed by '+(a.reviewer?.handle||'configured reviewer')),section('Findings',a.findings),section('Limits and remaining work',a.limitations));for(const [name,value]of Object.entries(a.checks))full.append(el('p','nb-hint',name+': '+value.replaceAll('_',' ')));if(a.test_only_self_review)full.append(el('p','nb-hint','Development self-review'+(a.effective?'':' · no longer effective')));}
         if(record.can_review && !record.retracted && !retiredRequest(record)) {
           if (reviewOnly) assessmentForm(record, full, pageGuard());
           else full.append(button('Review request', () => navigate(reviewUrl('research', {research_request:record.id})), 'nb-button'));
