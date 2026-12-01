@@ -193,7 +193,7 @@
     },
     "crucible/progressions.py": {
       "previous_sha256": "0962eef4f8036368614b28a405fb57c3b6c87de092ec2bdde3c9488bc495318e",
-      "sha256": "9338abb12ba3ba9536973fea51815708d4b284959612544182c598ed395772cd"
+      "sha256": "5822cfdc326cd8227e53a862ff2a2fe160b2bcdbbe06eb094b1337844c27fabd"
     },
     "crucible/proposal_implementation.py": {
       "previous_sha256": null,
@@ -237,7 +237,7 @@
     },
     "crucible/scoring.py": {
       "previous_sha256": "bda0f74706433215786ae61d81682afdb0f986e45a18cf1036a6015243359512",
-      "sha256": "1d1be3e8bc2b2a6a895d808a793159c2fd43684174cf47088f250e6e358f425f"
+      "sha256": "9fa112a36143b30daaa343ae27d9ac718c5c866579fa81c6ed26167e9627e1a4"
     },
     "crucible/security_references.py": {
       "previous_sha256": "4714afbf86165b872a8b1704c07caad27296a5f8127009fca519f9f2a705d22c",

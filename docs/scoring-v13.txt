@@ -1,0 +1,50 @@
+CRUCIBLE — PROVISIONAL POINTS POLICY v13
+Decision date: 1 December 2026
+Policy ID: crucible-points-v13
+
+Every valid correct receipt that strictly advances the global recovery frontier
+of its exactly enrolled scheme release earns its account 100 points. The same
+account may earn another 100 for a later advance. A multi-stage jump earns one
+award. Ties, repeats, copied recoveries and filling lower holes earn nothing.
+Ordinary personal progress earns zero. This retains the v12 numerical rule.
+
+RSA5 enrollment and retained awards
+RSA-KEM version 5, rsa-v5-stage-1 through rsa-v5-stage-50, is now explicitly
+enrolled. RSA-KEM version 4, rsa-v4-tier-1 through rsa-v4-tier-50, remains scored
+so its existing earned points are preserved. All other enrollments are unchanged.
+No receipt is copied, relabelled or transferred between releases. A version-4
+recovery cannot occupy version 5's frontier, even for the same account and
+ordinal. Genuine version-5 advances add 100 points to the existing family total.
+Repeated receipts in either version remain worth zero. This policy does not
+reopen archived challenge generation or grant scheme-admission credit again.
+
+Family totals sum the actual advances in both enrolled RSA releases. The compact
+researcher record prefers the current release; its score is the combined family
+total, not a claim that an old ordinal was recovered in the new release. The
+first earning receipt retains its original release and identifier. The compact
+frontier highlight prefers the latest explicitly enrolled release in which the
+account actually advanced, then the highest ordinal within that release. Full
+milestone history retains the exact earning receipts from both versions.
+
+Receipt guards and other awards
+Original profile IDs, integer configuration ordinals, ownership, correctness and
+deadline checks remain required. Server receipt time, then submission ID, orders
+ties. Reviewer receipts establish the factual frontier, but reviewers receive
+zero points and remain excluded from rankings. Invalid receipts and unenrolled
+versions cannot occupy a frontier. Registry/navigation changes do not enroll
+releases. Further replacements need an explicit policy decision.
+
+Admitted-scheme component crucible-scheme-admission-points-v2 remains 2,000 base
+points plus 100 per completed active week until withdrawal or retirement. Note
+support policy crucible-note-support-v2 gives one author point per supporting
+account; legacy vote values 1 and 2 each count as one. Posting or publication
+alone earns none. Settled bounty awards and allowance rules are unchanged.
+
+These provisional incentives measure recorded advances, not algorithmic novelty,
+equal computation or comparable security. More configurations can offer more
+awards; a sequence of advances can earn more than one direct jump. Do not create
+artificial stages to generate points. Future calibration may use frozen values.
+
+Totals are derived from immutable receipts. No account, receipt, note or prior
+attribution is erased or rewritten, and this policy needs no schema migration.
+Earlier policies remain available as historical documentation.

@@ -57,7 +57,8 @@ _DEFAULTS = {
     ),
     ("rsa-kem", "5"): _Progression(
         _ids("rsa-v5-stage-", 50),
-        "50 increasing modulus lengths from 32 through 3072 bits, using the historical restricted rho/NFS grid with native sizes rounded upward to even lengths.",
+        "The 50 existing modulus lengths from 32 through 3072 bits, ordered by length. "
+        "Their historical sampling follows the restricted rho/NFS grid with native sizes rounded upward to even lengths; 50 is not a required stage count.",
         "RSA-KEM/KDF3-SHA256, e=65537, balanced factors. Native cryptography/OpenSSL generation from 1024 bits; ordinary random-candidate sampling below it.",
         "3072-bit RSA-KEM with a 32-byte KDF3/SHA-256 output.",
         "Standard KEM algorithm; reduced research configurations and a qualified attack reference.",

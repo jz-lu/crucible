@@ -137,6 +137,7 @@ def _summaries(session, users, *, family_scores=None, reviewer_ids=()):
                             "total": score.progress + score.early_recovery,
                             "early_recovery_tier": score.early_recovery_tier if score.early_recovery else None,
                             "early_recovery_rank": score.early_recovery_rank if score.early_recovery else None,
+                            "early_recovery_scheme_version": score.early_recovery_scheme_version if score.early_recovery else None,
                             "early_recovery_submission_id": score.early_recovery_submission_id if score.early_recovery else None}
                            if score is not None else None)
         records.setdefault(row.user_id, []).append(record)
@@ -150,7 +151,7 @@ def _summaries(session, users, *, family_scores=None, reviewer_ids=()):
 
 
 def _first_records(session, user_id, family_scores):
-    """One highest actual frontier advance, separate from the first earning receipt."""
+    """Highest advance in the latest enrolled release with an actual advance."""
     winners = [row.highest_frontier_submission_id for (owner, _), row in family_scores.items()
                if owner == user_id and row.highest_frontier_submission_id is not None]
     if not winners:

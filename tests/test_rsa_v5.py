@@ -118,6 +118,7 @@ def test_candidate_full_challenge_roundtrip(system,monkeypatch):
     assert response.status_code==200,response.text
     challenge=response.json()['challenge']
     assert challenge['scheme_version']=='5'
+    assert challenge['scoring_eligible'] is True
     downloaded=actor.client.get(challenge['download_url']).json()
     candidate=recover(downloaded)
     result=actor.post('/api/challenges/'+challenge['id']+'/submit',{
@@ -127,6 +128,8 @@ def test_candidate_full_challenge_roundtrip(system,monkeypatch):
         'idempotency_key':str(uuid4())})
     assert result.status_code==200,result.text
     assert result.json()['submission']['status']=='correct'
+    profile=actor.client.get('/api/people/rsacandidate').json()['person']
+    assert profile['score_breakdown']['early_recovery']==100
     assert candidate not in result.text
     source=actor.client.get('/api/protocol/source?scheme_id=rsa-kem&version=5')
     assert hashlib.sha256(source.content).hexdigest()==rsa.IMPLEMENTATION_SHA256

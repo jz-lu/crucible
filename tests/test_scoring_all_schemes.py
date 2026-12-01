@@ -221,7 +221,8 @@ def test_catalogue_and_challenge_presentation_follow_policy_without_editing_froz
     for scheme in catalogue:
         assert scheme["scoring_policy_id"] == scoring.POLICY_ID
         assert all(profile.get("scoring_eligible", True) for profile in scheme["profiles"])
-        assert all(not archived["scoring_eligible"] for archived in scheme["previous_releases"])
+        for archived in scheme["previous_releases"]:
+            assert archived["scoring_eligible"] == (scheme["id"] == "rsa-kem" and archived["version"] == "4")
         assert "scoring enrollment remain pending" not in scheme.get("review_note", "")
     assert adapter.manifests()[0] == frozen
     assert standard_schemes.profile_presentation(registry.sntrup.manifests()[0])["scoring_eligible"] is False

@@ -104,6 +104,9 @@ def seed(session, monkeypatch):
         ('hqc', 'modeled-research-v3', 'hqc-modeled-research-v3-tier-2', 2, 'research-tier', 'HQC second', False),
         ('fixture', 'published', 'fixture-standard', 3, 'standard-parameter-set', 'Named parameter set', False),
         ('teaching-dh-kem', '7', 'dh-v7-tier-3', 3, 'research-tier', 'Third', True),
+        ('rsa-kem', '4', 'rsa-v4-tier-50', 50, 'research-tier', 'Retained RSA', True),
+        ('rsa-kem', '5', 'rsa-v5-stage-1', 1, 'research-tier', 'Current RSA first', True),
+        ('rsa-kem', '5', 'rsa-v5-stage-2', 2, 'research-tier', 'Current RSA second', True),
     )
     monkeypatch.setattr(milestones, '_profile_rows', lambda identity, include_standard: tuple(
         row for row in profiles if include_standard or row[4] != 'standard-parameter-set'))
@@ -164,3 +167,24 @@ def test_registered_receipts_scores_and_milestones_match_original_values(connect
         with monkeypatch.context() as patch:
             patch.setattr(scoring, 'metadata_relation', old_values)
             assert fresh == queries(session, second)
+
+
+def test_rsa_awards_survive_replacement_with_separate_frontiers(connection, monkeypatch):
+    Base.metadata.create_all(connection)
+    with Session(bind=connection, join_transaction_mode='create_savepoint') as session:
+        owner, second, _, add = seed(session, monkeypatch)
+        old = add(20, owner, 6, 50)
+        first = add(21, owner, 7, 1)
+        add(22, second, 7, 1)  # A copy in RSA5 earns nothing.
+        next_advance = add(23, second, 8, 2)
+        _, families = scoring.score_relations(connection.dialect.name)
+        rsa = {row.user_id: row for row in session.execute(select(families).where(
+            families.c.scheme_id == 'rsa-kem'))}
+        assert rsa[owner].early_recovery == 200
+        assert rsa[second].early_recovery == 100
+        assert rsa[owner].early_recovery_submission_id == old
+        assert rsa[owner].early_recovery_scheme_version == '4'
+        assert rsa[owner].highest_frontier_submission_id == first
+        assert rsa[second].highest_frontier_submission_id == next_advance
+        assert milestones.winning_keys_for_user(session, owner) >= {
+            ('rsa-kem', '4', old, 50), ('rsa-kem', '5', first, 1)}

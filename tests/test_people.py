@@ -22,7 +22,10 @@ def add_user(app, handle):
 def receipt(app, user_id, tier, tick=0, *, scheme="teaching-dh-kem", version=None,
             correct=True, submission_id=None, mutate=None):
     version = version or registry.CURRENT[scheme]
-    profile = f'{"dh" if scheme == "teaching-dh-kem" else "rsa"}-v{version}-tier-{tier}'
+    # Use the registered identity: RSA5 changed from tier IDs to stage IDs.
+    profile = next((identifier for identifier, size, *_ in
+                    registry.presentation_record_profiles(registry.adapter_for(scheme, version))
+                    if size == tier), f"unregistered-{scheme}-{version}-{tier}")
     received = 3_600_600.0 + tick * 3600
     round_id = int(received) // 3600
     challenge_id, method_id = str(uuid4()), str(uuid4())
@@ -88,7 +91,7 @@ def test_zero_result_accounts_have_shared_zero_rank_and_bounded_pagination(curre
     assert [row["handle"] for row in last["people"]] == ["charlie"]
     assert not last["pagination"]["has_more"]
     assert people(app, offset=99)["people"] == []
-    assert first["scoring"]["policy_id"] == "crucible-points-v12"
+    assert first["scoring"]["policy_id"] == "crucible-points-v13"
 
 
 @pytest.mark.parametrize("query", [{"limit": 0}, {"limit": 101}, {"offset": -1}, {"limit": "x"}])
@@ -152,6 +155,25 @@ def test_higher_recovery_reserves_lower_places_and_repeats_do_not_add_points(cur
     assert bob_data["records"][0]["score"]["early_recovery"] == 0
     assert bob_data["records"][0]["score"]["early_recovery_rank"] is None
     assert [row["handle"] for row in people(app)["people"]] == ["alice", "bob"]
+
+
+def test_rsa_profile_retains_old_awards_without_comparing_release_ordinals(current_system):
+    app, _, _ = current_system
+    alice = add_user(app, "alice")
+    old = receipt(app, alice, 50, 0, scheme="rsa-kem", version="4")
+    current = receipt(app, alice, 1, 1, scheme="rsa-kem", version="5")
+    result = person(app, "alice")
+    assert result["points"] == 200
+    assert result["correct_submission_count"] == 2 and result["schemes_recovered"] == 1
+    record, = result["records"]
+    assert record["submission_id"] == current["submission_id"] and record["tier"] == 1
+    assert record["score"]["total"] == 200
+    assert record["score"]["early_recovery_submission_id"] == old["submission_id"]
+    assert record["score"]["early_recovery_scheme_version"] == "4"
+    assert [row["submission_id"] for row in result["first_records"]] == [current["submission_id"]]
+    milestones = {row["submission_id"]: row for row in result["first_ten"]["history"]}
+    assert set(milestones) == {old["submission_id"], current["submission_id"]}
+    assert all(row["counts_toward_bonus"] for row in milestones.values())
 
 
 def test_first_earning_receipt_survives_when_personal_best_later_increases(current_system):

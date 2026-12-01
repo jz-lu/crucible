@@ -1,9 +1,10 @@
-CURRENT POLICY — 26 November 2026
+CURRENT POLICY — 1 December 2026
 
-Policy v12 provisionally awards 100 points for every genuine recovery-frontier
+Policy v13 provisionally awards 100 points for every genuine recovery-frontier
 advance, including later advances by the same account. Repeats and ordinary
 personal progress earn no points. A multi-stage jump earns one award.
-See docs/scoring-v12.txt for limitations and preserved receipt rules.
+RSA5 is explicitly enrolled with its own frontier; RSA4 awards remain scored.
+See docs/scoring-v13.txt for exact enrollment, limitations and receipt rules.
 
 Reviewers are unscored and excluded from the participant leaderboard; historical
 evidence remains. Admitted-scheme component v2 remains 2,000 base plus 100 per

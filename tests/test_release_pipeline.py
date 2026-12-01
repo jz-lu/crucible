@@ -269,10 +269,11 @@ def test_native_pytest_reclaims_successful_databases_after_teardown_and_retains_
         # an actual container, retaining the runner's complete pytest arguments.
         assert command[command.index('--tmpfs') + 1] == '/tmp:rw,noexec,nosuid,size=128m'
         assert command[command.index('--network') + 1] == 'none'
+        assert 'type=bind,src=' + str(ROOT / 'tests') + ',dst=/opt/crucible/tests,readonly' in command
         arguments = command[command.index(image) + 1:]
         if 'verify-runtime' in arguments:
             return subprocess.CompletedProcess(command, 0)
-        arguments = [str(test_file) if value == '/tests/' + test_file.name else value for value in arguments]
+        arguments = [str(test_file) if value == '/opt/crucible/tests/' + test_file.name else value for value in arguments]
         return real_run([sys.executable, *arguments, '--basetemp', str(scratch), '--confcutdir', str(suite)],
             cwd=suite, env={**os.environ, 'PYTEST_DISABLE_PLUGIN_AUTOLOAD': '1'}, **kwargs)
 

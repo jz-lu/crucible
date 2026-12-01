@@ -20,10 +20,10 @@ def ledger(tmp_path):
     db.engine.dispose()
 
 
-def add(db, user, scheme, ordinal, tick, *, identifier=None, value=None, correct=True, version=None):
+def add(db, user, scheme, ordinal, tick, *, identifier=None, value=None, correct=True, version=None, profile_id=None):
     enrolled = scoring.FAMILY_RELEASES[scheme]
     release = version or enrolled['version']
-    profile = enrolled['profile_prefix'] + str(ordinal)
+    profile = profile_id or enrolled['profile_prefix'] + str(ordinal)
     received = 3600600 + tick * 3600
     round_id = int(received) // 3600
     key, method = str(uuid4()), str(uuid4())
@@ -121,8 +121,43 @@ def test_scoring_reads_preserve_every_receipt_and_ignore_registry_navigation(led
         assert [dict(row) for row in session.execute(select(Submission.__table__)).mappings()] == before
 
 
-def test_v12_sql_has_one_prior_frontier_window_without_threshold_expansion():
-    assert scoring.POLICY_ID == 'crucible-points-v12'
+def test_rsa_replacement_preserves_awards_and_has_an_independent_frontier(ledger):
+    old_first = add(ledger, 'alice', 'rsa-kem', 10, 0, version='4', profile_id='rsa-v4-tier-10')
+    old_high = add(ledger, 'alice', 'rsa-kem', 50, 1, version='4', profile_id='rsa-v4-tier-50')
+    add(ledger, 'bob', 'rsa-kem', 50, 2, version='4', profile_id='rsa-v4-tier-50')
+    assert scores(ledger)[0] == {'alice': 200, 'bob': 0, 'carol': 0}
+    assert scores(ledger)[1][('alice', 'rsa-kem')].highest_frontier_submission_id == old_high
+    with ledger.transaction() as session:
+        original = [dict(row) for row in session.execute(select(Submission.__table__)).mappings()]
+    # The same account and ordinal in a different release is a separate result.
+    add(ledger, 'alice', 'rsa-kem', 10, 3)
+    add(ledger, 'bob', 'rsa-kem', 11, 4)
+    new_high = add(ledger, 'alice', 'rsa-kem', 12, 5)
+    add(ledger, 'alice', 'rsa-kem', 12, 6)
+    add(ledger, 'carol', 'rsa-kem', 10, 7)
+    add(ledger, 'carol', 'rsa-kem', 50, 8, version='4', profile_id='rsa-v4-tier-50')
+    points, families = scores(ledger)
+    assert points == {'alice': 400, 'bob': 100, 'carol': 0}
+    family = families[('alice', 'rsa-kem')]
+    assert family.early_recovery_submission_id == old_first
+    assert family.early_recovery_scheme_version == '4'
+    assert family.highest_frontier_submission_id == new_high
+    with ledger.transaction() as session:
+        retained = [dict(row) for row in session.execute(select(Submission.__table__).where(
+            Submission.id.in_([row['id'] for row in original]))).mappings()]
+    assert sorted(retained, key=lambda row: row['id']) == sorted(original, key=lambda row: row['id'])
+
+
+def test_rsa_enrollment_never_maps_profile_ids_across_releases(ledger):
+    add(ledger, 'alice', 'rsa-kem', 50, 0, version='5', profile_id='rsa-v4-tier-50')
+    add(ledger, 'alice', 'rsa-kem', 50, 1, version='4', profile_id='rsa-v5-stage-50')
+    add(ledger, 'alice', 'rsa-kem', 50, 2, version='3', profile_id='rsa-v3-tier-50')
+    add(ledger, 'bob', 'rsa-kem', 1, 3)
+    assert scores(ledger)[0] == {'alice': 0, 'bob': 100, 'carol': 0}
+
+
+def test_v13_sql_has_one_prior_frontier_window_without_threshold_expansion():
+    assert scoring.POLICY_ID == 'crucible-points-v13'
     participants,_ = scoring.score_relations('postgresql',as_of=4000000)
     sql=str(select(participants).compile(dialect=postgresql.dialect(),compile_kwargs={'literal_binds':True}))
     assert 'ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING' in sql

@@ -23,7 +23,7 @@ def test_own_points_matches_profile_and_cannot_select_a_different_account(curren
         assert response.headers['cache-control'] == 'no-store'
         value = response.json()['account_points']
         assert value == {'user_id': owner['id'], 'points': expected,
-                         'score_status': 'active', 'policy_id': 'crucible-points-v12'}
+                         'score_status': 'active', 'policy_id': 'crucible-points-v13'}
         assert actor.client.get('/api/people/'+owner['handle']).json()['person']['points'] == expected
         assert not {'records', 'methods', 'compute', 'rank'} & value.keys()
     alice.post('/api/auth/logout', {})

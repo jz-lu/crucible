@@ -20,7 +20,7 @@ from test_note_presentations import Actor, ORIGIN
 ROOT = Path(notebook.__file__).resolve().parents[1]
 
 
-def test_all_eight_packaged_hosted_bindings_have_exact_context_and_native_accounts(tmp_path, monkeypatch):
+def test_all_packaged_hosted_bindings_have_exact_context_and_native_accounts(tmp_path, monkeypatch):
     path = ROOT / "crucible/data/scheme_note_bindings.json"
     manifest = json.loads(path.read_text())
     # Keep the image's reviewed native-worker paths. Isolate only application
@@ -57,7 +57,9 @@ def test_all_eight_packaged_hosted_bindings_have_exact_context_and_native_accoun
         assert not any(route.path.startswith("/api/notebook/statement-workflow") for route in app.routes)
         collection = {note["id"]: note for note in notebook.curated_collection()}
         assert len(manifest["releases"]) == 9
-        total = 0
+        ram_releases = {('dhkem-x25519', 'curve-compressed-v2'), ('rsa-kem', '4'),
+                        ('rsa-kem', '5'), ('teaching-dh-kem', '7')}
+        total = ram_total = 0
         for binding in manifest["releases"]:
             response = reader.client.get("/api/protocol/note-justifications", params={
                 "scheme_id": binding["scheme_id"], "version": binding["version"]})
@@ -70,13 +72,20 @@ def test_all_eight_packaged_hosted_bindings_have_exact_context_and_native_accoun
             content = selected["content"]
             ram_notes = [model.get('note', binding['note']) for model in binding['graph_models'].values()
                          if model['metric'] == 'ram']
-            assert ram_notes
+            # Literature estimates for the other schemes have no constructive
+            # RAM account. Absence must remain explicit rather than fabricating
+            # a curve to satisfy a blanket assumption about all nine bindings.
+            assert bool(ram_notes) == ((binding['scheme_id'], binding['version']) in ram_releases)
             for pin in ram_notes:
                 source = next(r for r in collection[pin['id']]['revisions'] if r['revision'] == pin['revision'])
                 assert source['content_sha256'] == pin['content_sha256']
                 assert packet["attack_comparison"]["analysis_sha256"] == source['content']["extensions"]["ram_analysis_sha256"]
             profiles = {m["id"] for m in registry.adapter_for(binding["scheme_id"], binding["version"]).manifests()}
-            assert {p["profile_id"] for p in packet["attack_comparison"]["estimates"]} == profiles
+            if ram_notes:
+                assert {p["profile_id"] for p in packet["attack_comparison"]["estimates"]} == profiles
+                ram_total += len(profiles)
+            else:
+                assert 'attack_comparison' not in packet
             total += len(profiles)
             for argument in [*packet["scheme_arguments"].values(),
                              *(model["argument"] for model in packet["graph_models"].values())]:
@@ -94,5 +103,6 @@ def test_all_eight_packaged_hosted_bindings_have_exact_context_and_native_accoun
                     assert sum(section["body"].count("[[statement:" + statement["id"] + "]]")
                                for section in source['content']["sections"]) <= 1
         assert total == 429
+        assert ram_total == 200
     finally:
         app.state.db.engine.dispose()

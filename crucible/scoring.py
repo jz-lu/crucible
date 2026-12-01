@@ -15,7 +15,7 @@ from .db import Challenge, Method, Submission, User
 from .scoring_awards import ADMISSION_POLICY_ID, ADMISSION_POINTS, ACTIVE_WEEK_POINTS, admission_points_relation
 
 
-POLICY_ID = "crucible-points-v12"
+POLICY_ID = "crucible-points-v13"
 FRONTIER_POINTS = 100
 
 # Frozen policy weights, indexed by the original configuration ordinal. These are
@@ -37,13 +37,20 @@ HISTORICAL_FAMILY_RELEASES = {
 }
 FAMILY_RELEASES = {
     "teaching-dh-kem": {"version": "7", "profile_prefix": "dh-v7-tier-", "max_tier": 50, "progress_weights": _WEIGHTS_50, "record_inheritance": True},
-    "rsa-kem": {"version": "4", "profile_prefix": "rsa-v4-tier-", "max_tier": 50, "progress_weights": _WEIGHTS_50, "record_inheritance": True},
+    "rsa-kem": {"version": "5", "profile_prefix": "rsa-v5-stage-", "max_tier": 50, "progress_weights": _WEIGHTS_50, "record_inheritance": True},
     "dhkem-x25519": {"version": "curve-compressed-v2", "profile_prefix": "ec-compressed-v2-tier-", "max_tier": 50, "progress_weights": _WEIGHTS_50, "record_inheritance": True},
     "ml-kem": {"version": "compressed-research-v4", "profile_prefix": "module-lwe-v4-tier-", "max_tier": 6, "progress_weights": _WEIGHTS_6, "record_inheritance": False},
     "frodokem": {"version": "anchor-research-v3", "profile_prefix": "frodo-lwe-v3-tier-", "max_tier": 80, "progress_weights": _WEIGHTS_80, "record_inheritance": False},
     "sntrup": {"version": "3", "profile_prefix": "sntrup-v3-tier-", "max_tier": 27, "progress_weights": _WEIGHTS_27, "record_inheritance": False},
     "hqc": {"version": "modeled-research-v3", "profile_prefix": "hqc-modeled-research-v3-tier-", "max_tier": 66, "progress_weights": _WEIGHTS_66, "record_inheritance": False},
     "classic-mceliece": {"version": "length-research-v1", "profile_prefix": "classic-mceliece-length-research-v1-tier-", "max_tier": 50, "progress_weights": _WEIGHTS_50, "record_inheritance": False},
+}
+# v13 explicitly retains RSA4's awards while enrolling RSA5 independently.
+# These entries remain scored; HISTORICAL_FAMILY_RELEASES above is audit only.
+# Retained releases are ordered oldest first for the compact record display.
+RETAINED_FAMILY_RELEASES = {
+    "rsa-kem": ({"version": "4", "profile_prefix": "rsa-v4-tier-", "max_tier": 50,
+                 "progress_weights": _WEIGHTS_50, "record_inheritance": True},),
 }
 SCORING = {"status": "active", "policy_id": POLICY_ID, "ordering": "points_desc_handle",
            "eligibility_policy_id": "crucible-reviewer-exclusion-v1",
@@ -52,8 +59,21 @@ SCORING = {"status": "active", "policy_id": POLICY_ID, "ordering": "points_desc_
                                  "completed_active_week_points": ACTIVE_WEEK_POINTS}}
 
 
+def family_enrollments(scheme_id):
+    current = FAMILY_RELEASES.get(scheme_id)
+    if current is None:
+        return ()
+    return (*(release for release in RETAINED_FAMILY_RELEASES.get(scheme_id, ())
+              if release["version"] != current["version"]), current)
+
+
+def enrolled_release(scheme_id, version):
+    return next((release for release in family_enrollments(scheme_id)
+                 if release["version"] == version), None)
+
+
 def eligible_record(scheme_id, version, profile_id, tier):
-    release = FAMILY_RELEASES.get(scheme_id)
+    release = enrolled_release(scheme_id, version)
     return bool(release and release["version"] == version and type(tier) is int
                 and 1 <= tier <= min(release["max_tier"], len(release["progress_weights"])) and profile_id == f'{release["profile_prefix"]}{tier}')
 
@@ -62,7 +82,7 @@ def progress_weight(scheme_id, version, profile_id, tier):
     """Historical v8/v10 weight (not current points), or None if unenrolled."""
     if not eligible_record(scheme_id, version, profile_id, tier):
         return None
-    return FAMILY_RELEASES[scheme_id]["progress_weights"][tier - 1]
+    return enrolled_release(scheme_id, version)["progress_weights"][tier - 1]
 
 
 def manifest_eligible(manifest):
@@ -140,14 +160,15 @@ def frontier_relations(dialect="sqlite", *, as_of=None):
     """Exact eligible achievements and global advances, shared by scores and history."""
     as_of = time.time() if as_of is None else as_of
     profile_rows = []
-    for family, release in FAMILY_RELEASES.items():
-        profile_rows.extend((family, release["version"], f'{release["profile_prefix"]}{tier}', tier,
-                             release["record_inheritance"], weight)
-                            for tier, weight in enumerate(release["progress_weights"], 1))
+    for family in FAMILY_RELEASES:
+        for priority, release in enumerate(family_enrollments(family)):
+            profile_rows.extend((family, release["version"], f'{release["profile_prefix"]}{tier}', tier,
+                                 release["record_inheritance"], weight, priority)
+                                for tier, weight in enumerate(release["progress_weights"], 1))
     profiles = metadata_relation("score_profiles", (column("scheme_id", String), column("scheme_version", String),
                       column("profile_id", String), column("tier", Integer),
                       column("record_inheritance", Boolean),
-                      column("progress_points", Integer)), profile_rows, dialect)
+                      column("progress_points", Integer), column("release_priority", Integer)), profile_rows, dialect)
     receipts = correct_receipts()
     fields = [field for field in receipts.selected_columns if field.key not in {"tier", "record_inheritance"}]
     # Validate the original JSON scalar before ranking. In particular strings,
@@ -156,6 +177,7 @@ def frontier_relations(dialect="sqlite", *, as_of=None):
         func.nullif(cast(Challenge.manifest["instance_size"], String), "null"),
         func.nullif(cast(Challenge.manifest["parameter_bits"], String), "null"))
     valid = (receipts.with_only_columns(*fields, profiles.c.tier, profiles.c.record_inheritance, profiles.c.progress_points,
+                                       profiles.c.release_priority,
                                        maintain_column_froms=True)
              .join(profiles, and_(profiles.c.scheme_id == Challenge.scheme_id,
                                  profiles.c.scheme_version == Challenge.scheme_version,
@@ -170,7 +192,7 @@ def frontier_relations(dialect="sqlite", *, as_of=None):
     # Repeated hourly successes cannot establish a new frontier. Retain the
     # first actual receipt per account/configuration before the window scan.
     attempts = select(enrolled, func.row_number().over(
-        partition_by=(enrolled.c.user_id, enrolled.c.scheme_id, enrolled.c.tier),
+        partition_by=(enrolled.c.user_id, enrolled.c.scheme_id, enrolled.c.scheme_version, enrolled.c.tier),
         order_by=(enrolled.c.received_at, enrolled.c.submission_id),
     ).label("attempt_position")).cte("score_attempts")
     achievements = select(attempts).where(attempts.c.attempt_position == 1).cte("score_achievements")
@@ -187,7 +209,10 @@ def frontier_relations(dialect="sqlite", *, as_of=None):
         partition_by=(advances.c.user_id, advances.c.scheme_id),
     ).label("advance_count"), func.row_number().over(
         partition_by=(advances.c.user_id, advances.c.scheme_id),
-        order_by=(advances.c.tier.desc(), advances.c.received_at, advances.c.submission_id),
+        # Prefer the latest explicitly enrolled release, then its highest
+        # actual advance. Never compare tier numbers across release boundaries.
+        order_by=(advances.c.release_priority.desc(), advances.c.tier.desc(),
+                  advances.c.received_at, advances.c.submission_id),
     ).label("record_position")).cte("score_advance_positions")
     return achievements, ranked
 
@@ -213,6 +238,7 @@ def score_relations(dialect="sqlite", *, as_of=None, reviewer_ids=()):
                       case((earning, first.c.tier), else_=None).label("early_recovery_tier"),
                       case((earning, 1), else_=None).label("early_recovery_rank"),
                       case((earning, first.c.submission_id), else_=None).label("early_recovery_submission_id"),
+                      case((earning, first.c.scheme_version), else_=None).label("early_recovery_scheme_version"),
                       highest.c.submission_id.label("highest_frontier_submission_id")).outerjoin(
                           first, and_(participants_by_family.c.user_id == first.c.user_id,
                                       participants_by_family.c.scheme_id == first.c.scheme_id)).outerjoin(

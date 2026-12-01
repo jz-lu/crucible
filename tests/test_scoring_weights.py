@@ -16,7 +16,7 @@ COUNTS = {"teaching-dh-kem": 50, "rsa-kem": 50, "dhkem-x25519": 50,
 
 
 def test_frozen_integer_weights_cover_all_current_configurations():
-    assert scoring.POLICY_ID == "crucible-points-v12"
+    assert scoring.POLICY_ID == "crucible-points-v13"
     for scheme, count in COUNTS.items():
         release = scoring.FAMILY_RELEASES[scheme]
         weights = release["progress_weights"]

@@ -130,3 +130,19 @@ while unrecognized failures must still open an implementation incident. RSA5's
 exception needed explicit inclusion in generation_policy.py; matching exception
 names or messages is insufficient. See test_busy_http.py,
 test_generation_fault_policy.py and test_calibrated_api.py.
+
+The same release pass found that the RSA5 catalogue was newer than its scoring
+enrollment. Owner-approved policy v13 enrolls its independent frontier while
+retaining RSA4 awards. Release checks now exercise current enrollment, the real
+RSA5 solve-to-points path, cross-version totals and researcher-profile labels;
+SQLite/PostgreSQL parity includes preserved and new RSA awards. See
+docs/scoring-v13.txt. Do not infer enrollment merely from a catalogue version.
+
+Keep native tests in the built image's source-tree layout: relative research
+fixtures must resolve to the packaged docs, web and data, not an unrelated root.
+Portable account tests should filter the current catalogue rather than force a
+stale current version. When read contracts change, inspect query identities and
+growth before adjusting a budget: the notebook uses bounded revision bodies,
+one extra lookup for an old selected revision, and bulk visibility/vote reads.
+test_notebook_read_performance.py checks histories of 1, 8 and 24 revisions and
+keeps full history available as metadata without fetching every revision body.

@@ -76,8 +76,11 @@ def main():
         registry.ADAPTERS = {key: adapter for key, adapter in registry.ADAPTERS.items()
                              if key[0] in {"teaching-dh-kem", "rsa-kem"}}
         registry.ADAPTERS[(lattice_frodo.SCHEME_ID, lattice_frodo.SCHEME_VERSION)] = lattice_frodo
-        registry.CURRENT = {"teaching-dh-kem": "7", "rsa-kem": "4",
-                            lattice_frodo.SCHEME_ID: lattice_frodo.SCHEME_VERSION}
+        registry.CURRENT = {
+            scheme_id: version for scheme_id, version in registry.CURRENT.items()
+            if scheme_id in {"teaching-dh-kem", "rsa-kem"}
+        }
+        registry.CURRENT[lattice_frodo.SCHEME_ID] = lattice_frodo.SCHEME_VERSION
         import pytest
         print("Workflow scope: disposable SQLite; portable DH/RSA archives and Frodo. "
               "No hosted writes, native conformance or PostgreSQL race claim.", flush=True)

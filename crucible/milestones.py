@@ -105,7 +105,7 @@ def _places(user_id, dialect):
 
 def winning_keys(records):
     """Reuse the existing score decision, including its exact winning tier."""
-    return {(record["scheme_id"], record["scheme_version"], score["early_recovery_submission_id"],
+    return {(record["scheme_id"], score.get("early_recovery_scheme_version", record["scheme_version"]), score["early_recovery_submission_id"],
              score["early_recovery_tier"])
             for record in records if record.get("scoring_eligible")
             and (score := record.get("score")) and score.get("early_recovery", 0) > 0}

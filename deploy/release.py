@@ -224,7 +224,7 @@ def check_image(root, output, image):
     for name, files in contract['native_test_batches'].items():
         batches[name] = ['-B', '-m', 'pytest', '-q', '--tb=short', '-p', 'no:cacheprovider',
                          '-o', 'tmp_path_retention_policy=failed',
-                         '-o', 'faulthandler_timeout=30', *['/tests/' + f for f in files]]
+                         '-o', 'faulthandler_timeout=30', *['/opt/crucible/tests/' + f for f in files]]
     for label, arguments in batches.items():
         name = 'crucible-release-' + uuid.uuid4().hex
         command = [*DOCKER, 'run', '--name', name, '--label', 'org.crucible.release-check=' + name,
@@ -233,7 +233,9 @@ def check_image(root, output, image):
                    '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges',
                    '--tmpfs', '/tmp:rw,noexec,nosuid,size=128m',
                    '--mount', 'type=bind,src=' + str(output) + ',dst=/checks,readonly',
-                   '--mount', 'type=bind,src=' + str(root / 'tests') + ',dst=/tests,readonly',
+                   # Preserve the source-tree layout: tests resolving sibling
+                   # docs/web/data must inspect the exact built image contents.
+                   '--mount', 'type=bind,src=' + str(root / 'tests') + ',dst=/opt/crucible/tests,readonly',
                    '--entrypoint', '/opt/venv/bin/python', image, *arguments]
         try:
             with (evidence / (label + '.log')).open('xb') as log:

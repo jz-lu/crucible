@@ -3,7 +3,7 @@ from uuid import uuid4
 
 from sqlalchemy import select, update
 
-from crucible import notebook, notebook_trash
+from crucible import notebook, notebook_limits, notebook_trash
 from test_browser_admission import selects
 from test_notebook import system, create, content, revise, request_publication, approve
 
@@ -24,25 +24,34 @@ def reviewed_history(app, owner, reviewer, count):
     return note
 
 
-def test_many_reviewed_revisions_use_same_query_budget_as_one(system):
+def test_reviewed_history_reads_stay_bounded_with_an_old_selected_revision(system):
     app, owner, reviewer, reader, _ = system
     one = reviewed_history(app, owner, reviewer, 1)
-    many = reviewed_history(app, owner, reviewer, 8)
+    histories = [(count, reviewed_history(app, owner, reviewer, count)) for count in (8, 24)]
     for actor in (owner, reader):
         with selects(app) as first_queries:
             first = actor.client.get(f'/api/notebook/notes/{one["id"]}')
-        with selects(app) as many_queries:
-            response = actor.client.get(f'/api/notebook/notes/{many["id"]}?revision=3')
-        assert first.status_code == response.status_code == 200
-        assert len(first_queries) == len(many_queries)
-        result = response.json()['note']
-        assert result['revision'] == 3 and result['revision_count'] == 8
-        assert [row['revision'] for row in result['revisions']] == list(range(1, 9))
-        assert result['revisions'][2]['content']['body'] == 'Complete body 3'
-        assert all(row['publication']['reviewer'] == {'handle': 'reviewer'} for row in result['revisions'])
-        assert result['can_delete'] is False
-        publication_reads = [q for q in many_queries if 'FROM notebook_publications LEFT OUTER JOIN users' in q]
-        assert len(publication_reads) == 1
+        assert first.status_code == 200
+        for count, many in histories:
+            with selects(app) as latest_queries:
+                latest = actor.client.get(f'/api/notebook/notes/{many["id"]}')
+            with selects(app) as selected_queries:
+                response = actor.client.get(f'/api/notebook/notes/{many["id"]}?revision=3')
+            assert latest.status_code == response.status_code == 200
+            # An old selection outside the four-revision window needs one
+            # indexed read. Neither budget grows with the full history.
+            assert len(latest_queries) == len(first_queries)
+            assert len(selected_queries) == len(first_queries) + 1
+            result = response.json()['note']
+            assert result['revision'] == 3 and result['revision_count'] == count
+            assert [row['revision'] for row in result['revisions']] == [
+                3, *range(count - notebook_limits.DETAIL_REVISIONS + 1, count + 1)]
+            assert [row['revision'] for row in result['history']['revisions']] == list(range(count, 0, -1))
+            assert result['revisions'][0]['content']['body'] == 'Complete body 3'
+            assert all(row['publication']['reviewer'] == {'handle': 'reviewer'} for row in result['revisions'])
+            assert result['can_delete'] is False
+            publication_reads = [q for q in selected_queries if 'FROM notebook_publications LEFT OUTER JOIN users' in q]
+            assert len(publication_reads) == 1
 
 
 def test_unsubmitted_review_history_check_is_one_query_and_still_allows_delete(system):
@@ -77,7 +86,9 @@ def test_list_reads_current_status_with_summary_and_never_hydrates_import_metada
     assert {key: row['publication_status'] for key, row in result.items()} == {
         private['id']: 'private', pending['id']: 'submitted', public['id']: 'approved', withdrawn['id']: 'withdrawn'}
     assert result[private['id']]['imported'] is True
-    assert len(queries) == 5  # Fresh account + summary/status + shared summary + two request kinds.
+    # Account, summary/status, shared summary, two request kinds, visibility,
+    # and viewer votes are each read in bulk, without hydrating note bodies.
+    assert len(queries) == 7
     assert not any('notebook_notes.source_metadata' in query for query in queries)
     assert not any('notebook_publications.reason' in query or 'notebook_publication_withdrawals.reason' in query for query in queries)
     assert 'PRIVATE_BODY_SENTINEL' not in response.text and 'unused provenance' not in response.text
@@ -104,7 +115,7 @@ def test_summary_status_join_keeps_one_row_across_deletion_and_restore_history(s
     assert len(result['notes']) == 1 and result['next_after'] is None
     row = result['notes'][0]
     assert row['deletion'] == second and row['can_restore'] and not row['can_edit']
-    assert len(queries) == 5
+    assert len(queries) == 7
     assert owner.client.get('/api/notebook/notes').json()['notes'] == []
     assert reader.client.get('/api/notebook/notes?scope=trash').json()['notes'] == []
     assert restore(owner, second).status_code == 200
