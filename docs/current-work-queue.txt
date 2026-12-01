@@ -3,7 +3,7 @@ Updated 1 December 2026
 
 GitHub integration — dedicated onboarding branch — 1 December
 - Based on c4c8d74 (the fetched release branch and origin/main), on the separate
-  codex/onboarding-guide-polish-20261201 branch. Main is unchanged.
+  feature/onboarding-guide-polish branch. Main is unchanged.
 - The user approved reconciling the eleven test conflict blocks to the latest
   onboarding behavior while retaining GitHub's loading/navigation work and
   useful checks. All five conflicted test files are resolved. Direct points-help
