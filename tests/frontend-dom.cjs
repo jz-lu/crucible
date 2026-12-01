@@ -12,6 +12,7 @@ class Events {
 }
 function matches(element, selector) {
   if (!element.tagName) return false;
+  if (selector === ':modal') return element.tagName === 'DIALOG' && element.open && element.modal === true;
   if (selector.endsWith(':popover-open')) return Boolean(element.popoverOpen) && matches(element,selector.slice(0,-13));
   if (selector.endsWith(':checked')) return element.checked && matches(element, selector.slice(0, -8));
   const attributes = [...selector.matchAll(/\[([\w-]+)(?:=["']?([^\]"']+)["']?)?\]/g)];
@@ -73,11 +74,11 @@ class Element extends Events {
   focus() { this.ownerDocument.activeElement = this; }
   scrollIntoView() {}
   reset() { for (const element of this.querySelectorAll('input, textarea, select')) element.value = ''; }
-  showModal() { this.open = true; }
-  show() { this.open = true; }
+  showModal() { this.open = true; this.modal = true; }
+  show() { this.open = true; this.modal = false; }
   showPopover() { this.popoverOpen = true; this.dispatchEvent({type:'toggle',newState:'open'}); }
   hidePopover() { this.popoverOpen = false; this.dispatchEvent({type:'toggle',newState:'closed'}); }
-  close() { this.open = false; this.dispatchEvent({type: 'close'}); }
+  close() { this.open = false; this.modal = false; this.dispatchEvent({type: 'close'}); }
   click() { if (this.disabled) return; const event = {type: 'click', bubbles: true}; this.dispatchEvent(event); if (!event.defaultPrevented && this.tagName === 'A' && this.href.startsWith('#')) this.ownerDocument.defaultView.location.hash = this.href; }
 }
 function parseHTML(source) {

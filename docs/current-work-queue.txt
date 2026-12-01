@@ -1,6 +1,98 @@
 Crucible — current local work queue
 Updated 1 December 2026
 
+GitHub integration — dedicated onboarding branch — 1 December
+- Based on c4c8d74 (the fetched release branch and origin/main), on the separate
+  codex/onboarding-guide-polish-20261201 branch. Main is unchanged.
+- The user approved reconciling the eleven test conflict blocks to the latest
+  onboarding behavior while retaining GitHub's loading/navigation work and
+  useful checks. All five conflicted test files are resolved. Direct points-help
+  access and legacy guide navigation remain covered alongside the new menu.
+- Numeric countdown sits in the actual header immediately before Leaderboard.
+  Scheme/challenge level cards share width, padding, native range appearance,
+  record/start markers and parameter disclosures. The green round alert remains
+  transient. Focused browser checks pass at 1440/390/320px.
+- Review alerts are included in the existing source CI and native test batch.
+  Exact source pins cover the UI, notification module and migration changes;
+  immutable cryptography/runtime inventory and release restrictions are retained.
+- Validation: 524 backend/source/release checks and 460 focused frontend checks
+  pass, including the new GitHub loading behavior, reviewer notifications and
+  exact source pins. Browser checks cover desktop/phone intent menus, actual
+  CLI submissions, page help, legacy navigation and matching level controls.
+- Pre-rebase backup: .local/backups/before-github-rebase-20261201T213726.
+  The stash is retained. User attack workspaces and root client are untouched.
+- No deployment or live reviewer email; release remains on hold.
+
+Latest correction — restored scheme layout — 1 December
+- Restore the wide level selector beside the security chart in the original
+  two-column analysis, with a selected-level Solve action directly underneath.
+- Remove the Overview / Challenge / Record tab row. Records appear inline on
+  the challenge page; existing record URLs resolve to that same exact level.
+- The short challenge journey still ends at submission and links to Notes,
+  Bounties and the Leaderboard, highlighting page help. Confirmed new highest
+  record receipts also invite the member to write a note; repeated/lower-level
+  recoveries do not claim a new record or auto-publish anything.
+- Getting started always opens its initial three choices, resetting the guide
+  and idea submenu. Paths are Try a challenge, Have a new scheme?, and Have an
+  idea or problem? The scheme path continues into scheme-review guidance.
+- Validation: desktop/390px/320px browser flows, real CLI submission receipts,
+  new-record note entry, initial-menu resets, and all eight actual schemes at
+  desktop/phone widths. No overflow or browser errors; preview checks made no
+  writes after sign-in. Evidence: .local/restored-scheme-layout-qa-20261201.
+- Local preview only; release remains on hold.
+
+Latest onboarding polish — 1 December
+- Default the quick path to the first scheme and lowest level; users can choose
+  another. Use visual Start here / Record markers instead of explanatory blocks.
+- Scheme and challenge titles align; both retain clear level selectors.
+  Remove the visible numeric Jump to field; retain exact URL identity.
+- The question mark restarts help on the current page. Only Home has a directory.
+- Note/proposal field guidance advances with Next or title Enter (Ctrl/Cmd+Enter
+  in multiline text), including optional fields. Typing never advances it.
+- Accepted submissions reveal the exact level's inline record outside the main guide too.
+- A sticky New round in clock and green top announcement clarify hourly resets.
+- Shorter intent choices explicitly connect ideas, bounties and Propose a bounty.
+  Agent-stalled help clarifies synthetic puzzle scope and permitted continuation.
+- Reviewer in-site and email alerts implemented at the user's explicit request;
+  transactional outbox, verified recipients, asynchronous retry, migration 0039.
+  See docs/reviewer-alerts.txt. Local preview upgraded after a database backup.
+- Validation: 182 backend checks across bounty/proposal/research, notes, access
+  and notification/migration cases (including corrected historical-release
+  fixture expectations); 132 focused frontend checks; desktop/phone browser
+  flows including real agent submissions inside/outside the guide and explicit
+  optional note fields. All eight actual local schemes passed read-only heading,
+  selector and overflow checks at 1440/390px with no writes or browser errors.
+  Visual evidence: .local/onboarding-polish-qa-20261201. No deployment/live email.
+
+1 December — intent-first onboarding follow-up
+- Getting started offers the three user-confirmed paths: quick challenge,
+  share a cryptographic scheme, or another idea/research task. Proposal notes
+  explain the route from an idea to specification, review and implementation.
+- The eight-step challenge path restores brief Crucible and scheme introductions,
+  highlights the actual scheme list, shows the current record and recommends
+  the lowest challenge level. Detailed explanations stay in page help.
+- A server-confirmed submission automatically advances the guide. Accepted keys
+  receive a brief celebration and the actual Broken by view; incorrect keys
+  receive a clear submitted/locked explanation. Reduced motion is respected.
+- Home's question mark is a simple feature directory. The bounty info popup
+  distinguishes research tasks from numerical recovery puzzles immediately.
+- Participant UI and prompts use challenge level; legacy API/storage keys and
+  immutable authored source evidence retain their contracts.
+- Spotlight and briefly animate the actual inline Copy agent prompt button,
+  respecting reduced motion. Manual work opens the real submission form; agent
+  work waits for a server-recorded result and offers a continuation prompt.
+- The prompt authorizes local solving and one exact-instance submission, with
+  truthful source/method/compute evidence and a receipt or honest blocker report.
+  Downloading alone is setup; missing optional model attribution does not stop work.
+- The page never invents agent-running status or treats copying as a submission.
+  Explicit clipboard acknowledgement, expiry and account/instance guards remain.
+- Verified with 142 CLI/pipeline checks, 21 affected frontend suites, 22 orientation
+  checks, 21 focused journey/page-help browser scenarios, all 30 Home scenarios
+  across the main run and corrected expectation reruns, and seven additional
+  intent/menu checks. Final accepted-result phone layout checked again. Local
+  preview serves the updated assets; no commit, push or deployment in this pass.
+
+
 Working rule
 Finish the quickest independent requested task first and make it immediately
 viewable. New small UI edits can move ahead of longer research. Dependencies,

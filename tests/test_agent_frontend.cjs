@@ -159,11 +159,20 @@ async function test(name, run) {await run();console.log('PASS '+name);passed++;}
     assert.match(copied,/crucible_cli.py --server 'http:\/\/127.0.0.1:8000' guide/);
     assert.match(copied,/pipeline.json.*never put credentials/);
     assert.match(copied,/get --challenge-id 'exact-challenge-id'/);
+    assert.match(copied,/I authorize you to implement and run a local solver and submit one recovered candidate/);
+    assert.match(copied,/do not stop after connecting or retrieving files/);
+    assert.match(copied,/generated this synthetic instance/);
+    assert.match(copied,/run --path '.\/crucible-attack-exact-ch' -- python3 attack\/solve.py/);
+    assert.match(copied,/submit --path '.\/crucible-attack-exact-ch' result.json/);
+    assert.match(copied,/Read receipt.json.*receipt ID/);
+    assert.match(copied,/reuse the workspace only after checking .crucible.json matches both this server and challenge ID/);
+    assert.match(copied,/missing model attribution must not stop the attempt/);
+    assert.match(copied,/Never invent a candidate or silently start a different instance/);
     assert.match(copied,/Deadline:.*UTC/);
     assert.match(copied,/AI model\(s\).*implemented.*ai_model.*exact versions.*never guess/);
-    assert.match(copied,/init 'fixture' --stage 1 --path NEW_EMPTY_FOLDER/);
-    assert.match(app.$('#agent-followup-request').textContent,/Retrieve the newest Fixture challenge at Stage 1/);
-    assert.doesNotMatch(copied,/test-csrf|public_key|ciphertext/);
+    assert.match(copied,/init 'fixture' --level 1 --path NEW_EMPTY_FOLDER/);
+    assert.match(app.$('#agent-followup-request').textContent,/Attempt the newest Fixture challenge at Challenge level 1 and submit the result/);
+    assert.doesNotMatch(copied,/test-csrf|"public_key"\s*:|"ciphertext"\s*:/);
     assert.equal(app.requests.length,before);assert.equal(writes(app).length,0);
     app.sandbox.navigator.clipboard={writeText:async()=>{throw Error('blocked');}};
     app.$('#copy-agent-instructions').click();await flush();
@@ -220,10 +229,11 @@ async function test(name, run) {await run();console.log('PASS '+name);passed++;}
         vm.runInContext('state.challenge.ends_at = now() - 1', app.sandbox);
         app.sandbox.updateClock();
       }
-      assert.equal(app.$('#use-agent').textContent, 'Work with an agent');
+      assert.equal(app.$('#use-agent').textContent, 'View prompt');
       assert.match(app.$('#agent-instructions-text').textContent, /cannot accept a new answer.*existing submission or receipt/);
       assert.match(app.$('#agent-instructions-text').textContent, /get --challenge-id 'terminal-instance'/);
       assert.doesNotMatch(app.$('#agent-instructions-text').textContent, /attack and submission workflow|Deadline:/);
+      assert.doesNotMatch(app.$('#agent-instructions-text').textContent, /I authorize you|run --path|submit --path/);
       assert.equal(writes(app).length, 0);
     }
   });

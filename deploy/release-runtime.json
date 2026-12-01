@@ -502,7 +502,8 @@
     "bounties-1": [
       "test_bounties.py",
       "test_bounties_migration.py",
-      "test_bounty_independent_completion.py"
+      "test_bounty_independent_completion.py",
+      "test_review_notifications.py"
     ],
     "bounties-2": [
       "test_bounty_completion_migration.py",
@@ -843,7 +844,7 @@
     "crucible/attack_models/rsa_nfs_square_root.py": "fd33fb562f98c7fa0d029ed52e5fcfe48f6c286616f0ec299f4db1f6467c415e",
     "crucible/attack_models/rsa_standard.py": "819ee16e2bbf2d30981f4c03f3612d1ca76bc82658e818cac3429ed03f203b6c",
     "crucible/attack_recipes.py": "031883271898cf60ff27330feee0696c9bb6ea5438d44d9514429a1b07011553",
-    "crucible/bounties.py": "b5305c1403021cd7c5d965be6e89c59a646a3fa8e7ae6553ba566d2273751a5f",
+    "crucible/bounties.py": "fa09a46875a9b11c10b21469a1bf52d7ef1817aa24eb79db3046a0313e0ef6b9",
     "crucible/bounty_allowance.py": "854d9edd06704daed73233868913232f68556c0f4163da0e601be0a261675d0b",
     "crucible/bounty_models.py": "78af4ef87fcef3644435c38fcef583af55bc937e89f6d61652327e6ba3d30fc0",
     "crucible/config.py": "67f3d03e0dcbe957034674f913f58d5784047c858fb33060e1b2720ea542f6b8",
@@ -885,6 +886,7 @@
     "crucible/resource_identity.py": "068fd102a41e924a45e276699c6f816993d585d3b184a79f3a8d78288f59c553",
     "crucible/resource_publications.py": "8a76780d7b71627caf91684001f6ffe4446722e6a10228b43c94cf5e4ca08aa3",
     "crucible/resource_state.py": "da004619bee08456cdfb2968a1604ca42a0a21c8f0200808b2313ef42675ab4b",
+    "crucible/review_notifications.py": "ae3fcbae67427a2d5665c439c96922b79a3080a77e3a887cbf5b8e170bfc5314",
     "crucible/rsa_v5.py": "264b079e27920fe385c0faece71aa1c6aed47ca836bfe6c212e7ccaa07d561a2",
     "crucible/rsa_v5_spec.py": "3c37acfba83b796698b8821034d22a1cd04904413bc06541188d365b080b4e1a",
     "crucible/scoring.py": "1d1be3e8bc2b2a6a895d808a793159c2fd43684174cf47088f250e6e358f425f",
@@ -893,7 +895,7 @@
     "crucible/statement_workflow.py": "0f0e24e39bfdd8ac15da4660b11ca87174c052686d006b1142febec90e50771a",
     "crucible/submission_records.py": "a9796123ab308731a336df6a782439e78fd7e317cf98f05421f58a10a27f6854",
     "docs/beta-release-policy.txt": "69a527c5c3befa0ca377968ce4a4534c633ee5872592bcdfb75ce82059310e58",
-    "migrations/env.py": "e3d35e49b05a83016ecd12b508cf9dd3c8e00e3b78de3c7060daa6445ad40f41",
+    "migrations/env.py": "d8216d0aa6ac129dfaf516bc3841661c50f60eef17d2678651c790be2911ba53",
     "migrations/versions/0024_researcher_profiles.py": "669f3cf7e95618cf245dce4d10d0133a085330d920d189958f31be48b49cbf29",
     "migrations/versions/0025_notebook_numbers.py": "852f7b870b75123e21d8e4b063880c9887e59bbb3e2b5331098b5a2d7c06e317",
     "migrations/versions/0026_resource_publications.py": "dc784faf47ae0029c85c3a61726876582a518246945d1bd84373b05a1febbc56",
@@ -909,6 +911,7 @@
     "migrations/versions/0036_notebook_locs.py": "586557e4d04dc6809febcfffb0f9d35467fe43fba3e62b7f0d9d08e821fbb9e8",
     "migrations/versions/0037_section_reference_index.py": "2c00d7f86cea96ce47f492dfc1189ef6274b121a7d4f5792fce236feedf4a457",
     "migrations/versions/0038_notebook_storage.py": "9f0582242f68bc7555109839627c6f9a8d214d800934c94a0f2e3587625d03af",
+    "migrations/versions/0039_review_alerts.py": "e070a1d0798ff00a83408ebb9818d1d587f2e2f1f220fd04a6f4d520dca597e3",
     "pyproject.toml": "3f245af6da286653995c8978ea442295d8db720938ff3e2a7e9e43f5532dc1b8",
     "scripts/beta_access.py": "3f52a5d897ed879bacf1cccb143fb5965897e83bd305fc315899a19cd271343d",
     "scripts/beta_preflight.py": "8511519397e79bbfc0e179b77a670507a19c4a558c46a75cd4de80880ed404d3",
@@ -977,9 +980,9 @@
     "scripts/serve_claims_preview.py": "baac057d3bde233ba72f25b44234e5f292bfe4d5eca253d9e0550e68479f5baa",
     "scripts/solve_rsa_frontier.py": "9b1869b795c955cfd4ebd9239cd87dffc8442efc178320c02dfc2a358fddf8ed",
     "scripts/verify_tii254_key.py": "09d2230fd5c44a33935ef4d4d2e6698df35f53074b84f7e3817d76346baaa98f",
-    "web/app.js": "10e9983a2ae680f9f2856a4866d031d49ac2582680993d6f509cd8e4381ba554",
-    "web/index.html": "46940d2e175002e5fd65cf2093a61e21467d15af2fa7bc96ebded99de3623c4d",
-    "web/styles.css": "0d684e2f883d46f96c58062012bcf9b4d6cadba3197a9d0212b7ccb7fae1e22b",
-    "web/notebook/notebook.js": "74a258518054194c71191e8f18ee08420442d27285c38d00ed1e98c386a7d324"
+    "web/app.js": "e139cab438e99ae5070982657294eb4206e1e8945ce78c0edaebdf44f75b94d2",
+    "web/index.html": "0e3c2543a7c9ccf9899f62bcc349a2c63ce01a006ec997ff58c729feef578868",
+    "web/notebook/notebook.js": "eb3a5e6612e68e193e5699d83aa617c11f687a7bf07d4960dbdb1de3000bf33a",
+    "web/styles.css": "233577263f356c6f22b4f4d3130faae4bc60c6be09b45dcc5d101ae09a737338"
   }
 }

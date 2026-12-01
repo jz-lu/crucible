@@ -529,7 +529,7 @@ raise SystemExit("Implement the attack using the public challenge inputs first."
         "Edit attack/solve.py and method.md, then run your own command through the client.\n"
         "The solver reads challenge.json and prints one hexadecimal shared secret (or JSON with candidate).\n"
         "Protocol source under reference/ is for inspection; it is never automatically executed.\n"
-        "The exact profile ID identifies this configuration. Frozen instance_size/tier fields are legacy selectors and can differ from displayed stages.\n"
+        "The exact profile ID identifies this configuration. Frozen instance_size/tier fields are legacy selectors and can differ from displayed challenge levels.\n"
         "If present, reference/implementation-artifacts.json records the pinned dependency closure.\n"
         "Declared first-party source and parameter files are hash-checked under reference/source/.\n"
         "Its digest is verified against the challenge; this does not install or independently audit those dependencies.\n"
@@ -549,6 +549,8 @@ raise SystemExit("Implement the attack using the public challenge inputs first."
     manifest = package.get("scheme_manifest", {})
     named = manifest.get("profile_kind") == "standard-parameter-set"
     return {"status": "ready", "path": str(root), "challenge_id": challenge["id"],
+            "submitted": False,
+            "next_step": "Inputs retrieved only. If the user requested solving and submission, implement the solver and method, run it, then submit the recovered result and retain the server receipt.",
             "pipeline_status": "saved" if pipeline is not None else "unavailable-legacy-server",
             "scheme_id": challenge["scheme_id"], "profile_id": manifest.get("profile_id", manifest.get("id")),
             "profile_label": manifest.get("profile_label", manifest.get("name")),
@@ -565,15 +567,15 @@ def init_workspace(client, args):
     stage = getattr(args, "stage", None)
     if (args.tier is not None or stage is not None) and (scheme.get("selection_kind") == "parameter-set"
             or any(item.get("profile_kind") == "standard-parameter-set" for item in scheme.get("profiles", []))):
-        raise ClientError("This scheme uses named parameter sets. Select an exact --profile-id from schemes; storage ordinals are not stages.")
+        raise ClientError("This scheme uses named parameter sets. Select an exact --profile-id from schemes; storage ordinals are not challenge levels.")
     stage_entry = None
     if stage is not None:
         progression = scheme.get("default_progression")
         if not isinstance(progression, dict):
-            raise ClientError("This server has no published stage progression. Use an exact --profile-id from schemes, or the legacy --tier selector.")
+            raise ClientError("This server has no published challenge level progression. Use an exact --profile-id from schemes, or the legacy --tier selector.")
         stage_entry = next((item for item in progression.get("stages", []) if item.get("number") == stage), None)
         if stage_entry is None:
-            raise ClientError("That stage is not available in this scheme's default progression.")
+            raise ClientError("That challenge level is not available in this scheme's default progression.")
     profile = next((item for item in scheme.get("profiles", []) if
                     (item.get("profile_id", item.get("id")) == stage_entry["profile_id"] if stage_entry is not None
                      else item.get("profile_id", item.get("id")) == args.profile_id if args.profile_id is not None
@@ -606,7 +608,7 @@ def init_workspace(client, args):
         result.update(stage=profile["stage_number"], stage_label=profile.get("stage_label"),
                       progression_id=profile.get("progression_id"))
     if stage_entry is not None:
-        result.update(stage=stage, stage_label=f"Stage {stage}",
+        result.update(stage=stage, stage_label=f"Challenge level {stage}",
                       progression_id=progression["id"])
     return result
 
@@ -1159,7 +1161,10 @@ def pipeline_readme(client, pipeline):
     return ("Agents: read and follow pipeline.json before working. It is the saved model-facing "
             "entry contract, with links to the authoritative workflow specifications. "
             "Resolve its same-origin links against " + client.server + ". "
-            "Instructions and linked research are not permission to submit or execute code.\n"
+            "Instructions and linked research do not grant permission by themselves. "
+            "When the user's request authorizes local solving and submission, continue through "
+            "the run and submit commands and the server receipt within that scope. "
+            "Retrieving inputs alone does not complete a solve-and-submit request.\n"
             "For a fresh contract, run python /path/to/crucible_cli.py --server " + client.server +
             " guide (GET " + AGENT_PIPELINE + "). Keep the saved copy as workspace context.\n"
             "Read linked guidance with the same command plus --resource NAME, using names from the contract; "
@@ -1224,7 +1229,7 @@ def proposal_workspace(client, args, *, revise=False):
         "Explain its merit, the closest existing schemes and what new attack evidence it could contribute. Cite primary sources.\n"
         "Spend a separate, deliberate pass on citations: read the primary sources, check exact versions and claim scope, and identify the supporting section, theorem or page in the relevant argument. Cite existing Crucible notes by their exact revision link and content hash, with permission for any private material. Separate mathematical ingredients from a published complete KEM and from inherited security claims. Mark inaccessible or unverified sources and originality uncertainty explicitly; never invent citations or add unrelated ones for appearance.\n"
         "State an explicit correctness guarantee and scoped security claim, with all assumptions and parameter coverage. For correctness, claim perfect agreement or failure probability at most 2^-128 for every admitted configuration and give the reasoning conditional on the stated premises. Use justification.kind conjectural-claim or model-based-analysis when appropriate; motivate unproved assumptions and identify what could support or refute them. Weaker or unknown correctness claims are draft-only. Statistical claims must declare failure_bound_exponent as an integer at least 128 consistent with the bound; perfect correctness states failure_bound 0 and omits the exponent. policy_id stays optional. The target is required; proving every assumption is not. Distinguish gaps in justification from rigorous refutations of the actual failure bound; a looser upper bound alone does not refute it. Tests do not prove assumptions; report generation aborts separately.\n"
-        "Complete the tier_design plan before approval: define the valid configuration space and an ordered default progression of stages, mapped to stable configuration identifiers; describe actual parameter growth and costs, a common correctness requirement (negligible nonzero failure is allowed), endpoint evidence and useful steps or explicit gaps. Round default counts to multiples of ten, or five, only when useful configurations and endpoints can be preserved; other reviewed configurations remain available. Counts are not security levels. Legacy supported_tiers and instance_size identify configurations, not necessarily stage positions. Preserve configuration identity and revise the progression explicitly when changing its route. Complete its parameter_selection object with a cost objective, fixed constraints, pinned security/cost model, candidate domain, comparison evidence and tradeoffs/uncertainty. Choose efficient or non-dominated parameters within that domain; preserve the original construction and full native distributions; never manufacture stages with padding or entropy restriction alone. Drafts may omit the plan; approval requires explicit manual review of both progression design and parameter selection.\n"
+        "Complete the tier_design plan before approval: define the valid configuration space and an ordered default progression of challenge levels, mapped to stable configuration identifiers; describe actual parameter growth and costs, a common correctness requirement (negligible nonzero failure is allowed), endpoint evidence and useful steps or explicit gaps. Round default counts to multiples of ten, or five, only when useful configurations and endpoints can be preserved; other reviewed configurations remain available. Counts are not security levels. Legacy supported_tiers and instance_size identify configurations, not necessarily challenge level positions. Preserve configuration identity and revise the progression explicitly when changing its route. Complete its parameter_selection object with a cost objective, fixed constraints, pinned security/cost model, candidate domain, comparison evidence and tradeoffs/uncertainty. Choose efficient or non-dominated parameters within that domain; preserve the original construction and full native distributions; never manufacture challenge levels with padding or entropy restriction alone. Drafts may omit the plan; approval requires explicit manual review of both progression design and parameter selection.\n"
         "Document reduced-parameter divergences; do not inherit a published scheme's security or correctness claims without justification.\n"
         "References, pseudocode and implementation URLs are inert text: this client never fetches or executes them.\n"
         "Validate: python /path/to/crucible_cli.py proposal validate --path .\n"
@@ -2008,8 +2013,8 @@ def parser():
         if name == "init":
             item.add_argument("scheme")
             selection = item.add_mutually_exclusive_group(required=True)
-            selection.add_argument("--stage", type=int, help="Stage in this scheme's published default progression")
-            selection.add_argument("--tier", type=int, help="Legacy numeric configuration selector; may differ from the displayed stage")
+            selection.add_argument("--level", "--stage", dest="stage", type=int, help="Challenge level in this scheme's published default progression")
+            selection.add_argument("--tier", type=int, help="Legacy numeric configuration selector; may differ from the displayed challenge level")
             selection.add_argument("--profile-id", help="Exact published parameter-profile identifier")
         if name == "get":
             item.add_argument("--challenge-id", required=True)

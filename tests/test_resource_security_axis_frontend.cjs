@@ -40,10 +40,10 @@ const report = {scheme_id:scheme.id, version:'1', state:'current', historical:[]
   vm.runInContext(fs.readFileSync(path.join(__dirname,'../web/graph-points.js'),'utf8'), app.sandbox);
   await app.navigate('#scheme/cost-axis/1'); await flush();
   const card = () => app.$('#overview-chart-public'), dots = () => card().querySelectorAll('.chart-point');
-  assert.equal(dots().length,0,'cost data must not acquire stage coordinates while security evidence loads');
+  assert.equal(dots().length,0,'cost data must not acquire challenge level coordinates while security evidence loads');
   resolveEvidence(evidence); await flush(); await flush();
   assert.deepEqual(dots().map(p=>[p.dataset.profileId,p.dataset.securityBits]),[['p1','0'],['p2','20'],['p4','20'],['p5','100']]);
-  assert.equal(Number(dots()[1].getAttribute('cx')),48+(480-15-48)*.2,'horizontal spacing uses bits, not stage ordinals');
+  assert.equal(Number(dots()[1].getAttribute('cx')),48+(480-15-48)*.2,'horizontal spacing uses bits, not challenge level ordinals');
   assert.equal(dots()[1].getAttribute('cx'),dots()[2].getAttribute('cx'),'equal estimates are not jittered');
   assert.match(card().querySelector('svg').textContent,/Estimated security \(bits\)/);
   assert.equal(card().querySelector('.chart-recovery-line').getAttribute('x1'),dots()[2].getAttribute('cx'));
@@ -62,7 +62,7 @@ const report = {scheme_id:scheme.id, version:'1', state:'current', historical:[]
   app.$('#overview-resources').open=true;
   const range=app.$('#overview-stage-slider'), svg=card().querySelector('svg');
   range.value='2';range.dispatchEvent({type:'input'});
-  assert.match(card().querySelector('.chart-point-values').textContent,/Stage 3.*Security estimate unavailable.*30/);
+  assert.match(card().querySelector('.chart-point-values').textContent,/Challenge level 3.*Security estimate unavailable.*30/);
   assert.equal(card().querySelector('.chart-selected-dot').getAttribute('visibility'),'hidden');
   assert.equal(svg,card().querySelector('svg'),'slider preserves graph and focus');
   assert.doesNotMatch(svg.textContent,/203 bits/,'missing RAM values never borrow the old heuristic');
@@ -79,7 +79,7 @@ const report = {scheme_id:scheme.id, version:'1', state:'current', historical:[]
   vm.runInContext("state.ramAttackComparisons=false; state.overviewMetrics.security='ram'; redrawResourceCharts(selectedScheme())",app.sandbox);
   assert.equal(dots().length,0);
   assert.match(card().textContent,/No numerical security estimate/);
-  assert.match(card().querySelector('.chart-point-values').textContent,/Stage 4.*40/,'resource values remain available without an x coordinate');
+  assert.match(card().querySelector('.chart-point-values').textContent,/Challenge level 4.*40/,'resource values remain available without an x coordinate');
   for(const circle of card().querySelectorAll('circle'))assert.notEqual(circle.getAttribute('cx'),'NaN');
   console.log('PASS security coordinates, delayed evidence, gaps, zero/equal estimates, selection, recoveries, model changes and local report provenance');
 })().catch(error=>{console.error(error);process.exitCode=1;});

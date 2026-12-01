@@ -111,6 +111,7 @@
         </nav>
         <div class="header-tools">
         <div class="account-actions">
+          <span id="round-status-bar" class="header-round-clock" hidden><strong id="header-countdown" title="Time until the next challenge round. Current instances reset on the hour.">—:—</strong></span>
           <button id="nav-people" class="nav-button" type="button" hidden>
             Leaderboard
           </button>
@@ -122,6 +123,7 @@
                 <span class="account-profile-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.4"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></svg></span>
               </a>
             </div>
+            <button id="review-alert-button" class="review-alert-button" type="button" aria-label="Review alerts" hidden>0</button>
             <div id="account-menu-panel" class="account-menu-panel" hidden>
               <button id="history-button" class="nav-button" type="button" hidden>My activity</button>
               <button id="logout-button" class="text-button" type="button" hidden>Sign out</button>
@@ -135,6 +137,7 @@
         </div>
       </div>
     </header>
+    <aside id="round-announcement" class="round-announcement" role="status" hidden>A new round has begun</aside>
     <main class="page-shell">
       <div id="global-message" class="notice notice-error" role="alert" hidden>
         <span id="global-message-text">
@@ -148,19 +151,21 @@
         <div id="home-entry">
           <div class="home-intro">
             <h1 id="home-title" class="scrutiny-tagline"><span class="scrutiny-wording"><span class="scrutiny-letters"><button class="home-tagline-link" type="button" data-home-feature="bounties" aria-controls="home-bounties" aria-pressed="false" aria-label="Build new cryptography — highlight top bounties"><span class="home-phrase-text">Build new cryptography.</span><span class="home-phrase-effect home-phrase-glow" aria-hidden="true" data-label="Build new cryptography."></span></button></span></span></h1>
+            <p class="home-mission">Turn cryptographic ideas into schemes others can inspect, improve and test.</p>
             <div class="home-onboarding">
               <div class="home-entry-actions">
                 <div class="home-start-entry">
                   <button id="home-get-started" class="button button-primary home-get-started" type="button" aria-describedby="home-intro-label">Getting started</button>
-                  <p id="home-intro-label" class="home-new-label">New to Crucible? <span class="home-start-hint">Start with a guided challenge.</span></p>
+                  <p id="home-intro-label" class="home-new-label">New to Crucible? <span class="home-start-hint">Try a quick challenge, or bring your own idea.</span></p>
                 </div>
                 <div id="home-bounty-invitation" class="home-bounty-invitation" hidden>
                   <a class="button home-propose-bounty" href="#bounties?compose=bounty" aria-describedby="home-bounty-invitation-copy">Propose a bounty</a>
-                  <p id="home-bounty-invitation-copy">Bring attention to problems you think are important.</p>
+                  <p id="home-bounty-invitation-copy">Bring attention to problems you think are important. <button id="home-bounty-info" class="home-info-button" type="button" aria-label="What is a bounty?" aria-describedby="home-bounty-tooltip" aria-expanded="false">i</button></p>
                 </div>
                 <div id="home-agent-entry" hidden></div>
               </div>
               <p id="home-intro-status" class="home-intro-status" role="alert" hidden></p>
+              <p class="home-explore-hint">Explore <a href="#notebook">Notes</a><span id="home-explore-bounties">, <a href="#bounties">Bounties</a></span> or the <a href="#people">Leaderboard</a> at any time. <button id="home-explore-features" class="text-button" type="button" aria-label="Explore features and page guides">Use <span class="help-mark" aria-hidden="true">?</span> for page guides.</button></p>
             </div>
           </div>
           <div id="home-highlights" class="home-highlights">
@@ -480,19 +485,8 @@
             <p id="overview-summary" hidden></p>
             <p id="overview-beta" class="beta-note" hidden></p>
           </div>
-          <div class="overview-entry">
-            <div class="overview-entry-actions">
-              <div id="overview-agent-entry"></div>
-              <aside id="overview-clock" class="round-clock overview-clock" aria-label="Shared challenge round deadline" hidden>
-                <span class="round-time">Round ends in</span>
-                <p id="overview-countdown" class="countdown" aria-label="Round time unavailable">—:—</p>
-              </aside>
-              <a id="overview-challenges" class="button button-primary" href="#challenge">Solve a challenge <span class="action-arrow" aria-hidden="true">→</span></a>
-            </div>
-            <p id="overview-progress"></p>
-            <p id="overview-generation-status" class="field-hint" hidden></p>
-          </div>
         </div>
+
         <div id="overview-graphs" class="overview-graphs">
           <section class="overview-security-intro" aria-labelledby="overview-security-question">
             <h2 id="overview-security-question">Can an attacker recover the shared key from the public key and ciphertext?</h2>
@@ -500,16 +494,32 @@
           </section>
           <div class="overview-security-analysis">
             <div id="overview-security-chart"></div>
-            <section id="overview-stage-control" class="overview-stage-control" aria-label="Choose a scheme configuration" hidden>
+            <section id="overview-stage-control" class="overview-stage-control level-picker" aria-label="Choose a scheme configuration" hidden>
               <div class="overview-stage-heading">
-                <label id="overview-stage-label" for="overview-stage-slider">Stage</label>
-                <p id="overview-stage-native"></p>
+                <label id="overview-stage-label" for="overview-stage-slider">Challenge level</label>
+                <p id="overview-stage-native" hidden></p>
               </div>
-              <input id="overview-stage-slider" type="range" min="0" max="0" step="1" value="0" aria-describedby="overview-stage-help">
+              <input id="overview-stage-slider" class="level-range" type="range" min="0" max="0" step="1" value="0" aria-describedby="overview-stage-help">
+              <div id="overview-level-markers" class="level-markers"></div>
               <div class="overview-stage-endpoints"><span id="overview-stage-first"></span><span id="overview-stage-last"></span></div>
-              <p id="overview-stage-help"></p>
+              <p id="overview-stage-help" class="sr-only"></p>
+              <p id="overview-level-record" class="sr-only" role="status"></p>
+              <button id="overview-easy-level" class="text-button" type="button" hidden>Start here</button>
               <details class="overview-stage-parameters"><summary>Parameters at this setting</summary><dl id="overview-stage-parameters"></dl></details>
+              <div class="overview-entry">
+                <div class="overview-entry-actions">
+                  <div id="overview-agent-entry"></div>
+                  <aside id="overview-clock" class="round-clock overview-clock" aria-label="Shared challenge round deadline" hidden>
+                    <span class="round-time">New round in</span>
+                    <p id="overview-countdown" class="countdown" aria-label="Round time unavailable">—:—</p>
+                  </aside>
+                  <a id="overview-challenges" class="button button-primary" href="#challenge">Solve a challenge <span class="action-arrow" aria-hidden="true">→</span></a>
+                </div>
+                <p id="overview-progress" class="sr-only"></p>
+                <p id="overview-generation-status" class="field-hint" hidden></p>
+              </div>
             </section>
+
           </div>
           <aside class="overview-security-premises" aria-label="Security assumptions and argument">
             <div id="overview-justifications" class="overview-justifications" hidden>
@@ -523,7 +533,7 @@
           </aside>
           <details id="overview-resources" class="overview-disclosure">
             <summary>Resource estimates <span>How much data needs to be shared, and the computation time required</span></summary>
-            <p class="overview-disclosure-intro">Compare communication size and computation time against the attack work shown above. Select a stage to inspect its costs.</p>
+            <p class="overview-disclosure-intro">Compare communication size and computation time against the attack work shown above. Select a challenge level to inspect its costs.</p>
             <div id="overview-resource-charts" class="overview-resource-charts"></div>
           </details>
           <details id="overview-construction" class="overview-disclosure">
@@ -561,7 +571,7 @@
         <div id="assumptions-content" aria-live="polite"></div>
       </section>
       <section id="workspace" class="workspace" aria-labelledby="scheme-title" tabindex="-1" hidden>
-        <nav class="scheme-breadcrumbs" aria-label="Scheme navigation"><a id="scheme-all" class="text-button back-link" href="#challenge">← All schemes</a><a id="scheme-back" class="button button-quiet" href="#challenge">Scheme overview <span class="action-arrow" aria-hidden="true">→</span></a></nav>
+        <nav class="scheme-breadcrumbs" aria-label="Scheme navigation"><a id="scheme-back" class="text-button back-link" href="#challenge">← Scheme overview</a><a id="scheme-all" class="text-button back-link" href="#challenge">All schemes</a></nav>
         <div class="scheme-heading">
           <div>
             <p id="scheme-page-label" class="eyebrow scheme-page-label">Challenges</p>
@@ -577,30 +587,33 @@
             </div>
           </div>
           <div class="scheme-controls">
-            <div class="profile-field">
-              <div class="size-heading">
+            <div id="challenge-level-control" class="profile-field level-picker">
+              <div class="size-heading overview-stage-heading">
                 <span class="tier-label">
-                  <span id="profile-label">Stage</span>
+                  <span id="profile-label">Challenge level</span>
                 </span>
                 <span id="size-range"></span>
               </div>
               <div id="parameter-set-options" class="parameter-set-options" role="group" aria-label="Choose parameter set" hidden></div>
-              <div id="tier-size-rail" class="size-rail">
+              <div id="tier-size-rail" class="size-rail" hidden>
                 <button id="previous-size" class="size-step" type="button" aria-label="Previous supported level" disabled>‹</button>
                 <div id="size-options" role="group" aria-label="Choose challenge level"></div>
                 <button id="next-size" class="size-step" type="button" aria-label="Next supported level" disabled>›</button>
               </div>
-              <div id="tier-size-slider" class="size-slider-control">
-                <input id="size-slider" type="range" min="0" max="1" step="1" value="0" aria-label="Browse challenge stages" disabled>
+              <div id="tier-size-slider" class="size-slider-control level-slider-control">
+                <input id="size-slider" class="level-range" type="range" min="0" max="1" step="1" value="0" aria-label="Choose a challenge level" disabled>
                 <output id="size-slider-value" for="size-slider" aria-hidden="true">—</output>
               </div>
-              <div id="tier-size-jump" class="size-jump">
+              <div id="challenge-level-markers" class="level-markers"></div>
+              <div class="overview-stage-endpoints"><span id="challenge-level-first"></span><span id="challenge-level-last"></span></div>
+              <div id="tier-size-jump" class="size-jump" hidden>
                 <label for="profile-select">Jump to</label>
-                <input id="profile-select" type="number" step="1" inputmode="numeric" autocomplete="off" placeholder="Stage" aria-describedby="profile-note profile-error" disabled>
+                <input id="profile-select" type="number" step="1" inputmode="numeric" autocomplete="off" placeholder="Challenge level" aria-describedby="profile-note profile-error" disabled>
                 <button id="jump-size" class="text-button" type="button" aria-label="Go to entered level" disabled>Go <span class="action-arrow" aria-hidden="true">→</span></button>
               </div>
+              <details class="overview-stage-parameters"><summary>Parameters at this setting</summary><dl id="challenge-level-parameters"></dl></details>
               <p id="profile-error" class="size-error" role="alert" hidden></p>
-              <p id="profile-note" class="field-hint">Stages follow this scheme’s default progression through reviewed configurations.</p>
+              <p id="profile-note" class="field-hint sr-only">Challenge levels follow this scheme’s default progression through reviewed configurations.</p>
               <details id="intermediate-configurations" class="manual-tools" hidden>
                 <summary id="intermediate-configurations-label">Intermediate configurations</summary>
                 <div id="intermediate-configuration-options" class="parameter-set-options manual-tools-content" role="group" aria-label="Choose an intermediate configuration"></div>
@@ -620,31 +633,9 @@
             Challenge
           </button>
         </div>
-        <section id="panel-leaderboard" class="view-panel" role="tabpanel" aria-labelledby="tab-leaderboard" tabindex="0">
-          <div id="tier-record" class="tier-record" data-state="loading">
-            <div class="panel-heading tier-record-heading">
-              <div>
-                <h3 id="leaderboard-title"></h3>
-              </div>
-              <button id="refresh-leaderboard" class="text-button" type="button">
-                Refresh <span aria-hidden="true">↻</span>
-              </button>
-            </div>
-            <div id="leaderboard-content" aria-live="polite"></div>
-          </div>
-          <details id="tier-record-notes" class="tier-record-notes" hidden>
-            <summary>About this record</summary>
-            <p id="leaderboard-scope" class="panel-footnote" hidden>
-              The earliest accepted recovery at this level or higher, across all rounds. Ties use the server receipt identifier.
-            </p>
-            <p id="leaderboard-footnote" class="panel-footnote" hidden>
-              “Via Stage” credits a recovery at a higher level; the result describes that actual instance. A recovery verifies one challenge answer. It does not establish a new attack method or a general break of the scheme. Method and compute details are contributor-reported.
-            </p>
-          </details>
-        </section>
-        <section id="panel-challenge" class="view-panel" role="tabpanel" aria-labelledby="tab-challenge" tabindex="0" hidden>
+        <section id="panel-challenge" class="view-panel" aria-label="Your challenge" tabindex="-1">
           <aside id="scheme-clock" class="round-clock challenge-clock" aria-label="Current challenge round deadline">
-            <span class="round-time">Challenge closes in</span>
+            <span class="round-time">New round in</span>
             <p id="countdown" class="countdown" aria-label="Loading round time">—:—</p>
           </aside>
           <div id="challenge-loading" class="sr-only" role="status" hidden>
@@ -693,15 +684,19 @@
               <span id="challenge-status" class="status-tag" hidden></span>
             </div>
             <div class="agent-handoff-action" hidden>
-              <button id="use-agent" class="button button-primary" type="button" aria-controls="agent-instructions" aria-expanded="false">Use with an agent <span aria-hidden="true">→</span></button>
+              <button id="copy-agent-instructions" class="button button-primary" type="button" aria-live="polite">Copy agent prompt</button>
+              <button id="use-agent" class="button button-quiet" type="button" aria-controls="agent-instructions" aria-expanded="false">View prompt</button>
+              <button id="check-agent-result" class="text-button" type="button" hidden>Check for submission</button>
             </div>
+            <p id="agent-handoff-status" class="field-hint" role="status" hidden></p>
+              <details id="agent-stalled-help" class="agent-stalled-help"><summary>Agent stalled?</summary><p>Copy the continuation prompt into the same conversation. It asks the agent to check its workspace, solve this public-input puzzle and submit the result.</p><p>If it refuses, ask it to name the restriction and offer a permitted next step. You can also use Download or submit with your own code.</p></details>
             <section id="agent-instructions" class="agent-instructions" popover="auto" role="dialog" aria-labelledby="agent-instructions-title" hidden>
               <div class="agent-instructions-heading">
                 <h4 id="agent-instructions-title">Agent prompt</h4>
-                <button id="copy-agent-instructions" class="button button-quiet" type="button" aria-live="polite">Copy prompt</button>
                 <button id="close-agent-instructions" class="icon-button" type="button" aria-label="Close agent prompt">×</button>
               </div>
               <p id="agent-copy-status" class="field-hint" role="status" hidden></p>
+              <button id="confirm-agent-prompt" class="button button-quiet" type="button" hidden>I copied it</button>
               <p class="agent-followup">Next time, just ask your agent: <strong id="agent-followup-request"></strong></p>
               <pre id="agent-instructions-text" class="code-block" tabindex="0" aria-label="Instructions to give your agent"></pre>
             </section>
@@ -744,6 +739,7 @@
             <div id="challenge-result" class="notice" role="status" hidden>
             </div>
           </div>
+          <aside id="recovery-note-invitation" class="recovery-note-invitation" hidden><div><strong>New record!</strong><p>Share your method so others can build on it.</p></div><button id="publish-recovery-note" class="button button-quiet" type="button">Write a note <span aria-hidden="true">→</span></button></aside>
           <details id="challenge-rules" class="disclosure challenge-rules">
             <summary>Challenge rules</summary>
             <h3>The task</h3>
@@ -756,6 +752,29 @@
             <p id="protocol-record-rules"></p>
             <p id="challenge-solver-download" hidden></p>
             <p id="protocol-solver-note" class="field-hint" hidden>The example solver is provided for this deliberately weak teaching construction.</p>
+          </details>
+        </section>
+
+        <section id="panel-leaderboard" class="view-panel" aria-labelledby="leaderboard-title" tabindex="-1">
+          <div id="tier-record" class="tier-record" data-state="loading">
+            <div class="panel-heading tier-record-heading">
+              <div>
+                <h3 id="leaderboard-title"></h3>
+              </div>
+              <button id="refresh-leaderboard" class="text-button" type="button">
+                Refresh <span aria-hidden="true">↻</span>
+              </button>
+            </div>
+            <div id="leaderboard-content" aria-live="polite"></div>
+          </div>
+          <details id="tier-record-notes" class="tier-record-notes" hidden>
+            <summary>About this record</summary>
+            <p id="leaderboard-scope" class="panel-footnote" hidden>
+              The earliest accepted recovery at this level or higher, across all rounds. Ties use the server receipt identifier.
+            </p>
+            <p id="leaderboard-footnote" class="panel-footnote" hidden>
+              “Via Challenge level” credits a recovery at a higher level; the result describes that actual instance. A recovery verifies one challenge answer. It does not establish a new attack method or a general break of the scheme. Method and compute details are contributor-reported.
+            </p>
           </details>
         </section>
 
@@ -877,7 +896,7 @@
                 <li><strong>Specify the algorithms.</strong> Include sampling distributions, encodings, invalid inputs and any shared setup.</li>
                 <li><strong>Separate claims from assumptions.</strong> State the security game, supporting arguments and open questions. New mathematical directions are welcome; a numerical security estimate is not required.</li>
                 <li><strong>Claim honest agreement.</strong> Decapsulation should fail with probability at most 2⁻¹²⁸. Name any models or conjectures the claim depends on; tests alone cannot establish this bound.</li>
-                <li><strong>Choose useful configurations.</strong> Explain the cost–security tradeoffs, correctness coverage and evidence for the endpoint. Stages follow natural parameter choices.</li>
+                <li><strong>Choose useful configurations.</strong> Explain the cost–security tradeoffs, correctness coverage and evidence for the endpoint. Challenge levels follow natural parameter choices.</li>
                 <li><strong>Make it reviewable.</strong> Give precise sources and reproducible evidence. Human review and implementation checks precede a live challenge.</li>
               </ul>
               <a class="text-button" href="/api/protocol/proposal-guide" target="_blank" rel="noopener">Full guide for people and agents ↗</a>
@@ -942,7 +961,7 @@
               <legend>Checks performed</legend>
               <label class="proposal-check"><input type="checkbox" data-proposal-check="specification_complete"> Algorithms are reproducible; distributions, encodings, validation rules, scoped security guarantee and its assumptions are explicit</label>
               <label class="proposal-check"><input type="checkbox" data-proposal-check="correctness"> Correctness claim of failure at most 2⁻¹²⁸, parameter coverage and assumptions reviewed; unproved steps and known objections assessed</label>
-              <label class="proposal-check"><input type="checkbox" data-proposal-check="tier_design"> Default progression, faithful configurations, resource costs, the declared correctness envelope, endpoint evidence or provisional status, and useful intermediate stages reviewed</label>
+              <label class="proposal-check"><input type="checkbox" data-proposal-check="tier_design"> Default progression, faithful configurations, resource costs, the declared correctness envelope, endpoint evidence or provisional status, and useful intermediate challenge levels reviewed</label>
               <label class="proposal-check"><input type="checkbox" data-proposal-check="parameter_selection"> Parameter selection objective, constraints, security model, candidate comparisons and tradeoffs reviewed</label>
               <label class="proposal-check"><input type="checkbox" data-proposal-check="implementation_conformance"> Implementation conforms to the specification</label>
               <label class="proposal-check"><input type="checkbox" data-proposal-check="input_resource_safety"> Input validation and resource limits reviewed</label>
@@ -1023,6 +1042,24 @@
       <div class="dialog-top"><h2 id="challenge-start-title">Want a guide?</h2><button class="icon-button" type="button" data-close aria-label="Close challenge choices">×</button></div>
       <p id="challenge-start-description">A little help, or straight to the challenge.</p>
       <div class="challenge-start-choices"><button id="challenge-start-guided" class="button button-primary" type="button">Guide me</button><button id="challenge-start-own" class="text-button" type="button">Jump in <span class="action-arrow" aria-hidden="true">→</span></button></div>
+    </dialog>
+    <div id="home-bounty-tooltip" class="home-context-tooltip" role="tooltip" hidden>Bounties are open research tasks with a points reward, such as improving a scheme or reproducing a result. A numerical challenge is a recovery puzzle: find a shared secret from fixed public inputs.</div>
+    <div id="challenge-celebration" class="challenge-celebration" role="status" hidden></div>
+    <dialog id="review-alert-dialog" aria-labelledby="review-alert-title"><div class="dialog-top"><h2 id="review-alert-title">Review alerts</h2><button type="button" class="icon-button" data-close aria-label="Close review alerts">×</button></div><div id="review-alert-list"></div></dialog>
+    <dialog id="getting-started-dialog" class="intent-dialog" aria-labelledby="getting-started-title">
+      <div class="dialog-top"><h2 id="getting-started-title">What would you like to do?</h2><button class="icon-button" type="button" data-close aria-label="Close Getting started">×</button></div>
+      <p>Start with a quick challenge, or bring your own idea.</p>
+      <div id="getting-started-intents" class="intent-choices">
+        <button class="intent-choice is-recommended" type="button" data-start-intent="challenge"><strong>Try a challenge <span>Recommended</span></strong><small>Recover a secret with your AI agent.</small></button>
+        <button class="intent-choice" type="button" data-start-intent="scheme"><strong>Have a new scheme?</strong><small>Turn your construction into a challenge.</small></button>
+        <button class="intent-choice" type="button" data-start-intent="idea"><strong>Have an idea or problem?</strong><small>Share a research idea or propose a bounty.</small></button>
+      </div>
+      <div id="getting-started-research" class="intent-choices" hidden>
+        <button class="intent-choice" type="button" data-start-intent="note"><strong>Share an idea</strong><small>An assumption, question or research direction.</small></button>
+        <button class="intent-choice" type="button" data-start-intent="propose-bounty"><strong>Propose a bounty</strong><small>Ask the community to tackle a problem.</small></button>
+        <button class="text-button" type="button" data-start-intent="bounties">Browse bounties →</button>
+        <button class="text-button" id="getting-started-back" type="button">Back to all paths</button>
+      </div>
     </dialog>
     <dialog id="auth-dialog" aria-labelledby="auth-title">
       <div class="dialog-top">
@@ -1340,7 +1377,7 @@
         <section class="points-help-item" aria-labelledby="points-help-records">
           <div class="points-help-item-heading"><h3 id="points-help-records">Record breakthroughs</h3><strong class="points-help-value">100 points</strong></div>
           <p>Each advance beyond an eligible scheme’s previous recovery frontier earns 100 points. Further advances by the same person count again. This rule is provisional.</p>
-          <p>Repeats and ordinary personal progress earn no points. A jump across several stages counts as one advance. A correct recovery of a release marked Not scored earns 0 points and stays in your records.</p>
+          <p>Repeats and ordinary personal progress earn no points. A jump across several challenge levels counts as one advance. A correct recovery of a release marked Not scored earns 0 points and stays in your records.</p>
         </section>
         <section class="points-help-item" aria-labelledby="points-help-schemes">
           <div class="points-help-item-heading"><h3 id="points-help-schemes">Admitted schemes</h3><strong class="points-help-value">2,000 points</strong></div>

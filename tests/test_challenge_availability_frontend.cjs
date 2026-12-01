@@ -4,7 +4,7 @@ const {createApp, flush} = require('./frontend-dom.cjs');
 const user = {id:'alice',handle:'alice'};
 const yes = {admitted:true,reason:null}, no = {admitted:false,reason:'release_not_admitted'};
 const profiles = ['level-1','level-2'].map((id,index)=>({id,instance_size:index+1,parameter_bits:index+1,stage_number:index+1,
-  stage_label:'Stage '+(index+1),shared_secret_bytes:32,encoding:{shared_secret_bytes:32},parameters:{},correctness:{}}));
+  stage_label:'Challenge level '+(index+1),shared_secret_bytes:32,encoding:{shared_secret_bytes:32},parameters:{},correctness:{}}));
 const release = admission => ({id:'fixture',version:'2',name:'Fixture KEM',profiles,protocol:{construction:'Fixture'},
   next_profile_id:'level-1',size_parameter:{meaning:'Fixture'},generation_admission:admission});
 const route = (view='leaderboard',profile='level-1',version='2')=>`#challenge/fixture/${version}?profile=${profile}&view=${view}`;

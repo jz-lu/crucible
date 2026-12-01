@@ -14,7 +14,7 @@ const scheme = {
   size_parameter: {meaning: 'Fixture'}, protocol: {},
   profile_metrics: {'tier-1': {public_key_bytes: 10}, 'tier-2': {public_key_bytes: 20}, 'tier-3': {public_key_bytes: 30}}
 };
-const route = (tier = 1, view = 'leaderboard') => `#challenge/fixture/1?profile=tier-${tier}&view=${view}`;
+const route = (tier = 1, view = 'challenge') => `#challenge/fixture/1?profile=tier-${tier}&view=${view}`;
 const participant = (points = 0) => ({handle: 'alice', points, rank: 1,
   score_breakdown: {progress: points, early_recovery: 0, scheme_contributions: 0},
   accepted_proposal_count: 0, records: [], first_records: [], recent_recoveries: []});
@@ -36,7 +36,7 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
   await test('fresh catalogue objects do not disable an existing Take on this level action', async () => {
     const app = await createApp({schemes: [scheme], hash: route(), responder: (url, options, envelope) =>
       url.pathname === '/api/schemes' ? envelope({schemes: clone([scheme])}) : undefined});
-    const action = app.$('.tier-record-challenge');
+    const action = app.$('#issue-button');
     await app.sandbox.synchronizeSession();
     assert.equal(action.isConnected, true, 'Unchanged records are not rebuilt in the background');
     action.click(); await flush();
@@ -62,9 +62,9 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     assert.deepEqual(app.requests.slice(start).map(request => request.url.pathname), ['/api/session', '/api/me/points', '/api/schemes']);
     await app.navigate(route(1, 'protocol'));
     assert.equal(app.$('#overview-construction').open, true);
-    assert.match(app.$('#overview-stage-label').textContent, /Stage 1/);
+    assert.match(app.$('#overview-stage-label').textContent, /Challenge level 1/);
     await app.navigate(route(2, 'protocol'));
-    assert.match(app.$('#overview-stage-label').textContent, /Stage 2/);
+    assert.match(app.$('#overview-stage-label').textContent, /Challenge level 2/);
   });
 
   await test('an external recovery updates the visible unsolved record once, without writes', async () => {
@@ -101,10 +101,10 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     await app.sandbox.synchronizeSession(); await flush();
     assert.equal(leaderboardReads(app), 2);
     assert.equal(app.$('.tier-winner-name').textContent, 'bob');
-    assert.equal(app.$('.leaderboard-credit').textContent, 'Via Stage 3');
+    assert.equal(app.$('.leaderboard-credit').textContent, 'Via Challenge level 3');
   });
 
-  await test('exact stages and named parameter sets ignore other profiles and observe their own recovery metadata', async () => {
+  await test('exact challenge levels and named parameter sets ignore other profiles and observe their own recovery metadata', async () => {
     for (const policy of [{record_inheritance: false}, {selection_kind: 'parameter-set'}]) {
       let current = {...clone(scheme), ...policy}, entries = [];
       const app = await createApp({schemes: [current], hash: route(), responder: (url, options, envelope) => {
@@ -128,7 +128,7 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     }
   });
 
-  await test('unrelated catalogue changes and hidden record tabs do not request a leaderboard', async () => {
+  await test('unrelated metadata avoids record reads while the inline challenge record stays current', async () => {
     let current = clone(scheme), other = {...clone(scheme), id: 'other'};
     const app = await createApp({schemes: [current, other], hash: route(), responder: (url, options, envelope) => {
       if (url.pathname === '/api/schemes') return envelope({schemes: clone([current, other])});
@@ -141,7 +141,7 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
       current = recover(current, view === 'protocol' ? 1 : 2);
       const reads = leaderboardReads(app);
       await app.sandbox.synchronizeSession(); await flush();
-      assert.equal(leaderboardReads(app), reads);
+      assert.equal(leaderboardReads(app), reads + (view === 'challenge' ? 1 : 0));
     }
     await app.navigate(route());
     app.document.hidden = true; current = recover(current, 3);
@@ -214,7 +214,7 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     newer.resolve(app.envelope({entries: [record(2, 1, 'carol')]})); await flush();
     older.resolve(app.envelope({entries: [record()]})); await flush();
     assert.equal(app.$('.tier-winner-name').textContent, 'carol');
-    assert.equal(app.$('.leaderboard-credit').textContent, 'Via Stage 2');
+    assert.equal(app.$('.leaderboard-credit').textContent, 'Via Challenge level 2');
     const reads = leaderboardReads(app);
     await app.sandbox.synchronizeSession(); await flush();
     assert.equal(leaderboardReads(app), reads);

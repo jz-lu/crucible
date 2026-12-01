@@ -1,5 +1,17 @@
 CRUCIBLE — LIVE PARTICIPATION GUIDES
 
+Current main journey — 1 December follow-up
+The landing-page Getting started chooser offers a recommended quick challenge,
+a scheme proposal note, or another idea/research task. The eight-step challenge
+path in docs/getting-started-tour-draft.txt includes brief Crucible and scheme
+introductions, highlights the actual scheme list and copy button, and automatically
+advances on a server-recorded answer. Accepted recoveries get a brief celebration
+and the real Broken by record. Detailed explanations remain in page help; Home
+exposes simple feature links and bounty context immediately. The older challenge-coach and
+historical layouts below are compatibility/background notes, not the current
+main itinerary. The exact-instance agent request now explicitly authorizes
+local solving and one result submission, continuing to the server receipt.
+
 The signed-in home displays the animated “Find new cryptography.” tagline
 and the shared Schemes / Bounties / Notes / About us navigation.
 New to Crucible? Start with a guided challenge. is one clickable intro line;
@@ -21,7 +33,7 @@ glow or dots on the text and a small corresponding region of the featured panel.
 Home never displays a participation prompt or a Return to your challenge arrow.
 A saved presentation is discarded on a Home refresh. Workspace refreshes can
 still resume the guide on its current page. Get started opens the Schemes list,
-then follows the normal overview and stage selection before offering Begin
+then follows the normal overview and challenge level selection before offering Begin
 challenge. No introductory navigation issues an instance. Product labels use no course number or introductory guide name. Every Get started
 click creates a fresh presentation at step one, even after a Home refresh or a
 partial/completed walkthrough. An owned instance is preserved; it never selects
@@ -35,7 +47,7 @@ independent of the weekly frontier. It follows five explicit steps:
    language, then open a real scheme from the list.
 2. Overview: explain a shared secret, the resource graphs and the reasoning
    behind Security and Correctness; then open the challenges.
-3. Stage: explain settings and the within-scheme scale; let the user choose.
+3. Challenge level: explain settings and the within-scheme scale; let the user choose.
 4. Instance: explain public inputs, the hidden secret and the hourly deadline;
    explicitly request the instance (or reuse the existing owned one).
 5. Agent: explain what the copied prompt asks the agent to do and the browser
@@ -229,7 +241,7 @@ Notes and activity pagination also start at the top. Explicit form-field focus
 and scrolling inside a dialog remain available while completing a submission.
 
 Guide outlines follow actual controls with five pixels of breathing room. Scheme
-links no longer highlight a full table row; stage guides use the selector, not
+links no longer highlight a full table row; challenge level guides use the selector, not
 the whole parameter column. Heading highlights measure text rather than empty
 column width. SVG map nodes use their drawn card, not outlying badges. Native
 corner radii, including percentages and SVG scaling, are retained. A mask
@@ -294,8 +306,8 @@ A scheme is a cryptographic construction; a challenge provides inputs for
 one test at a chosen level. The feature map, scheme challenge action and guide
 copy make this explicit. Weekly cards label the construction Scheme and separate Your best from Record. The bar represents owned verified progress and marks the community record. The record reward explanation appears only on badge hover/focus.
 Named parameter sets retain their actual names. Displayed progression copy,
-charts, controls, help and profiles use level; wire fields, IDs, CLI options and
-immutable authored source evidence retain their contracts. Server Stage labels
+charts, controls, help and profiles use challenge level; wire fields, IDs and
+immutable authored source evidence retain their contracts. Legacy server Stage labels
 are normalized for display without changing their metadata.
 
 All features reuses the exact money-bag and target SVGs from Home. The scoring

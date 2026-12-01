@@ -3102,6 +3102,7 @@
       const r = latest?.content, initialType = proposal ? 'scheme-proposal' : noteType(r);
       const locLinks = editorLocLinks(r);
       const container = openDialog(note ? 'Revise note' : initialType === 'scheme-proposal' ? 'New proposal note' : 'New private note');
+      if (!note && initialType === 'scheme-proposal') container.append(el('p','nb-scheme-entry-path','Start with your construction and the reasoning behind it. You can save an idea without a complete specification. To become a numerical challenge, it will need an executable specification, scheme review and trusted implementation; publishing the note shares the idea for discussion.'));
       container.append(el('p', 'nb-hint', 'Saved to your account as a private revision.'));
       const form = el('form', 'nb-form'), error = el('p', 'nb-error'); error.setAttribute('role', 'alert'); const controls = {};
       const type = field('Scheme proposal', 'scheme-proposal', '', {type:'checkbox'});
@@ -3119,7 +3120,7 @@
         add('Summary', 'claim', r?.claim, {required:false,rows:2,max:20000,placeholder:'An optional short overview.'}),
         add('Conditions & scope', 'conditions', r?.conditions, {required:false,rows:3,max:20000,placeholder:'Assumptions and limits that readers should see upfront, if helpful.'}));
       context.open = Boolean(r?.claim?.trim() || r?.conditions?.trim());
-      if (reviewOnly || readerTools) form.append(context);
+      form.append(context);
       const readableSections = readableSectionEditor(r?.sections?.map(section => ({...section, body:locLinks.compact(section.body)})));
       if (hasSeparateExplanation) form.append(readableSections.section);
       const statementEditor = (reviewOnly || readerTools) ? window.CrucibleStatementWorkflow?.editor(r, field, hasSeparateExplanation ? null : id => {
@@ -3141,8 +3142,8 @@
       const tagPicker = noteTagPicker(r?.tags || (initialType === 'scheme-proposal' ? ['scheme-description', 'proposal'] : []), () => syncAuthorship()); controls.tags = tagPicker.stored;
       const evidence = el('details', 'nb-details nb-evidence-editor'); evidence.append(el('summary', '', 'Evidence description'), add('Description', 'kind', r?.kind ?? (initialType === 'scheme-proposal' ? 'Unreviewed construction' : ''), {max:100,placeholder:'e.g. Proof sketch, experiment, or open question'}));
       if (r?.kind) evidence.open = true;
-      form.append(tagPicker.wrap);
-      if (reviewOnly || readerTools) form.append(evidence);
+      tagPicker.wrap.setAttribute('data-guide-field','tags'); form.append(tagPicker.wrap);
+      form.append(evidence);
       const authorship = field('Authorship', 'authorship', '', {options:[
         {value:'',label:'Not specified'}, {value:'human-written',label:'Human'}, {value:'ai-written',label:'AI'}, {value:'human-ai-hybrid',label:'Hybrid'}]});
       const tagValues = () => JSON.parse(controls.tags.value);
@@ -3159,7 +3160,7 @@
       const citations = citationEditor(r?.references);
       form.guideValidation = () => citations.validate();
       if (sourceReference) citations.loadIfEmpty([sourceReference]);
-      form.append(citations.section);
+      citations.section.setAttribute('data-guide-field','references'); form.append(citations.section);
       let specification = r?.extensions?.kem_specification, attachmentChanged = false, reading = false, fileToken = 0;
       const attachment = el('details', 'nb-details nb-specification'); attachment.open = true;
       const attachmentTitle = el('summary', '', 'Scheme specification'), requiredMark = el('span', 'nb-required-marker', ' *');

@@ -23,6 +23,7 @@ from sqlalchemy import Boolean, Float, ForeignKey, Index, Integer, JSON, LargeBi
 from sqlalchemy.orm import Mapped, aliased, load_only, mapped_column
 
 from .db import Base, User
+from . import review_notifications
 from . import notebook_limits
 from . import notebook_locs
 from . import notebook_section_refs
@@ -1513,7 +1514,13 @@ def register_routes(app, db, settings, clock, user_for, throttle):
             note = owned(session, user, str(note_id))
             revision = session.scalar(select(NotebookRevision).where(NotebookRevision.note_id == note.id,
                 NotebookRevision.revision == body.revision))
-            return proposal_notes.submit_note(session, user, note, revision, body, clock())
+            result = proposal_notes.submit_note(session, user, note, revision, body, clock())
+            if isinstance(result, dict) and result.get("proposal"):
+                proposal = result["proposal"]
+                review_notifications.enqueue(session, settings, kind="scheme",
+                    event_key="scheme:"+proposal["id"]+":"+str(proposal["revision"]),
+                    route="#reviews?section=proposals&proposal="+proposal["id"], author_id=user.id, now=clock())
+            return result
 
     @app.get("/api/notebook/export")
     def export_notebook(request: Request, note_id: UUID | None = Query(default=None), download: bool = False):
@@ -1728,6 +1735,9 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                     if job.status == 'cancelled':
                         job.status, job.available_at, job.finished_at, job.error_code = 'queued', clock(), None, None
                 session.flush()
+                review_notifications.enqueue(session, settings, kind="publication",
+                    event_key="publication:"+existing.id+":"+str(body.idempotency_key),
+                    route="#reviews?section=flagged", author_id=user.id, now=clock())
                 return result(existing)
             publication = NotebookPublication(id=str(uuid4()), revision_id=target.id, author_id=user.id,
                 requested_at=clock(), idempotency_key=str(body.idempotency_key), request_sha256=commitment,
@@ -1737,6 +1747,8 @@ def register_routes(app, db, settings, clock, user_for, throttle):
             if screening_policy is not None:
                 from .publication_screening_jobs import enqueue
                 enqueue(session, publication, policy=screening_policy, now=clock())
+            review_notifications.enqueue(session, settings, kind="publication", event_key="publication:"+publication.id,
+                route="#reviews?section=flagged", author_id=user.id, now=clock())
             return result(publication)
 
     def publication_queue_summaries(session, user, rows):

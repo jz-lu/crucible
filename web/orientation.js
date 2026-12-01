@@ -25,7 +25,7 @@
     const svg = document.createElementNS('http://www.w3.org/2000/svg','svg'), path = document.createElementNS('http://www.w3.org/2000/svg','path');
     svg.setAttribute('viewBox','0 0 24 24'); svg.setAttribute('data-icon',kind); svg.setAttribute('class','orientation-feature-icon'); svg.setAttribute('aria-hidden','true'); path.setAttribute('d',paths[kind] || paths.schemes); svg.append(path); return svg;
   }
-  function create({launcher,context,navigate,steps,presentation,overview,journey,pageKey = route => route,syncRoute,actions = {},isHome = () => false,allowedRoute = route => routes.has(route),getStarted,onStart = () => {},onStop = () => {}}) {
+  function create({launcher,context,navigate,steps,presentation,overview,overviewIntro,journey,pageKey = route => route,syncRoute,actions = {},isHome = () => false,allowedRoute = route => routes.has(route),getStarted,onStart = () => {},onStop = () => {}}) {
     let active = false, minimized = false, identity = null, itinerary = [], index = 0, expectedRoute = null;
     let dialog, card, overlay, progress, sectionMenu, sectionSelect, title, body, back, next, hide, close, begin, points;
     let journeySections = null, journeyJump = null, journeyProgress = null;
@@ -43,7 +43,7 @@
       resizeObserver?.disconnect(); resizeObserver = null;
       targetObserver?.disconnect(); targetObserver = null;
       if (deadline !== null) window.clearTimeout(deadline); deadline = null;
-      target?.classList.remove('orientation-target'); target = null;
+      target?.classList.remove('orientation-target','guide-control-nudge'); target = null;
     }
     function restoreFocus() {
       const destination = visible(launcher) ? launcher : Array.from(document.querySelectorAll('h1,h2')).find(visible);
@@ -105,6 +105,7 @@
     function place(event) {
       if (!checkContext()) return;
       if (mode === 'overview' && !minimized) { overlay.setAttribute('hidden',''); return; }
+      if (!minimized && followingJourney && itinerary[index]?.autoAdvance?.()) { advanceStep(); return; }
       if (!minimized) { renderBody(); renderNavigation(); }
       const viewport = window.visualViewport;
       const size = [window.innerWidth,window.innerHeight,viewport?.width,viewport?.height,viewport?.scale].join(':');
@@ -139,8 +140,9 @@
     }
     function validSteps(proposed) {
       if (!Array.isArray(proposed) || !proposed.length || proposed.some(step => !allowedRoute(step?.route) || step.target !== null && (typeof step.target !== 'string' || !step.target) || typeof step.title !== 'string' || !['string','function'].includes(typeof step.body) ||
-        ['fallback','root','reveal','extraTarget','watch','nextLabel','waitLabel','waitAction'].some(key => step[key] !== undefined && typeof step[key] !== 'string') ||
-        ['follow','nextSteps','ready'].some(key => step[key] !== undefined && typeof step[key] !== 'function'))) return false;
+        ['fallback','root','reveal','extraTarget','watch','nextLabel','waitAction'].some(key => step[key] !== undefined && typeof step[key] !== 'string') ||
+        step.waitLabel !== undefined && !['string','function'].includes(typeof step.waitLabel) ||
+        ['follow','nextSteps','ready','autoAdvance','onAdvance'].some(key => step[key] !== undefined && typeof step[key] !== 'function'))) return false;
       try { for (const step of proposed) for (const key of ['target','fallback','root','reveal','interaction','extraTarget','watch','waitAction']) if (step[key]) document.querySelector(step[key]); } catch (_) { return false; }
       return true;
     }
@@ -151,13 +153,15 @@
       const step = itinerary[index];
       const waiting = followingJourney && step.ready && !step.ready();
       const action = waiting && waitingAction(step);
-      next.disabled = Boolean(followingJourney && step.follow || waiting && (!action || action.disabled));
-      const label = followingJourney && step.follow ? 'Choose a scheme' : waiting ? action?.getAttribute('aria-busy') === 'true' ? 'Preparing…' : step.waitLabel || 'Next' :
+      const waitLabel = typeof step.waitLabel === 'function' ? step.waitLabel() : step.waitLabel;
+      next.disabled = Boolean(followingJourney && step.follow && !step.nextSteps || waiting && (!action || action.disabled));
+      const label = followingJourney && step.follow && !step.nextSteps ? 'Choose a scheme' : waiting ? action?.getAttribute('aria-busy') === 'true' ? waitLabel === 'Generate a challenge' ? 'Preparing…' : 'Checking…' : waitLabel || action?.textContent || 'Waiting…' :
         followingJourney && step.nextSteps ? step.nextLabel || 'Next' : index === itinerary.length-1 ? 'Finish' : 'Next';
       if (next.textContent !== label) next.textContent = label;
     }
     function renderBody() {
       const source = itinerary[index]?.body, text = typeof source === 'function' ? source() : source;
+      const destinations = Object.entries(itinerary[index]?.destinations || {}).filter(([,route]) => allowedRoute(route));
       const links = Object.entries(itinerary[index]?.links || {}).map(([label,selector]) => [label,Array.from(document.querySelectorAll(selector)).find(element => visible(element) && (element.getAttribute('href') || ['SUMMARY','BUTTON'].includes(element.tagName)))]);
       const signature = JSON.stringify([text,links.map(([label,element]) => [label,element?.getAttribute('href'),element?.tagName])]);
       if (typeof text !== 'string' || signature === renderedBody) return;
@@ -167,7 +171,15 @@
         const line = node('p','');
         for (const part of paragraph.split(/(\*\*[^*]+\*\*)/g)) {
           if (!part.startsWith('**') || !part.endsWith('**')) { line.append(part); continue; }
-          const label = part.slice(2,-2), control = links.find(([text]) => text === label)?.[1];
+          const label = part.slice(2,-2), control = links.find(([text]) => text === label)?.[1], destination = destinations.find(([text]) => text === label)?.[1];
+          if (destination) {
+            const link = node('a','orientation-inline-link',label); link.href = destination;
+            link.addEventListener('click',event => {
+              if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+              event.preventDefault(); if (checkContext()) { stop(false,'complete'); navigate(destination); }
+            });
+            line.append(link); continue;
+          }
           if (!control) { line.append(node('strong','',label)); continue; }
           const href = control.getAttribute('href'), link = node(href ? 'a' : 'button','orientation-inline-link',label);
           if (href) link.href = href; else link.type = 'button';
@@ -177,7 +189,7 @@
             if (checkContext() && visible(control)) {
               // Leave room for the actual agent prompt; Continue guide keeps
               // the reader's place without initiating an agent connection.
-              if (!href) setMinimized(true);
+              if (!href && itinerary[index]?.minimizeOnAction !== false) setMinimized(true);
               control.click();
             }
           });
@@ -208,6 +220,8 @@
       card.classList.add('is-overview');
       for (const property of ['left','top','width','maxHeight']) card.style[property] = '';
       progress.textContent = 'Overview'; sectionMenu.hidden = true; title.textContent = 'Explore Crucible'; body.replaceChildren();
+      const introduction = overviewIntro?.();
+      if (typeof introduction === 'string') body.append(node('p','orientation-intro',introduction));
       const list = node('div','orientation-features');
       for (const feature of features) {
         const choice = node('button','orientation-feature'+(feature.featured ? ' is-featured' : '')+(feature.action === 'points' ? ' orientation-points' : '')); choice.type = 'button';
@@ -217,6 +231,7 @@
         choice.addEventListener('click',() => {
           if (!checkContext()) return;
           if (feature.action) { stop(false,'action'); actions[feature.action](); return; }
+          if (feature.direct) { stop(false,'complete'); navigate(feature.route); return; }
           const proposed = steps(feature.route); if (!validSteps(proposed)) return;
           itinerary = proposed.map(step => ({...step})); showStep(0);
         });
@@ -241,7 +256,8 @@
         const scope = step.root ? Array.from(document.querySelectorAll(step.root)).find(host => host.shadowRoot && visible(host))?.shadowRoot : document;
         const candidate = (step.target && Array.from(scope?.querySelectorAll(step.target) || []).find(visible)) || (step.fallback && Array.from(document.querySelectorAll(step.fallback)).find(visible)) || null;
         if (target !== candidate) {
-          target?.classList.remove('orientation-target'); target = candidate || null; target?.classList.add('orientation-target');
+          target?.classList.remove('orientation-target','guide-control-nudge'); target = candidate || null; target?.classList.add('orientation-target');
+          if (step.nudge) target?.classList.add('guide-control-nudge');
           placement = {}; viewportSize = null;
           resizeObserver?.disconnect(); resizeObserver?.observe(card);
           if (target) resizeObserver?.observe(presentation.anchor?.(target) || target);
@@ -338,6 +354,16 @@
       if (step.reveal) for (const element of document.querySelectorAll(step.reveal)) if (element.tagName === 'DETAILS') element.open = true;
       watchTarget(); title.focus({preventScroll:true});
     }
+    function advanceStep() {
+      if (!checkContext()) return;
+      const step = itinerary[index];
+      step.onAdvance?.(itinerary[index+1]);
+      if (followingJourney && step.nextSteps) {
+        const continuation = step.nextSteps(step); if (!validSteps(continuation)) return;
+        itinerary.splice(index+1,itinerary.length,...continuation.map(step => ({...step}))); journeyTotal = Math.max(journeyPlannedTotal,itinerary.length);
+      }
+      if (index+1 < itinerary.length) showStep(index+1); else stop(true,'complete');
+    }
     function start(asJourney = false) {
       if (active) return minimized ? setMinimized(false) : false;
       if (Array.from(document.querySelectorAll('dialog')).some(element => element.open)) return false;
@@ -378,11 +404,7 @@
           if (action && !action.disabled) action.click();
           renderNavigation(); return;
         }
-        if (followingJourney && itinerary[index].nextSteps) {
-          const continuation = itinerary[index].nextSteps(itinerary[index]); if (!validSteps(continuation)) return;
-          itinerary.splice(index+1,itinerary.length,...continuation.map(step => ({...step}))); journeyTotal = itinerary.length;
-        }
-        if (index+1 < itinerary.length) showStep(index+1); else stop(true,'complete');
+        advanceStep();
       });
       hide.addEventListener('click',() => setMinimized(!minimized)); close.addEventListener('click',event => { event.stopPropagation(); cancel(); });
       dialog.addEventListener('cancel',event => { event.preventDefault(); setMinimized(true); });
@@ -400,7 +422,7 @@
       expectedRoute = window.location.hash;
       if (showDirectory) showOverview(); else showStep(0); return active;
     }
-    return Object.freeze({start:() => start(),startJourney:() => start(true),cancel,checkContext,minimize:() => setMinimized(true)});
+    return Object.freeze({restart:() => { if (active) stop(false,'action'); return start(); },start:() => start(),startJourney:() => start(true),cancel,checkContext,refresh:place,minimize:() => setMinimized(true)});
   }
   window.CrucibleOrientation = Object.freeze({create});
 })();

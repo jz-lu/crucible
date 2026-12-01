@@ -122,8 +122,8 @@ let passed=0;async function test(name,fn){await fn();console.log('PASS '+name);p
  await test('ordinary authoring requires title and prose, not a prescribed outline',async()=>{
   let saved;const app=await boot({respond:(url,body)=>url==='/api/notebook/notes'&&body?(saved=body,{note:note({content:body.content})}):undefined});
   app.q('new').click();const dialog=app.q('dialog-body');
-  assert.equal(dialog.querySelector('.nb-writing-context'),null);
-  assert.equal(dialog.querySelector('[name="claim"]'),null);assert.equal(dialog.querySelector('[name="conditions"]'),null);
+  const optional=dialog.querySelector('.nb-writing-context');assert.ok(optional);assert.equal(optional.open,false);
+  for(const name of ['claim','conditions']){const field=dialog.querySelector('[name="'+name+'"]');assert.ok(field);assert.notEqual(field.required,true);}
   assert.equal(dialog.querySelector('[name="title"]').required,true);assert.equal(dialog.querySelector('[name="body"]').required,true);
   dialog.querySelector('[name="authorship"]').value='human-written';dialog.querySelector('[name="authorship"]').dispatchEvent({type:'change'});
   dialog.querySelector('[name="title"]').value='A short question';dialog.querySelector('[name="body"]').value='Could this family admit a different reduction?';

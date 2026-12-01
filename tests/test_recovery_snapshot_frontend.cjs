@@ -32,13 +32,13 @@ function projected(release, responder) {
 let passed=0;
 async function test(name,fn){await fn();passed++;console.log('PASS '+name);}
 (async()=>{
-  await test('complete snapshot paints solved and unsolved stages immediately without per-stage reads',async()=>{
+  await test('complete snapshot paints solved and unsolved challenge levels immediately without per-stage reads',async()=>{
     const app=await createApp({schemes:[scheme()],user,hash:route(1)});
     assert.equal(app.$('#leaderboard-title').textContent,'Broken by');
-    assert.match(app.$('#leaderboard-content').textContent,/bob.*Via Stage 2.*Exact fixture method/);
+    assert.match(app.$('#leaderboard-content').textContent,/bob.*Via Challenge level 2.*Exact fixture method/);
     await app.navigate(route(2));
     assert.equal(app.$('#leaderboard-title').textContent,'Broken by');
-    assert.doesNotMatch(app.$('#leaderboard-content').textContent,/Via Stage/);
+    assert.doesNotMatch(app.$('#leaderboard-content').textContent,/Via Challenge level/);
     await app.navigate(route(3)); assert.equal(app.$('#leaderboard-title').textContent,'Unsolved');
     await app.navigate(route(1)); assert.equal(reads(app,'/api/leaderboard').length,0);
     assert.equal(app.requests.some(r=>r.url.pathname.startsWith('/api/submissions/')),false);
@@ -132,13 +132,13 @@ async function test(name,fn){await fn();passed++;console.log('PASS '+name);}
     await vm.runInContext('refreshRecoveryViews()',app.sandbox);await flush();
     assert.equal(reads(app,'/api/leaderboard').length,1);
   });
-  await test('a replaced winner transfers removed result focus to the stable Record tab during refresh',async()=>{
+  await test('a replaced winner transfers removed result focus to the stable refresh button',async()=>{
     const held=deferred(),app=await projected(scheme(),url=>url.searchParams.has('progress_only')?held.promise:undefined);
     result(app).focus();const task=vm.runInContext('refreshLeaderboard()',app.sandbox);await flush();
     const fresh=scheme();fresh.recovery_summary.profiles['level-1'].winner=null;
     held.resolve(app.envelope(progress(fresh)));await task;await flush();
     assert.equal(app.$('#leaderboard-title').textContent,'Unsolved');
-    assert.equal(app.document.activeElement,app.$('#tab-leaderboard'));
+    assert.equal(app.document.activeElement,app.$('#refresh-leaderboard'));
   });
   await test('refreshing an open result dialog rebinds its return target without moving dialog focus',async()=>{
     const held=deferred(),app=await projected(scheme(),(url,options,envelope)=>{

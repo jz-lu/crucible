@@ -218,7 +218,7 @@ def test_production_release_allowlist_is_separate_from_membership(private_app):
     headers={'Origin':'http://testserver','X-CSRF-Token':mac(settings.secret,'csrf-v1',raw.encode())}
     allowed=client.post('/api/challenges',json={'profile_id':'dh-v7-tier-1'},headers=headers)
     assert allowed.status_code==200,allowed.text
-    denied=client.post('/api/challenges',json={'profile_id':'rsa-v4-tier-1'},headers=headers)
+    denied=client.post('/api/challenges',json={'scheme_id':'rsa-kem','scheme_version':'4','profile_id':'rsa-v4-tier-1'},headers=headers)
     assert denied.status_code==409
     client.close()
     hosted.state.db.engine.dispose()

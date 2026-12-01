@@ -7,6 +7,8 @@ allowance wallets are locked in account-ID order for multi-account refunds.
 from typing import Literal
 from uuid import UUID, uuid4
 
+from . import review_notifications
+
 from fastapi import HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import and_, func, or_, select
@@ -383,6 +385,10 @@ def register_routes(app, db, settings, clock, user_for, throttle):
             task, effect = apply(session, user, task, now)
             session.flush()
             effect = {'action': action, 'task_id': task.id, 'version': task.version, 'created_at': now, **effect}
+            if action in ('request_admission', 'submit'):
+                review_notifications.enqueue(session, settings, kind='bounty' if action == 'request_admission' else 'bounty_solution',
+                    event_key='bounty:'+task.id+':'+action+':'+str(task.version),
+                    route='#reviews?section=bounties&bounty='+task.id, author_id=user.id, now=now)
             session.add(BountyWriteReceipt(user_id=user.id, idempotency_key=str(body.idempotency_key),
                          request_sha256=commitment, task_id=task.id, effect=effect, created_at=now))
             session.flush()

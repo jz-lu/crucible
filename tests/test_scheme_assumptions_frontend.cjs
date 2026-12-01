@@ -253,7 +253,7 @@ process.once('beforeExit', () => {
     assert.equal(app.$('#overview-badge-security').textContent,'Reference only');
     assert.match(app.$('#overview-chart-security').textContent,/recorded values remain for reference/);
     const target=app.document.createElement('div');app.sandbox.rosterTestTarget=target;
-    vm.runInContext("renderPointSources(selectedScheme(), {id:'p1',label:'Stage 1',position:1,model:{id:'ram-fixture'}}, rosterTestTarget)",app.sandbox);
+    vm.runInContext("renderPointSources(selectedScheme(), {id:'p1',label:'Challenge level 1',position:1,model:{id:'ram-fixture'}}, rosterTestTarget)",app.sandbox);
     assert.match(target.textContent,/Reference only · no selected argument/);
     assert.equal(target.querySelectorAll('a').length,1);
     assert.equal(new URLSearchParams(target.querySelector('a').href.split('?')[1]).get('statement_target'),'scheme-fixture-attack');
@@ -325,7 +325,7 @@ process.once('beforeExit', () => {
     assert.equal(link.querySelectorAll('.assumption-formal-paragraph').length, 0);
     assert.equal(link.querySelector('.assumption-summary'), null);
     assert.deepEqual(calls, []);
-    assert.match(link.textContent, /Hardness assumption.*Used at stages 1–3/);
+    assert.match(link.textContent, /Hardness assumption.*Used at challenge levels 1–3/);
     assert.doesNotMatch(link.textContent, /older descriptive shortcut/);
     assert.equal(link.querySelector('img'), null);
     checkPin(link, pin('security'));

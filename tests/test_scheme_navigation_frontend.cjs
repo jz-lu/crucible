@@ -4,7 +4,7 @@ const {createApp, flush} = require('./frontend-dom.cjs');
 const user = {id: 'alice-id', handle: 'alice'};
 const active = (envelope, csrf = 'csrf', account = user) => envelope({user: account, csrf_token: csrf, access: {mode: 'beta', status: 'active', allowed: true}});
 const deferred = () => { let resolve, reject; const promise = new Promise((a, b) => { resolve = a; reject = b; }); return {promise, resolve, reject}; };
-const profile = {id: 'native-20', instance_size: 20, stage_number: 19, stage_label: 'Stage 19', shared_secret_bytes: 32,
+const profile = {id: 'native-20', instance_size: 20, stage_number: 19, stage_label: 'Challenge level 19', shared_secret_bytes: 32,
   encoding: {shared_secret_bytes: 32}, parameters: {exact: '9007199254740993'}, correctness: {kind: 'fixture', failure_bound: '0'}};
 const release = (id = 'a', version = '2', name = 'Scheme A') => ({id, version, name, profiles: [{...profile}],
   selection_kind: 'tier', record_inheritance: true, next_profile_id: profile.id, largest_recovered_profile_id: profile.id,
@@ -23,7 +23,7 @@ function navigation(revision = 'r1', values = [a, b]) {
 const detail = (full, revision = 'r1') => ({projection: 'release', catalogue_revision: revision, scheme: full, current_version: full.id === 'a' ? '2' : '1'});
 const queries = app => app.requests.filter(r => r.url.pathname === '/api/schemes').map(r => r.url.searchParams);
 const reads = (app, projection) => queries(app).filter(query => query.get('projection') === projection);
-const route = (full, view = 'leaderboard') => `#challenge/${full.id}/${full.version}?profile=${profile.id}&view=${view}`;
+const route = (full, view = 'challenge') => `#challenge/${full.id}/${full.version}?profile=${profile.id}&view=${view}`;
 function responder(extra) {
   return (url, options, envelope) => {
     const override = extra?.(url, options, envelope); if (override !== undefined) return override;
@@ -50,7 +50,7 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     assert.equal(reads(app, 'navigation').length, 1); assert.equal(reads(app, 'release').length, 0);
     gate.resolve(app.envelope(navigation())); await flush();
     assert.equal(app.$('#route-loading').hidden, true);
-    assert.match(app.$('#kem-catalogue').textContent, /Scheme AStage 19alice/);
+    assert.match(app.$('#kem-catalogue').textContent, /Scheme AChallenge level 19alice/);
     assert.equal(vm.runInContext('releaseDetails.size', app.sandbox), 0);
     assert.equal(vm.runInContext('state.schemes[0].profiles[0].parameters', app.sandbox), undefined);
   });
@@ -70,7 +70,8 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     assert.equal(app.$('#route-loading').getAttribute('aria-busy'), 'false');
     assert.equal(app.document.querySelector('#parameter-json'), null);
     assert.equal(vm.runInContext('selectedScheme().profiles[0].parameters.exact', app.sandbox), '9007199254740993');
-    assert.equal(app.requests.some(r => r.url.pathname === '/api/challenges'), false);
+    assert.equal(app.requests.some(r => r.url.pathname === '/api/challenges'), true);
+    assert.equal(app.requests.some(r => r.options.method === 'POST'),false);
   });
   await test('late details cannot reopen a page and revisits use the exact already-loaded release', async () => {
     const pending = deferred();
@@ -101,7 +102,7 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     const app = await createApp({hash: '#person/alice', responder: responder((url, options, envelope) => {
       if (url.pathname === '/api/people/alice') return envelope({person: {handle: 'alice', points: 0, first_records: [record], records: []}});
     })});
-    assert.equal(app.$('#first-records').querySelector('.milestone-result').textContent, 'Stage 19');
+    assert.equal(app.$('#first-records').querySelector('.milestone-result').textContent, 'Challenge level 19');
     assert.equal(reads(app, 'release').length, 0);
   });
   await test('session rotation evicts cached and pending details, and late old-session bytes cannot return', async () => {
@@ -183,7 +184,7 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
             public: {encoding: {shared_secret_bytes: 32}}}});
         }
       })});
-      app.$('.tier-record-challenge').click(); await flush();
+      app.$('#issue-button').click(); await flush();
       assert.equal(app.$('#auth-dialog').open, true);
       app.$('#auth-handle').value = 'alice'; app.$('#auth-password').value = 'synthetic test password';
       app.$('#auth-form').dispatchEvent({type: 'submit'}); await flush();

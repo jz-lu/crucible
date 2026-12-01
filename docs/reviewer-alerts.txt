@@ -1,0 +1,36 @@
+Reviewer alerts — local implementation, 1 December 2026
+
+New scheme submissions/revisions, research review requests, note publication
+requests, bounty proposals and bounty contributions create reviewer alerts in
+the same database transaction. Private draft saves do not. Only configured
+reviewers receive alerts; authors do not receive alerts for their own work.
+Replaying a submission does not create another alert.
+
+The account control displays an unread count. Opening Review alerts shows up
+to 50 entries, unread first, and marks only those entries seen. Seeing an alert
+does not resolve the review. Existing review pages retain all access checks.
+GET /api/reviewer/alerts and POST /api/reviewer/alerts/read are browser-only,
+reviewer-only member routes. Read acknowledgements require CSRF and bind the
+current recipient. No submitted research text is copied into an alert.
+
+Email uses the existing mail backend and each reviewer's verified mailbox.
+With SMTP configured, an app-owned background sender checks the outbox every
+10 seconds. Local development writes .eml files into the existing local inbox;
+it sends no external mail. Disabled delivery leaves the in-site alert available.
+Missing/unverified or suspended/revoked recipients are not emailed. A missing
+verified mailbox is retried later; no address is guessed from a GitHub handle.
+
+Delivery is asynchronous, with a 60-second claim lease and bounded retry/backoff.
+Mail errors cannot undo a submission. A stable Message-ID aids mailbox dedupe;
+as with ordinary SMTP outboxes, a crash after sending but before recording the
+receipt can cause a repeated email. Emails include only the submission type and
+an authenticated review link, not private evidence, titles or credentials.
+
+Migration 0039 adds review_alerts. It does not rewrite earlier submissions.
+The local preview was backed up and upgraded. Production rollout still needs
+the normal migration/release process and configured SMTP/verified reviewer
+mailboxes. This work does not deploy the site or send live reviewer email.
+
+Validation includes real bounty submission/replay, own-author exclusion,
+transaction rollback, recipient isolation, read acknowledgements, unavailable
+mail retries, verified-mailbox delivery and migration/model agreement.

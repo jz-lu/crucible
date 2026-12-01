@@ -1,27 +1,90 @@
 Crucible — Getting started tour draft
 Updated 1 December 2026
 
-Status
-Twenty-three steps are implemented in the local preview, from the landing page
-through scheme details, challenges, notes, proposals, bounties and the leaderboard. Getting started
-lets the participant choose any scheme and preserves their selected stage.
-Question-mark help reuses the explanations for the current page and finishes
-there. The step counter opens a section menu for jumping ahead or revisiting.
-The opening box also offers connecting an AI agent as an alternative to the
-guide. Home, About us and user profiles have no question-mark button or page tour.
+Status — current main guide
+Getting started first asks what the participant wants to do:
+- Try a quick challenge (recommended first).
+- Share a cryptographic scheme: open a proposal note, explain that an initial
+  idea can be saved privately, then developed into a specification for scheme
+  review and trusted implementation before becoming a numerical challenge.
+- Explore another idea or research task: start a research note or visit Bounties.
+Opening these paths performs no save, publication, proposal submission or spend.
 
-The wording below records the agreed draft. The implemented graph step describes
-the current reference attack bounds rather than claiming the best analyzed
-attack: the plotted evidence does not establish that claim. Its explanation
-adapts to the separate quantum operation units. Resource copy likewise refers
-to the plotted attack work; named parameter sets get an appropriate slider
-explanation. These small adaptations are ready for review with the tour.
+The challenge path has eight steps, restoring brief Crucible/scheme introductions
+while ending immediately after a server-recorded answer and one discovery hint.
+It does not chain the six scheme explanations, Notes, Bounties and Leaderboard
+into the required journey. Detailed explanations remain in question-mark page
+help. Home's question mark has four one-sentence feature links, directing readers
+to each page's guide and Getting started. Persistent feature links and a bounty
+info popup explain recovery puzzles versus open research tasks from the start.
+About us and profiles have no page tour. The question mark always starts the
+current page’s guide; a minimized Home directory cannot pull it back to Home.
+Overview, Challenge and Record share aligned headers, view navigation and level
+controls. A sticky New round in clock remains visible on these scheme pages,
+with a green top announcement when the shared hourly round changes.
 
-Validation
+1. Welcome to Crucible: develop cryptographic schemes and test their claims.
+2. What are cryptographic schemes? A short KEM/public-input recovery explanation.
+3. Choose a scheme: highlight the first scheme and enable Choose this scheme;
+   clicking another entry preserves that actual choice.
+4. Choose a challenge level: default low and use visual Start here / Record
+   markers. Keep arithmetic parameters inside the details disclosure.
+5. Generate your challenge: invoke the real page action once, only on a click.
+6. Copy the agent prompt: spotlight the actual inline copy button, with a finite
+   pulse respecting reduced motion. Or choose Download or submit for manual work.
+7. Submit your result: the manual path opens the real form; the agent path says
+   the agent should submit directly. A confirmed submission automatically advances
+   the guide, including externally submitted agent answers. Clipboard denial has selectable
+   text and explicit I copied it acknowledgement. Closed/unavailable instances
+   offer an honest ending without claiming a submission or issuing another one.
+8. Challenge accepted / Answer submitted: the guide presents the confirmed result
+   and confetti for an accepted key (no confetti with reduced motion), opening that
+   level's actual Broken by record. Outside the guide, a brief status banner appears and accepted answers also
+   open their exact level’s record.
+   An incorrect key receives its own honest submitted/locked explanation. Link to
+   Notes, Bounties and Leaderboard, and highlight question-mark help. The record
+   identifies the first accepted recovery; acceptance does not invent a new record.
+
+The copied exact-instance request explicitly authorizes local implementation,
+execution and one recovered-result submission with method, selected source and
+compute evidence. It gives run/submit commands, requires the server receipt,
+permits resuming matching existing work and distinguishes retrieval from task
+completion. Unknown optional model attribution does not block an attempt. It
+states the platform-issued public-input cryptography-puzzle scope accurately;
+it does not ask agents to bypass safeguards or access private server data.
+
+Copying is not evidence of connection or execution. The page knows only the
+participant's selected workflow and the server's current result. A continuation
+prompt is available if the agent stopped after setup. The workflow choice survives
+a reload, tied to the exact account and instance; it grants no authority. There
+is no local-agent running telemetry. Unknown/failed attempts need an honest
+blocker report, not fabricated candidates or an automatic new instance.
+
+The original detailed copy below is retained for page help, not a required
+23-slide itinerary. The Home directory retains the platform introduction.
+
+Earlier verification, before the latest polish
+- 142 focused CLI/pipeline checks passed, including --level and its --stage alias.
+  The final pipeline-only rerun also passed all 36 checks.
+- All 21 affected frontend suites and 22 orientation checks passed. Home checks
+  cover automatic result advancement and clearing celebrations on sign-out.
+- 21 focused browser checks passed for the challenge journey and page help,
+  including real scoped-agent CLI solve/run/submit/receipt flows at 1440/390/320px,
+  automatic advancement, the real record view, accepted/incorrect responses,
+  reduced motion, manual forms, clipboard denial, expiry and the new intent paths.
+- All 30 Home browser scenarios passed across the main run and four corrected
+  expectation reruns. Seven additional intent/menu/points checks passed, plus a
+  final ten-scenario challenge-journey rerun after moving the result message into
+  the guide so it cannot cover the mobile record.
+- Screenshot review covers the intent chooser, scheme-note route, bounty popup,
+  copy control and accepted result. Local evidence: .local/onboarding-qa-20261201.
+These are isolated local SQLite/browser checks, not the full hosted release gate.
+
+Earlier validation of the retained explanations
 - All eight local schemes: six-step help replay, real slider dragging,
   classical/quantum switching, assumption dialog open/close, and no POSTs.
 - Full tour checked at 1440px, 390px and 320px. Back preserves the
-  stage; Generate a challenge in the guide invokes the real page action once,
+  challenge level; Generate a challenge in the guide invokes the real page action once,
   shows Preparing while pending, and becomes Next when the instance is ready.
   Merely opening or advancing an explanation does not generate. Downloading,
   opening/closing the agent prompt and inspecting the empty submission form
@@ -45,32 +108,17 @@ Validation
   No deployment or live-service changes.
 
 Shared behavior
-- Start the full tour on the landing page itself.
-- Move to Schemes, then let the participant choose any scheme to explore.
-- Explain the KEM exchange immediately after opening a scheme, before the
-  parameters and stages. This is also the first box in scheme-page help.
-- Reuse the same page explanations for the question-mark help. Page help must
-  make sense without earlier tour sections and keep the current scheme/stage.
-- The full tour connects page sections; local page help ends on the current page.
-- All features has been removed from the guide controls. The step counter opens
-  a menu of guide sections; page help lists the explanations on that page.
-  Before choosing a scheme, readers can jump directly to research sections.
-  Step numbers retain the skipped scheme chapter. Choosing a scheme restores
-  its full sequence; jumping never generates a
-  challenge. All tour presentations are nonmodal: page
-  scrolling and keyboard navigation remain available, including scrolling over
-  an explanation once its own text reaches the end.
-- Spotlight cutouts, outlines and connectors clip beneath the sticky header as
-  page content scrolls behind it. A tour targeting the header itself can use it.
-- Open account and navigation menus sit above the highlight and guide card.
-  Escape closes the account dropdown without also minimizing the guide.
-- Scrolling keeps the explanation at the same viewport position while the
-  spotlight follows the target. A new step chooses a new position; resizing
-  keeps the card on screen.
-- Introduce parameters and stages before explaining bits of security. Introduce
-  challenges later; the early stage explanation is framed around security.
-- The weekly highlight remains a separate shortcut; the tour follows the scheme
-  chosen by the participant.
+- The main guide remains nonmodal and preserves the selected scheme/challenge level.
+- Page help stays on its current page. The step counter can revisit explanations.
+- Main-guide section jumps do not bypass submission to claim a finished recovery.
+- Navigation and explanation slides never approve an agent, generate an instance,
+  submit a candidate, publish a note or spend bounty allowance.
+- Scrolling, keyboard navigation, Hide guide, Continue guide and Exit remain usable.
+- Target outlines and connectors clip beneath the sticky header. Header targets
+  remain highlightable. Page and account menus remain above the guide.
+- The weekly highlight remains a separate shortcut.
+- Existing detailed graph, assumptions, resources, protocol, notes, proposals,
+  bounty and leaderboard explanations below remain available on their pages.
 
 1. Landing page
 
@@ -108,10 +156,10 @@ to recover the same secret (decapsulation).
 An attacker can see the public key and ciphertext, but shouldn’t be able to
 recover the shared secret.
 
-4. Parameters and stages
+4. Parameters and challenge levels
 
 A scheme’s security depends on its parameters—for example, a modulus size or
-lattice dimension. Crucible organizes different parameters into stages, from
+lattice dimension. Crucible organizes different parameters into challenge levels, from
 lower to higher security.
 
 Move the slider to see how the parameters change.
@@ -122,7 +170,7 @@ The graph measures attack work in bits of security. Each extra bit means twice
 as much computation in a standardized RAM model—so 40 bits represents roughly
 a trillion basic operations.
 
-The curve shows the estimated security at each stage, based on the attacks
+The curve shows the estimated security at each challenge level, based on the attacks
 analyzed on Crucible.
 
 6. Security assumptions
@@ -135,7 +183,7 @@ scheme’s security follows from those assumptions.
 
 7. Resource estimates
 
-Moving to higher stages improves security, but may also mean more data to share
+Moving to higher challenge levels improves security, but may also mean more data to share
 or more computation.
 
 These graphs show that tradeoff: public key and ciphertext sizes, and computation
@@ -153,14 +201,14 @@ at its heading and let the reader scroll through it.
 9. Challenge introduction
 
 This is the challenge page for [scheme name]. The goal is to break the highest
-stage you can, helping us assess the scheme’s security in practice.
+challenge level you can, helping us assess the scheme’s security in practice.
 
 Each challenge gives you a public key and a ciphertext. Your task is to recover
 the shared secret.
 
-10. Choose a stage and generate a challenge
+10. Choose a challenge level and generate a challenge
 
-Choose a stage, then generate a challenge. You have until the end of the current
+Choose a challenge level, then generate a challenge. You have until the end of the current
 hour to submit the recovered shared secret.
 
 11. Work on the challenge
@@ -175,7 +223,7 @@ resources it used. You can submit one answer per challenge, so check it carefull
 
 13. Recovery records
 
-Successful recoveries are recorded here. You can see which stages have been
+Successful recoveries are recorded here. You can see which challenge levels have been
 solved, compare the methods and resources used, and find attacks to build on.
 
 14. Notes
@@ -280,7 +328,7 @@ Implementation checks
   the same guarded page action; neither automatically submits an answer or
   initiates an agent connection. An existing instance
   can be reused: the guide offers Next even while its status is being rechecked.
-  Selecting a stage without an instance restores the generation prompt.
+  Selecting a challenge level without an instance restores the generation prompt.
   Releases without challenge generation proceed to their records.
 - Disable elastic page overscroll while the guide is expanded so its fixed
   outline stays aligned with the highlighted section; restore it when hidden.

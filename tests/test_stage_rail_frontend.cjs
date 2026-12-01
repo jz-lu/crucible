@@ -12,7 +12,7 @@ assert.equal(dimensions.length, 80);
 assert.match(source, /"record_inheritance": False/);
 const profiles = dimensions.map((n, index) => ({id:`frodo-lwe-v3-tier-${index + 1}`,
   instance_size:index + 1, stage_number:index + 1, parameter_bits:n,
-  profile_kind:'research-tier', record_inheritance:false, stage_label:`Stage ${index + 1}`,
+  profile_kind:'research-tier', record_inheritance:false, stage_label:`Challenge level ${index + 1}`,
   parameters:{n}, shared_secret_bytes:16, encoding:{shared_secret_bytes:16}, correctness:{}}));
 const id = stage => profiles[stage - 1].id;
 function release(recovered = [2, 8], overrides = {}) {
@@ -61,7 +61,7 @@ async function test(name, run) {
   passed++; console.log('PASS ' + name);
 }
 (async()=>{
-  await test('Frodo isolated recoveries have bounded centered ticks without claiming intervening stages', async()=>{
+  await test('Frodo isolated recoveries have bounded centered ticks without claiming intervening challenge levels', async()=>{
     const app=await fixture(); const css=track(app);
     assert.equal(app.$('#size-slider').max,'79');
     assert.match(css,/--recovered-through: 0%; --recovery-track: linear-gradient/);
@@ -80,12 +80,12 @@ async function test(name, run) {
     assert.ok(css.includes(`var(--line) ${tick(0,'+')}, var(--line) ${tick(79,'-')}`));
     assert.equal(greenStops(css),4);
   });
-  await test('adjacent exact recoveries end at thumb centers without extending into unsolved stages', async()=>{
+  await test('adjacent exact recoveries end at thumb centers without extending into unsolved challenge levels', async()=>{
     const app=await fixture(release([2,3])); const css=track(app);
     assert.equal(greenStops(css),2);
     assert.ok(css.includes(`#278451 ${point(1)}, #278451 ${point(2)}`));
   });
-  await test('all registered stages recovered span exactly the first to last thumb centers', async()=>{
+  await test('all registered challenge levels recovered span exactly the first to last thumb centers', async()=>{
     const app=await fixture(release(Array.from({length:80},(_,index)=>index+1)));
     assert.equal(greenStops(track(app)),2);
     assert.ok(track(app).includes(`#278451 ${point(0)}, #278451 ${point(79)}`));
@@ -168,7 +168,7 @@ async function test(name, run) {
     const {app,update}=await moduleFixture([1,2,3],4);
     const slider=app.$('#size-slider'), buttons=app.$('#size-options').querySelectorAll('button');
     const hash=app.location.hash;
-    assert.ok(track(app).includes(`#278451 ${point(2,6)}`),'Stages 1–3 end exactly at level 3');
+    assert.ok(track(app).includes(`#278451 ${point(2,6)}`),'Challenge levels 1–3 end exactly at level 3');
     assert.ok(!track(app).includes(point(2.5,6)),'No endpoint at level 3.5');
     assert.doesNotMatch(track(app),/--recovery-thumb/);
     slider.focus();
@@ -215,7 +215,7 @@ async function test(name, run) {
     await update([1,4]);
     assert.match(track(app),/--recovery-thumb: #278451/);
     await update([1,3]);
-    assert.doesNotMatch(track(app),/--recovery-thumb/,'Stage 3 recovery must not color the level 4 preview thumb');
+    assert.doesNotMatch(track(app),/--recovery-thumb/,'Challenge level 3 recovery must not color the level 4 preview thumb');
     assert.equal(slider.value,'3');
     assert.equal(app.document.activeElement,slider);
     assert.equal(app.$('#size-slider-value').textContent,'4');

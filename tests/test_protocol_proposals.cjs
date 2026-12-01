@@ -77,7 +77,7 @@ async function test(name,run){await run();console.log('PASS '+name);passed++;}
     assert.match(copied,/Only when I ask you to submit/);assert.match(copied,/do not invent proofs/);
     assert.match(copied,/Existing connections need login once/);
     assert.match(copied,/template’s tier_design plan/);assert.match(copied,/precise correctness guarantee/);assert.match(copied,/target is not optional/);
-    assert.match(copied,/endpoint target, evidence and status.*provisional or unestimated/);assert.match(copied,/useful intermediate stages/);
+    assert.match(copied,/endpoint target, evidence and status.*provisional or unestimated/);assert.match(copied,/useful intermediate challenge levels/);
     assert.doesNotMatch(copied,/test-csrf|access_token|never_execute/);
     assert.match(app.$('#proposal-agent-followup').textContent,/prepare a new KEM proposal/);
     app.$('#proposal-use-agent').click();assert.equal(app.$('#proposal-agent-instructions').hidden,true);

@@ -93,7 +93,7 @@ jobs:
           tests/test_rsa_nfs_graphs.py
           tests/test_resource_state.py
           tests/test_resource_state_migration.py
-          tests/test_bounties.py tests/test_bounties_migration.py
+          tests/test_bounties.py tests/test_bounties_migration.py tests/test_review_notifications.py
           tests/test_bounty_independent_completion.py tests/test_bounty_completion_migration.py
           tests/test_publication_screening_policy.py tests/test_publication_screening_provider.py
           tests/test_publication_screening_jobs.py tests/test_publication_screening_migration.py

@@ -17,6 +17,7 @@ from sqlalchemy.orm import defer
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.concurrency import run_in_threadpool
 
+from . import review_notifications
 from . import bounties, beta_access, generation, generation_policy, implementation_builds, standard_schemes, kem, machine_auth, method_sources, notebook, people, proposal_implementation, protocol_proposals, registry, research, research_reviews
 from .config import ROOT, Settings, load_settings
 from .db import AdapterVersion, Base, Challenge, Database, LoginSession, Method, ProfileIncident, RateBucket, Submission, User
@@ -1298,6 +1299,7 @@ def create_app(settings: Settings | None = None, *, clock=time.time, initialize=
         return FileResponse(source, media_type="text/plain", filename="crucible_cli.py",
                             headers={"X-Content-SHA256": hashlib.sha256(source.read_bytes()).hexdigest()})
 
+    review_notifications.register_routes(app, db, settings, clock, user_for)
     machine_auth.register_routes(app, db, settings, clock, user_for, throttle)
     method_sources.register_routes(app, db, user_for, clock, throttle)
     reproduction.register_routes(app, db, settings, user_for, clock, throttle)

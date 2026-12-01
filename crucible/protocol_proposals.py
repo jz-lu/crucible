@@ -14,6 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_valida
 from sqlalchemy import Float, ForeignKey, Index, Integer, JSON, String, Text, UniqueConstraint, and_, or_, select
 from sqlalchemy.orm import Mapped, mapped_column
 
+from . import review_notifications
 from . import kem, proposal_notes, proposal_retractions
 from .db import Base, User
 from .protocol_specs import ProtocolSpec, SPEC_MAX_BYTES, builtin_spec, canonical_spec, correctness_review_gaps, template_spec
@@ -333,6 +334,8 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                 session.add(revision)
                 session.flush()
                 proposal_notes.capture_submission(session, user, record, revision, clock())
+                review_notifications.enqueue(session, settings, kind="scheme", event_key="scheme:"+record.id+":1",
+                    route="#reviews?section=proposals&proposal="+record.id, author_id=user.id, now=clock())
                 result = _proposal_data(record, session, user)
             return {"proposal": result, "validation": _validation(), "server_time": clock()}
 
@@ -398,6 +401,8 @@ def register_routes(app, db, settings, clock, user_for, throttle):
             record.content_sha256, record.specification = content_sha256, specification
             session.flush()
             proposal_notes.capture_submission(session, user, record, revision, clock())
+            review_notifications.enqueue(session, settings, kind="scheme", event_key="scheme:"+record.id+":"+str(record.revision),
+                route="#reviews?section=proposals&proposal="+record.id, author_id=user.id, now=clock())
             return {"proposal": _proposal_data(record, session, user), "validation": _validation(), "server_time": clock()}
 
     @app.post("/api/protocol/proposals/{proposal_id}/retraction")

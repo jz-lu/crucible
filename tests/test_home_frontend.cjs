@@ -130,12 +130,12 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
   app.$('.home-weekly-card').click();await flush();
   assert.equal(vm.runInContext('liveGuide',app.sandbox),null);assert.equal(app.$('#challenge-start-dialog').open,false);
  });
- await test('weekly stage exploration changes the destination, not recorded progress or challenge state',async()=>{
+ await test('weekly challenge level exploration changes the destination, not recorded progress or challenge state',async()=>{
   const app=await boot({actor:user});await flush();
   const card=app.$('.home-weekly-card'),track=card.querySelector('.home-stage-track');
   const original=card.href,progress=track.getAttribute('aria-valuenow');
   card.dispatchEvent({type:'keydown',key:'Home'});
-  assert.match(card.href,/profile=p1/);assert.equal(card.querySelector('.weekly-stage-preview').textContent,'Stage 1');
+  assert.match(card.href,/profile=p1/);assert.equal(card.querySelector('.weekly-stage-preview').textContent,'Challenge level 1');
   card.dispatchEvent({type:'keydown',key:'ArrowRight'});assert.match(card.href,/profile=p2/);
   card.dispatchEvent({type:'keydown',key:'End'});assert.match(card.href,/profile=p3/);
   assert.equal(track.getAttribute('aria-valuenow'),progress);
@@ -180,7 +180,7 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
   const app=await boot({actor:user,hook:(url,options,envelope)=>url.pathname==='/api/schemes'?envelope({schemes:[{...schemes[0],recovered_profile_ids:['p1'],largest_recovered_profile_id:'p1'}],recovery_scoring:scoring}):undefined});
   assert.equal(app.$('.home-weekly-points').querySelector('strong').textContent,'137');
   assert.equal(app.$('.home-stage-track').getAttribute('aria-valuenow'),'0');assert.equal(app.$('.home-stage-track').getAttribute('aria-valuemax'),'3');
-  assert.match(app.$('.home-stage-labels').textContent,/Your best: no solves yet/);assert.match(app.$('.home-stage-labels').textContent,/Record: Stage 1/);assert.match(app.$('.home-weekly-card').href,/profile=p2/);
+  assert.match(app.$('.home-stage-labels').textContent,/Your best: no solves yet/);assert.match(app.$('.home-stage-labels').textContent,/Record: Challenge level 1/);assert.match(app.$('.home-weekly-card').href,/profile=p2/);
   app.$('.home-weekly-card').click();await flush();assert.equal(app.$('#challenge-start-dialog').open,false);
   app.$('#challenge-start-guided').click();await flush();assert.match(app.location.hash,/#challenge\/fixture\/1\?profile=p2/);
   assert.equal(app.requests.some(r=>r.options.method==='POST'),false);
@@ -207,7 +207,7 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
  await test('weekly personal progress uses the owned record and hides an already earned bonus',async()=>{
   const scoring={record_advance_points:137,enrolled_releases:[{id:'fixture',version:'1'}]};
   const app=await boot({actor:user,hook:(url,options,envelope)=>url.pathname==='/api/schemes'?envelope({schemes,recovery_scoring:scoring}):url.pathname==='/api/people/alice'?envelope({person:{handle:'alice',score_status:'active',records:[{scheme_id:'fixture',scheme_version:'1',profile_id:'p2'}],first_records:[{scheme_id:'fixture'}]}}):undefined});
-  await flush();assert.equal(app.$('.home-stage-track').getAttribute('aria-valuenow'),'2');assert.match(app.$('.weekly-personal-progress').textContent,/Your best: Stage 2/);assert.equal(app.$('.home-stage-fill').style.width,(200/3)+'%');assert.equal(app.document.querySelector('.home-weekly-points'),null);assert.equal(app.$('.weekly-bonus-earned').textContent,'Record bonus earned');
+  await flush();assert.equal(app.$('.home-stage-track').getAttribute('aria-valuenow'),'2');assert.match(app.$('.weekly-personal-progress').textContent,/Your best: Challenge level 2/);assert.equal(app.$('.home-stage-fill').style.width,(200/3)+'%');assert.equal(app.document.querySelector('.home-weekly-points'),null);assert.equal(app.$('.weekly-bonus-earned').textContent,'Record bonus earned');
  });
  await test('a failed weekly personal read stays unavailable without inventing completion',async()=>{
   const app=await boot({actor:user,hook:url=>{if(url.pathname==='/api/people/alice')throw Error('Synthetic unavailable own profile');}});await flush();assert.equal(app.$('.weekly-personal-progress').textContent,'Your progress: unavailable');assert.equal(app.$('.home-stage-track').getAttribute('aria-valuenow'),null);
@@ -220,95 +220,69 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
  });
  await test('level labels normalize server presentation without changing challenge metadata',async()=>{
   const app=await boot({actor:user}),profile={stage_number:7,stage_label:'Stage 7'};
-  assert.equal(app.sandbox.profileLabel(profile),'Stage 7');assert.equal(profile.stage_label,'Stage 7');assert.equal(profile.stage_number,7);
+  assert.equal(app.sandbox.profileLabel(profile),'Challenge level 7');assert.equal(profile.stage_label,'Stage 7');assert.equal(profile.stage_number,7);
   assert.equal(app.sandbox.profileLabel({profile_label:'ML-KEM-768'},{selection_kind:'parameter-set'}),'ML-KEM-768');
  });
- await test('Getting started begins on Home and follows the participant’s chosen scheme without issuing a challenge',async()=>{
-  const intro={...schemes[0],id:'teaching-dh-kem',name:'Introductory Diffie–Hellman'};
-  const app=await boot({actor:user,hook:(url,options,envelope)=>url.pathname==='/api/schemes'?envelope({schemes:[schemes[0],intro]}):undefined});
-  app.sandbox.startGettingStarted();await flush();
-  assert.equal(app.location.hash,'#home');assert.equal(app.$('.orientation-title').textContent,'Welcome to Crucible');
-  assert.equal(app.$('.orientation-progress').textContent,'1 / 23');
-  app.$('.orientation-card').querySelector('.guide-next').click();await flush();
-  assert.equal(app.location.hash,'#challenge');assert.equal(app.$('.orientation-title').textContent,'Schemes');
-  assert.equal(app.$('.orientation-card').querySelector('.guide-next').disabled,true);
-  await app.navigate(app.$('[data-guide-scheme="fixture"]').href);
-  assert.match(app.location.hash,/#scheme\/fixture\/1/);assert.equal(app.$('.orientation-title').textContent,'Establishing a shared secret');
-  assert.equal(app.$('.orientation-progress').textContent,'3 / 23');assert.equal(vm.runInContext('liveGuide',app.sandbox),null);
-  const sharedCopy=app.$('.orientation-body').textContent;
-  for(const title of ['Parameters and stages','Reading the security graph','Security assumptions','Resource estimates','How it works']){
-   app.$('.orientation-card').querySelector('.guide-next').click();await flush();assert.equal(app.$('.orientation-title').textContent,title);
+ await test('the short challenge tour follows the chosen scheme and keeps detailed explanations in page help',async()=>{
+  const app=await boot({actor:user});const next=()=>{app.window.dispatchEvent({type:'resize'});return app.$('.orientation-card').querySelector('.guide-next');};
+  app.sandbox.beginChallengeIntroduction();await flush();
+  assert.equal(app.$('.orientation-title').textContent,'Welcome to Crucible');assert.equal(app.$('.orientation-progress').textContent,'1 / 8');
+  next().click();await flush();assert.equal(app.$('.orientation-title').textContent,'What are cryptographic schemes?');next().click();await flush();assert.equal(app.$('.orientation-title').textContent,'Choose a scheme');assert.equal(next().disabled,false);
+  await app.navigate(app.$('[data-guide-scheme="fixture"]').href);assert.equal(app.$('.orientation-title').textContent,'Choose a challenge level');assert.equal(app.$('.orientation-progress').textContent,'4 / 8');
+  const overview=app.location.hash;next().click();await flush();assert.equal(app.$('.orientation-title').textContent,'Generate your challenge');assert.equal(next().textContent,'Generate a challenge');
+  app.$('.orientation-card').querySelector('.guide-close').click();await app.navigate(overview);app.$('#how-it-works').click();await flush();
+  assert.equal(app.$('.orientation-title').textContent,'Establishing a shared secret');assert.equal(app.$('.orientation-progress').textContent,'1 / 6');
+  for(const title of ['Parameters and challenge levels','Reading the security graph','Security assumptions','Resource estimates','How it works']){next().click();await flush();assert.equal(app.$('.orientation-title').textContent,title);}
+  assert.equal(app.$('#overview-resources').open,true);assert.equal(app.$('#overview-construction').open,true);assert.equal(app.requests.some(r=>r.options.method==='POST'),false);
+ });
+ await test('copying authorizes work without completing the tour; only a recorded answer unlocks the ending',async()=>{
+  for(const result of ['correct','incorrect']){
+   let status=null,copied='';const app=await boot({actor:user,hook:(url,options,envelope)=>url.pathname==='/api/challenges'?envelope({challenge:{id:'owned',scheme_id:'fixture',scheme_version:'1',profile_id:'p1',projection:'summary',shared_secret_bytes:32,status:status?'closed':'open',round_id:envelope({}).round.id,ends_at:999999999999,...(status?{submission:{id:'receipt-'+status,status}}:{})}}):undefined});
+   const next=()=>{app.window.dispatchEvent({type:'resize'});return app.$('.orientation-card').querySelector('.guide-next');};app.sandbox.navigator.clipboard={writeText:async value=>{copied=value;}};
+   app.sandbox.beginChallengeIntroduction();next().click();next().click();await flush();await app.navigate('#scheme/fixture/1?profile=p1');next().click();await flush();next().click();await flush();
+   assert.equal(app.$('.orientation-title').textContent,'Copy the agent prompt');assert.ok(app.$('#copy-agent-instructions').classList.contains('orientation-target'));
+   await app.sandbox.copyAgentInstructions();await flush();next().click();await flush();assert.equal(app.$('.orientation-title').textContent,'Submit your result');
+   assert.match(copied,/I authorize you to implement and run a local solver and submit/);assert.match(app.$('.orientation-body').textContent,/submit directly/);
+   next().click();await flush();assert.equal(app.$('.orientation-title').textContent,'Submit your result');assert.equal(app.requests.some(r=>r.options.method==='POST'),false);
+   status=result;await app.sandbox.loadChallenge({background:true});await flush();assert.equal(app.$('.orientation-title').textContent,result==='correct'?'Challenge accepted!':'Answer submitted');
+   assert.equal(app.$('.orientation-progress').textContent,'8 / 8');assert.match(app.$('.orientation-body').textContent,result==='correct'?/recovered key was accepted/:/answer was submitted.*did not match/);
+   assert.match(app.$('#challenge-celebration').textContent,result==='correct'?/Challenge accepted!/:/Answer submitted/);
+   app.sandbox.announceChallengeResult({id:'owned',submission:{status:result}});assert.equal(app.$('#challenge-celebration').hidden,true,'The guide presents the result without a duplicate banner');
+   app.sandbox.setSession(app.envelope({user:null,csrf_token:'signed-out',access:access('anonymous')}));assert.equal(app.$('#challenge-celebration').hidden,true);assert.equal(app.$('#challenge-celebration').textContent,'');
   }
-  assert.equal(app.$('#overview-resources').open,true);assert.equal(app.$('#overview-construction').open,true);
-  const route=app.location.hash;
-  app.$('.orientation-card').querySelector('.guide-next').click();await flush();assert.equal(app.$('.orientation-title').textContent,'The challenge page');
-  app.$('.orientation-card').querySelector('.guide-next').click();await flush();assert.equal(app.$('.orientation-title').textContent,'Choose a stage');assert.equal(app.$('.orientation-card').querySelector('.guide-next').textContent,'Generate a challenge');assert.equal(app.$('.orientation-card').querySelector('.guide-next').disabled,false);
-  app.$('.orientation-card').querySelector('.guide-close').click();await app.navigate(route);app.$('#how-it-works').click();await flush();
-  assert.equal(app.$('.orientation-body').textContent,sharedCopy);assert.equal(app.$('.orientation-progress').textContent,'1 / 6');assert.equal(app.location.hash,route);
+ });
+ await test('unavailable challenges finish honestly and never issue or claim a submission',async()=>{
+  const no={admitted:false,reason:'release_not_admitted'},release={...schemes[0],generation_admission:no};
+  const app=await boot({actor:user,hook:(url,options,envelope)=>url.pathname==='/api/schemes'?envelope({schemes:[release]}):url.pathname==='/api/challenges'?envelope({challenge:null,generation_admission:no}):undefined});
+  const next=()=>{app.window.dispatchEvent({type:'resize'});return app.$('.orientation-card').querySelector('.guide-next');};app.sandbox.beginChallengeIntroduction();next().click();next().click();await flush();await app.navigate('#scheme/fixture/1?profile=p1');next().click();await flush();
+  assert.match(app.$('.orientation-body').textContent,/not accepting new challenges/);
+  next().click();next().click();next().click();assert.equal(app.$('.orientation-title').textContent,'Your challenge result');assert.match(app.$('.orientation-body').textContent,/did not receive an answer/);
   assert.equal(app.requests.some(r=>r.options.method==='POST'),false);
-  assert.equal(app.$('#home-get-started').disabled,false);
  });
- await test('the tour offers Next for an existing challenge while its status is rechecked, but not for an empty stage',async()=>{
-  const pending=deferred();let hold=false;
-  const app=await boot({actor:user,hook:(url,options,envelope)=>{
-   if(url.pathname!=='/api/challenges')return;
-   if(url.searchParams.get('profile_id')!=='p1')return envelope({challenge:null});
-   if(hold)return pending.promise;
-   const clock=envelope({});return envelope({challenge:{id:'existing',scheme_id:'fixture',scheme_version:'1',profile_id:'p1',shared_secret_bytes:32,status:'open',issued_at:clock.server_time,ends_at:clock.round.ends_at,round_id:clock.round.id}});
-  }});
-  const control=name=>app.$('.orientation-card').querySelector(name);
-  app.sandbox.startGettingStarted();await flush();control('.guide-next').click();await flush();
-  await app.navigate('#scheme/fixture/1?profile=p1');
-  for(let step=0;step<7;step++){control('.guide-next').click();await flush();}
-  assert.equal(app.$('.orientation-title').textContent,'Choose a stage');
-  assert.equal(control('.guide-next').textContent,'Next');assert.equal(control('.guide-next').disabled,false);
-  hold=true;const loading=app.sandbox.loadChallenge();await flush();
-  assert.equal(vm.runInContext('state.challengeLoading',app.sandbox),true);
-  // Back/Next renders the actual step while the held read is still pending.
-  control('.guide-back').click();control('.guide-next').click();await flush();
-  assert.equal(control('.guide-next').textContent,'Next');assert.equal(control('.guide-next').disabled,false);
-  control('.guide-next').click();await flush();assert.equal(app.$('.orientation-title').textContent,'Work on the challenge');
-  await app.navigate('#challenge/fixture/1?profile=p2&view=challenge');control('.guide-back').click();await flush();
-  assert.equal(control('.guide-next').textContent,'Generate a challenge');assert.equal(control('.guide-next').disabled,false);
-  pending.resolve(app.envelope({challenge:null}));await loading;
-  assert.equal(app.requests.some(r=>r.options.method==='POST'),false);control('.guide-close').click();
+ await test('every Getting started click resets to the initial intent menu',async()=>{
+  const app=await boot({actor:user});
+  app.sandbox.startGettingStarted();
+  app.$('[data-start-intent="idea"]').click();
+  assert.equal(app.$('#getting-started-intents').hidden,true);
+  app.$('#getting-started-dialog').close();
+  app.sandbox.startGettingStarted();
+  assert.equal(app.$('#getting-started-intents').hidden,false);
+  assert.equal(app.$('#getting-started-research').hidden,true);
+  app.$('[data-start-intent="challenge"]').click();await flush();
+  app.$('.orientation-card').querySelector('.guide-next').click();await flush();
+  await app.navigate('#home');app.sandbox.startGettingStarted();await flush();
+  assert.equal(app.$('#getting-started-intents').hidden,false);
+  assert.equal(app.$('#getting-started-research').hidden,true);
+  assert.equal(app.document.querySelector('.orientation-card'),null);
+  assert.equal(vm.runInContext('liveGuide',app.sandbox),null);
+  assert.equal(app.requests.some(r=>r.options.method==='POST'),false);
  });
- await test('the full tour reaches records when a release or selected profile cannot generate challenges',async()=>{
-  for(const initiallyAvailable of [false,true]){
-   const no={admitted:false,reason:'release_not_admitted'},release={...schemes[0],generation_admission:initiallyAvailable?{admitted:true,reason:null}:no};
-   const app=await boot({actor:user,hook:(url,options,envelope)=>{
-    if(url.pathname==='/api/schemes')return envelope({schemes:[release]});
-    if(url.pathname==='/api/challenges')return envelope({challenge:null,generation_admission:no});
-   }});
-   const next=()=>app.$('.orientation-card').querySelector('.guide-next');
-   app.sandbox.startGettingStarted();await flush();next().click();await flush();
-   await app.navigate(app.$('.kem-name').href);
-   for(let step=0;step<6;step++){next().click();await flush();}
-   assert.equal(app.$('.orientation-title').textContent,'The challenge page');
-   next().click();await flush();assert.equal(next().disabled,false);
-   next().click();await flush();assert.equal(app.$('.orientation-title').textContent,'Recovery records');
-   assert.equal(app.$('.orientation-progress').textContent,'11 / 21');
-   for(const title of ['Notes','Add a note','Publish a note','Proposals','Bounties','Boost a bounty','The bounty’s requirements','Submit a solution','Propose a bounty','Leaderboard']){
-    next().click();await flush();assert.equal(app.$('.orientation-title').textContent,title);
-   }
-   assert.equal(app.$('.orientation-progress').textContent,'21 / 21');next().click();
-   assert.equal(app.document.querySelector('.orientation-card'),null);assert.equal(app.requests.some(r=>r.options.method==='POST'),false);
-  }
- });
- await test('Getting started restarts on Home without resuming an existing challenge',async()=>{
-  for(const status of ['open','solved','incorrect','expired']){
-   const intro={...schemes[0],id:'teaching-dh-kem',name:'Introductory Diffie–Hellman'};
-   const app=await boot({actor:user,hook:(url,options,envelope)=>{
-    if(url.pathname==='/api/schemes')return envelope({schemes:[intro]});
-    if(url.pathname==='/api/challenges'){const clock=envelope({});return envelope({challenge:{id:'owned-'+status,scheme_id:intro.id,scheme_version:'1',profile_id:'p1',projection:'summary',shared_secret_bytes:32,status,issued_at:clock.server_time,ends_at:status==='expired'?clock.server_time-1:clock.round.ends_at,round_id:clock.round.id}});}
-   }});
-   app.sandbox.startGettingStarted();await flush();
-   assert.equal(app.$('.orientation-title').textContent,'Welcome to Crucible');assert.equal(app.$('.orientation-progress').textContent,'1 / 23');
-   app.$('.orientation-card').querySelector('.guide-next').click();await flush();
-   await app.navigate('#home');app.sandbox.startGettingStarted();await flush();
-   assert.equal(app.$('.orientation-title').textContent,'Welcome to Crucible');assert.equal(app.$('.orientation-progress').textContent,'1 / 23');
-   assert.equal(vm.runInContext('liveGuide',app.sandbox),null);assert.equal(app.requests.some(r=>r.options.method==='POST'),false);
-  }
+ await test('note encouragement requires the server-confirmed highest record receipt',async()=>{
+  const app=await boot({actor:user});
+  const challenge={profile_id:'p1',submission:{id:'new-record',status:'correct'}},scheme={first_recovery:{profile_id:'p1',submission_id:'new-record'}};
+  assert.equal(app.sandbox.confirmedRecoveryRecord(challenge,scheme),true);
+  for(const other of [{first_recovery:null},{first_recovery:{profile_id:'p1',submission_id:'earlier'}},{first_recovery:{profile_id:'higher',submission_id:'new-record'}}])assert.equal(app.sandbox.confirmedRecoveryRecord(challenge,other),false);
+  assert.equal(app.sandbox.confirmedRecoveryRecord({...challenge,submission:{id:'new-record',status:'incorrect'}},scheme),false);
  });
  await test('bounty tour copy follows current policy and does not invent missing amounts',async()=>{
   const app=await boot({actor:user});
@@ -317,7 +291,7 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
   Object.assign(terms.dataset,{boostPoints:'75',monthlyUnits:'12',boostCost:'2',proposalCost:'3'});
   const copy=app.sandbox.orientationBoostCopy();assert.match(copy,/75 points/);assert.match(copy,/12 per month/);assert.match(copy,/Boosts use \*\*2\*\*/);assert.match(copy,/proposals use \*\*3\*\*/);
   terms.dataset.boostPoints='';assert.doesNotMatch(app.sandbox.orientationBoostCopy(),/75|100/);
-  app.window.CrucibleFeatures={bounties:false};assert.equal(app.sandbox.gettingStartedSteps().total,18);
+  app.window.CrucibleFeatures={bounties:false};assert.equal(app.sandbox.gettingStartedSteps().total,8);
   assert.equal(app.sandbox.gettingStartedResearchSteps().some(step=>step.route==='#bounties'),false);
   assert.equal(app.requests.some(r=>r.options.method==='POST'),false);
  });
@@ -342,14 +316,15 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
   pending.resolve(app.envelope({challenge}));await loading;assert.equal(app.$('#live-guide-title'),title);assert.equal(button.disabled,false);
  });
  await test('the introduction works without a teaching scheme and never opens the weekly challenge',async()=>{
-  const app=await boot({actor:user});app.sandbox.startGettingStarted();await flush();
+  const app=await boot({actor:user});app.sandbox.beginChallengeIntroduction();await flush();
   assert.equal(app.$('.orientation-title').textContent,'Welcome to Crucible');assert.equal(app.location.hash,'#home');
   assert.equal(app.$('#home-intro-status').hidden,true);assert.equal(vm.runInContext('liveGuide',app.sandbox),null);
   assert.equal(app.requests.some(r=>r.options.method==='POST'),false);
  });
- await test('Home, About and profiles have no help launcher; Notes replays its local tour',async()=>{
+ await test('Home exposes feature help immediately; About and profiles have no page tour',async()=>{
   const app=await boot({actor:user});
-  for(const route of ['', '#', '#home', '#home?preview=1', '#about', '#person/alice', '#person/bob']){
+  assert.equal(app.$('#how-it-works').hidden,false);app.$('#home-explore-features').click();await flush();assert.equal(app.$('.orientation-title').textContent,'Explore Crucible');app.$('.orientation-card').querySelector('.guide-close').click();
+  for(const route of ['#about', '#person/alice', '#person/bob']){
    await app.navigate(route);assert.equal(app.$('#how-it-works').hidden,true);app.sandbox.startSiteTutorial();await flush();assert.equal(app.document.querySelector('.orientation-card'),null);
   }
   await app.navigate('#notebook');assert.equal(app.$('#how-it-works').hidden,false);app.$('#how-it-works').click();await flush();

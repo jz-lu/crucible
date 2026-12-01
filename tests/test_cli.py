@@ -257,9 +257,13 @@ def test_init_fetches_contract_and_verified_reference_without_executing_or_leaki
     assert {"challenge.json", "protocol.json", "reference", "attack", "method.md", "result.json", ".crucible.json", "README.md", ".gitignore"} <= {item.name for item in root.iterdir()}
     assert state["issued"] and state["methods"] == 0 and not state["answers"]
     assert report["pipeline_status"] == "saved"
+    assert report["submitted"] is False
+    assert "Inputs retrieved only" in report["next_step"]
     assert cli.load_json(root / "pipeline.json") == state["pipeline"]
     assert (root / "pipeline.json").stat().st_mode & 0o077 == 0
     assert "read and follow pipeline.json" in (root / "README.md").read_text()
+    assert "When the user's request authorizes local solving and submission" in (root / "README.md").read_text()
+    assert "Retrieving inputs alone does not complete a solve-and-submit request" in (root / "README.md").read_text()
     assert all(TOKEN not in item.read_text() for item in root.rglob("*") if item.is_file())
     assert config.parent != root
 
@@ -368,7 +372,7 @@ def test_named_profiles_require_exact_ids_and_never_present_ordinals_as_tiers(se
     state["manifest"].update(profile_kind="standard-parameter-set", profile_label="Named fixture 768")
     assert invoke(server, "init", "rsa-kem", "--tier", "1", "--path", root) == 1
     assert not state["issued"] and not root.exists()
-    assert "storage ordinals are not stages" in capsys.readouterr().out
+    assert "storage ordinals are not challenge levels" in capsys.readouterr().out
     assert invoke(server, "init", "rsa-kem", "--profile-id", "not-published", "--path", root) == 1
     assert not state["issued"]
     capsys.readouterr()
@@ -386,11 +390,12 @@ def test_profile_id_and_tier_are_mutually_exclusive():
     assert error.value.code == 2
 
 
-def test_stage_resolves_published_configuration_without_reinterpreting_legacy_tier(server, capsys):
+@pytest.mark.parametrize("selector", ["--level", "--stage"])
+def test_level_resolves_published_configuration_without_reinterpreting_legacy_tier(server, capsys, selector):
     state, _, root = server
     state["default_progression"] = {"id": "test/default/v1", "stage_count": 2,
         "stages": [{"number": 2, "profile_id": "rsa-v3-tier-1"}]}
-    assert invoke(server, "init", "rsa-kem", "--stage", "2", "--path", root) == 0
+    assert invoke(server, "init", "rsa-kem", selector, "2", "--path", root) == 0
     report = json.loads(capsys.readouterr().out)
     assert report["stage"] == 2 and report["tier"] == 1
     assert report["progression_id"] == "test/default/v1"
@@ -401,7 +406,7 @@ def test_stage_resolves_published_configuration_without_reinterpreting_legacy_ti
 def test_missing_or_unknown_stage_never_issues_a_different_configuration(server, capsys):
     state, _, root = server
     assert invoke(server, "init", "rsa-kem", "--stage", "1", "--path", root) == 1
-    assert "no published stage progression" in capsys.readouterr().out
+    assert "no published challenge level progression" in capsys.readouterr().out
     state["default_progression"] = {"id": "test/default/v1", "stages": [{"number": 2, "profile_id": "rsa-v3-tier-1"}]}
     assert invoke(server, "init", "rsa-kem", "--stage", "1", "--path", root) == 1
     assert "not available" in capsys.readouterr().out

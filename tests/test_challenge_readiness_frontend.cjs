@@ -9,7 +9,7 @@ const admitted = {admitted: true, reason: null};
 const denied = {admitted: false, reason: 'release_not_admitted'};
 const profiles = ['level-1', 'level-2'].map((id, index) => ({
   id, instance_size: index + 1, parameter_bits: index + 1, stage_number: index + 1,
-  stage_label: 'Stage ' + (index + 1), shared_secret_bytes: 32,
+  stage_label: 'Challenge level ' + (index + 1), shared_secret_bytes: 32,
   encoding: {shared_secret_bytes: 32}, parameters: {}, correctness: {}
 }));
 const route = (profile = 'level-1', view = 'challenge') =>

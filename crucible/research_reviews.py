@@ -14,6 +14,7 @@ from sqlalchemy import Boolean, Float, ForeignKey, JSON, String, UniqueConstrain
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .notebook_limits import REVISION_MAX
+from . import review_notifications
 from . import notebook, protocol_proposals, proposal_retractions, notebook_moderation
 from .db import Base, User
 
@@ -215,6 +216,8 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                 idempotency_key=str(body.idempotency_key), request_sha256=commit)
             session.add(record)
             session.flush()
+            review_notifications.enqueue(session, settings, kind="research", event_key="research:"+record.id,
+                route="#reviews?section=proposals&research_request="+record.id, author_id=user.id, now=clock())
             return {'request': serialize(session, record, user)}
 
     @app.get('/api/notebook/research-requests')

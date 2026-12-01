@@ -6,7 +6,7 @@ const helper = fs.readFileSync(require('node:path').join(__dirname, '../web/grap
 const source = statement => ({id:'curated:overview-fixture', revision:3, content_sha256:'a'.repeat(64), statement});
 const readingSource = {id:'curated:overview-fixture',revision:3,content_sha256:'a'.repeat(64),note_section:'security'};
 const profiles = [1,2,3].map(n => ({id:'p'+n, profile_id:'p'+n, instance_size:n, stage_number:n,
-  stage_position:n, stage_label:'Stage '+n, native_parameter_label:'n='+n*8, parameters:{n:n*8,q:32768},
+  stage_position:n, stage_label:'Challenge level '+n, native_parameter_label:'n='+n*8, parameters:{n:n*8,q:32768},
   correctness:{argument:'Agreement at dimension '+n*8},
   initial_security_estimate:n===3?null:{model_id:'reference',bits:n*12}}));
 const scheme = {id:'overview-fixture',version:'1',name:'Overview fixture',summary:'Short catalogue description',
@@ -60,12 +60,12 @@ const evidence = {format:'crucible-note-justifications-v1',scheme_id:scheme.id,v
     assert.equal(app.$('#overview-chart-security').querySelector('svg'),graph,'selection must not rebuild the figure');
     assert.equal(selected(),'p'+(index+1));
     assert.equal(app.$('#overview-stage-native').textContent,'n='+(index+1)*8);
-    assert.equal(app.$('#overview-stage-parameters').querySelector('dd').textContent,String((index+1)*8));
+    assert.equal(app.$('#overview-stage-parameters').querySelector('dd').textContent,'n='+(index+1)*8);
     assert.match(app.$('#overview-challenges').href,new RegExp('profile=p'+(index+1)));
     assert.equal(app.$('#overview-resources').open,true);
   }
   range.dispatchEvent({type:'change'});
-  assert.equal(app.requests.length,reads,'stage selection only reads already-loaded data');
+  assert.equal(app.requests.length,reads,'challenge level selection only reads already-loaded data');
   assert.match(app.location.hash,/profile=p3/);
   assert.match(app.$('#overview-agreement-description').textContent,/dimension 24/);
   assert.match(app.$('#overview-chart-security').textContent,/No estimate for this configuration/);
@@ -77,10 +77,10 @@ const evidence = {format:'crucible-note-justifications-v1',scheme_id:scheme.id,v
   assert.equal(publicPanel.hidden,true);assert.equal(cipherPanel.hidden,false);
   assert.equal(cipherTab.getAttribute('aria-selected'),'true');assert.equal(cipherTab.tabIndex,0);assert.equal(publicTab.tabIndex,-1);
   assert.equal(cipherPanel.getAttribute('aria-labelledby'),cipherTab.id);
-  assert.match(cipherPanel.querySelector('.chart-point-stage').textContent,/Stage 3/);
+  assert.match(cipherPanel.querySelector('.chart-point-stage').textContent,/Challenge level 3/);
   const hiddenGraph=publicPanel.querySelector('svg');
   hiddenGraph.dispatchEvent({type:'keydown',key:'Home'});hiddenGraph.dispatchEvent({type:'keydown',key:'Enter'});
-  assert.equal(selected(),'p3','the hidden size plot cannot change the selected stage');
+  assert.equal(selected(),'p3','the hidden size plot cannot change the selected challenge level');
   for(const [from,key,to] of [[cipherTab,'ArrowLeft',publicTab],[publicTab,'End',cipherTab],[cipherTab,'Home',publicTab]]) {
     from.dispatchEvent({type:'keydown',key});
     assert.equal(to.getAttribute('aria-selected'),'true');assert.equal(app.document.activeElement,to);
@@ -101,7 +101,7 @@ const evidence = {format:'crucible-note-justifications-v1',scheme_id:scheme.id,v
   assert.equal(query.get('revision'),'3');assert.equal(query.get('sha256'),'a'.repeat(64));
   app.$('#scheme-assumptions-dialog').close();
   graph.focus();graph.dispatchEvent({type:'keydown',key:'Home'});
-  assert.equal(range.value,'2','preview does not change the selected stage');
+  assert.equal(range.value,'2','preview does not change the selected challenge level');
   graph.dispatchEvent({type:'keydown',key:'Enter'});
   assert.equal(range.value,'0');assert.equal(selected(),'p1');assert.match(app.$('#overview-challenges').href,/profile=p1/);
   const observer=observers.at(-1),resizeReads=app.requests.length;
