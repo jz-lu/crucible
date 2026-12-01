@@ -103,7 +103,7 @@ def test_postgresql_scoring_compiles_with_pinned_ordinal_frontier():
         assert next(row for row in profiles if row['profile_id'] == 'frodo-lwe-v3-tier-80') == {
             'scheme_id': 'frodokem', 'scheme_version': 'anchor-research-v3',
             'profile_id': 'frodo-lwe-v3-tier-80', 'tier': 80,
-            'record_inheritance': False, 'progress_points': 500}
+            'record_inheritance': False, 'progress_points': 500, 'release_priority': 0}
 
 
 def test_v8_hqc_enrollment_is_preserved_as_history_not_current_eligibility():
