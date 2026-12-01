@@ -62,7 +62,8 @@ def source(tmp_path,migration_root):
             connection.execute(sa.text("""INSERT INTO notebook_notes VALUES
               (:id,'author',1729000000.5,1,:key,:hash,NULL,:metadata)"""),
               {"id": "note-" + suffix, "key": "note-key-" + suffix, "hash": "c" * 64, "metadata": metadata})
-            connection.execute(sa.text("""INSERT INTO notebook_revisions VALUES
+            connection.execute(sa.text("""INSERT INTO notebook_revisions
+              (id,note_id,revision,created_at,content,content_sha256,idempotency_key,request_sha256,source_revision) VALUES
               (:id,:note,1,1729000001.25,:content,:hash,:key,:request,NULL)"""),
               {"id": "revision-" + suffix, "note": "note-" + suffix,
                "content": '{"title":"synthetic","body":"α\\nβ","n":9007199254740993}',
@@ -356,6 +357,8 @@ def all_table_source(tmp_path,migration_root):
                 for column, parent_column in zip(columns, parent_columns):
                     row[column] = None if parent == name else records[parent][parent_column]
             row.update(screening_rows.get(name, {}))
+            if name == 'proposal_implementation_events':
+                row.update(research_request_id=None, status='in_progress')
             if 'publication_screening_jobs' in schema:
                 if name == 'notebook_revisions':
                     row['content_sha256'] = 'b' * 64

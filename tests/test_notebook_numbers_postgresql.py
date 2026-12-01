@@ -27,7 +27,7 @@ def numbers(postgres, preserve_service_identifier):
     with postgres.owner_engine.connect() as connection:
         sequence = connection.scalar(text("SELECT pg_get_serial_sequence('notebook_numbers', 'number')"))
         assert sequence == postgres.schema + '.notebook_numbers_number_seq'
-        assert inspect(connection).get_sequence_names() == ['notebook_numbers_number_seq']
+        assert set(inspect(connection).get_sequence_names()) == {'notebook_numbers_number_seq', 'notebook_locs_number_seq'}
         assert connection.scalar(text("SELECT identity_generation FROM information_schema.columns "
             "WHERE table_schema=current_schema() AND table_name='notebook_numbers' AND column_name='number'")) == 'ALWAYS'
     postgres.sequence = sequence
@@ -139,7 +139,7 @@ def test_pg17_backup_restore_preserves_identity_state_and_next_number(numbers):
     with numbers.owner_engine.connect() as connection:
         assert aliases(connection) == before
         assert connection.exec_driver_sql(f'SELECT last_value, is_called FROM {numbers.sequence}').one() == state
-        assert inspect(connection).get_sequence_names() == ['notebook_numbers_number_seq']
+        assert set(inspect(connection).get_sequence_names()) == {'notebook_numbers_number_seq', 'notebook_locs_number_seq'}
     with numbers.runtime_engine.begin() as connection:
         new = notebook_numbers.ensure(connection, ['curated:after-restoration'])
         assert new['curated:after-restoration'] == abandoned + 1

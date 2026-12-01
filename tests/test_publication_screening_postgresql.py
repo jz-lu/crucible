@@ -486,15 +486,19 @@ def test_pg17_migration_preserves_existing_revisions_and_applies_runtime_backup_
                 if column['name'] == 'poster_decision_id')['nullable'] is False
 
 
-def test_pg17_legacy_publication_writer_survives_additive_schema_but_old_head_preflight_refuses(postgres):
+def test_pg17_legacy_publication_writer_survives_current_schema_but_old_head_preflight_refuses(postgres):
     from scripts import beta_preflight
+    from alembic.script import ScriptDirectory
 
     command.upgrade(postgres.config, '0029')
     old_metadata = MetaData()
     old_metadata.reflect(bind=postgres.owner_engine)
     old_publications = old_metadata.tables['notebook_publications']
     assert 'decision_source' not in old_publications.c
-    command.upgrade(postgres.config, '0031')
+    # Exercise today's reader on today's full schema; the captured writer still
+    # uses the exact pre-screening column shape and omits all new fields.
+    command.upgrade(postgres.config, 'head')
+    current_head = ScriptDirectory.from_config(postgres.config).get_current_head()
     reviewer_id = str(uuid4())
     # The pre-screening writer does not know about decision_source. Its exact
     # old insert/update shape remains valid during the additive transition.
@@ -515,13 +519,13 @@ def test_pg17_legacy_publication_writer_survives_additive_schema_but_old_head_pr
 
     settings = Settings(postgres.runtime_url, b'c' * 32, reviewer_ids=(), access_admin_ids=())
     with postgres.runtime_engine.connect() as connection:
-        new = beta_preflight.inspect_database(connection, settings, ['0031'], None)
-        for old_head in ('0029', '0030'):
+        new = beta_preflight.inspect_database(connection, settings, [current_head], None)
+        for old_head in ('0029', '0030', '0031', '0033'):
             old = beta_preflight.inspect_database(connection, settings, [old_head], None)
             assert old == [{'check': 'database_schema', 'status': 'fail',
                            'message': "Database schema does not match this checkout's migration head."}]
         assert new[0]['check'] == 'database_schema' and new[0]['status'] == 'pass'
-        assert connection.scalar(text('SELECT version_num FROM alembic_version')) == '0031'
+        assert connection.scalar(text('SELECT version_num FROM alembic_version')) == current_head
 
     # The complete release also contains 0030. Once an independent award has no
     # poster signoff, a full rollback must refuse rather than fabricate history.
@@ -531,8 +535,8 @@ def test_pg17_legacy_publication_writer_survives_additive_schema_but_old_head_pr
     with pytest.raises(RuntimeError, match='Preserve independent-reviewer bounty awards'):
         command.downgrade(postgres.config, '0029')
     with postgres.runtime_engine.connect() as connection:
-        # Transactional PostgreSQL DDL also rolls back the preceding 0031 drops.
-        assert connection.scalar(text('SELECT version_num FROM alembic_version')) == '0031'
+        # Transactional PostgreSQL DDL also rolls back the preceding expansions.
+        assert connection.scalar(text('SELECT version_num FROM alembic_version')) == current_head
         assert SCREENING_TABLES <= set(inspect(connection).get_table_names())
         assert connection.scalar(text('SELECT poster_decision_id FROM bounty_awards WHERE task_id=:id'),
                                  {'id': award['task']}) is None

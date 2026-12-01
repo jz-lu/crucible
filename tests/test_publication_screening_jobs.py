@@ -10,6 +10,7 @@ from sqlalchemy import func, select
 
 from crucible.db import Base, Database, User
 from crucible.notebook import NotebookNote, NotebookPublication, NotebookRevision
+from crucible.notebook_visibility import VisibilityChange, RevisionVisibility
 from crucible import publication_screening_jobs as jobs
 from crucible.publication_screening_models import (
     AutomaticPublication, ScreeningAttempt, ScreeningBudget, ScreeningControl, ScreeningJob,
@@ -21,7 +22,7 @@ def system(tmp_path):
     db = Database(f"sqlite:///{tmp_path / 'screening.db'}")
     tables = [model.__table__ for model in (User, NotebookNote, NotebookRevision,
         NotebookPublication, ScreeningJob, ScreeningBudget, ScreeningAttempt,
-        ScreeningControl, AutomaticPublication)]
+        ScreeningControl, AutomaticPublication, VisibilityChange, RevisionVisibility)]
     Base.metadata.create_all(db.engine, tables=tables)
     now = datetime(2026, 11, 4, tzinfo=timezone.utc).timestamp()
     policy = jobs.ScreeningPolicy('test-v1', 'a' * 64, 'input-v1', 'test-model', 32000, 1000, 100)

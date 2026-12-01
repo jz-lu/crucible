@@ -59,7 +59,9 @@ def old_values(name, columns, rows, dialect):
 
 
 def normalized(rows):
-    return sorted((tuple(row) for row in rows), key=lambda row: json.dumps(row, sort_keys=True))
+    # PostgreSQL returns exact Decimal aggregates. Only the ordering key is
+    # serialized; row values retain their types for the equality assertions.
+    return sorted((tuple(row) for row in rows), key=lambda row: json.dumps(row, sort_keys=True, default=str))
 
 
 def test_metadata_values_preserve_types_null_unicode_and_bound_strings(connection):

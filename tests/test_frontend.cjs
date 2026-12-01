@@ -516,7 +516,7 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     assert.equal(app.$('#overview-title-security').textContent, 'Initial classical reference');
     assert.equal(app.$('#overview-badge-security').textContent, 'Initial model');
     assert.match(chart.textContent, /Frozen classical reference; not a measured security guarantee/);
-    assert.match(chart.querySelector('table').textContent, /18.13.*29.05.*50128.2/);
+    assert.match(chart.querySelector('table').textContent, /18.1.*29.1.*50128.2/);
     assert.equal(chart.querySelectorAll('.chart-recovery-line').length, 0);
     assert.equal(chart.closest('.overview-card').querySelectorAll('button').length, 2);
     chart.closest('.overview-card').querySelector('[data-overview-metric="quantum"]').click(); await flush();

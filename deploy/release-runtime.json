@@ -885,7 +885,7 @@
     "migrations/versions/0034_proposal_implementation.py": "9ef9cc462f7860dee5af1564d074a7d52287e4e2edffc15796cfc693c24d2af4",
     "migrations/versions/0035_note_visibility.py": "e39bd1f7bae61a6cec7c44c21d6072335c6245b0d536b857cb8f6c9be6ddd491",
     "migrations/versions/0036_notebook_locs.py": "586557e4d04dc6809febcfffb0f9d35467fe43fba3e62b7f0d9d08e821fbb9e8",
-    "migrations/versions/0037_section_reference_index.py": "a93dcaaffb1cbcf0b38621a679a230d5b69ac6c7290992ad6bf2631ecd59d2fb",
+    "migrations/versions/0037_section_reference_index.py": "2c00d7f86cea96ce47f492dfc1189ef6274b121a7d4f5792fce236feedf4a457",
     "migrations/versions/0038_notebook_storage.py": "9f0582242f68bc7555109839627c6f9a8d214d800934c94a0f2e3587625d03af",
     "pyproject.toml": "3f245af6da286653995c8978ea442295d8db720938ff3e2a7e9e43f5532dc1b8",
     "scripts/beta_access.py": "3f52a5d897ed879bacf1cccb143fb5965897e83bd305fc315899a19cd271343d",

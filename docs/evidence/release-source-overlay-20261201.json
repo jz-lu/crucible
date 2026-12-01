@@ -269,7 +269,7 @@
     },
     "migrations/versions/0037_section_reference_index.py": {
       "previous_sha256": null,
-      "sha256": "a93dcaaffb1cbcf0b38621a679a230d5b69ac6c7290992ad6bf2631ecd59d2fb"
+      "sha256": "2c00d7f86cea96ce47f492dfc1189ef6274b121a7d4f5792fce236feedf4a457"
     },
     "migrations/versions/0038_notebook_storage.py": {
       "previous_sha256": null,

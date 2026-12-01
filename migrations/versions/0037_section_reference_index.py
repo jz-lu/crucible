@@ -9,7 +9,6 @@ depends_on = None
 
 
 def backfill(connection):
-    from crucible.notebook_graph import references
     revisions = sa.table('notebook_revisions', sa.column('id', sa.String), sa.column('note_id', sa.String),
         sa.column('revision', sa.Integer), sa.column('content_sha256', sa.String), sa.column('content', sa.JSON))
     edges = sa.table('notebook_references', sa.column('source_revision_id', sa.String), sa.column('position', sa.Integer),
@@ -19,6 +18,8 @@ def backfill(connection):
     for row in connection.execute(sa.select(revisions)).mappings():
         if not isinstance(row['content'], dict) or 'body' not in row['content']:
             continue
+        # Empty schema discovery must not import application/native modules.
+        from crucible.notebook_graph import references
         base = {key: row[key] for key in ('note_id', 'revision', 'content_sha256')}
         previous = {edge['position']: edge for edge in connection.execute(sa.select(edges)
             .where(edges.c.source_revision_id == row['id'])).mappings()}
