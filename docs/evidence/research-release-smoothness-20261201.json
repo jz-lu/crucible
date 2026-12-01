@@ -1,0 +1,87 @@
+{
+  "format": "crucible-smoothness-check-v1",
+  "date": "2026-12-01",
+  "baseline_source": "605f6e39782f9248e1c12f461c35fe06c14ef253",
+  "app_sha256": "b8519592b8d8395e3aba687e767be6376feaa772fa52fc9a4225669f1600dead",
+  "scope": "Synthetic native review with the checked-out app.js served only to this isolated test browser. Delayed responses were real authorized GETs held only in this isolated test browser.",
+  "viewport": {
+    "width": 1440,
+    "height": 1000
+  },
+  "application_errors": 0,
+  "non_get_requests": 0,
+  "checks": [
+    {
+      "case": "A late Leaderboard response cannot replace Notes",
+      "status": "passed",
+      "frames": [
+        {
+          "at": 3948,
+          "screen": "notebook",
+          "rows": 13,
+          "headings": [
+            "Notes"
+          ]
+        }
+      ]
+    },
+    {
+      "case": "Cached Notes stay visible throughout delayed revalidation",
+      "status": "passed",
+      "frames": [
+        {
+          "at": 14335,
+          "screen": "bounties",
+          "rows": 0,
+          "headings": [
+            "Bounties"
+          ]
+        },
+        {
+          "at": 14386,
+          "screen": "notebook",
+          "rows": 13,
+          "headings": [
+            "Notes"
+          ]
+        }
+      ]
+    },
+    {
+      "case": "Graph pending copy distinguishes loading from unavailable estimates",
+      "status": "passed",
+      "pendingHeight": 336.078125,
+      "settledHeight": 336.078125,
+      "pending": "Classical attack work\nClassical\nQuantum\nAttack cost (bits)\n1\n25\n50\nChallenge level\nLoading attack estimate…\n \n \n ",
+      "settled": "Classical attack work\nBaseline bound\nClassical\nQuantum\nAttack cost (bits)\n0\n154.6\n1\n25\n50\nChallenge level\nWork\n≤ 230.2 bit ops\nMemory\n≤ 214.9 bits\nAttack specification\n↗"
+    }
+  ],
+  "regressions": {
+    "scheme_assumptions_frontend": {
+      "passed": 32
+    },
+    "challenge_readiness_frontend": {
+      "passed": 15
+    },
+    "challenge_readiness_browser": {
+      "passed": 4,
+      "viewports": [
+        1440,
+        390
+      ],
+      "server": "disposable local portable DH fixture"
+    }
+  },
+  "challenge_polling": {
+    "observed_source_ci_run": 46759441361,
+    "problem": "A status poll began about 44 ms after a confirmed issuance response.",
+    "fix": "Wait five seconds from the most recent confirmed lookup or issuance; coalesce pending polls.",
+    "test_scope": "Deterministic interval/ownership tests and real desktop/mobile request-count checks."
+  },
+  "limitations": [
+    "Synthetic conditions, not hosted latency or capacity evidence.",
+    "The app.js override was limited to an isolated browser context; API responses were real reads from the native synthetic preview.",
+    "No complete accessibility or cross-browser audit.",
+    "Additional suggested checks are recorded separately in docs/smoothness-checklist.txt."
+  ]
+}

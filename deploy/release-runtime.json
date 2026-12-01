@@ -977,7 +977,7 @@
     "scripts/serve_claims_preview.py": "baac057d3bde233ba72f25b44234e5f292bfe4d5eca253d9e0550e68479f5baa",
     "scripts/solve_rsa_frontier.py": "9b1869b795c955cfd4ebd9239cd87dffc8442efc178320c02dfc2a358fddf8ed",
     "scripts/verify_tii254_key.py": "09d2230fd5c44a33935ef4d4d2e6698df35f53074b84f7e3817d76346baaa98f",
-    "web/app.js": "859a59a87582a4bdc6cfa81433a1c39b074fe3ff60c1232aeb6b7897eea433cf",
+    "web/app.js": "b8519592b8d8395e3aba687e767be6376feaa772fa52fc9a4225669f1600dead",
     "web/index.html": "46940d2e175002e5fd65cf2093a61e21467d15af2fa7bc96ebded99de3623c4d",
     "web/styles.css": "0d684e2f883d46f96c58062012bcf9b4d6cadba3197a9d0212b7ccb7fae1e22b",
     "web/notebook/notebook.js": "74a258518054194c71191e8f18ee08420442d27285c38d00ed1e98c386a7d324"

@@ -1,6 +1,9 @@
 Real-browser quality gate
 =========================
 
+For repeatable responsiveness and intermediate-frame checks, use
+docs/smoothness-checklist.txt and its dated evidence alongside this gate.
+
 The fast standalone Node tests remain the detailed state-machine regression
 suite. The required Chromium job adds actual script loading, CSS/shadow DOM,
 layout, focus, native dialogs and HTTP behavior. It runs once, not once for each

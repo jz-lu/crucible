@@ -415,6 +415,18 @@ process.once('beforeExit', () => {
     const specification = readout.querySelectorAll('a').find(a => /Attack specification/.test(a.textContent));
     assert.ok(specification); checkPin(specification, pin('attack-specification'));
   });
+  await test('a pending estimate reserves its graph without claiming that no estimate exists', async () => {
+    const held=deferred(),app=await boot({respond:url=>url.pathname==='/api/protocol/note-justifications'?held.promise:undefined});
+    const chart=app.$('#overview-chart-security');
+    assert.equal(chart.getAttribute('aria-busy'),'true');
+    assert.match(chart.textContent,/Loading attack estimate/);
+    assert.doesNotMatch(chart.textContent,/No estimate|No values have been published/);
+    assert.equal(chart.classList.contains('overview-chart-empty'),false);
+    held.resolve(packet());await flush();
+    assert.equal(chart.getAttribute('aria-busy'),'false');
+    assert.doesNotMatch(chart.textContent,/Loading attack estimate/);
+    assert.equal(chart.querySelectorAll('.chart-point').length,3);
+  });
   await test('closing and reopening uses already loaded evidence without adding writes or reads', async () => {
     const app = await boot(); await open(app);
     const reads = () => app.requests.filter(r => r.url.pathname === '/api/protocol/note-justifications').length;
@@ -445,6 +457,9 @@ process.once('beforeExit', () => {
     let count=0;const app=await boot({respond:(url,options,envelope)=>url.pathname==='/api/protocol/note-justifications'?(++count===1?argumentPacket():envelope({detail:'Unavailable'},404)):undefined});
     await open(app);vm.runInContext('for (const entry of noteJustifications.values()) entry.loadedAt -= 16000; void loadNoteJustifications(selectedScheme());',app.sandbox);await flush();
     assert.equal(dialog(app).open,false);assert.equal(content(app).textContent,'');assert.equal(app.$('#overview-security-button').getAttribute('aria-disabled'),'true');
+    assert.match(app.$('#overview-chart-security').textContent,/Estimate unavailable/);
+    assert.doesNotMatch(app.$('#overview-chart-security').textContent,/No estimate available|No estimates published/);
+    assert.equal(app.$('#overview-chart-security').getAttribute('aria-busy'),'false');
   });
   await test('route changes, account switches and revoked access clear private dialog contents', async () => {
     for (const action of ['route', 'account', 'revoked']) {

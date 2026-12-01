@@ -131,6 +131,33 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     }
   });
 
+  for (const source of ['lookup', 'issuance']) {
+    await test(`a confirmed ${source} waits five seconds before polling and coalesces a pending poll`, async () => {
+      const {app, server} = await boot();
+      if (source === 'lookup') await finishLookup(server, 0, {challenge: server.challenge(), round_started: true});
+      else {
+        await clickGet(app); await finishLookup(server);
+        server.issues[0].gate.resolve(); await flush();
+      }
+      assert.equal(app.$('#challenge-active').hidden, false);
+      const due = vm.runInContext('challengeStatusPollAt', app.sandbox);
+      await app.sandbox.pollChallengeStatus();
+      assert.equal(server.lookups.length, 1, 'No redundant read immediately after confirmation');
+      vm.runInContext('Date.now = () => ' + (due - 1), app.sandbox);
+      await app.sandbox.pollChallengeStatus();
+      assert.equal(server.lookups.length, 1, 'Fresh status remains valid for the full interval');
+      vm.runInContext('Date.now = () => ' + due, app.sandbox);
+      const polling = app.sandbox.pollChallengeStatus(); await flush();
+      assert.equal(server.lookups.length, 2, 'Updates still arrive on the normal polling interval');
+      await app.sandbox.pollChallengeStatus();
+      assert.equal(server.lookups.length, 2, 'A slow poll cannot overlap another');
+      await finishLookup(server, 1, {challenge: server.challenge(), round_started: true}); await polling;
+      await app.sandbox.pollChallengeStatus();
+      assert.equal(server.lookups.length, 2);
+      assert.equal(posts(app).length, source === 'issuance' ? 1 : 0);
+    });
+  }
+
   await test('exact denial or malformed admission cancels a queued Get without generation', async () => {
     for (const exact of [denied, {admitted: 'true'}]) {
       const {app, server} = await boot();

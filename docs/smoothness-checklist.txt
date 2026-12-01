@@ -1,0 +1,114 @@
+Smoothness checks for future releases
+====================================
+
+Use this alongside docs/browser-checks.txt. The aim is a stable, responsive
+interaction, including the frames before the final screenshot. A click taking
+300 ms or more deserves investigation; it is not a universal deadline or a
+reason to replace an honest loading state with stale or invented results.
+
+Repeatable procedure
+-------------------
+
+1. Record the source revision, browser/version, viewport, server/database,
+   account role, cache state and network conditions. Use disposable accounts for
+   mutations. Keep production checks read-only unless a write is explicitly
+   part of the authorized task.
+2. Cover a fresh document, a prepared first visit, a cached revisit and a return
+   after cache expiry. Test normal background preparation as well as Save-Data.
+   Also exercise a slow response, a failed response and an out-of-order response.
+3. Observe before clicking: requests/bytes, errors, animation-frame changes,
+   focus, scroll and visible content. Measure click to first useful content and
+   to settled content separately. Compare repeated samples; report sample count
+   and median, and p95 only with enough samples to make it meaningful.
+4. Inspect interactions above 300 ms, duplicate requests, main-thread tasks above
+   50 ms, layout shifts and intermediate wrong/empty states. Attribute delay to
+   network, server, parsing or rendering before choosing a fix. A fast API alone
+   does not establish a fast interaction.
+5. Preserve permissions, exact revision pins, bounded caches and write semantics.
+   Give an observed ordering bug a deterministic held-response regression test.
+   Use timing measurements as evidence, not fragile CI speed assertions.
+
+Journeys and expected behavior
+-----------------------------
+
+Navigation and history
+  - Landing -> Schemes -> RSA graph -> linked assumption -> Back. No unrelated
+    page appears; the exact note revision opens; Back preserves reading position.
+  - Notes -> Bounties -> Leaderboard -> profile -> Back, then quick A -> B -> C
+    navigation while A is held. A late response cannot repaint the current page.
+  - Reload each deep route. Only a direct landing reload runs the landing intro;
+    later navigation to landing does not replay it. Admission resolves before
+    private content or requests, with a neutral destination frame meanwhile.
+  Existing coverage: loading, landing-motion, visualization-navigation,
+  browse-warmup, navigation-menu and notebook browser suites.
+
+Lists, graphs and readers
+  - Cached list rows remain visible during refresh. Filters, focus, scroll and
+    pagination survive unchanged data; a refresh does not briefly show zero rows.
+  - Loading, confirmed empty and failed reads have distinct copy. A pending graph
+    reserves its final footprint and never says that no estimate exists merely
+    because its source is still loading. Existing confirmed values stay visible
+    during ordinary background refresh.
+  - Late math/fonts/images should not move the reading target or reset graph
+    selection. Long notes should remain scrollable while off-screen work loads.
+  Existing coverage: resource-cache, resource-metrics, visualization-navigation,
+  notebook-responsiveness and standalone scheme-assumption/notebook tests. Extend with
+  measured long-note frame/scroll checks when investigating a real stall.
+
+Preparation and request ownership
+  - Reading a tour step can prepare the next likely destination. Keep work bounded
+    by bytes/jobs, respect Save-Data/hidden tabs, and pause for editing dialogs.
+  - Concurrent consumers share an in-flight read. Repeated hover/focus must not
+    crawl the site. Unrelated writes should not flush immutable research syntax.
+  - Start status polling from the latest confirmed response, avoiding an immediate
+    duplicate after issuance. Slow polls cannot overlap; background/hidden pages
+    do not continue unnecessary work.
+  Existing coverage: browse-warmup, resource-cache, challenge-readiness and
+  standalone publication-queue/notebook-warmup tests.
+
+Actions, errors and identity
+  - Repeated clicks during a pending action produce one deliberate write. A lost
+    response does not replay a write; receipt recovery preserves the original
+    action. Validation/network errors keep the user's draft and input focus.
+  - Keyboard, hover and touch expose the same account menu. Targets do not move
+    under the pointer; Escape/Back return focus appropriately; dialogs do not
+    replace their opener with an unrelated control while loading.
+  - Routine session refresh is visually quiet for the same account. Sign-out,
+    account changes and revoked access immediately clear private content and
+    reject late reads, including after browser Back/Forward restoration.
+  Existing coverage: navigation-menu, challenge-readiness, reload-recovery and
+  participant/points browser journeys; standalone session and lifecycle tests.
+
+Follow-up exploration (not a claim of completed coverage)
+-------------------------------------------------------
+
+Prioritize any reproducible visible issue before speculative micro-optimization:
+  - Sample long-note math hydration and graph dragging for long tasks and missed
+    frames; defer off-screen work only if measurements justify it.
+  - Check font/theme/image arrival and 320 px layout for first-paint flashes and
+    shifted controls; include reduced motion and actual touch/keyboard use.
+  - Check browser Back/Forward cache restoration across expiry and revoked access
+    in Firefox and Safari as well as the required Chromium gate.
+  - Simulate disconnect/reconnect during reads and pending writes: local recovery
+    should keep useful content and drafts without duplicate actions.
+  - Compare request waterfalls before/after scoped invalidation changes; verify
+    that a cache optimization does not reveal stale permissions or publications.
+
+Recorded release pass, 2026-12-01
+--------------------------------
+
+docs/evidence/research-release-responsiveness-20261201.json records three synthetic
+before/after runs: preparing tour destinations and reusing immutable note syntax
+removed observed multi-second waits. It is not a hosted latency claim.
+
+docs/evidence/research-release-smoothness-20261201.json records the additional
+delayed-response/frame checks and their exact checked-out app hash. The RSA
+pending graph incorrectly claimed no estimate existed; the fix distinguishes
+loading/error/empty and retains chart geometry. A browser CI trace also exposed
+a redundant challenge summary GET about 44 ms after an issuance response. Polling
+now waits five seconds after confirmed status; deterministic tests verify that
+updates still occur and pending polls coalesce.
+
+Keep future dated results separate from this reusable checklist. Record failures
+and untested ideas explicitly; neither a clean final screenshot nor a passed
+synthetic suite proves that every hosted journey is fast or bug-free.

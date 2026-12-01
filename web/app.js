@@ -5887,6 +5887,11 @@ function renderOverviewChart(scheme, cardId) {
   }
   const indexedLabels = named && (profiles.length > 3 || values.some(point => point.label.length > 16));
   const measured = values.filter(point => point.value !== null);
+  const binding = state.noteJustificationsAvailable === true && security ? noteJustifications.get(releaseKey(scheme.id, scheme.version)) : null;
+  const pendingEstimate = state.noteJustificationsAvailable === true && security && !measured.length && !binding?.value && !binding?.unavailable;
+  const estimateReadError = state.noteJustificationsAvailable === true && security && !measured.length && binding?.unavailable;
+  const estimateStatus = pendingEstimate ? 'Loading attack estimate…' : estimateReadError ? 'Estimate unavailable' : null;
+  target.setAttribute('aria-busy', String(pendingEstimate));
   const minTier = values[0]?.tier, maxTier = values.at(-1)?.tier;
   const {points: recoveredPoints, tier: recoveredTier, label: recoveredLabel, meaning: recoveryMeaning} = overviewRecovery(scheme, values, named);
   setText('#overview-title-' + cardId, cardId === 'computation' ? 'Computation' : descriptor.title);
@@ -5895,7 +5900,7 @@ function renderOverviewChart(scheme, cardId) {
   target.dataset.plotWidth = String(plotWidth);
   const svg = svgNode('svg', {viewBox: `0 0 ${plotWidth} 240`, role: 'img', 'aria-labelledby': 'graph-title-' + cardId + ' graph-description-' + cardId, class: 'overview-svg'});
   svg.append(svgNode('title', {id: 'graph-title-' + cardId}, descriptor.title + ' by ' + axisLabel.toLowerCase()));
-  const summary = measured.length ? `${measured.length} ${quantumBound ? 'draft upper bounds' : 'published values'}; ${descriptor.unit.toLowerCase()} on the vertical axis.` : 'No values have been published. This chart shows axes only.';
+  const summary = measured.length ? `${measured.length} ${quantumBound ? 'draft upper bounds' : 'published values'}; ${descriptor.unit.toLowerCase()} on the vertical axis.` : estimateStatus || 'No values have been published. This chart shows axes only.';
   svg.append(svgNode('desc', {id: 'graph-description-' + cardId}, `${summary} ${named ? 'Distinct named parameter sets on the horizontal axis; points are not interpolated.' : values.length ? `Challenge stages ${minTier} to ${maxTier} on the horizontal axis.` : 'No challenge stages published.'}${recoveredLabel ? ` ${recoveredLabel}. ${recoveryMeaning}` : ''}`));
   if (metric === 'ram') svg.querySelector('desc').textContent += ' Baseline upper bounds in the classical bit-RAM model for at least 50% probability of recovering the complete shared key under the linked premises. Faster attacks may exist; these values are not security stages.';
   if (quantumBound) svg.querySelector('desc').textContent += ' Ideal logical circuits with at least 50% recovery under the linked conditions. Faster attacks are known. These are not physical-runtime estimates or proven security levels.';
@@ -5940,7 +5945,7 @@ function renderOverviewChart(scheme, cardId) {
     }
   } else {
     const timingLabel = timing?.status === 'loading' ? '' : timing?.status === 'error' ? 'Timings unavailable' : 'No timings published';
-    svg.append(svgNode('text', {x: (left + right) / 2, y: 106, 'text-anchor': 'middle', class: 'chart-empty-label'}, polynomialQuantum ? 'Polynomial-time quantum attack' : ['security', 'baseline'].includes(descriptor.kind) ? 'No estimates published' : descriptor.kind === 'timing' ? timingLabel : 'No values published'));
+    svg.append(svgNode('text', {x: (left + right) / 2, y: 106, 'text-anchor': 'middle', class: 'chart-empty-label'}, estimateStatus || (polynomialQuantum ? 'Polynomial-time quantum attack' : ['security', 'baseline'].includes(descriptor.kind) ? 'No estimates published' : descriptor.kind === 'timing' ? timingLabel : 'No values published')));
     svg.append(svgNode('text', {x: (left + right) / 2, y: 128, 'text-anchor': 'middle', class: 'chart-empty-detail'}, polynomialQuantum ? 'Shor’s algorithm · not a zero-cost estimate' : descriptor.kind === 'timing' ? timing?.status === 'loading' ? '' : timing?.status === 'error' ? 'Retry in Method and results' : 'No completed measurements for this operation' : ''));
   }
   for (const point of recoveredPoints) {
@@ -5949,10 +5954,25 @@ function renderOverviewChart(scheme, cardId) {
     svg.append(marker);
   }
   const readout = node('div', undefined, 'chart-point-readout chart-attack-readout');
+  if (pendingEstimate) {
+    // Reserve the ordinary value/source rows without inventing numbers or
+    // exposing placeholder controls. The loaded source replaces this subtree.
+    readout.setAttribute('aria-hidden', 'true');
+    const valuesFrame = node('span', undefined, 'chart-point-values');
+    const statFrame = node('span', undefined, 'chart-point-stat');
+    statFrame.append(node('span', '\u00a0', 'chart-point-caption'), node('strong', '\u00a0', 'chart-point-value'));
+    valuesFrame.append(statFrame);
+    const sourcesFrame = node('span', undefined, 'chart-selected-sources');
+    const linksFrame = node('span', undefined, 'chart-note-links');
+    linksFrame.append(node('span', '\u00a0', 'chart-specification-link')); sourcesFrame.append(linksFrame);
+    readout.append(valuesFrame, sourcesFrame);
+  }
   target.replaceChildren(svg, readout);
-  const compactEmpty = state.noteJustificationsAvailable === true && !measured.length;
+  // Keep the graph's normal footprint while its source is pending. A failed
+  // read and a successfully loaded source with no estimate are distinct states.
+  const compactEmpty = state.noteJustificationsAvailable === true && !measured.length && !pendingEstimate;
   target.classList.toggle('overview-chart-empty', compactEmpty);
-  window.CrucibleGraphPoints?.attach({svg, readout, key: releaseKey(scheme.id, scheme.version),
+  if (!pendingEstimate) window.CrucibleGraphPoints?.attach({svg, readout, key: releaseKey(scheme.id, scheme.version),
     interactionKey: cardId + ':' + metric, previewState,
     points: values.map(p => ({...p, id: p.profileId, position: p.tier})), x, y,
     describe: p => p.label + ' · ' + (p.value === null ? 'No estimate for this configuration' : p.value.toLocaleString('en-US', {maximumFractionDigits: 2}) + ' ' + descriptor.unit.toLowerCase()),
@@ -5961,8 +5981,8 @@ function renderOverviewChart(scheme, cardId) {
   if (compactEmpty) {
     svg.setAttribute('aria-hidden', 'true'); svg.setAttribute('tabindex', '-1');
     const empty = node('div', undefined, 'overview-empty-state');
-    empty.append(node('p', polynomialQuantum ? 'A quantum attack is known' : 'No estimate available in this view', 'overview-empty-title'));
-    empty.append(node('p', polynomialQuantum ? 'Shor’s algorithm applies, but no resource estimate is supplied for these settings.' : 'There is no compatible numerical estimate to plot for this release.'));
+    empty.append(node('p', estimateStatus || (polynomialQuantum ? 'A quantum attack is known' : 'No estimate available in this view'), 'overview-empty-title'));
+    empty.append(node('p', estimateReadError ? 'The supporting estimate could not be loaded. Please try again shortly.' : polynomialQuantum ? 'Shor’s algorithm applies, but no resource estimate is supplied for these settings.' : 'There is no compatible numerical estimate to plot for this release.'));
     target.append(empty);
   }
   if (chartFocused) svg.focus({preventScroll: true});
@@ -6553,6 +6573,9 @@ async function loadChallenge({retry = false, background = false} = {}) {
     if (!stillSelected()) return;
     if (data.round?.id !== state.round?.id) { state.challengeStartIntent = null; return; }
     state.challenge = data.challenge || null;
+    // A confirmed status is already fresh. Count the next poll from receipt,
+    // including a direct visit, rather than from an unrelated timer tick.
+    challengeStatusPollAt = Date.now() + 5000;
     if (Object.hasOwn(data, 'generation_admission')) {
       state.generationAdmission = {selection, value: {admitted: data.generation_admission?.admitted === true, reason: data.generation_admission?.reason}};
     }
@@ -6620,6 +6643,7 @@ async function issueChallenge() {
     const data = await api('/api/challenges?summary=true', {profile_id: selected, scheme_id: state.schemeId, scheme_version: state.schemeVersion});
     if (!stillSelected()) return;
     state.challenge = data.challenge?.round_id === state.round?.id ? data.challenge : null;
+    if (state.challenge) challengeStatusPollAt = Date.now() + 5000;
     if (state.challenge) rememberRead(challengeReadKey(state.schemeId, state.schemeVersion, selected), {challenge: state.challenge});
     if (state.challenge) toast('Your instance is ready. The shared round deadline applies.');
   } catch (error) {
