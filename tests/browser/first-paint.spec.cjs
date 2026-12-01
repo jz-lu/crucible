@@ -110,7 +110,7 @@ async function assertInlineMainStyle(page, response, {notebookPrepared = false} 
     const main = document.querySelector('head > style[data-main-style]');
     return scripts.map(script => ({path: new URL(script.src).pathname,
       beforeStyle: Boolean(script.compareDocumentPosition(main) & Node.DOCUMENT_POSITION_FOLLOWING)}));
-  })).toEqual(['/math.js', '/assumptions.js', '/proposal-retractions.js', '/resource-metrics.js', '/graph-points.js', '/orientation.js', '/app.js']
+  })).toEqual(['/math.js', '/assumptions.js', '/proposal-retractions.js', '/proposal-implementation.js', '/resource-metrics.js', '/graph-points.js', '/orientation.js', '/app.js']
     .map(path => ({path, beforeStyle: true})));
   // Main/critical CSS is inline before admission. Once admitted, optional
   // notebook preparation may add its own stylesheet without affecting first
@@ -307,7 +307,7 @@ for (const [width, kind] of [[1440, 'schemes'], [390, 'notes']]) {
     let dataArrived=false;void data.arrived.then(()=>{dataArrived=true;});
     const bounds=async(live=false)=>page.evaluate(({live,kind})=>{
       const root=document.querySelector(live?'#activity-workspace':'#access-workspace');
-      const selectors=[live?'#activity-title':'#access-title','.activity-tabs',live?'#activity-'+kind+'-section .activity-section-heading':'#activity-frame .activity-section-heading',live?(kind==='schemes'?'#history-content':'#activity-'+kind)+' .history-preview .activity-row-heading':'#activity-frame .activity-row-heading'];
+      const selectors=[live?'#activity-title':'#access-title','.activity-tabs',...(kind==='schemes'?[]:[live?'#activity-'+kind+'-section .activity-section-heading':'#activity-frame .activity-section-heading']),live?(kind==='schemes'?'#history-content':'#activity-'+kind)+' .history-preview .activity-row-heading':'#activity-frame .activity-row-heading'];
       return selectors.map(selector=>{const box=root.querySelector(selector).getBoundingClientRect();return {x:box.x,y:box.y,width:box.width,height:box.height};});
     },{live,kind});
     try {

@@ -442,6 +442,10 @@
     "scripts/solve_rsa_frontier.py": {
       "previous_sha256": "34387b13bc62272e7a3f2e9b95cc27755203cf772e3dbb4b83e3ac70851725e1",
       "sha256": "9b1869b795c955cfd4ebd9239cd87dffc8442efc178320c02dfc2a358fddf8ed"
+    },
+    "web/app.js": {
+      "previous_sha256": "92dc9e27a73c16097cf0aaacb593b3390c442079d7d834c8d85b0cdc5b97f504",
+      "sha256": "173d75026e83d5464fb8eb7d250d649aadb45cc18bba495b515a0b060a597605"
     }
   }
 }

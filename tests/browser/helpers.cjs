@@ -78,10 +78,12 @@ async function holdResponse(page, predicate) {
 
 // Exercise ordinary navigation directly; guides must not consume the click.
 async function accountAction(page, selector) {
-  if (selector !== '#account-handle' && !(await page.locator('#account-menu-panel').isVisible())) {
-    await page.locator('#account-handle').focus();await page.keyboard.press('ArrowDown');
-  }
-  await page.locator(selector).click();
+  if (selector === '#account-handle') return page.locator(selector).click();
+  // Keep this shared helper on one input method: a pointer can close a menu
+  // that was already open only because the previous action left it hovered.
+  await page.locator('#account-handle').focus();await page.keyboard.press('ArrowDown');
+  await expect(page.locator('#account-menu-panel')).toBeVisible();
+  await page.locator(selector).focus();await page.keyboard.press('Enter');
 }
 async function navigationAction(page, selector, {focus = false} = {}) {
   let control = page.locator(selector);
@@ -92,7 +94,8 @@ async function navigationAction(page, selector, {focus = false} = {}) {
       if (selector === '#nav-people') control = page.locator('#nav-menu-people');
     }
   }
-  if (focus) await control.focus(); else await control.click();
+  if (focus) await control.focus();
+  else {await control.click();await expect(control).toHaveAttribute('aria-current','page');}
 }
 
 module.exports = {test, expect, signIn, notebookReady, useDataSaver, gate, holdResponse, accountAction, navigationAction};

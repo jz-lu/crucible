@@ -21,7 +21,7 @@ const proposalNote = (title='A submitted proposal',overrides={}) => {
  return note({...current,revisions:[current],proposal_revision:{revision:1,content_sha256:current.content_sha256,requests:[proposalRecord()]},...overrides});
 };
 const canonicalContent = value => Array.isArray(value)?'['+value.map(canonicalContent).join(',')+']':value&&typeof value==='object'?'{'+Object.keys(value).sort().map(key=>JSON.stringify(key)+':'+canonicalContent(value[key])).join(',')+'}':JSON.stringify(value);
-const curatedHash = r => require('node:crypto').createHash('sha256').update(canonicalContent(Object.fromEntries(['title','claim','conditions','body','tags','kind','references','artifacts','extensions'].filter(key=>r[key]!==undefined).map(key=>[key,r[key]])))).digest('hex');
+const curatedHash = r => require('node:crypto').createHash('sha256').update(canonicalContent(Object.fromEntries(['title','claim','conditions','body','tags','kind','references','artifacts','extensions','sections','statements','arguments'].filter(key=>r[key]!==undefined).map(key=>[key,r[key]])))).digest('hex');
 const curatedFixture = (id,title,revisions=1) => ({id,revisions:Array.from({length:revisions},(_,index)=>({revision:index+1,createdAt:1000+index,...content(title+(revisions>1?' '+(index+1):''))}))});
 const curatedRequest = (source,number=1,overrides={}) => ({id:'request-'+source.id,purpose:'visualization_nomination',primary_source:{note_id:'curated:'+source.id,revision:number,content_sha256:curatedHash(source.revisions[number-1])},assessment:null,...overrides});
 const curatedSummary = source => {
@@ -1162,6 +1162,7 @@ let passed=0;async function test(name,fn){await fn();console.log('PASS '+name);p
  });
  await test('curated source links preserve every revision hash and expose sources without author or review tools',async()=>{
   const app=await bootWithReaderTools({researchWorkspace:research});
+  vm.runInContext(fs.readFileSync(path.join(rootPath,'web/notebook/statement-workflow.js'),'utf8'),app.sandbox);
   vm.runInContext(fs.readFileSync(path.join(rootPath,'web/map/notes-data.js'),'utf8'),app.sandbox);
   for(const source of research.notes){
    await app.show('curated:'+source.id,1);
@@ -1181,7 +1182,8 @@ let passed=0;async function test(name,fn){await fn();console.log('PASS '+name);p
  await test('curated list summaries stay bounded and full content loads only on explicit opening',async()=>{
   const app=await boot({researchWorkspace:research});
   assert.equal(app.q('list').querySelectorAll('.nb-entry').length,25);assert.equal(app.requests.some(r=>r.url==='/map/notes.json'),false);
-  app.q('more').click();await flush();assert.equal(app.q('list').querySelectorAll('.nb-entry').length,research.notes.length-25);
+  let remaining=research.notes.length-25;
+  while(remaining){app.q('more').click();await flush();const count=Math.min(remaining,25);assert.equal(app.q('list').querySelectorAll('.nb-entry').length,count);remaining-=count;}
   assert.equal(app.requests.some(r=>r.url==='/map/notes.json'),false);
   await app.show('curated:landscape-ml-kem',1);assert.equal(app.requests.filter(r=>r.url==='/map/notes.json').length,1);
   assert.match(app.q('full').textContent,/ML-KEM/);

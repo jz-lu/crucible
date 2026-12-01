@@ -100,7 +100,7 @@ for(const {width,actor,label,handle:requestedHandle,reviewer=false} of profiles)
       await page.screenshot({path:testInfo.outputPath('profile-pending-'+width+'-'+label+'.png')});
       // While the foreground profile is pending, only its required reads run.
       // After it paints, the normal idle queue may prepare other workspaces.
-      expect(reads.filter(value=>value.startsWith('/api/')&&!['/api/session','/api/schemes','/api/people/'+handle].includes(value))).toEqual([]);
+      expect(reads.filter(value=>value.startsWith('/api/')&&!['/api/session','/api/me/points','/api/schemes','/api/people/'+handle].includes(value))).toEqual([]);
       profile.release();await profile.delivered;
       await expect(target.locator('.person-preview')).toHaveCount(0);
       await expect(target.locator('.person-points-stat > dd')).toHaveText('0');

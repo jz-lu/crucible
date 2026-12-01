@@ -159,6 +159,9 @@ def test_expected_gate_inventory_matches_actual_workflow_including_matrix():
     for name in names:
         if '${{ matrix.python-version }}' in name:
             expanded.update(name.replace('${{ matrix.python-version }}', v) for v in re.findall(r"'([^']+)'", versions))
+        elif '${{ matrix.shard }}' in name:
+            shards = re.search(r"shard: \[([^]]+)\]", text)[1]
+            expanded.update(name.replace('${{ matrix.shard }}', v.strip()) for v in shards.split(','))
         else: expanded.add(name)
     assert expanded == ci.EXPECTED_JOBS
     assert 'tests/test_source_ci.py' in text

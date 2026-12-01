@@ -200,7 +200,17 @@ function rememberWarmRead(key, data, value) {
 function browseWarmJobs() {
   const jobs = [], add = (key, run) => jobs.push({key, run});
   add('notebook:setup', async () => { await ensureNotebookAssets(); if (browseWarmAllowed()) getNotebookWorkspace(); return 0; });
-  for (const kind of ['timeline', 'list']) add('notebook:' + kind, () => notebookWorkspace?.warm?.(kind));
+  // Prepare the main lists before optional graph reports can consume the
+  // bounded background budget. Foreground reads remain independent of this queue.
+  add('notebook:list', () => notebookWorkspace?.warm?.('list'));
+  if (bountyFeatureAvailable()) add('notebook:bounties', () => notebookWorkspace?.warm?.('bounties'));
+  add('people', () => warmRead('people', '/api/people?limit=50&offset=0&include_records=false', data =>
+    Array.isArray(data.people) && data.people.every(person => typeof person.handle === 'string' && person.handle) ?
+      {people: data.people, pagination: data.pagination, scoring: data.scoring} : null));
+  const activity = activityPageState(activityKind);
+  const firstActivity = activityFirstPath(activityKind);
+  add('activity:first:' + activityKind, () => warmActivityPage(activityKind, firstActivity));
+  add('notebook:timeline', () => notebookWorkspace?.warm?.('timeline'));
   if (state.canReviewProposals) for (const kind of ['list', 'next']) {
     const section = 'flagged';
     add(section + ':' + kind, () => window.CrucibleNotebook && getNotebookWorkspace(true).warm(kind, section));
@@ -232,19 +242,12 @@ function browseWarmJobs() {
       data => data.person?.handle?.toLowerCase() === handle.toLowerCase() ? data.person : null));
   }
   add('notebook:map', () => notebookWorkspace?.warm?.('map'));
-  add('people', () => warmRead('people', '/api/people?limit=50&offset=0&include_records=false', data =>
-    Array.isArray(data.people) && data.people.every(person => typeof person.handle === 'string' && person.handle) ?
-      {people: data.people, pagination: data.pagination, scoring: data.scoring} : null));
-  const activity = activityPageState(activityKind);
-  const firstActivity = activityFirstPath(activityKind);
-  add('activity:first:' + activityKind, () => warmActivityPage(activityKind, firstActivity));
   // At most one page ahead of the selected page, scheduled under the existing
   // idle/concurrency/byte bounds. Warming never recursively follows cursors.
   const nextActivity = activity.paths[activity.index + 1];
   if (state.screen === 'activity' && nextActivity) add('activity:next:' + activityKind + ':' + nextActivity,
     () => warmActivityPage(activityKind, nextActivity));
   for (const scheme of ordered.slice(1)) releaseJobs(scheme);
-  if (bountyFeatureAvailable()) add('notebook:bounties', () => notebookWorkspace?.warm?.('bounties'));
   return jobs;
 }
 async function runBrowseWarmup() {
@@ -646,7 +649,14 @@ function resetNavigationScroll({destination = null} = {}) {
     if (ownsDocument(epoch) && window.location.hash === route) window.scrollTo({top:0,left:0,behavior:'instant'});
   });
 }
-if ('scrollRestoration' in window.history) window.history.scrollRestoration = 'manual';
+// Explicit navigation starts at the top; Back/Forward retain the browser's
+// per-entry position. Mark visited fragment entries so hashchange can tell
+// history traversal from a new link without treating every revisit as a click.
+function markHistoryRoute() {
+  if ('state' in window.history) window.history.replaceState({...window.history.state, crucibleRoute:window.location.hash}, '');
+}
+if ('scrollRestoration' in window.history) window.history.scrollRestoration = 'auto';
+markHistoryRoute();
 function personRoute(handle) { return '#person/' + encodeURIComponent(handle); }
 function siteOrigin() { return new URL(window.location.href).origin; }
 function connectionCode(value) {
@@ -7970,7 +7980,11 @@ $('.skip-link').addEventListener('click', event => {
 });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) void synchronizeSession().finally(scheduleBrowseWarmup); });
 window.addEventListener('online', synchronizeSession);
-window.addEventListener('hashchange', () => { applyRoute(true); resetNavigationScroll({destination:window.location.hash}); });
+window.addEventListener('hashchange', () => {
+  const returning = window.history.state?.crucibleRoute === window.location.hash;
+  markHistoryRoute(); applyRoute(true);
+  if (!returning) resetNavigationScroll({destination:window.location.hash});
+});
 document.addEventListener('click', event => {
   if (event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   const link = event.target.closest?.('a[href]');

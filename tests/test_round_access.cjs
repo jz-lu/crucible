@@ -154,7 +154,8 @@ async function test(name, run) {await run(); console.log('PASS ' + name); passed
     app.$('#issue-button').click(); await flush();
     assert.deepEqual(posts(app).map(p=>p.profile_id),['tier-23']);
     await app.navigate(route(21,'protocol'));
-    app.$('#tab-challenge').click(); await flush();
+    assert.match(app.location.hash,/#scheme\/alpha\/2\?profile=tier-21&section=how-it-works/);
+    await app.navigate(app.$('#overview-challenges').href);
     assert.deepEqual(posts(app).map(p=>p.profile_id),['tier-23'],'Opening Challenge does not issue');
     app.$('#issue-button').click(); await flush();
     assert.deepEqual(posts(app).map(p=>p.profile_id),['tier-23','tier-21']);

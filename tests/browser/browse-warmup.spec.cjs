@@ -1,7 +1,7 @@
 const {test,expect,signIn,holdResponse, accountAction, navigationAction} = require('./helpers.cjs');
 const indexPath=url=>url.pathname==='/api/notebook/notes'&&url.searchParams.get('projection')==='index';
 const list=page=>page.locator('#nb-note-list');
-const titles=page=>list(page).locator('.nb-title-copy > span:first-child');
+const titles=page=>list(page).locator('.nb-title-text');
 const scope=page=>page.locator('#notebook-workspace [name=visibility]');
 
 test('admitted background summaries warm without hidden rendering and give exact local category, tag and page results',async({page})=>{

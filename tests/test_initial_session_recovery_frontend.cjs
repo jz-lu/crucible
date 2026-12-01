@@ -96,6 +96,7 @@ async function test(name,run){await run();console.log('PASS '+name);passed++;}
       if(url.pathname==='/api/session')return ++reads===1?old.promise:fresh.promise;
     }});
     const data=session(app.envelope);
+    data.server_time=data.round.starts_at+1800;
     app.window.dispatchEvent({type:'pagehide'});app.window.dispatchEvent({type:'pageshow',persisted:true});await flush();
     fresh.resolve({...data,server_time:data.server_time+30});await flush();
     const accepted=vm.runInContext('state.timeOffset',app.sandbox);

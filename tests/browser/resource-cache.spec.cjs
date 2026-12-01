@@ -54,7 +54,11 @@ async function resourceFixture(page) {
   };
 }
 
+async function openResourceCards(page) {
+  if (!(await page.locator('#overview-resources').evaluate(element=>element.open))) await page.locator('#overview-resources > summary').click();
+}
 async function chartPointsReady(page, publicValue = '32') {
+  await openResourceCards(page);
   for (const card of cards) await expect(page.locator('#overview-chart-' + card + ' .chart-point')).toHaveCount(2);
   await expect(page.locator('#overview-chart-public .chart-point').first()).toHaveAttribute('data-value', publicValue);
   await expect(page.locator('#overview-chart-cipher .chart-point').first()).toHaveAttribute('data-value', '64');
@@ -148,6 +152,7 @@ test('visible navigation joins an unfinished idle report and fills all three car
     await page.waitForFunction(() => Boolean(completeRelease('teaching-dh-kem', '4')));
     expect(await firstNavigationFrame(page, '4')).toEqual({screen: 'overview', version: '4', points: [0, 0, 0]});
     expect(fixture.count()).toBe(1);
+    await openResourceCards(page);
     const measure = page.locator('#overview-chart-public').getByLabel('Measure', {exact: true});
     await measure.focus();
     pending.release.resolve(); await pending.delivered.promise;

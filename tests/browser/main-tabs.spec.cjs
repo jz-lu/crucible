@@ -7,7 +7,9 @@ const destinations = [
   ['#nav-about', '#about-workspace h1', 'About us'],
 ];
 async function headerGeometry(page) {
-  return page.locator('.header-inner, .site-header .brand, .primary-nav .nav-button:visible, .account-actions').evaluateAll(elements =>
+  // Page-specific help is absent on About; compare the controls shared by
+  // every page, rather than the wrapper that also contains that help button.
+  return page.locator('.header-inner, .site-header .brand, .primary-nav .nav-button:visible, #account-handle, #theme-toggle').evaluateAll(elements =>
     elements.map(element => {
       const {x, y, width, height} = element.getBoundingClientRect();
       return {x, y, width, height};
@@ -39,7 +41,7 @@ for (const width of [1440, 1000, 700, 390]) {
     await page.evaluate(() => scrollTo(0, 0));
     let header, title;
     for (const [navigation, heading, label] of destinations) {
-      await page.locator(navigation).click();
+      await navigationAction(page,navigation);
       const target = page.locator(heading); await expect(target).toBeVisible();
       await expect(target).toHaveText(label);
       await expect.poll(() => page.evaluate(() => scrollY), `${label} opens at the top`).toBe(0);
@@ -51,7 +53,10 @@ for (const width of [1440, 1000, 700, 390]) {
           const {x,y} = element.getBoundingClientRect(), style = getComputedStyle(element);
           return {x,y,font: style.font,spacing: style.letterSpacing};
         });
-        if (title) {
+        if (label === 'Notes') {
+          const column = await page.locator('#nb-note-list').boundingBox();
+          expect(Math.abs(actual.x - column.x), 'Notes heading aligns with its reading column').toBeLessThan(0.5);
+        } else if (title) {
           expect(Math.abs(actual.x - title.x), `${label}: title left edge`).toBeLessThan(0.5);
           expect(Math.abs(actual.y - title.y), `${label}: title top edge`).toBeLessThan(0.5);
           expect(actual.font, `${label}: title font`).toBe(title.font);
@@ -70,9 +75,10 @@ for (const width of [1440, 1000, 700, 390]) {
       await navigationAction(page, '#nav-notebook'); await notebookReady(page);
       await page.evaluate(() => scrollTo(0, 25));
       expect(await page.evaluate(() => scrollY)).toBe(25);
-      await page.locator(navigation).click(); await expect(page.locator(heading)).toBeVisible();
+      await navigationAction(page,navigation); await expect(page.locator(heading)).toBeVisible();
       await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
     }
+    if (!(await page.locator('#nav-about').isVisible())) await page.locator('#primary-nav-toggle').click();
     await page.evaluate(() => scrollTo(0, 25));
     // The aligned header can leave the button's top edge just above the
     // viewport. Locator.click() scrolls it into view before dispatch, changing

@@ -24,10 +24,7 @@ for(const width of [1440,390])test('localized glow follows the cursor at '+width
  }
  await page.mouse.move(3,3);await expect.poll(async()=>(await sample(page.locator('[data-home-feature=bounties]'))).panelStrength).toBe(0);
  const all=page.getByRole('link',{name:'View all bounties'});await all.hover();await expect(all).toHaveCSS('text-decoration-line','none');await expect(all.locator('.action-arrow')).toHaveCSS('transform','matrix(1, 0, 0, 1, 4, 0)');
- await page.locator('#how-it-works').click();const points=page.locator('.orientation-points');await expect(points).toContainText('How points work');await expect(points.locator('..')).toHaveClass('orientation-features');
- for(const [kind,selector] of [['bounties','#home-bounties-title svg'],['schemes','#home-weekly-title svg']]){
-  const match=await page.evaluate(({kind,selector})=>{const shape=el=>[...el.querySelectorAll('path,circle')].map(n=>n.outerHTML).join('');return shape(document.querySelector('.orientation-feature-icon[data-icon='+kind+']'))===shape(document.querySelector(selector));},{kind,selector});expect(match).toBe(true);
- }
+ await page.locator('#home-get-started').click();await expect(page.locator('.orientation-title')).toHaveText('Welcome to Crucible');
  await page.getByRole('button',{name:'Exit guide',exact:true}).click();
  await page.reload();await expect(page.locator('.home-weekly-card')).toBeVisible();await page.evaluate(()=>document.fonts.ready);
  const discovery=page.locator('[data-home-feature=bounties]'),bounds=await discovery.boundingBox();await discovery.hover({position:{x:bounds.width*.8,y:bounds.height*.5}});await expect.poll(async()=>(await sample(discovery)).strength).toBeGreaterThan(.99);const fresh=await sample(discovery);expect([fresh.u,fresh.v]).not.toEqual([paths[0].u,paths[0].v]);

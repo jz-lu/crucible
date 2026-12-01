@@ -112,20 +112,19 @@ for(const width of [1440,390]) {
   await page.locator('.footer-brand').click();await expect.poll(()=>page.evaluate(()=>scrollY)).toBe(0);
   const intro=page.locator('#home-intro-label'),start=page.locator('#home-get-started'),color=await start.evaluate(el=>getComputedStyle(el).backgroundColor);await intro.hover();await expect(start).toHaveCSS('background-color',color);await intro.click();await expect(page).toHaveURL(/#home$/);await expect(page.locator('#participation-guide')).toBeHidden();
  });
- test('challenge guidance is offered on the challenge page and restarts at step one at '+width+'px',async({page},testInfo)=>{
+ test('weekly challenge opens directly without generating an instance at '+width+'px',async({page})=>{
   await page.setViewportSize({width,height:1000});await useDataSaver(page);await page.goto('/#home');await signIn(page,'alice',{navigate:false});
   const writes=[];page.on('request',r=>{if(r.method()==='POST')writes.push(new URL(r.url()).pathname);});
-  const launch=page.locator('.home-weekly-card'),dialog=page.locator('#challenge-start-dialog');
-  await launch.click();await expect(page).toHaveURL(/#challenge\/.+view=challenge/);await expect(page.locator('#workspace')).toBeVisible();await expect(dialog).toBeVisible();await expect(page.locator('#challenge-start-guided')).toBeFocused();
-  await page.screenshot({path:testInfo.outputPath('challenge-choice-'+width+'.png')});
-  await page.keyboard.press('Escape');await expect(dialog).toBeHidden();await expect(page.locator('#workspace')).toBeFocused();await expect(page).toHaveURL(/#challenge\//);await page.locator('#site-brand').click();
-  await launch.click();await page.getByRole('button',{name:'Close challenge choices',exact:true}).click();await expect(dialog).toBeHidden();await page.locator('#site-brand').click();
-  await launch.click();await page.locator('#challenge-start-own').click();await expect(page.locator('#workspace')).toBeVisible();
-  await expect(page.locator('#participation-guide')).toBeHidden();await expect.poll(()=>page.evaluate(()=>scrollY)).toBe(0);
-  for(let attempt=0;attempt<2;attempt++){await page.locator('#site-brand').click();await launch.click();await expect(dialog).toBeVisible();await page.locator('#challenge-start-guided').click();await expect(page.locator('#participation-guide')).toBeVisible();await expect(page.locator('#participation-guide')).not.toHaveClass(/is-minimized/);await expect(page.locator('#live-guide-title')).toHaveText('Let’s try a challenge.');await expect(page.locator('.live-guide-progress')).toHaveText('1 / 3');await page.getByRole('button',{name:'Hide guide',exact:true}).click();}
+  for(let attempt=0;attempt<2;attempt++){
+   await page.locator('.home-weekly-card').click();await expect(page).toHaveURL(/#challenge\/.+view=challenge/);
+   await expect(page.locator('#workspace')).toBeVisible();await expect(page.locator('#challenge-start-dialog')).toBeHidden();
+   await expect(page.locator('#participation-guide')).toBeHidden();await expect.poll(()=>page.evaluate(()=>scrollY)).toBe(0);
+   await page.locator('#site-brand').click();
+  }
   expect(writes).toEqual([]);
  });
- for(const approach of ['agent','manual'])test('challenge guide follows the live '+approach+' workspace at '+width+'px',async({page},testInfo)=>{
+ test('catalogue guide reaches the current agent handoff at '+width+'px',async({page,context},testInfo)=>{
+  await context.grantPermissions(['clipboard-read','clipboard-write']);
   await page.setViewportSize({width,height:1000});await page.emulateMedia({reducedMotion:'reduce'});await useDataSaver(page);
   await page.goto('/#home');await signIn(page,'alice',{navigate:false});
   const writes=[];page.on('request',request=>{if(request.method()==='POST')writes.push(new URL(request.url()).pathname);});
@@ -153,25 +152,16 @@ for(const width of [1440,390]) {
   expect(writes).toEqual([]);
   if(await page.locator('#issue-button').isVisible())await page.locator('#participation-guide .button-primary').click();
   await expect(page.locator('#challenge-active')).toBeVisible();
-  if(width===390)await page.setViewportSize({width:320,height:1000});
-  await expect.poll(()=>page.locator('#participation-guide').evaluate(panel=>{
-   const first=panel.querySelector('.button-primary').getBoundingClientRect(),second=panel.querySelector('.live-guide-actions .text-button').getBoundingClientRect();
-   return Math.abs((first.top+first.height/2)-(second.top+second.height/2));
-  })).toBeLessThan(1);
-  if(width===390)await page.setViewportSize({width,height:1000});
-  await page.locator('#participation-guide').getByRole('button',{name:approach==='agent'?'Use an agent':'Use my own tools',exact:true}).click();
-  await expect(page.locator('#live-guide-title')).toHaveText(approach==='agent'?'Give the challenge to your agent.':'Download your challenge inputs.');
-  await page.screenshot({path:testInfo.outputPath('live-'+approach+'-'+width+'.png'),fullPage:true});
-  await page.locator('#participation-guide').getByRole('button',{name:'I have a result',exact:true}).click();
-  await expect(page.locator('#submission-dialog #participation-guide')).toBeVisible();
-  await expect(page.locator('#live-guide-title')).toHaveText('Enter your recovered key.');
-  await page.locator('#candidate').fill('0'.repeat(64));
-  await expect(page.locator('#live-guide-title')).toHaveText('Enter your recovered key.');
-  await expect(page.locator('#candidate')).toBeFocused();
+  await expect(page.locator('#live-guide-title')).toHaveText('Connect your agent.');
   await expectSpotlightClear(page);
+  await page.locator('#participation-guide').getByRole('button',{name:'View prompt',exact:true}).click();
+  await expect(page.locator('#agent-instructions')).toBeVisible();await page.keyboard.press('Escape');
+  await page.locator('#participation-guide').getByRole('button',{name:'Copy agent prompt',exact:true}).click();
+  await expect(page.locator('#participation-guide')).toBeHidden();
+  await expect(page.locator('#challenge-description')).toHaveText('Your result will appear here when your agent submits.');
+  expect(await page.evaluate(()=>navigator.clipboard.readText())).toContain('get --challenge-id');
   expect(writes.filter(path=>path.endsWith('/submit'))).toEqual([]);
-  await page.locator('#participation-guide').getByRole('button',{name:'Exit guide',exact:true}).click();
-  await expect(page.locator('#participation-guide')).toBeHidden();await expect(page.locator('#submission-dialog')).toBeVisible();
+
  });
  test('feature chooser opens the real note editor with live guidance at '+width+'px',async({page})=>{
   await page.setViewportSize({width,height:1000});await page.emulateMedia({reducedMotion:'reduce'});await useDataSaver(page);await page.goto('/#home');await signIn(page,'alice',{navigate:false});
@@ -182,19 +172,19 @@ for(const width of [1440,390]) {
   const dialog=page.locator('[data-nb="dialog"]');await expect(dialog).toBeVisible();
   await expect(dialog.locator('#participation-guide')).toBeVisible();await expect(page.locator('#live-guide-title')).toHaveText('Give your idea a title.');
   await dialog.locator('[name="title"]').fill('Unsaved local layout check');
-  await expect(page.locator('#live-guide-title')).toHaveText('Explain the question or result.');
+  await expect(page.locator('#live-guide-title')).toHaveText('Write up your work.');
   await expect(dialog.locator('[name="title"]')).toBeFocused();
   await expectSpotlightClear(page);
   await page.locator('#participation-guide .guide-back').click();
   await expect(page.locator('#live-guide-title')).toHaveText('Give your idea a title.');
   await expect(dialog.locator('[name="title"]')).toHaveValue('Unsaved local layout check');
   await page.locator('#participation-guide .guide-next').click();await page.locator('#participation-guide .guide-next').click();
-  await expect(page.locator('#live-guide-title')).toHaveText('Explain the question or result.');
+  await expect(page.locator('#live-guide-title')).toHaveText('Write up your work.');
   await page.getByRole('button',{name:'Hide guide',exact:true}).click();
   await expect(page.locator('.guide-overlay')).toBeHidden();
-  await dialog.locator('[name="claim"]').fill('Unsaved summary while the hint is hidden.');
+  await dialog.locator('[name="body"]').fill('Unsaved note while the hint is hidden.');
   await page.getByRole('button',{name:'Continue guide',exact:true}).click();
-  await expect(page.locator('#live-guide-title')).toHaveText('Set the scope.');
+  await expect(page.locator('#live-guide-title')).toHaveText('Save your private draft.');
   await expectSpotlightClear(page);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)).toBe(false);
  });
@@ -250,25 +240,26 @@ for(const width of [1440,390])test('featured opportunities and an optional site 
  const featured=await page.locator('.home-weekly-card').getAttribute('href');
  expect(featured).toMatch(/^#challenge\/.+\?profile=.+&view=challenge$/);
  await page.reload();await expect(page.locator('.home-weekly-card')).toHaveAttribute('href',featured);
- await expect(page.locator('#participation-guide')).toBeHidden();await expect(page.locator('#how-it-works')).toBeVisible();
+ await expect(page.locator('#participation-guide')).toBeHidden();await expect(page.locator('#how-it-works')).toBeHidden();
  expect(await page.locator('#how-it-works').evaluate(element=>element.nextElementSibling.id)).toBe('account-menu');
  expect(await page.locator('#account-points-wrap').evaluate(element=>element.parentElement.id)).toBe('account-menu');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)).toBe(false);
  await page.screenshot({path:testInfo.outputPath('featured-home-'+width+'.png'),fullPage:true});
  const writes=[];page.on('request',r=>{if(r.method()==='POST')writes.push(new URL(r.url()).pathname);});
- await page.locator('#how-it-works').click();
- await expect(page.locator('.orientation-title')).toHaveText('Explore Crucible');await expect(page).toHaveURL(/#home$/);
- await expect(page.locator('.orientation-feature')).toHaveCount(7);
+ await page.locator('#home-get-started').click();
+ await expect(page.locator('.orientation-title')).toHaveText('Welcome to Crucible');await expect(page).toHaveURL(/#home$/);
  await page.locator('.orientation-card .guide-hide').hover();await expect(page.locator('.orientation-card .guide-hide')).toHaveCSS('text-decoration-line','none');
  await page.locator('.orientation-tour').click({position:{x:4,y:4}});await expect(page.locator('.orientation-card')).toHaveClass(/is-minimized/);
- await expect(page.locator('.orientation-begin')).toBeHidden();await expect(page.locator('.orientation-card button:visible')).toHaveText(['Continue guide','×']);
- await page.getByRole('button',{name:'Continue guide',exact:true}).click();await expect(page.locator('.orientation-title')).toHaveText('Explore Crucible');
- for(const [feature,title,route] of [['Schemes','Schemes',/#challenge$/],['Notes','Research notes',/#notebook$/],['Bounties','Research bounties',/#bounties$/],['My activity','Your activity',/#activity\?kind=notes$/]]){
-  await page.locator('.orientation-feature').filter({has:page.locator('strong',{hasText:feature})}).click();
+ await expect(page.locator('.orientation-card button:visible')).toHaveText(['Continue guide','×']);
+ await page.getByRole('button',{name:'Continue guide',exact:true}).click();await expect(page.locator('.orientation-title')).toHaveText('Welcome to Crucible');
+ await page.getByRole('button',{name:'Exit guide',exact:true}).click();
+ for(const [navigation,title,route] of [['#nav-challenge','Schemes',/#challenge$/],['#nav-notebook','Research notes',/#notebook$/],['#nav-bounties','Research bounties',/#bounties$/]]){
+  await navigationAction(page,navigation);await page.locator('#how-it-works').click();
   await expect(page.locator('.orientation-title')).toHaveText(title);await expect(page).toHaveURL(route);await expectSpotlightClear(page,{orientation:true});
-  const before=page.url();if(await page.locator('.orientation-controls .guide-next').textContent()!=='Finish')await page.locator('.orientation-controls .guide-next').click();await expect(page).toHaveURL(before);await expectSpotlightClear(page,{orientation:true});
-  await page.getByRole('button',{name:'All features',exact:true}).click();await expect(page.locator('.orientation-title')).toHaveText('Explore Crucible');
+  await page.getByRole('button',{name:'Exit guide',exact:true}).click();
  }
+ await accountAction(page,'#history-button');await page.locator('#how-it-works').click();
+ await expect(page.locator('.orientation-title')).toHaveText('Your activity');await expectSpotlightClear(page,{orientation:true});
  await page.getByRole('button',{name:'Exit guide',exact:true}).click();expect(writes).toEqual([]);
 });
 

@@ -178,11 +178,15 @@ jobs:
           python-version: '3.13'
       - run: python -B deploy/release.py contract
   browser-checks:
-    name: Real Chromium UI and private-access checks
+    name: Real Chromium UI and private-access checks (shard ${{ matrix.shard }})
     # Keep the tested distro stable across ubuntu-latest migrations.
     runs-on: ubuntu-24.04
-    # The full account/branding coverage precedes the two isolated journeys.
+    # Every shard has its own app/database; tests within it remain serial.
     timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -202,18 +206,20 @@ jobs:
         run: npx --no-install playwright install --with-deps chromium
       - name: Run disposable loopback browser checks
         working-directory: tests/browser
-        run: npm test
+        run: npm test -- --shard=${{ matrix.shard }}/4
       - name: Verify the complete participant recovery journey in isolation
+        if: matrix.shard == 1
         working-directory: tests/browser
         run: npx --no-install playwright test --config participant.config.cjs
       - name: Verify combined points and Leaderboard in isolation
+        if: matrix.shard == 1
         working-directory: tests/browser
         run: npx --no-install playwright test --config points.config.cjs
       - name: Retain synthetic browser failure evidence
         if: failure()
         uses: actions/upload-artifact@v5
         with:
-          name: synthetic-browser-failures
+          name: synthetic-browser-failures-${{ matrix.shard }}
           path: |
             tests/browser/playwright-report
             tests/browser/test-results

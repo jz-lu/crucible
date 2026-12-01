@@ -1,4 +1,4 @@
-const {test, expect} = require('./helpers.cjs');
+const {test, expect, signIn, useDataSaver, navigationAction} = require('./helpers.cjs');
 
 test('account controls appear only after the tagline finishes', async ({page}) => {
   await page.emulateMedia({reducedMotion:'no-preference'});await page.goto('/');
@@ -33,7 +33,7 @@ for(const layout of ['centered','left'])for(const width of [1440,390]) {
     const fire=page.locator('.brand-fire-ghost'),key=page.locator('.brand-key-sun');
     await expect(page.locator('#site-brand')).not.toHaveClass(/brand-ignited/,{timeout:3000});
     const resting=await fire.boundingBox();
-    await page.locator('#brand-animate').click();
+    await page.locator('#brand-animate').hover();
     await expect(page.locator('.site-header .brand')).toHaveClass(/brand-ignited/);
     const sample=async(elapsed,tips=elapsed)=>page.evaluate(({elapsed,tips})=>{
       const fire=document.querySelector('.brand-fire-ghost'),key=document.querySelector('.brand-key-sun'),shape=document.querySelector('.brand-flame-shape');
@@ -100,57 +100,27 @@ async function observeLogoStarts(page) {
   });
 }
 
-test('each reload waits half a second for one fire, while hover, focus and routes do not replay it',async({page})=>{
-  await observeLogoStarts(page);
-  await page.emulateMedia({reducedMotion:'no-preference'});await page.goto('/');
-  const brand=page.locator('#site-brand'),fire=page.locator('.brand-fire-ghost');
-  await expect.poll(()=>page.evaluate(()=>window.logoStarts)).toBe(1);
-  expect(await page.evaluate(()=>window.logoStartedAt-window.logoDecodedAt)).toBeGreaterThanOrEqual(490);
-  await expect(brand).not.toHaveClass(/brand-ignited/,{timeout:3000});
-  await expect(fire).toHaveCSS('opacity','0');await expect(page.locator('.brand-key-sun')).toHaveCSS('opacity','0');
-  await page.locator('.site-header .brand-mark').hover();await page.locator('#brand-animate').focus();
-  await page.evaluate(()=>{location.hash='#about';});
-  await expect(page).toHaveURL(/#about$/);
-  expect(await page.evaluate(()=>window.logoStarts)).toBe(1);
-  await expect(brand).not.toHaveClass(/brand-ignited/);
-  await page.reload();await expect.poll(()=>page.evaluate(()=>window.logoStarts)).toBe(1);
-  expect(await page.evaluate(()=>window.logoStartedAt-window.logoDecodedAt)).toBeGreaterThanOrEqual(490);
-  await expect(brand).not.toHaveClass(/brand-ignited/,{timeout:3000});
-});
-
-test('a logo click cancels the pending startup fire and starts immediately',async({page})=>{
-  await observeLogoStarts(page);
-  await page.emulateMedia({reducedMotion:'no-preference'});await page.goto('/#about',{waitUntil:'domcontentloaded'});
-  await expect.poll(()=>page.evaluate(()=>window.logoDecodedAt)).toBeGreaterThan(0);
+test('the logo animates on pointer entry, with no automatic replay on reload or routes',async({page})=>{
+  await observeLogoStarts(page);await page.emulateMedia({reducedMotion:'no-preference'});await page.goto('/#about');
+  const brand=page.locator('#site-brand');await expect(page.locator('#access-workspace')).toHaveCSS('opacity','1');
   expect(await page.evaluate(()=>window.logoStarts)).toBe(0);
-  const brand=page.locator('#site-brand');
-  await page.locator('#brand-animate').click();await expect(brand).toHaveClass(/brand-ignited/);
-  await expect(page).toHaveURL(/#about$/);
-  await expect(brand).not.toHaveClass(/brand-ignited/,{timeout:3000});
-  expect(await page.evaluate(()=>window.logoStarts)).toBe(1);
+  await page.locator('#brand-animate').hover();await expect.poll(()=>page.evaluate(()=>window.logoStarts)).toBe(1);
+  await expect(page).toHaveURL(/#about$/);await page.mouse.move(0,0);await expect(brand).not.toHaveClass(/brand-ignited/);
+  await brand.focus();await expect(brand).not.toHaveClass(/brand-ignited/);
+  await page.keyboard.press('Enter');await expect(page).toHaveURL(/#home$/);expect(await page.evaluate(()=>window.logoStarts)).toBe(1);
+  await page.reload();await expect(page.locator('#access-workspace')).toHaveCSS('opacity','1');
+  expect(await page.evaluate(()=>window.logoStarts)).toBe(0);
 });
 
-test('rapid icon clicks restart the full fire without stale cancellation or leaving the page',async({page})=>{
+test('rapid pointer entries restart the full flame and leaving cancels it',async({page})=>{
   await page.emulateMedia({reducedMotion:'no-preference'});await page.goto('/#about');
-  const brand=page.locator('#site-brand'),fire=page.locator('.brand-fire-ghost');
-  await expect(page.locator('#access-workspace')).toHaveCSS('opacity','1');
-  await page.locator('#brand-animate').click();await expect(page).toHaveURL(/#about$/);
-  await fire.evaluate(element=>{
-    window.previousLogoAnimation=element.getAnimations().find(animation=>animation.animationName==='flame-visit');
-    window.previousLogoAnimation.currentTime=1700;
-  });
-  await page.locator('#brand-animate').click();
-  const current=await fire.evaluateHandle(element=>element.getAnimations().find(animation=>animation.animationName==='flame-visit'));
-  expect(await current.evaluate(animation=>animation!==window.previousLogoAnimation&&animation.effect.getTiming().duration===2000)).toBe(true);
-  await page.mouse.move(0,0);
-  // Let cancellation of the old CSS animation dispatch before checking ownership.
+  const icon=page.locator('#brand-animate'),brand=page.locator('#site-brand'),fire=page.locator('.brand-fire-ghost');
+  await icon.hover();await expect(brand).toHaveClass(/brand-ignited/);
+  await fire.evaluate(element=>{window.previousLogoAnimation=element.getAnimations().find(a=>a.animationName==='flame-visit');window.previousLogoAnimation.currentTime=1700;});
+  await page.mouse.move(0,0);await expect(brand).not.toHaveClass(/brand-ignited/);await icon.hover();
+  expect(await fire.evaluate(element=>{const a=element.getAnimations().find(a=>a.animationName==='flame-visit');return a!==window.previousLogoAnimation&&a.effect.getTiming().duration===2000;})).toBe(true);
   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
-  expect(await current.evaluate(animation=>animation.playState)).toBe('running');
-  await expect(brand).toHaveClass(/brand-ignited/);
-  await expect(brand).not.toHaveClass(/brand-ignited/,{timeout:3000});
-  await expect(fire).toHaveCSS('opacity','0');await expect(page.locator('.brand-key-sun')).toHaveCSS('opacity','0');
-  await page.locator('.site-header .brand-wordmark').click();await expect(page).toHaveURL(/#home$/);
-  await expect(brand).not.toHaveClass(/brand-ignited/);
+  await expect(brand).toHaveClass(/brand-ignited/);await page.mouse.move(0,0);await expect(brand).not.toHaveClass(/brand-ignited/);
 });
 
 test('reduced motion shows the full landing immediately and keeps the logo still',async({page})=>{
@@ -159,33 +129,24 @@ test('reduced motion shows the full landing immediately and keeps the logo still
     await expect(page.locator(selector)).toHaveCSS('animation-name','none');
     await expect(page.locator(selector)).toHaveCSS('opacity','1');
   }
-  await page.locator('.site-header .brand-mark').hover();await page.locator('#brand-animate').click();
+  await page.locator('.site-header .brand-mark').hover();await page.locator('#brand-animate').hover();
   await expect(page.locator('#site-brand')).not.toHaveClass(/brand-ignited/);
   await expect(page.locator('.brand-ember-effect')).toBeHidden();
 });
 
-test('the icon is a keyboard button separate from the home link',async({page})=>{
-  await page.emulateMedia({reducedMotion:'no-preference'});await page.goto('/#about');
-  const icon=page.getByRole('button',{name:'Animate Crucible logo',exact:true}),brand=page.locator('#site-brand');
-  await expect(brand.locator('a button,button a')).toHaveCount(0);
-  for(const key of ['Enter','Space']){
-    await icon.focus();await icon.press(key);await expect(brand).toHaveClass(/brand-ignited/);
-    await expect(page).toHaveURL(/#about$/);
-    await page.locator('.brand-fire-ghost').evaluate(element=>element.getAnimations().forEach(animation=>animation.finish()));
-    await expect(brand).not.toHaveClass(/brand-ignited/);
-  }
-  await page.getByRole('banner').getByRole('link',{name:'Crucible home',exact:true}).click();
-  await expect(page).toHaveURL(/#home$/);await expect(brand).not.toHaveClass(/brand-ignited/);
+test('the decorative icon shares one keyboard home link',async({page})=>{
+  await page.goto('/#about');const brand=page.locator('#site-brand');
+  await expect(page.locator('#brand-animate')).toHaveAttribute('aria-hidden','true');
+  await expect(brand.locator('button,a')).toHaveCount(0);
+  await brand.focus();await page.keyboard.press('Enter');await expect(page).toHaveURL(/#home$/);
 });
 
 test.describe('touch logo control',()=>{
   test.use({hasTouch:true,viewport:{width:390,height:844}});
-  test('tapping the icon plays in place and the name still navigates home',async({page})=>{
+  test('tapping the icon follows the same home link without hover animation',async({page})=>{
     await page.emulateMedia({reducedMotion:'no-preference'});await page.goto('/#about');
-    await page.getByRole('button',{name:'Animate Crucible logo',exact:true}).tap();
-    await expect(page.locator('#site-brand')).toHaveClass(/brand-ignited/);await expect(page).toHaveURL(/#about$/);
-    await page.getByRole('banner').getByRole('link',{name:'Crucible home',exact:true}).tap();
-    await expect(page).toHaveURL(/#home$/);
+    await page.locator('#brand-animate').tap();await expect(page).toHaveURL(/#home$/);
+    await expect(page.locator('#site-brand')).not.toHaveClass(/brand-ignited/);
   });
 });
 
@@ -255,4 +216,14 @@ test('browser-appearance tab icons are public SVG assets independent of the site
     await expect(page.locator('#theme-toggle')).toHaveCount(0);
     await expect(page.locator('#site-icon')).toHaveAttribute('href',href);
   }
+});
+
+for(const initial of ['#notebook','#about'])test('returning home after reloading '+initial+' skips entrance motion',async({page})=>{
+  await page.emulateMedia({reducedMotion:'no-preference'});await useDataSaver(page);
+  await page.goto('/'+initial);await signIn(page,'alice',{navigate:false});await page.reload();
+  await expect(page.locator('#account-handle')).toHaveAttribute('href','#person/browser_alice');
+  await page.locator('#site-brand .brand-wordmark').click();
+  await expect(page.locator('#home-workspace')).toBeVisible();await expect(page.locator('#home-workspace')).toHaveAttribute('data-arrival','settled');
+  const arrivals=await page.evaluate(()=>document.querySelector('#home-workspace').getAnimations({subtree:true}).filter(animation=>['scrutiny-reveal','landing-arrive'].includes(animation.animationName)).length);
+  expect(arrivals).toBe(0);
 });

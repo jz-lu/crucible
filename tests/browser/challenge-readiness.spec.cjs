@@ -74,7 +74,7 @@ for (const [width, profile] of [[1440, 'dh-30'], [390, 'dh-32']]) {
       await expect(page.locator('#challenge-instance-rule')).toHaveText('One answer per instance.');
       await expect(page.locator('#challenge-empty .section-number, #panel-challenge .workflow')).toHaveCount(0);
       await expect(page.locator('#scheme-clock')).toBeVisible();
-      await expect(page.locator('#manual-tools summary')).toBeVisible();
+      await expect(page.locator('#manual-tools')).toBeHidden();
       expect(ready.height, 'compact entry card without the former 190px desktop minimum').toBeLessThanOrEqual(width === 1440 ? 160 : 220);
       const actionFrame = await page.locator('#issue-button').boundingBox();
       expect(actionFrame.x + actionFrame.width).toBeLessThanOrEqual(ready.x + ready.width);

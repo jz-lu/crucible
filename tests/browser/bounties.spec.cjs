@@ -1,4 +1,4 @@
-const {test, expect, signIn, useDataSaver, holdResponse, navigationAction} = require('./helpers.cjs');
+const {test, expect, signIn, useDataSaver, holdResponse, navigationAction, gate} = require('./helpers.cjs');
 
 // UI-only synthetic tasks follow the disposable app's real session. This does
 // not replace the backend lifecycle tests, publish tasks or award any points.
@@ -6,7 +6,7 @@ const id = '11111111-1111-4111-8111-111111111111';
 const policy = {id:'synthetic-bounty-policy',status:'ready',monthly_units:10,proposal_cost_units:1,boost_cost_units:1,proposal_reward_points:100,points_per_boost:100};
 const terms = {title:'Reproduce a bounded fixture',summary:'A synthetic browser task; no research claim.',background_tags:['theory'],scope:4,completion_criteria:'Produce an exact independent comparison.',verification_plan:'Compare pinned outputs and document disagreements.',source_notes:[]};
 const task = {...terms,id,terms,sources:[],status:'open',version:1,revision:1,terms_sha256:'a'.repeat(64),owner:{id:'22222222-2222-4222-8222-222222222222',handle:'fixture_poster'},reward_points:100,pending_claim_count:0,capabilities:{boost:true,submit:true},submissions:[],decisions:[],award:null};
-async function fixture(page, {review = false} = {}) {
+async function fixture(page, {review = false, beforeBoard = null} = {}) {
   const reads = [];
   await page.route(url => url.pathname.startsWith('/api/bounties') || url.pathname === '/api/me/bounty-allowance', async route => {
     expect(route.request().method()).toBe('GET');
@@ -17,10 +17,38 @@ async function fixture(page, {review = false} = {}) {
     const item = review ? {...task,status:'pending',capabilities:{review_admission:true}} : task;
     const body = url.pathname === '/api/me/bounty-allowance' ? {allowance:{available_units:7,monthly_units:10,policy_id:policy.id,policy_status:'ready',version:1},policy} :
       url.pathname === '/api/bounties/' + id ? {bounty:item,policy} : {bounties:[item],pagination:{offset:Number(url.searchParams.get('offset')),limit:6,has_more:false},policy};
+    if (url.pathname === '/api/bounties') await beforeBoard?.();
     await route.fulfill({response,json:body});
   });
   return reads;
 }
+test('the bounty list is ready before optional graph work and stays visible through revalidation',async({page})=>{
+  let refreshing=false;
+  const fresh=gate(),arrived=gate();
+  const reads=await fixture(page,{beforeBoard:async()=>{if(refreshing){arrived.resolve();await fresh.promise;}}});
+  const graph=await holdResponse(page,url=>url.pathname==='/api/protocol/resources');
+  let graphArrived=false;void graph.arrived.then(()=>{graphArrived=true;});
+  try {
+    await page.goto('/#about');await signIn(page,'alice',{navigate:false});await graph.arrived;
+    const before=reads.filter(path=>path.startsWith('/api/bounties?')).length;expect(before).toBe(1);
+    const first=await page.evaluate(()=>new Promise(resolve=>{
+      window.addEventListener('hashchange',()=>requestAnimationFrame(()=>resolve(document.querySelectorAll('.bty-card-open').length)),{once:true});
+      location.hash='#bounties';
+    }));
+    expect(first).toBe(1);expect(reads.filter(path=>path.startsWith('/api/bounties?'))).toHaveLength(before);
+    graph.release();await graph.delivered;
+    await navigationAction(page,'#nav-about');await page.clock.setFixedTime(Date.now()+11000);
+    refreshing=true;
+    const delivered=page.waitForResponse(response=>new URL(response.url()).pathname==='/api/bounties');
+    try {
+      await navigationAction(page,'#nav-bounties');await arrived.promise;
+      const card=page.locator('.bty-card-open');await expect(card).toHaveCount(1);await expect(card).toBeVisible();
+      const original=await card.elementHandle();await card.focus();fresh.resolve();await delivered;
+      await expect(card).toBeFocused();expect(await original.evaluate(element=>element.isConnected)).toBe(true);
+    } finally {fresh.resolve();}
+  } finally {graph.release();if(graphArrived)await graph.delivered;await graph.remove();}
+});
+
 for (const width of [1440, 390]) test(`bounty board, exact detail and proposal retain a compact ${width}px layout`, async ({page}, testInfo) => {
   await page.setViewportSize({width,height:width === 390 ? 844 : 1000}); await useDataSaver(page);
   const reads = await fixture(page);

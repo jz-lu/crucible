@@ -30,6 +30,14 @@ async function appFixture({hash='#about',extra,values=releases,nb}={}) {
 }
 const step=app=>vm.runInContext('runBrowseWarmup()',app.sandbox);
 async function drain(app,count=24){for(let i=0;i<count;i++){await step(app);await flush();}}
+async function beforeJob(app,key){
+  for(let i=0;i<24;i++){
+    const next=vm.runInContext('browseWarmJobs().find(job=>!browseWarmState?.done.has(job.key))?.key',app.sandbox);
+    if(next===key)return;
+    assert.ok(next,'Expected scheduled job '+key);await step(app);await flush();
+  }
+  throw Error('Job not reached: '+key);
+}
 const reads=(app,path)=>app.requests.filter(row=>row.url.pathname===path);
 let passed=0,completed=false;async function test(name,fn){await fn();passed++;console.log('PASS '+name);}
 process.once('beforeExit',()=>{
@@ -44,8 +52,8 @@ process.once('beforeExit',()=>{
     };}};
     const {app}=await appFixture({nb,extra:(url,options,envelope)=>url.pathname==='/api/session'?
       envelope({user,csrf_token:'review-session',capabilities:{review_protocol_proposals:true}}):undefined});
-    await drain(app,3);const first=step(app);await flush();
-    assert.deepEqual(calls,['notes:mount','notes:timeline','notes:list','review:mount','review:list']);
+    await beforeJob(app,'flagged:list');const first=step(app);await flush();
+    assert.deepEqual(calls,['notes:mount','notes:list','notes:bounties','notes:timeline','review:mount','review:list']);
     await step(app);assert.equal(calls.includes('review:next'),false);
     assert.equal(app.$('#review-notebook-workspace').hidden,true);assert.equal(calls.some(value=>value.endsWith(':show')),false);
     held.resolve({bytes:100});await first;
@@ -63,23 +71,23 @@ process.once('beforeExit',()=>{
       }};}};
       const {app}=await appFixture({nb,extra:(url,options,envelope)=>url.pathname==='/api/session'?
         envelope({user,csrf_token:'review-session',capabilities:{review_protocol_proposals:true}}):undefined});
-      await drain(app,4);assert.deepEqual(calls,['list']);
+      await beforeJob(app,'flagged:list');await step(app);assert.deepEqual(calls,['list']);
       if(mode==='revoked')app.sandbox.setSession(app.envelope({user,csrf_token:'review-session',capabilities:{review_protocol_proposals:false}}));
       await drain(app,30);assert.deepEqual(calls,['list']);
     }
   });
   await test('initial page paints before optional work, then one idle job runs at a time',async()=>{
     const held=deferred(),calls=[];
-    const {app}=await appFixture({nb:notebook(calls,kind=>kind==='timeline'?held.promise:10)});
+    const {app}=await appFixture({nb:notebook(calls,kind=>kind==='list'?held.promise:10)});
     assert.equal(app.$('#about-workspace').hidden,false);assert.deepEqual(calls,[]);
     assert.deepEqual(app.requests.map(r=>r.url.pathname),['/api/session','/api/me/points'],'Initial About reads only its session and the shared menu balance');
     await step(app);assert.deepEqual(calls,['mount']);
-    const pending=step(app);await flush();assert.deepEqual(calls,['mount','timeline']);
-    await step(app);assert.deepEqual(calls,['mount','timeline'],'A second scheduler cannot start another job');
+    const pending=step(app);await flush();assert.deepEqual(calls,['mount','list']);
+    await step(app);assert.deepEqual(calls,['mount','list'],'A second scheduler cannot start another job');
     await app.navigate('#people');await flush();
-    assert.equal(reads(app,'/api/people').length,1,'Foreground reads do not wait behind optional Timeline');
+    assert.equal(reads(app,'/api/people').length,1,'Foreground reads do not wait behind optional Notes');
     held.resolve(20);await pending;await step(app);
-    assert.deepEqual(calls,['mount','timeline','list']);assert.equal(calls.includes('show'),false);
+    assert.deepEqual(calls,['mount','list','bounties']);assert.equal(calls.includes('show'),false);
   });
   await test('no warmups before access, after revocation, with saveData or in a hidden tab',async()=>{
     const {app,calls}=await appFixture();
@@ -107,14 +115,13 @@ process.once('beforeExit',()=>{
     assert.deepEqual(detail.map(row=>row.url.searchParams.get('scheme_id')),['two','one','three']);
     assert.equal(detail.some(row=>row.url.searchParams.get('version')==='old'),false);
     assert.equal(reads(app,'/api/protocol/benchmarks').length,0);
-    assert.deepEqual(calls,['mount','timeline','list','map','bounties']);
+    assert.deepEqual(calls,['mount','list','bounties','timeline','map']);
     assert.equal(app.$('#overview-workspace').hidden,false);assert.equal(app.$('#notebook-workspace').hidden,true);
     assert.equal(app.requests.some(row=>row.options.method==='POST'||row.url.pathname==='/api/challenges'||row.url.pathname.startsWith('/api/submissions/')),false);
   });
   await test('warm profile shares a foreground request and recent results are consumed once without a duplicate GET',async()=>{
     const held=deferred(),{app}=await appFixture({extra:url=>url.pathname==='/api/people/alice'?held.promise:undefined});
-    // Static setup, timeline, index, navigation, first release; profile is next.
-    await drain(app,5);const warming=step(app);await flush();
+    await beforeJob(app,'person:alice');const warming=step(app);await flush();
     assert.equal(reads(app,'/api/people/alice').length,1);
     await app.navigate('#person/alice');assert.equal(reads(app,'/api/people/alice').length,1);
     held.resolve(app.envelope({person:{handle:'alice',points:7,records:[],recent_recoveries:[]}}));await warming;await flush();
@@ -137,7 +144,7 @@ process.once('beforeExit',()=>{
   await test('same-account CSRF rotation and a new account cannot retain an old warm result',async()=>{
     for(const next of [{...user},{id:'bob-id',handle:'bob'}]) {
       const held=deferred(),{app}=await appFixture({extra:url=>url.pathname==='/api/people/alice'?held.promise:undefined});
-      await drain(app,5);const warming=step(app);await flush();
+      await beforeJob(app,'person:alice');const warming=step(app);await flush();
       app.sandbox.setSession(app.envelope({user:next,csrf_token:'rotated',access:{mode:'beta',allowed:true,status:'active'}}));
       held.resolve(app.envelope({person:{handle:'alice',points:9999,records:[],recent_recoveries:[]}}));await warming;await flush();
       assert.equal(vm.runInContext("cachedRead('person:alice')",app.sandbox),null);
@@ -153,13 +160,22 @@ process.once('beforeExit',()=>{
     assert.equal(app.$('#global-message').hidden,true);assert.equal(vm.runInContext("cachedRead('people')",app.sandbox),null);
   });
   await test('response accounting and job cap stop remaining warmups without claiming them complete',async()=>{
-    const calls=[],{app}=await appFixture({nb:notebook(calls,kind=>({bytes:kind==='timeline'?3.5*1024*1024:512*1024}))});
-    await drain(app,30);assert.deepEqual(calls,['mount','timeline','list']);
+    const calls=[],{app}=await appFixture({nb:notebook(calls,kind=>({bytes:kind==='list'?3.5*1024*1024:512*1024}))});
+    await drain(app,30);assert.deepEqual(calls,['mount','list','bounties']);
     assert.equal(vm.runInContext('browseWarmState.bytes',app.sandbox),4*1024*1024);
     assert.equal(vm.runInContext('browseWarmState.done.has("navigation")',app.sandbox),false);
     const second=await appFixture();await step(second.app);
     vm.runInContext('browseWarmState.done = new Set(Array.from({length:24},(_,i)=>"fixture:"+i))',second.app.sandbox);
     await step(second.app);assert.deepEqual(second.calls,['mount']);
+  });
+  await test('Notes, Bounties, Leaderboard and activity prepare before a stalled optional graph report',async()=>{
+    const held=deferred(),{app,calls}=await appFixture({extra:url=>url.pathname==='/api/protocol/resources'?held.promise:undefined});
+    await beforeJob(app,'release:["one","1"]');const warming=step(app);await flush();
+    assert.ok(calls.includes('list'));assert.ok(calls.includes('bounties'));
+    assert.equal(reads(app,'/api/people').length,1);assert.equal(reads(app,'/api/me/submissions').length,1);
+    await app.navigate('#people');assert.equal(reads(app,'/api/people').length,1);
+    assert.match(app.$('#people-content').textContent,/alice/);
+    held.resolve({scheme_id:'one',version:'1',publication:null,resources:null,state:'not_calculated',historical:[]});await warming;
   });
   await test('format validation retains warmed reads and CSRF while a confirmed save still invalidates them',async()=>{
     const {app}=await appFixture({extra:(url,options,envelope)=>{
