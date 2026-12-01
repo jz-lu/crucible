@@ -157,6 +157,11 @@ function readRefreshError(key, target, error, retry, cached) {
 function browseWarmAllowed() {
   return !documentRetired && hasAccess() && state.user && state.ready && !document.hidden && !navigator.connection?.saveData;
 }
+function browseWarmDialogOpen() {
+  // Reading the guide is a chance to prepare the next pages. Actual sign-in,
+  // editing and submission dialogs still reserve the connection for that work.
+  return [...document.querySelectorAll('dialog')].some(dialog => dialog.open && !dialog.classList.contains('orientation-tour'));
+}
 function scheduleBrowseWarmup() {
   if (!browseWarmAllowed() || browseWarmScheduled || browseWarmRunning) return;
   const token = {}; browseWarmScheduled = token;
@@ -252,7 +257,7 @@ function browseWarmJobs() {
 }
 async function runBrowseWarmup() {
   if (!browseWarmAllowed() || browseWarmRunning) return;
-  if (protectedRequests.size || [...document.querySelectorAll('dialog')].some(dialog => dialog.open) || state.issueBusy || state.submitBusy) {
+  if (protectedRequests.size || browseWarmDialogOpen() || state.issueBusy || state.submitBusy) {
     scheduleBrowseWarmup(); return;
   }
   if (browseWarmState?.epoch !== readViewEpoch) browseWarmState = {epoch: readViewEpoch, done: new Set(), bytes: 0};
@@ -1475,7 +1480,7 @@ function getNotebookWorkspace(reviewing = false) {
     prepareBounties: () => Promise.all([loadNotebookAsset('/notebook/bounties.css', true), loadNotebookAsset('/notebook/bounties-api.js'), loadNotebookAsset('/notebook/bounties.js')]),
     currentReleases: () => hasAccess() ? (state.catalogueLoaded ? state.schemes : mapReleases || []) : [],
     canWarm: () => browseWarmAllowed() && !protectedRequests.size &&
-      ![...document.querySelectorAll('dialog')].some(dialog => dialog.open) && !state.issueBusy && !state.submitBusy,
+      !browseWarmDialogOpen() && !state.issueBusy && !state.submitBusy,
     session: () => state.csrf, reviewOnly: reviewing};
   // mount creates static controls only. Background jobs never call .show(),
   // render private lists, draw a hidden graph or load individual note bodies.
@@ -3191,6 +3196,7 @@ function showHome(focus = false) {
   if (recoveryDialog.open) recoveryDialog.close(); state.challengeStartIntent = null; state.screen = 'home';
   state.challengeRequest++; state.leaderboardRequest++; state.historyRequest++; state.peopleRequest++; state.personRequest++;
   showWorkspace('home'); renderHomeAccount(); document.title = 'crucible — Build new cryptography.'; void renderHomeGuide(focus);
+  scheduleBrowseWarmup();
 }
 function workspaceSelector(screen) {
   return {home: '#home-workspace', loading: '#route-loading', access: '#access-workspace', scheme: '#workspace', overview: '#overview-workspace', assumptions: '#assumptions-workspace', notebook: '#notebook-workspace', bounties: '#notebook-workspace', 'scheme-map': '#notebook-workspace', reviews: '#review-workspace', research: '#research-workspace', about: '#about-workspace', propose: '#proposal-workspace', people: '#people-workspace', activity: '#activity-workspace', person: '#person-workspace', connect: '#connect-workspace'}[screen] || '#catalogue-workspace';

@@ -67,6 +67,43 @@ def test_placement_parser_preserves_literal_code_and_math(case):
     assert list(note_sections.statement_markers(case["body"])) == case["ids"]
 
 
+def test_cached_syntax_is_reused_but_caller_edits_and_changed_sources_are_isolated(monkeypatch):
+    from collections import OrderedDict
+    monkeypatch.setattr(note_sections, '_marker_cache', OrderedDict())
+    monkeypatch.setattr(note_sections, '_marker_cache_size', 0)
+    original, scans = note_sections._statement_markers, []
+    def scan(body, headings, placements):
+        scans.append(body)
+        yield from original(body, headings, placements)
+    monkeypatch.setattr(note_sections, '_statement_markers', scan)
+    body = '# Bound\nText.\n[[statement:bound]]'
+    headings, placements = [], []
+    assert list(note_sections.statement_markers(body, headings, placements)) == ['bound']
+    headings[0]['title'] = 'Changed by a caller'
+    placements[0]['id'] = 'changed'
+    headings, placements = [], []
+    assert list(note_sections.statement_markers(body, headings, placements)) == ['bound']
+    assert headings == [{'line': 1, 'level': 1, 'title': 'Bound'}]
+    assert placements == [{'line': 3, 'id': 'bound'}]
+    assert scans == [body]
+    assert list(note_sections.statement_markers(body.replace('bound', 'new-bound'))) == ['new-bound']
+    assert len(scans) == 2
+
+
+def test_syntax_cache_evicts_old_text_and_skips_oversized_sources(monkeypatch):
+    from collections import OrderedDict
+    monkeypatch.setattr(note_sections, '_marker_cache', OrderedDict())
+    monkeypatch.setattr(note_sections, '_marker_cache_size', 0)
+    monkeypatch.setattr(note_sections, '_MARKER_CACHE_BYTES', 1024)
+    for i in range(20):
+        assert list(note_sections.statement_markers('[[statement:item-' + str(i) + ']]')) == ['item-' + str(i)]
+        assert note_sections._marker_cache_size <= 1024
+    assert '[[statement:item-0]]' not in note_sections._marker_cache
+    large = '# Large\n' + 'ordinary text ' * 1000 + '\n[[statement:last]]'
+    assert list(note_sections.statement_markers(large)) == ['last']
+    assert large not in note_sections._marker_cache
+
+
 @pytest.mark.parametrize("bodies", [
     ["[[statement:missing]]"],
     ["[[statement:rare-failure]]\n\n[[statement:rare-failure]]"],

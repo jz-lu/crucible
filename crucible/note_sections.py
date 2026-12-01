@@ -6,7 +6,9 @@ change a curve, grant access, or adopt an assumption.
 """
 import json
 import re
+from collections import OrderedDict
 from pathlib import Path
+from threading import RLock
 from typing import Literal
 
 from fastapi import HTTPException, Query, Request
@@ -16,9 +18,48 @@ from .notebook_limits import REVISION_MAX
 
 SECTION_PATTERN = r"^[a-z][a-z0-9-]{0,63}$"
 PASSAGE_PATTERN = r"^p1-(?:b|s-[a-z][a-z0-9-]{0,63})-(?:0|[1-9][0-9]{0,4})-[1-9][0-9]{0,4}$"
+_MARKER_CACHE_BYTES = 8 * 1024 * 1024
+_marker_cache = OrderedDict()
+_marker_cache_size = 0
+_marker_cache_lock = RLock()
+_inline_control = re.compile(r"[`\\$]")
 
 
 def statement_markers(body, headings=None, placements=None):
+    """Reuse only immutable syntax, never permissions or viewer metadata.
+
+    Bound retained text and parsed records together. Return fresh records so a
+    caller cannot alter another reader's headings, placements or exact ranges.
+    """
+    global _marker_cache_size
+    with _marker_cache_lock:
+        cached = _marker_cache.get(body)
+        if cached is not None:
+            _marker_cache.move_to_end(body)
+    if cached is None:
+        parsed_headings, parsed_placements = [], []
+        identifiers = tuple(_statement_markers(body, parsed_headings, parsed_placements))
+        heading_rows = tuple((row['line'], row['level'], row['title']) for row in parsed_headings)
+        placement_rows = tuple((row['line'], row['id']) for row in parsed_placements)
+        # Conservative accounting includes Python records and Unicode storage.
+        size = 256 + 4 * len(body) + sum(256 + 4 * len(row[2]) for row in heading_rows) + sum(256 + 4 * len(row[1]) for row in placement_rows)
+        cached = (size, identifiers, heading_rows, placement_rows)
+        if size <= _MARKER_CACHE_BYTES:
+            with _marker_cache_lock:
+                if body not in _marker_cache:
+                    while _marker_cache and (len(_marker_cache) >= 512 or _marker_cache_size + size > _MARKER_CACHE_BYTES):
+                        _, evicted = _marker_cache.popitem(last=False)
+                        _marker_cache_size -= evicted[0]
+                    _marker_cache[body] = cached
+                    _marker_cache_size += size
+    if headings is not None:
+        headings.extend({'line': line, 'level': level, 'title': title} for line, level, title in cached[2])
+    if placements is not None:
+        placements.extend({'line': line, 'id': identifier} for line, identifier in cached[3])
+    yield from cached[1]
+
+
+def _statement_markers(body, headings=None, placements=None):
     """Explicit standalone placements, excluding literal code and math spans.
 
     This is a bounded presentation syntax, not Markdown execution. Keep its
@@ -55,6 +96,11 @@ def statement_markers(body, headings=None, placements=None):
                 continue
         i, slashes = 0, 0
         while i < len(line):
+            if line[i] not in "`\\$":
+                control = _inline_control.search(line, i + 1)
+                i = control.start() if control else len(line)
+                slashes = 0
+                continue
             if ticks:
                 if line[i] == "`":
                     end = i + 1

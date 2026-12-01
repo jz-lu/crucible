@@ -22,7 +22,7 @@ SUITES = (
     "test_notebook_browse.py", "test_notebook_summary_index.py", "test_notebook_timeline.py",
     "test_notebook_agents.py", "test_notebook_trash.py", "test_notebook_graph.py",
     "test_notebook_publication_cancellation.py",
-    "test_notebook_visibility.py", "test_notebook_locs.py",
+    "test_notebook_visibility.py", "test_notebook_locs.py", "test_notebook_section_refs.py",
     "test_notebook_numbers.py", "test_notebook_tags.py",
     "test_statement_workflow.py", "test_heading_passages.py", "test_argument_rosters.py", "test_statement_graph.py",
     "test_local_note_metadata.py", "test_note_presentations.py", "test_statement_trial_fixture.py", "test_statement_migration.py",

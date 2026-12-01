@@ -93,6 +93,11 @@ def test_argument_dependency_marks_legacy_statement_and_read_model_uses_same_lab
     assert owner.client.get('/api/notebook/locs/'+str(shown['number'])+'.1@1').status_code == 404
 
 
-@pytest.mark.parametrize('value',['0.1@1','56.0@1','56.01@1','56.2','56.2@0','56.2@101','2147483648.2@1','S.56.2@1'])
+@pytest.mark.parametrize('value',['0.1@1','56.0@1','56.01@1','56.2','56.2@0','56.2@2147483648','2147483648.2@1','S.56.2@1'])
 def test_invalid_short_references(value):
     assert refs.parse(value) is None
+
+
+def test_section_references_do_not_reintroduce_the_retired_revision_quota():
+    assert refs.parse('56.2@101') == (56, '2', 101)
+    assert refs.parse('56.2@2147483647') == (56, '2', 2147483647)

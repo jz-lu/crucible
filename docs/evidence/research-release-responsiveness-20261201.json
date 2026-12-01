@@ -1,0 +1,155 @@
+{
+  "format": "crucible-release-responsiveness-check-v1",
+  "date": "2026-12-01",
+  "environment": "Synthetic account and database in the Linux native preview, accessed through SSH loopback forwarding by isolated Chromium. No production data or performance claim.",
+  "baseline_source": "c4c8d74064c2a7cd85a4064ff53671394d7a35bd",
+  "changed_sources": {
+    "web/app.js": "859a59a87582a4bdc6cfa81433a1c39b074fe3ff60c1232aeb6b7897eea433cf",
+    "crucible/note_sections.py": "86b97879a801d1d2e48e9628dbe7ee68df11fa4016458ac91445fe56333ef81e"
+  },
+  "procedure": "Three fresh browser contexts before and after. Open Getting started from the landing page, allow five seconds reading the welcome step, then use actual guide sections and page controls. Measure click/change to the destination content and two animation frames. RSA overview readiness is the stage controls, not the completed graph.",
+  "browser_results": [
+    {
+      "interaction": "welcome to scheme list",
+      "before_ms": [
+        64,
+        63,
+        64
+      ],
+      "after_ms": [
+        63,
+        80,
+        63
+      ],
+      "median_before_ms": 64,
+      "median_after_ms": 63
+    },
+    {
+      "interaction": "open RSA overview",
+      "before_ms": [
+        430,
+        447,
+        445
+      ],
+      "after_ms": [
+        329,
+        96,
+        62
+      ],
+      "median_before_ms": 445,
+      "median_after_ms": 96
+    },
+    {
+      "interaction": "tour to Notes",
+      "before_ms": [
+        7361,
+        7863,
+        813
+      ],
+      "after_ms": [
+        41,
+        44,
+        30
+      ],
+      "median_before_ms": 7361,
+      "median_after_ms": 41
+    },
+    {
+      "interaction": "tour to Bounties",
+      "before_ms": [
+        813,
+        797,
+        812
+      ],
+      "after_ms": [
+        30,
+        30,
+        30
+      ],
+      "median_before_ms": 812,
+      "median_after_ms": 30
+    },
+    {
+      "interaction": "tour to Leaderboard",
+      "before_ms": [
+        811,
+        313,
+        811
+      ],
+      "after_ms": [
+        29,
+        30,
+        30
+      ],
+      "median_before_ms": 811,
+      "median_after_ms": 30
+    },
+    {
+      "interaction": "open researcher profile",
+      "before_ms": [
+        63,
+        63,
+        63
+      ],
+      "after_ms": [
+        64,
+        64,
+        64
+      ],
+      "median_before_ms": 63,
+      "median_after_ms": 64
+    },
+    {
+      "interaction": "open full RSA note",
+      "before_ms": [
+        31,
+        31,
+        47
+      ],
+      "after_ms": [
+        31,
+        31,
+        31
+      ],
+      "median_before_ms": 31,
+      "median_after_ms": 31
+    }
+  ],
+  "after_prepared_while_reading": [
+    "/api/bounties",
+    "/api/notebook/notes",
+    "/api/bounties",
+    "/api/people"
+  ],
+  "after_browser_errors": 0,
+  "after_non_get_requests": 0,
+  "server_warm_seconds": {
+    "graph_assumptions": {
+      "before": [
+        6.362,
+        7.144
+      ],
+      "after": [
+        0.137,
+        0.136
+      ]
+    },
+    "note_citation_metadata": {
+      "before": [
+        6.79,
+        6.637
+      ],
+      "after": [
+        0.217,
+        0.217
+      ]
+    }
+  },
+  "server_procedure": "Two authenticated GET samples directly on the synthetic server loopback, reading the complete response. Existing immutable source and permissions were preserved. These are warm measurements, not a startup latency guarantee.",
+  "parser_equivalence": "Exact marker, heading and placement results match the prior parser for 472 packaged source, parser-fixture and deterministic delimiter cases.",
+  "limits": [
+    "Small sample; connection and machine load vary.",
+    "The explicit content cache still checks authorization and viewer-specific citation visibility on each request. Only immutable Markdown syntax is reused, bounded by 8 MiB conservative accounting and 512 entries.",
+    "No claim that every first visit, computation or production interaction finishes within 300 ms."
+  ]
+}

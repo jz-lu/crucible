@@ -107,6 +107,24 @@ process.once('beforeExit',()=>{
     app.$('#auth-dialog').showModal();await step(app);assert.deepEqual(calls,[]);
     app.$('#auth-dialog').close();await step(app);assert.deepEqual(calls,['mount']);
   });
+  await test('the tour prepares later pages, while a real dialog inside it still pauses preloading',async()=>{
+    const calls=[],allowed=[];
+    const {app}=await appFixture({hash:'#home',nb:notebook(calls,(_kind,options)=>{allowed.push(options.canWarm());return 10;})});
+    assert.equal(vm.runInContext('Boolean(browseWarmScheduled)',app.sandbox),true,'Landing schedules preloading after its first paint');
+    const guide=app.document.createElement('dialog');guide.className='orientation-tour';app.document.body.append(guide);guide.showModal();
+    await step(app);await step(app);
+    assert.deepEqual(calls,['mount','list']);assert.deepEqual(allowed,[true]);
+    app.$('#auth-dialog').showModal();await step(app);
+    assert.deepEqual(calls,['mount','list']);
+    assert.equal(vm.runInContext('browseWarmDialogOpen()',app.sandbox),true);
+    app.$('#auth-dialog').close();await drain(app);
+    assert.ok(calls.includes('bounties'));assert.ok(allowed.every(Boolean));
+    assert.equal(reads(app,'/api/people').length,1);
+    await app.navigate('#people');
+    assert.equal(reads(app,'/api/people').length,1,'Opening a prepared tour page consumes the warm result');
+    assert.match(app.$('#people-content').textContent,/alice/);
+    assert.equal(app.requests.some(row=>row.options.method==='POST'||row.url.pathname==='/api/challenges'),false);
+  });
   await test('only current releases warm, while unselected historical timing reports are not fetched',async()=>{
     const values=[{...release('one'),previous_releases:[release('one','old')]},release('two'),release('three')];
     const {app,calls}=await appFixture({hash:'#scheme/two/1',values});
