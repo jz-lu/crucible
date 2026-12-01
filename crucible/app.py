@@ -984,22 +984,26 @@ def create_app(settings: Settings | None = None, *, clock=time.time, initialize=
     def leaderboard(profile_id: str, scheme_version: str | None = None, scheme_id: str | None = None):
         manifest = manifest_for(profile_id, scheme_version, scheme_id)
         target_size = manifest.get("instance_size", manifest["parameter_bits"])
-        source_profiles, source_sizes = {}, {}
+        source_profiles, source_sizes, registered_sizes = {}, {}, {}
         adapter = adapter_for(manifest["version"], manifest["scheme_id"])
         # Credit is derived from actual registered sizes, never lexical profile
         # order or synthetic submissions. Compatibility belongs to each source
         # profile: an archived release cannot acquire unsupported larger sizes.
-        for profile in adapter.manifests():
-            if (manifest.get("profile_kind") == "standard-parameter-set" or manifest.get("record_inheritance") is False) and profile["id"] != profile_id:
+        # The selected manifest above is still verified fresh. Reading ranking
+        # metadata must not rehash every native artifact for every source size.
+        for source_id, declared_size, *_ in registry.presentation_record_profiles(adapter):
+            if (manifest.get("profile_kind") == "standard-parameter-set" or manifest.get("record_inheritance") is False) and source_id != profile_id:
                 continue
-            if profile.get("instance_size", profile["parameter_bits"]) < target_size:
+            if declared_size < target_size:
                 continue
-            for version in registry.comparison_versions(manifest["scheme_id"], manifest["version"], profile["id"]):
-                source = registry.manifest_for(profile["id"], manifest["scheme_id"], version)
-                size = source.get("instance_size", source["parameter_bits"])
+            for version in registry.comparison_versions(manifest["scheme_id"], manifest["version"], source_id):
+                if version not in registered_sizes:
+                    source_adapter = registry.adapter_for(manifest["scheme_id"], version)
+                    registered_sizes[version] = {row[0]: row[1] for row in registry.presentation_record_profiles(source_adapter)}
+                size = registered_sizes[version][source_id]
                 if size >= target_size:
-                    source_profiles.setdefault(version, []).append(source["id"])
-                    source_sizes[(version, source["id"])] = size
+                    source_profiles.setdefault(version, []).append(source_id)
+                    source_sizes[(version, source_id)] = size
         eligible_sources = [and_(Challenge.scheme_version == version, Challenge.profile_id.in_(profiles))
                             for version, profiles in source_profiles.items()]
         with db.transaction() as session:

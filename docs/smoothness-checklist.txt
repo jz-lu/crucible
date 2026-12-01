@@ -112,3 +112,21 @@ updates still occur and pending polls coalesce.
 Keep future dated results separate from this reusable checklist. Record failures
 and untested ideas explicitly; neither a clean final screenshot nor a passed
 synthetic suite proves that every hosted journey is fast or bug-free.
+
+Native release follow-up
+------------------------
+
+The full catalogue checks exposed repeated native artifact hashing in scheme
+leaderboard reads. Reuse immutable source-profile size metadata while retaining
+fresh selected-manifest verification and live ranking queries. The regression
+in test_read_performance.py checks one target verification per read and a newly
+accepted result appearing immediately; test_recovery_summary.py compares every
+current/archive release against the independently computed summary.
+
+When adding a scheme release, update current-release fixtures and catalogue
+counts together. Exercise its declared resource-limit exception through HTTP:
+an expected generation abort must permit retry without pausing the profile,
+while unrecognized failures must still open an implementation incident. RSA5's
+exception needed explicit inclusion in generation_policy.py; matching exception
+names or messages is insufficient. See test_busy_http.py,
+test_generation_fault_policy.py and test_calibrated_api.py.

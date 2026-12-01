@@ -53,8 +53,8 @@ def test_navigation_has_all_authoritative_labels_and_only_compact_metadata(curre
     assert [row['id'] for row in result['schemes']] == list(registry.CURRENT)
     originals, navigation = flattened(expected['schemes']), flattened(result['schemes'])
     assert set(navigation) == set(originals) == set(registry.ADAPTERS)
-    assert len(navigation) == 32 and len(result['schemes']) == 8
-    assert sum(len(row['profiles']) for row in navigation.values()) == 1466
+    assert len(navigation) == 33 and len(result['schemes']) == 8
+    assert sum(len(row['profiles']) for row in navigation.values()) == 1516
     for identity, row in navigation.items():
         original = originals[identity]
         assert set(row) <= {'id', 'version', 'name', 'display_group', 'selection_kind', 'record_inheritance',

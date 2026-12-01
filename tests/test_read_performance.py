@@ -52,7 +52,7 @@ def test_application_start_prepares_navigation_before_first_request(current_syst
 
 def test_record_profile_projection_preserves_all_registered_scalar_fields(monkeypatch):
     identity = registry.metadata_identity()
-    assert len(identity) == 32
+    assert len(identity) == 33
     expected = []
     for scheme_id, version, adapter, _, _ in identity:
         profiles = registry.presentation_manifests(adapter)
@@ -62,7 +62,7 @@ def test_record_profile_projection_preserves_all_registered_scalar_fields(monkey
                                 profile.get('record_inheritance', True) is not False) for profile in profiles)
         assert all(all(value is None or type(value) in {str, int, bool} for value in row) for row in tuples)
         expected.extend((scheme_id, version, *row) for row in tuples)
-    assert len(expected) == 1466
+    assert len(expected) == 1516
     monkeypatch.setattr(registry, 'presentation_manifests',
                         lambda *_: pytest.fail('Scalar record projection must not copy full manifests'))
     milestones._profile_rows.cache_clear()
@@ -70,6 +70,29 @@ def test_record_profile_projection_preserves_all_registered_scalar_fields(monkey
         actual = milestones._profile_rows(identity, include_standard)
         assert actual == tuple(row for row in expected if type(row[3]) is int and row[3] > 0
                                and (include_standard or row[4] != 'standard-parameter-set'))
+
+
+def test_leaderboard_reuses_profile_sizes_with_fresh_target_and_live_scores(current_system, monkeypatch):
+    app, _, _ = current_system
+    adapter = registry.adapter_for('teaching-dh-kem')
+    profile_id = registry.presentation_record_profiles(adapter)[0][0]
+    original, calls = adapter.get_manifest, []
+    def counted(identifier):
+        calls.append(identifier)
+        return original(identifier)
+    monkeypatch.setattr(adapter, 'get_manifest', counted)
+    client = TestClient(app)
+    params = {'scheme_id': adapter.SCHEME_ID, 'scheme_version': adapter.SCHEME_VERSION, 'profile_id': profile_id}
+    before = client.get('/api/leaderboard', params=params)
+    assert before.status_code == 200 and before.json()['entries'] == []
+    assert calls == [profile_id], 'Verify the target once, without regenerating every source manifest'
+    alice = add_user(app, 'cache_alice')
+    registered_receipt(app, alice, adapter, 3)
+    calls.clear()
+    after = client.get('/api/leaderboard', params=params)
+    assert after.status_code == 200
+    assert [(row['handle'], row['instance_size']) for row in after.json()['entries']] == [('cache_alice', 3)]
+    assert calls == [profile_id], 'Live rankings and fresh target verification remain uncached'
 
 
 def test_compact_people_preserve_ranking_and_real_components_without_unused_queries(current_system):

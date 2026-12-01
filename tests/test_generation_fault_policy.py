@@ -157,6 +157,13 @@ def test_only_reviewed_resource_types_are_retryable():
         assert generation_policy.failure_outcome(SimpleNamespace(), resource_type()) == "generation_abort"
 
 
+@pytest.mark.parametrize("version", ["2", "3", "4", "5"])
+def test_each_reviewed_rsa_prime_search_limit_is_retryable(version):
+    adapter = registry.adapter_for("rsa-kem", version)
+    assert generation_policy.failure_outcome(adapter, adapter.PrimeGenerationLimit("private")) == "generation_abort"
+    assert generation_policy.failure_outcome(adapter, RuntimeError("prime search limit")) == "implementation_fault"
+
+
 @pytest.mark.parametrize("scheme", ["teaching-dh-kem", "rsa-kem"])
 def test_dh_and_rsa_new_draws_are_counted_but_reuse_is_not(system, monkeypatch, scheme):
     adapter = registry.adapter_for(scheme)

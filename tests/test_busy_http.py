@@ -3,7 +3,7 @@ from contextlib import nullcontext
 from types import SimpleNamespace
 import pytest
 from sqlalchemy import func,select
-from crucible import dh_v7,generation,rsa_v4
+from crucible import dh_v7,generation,rsa_v5
 from crucible.app import create_app,current_round
 from crucible.config import Settings
 from crucible.db import Challenge,LoginSession,ProfileIncident
@@ -59,13 +59,13 @@ def test_password_admission429_does_not_create_login_session(system):
 
 @pytest.mark.parametrize('kind',['implementation_fault','adapter_throws_busy','resource_abort'])
 def test_real_generator_failures_remain503_and_keep_accounting(system,monkeypatch,kind):
-    adapter=rsa_v4 if kind=='resource_abort' else dh_v7
-    error=(rsa_v4.PrimeGenerationLimit('PRIVATE') if kind=='resource_abort' else
+    adapter=rsa_v5 if kind=='resource_abort' else dh_v7
+    error=(rsa_v5.PrimeGenerationLimit('PRIVATE') if kind=='resource_abort' else
         generation.GenerationBusy('PRIVATE') if kind=='adapter_throws_busy' else RuntimeError('PRIVATE'))
     def fail(_):raise error
     monkeypatch.setattr(adapter,'generate',fail)
     body={'scheme_id':adapter.SCHEME_ID,'scheme_version':adapter.SCHEME_VERSION,
-        'profile_id':'rsa-v4-tier-1' if kind=='resource_abort' else 'dh-v7-tier-1'}
+        'profile_id':'rsa-v5-stage-1' if kind=='resource_abort' else 'dh-v7-tier-1'}
     response=system.actor.post('/api/challenges',body)
     assert response.status_code==503 and 'PRIVATE' not in response.text and 'retry-after' not in response.headers
     assert count(system,Challenge)==0 and count(system,generation.GenerationAttempt)==1

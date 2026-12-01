@@ -163,6 +163,10 @@
       "previous_sha256": "2d0f4a192240c657d780eff14109da50263c63d4ed3499094193d154d7c5e28d",
       "sha256": "a45ca486e5e845b47c26ff50129d8743d05eadb00adca5adbe7b10fc10cff1b7"
     },
+    "crucible/generation_policy.py": {
+      "previous_sha256": "4a229cdb9f3060e948a2fb8c6dfaceae85bce4abce53c4d6d3e5ca82b23914a8",
+      "sha256": "6ed607486676e7c9efdcbc976e40df3809a822e2b455400a9097eef252e41124"
+    },
     "crucible/note_sections.py": {
       "previous_sha256": "36d0bd413529890efd28382508ef1956cd9f536cbc1b83a41de4cf8a723e4673",
       "sha256": "86b97879a801d1d2e48e9628dbe7ee68df11fa4016458ac91445fe56333ef81e"

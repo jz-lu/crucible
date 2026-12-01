@@ -1,4 +1,4 @@
-"""Current DH7/RSA4 integration, independent of archived release fixtures."""
+"""Current DH7/RSA5 integration, independent of archived release fixtures."""
 import hashlib
 import math
 from pathlib import Path
@@ -21,13 +21,13 @@ from test_api import Actor
 
 
 IDENTITIES = (("teaching-dh-kem", "7", "dh-v7-tier-1", recover_dh),
-              ("rsa-kem", "4", "rsa-v4-tier-1", recover_rsa))
+              ("rsa-kem", "5", "rsa-v5-stage-1", recover_rsa))
 
 
 @pytest.fixture
 def current_system(tmp_path):
     # Deliberately do not import/use the archive-pinning system fixture.
-    assert {k: registry.CURRENT[k] for k in ("teaching-dh-kem", "rsa-kem")} == {"teaching-dh-kem": "7", "rsa-kem": "4"}
+    assert {k: registry.CURRENT[k] for k in ("teaching-dh-kem", "rsa-kem")} == {"teaching-dh-kem": "7", "rsa-kem": "5"}
     clock = [3_600_600.0]
     settings = Settings(f"sqlite:///{tmp_path / 'calibrated.db'}", b"c" * 32,
                         origins=("http://testserver",), rate_limits=False)
@@ -75,6 +75,8 @@ def test_actual_current_catalogue_has_one_hundred_calibrated_profiles_and_unmodi
             all_ids.add(profile["id"])
             tier = profile["instance_size"]
             bits = calibration.modulus_bits_for_tier(tier)
+            if scheme_id == "rsa-kem" and bits >= 1024:
+                bits += bits % 2  # RSA5's declared native-size progression.
             assert profile["modulus_bits"] == bits
             q = int(profile["parameters"]["q"], 16) if scheme_id == "teaching-dh-kem" else None
             assert profile["parameter_bits"] == (q.bit_length() if q is not None else bits)
@@ -94,12 +96,17 @@ def test_actual_current_catalogue_has_one_hundred_calibrated_profiles_and_unmodi
         assert last["modulus_bits"] == 3072
         assert last["initial_security_estimate"] == {"model_id": "dh-interval-rho-nfs-v1" if scheme_id == "teaching-dh-kem" else "classical-baseline-v2", "bits": 128.0, "target_bits": 128.0}
         for archive in scheme["previous_releases"]:
-            assert archive["profiles"] == registry.adapter_for(scheme_id, archive["version"]).manifests()
+            # Navigation may annotate a retained progression; the original
+            # protocol fields and exact archive configuration order stay frozen.
+            stage_fields = {"stage_number", "native_parameter_label", "progression_id",
+                            "stage_label", "stage_position", "stage_context"}
+            assert [{key: value for key, value in row.items() if key not in stage_fields}
+                    for row in archive["profiles"]] == registry.adapter_for(scheme_id, archive["version"]).manifests()
             old_calibrated = (scheme_id, archive["version"]) in {("teaching-dh-kem", "5"), ("rsa-kem", "2")}
             if old_calibrated:
                 assert archive["initial_security_model"]["id"] == "classical-baseline-v1"
                 assert archive["profiles"][24]["initial_security_estimate"]["target_bits"] == 32
-            elif (scheme_id, archive["version"]) in {("teaching-dh-kem", "6"), ("rsa-kem", "3")}:
+            elif (scheme_id, archive["version"]) in {("teaching-dh-kem", "6"), ("rsa-kem", "3"), ("rsa-kem", "4")}:
                 assert archive["initial_security_model"]["id"] == "classical-baseline-v2"
                 assert archive["profiles"][-1]["initial_security_estimate"]["target_bits"] == 128
             else:
@@ -253,7 +260,7 @@ def test_bounded_rsa_generation_exhaustion_is_private_retryable_and_not_a_correc
     assert response.status_code == 503
     assert "PRIVATE_GENERATOR_STATE_17" not in response.text
     assert count(app, Challenge) == count(app, ProfileIncident) == 0
-    state = actor.client.get("/api/challenges", params={"scheme_id": "rsa-kem", "scheme_version": "4", "profile_id": "rsa-v4-tier-1"}).json()
+    state = actor.client.get("/api/challenges", params={"scheme_id": "rsa-kem", "scheme_version": "5", "profile_id": "rsa-v5-stage-1"}).json()
     assert state["challenge"] is None and state["round_started"] is False
     monkeypatch.setattr(adapter, "generate", original)
     retry = actor.post("/api/challenges", {"scheme_id": "rsa-kem", "instance_size": 1})
