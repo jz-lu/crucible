@@ -53,7 +53,8 @@ for(const width of [1440,390])test('page tours keep real targets and usable cont
      await expect.poll(()=>page.evaluate(()=>window.scrollY)).toBeGreaterThan(0);
      await expect.poll(async()=>{const after=await card.boundingBox();return Math.abs(after.x-before.x)<1&&Math.abs(after.y-before.y)<1;}).toBe(true);
      await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));await card.locator('.orientation-body').hover();await page.mouse.wheel(0,200);
-     await expect.poll(()=>page.evaluate(()=>window.scrollY)).toBeGreaterThan(0);
+     // A compact mobile card scrolls its explanation before the document.
+     await expect.poll(()=>card.locator('.orientation-body').evaluate(body=>scrollY+body.scrollTop)).toBeGreaterThan(0);
     }
    }
    if(name==='bounties'&&title==='Boost a bounty')await expect(card).toContainText('The counter shows how much you have left.');

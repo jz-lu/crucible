@@ -19,7 +19,7 @@ for (const width of [1440,390]) {
     await trigger.focus(); await trigger.press('Enter');
     const dialog = page.getByRole('dialog',{name:'How points work',exact:true});
     await expect(dialog).toBeVisible(); await expect(dialog.getByRole('button',{name:'Close points explanation'})).toBeFocused();
-    for (const name of ['Record breakthroughs','Admitted schemes','Research bounties','Research notes','Bounty allowance']) await expect(dialog.getByRole('heading',{name,exact:true})).toHaveCount(1);
+    for (const name of ['Record breakthroughs','Admitted schemes','Research bounties','Note upvotes','Bounty allowance']) await expect(dialog.getByRole('heading',{name,exact:true})).toHaveCount(1);
     await expect(dialog).toContainText('2,000 points'); await expect(dialog).toContainText('+100 per full active week');
     await expect(dialog).toContainText('When your new scheme goes live');
     expect(await geometry(page.locator('.header-inner'))).toEqual(nav);

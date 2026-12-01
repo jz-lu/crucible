@@ -5,7 +5,7 @@ for(const width of [320,390,768,1100,1440])test('navigation stays on one row and
  await page.goto('/#home');await signIn(page,'alice',{navigate:false});await page.evaluate(()=>document.fonts.ready);
  const layout=await page.evaluate(()=>{
   const center=selector=>{const r=document.querySelector(selector).getBoundingClientRect();return r.top+r.height/2;};
-  return {centers:['#site-brand','#account-points','#how-it-works','.account-profile-icon','#theme-toggle'].map(center),overflow:document.documentElement.scrollWidth>innerWidth,
+  return {centers:['#site-brand','#account-points','.account-profile-icon','#theme-toggle'].map(center),overflow:document.documentElement.scrollWidth>innerWidth,
    left:document.querySelector('#site-brand').getBoundingClientRect().left,right:document.querySelector('.site-header').getBoundingClientRect().right-document.querySelector('#theme-toggle').getBoundingClientRect().right};
  });
  expect(layout.overflow).toBe(false);expect(Math.max(...layout.centers)-Math.min(...layout.centers)).toBeLessThan(1);
@@ -35,7 +35,7 @@ for(const width of [320,390,768,1100,1440])test('navigation stays on one row and
 
 for(const width of [1440,390])test('Home stays free of a saved guide after brand navigation and refresh at '+width+'px',async({page})=>{
  await page.setViewportSize({width,height:900});await page.emulateMedia({reducedMotion:'reduce'});
- await page.goto('/#home');await signIn(page,'alice',{navigate:false});await page.locator('#home-get-started').click();
+ await page.goto('/#home');await signIn(page,'alice',{navigate:false});await page.goto('/#home?guide=challenge');
  await expect(page.locator('#participation-guide')).toBeVisible();
  await page.locator('#site-brand .brand-mark').click();await expect(page.locator('#participation-guide')).toHaveClass(/is-minimized/);await page.locator('#site-brand .brand-mark').click();await expect(page.locator('#home-workspace')).toBeVisible();
  await expect(page.locator('#participation-guide')).toBeHidden();await expect(page.locator('.guide-overlay:not([hidden])')).toHaveCount(0);
@@ -47,13 +47,12 @@ for(const width of [1440,390])test('Home stays free of a saved guide after brand
 for(const width of [1440,390])test('feature overview starts a guided proposal and exposes points help at '+width+'px',async({page})=>{
  await page.setViewportSize({width,height:900});await page.emulateMedia({reducedMotion:'reduce',colorScheme:width===390?'dark':'light'});
  await page.goto('/#home');await signIn(page,'alice',{navigate:false});const writes=[];page.on('request',r=>{if(r.method()==='POST')writes.push(new URL(r.url()).pathname);});
- await page.locator('#how-it-works').click();const proposal=page.locator('.orientation-feature.is-featured');
- await expect(proposal).toContainText('Propose a scheme');await proposal.click();
- await expect(page.locator('#proposal-workspace')).toBeVisible();await expect(page.locator('#live-guide-title')).toHaveText('Write your proposal note.');
- expect(writes).toEqual([]);await page.locator('#site-brand').click();await expect(page.locator('#participation-guide')).toHaveClass(/is-minimized/);await page.locator('#site-brand').click();
- await page.locator('#how-it-works').click();await page.locator('.orientation-points').click();
+ await page.goto('/#home?guide=tour');await page.locator('[data-contribution=scheme]').click();
+ await expect(page.locator('#live-guide-title')).toHaveText('Write your proposal note.');expect(writes).toEqual([]);
+ await page.getByRole('button',{name:'Exit guide',exact:true}).click();
+ await navigationAction(page,'#nav-people');await page.locator('#points-help-button').click();
  await expect(page.locator('#points-help-dialog')).toBeVisible();await expect(page.locator('#points-help-records')).toBeVisible();
- await page.getByRole('button',{name:'Close points explanation'}).click();await expect(page.locator('#home-workspace')).toBeVisible();
+ await page.getByRole('button',{name:'Close points explanation'}).click();await expect(page.locator('#people-workspace')).toBeVisible();
  await page.locator('#account-handle').hover();await expect(page.locator('#account-points-popover')).toHaveCount(0);await expect(page.locator('#account-menu-panel')).toBeVisible();
  await page.locator('#account-handle').focus();await page.keyboard.press('Enter');await expect(page).toHaveURL(/#person\/browser_alice$/);await expect(page.locator('#points-help-dialog')).toBeHidden();
  const initial=await page.locator('html').getAttribute('data-theme');await page.locator('#theme-toggle').click();
@@ -62,7 +61,7 @@ for(const width of [1440,390])test('feature overview starts a guided proposal an
 });
 
 for(const reduced of [false,true])test('tabs sweep into the right-aligned icon menu with motion '+(reduced?'reduced':'enabled'),async({page},testInfo)=>{
- await page.setViewportSize({width:1220,height:900});await page.emulateMedia({reducedMotion:reduced?'reduce':'no-preference'});await page.goto('/#home');await signIn(page,'alice',{navigate:false});await page.evaluate(()=>document.fonts.ready);
+ await page.setViewportSize({width:1220,height:900});await page.emulateMedia({reducedMotion:reduced?'reduce':'no-preference'});await page.goto('/#notebook');await signIn(page,'alice',{navigate:false});await page.evaluate(()=>document.fonts.ready);
  const tab=page.locator('#nav-notebook'),base=await tab.evaluate(el=>getComputedStyle(el).color);await tab.hover();await expect(tab).not.toHaveCSS('color',base);
  await page.mouse.move(3,850);await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
  await page.setViewportSize({width:1170,height:900});const toggle=page.locator('#primary-nav-toggle');await expect(toggle).toBeVisible();await expect(toggle).toHaveText('');

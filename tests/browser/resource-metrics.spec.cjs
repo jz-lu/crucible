@@ -42,13 +42,16 @@ for (const width of [1440, 390]) {
     });
     await page.goto('/#scheme/teaching-dh-kem/4');
     await signIn(page,'bob',{navigate:false});
+    await page.locator('#overview-resources > summary').click();
     const card=page.locator('#overview-chart-computation');
     await expect(page.locator('#overview-badge-computation')).toHaveText('Current');
     for(const name of ['public','cipher','computation','security']) {
       const graph=page.locator('#overview-chart-'+name);
       await expect(graph.locator('.chart-recovery-line')).toHaveCount(1);
       await expect(graph.locator('.chart-recovery-line')).toHaveAttribute('data-profile-id','dh-160');
+      if(name==='cipher')await page.locator('.resource-size-options').getByRole('tab',{name:'Ciphertext',exact:true}).click();
       await expect(graph.locator('.chart-recovery-area')).toBeVisible();
+      if(name==='cipher')await page.locator('.resource-size-options').getByRole('tab',{name:'Public key',exact:true}).click();
     }
     const operation=card.getByLabel('Operation',{exact:true});
     await expect(page.locator('#overview-title-computation')).toHaveText('Computation');
@@ -104,6 +107,7 @@ for (const width of [1440, 390]) {
     });
     await page.goto('/#scheme/teaching-dh-kem/4');
     await signIn(page, 'bob', {navigate:false});
+    await page.locator('#overview-resources > summary').click();
     await ready.promise;
     const chart = page.locator('#overview-chart-public');
     await expect(chart.getByLabel('Measure', {exact:true})).toBeVisible();

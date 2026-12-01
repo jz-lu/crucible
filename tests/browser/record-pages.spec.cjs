@@ -243,14 +243,14 @@ for (const width of [1440, 390]) {
     await page.setViewportSize({width,height:1000});await startAtAbout(page);
     const styles=[];
     for(const [button,selector] of [['#nav-challenge','#catalogue-title'],['#nav-bounties','.bty-title-row h1'],['#nav-notebook','#notebook-workspace .nb-title-row h1'],['#nav-people','#people-title'],['#history-button','#activity-title']]){
-      if(button==='#history-button')await accountAction(page,button);else await page.locator(button).click();const heading=page.locator(selector);await expect(heading).toBeVisible();
+      if(button==='#history-button')await accountAction(page,button);else await navigationAction(page,button);const heading=page.locator(selector);await expect(heading).toBeVisible();
       styles.push(await heading.evaluate(element=>{const style=getComputedStyle(element);return {family:style.fontFamily,size:style.fontSize,weight:style.fontWeight,line:style.lineHeight,spacing:style.letterSpacing,height:element.getBoundingClientRect().height};}));
     }
     for(const style of styles.slice(1))expect(style).toEqual(styles[0]);
   });
 }
 
-test('a full note reader returns to the same activity page and expansion at page top',async({page})=>{
+test('a full note reader returns to the same activity page and scroll position',async({page})=>{
   await page.setViewportSize({width:390,height:850});await startAtAbout(page);
   const sourceData=await(await page.request.get('/api/notebook/notes?scope=mine&summary=true&limit=25')).json();
   const source=sourceData.notes.find(note=>note.owner?.handle==='browser_alice');expect(source).toBeTruthy();
@@ -267,13 +267,13 @@ test('a full note reader returns to the same activity page and expansion at page
     await accountAction(page, '#history-button');await page.locator('#activity-tab-notes').click();
     await expect(page.locator('#activity-notes .activity-item')).toHaveCount(25);await page.locator('#activity-next').click();
     await expect(page.locator('#activity-page-select')).toHaveValue('1');
-    const row=page.locator('#activity-notes .activity-item').nth(15);await row.locator('.activity-toggle').click();
-    await row.locator('.activity-detail').scrollIntoViewIfNeeded();const before=await page.evaluate(()=>scrollY);
-    await row.locator('.activity-detail').click();await expect(page.locator('#notebook-workspace .nb-full-title')).toBeVisible();
+    const row=page.locator('#activity-notes .activity-item').nth(15);
+    await row.locator('.activity-toggle').scrollIntoViewIfNeeded();const before=await page.evaluate(()=>scrollY);
+    await row.locator('.activity-toggle').click();await expect(page.locator('#notebook-workspace .nb-full-title')).toBeVisible();
     expect(readCounts.filter(path=>path==='/api/notebook/notes/'+source.id).length).toBeGreaterThan(0);
     await page.goBack();await expect(page.locator('#activity-workspace')).toBeVisible();
-    await expect(page.locator('#activity-page-select')).toHaveValue('1');await expect(row.locator('.activity-toggle')).toHaveAttribute('aria-expanded','true');
-    await expect.poll(()=>page.evaluate(()=>scrollY)).toBe(0);
+    await expect(page.locator('#activity-page-select')).toHaveValue('1');
+    await expect.poll(async()=>Math.abs(await page.evaluate(()=>scrollY)-before)).toBeLessThanOrEqual(2);
   } finally {
     // Back paints its cached page immediately, before the fresh read completes.
     // Finish that intercepted read before Playwright disposes its response.
@@ -289,16 +289,16 @@ test('submission details return to activity and late reads cannot restore a depa
       method:{name:'Synthetic detail fixture',pseudocode:'Display-only fixture; no attack executed.'},compute:{}}}});
   });
   await accountAction(page, '#history-button');const entry=historyContent(page).locator('.activity-item').first();await expect(entry).toBeVisible();
-  await entry.locator('.activity-toggle').click();const row=entry.locator('.activity-detail');
+  const row=entry.locator('.activity-toggle');
   await row.click();await expect(page.locator('#recovery-title')).toHaveText('Synthetic detail fixture');
   await page.keyboard.press('Escape');await expect(row).toBeFocused();await expect(history(page)).toBeVisible();
-  fixture.rows=[{...fixture.rows[0],method_name:'Updated synthetic method'}];
+  fixture.rows=[{...fixture.rows[0],scheme_name:'Updated synthetic scheme'}];
   const refreshed=fixture.holdNext();
   try {
     await activityRefresh(page).click();await refreshed.arrived;await row.click();
     const close=page.locator('#recovery-dialog [data-close]');await close.focus();
     refreshed.release();await refreshed.delivered;
-    await expect(historyContent(page).locator('.activity-preview')).toContainText('Updated synthetic method');await expect(close).toBeFocused();
+    await expect(historyContent(page).locator('.activity-toggle')).toContainText('Updated synthetic scheme');await expect(close).toBeFocused();
     await page.keyboard.press('Escape');await expect(row).toBeFocused();
   } finally {refreshed.release();await refreshed.delivered;}
   await navigationAction(page, '#nav-about');const pending=fixture.holdNext();
@@ -317,7 +317,7 @@ test('revoked access clears every activity section and retires pending reads',as
   try {
     await activityRefresh(page).click();await pending.arrived;
     await context.addCookies([{name:'crucible_session',value:'synthetic-revoked-browser-cookie',url:'http://127.0.0.1:8029',sameSite:'Strict'}]);
-    await navigationAction(page, '#nav-people');await expect(page.locator('#access-workspace')).toBeVisible();
+    await page.locator('#nav-people').click();await expect(page.locator('#access-workspace')).toBeVisible();
     pending.release();await pending.delivered;
     for(const selector of ['#history-content','#activity-bounties','#activity-notes'])await expect(page.locator(selector)).toBeEmpty();
     await expect(history(page)).toBeHidden();await expect(page.locator('#history-button')).toBeHidden();

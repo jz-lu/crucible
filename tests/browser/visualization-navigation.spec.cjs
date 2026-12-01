@@ -33,7 +33,7 @@ for (const width of [1440, 390]) test(`visualizations open from their parent pag
   await propose.click();
   await expect(page).toHaveURL(/#propose$/);
   await expect(page.locator('#proposal-title')).toHaveText('Propose a scheme');
-  await expect(page.locator('#proposal-use-agent')).toBeVisible();
+  await expect(page.locator('#proposal-draft a[href="#notebook?compose=proposal"]')).toBeVisible();
   await page.locator('#proposal-page-back').click();
   await expect(schemesTitle).toBeVisible();
   await map.click();

@@ -1065,6 +1065,11 @@ function showRouteLoading() {
       target.replaceChildren(status, cataloguePreview());
     }
     target.setAttribute('aria-busy', 'true');
+    const weekly = $('#catalogue-weekly');
+    if (!weekly.firstElementChild) {
+      weekly.hidden = false; weekly.classList.add('catalogue-weekly-pending');
+      weekly.setAttribute('aria-hidden', 'true');
+    }
     $('#refresh-catalogue').disabled = true;
     showWorkspace('catalogue');
     document.title = title + ' — Crucible';
@@ -2984,6 +2989,7 @@ function createWeeklyChallengeCard(scheme, {compact = false} = {}) {
 }
 function renderCatalogueWeekly() {
   const host = $('#catalogue-weekly'), scheme = featuredHomeScheme();
+  host.classList.remove('catalogue-weekly-pending'); host.removeAttribute('aria-hidden');
   host.hidden = !hasAccess() || !state.user || !scheme; host.replaceChildren();
   if (!host.hidden) host.append(createWeeklyChallengeCard(scheme,{compact:true}));
 }

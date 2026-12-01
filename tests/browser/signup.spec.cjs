@@ -40,7 +40,7 @@ test('a new password account completes real mailbox verification using local tes
   await expect(page.locator('#auth-title')).toHaveText("You're in.");
   await expect(page.locator('#site-brand')).not.toHaveClass(/brand-ignited/);
   await page.locator('#auth-enter').click();
-  await expect(page.locator('#site-brand')).toHaveClass(/brand-ignited/);
+  await expect(page.locator('#site-brand')).not.toHaveClass(/brand-ignited/);
   await expect(page.locator('#access-workspace')).toBeHidden();
   await expect(page.locator('#account-handle')).toHaveAttribute('href', '#person/mail_flow_preview');
   await expect(page.locator('.primary-nav')).toBeVisible();

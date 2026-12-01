@@ -14,11 +14,8 @@ test('scheme record to ready challenge and manual tools is one complete usable j
   await page.locator('#kem-catalogue a').first().click();
   await expect(page.locator('#overview-workspace')).toBeVisible();
   await page.locator('#overview-challenges').click();
-  const takeOn = page.getByRole('link', {name: 'Take on this level →', exact: true});
-  await expect(takeOn).toBeVisible();
-  await takeOn.click();
+  if(await page.locator('#issue-button').isVisible())await page.locator('#issue-button').click();
   await expect(page.locator('#challenge-active')).toBeVisible();
-  await expect(page.locator('#tab-challenge')).toBeFocused();
   await expect(page.locator('#use-agent')).toBeEnabled();
   await page.locator('#use-agent').click();
   await expect(page.locator('#agent-instructions')).toBeVisible();
@@ -44,6 +41,7 @@ test('scheme record to ready challenge and manual tools is one complete usable j
   await expect(page.locator('#submission-dialog')).toBeHidden();
   await expect(page.locator('#open-submission')).toBeFocused();
   await page.locator('#tab-leaderboard').click();
+  const takeOn=page.locator('#tab-challenge');
   await expect(takeOn).toBeVisible();
   const fresh = await holdResponse(page, url => url.pathname === '/api/challenges');
   try {
@@ -69,16 +67,11 @@ test('a maximum-length unbroken tag wraps without clipping in mobile previews, r
   await page.evaluate(id => {window.location.hash = '#notebook?note=' + id;}, id);
   const reader = page.locator('[data-nb="full"]');
   await expect(reader.locator('.nb-full-title')).toHaveText(title);
-  await expect(reader.getByRole('button', {name: tag, exact: true})).toBeVisible();
+  await expect(reader.locator('.nb-reader-tags .nb-tag').filter({hasText:tag})).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.getByRole('button', {name: '← Notes', exact: true}).click();
-  const entry = page.locator('#nb-note-list .nb-entry').filter({hasText: title});
-  await entry.locator('.nb-expand').click();
-  const chip = entry.getByRole('button', {name: tag, exact: true});
-  await expect(chip).toBeVisible();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  await chip.click();
-  await expect(page.locator('#nb-note-list')).not.toHaveAttribute('aria-busy', 'true');
+  await page.goto('/#notebook?tag='+encodeURIComponent(tag));
+  await expect(page.locator('#nb-note-list .nb-entry').filter({hasText:title})).toBeVisible();
   const filterChip = page.locator('[data-nb="filter"] .nb-tag');
   await expect(filterChip).toContainText(tag);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

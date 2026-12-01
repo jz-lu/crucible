@@ -232,7 +232,7 @@ for (const width of [1440, 390]) {
     await expect(list.locator('.nb-entry')).toHaveCount(25);
     if (pages === 2) await expect(select).toBeFocused();
     else await expect(previous).toBeFocused();
-    expect(await page.evaluate(() => scrollY)).toBe(0);
+    expect(Math.abs(await page.evaluate(() => scrollY)-beforePrevious)).toBeLessThanOrEqual(1);
     expect(await list.evaluate(element=>element.style.minHeight)).toBe('');
     expect(requests).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -260,7 +260,7 @@ for (const width of [1440, 390]) {
       await expect(list).toHaveAttribute('aria-busy','true');await expect(next).toBeDisabled();
       expect(await first.evaluate(element=>element.isConnected)).toBe(true);
       expect(Math.abs((await list.boundingBox()).height-before.height)).toBeLessThanOrEqual(1);
-      expect(await page.evaluate(()=>scrollY)).toBe(0);
+      expect(Math.abs(await page.evaluate(()=>scrollY)-scroll)).toBeLessThanOrEqual(1);
       expect(await list.evaluate(element=>parseFloat(element.style.minHeight))).toBeGreaterThanOrEqual(before.height);
       pending.release();await pending.delivered;
       await expect(list).not.toHaveAttribute('aria-busy','true');

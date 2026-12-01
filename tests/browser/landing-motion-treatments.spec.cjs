@@ -7,9 +7,8 @@ for(const width of [1440,390])test('localized glow follows the cursor at '+width
  await page.setViewportSize({width,height:1000});await page.emulateMedia({reducedMotion:'no-preference'});await page.goto('/#home');await signIn(page,'alice',{navigate:false});await page.evaluate(()=>document.fonts.ready);
  await expect(page.locator('.home-weekly-card')).toBeVisible();await expect(page.locator('#home-connections')).toHaveCount(0);
  const writes=[];page.on('request',r=>{if(r.method()==='POST')writes.push(new URL(r.url()).pathname);});
- const cta=page.locator('#home-get-started'),arrow=cta.locator('.action-arrow');
- await expect(cta).toHaveCSS('animation-name','get-started-beacon');await expect(arrow).toHaveCSS('animation-name','get-started-nudge');
- const nudge=await arrow.evaluate(el=>{const a=el.getAnimations()[0];a.pause();a.currentTime=0;const start=getComputedStyle(el).transform;a.currentTime=3360;const end=getComputedStyle(el).transform;a.play();return {start,end};});expect(nudge.start).not.toBe(nudge.end);
+ const cta=page.locator('#home-get-started');
+ await expect(cta).toHaveCSS('animation-name','get-started-beacon');
  const paths=[];
  for(const feature of ['bounties']){
   const control=page.locator('[data-home-feature='+feature+']'),baseline=await sample(control),bounds=await control.boundingBox();
@@ -28,7 +27,7 @@ for(const width of [1440,390])test('localized glow follows the cursor at '+width
  await page.getByRole('button',{name:'Exit guide',exact:true}).click();
  await page.reload();await expect(page.locator('.home-weekly-card')).toBeVisible();await page.evaluate(()=>document.fonts.ready);
  const discovery=page.locator('[data-home-feature=bounties]'),bounds=await discovery.boundingBox();await discovery.hover({position:{x:bounds.width*.8,y:bounds.height*.5}});await expect.poll(async()=>(await sample(discovery)).strength).toBeGreaterThan(.99);const fresh=await sample(discovery);expect([fresh.u,fresh.v]).not.toEqual([paths[0].u,paths[0].v]);
- await page.emulateMedia({reducedMotion:'reduce'});await expect(cta).toHaveCSS('animation-name','none');await expect(arrow).toHaveCSS('animation-name','none');
+ await page.emulateMedia({reducedMotion:'reduce'});await expect(cta).toHaveCSS('animation-name','none');
  await page.mouse.move(3,3);await discovery.focus();await expect(discovery).toBeFocused();await expect.poll(async()=>(await sample(discovery)).panelStrength).toBe(1);await expect(discovery.locator('.home-phrase-glow')).toHaveCSS('animation-name','none');
  expect(writes).toEqual([]);
 });

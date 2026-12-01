@@ -8,8 +8,6 @@ for(const width of [1440,390])test(`note type survives draft saves and can chang
   await expect(type).not.toBeChecked();await expect(dialog.locator('.nb-specification')).toBeHidden();
   const title='A proposal draft chosen from New note '+width;
   await dialog.locator('[name="title"]').fill(title);
-  await dialog.locator('[name="claim"]').fill('Synthetic draft for testing note type.');
-  await dialog.locator('[name="conditions"]').fill('Disposable browser data only.');
   await dialog.locator('[name="body"]').fill('No proposed construction or research claim.');
   await type.check();
   await expect(dialog.locator('[name="title"]')).toHaveValue(title);

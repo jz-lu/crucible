@@ -136,7 +136,7 @@ body {
 body[data-access-pending=true] .primary-nav { display: flex!important; visibility: visible; }
 body[data-access-pending=true] .account-actions { display: flex!important; visibility: hidden; }
 body[data-access-pending=true] .account-actions > [hidden]:not(#auth-button) { display: block!important; }
-.pending-page-preview { display: none; }
+.pending-page-preview,.pending-page-preview.catalogue-weekly { display: none; }
 /* About is static content already delivered in this public document. Keep its
    actual layout during the session check; the resolved app still owns access. */
 html[data-pending-page=about] body[data-access-pending=true] #about-workspace { display:block!important; }
@@ -144,6 +144,7 @@ html[data-pending-page=about] body[data-access-pending=true] #access-workspace {
 html:not([data-pending-page]) .pending-page-preview[data-pending-layout=neutral],
 html[data-pending-page=neutral] .pending-page-preview[data-pending-layout=neutral],
 html[data-pending-page=catalogue] .pending-page-preview[data-pending-layout=catalogue],
+html[data-pending-page=catalogue] .pending-page-preview[data-pending-layout=catalogue-weekly],
 html[data-pending-page=people] .pending-page-preview[data-pending-layout=people],
 html[data-pending-page=profile] .pending-page-preview[data-pending-layout=profile],
 html[data-pending-page=list] .pending-page-preview[data-pending-layout=list],
@@ -4175,7 +4176,7 @@ dialog.assumption-reader { width: min(760px, calc(100% - 40px)); padding: 0; bor
 .nb-search input{width:100%;background:var(--surface);border:1px solid var(--line);border-radius:5px;padding:10px 12px;color:var(--text);font-size:14px}
 .nb-count{margin-left:auto;font-size:12px;color:var(--muted)}
 .nb-toolbar-summary{display:flex;align-items:center;gap:13px;margin-left:auto;flex-shrink:0}
-.nb-toolbar-summary .nb-count{margin-left:0;white-space:nowrap}
+.nb-toolbar-summary .nb-count{margin-left:0;min-width:8ch;text-align:right;white-space:nowrap}
 .nb-list{border-top:1px solid var(--line)}
 .nb-link{padding:5px 0;background:none;color:var(--primary);font-size:13px;font-weight:550;text-align:left}
 .nb-link:hover{color:var(--primary-hover)}
@@ -4495,8 +4496,9 @@ body[data-access-pending=true] #home-workspace { display:none; }
 .home-stage-marker { position:absolute; top:-3px; width:14px; height:14px; border:2px solid var(--primary); border-radius:50%; background:var(--feature-accent); box-shadow:0 0 0 4px #ffffff14; transform:translateX(-50%); }
 .home-feature-label { font-size:15px; color:var(--muted); }
 .home-feature-summary { margin:0; color:#e2ecdd; font-size:16px; line-height:1.55; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
-.catalogue-weekly { margin-bottom:24px; }
-.catalogue-weekly-card { display:grid; grid-template-columns:minmax(0,1fr) minmax(240px,.75fr); gap:12px 40px; padding:22px 24px; }
+.catalogue-weekly { margin-bottom:24px; min-height:10rem; }
+.catalogue-weekly-pending { background:var(--surface); border-color:var(--line); box-shadow:none; }
+.catalogue-weekly-card { display:grid; flex:1; grid-template-columns:minmax(0,1fr) minmax(240px,.75fr); gap:12px 40px; padding:22px 24px; }
 .catalogue-weekly-card .home-weekly-top { grid-column:1; grid-row:1 / 3; }
 .catalogue-weekly-card .home-stage-progress { grid-column:2; grid-row:1; align-self:center; margin-top:0; }
 .catalogue-weekly-card .home-weekly-reward-note { grid-column:2; grid-row:2; }
@@ -4527,6 +4529,7 @@ body[data-access-pending=true] #home-workspace { display:none; }
 .home-highlight-status { margin:0; font-size:16px; line-height:1.6; color:var(--muted); }
 @media(max-width:700px) {
   .home-highlights { grid-template-columns:1fr; gap:26px; margin-top:36px; }
+  .catalogue-weekly { min-height:22rem; }
   .account-actions { gap:6px; flex-wrap:nowrap; }
   .home-weekly-card { gap:22px; padding:8px 22px 22px; }
   .home-section-heading { padding:18px 22px; }
@@ -5311,6 +5314,7 @@ a:is(.text-button,.nb-link,.scheme-back,.person-place-link) { text-decoration:no
 .overview-graphs .overview-card h2 { margin:0; font-size:24px; }
 .overview-graphs .overview-metric-options,.overview-resource-charts .resource-controls { margin:0 0 6px; align-content:start; }
 .overview-graphs .overview-chart-note { min-height:0; margin:10px 0 0; }
+.overview-graphs .resource-summary { min-height:3.2em; }
 .overview-resource-charts .resource-operation-options { margin-bottom:0; gap:3px; }
 .overview-resource-charts .resource-operation-options button,.overview-resource-charts .resource-size-options button { padding:8px 10px; font-size:14px; }
 .overview-construction-content { max-width:850px; padding-top:20px; font:400 17px/1.65 var(--sans); }

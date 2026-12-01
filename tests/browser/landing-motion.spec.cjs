@@ -213,7 +213,9 @@ test('browser-appearance tab icons are public SVG assets independent of the site
     expect(response.headers()['cache-control']).toContain('immutable');
     expect(await response.text()).toContain('<path');expect(await response.text()).not.toContain('<image');
     await expect(page.locator('html')).toHaveAttribute('data-theme','light');
-    await expect(page.locator('#theme-toggle')).toHaveCount(0);
+    await page.locator('#theme-toggle').click();await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
+    await expect(page.locator('#site-icon')).toHaveAttribute('href',href);
+    await page.locator('#theme-toggle').click();await expect(page.locator('html')).toHaveAttribute('data-theme','light');
     await expect(page.locator('#site-icon')).toHaveAttribute('href',href);
   }
 });

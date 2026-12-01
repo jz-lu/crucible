@@ -14,28 +14,30 @@ for (const [width, actor, reviewReader] of [[1440, 'alice', false], [390, 'queue
     }, width);
     await page.goto('/#notebook?filter=mine&q=' + encodeURIComponent('Synthetic cancellation fixture ' + width));
     const row = page.locator('#notebook-workspace .nb-entry').filter({hasText:'Synthetic cancellation fixture ' + width});
-    await row.locator('.nb-expand').click();
-    const cancel = row.getByRole('button', {name:'Cancel publish request', exact:true});
-    await expect(cancel).toBeVisible(); await cancel.click();
+    await row.locator('.nb-title').click();
     const dialog = page.locator('#notebook-workspace dialog[data-nb="dialog"]');
-    await expect(dialog).toContainText('This revision stays private');
-    await dialog.getByRole('button', {name:'Keep request', exact:true}).click();
+    await page.locator('#notebook-workspace [data-nb="full"]').getByRole('button',{name:'Retract',exact:true}).click();
+    await expect(dialog).toContainText('This note will become private');
+    await dialog.getByRole('button',{name:'Cancel',exact:true}).click();
     const prefix = reviewReader ? '/#reviews?section=flagged&note=' : '/#notebook?note=';
     await page.goto(prefix + saved.id + '&revision=1');
     const workspace = page.locator(reviewReader ? '#review-notebook-workspace' : '#notebook-workspace');
     const reader = workspace.locator('[data-nb="full"]');
-    const readerCancel = reader.getByRole('button', {name:'Cancel publish request', exact:true});
+    const action = reviewReader ? 'Cancel publish request' : 'Retract';
+    const readerCancel = reader.getByRole('button', {name:action, exact:true});
     await expect(readerCancel).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await readerCancel.click();
     const confirmation = workspace.locator('dialog[data-nb="dialog"]');
     const response = page.waitForResponse(value => value.request().method() === 'POST' &&
-      new URL(value.url()).pathname === `/api/notebook/notes/${saved.id}/publication-cancellations`);
-    await confirmation.getByRole('button', {name:'Cancel publish request', exact:true}).click();
-    expect((await (await response).json()).publication).toMatchObject({note_id:saved.id, revision:1,
-      content_sha256:saved.content_sha256, status:'cancelled'});
+      new URL(value.url()).pathname === `/api/notebook/notes/${saved.id}/${reviewReader ? 'publication-cancellations' : 'publication-retractions'}`);
+    await confirmation.getByRole('button', {name:action, exact:true}).click();
+    const receipt=await (await response).json();
+    if(reviewReader)expect(receipt.publication).toMatchObject({note_id:saved.id, revision:1,content_sha256:saved.content_sha256,status:'cancelled'});
+    else expect(receipt).toMatchObject({note_id:saved.id,retracted:true});
     await expect(confirmation).not.toBeVisible();
-    await expect(reader).toContainText('Publish request cancelled');
+    if(reviewReader)await expect(reader).toContainText('Publish request cancelled');
+    else await expect(reader.getByRole('button',{name:'Publish',exact:true})).toBeVisible();
     await expect(reader.getByRole('button', {name:'Cancel publish request', exact:true})).toHaveCount(0);
     await page.screenshot({path:testInfo.outputPath('cancelled-publication.png'), fullPage:true});
     await page.goto('/#notebook?note=' + saved.id);
@@ -110,8 +112,8 @@ for (const [width, actor, mode] of [[1440, 'alice', 'automatic'], [390, 'bob', '
     const dialog = page.locator('#notebook-workspace dialog[data-nb="dialog"]');
     await expect(dialog).toContainText('sent to OpenAI');
     await expect(dialog).toContainText('up to 30 days');
-    await expect(dialog).toContainText('Sending the request confirms this processing');
-    await expect(dialog).toContainText(mode === 'automatic' ? 'after a passing automated check' : 'evaluation only');
+    await expect(dialog.getByRole('button',{name:'Send publish request',exact:true})).toBeEnabled();
+    await expect(dialog).toContainText(mode === 'automatic' ? 'after automated screening' : 'evaluation only');
     expect(await dialog.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
     await page.screenshot({path:testInfo.outputPath('screening-consent.png'), fullPage:true});
     const received = page.waitForRequest(request => request.method() === 'POST' && new URL(request.url()).pathname === `/api/notebook/notes/${saved.id}/publication-requests`);
@@ -120,7 +122,7 @@ for (const [width, actor, mode] of [[1440, 'alice', 'automatic'], [390, 'bob', '
     expect(body).toMatchObject({revision:saved.revision, content_sha256:saved.content_sha256,
       screening_consent:true, screening_policy_id:policy.policy_id});
     await expect(dialog).not.toBeVisible();
-    await expect(page.locator('[data-nb="full"]')).toContainText('Publish request pending');
+    await expect(page.locator('[data-nb="full"]')).toContainText('In review');
   });
 }
 
@@ -135,7 +137,9 @@ for (const [width, actor] of [[1440, 'bulkdesktop'], [390, 'bulkmobile']]) {
     await expect(page.locator('#landscape svg')).toBeVisible();
     await navigationAction(page, '#nav-notebook');
     const dialog = page.locator('#notebook-workspace dialog[data-nb="dialog"]');
-    const individual = page.locator('.nb-card-actions').getByRole('button', {name:'Publish', exact:true}).first();
+    await page.locator('[name=visibility]').selectOption('mine');
+    await page.locator('.nb-entry .nb-title').first().click();
+    const individual = page.locator('[data-nb=full]').getByRole('button', {name:'Publish', exact:true});
     await individual.click();
     await expect(dialog).toHaveAttribute('aria-label', 'Request publication');
     await expect(dialog.locator('.nb-publication-note h3')).toContainText('browser-only private note');
@@ -145,6 +149,7 @@ for (const [width, actor] of [[1440, 'bulkdesktop'], [390, 'bulkmobile']]) {
     await dialog.getByRole('button', {name:'Cancel', exact:true}).click();
     await expect(dialog).not.toBeVisible();
     await expect(individual).toBeFocused();
+    await page.locator('[data-nb=full] .nb-back').click();
     const title = 'A'.repeat(180);
     await page.evaluate(async title => {
       await api('/api/notebook/notes', {idempotency_key:crypto.randomUUID(), content:{title,
@@ -165,7 +170,7 @@ for (const [width, actor] of [[1440, 'bulkdesktop'], [390, 'bulkmobile']]) {
     const mapDialog = page.locator('#notebook-workspace #mobile-details');
     await expect(mapDialog).toBeAttached();
     await expect(mapDialog).not.toBeVisible();
-    await expect(page.locator('#notebook-workspace dialog')).toHaveCount(2);
+    await expect(page.locator('#notebook-workspace dialog:visible')).toHaveCount(0);
     const publish = page.locator('[data-nb="publish-all"]');
     await publish.click();
     await expect(dialog.getByRole('button', {name:'Send 2 publish requests', exact:true})).toBeEnabled();
@@ -180,7 +185,7 @@ for (const [width, actor] of [[1440, 'bulkdesktop'], [390, 'bulkmobile']]) {
     await expect(publish).toBeFocused();
     await publish.click();
     await dialog.getByRole('button', {name:'Send 2 publish requests', exact:true}).click();
-    await expect(dialog.locator('.nb-batch-status')).toHaveText('2 confirmed · 0 skipped');
+    await expect(dialog).toBeHidden();
     expect(posts).toHaveLength(2); expect(bodies).toEqual([]);
     for (const entry of posts) {
       expect(entry.url.searchParams.get('summary')).toBe('true');
@@ -193,7 +198,6 @@ for (const [width, actor] of [[1440, 'bulkdesktop'], [390, 'bulkmobile']]) {
       expect(data.publication_request.status).toBe('submitted');
     }
     await page.screenshot({path:testInfo.outputPath('publish-all-confirmed.png'), fullPage:true});
-    await dialog.getByRole('button', {name:'Close', exact:true}).click();
     await publish.click();
     await expect(dialog.locator('.nb-batch-status')).toHaveText('No eligible private notes to publish.');
     expect(posts).toHaveLength(2);

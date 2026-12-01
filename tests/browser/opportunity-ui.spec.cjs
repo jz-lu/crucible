@@ -63,38 +63,39 @@ test('weekly card focus and clicks navigate without opening reward help',async({
  }
 });
 
-test('All features retains points help outside the account menu',async({page})=>{
- await page.goto('/#home');await signIn(page,'bob',{navigate:false});await page.locator('#how-it-works').click();const features=page.locator('.orientation-feature');await expect(features).toHaveCount(7);await expect(page.locator('.orientation-features')).not.toContainText('About us');
- const heights=await features.evaluateAll(elements=>elements.map(el=>el.getBoundingClientRect().height));expect(Math.max(...heights)-Math.min(...heights)).toBeLessThan(1);
- await features.filter({hasText:'How points work'}).click();await expect(page.locator('#points-help-dialog')).toBeVisible();await page.getByRole('button',{name:'Close points explanation'}).click();
+test('Leaderboard retains points help outside the account menu',async({page})=>{
+ await page.goto('/#people');await signIn(page,'bob',{navigate:false});
+ await page.getByRole('button',{name:'How points work',exact:true}).click();
+ await expect(page.locator('#points-help-dialog')).toBeVisible();await page.getByRole('button',{name:'Close points explanation'}).click();
  await page.locator('#account-handle').hover();await expect(page.locator('#account-points-popover')).toHaveCount(0);await expect(page.locator('#account-menu-panel')).toBeVisible();
  await page.locator('.account-profile-icon').hover();await expect(page.locator('#account-menu-panel > button')).toHaveText(['My activity','Sign out']);
 });
 
 for(const width of [1440,390])test('ordinary navigation works on its first click during a guide at '+width+'px',async({page})=>{
- await page.setViewportSize({width,height:900});await page.goto('/#home');await signIn(page,'formsdesktop',{navigate:false});await page.locator('#home-get-started').click();await expect(page.locator('#live-guide-title')).toHaveText('Start with a scheme.');
+ await page.setViewportSize({width,height:900});await page.goto('/#home');await signIn(page,'formsdesktop',{navigate:false});await page.goto('/#home?guide=challenge');await expect(page.locator('#live-guide-title')).toHaveText('Choose a scheme.');
  if(width<=1180){await page.locator('#primary-nav-toggle').click();await expect(page.locator('#primary-nav-toggle')).toHaveAttribute('aria-expanded','true');}
- await page.locator('#nav-bounties').click();await expect(page).toHaveURL(/#bounties$/);await expect(page.locator('#participation-guide')).toBeHidden();
+ await page.locator('#nav-bounties').click();await expect(page).toHaveURL(/#bounties$/);await expect(page.locator('#participation-guide')).toHaveClass(/is-minimized/);await expect(page.locator('[data-nb=bounties]')).toBeVisible();
 });
 
-test('Home, Notes and proposals share working agent prompts',async({page,context})=>{
- await page.emulateMedia({reducedMotion:'no-preference'});
+test('Home connects an agent and proposals open the note composer',async({page,context})=>{
+ await page.emulateMedia({reducedMotion:'reduce'});
  await context.grantPermissions(['clipboard-read','clipboard-write']);await page.goto('/#home');await signIn(page,'formsmobile',{navigate:false});
- for(const [selector,expected]of [['#site-brand','find a research task'],['#nav-notebook','research notebook']]){
-  await navigationAction(page,selector);const root=page.locator(selector==='#site-brand'?'#home-agent-entry .agent-workflow':'[data-nb=files].agent-workflow');await root.locator('summary').click();await expect(root.locator('pre')).toContainText(expected);
-  if(selector==='#site-brand') {
-   await page.waitForFunction(()=>document.querySelector('#home-bounties').getAnimations().every(animation=>animation.playState==='finished'));
-   await expect.poll(()=>root.locator('.agent-workflow-panel').evaluate(el=>{const r=el.getBoundingClientRect();return el.contains(document.elementFromPoint(r.x+r.width/2,r.bottom-30));})).toBe(true);
-  }
-  await root.getByRole('button',{name:'Copy prompt',exact:true}).click();await expect(root.getByRole('button',{name:'Copied'})).toBeVisible();expect(await page.evaluate(()=>navigator.clipboard.readText())).toContain('/api/agent/client');await root.getByRole('button',{name:'Close agent prompt'}).click();
- }
- await navigationAction(page,'#nav-challenge');await page.locator('#propose-scheme-button').click();await expect(page.locator('#proposal-use-agent')).toHaveText('Work with an agent');await page.locator('#proposal-use-agent').click();await page.locator('#copy-proposal-agent').click();await expect(page.locator('#copy-proposal-agent')).toHaveText('Copied');expect(await page.evaluate(()=>navigator.clipboard.readText())).toContain('proposal init');
+ const root=page.locator('#home-agent-entry .agent-workflow');await root.locator('summary').click();
+ await expect(root.locator('pre')).toContainText('understand how Crucible works');
+ await root.getByRole('button',{name:'Copy prompt',exact:true}).click();await expect(root.getByRole('button',{name:'Copied',exact:true})).toBeVisible();
+ expect(await page.evaluate(()=>navigator.clipboard.readText())).toContain('/api/agent/client');await root.getByRole('button',{name:'Close agent prompt'}).click();
+ await navigationAction(page,'#nav-challenge');await page.locator('#propose-scheme-button').click();
+ await page.locator('#proposal-draft a[href="#notebook?compose=proposal"]').click();
+ await expect(page.locator('#notebook-workspace dialog[data-nb="dialog"]')).toBeVisible();
+ await expect(page.locator('#notebook-workspace dialog[data-nb=dialog]')).toHaveAttribute('aria-label','New proposal note');
+ await expect(page.locator('#notebook-workspace .nb-specification')).toBeVisible();
 });
-
 
 test('shared agent copy falls back honestly and ignores a retired prompt',async({page})=>{
- await page.setViewportSize({width:390,height:850});await page.goto('/#home');await signIn(page,'bob',{navigate:false});const root=page.locator('#home-agent-entry .agent-workflow');await root.locator('summary').click();
+ await page.emulateMedia({reducedMotion:'reduce'});await page.setViewportSize({width:390,height:850});await page.goto('/#home');await signIn(page,'bob',{navigate:false});const root=page.locator('#home-agent-entry .agent-workflow');await root.locator('summary').click();
  await page.evaluate(()=>{navigator.clipboard.writeText=async()=>{throw Error('Synthetic denied clipboard');};});await root.getByRole('button',{name:'Copy prompt',exact:true}).click();await expect(root.locator('[role=status]')).toHaveText('Select the prompt and copy it.');await expect(root.getByRole('button',{name:'Copied',exact:true})).toHaveCount(0);expect(await page.evaluate(()=>String(getSelection()))).toContain('/api/agent/client');
- await page.evaluate(()=>{navigator.clipboard.writeText=()=>new Promise(resolve=>{window.resolveAgentCopy=resolve;});});await root.getByRole('button',{name:'Copy prompt',exact:true}).click();await expect(root.getByRole('button',{name:'Copy prompt',exact:true})).toBeDisabled();await navigationAction(page,'#nav-notebook');await page.evaluate(()=>resolveAgentCopy());const notes=page.locator('[data-nb=files].agent-workflow');await notes.locator('summary').click();await expect(notes.getByRole('button',{name:'Copy prompt',exact:true})).toBeEnabled();await expect(notes.getByRole('button',{name:'Copied',exact:true})).toHaveCount(0);await expect(notes.locator('pre')).toContainText('research notebook');
+ await page.evaluate(()=>{navigator.clipboard.writeText=()=>new Promise(resolve=>{window.resolveAgentCopy=resolve;});});await root.getByRole('button',{name:'Copy prompt',exact:true}).click();await expect(root.getByRole('button',{name:'Copy prompt',exact:true})).toBeDisabled();await navigationAction(page,'#nav-notebook');await page.evaluate(()=>resolveAgentCopy());await expect(root).toBeHidden();
+ await page.locator('#site-brand').click();await expect(page.locator('#home-workspace')).toBeVisible();
+ await root.locator('summary').click();await expect(root.getByRole('button',{name:'Copy prompt',exact:true})).toBeEnabled();await expect(root.getByRole('button',{name:'Copied',exact:true})).toHaveCount(0);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)).toBe(false);
 });

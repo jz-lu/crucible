@@ -60,7 +60,7 @@ for (const width of [1440,390]) {
 }
 
 for (const width of [1440,390]) {
-  test('the Timeline button preserves the actual ' + width + 'px Notes scroll position through a held first read', async ({page}) => {
+  test('the Timeline button opens at the top at ' + width + 'px and keeps that position through a held first read', async ({page}) => {
     await page.setViewportSize({width,height:1000});
     const pending=await holdResponse(page,url=>url.pathname==='/api/notebook/timeline');
     await signIn(page);await notebookReady(page);
@@ -72,11 +72,11 @@ for (const width of [1440,390]) {
     try {
       await tab.click();await pending.arrived;
       await expect(page.locator('#notebook-workspace .nb-timeline-frame')).toBeVisible();
-      expect(await page.evaluate(()=>scrollY)).toBe(before);
+      expect(await page.evaluate(()=>scrollY)).toBe(0);
     } finally {pending.release();await pending.delivered;await pending.remove();}
     await expect(page.locator('#notebook-workspace [data-nb="timeline"] svg')).toBeVisible();
     await expect(page.locator('#notebook-workspace [data-nb="timeline"]')).not.toHaveAttribute('aria-busy','true');
-    expect(await page.evaluate(()=>scrollY)).toBe(before);
+    expect(await page.evaluate(()=>scrollY)).toBe(0);
     await expect(page.locator('#notebook-workspace [data-nb="visualization-back"]')).toBeFocused();
   });
 }

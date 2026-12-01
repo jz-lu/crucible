@@ -14,6 +14,7 @@ for (const width of [1440,390]) test(`note guidance saves and requests publicati
   await page.screenshot({path:testInfo.outputPath('note-ready.png')});
   await page.locator('#participation-guide .guide-next').click();
   await expect(page.locator('#live-guide-title')).toHaveText('Submit your saved note.');
+  await expect(page.locator('#notebook-workspace').getByRole('button',{name:'Publish',exact:true})).toBeVisible();
   await page.locator('#participation-guide .guide-next').click();
   await expect(page.locator('#live-guide-title')).toHaveText('Review and send your publication request.');
   for(const checkbox of await dialog.locator('input[type=checkbox]').all())await checkbox.check();

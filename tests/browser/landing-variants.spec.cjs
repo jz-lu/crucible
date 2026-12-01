@@ -26,7 +26,7 @@ for (const layout of ['centered', 'left']) for (const width of [1440, 390]) for 
         overflow:document.documentElement.scrollWidth>innerWidth};
     });
     const axis = layout === 'left' ? 'left' : 'center';
-    for (const part of ['tagline','title','description','actions']) expect(Math.abs(composition[part][axis]-composition.brand[axis]),part+' shares the brand alignment').toBeLessThanOrEqual(1);
+    for (const part of ['title','description','actions']) expect(Math.abs(composition[part][axis]-composition.tagline[axis]),part+' shares the content alignment').toBeLessThanOrEqual(1);
     expect(composition).toMatchObject({headerBorder:'0px',cardBorder:'0px',overflow:false});
     await page.screenshot({path:testInfo.outputPath('landing-'+layout+'-'+width+'-'+theme+'.png'),fullPage:true});
     await page.locator('#access-sign-in').click();
@@ -37,11 +37,10 @@ for (const layout of ['centered', 'left']) for (const width of [1440, 390]) for 
     });
     expect(title).toEqual({lines:1,overflow:false});
     const fontsMatch=await page.evaluate(()=>{
-      const tabs=getComputedStyle(document.querySelector('.nav-button'));
-      // Authentication keeps the navigation typography. The separate scheme
-      // argument reader deliberately uses the editorial display face.
+      const navigation=getComputedStyle(document.querySelector('#nav-about'));
+      // Authentication shares the navigation family, with its own heading weight.
       return [...document.querySelectorAll('#auth-dialog h2')].every(element=>{
-        const heading=getComputedStyle(element);return heading.fontFamily===tabs.fontFamily&&heading.fontWeight===tabs.fontWeight;
+        const heading=getComputedStyle(element);return heading.fontFamily===navigation.fontFamily&&heading.fontWeight==='600';
       });
     });
     expect(fontsMatch).toBe(true);

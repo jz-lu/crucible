@@ -249,11 +249,11 @@ for(const width of [1440,390])test('featured opportunities and an optional site 
  await page.locator('#home-get-started').click();
  await expect(page.locator('.orientation-title')).toHaveText('Welcome to Crucible');await expect(page).toHaveURL(/#home$/);
  await page.locator('.orientation-card .guide-hide').hover();await expect(page.locator('.orientation-card .guide-hide')).toHaveCSS('text-decoration-line','none');
- await page.locator('.orientation-tour').click({position:{x:4,y:4}});await expect(page.locator('.orientation-card')).toHaveClass(/is-minimized/);
+ await page.locator('.orientation-card .guide-hide').click();await expect(page.locator('.orientation-card')).toHaveClass(/is-minimized/);
  await expect(page.locator('.orientation-card button:visible')).toHaveText(['Continue guide','×']);
  await page.getByRole('button',{name:'Continue guide',exact:true}).click();await expect(page.locator('.orientation-title')).toHaveText('Welcome to Crucible');
  await page.getByRole('button',{name:'Exit guide',exact:true}).click();
- for(const [navigation,title,route] of [['#nav-challenge','Schemes',/#challenge$/],['#nav-notebook','Research notes',/#notebook$/],['#nav-bounties','Research bounties',/#bounties$/]]){
+ for(const [navigation,title,route] of [['#nav-challenge','Schemes',/#challenge$/],['#nav-notebook','Notes',/#notebook$/],['#nav-bounties','Bounties',/#bounties$/]]){
   await navigationAction(page,navigation);await page.locator('#how-it-works').click();
   await expect(page.locator('.orientation-title')).toHaveText(title);await expect(page).toHaveURL(route);await expectSpotlightClear(page,{orientation:true});
   await page.getByRole('button',{name:'Exit guide',exact:true}).click();
@@ -267,7 +267,7 @@ test('closing the optional tour restores an active submission guide',async({page
  await page.emulateMedia({reducedMotion:'reduce'});await useDataSaver(page);await page.goto('/#home');await signIn(page,'alice',{navigate:false});
  await page.goto('/#home?guide=tour');await page.locator('[data-contribution="note"]').click();
  await expect(page.locator('#live-guide-title')).toHaveText('Write your note.');
- await page.locator('#how-it-works').click();await expect(page.locator('#participation-guide')).toHaveClass(/is-minimized/);await expect(page.locator('.orientation-title')).toHaveText('Research notes');
+ await page.locator('#how-it-works').click();await expect(page.locator('#participation-guide')).toHaveClass(/is-minimized/);await expect(page.locator('.orientation-title')).toHaveText('Notes');
  await page.getByRole('button',{name:'Exit guide',exact:true}).click();
  await expect(page).toHaveURL(/#notebook$/);await expect(page.locator('#live-guide-title')).toHaveText('Write your note.');
 });
@@ -423,8 +423,8 @@ for(const width of [1440,390])test('weekly cards keep their reward through compa
  await expect(page.locator('.catalogue-weekly-points strong')).toHaveText('137');
  await page.evaluate(()=>refreshProfiles({background:true}));
  await expect(page.locator('.catalogue-weekly-points strong')).toHaveText('137');
- await page.locator('.catalogue-weekly-card').click();await expect(page.locator('#challenge-start-dialog')).toBeVisible();
- await page.locator('#challenge-start-dialog [data-close]').click();await navigationAction(page, '#nav-bounties');
+ await page.locator('.catalogue-weekly-card h3').click();await expect(page).toHaveURL(url=>url.hash===href);await expect(page.locator('#workspace')).toBeVisible();await expect(page.locator('#challenge-start-dialog')).toBeHidden();
+ await navigationAction(page, '#nav-bounties');
  await page.locator('.site-header .brand-wordmark').click();await expect(page.locator('.home-weekly-points strong')).toHaveText('137');
  await expect(weekly).toHaveAttribute('href',href);
  await page.goto('/#home?guide=tour');await expect(page.locator('[data-contribution]')).toHaveCount(3);

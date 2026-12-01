@@ -489,27 +489,35 @@
     "docs/"
   ],
   "native_test_batches": {
-    "access-ui": [
+    "access-ui-1": [
       "test_public_assets.py",
       "test_protected_assets.py",
-      "test_generation_admission.py",
+      "test_generation_admission.py"
+    ],
+    "access-ui-2": [
       "test_beta_release_policy.py",
       "test_browser_admission.py",
       "test_catalogue_progress_access.py"
     ],
-    "bounties": [
+    "bounties-1": [
       "test_bounties.py",
       "test_bounties_migration.py",
-      "test_bounty_independent_completion.py",
+      "test_bounty_independent_completion.py"
+    ],
+    "bounties-2": [
       "test_bounty_completion_migration.py",
       "test_bounty_agents.py",
-      "test_bounty_cli.py",
+      "test_bounty_cli.py"
+    ],
+    "bounties-3": [
       "test_bounty_scoring.py"
     ],
-    "catalogue": [
+    "catalogue-1": [
       "test_catalogue_progress.py",
       "test_recovery_summary.py",
-      "test_read_performance.py",
+      "test_read_performance.py"
+    ],
+    "catalogue-2": [
       "test_busy_http.py",
       "test_submission_history.py"
     ],
@@ -533,29 +541,39 @@
     "publication-cancellation": [
       "test_notebook_publication_cancellation.py"
     ],
-    "publication-screening": [
+    "publication-screening-1": [
       "test_publication_screening_policy.py",
       "test_publication_screening_provider.py",
-      "test_publication_screening_jobs.py",
+      "test_publication_screening_jobs.py"
+    ],
+    "publication-screening-2": [
       "test_publication_screening_migration.py",
       "test_publication_screening_worker.py",
-      "test_publication_screening_integration.py",
+      "test_publication_screening_integration.py"
+    ],
+    "publication-screening-3": [
       "test_publication_screening_status.py",
       "test_publication_screening_findings.py",
-      "test_publication_screening_queue.py",
+      "test_publication_screening_queue.py"
+    ],
+    "publication-screening-4": [
       "test_publication_screening_database.py",
       "test_publication_screening_supervisor.py"
     ],
     "records": [
       "test_milestones.py"
     ],
-    "research-release": [
+    "research-release-1": [
       "test_rsa_v5.py",
       "test_rsa_nfs_graphs.py",
-      "test_quantum_graphs.py",
+      "test_quantum_graphs.py"
+    ],
+    "research-release-2": [
       "test_progressions.py",
       "test_research_release_package.py",
-      "test_research_release_api.py",
+      "test_research_release_api.py"
+    ],
+    "research-release-3": [
       "test_reference_resources.py",
       "test_research_map.py"
     ],
@@ -563,16 +581,20 @@
       "test_researcher_profiles.py",
       "test_researcher_profiles_migration.py"
     ],
-    "resource-publications": [
+    "resource-publications-1": [
       "test_resource_publications.py",
       "test_resource_state.py",
-      "test_resource_state_migration.py",
+      "test_resource_state_migration.py"
+    ],
+    "resource-publications-2": [
       "test_resource_binding_catalogue.py"
     ],
-    "scoring": [
+    "scoring-1": [
       "test_scoring_weights.py",
       "test_numerical_frontier_points.py",
-      "test_admission_weekly_points.py",
+      "test_admission_weekly_points.py"
+    ],
+    "scoring-2": [
       "test_scoring_awards.py",
       "test_reviewer_scoring.py"
     ],
@@ -955,6 +977,8 @@
     "scripts/serve_claims_preview.py": "baac057d3bde233ba72f25b44234e5f292bfe4d5eca253d9e0550e68479f5baa",
     "scripts/solve_rsa_frontier.py": "9b1869b795c955cfd4ebd9239cd87dffc8442efc178320c02dfc2a358fddf8ed",
     "scripts/verify_tii254_key.py": "09d2230fd5c44a33935ef4d4d2e6698df35f53074b84f7e3817d76346baaa98f",
-    "web/app.js": "173d75026e83d5464fb8eb7d250d649aadb45cc18bba495b515a0b060a597605"
+    "web/app.js": "1685bb259927f2a55afa3f8c62a1fea60bbf599de55d07209a3d0eebc0a3ecf4",
+    "web/index.html": "46940d2e175002e5fd65cf2093a61e21467d15af2fa7bc96ebded99de3623c4d",
+    "web/styles.css": "0d684e2f883d46f96c58062012bcf9b4d6cadba3197a9d0212b7ccb7fae1e22b"
   }
 }
