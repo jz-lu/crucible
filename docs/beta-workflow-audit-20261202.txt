@@ -235,3 +235,21 @@ current screening consent. Frozen December 1 research-package checks preserve
 its exact 13-note closure while allowing the separately restored proposal guide
 in current discovery. Thirty focused backend/package checks and the three fresh
 browser cases pass locally; PostgreSQL parity is being rechecked by CI.
+
+CI subsequently passed PostgreSQL parity, both account journeys, all four browser
+shards and all three portable Python versions. The 1,255 critical workflow tests
+passed; their following retained-history gate still assumed the procedural guide
+was archived. It now permits only that deliberate exception and retains exact
+checks of all 45 historical notes and native evidence. The packager has an explicit
+--include-proposal-guide option and matches the guide builder's JSON escaping.
+Retained-history, packaging and guide freshness pass locally, as do all 239
+package, CI and release-policy regressions. The final CI result must still be
+checked at the latest commit.
+The sequential frontend gate reached its 15-minute limit after 58 of 68 files
+passed, with the next file's checks still passing. It now uses Node's isolated
+test-file processes with two workers, retaining every file and failure exit codes.
+
+The requested map-label alternatives are local comparison prototypes, separate
+from production assets: 127.0.0.1:8034, sources in .local/map-label-study. Desktop
+and phone checks show all 13 names without overflow; list and node selections
+open the full scheme name. No alternate design has yet been selected.

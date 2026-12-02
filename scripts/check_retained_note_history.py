@@ -34,7 +34,10 @@ def main():
             current = json.loads((ROOT / 'web/map/notes.json').read_text())
             preserve_history(old, current)
             archived = current['extensions']['editorial_selection']['archived']
-            assert {note['id'] for note in old['notes']} <= set(archived)
+            # The updated procedural guide intentionally returned to discovery.
+            # Every other historical note stays archived; preserve_history above
+            # still verifies every old revision, including the guide, exactly.
+            assert {note['id'] for note in old['notes']} - set(archived) == {'proposal-advice'}
             receipt = json.loads((tree / ('docs/evidence/note-runtime-' + EVIDENCE + '.json')).read_text())
             for name in receipt['files']:
                 relative = 'crucible/data/' + name

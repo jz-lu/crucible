@@ -53,6 +53,17 @@ people, descending), sorted before pagination, including the complete warm index
 Bounty composition offers Continue to review plus Save private draft; the former
 opens the existing allowance confirmation without silently submitting or spending.
 
+Map label comparison remains an unselected local experiment at 127.0.0.1:8034:
+A current full names, B shortened names, C lettered nodes with full names beneath
+each region. All 13 names, node/detail actions, category expansion and switching
+were checked at desktop/phone widths. Sources and screenshots are ignored under
+.local/map-label-study; no production map replacement or deployment was made.
+The research packager's explicit --include-proposal-guide option reproduces the
+chosen discovery set without altering its frozen 13-note research receipt. Both
+packaging and guide checks use identical JSON escaping, and the retained-history
+gate verifies all 45 historical notes while allowing only the restored guide in
+discovery. Historical native evidence remains byte-identical.
+
 Publication policy clarification: automatic screening passes publish immediately;
 content findings return changes requested with author feedback, with no human
 publication gate. Scientific proposal decisions remain human. Technical failures

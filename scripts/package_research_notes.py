@@ -26,7 +26,7 @@ def key(pin):
     return tuple(pin[name] for name in KEYS)
 
 
-def package(workspace, inputs, bindings):
+def package(workspace, inputs, bindings, *, include_proposal_guide=False):
     if inputs.get('format') != 'crucible-selected-research-inputs-v1':
         raise ValueError('Unexpected research inputs')
     names = inputs['selection']
@@ -113,6 +113,10 @@ def package(workspace, inputs, bindings):
         'Selected RSA, finite-field discrete-log and supporting security-estimate notes. Editorial inclusion is not independent scientific review.')
     selection['archived'] = {n['id']: 'Removed from discovery at the owner’s request; retained only for exact historical and graph citations.'
                              for n in updated['notes'] if n['id'] not in names.values()}
+    if include_proposal_guide:
+        if 'proposal-advice' not in existing:
+            raise ValueError('The procedural proposal guide is missing')
+        selection['archived'].pop('proposal-advice', None)
     notebook._workspace(updated)
     result_bindings = rewrite(bindings)
     receipt = {'format': 'crucible-selected-research-package-v1',
@@ -126,13 +130,17 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--bindings', type=Path, required=True)
     parser.add_argument('--check', action='store_true')
+    parser.add_argument('--include-proposal-guide', action='store_true',
+                        help='Keep the procedural proposal guide in discovery alongside the frozen research selection.')
     args = parser.parse_args()
     workspace = json.loads((ROOT / 'web/map/notes.json').read_text())
     updated, bindings, receipt = package(workspace, json.loads(INPUT.read_text()),
-                                        json.loads(args.bindings.read_text()))
+                                        json.loads(args.bindings.read_text()),
+                                        include_proposal_guide=args.include_proposal_guide)
     # Compact JSON keeps the complete selected closure within the same bounded
     # import format. This changes no content hash or historical revision.
-    compact = lambda x: json.dumps(x, ensure_ascii=False, separators=(',', ':'), allow_nan=False)
+    # Match the guide builder so either producer verifies the same projections.
+    compact = lambda x: json.dumps(x, ensure_ascii=True, separators=(',', ':'), allow_nan=False)
     raw = compact(updated) + '\n'
     if len(raw.encode()) > notebook.MAX_WORKSPACE_BYTES:
         raise ValueError('Packaged corpus exceeds the existing bounded reader')
