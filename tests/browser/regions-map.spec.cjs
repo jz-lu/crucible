@@ -21,6 +21,27 @@ for (const width of [1440,1000,700,390]) test('Regions map labels, categories an
   await expect(options.getByRole('button',{name:'Show connections'})).toBeVisible();
   const geometry = () => board.locator('[data-scheme]').evaluateAll(nodes=>nodes.map(node=>[node.dataset.scheme,node.style.left,node.style.top]));
   const before=await geometry();
+  const streamlined=board.locator('[data-scheme="sntrup"]');
+  await expect(streamlined.locator('.map-label')).toHaveText('sntrup');
+  await expect(streamlined).toHaveAttribute('aria-label',/Streamlined NTRU Prime/);
+  const fullName=streamlined.locator('.map-full-name');
+  await expect(fullName).toBeHidden();
+  await streamlined.hover();
+  await expect(fullName).toHaveText('Streamlined NTRU Prime');
+  await expect(fullName).toBeVisible();
+  const nameBounds=await fullName.boundingBox();
+  expect(nameBounds.x).toBeGreaterThanOrEqual(0);
+  expect(nameBounds.x+nameBounds.width).toBeLessThanOrEqual(width);
+  expect(await geometry()).toEqual(before);
+  await fullName.hover();await expect(fullName).toBeVisible();
+  await page.keyboard.press('Escape');await expect(fullName).toBeHidden();
+  await page.locator('#search').focus();await streamlined.focus();
+  await expect(fullName).toBeVisible();
+  await page.keyboard.press('Escape');await expect(fullName).toBeHidden();
+  for(const query of ['sntrup','Streamlined NTRU Prime','Hamming Quasi-Cyclic']){
+    await page.locator('#search').fill(query);
+    await expect(page.locator('#map-count')).toHaveText('1 KEM');
+  }
   await page.locator('#search').fill('Saber');
   await expect(page.locator('#map-count')).toHaveText('1 KEM');
   await expect(board.locator('.show-label')).toHaveCount(1);
@@ -49,6 +70,7 @@ for (const width of [1440,1000,700,390]) test('Regions map labels, categories an
   await expect(page.locator('#show-connections')).toBeHidden();
   await expect(board.locator('.map-region')).toHaveCount(1);
   await expect(board.locator('.region-point:not(.show-label)')).toHaveCount(0);
+  await expect(board.locator('[data-scheme="sntrup"] .map-label')).toHaveText('Streamlined NTRU Prime');
   await page.screenshot({path:testInfo.outputPath('expanded.png'),fullPage:true});
   await page.keyboard.press('Escape');
   await expect(board).not.toHaveClass(/is-expanded/);

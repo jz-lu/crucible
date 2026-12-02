@@ -35,7 +35,8 @@
       return data.schemes.filter(s => {
         if (state.challenges && !challenges.has(s.id)) return false;
         const family = families.get(s.family), domain = domains.get(family.domain);
-        return [s.name,s.summary,...s.tags,family.name,domain.name,...s.assumptions.map(id => assumptions.get(id).name)]
+        const names=window.LandscapeViews.schemeNames(s);
+        return [s.name,names.short,names.full,s.id,s.summary,...s.tags,family.name,domain.name,...s.assumptions.map(id => assumptions.get(id).name)]
           .join(' ').toLowerCase().includes(state.query.toLowerCase());
       });
     }
@@ -246,6 +247,15 @@
     root.addEventListener('click', onClick);
     const onKey = event => { if (event.key === 'Escape' && !modal.open && state.domain) { event.preventDefault(); openRegion(null); } };
     root.addEventListener('keydown',onKey);
+    // Hover does not move keyboard focus into the shadow tree. Listen on its
+    // owning document so Escape can dismiss a name from either input method.
+    const keyTarget=root.ownerDocument||root;
+    const onNameEscape=event=>{
+      if(event.key==='Escape'&&visible&&window.LandscapeViews.dismissFullNames(map)){
+        event.preventDefault();event.stopPropagation();
+      }
+    };
+    keyTarget.addEventListener('keydown',onNameEscape,true);
     // ResizeObserver runs before paint: replace the old geometry in that same
     // cycle instead of briefly stretching a mobile SVG across a desktop width.
     // A height-only observation after rendering must keep the current DOM.
@@ -257,11 +267,13 @@
     else window.addEventListener('resize', onResize);
     return {
       show() { if (!destroyed) { visible = true; if (!rendered || map.clientWidth !== renderedWidth || renderedReleaseState !== releaseState()) render(); void releaseAvailability().catch(() => {}); } },
-      hide() { visible = false; detailRequest++; if (modal.open) modal.close(); },
+      hide() { visible = false; detailRequest++; window.LandscapeViews.dismissFullNames(map); if (modal.open) modal.close(); },
       destroy() {
         destroyed = true; visible = false; detailRequest++; observer?.disconnect();
         window.removeEventListener('resize', onResize); root.removeEventListener('click', onClick);
         root.removeEventListener('keydown',onKey);
+        keyTarget.removeEventListener('keydown',onNameEscape,true);
+        window.LandscapeViews.dismissFullNames(map);
         if (modal.open) modal.close();
       }
     };

@@ -154,6 +154,8 @@ button:is(:hover,:focus-visible),summary:is(:hover,:focus-visible),.quiet-link:i
 .region-point.label-sw .map-label{left:auto;right:26px;top:26px;bottom:auto;transform:none}
 .region-point.show-label .map-label,.region-point:hover .map-label,.region-point:focus-visible .map-label,.region-point.is-neighbour .map-label{opacity:1;pointer-events:auto}
 .region-point:hover .map-label,.region-point:focus-visible .map-label{background:var(--light);color:var(--ink);box-shadow:0 0 0 2px var(--light)}
+.region-point.is-name-open{z-index:20}
+.map-full-name{position:absolute;width:max-content;max-width:260px;padding:7px 9px;border:1px solid var(--border);border-radius:5px;background:var(--surface);color:var(--ink);box-shadow:0 2px 7px var(--shadow-soft);font-size:13px;font-weight:500;line-height:1.4;text-align:left;overflow-wrap:anywhere;cursor:pointer}
 .region-point.is-neighbour{z-index:4}
 .region-point.is-neighbour .region-marker{box-shadow:0 0 0 3px var(--light);background:var(--accent)}
 .region-field .connection-line{stroke-width:1.2;stroke-dasharray:none;opacity:0;stroke:var(--border);transition:none}

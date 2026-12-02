@@ -5,6 +5,45 @@
   const descriptions={cards:'Original · spacious family cards with descriptions a click away.',table:'Compact table · fastest to scan, with every KEM in one list.',branches:'Branch map · shows the browsing hierarchy from areas to families to schemes.',network:'Relationship network · emphasizes documented connections, with schemes grouped by area.'};
   function svgEl(tag,attributes={},text){const node=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attributes))node.setAttribute(k,String(v));if(text!==undefined)node.textContent=text;return node;}
   function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;}
+  // Presentation aliases only: exact scheme identities and catalogue names stay
+  // canonical. sntrup/ntrulpr are the NTRU Prime project's own abbreviations.
+  const shortNames={sntrup:'sntrup',ntrulpr:'ntrulpr','classic-mceliece':'McEliece',
+    'rsa-kem':'RSA-KEM','teaching-dh-kem':'Finite-field DH','dhkem-x25519':'ECDH'};
+  // Expansions follow FIPS 203, bikesuite.org, and the HQC/RQC authors' names
+  // in https://arxiv.org/abs/1612.05572; they do not claim standard compliance.
+  const expandedNames={'ml-kem':'ML-KEM — Module-lattice-based key-encapsulation mechanism',
+    hqc:'HQC — Hamming Quasi-Cyclic',bike:'BIKE — Bit Flipping Key Encapsulation',
+    rqc:'RQC — Rank Quasi-Cyclic'};
+  function schemeNames(scheme){return {short:shortNames[scheme.id]||scheme.name,full:expandedNames[scheme.id]||scheme.name};}
+  function dismissFullNames(container) {
+    const open=container.querySelectorAll('.region-point.is-name-open');
+    for(const button of open){button.querySelector('.map-full-name').hidden=true;button.classList.remove('is-name-open');}
+    return open.length>0;
+  }
+  function attachFullName(button, name) {
+    const full=el('span','map-full-name',name); full.hidden=true;
+    // The button's accessible name already includes the full name.
+    full.setAttribute('aria-hidden','true'); button.append(full);
+    const hide=()=>{full.hidden=true;button.classList.remove('is-name-open');};
+    const show=()=>{
+      const field=button.parentElement;if(!field||button.hidden)return;
+      dismissFullNames(field.parentElement.parentElement);
+      full.style.maxWidth=`${Math.max(120,Math.min(260,field.clientWidth-16))}px`;
+      full.hidden=false;button.classList.add('is-name-open');
+      const point=button.getBoundingClientRect(),bounds=field.getBoundingClientRect();
+      const size=full.getBoundingClientRect();
+      const left=Math.max(bounds.left+8,Math.min(bounds.right-size.width-8,point.left+13-size.width/2));
+      full.style.left=`${left-point.left}px`;
+      full.style.top=`${point.top-size.height+4>=8 ? 4-size.height : 22}px`;
+    };
+    button.addEventListener('pointerenter',event=>{if(event.pointerType!=='touch')show();});
+    button.addEventListener('pointerleave',()=>{
+      const active=button.getRootNode?.().activeElement||document.activeElement;
+      if(active!==button)hide();
+    });
+    button.addEventListener('focus',show);button.addEventListener('blur',hide);
+    button.addEventListener('click',hide);
+  }
   function grouped(entries,domains,families){const fm=new Map(families.map(f=>[f.id,f]));return domains.map(d=>({...d,entries:entries.filter(s=>fm.get(s.family).domain===d.id)})).filter(d=>d.entries.length);}
   function treeGeometry(entries,domains,families,width=1120){
     const groups=grouped(entries,domains,families),compact=width<850;
@@ -337,21 +376,24 @@
       section.append(head);
       const field = el('div','region-field'); field.dataset.domain = domain.id;
       for (const scheme of members) {
+        const names=schemeNames(scheme), labelName=focused ? scheme.name : names.short;
         const button = el('button','region-point'); button.type = 'button'; button.dataset.scheme = scheme.id;
         button.classList.toggle('has-challenge',options.challenges.has(scheme.id));
         button.classList.toggle('is-result',Boolean(options.query) && matches.has(scheme.id));
         button.classList.toggle('not-result',Boolean(options.query) && !matches.has(scheme.id));
         button.hidden = options.onlyChallenges && !options.challenges.has(scheme.id);
-        button.setAttribute('aria-label',scheme.name+(options.challenges.has(scheme.id) ? ', challenge available' : '')+'. Scheme details');
+        button.setAttribute('aria-label',names.full+(options.challenges.has(scheme.id) ? ', challenge available' : '')+'. Scheme details');
         button.setAttribute('aria-haspopup','dialog'); button.setAttribute('aria-pressed',String(options.selected === scheme.id));
-        const marker = el('span','region-marker'), label = el('span','map-label',scheme.name);
+        const marker = el('span','region-marker'), label = el('span','map-label',labelName);
         marker.setAttribute('aria-hidden','true'); label.setAttribute('aria-hidden','true');
-        button.append(marker,label); button.addEventListener('click',() => options.select(scheme.id)); field.append(button);
+        button.append(marker,label);
+        if(names.full!==labelName)attachFullName(button,names.full);
+        button.addEventListener('click',() => options.select(scheme.id)); field.append(button);
       }
       section.append(field); board.append(section);
     }
     container.append(board); positionRegions(container,data,options);
   }
   function render(view,container,entries,options){({table,branches,network,regions})[view](container,entries,options);}
-  return {descriptions,render,treeGeometry,networkGeometry,regionGeometry};
+  return {descriptions,render,treeGeometry,networkGeometry,regionGeometry,schemeNames,dismissFullNames};
 });

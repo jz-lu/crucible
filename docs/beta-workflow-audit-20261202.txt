@@ -249,7 +249,15 @@ The sequential frontend gate reached its 15-minute limit after 58 of 68 files
 passed, with the next file's checks still passing. It now uses Node's isolated
 test-file processes with two workers, retaining every file and failure exit codes.
 
-The requested map-label alternatives are local comparison prototypes, separate
-from production assets: 127.0.0.1:8034, sources in .local/map-label-study. Desktop
-and phone checks show all 13 names without overflow; list and node selections
-open the full scheme name. No alternate design has yet been selected.
+All CI gates passed at 7a70282, including the two-worker frontend run and the
+corrected packaging checks. The following map refinement requires its own CI run.
+
+The user selected compact map labels with full names on hover or keyboard focus.
+The main preview (8030) now implements this. Expanded names appear immediately,
+stay inside their region horizontally and leave node geometry untouched. They
+remain readable under the pointer, dismiss with Escape, and clear on hide/destroy.
+Short names and full names both work in search; touch opens the full scheme card.
+The four-width map browser checks and all three map frontend suites pass. Actual
+eight-challenge screenshots show all 13 names at desktop/phone widths; a touch
+context opens the full name without leaving a hover popup. Earlier alternatives
+remain separately available at 8034 under ignored .local/map-label-study.
