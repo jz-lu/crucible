@@ -790,14 +790,14 @@ let passed=0;async function test(name,fn){await fn();console.log('PASS '+name);p
   const loading=app.show('note-one');assert.match(app.q('full').textContent,/Loading note/);assert.doesNotMatch(app.q('full').textContent,/Argument as text/);
   late.resolve({note:note()});await loading;
  });
- for(const reviewOnly of [true]) await test('pending cancellation belongs to the owner in '+(reviewOnly?'review':'normal')+' readers and expanded rows',async()=>{
+ for(const reviewOnly of [true]) await test('pending cancellation belongs to the owner after opening a '+(reviewOnly?'review':'normal')+' reader',async()=>{
   const stored=note({...revision(1,'Pending claim','submitted')});
   const app=await boot({reviewOnly,respond:url=>url.startsWith('/api/notebook/notes/note-one')?{note:stored}:
    url.startsWith('/api/notebook/review-queue?')?{notes:[stored],next_after:null,screening:'attention'}:url.startsWith('/api/notebook/notes?')?{notes:[stored]}:undefined});
   assert.equal(byText(app.q('list'),'Cancel publish request'),undefined);
-  if (reviewOnly) app.q('list').querySelector('.nb-expand').click();
+  if (reviewOnly) { app.q('list').querySelector('.nb-title').click(); await app.whenNavigated(); }
   else await app.show('note-one');
-  const cancellationHost=app.q(reviewOnly?'list':'full');
+  const cancellationHost=app.q('full');
   assert.ok(byText(cancellationHost,'Cancel publish request'));
   byText(cancellationHost,'Cancel publish request').click();
   assert.equal(app.requests.filter(row=>row.body).length,0,'Opening confirmation never cancels');
@@ -1205,14 +1205,14 @@ let passed=0;async function test(name,fn){await fn();console.log('PASS '+name);p
  });
  await test('human-attention queue uses neutral manual review language and excludes curated research',async()=>{
   const app=await boot({reviewOnly:true,researchWorkspace:research,initialParams:new URLSearchParams('section=publication'),respond:url=>url.startsWith('/api/notebook/review-queue')?{notes:[note({...revision(1,'Review candidate','submitted')})],next_after:null,screening:'attention'}:undefined});
-  assert.match(app.q('list').textContent,/Requests needing human publication review.*Review candidate.*Publish request pending.*Manual review needed/);assert.doesNotMatch(app.q('list').textContent,/Sharing review|Awaiting sharing approval/);assert.equal(app.q('list').querySelectorAll('.nb-literature').length,0);
+  assert.match(app.q('list').textContent,/Review candidate.*Revision 1.*Manual review needed.*Review note/);assert.doesNotMatch(app.q('list').textContent,/Sharing review|Awaiting sharing approval/);assert.equal(app.q('list').querySelectorAll('.nb-literature').length,0);
   assert.equal(listQuery(app.requests.find(row=>row.url.startsWith('/api/notebook/review-queue')).url).get('screening'),'attention');
   assert.equal(app.requests.some(r=>r.url==='/map/notes.json'),false);
   const title=app.q('list').querySelector('.nb-title');
-  assert.equal(title.tagName,'BUTTON');assert.equal(title.getAttribute('aria-expanded'),'false');
-  title.click();assert.equal(app.q('list').querySelector('.nb-title').getAttribute('aria-expanded'),'true');
-  assert.equal(app.q('list').querySelector('.nb-preview').hidden,false);
-  assert.equal(app.q('full').hidden,true,'Review queue titles retain their existing preview behavior');
+  assert.equal(title.tagName,'A');assert.equal(title.href,'#reviews?section=flagged&note=note-one&revision=1');
+  assert.equal(app.q('list').querySelector('.nb-preview'),null);
+  assert.equal(app.q('full').hidden,true,'Only explicit opening fetches the review body');
+  title.click();await app.whenNavigated();assert.equal(app.q('full').hidden,false);
  });
  await test('an obsolete notebook cursor restarts at the first bounded page after an explicit retry',async()=>{
   const app=await boot({respond:url=>{if(url.startsWith('/api/notebook/notes?')){if(listQuery(url).has('after'))throw Object.assign(Error('Invalid notebook page cursor. Restart the notebook list.'),{status:422});return{notes:[note()],next_after:'old-cursor'};}}});

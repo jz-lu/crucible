@@ -282,7 +282,7 @@
     let curatedAllowed = true;
     let pageCursors = [null], pageIndex = 0, knownPageCount = null, searchTimer = null;
     const reviewSection = 'flagged';
-    const reviewLabel = () => 'Flagged requests';
+    const reviewLabel = () => 'Notes';
     let reviewDraft = null, captureReviewDraft = () => {};
     let currentSession = session(), readEpoch = 0, listStamp = null, timelineStamp = null, listRefreshing = false, warmEnabled = false;
     const readCache = new Map();
@@ -538,7 +538,7 @@
     const noteCount = mark('count', el('span', 'nb-count'));
     const myNotes = button('My notes', () => navigateView('#notebook?filter=mine'), 'nb-button');
     toolbar.append(searchLabel, filter.wrap, sortNotes.wrap, mark('filter', el('span')));
-    if (reviewOnly) toolbar.append(noteCount);
+    if (reviewOnly) { toolbar.classList.add('nb-review-toolbar'); toolbar.append(el('h2','','Needs attention'), noteCount); }
     else {
       const summary = el('div', 'nb-toolbar-summary'); summary.append(noteCount, myNotes, timelineView); toolbar.append(summary);
     }
@@ -1520,19 +1520,40 @@
       if (listRefreshing) for (const control of actions.querySelectorAll('button')) control.disabled = true;
       row.append(votes, main, aside, identity); item.append(row); return item;
     }
+    function reviewListRow(note, revision) {
+      const item = el('section','nb-entry nb-review-entry'); item.dataset.noteId = note.id;
+      const content = el('div','nb-review-entry-content'), heading = el('h2','nb-entry-title');
+      const title = el('a','nb-title',revision.content.title);
+      const read = el('a','nb-link nb-review-open','Review note →');
+      const destination = reviewUrl(reviewSection,{note:note.id,revision:String(revision.revision)});
+      for (const link of [title,read]) {
+        link.href=destination;
+        link.addEventListener('click',event=>{
+          if(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button > 0)return;
+          event.preventDefault();openNote(note.id,revision.revision);
+        });
+      }
+      heading.append(title);
+      const meta=el('div','nb-review-entry-meta');
+      if(note.owner?.handle)meta.append(el('span','','@'+note.owner.handle));
+      meta.append(el('span','','Revision '+revision.revision));
+      const number=noteNumber(note);if(number)meta.append(el('span','nb-review-note-number',number));
+      content.append(heading,meta,screeningSummary(revision.publication?.screening));
+      item.append(content,read);return item;
+    }
     function renderList() {
       q('search').value = search; q('filter').replaceChildren();
       if (tag) q('filter').append(button(tagLabel(tag) + ' ×', () => { tag = ''; changeQuery(); }, 'nb-tag'));
       // Search, visibility and proposal filters have already run before the
       // server selected this page. Never filter only the downloaded subset.
       const filtered = notes;
-      q('count').textContent = `${filtered.length} ${filtered.length === 1 ? 'note' : 'notes'}`; q('list').replaceChildren();
+      q('count').textContent = reviewMode ? `${filtered.length} on this page` : `${filtered.length} ${filtered.length === 1 ? 'note' : 'notes'}`; q('list').replaceChildren();
       q('list').classList.toggle('nb-reading-list', !reviewOnly && !reviewMode);
       renderPagination();
-      if (reviewMode) q('list').append(el('p', 'nb-hint', 'Requests needing human publication review. Open a note to review the reason.'));
-      if (!filtered.length) q('list').append(el('p', 'nb-empty', reviewMode ? 'No ' + reviewLabel().toLowerCase() + ' awaiting approval.' : search.trim() || tag || visibility !== 'all' ? 'No matching notes.' : 'No notes yet. Start with New note.'));
+      if (!filtered.length) q('list').append(el('p', 'nb-empty', reviewMode ? 'No notes need your attention.' : search.trim() || tag || visibility !== 'all' ? 'No matching notes.' : 'No notes yet. Start with New note.'));
       filtered.forEach((note, index) => {
         const shown = selectedRevision(note), proposal = reviewMode ? null : proposalRevision(note), r = shown.content, expanded = previewId === note.id + ':' + shown.revision, item = el('section', 'nb-entry'), heading = el('h2', 'nb-entry-title');
+        if (reviewOnly && reviewMode) { q('list').append(reviewListRow(note,shown)); return; }
         if (!reviewOnly && !reviewMode && !note.deletion) { q('list').append(readingListRow(note, shown, proposal)); return; }
         const previewIdValue = (reviewOnly ? 'nb-review-preview-' : 'nb-preview-') + index;
         const togglePreview = source => {
@@ -2829,7 +2850,8 @@
     }
     function publicationReviewForm(note, revision, container, present) {
       const panel = el('section', 'nb-publication-review'); container.append(panel);
-      panel.append(el('h3', '', 'Publication decision'), el('p', 'nb-hint', 'Review concrete abuse, unwanted disclosure of private information, harmful misuse, obvious spam and gratuitously hostile language. Terse questions, unproved ideas, negative results and blunt technical criticism can be published. This is not a research-quality check. Approval lets all approved participants read this exact revision; it does not certify its mathematics or activate a scheme.'));
+      panel.append(el('h3', '', 'Publication decision'),el('p','nb-hint','Decide on this exact revision. Your reason will be shared with the author.'));
+      const criteria=el('details','nb-review-criteria');criteria.append(el('summary','','Publication criteria'),el('p','nb-hint','Review concrete abuse, unwanted disclosure of private information, harmful misuse, obvious spam and gratuitously hostile language. Terse questions, unproved ideas, negative results and blunt technical criticism can be published. This is not a research-quality check. Approval lets all approved participants read this exact revision; it does not certify its mathematics or activate a scheme.'));panel.append(criteria);
       if (note.can_edit) panel.append(el('p', 'nb-hint', 'This is a development-only self-review, and the saved decision will be labeled as such.'));
       const requestedAt = revision.publication?.requested_at;
       if (!Number.isFinite(requestedAt) || typeof revision.content_sha256 !== 'string' || !revision.content_sha256) {

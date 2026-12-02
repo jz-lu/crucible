@@ -71,8 +71,8 @@ for (const width of [1440,390]) test(`human-attention requests retain cached sum
   expect(candidate.revisions[0].content.body).toBeUndefined();
   const root=page.locator('#review-notebook-workspace'),list=root.locator('[data-nb="list"]');
   const row=list.locator('.nb-entry').filter({hasText:'Queueauthor browser-only private note'});
-  await expect(row).toBeVisible();await row.locator('.nb-title').click();
-  await expect(row.locator('.nb-preview')).toBeVisible();
+  await expect(row).toBeVisible();
+  await expect(row.getByRole('link',{name:'Review note →',exact:true})).toBeVisible();
   await row.evaluate(element=>{window.queueRowForTest=element;});
   expect(requests.filter(request=>request.url.pathname==='/api/notebook/notes/'+candidate.id)).toHaveLength(0);
   const holds=[];
@@ -90,7 +90,7 @@ for (const width of [1440,390]) test(`human-attention requests retain cached sum
     await refresh.arrived;
     await expect(row).toBeVisible();await expect(list).toHaveAttribute('aria-busy','true');
     expect(await row.evaluate(element=>element===window.queueRowForTest)).toBe(true);
-    await expect(row.locator('.nb-preview')).toBeVisible();await expect(list.locator('.nb-reading')).toHaveCount(0);
+    await expect(row.locator('.nb-screening-summary')).toBeVisible();await expect(list.locator('.nb-reading')).toHaveCount(0);
     await row.locator('.nb-title').focus();
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
     await page.screenshot({path:testInfo.outputPath('publication-queue-held-refresh.png'),fullPage:true});
@@ -100,7 +100,7 @@ for (const width of [1440,390]) test(`human-attention requests retain cached sum
     await expect(row.locator('.nb-title')).toBeFocused();
 
     for(let visit=0;visit<2;visit++){
-      const reader=await holdReader();await row.getByRole('button',{name:'Read note →',exact:true}).click();
+      const reader=await holdReader();await row.getByRole('link',{name:'Review note →',exact:true}).click();
       await reader.arrived;
       const full=root.locator('[data-nb="full"]');await expect(full).toBeVisible();
       await expect(full.locator('.nb-publication-review')).toHaveCount(0);
@@ -121,7 +121,7 @@ for (const width of [1440,390]) test(`human-attention requests retain cached sum
         await expect(full.locator('[name="reason"]')).toHaveValue('Browser fixture: check the exact attribution before publication.');
         await expect(full.getByRole('button',{name:'Record publication decision',exact:true})).toBeEnabled();
       }
-      const returning=await holdQueue();await full.getByRole('button',{name:'← Flagged requests',exact:true}).click();
+      const returning=await holdQueue();await full.getByRole('button',{name:'← Notes',exact:true}).click();
       await returning.arrived;
       await expect(row).toBeVisible();await expect(list.locator('.nb-reading')).toHaveCount(0);
       expect(await row.evaluate(element=>element===window.queueRowForTest)).toBe(true);

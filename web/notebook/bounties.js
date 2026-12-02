@@ -197,7 +197,7 @@
           card.append(footer, openTask);
         } else {
           const text = el('span'); text.append(el('span', 'bty-management-status', statuses[item.status] || item.status), title);
-          const next = {draft:'Continue draft',pending:'View submission',changes_requested:'Read feedback & revise',declined:'Read decision',withdrawn:'View withdrawn proposal',completed:'View outcome'}[item.status] || 'View bounty';
+          const next = reviewOnly ? 'Review bounty' : {draft:'Continue draft',pending:'View submission',changes_requested:'Read feedback & revise',declined:'Read decision',withdrawn:'View withdrawn proposal',completed:'View outcome'}[item.status] || 'View bounty';
           card.append(text, el('span','bty-next-step',next + ' →'));
         }
         entries.append(card);

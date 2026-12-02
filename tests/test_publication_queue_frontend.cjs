@@ -85,7 +85,7 @@ async function test(name, run) {
     app.q('more').click();await flush();assert.match(app.q('list').textContent,/Second attention request/);
     await app.show({section:'publication'});assert.match(app.q('list').textContent,/Second attention request/);
     assert.equal(new URLSearchParams(queueReads(app).at(-1).url.split('?')[1]).get('after'),'next-attention');
-    assert.equal(app.q('list').getAttribute('aria-label'),'Flagged requests');
+    assert.equal(app.q('list').getAttribute('aria-label'),'Notes');
   });
   await test('legacy and current warm calls join the exact same pending attention summary read',async()=>{
     const late=deferred();
@@ -128,11 +128,10 @@ async function test(name, run) {
   });
   await test('flagged readers preserve exact links and back navigation without granting self-review',async()=>{
     const app=await boot(url=>{if(url.startsWith('/api/notebook/notes/candidate')){const own=record('Own flagged request',true);own.owner=reviewer;own.can_review=false;return{note:own};}},{initial:false});
-    await app.show({section:'flagged'});app.q('list').querySelector('.nb-title').click();
-    byText(app.q('list'),'Read note →').click();await app.navigateDone();
+    await app.show({section:'flagged'});app.q('list').querySelector('.nb-title').click();await app.navigateDone();
     assert.equal(app.lastRoute(),'#reviews?section=flagged&note=candidate&revision=2');
     assert.equal(app.root.querySelector('.nb-publication-review'),null);assert.match(app.q('full').textContent,/Another reviewer/);
-    byText(app.q('full'),'← Flagged requests').click();await app.navigateDone();
+    byText(app.q('full'),'← Notes').click();await app.navigateDone();
     assert.equal(app.lastRoute(),'#reviews?section=flagged');
     assert.equal(new URLSearchParams(queueReads(app).at(-1).url.split('?')[1]).get('screening'),'attention');
   });
@@ -249,18 +248,18 @@ async function test(name, run) {
     waiting=false;const current=app.show();assert.doesNotMatch(app.q('list').textContent,/First request|Old private second page/);await current;
     assert.equal(queueReads(app).length,3);assert.doesNotMatch(app.q('list').textContent,/Old private second page/);
   });
-  await test('returning queue paints compact summaries immediately and preserves unchanged expansion and focus',async()=>{
+  await test('returning queue paints compact summaries immediately and preserves unchanged rows and focus',async()=>{
     const late=deferred();let held=false;
     const app=await boot(url=>held&&url.startsWith('/api/notebook/review-queue?')?late.promise:undefined);
     assert.equal(new URLSearchParams(queueReads(app)[0].url.split('?')[1]).get('summary'),'true');
-    app.q('list').querySelector('.nb-title').click();
     const row=app.q('list').querySelector('.nb-entry'), title=row.querySelector('.nb-title');title.focus();
     app.controller.hide();held=true;const pending=app.show();
     assert.equal(app.q('list').querySelector('.nb-entry'),row);
     assert.equal(app.q('list').querySelector('.nb-reading'),null);
     assert.equal(app.q('list').getAttribute('aria-busy'),'true');
-    assert.equal(app.q('list').querySelector('.nb-preview').hidden,false);
-    assert.equal(app.requests.some(row=>row.url.startsWith('/api/notebook/notes/')),false,'Expanding a review summary never prefetches its body');
+    assert.ok(app.q('list').querySelector('.nb-screening-summary'));
+    assert.equal(app.q('list').querySelector('.nb-preview'),null);
+    assert.equal(app.requests.some(row=>row.url.startsWith('/api/notebook/notes/')),false,'Displaying and focusing a review summary never prefetches its body');
     assert.equal(app.root.querySelector('.nb-publication-review'),null);
     late.resolve(page());await pending;
     assert.equal(app.q('list').querySelector('.nb-entry'),row);
@@ -322,7 +321,7 @@ async function test(name, run) {
     });
     app.q('more').click();await flush();assert.match(app.q('list').textContent,/Second queued claim/);
     expired=true;await app.show();assert.doesNotMatch(app.q('list').textContent,/Second queued claim/);
-    byText(app.q('list'),'Restart flagged requests').click();await flush();
+    byText(app.q('list'),'Restart notes').click();await flush();
     assert.match(app.q('list').textContent,/First queued claim/);
     assert.equal(new URLSearchParams(queueReads(app).at(-1).url.split('?')[1]).has('after'),false);
   });
@@ -434,7 +433,7 @@ async function test(name, run) {
     app.root.querySelector('.nb-form').dispatchEvent({type:'submit'});await flush();await app.navigateDone();
     assert.equal(app.requests.filter(row=>row.body).length,1);
     const pending=app.show();assert.doesNotMatch(app.q('list').textContent,/Queued claim/);
-    late.resolve(page(null));await pending;assert.match(app.q('list').textContent,/No flagged requests awaiting approval/);
+    late.resolve(page(null));await pending;assert.match(app.q('list').textContent,/No notes need your attention/);
   });
   await test('shell publication, review, edit and trash writes invalidate the separate reviewer cache',async()=>{
     let held=null;

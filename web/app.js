@@ -1201,7 +1201,7 @@ function showReviewProposals() {
           for (const record of result.records) {
             const link = node('a', undefined, 'proposal-list-entry');
             link.href = reviewerRoute('proposals', kind === 'schemes' ? {proposal:record.id} : {research_request:record.id});
-            link.append(node('span', record.title, 'proposal-list-name'), node('span', record.meta, 'proposal-list-meta')); target.append(link);
+            link.append(node('span', record.title, 'proposal-list-name'), node('span', record.meta, 'proposal-list-meta'),node('span','Review proposal →','review-entry-open')); target.append(link);
           }
           if (!result.records.length) showEmpty(target, kind === 'schemes' ? 'No scheme proposals awaiting review.' : 'No proposed changes awaiting review.');
         });
@@ -1321,6 +1321,11 @@ function renderReviewPage(query) {
   $('#review-account-back').href = state.user ? personRoute(state.user.handle) : '#people';
   $('#review-navigation').hidden = !allowed;
   $('#review-access-message').hidden = allowed;
+  const context = $('#review-context');
+  context.hidden = !allowed || Boolean(params.get('note') || params.get('bounty') || ['scheme-detail','change-detail'].includes(surface));
+  context.textContent = state.reviewSection === 'flagged' ? 'Publication requests that need attention. Routine notes publish automatically.' :
+    state.reviewSection === 'bounties' ? 'Review proposed tasks and submitted solutions.' :
+    'Assess proposals and follow approved work through integration.';
   for (const section of ['flagged', 'proposals', 'bounties']) {
     const link = $('#review-nav-' + section), selected = state.reviewSection === section;
     if (selected) link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current');

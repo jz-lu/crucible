@@ -1,6 +1,19 @@
 Crucible — current local work queue
 Updated 2 December 2026
 
+Review-center design preview — separate from the PR #68 release
+PR #68 merged as 60d8514201acf03bf787abd5d1ed532e36284c41 and is completing
+its exact-main release checks. The user then requested a broader review-center
+design pass; it is isolated on design/review-center-20261202 for preview.
+Notes, Proposals and Bounties share quieter navigation and compact queue rows.
+Note rows show the author, revision and fixed screening summary, then open the
+exact reader directly. They do not prefetch private bodies. Publication criteria
+remain available inside an expandable section beside a shorter decision form.
+Existing authorization, exact-request checks, retained review drafts, independent
+decisions and publication policy are unchanged. Remote CI retains a small set of
+synthetic reviewer screenshots so layout can be inspected without local browser
+interaction. The preview is not part of the current deployment batch.
+
 Current handoff — 2 December
 The user authorized an ongoing beta deployment cycle: deploy each coherent,
 verified batch while collecting new feedback for the next. This supersedes the
