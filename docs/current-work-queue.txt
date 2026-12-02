@@ -13,6 +13,8 @@ Existing authorization, exact-request checks, retained review drafts, independen
 decisions and publication policy are unchanged. Remote CI retains a small set of
 synthetic reviewer screenshots so layout can be inspected without local browser
 interaction. The preview is not part of the current deployment batch.
+The bounty reviewer view explains when proposer/solver independence prevents a
+decision instead of silently hiding the form. Self-review remains unavailable.
 
 Current handoff — 2 December
 The user authorized an ongoing beta deployment cycle: deploy each coherent,

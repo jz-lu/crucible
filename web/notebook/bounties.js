@@ -197,7 +197,7 @@
           card.append(footer, openTask);
         } else {
           const text = el('span'); text.append(el('span', 'bty-management-status', statuses[item.status] || item.status), title);
-          const next = reviewOnly ? 'Review bounty' : {draft:'Continue draft',pending:'View submission',changes_requested:'Read feedback & revise',declined:'Read decision',withdrawn:'View withdrawn proposal',completed:'View outcome'}[item.status] || 'View bounty';
+          const next = reviewOnly ? item.status === 'pending' && !item.capabilities.review_admission ? 'View bounty' : 'Review bounty' : {draft:'Continue draft',pending:'View submission',changes_requested:'Read feedback & revise',declined:'Read decision',withdrawn:'View withdrawn proposal',completed:'View outcome'}[item.status] || 'View bounty';
           card.append(text, el('span','bty-next-step',next + ' →'));
         }
         entries.append(card);
@@ -702,6 +702,7 @@
           if (value && typeof value === 'object' && value.reason) row.append(section('Reviewer feedback', value.reason));
         }
         if (reviewOnly && item.capabilities?.qualify) row.append(decisionForm(task, item));
+        else if (reviewOnly && ['open','frozen'].includes(task.status) && item.claim === 'solution' && item.status === 'pending') row.append(el('p', 'bty-form-hint', 'Another reviewer must assess this submission. The reviewer must be someone other than the bounty proposer and solver.'));
         body.append(row);
       }
     }
@@ -783,6 +784,7 @@
           body.append(panel);
         }
         if (reviewOnly && task.capabilities.review_admission) body.append(admissionReview(task));
+        else if (reviewOnly && task.status === 'pending') body.append(el('p', 'bty-form-hint', 'Another reviewer must decide. Bounty proposers cannot review their own proposals.'));
         if (reviewOnly && task.decisions?.length) {
           const history = el('details', 'bty-decision-history'); history.append(el('summary', '', 'Review history'));
           for (const decision of task.decisions) history.append(section((({admission:'Admission', poster:'Historical proposer assessment', pipeline:'Independent reviewer'})[decision.kind] || 'Review') + ' · ' + decision.decision.replaceAll('_', ' '), decision.reason));

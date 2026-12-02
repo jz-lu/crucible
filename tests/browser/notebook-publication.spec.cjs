@@ -85,6 +85,7 @@ for (const width of [1440, 390]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await panel.scrollIntoViewIfNeeded();
     await page.screenshot({path:testInfo.outputPath('screening-review-expanded.png')});
+    await page.locator('.nb-publication-review').screenshot({path:testInfo.outputPath('screening-review-decision.png')});
   });
 }
 
