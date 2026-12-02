@@ -959,6 +959,7 @@
     "scripts/check_scheme_number_theory.py": "4a4d1ef344ffb2d5ee7727352f1e9196c2833ed916ceecd390f7afc3a8825321",
     "scripts/check_scheme_statement_fit.py": "672d1b0a5d77ce70f5fa2c6f7b9156df94ad17f2f4ecf4fec0a423ea1a2aca79",
     "scripts/compose_rsa_graph_note.py": "86e503e4147c47ed70d087b6d228b1a03fa9559f1f3cccf05b57dd555842e304",
+    "scripts/crucible_cli.py": "3f960722df14286a68debd3a38d6c1d65c5e12e7fc98853bbdae41e361eaffe5",
     "scripts/estimate_mceliece_candidates.py": "4400bcd8b1113d9d16754c64186e8387e8b70a05280005e4975d959e8fd4e441",
     "scripts/hqc_module_structure_checks.py": "46fdd4ab11948e52d70dffac27a82d39fe6f06ffe915a27519ed7684516a0741",
     "scripts/hqc_support_review.py": "6da678cb49a78757959c41da7d88b585d2f798f82091ecd98fedfdab14398449",

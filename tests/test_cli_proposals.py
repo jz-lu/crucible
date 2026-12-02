@@ -120,6 +120,8 @@ def proposal_server(tmp_path):
                         revision = previous['revision']+1
                     record = {'id': identifier, 'status': 'submitted', 'revision': revision,
                               'created_at': 123456.0, 'content_sha256': content_hash, 'specification': value}
+                    if 'source_note' in state:
+                        record['source_note'] = deepcopy(state['source_note'])
                     state['records'][identifier] = deepcopy(record)
                     state['history'][identifier].append(deepcopy(record))
                     state['retries'][key] = (deepcopy(body), deepcopy(record))
@@ -355,6 +357,40 @@ def test_submit_freezes_canonical_body_and_saves_safe_linked_receipt(proposal_se
     replay = json.loads(capsys.readouterr().out)
     assert replay['replayed'] and replay['proposal_url'] == report['proposal_url']
     assert len(state['requests']) == before and len(state['records']) == 1
+
+
+def test_source_note_link_survives_saved_receipt_and_offline_retry(proposal_server, capsys):
+    state, _, _ = proposal_server
+    source = {'id': str(uuid4()), 'revision': 3, 'content_sha256': 'c' * 64, 'deleted': False}
+    state['source_note'] = {**source, 'url': 'https://unrelated.invalid/not-the-note',
+                            'content': 'Do not copy note bodies into the receipt.'}
+    root = prepared(proposal_server); capsys.readouterr()
+    assert invoke(proposal_server, 'submit', '--path', root) == 0
+    report = json.loads(capsys.readouterr().out)
+    expected = state['origin'] + '/#notebook?note=' + source['id'] + '&revision=3&sha256=' + source['content_sha256']
+    assert report['note_url'] == expected and report['proposal']['source_note'] == source
+    saved = cli.load_json(root/'proposal-receipt.json')
+    assert saved['note_url'] == expected and saved['proposal']['source_note'] == source
+    pending = cli.load_json(root/'.crucible/proposal-submission.json')
+    assert pending['receipt']['source_note'] == source
+    before = len(state['requests'])
+    assert invoke(proposal_server, 'submit', '--path', root) == 0
+    replay = json.loads(capsys.readouterr().out)
+    assert replay['replayed'] and replay['note_url'] == expected
+    assert len(state['requests']) == before and len(state['records']) == 1
+
+
+@pytest.mark.parametrize('field,value', [('revision', True), ('content_sha256', 'unverified')])
+def test_invalid_source_pin_preserves_frozen_request_for_recovery(proposal_server, capsys, field, value):
+    state, _, _ = proposal_server
+    state['source_note'] = {'id': str(uuid4()), 'revision': 1, 'content_sha256': 'c' * 64, field: value}
+    root = prepared(proposal_server); capsys.readouterr()
+    assert invoke(proposal_server, 'submit', '--path', root) == 1
+    capsys.readouterr()
+    pending = cli.load_json(root/'.crucible/proposal-submission.json')
+    assert pending['payload']['idempotency_key'] and 'receipt' not in pending
+    assert not (root/'proposal-receipt.json').exists()
+    assert len(state['records']) == 1
 
 
 def test_lost_committed_response_reuses_identical_frozen_request(proposal_server, capsys):

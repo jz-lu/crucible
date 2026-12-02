@@ -31,6 +31,10 @@ Implemented locally
 - Propose a scheme opens a brief introduction with guide-note and agent choices.
   The guide's readable companion explains the current process; its full requirements
   and historical revisions remain intact. Prepared submission tools remain available.
+- The live trial exposed a CLI handoff bug: its compact receipt discarded the
+  source-note identity before constructing the promised note link. Receipts now
+  retain the validated note ID/revision/hash and return a link pinned to them,
+  including on a local retry. A returned foreign URL or note body is not copied.
 - Regions uses the existing catalogue and actual registered challenge versions,
   persistent challenge names, category expansion, stable search geometry and optional
   comparison lines. Opening a map does not download research-note bodies. Warm map
@@ -59,6 +63,8 @@ Validation so far
   and 42 proposal frontend checks passed. Nine weekly-opportunity browser checks
   passed after updating an obsolete tooltip-copy assertion found by PR CI.
   Guidance-only regeneration preserves all earlier revisions and release evidence.
+- All 39 proposal CLI tests passed, including preserved note links on disk and
+  cached retries, old servers without a source note, and invalid source-pin recovery.
 - Exact candidate CI and native release-image checks are still required.
 
 Live participant evidence
@@ -105,6 +111,9 @@ intake passed live format validation and was submitted privately as proposal
 It explicitly leaves correctness unknown pending assessment of the published
 model and argument. No native conformance, independent scientific approval or
 activation is claimed. Format validation and intake do not grant those statuses.
+The read-back confirms source note ba9cfaa0-87f3-48ee-a41d-4855913dfc8d revision 1,
+SHA-256 cf33adcb5ca3114f3d22adffd1d466afafadb68762a96009d2e45aff7e7b385b.
+The CLI fix reproduced the correct pinned note link from that actual response.
 
 The companion repository is private. Website beta membership alone does not grant
 GitHub access; participation through downloaded CLI source bundles still works.

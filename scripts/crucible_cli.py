@@ -1087,7 +1087,19 @@ def checked_proposal(record):
 
 
 def proposal_summary(record):
-    return {key: record[key] for key in ("id", "status", "revision", "content_sha256", "created_at") if key in record}
+    result = {key: record[key] for key in ("id", "status", "revision", "content_sha256", "created_at") if key in record}
+    source = record.get("source_note")
+    if source is not None:
+        if (not isinstance(source, dict) or type(source.get("revision")) is not int or source["revision"] < 1
+                or not isinstance(source.get("content_sha256"), str)
+                or re.fullmatch(r"[0-9a-f]{64}", source["content_sha256"]) is None
+                or "deleted" in source and type(source["deleted"]) is not bool):
+            raise ClientError("The server returned an invalid proposal source note.")
+        result["source_note"] = {"id": proposal_id(source.get("id")), "revision": source["revision"],
+                                 "content_sha256": source["content_sha256"]}
+        if "deleted" in source:
+            result["source_note"]["deleted"] = source["deleted"]
+    return result
 
 
 def save_specification(path, value):
@@ -1096,11 +1108,13 @@ def save_specification(path, value):
 
 
 def proposal_result(client, receipt, *, replayed):
-    result = {"status": "recorded", "proposal": proposal_summary(receipt), "replayed": replayed,
+    summary = proposal_summary(receipt)
+    result = {"status": "recorded", "proposal": summary, "replayed": replayed,
               "proposal_url": client.server + "/#propose?proposal=" + proposal_id(receipt.get("id"))}
-    source = receipt.get("source_note")
-    if isinstance(source, dict) and isinstance(source.get("revision"), int) and source["revision"] >= 1:
-        result["note_url"] = client.server + "/#notebook?note=" + proposal_id(source.get("id")) + "&revision=" + str(source["revision"])
+    source = summary.get("source_note")
+    if source and not source.get("deleted"):
+        result["note_url"] = client.server + "/#notebook?" + urlencode({"note": source["id"],
+            "revision": source["revision"], "sha256": source["content_sha256"]})
     return result
 
 
@@ -1318,10 +1332,11 @@ def proposal_submit(client, args):
     receipt = proposal_summary(record)
     pending["receipt"] = receipt
     save_json(pending_path, pending)
+    result = proposal_result(client, receipt, replayed=False)
     save_json(root / "proposal-receipt.json", {"format": "crucible-proposal-receipt-v1",
         "server": client.server, "owner_handle": owner, "proposal": receipt,
-        "proposal_url": client.server + "/#propose?proposal=" + record["id"]})
-    return proposal_result(client, receipt, replayed=False)
+        **{key: result[key] for key in ("proposal_url", "note_url") if key in result}})
+    return result
 
 
 def proposal_read(client, args):
