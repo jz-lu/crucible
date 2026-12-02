@@ -87,6 +87,17 @@ The exact CLI retry returned that same submission with replayed:true. No duplica
 or new cryptanalytic/frontier claim was made. The optional recipe declares the real
 standard-library solver. No private generator data was used.
 
+After the original round closed at 17:00 UTC, the live reproduce command downloaded
+its exact original public input and hash-checked source with no code execution.
+Challenge-package SHA-256:
+8fb4db43377191f0af21c04ca48b2bc40a73677a2df61779d0eb22da2b3abe01.
+The downloaded solver matched the reviewed source byte for byte. An explicit local
+replay took 0.020732125 seconds including interpreter startup; the original server
+verifier returned candidate_matches:true and scoring_effect:none. The receipt
+correctly says solver_execution_verified:false and compute_verified:false. This
+was the same operator's workflow audit, not an independent reproduction claim or
+a reference-machine benchmark. The candidate and account state remain private.
+
 Open release findings
 P1: The default schemes repository is still 2c70ddc3bde79a6d0ae144aada8936ba78f2e985.
 The completed ea45f8c53d9f00e58ba32169293596483282fbf4 commit adds the generic attack
@@ -115,6 +126,16 @@ The read-back confirms source note ba9cfaa0-87f3-48ee-a41d-4855913dfc8d revision
 SHA-256 cf33adcb5ca3114f3d22adffd1d466afafadb68762a96009d2e45aff7e7b385b.
 The CLI fix reproduced the correct pinned note link from that actual response.
 
+The same intake was rehearsed through the real local HTTP app with disposable
+author, reviewer and unrelated accounts. Submission and revision retries retained
+one identity; unrelated accounts could read neither proposal nor source; the
+author could not review their own request. The configured reviewer requested
+changes on revision 1, the author submitted revision 2, the old assessment remained
+attached to revision 1, and a new stale review was rejected. Both author and reviewer
+opened the actual UI and expanded its history to read that feedback without browser
+errors. These local records are explicitly illustrative and must not be imported
+into the hosted notebook. No scientific approval was exercised.
+
 The companion repository is private. Website beta membership alone does not grant
 GitHub access; participation through downloaded CLI source bundles still works.
 The isolated ea45f8c checkout passed 152 executed unit cases (two Linux RSS cases
@@ -123,7 +144,10 @@ catalogue validation. RSA v5 remains a research candidate there; its current
 research pointer is intentionally still v4 pending the appropriate decision.
 
 Remaining work
-Finish repository integration and post-round attack replay, exercise exact
-proposal revision and human review in a disposable rehearsal, verify production
-schema/permission parity via CI, then prepare the finalized release. Keep unfinished
-scientific candidates separate from the website fixes. Record new findings here.
+Finish companion-repository integration and settle participant access to that
+currently private repository. Keep the lightweight website source/recipe path
+distinct from native investigation records; do not force website input into a
+different native-run schema or make independent replay mandatory. Complete CI at
+the final source commit and the separate native release-image gate before deployment.
+The Saber intake remains a genuine open proposal, with scientific review and native
+implementation work still pending; it is not part of the ready website fixes.
