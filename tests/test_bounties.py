@@ -150,6 +150,63 @@ def test_default_board_empty_allowance_read_is_not_a_grant_and_drafting_is_free(
         assert session.scalar(select(func.count()).select_from(BountyAward))==0
 
 
+def test_composed_proposal_submits_once_without_an_intermediate_draft(system):
+    app, owner, reviewer, solver, *_ = system
+    payload = {'terms': terms(), 'policy_id': allowance.INITIAL_ID,
+               'confirm_cost_units': 1, 'idempotency_key': str(uuid4())}
+    result = post(owner, '/api/bounties/proposals', payload)
+    replay = post(owner, '/api/bounties/proposals', payload)
+    assert result['receipt'] == replay['receipt']
+    assert result['bounty']['status'] == 'pending'
+    assert result['bounty']['reservation']['status'] == 'held'
+    assert available(owner) == 9
+    assert solver.client.get('/api/bounties/' + result['bounty']['id']).status_code == 404
+    assert decision(reviewer, result)['bounty']['status'] == 'open'
+    with app.state.db.transaction() as session:
+        assert session.scalar(select(func.count()).select_from(BountyTask)) == 1
+        assert session.scalar(select(func.count()).select_from(Event).where(Event.kind == 'reservation')) == 1
+        assert session.scalar(select(func.count()).select_from(BountyAward)) == 0
+    post(owner, '/api/bounties/proposals', {**payload, 'terms': terms(title='Changed terms')}, 409)
+
+
+def test_composed_proposal_rolls_back_terms_and_allowance_on_rejection(system):
+    app, owner, *_ = system
+    note = create_note(owner, content(title='Unpublished source'))
+    pin = {'note_id': note['id'], 'revision': note['revision'], 'content_sha256': note['content_sha256']}
+    for changes in ({'confirm_cost_units': 2}, {'policy_id': 'a' * 64},
+                    {'terms': terms(source_notes=[pin])}):
+        payload = {'terms': terms(), 'policy_id': allowance.INITIAL_ID,
+                   'confirm_cost_units': 1, 'idempotency_key': str(uuid4()), **changes}
+        post(owner, '/api/bounties/proposals', payload, 409)
+        assert available(owner) == 10
+        with app.state.db.transaction() as session:
+            assert session.scalar(select(func.count()).select_from(BountyTask)) == 0
+            assert session.scalar(select(func.count()).select_from(BountyWriteReceipt)) == 0
+            assert session.scalar(select(func.count()).select_from(Event)) == 0
+
+
+def test_revised_proposal_is_atomic_and_reuses_its_existing_reservation(system):
+    app, owner, reviewer, *_ = system
+    value = decision(reviewer, request(owner, create(owner)), 'changes_requested')
+    before = value['bounty']
+    payload = {'terms': terms(summary='A corrected brief.'), 'expected_version': before['version'],
+               'policy_id': allowance.INITIAL_ID, 'confirm_cost_units': 1, 'idempotency_key': str(uuid4())}
+    path = '/api/bounties/' + before['id'] + '/proposals'
+    post(owner, path, {**payload, 'confirm_cost_units': 2}, 409)
+    unchanged = owner.client.get('/api/bounties/' + before['id']).json()['bounty']
+    assert (unchanged['version'], unchanged['revision'], unchanged['terms_sha256']) == (before['version'], before['revision'], before['terms_sha256'])
+    result = post(owner, path, payload)
+    assert result['bounty']['status'] == 'pending'
+    assert result['bounty']['revision'] == before['revision'] + 1
+    assert result['bounty']['reservation']['id'] == before['reservation']['id']
+    assert result['bounty']['decisions'][0]['terms_revision'] == before['revision']
+    assert available(owner) == 9
+    assert post(owner, path, payload)['receipt'] == result['receipt']
+    post(owner, path, {**payload, 'idempotency_key': str(uuid4())}, 409)
+    with app.state.db.transaction() as session:
+        assert session.scalar(select(func.count()).select_from(Event).where(Event.kind == 'reservation')) == 1
+
+
 def test_reserve_admit_boost_and_independent_single_award(system):
     app,owner,reviewer,solver,supporter,_,now=system
     value=request(owner,create(owner))
@@ -539,6 +596,26 @@ def test_personal_activity_includes_contributions_but_not_other_private_tasks(sy
     page=solver.client.get('/api/bounties?status=mine').json()['bounties']
     assert {task['id'] for task in page}=={own['bounty']['id'],value['bounty']['id']}
     assert private['bounty']['id'] not in {task['id'] for task in page}
+
+
+def test_personal_status_filter_precedes_pagination_and_keeps_private_scope(system):
+    _, owner, reviewer, solver, _, _, now = system
+    draft = create(owner)
+    now[0] += 1
+    pending = request(owner, create(owner))
+    now[0] += 1
+    returned = decision(reviewer, request(owner, create(owner)), 'changes_requested')
+    create(solver)
+    path = '/api/bounties?status=mine&phase=attention&limit=1'
+    first = owner.client.get(path).json()
+    second = owner.client.get(path + '&offset=1').json()
+    assert [first['bounties'][0]['id'], second['bounties'][0]['id']] == [returned['bounty']['id'], draft['bounty']['id']]
+    assert first['pagination']['has_more'] and not second['pagination']['has_more']
+    waiting = owner.client.get('/api/bounties?status=mine&phase=pending').json()['bounties']
+    assert [task['id'] for task in waiting] == [pending['bounty']['id']]
+    assert solver.client.get('/api/bounties?status=mine&phase=pending').json()['bounties'] == []
+    assert owner.client.get('/api/bounties?phase=attention').status_code == 422
+    assert owner.client.get('/api/bounties?status=mine&phase=unknown').status_code == 422
 
 
 def test_proposal_stays_in_owner_activity_after_submission(system):

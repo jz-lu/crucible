@@ -1,18 +1,29 @@
-const {test, expect, signIn, navigationAction} = require('./helpers.cjs');
+const {test, expect, signIn, navigationAction, accountAction} = require('./helpers.cjs');
 
 for (const width of [1440,390]) test(`source notes can be searched and selected as removable ID tags at ${width}px`, async ({page},testInfo) => {
+  test.setTimeout(90000);
+  const runLabel=width+' '+Date.now();
   await page.setViewportSize({width,height:width === 390 ? 844 : 1000});
   await signIn(page,'numbers');
-  const notes = await page.evaluate(async width => {
+  const notes = await page.evaluate(async runLabel => {
     const results = [];
     for (const name of ['Alpha','Beta']) {
       const result = await api('/api/notebook/notes',{idempotency_key:crypto.randomUUID(),content:{
-        title:`Picker ${width} ${name}`, claim:'Synthetic source-picker verification.',
+        title:`Picker ${runLabel} ${name}`, claim:'Synthetic source-picker verification.',
         conditions:'Disposable local browser fixture.',body:'This is test data, not a research claim.',tags:['fixture']}});
+      await api('/api/notebook/notes/'+result.note.id+'/publication-requests',{revision:result.note.revision,content_sha256:result.note.content_sha256,idempotency_key:crypto.randomUUID()});
       results.push({id:result.note.id,number:result.note.number,revision:result.note.revision,content_sha256:result.note.content_sha256,name});
     }
     return results;
-  },width);
+  },runLabel);
+  async function as(actor) {
+    await accountAction(page,'#logout-button');await expect(page.locator('#access-sign-in')).toBeVisible();await signIn(page,actor);
+  }
+  await as('queuereviewer');
+  await page.evaluate(async notes => {
+    for(const note of notes)await api('/api/notebook/notes/'+note.id+'/publication-reviews',{revision:note.revision,content_sha256:note.content_sha256,idempotency_key:crypto.randomUUID(),decision:'approved',reason:'Explicitly synthetic source-picker fixture.'});
+  },notes);
+  await as('numbers');
   const label = note => '#' + String(note.number).padStart(4,'0');
   const panel = () => page.locator('[data-nb="bounties"]:visible');
   await navigationAction(page, '#nav-bounties');
@@ -29,37 +40,57 @@ for (const width of [1440,390]) test(`source notes can be searched and selected 
   await expect(panel().getByRole('listbox',{name:'Source notes'})).toBeVisible();
   await expect(options().first()).toBeVisible();
   await page.screenshot({path:testInfo.outputPath(`source-dropdown-${width}.png`),fullPage:true});
-  await search.fill(`Picker ${width} Alpha`);
-  const alpha = panel().getByRole('option',{name:new RegExp(`Picker ${width} Alpha`)});
+  await search.fill(`Picker ${runLabel} Alpha`);
+  const alpha = panel().getByRole('option',{name:new RegExp(`Picker ${runLabel} Alpha`)});
   await expect(alpha).toBeVisible(); await expect(options()).toHaveCount(1);
   await alpha.click();
   const tags = () => panel().getByRole('list',{name:'Selected source notes'});
   await expect(tags()).toContainText(label(notes[0]));
-  await search.fill(`Picker ${width} Beta`);
-  await expect(panel().getByRole('option',{name:new RegExp(`Picker ${width} Beta`)})).toBeVisible();
+  await search.fill(`Picker ${runLabel} Beta`);
+  await expect(panel().getByRole('option',{name:new RegExp(`Picker ${runLabel} Beta`)})).toBeVisible();
   await search.press('ArrowDown'); await search.press('Enter');
   await expect(tags().getByRole('listitem')).toHaveCount(2);
   await expect(tags()).toContainText(label(notes[1]));
   await panel().getByRole('button',{name:`Remove source ${label(notes[0])}, revision ${notes[0].revision}`,exact:true}).click();
   await expect(tags().getByRole('listitem')).toHaveCount(1);
-  await search.fill(`Picker ${width} Alpha`); await alpha.click();
+  await search.fill(`Picker ${runLabel} Alpha`); await alpha.click();
   await expect(tags().getByRole('listitem')).toHaveCount(2);
   await search.press('Escape');
   await expect(search).toHaveAttribute('aria-expanded','false');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({path:testInfo.outputPath(`source-tags-${width}.png`),fullPage:true});
 
-  const response = page.waitForResponse(r => new URL(r.url()).pathname === '/api/bounties' && r.request().method() === 'POST');
-  await panel().getByRole('button',{name:'Save private draft',exact:true}).click();
+  const response = page.waitForResponse(r => new URL(r.url()).pathname === '/api/bounties/proposals' && r.request().method() === 'POST');
+  await expect(panel().getByRole('button',{name:'Save private draft',exact:true})).toHaveCount(0);
+  await panel().getByRole('button',{name:'Submit for approval',exact:true}).click();
   const saved = await response; expect(saved.status()).toBe(200);
   const receipt = await saved.json(), expected = notes.map(({id,revision,content_sha256}) => ({note_id:id,revision,content_sha256}));
+  expect(receipt.bounty.status).toBe('pending');
   expect(receipt.bounty.terms.source_notes.sort((a,b) => a.note_id.localeCompare(b.note_id)))
     .toEqual(expected.sort((a,b) => a.note_id.localeCompare(b.note_id)));
-  await panel().getByRole('button',{name:'← Your activity',exact:true}).click();
+  await panel().getByRole('button',{name:'← Your bounties',exact:true}).click();
   await expect(panel().getByRole('heading',{name:'Bounties',exact:true,level:1})).toBeVisible();
   await expect(panel().getByRole('heading',{name:'Your activity',exact:true})).toHaveCount(0);
   await panel().locator(`[data-bounty="${receipt.bounty.id}"]`).click();
-  await panel().getByRole('button',{name:'Edit draft',exact:true}).click();
+  await as('queuereviewer');
+  await page.evaluate(async bounty => api('/api/bounties/'+bounty.id+'/admission-decisions',{
+    expected_version:bounty.version,terms_sha256:bounty.terms_sha256,idempotency_key:crypto.randomUUID(),
+    decision:'changes_requested',reason:'Synthetic fixture: exercise retained source pins when revising.',
+    checks:{scope:false,evidence:false,verification:false,duplicates:false,ownership:false}}),receipt.bounty);
+  await as('numbers');await page.goto('/#bounties?status=mine&phase=attention');
+  await panel().locator(`[data-bounty="${receipt.bounty.id}"]`).click();
+  await expect(panel().locator('.bty-review-feedback')).toContainText('Synthetic fixture: exercise retained source pins when revising.');
+  await panel().getByRole('button',{name:'Revise proposal',exact:true}).click();
   await expect(tags().getByRole('listitem')).toHaveCount(2);
   await expect(tags()).toContainText(label(notes[0])); await expect(tags()).toContainText(label(notes[1]));
+  await panel().getByLabel('A short description',{exact:true}).fill('Revised disposable source-picker test.');
+  const revisionResponse=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/bounties/'+receipt.bounty.id+'/proposals'&&r.request().method()==='POST');
+  await panel().getByRole('button',{name:'Submit for approval',exact:true}).click();
+  const revised=await(await revisionResponse).json();
+  expect(revised.bounty.status).toBe('pending');
+  expect(revised.bounty.reservation.id).toBe(receipt.bounty.reservation.id);
+  await expect(panel().locator('.bty-detail')).toContainText('Awaiting review');
+  await panel().getByRole('button',{name:'Reviews',exact:true}).click();
+  await expect(panel().locator('.bty-reader')).toContainText('Synthetic fixture: exercise retained source pins when revising.');
+  await page.screenshot({path:testInfo.outputPath(`revision-history-${width}.png`),fullPage:true});
 });

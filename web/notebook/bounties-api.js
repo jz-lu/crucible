@@ -78,9 +78,9 @@
         .finally(() => { if (pending.get(path) === task) pending.delete(path); });
       return task;
     }
-    function listPath({status = 'open', sort = 'points-high', page = 1, review = false} = {}) {
+    function listPath({status = 'open', sort = 'points-high', phase = 'all', page = 1, review = false} = {}) {
       return (review ? '/api/bounties/review-queue?' : '/api/bounties?') + new URLSearchParams({
-        ...(review ? {} : {status, sort}), offset: String((page - 1) * 6), limit: '6'});
+        ...(review ? {} : {status, sort, ...(status === 'mine' && phase !== 'all' ? {phase} : {})}), offset: String((page - 1) * 6), limit: '6'});
     }
     function validateList(value) {
       if (!Array.isArray(value?.bounties) || value.bounties.length > 6 ||
@@ -145,6 +145,8 @@
       }, settings),
       create: body => write('/api/bounties', body),
       revise: (id, body) => write(detailPath(id) + '/revisions', body, id),
+      propose: body => write('/api/bounties/proposals', body),
+      reviseProposal: (id, body) => write(detailPath(id) + '/proposals', body, id),
       admission: (id, body) => write(detailPath(id) + '/admission-requests', body, id),
       withdraw: (id, body) => write(detailPath(id) + '/withdrawals', body, id),
       cancel: (id, body) => write(detailPath(id) + '/cancellations', body, id),

@@ -146,3 +146,21 @@ growth before adjusting a budget: the notebook uses bounded revision bodies,
 one extra lookup for an old selected revision, and bulk visibility/vote reads.
 test_notebook_read_performance.py checks histories of 1, 8 and 24 revisions and
 keeps full history available as metadata without fetching every revision body.
+First-note follow-up (2 December, queued behind review workflow)
+The curated reader currently fetches and validates the complete ~2.09 MB source
+bundle on its first curated-note open; later notes reuse it. KaTeX is separately
+loaded on first math rendering. This explains a possible cold/warm difference;
+no controlled hosted latency attribution has been recorded yet. Measure those
+phases before choosing bounded preparation or per-note delivery. Do not warm
+every private body, bypass source validation, or block the review release on this.
+The new bounty reader also preserves focus when the user opens the account menu
+while a detail response is pending; a held-response browser check covers it.
+Check all notebook toolbar controls at 320 pixels, including the vote gutter:
+the count, My notes and Timeline must wrap rather than widen the page. The tour
+exercises this with the real Linux browser and fonts in CI. Summary-only reviewer
+tests start away from the ordinary notebook so closing sign-in cannot incidentally
+hover and warm an ordinary note underneath it; the no-review-body-read check stays.
+After saving a scheme proposal, keep the guide's review action disabled until the
+fresh reader makes its underlying action available. Resolve that control again
+when clicked, since a response can replace the cached reader between guide paints.
+A held-response submission journey checks this transition before real intake.

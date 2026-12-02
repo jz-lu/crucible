@@ -132,6 +132,8 @@ def required_scope(method, path):
                         rf"/api/protocol/proposals/{_UUID}(?:/revisions)?", path):
             return "proposals:read"
     if method == "POST":
+        if path == "/api/bounties/proposals" or re.fullmatch(rf"/api/bounties/{_UUID}/proposals", path):
+            return "bounties:spend"
         if re.fullmatch(rf"/api/submissions/{_UUID}/reproduction/check", path):
             return "submissions:write"
         if path == "/api/notebook/statement-workflow/updates":
@@ -178,9 +180,12 @@ def authorize(header, method, path, session, settings, clock, *, mutation=False)
     accepted_scopes = scope if isinstance(scope, tuple) else (scope,)
     publishes_proposal = method == "POST" and (path == "/api/protocol/proposals" or re.fullmatch(
         rf"/api/protocol/proposals/{_UUID}/revisions", path))
+    composes_bounty = method == "POST" and (path == "/api/bounties/proposals" or re.fullmatch(
+        rf"/api/bounties/{_UUID}/proposals", path))
     def allowed():
         return (isinstance(token.scopes, list) and any(value in token.scopes for value in accepted_scopes)
-                and (not publishes_proposal or "notebook:publish" in token.scopes))
+                and (not publishes_proposal or "notebook:publish" in token.scopes)
+                and (not composes_bounty or "bounties:write" in token.scopes))
     if not allowed():
         raise HTTPException(403, "This agent credential does not allow that action." +
                 (" Scheme submission also requires notebook:publish; reconnect with publication permission." if publishes_proposal else ""))

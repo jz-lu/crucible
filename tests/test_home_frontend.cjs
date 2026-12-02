@@ -412,6 +412,24 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
   app.$('[data-contribution="note"]').click();await flush();
   assert.equal(vm.runInContext('liveGuide.kind',app.sandbox),'note');assert.equal(app.$('#participation-guide').hidden,false);
  });
+ await test('the scheme guide waits for reader actions and activates the current control after a refresh',async()=>{
+  const app=await boot({actor:user,hash:'#notebook?note=owned-note'});
+  app.sandbox.startLiveGuide('scheme',{noteId:'owned-note'});
+  const guide=vm.runInContext('liveGuide',app.sandbox);
+  const note={id:'owned-note',owner:user,revision:1,revisions:[{revision:1,content_sha256:'a'.repeat(64),publication_status:'private',content:{extensions:{kem_specification:{}}}}]};
+  app.sandbox.observeLiveGuide('/api/notebook/notes/owned-note','GET',{note},guide);app.sandbox.renderLiveGuide();
+  assert.equal(app.$('#live-guide-title').textContent,'Submit your scheme for review.');
+  assert.equal(app.$('#participation-guide').querySelector('.button-primary').disabled,true);
+  const old=app.document.createElement('button');old.textContent='Submit for scheme review';old.disabled=true;
+  app.$('#notebook-workspace').append(old);app.sandbox.renderLiveGuide();
+  assert.equal(app.$('#participation-guide').querySelector('.button-primary').disabled,true);
+  old.disabled=false;app.sandbox.renderLiveGuide();
+  assert.equal(app.$('#participation-guide').querySelector('.button-primary').disabled,false);
+  let staleClicks=0,currentClicks=0;old.addEventListener('click',()=>staleClicks++);old.remove();
+  const fresh=app.document.createElement('button');fresh.textContent='Submit for scheme review';fresh.addEventListener('click',()=>currentClicks++);app.$('#notebook-workspace').append(fresh);
+  vm.runInContext('liveGuideCurrentView.run()',app.sandbox);
+  assert.equal(staleClicks,0);assert.equal(currentClicks,1);
+ });
  await test('a private note save is distinct from a confirmed publication submission',async()=>{
   const app=await boot({actor:user,hash:'#notebook'});app.sandbox.startLiveGuide('note');
   const guide=vm.runInContext('liveGuide',app.sandbox),note={id:'owned-note',owner:user,revision:1,revisions:[{revision:1,content_sha256:'a'.repeat(64),publication_status:'private',content:{}}]};

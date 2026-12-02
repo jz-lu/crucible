@@ -1,7 +1,7 @@
 const {readFileSync} = require('node:fs');
 const {resolve} = require('node:path');
 const {execFileSync} = require('node:child_process');
-const {test, expect, signIn, useDataSaver, accountAction} = require('./helpers.cjs');
+const {test, expect, signIn, useDataSaver, accountAction, holdResponse} = require('./helpers.cjs');
 
 // These are real submissions to the isolated, disposable browser server.
 // The recovery solver sees only the public download. All prose explicitly
@@ -131,7 +131,15 @@ test('the scheme guide submits the exact saved proposal revision for real review
   }
   await expect(page.locator('#live-guide-title')).toHaveText('Save your private draft.');
   const saved=page.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).pathname==='/api/notebook/notes');
-  await page.locator('#participation-guide .button-primary').click();const note=(await(await saved).json()).note;
+  const opening=await holdResponse(page,url=>/^\/api\/notebook\/notes\/[0-9a-f-]{36}$/.test(url.pathname));
+  let note;
+  try {
+    await page.locator('#participation-guide .button-primary').click();note=(await(await saved).json()).note;
+    await opening.arrived;
+    await expect(page.locator('#live-guide-title')).toHaveText('Submit your scheme for review.');
+    await expect(page.locator('#participation-guide .button-primary')).toBeDisabled();
+  } finally {opening.release();await opening.delivered;await opening.remove();}
+  await expect(page.locator('#participation-guide .button-primary')).toBeEnabled();
   await expect(page.locator('#live-guide-title')).toHaveText('Submit your scheme for review.');await page.locator('#participation-guide .button-primary').click();
   await expect(page.locator('#live-guide-title')).toHaveText('Submit this revision for publication and review.');await expect(page.locator('#participation-guide .button-primary')).toBeEnabled();
   const submitted=page.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).pathname.endsWith('/publication-requests'));
