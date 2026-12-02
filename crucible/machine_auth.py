@@ -97,6 +97,10 @@ def source_upload_path(path):
     return re.fullmatch(rf"/api/methods/{_UUID}/source", path) is not None
 
 
+def note_proposal_path(path):
+    return re.fullmatch(rf"/api/notebook/notes/{_UUID}/proposal-submissions", path) is not None
+
+
 def required_scope(method, path):
     """An explicit route/method allowlist, never a prefix-wide authorization."""
     if agent_guidance.is_guidance_read(method, path):
@@ -154,7 +158,7 @@ def required_scope(method, path):
         if re.fullmatch(rf"/api/challenges/{_UUID}/submit", path):
             return "submissions:write"
         if path in {"/api/protocol/proposals/validate", "/api/protocol/proposals"} or re.fullmatch(
-                rf"/api/protocol/proposals/{_UUID}/revisions", path):
+                rf"/api/protocol/proposals/{_UUID}/revisions", path) or note_proposal_path(path):
             return "proposals:write"
     return None
 
@@ -177,7 +181,7 @@ def authorize(header, method, path, session, settings, clock, *, mutation=False)
         raise HTTPException(401, "Invalid or expired agent credential.")
     accepted_scopes = scope if isinstance(scope, tuple) else (scope,)
     publishes_proposal = method == "POST" and (path == "/api/protocol/proposals" or re.fullmatch(
-        rf"/api/protocol/proposals/{_UUID}/revisions", path))
+        rf"/api/protocol/proposals/{_UUID}/revisions", path) or note_proposal_path(path))
     def allowed():
         return (isinstance(token.scopes, list) and any(value in token.scopes for value in accepted_scopes)
                 and (not publishes_proposal or "notebook:publish" in token.scopes))

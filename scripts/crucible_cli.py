@@ -296,7 +296,8 @@ class Client:
                         429: "Too many requests. Wait before retrying."}
             delay = retry_after_seconds(error.headers.get("Retry-After"))
             details = {"retry_after_seconds": delay} if delay is not None else {}
-            proposal_request = parts.path == "/api/me/protocol-proposals" or parts.path == PROPOSALS or parts.path.startswith(PROPOSALS + "/")
+            note_proposal_request = parts.path.startswith(NOTEBOOK + "/notes/") and parts.path.endswith("/proposal-submissions")
+            proposal_request = parts.path == "/api/me/protocol-proposals" or parts.path == PROPOSALS or parts.path.startswith(PROPOSALS + "/") or note_proposal_request
             if proposal_request:
                 messages.update({403: "Proposal access needs a newly connected agent with proposal permissions. Run login again and use the proposal author's account.",
                                  409: "The proposal revision or frozen retry conflicts with recorded state. Preserve the retry file; use proposal show, then proposal revise into a new directory for a new revision.",
@@ -319,6 +320,9 @@ class Client:
                                  422: "Check the note-format contract, required content fields and exact revision/hash."})
                 if parts.path.endswith("/delete"):
                     messages[409] = "Deletion requires the exact latest revision of a fully private note. Retract any still-published revision first. Review history alone does not prevent deletion; preserve the original retry file."
+            if note_proposal_request:
+                messages.update({403: "Submitting a scheme note needs proposals:write and notebook:publish. Reconnect with login --notebook --no-browser using the note author's account.",
+                                 422: "Attach a valid KEM specification under extensions.kem_specification, and check the note revision/hash and publication screening policy."})
             if parts.path == "/api/bounties" or parts.path.startswith("/api/bounties/") or parts.path == "/api/me/bounty-allowance":
                 messages.update({403: "Bounty actions need the explicit matching scope and task permission. Reviews remain human-only; proposers cannot win their own tasks.",
                                  404: "This bounty or exact evidence is unavailable to this account.",
@@ -1088,6 +1092,20 @@ def checked_proposal(record):
 
 def proposal_summary(record):
     result = {key: record[key] for key in ("id", "status", "revision", "content_sha256", "created_at") if key in record}
+    # Approval alone is not the current lifecycle state: a proposal can be
+    # withdrawn afterwards, or still be waiting for implementation.
+    for key in ("retracted", "review_available"):
+        if key in record:
+            if type(record[key]) is not bool:
+                raise ClientError("The server returned an invalid proposal state.")
+            result[key] = record[key]
+    implementation = record.get("implementation")
+    if implementation is not None:
+        if (not isinstance(implementation, dict) or implementation.get("status") not in {
+                "awaiting_implementation", "in_progress", "completed"}
+                or implementation.get("kind") != "scheme" or implementation.get("target_id") != record["id"]):
+            raise ClientError("The server returned invalid proposal implementation progress.")
+        result["implementation"] = implementation
     source = record.get("source_note")
     if source is not None:
         if (not isinstance(source, dict) or type(source.get("revision")) is not int or source["revision"] < 1
@@ -1109,8 +1127,10 @@ def save_specification(path, value):
 
 def proposal_result(client, receipt, *, replayed):
     summary = proposal_summary(receipt)
-    result = {"status": "recorded", "proposal": summary, "replayed": replayed,
+    result = {"status": "recorded", "proposal": summary,
               "proposal_url": client.server + "/#propose?proposal=" + proposal_id(receipt.get("id"))}
+    if replayed is not None:
+        result["replayed"] = replayed
     source = summary.get("source_note")
     if source and not source.get("deleted"):
         result["note_url"] = client.server + "/#notebook?" + urlencode({"note": source["id"],
@@ -1390,6 +1410,30 @@ def proposal_read(client, args):
     if checked_proposal(response.get("proposal"))["id"] != identifier:
         raise ClientError("The server returned a different proposal.")
     return response
+
+
+def proposal_submit_note(client, args):
+    """Submit an authored revision intact, through the browser's atomic route."""
+    identifier = notebook_id(args.note_id)
+    notebook_pin(args.revision, args.sha256)
+    owner = proposal_owner(client)
+    client.expected_handle = owner
+    endpoint = NOTEBOOK + "/notes/" + identifier + "/proposal-submissions"
+    body = {"revision": args.revision, "content_sha256": args.sha256,
+            **publication_consent(client, args)}
+    path, pending, request = notebook_retry(client, args, endpoint, body, owner)
+    response = client.request(endpoint, request)
+    receipt = checked_proposal(response.get("proposal"))
+    # This route does not report whether it replayed a prior write. A lost HTTP
+    # reply is ambiguous, so do not infer that from the local receipt file.
+    result = proposal_result(client, receipt, replayed=None)
+    source = result["proposal"].get("source_note")
+    if not source or (source["id"], source["revision"], source["content_sha256"]) != (
+            identifier, args.revision, args.sha256):
+        raise ClientError("The returned proposal source note does not match the submitted revision.")
+    pending["receipt"] = result
+    save_json(path, pending)
+    return {**result, "retry_file": str(path)}
 
 
 def notes_command(client, args):
@@ -2058,13 +2102,18 @@ def parser():
     proposals = commands.add_parser("proposal", help="Prepare a KEM specification and submit its note for publication and scheme review")
     common(proposals, True)
     actions = proposals.add_subparsers(dest="proposal_action", required=True)
-    for name in ("init", "validate", "submit", "list", "show", "revise"):
+    for name in ("init", "validate", "submit", "submit-note", "list", "show", "revise"):
         item = actions.add_parser(name)
         common(item, True)
         if name in {"init", "validate", "submit", "revise"}:
             item.add_argument("--path", default=".", help="Local proposal workspace directory")
-        if name == "submit":
+        if name in {"submit", "submit-note"}:
             item.add_argument("--screening-policy-id", help="Consent to publication screening under the exact notebook publication-policy notice; requires notebook:publish")
+        if name == "submit-note":
+            item.add_argument("note_id", help="Full saved note UUID with an attached KEM specification")
+            item.add_argument("--revision", type=int, required=True)
+            item.add_argument("--sha256", required=True, help="Exact saved note content hash")
+            item.add_argument("--retry", help="Private retry file; repeat unchanged after an uncertain response")
         if name in {"show", "revise"}:
             item.add_argument("proposal_id", help="Full proposal UUID")
         if name == "show":
@@ -2195,6 +2244,7 @@ def main(argv=None):
                 result = proposal_workspace(client, args, revise=args.proposal_action == "revise")
             elif args.proposal_action == "validate": result = proposal_validate(client, args)
             elif args.proposal_action == "submit": result = proposal_submit(client, args)
+            elif args.proposal_action == "submit-note": result = proposal_submit_note(client, args)
             else: result = proposal_read(client, args)
         else: result = submit(client, args)
         if args.json:

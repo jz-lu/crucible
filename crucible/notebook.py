@@ -820,7 +820,8 @@ def request_summaries(session, settings, user, revision_refs, *, own_only=False)
 def register_routes(app, db, settings, clock, user_for, throttle):
     def account(request, session, mutation=False):
         if ("authorization" in request.headers
-                and machine_auth.required_scope(request.method, request.url.path) not in machine_auth.NOTEBOOK_SCOPES):
+                and machine_auth.required_scope(request.method, request.url.path) not in machine_auth.NOTEBOOK_SCOPES
+                and not (request.method == "POST" and machine_auth.note_proposal_path(request.url.path))):
             raise HTTPException(403, "This notebook action requires a browser account.")
         user = user_for(request, session, mutation=mutation)
         if mutation:

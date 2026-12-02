@@ -16,6 +16,16 @@ never gives authority to replace a registered scheme or bind to its identity.
 The reviewer-controlled decision and adapter binding belong outside this JSON.
 Passing JSON validation, entering review, and activation are distinct events.
 
+An implementation pull request is optional. Link it through references and pin
+the exact supplied source artifact/hash in implementation; a moving PR URL is not
+a source fingerprint. Code and evidence can help review, but a PR is not itself a
+scientific merit criterion. No new top-level JSON fields are required for this.
+Use the note's Research details for build/test commands, dependency versions and
+licenses, test vectors, invalid-input cases, setup/key-reuse/caching assumptions,
+resource expectations and unresolved implementation gaps. See the schemes
+repository's CONTRIBUTING.md for the mapping to implementation files. Keep beta
+attacks and unpublished notes out of public PRs. Intake does not fetch linked code.
+
 Files are UTF-8 JSON and must fit 48 KiB (49152 bytes). The compact input and
 normalized document also have a 48 KiB ceiling. The existing API request limit
 is 64 KiB for the complete wrapper; a caller must fit both limits. No NaN,
