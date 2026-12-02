@@ -41,8 +41,11 @@ def approved_scheme(app, owner, reviewer):
         saved = session.get(notebook.NotebookNote, note['id'])
         saved_revision = session.scalar(select(notebook.NotebookRevision).where(notebook.NotebookRevision.note_id == saved.id))
         link_revision(session, record, revision, saved, saved_revision, 2, origin='notebook')
-    from test_notebook import request_publication
-    request_publication(owner, note)
+    from test_notebook import publication_body
+    policy = owner.client.get('/api/notebook/publication-policy').json()
+    consent = {'screening_consent': True, 'screening_policy_id': policy['policy_id']} if policy['screening_required'] else {}
+    published = owner.post('/api/notebook/notes/' + note['id'] + '/publication-requests', publication_body(note, **consent))
+    assert published.status_code == 200, published.text
     return identifier, review_id, note
 
 

@@ -1962,9 +1962,9 @@ function liveGuideNoteView(guide) {
       else navigateTop('#notebook?compose=' + (guide.kind === 'scheme' ? 'proposal' : 'note'));
     }};
   if (guide.kind === 'scheme') {
-    const confirm = guideButton('Submit this revision') || guideButton('Retry this submission');
-    if (confirm) return {step:3, title:'Submit this revision for review.', copy:'Read the requirements and confirm the exact saved revision. This requests review of your scheme.', target:confirm, action:'Submit this revision', run:() => guideActivate(confirm), disabled:confirm.disabled};
-    const submit = guideButton('Submit for scheme review');
+    const confirm = guideControl('[data-guide-action="publish-note"]') || guideButton('Submit this revision') || guideButton('Retry this submission');
+    if (confirm) return {step:3, title:'Submit this revision for publication and review.', copy:'Read the publication notice and confirm the exact saved revision. Passing screening publishes the note; reviewers assess its scheme proposal separately.', target:confirm, action:'Submit for publication and review', run:() => guideActivate(confirm), disabled:confirm.disabled};
+    const submit = guideButton('Submit for publication and review') || guideButton('Submit for scheme review');
     return {step:3, title:guide.note.hasSpec ? 'Submit your scheme for review.' : 'Attach a specification to your draft.', copy:guide.note.hasSpec ? 'Your draft is saved. Open the review request when it is ready for reviewers.' : 'Open your saved proposal and attach its specification before requesting scheme review.',
       target:submit || guideButton('Attach scheme specification'), action:guide.note.hasSpec ? 'Open review request' : 'Attach specification', run:() => {
         const target = submit || guideButton('Attach scheme specification');

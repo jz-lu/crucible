@@ -7,7 +7,7 @@ import pytest
 from sqlalchemy import select
 
 from crucible import notebook
-from test_notebook import Actor, content, create
+from test_notebook import Actor, content, create, publication_body
 from test_publication_screening_postgresql import pg_screened
 from test_researcher_profiles_postgresql import postgres
 
@@ -28,7 +28,10 @@ def test_pg_source_deletion_competes_safely_with_a_new_review(pg_screened, kind)
     s = pg_screened
     note = create(s.owner, scheme_content() if kind == 'scheme' else content())
     if kind == 'scheme':
-        record = scheme_submit(s.owner, note).json()['proposal']
+        response = scheme_submit(s.owner, note, publication_body(note,
+            screening_consent=True, screening_policy_id=s.policy.id))
+        assert response.status_code == 200, response.text
+        record = response.json()['proposal']
         path, payload = '/api/protocol/proposals/' + record['id'] + '/reviews', review_body(record)
     else:
         record = research_submit(s.owner, note, purpose='procedure')

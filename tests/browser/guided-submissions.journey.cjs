@@ -133,9 +133,10 @@ test('the scheme guide submits the exact saved proposal revision for real review
   const saved=page.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).pathname==='/api/notebook/notes');
   await page.locator('#participation-guide .button-primary').click();const note=(await(await saved).json()).note;
   await expect(page.locator('#live-guide-title')).toHaveText('Submit your scheme for review.');await page.locator('#participation-guide .button-primary').click();
-  await expect(page.locator('#live-guide-title')).toHaveText('Submit this revision for review.');await expect(page.locator('#participation-guide .button-primary')).toBeEnabled();
-  const submitted=page.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).pathname.endsWith('/proposal-submissions'));
+  await expect(page.locator('#live-guide-title')).toHaveText('Submit this revision for publication and review.');await expect(page.locator('#participation-guide .button-primary')).toBeEnabled();
+  const submitted=page.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).pathname.endsWith('/publication-requests'));
   await page.locator('#participation-guide .button-primary').click();const response=await submitted,body=await response.json();
-  expect(response.status()).toBe(200);expect(body.proposal.source_note).toMatchObject({id:note.id,revision:note.revision});
+  expect(response.status()).toBe(200);expect(body.note).toMatchObject({id:note.id,revision:note.revision});
+  expect(body.note.revisions.find(row=>row.revision===note.revision).scheme_review.review_available).toBe(true);
   await expect(page.locator('#live-guide-title')).toHaveText('Scheme review submission recorded.');
 });

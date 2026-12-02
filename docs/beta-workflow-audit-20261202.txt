@@ -224,3 +224,14 @@ Latest local validation after the publication and presentation changes
   full-evidence failures above remain explicit release follow-up, not waived.
 - No live publication decisions, live deletions or deployment occurred. CI must
   run at the final commit; native release-image verification is still separate.
+
+CI follow-up at the finalized workflow boundary
+The guided scheme submission still recognized the old review-only confirmation.
+It now follows the actual combined publication/review form through a semantic
+control hook; its exact note revision and scheme receipt pass the fresh-server
+walkthrough. The fixed-example Home checks now use Next rather than navigating
+away to an arbitrary scheme. The two PostgreSQL storage fixtures supply the
+current screening consent. Frozen December 1 research-package checks preserve
+its exact 13-note closure while allowing the separately restored proposal guide
+in current discovery. Thirty focused backend/package checks and the three fresh
+browser cases pass locally; PostgreSQL parity is being rechecked by CI.

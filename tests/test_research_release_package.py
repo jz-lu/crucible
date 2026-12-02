@@ -22,6 +22,9 @@ def test_selected_exact_closure_is_reproducible_and_history_is_unchanged():
     original = workspace()
     bindings = json.loads((ROOT / 'docs/release-notes-20261201/input-bindings.json').read_text())
     updated, actual, receipt = package(original, inputs(), bindings)
+    # The frozen December 1 research package predates restoring the procedural
+    # guide to discovery. That later editorial choice changes no research body.
+    assert updated['extensions']['editorial_selection']['archived'].pop('proposal-advice')
     assert updated == original
     assert actual == json.loads((ROOT / 'crucible/data/scheme_note_bindings.json').read_text())
     assert receipt == json.loads((ROOT / 'docs/release-notes-20261201/receipt.json').read_text())
@@ -29,7 +32,7 @@ def test_selected_exact_closure_is_reproducible_and_history_is_unchanged():
     assert receipt['independent_scientific_review'] is False
     all_ids = {n['id'] for n in original['notes']}
     archived = original['extensions']['editorial_selection']['archived']
-    assert all_ids - set(archived) == set(receipt['featured'])
+    assert all_ids - set(archived) == set(receipt['featured']) | {'proposal-advice'}
     assert len(notebook._bytes(original)) <= notebook.MAX_WORKSPACE_BYTES
     for row in receipt['mappings']:
         pin = row['packaged']

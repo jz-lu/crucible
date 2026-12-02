@@ -2872,6 +2872,7 @@
       const panel = el('section', 'nb-publication-request');
       const form = el('form', 'nb-form'), error = el('p', 'nb-error'); error.setAttribute('role', 'alert');
       const actions = el('div', 'nb-form-actions'), save = el('button', 'nb-button nb-primary', requestLabel); save.type = 'submit';
+      save.setAttribute('data-guide-action', 'publish-note');
       actions.append(button('Cancel', () => closeDialog(), 'nb-button'), save);
       form.append(error, actions); panel.append(form); container.append(panel);
       let pending = null, busy = false, policyBlocked = false;
