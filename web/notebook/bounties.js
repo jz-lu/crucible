@@ -711,10 +711,14 @@
       const draft = draftFor(key, {decision: 'approved', reason: '', scope: false, evidence: false, verification: false, duplicates: false, ownership: false});
       const panel = el('section', 'bty-action-panel'), form = el('form', 'nb-form bty-form'); panel.append(el('h3', '', 'Admission review'));
       attachForm(form, {decision: field('Decision', 'admission-decision', draft.values.decision, {options: [['approved', 'Admit bounty'], ['changes_requested', 'Request changes'], ['declined', 'Decline']]}), reason: field('Review findings', 'admission-reason', draft.values.reason, {rows: 4, max: 6000})}, draft, key);
-      for (const [name, label] of [['scope', 'Task scope and completion criteria'], ['evidence', 'Exact source evidence is accessible'], ['verification', 'Verification plan can assess completion'], ['duplicates', 'Duplicates and existing answers checked'], ['ownership', 'Responsible poster and independent reviewer']]) {
+      const checklist = el('fieldset', 'bty-review-checklist'), hint = el('p', 'bty-form-hint', 'These are your confirmations, not automatic checks. All five are required to approve; you can request changes or decline without checking them all.');
+      hint.id = 'bounty-checklist-hint-' + ++fieldNumber; checklist.setAttribute('aria-describedby', hint.id);
+      checklist.append(el('legend', '', 'Approval checklist'), hint);
+      for (const [name, label] of [['scope', 'The task and completion criteria are clear.'], ['evidence', 'Any source notes cited in the brief are accessible.'], ['verification', 'The verification plan gives a workable way to check a solution.'], ['duplicates', 'I checked for duplicate bounties and already-known answers.'], ['ownership', 'The proposer is responsible for this task, and I am independent of them.']]) {
         const wrap = el('label', 'nb-check'), input = el('input'); input.type = 'checkbox'; input.checked = draft.values[name]; input.disabled = pendingWrites.has(key);
-        input.addEventListener('change', () => { draft.values[name] = input.checked; draft.dirty = true; }); wrap.append(input, el('span', '', label)); form.append(wrap);
+        input.addEventListener('change', () => { draft.values[name] = input.checked; draft.dirty = true; }); wrap.append(input, el('span', '', label)); checklist.append(wrap);
       }
+      form.append(checklist);
       formActions(form, key, 'Record admission decision', () => mutate(key, () => ({...exactContext(task), decision: draft.values.decision, reason: draft.values.reason.trim(), checks: Object.fromEntries(['scope', 'evidence', 'verification', 'duplicates', 'ownership'].map(name => [name, draft.values[name]]))}), body => client.admissionDecision(task.id, body), result => { drafts.delete(key); saved(result, 'Admission decision recorded.'); }));
       panel.append(form); return panel;
     }

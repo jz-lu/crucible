@@ -215,6 +215,7 @@ jobs:
           path: |
             tests/browser/test-results/**/publication-queue-*.png
             tests/browser/test-results/**/screening-review-*.png
+            tests/browser/test-results/**/bounty-review*.png
           if-no-files-found: ignore
           retention-days: 5
       - name: Retain synthetic browser failure evidence

@@ -15,6 +15,8 @@ synthetic reviewer screenshots so layout can be inspected without local browser
 interaction. The preview is not part of the current deployment batch.
 The bounty reviewer view explains when proposer/solver independence prevents a
 decision instead of silently hiding the form. Self-review remains unavailable.
+The approval checklist uses explicit statements and explains that these are the
+reviewer's confirmations. Approval needs all five; changes/declines do not.
 
 Current handoff — 2 December
 The user authorized an ongoing beta deployment cycle: deploy each coherent,

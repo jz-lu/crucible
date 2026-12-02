@@ -188,7 +188,8 @@ test('a signed-out main bounty link does not read private tasks', async ({page})
   expect(reads.filter(path => path.startsWith('/api/bounties') || path === '/api/me/bounty-allowance' || path === '/api/notebook/notes')).toEqual([]);
 });
 
-test('bounty admission decisions remain in the dedicated reviewer workspace', async ({page},testInfo) => {
+for (const width of [1440,390]) test('bounty admission decisions remain in the dedicated reviewer workspace at '+width+'px', async ({page},testInfo) => {
+  await page.setViewportSize({width,height:1000});
   await useDataSaver(page); await fixture(page,{review:true});
   await signIn(page,'queuereviewer');
   await page.goto('/#reviews?section=bounties');
@@ -201,6 +202,7 @@ test('bounty admission decisions remain in the dedicated reviewer workspace', as
   await expect(panel.getByRole('button',{name:'Record admission decision'})).toBeVisible();
   await expect(panel.getByRole('button',{name:'Boost this bounty'})).toHaveCount(0);
   await page.screenshot({path:testInfo.outputPath('bounty-review.png'),fullPage:true});
+  await panel.locator('.bty-action-panel').screenshot({path:testInfo.outputPath('bounty-review-checklist.png')});
 });
 
 for(const width of [1440,390])test('board boost confirmation preserves its page, supports cancellation and restores focus at '+width+'px',async({page})=>{
