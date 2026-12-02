@@ -97,6 +97,20 @@ def test_check_mode_does_not_write(monkeypatch):
     builder.build(check=True)
 
 
+def test_guide_refresh_preserves_release_evidence_history_and_editorial_selection():
+    workspace = json.loads((ROOT / "web/map/notes.json").read_text())
+    bindings = json.loads((ROOT / "crucible/data/display_note_bindings.json").read_text())
+    original, original_bindings = deepcopy(workspace), deepcopy(bindings)
+    updated, refreshed = builder.generate_guide(workspace, bindings, now=1)
+    assert workspace == original and bindings == original_bindings
+    assert updated == workspace and refreshed == bindings
+    assert refreshed["releases"] == original_bindings["releases"]
+    assert updated["extensions"] == original["extensions"]
+    guide = next(note for note in updated["notes"] if note["id"] == "proposal-advice")
+    assert guide["revisions"][-1]["sections"] == json.loads((ROOT / "docs/proposal-guide-sections.json").read_text())
+    assert guide["revisions"][-1]["body"] == (ROOT / "docs/proposal-guide.txt").read_text()
+
+
 def test_proposal_advice_covers_process_and_content_changes_with_a_distinct_kem_path():
     snapshot = builder.guide_snapshot()
     note = builder.note_content(snapshot, [], guide=True)

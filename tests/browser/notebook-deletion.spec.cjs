@@ -10,9 +10,8 @@ for (const width of [1440, 390]) {
         body:'No participant data.', tags:['fixture']}})).note);
     await page.goto('/#notebook?note=' + saved.id);
     const full = page.locator('[data-nb="full"]');
-    await full.getByRole('button', {name:'Edit', exact:true}).click();
+    await full.getByRole('button', {name:'Delete', exact:true}).click();
     const dialog = page.locator('#notebook-workspace dialog[data-nb="dialog"]');
-    await dialog.getByRole('button', {name:'Delete', exact:true}).click();
     await expect(dialog).toHaveAttribute('aria-label', 'Delete note?');
     await expect(dialog).toContainText('This cannot be undone.');
     await expect(dialog).toContainText('Disposable deletion browser fixture');
@@ -21,8 +20,7 @@ for (const width of [1440, 390]) {
     await dialog.getByRole('button', {name:'Cancel', exact:true}).click();
     await expect(dialog).not.toBeVisible();
     expect(await page.evaluate(async id => (await api('/api/notebook/notes/' + id)).note.id, saved.id)).toBe(saved.id);
-    await full.getByRole('button', {name:'Edit', exact:true}).click();
-    await dialog.getByRole('button', {name:'Delete', exact:true}).click();
+    await full.getByRole('button', {name:'Delete', exact:true}).click();
     const deletion = page.waitForResponse(response => response.request().method() === 'POST' &&
       new URL(response.url()).pathname === '/api/notebook/notes/' + saved.id + '/delete');
     await dialog.getByRole('button', {name:'Delete', exact:true}).click();

@@ -150,7 +150,7 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     assert.deepEqual(app.$('#kem-catalogue').querySelectorAll('.kem-participants').map(label => label.textContent),
       ['20', '12', '12', '5', '0', '0']);
     assert.deepEqual(app.$('#kem-catalogue').querySelectorAll('.kem-progress').map(link => link.textContent),
-      ['Stage 36', 'Stage 36', 'Stage 9', 'Stage 100']);
+      ['Level 36', 'Level 36', 'Level 9', 'Level 100']);
     assert.equal(app.document.querySelector('[data-recovery-metric]'), null);
     assert.equal(app.document.querySelector('#recovery-measure-note'), null);
     assert.equal(app.document.querySelector('.kem-metric-tier'), null);
@@ -189,7 +189,7 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     const app = await createMeasuredApp({schemes: [current]});
     const row = app.$('#kem-catalogue').querySelector('.kem-name').closest('tr');
     assert.equal(row.querySelector('.kem-name').href, '#scheme/fixture-alpha/7');
-    assert.equal(row.querySelector('.kem-progress').textContent, 'Stage 3');
+    assert.equal(row.querySelector('.kem-progress').textContent, 'Level 3');
     assert.equal(row.querySelector('.kem-progress').href, route(current, 'alpha-3'));
     assert.equal(row.querySelector('.kem-first-handle').href, '#person/first-alpha');
     row.querySelector('.kem-progress').click(); await flush();
@@ -256,7 +256,7 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     assert.deepEqual(buttons().filter(button => button.classList.contains('is-recovered')).map(button => button.textContent), ['ML-KEM-768']);
     await app.navigate(route(namedScheme, 'named-1024', 'protocol'));
     assert.match(app.$('#overview-stage-label').textContent, /ML-KEM-1024/);
-    assert.doesNotMatch(app.$('#overview-stage-label').textContent, /Stage 3/);
+    assert.doesNotMatch(app.$('#overview-stage-label').textContent, /Level 3/);
     await app.navigate(route(namedScheme, 'named-1024'));
     assertAdvanceVisibility(app, true);
     app.$('#advance-size').click(); await flush();
@@ -269,11 +269,11 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     const prompt = app.sandbox.agentInstructions({id: 'fixture-exact-challenge', ends_at: 2000000000, public: {scheme_id: namedScheme.id}});
     assert.match(prompt, /get --challenge-id 'fixture-exact-challenge'/);
     assert.match(prompt, /init 'fixture-named' --profile-id 'named-768'/);
-    assert.doesNotMatch(prompt, /--tier|Stage 2/);
+    assert.doesNotMatch(prompt, /--tier|Level 2/);
     const receipt = {scheme_id: namedScheme.id, scheme_version: '1', profile_id: 'named-768', instance_size: 2};
     assert.equal(app.sandbox.recordProfileLabel(receipt), 'ML-KEM-768');
     assert.equal(app.sandbox.recordProfileLabel({...receipt, scheme_version: 'archived', profile_kind: 'standard-parameter-set', profile_label: 'Exact old set'}), 'Exact old set');
-    assert.match(app.sandbox.personalRecordTable([{...receipt, is_current: true, received_at: 100}]).textContent, /Stage \/ parameter set/);
+    assert.match(app.sandbox.personalRecordTable([{...receipt, is_current: true, received_at: 100}]).textContent, /Level \/ parameter set/);
     assert.equal(app.requests.some(request => request.options.method === 'POST'), false);
   });
   await test('named-set graphs use discrete points and exact recovery markers without interpolation or security invention', async () => {
@@ -308,7 +308,7 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     assert.match(app.$('#size-slider').style.cssText, /--recovered-through: 0%/);
     assert.deepEqual(railButtons(app).filter(button => button.classList.contains('is-prior')).map(railSize), [2]);
     assert.doesNotMatch(railButtons(app).find(button => railSize(button) === 3).getAttribute('aria-label'), /recovered|earlier level/);
-    assert.match(app.$('#scheme-beta').textContent, /Research stages.*not scored/);
+    assert.match(app.$('#scheme-beta').textContent, /Research levels.*not scored/);
     assert.match(app.$('#profile-note').textContent, /Security estimates are not yet available/);
     assert.equal(app.document.querySelector('#scheme-specific-facts'), null);
     assert.match(app.$('#protocol-record-rules').textContent, /exact level.*do not transfer/);
@@ -326,7 +326,7 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
   await test('all research graphs highlight the range to one highest-recovered tier line without inventing recoveries or security', async () => {
     const app = await createMeasuredApp({schemes: [researchScheme], hash: '#scheme/fixture-research/2'});
     assert.equal(app.$('#overview-release').hidden,true);assert.match(app.$('.overview-heading').textContent,/Scheme overview/);
-    assert.match(app.$('#overview-beta').textContent, /Research stages/);
+    assert.match(app.$('#overview-beta').textContent, /Research levels/);
     for (const id of ['public', 'cipher', 'computation', 'security']) {
       const chart = app.$('#overview-chart-' + id);
       const area = chart.querySelector('.chart-recovery-area');
@@ -334,8 +334,8 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
       assert.equal(Number(area.getAttribute('x')) + Number(area.getAttribute('width')),
         Number(chart.querySelector('.chart-recovery-line').getAttribute('x1')));
       assert.deepEqual(chart.querySelectorAll('.chart-recovery-line').map(line => line.dataset.tier), ['8']);
-      assert.equal(chart.querySelector('.overview-recovery-note').textContent, 'Largest recovered · Stage 8');
-      assert.match(chart.querySelector('desc').textContent, /highest recorded level, not a security guarantee or recoveries at lower stages/);
+      assert.equal(chart.querySelector('.overview-recovery-note').textContent, 'Largest recovered · Level 8');
+      assert.match(chart.querySelector('desc').textContent, /highest recorded level, not a security guarantee or recoveries at lower levels/);
     }
     assert.equal(app.$('#overview-chart-public').querySelectorAll('.chart-point').length, 50);
     assert.equal(app.$('#overview-chart-cipher').querySelectorAll('.chart-point').length, 50);
@@ -350,7 +350,7 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     await empty.navigate(route(unrecovered, 'research-1'));
     assertSelectedTier(empty, 1);
     assert.equal(empty.$('#leaderboard-title').textContent, 'Unsolved');
-    assert.match(empty.$('.tier-record-invitation').textContent, /Stage 1/);
+    assert.match(empty.$('.tier-record-invitation').textContent, /Level 1/);
     assert.equal(railButtons(empty).some(button => button.classList.contains('is-prior')), false);
     assert.equal(empty.requests.some(request => request.options.method === 'POST'), false);
   });
@@ -386,7 +386,7 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
       url.pathname === '/api/leaderboard' ? envelope({entries: [{rank: 1, handle: 'exact-solver', profile_id: 'research-2', received_at: 100}]}) : undefined});
     assert.equal(app.$('#tier-record').getAttribute('data-state'), 'solved');
     assert.match(app.$('#leaderboard-scope').textContent, /this exact level/);
-    assert.doesNotMatch(app.$('#leaderboard-footnote').textContent, /Via Stage/);
+    assert.doesNotMatch(app.$('#leaderboard-footnote').textContent, /Via Level/);
     assert.equal(app.$('#leaderboard-content').querySelector('.leaderboard-credit'), null);
   });
   await test('stored resource graphs and switchable cost/security graphs preserve sparse stages without requests', async () => {
@@ -403,7 +403,7 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     assert.deepEqual(points('public').map(point => [point.dataset.tier, point.dataset.value]), [['20', '0'], ['50', '6'], ['90', '8']]);
     assert.equal((chart('public').querySelector('.chart-series').getAttribute('d').match(/M/g) || []).length, 2, 'Missing data breaks the line instead of becoming zero');
     const [first, middle, last] = points('public').map(point => Number(point.getAttribute('cx')));
-    assert.ok(Math.abs((middle - first) / (last - first) - 30 / 70) < 0.0001, 'Sparse stages use their numerical positions');
+    assert.ok(Math.abs((middle - first) / (last - first) - 30 / 70) < 0.0001, 'Sparse levels use their numerical positions');
     assert.match(chart('public').querySelector('table').textContent, /21Not declared/);
     assert.equal(chart('public').querySelector('.overview-values-scroll').tabIndex, 0);
     assert.equal(chart('public').querySelector('.overview-values-scroll').getAttribute('aria-label'), 'Public key values by challenge level');
@@ -461,7 +461,7 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     await app.navigate('#scheme/empty/2');
     assert.equal(app.$('#overview-challenges').hidden, true);
     assert.equal(app.$('#overview-chart-public').querySelectorAll('.chart-point').length, 0);
-    assert.match(app.$('#overview-chart-public').querySelector('desc').textContent, /No challenge stages published/);
+    assert.match(app.$('#overview-chart-public').querySelector('desc').textContent, /No challenge levels published/);
     assert.equal(app.requests.some(request => request.url.pathname === '/api/challenges'), false);
   });
   await test('overview recovery markers use the displayed release and real tier coordinates on every card, including empty estimates', async () => {
@@ -474,8 +474,8 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
       assert.equal(line.dataset.tier, '24');
       assert.ok(Math.abs(Number(line.getAttribute('x1')) - (48 + 4 / 70 * 417)) < 0.0001);
       assert.equal(line.getAttribute('x1'), line.getAttribute('x2'));
-      assert.match(card.querySelector('desc').textContent, /Largest recovered · Stage 24.*not a security guarantee or individual recoveries/);
-      assert.equal(card.querySelector('.overview-recovery-note').textContent, 'Largest recovered · Stage 24');
+      assert.match(card.querySelector('desc').textContent, /Largest recovered · Level 24.*not a security guarantee or individual recoveries/);
+      assert.equal(card.querySelector('.overview-recovery-note').textContent, 'Largest recovered · Level 24');
       assert.ok(Number(card.querySelector('.chart-recovery-area').getAttribute('width')) > 0);
     }
     assert.equal(app.$('#overview-chart-security').querySelectorAll('.chart-point').length, 0);
@@ -535,7 +535,7 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     assert.equal(app.$('#profile-note').textContent, 'Initial classical estimate: ≈8.1 bits.');
     await app.navigate('#challenge');
     await app.navigate(route(old, 'alpha-20', 'leaderboard'));
-    assert.equal(app.$('#profile-note').textContent, 'Stages follow this scheme’s default progression through reviewed configurations.');
+    assert.equal(app.$('#profile-note').textContent, 'Levels follow this scheme’s default progression through reviewed configurations.');
     assert.match(app.$('#protocol-size-caveat').textContent, /not an estimate of security bits/);
     await app.navigate('#scheme/fixture-alpha/4');
     assert.equal(chart.querySelectorAll('.chart-point').length, 0);
@@ -611,7 +611,7 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     button.focus(); button.click(); await flush();
     assert.equal(app.$('#recovery-dialog').open, true);
     assert.equal(app.$('#recovery-title').textContent, 'Fixture recovery');
-    assert.match(app.$('#recovery-context').textContent, /fixture-solver.*Alpha <KEM>.*Stage 3.*version 7/);
+    assert.match(app.$('#recovery-context').textContent, /fixture-solver.*Alpha <KEM>.*Level 3.*version 7/);
     const content = app.$('#recovery-content').textContent;
     assert.match(content, /Time to submit12(?:\.0)?s from issue to receipt/);
     assert.match(content, /Reported attack time2\.00s/);
@@ -660,7 +660,7 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     const app = await createApp({schemes, hash: route(schemes[0], 'alpha-4')});
     assertLeaderboardState(app, 'Unsolved');
     assert.equal(app.$('#tier-record').getAttribute('data-state'), 'unsolved');
-    assert.match(app.$('.tier-record-invitation').textContent, /Stage 4/);
+    assert.match(app.$('.tier-record-invitation').textContent, /Level 4/);
     assert.equal(app.$('#tier-record-notes').hidden, true);
     app.$('.tier-record-challenge').click(); await flush();
     assert.match(app.location.hash, /profile=alpha-4.*view=challenge/);
@@ -694,15 +694,15 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     assertLeaderboardState(app, 'Broken by', true);
     const board = app.$('#leaderboard-content');
     assert.equal(board.querySelectorAll('.tier-winner').length, 1);
-    assert.deepEqual(board.querySelectorAll('.leaderboard-credit').map(credit => credit.textContent), ['Via Stage 36']);
+    assert.deepEqual(board.querySelectorAll('.leaderboard-credit').map(credit => credit.textContent), ['Via Level 36']);
     assert.match(app.$('#leaderboard-scope').textContent, /recovery at this level or higher/);
     assert.match(app.$('#leaderboard-scope').textContent, /version 6/);
-    assert.match(app.$('#leaderboard-footnote').textContent, /Via Stage.*recovery at a higher level.*actual instance/);
+    assert.match(app.$('#leaderboard-footnote').textContent, /Via Level.*recovery at a higher level.*actual instance/);
     assert.equal(app.requests.filter(request => request.url.pathname === '/api/leaderboard').at(-1).url.searchParams.get('profile_id'), 'alpha-20');
     board.querySelector('.tier-record-result').click(); await flush();
     assert.equal(app.$('#recovery-dialog').open, true);
-    assert.match(app.$('#recovery-context').textContent, /larger-size-solver.*Alpha <KEM>.*Stage 36.*version 6/);
-    assert.doesNotMatch(app.$('#recovery-context').textContent, /Stage 20|version 7/);
+    assert.match(app.$('#recovery-context').textContent, /larger-size-solver.*Alpha <KEM>.*Level 36.*version 6/);
+    assert.doesNotMatch(app.$('#recovery-context').textContent, /Level 20|version 7/);
     assert.match(app.$('#recovery-content').textContent, /Instructions for the size-36 instance/);
     assert.match(app.$('#recovery-content').textContent, /Time to submit12(?:\.0)?s from issue to receipt/);
     assert.match(app.$('#recovery-content').textContent, /Original compute report/);
@@ -713,7 +713,7 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     assert.equal(board.querySelectorAll('.tier-winner').length, 1);
     assert.equal(board.querySelectorAll('.leaderboard-credit').length, 0);
     board.querySelector('.tier-record-result').click(); await flush();
-    assert.match(app.$('#recovery-context').textContent, /Stage 36.*version 6/);
+    assert.match(app.$('#recovery-context').textContent, /Level 36.*version 6/);
     assert.equal(app.requests.some(request => request.options.method === 'POST'), false);
   });
   await test('leaderboard headings reflect successful results for the selected size, with notes only below populated results', async () => {
@@ -1115,7 +1115,7 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     assert.equal(app.$('#overview-workspace').hidden, false);
     assert.equal(app.$('#overview-construction').open, true);
     assert.equal(app.document.querySelector('#overview-implementation'), null);
-    assert.match(app.$('#overview-stage-label').textContent, /Stage 4/);
+    assert.match(app.$('#overview-stage-label').textContent, /Level 4/);
     assert.equal(app.location.hash, '#scheme/fixture-alpha/7?profile=alpha-4&section=how-it-works');
     assert.equal(app.document.querySelector('#tab-protocol'), null);
     assert.equal(app.document.querySelector('#panel-protocol'), null);
@@ -1230,7 +1230,7 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     assert.equal(app.$('#recovery-dialog').open, false);
     app.$('#person-content').querySelector('.history-item').click(); await flush();
     assert.equal(app.$('#recovery-dialog').open, true);
-    assert.match(app.$('#recovery-context').textContent, /Stage 3.*version 6/);
+    assert.match(app.$('#recovery-context').textContent, /Level 3.*version 6/);
     assert.match(app.$('#recovery-content').textContent, /Archived instructions/);
     assert.equal(app.$('#person-workspace').hidden, false);
     app.$('#recovery-dialog').close();
@@ -1317,7 +1317,7 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     const app = await createApp({schemes: [revised], hash: route(revised, 'research-8', 'leaderboard')});
     assertSelectedTier(app, 8);
     assert.equal(app.$('#profile-select').max, '8');
-    assert.equal(app.$('#profile-label').textContent, 'Stage');
+    assert.equal(app.$('#profile-label').textContent, 'Level');
     assert.equal(app.$('#size-range').textContent, '8 of 8');
     assert.equal(vm.runInContext('selectedScheme().ladder_design.progression',app.sandbox), 'Eight distinct dimension settings.');
     await app.navigate(route(archived, 'research-50', 'leaderboard'));
@@ -1346,7 +1346,7 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     assert.equal(activeSizeButton(app), undefined, 'An intermediate configuration is not aliased to a default level');
     assert.equal(app.$('#profile-select').min, '1');
     assert.equal(app.$('#profile-select').max, '3');
-    assert.match(app.$('#profile-note').textContent, /Between Stages 2 and 3.*dimension 60/);
+    assert.match(app.$('#profile-note').textContent, /Between Levels 2 and 3.*dimension 60/);
     const extra = app.$('#intermediate-configurations');
     assert.equal(extra.hidden, false);assert.equal(extra.open, false);
     assert.equal(extra.querySelector('summary').textContent, 'Intermediate configurations (2)');
@@ -1356,7 +1356,7 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     assert.match(app.$('.tier-record-challenge').textContent, /Take on this configuration/);
     assert.equal(app.requests.find(request => request.url.pathname === '/api/leaderboard').url.searchParams.get('profile_id'), 'alpha-60');
     const instructions = app.sandbox.agentInstructions({id: 'exact-instance', ends_at: 100, public: {scheme_id: curated.id}});
-    assert.match(instructions, /--profile-id 'alpha-60'/);assert.doesNotMatch(instructions, /--stage null|Stage 60/);
+    assert.match(instructions, /--profile-id 'alpha-60'/);assert.doesNotMatch(instructions, /--stage null|Level 60/);
     app.$('#previous-size').click();await flush();
     assert.match(app.location.hash, /profile=alpha-36/);assertSelectedTier(app, 2);
     await app.navigate(route(curated, 'alpha-60'));

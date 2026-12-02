@@ -98,9 +98,10 @@ Content-free identity, number reservation and retry receipts remain, so note
 numbers never change targets and old retries/imports cannot resurrect a draft.
 The receipt must say deleted:true and permanent:true. This does not erase other
 people's authored quotations, downloaded exports or retained backups. Notes
-with actual publication decisions, scheme submissions or research-request evidence
-cannot be deleted. Pending requests are cancelled atomically before erasure;
-author-cancelled requests alone do not prevent deletion. Required content-free
+with a currently shared revision must first be retracted. Private notes, including
+changes-requested notes and notes with review history, can be deleted. Submitted
+review records remain historical; deleted sources cannot receive new reviews.
+Pending requests are cancelled atomically before erasure. Required content-free
 revision shells, request hashes and screening usage records remain; model findings
 are erased. Existing publication/citation integrity is preserved.
 
@@ -186,10 +187,11 @@ All saves/imports start private; import never submits a publication request.
 Publication is a separate, explicit action and is not scientific admission.
 
 Read notebook publication-policy before requesting publication. The local
-implementation defaults to disabled and has not enabled live automated screening.
+development default is disabled; deployments may enable automated screening.
 The actual server notice is authoritative: disabled uses human publication review;
 shadow checks externally but never auto-publishes; automatic publishes the exact
-revision on a valid pass, with other results available for human attention.
+revision on a valid pass. Content findings return the revision for author changes;
+service failures remain private and offer a bounded retry where available.
 This screen concerns concrete abuse/privacy risks, not mathematical merit.
 
 When screening_required is true, inspect the processor/retention notice and use
@@ -455,13 +457,16 @@ Proposing a scheme
 On the website, use Research notebook → New note and attach a scheme specification,
 or open /#notebook?compose=proposal. Prepare with an agent and Copy prompt start
 a local drafting workflow.
-The proposal workspace's Manual tools still offer the annotated
-template, schema and browser upload. You can also ask a connected agent directly:
+The note editor offers the annotated template, schema and Attach specification.
+The legacy specification upload remains available for existing revision workflows. You can also ask a connected agent directly:
 "Prepare a Crucible proposal for this KEM" and describe the construction.
 
   python3 crucible_cli.py proposal init --path my-kem-proposal
   python3 crucible_cli.py proposal validate --path my-kem-proposal --json
-  python3 crucible_cli.py proposal submit --path my-kem-proposal --json
+  python3 crucible_cli.py login --notebook --no-browser
+  python3 crucible_cli.py notebook publication-policy --json
+  # After explicit consent to that notice:
+  python3 crucible_cli.py proposal submit --path my-kem-proposal --screening-policy-id POLICY_ID --json
 
 init creates a fresh local workspace with specification.json, the server's schema
 and drafting instructions. Fill in the specification using the annotated template.
@@ -512,7 +517,10 @@ The CLI retries these read/format requests once with its configured same-origin
 credential only when the server requires authentication. It saves proposal-guide.txt
 alongside the template and schema. Validation sends the specification to the
 configured server for checking.
-submit is the explicit authenticated write, returning a private proposal link.
+submit requests publication and human scheme review together. Its exact source
+note becomes available to reviewers immediately and to participants after the
+publication check passes. It requires proposals:write and notebook:publish;
+when screening is enabled, supply the explicitly consented screening-policy ID.
 No GitHub repository, PR or code execution is needed. The submission identifies
 implementation artifacts through the specification; it does not upload or run
 the local project. A source link is inert evidence, not an execution request.
@@ -526,7 +534,7 @@ recovers the original receipt instead of creating another proposal.
   python3 crucible_cli.py proposal show PROPOSAL_ID --json
   python3 crucible_cli.py proposal revise PROPOSAL_ID --path my-kem-revision
   python3 crucible_cli.py proposal validate --path my-kem-revision --json
-  python3 crucible_cli.py proposal submit --path my-kem-revision --json
+  python3 crucible_cli.py proposal submit --path my-kem-revision --screening-policy-id POLICY_ID --json
 
 show returns status and reviewer feedback. revise starts a fresh workspace from
 the owned proposal's exact current revision, preserving its ID and content hash.
@@ -700,7 +708,8 @@ Use notebook publication-policy, then notebook request-publication (or the human
 Publish action) to request publication of an exact saved revision under the
 current notice. Disabled mode uses a configured reviewer; explicitly enabled
 automatic screening can publish a valid pass with recorded automated provenance.
-Flags/failures remain available for human review. Neither path validates the
+In automatic mode, content flags return feedback to the author; they do not enter
+human publication review. Screening errors need a retry or operator repair. Neither path validates the
 science or executes proposed changes. During private beta, publication does not
 expose the note to the internet. Editing preserves old revisions; publication
 approval never silently follows an edit.

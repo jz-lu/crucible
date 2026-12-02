@@ -39,7 +39,7 @@ let passed=0;async function test(name,run){await run();passed++;console.log('PAS
  await test('My activity returns immediately but still revalidate before showing changed results',async()=>{
   const late=deferred();let slow=false;const app=await boot(url=>url.pathname==='/api/me/submissions'&&slow?late.promise:undefined);
   await app.navigate('#activity');await app.navigate('#about');slow=true;await app.navigate('#activity');
-  const refresh=app.sandbox.showActivity();assert.match(app.$('#history-content').textContent,/Fixture \(Stage 4\)/);assert.equal(app.$('#history-content').querySelectorAll('.activity-item').length,1);
+  const refresh=app.sandbox.showActivity();assert.match(app.$('#history-content').textContent,/Fixture \(Level 4\)/);assert.equal(app.$('#history-content').querySelectorAll('.activity-item').length,1);
   late.resolve(app.envelope({submissions:[]}));await refresh;assert.match(app.$('#history-content').textContent,/No submissions yet/);
  });
  await test('a previously read recovery record survives a same-stage revisit while its GET is pending',async()=>{

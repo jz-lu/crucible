@@ -10,6 +10,7 @@ import hashlib
 import hmac
 import re
 import secrets
+from typing import Literal
 from urllib.parse import quote
 from uuid import uuid4
 
@@ -175,8 +176,14 @@ def authorize(header, method, path, session, settings, clock, *, mutation=False)
     if token is None or token.revoked_at is not None or token.expires_at <= clock():
         raise HTTPException(401, "Invalid or expired agent credential.")
     accepted_scopes = scope if isinstance(scope, tuple) else (scope,)
-    if not isinstance(token.scopes, list) or not any(value in token.scopes for value in accepted_scopes):
-        raise HTTPException(403, "This agent credential does not allow that action.")
+    publishes_proposal = method == "POST" and (path == "/api/protocol/proposals" or re.fullmatch(
+        rf"/api/protocol/proposals/{_UUID}/revisions", path))
+    def allowed():
+        return (isinstance(token.scopes, list) and any(value in token.scopes for value in accepted_scopes)
+                and (not publishes_proposal or "notebook:publish" in token.scopes))
+    if not allowed():
+        raise HTTPException(403, "This agent credential does not allow that action." +
+                (" Scheme submission also requires notebook:publish; reconnect with publication permission." if publishes_proposal else ""))
     user = session.get(User, token.user_id)
     beta_access.require_access(session, settings, user, clock(), mutation=mutation)
     if mutation:
@@ -185,8 +192,9 @@ def authorize(header, method, path, session, settings, clock, *, mutation=False)
         token = session.scalar(query.with_for_update().execution_options(populate_existing=True))
         if token is None or token.revoked_at is not None or token.expires_at <= clock():
             raise HTTPException(401, "Invalid or expired agent credential.")
-        if not isinstance(token.scopes, list) or not any(value in token.scopes for value in accepted_scopes):
-            raise HTTPException(403, "This agent credential does not allow that action.")
+        if not allowed():
+            raise HTTPException(403, "This agent credential does not allow that action." +
+                (" Scheme submission also requires notebook:publish; reconnect with publication permission." if publishes_proposal else ""))
     return token
 
 
@@ -356,12 +364,17 @@ def register_routes(app, db, settings, clock, user_for, throttle):
             return {"connection": _connection_data(connection, now)}
 
     @app.get("/api/agent/tokens")
-    def tokens(request: Request, limit: int = Query(100, ge=1, le=100), offset: int = Query(0, ge=0)):
+    def tokens(request: Request, limit: int = Query(100, ge=1, le=100), offset: int = Query(0, ge=0),
+               status: Literal['all', 'active'] = 'all'):
         with db.transaction() as session:
             user = user_for(request, session)
             now = clock()
-            active_first = case((and_(MachineToken.revoked_at.is_(None), MachineToken.expires_at > now), 0), else_=1)
-            rows = session.scalars(select(MachineToken).where(MachineToken.user_id == user.id)
+            active = and_(MachineToken.revoked_at.is_(None), MachineToken.expires_at > now)
+            active_first = case((active, 0), else_=1)
+            query = select(MachineToken).where(MachineToken.user_id == user.id)
+            if status == 'active':
+                query = query.where(active)
+            rows = session.scalars(query
                                    .order_by(active_first, MachineToken.created_at.desc(), MachineToken.id)
                                    .offset(offset).limit(limit+1)).all()
             return {"tokens": [_token_data(token, now) for token in rows[:limit]],

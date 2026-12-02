@@ -197,7 +197,7 @@
     },
     "crucible/proposal_implementation.py": {
       "previous_sha256": null,
-      "sha256": "103d9cfc5e05b0b211f54c4722eb946c7eeee884b29d34909b8b670da5634f8f"
+      "sha256": "d9226f45d9da58e89d4ec40f375dae006e32434b20c1ba65ea73e40073491c8b"
     },
     "crucible/protocol_specs.py": {
       "previous_sha256": "ef1a4d0b3bb31be241598f6e4630ed0fb695d5b9b5b2f0c1c1093bafddf187bd",
@@ -205,7 +205,7 @@
     },
     "crucible/publication_screening.py": {
       "previous_sha256": "48deed9e6a6fd9fdc0a1b41eefe0cea33ac803fbc7a9f146f4a314c840210496",
-      "sha256": "56b6654e78be6e3063ba0f3b32bb75de2a317fbb3127499176956e5f70fc525c"
+      "sha256": "7b7f86c6bdf53c3602847c3a61317a148a84a484580629f29208726631000bd0"
     },
     "crucible/publication_screening_adoption.py": {
       "previous_sha256": "35d6ab53c393840ce0563e45a8ffeab87115873e9b583390ca744f1abba79756",
@@ -449,19 +449,19 @@
     },
     "web/app.js": {
       "previous_sha256": "92dc9e27a73c16097cf0aaacb593b3390c442079d7d834c8d85b0cdc5b97f504",
-      "sha256": "b8519592b8d8395e3aba687e767be6376feaa772fa52fc9a4225669f1600dead"
+      "sha256": "ad7d3a83334e0b5f29080e9b6f5411044665bc6f37e649e8d26d345e47751027"
     },
     "web/index.html": {
       "previous_sha256": "5f0b7dc5a50d6c286283067fc1433d76c60e1f16e317cc870183b7373c205730",
-      "sha256": "46940d2e175002e5fd65cf2093a61e21467d15af2fa7bc96ebded99de3623c4d"
-    },
-    "web/styles.css": {
-      "previous_sha256": "b2ca40e8646c8182a8c9e0f72be0c41c807636fe96c85788a9d2603f67a3dba0",
-      "sha256": "0d684e2f883d46f96c58062012bcf9b4d6cadba3197a9d0212b7ccb7fae1e22b"
+      "sha256": "7514424d1956e036ee328949c0d3977d2bc3954218945591cb7f8954b3af3b32"
     },
     "web/notebook/notebook.js": {
       "previous_sha256": "1e887d616d687e8210d9ce7a7cfad32be99ecb837c189821473b014b7adb508f",
-      "sha256": "74a258518054194c71191e8f18ee08420442d27285c38d00ed1e98c386a7d324"
+      "sha256": "307c34498451a4b5a85570758a5ddac03c60b78b2d140a5b35bc0edac2dd3b87"
+    },
+    "web/styles.css": {
+      "previous_sha256": "b2ca40e8646c8182a8c9e0f72be0c41c807636fe96c85788a9d2603f67a3dba0",
+      "sha256": "52d0c419fc57e7b036bee75faa92c401f6d98ca5ebb953d91970d40613b66ce9"
     }
   }
 }

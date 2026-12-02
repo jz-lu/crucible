@@ -45,7 +45,7 @@
   function mount(host, {api, navigate, current = () => true, canWarm = () => true, settleScroll = () => {}, reviewOnly = false, client: suppliedClient}) {
     const client = suppliedClient || window.CrucibleBountyAPI.createClient(api, current);
     let active = false, destroyed = false, request = 0, state = {}, policy = null, allowance = null, selected = null, signature = '';
-    let nextFocus = null, pageTimer = null, action = null, pickerNumber = 0;
+    let nextFocus = null, pageTimer = null, action = null, pickerNumber = 0, admissionAfterSave = null;
     let boostContext = null, boostEpoch = 0, boostBackdrop = null;
     const drafts = new Map(), pendingWrites = new Map(), completedWrites = new Map();
     const owns = () => !destroyed && current();
@@ -366,7 +366,7 @@
       }
       return wrap;
     }
-    function formActions(form, key, label, run) {
+    function formActions(form, key, label, run, {draftAction = false} = {}) {
       if (completedWrites.has(key)) {
         const receipt = completedWrites.get(key);
         for (const input of form.querySelectorAll('input, textarea, select, [data-source-control]')) input.disabled = true;
@@ -377,15 +377,21 @@
       }
       const controls = el('div', 'nb-form-actions'), error = el('p', 'bty-error'); error.setAttribute('role', 'alert');
       const save = el('button', 'nb-button nb-primary', pendingWrites.has(key) ? 'Retry the same request' : label); save.type = 'submit';
-      controls.append(save); form.append(error, controls);
+      controls.append(save);
+      if (draftAction) {
+        const draft = el('button', 'nb-button', 'Save private draft'); draft.type = 'submit'; draft.value = 'draft';
+        draft.disabled = pendingWrites.has(key); controls.append(draft);
+      }
+      form.append(error, controls);
       form.addEventListener('submit', async event => {
         event.preventDefault(); if (!present() || save.disabled) return;
-        save.disabled = true; error.textContent = '';
+        for (const control of controls.querySelectorAll('button')) control.disabled = true;
+        error.textContent = '';
         for (const input of form.querySelectorAll('input, textarea, select, [data-source-control]')) input.disabled = true;
-        try { await run(error); }
+        try { await run(error, event.submitter?.value); }
         catch (failure) { if (present() && !failure.retired) error.textContent = failure.message || 'This request could not be completed.'; }
         finally {
-          if (present() && save.isConnected) { save.disabled = false; save.textContent = pendingWrites.has(key) ? 'Retry the same request' : label; for (const input of form.querySelectorAll('input, textarea, select, [data-source-control]')) input.disabled = pendingWrites.has(key); }
+          if (present() && save.isConnected) { for (const control of controls.querySelectorAll('button')) control.disabled = control.value === 'draft' && pendingWrites.has(key); save.textContent = pendingWrites.has(key) ? 'Retry the same request' : label; for (const input of form.querySelectorAll('input, textarea, select, [data-source-control]')) input.disabled = pendingWrites.has(key); }
         }
       });
     }
@@ -452,13 +458,17 @@
       attachForm(form, {title: fields.title, summary: fields.summary, completion: fields.completion, verification: fields.verification}, draft, key);
       form.append(sourceNotePicker(form, draft, key));
       attachForm(form, {work: fields.work, tags: fields.tags}, draft, key);
-      form.append(el('p', 'bty-form-hint', 'Saving a private draft uses no allowance; requesting admission is a separate step.'));
-      formActions(form, key, 'Save private draft', async () => {
+      form.append(el('p', 'bty-form-hint', 'Continue to review your proposal and confirm its bounty allowance before submitting. You can also save a private draft for later.'));
+      formActions(form, key, 'Continue to review', async (_error, choice) => {
+        if (!pendingWrites.has(key)) draft.reviewAfterSave = choice !== 'draft';
         await mutate(key, () => {
           const v = draft.values;
           return {...(task ? {expected_version: draft.baseVersion} : {}), terms: {title: v.title.trim(), summary: v.summary.trim(), background_tags: [...(v.work ? [v.work] : []), ...v.tags.split(',').map(t => t.trim()).filter(Boolean)], scope: Number(v.scope), completion_criteria: v.completion.trim(), verification_plan: v.verification.trim(), source_notes: v.sources.map(({note_id, revision, content_sha256}) => ({note_id, revision, content_sha256}))}};
-        }, body => task ? client.revise(task.id, body) : client.create(body), result => { drafts.delete(key); saved(result, 'Private bounty draft saved.'); });
-      });
+        }, body => task ? client.revise(task.id, body) : client.create(body), result => {
+          admissionAfterSave = draft.reviewAfterSave && result.bounty.capabilities.request_admission ? result.bounty.id : null;
+          drafts.delete(key); saved(result, admissionAfterSave ? 'Review the allowance and submit your bounty proposal.' : 'Private bounty draft saved.');
+        });
+      }, {draftAction:true});
       composer.append(form); focusAfter();
     }
     function exactContext(task) { return {expected_version: task.version, terms_sha256: task.terms_sha256}; }
@@ -713,7 +723,10 @@
         const result = await client.detail(id, {refresh: reviewOnly || state.compose});
         if (!present() || token !== request || state.id !== id) return;
         if (state.compose && result.bounty.capabilities.edit) { selected = result.bounty; policy = result.policy || policy; proposalForm(selected); }
-        else paintDetail(result);
+        else {
+          paintDetail(result);
+          if (admissionAfterSave === id) { admissionAfterSave = null; await beginAction('admission'); }
+        }
       } catch (error) { if (present() && token === request) errorView(state.compose ? composer : reader, error, () => { signature = ''; void loadDetail(); }, cached); }
     }
     async function show(params) {

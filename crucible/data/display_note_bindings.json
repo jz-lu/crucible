@@ -117,11 +117,11 @@
   "proposal_guide": {
     "note": {
       "id": "curated:proposal-advice",
-      "revision": 9,
-      "content_sha256": "8c2ea6ba441045676fe31981cb632c9037a57f63dac79eac2443ba758f2c89aa",
-      "url": "#notebook?note=curated%3Aproposal-advice&revision=9&sha256=8c2ea6ba441045676fe31981cb632c9037a57f63dac79eac2443ba758f2c89aa"
+      "revision": 11,
+      "content_sha256": "089373b2ea7113f13538bcfcdc1426f33799ed1bd0b18bcaa3bd36b8ae4e6f61",
+      "url": "#notebook?note=curated%3Aproposal-advice&revision=11&sha256=089373b2ea7113f13538bcfcdc1426f33799ed1bd0b18bcaa3bd36b8ae4e6f61"
     },
-    "evidence_sha256": "1810c55c7d211c5cc364341589a5375903ee7de41f4d990d76326eac1ab19af7",
-    "snapshot_file": "1810c55c7d211c5cc364341589a5375903ee7de41f4d990d76326eac1ab19af7.json"
+    "evidence_sha256": "cee95ffd147bc3d8f0d77eb702b3c29f8ff769761190b833f0570d27d1172881",
+    "snapshot_file": "cee95ffd147bc3d8f0d77eb702b3c29f8ff769761190b833f0570d27d1172881.json"
   }
 }

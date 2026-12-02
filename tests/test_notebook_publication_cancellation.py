@@ -56,23 +56,23 @@ def test_cancel_requires_ownership_csrf_and_publish_scope(system):
 
 
 @pytest.mark.parametrize('decision', ['approved', 'changes_requested'])
-def test_real_review_decisions_cannot_be_retracted_or_deleted(system, decision):
+def test_real_decisions_cannot_be_cancelled_but_private_notes_can_be_deleted(system, decision):
     _, owner, reviewer, *_ = system
     note = create(owner)
     request_publication(owner, note)
     assert reviewer.post('/api/notebook/notes/' + note['id'] + '/publication-reviews',
         publication_body(note, decision=decision, reason='Review evidence.')).status_code == 200
     assert cancel(owner, note).status_code == 409
-    assert delete(owner, note).status_code == 409
+    assert delete(owner, note).status_code == (409 if decision == 'approved' else 200)
 
 
-def test_pending_deletion_erases_content_but_preserves_content_free_commitments(screened):
+def test_returned_note_deletion_erases_content_but_preserves_content_free_commitments(screened):
     owner = screened.owner
     note = create(owner, content(title='ERASE_TITLE', body='ERASE_BODY'))
     assert request(owner, note).status_code == 200
     configure(screened)
     # A completed flag can contain excerpts; it is not a scientific or human review.
-    assert run(screened, SyntheticProvider(flagged=True))['status'] == 'human_review'
+    assert run(screened, SyntheticProvider(flagged=True))['status'] == 'changes_requested'
     with screened.app.state.db.transaction(write=True) as session:
         attempt = session.scalar(select(ScreeningAttempt))
         assert attempt.result is not None
@@ -98,7 +98,7 @@ def test_pending_deletion_erases_content_but_preserves_content_free_commitments(
         assert revisions[0].content == {} and revisions[0].source_revision is None
         assert revisions[0].content_sha256 == note['content_sha256']
         pub = session.scalar(select(notebook.NotebookPublication))
-        assert pub.decision == 'cancelled' and pub.reason is None
+        assert pub.decision == 'changes_requested' and pub.reason is None
         attempt = session.scalar(select(ScreeningAttempt))
         assert attempt.result is None and attempt.charged_micro_usd > 0
         assert attempt.result_sha256 == result_commitment

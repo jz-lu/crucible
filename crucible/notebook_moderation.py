@@ -59,7 +59,11 @@ def audit_data(record):
 
 def packet_is_withheld(session, record, user, settings):
     """Frozen copies retain their hashes but cannot bypass a source withdrawal."""
-    from . import notebook, protocol_proposals, notebook_visibility
+    from . import notebook, protocol_proposals, notebook_visibility, notebook_trash
+    # Deleting a source must not make its frozen copy a second readable note,
+    # including for its author or a reviewer. Historical packet hashes remain.
+    if notebook_trash.sources_deleted(session, [source['note_id'] for source in record.sources]):
+        return True
     if protocol_proposals.is_reviewer(settings, user):
         return False
     refs = [(source["note_id"], source["revision"], source["content_sha256"])

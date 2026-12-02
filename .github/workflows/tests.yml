@@ -123,7 +123,7 @@ jobs:
   frontend-checks:
     name: Standalone frontend regressions
     runs-on: ubuntu-24.04
-    # The complete sequential gate can exceed ten minutes on shared runners.
+    # Isolate every file in a process; two workers keep the full gate bounded.
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
@@ -136,17 +136,7 @@ jobs:
           set -euo pipefail
           shopt -s failglob
           node --version
-          status=0
-          for test in tests/test_*.cjs; do
-            started=$SECONDS
-            if node "$test"; then
-              printf 'PASS %s (%ss)\n' "$test" "$((SECONDS-started))"
-            else
-              status=$?
-              printf 'FAIL %s (%ss)\n' "$test" "$((SECONDS-started))"
-            fi
-          done
-          exit "$status"
+          node --test --test-concurrency=2 tests/test_*.cjs
   critical-workflows:
     name: Critical research and account workflows
     runs-on: ubuntu-latest
@@ -168,7 +158,7 @@ jobs:
       - name: Verify immutable launch content against its retained source
         run: |
           python -B scripts/check_retained_note_history.py
-          python -B scripts/package_research_notes.py --bindings docs/release-notes-20261201/input-bindings.json --check
+          python -B scripts/package_research_notes.py --bindings docs/release-notes-20261201/input-bindings.json --include-proposal-guide --check
       - name: State verification boundary
         if: always()
         run: |

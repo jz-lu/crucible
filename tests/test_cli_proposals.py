@@ -95,6 +95,8 @@ def proposal_server(tmp_path):
                 return self.reply({'detail': SECRET + TOKEN}, 403)
             if self.headers.get('Authorization') != 'Bearer ' + state['token']:
                 return self.reply({'detail': SECRET + TOKEN}, 401)
+            if path == '/api/notebook/publication-policy':
+                return self.reply(state.get('publication_policy', {'mode':'disabled','screening_required':False}))
             if path == '/api/me/protocol-proposals':
                 return self.reply({'proposals': list(state['records'].values())})
             if self.command == 'GET' and path.startswith(cli.PROPOSALS + '/'):
@@ -120,6 +122,8 @@ def proposal_server(tmp_path):
                         revision = previous['revision']+1
                     record = {'id': identifier, 'status': 'submitted', 'revision': revision,
                               'created_at': 123456.0, 'content_sha256': content_hash, 'specification': value}
+                    if 'source_note' in state:
+                        record['source_note'] = deepcopy(state['source_note'])
                     state['records'][identifier] = deepcopy(record)
                     state['history'][identifier].append(deepcopy(record))
                     state['retries'][key] = (deepcopy(body), deepcopy(record))
@@ -357,6 +361,40 @@ def test_submit_freezes_canonical_body_and_saves_safe_linked_receipt(proposal_se
     assert len(state['requests']) == before and len(state['records']) == 1
 
 
+def test_source_note_link_survives_saved_receipt_and_offline_retry(proposal_server, capsys):
+    state, _, _ = proposal_server
+    source = {'id': str(uuid4()), 'revision': 3, 'content_sha256': 'c' * 64, 'deleted': False}
+    state['source_note'] = {**source, 'url': 'https://unrelated.invalid/not-the-note',
+                            'content': 'Do not copy note bodies into the receipt.'}
+    root = prepared(proposal_server); capsys.readouterr()
+    assert invoke(proposal_server, 'submit', '--path', root) == 0
+    report = json.loads(capsys.readouterr().out)
+    expected = state['origin'] + '/#notebook?note=' + source['id'] + '&revision=3&sha256=' + source['content_sha256']
+    assert report['note_url'] == expected and report['proposal']['source_note'] == source
+    saved = cli.load_json(root/'proposal-receipt.json')
+    assert saved['note_url'] == expected and saved['proposal']['source_note'] == source
+    pending = cli.load_json(root/'.crucible/proposal-submission.json')
+    assert pending['receipt']['source_note'] == source
+    before = len(state['requests'])
+    assert invoke(proposal_server, 'submit', '--path', root) == 0
+    replay = json.loads(capsys.readouterr().out)
+    assert replay['replayed'] and replay['note_url'] == expected
+    assert len(state['requests']) == before and len(state['records']) == 1
+
+
+@pytest.mark.parametrize('field,value', [('revision', True), ('content_sha256', 'unverified')])
+def test_invalid_source_pin_preserves_frozen_request_for_recovery(proposal_server, capsys, field, value):
+    state, _, _ = proposal_server
+    state['source_note'] = {'id': str(uuid4()), 'revision': 1, 'content_sha256': 'c' * 64, field: value}
+    root = prepared(proposal_server); capsys.readouterr()
+    assert invoke(proposal_server, 'submit', '--path', root) == 1
+    capsys.readouterr()
+    pending = cli.load_json(root/'.crucible/proposal-submission.json')
+    assert pending['payload']['idempotency_key'] and 'receipt' not in pending
+    assert not (root/'proposal-receipt.json').exists()
+    assert len(state['records']) == 1
+
+
 def test_lost_committed_response_reuses_identical_frozen_request(proposal_server, capsys):
     state, _, _ = proposal_server
     root = prepared(proposal_server); state['disconnect_once'] = True; capsys.readouterr()
@@ -456,8 +494,8 @@ def test_old_permissions_have_actionable_reconnect_error_without_echoing_server_
     root=prepared(proposal_server);state['forbidden']=True;capsys.readouterr()
     assert invoke(proposal_server,'submit','--path',root)==1
     error=capsys.readouterr().out
-    assert 'login again' in error and SECRET not in error and TOKEN not in error
-    assert (root/'.crucible/proposal-submission.json').exists()
+    assert 'login --notebook' in error and SECRET not in error and TOKEN not in error
+    assert not (root/'.crucible/proposal-submission.json').exists()  # No consent: no mutation frozen.
     assert not state['records']
 
 
@@ -495,3 +533,21 @@ def test_large_valid_document_is_saved_without_expanding_past_local_limit(tmp_pa
     assert len(cli.encode(value))<cli.MAX_SPECIFICATION
     cli.save_specification(path,value)
     assert cli.load_json(path,cli.MAX_SPECIFICATION)==value
+
+
+def test_proposal_publication_requires_consent_and_freezes_it_across_lost_replies(proposal_server, capsys):
+    state, _, root = proposal_server
+    prepared(proposal_server)
+    policy = 'a' * 64
+    state['publication_policy'] = {'mode':'automatic','screening_required':True,'policy_id':policy}
+    assert invoke(proposal_server, 'submit', '--path', root) == 1
+    assert state['writes'] == []
+    assert not (root / '.crucible' / 'proposal-submission.json').exists()
+    capsys.readouterr()
+    state['disconnect_once'] = True
+    assert invoke(proposal_server, 'submit', '--path', root, '--screening-policy-id', policy) == 1
+    first = deepcopy(state['writes'][-1])
+    assert first['screening_consent'] is True and first['screening_policy_id'] == policy
+    assert invoke(proposal_server, 'submit', '--path', root) == 0
+    assert state['writes'][-1] == first
+    assert len(state['records']) == 1

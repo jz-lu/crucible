@@ -11,7 +11,9 @@ from test_notebook import (system, content, create, revise, revision_body,
 from test_notebook_agents import agent
 from test_notebook_graph import graph, reference
 from test_proposal_notes import scheme_content, submit as submit_scheme
-from test_research_reviews import submit as submit_research, request_body
+from test_research_reviews import submit as submit_research, request_body, decision
+from test_notebook_visibility import retract
+from test_protocol_proposals import review_body
 
 
 def delete(actor, note, body=None):
@@ -107,13 +109,15 @@ def test_only_owner_with_write_authority_can_permanently_delete(system):
 
 
 @pytest.mark.parametrize('history', ['approved', 'changes_requested', 'scheme', 'research'])
-def test_submitted_evidence_cannot_be_deleted_even_after_new_private_revision(system, history):
-    _, owner, reviewer, *_ = system
+def test_private_reviewed_notes_can_be_deleted_but_shared_revisions_must_be_retracted(system, history):
+    app, owner, reviewer, *_ = system
     note = create(owner, scheme_content() if history == 'scheme' else content())
     if history == 'scheme':
-        assert submit_scheme(owner, note).status_code == 200
+        submitted = submit_scheme(owner, note)
+        assert submitted.status_code == 200
+        record = submitted.json()['proposal']
     elif history == 'research':
-        submit_research(owner, note, purpose='procedure')
+        record = submit_research(owner, note, purpose='procedure')
     else:
         request_publication(owner, note)
         if history == 'approved': approve(reviewer, note)
@@ -121,10 +125,32 @@ def test_submitted_evidence_cannot_be_deleted_even_after_new_private_revision(sy
             assert reviewer.post(f'/api/notebook/notes/{note["id"]}/publication-reviews',
                 publication_body(note, decision='changes_requested', reason='Needs clearer attribution.')).status_code == 200
     revised = revise(owner, note)
-    assert not revised['can_delete']
+    if history == 'approved':
+        assert not revised['can_delete']
+        response = delete(owner, revised)
+        assert response.status_code == 409 and 'published revision' in response.text
+        assert retract(owner, revised).status_code == 200
+        revised = owner.client.get('/api/notebook/notes/' + note['id']).json()['note']
+    assert revised['can_delete']
     response = delete(owner, revised)
-    assert response.status_code == 409 and 'evidence' in response.text
-    assert owner.client.get('/api/notebook/notes/' + note['id']).status_code == 200
+    assert response.status_code == 200, response.text
+    assert response.json()['permanent'] is True
+    assert owner.client.get('/api/notebook/notes/' + note['id']).status_code == 410
+    with app.state.db.transaction() as session:
+        remaining = session.scalars(select(notebook.NotebookRevision).where(
+            notebook.NotebookRevision.note_id == note['id'])).all()
+        assert all(row.content == {} and row.source_revision is None for row in remaining)
+    if history == 'research':
+        route = '/api/notebook/research-requests/' + record['id']
+        for actor in (owner, reviewer):
+            historical = actor.client.get(route).json()['request']
+            assert historical['sources'] == [] and not historical['can_review']
+            assert historical['packet_sha256'] == record['packet_sha256']
+        response = reviewer.post(route + '/assessments', decision(record))
+        assert response.status_code == 409 and 'deleted' in response.text
+    elif history == 'scheme':
+        response = reviewer.post('/api/protocol/proposals/' + record['id'] + '/reviews', review_body(record))
+        assert response.status_code == 409 and 'deleted' in response.text
 
 
 def test_import_archive_target_and_bindings_are_erased_without_harming_other_notes(system):

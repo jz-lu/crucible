@@ -18,7 +18,7 @@ for(const width of [1440,390])test('an account dropdown covers intersecting high
  await expect.poll(()=>page.evaluate(()=>{const target=document.querySelector('#overview-stage-control').getBoundingClientRect(),menu=document.querySelector('#account-menu-panel').getBoundingClientRect();return target.left<menu.right&&target.right>menu.left&&target.top>menu.top&&target.top<menu.bottom;})).toBe(true);
  const before=await card.boundingBox();expect(await page.screenshot({clip})).toEqual(cleanMenu);
  await page.screenshot({path:testInfo.outputPath('Dropdown-above-highlight.png')});
- await page.keyboard.press('Escape');await expect(menu).toBeHidden();await expect(card).not.toHaveClass(/is-minimized/);await expect(card.locator('.orientation-title')).toHaveText('Parameters and stages');
+ await page.keyboard.press('Escape');await expect(menu).toBeHidden();await expect(card).not.toHaveClass(/is-minimized/);await expect(card.locator('.orientation-title')).toHaveText('Parameters and levels');
  const after=await card.boundingBox();expect(Math.abs(after.x-before.x)+Math.abs(after.y-before.y)).toBeLessThan(1);
  await page.keyboard.press('ArrowDown');await expect(page.locator('#history-button')).toBeFocused();await page.keyboard.press('Enter');await expect(page).toHaveURL(/#activity/);
 });

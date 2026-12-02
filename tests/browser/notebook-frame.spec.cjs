@@ -121,7 +121,7 @@ for (const width of [1440, 390]) for (const [view, config] of Object.entries(vie
       await pendingFrameChecks(shell, view);
       sameFrame(await frameGeometry(shell, view, true), initial, 'notebook script pending');
       await expect(workspace.locator('.nb-entry')).toHaveCount(0);
-      await expect(workspace.locator('#landscape svg')).toHaveCount(0);
+      await expect(workspace.locator('#landscape .region-board')).toHaveCount(0);
       await expect(workspace.locator('.nb-timeline-plot svg')).toHaveCount(0);
       await page.screenshot({path: testInfo.outputPath('script-pending.png'), fullPage: true});
 
@@ -131,7 +131,7 @@ for (const width of [1440, 390]) for (const [view, config] of Object.entries(vie
       sameFrame(await frameGeometry(workspace, view, false), initial, 'selected data pending');
       await expect(workspace.locator('.nb-entry')).toHaveCount(0);
       await expect(workspace.locator('.nb-timeline-plot svg')).toHaveCount(0);
-      await expect(workspace.locator('#landscape svg')).toHaveCount(0);
+      await expect(workspace.locator('#landscape .region-board')).toHaveCount(0);
       await noVisibleLoading(workspace);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       if (view === 'map') {
@@ -147,7 +147,7 @@ for (const width of [1440, 390]) for (const [view, config] of Object.entries(vie
       if (view === 'notes') await expect(workspace.locator('#nb-note-list')).toContainText('Alice browser-only private note');
       if (view === 'timeline') await expect(workspace.locator('[data-nb="timeline"] svg')).toBeVisible();
       if (view === 'map') {
-        await expect(workspace.locator('#landscape svg')).toBeVisible();
+        await expect(workspace.locator('#landscape .region-board')).toBeVisible();
         expect(await shadowSurface.evaluate(element => element.isConnected && !element.hidden)).toBe(true);
         expect(await shadowStylesheet.evaluate(element => element.isConnected)).toBe(true);
         expect(requests.filter(request => request.path === '/map/styles.css')).toHaveLength(1);

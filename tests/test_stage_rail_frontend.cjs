@@ -168,7 +168,7 @@ async function test(name, run) {
     const {app,update}=await moduleFixture([1,2,3],4);
     const slider=app.$('#size-slider'), buttons=app.$('#size-options').querySelectorAll('button');
     const hash=app.location.hash;
-    assert.ok(track(app).includes(`#278451 ${point(2,6)}`),'Stages 1–3 end exactly at level 3');
+    assert.ok(track(app).includes(`#278451 ${point(2,6)}`),'Levels 1–3 end exactly at level 3');
     assert.ok(!track(app).includes(point(2.5,6)),'No endpoint at level 3.5');
     assert.doesNotMatch(track(app),/--recovery-thumb/);
     slider.focus();
@@ -215,7 +215,7 @@ async function test(name, run) {
     await update([1,4]);
     assert.match(track(app),/--recovery-thumb: #278451/);
     await update([1,3]);
-    assert.doesNotMatch(track(app),/--recovery-thumb/,'Stage 3 recovery must not color the level 4 preview thumb');
+    assert.doesNotMatch(track(app),/--recovery-thumb/,'Level 3 recovery must not color the level 4 preview thumb');
     assert.equal(slider.value,'3');
     assert.equal(app.document.activeElement,slider);
     assert.equal(app.$('#size-slider-value').textContent,'4');

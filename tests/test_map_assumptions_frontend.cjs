@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const {createApp} = require('./frontend-dom.cjs');
+const {schemeNames,dismissFullNames} = require('../web/map/map-views.js');
 
 async function boot(initial = [{id:'frodokem', version:'current/2'}]) {
   const app = await createApp({schemes:(initial || []).map(release => ({...release, name:release.id,
@@ -26,7 +27,7 @@ async function boot(initial = [{id:'frodokem', version:'current/2'}]) {
   };
   app.window.CRUCIBLE_NOTES = {notes:[]};
   app.window.NoteUI = {el, body:content => el('p', '', content), tag:content => el('span', '', content), noteHref:(id, revision) => 'notes.html#note/' + id + '/' + revision};
-  app.window.LandscapeViews = {render:(_, root, entries, options) => {
+  app.window.LandscapeViews = {schemeNames,dismissFullNames,render:(_, root, entries, options) => {
     for (const entry of entries) {
       const node = el('button', '', entry.name); node.dataset.scheme = entry.id;
       node.addEventListener('click', () => options.select(entry.id)); root.append(node);
@@ -38,6 +39,8 @@ async function boot(initial = [{id:'frodokem', version:'current/2'}]) {
   const add = (tag, id) => {const node=el(tag); node.id=id; root.append(node); return node;};
   add('div','landscape'); add('dialog','mobile-details'); add('div','mobile-inspector');
   add('input','search'); add('p','map-count'); add('p','filter-description');
+  add('button','challenges-only'); add('button','show-connections');
+  add('p','challenge-availability'); add('button','retry-challenges');
   add('h2','mobile-detail-title'); add('button','close-details'); root.append(el('div','workspace'));
   app.document.body.append(root);
   const controller = app.window.CrucibleResearchMap.mount(root, {currentReleases:() => releases});

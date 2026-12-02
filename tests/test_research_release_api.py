@@ -1,4 +1,5 @@
 """Actual packaged RSA/DH evidence in a portable, isolated HTTP fixture."""
+import json
 from pathlib import Path
 from uuid import uuid4
 
@@ -27,7 +28,9 @@ def test_selected_research_and_native_measurements_are_served_privately(tmp_path
             beta_access.set_membership(session, identifier, 'active', 3600600)
         reader = Actor(app, identifier)
         collection = {n['id']: n for n in notebook.curated_collection()}
-        assert len(notebook.curated_collection(include_archived=False)) == 13
+        research = json.loads((root / 'docs/release-notes-20261201/receipt.json').read_text())['featured']
+        assert {note['id'] for note in notebook.curated_collection(include_archived=False)} == {
+            'curated:' + identifier for identifier in [*research, 'proposal-advice']}
         for scheme, version in [('rsa-kem', '5'), ('teaching-dh-kem', '7')]:
             response = reader.client.get('/api/protocol/note-justifications', params={'scheme_id':scheme, 'version':version})
             assert response.status_code == 200, response.text

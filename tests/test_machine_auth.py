@@ -117,6 +117,13 @@ def test_active_tokens_remain_visible_ahead_of_revoked_tokens_with_pagination(cu
     last = browser.client.get("/api/agent/tokens?offset=100").json()
     assert len(last["tokens"]) == 2 and not last["pagination"]["has_more"]
     assert browser.client.get("/api/agent/tokens?limit=101").status_code == 422
+    active = browser.client.get("/api/agent/tokens?status=active&limit=20").json()
+    assert [item['id'] for item in active['tokens']] == [credential['token']['id']]
+    assert not active['pagination']['has_more']
+    with app.state.db.transaction(write=True) as session:
+        session.get(MachineToken, credential['token']['id']).expires_at = clock[0] - 1
+    assert browser.client.get('/api/agent/tokens?status=active').json()['tokens'] == []
+    assert browser.client.get('/api/agent/tokens?status=unknown').status_code == 422
 
 
 def test_agent_can_fetch_solve_and_submit_without_cookies_origin_or_csrf(current_system):

@@ -119,3 +119,28 @@ def test_withdrawn_support_disappears_from_human_totals(system):
     listed = page(reader)['notes'][0]
     assert listed['revision'] == second['revision']
     assert listed['rating']['score'] == 0
+
+
+def test_most_upvoted_counts_people_and_merges_before_pagination(system, curated):
+    _, owner, reviewer, reader, now = system
+    older = publish(owner, reviewer, create(owner, content(title='Older, most upvoted')))
+    vote(agent(reader), older, 1); vote(agent(reviewer), older, 1)
+    now[0] += 100
+    weighted = publish(owner, reviewer, create(owner, content(title='One double vote')))
+    vote(agent(reader), weighted, 2)
+    now[0] += 100
+    newest = publish(owner, reviewer, create(owner, content(title='New without votes')))
+    bundled = agent(reader).get('/api/agent/notes/curated:curated-example-000').json()['note']
+    vote(agent(reader), bundled, 1)
+    all_rows = page(reader, order='upvotes', include_curated=True)['notes']
+    assert all_rows[0]['id'] == older['id']
+    assert [n['rating']['raters'] for n in all_rows] == sorted([n['rating']['raters'] for n in all_rows], reverse=True)
+    assert next(i for i,n in enumerate(all_rows) if n['id']==weighted['id']) < next(i for i,n in enumerate(all_rows) if n['id']==newest['id'])
+    found, cursor = [], None
+    while True:
+        chunk = page(reader, order='upvotes', include_curated=True, limit=1, **({'after':cursor} if cursor else {}))
+        found.extend(n['id'] for n in chunk['notes']); cursor=chunk['next_after']
+        if not cursor: break
+    assert found == [n['id'] for n in all_rows]
+    index = page(reader, order='upvotes', include_curated=True, projection='index')
+    assert [n['id'] for n in index['notes']] == found

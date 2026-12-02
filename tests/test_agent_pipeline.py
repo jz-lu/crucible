@@ -279,7 +279,7 @@ def test_agent_contract_tracks_opt_in_notebook_and_scoped_publication_authority(
     assert "historical grants confer no access" in rule["instruction"]
     assert "Do not forward another author" in rule["instruction"]
     assert "obtain consent" in rule["instruction"]
-    assert "shadow" in rule["instruction"]
+    assert "shadow" in rule["instruction"].lower()
     assert "effectful proposals still need their separate reviews" in rule["instruction"]
 
 

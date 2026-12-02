@@ -41,7 +41,7 @@ for (const width of [1440, 390]) test(`visualizations open from their parent pag
   await expect(page.locator('#nav-challenge')).toHaveAttribute('aria-current', 'page');
   await expect(page.locator('#nav-notebook')).not.toHaveAttribute('aria-current', 'page');
   await expect(notesTitle).toHaveText('Scheme map');
-  await expect(page.locator('#landscape svg')).toBeVisible();
+  await expect(page.locator('#landscape .region-board')).toBeVisible();
   await page.getByRole('button', {name: '← Schemes', exact: true}).click();
   await expect(page).toHaveURL(/#challenge$/); await expect(schemesTitle).toBeVisible();
   await page.goBack(); await expect(notesTitle).toHaveText('Scheme map');

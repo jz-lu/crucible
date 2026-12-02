@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const {createApp,flush}=require('./frontend-dom.cjs');
 const user={id:'member',handle:'alice'};
-const schemes=[{id:'fixture',version:'1',name:'Fixture scheme',participant_count:2,largest_recovered_profile_id:'p2',recovered_profile_ids:['p1','p2'],profiles:[{id:'p1',instance_size:1},{id:'p2',instance_size:2},{id:'p3',instance_size:3}]}];
+const schemes=[{id:'teaching-dh-kem',version:'1',name:'Fixture scheme',participant_count:2,largest_recovered_profile_id:'p2',recovered_profile_ids:['p1','p2'],profiles:[{id:'p1',instance_size:1},{id:'p2',instance_size:2},{id:'p3',instance_size:3}]}];
 const bounties=[{id:'task',title:'Investigate a test construction',status:'open',reward_points:300}];
 const access=status=>({mode:'beta',status,allowed:status==='active'});
 const deferred=()=>{let resolve;const promise=new Promise(r=>{resolve=r;});return{promise,resolve};};
@@ -56,7 +56,7 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
  });
  await test('signed-out visitors see only account entry on every home alias and other site routes',async()=>{
   const app=await boot();
-  for(const hash of ['#home','#','#challenge','#about','#notebook','#bounties','#people','#scheme/fixture/1','#home']){
+  for(const hash of ['#home','#','#challenge','#about','#notebook','#bounties','#people','#scheme/teaching-dh-kem/1','#home']){
    await app.navigate(hash);assert.equal(app.$('#access-workspace').hidden,false);assert.equal(app.$('#home-workspace').hidden,true);
    assert.equal(app.$('.primary-nav').hidden,true);
   }
@@ -113,10 +113,10 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
   assert.equal(app.location.hash,'#challenge');assert.equal(app.$('#catalogue-workspace').hidden,false);
   assert.equal(app.$('#live-guide-title').textContent,'Choose a scheme.');
   app.$('.kem-name').click();await flush();
-  assert.equal(app.location.hash,'#scheme/fixture/1?profile=p1');
+  assert.equal(app.location.hash,'#scheme/teaching-dh-kem/1?profile=p1');
   assert.equal(app.$('#live-guide-title').textContent,'Open the challenge.');
   app.$('#participation-guide').querySelector('.button-primary').click();await flush();
-  assert.equal(app.location.hash,'#challenge/fixture/1?profile=p1&view=challenge');
+  assert.equal(app.location.hash,'#challenge/teaching-dh-kem/1?profile=p1&view=challenge');
   assert.match(app.$('#live-guide-title').textContent,/Get your challenge/);
   assert.equal(app.requests.some(r=>r.options.method==='POST'),false);
   app.sandbox.endLiveGuide();assert.equal(app.$('#participation-guide').hidden,true);
@@ -124,9 +124,9 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
  await test('weekly challenges open directly without a guide, choice dialog or issuance',async()=>{
   const app=await boot({actor:user});app.$('.home-weekly-card').click();await flush();
   assert.equal(app.$('#challenge-start-dialog').open,false);
-  assert.match(app.location.hash,/#challenge\/fixture\/1\?profile=p3/);assert.equal(app.$('#participation-guide').hidden,true);
+  assert.match(app.location.hash,/#challenge\/teaching-dh-kem\/1\?profile=p3/);assert.equal(app.$('#participation-guide').hidden,true);
   assert.equal(app.requests.some(r=>r.options.method==='POST'),false);
-  await app.navigate('#home');app.sandbox.startLiveGuide('challenge',{schemeId:'fixture',schemeVersion:'1',profileId:'p1'});
+  await app.navigate('#home');app.sandbox.startLiveGuide('challenge',{schemeId:'teaching-dh-kem',schemeVersion:'1',profileId:'p1'});
   app.$('.home-weekly-card').click();await flush();
   assert.equal(vm.runInContext('liveGuide',app.sandbox),null);assert.equal(app.$('#challenge-start-dialog').open,false);
  });
@@ -135,19 +135,19 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
   const card=app.$('.home-weekly-card'),track=card.querySelector('.home-stage-track');
   const original=card.href,progress=track.getAttribute('aria-valuenow');
   card.dispatchEvent({type:'keydown',key:'Home'});
-  assert.match(card.href,/profile=p1/);assert.equal(card.querySelector('.weekly-stage-preview').textContent,'Stage 1');
+  assert.match(card.href,/profile=p1/);assert.equal(card.querySelector('.weekly-stage-preview').textContent,'Level 1');
   card.dispatchEvent({type:'keydown',key:'ArrowRight'});assert.match(card.href,/profile=p2/);
   card.dispatchEvent({type:'keydown',key:'End'});assert.match(card.href,/profile=p3/);
   assert.equal(track.getAttribute('aria-valuenow'),progress);
   card.dispatchEvent({type:'blur'});assert.equal(card.href,original);assert.equal(card.querySelector('.weekly-stage-preview').hidden,true);
   card.dispatchEvent({type:'keydown',key:'Home'});card.click();await flush();
-  assert.match(app.location.hash,/#challenge\/fixture\/1\?profile=p1/);
+  assert.match(app.location.hash,/#challenge\/teaching-dh-kem\/1\?profile=p1/);
   assert.equal(app.requests.some(r=>r.options.method==='POST'),false);
  });
  await test('background challenge reads keep the current prompt and action nodes stable',async()=>{
-  const app=await boot({actor:user,hash:'#challenge/fixture/1?profile=p1&view=challenge'});
+  const app=await boot({actor:user,hash:'#challenge/teaching-dh-kem/1?profile=p1&view=challenge'});
   vm.runInContext("state.challenge={id:'owned',profile_id:'p1',shared_secret_bytes:32,status:'open',ends_at:999999999999};state.challengeLoading=false;",app.sandbox);
-  app.sandbox.startLiveGuide('challenge',{schemeId:'fixture',schemeVersion:'1',profileId:'p1',approach:'agent',toolsReady:true,challengeStep:'work'});
+  app.sandbox.startLiveGuide('challenge',{schemeId:'teaching-dh-kem',schemeVersion:'1',profileId:'p1',approach:'agent',toolsReady:true,challengeStep:'work'});
   vm.runInContext('liveGuidePollAt=Number.MAX_SAFE_INTEGER;',app.sandbox);
   const title=app.$('#live-guide-title'),action=app.$('#participation-guide').querySelector('.guide-next');
   assert.equal(title.textContent,'Waiting for your result.');
@@ -175,21 +175,21 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
   assert.equal(vm.runInContext('liveGuide.kind',app.sandbox),'note');
   assert.equal(app.requests.some(r=>r.options.method==='POST'),false);
  });
- await test('weekly points use live policy and progress separates personal and community records',async()=>{
-  const scoring={policy_id:'fixture-policy',record_advance_points:137,enrolled_releases:[{id:'fixture',version:'1'}]};
-  const app=await boot({actor:user,hook:(url,options,envelope)=>url.pathname==='/api/schemes'?envelope({schemes:[{...schemes[0],recovered_profile_ids:['p1'],largest_recovered_profile_id:'p1'}],recovery_scoring:scoring}):undefined});
+ await test('weekly points describe the live challenge reward even when the viewer is a reviewer',async()=>{
+  const scoring={policy_id:'fixture-policy',record_advance_points:137,enrolled_releases:[{id:'teaching-dh-kem',version:'1'}]};
+  const app=await boot({actor:user,hook:(url,options,envelope)=>url.pathname==='/api/schemes'?envelope({schemes:[{...schemes[0],recovered_profile_ids:['p1'],largest_recovered_profile_id:'p1'}],recovery_scoring:scoring}):url.pathname==='/api/people/alice'?envelope({person:{handle:'alice',score_status:'reviewer',records:[]}}):undefined});
   assert.equal(app.$('.home-weekly-points').querySelector('strong').textContent,'137');
   assert.equal(app.$('.home-stage-track').getAttribute('aria-valuenow'),'0');assert.equal(app.$('.home-stage-track').getAttribute('aria-valuemax'),'3');
-  assert.match(app.$('.home-stage-labels').textContent,/Your best: no solves yet/);assert.match(app.$('.home-stage-labels').textContent,/Record: Stage 1/);assert.match(app.$('.home-weekly-card').href,/profile=p2/);
+  assert.match(app.$('.home-stage-labels').textContent,/Your best: no solves yet/);assert.match(app.$('.home-stage-labels').textContent,/Record: Level 1/);assert.match(app.$('.home-weekly-card').href,/profile=p2/);
   app.$('.home-weekly-card').click();await flush();assert.equal(app.$('#challenge-start-dialog').open,false);
-  app.$('#challenge-start-guided').click();await flush();assert.match(app.location.hash,/#challenge\/fixture\/1\?profile=p2/);
+  app.$('#challenge-start-guided').click();await flush();assert.match(app.location.hash,/#challenge\/teaching-dh-kem\/1\?profile=p2/);
   assert.equal(app.requests.some(r=>r.options.method==='POST'),false);
  });
  await test('weekly rewards survive compact progress reads and match Home after returning from Schemes',async()=>{
-  const scoring={policy_id:'unit-policy',record_advance_points:137,enrolled_releases:[{id:'fixture',version:'1'}]};
+  const scoring={policy_id:'unit-policy',record_advance_points:137,enrolled_releases:[{id:'teaching-dh-kem',version:'1'}]};
   let progress=false;
   const app=await boot({actor:user,hook:(url,options,envelope)=>url.pathname==='/api/schemes'?envelope(progress?
-   {projection:'progress',catalogue_revision:'same-release',recovery_scoring:scoring,releases:[{id:'fixture',version:'1',participant_count:3,recovered_profile_ids:['p1'],largest_recovered_profile_id:'p1',next_profile_id:'p2',first_recovery:null}]}:
+   {projection:'progress',catalogue_revision:'same-release',recovery_scoring:scoring,releases:[{id:'teaching-dh-kem',version:'1',participant_count:3,recovered_profile_ids:['p1'],largest_recovered_profile_id:'p1',next_profile_id:'p2',first_recovery:null}]}:
    {schemes,catalogue_revision:'same-release',recovery_scoring:scoring}):undefined});
   assert.equal(app.$('.home-weekly-points').querySelector('strong').textContent,'137');
   progress=true;await app.sandbox.refreshProfiles({background:true});await flush();
@@ -205,10 +205,10 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
   app.sandbox.renderHomeHighlights();assert.equal(app.document.querySelector('.home-weekly-points'),null);
  });
  await test('weekly personal progress uses the owned record without a completed-reward badge',async()=>{
-  const scoring={policy_id:'unit-policy',record_advance_points:137,enrolled_releases:[{id:'fixture',version:'1'}]};
+  const scoring={policy_id:'unit-policy',record_advance_points:137,enrolled_releases:[{id:'teaching-dh-kem',version:'1'}]};
   const completed={...schemes[0],recovered_profile_ids:['p1','p2','p3'],largest_recovered_profile_id:'p3'};
-  const app=await boot({actor:user,hook:(url,options,envelope)=>url.pathname==='/api/schemes'?envelope({schemes:[completed],recovery_scoring:scoring}):url.pathname==='/api/people/alice'?envelope({person:{handle:'alice',score_status:'active',records:[{scheme_id:'fixture',scheme_version:'1',profile_id:'p2'}],first_records:[{scheme_id:'fixture'}]}}):undefined});
-  await flush();assert.equal(app.$('.home-stage-track').getAttribute('aria-valuenow'),'2');assert.match(app.$('.weekly-personal-progress').textContent,/Your best: Stage 2/);assert.equal(app.$('.home-stage-fill').style.width,(200/3)+'%');assert.equal(app.document.querySelector('.home-weekly-points'),null);assert.equal(app.$('.home-weekly-card').querySelector('.weekly-reward').children.length,0);
+  const app=await boot({actor:user,hook:(url,options,envelope)=>url.pathname==='/api/schemes'?envelope({schemes:[completed],recovery_scoring:scoring}):url.pathname==='/api/people/alice'?envelope({person:{handle:'alice',score_status:'active',records:[{scheme_id:'teaching-dh-kem',scheme_version:'1',profile_id:'p2'}],first_records:[{scheme_id:'teaching-dh-kem'}]}}):undefined});
+  await flush();assert.equal(app.$('.home-stage-track').getAttribute('aria-valuenow'),'2');assert.match(app.$('.weekly-personal-progress').textContent,/Your best: Level 2/);assert.equal(app.$('.home-stage-fill').style.width,(200/3)+'%');assert.equal(app.document.querySelector('.home-weekly-points'),null);assert.equal(app.$('.home-weekly-card').querySelector('.weekly-reward').children.length,0);
   await app.navigate('#challenge');assert.equal(app.$('.catalogue-weekly-card').querySelector('.weekly-reward').children.length,0);
  });
  await test('a failed weekly personal read stays unavailable without inventing completion',async()=>{
@@ -218,33 +218,51 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
   const pending=deferred(),bob={id:'another-member',handle:'bob'};
   const app=await boot({actor:user,hook:(url,options,envelope)=>url.pathname==='/api/people/alice'?pending.promise:url.pathname==='/api/people/bob'?envelope({person:{handle:'bob',score_status:'active',records:[],first_records:[]}}):undefined});
   assert.equal(app.$('.home-stage-track').getAttribute('aria-valuenow'),null);app.sandbox.setSession(app.envelope({user:bob,csrf_token:'bob-session',access:access('active')}));await flush();
-  pending.resolve(app.envelope({person:{handle:'alice',score_status:'active',records:[{scheme_id:'fixture',scheme_version:'1',profile_id:'p3'}],first_records:[]}}));await flush();assert.equal(app.$('.weekly-personal-progress').textContent,'Your best: no solves yet');assert.equal(app.$('.home-stage-track').getAttribute('aria-valuenow'),'0');
+  pending.resolve(app.envelope({person:{handle:'alice',score_status:'active',records:[{scheme_id:'teaching-dh-kem',scheme_version:'1',profile_id:'p3'}],first_records:[]}}));await flush();assert.equal(app.$('.weekly-personal-progress').textContent,'Your best: no solves yet');assert.equal(app.$('.home-stage-track').getAttribute('aria-valuenow'),'0');
  });
  await test('level labels normalize server presentation without changing challenge metadata',async()=>{
   const app=await boot({actor:user}),profile={stage_number:7,stage_label:'Stage 7'};
-  assert.equal(app.sandbox.profileLabel(profile),'Stage 7');assert.equal(profile.stage_label,'Stage 7');assert.equal(profile.stage_number,7);
+  assert.equal(app.sandbox.profileLabel(profile),'Level 7');assert.equal(profile.stage_label,'Stage 7');assert.equal(profile.stage_number,7);
   assert.equal(app.sandbox.profileLabel({profile_label:'ML-KEM-768'},{selection_kind:'parameter-set'}),'ML-KEM-768');
  });
- await test('Getting started begins on Home and follows the participant’s chosen scheme without issuing a challenge',async()=>{
+ for (const leave of [false,true]) await test('a slow initial catalogue does not skip the fixed tour or reopen after navigation: '+leave,async()=>{
+  const pending=deferred();
+  const app=await boot({actor:user,hook:url=>url.pathname==='/api/schemes'?pending.promise:undefined});
+  const starting=app.sandbox.startGettingStarted();await flush();
+  assert.equal(app.$('#home-get-started').disabled,true);assert.equal(app.document.querySelector('.orientation-card'),null);
+  assert.equal(app.requests.filter(r=>r.url.pathname==='/api/schemes').length,1);
+  if(leave)await app.navigate('#about');
+  pending.resolve(app.envelope({schemes}));await starting;await flush();
+  assert.equal(app.$('#home-get-started').disabled,false);
+  if(leave){assert.equal(app.document.querySelector('.orientation-card'),null);assert.equal(app.location.hash,'#about');}
+  else{
+   assert.equal(app.$('.orientation-title').textContent,'Welcome to Crucible');
+   app.$('.orientation-card').querySelector('.guide-next').click();await flush();
+   app.$('.orientation-card').querySelector('.guide-next').click();await flush();
+   assert.match(app.location.hash,/#scheme\/teaching-dh-kem\/1/);
+   assert.equal(app.$('.orientation-title').textContent,'Establishing a shared secret');
+  }
+ });
+ await test('Getting started begins on Home and uses Teaching Diffie–Hellman even when another scheme appears first without issuing a challenge',async()=>{
   const intro={...schemes[0],id:'teaching-dh-kem',name:'Introductory Diffie–Hellman'};
-  const app=await boot({actor:user,hook:(url,options,envelope)=>url.pathname==='/api/schemes'?envelope({schemes:[schemes[0],intro]}):undefined});
+  const app=await boot({actor:user,hook:(url,options,envelope)=>url.pathname==='/api/schemes'?envelope({schemes:[{...schemes[0],id:'other-kem'},intro]}):undefined});
   app.sandbox.startGettingStarted();await flush();
   assert.equal(app.location.hash,'#home');assert.equal(app.$('.orientation-title').textContent,'Welcome to Crucible');
   assert.equal(app.$('.orientation-progress').textContent,'1 / 23');
   app.$('.orientation-card').querySelector('.guide-next').click();await flush();
   assert.equal(app.location.hash,'#challenge');assert.equal(app.$('.orientation-title').textContent,'Schemes');
-  assert.equal(app.$('.orientation-card').querySelector('.guide-next').disabled,true);
-  await app.navigate(app.$('[data-guide-scheme="fixture"]').href);
-  assert.match(app.location.hash,/#scheme\/fixture\/1/);assert.equal(app.$('.orientation-title').textContent,'Establishing a shared secret');
+  assert.equal(app.$('.orientation-card').querySelector('.guide-next').disabled,false);
+  app.$('.orientation-card').querySelector('.guide-next').click();await flush();
+  assert.match(app.location.hash,/#scheme\/teaching-dh-kem\/1/);assert.equal(app.$('.orientation-title').textContent,'Establishing a shared secret');
   assert.equal(app.$('.orientation-progress').textContent,'3 / 23');assert.equal(vm.runInContext('liveGuide',app.sandbox),null);
   const sharedCopy=app.$('.orientation-body').textContent;
-  for(const title of ['Parameters and stages','Reading the security graph','Security assumptions','Resource estimates','How it works']){
+  for(const title of ['Parameters and levels','Reading the security graph','Security assumptions','Resource estimates','How it works']){
    app.$('.orientation-card').querySelector('.guide-next').click();await flush();assert.equal(app.$('.orientation-title').textContent,title);
   }
   assert.equal(app.$('#overview-resources').open,true);assert.equal(app.$('#overview-construction').open,true);
   const route=app.location.hash;
   app.$('.orientation-card').querySelector('.guide-next').click();await flush();assert.equal(app.$('.orientation-title').textContent,'The challenge page');
-  app.$('.orientation-card').querySelector('.guide-next').click();await flush();assert.equal(app.$('.orientation-title').textContent,'Choose a stage');assert.equal(app.$('.orientation-card').querySelector('.guide-next').textContent,'Generate a challenge');assert.equal(app.$('.orientation-card').querySelector('.guide-next').disabled,false);
+  app.$('.orientation-card').querySelector('.guide-next').click();await flush();assert.equal(app.$('.orientation-title').textContent,'Choose a level');assert.equal(app.$('.orientation-card').querySelector('.guide-next').textContent,'Generate a challenge');assert.equal(app.$('.orientation-card').querySelector('.guide-next').disabled,false);
   app.$('.orientation-card').querySelector('.guide-close').click();await app.navigate(route);app.$('#how-it-works').click();await flush();
   assert.equal(app.$('.orientation-body').textContent,sharedCopy);assert.equal(app.$('.orientation-progress').textContent,'1 / 6');assert.equal(app.location.hash,route);
   assert.equal(app.requests.some(r=>r.options.method==='POST'),false);
@@ -256,13 +274,13 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
    if(url.pathname!=='/api/challenges')return;
    if(url.searchParams.get('profile_id')!=='p1')return envelope({challenge:null});
    if(hold)return pending.promise;
-   const clock=envelope({});return envelope({challenge:{id:'existing',scheme_id:'fixture',scheme_version:'1',profile_id:'p1',shared_secret_bytes:32,status:'open',issued_at:clock.server_time,ends_at:clock.round.ends_at,round_id:clock.round.id}});
+   const clock=envelope({});return envelope({challenge:{id:'existing',scheme_id:'teaching-dh-kem',scheme_version:'1',profile_id:'p1',shared_secret_bytes:32,status:'open',issued_at:clock.server_time,ends_at:clock.round.ends_at,round_id:clock.round.id}});
   }});
   const control=name=>app.$('.orientation-card').querySelector(name);
   app.sandbox.startGettingStarted();await flush();control('.guide-next').click();await flush();
-  await app.navigate('#scheme/fixture/1?profile=p1');
+  control('.guide-next').click();await flush();
   for(let step=0;step<7;step++){control('.guide-next').click();await flush();}
-  assert.equal(app.$('.orientation-title').textContent,'Choose a stage');
+  assert.equal(app.$('.orientation-title').textContent,'Choose a level');
   assert.equal(control('.guide-next').textContent,'Next');assert.equal(control('.guide-next').disabled,false);
   hold=true;const loading=app.sandbox.loadChallenge();await flush();
   assert.equal(vm.runInContext('state.challengeLoading',app.sandbox),true);
@@ -270,7 +288,7 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
   control('.guide-back').click();control('.guide-next').click();await flush();
   assert.equal(control('.guide-next').textContent,'Next');assert.equal(control('.guide-next').disabled,false);
   control('.guide-next').click();await flush();assert.equal(app.$('.orientation-title').textContent,'Work on the challenge');
-  await app.navigate('#challenge/fixture/1?profile=p2&view=challenge');control('.guide-back').click();await flush();
+  await app.navigate('#challenge/teaching-dh-kem/1?profile=p2&view=challenge');control('.guide-back').click();await flush();
   assert.equal(control('.guide-next').textContent,'Generate a challenge');assert.equal(control('.guide-next').disabled,false);
   pending.resolve(app.envelope({challenge:null}));await loading;
   assert.equal(app.requests.some(r=>r.options.method==='POST'),false);control('.guide-close').click();
@@ -284,13 +302,13 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
    }});
    const next=()=>app.$('.orientation-card').querySelector('.guide-next');
    app.sandbox.startGettingStarted();await flush();next().click();await flush();
-   await app.navigate(app.$('.kem-name').href);
+   next().click();await flush();
    for(let step=0;step<6;step++){next().click();await flush();}
    assert.equal(app.$('.orientation-title').textContent,'The challenge page');
    next().click();await flush();assert.equal(next().disabled,false);
    next().click();await flush();assert.equal(app.$('.orientation-title').textContent,'Recovery records');
    assert.equal(app.$('.orientation-progress').textContent,'11 / 21');
-   for(const title of ['Notes','Add a note','Publish a note','Proposals','Bounties','Boost a bounty','The bounty’s requirements','Submit a solution','Propose a bounty','Leaderboard']){
+   for(const title of ['Notes','Add a note','Publish a note','Proposals','Leaderboard','Bounties','Boost a bounty','The bounty’s requirements','Submit a solution','Propose a bounty']){
     next().click();await flush();assert.equal(app.$('.orientation-title').textContent,title);
    }
    assert.equal(app.$('.orientation-progress').textContent,'21 / 21');next().click();
@@ -324,10 +342,10 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
   assert.equal(app.requests.some(r=>r.options.method==='POST'),false);
  });
  await test('a late clipboard success cannot advance a replacement guide',async()=>{
-  const app=await boot({actor:user,hash:'#challenge/fixture/1?profile=p1&view=challenge'}),pending=deferred();
+  const app=await boot({actor:user,hash:'#challenge/teaching-dh-kem/1?profile=p1&view=challenge'}),pending=deferred();
   vm.runInContext("state.challenge={id:'owned',profile_id:'p1',shared_secret_bytes:32,status:'open',ends_at:999999999999};state.challengeLoading=false;",app.sandbox);
   app.sandbox.navigator.clipboard={writeText:()=>pending.promise};
-  const selection={schemeId:'fixture',schemeVersion:'1',profileId:'p1',approach:'agent'};app.sandbox.startLiveGuide('challenge',selection);
+  const selection={schemeId:'teaching-dh-kem',schemeVersion:'1',profileId:'p1',approach:'agent'};app.sandbox.startLiveGuide('challenge',selection);
   const copy=app.sandbox.copyAgentInstructions();app.sandbox.startLiveGuide('challenge',{...selection,challengeStep:'choice'});
   pending.resolve();await copy;await flush();
   assert.equal(app.$('#live-guide-title').textContent,'Connect your agent.');assert.notEqual(vm.runInContext('liveGuide.toolsReady',app.sandbox),true);
@@ -337,8 +355,8 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
  });
  await test('a background status check preserves the active prompt and leaves Back usable',async()=>{
   const pending=deferred();let hold=false;const challenge={id:'owned',profile_id:'p1',shared_secret_bytes:32,status:'open',ends_at:999999999999};
-  const app=await boot({actor:user,hash:'#challenge/fixture/1?profile=p1&view=challenge',hook:(url,options,envelope)=>url.pathname==='/api/challenges'?(hold?pending.promise:envelope({challenge})):undefined});
-  app.sandbox.startLiveGuide('challenge',{schemeId:'fixture',schemeVersion:'1',profileId:'p1',approach:'agent',toolsReady:true,challengeStep:'work'});await flush();
+  const app=await boot({actor:user,hash:'#challenge/teaching-dh-kem/1?profile=p1&view=challenge',hook:(url,options,envelope)=>url.pathname==='/api/challenges'?(hold?pending.promise:envelope({challenge})):undefined});
+  app.sandbox.startLiveGuide('challenge',{schemeId:'teaching-dh-kem',schemeVersion:'1',profileId:'p1',approach:'agent',toolsReady:true,challengeStep:'work'});await flush();
   const title=app.$('#live-guide-title'),button=app.$('#participation-guide').querySelector('.guide-back');hold=true;const loading=app.sandbox.loadChallenge({background:true});await flush();
   assert.equal(app.$('#live-guide-title'),title);assert.equal(button.disabled,false);assert.equal(vm.runInContext('state.challengeLoading',app.sandbox),false);
   pending.resolve(app.envelope({challenge}));await loading;assert.equal(app.$('#live-guide-title'),title);assert.equal(button.disabled,false);
@@ -354,7 +372,11 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
   for(const route of ['', '#', '#home', '#home?preview=1', '#about', '#person/alice', '#person/bob']){
    await app.navigate(route);assert.equal(app.$('#how-it-works').hidden,true);app.sandbox.startSiteTutorial();await flush();assert.equal(app.document.querySelector('.orientation-card'),null);
   }
-  await app.navigate('#notebook');assert.equal(app.$('#how-it-works').hidden,false);app.$('#how-it-works').click();await flush();
+  for(const route of ['#propose', '#review']){
+   await app.navigate(route);assert.equal(app.$('#how-it-works').hidden,false);assert.equal(app.$('#how-it-works').disabled,true);
+   assert.equal(app.$('#how-it-works').getAttribute('aria-disabled'),'true');app.sandbox.startSiteTutorial();await flush();assert.equal(app.document.querySelector('.orientation-card'),null);
+  }
+  await app.navigate('#notebook');assert.equal(app.$('#how-it-works').hidden,false);assert.equal(app.$('#how-it-works').disabled,false);app.$('#how-it-works').click();await flush();
   assert.equal(app.location.hash,'#notebook');assert.equal(app.$('.orientation-title').textContent,'Notes');
   app.$('.orientation-card').querySelector('.guide-next').click();await flush();
   assert.equal(app.location.hash,'#notebook');assert.equal(app.$('.orientation-title').textContent,'Add a note');
@@ -362,8 +384,8 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
   assert.equal(app.requests.some(r=>r.options.method==='POST'),false);
  });
  await test('the live result coach waits for real fields and does not finish on typing',async()=>{
-  const app=await boot({actor:user,hash:'#challenge/fixture/1?profile=p1&view=challenge'});
-  app.sandbox.startLiveGuide('challenge',{schemeId:'fixture',schemeVersion:'1',profileId:'p1',approach:'manual'});
+  const app=await boot({actor:user,hash:'#challenge/teaching-dh-kem/1?profile=p1&view=challenge'});
+  app.sandbox.startLiveGuide('challenge',{schemeId:'teaching-dh-kem',schemeVersion:'1',profileId:'p1',approach:'manual'});
   vm.runInContext("liveGuidePollAt=Number.MAX_SAFE_INTEGER; state.challenge={id:'owned',projection:'summary',shared_secret_bytes:32,status:'open',ends_at:999999999999}; state.challengeLoading=false; state.submissionChallenge=state.challenge;",app.sandbox);
   app.$('#submission-dialog').showModal();app.$('#method-select').value='new';app.sandbox.renderLiveGuide();
   assert.equal(app.$('#live-guide-title').textContent,'Enter your recovered key.');
@@ -409,8 +431,8 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
   app.sandbox.endLiveGuide();assert.equal(app.$('#participation-guide').hidden,true);
  });
  await test('an expired pinned instance is revalidated without issuing a replacement',async()=>{
-  const app=await boot({actor:user,hash:'#challenge/fixture/1?profile=p1&view=challenge'});
-  app.sandbox.startLiveGuide('challenge',{schemeId:'fixture',schemeVersion:'1',profileId:'p1',approach:'manual',challengeId:'old-instance'});
+  const app=await boot({actor:user,hash:'#challenge/teaching-dh-kem/1?profile=p1&view=challenge'});
+  app.sandbox.startLiveGuide('challenge',{schemeId:'teaching-dh-kem',schemeVersion:'1',profileId:'p1',approach:'manual',challengeId:'old-instance'});
   const guide=vm.runInContext('liveGuide',app.sandbox);
   vm.runInContext('liveGuidePollAt=Number.MAX_SAFE_INTEGER; state.challenge=null; state.challengeLoading=false;',app.sandbox);
   app.sandbox.observeLiveGuide('/api/challenges/old-instance/download','GET',{challenge:{id:'old-instance',status:'expired',ends_at:1}},guide);

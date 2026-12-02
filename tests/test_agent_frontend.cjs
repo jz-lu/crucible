@@ -83,7 +83,8 @@ async function test(name, run) {await run();console.log('PASS '+name);passed++;}
     assert.equal(app.$('#agent-connections').hidden,false);
     assert.equal(app.requests.some(r=>r.url.pathname==='/api/agent/tokens'),false);
     app.$('#agent-connections').open=true;app.$('#agent-connections').dispatchEvent({type:'toggle'});await flush();
-    assert.match(app.$('#agent-token-list').textContent,/No agents connected/);
+    assert.match(app.$('#agent-token-list').textContent,/No active agent connections/);
+    assert.equal(app.requests.filter(r=>r.url.pathname==='/api/agent/tokens').at(-1).url.searchParams.get('status'),'active');
     await app.navigate('#person/someone_else');
     assert.equal(app.$('#agent-connections').hidden,true);
     assert.equal(app.$('#agent-token-list').textContent,'');
@@ -94,12 +95,14 @@ async function test(name, run) {await run();console.log('PASS '+name);passed++;}
     const token=()=>({id:'agent-one',label:'My agent',scopes,created_at:100,expires_at:Date.now()/1000+1000,revoked_at:active?null:200,active});
     const app=await createApp({schemes,user,hash:'#person/owner',responder:(url,options,envelope)=>{
       if(url.pathname==='/api/people/owner')return envelope({person:profile('owner')});
-      if(url.pathname==='/api/agent/tokens')return envelope({tokens:[token()]});
+      if(url.pathname==='/api/agent/tokens')return envelope({tokens:active||url.searchParams.get('status')==='all'?[token()]:[]});
       if(url.pathname==='/api/agent/tokens/agent-one/revoke'){active=false;return envelope({token:token()});}
     }});
     app.$('#agent-connections').open=true;app.$('#agent-connections').dispatchEvent({type:'toggle'});await flush();
     app.$('#agent-token-list').querySelector('button').click();await flush();
     assert.equal(writes(app).length,1);assert.equal(writes(app)[0].url.pathname,'/api/agent/tokens/agent-one/revoke');
+    assert.match(app.$('#agent-token-list').textContent,/No active agent connections/);
+    const history=app.$('#agent-token-history');history.checked=true;history.dispatchEvent({type:'change'});await flush();
     assert.match(app.$('#agent-token-list').textContent,/Disconnected/);
     assert.equal(app.$('#agent-token-list').querySelector('button'),null);
   });
@@ -162,7 +165,7 @@ async function test(name, run) {await run();console.log('PASS '+name);passed++;}
     assert.match(copied,/Deadline:.*UTC/);
     assert.match(copied,/AI model\(s\).*implemented.*ai_model.*exact versions.*never guess/);
     assert.match(copied,/init 'fixture' --stage 1 --path NEW_EMPTY_FOLDER/);
-    assert.match(app.$('#agent-followup-request').textContent,/Retrieve the newest Fixture challenge at Stage 1/);
+    assert.match(app.$('#agent-followup-request').textContent,/Retrieve the newest Fixture challenge at Level 1/);
     assert.doesNotMatch(copied,/test-csrf|public_key|ciphertext/);
     assert.equal(app.requests.length,before);assert.equal(writes(app).length,0);
     app.sandbox.navigator.clipboard={writeText:async()=>{throw Error('blocked');}};
@@ -181,17 +184,18 @@ async function test(name, run) {await run();console.log('PASS '+name);passed++;}
     assert.equal(app.$('#agent-instructions').hidden,true);
     assert.equal(app.$('#agent-instructions-text').textContent,'');
   });
-  await test('new and revised proposal prompts start agents with the same pipeline contract', async () => {
+  await test('short proposal prompts link the guide and preserve exact revision context', async () => {
     const app=await createApp({schemes,user});
     const before=app.requests.length;
     for(const record of [null,{id:'proposal-one',revision:2,content_sha256:'a'.repeat(64)}]) {
       const text=app.sandbox.proposalAgentPrompt(record);
-      assert.match(text,/read and follow the model pipeline contract at http:\/\/127.0.0.1:8000\/api\/agent\/pipeline/);
-      assert.match(text,/crucible_cli.py --server 'http:\/\/127.0.0.1:8000' guide/);
-      assert.ok(text.indexOf('/api/agent/pipeline') < text.indexOf('Prepare a fresh workspace:'));
-      assert.match(text,/pipeline.json.*never put credentials/);
-      assert.match(text,/Only when I ask you to submit/);
-      assert.match(text,record ? /proposal revise 'proposal-one'/ : /proposal init/);
+      assert.match(text,/Read the proposal guide: http:\/\/127.0.0.1:8000\/api\/protocol\/proposal-guide\?note=true/);
+      assert.match(text,/Follow the current agent workflow: http:\/\/127.0.0.1:8000\/api\/agent\/pipeline/);
+      assert.match(text,/Show me the draft first. Only submit for publication and review when I ask/);
+      if (record) {
+        assert.match(text,/#propose\?proposal=proposal-one/);
+        assert.ok(text.includes('revision 2, content SHA-256 '+record.content_sha256));
+      }
       assert.doesNotMatch(text,/test-csrf|Bearer|cru_/);
     }
     assert.equal(app.requests.length,before);

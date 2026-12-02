@@ -40,22 +40,21 @@ def public_policy(settings):
             "policy_id": policy_for(settings).id, "processor": "OpenAI",
             "model": settings.publication_screening_model,
             "notice": "This exact revision will be sent to OpenAI to check for abuse, privacy exposure, "
-                      "harmful misuse, spam and gratuitously hostile language. "
-                      "Private drafts are not sent. API data is not used for training by default; "
-                      "standard monitoring retention can be up to 30 days, with exceptions.",
+                      "harmful misuse, spam and gratuitously hostile language.",
             "privacy_url": "https://developers.openai.com/api/docs/guides/your-data",
             "publication": ("A passing check publishes this revision to admitted participants. "
-                            "Other results go to a human. Later edits stay private."
+                            "Content concerns are returned to you for changes. Screening errors can be retried. Later edits stay private."
                             if mode == "automatic" else
                             "This evaluation check does not publish the note. Human publication review still applies.")}
 
 
 _STATUS_COPY = {
-    "queued": "Awaiting automated screening. A reviewer can also review this request.",
+    "queued": "Awaiting automated screening.",
     "running": "Automated screening is in progress. This is not a scientific review.",
     "human_review": "Awaiting human publication review. Automated screening has not approved this request.",
     "completed": "The evaluation check is complete. Human publication review is still required.",
     "published": "This revision was published after automated screening.",
+    "changes_requested": "Automated screening requested changes. Edit the note using the publication feedback, then submit the new revision.",
     "superseded": "The screening result did not change publication. The publication decision remains authoritative.",
     "cancelled": "The author cancelled this publish request. This revision remains private.",
 }
@@ -369,6 +368,14 @@ def detail(session, publication, revision, *, reviewer=False):
             "message": _STATUS_COPY.get(job.status, "A human publication review is required.")}
     if job.status == "human_review" and job.error_code in _FAILURE_COPY:
         data["message"] = _FAILURE_COPY[job.error_code] + " A human can review this request."
+    if job.status == 'human_review' and job.policy.get('model_configuration', {}).get('publication_mode') == 'automatic':
+        if job.error_code:
+            data['retryable'] = job.attempt_count < job.policy.get('max_attempts', 0)
+            data['message'] = _FAILURE_COPY.get(job.error_code, 'The automated check could not finish.') + (
+                ' You can retry automated screening.' if data['retryable'] else
+                ' Screening needs operator attention; your note remains private.')
+        else:
+            data['message'] = 'Automated screening requested changes. Edit the note and submit a new revision.'
     if not reviewer:
         return data
     findings = {"reason": _FAILURE_COPY.get(job.error_code, "The automated check could not finish.")

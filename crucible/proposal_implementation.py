@@ -134,7 +134,14 @@ def _resolve(session, kind, identifier, user, settings, *, decision_id=None, loc
         raise HTTPException(404, "Proposal not found.")
     if kind == "research" and notebook_moderation.packet_is_withheld(session, record, user, settings):
         raise HTTPException(404, "Proposal not found.")
+    if kind == "research" and lock:
+        from . import notebook_trash
+        if notebook_trash.sources_deleted(session, [source['note_id'] for source in record.sources], lock=True):
+            raise HTTPException(409, "A source note was deleted. This proposal remains historical.")
     if kind == "scheme":
+        from . import proposal_notes
+        if proposal_notes.source_deleted(session, record.id, record.revision, lock=lock):
+            raise HTTPException(409, "The source note was deleted. This proposal remains historical.")
         query = select(schemes.ProtocolProposalReview).where(schemes.ProtocolProposalReview.proposal_id == record.id)
         query = query.where(schemes.ProtocolProposalReview.id == decision_id) if decision_id else query.where(schemes.ProtocolProposalReview.revision == record.revision)
         decision = session.scalar(query)
@@ -246,6 +253,9 @@ def compact(session, kind, record, *, revision=None):
     """Safe scalar status for an already-authorized proposal projection."""
     from . import protocol_proposals as schemes, research_reviews as research
     if kind == "scheme":
+        from . import proposal_notes
+        if session.scalar(select(proposal_notes.deleted_source_clause(record.id, revision if revision is not None else record.revision))):
+            return None
         query = select(schemes.ProtocolProposalReview).where(schemes.ProtocolProposalReview.proposal_id == record.id,
             schemes.ProtocolProposalReview.revision == (revision if revision is not None else record.revision))
         if revision is None:
@@ -339,6 +349,12 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                 r.request_sha256.label("digest"), literal(None).label("revision")).join(a, a.request_id == r.id).where(
                 r.purpose.in_(research.PROPOSAL_PURPOSES), a.outcome == "recommend", a.test_only_self_review.is_(False),
                 a.reviewer_id != r.author_id, r.id.not_in(proposal_retractions.target_ids(proposal_retractions.RESEARCH)))
+            from . import notebook_trash, proposal_notes
+            left = left.where(~proposal_notes.deleted_source_clause(p.id, p.revision))
+            deleted_source = notebook_trash.NotebookDeletion
+            right = right.where(~or_(*[select(deleted_source.id).where(
+                deleted_source.note_id == r.sources[index]["note_id"].as_string(),
+                deleted_source.restored_at.is_(None)).exists() for index in range(8)]))
             if scope == "mine":
                 left, right = left.where(p.author_id == user.id), right.where(r.author_id == user.id)
                 if not schemes.is_reviewer(settings, user):

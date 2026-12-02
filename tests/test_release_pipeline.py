@@ -339,7 +339,7 @@ def test_frontend_ci_runs_once_without_the_python_matrix():
     assert 'shell: bash' in frontend
     assert 'Run all standalone frontend regressions' not in ci_job('portable-source-checks')
     workflow = (ROOT / '.github/workflows/tests.yml').read_text()
-    assert workflow.count('for test in tests/test_*.cjs; do') == 1
+    assert workflow.count('node --test --test-concurrency=2 tests/test_*.cjs') == 1
 
 
 @pytest.mark.parametrize('failed_position', [None, 0, -1])
@@ -357,8 +357,14 @@ def test_actual_frontend_ci_command_enumerates_every_suite_and_fails_closed(tmp_
     node = binary / 'node'
     node.write_text('#!/bin/bash\n'
                     'if [ "$1" = --version ]; then exit 0; fi\n'
-                    'printf "%s\\n" "$1" >> "$RECORD"\n'
-                    'if [ "$1" = "$FAIL_TEST" ]; then exit 23; fi\n')
+                    '[ "$1" = --test ] && [ "$2" = --test-concurrency=2 ] || exit 24\n'
+                    'shift 2\n'
+                    'status=0\n'
+                    'for suite in "$@"; do\n'
+                    '  printf "%s\\n" "$suite" >> "$RECORD"\n'
+                    '  if [ "$suite" = "$FAIL_TEST" ]; then status=23; fi\n'
+                    'done\n'
+                    'exit "$status"\n')
     node.chmod(0o700)
     record = tmp_path / 'calls'
     failed = '' if failed_position is None else 'tests/' + suites[failed_position]

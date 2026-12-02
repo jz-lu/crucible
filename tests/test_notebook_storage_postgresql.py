@@ -3,12 +3,56 @@ from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier
 from uuid import uuid4
 
+import pytest
 from sqlalchemy import select
 
 from crucible import notebook
-from test_notebook import Actor, content, create
+from test_notebook import Actor, content, create, publication_body
 from test_publication_screening_postgresql import pg_screened
 from test_researcher_profiles_postgresql import postgres
+
+
+@pytest.mark.parametrize('kind', ['scheme', 'research'])
+def test_pg_private_note_erasure_preserves_review_fks_and_removes_active_work(pg_screened, kind):
+    from test_proposal_implementation import test_deleted_sources_leave_history_but_no_actionable_implementation as check
+    s = pg_screened
+    check((s.app, s.owner, s.reviewer, s.reader, s.now), kind)
+
+
+@pytest.mark.parametrize('kind', ['scheme', 'research'])
+def test_pg_source_deletion_competes_safely_with_a_new_review(pg_screened, kind):
+    from test_notebook_trash import delete
+    from test_proposal_notes import scheme_content, submit as scheme_submit
+    from test_protocol_proposals import review_body
+    from test_research_reviews import submit as research_submit, decision
+    s = pg_screened
+    note = create(s.owner, scheme_content() if kind == 'scheme' else content())
+    if kind == 'scheme':
+        response = scheme_submit(s.owner, note, publication_body(note,
+            screening_consent=True, screening_policy_id=s.policy.id))
+        assert response.status_code == 200, response.text
+        record = response.json()['proposal']
+        path, payload = '/api/protocol/proposals/' + record['id'] + '/reviews', review_body(record)
+    else:
+        record = research_submit(s.owner, note, purpose='procedure')
+        path, payload = '/api/notebook/research-requests/' + record['id'] + '/assessments', decision(record)
+    barrier = Barrier(2, timeout=10)
+    def operation(identifier, action):
+        actor = Actor(s.app, identifier)
+        try:
+            barrier.wait()
+            return action(actor).status_code
+        finally:
+            actor.client.close()
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        removing = executor.submit(operation, s.owner.identifier, lambda actor: delete(actor, note))
+        reviewing = executor.submit(operation, s.reviewer.identifier, lambda actor: actor.post(path, payload))
+        assert removing.result(timeout=20) == 200
+        assert reviewing.result(timeout=20) in (200, 409)
+    assert s.owner.client.get('/api/notebook/notes/' + note['id']).status_code == 410
+    with s.db.transaction() as session:
+        revisions = session.scalars(select(notebook.NotebookRevision).where(notebook.NotebookRevision.note_id == note['id'])).all()
+        assert all(revision.content == {} for revision in revisions)
 
 
 def test_pg_storage_and_complete_readonly_download(pg_screened):

@@ -1,0 +1,87 @@
+const {test, expect, signIn, useDataSaver} = require('./helpers.cjs');
+
+// A current-release index, separate from the map's historical scoring snapshot.
+// Versions are synthetic: these tests never issue a challenge or submit work.
+const current = ['ml-kem','frodokem','sntrup','ntru','classic-mceliece','hqc','rsa-kem','teaching-dh-kem','dhkem-x25519'];
+for (const width of [1440,1000,700,390]) test('Regions map labels, categories and stable search at '+width+'px', async ({page},testInfo) => {
+  await page.setViewportSize({width,height:900}); await useDataSaver(page);
+  await page.route(url => url.pathname==='/api/schemes' && url.searchParams.get('projection')==='map', route =>
+    route.fulfill({json:{projection:'map',schemes:current.map(id=>({id,version:'synthetic-current'}))}}));
+  await page.goto('/#challenge?view=map'); await signIn(page,'alice',{navigate:false});
+  const board=page.locator('.region-board'); await expect(board).toBeVisible();
+  await expect(board.locator('.has-challenge')).toHaveCount(current.length);
+  await expect(board.locator('.has-challenge:not(.show-label)')).toHaveCount(0);
+  expect(await board.locator('.show-label').count()).toBeGreaterThan(current.length);
+  await expect(board).toHaveClass(/show-connections/);
+  await expect(page.locator('#show-connections')).toHaveAttribute('aria-pressed','true');
+  const fieldHeights = await board.locator('.region-field').evaluateAll(fields=>fields.map(field=>field.getBoundingClientRect().height));
+  expect(Math.max(...fieldHeights)).toBeLessThan(300);
+  const options = page.getByRole('group',{name:'Map options'});
+  await expect(options.getByRole('button',{name:'Challenges only'})).toBeVisible();
+  await expect(options.getByRole('button',{name:'Show connections'})).toBeVisible();
+  const geometry = () => board.locator('[data-scheme]').evaluateAll(nodes=>nodes.map(node=>[node.dataset.scheme,node.style.left,node.style.top]));
+  const before=await geometry();
+  const streamlined=board.locator('[data-scheme="sntrup"]');
+  await expect(streamlined.locator('.map-label')).toHaveText('sntrup');
+  await expect(streamlined).toHaveAttribute('aria-label',/Streamlined NTRU Prime/);
+  const fullName=streamlined.locator('.map-full-name');
+  await expect(fullName).toBeHidden();
+  await streamlined.hover();
+  await expect(fullName).toHaveText('Streamlined NTRU Prime');
+  await expect(fullName).toBeVisible();
+  const nameBounds=await fullName.boundingBox();
+  expect(nameBounds.x).toBeGreaterThanOrEqual(0);
+  expect(nameBounds.x+nameBounds.width).toBeLessThanOrEqual(width);
+  expect(await geometry()).toEqual(before);
+  await fullName.hover();await expect(fullName).toBeVisible();
+  await page.keyboard.press('Escape');await expect(fullName).toBeHidden();
+  await page.locator('#search').focus();await streamlined.focus();
+  await expect(fullName).toBeVisible();
+  await page.keyboard.press('Escape');await expect(fullName).toBeHidden();
+  for(const query of ['sntrup','Streamlined NTRU Prime','Hamming Quasi-Cyclic']){
+    await page.locator('#search').fill(query);
+    await expect(page.locator('#map-count')).toHaveText('1 KEM');
+  }
+  await page.locator('#search').fill('Saber');
+  await expect(page.locator('#map-count')).toHaveText('1 KEM');
+  await expect(board.locator('.show-label')).toHaveCount(1);
+  expect(await geometry()).toEqual(before);
+  await page.locator('#search').fill('');
+  const overflowing=await board.evaluate(element=>{
+    const outside=[];
+    for(const field of element.querySelectorAll('.region-field')) {
+      const bounds=field.getBoundingClientRect();
+      const labels=[...field.querySelectorAll('.show-label .map-label')].map(label=>[label.textContent,label.getBoundingClientRect()]);
+      for(const [name,r] of labels) if(r.left<bounds.left-.5||r.right>bounds.right+.5||r.top<bounds.top-.5||r.bottom>bounds.bottom+.5)outside.push(name);
+      for(let i=0;i<labels.length;i++) for(let j=i+1;j<labels.length;j++) {
+        const a=labels[i][1],b=labels[j][1];if(a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom)outside.push(labels[i][0]+' overlaps '+labels[j][0]);
+      }
+    }
+    return outside;
+  });
+  expect(overflowing).toEqual([]);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)).toBe(false);
+  await page.screenshot({path:testInfo.outputPath('regions.png'),fullPage:true});
+  await board.locator('.region-field').first().click({position:{x:5,y:5}});
+  await expect(board).not.toHaveClass(/is-expanded/);
+  await page.getByRole('button',{name:/Explore Lattices/}).click();
+  await expect(board).toHaveClass(/is-expanded/);
+  await expect(board.locator('.connection-line')).toHaveCount(0);
+  await expect(page.locator('#show-connections')).toBeHidden();
+  await expect(board.locator('.map-region')).toHaveCount(1);
+  await expect(board.locator('.region-point:not(.show-label)')).toHaveCount(0);
+  await expect(board.locator('[data-scheme="sntrup"] .map-label')).toHaveText('Streamlined NTRU Prime');
+  await page.screenshot({path:testInfo.outputPath('expanded.png'),fullPage:true});
+  await page.keyboard.press('Escape');
+  await expect(board).not.toHaveClass(/is-expanded/);
+  await expect(page.getByRole('button',{name:/Explore Lattices/})).toBeFocused();
+  await page.locator('#challenges-only').click();
+  await expect(board.locator('.region-point:visible')).toHaveCount(current.length);
+  await page.locator('#show-connections').click();
+  await expect(page.locator('#show-connections')).toHaveAttribute('aria-pressed','false');
+  await expect(board).not.toHaveClass(/show-connections/);
+  const point=board.locator('[data-scheme="ml-kem"]'); await point.focus();await page.keyboard.press('Enter');
+  await expect(page.locator('#mobile-details')).toBeVisible();
+  await expect(page.locator('#mobile-details .challenge-action')).toHaveAttribute('href','#challenge/ml-kem/synthetic-current?view=challenge');
+  await page.keyboard.press('Escape');await expect(point).toBeFocused();
+});

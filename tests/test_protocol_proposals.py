@@ -118,7 +118,7 @@ def test_anonymous_validation_is_format_only_without_proposal_or_session(proposa
     assert result["content_sha256"] == digest(result["specification"])
     assert result["validation"] == {"status": "format-valid", "scope": VALIDATION_SCOPE}
     assert "unverified" in result["validation"]["scope"]
-    assert "pending review" in result["validation"]["scope"]
+    assert "publication screening and human scheme review" in result["validation"]["scope"]
     assert "not an active challenge" in result["validation"]["scope"]
     assert "proposal" not in result and "set-cookie" not in response.headers
     assert count(app, ProtocolProposal) == count(app, LoginSession) == count(app, Challenge) == 0
@@ -191,7 +191,7 @@ def test_frozen_private_record_roundtrips_without_mutating_catalogue_or_sources(
     result = submit(alice, spec)
     assert result == {"id": result["id"], "created_at": clock[0], "status": "submitted", "revision": 1,
                       "content_sha256": digest(canonical(spec)), "specification": canonical(spec), "source_note": result["source_note"],
-                      "retracted": False, "retraction": None, "can_retract": True}
+                      "retracted": False, "retraction": None, "can_retract": True, "review_available": True}
     assert alice.client.get(f'{SUBMIT}/{result["id"]}').json()["proposal"] == result
     assert alice.client.get("/api/me/protocol-proposals").json() == {"proposals": [{**result, "author": alice.user}]}
     assert "specification" not in caplog.text

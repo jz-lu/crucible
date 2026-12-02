@@ -497,7 +497,7 @@ function exactProfileRecords(scheme, profile = null) {
 }
 function profileLabel(profile, scheme = null) {
   return namedParameters(scheme, profile) ? profile?.profile_label || profile?.name || profileId(profile) :
-    (profile?.stage_label && profile.stage_label) || (instanceSize(profile) == null ? profile?.native_parameter_label || profileId(profile) : 'Stage ' + instanceSize(profile));
+    (profile?.stage_label && profile.stage_label.replace(/^Stage(?=\s)/, 'Level')) || (instanceSize(profile) == null ? profile?.native_parameter_label || profileId(profile) : 'Level ' + instanceSize(profile));
 }
 function orderedProfiles(scheme) {
   return (scheme?.profiles || []).filter(profile => !scheme?.default_progression || Number.isSafeInteger(instanceSize(profile))).slice().sort((a, b) => namedParameters(scheme) ?
@@ -513,7 +513,7 @@ function recordProfileLabel(record) {
   const profile = scheme?.profiles?.find(item => profileId(item) === record.profile_id);
   if (profile) return profileLabel(profile, scheme);
   if (namedParameters(scheme, record)) return record.profile_label || record.profile_id;
-  return Number.isSafeInteger(record.tier ?? record.instance_size) ? 'Stage ' + (record.tier ?? record.instance_size) : record.profile_id;
+  return Number.isSafeInteger(record.tier ?? record.instance_size) ? 'Level ' + (record.tier ?? record.instance_size) : record.profile_id;
 }
 function initialSecurityEstimate(scheme, profile) {
   const model = scheme?.initial_security_model;
@@ -583,12 +583,12 @@ function attackReferenceModel(scheme) {
 function tierNote(scheme, profile) {
   if (namedParameters(scheme, profile)) return 'Named parameter sets are distinct challenge targets, not a level progression. Recoveries do not transfer between them.';
   const context = profile?.stage_context;
-  if (intermediateConfiguration(profile)) return context?.before_stage != null && context?.after_stage != null ? `Between Stages ${context.before_stage} and ${context.after_stage}. ${profile.native_parameter_label || 'A reviewed intermediate configuration.'}` : 'A reviewed configuration outside the default progression.';
+  if (intermediateConfiguration(profile)) return context?.before_stage != null && context?.after_stage != null ? `Between Levels ${context.before_stage} and ${context.after_stage}. ${profile.native_parameter_label || 'A reviewed intermediate configuration.'}` : 'A reviewed configuration outside the default progression.';
   const estimate = initialSecurityEstimate(scheme, profile);
   if (estimate !== null) return `${attackReferenceModel(scheme) ? 'Initial classical attack reference' : 'Initial classical estimate'}: ≈${estimateBits(estimate)} bits.`;
   const published = securityReference(scheme, profile, 'classical');
   if (published) return `Published classical attack reference: ${estimateBits(published.bits)} (${published.model.unit}). See Protocol for its scope.`;
-  return researchTiers(scheme, profile) ? 'Stages follow this scheme’s default progression through reviewed configurations. Security estimates are not yet available.' : 'Stages follow this scheme’s default progression through reviewed configurations.';
+  return researchTiers(scheme, profile) ? 'Levels follow this scheme’s default progression through reviewed configurations. Security estimates are not yet available.' : 'Levels follow this scheme’s default progression through reviewed configurations.';
 }
 function availableReleases() { return state.schemes.flatMap(scheme => [scheme, ...(scheme.previous_releases || [])]); }
 function releaseKey(id, version) { return JSON.stringify([id, String(version)]); }
@@ -1962,9 +1962,9 @@ function liveGuideNoteView(guide) {
       else navigateTop('#notebook?compose=' + (guide.kind === 'scheme' ? 'proposal' : 'note'));
     }};
   if (guide.kind === 'scheme') {
-    const confirm = guideButton('Submit this revision') || guideButton('Retry this submission');
-    if (confirm) return {step:3, title:'Submit this revision for review.', copy:'Read the requirements and confirm the exact saved revision. This requests review of your scheme.', target:confirm, action:'Submit this revision', run:() => guideActivate(confirm), disabled:confirm.disabled};
-    const submit = guideButton('Submit for scheme review');
+    const confirm = guideControl('[data-guide-action="publish-note"]') || guideButton('Submit this revision') || guideButton('Retry this submission');
+    if (confirm) return {step:3, title:'Submit this revision for publication and review.', copy:'Read the publication notice and confirm the exact saved revision. Passing screening publishes the note; reviewers assess its scheme proposal separately.', target:confirm, action:'Submit for publication and review', run:() => guideActivate(confirm), disabled:confirm.disabled};
+    const submit = guideButton('Submit for publication and review') || guideButton('Submit for scheme review');
     return {step:3, title:guide.note.hasSpec ? 'Submit your scheme for review.' : 'Attach a specification to your draft.', copy:guide.note.hasSpec ? 'Your draft is saved. Open the review request when it is ready for reviewers.' : 'Open your saved proposal and attach its specification before requesting scheme review.',
       target:submit || guideButton('Attach scheme specification'), action:guide.note.hasSpec ? 'Open review request' : 'Attach specification', run:() => {
         const target = submit || guideButton('Attach scheme specification');
@@ -2041,8 +2041,8 @@ function liveChallengeView(guide) {
     return {step:0,title:'Start with a scheme.',copy:'Crucible is a shared workspace for developing and testing encryption. Notes hold the research; bounties are open tasks. We’ll try a challenge: recovering a hidden secret. Open a scheme—the method you’ll test.',target:first,
       action:'Explore this scheme',run:() => first ? guideActivate(first) : navigateTop(overviewRoute({id:guide.schemeId,version:guide.schemeVersion}))};
   }
-  if (guide.introPhase === 'overview') return {step:1,title:'Understand what you’re testing.',copy:'Could an attacker recover the shared key from the public inputs? The curve shows estimates for particular attacks, and the assumptions explain the reasoning. Choose a stage to see its parameters. Open Resource estimates for sizes and timings, or How it works to see why the keys agree.',target:$('#overview-stage-control'),extraTarget:guideControl('#overview-justifications'),action:'View challenges',run:() => navigateTop(guideRoute())};
-  if (guide.introPhase === 'stage') return {step:2,title:'Choose a stage.',copy:'A stage selects the scheme’s settings. Smaller stages make useful first attempts; larger ones usually demand more work. Stage numbers compare settings within this scheme, not across different schemes.',target:guideControl('#tier-size-rail,#parameter-set-options'),action:'Use this stage',disabled:state.challengeLoading,run:() => { guide.introPhase = 'challenge'; guide.challengeStep = 'intro'; saveLiveGuide(); renderLiveGuide(); }};
+  if (guide.introPhase === 'overview') return {step:1,title:'Understand what you’re testing.',copy:'Could an attacker recover the shared key from the public inputs? The curve shows estimates for particular attacks, and the assumptions explain the reasoning. Choose a level to see its parameters. Open Resource estimates for sizes and timings, or How it works to see why the keys agree.',target:$('#overview-stage-control'),extraTarget:guideControl('#overview-justifications'),action:'View challenges',run:() => navigateTop(guideRoute())};
+  if (guide.introPhase === 'stage') return {step:2,title:'Choose a level.',copy:'A level selects the scheme’s settings. Smaller levels make useful first attempts; larger ones usually demand more work. Level numbers compare settings within this scheme, not across different schemes.',target:guideControl('#tier-size-rail,#parameter-set-options'),action:'Use this level',disabled:state.challengeLoading,run:() => { guide.introPhase = 'challenge'; guide.challengeStep = 'intro'; saveLiveGuide(); renderLiveGuide(); }};
   if (guide.intro && !guide.challengeId && ['home','loading'].includes(state.screen)) return {step:2,title:'Your first challenge',copy:'Opening the challenge.',action:'Opening…',disabled:true};
   if (!guide.schemeId) {
     const eligible = state.schemes.filter(scheme => orderedProfiles(scheme).length), suggested = eligible.find(scheme => scheme.id === 'teaching-dh-kem') || eligible[0];
@@ -2220,7 +2220,14 @@ async function pollChallengeStatus() {
 }
 function pageHelpAvailable() {
   const path = window.location.hash.split('?')[0];
-  return Boolean(state.user && hasAccess() && !isHomeRoute() && path !== '#about' && !path.startsWith('#person/'));
+  return Boolean(state.user && hasAccess() && !isHomeRoute() && path !== '#about' && !path.startsWith('#person/') && orientationPageSteps().length);
+}
+function renderPageHelp() {
+  const control = $('#how-it-works'), path = window.location.hash.split('?')[0];
+  control.hidden = !state.user || !hasAccess() || isHomeRoute() || path === '#about' || path.startsWith('#person/');
+  control.disabled = !pageHelpAvailable();
+  control.setAttribute('aria-disabled',String(control.disabled));
+  control.title = control.disabled ? 'No tutorial for this page yet' : 'How it works';
 }
 function startSiteTutorial() { if (!pageHelpAvailable()) return; closePrimaryNavigation(); return newcomerOrientation?.start(); }
 $('#how-it-works').addEventListener('click',startSiteTutorial);
@@ -2273,9 +2280,18 @@ function gettingStartedSchemeSteps(route) {
   return steps;
 }
 function gettingStartedSteps() {
+  const scheme = state.schemes.find(item => item.id === 'teaching-dh-kem' && orderedProfiles(item).length);
+  const catalogue = {...orientationPageSteps('#challenge')[0]};
+  if (scheme) {
+    catalogue.body = 'Schemes are different ways to establish a shared secret. Their pages explain the construction, security assumptions, and resource costs.\n\nWe’ll use **Teaching Diffie–Hellman** throughout this tour. Select **Next** to explore it.';
+    // The tour has a known next page: warm its read-only metadata now.
+    if (browseWarmAllowed() && !navigator.connection?.saveData) {
+      void Promise.allSettled([loadRelease(scheme.id, scheme.version), prepareResourceReport(scheme)]);
+    }
+  } else catalogue.body = 'The tour’s Teaching Diffie–Hellman example is temporarily unavailable. You can continue to the research tools or explore the catalogue yourself.';
   return {total:13+gettingStartedResearchSteps().length,sections:gettingStartedSections,jump:gettingStartedJump,progress:gettingStartedProgress,steps:[
-    ...orientationPageSteps('#home'),
-    {...orientationPageSteps('#challenge')[0],follow:route => /^#scheme\/[^/?]+\/[^/?]+(?:\?|$)/.test(route) ? gettingStartedSchemeSteps(route) : null}
+    ...orientationPageSteps('#home'), catalogue,
+    ...(scheme ? gettingStartedSchemeSteps(overviewRoute(scheme)) : gettingStartedResearchSteps())
   ]};
 }
 function gettingStartedProgress(itinerary,index,total) {
@@ -2289,13 +2305,13 @@ function gettingStartedSections(itinerary) {
   return [
     {id:'welcome',title:'Getting started'},
     {id:'schemes',title:'Schemes'},
-    {id:'scheme',title:chosen ? 'Scheme overview' : 'Scheme overview — choose a scheme first',disabled:!chosen},
-    {id:'challenges',title:chosen ? 'Challenges' : 'Challenges — choose a scheme first',disabled:!chosen},
-    {id:'records',title:chosen ? 'Recovery records' : 'Recovery records — choose a scheme first',disabled:!chosen},
+    {id:'scheme',title:chosen ? 'Scheme overview' : 'Scheme overview — example unavailable',disabled:!chosen},
+    {id:'challenges',title:chosen ? 'Challenges' : 'Challenges — example unavailable',disabled:!chosen},
+    {id:'records',title:chosen ? 'Recovery records' : 'Recovery records — example unavailable',disabled:!chosen},
     {id:'notes',title:'Notes'},
     {id:'proposals',title:'Proposals'},
-    ...(bountyFeatureAvailable() ? [{id:'bounties',title:'Bounties'}] : []),
-    {id:'leaderboard',title:'Leaderboard'}
+    {id:'leaderboard',title:'Leaderboard'},
+    ...(bountyFeatureAvailable() ? [{id:'bounties',title:'Bounties'}] : [])
   ];
 }
 function gettingStartedJump(section,itinerary) {
@@ -2316,14 +2332,14 @@ function orientationChallengeSteps(route, includeRecords = false, continuation =
   const [path,query = ''] = route.split('?'), params = new URLSearchParams(query);
   const recordRoute = () => { const record = new URLSearchParams(query); record.set('view','leaderboard'); return path+'?'+record; };
   const record = {route:recordRoute(),section:'records',target:'#tier-record',title:'Recovery records',interactive:true,interaction:'#panel-leaderboard,.scheme-controls',
-    body:'Successful recoveries are recorded here. You can see which stages have been solved, compare the methods and resources used, and find attacks to build on.'};
+    body:'Successful recoveries are recorded here. You can see which levels have been solved, compare the methods and resources used, and find attacks to build on.'};
   if (params.get('view') !== 'challenge') return [record];
   const step = (target,title,body,options = {}) => ({route,section:'challenges',target,title,body,interactive:true,interaction:'#panel-challenge,.scheme-controls',watch:'#panel-challenge',...options});
   const available = !generationUnavailable(selectedScheme()) || Boolean(state.challenge);
   const steps = [
-    step('#scheme-title','The challenge page',() => 'This is the **challenge page** for '+(selectedScheme()?.name || 'this scheme')+'. The goal is to break the highest stage you can, helping us assess the scheme’s security in practice.\n\nEach challenge gives you a public key and a ciphertext. Your task is to recover the shared secret.'),
+    step('#scheme-title','The challenge page',() => 'This is the **challenge page** for '+(selectedScheme()?.name || 'this scheme')+'. The goal is to break the highest level you can, helping us assess the scheme’s security in practice.\n\nEach challenge gives you a public key and a ciphertext. Your task is to recover the shared secret.'),
     ...(available ? [
-      step('.scheme-controls','Choose a stage','Choose a stage, then generate a challenge. You have until the end of the current hour to submit the recovered shared secret.',{
+      step('.scheme-controls','Choose a level','Choose a level, then generate a challenge. You have until the end of the current hour to submit the recovered shared secret.',{
         extraTarget:'#scheme-clock',ready:() => Boolean(state.challenge && state.challenge.profile_id === profileId()) ||
           !state.challengeLoading && !state.issueBusy && generationUnavailable(),waitLabel:'Generate a challenge',waitAction:'#issue-button'}),
       step('#challenge-active','Work on the challenge',() => state.challenge ?
@@ -2380,14 +2396,14 @@ function orientationBountySteps(route, fullJourney = false, continuation = []) {
 }
 function gettingStartedResearchSteps() {
   const leaderboard = orientationPageSteps('#people');
-  return [...orientationNotesSteps('#notebook'),...(bountyFeatureAvailable() ? orientationBountySteps('#bounties',true,leaderboard) : leaderboard)];
+  return [...orientationNotesSteps('#notebook'),...leaderboard,...(bountyFeatureAvailable() ? orientationBountySteps('#bounties',true) : [])];
 }
 function orientationSecurityCopy() {
   if (state.overviewMetrics.security === 'quantum') {
     if (securityReferences(selectedScheme(),'quantum')?.format !== 'crucible-quantum-attack-comparison-v1') return 'This view is for the estimated work of a **quantum attack**. Some schemes do not yet have a numerical quantum estimate on Crucible; an empty chart does not mean zero security.\n\nWhere values are available, select a point to inspect its model and assumptions.';
     return 'This view estimates the work of a **quantum attack**. Its vertical axis counts logical operations, rather than computation in the classical RAM model. Each extra bit on this scale means twice as many operations.\n\nThe curve is an attack bound under the linked assumptions, not a prediction of how long a physical quantum computer would take. Faster attacks may exist.';
   }
-  return 'The graph measures attack work in **bits of security**. Each extra bit means twice as much computation in a standardized RAM model—so 40 bits represents roughly a trillion basic operations.\n\nThe curve shows the estimated attack work at each stage, based on the attacks analyzed on Crucible. These are reference bounds; faster attacks may exist.';
+  return 'The graph measures attack work in **bits of security**. Each extra bit means twice as much computation in a standardized RAM model—so 40 bits represents roughly a trillion basic operations.\n\nThe curve shows the estimated attack work at each level, based on the attacks analyzed on Crucible. These are reference bounds; faster attacks may exist.';
 }
 function orientationPageSteps(route = window.location.hash || '#home') {
   const [path,query = ''] = route.split('?'), params = new URLSearchParams(query);
@@ -2406,10 +2422,10 @@ function orientationPageSteps(route = window.location.hash || '#home') {
   if (path.startsWith('#challenge/')) return orientationChallengeSteps(route);
   if (path.startsWith('#scheme/')) return [
     explainer('.overview-security-intro','Establishing a shared secret','In a KEM, one person creates a **public key** and a secret **private key** (key generation), then publishes the public key. The other uses the public key to create a **shared secret** and a **ciphertext** (encapsulation), then sends back the ciphertext. The first person uses their private key and the ciphertext to recover the same secret (decapsulation).\n\nAn attacker can see the public key and ciphertext, but shouldn’t be able to recover the shared secret.'),
-    explainer('#overview-stage-control','Parameters and stages',() => namedParameters(selectedScheme()) ? 'A scheme’s security depends on its parameters—for example, a modulus size or lattice dimension. This scheme has named **parameter sets**, each with different parameters.\n\nMove the slider to see how the parameters change.' : 'A scheme’s security depends on its parameters—for example, a modulus size or lattice dimension. Crucible organizes different parameters into **stages**, from lower to higher security.\n\nMove the slider to see how the parameters change.'),
+    explainer('#overview-stage-control','Parameters and levels',() => namedParameters(selectedScheme()) ? 'A scheme’s security depends on its parameters—for example, a modulus size or lattice dimension. This scheme has named **parameter sets**, each with different parameters.\n\nMove the slider to see how the parameters change.' : 'A scheme’s security depends on its parameters—for example, a modulus size or lattice dimension. Crucible organizes different parameters into **levels**, from lower to higher security.\n\nMove the slider to see how the parameters change.'),
     explainer('#overview-security-chart','Reading the security graph',orientationSecurityCopy),
     {...explainer('#overview-justifications','Security assumptions','A scheme’s **provable security** depends on assumptions about the underlying mathematics—for example, that a particular problem is hard to solve.\n\nClick an assumption for an explanation, or **How they’re used** to see how the scheme’s security follows from those assumptions.','#overview-assumptions'),links:{'How they’re used':'#overview-security-button,#overview-assumptions'}},
-    {...explainer(window.innerWidth < 800 ? '#overview-resource-charts .overview-card' : '#overview-resource-charts','Resource estimates',() => 'Moving to higher stages **improves security**, but may also mean more data to share or more computation.\n\nThese graphs show that tradeoff: public key and ciphertext sizes, and computation time, plotted against '+(state.overviewMetrics.security === 'quantum' ? 'the quantum attack work shown above' : 'the estimated attack work shown above')+'. Use the tabs to switch between the different costs.'),reveal:'#overview-resources',interaction:'#overview-resources'},
+    {...explainer(window.innerWidth < 800 ? '#overview-resource-charts .overview-card' : '#overview-resource-charts','Resource estimates',() => 'Moving to higher levels **improves security**, but may also mean more data to share or more computation.\n\nThese graphs show that tradeoff: public key and ciphertext sizes, and computation time, plotted against '+(state.overviewMetrics.security === 'quantum' ? 'the quantum attack work shown above' : 'the estimated attack work shown above')+'. Use the tabs to switch between the different costs.'),reveal:'#overview-resources',interaction:'#overview-resources'},
     {...explainer('#overview-construction','How it works','Read here for more details about the protocol that this scheme follows, and how we ensure that the key exchange is correct.'),reveal:'#overview-construction'}
   ];
   if (path === '#bounties' || path === '#notebook' && params.get('view') === 'bounties') return orientationBountySteps(route);
@@ -2430,7 +2446,7 @@ function orientationPageSteps(route = window.location.hash || '#home') {
   ];
   if (path.startsWith('#person/')) return [step('#person-title','Researcher profile','Browse this researcher’s schemes, notes, bounties and recorded contributions.')];
   if (path === '#about') return [];
-  return [step(workspaceSelector(state.screen)+' h1','This page','Use the page controls to explore.')];
+  return [];
 }
 function createGuideOverlay(maskId) {
   if (!document.createElementNS) return null;
@@ -2802,15 +2818,38 @@ function renderHomeAccount() {
   if (!member) { guidedChallengeApproach = null; $('#home-guide-content').replaceChildren(); endLiveGuide(); }
   if (member) renderLiveGuide();
 }
-let homeHighlights = null, homeHighlightsLoad = null, homeHighlightsEpoch = 0;
-function startGettingStarted() {
-  if (!hasAccess() || !state.user || documentRetired) return;
+let homeHighlights = null, homeHighlightsLoad = null, homeHighlightsEpoch = 0, homeIntroEpoch = 0;
+async function startGettingStarted() {
+  if (!hasAccess() || !state.user || documentRetired || $('#home-get-started').disabled) return;
+  const epoch = ++homeIntroEpoch, account = state.user.id, csrf = state.csrf, lifecycle = documentEpoch, route = window.location.hash;
+  const current = () => epoch === homeIntroEpoch && ownsDocument(lifecycle) && hasAccess() && state.user?.id === account && state.csrf === csrf && window.location.hash === route;
   newcomerOrientation?.cancel(); endLiveGuide(); closePrimaryNavigation();
   $('#home-intro-status').hidden = true;
+  if (!state.catalogueLoaded) {
+    // Reuse the home page's pending read. A still-loading catalogue is not
+    // evidence that the fixed tour example is unavailable.
+    $('#home-get-started').disabled = true; $('#home-get-started').setAttribute('aria-busy','true');
+    try {
+      if (!await loadAuthorizedCatalogue()) {
+        if (current()) throw new Error('Catalogue unavailable');
+        return;
+      }
+    } catch (_) {
+      if (current()) {
+        $('#home-intro-status').textContent = 'The scheme catalogue could not be loaded. Try Getting started again.';
+        $('#home-intro-status').hidden = false;
+      }
+      return;
+    } finally {
+      if (epoch === homeIntroEpoch) { $('#home-get-started').disabled = false; $('#home-get-started').setAttribute('aria-busy','false'); }
+    }
+  }
+  if (!current()) return;
   newcomerOrientation?.startJourney();
 }
 $('#home-get-started').addEventListener('click',startGettingStarted);
 function clearHomeHighlights() {
+  homeIntroEpoch++;
   weeklyPersonalEpoch++; weeklyPersonalProgress = null; weeklyPersonalLoad = null;
   $('#home-get-started').disabled = false; $('#home-get-started').setAttribute('aria-busy','false');
   $('#home-intro-status').hidden = true; $('#home-intro-status').textContent = '';
@@ -2868,11 +2907,10 @@ function paintWeeklyProgress(card,scheme) {
   if (person) track.setAttribute('aria-valuenow',position); else track.removeAttribute('aria-valuenow');
   track.setAttribute('aria-valuetext',label.textContent);
   card.querySelector('.home-stage-fill').style.width = person ? (100*position/profiles.length)+'%' : '0%';
-  const you = card.querySelector('.weekly-you-marker'); you.hidden = !person; you.style.left = (100*position/profiles.length)+'%';
   const reward = card.querySelector('.weekly-reward');
   const enrolled = state.recoveryScoring?.enrolled_releases.some(row => row.id === scheme.id && row.version === String(scheme.version));
   const frontier = Number(card.dataset.frontier);
-  const available = enrolled && frontier < profiles.length-1 && person?.score_status !== 'reviewer';
+  const available = enrolled && frontier < profiles.length-1;
   const stamp = JSON.stringify([available,state.recoveryScoring?.record_advance_points]);
   if (reward.dataset.stamp !== stamp) {
     if (weeklyRewardTooltip?.reward === reward) closeWeeklyRewardTooltip();
@@ -2881,7 +2919,7 @@ function paintWeeklyProgress(card,scheme) {
     if (available) {
       const points = node('span',undefined,'points-badge weekly-points '+(card.classList.contains('catalogue-weekly-card') ? 'catalogue-weekly-points' : 'home-weekly-points'));
       points.append(node('strong',pointAmount(state.recoveryScoring.record_advance_points)),node('span','points'));
-      const explanation = node('span','Set a new community record to earn '+state.recoveryScoring.record_advance_points+' points. Each new frontier advance counts.','weekly-reward-caption');
+      const explanation = node('span','Each eligible community-record advance earns '+state.recoveryScoring.record_advance_points+' points.','weekly-reward-caption');
       explanation.id = (card.classList.contains('catalogue-weekly-card') ? 'catalogue' : 'home')+'-weekly-reward-explanation'; explanation.setAttribute('role','tooltip');
       explanation.setAttribute('popover','manual');
       reward.onpointerenter = event => { if (event.pointerType !== 'touch') showWeeklyRewardTooltip(reward,explanation); };
@@ -2931,7 +2969,7 @@ function attachWeeklyStageExplorer(link, track, scheme, profiles, initial) {
     selected = index;
     const profile = profiles[index ?? initialIndex], label = profileLabel(profile,scheme);
     link.href = schemeRoute(scheme,profile,'challenge');
-    link.setAttribute('aria-label',scheme.name+' — try '+label+'. Use arrow keys to choose a stage, then Enter to open.');
+    link.setAttribute('aria-label',scheme.name+' — try '+label+'. Use arrow keys to choose a level, then Enter to open.');
     cursor.hidden = preview.hidden = index === null;
     if (index !== null) {
       const position = 100*(index+1)/profiles.length;
@@ -2985,10 +3023,10 @@ function createWeeklyChallengeCard(scheme, {compact = false} = {}) {
   labels.append(node('span','Your progress: —','weekly-personal-progress'),community);
   const track = node('div',undefined,'home-stage-track'); track.setAttribute('role','progressbar');
   track.setAttribute('aria-label','Your verified progress'); track.setAttribute('aria-valuemin','0'); track.setAttribute('aria-valuemax',profiles.length);
-  const fill = node('span',undefined,'home-stage-fill'), you = node('span',undefined,'weekly-you-marker'), marker = node('span',undefined,'home-stage-marker weekly-frontier-marker');
-  you.setAttribute('aria-hidden','true'); marker.setAttribute('aria-hidden','true'); marker.title = community.textContent;
+  const fill = node('span',undefined,'home-stage-fill'), marker = node('span',undefined,'home-stage-marker weekly-frontier-marker');
+  marker.setAttribute('aria-hidden','true'); marker.title = community.textContent;
   marker.hidden = frontier < 0; marker.style.left = (100*(frontier+1)/profiles.length)+'%';
-  track.append(fill,you,marker); progress.append(labels,track); link.append(progress);
+  track.append(fill,marker); progress.append(labels,track); link.append(progress);
   const action = node('span',undefined,'weekly-challenge-action'); action.append(node('span','Try challenge'),node('span','→','action-arrow')); link.append(action);
   attachWeeklyStageExplorer(link,track,scheme,profiles,profile);
   paintWeeklyProgress(link,scheme); void loadWeeklyPersonalProgress();
@@ -3696,7 +3734,7 @@ function setSession(data) {
   $('#account-handle').href = state.user ? personRoute(state.user.handle) : '#people';
   $('#logout-button').hidden = !state.user;
   $('#history-button').hidden = !state.user || !hasAccess();
-  $('#how-it-works').hidden = !pageHelpAvailable();
+  renderPageHelp();
   $('#account-menu').hidden = !state.user || !hasAccess();
   if (previousId !== state.user?.id || previousCsrf !== state.csrf || !hasAccess()) closeAccountMenu();
   clearAcceptedInvitation();
@@ -4191,6 +4229,7 @@ function resetAgentSettings() {
   $('#profile-account').hidden = true;
   $('#agent-connections').hidden = true;
   $('#agent-connections').open = false;
+  $('#agent-token-history').checked = false;
   $('#agent-token-list').replaceChildren();
 }
 function ownsViewedProfile() {
@@ -4211,12 +4250,12 @@ async function loadAgentTokens(more = false) {
   setLoading(target, 'Loading connected agents…');
   $('#refresh-agent-tokens').disabled = true;
   try {
-    const data = await api('/api/agent/tokens?' + new URLSearchParams({limit: '100', offset: String(offset)}));
+    const data = await api('/api/agent/tokens?' + new URLSearchParams({limit: '20', offset: String(offset), status: $('#agent-token-history').checked ? 'all' : 'active'}));
     if (!current()) return;
     if (!Array.isArray(data.tokens)) throw new Error('Connected agents could not be loaded.');
     state.agentTokens = offset ? [...state.agentTokens, ...data.tokens.filter(token => !state.agentTokens.some(previous => previous.id === token.id))] : data.tokens;
     state.agentTokenPagination = data.pagination || null;
-    if (!state.agentTokens.length) return showEmpty(target, 'No agents connected.');
+    if (!state.agentTokens.length) return showEmpty(target, $('#agent-token-history').checked ? 'No agent connections.' : 'No active agent connections.');
     const rows = state.agentTokens.map(token => {
       const row = node('div', undefined, 'agent-token-row');
       const copy = node('div', undefined, 'agent-token-copy');
@@ -4362,6 +4401,7 @@ $('#agent-connections').addEventListener('toggle', () => {
   else { state.agentTokenRequest++; $('#agent-token-list').replaceChildren(); }
 });
 $('#refresh-agent-tokens').addEventListener('click', () => loadAgentTokens());
+$('#agent-token-history').addEventListener('change', () => loadAgentTokens());
 function peopleNumber(value, fallback = '—') {
   return Number.isFinite(value) && value >= 0 ? value.toLocaleString('en-US', {maximumFractionDigits: 2}) : fallback;
 }
@@ -4481,7 +4521,7 @@ function exactRecord(record) {
 function personalRecordTable(records, {showPoints = true} = {}) {
   const includesNamed = records.some(record => namedParameters(availableReleases().find(scheme =>
     scheme.id === record.scheme_id && String(scheme.version) === String(record.scheme_version)), record));
-  return peopleTable(['Scheme', includesNamed ? 'Stage / parameter set' : 'Highest level', ...(showPoints ? ['Points'] : []), 'Solved'], records.map(record => {
+  return peopleTable(['Scheme', includesNamed ? 'Level / parameter set' : 'Highest level', ...(showPoints ? ['Points'] : []), 'Solved'], records.map(record => {
     const name = node('span', undefined, 'person-record-scheme');
     const link = node('a', record.scheme_name || record.scheme_id, 'person-scheme-link');
     link.href = overviewRoute({id: record.scheme_id, version: record.scheme_version});
@@ -4519,7 +4559,7 @@ function renderFirstRecords(person) {
     content.append(node('div', 'No first-place records yet.', 'empty-state'));
     return section;
   }
-  const table = peopleTable(['Scheme', 'Stage', 'Reached'], firsts.map(record => {
+  const table = peopleTable(['Scheme', 'Level', 'Reached'], firsts.map(record => {
     const name = node('span', undefined, 'person-record-scheme');
     name.append(node('span', record.scheme_name || record.scheme_id, 'milestone-scheme'));
     if (!record.is_current) name.append(node('span', 'Archived · release ' + record.scheme_version, 'person-record-release'));
@@ -5195,11 +5235,11 @@ function assumptionTitle(premise) {
 function assumptionScope(premise) {
   const stages = Array.isArray(premise.stages) ? [...new Set(premise.stages)].filter(n => Number.isSafeInteger(n) && n > 0).sort((a,b) => a-b) : [];
   if (!stages.length) return '';
-  if (stages.length === 1) return 'Stage ' + stages[0];
+  if (stages.length === 1) return 'Level ' + stages[0];
   const ranges = []; let start = stages[0], end = start;
   for (const n of stages.slice(1)) { if (n === end + 1) end = n; else { ranges.push(start === end ? String(start) : `${start}–${end}`); start = end = n; } }
   ranges.push(start === end ? String(start) : `${start}–${end}`);
-  return 'Stages ' + ranges.join(', ');
+  return 'Levels ' + ranges.join(', ');
 }
 function assumptionLink(premise, origin, {expanded = false, definition = true, compactTitle = null, readingSource = null} = {}) {
   if (!exactNoteRoute(premise?.source)) return null;
@@ -5560,7 +5600,7 @@ const OVERVIEW_ASSUMPTION_USES = {
     titles: {"interval-cdh": "Diffie–Hellman", "hash-transfer": "SHA-256"},
     content_sha256: 'caf9972d071214627096b78a208c45c600be681a94cedfc564c27ebe2416a38b',
     security: {
-      'interval-cdh': 'This is what the argument relies on to hide the shared value. It limits an attacker’s chance of computing \\(g^{ab}\\) from \\(g^a\\) and \\(g^b\\), for this stage’s range of secret exponents and the amount of computation allowed.',
+      'interval-cdh': 'This is what the argument relies on to hide the shared value. It limits an attacker’s chance of computing \\(g^{ab}\\) from \\(g^a\\) and \\(g^b\\), for this level’s range of secret exponents and the amount of computation allowed.',
       'hash-transfer': 'Both parties hash the shared value to get the final key. This assumption connects the argument using an idealized hash to SHA-256 as used here, allowing for any extra chance of recovery introduced by the real hash.'
     }
   },
@@ -5568,7 +5608,7 @@ const OVERVIEW_ASSUMPTION_USES = {
     titles: {"rsa-inversion": "RSA inversion", "hash-transfer": "SHA-256"},
     content_sha256: '1415bea1dbc01932631a0ee062ebef8ee5a6a1813a8874620d30a1443f943cff',
     security: {
-      'rsa-inversion': 'The sender hides a random number by raising it to the public exponent modulo \\(N\\). This assumption limits an attacker’s chance of reversing that operation without the private key, for the keys generated at this stage. Factoring \\(N\\) is one way to do it.',
+      'rsa-inversion': 'The sender hides a random number by raising it to the public exponent modulo \\(N\\). This assumption limits an attacker’s chance of reversing that operation without the private key, for the keys generated at this level. Factoring \\(N\\) is one way to do it.',
       'hash-transfer': 'The recovered number and public exchange are hashed into the shared key. This assumption connects the argument using an idealized hash to the actual SHA-256 calculation, allowing for any extra chance of recovering the key.'
     }
   },
@@ -5577,7 +5617,7 @@ const OVERVIEW_ASSUMPTION_USES = {
     titles: {"rsa-inversion": "RSA inversion", "hash-transfer": "SHA-256", "key-generation-validity": "Valid keys"},
     content_sha256: 'f864826c886dcb038a481e650cdaa210bf9aab5e83f371a878de9c459328f864',
     security: {
-      'rsa-inversion': 'The sender hides a random number by raising it to the public exponent modulo \\(N\\). This assumption limits an attacker’s chance of reversing that operation without the private key, for valid keys generated at this stage. Factoring \\(N\\) is one way to do it.',
+      'rsa-inversion': 'The sender hides a random number by raising it to the public exponent modulo \\(N\\). This assumption limits an attacker’s chance of reversing that operation without the private key, for valid keys generated at this level. Factoring \\(N\\) is one way to do it.',
       'hash-transfer': 'Both parties use SHA-256 to derive the shared key from the sender’s random number. This assumption connects the argument using an idealized hash to that concrete calculation, allowing for any extra chance of recovering the key.',
       'key-generation-validity': 'The RSA argument needs the two hidden factors to be distinct primes and the private exponent to be valid. This assumption limits how often key generation breaks those requirements, so the security bound also accounts for faulty keys.'
     },
@@ -5589,7 +5629,7 @@ const OVERVIEW_ASSUMPTION_USES = {
     titles: {"ec-registered-cdh-budget": "Curve Diffie–Hellman", "ec-sha256-passive-transfer": "SHA-256"},
     content_sha256: '6279c772c442b6edfeac4507197fbe01cfc7bb61905a0c9fa78f78d7028ce6ce',
     security: {
-      'ec-registered-cdh-budget': 'The public key and ciphertext give an attacker two curve points, \\(aG\\) and \\(bG\\). This assumption limits their chance of finding the shared point \\(abG\\) with the computation allowed at this stage.',
+      'ec-registered-cdh-budget': 'The public key and ciphertext give an attacker two curve points, \\(aG\\) and \\(bG\\). This assumption limits their chance of finding the shared point \\(abG\\) with the computation allowed at this level.',
       'ec-sha256-passive-transfer': 'The shared point and public exchange are hashed into the final key. This assumption connects the argument using an idealized hash to SHA-256 as used here, allowing for any extra advantage an attacker gets from the real hash.'
     }
   },
@@ -5723,7 +5763,7 @@ function renderOverviewStageControl(scheme, entry, contextProfile = null) {
   setText('#overview-stage-last', profiles.length > 1 ? profileLabel(profiles.at(-1), scheme) : '');
   setText('#overview-stage-help', namedParameters(scheme)
     ? 'Each position selects a named parameter set. These are distinct choices, not a common security scale.'
-    : 'Each stage selects a set of scheme parameters. The same setting applies to every figure.');
+    : 'Each level selects a set of scheme parameters. The same setting applies to every figure.');
   if (changedRelease) { $('#overview-resources').open = false; $('#overview-construction').open = false; }
   overviewSelectionUnsubscribe?.();
   const selected = contextProfile || overviewSelectedProfile(scheme) || entry;
@@ -5805,7 +5845,7 @@ function overviewRecovery(scheme, values, named) {
   const label = !points.length ? '' : !named ? 'Largest recovered · ' + points[0].label :
     'Recovered · ' + (points.length > 3 ? `${points.length} parameter sets` : points.map(point => point.label).join(', '));
   const meaning = named ? 'Red markers identify recorded recoveries, not a security guarantee or recoveries at other profiles.' :
-    exact ? 'The red line marks the highest recorded level, not a security guarantee or recoveries at lower stages. The tinted area shows the range up to that level.' :
+    exact ? 'The red line marks the highest recorded level, not a security guarantee or recoveries at lower levels. The tinted area shows the range up to that level.' :
       'The red line marks a recorded recovery, not a security guarantee or individual recoveries at every lower level.';
   return {points, tier, label, meaning};
 }
@@ -5900,8 +5940,8 @@ function renderOverviewChart(scheme, cardId) {
   const svg = svgNode('svg', {viewBox: `0 0 ${plotWidth} 240`, role: 'img', 'aria-labelledby': 'graph-title-' + cardId + ' graph-description-' + cardId, class: 'overview-svg'});
   svg.append(svgNode('title', {id: 'graph-title-' + cardId}, descriptor.title + ' by ' + axisLabel.toLowerCase()));
   const summary = measured.length ? `${measured.length} ${quantumBound ? 'draft upper bounds' : 'published values'}; ${descriptor.unit.toLowerCase()} on the vertical axis.` : estimateStatus || 'No values have been published. This chart shows axes only.';
-  svg.append(svgNode('desc', {id: 'graph-description-' + cardId}, `${summary} ${named ? 'Distinct named parameter sets on the horizontal axis; points are not interpolated.' : values.length ? `Challenge stages ${minTier} to ${maxTier} on the horizontal axis.` : 'No challenge stages published.'}${recoveredLabel ? ` ${recoveredLabel}. ${recoveryMeaning}` : ''}`));
-  if (metric === 'ram') svg.querySelector('desc').textContent += ' Baseline upper bounds in the classical bit-RAM model for at least 50% probability of recovering the complete shared key under the linked premises. Faster attacks may exist; these values are not security stages.';
+  svg.append(svgNode('desc', {id: 'graph-description-' + cardId}, `${summary} ${named ? 'Distinct named parameter sets on the horizontal axis; points are not interpolated.' : values.length ? `Challenge levels ${minTier} to ${maxTier} on the horizontal axis.` : 'No challenge levels published.'}${recoveredLabel ? ` ${recoveredLabel}. ${recoveryMeaning}` : ''}`));
+  if (metric === 'ram') svg.querySelector('desc').textContent += ' Baseline upper bounds in the classical bit-RAM model for at least 50% probability of recovering the complete shared key under the linked premises. Faster attacks may exist; these values are not security levels.';
   if (quantumBound) svg.querySelector('desc').textContent += ' Ideal logical circuits with at least 50% recovery under the linked conditions. Faster attacks are known. These are not physical-runtime estimates or proven security levels.';
   const left = 48, right = plotWidth - 15, top = 43, bottom = 190;
   const x = tier => minTier === maxTier ? (left + right) / 2 : left + (tier - minTier) / (maxTier - minTier) * (right - left);
@@ -5989,10 +6029,10 @@ function renderOverviewChart(scheme, cardId) {
     const label = node('p', recoveredLabel, 'overview-recovery-note');
     target.append(label);
   }
-  const note = quantumBound ? 'Conservative logical-circuit bounds, with at least 50% key recovery under the linked conditions. Faster attacks are known; these counts do not predict physical runtime.' : metric === 'ram' ? 'Classical bit-RAM v1 · baseline upper bounds · at least 50% shared-key recovery under the linked premises. Faster attacks may exist; these values are not security stages.' : literatureOnly ? `${singleModel.label}. ${measured.length} of ${values.length} configurations. Published attack-model reference, not full-KEM security bits; see model and values.` : descriptor.kind === 'timing' ? timing?.report ? 'Median wall time · ' + [timing.report.implementation?.language, timing.report.implementation?.performance_level].filter(Boolean).join(' · ') + '. ' + (named ? '' : 'Lines join adjacent measured configurations. ') + 'See method and results for the environment and spread.' : 'Reference implementation timings use a shared measurement method. Missing measurements are left empty.' :
+  const note = quantumBound ? 'Conservative logical-circuit bounds, with at least 50% key recovery under the linked conditions. Faster attacks are known; these counts do not predict physical runtime.' : metric === 'ram' ? 'Classical bit-RAM v1 · baseline upper bounds · at least 50% shared-key recovery under the linked premises. Faster attacks may exist; these values are not security levels.' : literatureOnly ? `${singleModel.label}. ${measured.length} of ${values.length} configurations. Published attack-model reference, not full-KEM security bits; see model and values.` : descriptor.kind === 'timing' ? timing?.report ? 'Median wall time · ' + [timing.report.implementation?.language, timing.report.implementation?.performance_level].filter(Boolean).join(' · ') + '. ' + (named ? '' : 'Lines join adjacent measured configurations. ') + 'See method and results for the environment and spread.' : 'Reference implementation timings use a shared measurement method. Missing measurements are left empty.' :
     descriptor.kind === 'baseline' ? (measured.length ? attackReferenceModel(scheme) ? 'A stated classical attack reference, not a security lower bound. Other attacks may be faster.' : 'Frozen classical reference; not a measured security guarantee.' : 'No initial classical estimate is published for this release.') :
     descriptor.kind === 'security' ? 'An estimate needs a stated security game, attack model, and source. Recovery records are not estimates.' :
-    'Canonical encoded bytes. Excludes JSON and shared domain parameters. ' + (named ? 'Dots mark distinct parameter sets; no interpolation is implied.' : 'Dots mark reviewed configurations; intermediate configurations sit between the surrounding stages.');
+    'Canonical encoded bytes. Excludes JSON and shared domain parameters. ' + (named ? 'Dots mark distinct parameter sets; no interpolation is implied.' : 'Dots mark reviewed configurations; intermediate configurations sit between the surrounding levels.');
   if (indexedLabels) {
     const legend = node('ol', undefined, 'chart-parameter-legend');
     for (const point of values) legend.append(node('li', point.label));
@@ -6008,7 +6048,7 @@ function renderOverviewChart(scheme, cardId) {
     target.append(node('p', `${measured.length} of ${values.length} configurations have a reference. Gaps are not interpolated.`, 'overview-chart-note'));
   }
   const badge = $('#overview-badge-' + cardId);
-  badge.textContent = quantumBound ? 'Draft bound' : metric === 'ram' ? (measured.length ? 'Baseline bound' : '') : literatureOnly ? 'Published reference' : descriptor.kind === 'timing' ? timing?.report ? 'Local pilot' : timing?.status === 'loading' ? 'Loading' : timing?.status === 'error' ? 'Unavailable' : 'Not measured' : measured.length ? (descriptor.kind === 'baseline' ? attackReferenceModel(scheme) ? 'Attack reference' : 'Initial model' : 'Published values') : '';
+  badge.textContent = quantumBound ? 'Draft bound' : metric === 'ram' ? '' : literatureOnly ? 'Published reference' : descriptor.kind === 'timing' ? timing?.report ? 'Local pilot' : timing?.status === 'loading' ? 'Loading' : timing?.status === 'error' ? 'Unavailable' : 'Not measured' : measured.length ? (descriptor.kind === 'baseline' ? attackReferenceModel(scheme) ? 'Attack reference' : 'Initial model' : 'Published values') : '';
   if (metric === 'ram' || quantumBound) {
     const presentations = graphNoteSource(scheme)?.graph_models || {};
     const unsupported = measured.filter(point => ['withdrawn', 'unselected'].includes(presentations[point.model?.id]?.presentation?.current_status));
@@ -6017,7 +6057,7 @@ function renderOverviewChart(scheme, cardId) {
       target.append(node('p', 'A displayed attack argument has been withdrawn or deselected. These recorded values remain for reference; select a point to inspect its history.', 'overview-chart-note chart-argument-status'));
     }
   }
-  badge.classList.toggle('is-empty', !measured.length);
+  badge.classList.toggle('is-empty', !badge.textContent);
   if (descriptor.kind === 'timing' && timing?.status === 'loading') quietReadStatus(badge, 'Loading timings');
   if (state.noteJustificationsAvailable !== true && (descriptor.kind === 'encoding' || security) && values.length) {
     const details = node('details', undefined, 'overview-values');
@@ -6058,7 +6098,7 @@ function renderOverview(scheme, contextProfile = null) {
   setText('#overview-title', scheme.name);
   setText('#overview-summary', scheme.summary || '');
   $('#overview-beta').hidden = scheme.review_status !== 'local-beta';
-  setText('#overview-beta', (researchTiers(scheme) ? 'Research stages · ' : '') + 'Local beta. Independent admission review pending.' + (scheme.scoring_eligible === false ? ' These profiles are not scored.' : ''));
+  setText('#overview-beta', (researchTiers(scheme) ? 'Research levels · ' : '') + 'Local beta. Independent admission review pending.' + (scheme.scoring_eligible === false ? ' These profiles are not scored.' : ''));
   const profiles = overviewProfiles(scheme);
   const current = state.schemes.find(item => item.id === scheme.id);
   const archived = String(current?.version) !== String(scheme.version);
@@ -6285,7 +6325,7 @@ function renderProfiles(previewProfile = null) {
     return;
   }
   const intermediate = intermediateConfiguration(current);
-  setText('#profile-label', intermediate ? 'Configuration' : 'Stage');
+  setText('#profile-label', intermediate ? 'Configuration' : 'Level');
   const selectedIndex = profiles.findIndex(profile => profileId(profile) === profileId(current));
   const index = selectedIndex >= 0 ? selectedIndex : Math.max(0, profiles.findLastIndex(profile => stagePosition(profile) < stagePosition(current)));
   const options = $('#size-options');
@@ -6307,7 +6347,7 @@ function renderProfiles(previewProfile = null) {
   slider.disabled = profiles.length < 2;
   profileRailView = {selection: selectionKey(), profile: profileId(current), order: profiles.map(profileId)};
   paintProfileRecoveryStyles(scheme, profiles, current);
-  slider.setAttribute('aria-valuetext', current ? intermediate ? profileLabel(current, scheme) : `Challenge level ${instanceSize(current)}` : 'No stages available');
+  slider.setAttribute('aria-valuetext', current ? intermediate ? profileLabel(current, scheme) : `Challenge level ${instanceSize(current)}` : 'No levels available');
   setText('#size-slider-value', current && !intermediate ? String(instanceSize(current)) : '—');
   $('#jump-size').disabled = !profiles.length;
   setText('#size-range', profiles.length && current ? intermediate ? `Between ${current.stage_context?.before_stage ?? '—'} and ${current.stage_context?.after_stage ?? '—'}` : `${instanceSize(current)} of ${scheme?.default_progression?.stage_count ?? input.max}` : '');
@@ -6333,8 +6373,8 @@ function renderProfiles(previewProfile = null) {
     button.type = 'button';
     button.setAttribute('aria-pressed', String(selected));
     const status = nextUnsolved ? ', next unsolved level' : record ? ', largest recovered' : solved ? ', recovered' : prior ? ', earlier level' : '';
-    button.setAttribute('aria-label', `Stage ${instanceSize(profile)}` + status);
-    button.title = `Stage ${instanceSize(profile)}` + status;
+    button.setAttribute('aria-label', `Level ${instanceSize(profile)}` + status);
+    button.title = `Level ${instanceSize(profile)}` + status;
     button.classList.toggle('is-next-unsolved', nextUnsolved);
     button.classList.toggle('is-prior', prior);
     button.tabIndex = selected || (intermediate && profiles.indexOf(profile) === index) ? 0 : -1;
@@ -6384,7 +6424,7 @@ function renderSchemeHeading() {
   setText('#scheme-title', scheme.name);
   setText('#scheme-summary', scheme.summary);
   $('#scheme-beta').hidden = scheme.review_status !== 'local-beta';
-  setText('#scheme-beta', (researchTiers(scheme, state.profile) ? 'Research stages · ' : '') + 'Local beta. Independent admission review pending.' + (scheme.scoring_eligible === false ? ' These profiles are not scored.' : ''));
+  setText('#scheme-beta', (researchTiers(scheme, state.profile) ? 'Research levels · ' : '') + 'Local beta. Independent admission review pending.' + (scheme.scoring_eligible === false ? ' These profiles are not scored.' : ''));
 }
 function appendSchemeDownload(target, url, label) {
   if (!url) return;
@@ -6396,7 +6436,7 @@ function appendSchemeDownload(target, url, label) {
 function renderChallengeRules(scheme, profile) {
   if (!scheme || !profile) return;
   setText('#protocol-record-rules', 'Method versions are immutable. Correct recoveries can appear publicly with the account handle, method, pseudocode, and compute declaration. ' + (exactProfileRecords(scheme, profile) ? `Records apply only to the exact ${namedParameters(scheme, profile) ? 'parameter set' : intermediateConfiguration(profile) ? 'configuration' : 'level'} recovered, across all rounds. Recoveries do not transfer to other profiles.${scheme.scoring_eligible === false ? ' These profiles do not award points.' : ''}` : 'Each level highlights the earliest accepted recovery at that level or higher, across all rounds.') + ' Other results remain on participant profiles. Different profiles are not ranked against one another.');
-  setText('#protocol-size-caveat', 'An incorrect answer locks that instance. An expired instance without an accepted recovery is simply unsolved here; it is not evidence of a security bound. ' + (namedParameters(scheme, profile) ? 'A recovery of this parameter set does not establish a recovery of any other set.' : 'A stage selects scheme parameters, not an estimate of security bits.'));
+  setText('#protocol-size-caveat', 'An incorrect answer locks that instance. An expired instance without an accepted recovery is simply unsolved here; it is not evidence of a security bound. ' + (namedParameters(scheme, profile) ? 'A recovery of this parameter set does not establish a recovery of any other set.' : 'A level selects scheme parameters, not an estimate of security bits.'));
   const solver = $('#challenge-solver-download'); solver.replaceChildren();
   appendSchemeDownload(solver, scheme.protocol?.example_url, 'Example solver');
   solver.hidden = !solver.childElementCount;
@@ -6732,7 +6772,7 @@ async function loadLeaderboard({preserve = false} = {}) {
   const named = namedParameters(selectedScheme(), state.profile);
   const exact = exactProfileRecords(selectedScheme(), state.profile);
   const scope = exact ? `The earliest accepted recovery of this exact ${named ? 'parameter set' : intermediateConfiguration(state.profile) ? 'configuration' : 'level'}, across all rounds. Ties use the server receipt identifier.` : 'The earliest accepted recovery at this level or higher, across all rounds. Ties use the server receipt identifier.';
-  const footnote = (exact ? 'Recoveries do not transfer between profiles. ' : '“Via Stage” credits a recovery at a higher level; the result describes that actual instance. ') + 'A recovery verifies one challenge answer. It does not establish a new attack method or a general break of the scheme. Method and compute details are contributor-reported.';
+  const footnote = (exact ? 'Recoveries do not transfer between profiles. ' : '“Via Level” credits a recovery at a higher level; the result describes that actual instance. ') + 'A recovery verifies one challenge answer. It does not establish a new attack method or a general break of the scheme. Method and compute details are contributor-reported.';
   const request = ++state.leaderboardRequest, epoch = readViewEpoch;
   const selected = profileId();
   const schemeId = state.schemeId, schemeVersion = state.schemeVersion;
@@ -8056,13 +8096,8 @@ function proposalAgentTarget(kind) {
 }
 function proposalAgentPrompt(record) {
   const origin = siteOrigin();
-  const quote = value => "'" + String(value).replace(/'/g, "'\\''") + "'";
-  const client = 'python3 ./crucible_cli.py --server ' + quote(origin);
-  const folder = record ? './crucible-proposal-' + record.id.slice(0, 8) + '-r' + (record.revision + 1) : './crucible-proposal';
-  const initialize = record ? `proposal revise ${quote(record.id)}` : 'proposal init';
-  const base = record ? `\nExpected base: revision ${record.revision}, content SHA-256 ${record.content_sha256}. If the fetched revision or hash differs, show me the change before editing.\n` : '\n';
-  const login = `${client} login`;
-  return `${record ? 'Help me revise my KEM proposal' : 'Help me prepare a new KEM proposal'} for Crucible.\n\nClient: ${origin}/api/agent/client — save as crucible_cli.py and inspect before running.\nBefore private access or submission, run ${login} if needed and let me approve the proposal permissions in my browser. Existing connections need login once to add those permissions.\n\nBefore work, read and follow the model pipeline contract at ${origin}/api/agent/pipeline: run ${client} guide. It identifies the supported workflows, exact source contracts and permission boundaries. The workspace saves a copy as pipeline.json; never put credentials in prompts or research files.\n\nPrepare a fresh workspace:\n${client} ${initialize} --path ${quote(folder)}\n${base}\nRead the proposal guide saved in that workspace (also at ${origin}/api/protocol/proposal-guide), then follow its README, template and schema. Explain what it adds over the closest existing scheme. Describe complete reproducible algorithms and sampling distributions, public and private encodings, correctness bound and scope, security assumptions, and identified implementation/evidence. Complete correctness.justification with a precise statement, conditions, configuration coverage and supporting reasoning; distinguish proved, modeled and conjectural steps. Empirical tests are supplemental. Formal verification is optional and conditional guarantees must state their conditions. Reference implementation measurement policy: ${origin}/api/protocol/reference-method. Timings describe the identified implementation, not a full TLS handshake or a security guarantee. Complete the template’s tier_design plan: describe the supported configuration space or reviewed generation rule, with stable configuration identities, and a default progression through natural parameter settings. Its positions are stages; their count is scheme-specific and equal level numbers do not imply equal security. Preserve the construction and sampling distributions, explaining any coordinated parameter changes. For approval, state a precise correctness guarantee: zero honest disagreement or failure probability at most 2^-128 for every admitted configuration, with probability scope and assumptions. Also state the security notion, claimed guarantee and applicable parameters, with all underlying assumptions. If security depends on a correctness bound, identify that dependency and its required threshold. A claim may depend on conjectures or a heuristic model; distinguish the conditional argument from the evidence for each premise, independently motivate those premises and identify unproved steps for stress testing. Use justification.kind conjectural-claim where appropriate. Unknown correctness is acceptable in an early draft but needs a stated guarantee before approval. The common correctness target remains at most 2^-128; the claim may be conditional, but the target is not optional. For a statistical claim, declare correctness.failure_bound_exponent as an integer at least 128, consistent with the bound and assumptions. Perfect correctness states failure_bound "0" and omits the exponent; correctness.policy_id is optional. A proof gap undermines justification; a rigorous demonstration that actual failure probability exceeds the target refutes the guarantee. A looser upper bound alone is not a refutation. Report generation aborts separately. State the endpoint target, evidence and status (supported-estimate, provisional or unestimated), retaining meaningful published or justified endpoints; justify useful intermediate stages. Prefer a default level count in multiples of ten, with multiples of five as a fallback when the reviewed configurations support it; preserve endpoints and useful intermediate configurations, and never invent settings or compromise correctness or fidelity to meet a count. Complete parameter_selection: justify efficient admissible configurations under a stated cost objective, constraints, pinned security model and candidate domain; document comparison evidence, tradeoffs and uncertainty without claiming global optimality. Never add padding or restrict entropy just to manufacture stages. Keep unknowns explicit. Ask me for missing information; do not invent proofs, benchmarks or security claims. Spend a separate, deliberate pass on citations: read the primary sources, check exact versions and claim scope, and identify the supporting section, theorem or page in the relevant argument. Cite existing Crucible notes by their exact revision link and content hash, with permission for any private material. Separate mathematical ingredients from a published complete KEM and from inherited security claims. Mark inaccessible or unverified sources and originality uncertainty explicitly; never invent citations or add unrelated ones for appearance.\n\nCheck the specification:\n${client} proposal validate --path ${quote(folder)}\nShow me the specification and validation result. Only when I ask you to submit, run:\n${client} proposal submit --path ${quote(folder)}\nSubmission creates a private research note containing the exact specification and its readable explanation; revisions preserve the earlier notes and reviews. Return the note link and review link from the receipt. Submission requests human review; it does not approve or activate the scheme.`;
+  const base = record ? `\nProposal: ${origin}/#propose?proposal=${encodeURIComponent(record.id)}\nExpected base: revision ${record.revision}, content SHA-256 ${record.content_sha256}. If the fetched revision or hash differs, show me the change before editing.\n` : '\n';
+  return `${record ? 'Help me revise my KEM proposal' : 'Help me prepare a new KEM proposal'} for Crucible.\n\nRead the proposal guide: ${origin}/api/protocol/proposal-guide?note=true\nFollow the current agent workflow: ${origin}/api/agent/pipeline\n${base}Help me prepare the note and specification, keeping unknowns explicit. Show me the draft first. Only submit for publication and review when I ask. Return the note link and review link from the receipt.`;
 }
 function resetProposalAgentInstructions(kind = null) {
   for (const name of kind ? [kind] : Object.keys(PROPOSAL_AGENT_UI)) {
@@ -8107,7 +8142,7 @@ async function copyProposalAgentInstructions(kind) {
 }
 const SPECIFICATION_LABELS = {
   setup: 'Setup', keygen: 'Key generation', encapsulate: 'Encapsulation', decapsulate: 'Decapsulation',
-  tier_meaning: 'Meaning of a level', supported_tiers: 'Supported stages', mapping: 'Parameter mapping',
+  tier_meaning: 'Meaning of a level', supported_tiers: 'Supported levels', mapping: 'Parameter mapping',
   distribution: 'Sampling distribution', reuse: 'Parameter reuse', public_key: 'Public key', private_key: 'Private key',
   ciphertext: 'Ciphertext', shared_secret: 'Shared secret', shared_secret_bytes: 'Shared-secret bytes',
   kind: 'Claim type', failure_bound: 'Failure bound', argument: 'Argument', scope: 'Scope', evidence: 'Evidence',
@@ -8189,7 +8224,7 @@ function renderSpecification(target, spec) {
       }
       section.append(facts);
     } else section.append(node('p', key === 'tier_design'
-      ? 'Not provided in this revision. A default-progression plan is required before approval: reviewed configurations, faithful parameter scaling, resource costs, a common correctness bound, endpoint target and evidence or provisional status, and useful intermediate stages.'
+      ? 'Not provided in this revision. A default-progression plan is required before approval: reviewed configurations, faithful parameter scaling, resource costs, a common correctness bound, endpoint target and evidence or provisional status, and useful intermediate levels.'
       : 'Not provided. Implementation review is required before activation.', 'field-hint'));
     target.append(section);
   }
@@ -8204,19 +8239,44 @@ function renderSpecification(target, spec) {
     target.append(section);
   }
 }
+function proposalPublicationReady() {
+  const notice = $('#proposal-publication-notice'), confirm = $('#proposal-publication-confirm'), consent = $('#proposal-publication-consent');
+  const retry = $('#proposal-publication-retry');
+  if (!state.user || !proposals.specification) { notice.textContent = ''; confirm.hidden = retry.hidden = true; return false; }
+  const owner = state.user.id;
+  if (proposals.publicationPolicy?.owner !== owner) {
+    const value = {owner, loading:true}; proposals.publicationPolicy = value; consent.checked = false;
+    api('/api/notebook/publication-policy').then(policy => {
+      if (!policy || !['disabled','automatic','shadow'].includes(policy.mode) ||
+          policy.screening_required !== (policy.mode !== 'disabled') ||
+          (policy.screening_required && (!/^[0-9a-f]{64}$/.test(policy.policy_id || '') || !policy.notice?.trim()))) throw Error('The publication notice could not be confirmed.');
+      value.policy = policy;
+    }).catch(error => { value.error = error.message; }).finally(() => {
+      value.loading = false;
+      if (proposals.publicationPolicy === value && state.user?.id === owner && proposalPageActive()) renderProposalDraft();
+    });
+  }
+  const value = proposals.publicationPolicy, policy = value.policy;
+  notice.textContent = value.loading ? 'Loading publication notice…' : value.error || policy?.notice || 'This revision will be submitted for publication and human scheme review.';
+  retry.hidden = !value.error;
+  confirm.hidden = !policy?.screening_required;
+  consent.disabled = proposals.submitting || Boolean(proposals.pending);
+  return Boolean(policy && (!policy.screening_required || consent.checked || proposals.pending));
+}
 function renderProposalDraft() {
   renderProposalAgentControls();
   const busy = proposals.validating || proposals.submitting;
   $('#upload-proposal').disabled = busy || Boolean(proposals.pending) || Boolean(proposals.revisingId && !proposals.revisionBase);
   $('#proposal-file').disabled = $('#upload-proposal').disabled;
   $('#proposal-review').hidden = !proposals.specification || Boolean(proposals.receipt);
-  $('#submit-proposal').disabled = busy || !proposals.specification;
+  const publicationReady = proposalPublicationReady();
+  $('#submit-proposal').disabled = busy || !proposals.specification || Boolean(state.user && !publicationReady);
   if (proposals.revisingId && !proposals.revisionBase) $('#submit-proposal').disabled = true;
-  setText('#submit-proposal', proposals.submitting ? 'Submitting…' : !state.user ? 'Sign in to submit' : proposals.pending ? 'Retry submission' : proposals.revisingId ? 'Submit revised specification' : 'Submit proposal');
+  setText('#submit-proposal', proposals.submitting ? 'Submitting…' : !state.user ? 'Sign in to submit' : proposals.pending ? 'Retry submission' : 'Submit for publication and review');
   $('#proposal-sign-in').hidden = Boolean(state.user);
   $('#refresh-proposals').hidden = !state.user || (proposals.reviewMode && !state.canReviewProposals);
   if (proposals.receipt) {
-    proposalStatus('Submitted for review. ');
+    proposalStatus('Submitted for publication and review. ');
     const link = node('a', 'View your proposal', 'text-button');
     link.href = proposals.receipt.source_note?.url || '#propose?proposal=' + encodeURIComponent(proposals.receipt.id);
     $('#proposal-status').append(link);
@@ -8226,6 +8286,7 @@ function clearProposalDraft() {
   proposals.specification = null;
   proposals.digest = null;
   proposals.pending = null;
+  proposals.publicationPolicy = null;
   proposals.receipt = null;
   $('#proposal-preview').replaceChildren();
   $('#proposal-file').value = '';
@@ -8302,6 +8363,7 @@ function enterProposalPage(params, entering) {
   $('#proposal-draft').hidden = Boolean(id) || reviewMode;
   $('#proposal-detail').hidden = !id;
   $('#proposal-revision-context').hidden = !revise;
+  $('#proposal-manual-tools').hidden = !revise && !proposals.pending;
   setText('#proposal-title', revise ? 'Revise your proposal' : reviewMode ? 'Scheme proposals' : 'Propose a scheme');
   setText('#proposal-history-title', reviewMode ? 'Review queue' : 'My proposals');
   renderProposalDraft();
@@ -8360,6 +8422,7 @@ async function importProposal(file) {
 async function submitProposal() {
   if (!proposals.specification || proposals.validating || proposals.submitting || state.screen !== 'propose' || proposals.detailId) return;
   if (!state.user) return openAuth($('#submit-proposal'));
+  if (!proposalPublicationReady()) return;
   const account = state.user.id;
   const request = ++proposals.submitRequest;
   if (proposals.revisingId && !proposals.revisionBase) return;
@@ -8367,6 +8430,7 @@ async function submitProposal() {
     revisionId: proposals.revisingId,
     path: proposals.revisingId ? '/api/protocol/proposals/' + encodeURIComponent(proposals.revisingId) + '/revisions' : '/api/protocol/proposals',
     payload: {specification: proposals.specification, idempotency_key: crypto.randomUUID(),
+      ...(proposals.publicationPolicy.policy.screening_required ? {screening_consent:true, screening_policy_id:proposals.publicationPolicy.policy.policy_id} : {}),
       ...(proposals.revisingId ? {expected_revision: proposals.revisionBase.revision, content_sha256: proposals.revisionBase.content_sha256} : {})}
   };
   const pending = proposals.pending;
@@ -8390,6 +8454,7 @@ async function submitProposal() {
     if (request !== proposals.submitRequest || account !== state.user?.id) return;
     const uncertain = !error.status || error.status >= 500;
     if (!uncertain) proposals.pending = null;
+    if (error.status === 422) proposals.publicationPolicy = null;
     proposalError(error);
     proposalStatus(uncertain ? 'The submission could not be confirmed. Retry to recover the same receipt; a retry will not create a second proposal.' : 'The proposal was not submitted. Review the error, then try again.');
   } finally {
@@ -8421,7 +8486,7 @@ async function loadProposals(cursor = null) {
       const link = node('a', undefined, 'proposal-list-entry');
       link.href = reviewing ? reviewerRoute('schemes', {proposal: record.id}) : '#propose?proposal=' + encodeURIComponent(record.id);
       const progressStatus = window.CrucibleImplementation.status(record, 'scheme');
-      const badge = node('span', window.CrucibleImplementation.label(progressStatus), 'proposal-list-state'); badge.dataset.status = progressStatus;
+      const badge = node('span', record.review_available === false && record.status === 'submitted' ? 'Publication required' : window.CrucibleImplementation.label(progressStatus), 'proposal-list-state'); badge.dataset.status = progressStatus;
       const heading = node('span', undefined, 'proposal-list-heading'); heading.append(node('span', record.specification.name, 'proposal-list-name'), badge);
       link.append(heading, node('span', 'Revision ' + record.revision + (reviewing && record.author?.handle ? ' · ' + record.author.handle : '') + ' · ' + utcDate(record.created_at), 'proposal-list-meta'));
       target.append(link);
@@ -8454,7 +8519,10 @@ async function loadProposalDetail(id) {
     proposals.detailRecord = record;
     proposals.detailOwn = result.author?.id === account;
     renderSpecification(target, record.specification);
-    if (record.source_note?.id) {
+    const sourceDeleted = Boolean(record.source_note?.deleted);
+    if (record.review_available === false && !sourceDeleted) target.prepend(node('p', 'Submit the source note for publication to make this revision available for scheme review.', 'panel-footnote'));
+    if (sourceDeleted) target.prepend(node('p', 'The source note was deleted. This submission is retained as history and cannot receive further review or implementation updates.', 'panel-footnote'));
+    if (record.source_note?.id && !sourceDeleted) {
       const source = node('a', 'Read proposal note →', 'text-button');
       source.href = '#notebook?' + new URLSearchParams({note:record.source_note.id, revision:String(record.source_note.revision)});
       target.prepend(source);
@@ -8462,7 +8530,7 @@ async function loadProposalDetail(id) {
     target.prepend(node('p', 'Revision ' + record.revision + ' · ' + (record.retracted ? 'Retracted' : proposalStatusLabel(record.status)) + ' · ' + utcDate(record.created_at), 'proposal-status'));
     const implementation = node('div'); target.prepend(implementation);
     const currentReview = (result.reviews || []).find(review => review.revision === record.revision && review.content_sha256 === record.content_sha256);
-    window.CrucibleImplementation.mountStatus(implementation, {record:{...record,test_only_self_review:currentReview?.checks?.test_only_self_review}, review:currentReview,
+    if (!sourceDeleted) window.CrucibleImplementation.mountStatus(implementation, {record:{...record,test_only_self_review:currentReview?.checks?.test_only_self_review}, review:currentReview,
       kind:'scheme', api, current, action:result.author?.id === account && record.status === 'changes_requested' && !record.retracted
         ? {label:record.source_note ? 'Open source note' : 'Revise specification',href:record.source_note?.id ? '#notebook?note=' + encodeURIComponent(record.source_note.id) : '#propose?revise=' + encodeURIComponent(record.id)} : null});
     window.CrucibleRetractions.mount(target, {record, kind:'scheme', api, current, onSuccess:async () => { await loadProposalDetail(id); if (proposalPageActive()) loadProposals(); }});
@@ -8471,13 +8539,13 @@ async function loadProposalDetail(id) {
       node('p', 'Content SHA-256 · ' + record.content_sha256, 'proposal-digest'));
     renderProposalAudit(target, result);
     const own = result.author?.id === account;
-    proposals.agentRevision = own && !record.retracted ? record : null;
+    proposals.agentRevision = own && !record.retracted && !sourceDeleted ? record : null;
     renderProposalAgentControls();
     $('#proposal-detail-actions').hidden = !own && !(state.canReviewProposals && result.author?.id);
-    $('#revise-proposal').hidden = !own || record.retracted;
+    $('#revise-proposal').hidden = !own || record.retracted || sourceDeleted;
     $('#revise-proposal').href = record.source_note?.id ? '#notebook?note=' + encodeURIComponent(record.source_note.id) : '#propose?revise=' + encodeURIComponent(record.id);
     $('#revise-proposal').textContent = record.source_note ? 'Revise proposal note →' : 'Upload a revised specification →';
-    if (proposals.reviewMode && !record.retracted && (!own || state.canSelfReviewProposals) && result.author?.id && state.canReviewProposals && (record.status === 'submitted' || proposals.reviewPending?.id === record.id)) showProposalReview(record, true);
+    if (proposals.reviewMode && record.review_available !== false && !record.retracted && !sourceDeleted && (!own || state.canSelfReviewProposals) && result.author?.id && state.canReviewProposals && (record.status === 'submitted' || proposals.reviewPending?.id === record.id)) showProposalReview(record, true);
   } catch (error) { if (current()) showInlineError(target, error.message, () => loadProposalDetail(id)); }
 }
 async function loadProposalRevision(id) {
@@ -8496,6 +8564,7 @@ async function loadProposalRevision(id) {
     if (!current()) return;
     if (!validProposal(result.proposal, id) || result.author?.id !== account) throw new Error('Only the proposer can upload a revised specification.');
     if (result.proposal.retracted) throw new Error('This proposal was retracted. Start a new proposal to pursue a revised idea.');
+    if (result.proposal.source_note?.deleted) throw new Error('The source note was deleted. Start a new proposal to pursue a revised idea.');
     proposals.revisionBase = result.proposal;
     setText('#proposal-revision-context', `Replacing revision ${result.proposal.revision} of ${result.proposal.specification.name}. The earlier revision and reviews remain recorded. A new revision returns to review pending.`);
   } catch (error) { if (current()) { proposalError(error); setText('#proposal-revision-context', 'The revision could not be loaded. Reopen this proposal to retry.'); } }
@@ -8515,7 +8584,7 @@ function renderProposalAudit(target, result) {
     const content = node('div');
     renderSpecification(content, revision.specification);
     content.append(node('p', 'Content SHA-256 · ' + revision.content_sha256, 'proposal-digest'));
-    if (revision.source_note?.id) {
+    if (revision.source_note?.id && !revision.source_note.deleted) {
       const source = node('a', 'Read the note submitted with this revision →', 'text-button');
       source.href = '#notebook?' + new URLSearchParams({note:revision.source_note.id, revision:String(revision.source_note.revision)});
       content.append(source);
@@ -8664,6 +8733,8 @@ async function submitProposalReview(event) {
 $('#upload-proposal').addEventListener('click', () => $('#proposal-file').click());
 $('#proposal-file').addEventListener('change', event => { const file = event.target.files?.[0]; event.target.value = ''; importProposal(file); });
 $('#submit-proposal').addEventListener('click', submitProposal);
+$('#proposal-publication-consent').addEventListener('change', renderProposalDraft);
+$('#proposal-publication-retry').addEventListener('click', () => { proposals.publicationPolicy = null; renderProposalDraft(); });
 $('#refresh-proposals').addEventListener('click', loadProposals);
 $('#proposal-sign-in').addEventListener('click', () => openAuth($('#proposal-sign-in')));
 $('#proposal-review-form').addEventListener('submit', submitProposalReview);
@@ -8726,7 +8797,7 @@ function showWorkspace(name) {
   $('.primary-nav').hidden = name === 'access';
   if (name === 'access') { closePrimaryNavigation(); }
   $('#nav-people').hidden = name === 'access' || !hasAccess();
-  $('#how-it-works').hidden = !pageHelpAvailable();
+  renderPageHelp();
   $('#catalogue-workspace').hidden = name !== 'catalogue';
   $('#workspace').hidden = name !== 'scheme';
   $('#overview-workspace').hidden = name !== 'overview';

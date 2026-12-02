@@ -50,7 +50,7 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     assert.equal(reads(app, 'navigation').length, 1); assert.equal(reads(app, 'release').length, 0);
     gate.resolve(app.envelope(navigation())); await flush();
     assert.equal(app.$('#route-loading').hidden, true);
-    assert.match(app.$('#kem-catalogue').textContent, /Scheme AStage 19alice/);
+    assert.match(app.$('#kem-catalogue').textContent, /Scheme ALevel 19alice/);
     assert.equal(vm.runInContext('releaseDetails.size', app.sandbox), 0);
     assert.equal(vm.runInContext('state.schemes[0].profiles[0].parameters', app.sandbox), undefined);
   });
@@ -101,7 +101,7 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     const app = await createApp({hash: '#person/alice', responder: responder((url, options, envelope) => {
       if (url.pathname === '/api/people/alice') return envelope({person: {handle: 'alice', points: 0, first_records: [record], records: []}});
     })});
-    assert.equal(app.$('#first-records').querySelector('.milestone-result').textContent, 'Stage 19');
+    assert.equal(app.$('#first-records').querySelector('.milestone-result').textContent, 'Level 19');
     assert.equal(reads(app, 'release').length, 0);
   });
   await test('session rotation evicts cached and pending details, and late old-session bytes cannot return', async () => {

@@ -77,7 +77,7 @@ const evidence = {format:'crucible-note-justifications-v1',scheme_id:scheme.id,v
   assert.equal(publicPanel.hidden,true);assert.equal(cipherPanel.hidden,false);
   assert.equal(cipherTab.getAttribute('aria-selected'),'true');assert.equal(cipherTab.tabIndex,0);assert.equal(publicTab.tabIndex,-1);
   assert.equal(cipherPanel.getAttribute('aria-labelledby'),cipherTab.id);
-  assert.match(cipherPanel.querySelector('.chart-point-stage').textContent,/Stage 3/);
+  assert.match(cipherPanel.querySelector('.chart-point-stage').textContent,/Level 3/);
   const hiddenGraph=publicPanel.querySelector('svg');
   hiddenGraph.dispatchEvent({type:'keydown',key:'Home'});hiddenGraph.dispatchEvent({type:'keydown',key:'Enter'});
   assert.equal(selected(),'p3','the hidden size plot cannot change the selected stage');

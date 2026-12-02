@@ -69,7 +69,7 @@ test('a snapshot refresh changes inherited winners without removing focused resu
   await page.goto('/#about');await signIn(page,'bob',{navigate:false});
   await page.evaluate(route=>{location.hash=route;},recordRoute(20));
   await expect(page.locator('.tier-winner-name')).toHaveText('browser_alice');
-  await expect(page.locator('#leaderboard-content')).toContainText('Via Stage 22');
+  await expect(page.locator('#leaderboard-content')).toContainText('Via Level 22');
   const button=page.locator('.tier-record-result');await button.focus();
   phase='fresh';pending={arrive:gate(),release:gate(),deliver:gate()};
   // Call the same public Refresh handler without moving keyboard focus away

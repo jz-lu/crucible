@@ -1,0 +1,263 @@
+Crucible beta: concrete fixes and participant workflow audit
+2 December 2026 — work in progress; no new deployment
+
+Scope
+The user prioritized observed bugs, the selected Regions scheme map, then the
+challenge/repository and proposal/review pipelines for an invited beta of <=100
+people. Test autonomous participant work first, then human author/reviewer flows.
+The broader readiness audit remains separate. Do not impose mandatory independent
+attack replay or pretend that a passing content screen is scientific review.
+
+Latest decisions and presentation corrections
+- Scheme-review access begins at publication submission, per the user's decision.
+  Both submissions commit together; external screening consent is mandatory where
+  enabled. Existing private records are never silently published. Agent intake
+  also requires notebook:publish. A cancelled/retracted publication cannot receive
+  a new scheme decision; later private edits remain outside the review packet.
+- The two live returned notes requested for deletion were identified on the owner's
+  account and exact delete requests frozen privately. Both returned HTTP 409 from
+  the old live guard; deletion is pending deployment, not completed.
+- Preview 8029 used the portable browser fixture without hosted presentation
+  bindings, causing the legacy assumptions panel. The production overview code was
+  unchanged. Corrected preview 8030 enables all eight current schemes and hosted
+  note bindings; all eight overview panels were checked in Chrome.
+- Map fields now size to their members; toggle buttons are adjacent. Guide/agent
+  entry buttons have normal full rectangles; one note-editor creation path and
+  short prompts link to the full guide. Weekly rewards align centrally.
+- Follow-up audit item: human-readable withdrawn-source placeholders and visible
+  dependency gaps. Never leak a formerly private revision; withdrawal alone is not
+  proof that a dependent claim is false. Current author-hidden links can still look
+  missing. This behavior remains future work.
+
+Implemented locally
+- Any fully private note can be deleted from its reader, including notes with
+  changes requested or submitted review history. A still-shared earlier revision
+  must be retracted first. Delete confirmation explains historical review retention.
+- Exact revision and hash, durable retries, content erasure, cancellation of pending
+  publication and stable note numbers remain enforced. Foreign-key shells preserve
+  historical commitments. Frozen research packets with deleted sources are withheld;
+  new reviews and implementation updates are blocked. Active implementation queues
+  exclude deleted sources without fetching note bodies.
+- Restoring a previously screened human-review request preserves that decision and
+  says so. It does not silently reroll a flagged revision. Legacy pending requests
+  that never had a screening job can enter automation with fresh current consent.
+- Publication consent displays the requested single sentence and the data-policy
+  link. The policy identity and explicit consent checks are unchanged.
+- A reviewer still sees the weekly challenge's advertised 100-point reward. Actual
+  scoring eligibility remains server-side. No earned-bonus badge is restored.
+- The attack-work Baseline bound badge is absent; unsupported/reference and quantum
+  qualifications remain. Pages without a guide have a faded, disabled help control.
+- Agent settings load only active connections by default, 20 per page. Disconnected
+  and expired metadata is opt-in and paginated; revocation semantics are unchanged.
+- Propose a scheme opens a brief introduction with guide-note and agent choices.
+  The guide's readable companion explains the current process; its full requirements
+  and historical revisions remain intact. Prepared submission tools remain available.
+- The live trial exposed a CLI handoff bug: its compact receipt discarded the
+  source-note identity before constructing the promised note link. Receipts now
+  retain the validated note ID/revision/hash and return a link pinned to them,
+  including on a local retry. A returned foreign URL or note body is not copied.
+- Regions uses the existing catalogue and actual registered challenge versions,
+  persistent challenge names, category expansion, stable search geometry and optional
+  comparison lines. Opening a map does not download research-note bodies. Warm map
+  navigation, parallel asset downloads, retry handling and account ownership remain.
+
+Validation so far
+- 159 focused backend checks passed before the implementation-history follow-up.
+- The expanded critical workflow run passed 1,249 checks. Its only failure was a
+  new expiry fixture that also expired the browser session; after correcting that
+  fixture, all 28 machine-auth checks passed. No remaining backend failure was found.
+- All 68 standalone JavaScript test suites passed.
+- 38 Chromium checks passed for note deletion, publication consent, stable notebook
+  frames, main navigation and tutorials on desktop/mobile.
+- Six additional browser checks passed: Regions at 1440/1000/700/390px, persistent
+  labels without overlap/overflow, stable search positions, expanded categories,
+  keyboard focus, parallel loading, retained map and held release metadata.
+- Desktop and mobile map screenshots were inspected. No external browser requests
+  were allowed in these checks; fixtures use a disposable database.
+- The exact source-overlay release contract passed after updating only reviewed
+  source hashes. Baseline runtime inventory and native/dependency pins are unchanged.
+- Added PostgreSQL 17 deletion/history and competing deletion/review cases to the
+  required existing metadata job; that job passed in PR #67 at c350263.
+  Local SQLite checks do not establish PG races.
+- The proposal introduction/guide paths passed at 1440px and 390px; both layouts
+  and the readable guide were inspected. Seven guide-generation/provenance checks
+  and 42 proposal frontend checks passed. Nine weekly-opportunity browser checks
+  passed after updating an obsolete tooltip-copy assertion found by PR CI.
+  Guidance-only regeneration preserves all earlier revisions and release evidence.
+- All 39 proposal CLI tests passed, including preserved note links on disk and
+  cached retries, old servers without a source note, and invalid source-pin recovery.
+- Exact candidate CI and native release-image checks are still required.
+
+Live participant evidence
+User approved the first-party device login for countableclouds. Its scopes permit
+ordinary challenges, methods, submissions, proposals and opt-in notebook work, not
+reviewer or administrative actions. Credentials are outside the repository.
+Live source at audit start: ef5c7329a72fbf731f51037f89c135def0529a74.
+
+The live CLI downloaded teaching-dh-kem/7, dh-v7-tier-1 and its pinned public
+source into a fresh private workspace. The existing bounded public-input BSGS
+solver recovered the shared key; the runner measured 0.025998958 seconds including
+interpreter startup. This is participant-reported compute, not a reference-machine
+benchmark. One initial invocation omitted its input filename and exited without
+computing; the submitted declaration records that limitation.
+
+Submission 46dc1be5-2f6a-4918-8a88-43b59b624796 was recorded correct; method
+a64b823f-b73d-4d0b-b2a2-1035c1a2f050 includes three source files, 3,657 bytes,
+snapshot SHA-256 21dfbdf85690e9f884903514ababc5363d18c18ce3a77459df5ce720644ec719.
+The exact CLI retry returned that same submission with replayed:true. No duplicate
+or new cryptanalytic/frontier claim was made. The optional recipe declares the real
+standard-library solver. No private generator data was used.
+
+After the original round closed at 17:00 UTC, the live reproduce command downloaded
+its exact original public input and hash-checked source with no code execution.
+Challenge-package SHA-256:
+8fb4db43377191f0af21c04ca48b2bc40a73677a2df61779d0eb22da2b3abe01.
+The downloaded solver matched the reviewed source byte for byte. An explicit local
+replay took 0.020732125 seconds including interpreter startup; the original server
+verifier returned candidate_matches:true and scoring_effect:none. The receipt
+correctly says solver_execution_verified:false and compute_verified:false. This
+was the same operator's workflow audit, not an independent reproduction claim or
+a reference-machine benchmark. The candidate and account state remain private.
+
+Open release findings
+P1: The default schemes repository is still 2c70ddc3bde79a6d0ae144aada8936ba78f2e985.
+The completed ea45f8c53d9f00e58ba32169293596483282fbf4 commit adds the generic attack
+record contract, native RSA v5 and reference-worker workflow but is not on main.
+An isolated audit checkout includes it for validation; the collaborator checkout
+is untouched. Reconcile exact supported releases and guidance before declaring
+the participant repository path ready. Do not relabel v4 evidence as v5.
+
+Proposal trial: Saber is present as literature on the map and absent from active
+challenges. Its authors' round-three specification is a primary starting point:
+https://www.esat.kuleuven.be/cosic/pqcrypto/saber/files/saberspecround3.pdf
+Their reported LightSaber failure probability is 2^-120, above Crucible's admission
+target; Saber/FireSaber report 2^-136/2^-165. These are scoped published analyses,
+not an unconditional executable certificate. The intake must keep that distinction,
+exclude unsupported configurations from an approval claim, and test returned
+feedback/revision without granting an agent scientific-review authority.
+The upstream source checkout is pinned at f7f39e4db2f3e22a21e1dd635e0601caae2b4510.
+The actual live template/schema/guide are saved privately. The Saber/FireSaber
+intake passed live format validation and was submitted privately as proposal
+6ff183bd-9924-4ac0-b352-9d9d155c44ed, revision 1, content SHA-256
+0da31a7541af69ef816a6d532e0ddadc78017af4cf1dd50b2e1ea9d71307d933.
+It explicitly leaves correctness unknown pending assessment of the published
+model and argument. No native conformance, independent scientific approval or
+activation is claimed. Format validation and intake do not grant those statuses.
+The read-back confirms source note ba9cfaa0-87f3-48ee-a41d-4855913dfc8d revision 1,
+SHA-256 cf33adcb5ca3114f3d22adffd1d466afafadb68762a96009d2e45aff7e7b385b.
+The CLI fix reproduced the correct pinned note link from that actual response.
+
+The same intake was rehearsed through the real local HTTP app with disposable
+author, reviewer and unrelated accounts. Submission and revision retries retained
+one identity; unrelated accounts could read neither proposal nor source; the
+author could not review their own request. The configured reviewer requested
+changes on revision 1, the author submitted revision 2, the old assessment remained
+attached to revision 1, and a new stale review was rejected. Both author and reviewer
+opened the actual UI and expanded its history to read that feedback without browser
+errors. These local records are explicitly illustrative and must not be imported
+into the hosted notebook. No scientific approval was exercised.
+
+The companion repository is private. Website beta membership alone does not grant
+GitHub access; participation through downloaded CLI source bundles still works.
+The isolated ea45f8c checkout passed 152 executed unit cases (two Linux RSS cases
+are skipped on this Mac), its research audit and 15-release/445-configuration
+catalogue validation. RSA v5 remains a research candidate there; its current
+research pointer is intentionally still v4 pending the appropriate decision.
+
+Remaining work
+Finish companion-repository integration and settle participant access to that
+currently private repository. Keep the lightweight website source/recipe path
+distinct from native investigation records; do not force website input into a
+different native-run schema or make independent replay mandatory. Complete CI at
+the final source commit and the separate native release-image gate before deployment.
+The Saber intake remains a genuine open proposal, with scientific review and native
+implementation work still pending; it is not part of the ready website fixes.
+
+2 December follow-up: publication decisions and browse ergonomics
+Automatic content findings now return exact-revision changes requested with
+feedback. Passing screens publish directly; proposal science remains a distinct
+review. Fresh-consent retries of technical failures preserve the original job,
+usage history, exact pins and two-attempt budget. Neither a flag nor a retry
+creates a visibility receipt or awards points. Historical shadow/manual records
+are retained; their migration is not silently coupled to starting a worker.
+A read-only live check of Tentative note found a three-second completed spam
+finding, with no provider error. Its old live fallback still awaits human review.
+No private body, credential or provider response identifier was committed.
+
+Map connections default on in the overview; expanded categories have clean rows,
+only titles expand them, and overview names use collision-aware placement. All
+13 current names fit at desktop and phone widths; search gets priority and
+overflow names in a larger future catalogue remain available on focus/hover.
+Node sizes are unchanged. Visible challenge labels now use Level consistently
+across controls, charts, records and tours, preserving frozen wire identities.
+Bounty proposals now have Continue to review and Save
+private draft. Notes can sort by descending upvote count before SQL/curated
+pagination; complete warm indices apply the identical ordering locally. The full
+tour uses Teaching DH, prewarms that example, and places Leaderboard before Bounties.
+The weekly bar removes the redundant circular personal marker.
+
+Additional validation finding (existing release evidence)
+The generic RSA compilation binding remains v4 while registry.CURRENT is v5;
+the sntrup snapshot pins ntru_frontier.py at 7f2acddc, while working tree, HEAD
+and origin/main all contain 794bec7e. Four full evidence-generation/provenance
+checks therefore remain failing. Full generation also exceeds the 2 MiB import
+workspace bound. These require an explicit evidence/packaging refresh before
+the native release gate; historical pins were not relabelled. The procedural
+guide-only generation and selected immutable-history checks remain separate.
+The screening/deletion regression now checks that private body excerpts are
+erased from both screening results and publication feedback, retaining hashes.
+
+Latest local validation after the publication and presentation changes
+- Critical backend/agent contract run: 1,292 passed; the 39 CLI setup errors were
+  localhost-listener sandbox denials. With that local fixture permitted, all 40
+  proposal CLI cases passed. SQLite checks do not claim PostgreSQL race coverage.
+- All 68 standalone JavaScript files passed. The subsequent cold-catalogue tour
+  fix passed all 45 home checks, including a held initial read and navigation away.
+- A cold first click now reuses the pending catalogue read before building the
+  fixed-example tour; it cannot silently treat loading as an absent scheme.
+- Browser checks: all five complete-tour/section cases pass at 1440/390/320px;
+  map labels, search and expansion pass at 1440/1000/700/390px. Both current-map
+  captures show all 13 names. Note sorting and bounty composition pass desktop
+  and phone widths. Earlier exact publication/review/deletion walkthroughs pass.
+- Release/guide checks: 234 passed, two PostgreSQL fixture cases skipped, and the
+  two known full-generation failures excluded from that focused run. The four
+  full-evidence failures above remain explicit release follow-up, not waived.
+- No live publication decisions, live deletions or deployment occurred. CI must
+  run at the final commit; native release-image verification is still separate.
+
+CI follow-up at the finalized workflow boundary
+The guided scheme submission still recognized the old review-only confirmation.
+It now follows the actual combined publication/review form through a semantic
+control hook; its exact note revision and scheme receipt pass the fresh-server
+walkthrough. The fixed-example Home checks now use Next rather than navigating
+away to an arbitrary scheme. The two PostgreSQL storage fixtures supply the
+current screening consent. Frozen December 1 research-package checks preserve
+its exact 13-note closure while allowing the separately restored proposal guide
+in current discovery. Thirty focused backend/package checks and the three fresh
+browser cases pass locally; PostgreSQL parity is being rechecked by CI.
+
+CI subsequently passed PostgreSQL parity, both account journeys, all four browser
+shards and all three portable Python versions. The 1,255 critical workflow tests
+passed; their following retained-history gate still assumed the procedural guide
+was archived. It now permits only that deliberate exception and retains exact
+checks of all 45 historical notes and native evidence. The packager has an explicit
+--include-proposal-guide option and matches the guide builder's JSON escaping.
+Retained-history, packaging and guide freshness pass locally, as do all 239
+package, CI and release-policy regressions. The final CI result must still be
+checked at the latest commit.
+The sequential frontend gate reached its 15-minute limit after 58 of 68 files
+passed, with the next file's checks still passing. It now uses Node's isolated
+test-file processes with two workers, retaining every file and failure exit codes.
+
+All CI gates passed at 7a70282, including the two-worker frontend run and the
+corrected packaging checks. The following map refinement requires its own CI run.
+
+The user selected compact map labels with full names on hover or keyboard focus.
+The main preview (8030) now implements this. Expanded names appear immediately,
+stay inside their region horizontally and leave node geometry untouched. They
+remain readable under the pointer, dismiss with Escape, and clear on hide/destroy.
+Short names and full names both work in search; touch opens the full scheme card.
+The four-width map browser checks and all three map frontend suites pass. Actual
+eight-challenge screenshots show all 13 names at desktop/phone widths; a touch
+context opens the full name without leaving a hover popup. Earlier alternatives
+remain separately available at 8034 under ignored .local/map-label-study.

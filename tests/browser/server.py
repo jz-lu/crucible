@@ -1,9 +1,12 @@
 """Actual loopback ASGI app with disposable data and a portable test catalogue.
 
-This entry point is test-only: never installed in the runtime image, never reads
-Settings.from_env, and never connects to PostgreSQL, SMTP, GitHub or native KEMs.
+This entry point is development-only: never installed in the runtime image, never
+reads Settings.from_env, and never connects to PostgreSQL, SMTP or GitHub.
+The default test catalogue is portable. --presentation-preview explicitly uses
+the complete verified registry and the same note presentation as the website.
 """
 from pathlib import Path
+import argparse
 import json
 import os
 import secrets
@@ -18,7 +21,7 @@ sys.path.insert(0, str(ROOT))
 from crucible import beta_access, bounty_allowance, dh_v3, dh_v4, github_auth, kem, notebook, registry
 from crucible.bounty_models import BountyPolicy
 from crucible.app import create_app
-from crucible.config import Settings
+from crucible.config import HOSTED_NOTE_PRESENTATIONS, Settings
 from crucible.db import LoginSession, User
 from crucible.security import passwords, token_hash
 import uvicorn
@@ -27,19 +30,21 @@ ORIGIN = "http://127.0.0.1:8029"
 PASSWORD = "Synthetic browser fixture password"
 
 
-def main():
+def main(*, presentation_preview=False, port=8029):
     # Keep the current portable release and its declared record-comparison
     # sources together. Record pages must be able to resolve v2/v3 receipts.
     # Native pin checks are not bypassed or altered in application code.
-    registry.ADAPTERS = {(adapter.SCHEME_ID, adapter.SCHEME_VERSION): adapter
-                         for adapter in (kem, dh_v3, dh_v4)}
-    registry.CURRENT = {dh_v4.SCHEME_ID: dh_v4.SCHEME_VERSION}
+    if not presentation_preview:
+        registry.ADAPTERS = {(adapter.SCHEME_ID, adapter.SCHEME_VERSION): adapter
+                             for adapter in (kem, dh_v3, dh_v4)}
+        registry.CURRENT = {dh_v4.SCHEME_ID: dh_v4.SCHEME_VERSION}
     with tempfile.TemporaryDirectory(prefix="crucible-browser-checks-") as tmp:
         queue_reviewer_id = str(uuid4())
         outbox = Path(os.environ.get("CRUCIBLE_BROWSER_OUTBOX", tmp + "/outbox"))
         outbox.mkdir(parents=True, exist_ok=True, mode=0o700)
         settings = Settings("sqlite:///" + tmp + "/fixture.db", secrets.token_bytes(32),
-                            origins=(ORIGIN,), access_mode="beta", rate_limits=False,
+                            origins=(f"http://127.0.0.1:{port}",), access_mode="beta", rate_limits=False,
+                            note_presentation_bindings_path=str(HOSTED_NOTE_PRESENTATIONS) if presentation_preview else None,
                             reviewer_ids=(queue_reviewer_id,),
                             mail_backend="local", mail_outbox_dir=str(outbox),
                             mail_from="Crucible preview <preview@example.invalid>",
@@ -142,13 +147,19 @@ def main():
         (outbox / "invitation.json").write_text(json.dumps({"invitation_url": preview_link,
             "email": preview_invitation.email, "expires_at": preview_invitation.expires_at}))
         (outbox / "signup.json").write_text(json.dumps({"url": signup_url}))
-        print("Disposable browser fixture ready; portable DH catalogue only.", flush=True)
+        print("Disposable browser fixture ready; " + ("full current catalogue and hosted note presentation." if presentation_preview else "portable DH catalogue only."), flush=True)
         print("Local test invitation and verification emails: " + str(outbox), flush=True)
         try:
-            uvicorn.run(app, host="127.0.0.1", port=8029, access_log=False, log_level="warning")
+            uvicorn.run(app, host="127.0.0.1", port=port, access_log=False, log_level="warning", proxy_headers=False)
         finally:
             app.state.db.engine.dispose()
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--presentation-preview", action="store_true")
+    parser.add_argument("--port", type=int, default=8029)
+    args = parser.parse_args()
+    if not 1024 <= args.port <= 65535:
+        parser.error("Choose an unprivileged loopback port.")
+    main(presentation_preview=args.presentation_preview, port=args.port)

@@ -24,7 +24,7 @@ for (const width of [1440, 390]) test(`the Scheme map button opens at the docume
   await page.locator('#scheme-map-button').click();
   await expect(page.locator('[data-nb="notes-title"]')).toHaveText('Scheme map');
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
-  await expect(page.locator('#landscape svg')).toBeVisible();
+  await expect(page.locator('#landscape .region-board')).toBeVisible();
   expect(await page.evaluate(() => scrollY)).toBe(0);
 });
 function sameGeometry(actual, expected, label) {

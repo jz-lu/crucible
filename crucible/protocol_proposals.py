@@ -1,4 +1,4 @@
-"""Private, immutable intake records for unreviewed KEM specifications.
+"""Immutable KEM proposals submitted with their notes for publication and review.
 
 Validation checks the document format only. It never executes an implementation,
 retrieves a reference URL, registers an adapter, or certifies a mathematical claim.
@@ -22,7 +22,7 @@ from .protocol_specs import ProtocolSpec, SPEC_MAX_BYTES, builtin_spec, canonica
 VALIDATION_SCOPE = (
     "Only the specification format was checked. Correctness, security, novelty, "
     "parameter mappings, and implementation claims are unverified. A submitted "
-    "proposal remains private and pending review; it is not an active challenge."
+    "proposal enters publication screening and human scheme review together; it is not an active challenge."
 )
 
 
@@ -86,6 +86,8 @@ class ValidationInput(BaseModel):
 
 class ProposalInput(ValidationInput):
     idempotency_key: UUID
+    screening_consent: bool = Field(default=False, strict=True)
+    screening_policy_id: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
 
 
 class RevisionInput(ProposalInput):
@@ -176,6 +178,7 @@ def _proposal_data(record, session=None, user=None):
     implementation = proposal_implementation.compact(session, "scheme", record) if session is not None and record.status == "approved" and withdrawal is None else None
     return {"id": record.id, "status": record.status, "created_at": record.created_at,
             "revision": record.revision,
+            "review_available": proposal_notes.source_reviewable(session, record.id, record.revision) if session is not None else False,
             "content_sha256": record.content_sha256, "specification": record.specification,
             **state, "can_retract": bool(user and user.id == record.author_id and withdrawal is None),
             **({"implementation": implementation} if implementation is not None else {}),
@@ -208,8 +211,10 @@ def _revision_data(record, session=None):
             "source_note": proposal_notes.source_record(session, record.proposal_id, record.revision) if session is not None else None}
 
 
-def _history(session, record, before_revision=None, limit=20):
+def _history(session, record, before_revision=None, limit=20, *, author=True):
     query = select(ProtocolProposalRevision).where(ProtocolProposalRevision.proposal_id == record.id)
+    if not author:
+        query = query.where(proposal_notes.reviewable_source_clause(record.id, ProtocolProposalRevision.revision))
     if before_revision is not None:
         query = query.where(ProtocolProposalRevision.revision < before_revision)
     rows = session.scalars(query.order_by(ProtocolProposalRevision.revision.desc()).limit(limit + 1)).all()
@@ -230,7 +235,8 @@ def _historical_proposal(session, record, revision, user=None):
     review = session.scalar(select(ProtocolProposalReview).where(
         ProtocolProposalReview.proposal_id == record.id, ProtocolProposalReview.revision == revision.revision))
     result = {**_proposal_data(record, session, user), **_revision_data(revision, session),
-              "created_at": record.created_at, "status": review.decision if review else "submitted"}
+              "created_at": record.created_at, "status": review.decision if review else "submitted",
+              "review_available": proposal_notes.source_reviewable(session, record.id, revision.revision)}
     result.pop("implementation", None)
     implementation = proposal_implementation.compact(session, "scheme", record, revision=revision.revision)
     if implementation is not None:
@@ -252,9 +258,11 @@ def register_routes(app, db, settings, clock, user_for, throttle):
             raise
         query = select(ProtocolProposal).where(ProtocolProposal.id == proposal_id)
         if lock:
-            query = query.with_for_update()
+            query = query.with_for_update().execution_options(populate_existing=True)
         record = session.scalar(query)
         if record is None or (record.author_id != user.id and (owner_only or not is_reviewer(settings, user))):
+            raise HTTPException(404, "Proposal not found.")
+        if record.author_id != user.id and not proposal_notes.source_reviewable(session, record.id, record.revision):
             raise HTTPException(404, "Proposal not found.")
         return record, user
 
@@ -332,7 +340,8 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                     request_sha256=content_sha256, content_sha256=content_sha256, specification=specification)
                 session.add(revision)
                 session.flush()
-                proposal_notes.capture_submission(session, user, record, revision, clock())
+                note, source = proposal_notes.capture_submission(session, user, record, revision, clock())
+                proposal_notes.request_publication(session, settings, user, note, source, body, clock())
                 result = _proposal_data(record, session, user)
             return {"proposal": result, "validation": _validation(), "server_time": clock()}
 
@@ -351,6 +360,7 @@ def register_routes(app, db, settings, clock, user_for, throttle):
         with db.transaction() as session:
             user = reviewer_for(request, session)
             query = select(ProtocolProposal).where(ProtocolProposal.status == "submitted",
+                proposal_notes.reviewable_source_clause(ProtocolProposal.id, ProtocolProposal.revision),
                 ~ProtocolProposal.id.in_(proposal_retractions.target_ids(proposal_retractions.SCHEME)))
             if not can_self_review(settings, user):
                 query = query.where(ProtocolProposal.author_id != user.id)
@@ -372,6 +382,9 @@ def register_routes(app, db, settings, clock, user_for, throttle):
         with db.transaction(write=True) as session:
             writer = user_for(request, session, mutation=True)
             session.execute(select(User.id).where(User.id == writer.id).with_for_update())
+            record, user = accessible(session, request, proposal_id, owner_only=True)
+            # Match note-first publication: author -> note -> proposal.
+            proposal_notes.source_deleted(session, record.id, record.revision, lock=True)
             record, user = accessible(session, request, proposal_id, owner_only=True, lock=True)
             result = _validated(body.specification)
             if isinstance(result, JSONResponse):
@@ -390,6 +403,8 @@ def register_routes(app, db, settings, clock, user_for, throttle):
             proposal_retractions.ensure_active(session, proposal_retractions.SCHEME, record.id)
             if record.revision != body.expected_revision or record.content_sha256 != body.content_sha256:
                 raise HTTPException(409, "The proposal changed. Refresh its latest revision before submitting.")
+            if proposal_notes.source_deleted(session, record.id, record.revision, lock=True):
+                raise HTTPException(409, "The source note was deleted. Start a new proposal to pursue a revised idea.")
             revision = ProtocolProposalRevision(id=str(uuid4()), proposal_id=record.id,
                 revision=record.revision + 1, created_at=clock(), idempotency_key=str(body.idempotency_key),
                 request_sha256=commitment, content_sha256=content_sha256, specification=specification)
@@ -397,7 +412,8 @@ def register_routes(app, db, settings, clock, user_for, throttle):
             record.revision, record.status = revision.revision, "submitted"
             record.content_sha256, record.specification = content_sha256, specification
             session.flush()
-            proposal_notes.capture_submission(session, user, record, revision, clock())
+            note, source = proposal_notes.capture_submission(session, user, record, revision, clock())
+            proposal_notes.request_publication(session, settings, user, note, source, body, clock())
             return {"proposal": _proposal_data(record, session, user), "validation": _validation(), "server_time": clock()}
 
     @app.post("/api/protocol/proposals/{proposal_id}/retraction")
@@ -423,7 +439,12 @@ def register_routes(app, db, settings, clock, user_for, throttle):
             # Serialize a reviewer's retry key across proposals as well as this
             # proposal's decision against a simultaneous author revision.
             session.execute(select(User.id).where(User.id == reviewer.id).with_for_update())
-            record = session.scalar(select(ProtocolProposal).where(ProtocolProposal.id == proposal_id).with_for_update())
+            record = session.get(ProtocolProposal, proposal_id)
+            if record is not None:
+                # Publication/retraction owns the note lock before proposal state.
+                proposal_notes.source_deleted(session, record.id, record.revision, lock=True)
+                record = session.scalar(select(ProtocolProposal).where(ProtocolProposal.id == proposal_id)
+                    .with_for_update().execution_options(populate_existing=True))
             if record is None:
                 raise HTTPException(404, "Proposal not found.")
             self_review = record.author_id == reviewer.id
@@ -447,6 +468,10 @@ def register_routes(app, db, settings, clock, user_for, throttle):
             proposal_retractions.ensure_active(session, proposal_retractions.SCHEME, record.id)
             if record.revision != body.expected_revision or record.content_sha256 != body.content_sha256:
                 raise HTTPException(409, "The proposal changed. Review its latest revision before deciding.")
+            if proposal_notes.source_deleted(session, record.id, record.revision, lock=True):
+                raise HTTPException(409, "The source note was deleted. This proposal remains historical and cannot receive a new review.")
+            if not proposal_notes.source_reviewable(session, record.id, record.revision):
+                raise HTTPException(409, "The author must submit this exact source note for publication before scheme review.")
             if record.status != "submitted":
                 raise HTTPException(409, "This revision already has a review. The author must submit a new revision.")
             implementation = record.specification.get("implementation") or {}
@@ -490,7 +515,7 @@ def register_routes(app, db, settings, clock, user_for, throttle):
             record, user = accessible(session, request, proposal_id)
             author = session.get(User, record.author_id)
             return {"proposal": _proposal_data(record, session, user), "author": {"id": author.id, "handle": author.handle},
-                    **_history(session, record, before_revision, limit)}
+                    **_history(session, record, before_revision, limit, author=record.author_id == user.id)}
 
     @app.get("/api/protocol/proposals/{proposal_id}")
     def proposal_detail(proposal_id: str, request: Request):
@@ -503,4 +528,4 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                 data["implementation"] = proposal_implementation.for_record(session, "scheme", record, user, settings)
             return {"proposal": data,
                     "author": {"id": author.id, "handle": author.handle},
-                    **_history(session, record)}
+                    **_history(session, record, author=record.author_id == user.id)}

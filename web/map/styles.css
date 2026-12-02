@@ -122,3 +122,79 @@
 button,summary,.quiet-link { transition:color .18s,border-color .18s,background .18s; }
 button:is(:hover,:focus-visible),summary:is(:hover,:focus-visible),.quiet-link:is(:hover,:focus-visible) { text-decoration:none; color:var(--accent); }
 @media(prefers-reduced-motion:reduce) { button,summary,.quiet-link { transition:none; } }
+
+/* Accepted Regions map, integrated from the 1 December design study. */
+.map-back{font-size:14px;color:var(--accent);padding:7px 0;min-height:36px}
+.region-board{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:26px 24px;align-items:start;padding:12px 0 8px;border-top:1px solid var(--line)}
+.map-region{min-width:0;grid-column:span 2;position:relative}
+.region-board[data-regions="5"] .map-region:nth-child(4){grid-column:2/4}
+.region-board[data-regions="5"] .map-region:nth-child(5){grid-column:4/6}
+.region-heading{display:flex;align-items:center;gap:10px;min-height:44px;flex-wrap:wrap}
+.region-heading h2{font:500 17px/1.4 'IBM Plex Sans',Arial,sans-serif;color:var(--ink);min-width:0;outline-offset:5px}
+.region-heading-button{display:flex;align-items:center;gap:10px;font:inherit;padding:8px 0;color:inherit;text-align:left;min-height:44px}
+.region-heading-button:hover{color:var(--accent)}
+.region-open{font:400 14px/1 'IBM Plex Sans',Arial,sans-serif;color:var(--muted);opacity:.5}
+.region-heading-button:hover .region-open,.region-heading-button:focus-visible .region-open{color:var(--accent);opacity:1}
+.region-count{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.region-example{font-size:12px;color:var(--muted);border-left:1px solid var(--line);padding-left:8px}
+.region-field{position:relative;isolation:isolate;min-height:80px}
+.region-point{position:absolute;width:26px;height:26px;min-height:0;padding:0;border:0;display:grid;place-items:center;transform:translate(-50%,-50%);border-radius:50%;z-index:1;outline-offset:1px}
+.region-marker{width:7px;height:7px;display:block;border:1.3px solid var(--muted);border-radius:50%;background:var(--paper);pointer-events:none}
+.region-point.has-challenge .region-marker{width:13px;height:13px;border:2px solid var(--paper);background:var(--accent);box-shadow:0 0 0 1.5px var(--accent)}
+.region-point.has-challenge .map-label{font-weight:600;color:var(--ink)}
+.region-point:hover,.region-point:focus-visible{z-index:10;background:var(--light)}
+.region-point:hover .region-marker,.region-point:focus-visible .region-marker{border-color:var(--accent)}
+.map-label{position:absolute;left:26px;top:50%;transform:translateY(-50%);width:max-content;max-width:210px;line-height:1.35;text-align:left;font-size:14px;font-weight:400;color:var(--text);padding:3px 4px;background:var(--paper);border-radius:3px;opacity:0;pointer-events:none;transition:opacity .1s}
+.region-point.label-left .map-label{left:auto;right:26px}
+.region-point.label-above .map-label{left:50%;top:auto;bottom:26px;transform:translateX(-50%)}
+.region-point.label-below .map-label{left:50%;top:26px;transform:translateX(-50%)}
+.region-point.label-ne .map-label{left:26px;right:auto;top:auto;bottom:26px;transform:none}
+.region-point.label-nw .map-label{left:auto;right:26px;top:auto;bottom:26px;transform:none}
+.region-point.label-se .map-label{left:26px;right:auto;top:26px;bottom:auto;transform:none}
+.region-point.label-sw .map-label{left:auto;right:26px;top:26px;bottom:auto;transform:none}
+.region-point.show-label .map-label,.region-point:hover .map-label,.region-point:focus-visible .map-label,.region-point.is-neighbour .map-label{opacity:1;pointer-events:auto}
+.region-point:hover .map-label,.region-point:focus-visible .map-label{background:var(--light);color:var(--ink);box-shadow:0 0 0 2px var(--light)}
+.region-point.is-name-open{z-index:20}
+.map-full-name{position:absolute;width:max-content;max-width:260px;padding:7px 9px;border:1px solid var(--border);border-radius:5px;background:var(--surface);color:var(--ink);box-shadow:0 2px 7px var(--shadow-soft);font-size:13px;font-weight:500;line-height:1.4;text-align:left;overflow-wrap:anywhere;cursor:pointer}
+.region-point.is-neighbour{z-index:4}
+.region-point.is-neighbour .region-marker{box-shadow:0 0 0 3px var(--light);background:var(--accent)}
+.region-field .connection-line{stroke-width:1.2;stroke-dasharray:none;opacity:0;stroke:var(--border);transition:none}
+.show-connections .region-field .connection-line{opacity:.8}
+.region-field.all-labels{cursor:default}
+.all-labels .map-label{font-size:15px}
+.region-board:not(.is-expanded) .map-label{font-size:13px;line-height:1.3;padding:2px 3px}
+.region-board.is-expanded{display:block}
+.region-board.is-expanded .map-region{margin:0}
+.is-expanded .region-heading h2{font:400 26px/1.3 Georgia,serif}
+.region-board.has-query .region-point.not-result{opacity:.14}
+.region-board.has-query .region-point.not-result:hover,.region-board.has-query .region-point.not-result:focus-visible{opacity:1}
+.region-board.has-query .region-point.is-result:not(.has-challenge) .region-marker{border:2px solid var(--accent)}
+.region-board.has-query .no-match .region-heading{opacity:.45}
+.map-legend{display:flex;align-items:center;flex-wrap:wrap;gap:10px 22px}
+.catalogue-key{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.legend-marker{display:inline-block;flex-shrink:0;border-radius:50%}
+.scored-marker{width:12px;height:12px;background:var(--accent);border:2px solid var(--paper);box-shadow:0 0 0 1.4px var(--accent)}
+.catalogue-marker{width:7px;height:7px;border:1.3px solid var(--muted)}
+.map-options{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.map-options button{border:1px solid var(--line);border-radius:6px;padding:9px 13px;min-height:40px;font-size:13px;white-space:nowrap}
+.map-options button[aria-pressed=true]{background:var(--light);border-color:var(--accent);color:var(--accent)}
+.map-options button:disabled{opacity:.5;cursor:default}
+.map-foot{flex-wrap:wrap;justify-content:flex-start;column-gap:24px}
+#connection-caption{margin-left:auto}
+@media(max-width:1100px){.region-board{column-gap:24px}.region-heading h2{font-size:16px}}
+@media(max-width:1000px){.region-board{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}.map-region,.region-board[data-regions] .map-region:nth-child(n){grid-column:auto;margin-top:0}.region-board .map-region:last-child:nth-child(odd){grid-column:1/-1;width:calc((100% - 24px)/2);justify-self:center}.region-heading h2{font-size:16px}.region-board.is-expanded .map-region:last-child:nth-child(odd){width:100%}}
+@media(max-width:600px){.region-board{display:block}.map-region:nth-child(n){margin:14px 0 24px}.region-heading h2{font-size:17px}.region-heading{gap:9px}.region-field{margin-top:4px}.map-foot{font-size:11px}.map-label{font-size:13px}.all-labels .map-label{font-size:15px}.region-board.is-expanded .map-region{margin-top:0}.is-expanded .region-heading h2{font-size:24px}}
+@media(max-width:600px){.region-board .map-region:last-child:nth-child(odd){width:100%}.map-legend{gap:15px;font-size:12px}.map-label{font-size:14px}#connection-caption{margin-left:0}.map-foot{display:flex;gap:8px 20px}}
+
+/* Accepted hierarchy: clearer category titles, named challenge anchors. */
+.region-heading h2{font-size:19px;font-weight:550}
+.map-label{overflow-wrap:anywhere}
+@media(max-width:1100px){.region-heading h2{font-size:18px}}
+
+
+.connection-lines{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:0}
+.region-point{background:transparent;color:var(--text)}
+.region-point[hidden]{display:none}
+.region-point .map-label{overflow-wrap:anywhere}
+.region-heading-button,.map-back{background:none;border:0}
+@media(prefers-reduced-motion:reduce){.map-label{transition:none}}
