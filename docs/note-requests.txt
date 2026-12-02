@@ -71,10 +71,16 @@ schema define that specification. The note must be its latest saved revision.
 
 POST /api/notebook/notes/{note_id}/proposal-submissions
   {"revision": 3, "content_sha256": "<64 lowercase hex characters>",
-   "idempotency_key": "<new UUID>"}
+   "idempotency_key": "<new UUID>",
+   "screening_consent": true, "screening_policy_id": "<current publication policy>"}
 
-The service validates the specification and records a private scheme proposal
-linked to that note revision. Unknown or weaker correctness and incomplete
+This compatibility endpoint requests publication and scheme review together.
+The ordinary publication-requests endpoint also submits an attached scheme
+specification for review in the same transaction. Read publication-policy and
+obtain consent when screening is enabled. A draft without a publication request
+is not available for scheme review. Publication screening and scientific review
+make separate decisions. The service validates the specification and records
+a scheme proposal linked to that exact note revision. Unknown or weaker correctness and incomplete
 implementation evidence can be represented at intake; approval needs the
 requirements in docs/proposal-guide.txt. Approval permits trusted integration
 review; it does not activate the challenge or create contribution credit.

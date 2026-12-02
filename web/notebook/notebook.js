@@ -271,7 +271,7 @@
     let currentAccount = typeof account === 'function' ? account() : account;
     let accountId = currentAccount?.id == null ? null : String(currentAccount.id);
     let active = false, epoch = 0, request = 0, dialogEpoch = 0, notes = [], nextAfter = null;
-    let params = new URLSearchParams(), search = '', tag = '', visibility = 'all', previewId = null;
+    let params = new URLSearchParams(), search = '', tag = '', visibility = 'all', noteOrder = 'newest', previewId = null;
     let readerPresentation = null, activeReaderView = null;
     let mapController = null, mapPreparation = null, mapRequest = 0, timelineRequest = 0, listLoaded = false, cardAction = 0;
     const voteWrites = new Map();
@@ -532,8 +532,11 @@
     const searchInput = mark('search', el('input')); searchInput.type = 'search'; searchInput.maxLength = 200; searchInput.placeholder = 'Search titles, tags or #number…'; searchLabel.append(searchInput);
     const filter = field('Show', 'visibility', 'all', {options: [{value:'all', label:'All notes'}, {value:'mine', label:'My notes'}, {value:'human', label:'Human-written'}, {value:'proposals', label:'Proposals'}]}); filter.wrap.classList.add('nb-visibility-filter');
     filter.input.addEventListener('change', () => { visibility = filter.input.value; changeQuery(); });
+    const sortNotes = field('Sort by', 'note-order', 'newest', {options: [{value:'newest', label:'Newest first'}, {value:'upvotes', label:'Most upvoted'}]});
+    sortNotes.wrap.classList.add('nb-sort-filter');
+    sortNotes.input.addEventListener('change', () => { noteOrder = sortNotes.input.value; changeQuery(); });
     const noteCount = mark('count', el('span', 'nb-count'));
-    toolbar.append(searchLabel, filter.wrap, mark('filter', el('span')));
+    toolbar.append(searchLabel, filter.wrap, sortNotes.wrap, mark('filter', el('span')));
     if (reviewOnly) toolbar.append(noteCount);
     else {
       const summary = el('div', 'nb-toolbar-summary'); summary.append(noteCount, timelineView); toolbar.append(summary);
@@ -591,6 +594,7 @@
       curatedNotes = []; curatedLoaded = false; curatedPromise = null; curatedAllowed = true; resetPages(); clearTimeout(searchTimer); searchTimer = null;
       mapController?.destroy(); mapController = null; q('map').replaceChildren(); notes = []; nextAfter = null; previewId = null; search = ''; tag = ''; visibility = 'all'; filter.input.value = 'all';
       q('search').value = ''; q('filter').replaceChildren(); q('page').textContent = ''; humanHint.hidden = true;
+      noteOrder = 'newest'; sortNotes.input.value = noteOrder;
       closeDialog(true); q('dialog-body').replaceChildren(); q('list').replaceChildren(); q('full').replaceChildren(); q('count').textContent = ''; q('pagination').hidden = true; notice('');
     }
     function hide() { readerPresentation = null; activeReaderView = null; stopPublicationWatch(); captureReviewDraft(); captureReviewDraft = () => {}; bountyController?.hide(); cancelReviewPagePreparation(); clearPageSpace(); clearViewSpace(); timelinePreparation = null; cancelMapPreparation(); clearTimeout(searchTimer); searchTimer = null; active = false; request++; mapRequest++; timelineRequest++; q('list').removeAttribute('aria-busy'); q('timeline').removeAttribute('aria-busy'); q('timeline').replaceChildren(); mapController?.hide(); if (q('dialog').open) { suspendedDialog = true; q('dialog').close(); } }
@@ -652,6 +656,10 @@
       if (reviewOnly) list.setAttribute('aria-label', reviewLabel());
       if (nextReviewMode && !reviewMode) { visibility = 'all'; filter.input.value = 'all'; search = ''; tag = ''; }
       reviewMode = nextReviewMode; filter.wrap.hidden = reviewMode; searchLabel.hidden = reviewMode; notice('');
+      sortNotes.wrap.hidden = reviewOnly || reviewMode;
+      if (!reviewMode && ['newest', 'upvotes'].includes(params.get('order')) && params.get('order') !== noteOrder) {
+        noteOrder = params.get('order'); sortNotes.input.value = noteOrder; resetPages();
+      }
       if (!reviewMode && params.get('filter') === 'research') {
         params.delete('filter');
         if (!params.has('tag')) params.set('tag', 'literature');
@@ -964,9 +972,10 @@
       if (!reviewOnly && window.location.hash.split('?')[0] === '#notebook') {
         // Keep explicit list filters consistent with the address when changing
         // a linked view. A later return must not silently restore the old filter.
-        params.delete('filter'); params.delete('tag');
+        params.delete('filter'); params.delete('tag'); params.delete('order');
         if (visibility !== 'all') params.set('filter', visibility);
         if (tag) params.set('tag', tag);
+        if (noteOrder !== 'newest') params.set('order', noteOrder);
         const query = params.toString();
         window.history.replaceState(null, '', '#notebook' + (query ? '?' + query : ''));
       }
@@ -1046,7 +1055,7 @@
       if (reviewOnly || reviewMode || search.trim()) return null;
       const index = cachedRead('summary-index');
       if (!index?.complete) return null;
-      return index.notes.filter(note => {
+      const rows = index.notes.filter(note => {
         const tags = selectedRevision(note).content.tags;
         return (!note.deletion || visibility === 'mine' && String(note.owner?.id) === accountId) &&
           (!note.archive_reason || visibility === 'mine' && String(note.owner?.id) === accountId) &&
@@ -1054,6 +1063,9 @@
           (visibility !== 'human' || tags.includes('human-written')) &&
           (visibility !== 'proposals' || Boolean(note.proposal_revision)) && (!tag || tags.includes(tag));
       });
+      if (noteOrder === 'upvotes') rows.sort((a,b) => voteCount(b.rating) - voteCount(a.rating) ||
+        (b.published_at ?? b.created_at) - (a.published_at ?? a.created_at) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+      return rows;
     }
     function indexedListPage() {
       const rows = indexedListRows();
@@ -1174,6 +1186,7 @@
       if (reviewMode) { query.set('summary', 'true'); query.set('screening', 'attention'); }
       if (!reviewMode) {
         query.set('include_curated', 'true');
+        if (noteOrder !== 'newest') query.set('order', noteOrder);
         query.set('scope', ['mine', 'human'].includes(visibility) ? visibility : 'all');
         if (visibility === 'proposals') query.set('proposals_only', 'true');
         if (search.trim()) query.set('q', search.trim());
@@ -1931,6 +1944,9 @@
       if (!reviewOnly && ownsNote(note)) {
         noteActions.append(button('Edit', () => editNote(note), 'nb-button'));
         if (canPublish(note, revision)) noteActions.append(button('Publish', () => publicationDialog(note, revision), 'nb-button'));
+        if (revision.publication_status === 'submitted' && revision.publication?.screening?.retryable && revision.revision === latestRevision(note)?.revision) {
+          noteActions.append(button('Retry screening', () => publicationDialog(note, revision), 'nb-button'));
+        }
         if (ordinaryReader && !showReaderTools && canRequestSchemeReview(note, revision)) noteActions.append(button('Submit for scheme review', () => schemeSubmissionDialog(note, revision), 'nb-button'));
       }
       if (reviewOnly && canCancelPublication(note, revision)) noteActions.append(button('Cancel publish request', () => cancellationDialog(note, revision), 'nb-button nb-publication-cancel'));
@@ -2117,7 +2133,8 @@
         const publication = el('section', 'nb-publication');
         publication.append(el('p', 'nb-hint', revision.moderation ? 'Historical publication decision. Access was subsequently withdrawn; the original decision remains in the audit record.' : revision.publication.scope || 'Publication applies only to this revision and makes it readable by all approved participants. It does not publish it to the internet, certify the mathematics or activate a scheme.'));
         if (revision.publication.reason) publication.append(el('p', '', revision.publication.reason));
-        if (revision.publication.decision_source === 'automated') publication.append(el('p', 'nb-hint', 'Published after automated screening. This is not a scientific review.'));
+        if (revision.publication.decision_source === 'automated') publication.append(el('p', 'nb-hint',
+          revision.publication_status === 'approved' ? 'Published after automated screening. This is not a scientific review.' : 'Automatic publication screening. This is not a scientific review.'));
         else if (revision.publication.reviewer?.handle) publication.append(el('p', 'nb-hint', 'Reviewed by ' + revision.publication.reviewer.handle));
         if (revision.publication.test_only_self_review) publication.append(el('p', 'nb-hint', 'Development-only self-review.'));
         const screening = revision.publication.screening;
@@ -2206,6 +2223,7 @@
     function openProposal(note, revision) { navigate(proposalUrl(note, revision)); }
     function requestState(record) {
       if (record.retracted) return 'Retracted by proposer';
+      if (record.kind === 'scheme_admission' && record.status === 'submitted' && record.review_available === false) return 'Publication required';
       if (retiredRequest(record) && record.status === 'submitted') return 'Retired request type';
       if (record.test_only_self_review) return 'Development test review' + (record.effective === false ? ' (inactive)' : '');
       if (proposalKinds.has(record.kind) && window.CrucibleImplementation) return window.CrucibleImplementation.label(
@@ -2752,25 +2770,28 @@
     }
     function publicationDialog(note, revision) {
       if (!ownsNote(note)) return;
-      const container = openDialog('Request publication', 'publication'), present = dialogGuard();
+      const scheme = Boolean(revision.content.extensions?.kem_specification);
+      const container = openDialog(scheme ? 'Submit proposal' : 'Request publication', 'publication'), present = dialogGuard();
       container.append(publicationSelection(revision.content.title, revision.revision));
+      if (scheme) container.append(el('p', 'nb-hint', 'Submitting for publication also sends this exact revision for scheme review.'));
       if (revision.revision !== latestRevision(note).revision) {
         container.append(el('p', 'nb-hint', 'Publish the latest saved revision. Earlier revisions and their decisions remain in the history.'), button('Open latest revision', () => { closeDialog(true); openNote(note.id); }, 'nb-button'));
         return;
       }
-      if (!['private', 'cancelled'].includes(revision.publication_status)) { container.append(el('p', 'nb-hint', statusLabel(revision.publication_status))); return; }
+      const retry = revision.publication_status === 'submitted' && revision.publication?.screening?.retryable;
+      if (!['private', 'cancelled'].includes(revision.publication_status) && !retry) { container.append(el('p', 'nb-hint', statusLabel(revision.publication_status))); return; }
       try {
         if (revision.publication?.decision === 'approved') {
           container.append(el('p', 'nb-publication-intro', 'This approved note will be visible to participants again.'));
           publicationForm(note, revision, container, present, false, null); return;
         }
-        if (revision.publication?.screening?.status === 'human_review') {
+        if (revision.publication?.screening?.status === 'human_review' && !retry && note.publication_policy?.mode !== 'automatic') {
           container.append(el('p', 'nb-publication-intro', 'This revision is awaiting human review. Restore its existing request; this does not start another automated check.'));
           publicationForm(note, revision, container, present, false, null, 'Restore review request'); return;
         }
         const policy = publicationPolicy(note.publication_policy);
         publicationNotice(container, policy);
-        publicationForm(note, revision, container, present, false, policy);
+        publicationForm(note, revision, container, present, false, policy, retry ? 'Retry screening' : scheme ? 'Submit for publication and review' : 'Send publish request');
       } catch (err) { container.append(el('p', 'nb-error', err.message)); }
     }
     function clearReviewDraft() { reviewDraft?.clear?.(); reviewDraft = null; captureReviewDraft = () => {}; }
@@ -2915,15 +2936,16 @@
         const withdrawnScheme = (note.revisions || []).some(row => row.scheme_review?.retracted || requestRecords(row).some(value => value.kind === 'scheme_admission' && value.retracted));
         if (!review && revision.revision === latestRevision(note).revision) {
           if (withdrawnScheme) actions.append(el('p', 'nb-hint', 'The earlier scheme proposal was retracted. Start a new proposal note to pursue a revised idea.'));
-          else if (canRequestSchemeReview(note, revision)) actions.append(button('Submit for scheme review', () => schemeSubmissionDialog(note, revision), 'nb-button nb-primary'));
+          else if (canRequestSchemeReview(note, revision)) actions.append(button(['private','cancelled'].includes(revision.publication_status) ? 'Submit for publication and review' : 'Submit for scheme review', () => schemeSubmissionDialog(note, revision), 'nb-button nb-primary'));
         }
       }
-      panel.append(actions, el('p', 'nb-hint', review ? 'Review is tied to this exact note and specification. Publication for all approved participants is a separate decision.' : 'Save your research here. Submit a saved revision when it is ready for reviewers.'));
+      panel.append(actions, el('p', 'nb-hint', review ? 'Review is tied to this exact note and specification. Publication screening and scheme review make separate decisions.' : 'Save your research here. Submit for publication when it is ready for scheme review.'));
       return panel;
     }
     function schemeSubmissionDialog(note, revision) {
+      if (['private', 'cancelled'].includes(revision.publication_status)) return publicationDialog(note, revision);
       const container = openDialog('Submit for scheme review'), present = dialogGuard();
-      container.append(el('p', 'nb-hint', 'Reviewers will receive revision ' + revision.revision + ' of this note and its attached specification. The review request is private to you and reviewers. Existing note access remains unchanged; this does not publish a challenge.'));
+      container.append(el('p', 'nb-hint', 'Reviewers will receive revision ' + revision.revision + ' of this note and its attached specification, already submitted for publication. This does not activate a challenge.'));
       const error = el('p', 'nb-error'); error.setAttribute('role', 'alert');
       const payload = {revision:revision.revision, content_sha256:revision.content_sha256, idempotency_key:crypto.randomUUID()};
       let busy = false, guidanceReady = false;
@@ -3172,7 +3194,8 @@
       const attachmentHint = el('p', 'nb-hint', specification ? 'Exact specification attached. Replace it to propose a change.' : 'Required for scheme review. You can save a draft before attaching it. JSON, up to 48 KiB.');
       const file = field('Attach specification', 'kem-specification', '', {type:'file'}); file.input.accept = '.json,application/json';
       const links = el('div', 'nb-scheme-actions'), template = el('a', 'nb-link', 'Download template ↓'); template.href = '/api/protocol/spec-template'; template.download = 'crucible-kem-spec.json';
-      links.append(template, button('Prepare with an agent →', () => navigate('#propose?agent=1')));
+      const schema = el('a', 'nb-link', 'JSON schema ↓'); schema.href = '/api/protocol/spec-schema'; schema.download = 'crucible-kem-schema.json';
+      links.append(template, schema, button('Prepare with an agent →', () => navigate('#propose?agent=1')));
       attachment.append(attachmentHint, file.wrap, links); form.append(attachment, error);
       const actions = el('div', 'nb-form-actions nb-editor-actions');
       const remove = note && ownsNote(note) && note.can_delete ? button('Delete', () => {

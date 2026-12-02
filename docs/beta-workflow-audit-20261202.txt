@@ -8,6 +8,27 @@ people. Test autonomous participant work first, then human author/reviewer flows
 The broader readiness audit remains separate. Do not impose mandatory independent
 attack replay or pretend that a passing content screen is scientific review.
 
+Latest decisions and presentation corrections
+- Scheme-review access begins at publication submission, per the user's decision.
+  Both submissions commit together; external screening consent is mandatory where
+  enabled. Existing private records are never silently published. Agent intake
+  also requires notebook:publish. A cancelled/retracted publication cannot receive
+  a new scheme decision; later private edits remain outside the review packet.
+- The two live returned notes requested for deletion were identified on the owner's
+  account and exact delete requests frozen privately. Both returned HTTP 409 from
+  the old live guard; deletion is pending deployment, not completed.
+- Preview 8029 used the portable browser fixture without hosted presentation
+  bindings, causing the legacy assumptions panel. The production overview code was
+  unchanged. Corrected preview 8030 enables all eight current schemes and hosted
+  note bindings; all eight overview panels were checked in Chrome.
+- Map fields now size to their members; toggle buttons are adjacent. Guide/agent
+  entry buttons have normal full rectangles; one note-editor creation path and
+  short prompts link to the full guide. Weekly rewards align centrally.
+- Follow-up audit item: human-readable withdrawn-source placeholders and visible
+  dependency gaps. Never leak a formerly private revision; withdrawal alone is not
+  proof that a dependent claim is false. Current author-hidden links can still look
+  missing. This behavior remains future work.
+
 Implemented locally
 - Any fully private note can be deleted from its reader, including notes with
   changes requested or submitted review history. A still-shared earlier revision
@@ -151,3 +172,55 @@ different native-run schema or make independent replay mandatory. Complete CI at
 the final source commit and the separate native release-image gate before deployment.
 The Saber intake remains a genuine open proposal, with scientific review and native
 implementation work still pending; it is not part of the ready website fixes.
+
+2 December follow-up: publication decisions and browse ergonomics
+Automatic content findings now return exact-revision changes requested with
+feedback. Passing screens publish directly; proposal science remains a distinct
+review. Fresh-consent retries of technical failures preserve the original job,
+usage history, exact pins and two-attempt budget. Neither a flag nor a retry
+creates a visibility receipt or awards points. Historical shadow/manual records
+are retained; their migration is not silently coupled to starting a worker.
+A read-only live check of Tentative note found a three-second completed spam
+finding, with no provider error. Its old live fallback still awaits human review.
+No private body, credential or provider response identifier was committed.
+
+Map connections default on in the overview; expanded categories have clean rows,
+only titles expand them, and overview names use collision-aware placement. All
+13 current names fit at desktop and phone widths; search gets priority and
+overflow names in a larger future catalogue remain available on focus/hover.
+Node sizes are unchanged. Visible challenge labels now use Level consistently
+across controls, charts, records and tours, preserving frozen wire identities.
+Bounty proposals now have Continue to review and Save
+private draft. Notes can sort by descending upvote count before SQL/curated
+pagination; complete warm indices apply the identical ordering locally. The full
+tour uses Teaching DH, prewarms that example, and places Leaderboard before Bounties.
+The weekly bar removes the redundant circular personal marker.
+
+Additional validation finding (existing release evidence)
+The generic RSA compilation binding remains v4 while registry.CURRENT is v5;
+the sntrup snapshot pins ntru_frontier.py at 7f2acddc, while working tree, HEAD
+and origin/main all contain 794bec7e. Four full evidence-generation/provenance
+checks therefore remain failing. Full generation also exceeds the 2 MiB import
+workspace bound. These require an explicit evidence/packaging refresh before
+the native release gate; historical pins were not relabelled. The procedural
+guide-only generation and selected immutable-history checks remain separate.
+The screening/deletion regression now checks that private body excerpts are
+erased from both screening results and publication feedback, retaining hashes.
+
+Latest local validation after the publication and presentation changes
+- Critical backend/agent contract run: 1,292 passed; the 39 CLI setup errors were
+  localhost-listener sandbox denials. With that local fixture permitted, all 40
+  proposal CLI cases passed. SQLite checks do not claim PostgreSQL race coverage.
+- All 68 standalone JavaScript files passed. The subsequent cold-catalogue tour
+  fix passed all 45 home checks, including a held initial read and navigation away.
+- A cold first click now reuses the pending catalogue read before building the
+  fixed-example tour; it cannot silently treat loading as an absent scheme.
+- Browser checks: all five complete-tour/section cases pass at 1440/390/320px;
+  map labels, search and expansion pass at 1440/1000/700/390px. Both current-map
+  captures show all 13 names. Note sorting and bounty composition pass desktop
+  and phone widths. Earlier exact publication/review/deletion walkthroughs pass.
+- Release/guide checks: 234 passed, two PostgreSQL fixture cases skipped, and the
+  two known full-generation failures excluded from that focused run. The four
+  full-evidence failures above remain explicit release follow-up, not waived.
+- No live publication decisions, live deletions or deployment occurred. CI must
+  run at the final commit; native release-image verification is still separate.

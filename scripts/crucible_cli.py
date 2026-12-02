@@ -318,7 +318,7 @@ class Client:
                                  413: "The note or notebook exceeds the server's bounded workspace size.",
                                  422: "Check the note-format contract, required content fields and exact revision/hash."})
                 if parts.path.endswith("/delete"):
-                    messages[409] = "Deletion requires the exact latest revision of an unsubmitted private draft. Submitted evidence is retained; an existing deletion requires its original retry file."
+                    messages[409] = "Deletion requires the exact latest revision of a fully private note. Retract any still-published revision first. Review history alone does not prevent deletion; preserve the original retry file."
             if parts.path == "/api/bounties" or parts.path.startswith("/api/bounties/") or parts.path == "/api/me/bounty-allowance":
                 messages.update({403: "Bounty actions need the explicit matching scope and task permission. Reviews remain human-only; proposers cannot win their own tasks.",
                                  404: "This bounty or exact evidence is unavailable to this account.",
@@ -1243,7 +1243,7 @@ def proposal_workspace(client, args, *, revise=False):
         "References, pseudocode and implementation URLs are inert text: this client never fetches or executes them.\n"
         "Validate: python /path/to/crucible_cli.py proposal validate --path .\n"
         "Draft resources and format validation try public access first; a private beta requires a configured connection and proposal permissions. Validation checks format only.\n"
-        "Submit explicitly: python /path/to/crucible_cli.py proposal submit --path .\n"
+        "Submit for publication and review only when authorized: read notebook publication-policy, then use proposal submit --path . --screening-policy-id POLICY_ID when screening is enabled.\n"
         "Submissions remain private to the author and configured reviewers, pending manual review and separate implementation admission.\n"
         "A proposal submission does not create a live challenge or earn admission points.\n"
         "If proposal access is denied, run login again for the new proposal permissions. Keep credentials outside this directory.\n"
@@ -1274,6 +1274,25 @@ def proposal_validate(client, args):
             "scope": "Format only; correctness, security, novelty, implementation and admission remain unverified."}
 
 
+def publication_consent(client, args):
+    policy_id = getattr(args, "screening_policy_id", None)
+    if policy_id is not None:
+        if not re.fullmatch(r"[0-9a-f]{64}", policy_id):
+            raise ClientError("Use the exact policy_id from notebook publication-policy.")
+        return {"screening_consent": True, "screening_policy_id": policy_id}
+    policy = client.request(NOTEBOOK + "/publication-policy")
+    if (not isinstance(policy, dict) or type(policy.get("screening_required")) is not bool
+            or policy.get("mode") not in {"disabled", "shadow", "automatic"}
+            or policy["screening_required"] != (policy["mode"] != "disabled")):
+        raise ClientError("The server returned an invalid publication policy.")
+    if policy["screening_required"]:
+        raise ClientError("Read notebook publication-policy before submitting. "
+            "This request sends the exact revision to the configured external screening provider. "
+            "To consent, repeat with --screening-policy-id POLICY_ID from that notice; "
+            "no publication request has been sent.", "screening_consent_required")
+    return {}
+
+
 def proposal_submit(client, args):
     root, metadata = proposal_metadata(args.path)
     specification = proposal_document(load_json(root / "specification.json", MAX_SPECIFICATION))
@@ -1297,6 +1316,13 @@ def proposal_submit(client, args):
         canonical = proposal_document(payload.get("specification"))
         digest = hashlib.sha256(encode(canonical)).hexdigest()
         expected_keys = {"specification", "idempotency_key"}
+        if "screening_policy_id" in payload or "screening_consent" in payload:
+            expected_keys |= {"screening_policy_id", "screening_consent"}
+            if payload.get("screening_consent") is not True or not re.fullmatch(r"[0-9a-f]{64}", str(payload.get("screening_policy_id", ""))):
+                raise ClientError("The frozen screening consent is invalid. No request was sent.")
+        supplied_policy = getattr(args, "screening_policy_id", None)
+        if supplied_policy and payload.get("screening_policy_id") not in {None, supplied_policy}:
+            raise ClientError("Retry with the original screening policy; the publication consent is frozen with this request.")
         if metadata["mode"] == "revision":
             expected_keys |= {"expected_revision", "content_sha256"}
             if payload.get("expected_revision") != metadata["expected_revision"] or payload.get("content_sha256") != metadata["content_sha256"]:
@@ -1313,7 +1339,7 @@ def proposal_submit(client, args):
             return proposal_result(client, receipt, replayed=True)
     else:
         canonical, digest = validated_proposal(client, specification)
-        payload = {"specification": canonical, "idempotency_key": str(uuid4())}
+        payload = {"specification": canonical, "idempotency_key": str(uuid4()), **publication_consent(client, args)}
         if metadata["mode"] == "revision":
             payload.update(expected_revision=metadata["expected_revision"], content_sha256=metadata["content_sha256"])
         pending = {"format": "crucible-pending-proposal-v1", "workspace": metadata,
@@ -1321,6 +1347,12 @@ def proposal_submit(client, args):
                    "payload": payload, "payload_sha256": hashlib.sha256(encode(payload)).hexdigest()}
         # The retry identity and exact request are durable before any proposal
         # mutation. A lost response never causes a new key or recanonicalization.
+        save_json(pending_path, pending)
+    if getattr(args, "screening_policy_id", None) and "screening_consent" not in payload:
+        # Explicitly add consent to an older retry without changing its identity
+        # or research. A committed request still returns its original receipt.
+        payload.update(publication_consent(client, args))
+        pending["payload_sha256"] = hashlib.sha256(encode(payload)).hexdigest()
         save_json(pending_path, pending)
     if len(encode(payload)) > 65536:
         raise ClientError("The frozen proposal request exceeds 64 KiB.")
@@ -1573,25 +1605,7 @@ def notebook_command(client, args):
                 raise ClientError("Deletion permanently erases this private note's content and cancels pending publication. Minimal audit and usage records remain. Repeat with --permanent only after explicit authorization.", "permanent_delete_confirmation_required")
             body["permanent"] = True
         if action == "request-publication":
-            policy_id = getattr(args, "screening_policy_id", None)
-            if policy_id is not None:
-                if not re.fullmatch(r"[0-9a-f]{64}", policy_id):
-                    raise ClientError("Use the exact policy_id from notebook publication-policy.")
-                # The explicit pin records consent to a notice already read.
-                # Preserve it on retries; the server checks currency before a
-                # new enqueue and can replay an already committed request.
-                body.update(screening_consent=True, screening_policy_id=policy_id)
-            else:
-                policy = client.request(NOTEBOOK + "/publication-policy")
-                if (not isinstance(policy, dict) or type(policy.get("screening_required")) is not bool
-                        or policy.get("mode") not in {"disabled", "shadow", "automatic"}
-                        or policy["screening_required"] != (policy["mode"] != "disabled")):
-                    raise ClientError("The server returned an invalid publication policy.")
-                if policy["screening_required"]:
-                    raise ClientError("Read notebook publication-policy before submitting. "
-                        "This request sends the exact revision to the configured external screening provider. "
-                        "To consent, repeat with --screening-policy-id POLICY_ID from that notice; "
-                        "no publication request has been sent.", "screening_consent_required")
+            body.update(publication_consent(client, args))
     retry_path, pending, payload = notebook_retry(client, args, endpoint, body, owner)
     response = client.request(endpoint, payload)
     if action in {"delete", "restore"}:
@@ -2041,7 +2055,7 @@ def parser():
         if name == "submit":
             item.add_argument("result", nargs="?", default="result.json")
             item.add_argument("--source", action="append", default=[], help="Additional selected UTF-8 source file beneath attack/")
-    proposals = commands.add_parser("proposal", help="Prepare and privately submit a KEM specification for review")
+    proposals = commands.add_parser("proposal", help="Prepare a KEM specification and submit its note for publication and scheme review")
     common(proposals, True)
     actions = proposals.add_subparsers(dest="proposal_action", required=True)
     for name in ("init", "validate", "submit", "list", "show", "revise"):
@@ -2049,6 +2063,8 @@ def parser():
         common(item, True)
         if name in {"init", "validate", "submit", "revise"}:
             item.add_argument("--path", default=".", help="Local proposal workspace directory")
+        if name == "submit":
+            item.add_argument("--screening-policy-id", help="Consent to publication screening under the exact notebook publication-policy notice; requires notebook:publish")
         if name in {"show", "revise"}:
             item.add_argument("proposal_id", help="Full proposal UUID")
         if name == "show":

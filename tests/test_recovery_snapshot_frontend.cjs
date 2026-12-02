@@ -35,10 +35,10 @@ async function test(name,fn){await fn();passed++;console.log('PASS '+name);}
   await test('complete snapshot paints solved and unsolved stages immediately without per-stage reads',async()=>{
     const app=await createApp({schemes:[scheme()],user,hash:route(1)});
     assert.equal(app.$('#leaderboard-title').textContent,'Broken by');
-    assert.match(app.$('#leaderboard-content').textContent,/bob.*Via Stage 2.*Exact fixture method/);
+    assert.match(app.$('#leaderboard-content').textContent,/bob.*Via Level 2.*Exact fixture method/);
     await app.navigate(route(2));
     assert.equal(app.$('#leaderboard-title').textContent,'Broken by');
-    assert.doesNotMatch(app.$('#leaderboard-content').textContent,/Via Stage/);
+    assert.doesNotMatch(app.$('#leaderboard-content').textContent,/Via Level/);
     await app.navigate(route(3)); assert.equal(app.$('#leaderboard-title').textContent,'Unsolved');
     await app.navigate(route(1)); assert.equal(reads(app,'/api/leaderboard').length,0);
     assert.equal(app.requests.some(r=>r.url.pathname.startsWith('/api/submissions/')),false);

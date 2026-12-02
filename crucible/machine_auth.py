@@ -176,8 +176,14 @@ def authorize(header, method, path, session, settings, clock, *, mutation=False)
     if token is None or token.revoked_at is not None or token.expires_at <= clock():
         raise HTTPException(401, "Invalid or expired agent credential.")
     accepted_scopes = scope if isinstance(scope, tuple) else (scope,)
-    if not isinstance(token.scopes, list) or not any(value in token.scopes for value in accepted_scopes):
-        raise HTTPException(403, "This agent credential does not allow that action.")
+    publishes_proposal = method == "POST" and (path == "/api/protocol/proposals" or re.fullmatch(
+        rf"/api/protocol/proposals/{_UUID}/revisions", path))
+    def allowed():
+        return (isinstance(token.scopes, list) and any(value in token.scopes for value in accepted_scopes)
+                and (not publishes_proposal or "notebook:publish" in token.scopes))
+    if not allowed():
+        raise HTTPException(403, "This agent credential does not allow that action." +
+                (" Scheme submission also requires notebook:publish; reconnect with publication permission." if publishes_proposal else ""))
     user = session.get(User, token.user_id)
     beta_access.require_access(session, settings, user, clock(), mutation=mutation)
     if mutation:
@@ -186,8 +192,9 @@ def authorize(header, method, path, session, settings, clock, *, mutation=False)
         token = session.scalar(query.with_for_update().execution_options(populate_existing=True))
         if token is None or token.revoked_at is not None or token.expires_at <= clock():
             raise HTTPException(401, "Invalid or expired agent credential.")
-        if not isinstance(token.scopes, list) or not any(value in token.scopes for value in accepted_scopes):
-            raise HTTPException(403, "This agent credential does not allow that action.")
+        if not allowed():
+            raise HTTPException(403, "This agent credential does not allow that action." +
+                (" Scheme submission also requires notebook:publish; reconnect with publication permission." if publishes_proposal else ""))
     return token
 
 

@@ -13,7 +13,7 @@
     const challengeIDs = () => new Set((currentReleases() || []).filter(r => r.version != null).map(r => r.id));
     let noteById = notes ? new Map(notes.notes.map(n => [n.id, n])) : null;
     const map = $('#landscape'), modal = $('#mobile-details'), detail = $('#mobile-inspector');
-    const search = $('#search'), state = {challenges:false, query:'', selected:null, domain:null, connections:false};
+    const search = $('#search'), state = {challenges:false, query:'', selected:null, domain:null, connections:true};
     let visible = true, destroyed = false, renderedWidth = 0, rendered = false, detailRequest = 0, returnFocus = null;
     let availabilityKnown = Boolean(currentReleases()?.length), availabilityError = false, availabilityRead = null, renderedReleaseState = '';
     const releaseState = () => JSON.stringify([availabilityKnown,availabilityError,[...challengeIDs()].sort()]);
@@ -57,9 +57,15 @@
       if (!count) map.append(el('p', 'empty', 'No matches. Try another search or turn off Challenges only.'));
       const filter = $('#challenges-only'); filter.disabled = !availabilityKnown;
       filter.setAttribute('aria-pressed',String(state.challenges));
+      $('#show-connections').setAttribute('aria-pressed',String(state.connections));
+      $('#show-connections').hidden = Boolean(state.domain);
       $('#challenge-availability').textContent = availabilityKnown ? '' : availabilityError ? 'Challenge availability unavailable.' : 'Loading challenge availability…';
       $('#retry-challenges').hidden = !availabilityError;
-      $('#filter-description').textContent = state.connections ? 'Lines show recorded comparisons, not security reductions.' : 'Select a category to see every name.';
+      connectionCaption();
+    }
+    function connectionCaption() {
+      $('#filter-description').textContent = state.domain ? 'Select a scheme to see its details and related schemes.' :
+        state.connections ? 'Lines show recorded comparisons, not security reductions.' : 'Select a category title to see every name.';
     }
     function openRegion(id, previous = state.domain) {
       state.domain = id; render();
@@ -208,10 +214,12 @@
       if (!availabilityKnown) return;
       state.challenges = !state.challenges; render(); centerNetwork();
     });
-    $('#show-connections').addEventListener('change', event => {
-      state.connections = event.target.checked;
+    $('#show-connections').addEventListener('click', () => {
+      if (state.domain) return;
+      state.connections = !state.connections;
+      $('#show-connections').setAttribute('aria-pressed',String(state.connections));
       map.querySelector('.region-board')?.classList.toggle('show-connections',state.connections);
-      $('#filter-description').textContent = state.connections ? 'Lines show recorded comparisons, not security reductions.' : 'Select a category to see every name.';
+      connectionCaption();
     });
     $('#retry-challenges').addEventListener('click', () => { void releaseAvailability().catch(() => {}); });
     search.addEventListener('input', () => { state.query = search.value.trim(); render(); });

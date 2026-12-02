@@ -325,7 +325,7 @@ process.once('beforeExit', () => {
     assert.equal(link.querySelectorAll('.assumption-formal-paragraph').length, 0);
     assert.equal(link.querySelector('.assumption-summary'), null);
     assert.deepEqual(calls, []);
-    assert.match(link.textContent, /Hardness assumption.*Used at stages 1–3/);
+    assert.match(link.textContent, /Hardness assumption.*Used at levels 1–3/);
     assert.doesNotMatch(link.textContent, /older descriptive shortcut/);
     assert.equal(link.querySelector('img'), null);
     checkPin(link, pin('security'));

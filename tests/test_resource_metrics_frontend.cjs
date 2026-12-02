@@ -49,7 +49,7 @@ const report = {scheme_id: scheme.id, version: scheme.version, state: 'current',
   assert.match(chart.querySelector('details').textContent, /not a confidence interval or a hardware correction/);
   assert.match(chart.querySelector('details').textContent, /5 workers × 20 measured calls each/);
   assert.deepEqual(chart.querySelector('thead').querySelectorAll('th').map(n => n.textContent), ['Configuration', 'Median (µs)', 'Middle 50% (µs)', 'Samples']);
-  assert.deepEqual(chart.querySelector('tbody').querySelector('tr').querySelectorAll('td').map(n => n.textContent), ['Stage 1', '2', '1–3', '100']);
+  assert.deepEqual(chart.querySelector('tbody').querySelector('tr').querySelectorAll('td').map(n => n.textContent), ['Level 1', '2', '1–3', '100']);
   assert.equal(app.$('#overview-title-computation').textContent, 'Computation');
   assert.deepEqual(chart.querySelector('select[aria-label="Operation"]').querySelectorAll('option').map(option => option.value), ['keygen', 'encapsulate', 'decapsulate']);
   assert.equal(chart.querySelector('option[value="rss"]'), null);
@@ -238,7 +238,7 @@ const report = {scheme_id: scheme.id, version: scheme.version, state: 'current',
     assert.deepEqual(target.querySelectorAll('.chart-recovery-line').map(p => p.dataset.profileId), [profiles[1].id]);
     assert.equal(target.querySelector('.chart-recovery-line').getAttribute('x1'), '465');
     assert.equal(target.querySelector('.chart-recovery-area').getAttribute('width'), '417');
-    assert.match(target.querySelector('desc').textContent, /not a security guarantee or recoveries at lower stages/);
+    assert.match(target.querySelector('desc').textContent, /not a security guarantee or recoveries at lower levels/);
   }
   recoveredScheme.recovered_profile_ids = [profiles[0].id]; recoveredScheme.largest_recovered_profile_id = profiles[0].id;
   await recoveredApp.sandbox.refreshProfiles({background:true});

@@ -95,6 +95,8 @@ def proposal_server(tmp_path):
                 return self.reply({'detail': SECRET + TOKEN}, 403)
             if self.headers.get('Authorization') != 'Bearer ' + state['token']:
                 return self.reply({'detail': SECRET + TOKEN}, 401)
+            if path == '/api/notebook/publication-policy':
+                return self.reply(state.get('publication_policy', {'mode':'disabled','screening_required':False}))
             if path == '/api/me/protocol-proposals':
                 return self.reply({'proposals': list(state['records'].values())})
             if self.command == 'GET' and path.startswith(cli.PROPOSALS + '/'):
@@ -492,8 +494,8 @@ def test_old_permissions_have_actionable_reconnect_error_without_echoing_server_
     root=prepared(proposal_server);state['forbidden']=True;capsys.readouterr()
     assert invoke(proposal_server,'submit','--path',root)==1
     error=capsys.readouterr().out
-    assert 'login again' in error and SECRET not in error and TOKEN not in error
-    assert (root/'.crucible/proposal-submission.json').exists()
+    assert 'login --notebook' in error and SECRET not in error and TOKEN not in error
+    assert not (root/'.crucible/proposal-submission.json').exists()  # No consent: no mutation frozen.
     assert not state['records']
 
 
@@ -531,3 +533,21 @@ def test_large_valid_document_is_saved_without_expanding_past_local_limit(tmp_pa
     assert len(cli.encode(value))<cli.MAX_SPECIFICATION
     cli.save_specification(path,value)
     assert cli.load_json(path,cli.MAX_SPECIFICATION)==value
+
+
+def test_proposal_publication_requires_consent_and_freezes_it_across_lost_replies(proposal_server, capsys):
+    state, _, root = proposal_server
+    prepared(proposal_server)
+    policy = 'a' * 64
+    state['publication_policy'] = {'mode':'automatic','screening_required':True,'policy_id':policy}
+    assert invoke(proposal_server, 'submit', '--path', root) == 1
+    assert state['writes'] == []
+    assert not (root / '.crucible' / 'proposal-submission.json').exists()
+    capsys.readouterr()
+    state['disconnect_once'] = True
+    assert invoke(proposal_server, 'submit', '--path', root, '--screening-policy-id', policy) == 1
+    first = deepcopy(state['writes'][-1])
+    assert first['screening_consent'] is True and first['screening_policy_id'] == policy
+    assert invoke(proposal_server, 'submit', '--path', root) == 0
+    assert state['writes'][-1] == first
+    assert len(state['records']) == 1

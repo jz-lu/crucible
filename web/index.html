@@ -502,7 +502,7 @@
             <div id="overview-security-chart"></div>
             <section id="overview-stage-control" class="overview-stage-control" aria-label="Choose a scheme configuration" hidden>
               <div class="overview-stage-heading">
-                <label id="overview-stage-label" for="overview-stage-slider">Stage</label>
+                <label id="overview-stage-label" for="overview-stage-slider">Level</label>
                 <p id="overview-stage-native"></p>
               </div>
               <input id="overview-stage-slider" type="range" min="0" max="0" step="1" value="0" aria-describedby="overview-stage-help">
@@ -523,7 +523,7 @@
           </aside>
           <details id="overview-resources" class="overview-disclosure">
             <summary>Resource estimates <span>How much data needs to be shared, and the computation time required</span></summary>
-            <p class="overview-disclosure-intro">Compare communication size and computation time against the attack work shown above. Select a stage to inspect its costs.</p>
+            <p class="overview-disclosure-intro">Compare communication size and computation time against the attack work shown above. Select a level to inspect its costs.</p>
             <div id="overview-resource-charts" class="overview-resource-charts"></div>
           </details>
           <details id="overview-construction" class="overview-disclosure">
@@ -580,7 +580,7 @@
             <div class="profile-field">
               <div class="size-heading">
                 <span class="tier-label">
-                  <span id="profile-label">Stage</span>
+                  <span id="profile-label">Level</span>
                 </span>
                 <span id="size-range"></span>
               </div>
@@ -591,16 +591,16 @@
                 <button id="next-size" class="size-step" type="button" aria-label="Next supported level" disabled>›</button>
               </div>
               <div id="tier-size-slider" class="size-slider-control">
-                <input id="size-slider" type="range" min="0" max="1" step="1" value="0" aria-label="Browse challenge stages" disabled>
+                <input id="size-slider" type="range" min="0" max="1" step="1" value="0" aria-label="Browse challenge levels" disabled>
                 <output id="size-slider-value" for="size-slider" aria-hidden="true">—</output>
               </div>
               <div id="tier-size-jump" class="size-jump">
                 <label for="profile-select">Jump to</label>
-                <input id="profile-select" type="number" step="1" inputmode="numeric" autocomplete="off" placeholder="Stage" aria-describedby="profile-note profile-error" disabled>
+                <input id="profile-select" type="number" step="1" inputmode="numeric" autocomplete="off" placeholder="Level" aria-describedby="profile-note profile-error" disabled>
                 <button id="jump-size" class="text-button" type="button" aria-label="Go to entered level" disabled>Go <span class="action-arrow" aria-hidden="true">→</span></button>
               </div>
               <p id="profile-error" class="size-error" role="alert" hidden></p>
-              <p id="profile-note" class="field-hint">Stages follow this scheme’s default progression through reviewed configurations.</p>
+              <p id="profile-note" class="field-hint">Levels follow this scheme’s default progression through reviewed configurations.</p>
               <details id="intermediate-configurations" class="manual-tools" hidden>
                 <summary id="intermediate-configurations-label">Intermediate configurations</summary>
                 <div id="intermediate-configuration-options" class="parameter-set-options manual-tools-content" role="group" aria-label="Choose an intermediate configuration"></div>
@@ -638,7 +638,7 @@
               The earliest accepted recovery at this level or higher, across all rounds. Ties use the server receipt identifier.
             </p>
             <p id="leaderboard-footnote" class="panel-footnote" hidden>
-              “Via Stage” credits a recovery at a higher level; the result describes that actual instance. A recovery verifies one challenge answer. It does not establish a new attack method or a general break of the scheme. Method and compute details are contributor-reported.
+              “Via Level” credits a recovery at a higher level; the result describes that actual instance. A recovery verifies one challenge answer. It does not establish a new attack method or a general break of the scheme. Method and compute details are contributor-reported.
             </p>
           </details>
         </section>
@@ -866,17 +866,17 @@
           <p id="proposal-revision-context" class="proposal-status" hidden></p>
           <div class="proposal-entry-options">
             <div class="proposal-entry-option">
-              <a id="proposal-read-guide" class="text-button" href="#notebook?note=curated%3Aproposal-advice">Read the proposal guide <span aria-hidden="true">→</span></a>
+              <a id="proposal-read-guide" class="button button-quiet" href="#notebook?note=curated%3Aproposal-advice">Read the proposal guide <span aria-hidden="true">→</span></a>
               <p>What to include, how review works, and what it takes to become a live challenge.</p>
             </div>
             <div class="proposal-entry-option">
-              <button id="proposal-use-agent" class="text-button" type="button" aria-controls="proposal-agent-instructions" aria-expanded="false">Work with an agent</button>
+              <button id="proposal-use-agent" class="button button-quiet" type="button" aria-controls="proposal-agent-instructions" aria-expanded="false">Work with an agent</button>
               <p>Get help developing the idea, preparing the note, and checking the specification.</p>
             </div>
           </div>
           <p class="proposal-start-note">Already have a proposal in mind? <a class="text-button" href="#notebook?compose=proposal">Write a proposal note →</a></p>
-          <details id="proposal-manual-tools" class="manual-tools">
-            <summary>Manual tools</summary>
+          <details id="proposal-manual-tools" class="manual-tools" hidden>
+            <summary>Upload a revised specification</summary>
             <div class="proposal-import">
               <div class="recovery-import-actions">
                 <button id="upload-proposal" class="button button-quiet" type="button">Upload specification</button>
@@ -902,9 +902,12 @@
           <section id="proposal-review" class="proposal-review" aria-label="Specification preview" hidden>
             <div id="proposal-preview"></div>
             <p class="panel-footnote">Format checked only. Correctness, security claims, and implementation have not been verified. Submission does not create a live challenge.</p>
+            <p id="proposal-publication-notice" class="field-hint"></p>
+            <label id="proposal-publication-confirm" class="field-hint" hidden><input id="proposal-publication-consent" type="checkbox"> I agree to send this revision for publication screening.</label>
+            <button id="proposal-publication-retry" class="button button-quiet" type="button" hidden>Reload publication notice</button>
             <div class="proposal-submit-row">
-              <button id="submit-proposal" class="button button-primary" type="button">Submit proposal</button>
-              <span class="field-hint">Visible to you and configured reviewers.</span>
+              <button id="submit-proposal" class="button button-primary" type="button">Submit for publication and review</button>
+              <span class="field-hint">Reviewers receive this revision now; participants can read it after publication screening.</span>
             </div>
           </section>
         </div>
@@ -934,7 +937,7 @@
               <legend>Checks performed</legend>
               <label class="proposal-check"><input type="checkbox" data-proposal-check="specification_complete"> Algorithms are reproducible; distributions, encodings, validation rules, scoped security guarantee and its assumptions are explicit</label>
               <label class="proposal-check"><input type="checkbox" data-proposal-check="correctness"> Correctness claim of failure at most 2⁻¹²⁸, parameter coverage and assumptions reviewed; unproved steps and known objections assessed</label>
-              <label class="proposal-check"><input type="checkbox" data-proposal-check="tier_design"> Default progression, faithful configurations, resource costs, the declared correctness envelope, endpoint evidence or provisional status, and useful intermediate stages reviewed</label>
+              <label class="proposal-check"><input type="checkbox" data-proposal-check="tier_design"> Default progression, faithful configurations, resource costs, the declared correctness envelope, endpoint evidence or provisional status, and useful intermediate levels reviewed</label>
               <label class="proposal-check"><input type="checkbox" data-proposal-check="parameter_selection"> Parameter selection objective, constraints, security model, candidate comparisons and tradeoffs reviewed</label>
               <label class="proposal-check"><input type="checkbox" data-proposal-check="implementation_conformance"> Implementation conforms to the specification</label>
               <label class="proposal-check"><input type="checkbox" data-proposal-check="input_resource_safety"> Input validation and resource limits reviewed</label>
@@ -1332,7 +1335,7 @@
         <section class="points-help-item" aria-labelledby="points-help-records">
           <div class="points-help-item-heading"><h3 id="points-help-records">Record breakthroughs</h3><strong class="points-help-value">100 points</strong></div>
           <p>Each advance beyond an eligible scheme’s previous recovery frontier earns 100 points. Further advances by the same person count again. This rule is provisional.</p>
-          <p>Repeats and ordinary personal progress earn no points. A jump across several stages counts as one advance. A correct recovery of a release marked Not scored earns 0 points and stays in your records.</p>
+          <p>Repeats and ordinary personal progress earn no points. A jump across several levels counts as one advance. A correct recovery of a release marked Not scored earns 0 points and stays in your records.</p>
         </section>
         <section class="points-help-item" aria-labelledby="points-help-schemes">
           <div class="points-help-item-heading"><h3 id="points-help-schemes">Admitted schemes</h3><strong class="points-help-value">2,000 points</strong></div>

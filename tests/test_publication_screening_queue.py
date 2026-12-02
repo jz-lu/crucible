@@ -37,7 +37,10 @@ def submitted(system, *, actor=None, **changes):
 
 def flagged(system, **changes):
     saved = submitted(system, **changes)
+    # Preserve historical/manual triage coverage using shadow screening.
+    configure(system, mode='shadow')
     assert run(system, SyntheticProvider(flagged=True))['status'] == 'human_review'
+    configure(system)
     return saved
 
 
@@ -56,7 +59,9 @@ def test_v3_concerns_reach_private_review_without_automatic_publication(screened
 
     configure(screened)
     saved = submitted(screened, body='Synthetic passage for a bounded publication concern.')
+    configure(screened, mode='shadow')
     assert run(screened, ScopedProvider(flagged=True))['status'] == 'human_review'
+    configure(screened)
     response = queue(screened)
     entry = response.json()['notes'][0]['revisions'][0]['publication']['screening']
     assert entry['categories'] == [{'code': category, 'label': label, 'count': 1}]

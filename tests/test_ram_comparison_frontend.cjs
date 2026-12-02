@@ -140,7 +140,7 @@ async function test(name,fn){await fn();console.log('PASS '+name);passed++;}
     const interaction=graph(app);interaction.event('click',2);
     const readout=chart(app).querySelector('.chart-point-readout');
     assert.match(readout.textContent,/No estimate/);
-    assert.equal(readout.querySelector('.chart-point-values').getAttribute('aria-label'),'Stage 2');
+    assert.equal(readout.querySelector('.chart-point-values').getAttribute('aria-label'),'Level 2');
     assert.equal(readout.querySelector('.chart-point-stage'),null,'the stage is shown beside the shared slider');
     assert.equal(sourceLinks(app).length,0);
     assert.equal(chart(app).querySelector('.chart-selection-guide').getAttribute('visibility'),'hidden');
@@ -176,7 +176,7 @@ async function test(name,fn){await fn();console.log('PASS '+name);passed++;}
     assert.equal(query.get('sha256'),'a'.repeat(64));
     assert.equal(query.get('note_section'),'attack-one');
     const readout=chart(app).querySelector('.chart-point-readout');
-    assert.equal(readout.querySelector('.chart-point-values').getAttribute('aria-label'),'Stage 1');
+    assert.equal(readout.querySelector('.chart-point-values').getAttribute('aria-label'),'Level 1');
     assert.match(readout.textContent,/Work/); assert.match(readout.textContent,/Memory/);
     const exponents=readout.querySelectorAll('sup').map(el=>el.textContent);
     assert.deepEqual(exponents,['31','12']);
@@ -191,11 +191,11 @@ async function test(name,fn){await fn();console.log('PASS '+name);passed++;}
     assert.equal(sourceLinks(app)[0],before);
     assert.equal(app.document.activeElement,before);
     assert.deepEqual(sourceLinks(app).map(a=>a.textContent.replace(/↗$/, '')),['Attack specification','A-2','A-10']);
-    assert.equal(chart(app).querySelector('.chart-point-values').getAttribute('aria-label'),'Stage 1');
+    assert.equal(chart(app).querySelector('.chart-point-values').getAttribute('aria-label'),'Level 1');
     interaction.event('click',3);
     assert.deepEqual(sourceLinks(app).map(a=>a.textContent.replace(/↗$/, '')),['Attack specification','A-3']);
     assert.match(sourceLinks(app)[0].href,/note_section=attack-two/);
-    assert.equal(chart(app).querySelector('.chart-point-values').getAttribute('aria-label'),'Stage 3');
+    assert.equal(chart(app).querySelector('.chart-point-values').getAttribute('aria-label'),'Level 3');
   });
   await test('compact exponent formatting preserves upper bounds by rounding upward',async()=>{
     const data=packet();

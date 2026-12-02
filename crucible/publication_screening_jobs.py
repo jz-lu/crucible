@@ -329,7 +329,7 @@ def _active(session, control, lease, now):
 
 
 def finish(db, lease, *, verdict, result, model_id, actual_cost_micro_usd, policy, enabled,
-           automatic, now, publish, content_sha256, full_coverage, clock=None):
+           automatic, now, publish, content_sha256, full_coverage, clock=None, request_changes=None):
     """Commit a prevalidated complete result and optional publication together.
 
     publish(session, job, receipt, now) returns True only after applying the exact
@@ -363,17 +363,18 @@ def finish(db, lease, *, verdict, result, model_id, actual_cost_micro_usd, polic
             _terminal(job, 'human_review', 'disabled', now)
         elif control.policy_id != policy.id or job.policy_id != policy.id or digest(job.policy) != job.policy_id:
             _terminal(job, 'human_review', 'policy_changed', now)
-        elif verdict == 'human_review_needed':
+        elif verdict == 'human_review_needed' and (request_changes is None or not automatic or control.mode != 'automatic'):
             _terminal(job, 'human_review', None, now)
         elif not automatic or control.mode != 'automatic':
             _terminal(job, 'completed', None, now)
         elif session.get(AutomaticPublication, job.publication_id):
             _terminal(job, 'superseded', None, now)
         else:
+            passing = verdict == 'no_concern_found'
             receipt = AutomaticPublication(publication_id=job.publication_id, job_id=job.id,
                 attempt_id=attempt.id, revision_id=job.revision_id, content_sha256=job.content_sha256,
                 policy_id=job.policy_id, model_id=model_id, actor=ACTOR,
-                result_sha256=attempt.result_sha256, created_at=now)
+                result_sha256=attempt.result_sha256, created_at=now) if passing else None
             # Account/publication locks in the callback can wait. A timestamp
             # captured before those locks is not evidence that the lease is
             # still valid. A savepoint lets us retain usage/result evidence but
@@ -383,7 +384,8 @@ def finish(db, lease, *, verdict, result, model_id, actual_cost_micro_usd, polic
             expired = False
             try:
                 with session.begin_nested():
-                    applied = publish(session, job, receipt, now)
+                    applied = (publish(session, job, receipt, now) if passing else
+                               request_changes(session, job, attempt, now))
                     if clock is not None:
                         now = _time(clock())
                         if now >= min(lease.expires_at, control.lease_expires_at):
@@ -394,9 +396,10 @@ def finish(db, lease, *, verdict, result, model_id, actual_cost_micro_usd, polic
                 attempt.error_code = 'lease_expired'
                 _terminal(job, 'human_review', 'lease_expired', now)
             elif applied:
-                receipt.created_at = now
-                session.add(receipt)
-                _terminal(job, 'published', None, now)
+                if receipt is not None:
+                    receipt.created_at = now
+                    session.add(receipt)
+                _terminal(job, 'published' if passing else 'changes_requested', None, now)
             else:
                 _terminal(job, 'superseded', None, now)
         attempt.finished_at = now

@@ -116,6 +116,11 @@ def purge_content(session, note):
     from . import notebook, notebook_graph, notebook_moderation, notebook_visibility, proposal_notes
 
     revision_ids = select(notebook.NotebookRevision.id).where(notebook.NotebookRevision.note_id == note.id)
+    # Publication feedback can quote the private body, including automated
+    # screening findings. Retain the decision/hash, not those excerpts.
+    for publication in session.scalars(select(notebook.NotebookPublication).where(
+            notebook.NotebookPublication.revision_id.in_(revision_ids))):
+        publication.reason = None
     session.execute(delete(notebook_graph.NotebookReference).where(
         notebook_graph.NotebookReference.source_revision_id.in_(revision_ids)))
     retained = select(notebook.NotebookPublication.revision_id).union(

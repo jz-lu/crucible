@@ -173,21 +173,45 @@ def test_pass_publishes_only_the_requested_revision_and_keeps_provenance(screene
     assert counts(screened, (AutomaticPublication,)) == {'notebook_automatic_publications': 1}
 
 
-def test_flagged_revision_stays_private_and_can_receive_a_human_decision(screened):
+def test_automatic_content_flags_return_changes_and_a_corrected_revision_publishes(screened):
     configure(screened)
     saved = create(screened.owner, content(body='SYNTHETIC_PRIVATE_MATERIAL'))
     assert request(screened.owner, saved).status_code == 200
-    provider = SyntheticProvider(flagged=True)
-    run(screened, provider)
-    assert publication(screened, saved)['decision'] is None
-    assert screened.reader.client.get(f'/api/notebook/notes/{saved["id"]}').status_code == 404
-    queue = screened.reviewer.client.get('/api/notebook/review-queue').json()['notes']
-    assert [item['id'] for item in queue] == [saved['id']]
-    approve(screened.reviewer, saved)
+    assert run(screened, SyntheticProvider(flagged=True))['status'] == 'changes_requested'
     row = publication(screened, saved)
-    assert row['decision_source'] == 'human' and row['reviewer_id'] == screened.reviewer.identifier
+    assert row['decision'] == 'changes_requested' and row['decision_source'] == 'automated'
+    assert row['reviewer_id'] is None and row['review_sha256']
+    assert 'Synthetic private material' in row['reason']
+    assert screened.reader.client.get(f'/api/notebook/notes/{saved["id"]}').status_code == 404
+    assert screened.reviewer.client.get('/api/notebook/review-queue').json()['notes'] == []
+    assert request(screened.owner, saved).status_code == 409
     assert counts(screened, (AutomaticPublication,)) == {'notebook_automatic_publications': 0}
-    assert screened.reader.client.get(f'/api/notebook/notes/{saved["id"]}').status_code == 200
+    updated = revise(screened.owner, saved, content(body='A substantive corrected observation.'))
+    assert request(screened.owner, updated).status_code == 200
+    assert run(screened, SyntheticProvider())['status'] == 'published'
+    assert publication(screened, updated)['decision'] == 'approved'
+    assert screened.reader.client.get(f'/api/notebook/notes/{saved["id"]}?revision=1').status_code == 404
+    assert screened.reader.client.get(f'/api/notebook/notes/{saved["id"]}?revision=2').status_code == 200
+
+
+def test_author_can_retry_a_failed_screen_with_fresh_consent_without_duplicate_jobs(screened):
+    from crucible.publication_screening_provider import ScreeningProviderError
+    class Broken(SyntheticProvider):
+        def screen(self, prepared):
+            raise ScreeningProviderError('provider_authentication_failed', generation_started=False)
+    configure(screened)
+    saved = create(screened.owner)
+    assert request(screened.owner, saved).status_code == 200
+    assert run(screened, Broken())['status'] == 'human_review'
+    detail = screened.owner.client.get(f'/api/notebook/notes/{saved["id"]}').json()['note']
+    status = detail['revisions'][0]['publication']['screening']
+    assert status['retryable'] and 'retry' in status['message']
+    assert request(screened.owner, saved, consent=False).status_code == 422
+    retry_key = str(uuid4())
+    assert request(screened.owner, saved, key=retry_key).status_code == 200
+    assert request(screened.owner, saved, key=retry_key).status_code == 200
+    assert counts(screened, (ScreeningJob,)) == {'publication_screening_jobs': 1}
+    assert run(screened, SyntheticProvider())['status'] == 'published'
 
 
 @pytest.mark.parametrize('failure', ['provider_timeout', 'invalid_provider_verdict'])
@@ -423,3 +447,30 @@ def test_disabled_mode_retains_existing_human_publication_without_consent(screen
         author.client.close()
         reviewer.client.close()
         app.state.db.engine.dispose()
+
+
+def test_publication_and_review_share_consent_and_roll_back_together(screened):
+    from test_proposal_notes import scheme_content, counts as proposal_counts
+    from test_protocol_proposals import specification
+    from crucible.publication_screening_models import ScreeningJob
+    owner, app = screened.owner, screened.app
+    note = create(owner, scheme_content())
+    payload = publication_body(note)
+    path = '/api/notebook/notes/' + note['id']
+    for endpoint in ('/publication-requests?summary=true', '/proposal-submissions'):
+        assert owner.post(path + endpoint, payload).status_code == 422
+        assert proposal_counts(app) == [1, 1, 0, 0, 0, 0]
+    consent = {'screening_consent': True,
+               'screening_policy_id': owner.client.get('/api/notebook/publication-policy').json()['policy_id']}
+    response = owner.post(path + '/publication-requests?summary=true', {**payload, **consent})
+    assert response.status_code == 200, response.text
+    assert proposal_counts(app) == [1, 1, 1, 1, 1, 1]
+    with app.state.db.transaction() as session:
+        assert session.scalar(select(func.count()).select_from(ScreeningJob)) == 1
+    direct = {'specification': specification(), 'idempotency_key': str(uuid4())}
+    assert owner.post('/api/protocol/proposals', direct).status_code == 422
+    assert proposal_counts(app) == [1, 1, 1, 1, 1, 1]
+    first = owner.post('/api/protocol/proposals', {**direct, **consent})
+    assert first.status_code == 200 and first.json()['proposal']['review_available'] is True
+    assert owner.post('/api/protocol/proposals', {**direct, **consent}).json()['proposal'] == first.json()['proposal']
+    assert proposal_counts(app) == [2, 2, 2, 2, 2, 2]

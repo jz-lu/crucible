@@ -47,7 +47,7 @@ function fixture({responder, reviewOnly = false} = {}) {
 const button = (host, text) => host.querySelectorAll('button').find(node => node.textContent === text);
 function click(host, text) {const node = button(host, text); assert.ok(node, text); node.click(); return node;}
 function fill(host, name, value) {const input = host.querySelector('[name="' + name + '"]'); assert.ok(input, name); input.value = value; input.dispatchEvent({type: 'input'}); return input;}
-const submit = host => host.querySelector('form').dispatchEvent({type: 'submit', preventDefault() {}});
+const submit = (host, submitter) => host.querySelector('form').dispatchEvent({type: 'submit', submitter, preventDefault() {}});
 function sourceNote(identifier = note, number = 1, more = {}) {
   const revision = more.revision || 2, digest = more.content_sha256 || hash;
   return {id: identifier, number, revision, content_sha256: digest, publication_status: 'approved',
@@ -449,7 +449,8 @@ process.once('beforeExit', () => {if (!complete && !process.exitCode) {console.e
     try {
       await f.show('view=bounties&compose=bounty');
       fill(f.host, 'bounty-title', 'A real task-shaped fixture'); fill(f.host, 'bounty-summary', 'Bounded scope'); fill(f.host, 'bounty-completion', 'Exact criteria'); fill(f.host, 'bounty-verification', 'Independent evidence');
-      submit(f.host); await flush(); await f.routed();
+      assert.ok(button(f.host, 'Continue to review'));
+      submit(f.host, button(f.host, 'Save private draft')); await flush(); await f.routed();
       assert.equal(f.requests.filter(r => r.body).length, 1);
       assert.equal(f.requests.find(r => r.body).path, '/api/bounties');
       assert.match(f.host.textContent, /Draft/);
@@ -469,6 +470,21 @@ process.once('beforeExit', () => {if (!complete && !process.exitCode) {console.e
       click(f.host, '← Your activity'); await f.routed();
       assert.match(f.host.querySelector('[data-bounty="' + id + '"]').textContent, /Submitted for review/);
     } finally {f.close();}
+  });
+  await test('Continue to review opens the allowance confirmation without submitting or duplicating a draft', async () => {
+    let saved, writes=0;
+    const f=fixture({responder:(url,body)=>{
+      if(url.pathname==='/api/bounties'&&body){writes++;saved=task(id,{...body.terms,terms:body.terms,status:'draft',capabilities:{edit:true,request_admission:true}});return{bounty:saved,policy};}
+      if(url.pathname==='/api/bounties/'+id&&saved)return{bounty:saved,policy};
+    }});
+    try {
+      await f.show('compose=bounty');
+      for(const [key,value] of Object.entries({'bounty-title':'Useful task','bounty-summary':'A bounded result','bounty-completion':'A reproducible artifact','bounty-verification':'Independent comparison'}))fill(f.host,key,value);
+      submit(f.host,button(f.host,'Continue to review'));await flush();await f.routed();await flush();
+      assert.equal(writes,1);assert.match(f.host.textContent,/Reserve 1 of your monthly bounty allowance/);
+      assert.equal(f.requests.some(r=>r.url.pathname.endsWith('/admission-requests')),false);
+      assert.ok(button(f.host,'Submit for review'));
+    }finally{f.close();}
   });
   await test('uncertain boost retries its exact payload and cannot silently become a second spend', async () => {
     let attempts = 0;

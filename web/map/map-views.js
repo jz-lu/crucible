@@ -101,8 +101,11 @@
     // Small catalogues reserve lateral room for every name; dense catalogues
     // use that room for points and expose the remaining names on exploration.
     const rx = Math.max(70, Math.min(190, width / 2 - (members.length <= 16 ? 90 : 30)));
-    const ry = narrowDense ? Math.max(245, outer.length * 7) : Math.max(155, rx * .9);
-    const height = 2 * (ry + 48), cx = width / 2, cy = height / 2;
+    // Space follows the catalogue size; a handful of schemes does not need
+    // the large field reserved for a future, densely populated category.
+    const ry = narrowDense ? Math.max(245, outer.length * 7)
+      : members.length <= 16 ? 24 + members.length * 9 : Math.max(rx * .9, 168 + (members.length - 16) * 6);
+    const height = 2 * (ry + 36), cx = width / 2, cy = height / 2;
     const placed = new Map(), ids = new Set(members.map(s => s.id));
     const adjacent = new Map(members.map(s => [s.id, []]));
     for (const edge of relationships) {
@@ -121,7 +124,7 @@
       const angle = phase + i * 2 * Math.PI / count;
       return {x:cx + a * Math.cos(angle), y:cy + b * Math.sin(angle)};
     });
-    const core = anchors.length < 2 ? 0 : Math.min(67, (width / 2 - 30) * .44);
+    const core = anchors.length < 2 ? 0 : Math.min(67, (width / 2 - 30) * .44, ry * .65);
     if (narrowDense) {
       anchors.forEach((scheme,i) => placed.set(scheme.id, {x:cx,y:cy+(i-(anchors.length-1)/2)*90}));
     } else {
@@ -185,12 +188,14 @@
     for (const field of container.querySelectorAll('.region-field')) {
       const buttons = [...field.querySelectorAll('.region-point')], width = field.clientWidth || Math.max(260, (options.width || 1120) / (expanded ? 1 : options.width < 600 ? 1 : options.width < 1000 ? 2 : 3));
       if (!width || !buttons.length) continue;
-      const labelled = expanded;
+      const labelled = expanded, visibleButtons = buttons.filter(button => !button.hidden);
       const columns = Math.max(1, Math.floor(width / 245));
       const rowHeight = 54;
-      const cluster = labelled ? null : regionGeometry(buttons.map(b => schemes.get(b.dataset.scheme)), width, data.relationships, options.challenges);
-      const height = labelled ? Math.ceil(buttons.length / columns) * rowHeight + 12 : cluster.height;
-      const positions = labelled ? buttons.map((_, i) => ({x:14 + (i % columns) * width / columns, y:28 + Math.floor(i / columns) * rowHeight})) : cluster.positions;
+      const cluster = labelled ? null : regionGeometry(visibleButtons.map(b => schemes.get(b.dataset.scheme)), width, data.relationships, options.challenges);
+      const height = labelled ? Math.ceil(visibleButtons.length / columns) * rowHeight + 12 : cluster.height;
+      const visiblePositions = labelled ? visibleButtons.map((_, i) => ({x:14 + (i % columns) * width / columns, y:28 + Math.floor(i / columns) * rowHeight})) : cluster.positions;
+      const byScheme = new Map(visibleButtons.map((button,i) => [button.dataset.scheme,visiblePositions[i]]));
+      const positions = buttons.map(button => byScheme.get(button.dataset.scheme) || {x:0,y:0});
       field.style.height = `${height}px`;
       field.classList.toggle('all-labels', labelled);
       field.querySelector('.connection-lines')?.remove();
@@ -235,10 +240,12 @@
         return {button,i,candidates, options:candidates.filter(r => valid(r) && !dotRects.some((o,j) => o && i !== j && overlaps(r,o)))};
       });
       let labels = measureLabels();
-      // Place the small set of always-named challenge anchors together. A
+      // Give search matches and available challenges first choice of space. A
       // greedy first choice can otherwise block a later, longer name. Bound
       // the search so a larger future catalogue cannot stall the interface.
-      const named = entries => entries.filter(x => !x.button.hidden && x.button.classList.contains('has-challenge')).sort((a,b) => a.options.length-b.options.length);
+      const named = entries => entries.filter(x => !x.button.hidden && (options.query
+        ? x.button.classList.contains('is-result') : x.button.classList.contains('has-challenge')))
+        .sort((a,b) => a.options.length-b.options.length);
       let anchors = named(labels);
       const choices = new Map();
       let attempts = 0;
@@ -256,7 +263,7 @@
       }
       if (!labelled && !fitAnchors(0)) {
         // A dense ring can need narrower multi-line names. Prefer wrapping to
-        // hiding a challenge or covering another scheme's marker.
+        // hiding a search match or covering another scheme's marker.
         for (const item of anchors) {
           const label = item.button.querySelector('.map-label');
           label.style.maxWidth = `${Math.min(parseFloat(label.style.maxWidth), Math.max(96, width * .3))}px`;
@@ -265,19 +272,25 @@
         fitAnchors(0);
       }
       for (const item of anchors) if (choices.has(item.i)) occupied.push(choices.get(item.i));
-      for (const {button,i,candidates,options} of labels) {
+      // Then fill the remaining spaces, shortest names first. Never move a
+      // marker, shrink its target or cover another name just to fit a label.
+      const ordered = [...labels].sort((a,b) => Number(choices.has(b.i))-Number(choices.has(a.i)) ||
+        a.button.querySelector('.map-label').offsetWidth-b.button.querySelector('.map-label').offsetWidth);
+      for (const {button,i,candidates,options:placements} of ordered) {
         if (labelled) { button.classList.add('show-label'); continue; }
-        const fitting = options.find(r => !occupied.some(o => overlaps(r,o)));
+        const fitting = placements.find(r => !occupied.some(o => overlaps(r,o)));
         const chosen = choices.get(i) || fitting || candidates.find(valid) || candidates[0];
         const label = button.querySelector('.map-label'), point = positions[i];
         label.style.left = `${chosen.x-point.x+13}px`; label.style.top = `${chosen.y-point.y+13}px`;
         label.style.right = 'auto'; label.style.bottom = 'auto'; label.style.transform = 'none';
-        // Challenge names are persistent; other names appear on hover/focus.
-        if (!button.hidden && button.classList.contains('has-challenge')) {
+        if (!button.hidden && (options.query ? button.classList.contains('is-result') : choices.has(i) || fitting)) {
           button.classList.add('show-label');
           if (!choices.has(i)) occupied.push(chosen);
         }
       }
+      // Expanded categories are a readable list, not a spatial graph. Drawing
+      // edges across its rows makes unrelated names look connected.
+      if (expanded) continue;
       const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
       svg.classList.add('connection-lines'); svg.setAttribute('viewBox',`0 0 ${width} ${height}`); svg.setAttribute('aria-hidden','true');
       const coordinates = new Map(buttons.filter(b => !b.hidden).map(b => [b.dataset.scheme, {x:parseFloat(b.style.left),y:parseFloat(b.style.top)}]));
@@ -302,7 +315,7 @@
       back.addEventListener('click',() => options.openRegion(null, focused.id)); container.append(back);
     }
     const board = el('div','region-board'); board.classList.toggle('is-expanded',Boolean(focused));
-    board.classList.toggle('has-query',Boolean(options.query)); board.classList.toggle('show-connections',options.connections);
+    board.classList.toggle('has-query',Boolean(options.query)); board.classList.toggle('show-connections',options.connections && !focused);
     board.dataset.regions = String(data.domains.length); board.dataset.width = String(options.width || 1120);
     for (const domain of focused ? [focused] : data.domains) {
       const members = data.schemes.filter(s => families.get(s.family)?.domain === domain.id);
@@ -335,7 +348,6 @@
         marker.setAttribute('aria-hidden','true'); label.setAttribute('aria-hidden','true');
         button.append(marker,label); button.addEventListener('click',() => options.select(scheme.id)); field.append(button);
       }
-      field.addEventListener('click',event => { if (!focused && (event.target === field || event.target.tagName.toLowerCase() === 'svg')) options.openRegion(domain.id); });
       section.append(field); board.append(section);
     }
     container.append(board); positionRegions(container,data,options);

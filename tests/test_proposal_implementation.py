@@ -41,6 +41,8 @@ def approved_scheme(app, owner, reviewer):
         saved = session.get(notebook.NotebookNote, note['id'])
         saved_revision = session.scalar(select(notebook.NotebookRevision).where(notebook.NotebookRevision.note_id == saved.id))
         link_revision(session, record, revision, saved, saved_revision, 2, origin='notebook')
+    from test_notebook import request_publication
+    request_publication(owner, note)
     return identifier, review_id, note
 
 

@@ -21,9 +21,9 @@ Two review levels
 These are two levels, not a series of universal scientific approval gates.
 Optional source checks support the work. Trusted integration, curation and scoring
 enrollment implement a decision; they are not additional confidence certificates.
-An author can submit private evidence for official-inclusion review through the
-existing routes without first publishing it. A later display of that evidence
-must respect its authorized audience. No review establishes general security or
+A scheme proposal enters human review when its author submits the exact source
+note for publication. Drafts stay private until that request. Publication
+screening and scientific review remain separate decisions. No review establishes general security or
 turns an unrecovered challenge into evidence that a proposal is secure.
 
 Purpose: propose a concrete change
@@ -108,8 +108,9 @@ challenge points. Ratings on withdrawn revisions stop contributing note priority
 and author points under the separate note-support policy.
 See research-notebook-draft.txt for the moderation contract.
 
-Each note stays private until its author sends a Publish request and a configured
-reviewer approves the exact saved revision. The Publish action is on the owned
+Each note stays private to its author until a Publish request shares the exact
+revision with reviewers. Participants can read it after automated publication
+screening or a configured publication reviewer approves it. The Publish action is on the owned
 note; reviewer tools are in Review center on the reviewer's account. Later edits
 need separate publication approval. Private participant sharing is retired; old
 grants provide no access. Historical records remain intact. Publication does not
@@ -322,8 +323,11 @@ KEM agent workflow
 Read this guide, template.json and schema.json in the proposal workspace. Draft
 specification.json and a readable explanation; keep unknowns explicit. Validate
 the format, then show the participant the exact proposal and remaining gaps.
-Submit only when instructed. The submission creates a private proposal note and
-requests human review of its saved revision; it does not activate a challenge.
+Submit only when instructed. Submission requests publication of the proposal
+note and human scheme review of the same saved revision together. Read notebook
+publication-policy first and obtain consent to its processing notice. Use login
+--notebook to grant publication permission; when screening is enabled, supply
+--screening-policy-id POLICY_ID to proposal submit. It does not activate a challenge.
 Return both note and review links from the receipt. Revisions must preserve the
 base revision/hash and earlier review history. Credentials do not grant agents
 review authority. Private beta access requires an approved account/connection.

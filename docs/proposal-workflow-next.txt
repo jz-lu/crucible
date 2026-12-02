@@ -5,8 +5,10 @@ Implemented entry design — user suggestion, 2 December
 -----------------------------------------------------
 Propose a scheme first shows a brief explanation, then two paths: read the
 human-readable proposal guide note, or work with an agent. It does not redirect
-into the long note. The existing Write a proposal note and specification-upload
-tools remain reachable. Agent prompts retain the current workflow and source URLs.
+into the long note. Write a proposal note is the creation path; its editor provides attachment,
+template and schema controls. The old upload is retained for revisions and pending
+retries. Guide and agent actions are normal full-sized buttons. Agent prompts are
+short handoffs to the guide and pipeline, with exact revision pins for revisions.
 The guide has a readable companion explaining the purpose, useful distinctness,
 evidence, submission, review, revision and the separate step of making a scheme
 live. The complete existing requirements remain in Research details, backed by
@@ -19,7 +21,11 @@ without rebuilding or changing any registered scheme's evidence.
 Purpose
 -------
 A note is the durable research. A proposal asks for a specific change using
-an exact saved version of that research. Publication, substantive review,
+an exact saved version of that research. The user decided on 2 December that
+submitting a scheme note for publication also makes it available for scheme
+review. Drafts remain private. Browser publication, legacy specification intake
+and CLI submission follow this rule with current screening consent and explicit
+publication scope. Publication screening, substantive review,
 implementation and making a change live are separate decisions. The interface
 should make the current decision and the next action clear without exposing
 every piece of the review packet by default.

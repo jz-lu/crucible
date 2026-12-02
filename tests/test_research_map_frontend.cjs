@@ -22,6 +22,18 @@ for (const file of ['catalogue.js', 'notes-data.js', 'note-ui.js', 'map-views.js
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../web/map', file), 'utf8'), sandbox, {filename:file});
 const controller = sandbox.CrucibleResearchMap.mount(document, {currentReleases:() => [{id:'ml-kem', version:'registered-current'}]});
 const $ = selector => document.querySelector(selector);
+for (const width of [280,360,800]) {
+  let previous = 0;
+  for (const count of [1,3,6,16,17,24,40]) {
+    const members = Array.from({length:count},(_,i)=>({id:'growth-'+i}));
+    const layout = sandbox.LandscapeViews.regionGeometry(members,width,[],new Set(members.slice(0,3).map(s=>s.id)));
+    assert.ok(layout.height >= previous,'Growing a category must not shrink its field');
+    if(count<=6)assert.ok(layout.height<300,'Small categories remain compact');
+    assert.equal(layout.positions.length,count);
+    for(const point of layout.positions)assert.ok(Number.isFinite(point.x)&&point.x>=0&&point.x<=width&&point.y>=0&&point.y<=layout.height);
+    previous = layout.height;
+  }
+}
 controller.show();
 assert.equal($('#map-count').textContent, '13 KEMs');
 assert.equal(document.querySelectorAll('button[data-view]').length, 0);

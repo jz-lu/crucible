@@ -350,7 +350,13 @@ def test_compact_publication_receipt_and_retry_never_load_revision_bodies(system
     def inspect_read(connection, cursor, statement, parameters, context, executemany):
         if statement.lstrip().upper().startswith("SELECT"):
             statements.append(statement)
-            assert not re.search(r"\bnotebook_revisions\.(?:content|source_revision)\b", statement)
+            if "has_scheme_specification" in statement:
+                # A single boolean discriminator may be read in SQL; no body or
+                # attachment is materialized for ordinary bulk publication.
+                assert list(context.compiled.statement.selected_columns.keys()) == ["has_scheme_specification"]
+                assert "IS NOT NULL" in statement
+            else:
+                assert not re.search(r"\bnotebook_revisions\.(?:content|source_revision)\b", statement)
             assert "notebook_notes.source_metadata" not in statement
             assert "notebook_publications.reason" not in statement
 

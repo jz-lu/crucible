@@ -49,7 +49,7 @@ def test_scheme_request_status_is_exact_revision_and_never_means_active(system):
         'updated_at': None, 'actor': None}
     assert old == [{'id': record['id'], 'kind': 'scheme_admission', 'status': 'approved',
                     'url': '/#propose?proposal=' + record['id'], 'proposal_revision': 1,
-                    'test_only_self_review': False, 'effective': True,
+                    'test_only_self_review': False, 'effective': True, 'review_available': True,
                     'implementation': implementation}]
     second = revise(owner, first, {**scheme_content(), 'body': 'A new unreviewed explanation.'})
     assert listed(owner, first['id'])['revisions'][0]['requests'] == []
@@ -213,7 +213,7 @@ def test_request_guidance_is_served_as_read_only_json(system):
 
 def test_proposals_filter_uses_visible_history_and_privacy_before_pagination(system):
     app, owner, reviewer, other, now = system
-    notes = sorted([create(owner, scheme_content()) for _ in range(7)], key=lambda note: note['id'])
+    notes = sorted([create(owner) for _ in range(7)], key=lambda note: note['id'])
     forged, technical, private_packet, old_revision, scheme, assessed, supporting = notes
     revise(owner, forged, content(tags=['proposal', 'scheme_admission'], extensions={
         'proposal_revision': {'revision': 1}, 'requests': [{'kind': 'scheme_admission'}]}))
@@ -224,11 +224,13 @@ def test_proposals_filter_uses_visible_history_and_privacy_before_pagination(sys
         {'note_id': note['id'], 'revision': 1, 'content_sha256': note['content_sha256']}
         for note in (old_revision, supporting)])
     newest = revise(owner, old_revision, content(title='Later draft, not yet proposed'))
+    scheme = revise(owner, scheme, scheme_content())
     submit_scheme(owner, scheme)
     record = submit_research(owner, assessed, purpose='procedure')
     assert reviewer.post('/api/notebook/research-requests/' + record['id'] + '/assessments',
         decision(record, outcome='decline')).status_code == 200
-    expected = [old_revision['id'], scheme['id'], assessed['id']]
+    # The scheme's pending publication leads the default newest view.
+    expected = [scheme['id'], old_revision['id'], assessed['id']]
     found, cursor = [], None
     for _ in range(4):
         response = owner.client.get('/api/notebook/notes', params={
@@ -258,7 +260,7 @@ def test_proposals_filter_uses_visible_history_and_privacy_before_pagination(sys
 
 def test_private_later_proposal_does_not_label_shared_earlier_revision(system):
     _, owner, reviewer, reader, _ = system
-    first = create(owner, scheme_content())
+    first = create(owner)
     request_publication(owner, first); approve(reviewer, first)
     second = revise(owner, first, scheme_content())
     record = submit_scheme(owner, second).json()['proposal']

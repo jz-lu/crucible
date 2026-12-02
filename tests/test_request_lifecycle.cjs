@@ -62,9 +62,9 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     assert.deepEqual(app.requests.slice(start).map(request => request.url.pathname), ['/api/session', '/api/me/points', '/api/schemes']);
     await app.navigate(route(1, 'protocol'));
     assert.equal(app.$('#overview-construction').open, true);
-    assert.match(app.$('#overview-stage-label').textContent, /Stage 1/);
+    assert.match(app.$('#overview-stage-label').textContent, /Level 1/);
     await app.navigate(route(2, 'protocol'));
-    assert.match(app.$('#overview-stage-label').textContent, /Stage 2/);
+    assert.match(app.$('#overview-stage-label').textContent, /Level 2/);
   });
 
   await test('an external recovery updates the visible unsolved record once, without writes', async () => {
@@ -101,7 +101,7 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     await app.sandbox.synchronizeSession(); await flush();
     assert.equal(leaderboardReads(app), 2);
     assert.equal(app.$('.tier-winner-name').textContent, 'bob');
-    assert.equal(app.$('.leaderboard-credit').textContent, 'Via Stage 3');
+    assert.equal(app.$('.leaderboard-credit').textContent, 'Via Level 3');
   });
 
   await test('exact stages and named parameter sets ignore other profiles and observe their own recovery metadata', async () => {
@@ -214,7 +214,7 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     newer.resolve(app.envelope({entries: [record(2, 1, 'carol')]})); await flush();
     older.resolve(app.envelope({entries: [record()]})); await flush();
     assert.equal(app.$('.tier-winner-name').textContent, 'carol');
-    assert.equal(app.$('.leaderboard-credit').textContent, 'Via Stage 2');
+    assert.equal(app.$('.leaderboard-credit').textContent, 'Via Level 2');
     const reads = leaderboardReads(app);
     await app.sandbox.synchronizeSession(); await flush();
     assert.equal(leaderboardReads(app), reads);

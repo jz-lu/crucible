@@ -6,13 +6,19 @@ for(const width of [1440,390]) test('the proposal introduction offers its guide 
   await expect(page.locator('#proposal-title')).toHaveText('Propose a scheme');
   await expect(page.locator('#proposal-context')).toContainText('submit a saved note for human review');
   await expect(page.getByRole('link',{name:'Read the proposal guide'})).toBeVisible();
+  await expect(page.locator('#proposal-manual-tools')).toBeHidden();
+  for (const selector of ['#proposal-read-guide','#proposal-use-agent']) {
+    const bounds = await page.locator(selector).boundingBox();
+    expect(bounds.height).toBeGreaterThanOrEqual(44);
+    expect(bounds.width).toBeGreaterThan(250);
+  }
   await expect(page).toHaveURL(/#propose$/);
   await expect(page.locator('#how-it-works')).toBeDisabled();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)).toBe(false);
   await page.screenshot({path:testInfo.outputPath('proposal-introduction.png'),fullPage:true});
-  await page.getByRole('button',{name:'Work with an agent',exact:true}).click();
+  await page.getByRole('button',{name:'Work with an agent',exact:true}).click({position:{x:8,y:8}});
   await expect(page.locator('#proposal-agent-instructions')).toBeVisible();
-  await expect(page.locator('#proposal-agent-text')).toContainText('Only when I ask you to submit');
+  await expect(page.locator('#proposal-agent-text')).toContainText('Only submit for publication and review when I ask');
   await expect(page.getByRole('button',{name:'Copy prompt',exact:true})).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)).toBe(false);
   expect(writes).toEqual([]);

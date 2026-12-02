@@ -90,8 +90,8 @@ def test_inflight_approval_stays_private_then_can_be_restored_without_another_ca
     assert counts(screened, (ScreeningJob, ScreeningAttempt)) == {'publication_screening_jobs':1,'publication_screening_attempts':1}
 
 
-def test_restored_human_review_keeps_its_result_without_repeated_screening(screened):
-    configure(screened)
+def test_restored_historical_shadow_review_keeps_its_result_without_repeated_screening(screened):
+    configure(screened, mode='shadow')
     saved = create(screened.owner)
     assert request(screened.owner, saved).status_code == 200
     provider = SyntheticProvider(flagged=True)

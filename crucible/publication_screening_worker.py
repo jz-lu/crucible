@@ -141,6 +141,27 @@ def _target(session, identity):
     return publication, revision
 
 
+def _request_changes(session, job, attempt, now):
+    """Return a failed automatic screen to its author, with exact audit evidence."""
+    try:
+        publication, _revision = _target(session, job)
+    except _Unavailable:
+        return False
+    if job.policy.get('model_configuration', {}).get('publication_mode') != 'automatic':
+        return False
+    findings = attempt.result
+    feedback = ['Automated publication screening requested changes. Edit the note and submit a new revision.']
+    for concern in findings.get('concerns', []):
+        feedback.append(concern['explanation'] + ' ' + concern['next_step'])
+    for limitation in findings.get('limitations', []):
+        feedback.append(limitation['reason'])
+    publication.decision, publication.decision_source = 'changes_requested', 'automated'
+    publication.reviewer_id = publication.review_key = None
+    publication.review_sha256 = attempt.result_sha256
+    publication.reviewed_at, publication.reason = now, '\n\n'.join(feedback)
+    return True
+
+
 def _publish(session, job, receipt, now):
     try:
         publication, _revision = _target(session, job)
@@ -292,7 +313,7 @@ def run_once(db, settings, provider, *, clock=time.time):
             model_id=response.model, actual_cost_micro_usd=actual_cost, policy=policy,
             enabled=enabled, automatic=(settings.publication_screening_mode == 'automatic'),
             now=clock(), publish=_publish, content_sha256=prepared.content_sha256,
-            full_coverage=True, clock=clock)
+            full_coverage=True, clock=clock, request_changes=_request_changes)
         return {'status': status, 'job_id': lease.job_id}
     except Exception:
         # finish rolls back the entire receipt/publication transaction. A failed

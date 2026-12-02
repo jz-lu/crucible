@@ -101,7 +101,7 @@ one **Broken by** record with links to the participant and original evidence;
 unsolved stages offer a direct path to the challenge. Shared-secret length remains
 a protocol fact.
 
-An issued challenge makes **Use with an agent** the main action. It opens a
+An issued challenge makes **Work with an agent** the main action. It opens a
 compact panel with **Copy prompt**. **Manual tools** holds the optional
 JSON download/copy and recovered-key submission controls. The downloadable
 Python client connects through explicit browser approval, gets the exact challenge,
@@ -217,7 +217,7 @@ The launcher makes local files private to the current OS user.
    other stages does not generate instances; each needs its own request.
    Reloading reuses an existing instance; a new hourly round requires a fresh request. The timer
    shows the shared UTC round boundary; joining later leaves less time.
-3. Choose **Use with an agent**, then **Copy prompt**, and give the prompt
+3. Choose **Work with an agent**, then **Copy prompt**, and give the prompt
    to your agent. Approve its connection in your browser. The CLI retrieves the
    exact instance and creates a local workspace; no manual copying of inputs is
    required. See [the agent workflow](docs/agent-workflow.txt).
@@ -332,25 +332,28 @@ Download the annotated template or schema, or use an existing protocol's exact
 specification as an example. A reference implementation is optional for initial
 intake. Format validation checks the document's structure and label consistency;
 it does not verify correctness, security, executable conformance, or novelty.
-The checked document is submitted explicitly by a signed-in author and stays
-private to that author and configured reviewers.
+The author submits the checked document for publication and human scheme review
+together. Drafts stay private; participants can read submitted notes after their
+publication check passes. Scientific review remains a separate decision.
 
-Choose **Use with an agent** on the proposal page for a copyable handoff, or use
+Choose **Work with an agent** on the proposal page for a copyable handoff, or use
 the CLI directly:
 
 ```sh
 python3 scripts/crucible_cli.py proposal init --path my-proposal
 # Fill in my-proposal/specification.json with your agent.
 python3 scripts/crucible_cli.py proposal validate --path my-proposal --json
-python3 scripts/crucible_cli.py proposal submit --path my-proposal --json
+python3 scripts/crucible_cli.py login --notebook --no-browser
+python3 scripts/crucible_cli.py notebook publication-policy --json
+# After explicit consent to that notice:
+python3 scripts/crucible_cli.py proposal submit --path my-proposal --screening-policy-id POLICY_ID --json
 python3 scripts/crucible_cli.py proposal show PROPOSAL_ID --json
 python3 scripts/crucible_cli.py proposal revise PROPOSAL_ID --path my-revision
 ```
 
-Drafting and format checks need no account. Submission uses the same browser
-connection as the challenge workflow; connections created before proposal support
-need a new `login` to grant the additional permissions. Agent proposal access is
-owner-only, even for reviewer accounts. Manual upload is under **Manual tools**.
+Drafting and format checks need no account. Submission needs a browser-approved
+connection with proposal and notebook publication permissions (`login --notebook`). Agent proposal access is
+owner-only, even for reviewer accounts. The note editor has **Attach specification** and template/schema downloads.
 The [agent workflow](docs/agent-workflow.txt) explains feedback, revisions, private
 workspaces and safe retries. Neither path executes supplied code or admits a scheme.
 

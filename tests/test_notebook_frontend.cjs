@@ -297,8 +297,8 @@ let passed=0;async function test(name,fn){await fn();console.log('PASS '+name);p
   assert.match(app.q('dialog-body').textContent,/notice could not be confirmed/);
   assert.equal(byText(app.q('dialog-body'),'Send publish request'),undefined);assert.equal(app.requests.some(row=>row.body),false);
  });
- await test('restoring a human-review request does not promise another automatic check',async()=>{
-  const stored=note({publication_policy:screeningPolicy('automatic')});let sent;
+ await test('restoring a legacy shadow-review request does not promise another automatic check',async()=>{
+  const stored=note({publication_policy:screeningPolicy('shadow')});let sent;
   stored.revisions[0].publication={id:'existing-review',decision:null,screening:{status:'human_review'}};
   const app=await boot({respond:(url,body)=>{
    if(url.endsWith('/publication-requests')&&body){sent=body;return{note:stored};}
@@ -1246,22 +1246,25 @@ let passed=0;async function test(name,fn){await fn();console.log('PASS '+name);p
   assert.ok(saved.content.tags.includes('scheme-description'));
   assert.equal(app.requests.some(r=>r.url.includes('proposal-submissions')),false);
  });
- await test('scheme review explicitly freezes the saved note revision and retries the same request',async()=>{
+ await test('scheme publication and review share one exact retry and consent boundary',async()=>{
   const rev={...revision(),content:{...content(),extensions:{kem_specification:{name:'Candidate'}}}};
   const draft=note({revisions:[rev]});let writes=0;
   const app=await boot({respond:(url,body)=>{
-    if(url.endsWith('/proposal-submissions')){writes++;if(writes===1)throw Object.assign(Error('Lost response'),{status:0});return{proposal:{id:'proposal-one',source_note:{id:'note-one',revision:1}}};}
+    if(url.endsWith('/publication-requests')){writes++;if(writes===1)throw Object.assign(Error('Lost response'),{status:0});return{note:draft};}
     if(url.startsWith('/api/notebook/notes/note-one'))return{note:draft};
   }});
-  await app.show('note-one');byText(app.q('full'),'Submit for scheme review').click();await flush();
-  assert.match(app.q('dialog-body').textContent,/review request is private to you and reviewers.*Existing note access remains unchanged/);
-  assert.doesNotMatch(app.q('dialog-body').textContent,/note remains private to you and reviewers/);
-  assert.equal(writes,0);byText(app.q('dialog-body'),'Submit this revision').click();await flush();
-  byText(app.q('dialog-body'),'Retry this submission').click();await flush();
-  const submissions=app.requests.filter(r=>r.url.endsWith('/proposal-submissions'));
+  await app.show('note-one');byText(app.q('full'),'Publish').click();await flush();
+  assert.match(app.q('dialog-body').textContent,/Submitting for publication also sends this exact revision for scheme review/);
+  assert.equal(writes,0);
+  const form=app.q('dialog-body').querySelector('form');
+  form.dispatchEvent({type:'submit'});await flush();
+  assert.equal(writes,1,app.q('dialog-body').textContent);
+  assert.ok(byText(app.q('dialog-body'),'Retry the same request'));
+  form.dispatchEvent({type:'submit'});await flush();
+  const submissions=app.requests.filter(r=>r.url.endsWith('/publication-requests'));
   assert.equal(submissions[0].body,submissions[1].body);
   assert.equal(submissions[0].body.revision,1);assert.equal(submissions[0].body.content_sha256,'hash-1');
-  assert.equal(submissions.some(r=>r.url.includes('publication')),false);
+  assert.equal(app.requests.some(r=>r.url.endsWith('/proposal-submissions')),false);
  });
  await test('submitted proposal notes expose review history while participant readers cannot edit or open private review',async()=>{
   const rev={...revision(),content:{...content(),extensions:{kem_specification:{name:'Candidate'}}},scheme_review:{id:'proposal-one',status:'submitted',revision:1}};
@@ -2251,6 +2254,21 @@ let passed=0;async function test(name,fn){await fn();console.log('PASS '+name);p
   const download=app.q('dialog-body').querySelectorAll('a').find(link=>link.textContent==='Download my notebook');
   assert.equal(download.href,'/api/notebook/export?download=true');
   assert.equal(app.requests.filter(request=>request.url.startsWith('/api/notebook/export')).length,0);
+ });
+ await test('most-upvoted sorts the complete warm index before paging and restores newest order',async()=>{
+  const records=Array.from({length:30},(_,i)=>{
+   const r=note({id:'voted-'+String(i).padStart(2,'0'),...revision(1,'Voted note '+i,'approved'),published_at:100+i,rating:{raters:i===29?8:0,score:0}});
+   r.revisions[0].summary=true;return r;
+  });
+  const app=await boot({respond:url=>url.includes('projection=index')?{format:'crucible-notebook-summary-index-v1',projection:'index',complete:true,viewer_id:1,scope:'all',include_curated:true,notes:records,next_after:null,overflow_reason:null}:url.startsWith('/api/notebook/notes?')?{notes:records.slice(0,25),next_after:'next'}:undefined});
+  await app.controller.warm('list');await app.show();
+  const select=app.root.querySelector('[name="note-order"]');select.value='upvotes';select.dispatchEvent({type:'change'});await flush();
+  assert.match(app.q('list').querySelector('.nb-title').textContent,/Voted note 29/);
+  assert.equal(app.q('page').textContent,'Page 1');
+  app.q('more').click();await flush();assert.equal(app.q('page').textContent,'Page 2');
+  select.value='newest';select.dispatchEvent({type:'change'});await flush();
+  assert.match(app.q('list').querySelector('.nb-title').textContent,/Voted note 0/);
+  assert.equal(app.q('page').textContent,'Page 1');
  });
  // End reader-view redesign regressions.
  console.log(`\n${passed} durable notebook frontend checks passed.`);

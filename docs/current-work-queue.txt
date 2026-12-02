@@ -19,10 +19,72 @@ sources cannot be reviewed or treated as actionable implementation work.
 The selected Regions map study is integrated with current release identities,
 lazy research-note bodies and retained navigation. These changes are not deployed.
 The proposal entry now has a brief introduction, Read the proposal guide and
-Work with an agent. Proposal advice revision 10 adds a readable companion while
+Work with an agent. Proposal advice revision 11 adds a readable companion while
 preserving the full requirements and older exact revisions. Only this updated
-guide is restored to discovery. A disposable preview runs on 127.0.0.1:8029;
-it has demo accounts and only the portable DH challenge catalogue. PR #67 is draft.
+guide is restored to discovery. The corrected presentation preview runs on 127.0.0.1:8030 with all eight current
+schemes and hosted note presentation, using synthetic accounts. The former 8029
+portable fixture omitted presentation bindings and showed the legacy assumptions
+panel; that was a preview setup error, not a rewrite of the production overview. PR #67 is draft.
+
+Latest decisions, 2 December: scheme proposals become available for review when
+submitted for publication. Browser and CLI intake share exact pins, consent and
+atomic publication/review creation; agents need notebook:publish in addition to
+proposals:write. Private drafts are not reviewable. Subsequent private edits do
+not replace the submitted revision. No existing private proposal is auto-published.
+The proposal guide/pipeline describe this rule; the copyable prompts now hand off
+to them concisely. Normal guide/agent buttons replace the small link targets.
+The map uses compact content-sized regions, adjacent Challenges only / Show
+connections buttons and a short map-reading explanation. Weekly points are
+vertically centered beside the heading.
+
+Further local UI decisions, 2 December: keep existing map node sizes. Connections
+start enabled on the whole map; expanded zones show a clean labelled list without
+lines across its rows. Only category titles expand a zone. Overview names use collision-aware placement and lighter text; all 13 current
+map names fit at desktop and phone sizes. Search prioritizes its matches; names
+that cannot fit in a denser future map remain available on hover/focus. The full tour consistently uses Teaching
+Diffie–Hellman, prewarms its read data, and visits Leaderboard before Bounties.
+A cold start waits for the shared catalogue read instead of skipping the example;
+a late response cannot reopen the tour after navigation or account changes.
+User-facing challenge stage labels now say Level across controls, graphs, records
+and tours. Frozen metadata, configuration IDs and CLI --stage remain compatible.
+The weekly bar uses its fill for personal progress and a slim community marker,
+removing the overlapping personal circle. Notes offer Most upvoted (number of
+people, descending), sorted before pagination, including the complete warm index.
+Bounty composition offers Continue to review plus Save private draft; the former
+opens the existing allowance confirmation without silently submitting or spending.
+
+Publication policy clarification: automatic screening passes publish immediately;
+content findings return changes requested with author feedback, with no human
+publication gate. Scientific proposal decisions remain human. Technical failures
+stay private and offer a fresh-consent retry within the existing attempt budget;
+exhausted retries need operator repair. Historical shadow/manual queue records
+remain readable, rather than being silently re-decided. The live Tentative note
+was screened in about three seconds and flagged as filler/spam, not a service
+failure; its deployed request retains its historical human-review state. A corrected
+revision can be submitted for a fresh screen. No live publication decision was overridden.
+Permanent deletion also clears publication feedback that may quote private
+content, retaining the decision and content commitments. This includes automated
+changes-requested feedback as well as historical publication reasons.
+
+Two live owner notes with publication changes requested are explicitly authorized
+for deletion. Both still return HTTP 409 from the deployed review-history guard.
+The exact requests are frozen privately in .local/returned-note-deletions-20261202.json.
+After deploying the deletion fix, recheck ownership/latest pins/private state,
+retry those same requests, and verify absence from the account notebook. Do not
+claim they are deleted before successful receipts. No hosted content was deleted.
+
+New audit follow-up: citations to withdrawn previously published notes should
+show a neutral Source withdrawn placeholder and unavailable supporting evidence,
+without exposing never-shared revisions or automatically declaring dependent
+claims false. Current author retraction can still look like an ordinary missing
+note. This UI/dependency behavior is not implemented in this patch.
+
+Existing release-gate finding: full generated-evidence checks are not green. The
+unchanged generic RSA binding still targets v4 while the current release is v5;
+the sntrup artifact pins an older ntru_frontier.py hash. Both also occur in HEAD
+and origin/main. A full regeneration exceeds the curated workspace import bound.
+Resolve these provenance/packaging issues before claiming the native release gate;
+do not relabel old evidence as a new release. Guide-only generation remains fresh.
 
 See beta-workflow-audit-20261202.txt for current validation and the live workflow
 evidence. The approved participant CLI connection is private, outside Git. A real

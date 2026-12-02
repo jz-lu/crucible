@@ -159,7 +159,7 @@ for (const width of [1440, 390]) {
       await page.screenshot({path:testInfo.outputPath('activity-cold-' + width + '.png')});
     } finally {pending.release(); await pending.delivered;}
     await expect(historyContent(page).locator('.activity-item')).toHaveCount(25);
-    await expect(historyContent(page).locator('.history-item-title').first()).toHaveText('Finite-field Diffie–Hellman (Stage 1)');
+    await expect(historyContent(page).locator('.history-item-title').first()).toHaveText('Finite-field Diffie–Hellman (Level 1)');
     await expect(page.locator('#activity-notes')).not.toHaveAttribute('aria-busy','true');
     const many = await historyGeometry(page);
     for (const key of ['title','refresh']) sameRect(many[key],before[key],key);

@@ -7,8 +7,8 @@ from uuid import uuid4
 
 from fastapi import HTTPException
 from fastapi.responses import JSONResponse
-from sqlalchemy import Float, ForeignKey, String, UniqueConstraint, and_, select
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy import Float, ForeignKey, String, UniqueConstraint, and_, or_, select
+from sqlalchemy.orm import Mapped, aliased, mapped_column
 
 from .db import Base
 from . import proposal_retractions
@@ -102,7 +102,34 @@ def capture_submission(session, user, record, proposal_revision, now, *, content
     session.flush()
     notebook.check_capacity(session, user)
     link_revision(session, record, proposal_revision, note, revision, now, origin=origin)
-    return note
+    return note, revision
+
+
+def request_publication(session, settings, user, note, revision, submission, now):
+    from . import notebook
+    from .notebook_publication_requests import request_revision
+    body = notebook.PublicationRequestInput(revision=revision.revision,
+        content_sha256=revision.content_sha256, idempotency_key=revision.id,
+        screening_consent=submission.screening_consent, screening_policy_id=submission.screening_policy_id)
+    return request_revision(session, settings, note, user, body, now)
+
+
+def reviewable_source_clause(proposal_id, number):
+    """Only the exact revision submitted for publication may enter review."""
+    from . import notebook, notebook_moderation, notebook_visibility, notebook_trash, protocol_proposals as proposals
+    revision, link = aliased(proposals.ProtocolProposalRevision), aliased(ProposalNoteLink)
+    return select(link.proposal_revision_id).join(
+        revision, revision.id == link.proposal_revision_id
+    ).join(notebook.NotebookPublication, notebook.NotebookPublication.revision_id == link.note_revision_id
+    ).where(link.proposal_id == proposal_id, revision.revision == number,
+        or_(notebook.NotebookPublication.decision.is_(None), notebook.NotebookPublication.decision == "approved"),
+        link.note_revision_id.not_in(notebook_visibility.hidden_ids()),
+        link.note_revision_id.not_in(notebook_moderation.withdrawn_ids()),
+        link.note_id.not_in(notebook_trash.deleted_ids())).exists()
+
+
+def source_reviewable(session, proposal_id, number):
+    return bool(session.scalar(select(reviewable_source_clause(proposal_id, number))))
 
 
 def source_record(session, proposal_id, number):
@@ -144,7 +171,8 @@ def review_records(session, revisions, *, settings):
     rows = session.execute(select(ProposalNoteLink, proposals.ProtocolProposalRevision, proposals.ProtocolProposal,
                                    proposals.ProtocolProposalReview.decision,
                                    proposals.ProtocolProposalReview.checks["test_only_self_review"].as_boolean(),
-                                   withdrawal.created_at)
+                                   withdrawal.created_at,
+                                   reviewable_source_clause(proposals.ProtocolProposal.id, proposals.ProtocolProposalRevision.revision))
         .join(proposals.ProtocolProposalRevision, proposals.ProtocolProposalRevision.id == ProposalNoteLink.proposal_revision_id)
         .join(proposals.ProtocolProposal, proposals.ProtocolProposal.id == ProposalNoteLink.proposal_id)
         .outerjoin(proposals.ProtocolProposalReview, (proposals.ProtocolProposalReview.proposal_id == ProposalNoteLink.proposal_id) &
@@ -153,12 +181,12 @@ def review_records(session, revisions, *, settings):
             withdrawal.target_id == ProposalNoteLink.proposal_id))
         .where(ProposalNoteLink.note_revision_id.in_([revision.id for revision in revisions]))).all()
     return {link.note_revision_id: {"id": record.id, "revision": rev.revision,
-        "content_sha256": rev.content_sha256, "status": decision or "submitted",
+        "content_sha256": rev.content_sha256, "status": decision or "submitted", "review_available": available,
         "url": f"/#propose?proposal={record.id}", "is_current": rev.revision == record.revision,
         **({"test_only_self_review": bool(test_only),
             "effective": not test_only or (not settings.production and settings.allow_self_review)} if decision else {}),
         **proposal_retractions.compact(withdrawn_at)}
-        for link, rev, record, decision, test_only, withdrawn_at in rows}
+        for link, rev, record, decision, test_only, withdrawn_at, available in rows}
 
 
 def submit_note(session, user, note, revision, body, now):

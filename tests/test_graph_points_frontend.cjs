@@ -205,11 +205,11 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
    const resource=app.$('#overview-chart-public'),security=app.$('#overview-chart-security');
    for(const chart of [resource,security])chart.querySelector('svg').getBoundingClientRect=()=>({left:0,top:0,width:480,height:240});
    resource.querySelector('svg').dispatchEvent({type:'click',clientX:x(3),clientY:100});
-   assert.match(resource.querySelector('.chart-point-readout').textContent,/Stage 3.*96 bytes/);
-   assert.match(security.querySelector('.chart-point-readout').textContent,/Stage 3.*30/);
+   assert.match(resource.querySelector('.chart-point-readout').textContent,/Level 3.*96 bytes/);
+   assert.match(security.querySelector('.chart-point-readout').textContent,/Level 3.*30/);
    assert.equal(security.querySelector('.chart-selection-guide').getAttribute('x1'),String(x(3)));
    resource.querySelector('svg').dispatchEvent({type:'click',clientX:x(2),clientY:100});
-   assert.match(security.querySelector('.chart-point-readout').textContent,/Stage 2.*No estimate/);
+   assert.match(security.querySelector('.chart-point-readout').textContent,/Level 2.*No estimate/);
    assert.equal(security.querySelector('.chart-selection-guide').getAttribute('visibility'),'hidden');
    assert.equal(resource.querySelectorAll('dialog,[aria-haspopup="dialog"]').length,0);
    assert.ok(resource.querySelector('details'));assert.ok(security.querySelector('details'));
@@ -230,7 +230,7 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
    assert.equal(app.window.CrucibleGraphPoints.selected(JSON.stringify(['late-note','1'])),'p1');
    replacement.dispatchEvent({type:'keydown',key:'Enter'});
    assert.equal(app.window.CrucibleGraphPoints.selected(JSON.stringify(['late-note','1'])),'p3');
-   assert.equal(host.querySelector('.chart-point-values').getAttribute('aria-label'),'Stage 3');
+   assert.equal(host.querySelector('.chart-point-values').getAttribute('aria-label'),'Level 3');
  });
  await test('late resource data preserves a focused preview as an exact profile becomes measured',async()=>{
    const profiles=[1,2,3].map(n=>({id:'p'+n,instance_size:n,parameters:{n}}));
@@ -248,7 +248,7 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
    assert.equal(app.window.CrucibleGraphPoints.selected(JSON.stringify(['late-resource','1'])),'p1');
    replacement.dispatchEvent({type:'keydown',key:'Enter'});
    assert.equal(app.window.CrucibleGraphPoints.selected(JSON.stringify(['late-resource','1'])),'p3');
-   assert.match(host.querySelector('.chart-point-readout').textContent,/Stage 3.*96 bytes/);
+   assert.match(host.querySelector('.chart-point-readout').textContent,/Level 3.*96 bytes/);
  });
  await test('every attack retains its specification, with only applicable premises in numeric order',async()=>{
    const app=await fixture();

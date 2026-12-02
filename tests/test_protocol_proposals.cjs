@@ -21,6 +21,7 @@ async function boot({account=user,hash='#propose',canReview=false,canSelfReview=
   return createApp({schemes:[],user:account,hash,responder:async(url,options,envelope)=>{
     if (hook) { const answer=await hook(url,options,envelope); if (answer!==undefined) return answer; }
     if (url.pathname==='/api/session') return envelope({user:account,csrf_token:'test-csrf',capabilities:{review_protocol_proposals:canReview,self_review_protocol_proposals:canSelfReview}});
+    if (url.pathname==='/api/notebook/publication-policy') return envelope({mode:'disabled',screening_required:false});
     if (url.pathname==='/api/me/protocol-proposals') return envelope({proposals:[]});
     if (url.pathname==='/api/protocol/review-queue') return envelope({proposals:[]});
     if (url.pathname==='/api/protocol/proposals/validate') {
@@ -60,11 +61,12 @@ async function test(name,run){await run();console.log('PASS '+name);passed++;}
     assert.ok(links.includes('#notebook?compose=proposal'));
     assert.equal(app.requests.some(r=>r.url.pathname.includes('protocol')),false);
   });
-  await test('anonymous agent preparation is explicit, copyable and inert, with manual upload retained',async()=>{
+  await test('anonymous agent preparation is explicit, copyable and inert, with creation handled by the note editor',async()=>{
     const app=await boot({account:null});let copied='';app.sandbox.navigator.clipboard={writeText:async text=>{copied=text;}};
     const before=app.requests.length;
     assert.equal(app.$('#proposal-use-agent').disabled,false);
     assert.equal(app.$('#proposal-manual-tools').open,false);
+    assert.equal(app.$('#proposal-manual-tools').hidden,true);
     assert.equal(app.$('#proposal-agent-instructions').hidden,true);
     app.$('#proposal-use-agent').click();
     assert.equal(app.$('#proposal-agent-instructions').hidden,false);
@@ -72,12 +74,10 @@ async function test(name,run){await run();console.log('PASS '+name);passed++;}
     assert.equal(copied,'');assert.equal(app.requests.length,before);
     app.sandbox.renderProposalDraft();assert.equal(app.$('#proposal-agent-instructions').hidden,false);
     app.$('#copy-proposal-agent').click();await flush();
-    assert.match(copied,/http:\/\/127.0.0.1:8000\/api\/agent\/client/);
-    for(const verb of ['init','validate','submit'])assert.match(copied,new RegExp('proposal '+verb+' --path'));
-    assert.match(copied,/Only when I ask you to submit/);assert.match(copied,/do not invent proofs/);
-    assert.match(copied,/Existing connections need login once/);
-    assert.match(copied,/template’s tier_design plan/);assert.match(copied,/precise correctness guarantee/);assert.match(copied,/target is not optional/);
-    assert.match(copied,/endpoint target, evidence and status.*provisional or unestimated/);assert.match(copied,/useful intermediate stages/);
+    assert.ok(copied.includes('http://127.0.0.1:8000/api/protocol/proposal-guide?note=true'));
+    assert.ok(copied.includes('http://127.0.0.1:8000/api/agent/pipeline'));
+    assert.match(copied,/Only submit for publication and review when I ask/);
+    assert.ok(copied.length < 650);
     assert.doesNotMatch(copied,/test-csrf|access_token|never_execute/);
     assert.match(app.$('#proposal-agent-followup').textContent,/prepare a new KEM proposal/);
     app.$('#proposal-use-agent').click();assert.equal(app.$('#proposal-agent-instructions').hidden,true);
@@ -103,7 +103,7 @@ async function test(name,run){await run();console.log('PASS '+name);passed++;}
     let copied='';app.sandbox.navigator.clipboard={writeText:async text=>{copied=text;}};const before=app.requests.length;
     assert.equal(app.$('#proposal-revise-agent').hidden,false);app.$('#proposal-revise-agent').click();
     app.$('#copy-proposal-revise-agent').click();await flush();
-    assert.match(copied,/proposal revise 'proposal-one' --path/);assert.match(copied,/Expected base: revision 7/);
+    assert.ok(copied.includes('/#propose?proposal=proposal-one'));assert.ok(copied.length < 950);assert.match(copied,/Expected base: revision 7/);
     assert.ok(copied.includes(digest));assert.match(copied,/If the fetched revision or hash differs/);
     assert.match(copied,/note link and review link from the receipt/);assert.doesNotMatch(copied,/never_execute|test-csrf/);
     assert.equal(app.requests.length,before);assert.equal(reviews(app).length,0);assert.equal(app.$('#proposal-review-form').hidden,true);
@@ -136,7 +136,7 @@ async function test(name,run){await run();console.log('PASS '+name);passed++;}
     const app=await boot({hash:'#propose?revise=proposal-one'});
     assert.equal(app.$('#proposal-use-agent').disabled,false);assert.match(app.$('#proposal-use-agent').textContent,/Work with an agent/);
     app.$('#proposal-use-agent').click();assert.match(app.$('#proposal-agent-text').textContent,/Expected base: revision 1/);
-    assert.match(app.$('#proposal-agent-text').textContent,/proposal revise 'proposal-one'/);
+    assert.match(app.$('#proposal-agent-text').textContent,/#propose\?proposal=proposal-one/);
     const pending=deferred();const waiting=await boot({hash:'#propose?revise=proposal-one',hook:url=>url.pathname.endsWith('/proposal-one')?pending.promise:undefined});
     assert.equal(waiting.$('#proposal-use-agent').disabled,true);
     pending.resolve({proposal:receipt(),author:reviewer});await flush();assert.equal(waiting.$('#proposal-use-agent').disabled,true);
@@ -203,7 +203,7 @@ async function test(name,run){await run();console.log('PASS '+name);passed++;}
     assert.equal(app.$('#auth-dialog').open,true);assert.equal(saves(app).length,0);
     app.sandbox.setSession(app.envelope({user,csrf_token:'new-session'}));await flush();
     assert.equal(app.$('#proposal-review').hidden,false);assert.match(app.$('#proposal-preview').textContent,/Fixture KEM/);
-    assert.equal(app.$('#submit-proposal').textContent,'Submit proposal');assert.equal(saves(app).length,0);
+    assert.equal(app.$('#submit-proposal').textContent,'Submit for publication and review');assert.equal(saves(app).length,0);
   });
   await test('only an explicit final click submits the canonical specification and leaves the catalogue unchanged',async()=>{
     const app=await boot();const value=spec();value._instructions={note:'Discard before storage.'};await upload(app,value);
@@ -211,7 +211,7 @@ async function test(name,run){await run();console.log('PASS '+name);passed++;}
     assert.equal(saves(app).length,1);const payload=JSON.parse(saves(app)[0].options.body);
     assert.deepEqual(Object.keys(payload).sort(),['idempotency_key','specification']);
     assert.equal(Object.hasOwn(payload.specification,'_instructions'),false);
-    assert.equal(app.$('#proposal-review').hidden,true);assert.match(app.$('#proposal-status').textContent,/Submitted for review/);
+    assert.equal(app.$('#proposal-review').hidden,true);assert.match(app.$('#proposal-status').textContent,/Submitted for publication and review/);
     assert.equal(app.$('#proposal-status').querySelector('a').href,'#propose?proposal=proposal-one');
     assert.equal(app.requests.some(r=>r.url.pathname==='/api/challenges'&&r.options.method==='POST'),false);
     assert.equal(app.requests.filter(r=>r.url.pathname==='/api/schemes').length,1);
@@ -223,7 +223,7 @@ async function test(name,run){await run();console.log('PASS '+name);passed++;}
     pending.resolve({});await flush();assert.match(app.$('#proposal-status').textContent,/could not be confirmed/);
     assert.equal(app.$('#upload-proposal').disabled,true);assert.equal(app.$('#submit-proposal').textContent,'Retry submission');
     const first=saves(app)[0].options.body;app.$('#submit-proposal').click();await flush();assert.equal(saves(app).length,2);
-    assert.equal(saves(app)[1].options.body,first);assert.match(app.$('#proposal-status').textContent,/Submitted for review/);
+    assert.equal(saves(app)[1].options.body,first);assert.match(app.$('#proposal-status').textContent,/Submitted for publication and review/);
   });
   await test('leaving the route discards late validation without submitting or changing the new page',async()=>{
     const pending=deferred();const app=await boot({hook:url=>url.pathname.endsWith('/validate')?pending.promise:undefined});
@@ -423,7 +423,7 @@ async function test(name,run){await run();console.log('PASS '+name);passed++;}
     assert.match(app.$('#proposal-detail-content').textContent,/Clarify how parameters are sampled.*Checked the old sampler source/);
     assert.match(app.$('#proposal-detail-content').textContent,/Default progression: not reviewed in this decision/);
     app.$('#revise-proposal').click();await flush();assert.match(app.$('#proposal-revision-context').textContent,/Replacing revision 2.*earlier revision and reviews remain/);
-    await upload(app);assert.equal(app.$('#submit-proposal').textContent,'Submit revised specification');app.$('#submit-proposal').click();await flush();
+    await upload(app);assert.equal(app.$('#submit-proposal').textContent,'Submit for publication and review');app.$('#submit-proposal').click();await flush();
     const request=app.requests.find(r=>r.url.pathname.endsWith('/proposal-one/revisions')&&r.options.method==='POST');
     const payload=JSON.parse(request.options.body);assert.equal(payload.expected_revision,2);assert.equal(payload.content_sha256,digest);assert.ok(payload.idempotency_key);
     assert.equal(app.$('#proposal-review').hidden,true);assert.match(app.$('#proposal-revision-context').textContent,/Revision 3 submitted/);
@@ -481,7 +481,7 @@ async function test(name,run){await run();console.log('PASS '+name);passed++;}
     app.$('#submit-proposal').click();await flush();
     assert.equal(attempted.expected_revision,1);assert.equal(attempted.content_sha256,digest);
     assert.match(app.$('#proposal-error').textContent,/proposal changed/);assert.equal(app.$('#proposal-review').hidden,false);
-    assert.equal(app.$('#upload-proposal').disabled,false);assert.equal(app.$('#submit-proposal').textContent,'Submit revised specification');
+    assert.equal(app.$('#upload-proposal').disabled,false);assert.equal(app.$('#submit-proposal').textContent,'Submit for publication and review');
     assert.equal(app.requests.filter(r=>r.url.pathname.endsWith('/proposal-one')).length,1,'No silent rebasing or retry');
   });
   await test('review queue pagination uses the server cursor and keeps one bounded page of private records',async()=>{

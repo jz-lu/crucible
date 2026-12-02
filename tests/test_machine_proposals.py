@@ -25,7 +25,10 @@ from test_protocol_proposals import (
 
 
 def connect(app, browser):
-    connection = start(app, "Proposal agent")
+    response = TestClient(app).post('/api/agent/connect/start', json={
+        'label':'Proposal agent', 'scopes':list(machine_auth.DEFAULT_SCOPES + machine_auth.NOTEBOOK_SCOPES)})
+    assert response.status_code == 200
+    connection = response.json()
     response = browser.post(f'/api/agent/connect/{connection["user_code"]}/approve', {})
     assert response.status_code == 200, response.text
     credential = poll(app, connection).json()
@@ -38,9 +41,10 @@ def test_new_connection_can_validate_submit_revise_and_replay_its_private_propos
     app, _, _ = proposal_system
     browser = Actor(app, "author")
     agent, credential = connect(app, browser)
-    assert credential["scopes"] == list(machine_auth.DEFAULT_SCOPES)
+    assert credential["scopes"] == list(machine_auth.DEFAULT_SCOPES + machine_auth.NOTEBOOK_SCOPES)
     assert set(credential["scopes"]) - set(machine_auth.LEGACY_SCOPES) == {
         "proposals:read", "proposals:write", "notes:read", "notes:rate",
+        "notebook:read", "notebook:write", "notebook:publish",
     }
     assert agent.get("/api/protocol/spec-schema").status_code == 200
     template = agent.get("/api/protocol/spec-template")
@@ -260,3 +264,14 @@ def test_migration_backfills_legacy_requests_without_changing_tokens_or_accounts
         assert session.get(User, user_id).password_hash == "unchanged"
         assert session.get(MachineToken, token_id).scopes == old_scopes
     db.engine.dispose()
+
+
+def test_proposal_write_alone_cannot_publish_through_specification_intake(proposal_system):
+    app, _, _ = proposal_system
+    owner = Actor(app, "scoped_author")
+    agent, credential = connect(app, owner)
+    with app.state.db.transaction(write=True) as session:
+        session.get(MachineToken, credential["token"]["id"]).scopes = list(machine_auth.DEFAULT_SCOPES)
+    assert agent.post(VALIDATE, json={"specification": specification()}).status_code == 200
+    assert agent.post(SUBMIT, json={"specification": specification(), "idempotency_key": str(uuid4())}).status_code == 403
+    assert count(app, ProtocolProposal) == 0
