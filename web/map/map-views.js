@@ -11,9 +11,9 @@
     'rsa-kem':'RSA-KEM','teaching-dh-kem':'Finite-field DH','dhkem-x25519':'ECDH'};
   // Expansions follow FIPS 203, bikesuite.org, and the HQC/RQC authors' names
   // in https://arxiv.org/abs/1612.05572; they do not claim standard compliance.
-  const expandedNames={'ml-kem':'ML-KEM — Module-lattice-based key-encapsulation mechanism',
-    hqc:'HQC — Hamming Quasi-Cyclic',bike:'BIKE — Bit Flipping Key Encapsulation',
-    rqc:'RQC — Rank Quasi-Cyclic'};
+  const expandedNames={'ml-kem':'Module-lattice-based key-encapsulation mechanism',
+    hqc:'Hamming Quasi-Cyclic',bike:'Bit Flipping Key Encapsulation',
+    rqc:'Rank Quasi-Cyclic'};
   function schemeNames(scheme){return {short:shortNames[scheme.id]||scheme.name,full:expandedNames[scheme.id]||scheme.name};}
   function dismissFullNames(container) {
     const open=container.querySelectorAll('.region-point.is-name-open');
@@ -382,7 +382,8 @@
         button.classList.toggle('is-result',Boolean(options.query) && matches.has(scheme.id));
         button.classList.toggle('not-result',Boolean(options.query) && !matches.has(scheme.id));
         button.hidden = options.onlyChallenges && !options.challenges.has(scheme.id);
-        button.setAttribute('aria-label',names.full+(options.challenges.has(scheme.id) ? ', challenge available' : '')+'. Scheme details');
+        const accessibleName=names.full===labelName ? names.full : labelName+' — '+names.full;
+        button.setAttribute('aria-label',accessibleName+(options.challenges.has(scheme.id) ? ', challenge available' : '')+'. Scheme details');
         button.setAttribute('aria-haspopup','dialog'); button.setAttribute('aria-pressed',String(options.selected === scheme.id));
         const marker = el('span','region-marker'), label = el('span','map-label',labelName);
         marker.setAttribute('aria-hidden','true'); label.setAttribute('aria-hidden','true');
