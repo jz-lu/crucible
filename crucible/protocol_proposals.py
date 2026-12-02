@@ -390,6 +390,8 @@ def register_routes(app, db, settings, clock, user_for, throttle):
             proposal_retractions.ensure_active(session, proposal_retractions.SCHEME, record.id)
             if record.revision != body.expected_revision or record.content_sha256 != body.content_sha256:
                 raise HTTPException(409, "The proposal changed. Refresh its latest revision before submitting.")
+            if proposal_notes.source_deleted(session, record.id, record.revision, lock=True):
+                raise HTTPException(409, "The source note was deleted. Start a new proposal to pursue a revised idea.")
             revision = ProtocolProposalRevision(id=str(uuid4()), proposal_id=record.id,
                 revision=record.revision + 1, created_at=clock(), idempotency_key=str(body.idempotency_key),
                 request_sha256=commitment, content_sha256=content_sha256, specification=specification)
@@ -447,6 +449,8 @@ def register_routes(app, db, settings, clock, user_for, throttle):
             proposal_retractions.ensure_active(session, proposal_retractions.SCHEME, record.id)
             if record.revision != body.expected_revision or record.content_sha256 != body.content_sha256:
                 raise HTTPException(409, "The proposal changed. Review its latest revision before deciding.")
+            if proposal_notes.source_deleted(session, record.id, record.revision, lock=True):
+                raise HTTPException(409, "The source note was deleted. This proposal remains historical and cannot receive a new review.")
             if record.status != "submitted":
                 raise HTTPException(409, "This revision already has a review. The author must submit a new revision.")
             implementation = record.specification.get("implementation") or {}

@@ -112,6 +112,18 @@ async function test(name,run){await run();console.log('PASS '+name);passed++;}
     assert.equal(app.$('#proposal-revise-agent-instructions').hidden,true);assert.equal(app.$('#proposal-revise-agent-text').textContent,'');
     assert.equal(app.$('#proposal-use-agent').disabled,false);
   });
+  await test('deleted proposal sources retain history without dead source links or new review actions',async()=>{
+    for (const account of [user,reviewer]) {
+      const app=await boot({account,canReview:true,hash:'#propose?review=1&proposal=proposal-one',
+        hook:url=>url.pathname.endsWith('/proposal-one')?{proposal:receipt({source_note:{id:'deleted-note',revision:1,deleted:true}}),author:user}:undefined});
+      assert.match(app.$('#proposal-detail-content').textContent,/source note was deleted/);
+      assert.equal(app.$('#revise-proposal').hidden,true);
+      assert.equal(app.$('#proposal-revise-agent').hidden,true);
+      assert.equal(app.$('#proposal-review-form').hidden,true);
+      assert.equal(app.$('#proposal-detail-content').querySelectorAll('a').some(a=>a.href.includes('deleted-note')),false);
+      assert.equal(reviews(app).length,0);
+    }
+  });
   await test('reviewer access does not grant the owner agent handoff and late revision data stays private',async()=>{
     const app=await boot({account:reviewer,canReview:true,hash:'#propose?review=1&proposal=proposal-one'});
     assert.equal(app.$('#proposal-revise-agent').hidden,true);app.$('#proposal-revise-agent').click();

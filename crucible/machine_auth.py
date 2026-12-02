@@ -10,6 +10,7 @@ import hashlib
 import hmac
 import re
 import secrets
+from typing import Literal
 from urllib.parse import quote
 from uuid import uuid4
 
@@ -356,12 +357,17 @@ def register_routes(app, db, settings, clock, user_for, throttle):
             return {"connection": _connection_data(connection, now)}
 
     @app.get("/api/agent/tokens")
-    def tokens(request: Request, limit: int = Query(100, ge=1, le=100), offset: int = Query(0, ge=0)):
+    def tokens(request: Request, limit: int = Query(100, ge=1, le=100), offset: int = Query(0, ge=0),
+               status: Literal['all', 'active'] = 'all'):
         with db.transaction() as session:
             user = user_for(request, session)
             now = clock()
-            active_first = case((and_(MachineToken.revoked_at.is_(None), MachineToken.expires_at > now), 0), else_=1)
-            rows = session.scalars(select(MachineToken).where(MachineToken.user_id == user.id)
+            active = and_(MachineToken.revoked_at.is_(None), MachineToken.expires_at > now)
+            active_first = case((active, 0), else_=1)
+            query = select(MachineToken).where(MachineToken.user_id == user.id)
+            if status == 'active':
+                query = query.where(active)
+            rows = session.scalars(query
                                    .order_by(active_first, MachineToken.created_at.desc(), MachineToken.id)
                                    .offset(offset).limit(limit+1)).all()
             return {"tokens": [_token_data(token, now) for token in rows[:limit]],

@@ -83,7 +83,8 @@ async function test(name, run) {await run();console.log('PASS '+name);passed++;}
     assert.equal(app.$('#agent-connections').hidden,false);
     assert.equal(app.requests.some(r=>r.url.pathname==='/api/agent/tokens'),false);
     app.$('#agent-connections').open=true;app.$('#agent-connections').dispatchEvent({type:'toggle'});await flush();
-    assert.match(app.$('#agent-token-list').textContent,/No agents connected/);
+    assert.match(app.$('#agent-token-list').textContent,/No active agent connections/);
+    assert.equal(app.requests.filter(r=>r.url.pathname==='/api/agent/tokens').at(-1).url.searchParams.get('status'),'active');
     await app.navigate('#person/someone_else');
     assert.equal(app.$('#agent-connections').hidden,true);
     assert.equal(app.$('#agent-token-list').textContent,'');
@@ -94,12 +95,14 @@ async function test(name, run) {await run();console.log('PASS '+name);passed++;}
     const token=()=>({id:'agent-one',label:'My agent',scopes,created_at:100,expires_at:Date.now()/1000+1000,revoked_at:active?null:200,active});
     const app=await createApp({schemes,user,hash:'#person/owner',responder:(url,options,envelope)=>{
       if(url.pathname==='/api/people/owner')return envelope({person:profile('owner')});
-      if(url.pathname==='/api/agent/tokens')return envelope({tokens:[token()]});
+      if(url.pathname==='/api/agent/tokens')return envelope({tokens:active||url.searchParams.get('status')==='all'?[token()]:[]});
       if(url.pathname==='/api/agent/tokens/agent-one/revoke'){active=false;return envelope({token:token()});}
     }});
     app.$('#agent-connections').open=true;app.$('#agent-connections').dispatchEvent({type:'toggle'});await flush();
     app.$('#agent-token-list').querySelector('button').click();await flush();
     assert.equal(writes(app).length,1);assert.equal(writes(app)[0].url.pathname,'/api/agent/tokens/agent-one/revoke');
+    assert.match(app.$('#agent-token-list').textContent,/No active agent connections/);
+    const history=app.$('#agent-token-history');history.checked=true;history.dispatchEvent({type:'change'});await flush();
     assert.match(app.$('#agent-token-list').textContent,/Disconnected/);
     assert.equal(app.$('#agent-token-list').querySelector('button'),null);
   });

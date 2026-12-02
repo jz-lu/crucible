@@ -297,6 +297,21 @@ let passed=0;async function test(name,fn){await fn();console.log('PASS '+name);p
   assert.match(app.q('dialog-body').textContent,/notice could not be confirmed/);
   assert.equal(byText(app.q('dialog-body'),'Send publish request'),undefined);assert.equal(app.requests.some(row=>row.body),false);
  });
+ await test('restoring a human-review request does not promise another automatic check',async()=>{
+  const stored=note({publication_policy:screeningPolicy('automatic')});let sent;
+  stored.revisions[0].publication={id:'existing-review',decision:null,screening:{status:'human_review'}};
+  const app=await boot({respond:(url,body)=>{
+   if(url.endsWith('/publication-requests')&&body){sent=body;return{note:stored};}
+   if(url==='/api/notebook/notes/note-one')return{note:stored};
+  }});
+  await app.show('note-one');byText(app.q('full'),'Publish').click();
+  assert.match(app.q('dialog-body').textContent,/awaiting human review.*does not start another automated check/);
+  assert.equal(byText(app.q('dialog-body'),'Send publish request'),undefined);
+  assert.ok(byText(app.q('dialog-body'),'Restore review request'));
+  app.root.querySelector('.nb-form').dispatchEvent({type:'submit'});await flush();
+  assert.equal(sent.revision,1);assert.equal(sent.content_sha256,'hash-1');assert.equal(sent.screening_consent,undefined);
+  assert.match(app.q('notice').textContent,/Existing request restored.*Awaiting human review/);
+ });
  for(const mode of ['shadow','disabled']) await test('a stale '+mode+' processing policy requires renewed confirmation and never upgrades consent',async()=>{
   const stored=note(mode==='disabled'?{}:{publication_policy:screeningPolicy(mode)});let writes=0;
   const app=await boot({respond:(url,body)=>{if(body&&url.endsWith('/publication-requests')){writes++;throw Object.assign(Error('Policy changed'),{status:422});}if(url.startsWith('/api/notebook/notes/note-one'))return{note:stored};}});
@@ -849,7 +864,7 @@ let passed=0;async function test(name,fn){await fn();console.log('PASS '+name);p
    if(url==='/api/notebook/notes/note-one')return{note:note({can_delete:true})};
    if(url.startsWith('/api/notebook/notes?'))return{notes:deleted?[]:[note({can_delete:true})]};
   }});
-  await app.show('note-one');byText(app.q('full'),'Edit').click();byText(app.q('dialog-body'),'Delete').click();
+  await app.show('note-one');byText(app.q('full'),'Delete').click();
   assert.match(app.q('dialog-body').textContent,/Permanently delete this private note and all its saved revisions.*cannot be undone/);
   assert.match(app.q('dialog-body').textContent,/Pending publish requests are cancelled and note content is erased.*Minimal audit and usage records remain/);
   assert.equal(writes,0);byText(app.q('dialog-body'),'Delete').click();await flush();
@@ -882,7 +897,7 @@ let passed=0;async function test(name,fn){await fn();console.log('PASS '+name);p
   assert.equal(app.q('dialog').open,true);assert.match(app.q('dialog-body').textContent,/Permanent deletion could not be confirmed/);
   assert.doesNotMatch(app.q('notice').textContent,/Note deleted/);
  });
- await test('deletion lives inside Edit and requires owner and draft permissions',async()=>{
+ await test('deletion in the reader and Edit requires owner and private-note permissions',async()=>{
   for(const record of [note({can_delete:false}),note({can_delete:true,owner:{id:2,handle:'alice'}})]){
    const app=await boot({respond:url=>url==='/api/notebook/notes/note-one'?{note:record}:undefined});
    await app.show('note-one');assert.equal(byText(app.q('full'),'Delete'),undefined);
@@ -892,7 +907,7 @@ let passed=0;async function test(name,fn){await fn();console.log('PASS '+name);p
  });
  await test('deletion from Edit respects unsaved changes and confirmation cancellation',async()=>{
   const app=await boot({respond:url=>url==='/api/notebook/notes/note-one'?{note:note({can_delete:true})}:undefined});
-  await app.show('note-one');assert.equal(byText(app.q('full'),'Delete'),undefined);
+  await app.show('note-one');assert.ok(byText(app.q('full'),'Delete'));
   byText(app.q('full'),'Edit').click();const title=app.root.querySelector('[name="title"]');title.value='Keep this unsaved draft';
   let confirmations=0;app.sandbox.window.confirm=()=>{confirmations++;return false;};
   byText(app.q('dialog-body'),'Delete').click();assert.equal(confirmations,1);assert.equal(title.value,'Keep this unsaved draft');

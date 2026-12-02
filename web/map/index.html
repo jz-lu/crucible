@@ -30,14 +30,13 @@
     <p class="intro" hidden>Explore KEMs and their connections. Open an entry for its research note, sources and tags.</p>
     <div class="toolbar">
       <div class="filters" role="group" aria-label="Map selection">
-        <button type="button" data-filter="all" aria-pressed="true">All</button>
-        <button type="button" data-filter="scored" aria-pressed="false">Scored</button>
-        <button type="button" data-filter="highlighted" aria-pressed="false">Highlighted</button>
+        <button type="button" id="challenges-only" aria-pressed="false">Challenges only</button>
       </div>
       <label class="search"><span class="sr-only">Find a scheme, family, or assumption</span><input type="search" id="search" placeholder="Find a scheme or an idea…" autocomplete="off"></label>
     </div>
-    <p id="filter-description" class="filter-description" hidden>Documented KEMs, backed by research notes.</p>
-    <div class="map-meta"><p id="map-count" role="status" aria-live="polite"></p><span class="map-legend"><span class="scored-badge">Scored</span> Eligible for points <span class="focus-dot" aria-hidden="true"></span> Highlighted</span></div>
+    <p id="challenge-availability" role="status"></p><button id="retry-challenges" type="button" hidden>Retry challenge availability</button>
+    <div class="map-meta"><p id="map-count" role="status" aria-live="polite"></p><span class="map-legend"><span class="catalogue-key"><span class="legend-marker scored-marker" aria-hidden="true"></span>Challenge available</span><span class="catalogue-key"><span class="legend-marker catalogue-marker" aria-hidden="true"></span>Catalogue scheme</span></span><label class="connection-toggle"><input id="show-connections" type="checkbox">Show connections</label></div>
+    <p id="filter-description" class="filter-description">Select a category to see every name.</p>
     <div class="workspace">
       <section id="landscape" class="landscape" aria-label="KEM research map"></section>
       <aside id="inspector" class="inspector" aria-label="Selected scheme details" hidden></aside>
@@ -48,7 +47,7 @@
       <p><strong>Notes underneath, map on top.</strong> Every scheme entry links to a descriptive note. Comparisons, improvements and procedural notes live alongside it, without becoming extra scheme cards. Literature notes document existing work and do not require a new-scheme proposal.</p>
       <p><strong>Mechanisms, development, analysis.</strong> Finding a public-key advantage, improving a construction, and testing its claims are different contributions. An entry can support all three; these are not maturity ranks.</p>
       <p><strong>KEMs only for now.</strong> Each entry identifies a KEM. Standalone encryption constructions and key-agreement directions are outside the active map.</p>
-      <p><strong>All, Scored, Highlighted.</strong> All includes every mapped KEM. Scored includes schemes with an enrolled scoring release, using a snapshot of the current policy. Highlighted is our selected focus within Scored. Historical broken constructions are excluded from this map.</p>
+      <p><strong>Challenges and catalogue entries.</strong> Green ringed markers identify schemes with current challenge releases. Other names appear on hover or keyboard focus; open a category to see every name. Challenges only uses the current catalogue. Central placement and connecting lines do not rank security or establish a reduction.</p>
       <p><strong>Published does not mean validated.</strong> Sources establish what a construction is. Current attack estimates, correctness, code, and natural level progressions need separate, version-specific review. Local challenge releases may differ from the named published standard.</p>
     </div></details>
     <section class="pipeline-preview" aria-label="Where entries come from" hidden><span class="eyebrow">Built from notes</span><p>Descriptions <span aria-hidden="true">·</span> Comparisons <span aria-hidden="true">·</span> Improvements</p><a href="notes.html">Browse all research notes →</a></section>

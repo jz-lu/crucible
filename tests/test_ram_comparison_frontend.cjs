@@ -71,7 +71,7 @@ async function test(name,fn){await fn();console.log('PASS '+name);passed++;}
   await test('RAM is the enabled default and never substitutes frozen or quantum numbers',async()=>{
     const app=await boot();
     assert.equal(app.$('#overview-title-security').textContent,'Classical attack work');
-    assert.equal(app.$('#overview-badge-security').textContent,'Baseline bound');
+    assert.equal(app.$('#overview-badge-security').textContent,'');
     assert.deepEqual(points(app),[['p1','31'],['p3','77']]);
     assert.match(chart(app).querySelector('svg').textContent,/log2 bit operations/);
     assert.equal(chart(app).querySelector('details'),null, 'The local comparison opens the exact note instead of a chart drawer');

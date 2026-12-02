@@ -872,9 +872,9 @@
     "crucible/notebook_section_refs.py": "a93a046516d0bbeee9fd23532f7217cbe77e5b438b52b3bd91d54fb5a6df60bd",
     "crucible/notebook_visibility.py": "cad39c58e6e988246c8e20c3f8f44c80488bbdc7a3c13eee5881d73382fb99a2",
     "crucible/progressions.py": "5822cfdc326cd8227e53a862ff2a2fe160b2bcdbbe06eb094b1337844c27fabd",
-    "crucible/proposal_implementation.py": "103d9cfc5e05b0b211f54c4722eb946c7eeee884b29d34909b8b670da5634f8f",
+    "crucible/proposal_implementation.py": "d9226f45d9da58e89d4ec40f375dae006e32434b20c1ba65ea73e40073491c8b",
     "crucible/protocol_specs.py": "29b7e08eb3d3ab803b1fc5efd10c3d0edb18ff5bdbc9ca4448b1ed4aa226e69c",
-    "crucible/publication_screening.py": "56b6654e78be6e3063ba0f3b32bb75de2a317fbb3127499176956e5f70fc525c",
+    "crucible/publication_screening.py": "7b7f86c6bdf53c3602847c3a61317a148a84a484580629f29208726631000bd0",
     "crucible/publication_screening_adoption.py": "197c77c5232776143468048aa5150d72bd4a080e1046b6d2030d9cc017891619",
     "crucible/publication_screening_jobs.py": "14c5343db40a33cc5f9837338dac46ea9b8c64438f76554da5456e99e523cadf",
     "crucible/publication_screening_models.py": "a3cd552772c455a92c14776e8fbf0beac5fa24151e504837b1a1064e8b440375",
@@ -981,9 +981,9 @@
     "scripts/serve_claims_preview.py": "baac057d3bde233ba72f25b44234e5f292bfe4d5eca253d9e0550e68479f5baa",
     "scripts/solve_rsa_frontier.py": "9b1869b795c955cfd4ebd9239cd87dffc8442efc178320c02dfc2a358fddf8ed",
     "scripts/verify_tii254_key.py": "09d2230fd5c44a33935ef4d4d2e6698df35f53074b84f7e3817d76346baaa98f",
-    "web/app.js": "0dde8d1231b28587d5413f28ec09368933b182e1be0eee160a7cd76f31c0b555",
-    "web/index.html": "46940d2e175002e5fd65cf2093a61e21467d15af2fa7bc96ebded99de3623c4d",
-    "web/styles.css": "9ce25e7c203e64bb5cf6db223f665d9056da96e1ce2049c475d0a70bd0b5cbb8",
-    "web/notebook/notebook.js": "74a258518054194c71191e8f18ee08420442d27285c38d00ed1e98c386a7d324"
+    "web/app.js": "ad7d3a83334e0b5f29080e9b6f5411044665bc6f37e649e8d26d345e47751027",
+    "web/index.html": "7514424d1956e036ee328949c0d3977d2bc3954218945591cb7f8954b3af3b32",
+    "web/styles.css": "52d0c419fc57e7b036bee75faa92c401f6d98ca5ebb953d91970d40613b66ce9",
+    "web/notebook/notebook.js": "307c34498451a4b5a85570758a5ddac03c60b78b2d140a5b35bc0edac2dd3b87"
   }
 }

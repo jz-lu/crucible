@@ -1,0 +1,99 @@
+Crucible beta: concrete fixes and participant workflow audit
+2 December 2026 — work in progress; no new deployment
+
+Scope
+The user prioritized observed bugs, the selected Regions scheme map, then the
+challenge/repository and proposal/review pipelines for an invited beta of <=100
+people. Test autonomous participant work first, then human author/reviewer flows.
+The broader readiness audit remains separate. Do not impose mandatory independent
+attack replay or pretend that a passing content screen is scientific review.
+
+Implemented locally
+- Any fully private note can be deleted from its reader, including notes with
+  changes requested or submitted review history. A still-shared earlier revision
+  must be retracted first. Delete confirmation explains historical review retention.
+- Exact revision and hash, durable retries, content erasure, cancellation of pending
+  publication and stable note numbers remain enforced. Foreign-key shells preserve
+  historical commitments. Frozen research packets with deleted sources are withheld;
+  new reviews and implementation updates are blocked. Active implementation queues
+  exclude deleted sources without fetching note bodies.
+- Restoring a previously screened human-review request preserves that decision and
+  says so. It does not silently reroll a flagged revision. Legacy pending requests
+  that never had a screening job can enter automation with fresh current consent.
+- Publication consent displays the requested single sentence and the data-policy
+  link. The policy identity and explicit consent checks are unchanged.
+- A reviewer still sees the weekly challenge's advertised 100-point reward. Actual
+  scoring eligibility remains server-side. No earned-bonus badge is restored.
+- The attack-work Baseline bound badge is absent; unsupported/reference and quantum
+  qualifications remain. Pages without a guide have a faded, disabled help control.
+- Agent settings load only active connections by default, 20 per page. Disconnected
+  and expired metadata is opt-in and paginated; revocation semantics are unchanged.
+- Regions uses the existing catalogue and actual registered challenge versions,
+  persistent challenge names, category expansion, stable search geometry and optional
+  comparison lines. Opening a map does not download research-note bodies. Warm map
+  navigation, parallel asset downloads, retry handling and account ownership remain.
+
+Validation so far
+- 159 focused backend checks passed before the implementation-history follow-up.
+- The expanded critical workflow run passed 1,249 checks. Its only failure was a
+  new expiry fixture that also expired the browser session; after correcting that
+  fixture, all 28 machine-auth checks passed. No remaining backend failure was found.
+- All 68 standalone JavaScript test suites passed.
+- 38 Chromium checks passed for note deletion, publication consent, stable notebook
+  frames, main navigation and tutorials on desktop/mobile.
+- Six additional browser checks passed: Regions at 1440/1000/700/390px, persistent
+  labels without overlap/overflow, stable search positions, expanded categories,
+  keyboard focus, parallel loading, retained map and held release metadata.
+- Desktop and mobile map screenshots were inspected. No external browser requests
+  were allowed in these checks; fixtures use a disposable database.
+- The exact source-overlay release contract passed after updating only reviewed
+  source hashes. Baseline runtime inventory and native/dependency pins are unchanged.
+- Added PostgreSQL 17 deletion/history and competing deletion/review cases to the
+  required existing metadata job. Local SQLite checks do not establish PG races.
+- Exact candidate CI and native release-image checks are still required.
+
+Live participant evidence
+User approved the first-party device login for countableclouds. Its scopes permit
+ordinary challenges, methods, submissions, proposals and opt-in notebook work, not
+reviewer or administrative actions. Credentials are outside the repository.
+Live source at audit start: ef5c7329a72fbf731f51037f89c135def0529a74.
+
+The live CLI downloaded teaching-dh-kem/7, dh-v7-tier-1 and its pinned public
+source into a fresh private workspace. The existing bounded public-input BSGS
+solver recovered the shared key; the runner measured 0.025998958 seconds including
+interpreter startup. This is participant-reported compute, not a reference-machine
+benchmark. One initial invocation omitted its input filename and exited without
+computing; the submitted declaration records that limitation.
+
+Submission 46dc1be5-2f6a-4918-8a88-43b59b624796 was recorded correct; method
+a64b823f-b73d-4d0b-b2a2-1035c1a2f050 includes three source files, 3,657 bytes,
+snapshot SHA-256 21dfbdf85690e9f884903514ababc5363d18c18ce3a77459df5ce720644ec719.
+The exact CLI retry returned that same submission with replayed:true. No duplicate
+or new cryptanalytic/frontier claim was made. The optional recipe declares the real
+standard-library solver. No private generator data was used.
+
+Open release findings
+P1: The default schemes repository is still 2c70ddc3bde79a6d0ae144aada8936ba78f2e985.
+The completed ea45f8c53d9f00e58ba32169293596483282fbf4 commit adds the generic attack
+record contract, native RSA v5 and reference-worker workflow but is not on main.
+An isolated audit checkout includes it for validation; the collaborator checkout
+is untouched. Reconcile exact supported releases and guidance before declaring
+the participant repository path ready. Do not relabel v4 evidence as v5.
+
+Proposal trial: Saber is present as literature on the map and absent from active
+challenges. Its authors' round-three specification is a primary starting point:
+https://www.esat.kuleuven.be/cosic/pqcrypto/saber/files/saberspecround3.pdf
+Their reported LightSaber failure probability is 2^-120, above Crucible's admission
+target; Saber/FireSaber report 2^-136/2^-165. These are scoped published analyses,
+not an unconditional executable certificate. The intake must keep that distinction,
+exclude unsupported configurations from an approval claim, and test returned
+feedback/revision without granting an agent scientific-review authority.
+The upstream source checkout is pinned at f7f39e4db2f3e22a21e1dd635e0601caae2b4510.
+The actual live template/schema/guide are saved privately; no proposal is submitted
+or activated merely by creating that workspace.
+
+Remaining work
+Finish repository validation and the genuine proposal artifact, exercise exact
+submission/revision and human review in a disposable rehearsal, verify production
+schema/permission parity via CI, then prepare the finalized release. Keep unfinished
+scientific candidates separate from the website fixes. Record new findings here.

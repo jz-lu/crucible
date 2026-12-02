@@ -106,16 +106,34 @@ def capture_submission(session, user, record, proposal_revision, now, *, content
 
 
 def source_record(session, proposal_id, number):
-    from . import notebook, protocol_proposals as proposals
-    row = session.execute(select(ProposalNoteLink, notebook.NotebookRevision)
+    from . import notebook, notebook_trash, protocol_proposals as proposals
+    row = session.execute(select(ProposalNoteLink, notebook.NotebookRevision,
+        ProposalNoteLink.note_id.in_(notebook_trash.deleted_ids()))
         .join(proposals.ProtocolProposalRevision, proposals.ProtocolProposalRevision.id == ProposalNoteLink.proposal_revision_id)
         .join(notebook.NotebookRevision, notebook.NotebookRevision.id == ProposalNoteLink.note_revision_id)
         .where(ProposalNoteLink.proposal_id == proposal_id, proposals.ProtocolProposalRevision.revision == number)).first()
     if not row:
         return None
-    link, revision = row
+    link, revision, deleted = row
     return {"id": link.note_id, "revision": revision.revision, "content_sha256": revision.content_sha256,
+            "deleted": bool(deleted),
             "url": f"/#notebook?note={link.note_id}&revision={revision.revision}"}
+
+
+def deleted_source_clause(proposal_id, number):
+    from . import notebook_trash, protocol_proposals as proposals
+    return select(ProposalNoteLink.proposal_revision_id).join(
+        proposals.ProtocolProposalRevision, proposals.ProtocolProposalRevision.id == ProposalNoteLink.proposal_revision_id
+    ).where(ProposalNoteLink.proposal_id == proposal_id, proposals.ProtocolProposalRevision.revision == number,
+            ProposalNoteLink.note_id.in_(notebook_trash.deleted_ids())).exists()
+
+
+def source_deleted(session, proposal_id, number, *, lock=False):
+    from . import notebook_trash, protocol_proposals as proposals
+    identifiers = session.scalars(select(ProposalNoteLink.note_id).join(
+        proposals.ProtocolProposalRevision, proposals.ProtocolProposalRevision.id == ProposalNoteLink.proposal_revision_id
+    ).where(ProposalNoteLink.proposal_id == proposal_id, proposals.ProtocolProposalRevision.revision == number)).all()
+    return notebook_trash.sources_deleted(session, identifiers, lock=lock)
 
 
 def review_records(session, revisions, *, settings):

@@ -161,7 +161,7 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                 'created_at': record.created_at, 'question': notebook_moderation.NOTICE,
                 'sources': [], 'assessment': None, 'can_review': False, 'can_retract': False,
                 'withdrawn_source': True, 'packet_sha256': packet_hash(record),
-                'scope': 'A source revision was withdrawn by a moderator. The frozen packet is retained for restricted audit.'}
+                'scope': 'A source note is deleted or no longer available. The frozen packet is retained for restricted audit.'}
         assessment = session.get(ResearchAssessment, record.id)
         retired = record.purpose in RETIRED_PURPOSES
         withdrawal = proposal_retractions.get(session, proposal_retractions.RESEARCH, record.id)
@@ -328,6 +328,8 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                     raise HTTPException(409, 'This identifier was used for a different assessment.')
                 return {'request': serialize(session, record, user)}
             proposal_retractions.ensure_active(session, proposal_retractions.RESEARCH, record.id)
+            if notebook.notebook_trash.sources_deleted(session, [source['note_id'] for source in record.sources], lock=True):
+                raise HTTPException(409, 'A source note was deleted. This request remains historical and cannot receive a new assessment.')
             if body.packet_sha256 != packet_hash(record):
                 raise HTTPException(409, 'Review the exact frozen evidence packet.')
             if session.get(ResearchAssessment, record.id):

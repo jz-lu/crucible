@@ -255,10 +255,10 @@ test('the map downloads concurrently, keeps one stylesheet, and supports a nativ
     // All requests must be started before any response is released. This fails
     // the old serial waterfall without relying on a fragile millisecond budget.
     await expect.poll(() => new Set(started).size).toBe(6);
-    await expect(page.locator('#landscape svg')).not.toBeVisible();
+    await expect(page.locator('#landscape .region-board')).not.toBeVisible();
     expect(noteRequests).toHaveLength(0);
   } finally {release.resolve();}
-  const graph = page.locator('#landscape svg');
+  const graph = page.locator('#landscape .region-board');
   await expect(graph).toBeVisible();
   await expect(page.locator('#landscape [data-scheme]')).toHaveCount(13);
   const box = await graph.boundingBox();
@@ -301,10 +301,10 @@ test('the scheme map paints while its small release-link index is held, without 
     await signIn(page); await notebookReady(page);
     await page.goto('/#challenge?view=map');
     await metadata.arrived;
-    await expect(page.locator('#landscape svg')).toBeVisible();
+    await expect(page.locator('#landscape .region-board')).toBeVisible();
     expect(unwanted).toEqual([]);
     await page.setViewportSize({width:390,height:844});
-    await expect(page.locator('#landscape svg')).toBeVisible();
+    await expect(page.locator('#landscape .region-board')).toBeVisible();
   } finally {metadata.release();}
 });
 
@@ -382,7 +382,7 @@ for (const workspace of ['notebook', 'map']) test(`a stalled ${workspace} script
     await expect(target).toContainText(workspace === 'map' ? 'The map could not be loaded.' : 'The notebook took too long to load. Please try again.', {timeout: 20000});
     await target.getByRole('button', {name: 'Try again', exact: true}).click();
     await expect.poll(() => calls, {message: 'retry starts a fresh asset request'}).toBe(2);
-    if (workspace === 'map') await expect(page.locator('#landscape svg')).toBeVisible();
+    if (workspace === 'map') await expect(page.locator('#landscape .region-board')).toBeVisible();
     else await notebookReady(page);
     expect(calls).toBe(2);
   } finally {release.resolve();}

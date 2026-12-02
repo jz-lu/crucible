@@ -54,12 +54,12 @@ def test_reviewed_history_reads_stay_bounded_with_an_old_selected_revision(syste
             assert len(publication_reads) == 1
 
 
-def test_unsubmitted_review_history_check_is_one_query_and_still_allows_delete(system):
+def test_private_note_deletion_check_is_one_query(system):
     app, owner, _, _, _ = system
     note = create(owner)
     with app.state.db.transaction() as session, selects(app) as queries:
-        assert notebook_trash.has_review_history(session, note['id']) is False
-    assert len(queries) == 1 and queries[0].count('EXISTS') == 3
+        assert notebook_trash.has_shared_revision(session, note['id']) is False
+    assert len(queries) == 1
     result = owner.client.get(f'/api/notebook/notes/{note["id"]}').json()['note']
     assert result['can_delete'] is True and result['publication_status'] == 'private'
 

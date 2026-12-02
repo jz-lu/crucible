@@ -1,5 +1,6 @@
 """Author intent may change without changing content or scientific approval."""
 from sqlalchemy import func, select
+from uuid import uuid4
 
 from crucible import notebook, notebook_visibility
 from crucible.publication_screening_models import ScreeningAttempt, ScreeningJob
@@ -87,6 +88,42 @@ def test_inflight_approval_stays_private_then_can_be_restored_without_another_ca
     assert screened.reader.client.get(endpoint(saved)).status_code == 200
     assert screened.owner.client.get(endpoint(saved)).json()['note']['revision_count'] == 1
     assert counts(screened, (ScreeningJob, ScreeningAttempt)) == {'publication_screening_jobs':1,'publication_screening_attempts':1}
+
+
+def test_restored_human_review_keeps_its_result_without_repeated_screening(screened):
+    configure(screened)
+    saved = create(screened.owner)
+    assert request(screened.owner, saved).status_code == 200
+    provider = SyntheticProvider(flagged=True)
+    assert run(screened, provider)['status'] == 'human_review'
+    assert retract(screened.owner, saved).status_code == 200
+    assert request(screened.owner, saved).status_code == 200
+    run(screened, provider)
+    assert len(provider.inputs) == 1
+    assert counts(screened, (ScreeningJob, ScreeningAttempt)) == {'publication_screening_jobs':1,'publication_screening_attempts':1}
+    assert screened.reader.client.get(endpoint(saved)).status_code == 404
+
+
+def test_legacy_unscreened_request_requires_current_consent_and_queues_on_resubmission(screened):
+    configure(screened)
+    saved = create(screened.owner)
+    # A pre-automation pending request has a publication record but no job or
+    # processing consent. Reopening it must not silently leave it unprocessed.
+    with screened.app.state.db.transaction(write=True) as session:
+        revision = session.scalar(select(notebook.NotebookRevision).where(
+            notebook.NotebookRevision.note_id == saved['id']))
+        session.add(notebook.NotebookPublication(id=str(uuid4()), revision_id=revision.id,
+            author_id=screened.owner.identifier, requested_at=screened.now[0],
+            idempotency_key=str(uuid4()), request_sha256=notebook._hash({'note_id':saved['id'],
+                'revision':saved['revision'], 'content_sha256':saved['content_sha256']}), test_only_self_review=False))
+    assert retract(screened.owner, saved).status_code == 200
+    assert screened.owner.post(endpoint(saved) + '/publication-requests', publication_body(saved)).status_code == 422
+    assert counts(screened, (ScreeningJob, ScreeningAttempt)) == {'publication_screening_jobs':0,'publication_screening_attempts':0}
+    assert request(screened.owner, saved).status_code == 200
+    provider = SyntheticProvider()
+    run(screened, provider)
+    assert len(provider.inputs) == 1
+    assert screened.reader.client.get(endpoint(saved)).status_code == 200
 
 
 def test_legacy_cancelled_request_can_resume_and_old_cancel_retry_cannot_cancel_it(screened):

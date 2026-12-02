@@ -96,7 +96,7 @@ for (const [width, actor, mode] of [[1440, 'alice', 'automatic'], [390, 'bob', '
       idempotency_key:crypto.randomUUID(), content:{title:'Synthetic screening consent fixture',
         claim:'Browser confirmation only.', conditions:'Disposable local data.', body:'No model call occurs.', tags:['fixture']}})).note);
     const policy = {mode, screening_required:true, policy_id:'a'.repeat(64), processor:'OpenAI', model:'gpt-6-luna',
-      notice:'This exact revision will be sent to OpenAI to check for abuse, privacy exposure, harmful misuse, spam and gratuitously hostile language. Private drafts are not sent. API data is not used for training by default; standard monitoring retention can be up to 30 days, with exceptions.',
+      notice:'This exact revision will be sent to OpenAI to check for abuse, privacy exposure, harmful misuse, spam and gratuitously hostile language.',
       privacy_url:'https://developers.openai.com/api/docs/guides/your-data'};
     // The server remains disabled and never runs a provider. Overlay only the
     // synthetic notice to exercise the real browser form; backend worker tests
@@ -111,7 +111,8 @@ for (const [width, actor, mode] of [[1440, 'alice', 'automatic'], [390, 'bob', '
     await page.locator('[data-nb="full"]').getByRole('button', {name:'Publish', exact:true}).click();
     const dialog = page.locator('#notebook-workspace dialog[data-nb="dialog"]');
     await expect(dialog).toContainText('sent to OpenAI');
-    await expect(dialog).toContainText('up to 30 days');
+    await expect(dialog).not.toContainText('up to 30 days');
+    await expect(dialog.getByRole('link', {name:'OpenAI data policy'})).toBeVisible();
     await expect(dialog.getByRole('button',{name:'Send publish request',exact:true})).toBeEnabled();
     await expect(dialog).toContainText(mode === 'automatic' ? 'after automated screening' : 'evaluation only');
     expect(await dialog.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
@@ -134,7 +135,7 @@ for (const [width, actor] of [[1440, 'bulkdesktop'], [390, 'bulkmobile']]) {
     // still exercises a retained map dialog beside its own notebook dialog.
     await navigationAction(page, '#nav-challenge');
     await page.locator('#scheme-map-button').click();
-    await expect(page.locator('#landscape svg')).toBeVisible();
+    await expect(page.locator('#landscape .region-board')).toBeVisible();
     await navigationAction(page, '#nav-notebook');
     const dialog = page.locator('#notebook-workspace dialog[data-nb="dialog"]');
     await page.locator('[name=visibility]').selectOption('mine');

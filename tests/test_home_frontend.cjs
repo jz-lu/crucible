@@ -175,9 +175,9 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
   assert.equal(vm.runInContext('liveGuide.kind',app.sandbox),'note');
   assert.equal(app.requests.some(r=>r.options.method==='POST'),false);
  });
- await test('weekly points use live policy and progress separates personal and community records',async()=>{
+ await test('weekly points describe the live challenge reward even when the viewer is a reviewer',async()=>{
   const scoring={policy_id:'fixture-policy',record_advance_points:137,enrolled_releases:[{id:'fixture',version:'1'}]};
-  const app=await boot({actor:user,hook:(url,options,envelope)=>url.pathname==='/api/schemes'?envelope({schemes:[{...schemes[0],recovered_profile_ids:['p1'],largest_recovered_profile_id:'p1'}],recovery_scoring:scoring}):undefined});
+  const app=await boot({actor:user,hook:(url,options,envelope)=>url.pathname==='/api/schemes'?envelope({schemes:[{...schemes[0],recovered_profile_ids:['p1'],largest_recovered_profile_id:'p1'}],recovery_scoring:scoring}):url.pathname==='/api/people/alice'?envelope({person:{handle:'alice',score_status:'reviewer',records:[]}}):undefined});
   assert.equal(app.$('.home-weekly-points').querySelector('strong').textContent,'137');
   assert.equal(app.$('.home-stage-track').getAttribute('aria-valuenow'),'0');assert.equal(app.$('.home-stage-track').getAttribute('aria-valuemax'),'3');
   assert.match(app.$('.home-stage-labels').textContent,/Your best: no solves yet/);assert.match(app.$('.home-stage-labels').textContent,/Record: Stage 1/);assert.match(app.$('.home-weekly-card').href,/profile=p2/);
@@ -354,7 +354,11 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
   for(const route of ['', '#', '#home', '#home?preview=1', '#about', '#person/alice', '#person/bob']){
    await app.navigate(route);assert.equal(app.$('#how-it-works').hidden,true);app.sandbox.startSiteTutorial();await flush();assert.equal(app.document.querySelector('.orientation-card'),null);
   }
-  await app.navigate('#notebook');assert.equal(app.$('#how-it-works').hidden,false);app.$('#how-it-works').click();await flush();
+  for(const route of ['#propose', '#review']){
+   await app.navigate(route);assert.equal(app.$('#how-it-works').hidden,false);assert.equal(app.$('#how-it-works').disabled,true);
+   assert.equal(app.$('#how-it-works').getAttribute('aria-disabled'),'true');app.sandbox.startSiteTutorial();await flush();assert.equal(app.document.querySelector('.orientation-card'),null);
+  }
+  await app.navigate('#notebook');assert.equal(app.$('#how-it-works').hidden,false);assert.equal(app.$('#how-it-works').disabled,false);app.$('#how-it-works').click();await flush();
   assert.equal(app.location.hash,'#notebook');assert.equal(app.$('.orientation-title').textContent,'Notes');
   app.$('.orientation-card').querySelector('.guide-next').click();await flush();
   assert.equal(app.location.hash,'#notebook');assert.equal(app.$('.orientation-title').textContent,'Add a note');

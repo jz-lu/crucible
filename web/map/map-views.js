@@ -94,6 +94,252 @@
     const sm=new Map(entries.map(s=>[s.id,s]));for(const n of geo.nodes){const g=schemeNode(n,sm.get(n.id),options,true);g.addEventListener('pointerenter',()=>emphasize(n.id));g.addEventListener('pointerleave',()=>emphasize(null));g.addEventListener('focus',()=>emphasize(n.id));g.addEventListener('blur',()=>emphasize(null));svg.append(g);}container.append(svg);
     container.append(el('p','network-caption','Lines show documented comparisons or relationships. Distance does not measure security independence.'));
   }
-  function render(view,container,entries,options){({table,branches,network})[view](container,entries,options);}
-  return {descriptions,render,treeGeometry,networkGeometry};
+  function regionGeometry(members, width, relationships = [], challenges = new Set()) {
+    const anchors = members.filter(s => challenges.has(s.id));
+    const outer = members.filter(s => !challenges.has(s.id));
+    const narrowDense = width < 330 && members.length > 16;
+    // Small catalogues reserve lateral room for every name; dense catalogues
+    // use that room for points and expose the remaining names on exploration.
+    const rx = Math.max(70, Math.min(190, width / 2 - (members.length <= 16 ? 90 : 30)));
+    const ry = narrowDense ? Math.max(245, outer.length * 7) : Math.max(155, rx * .9);
+    const height = 2 * (ry + 48), cx = width / 2, cy = height / 2;
+    const placed = new Map(), ids = new Set(members.map(s => s.id));
+    const adjacent = new Map(members.map(s => [s.id, []]));
+    for (const edge of relationships) {
+      if (ids.has(edge.from) && ids.has(edge.to)) {
+        adjacent.get(edge.from).push(edge.to); adjacent.get(edge.to).push(edge.from);
+      }
+    }
+    const distance = new Map(anchors.map(s => [s.id, 0]));
+    const queue = anchors.map(s => s.id);
+    for (let i = 0; i < queue.length; i++) {
+      for (const neighbour of adjacent.get(queue[i])) if (!distance.has(neighbour)) {
+        distance.set(neighbour, distance.get(queue[i]) + 1); queue.push(neighbour);
+      }
+    }
+    const ring = (count, a, b, phase = -Math.PI / 2) => Array.from({length:count}, (_, i) => {
+      const angle = phase + i * 2 * Math.PI / count;
+      return {x:cx + a * Math.cos(angle), y:cy + b * Math.sin(angle)};
+    });
+    const core = anchors.length < 2 ? 0 : Math.min(67, (width / 2 - 30) * .44);
+    if (narrowDense) {
+      anchors.forEach((scheme,i) => placed.set(scheme.id, {x:cx,y:cy+(i-(anchors.length-1)/2)*90}));
+    } else {
+      ring(anchors.length, core, core, anchors.length === 2 ? Math.PI : -Math.PI / 2)
+        .forEach((point, i) => placed.set(anchors[i].id, point));
+    }
+
+    const layers = [];
+    let remaining = outer.length, fraction = 1;
+    if (narrowDense && remaining) {
+      // A tall ellipse leaves a clear central reading area on a narrow phone.
+      // Equal arc-length spacing avoids bunching targets at its pointed ends.
+      const samples = ring(1024, rx, ry), cumulative = [0];
+      for (let i=1; i<=samples.length; i++) {
+        const a = samples[i-1], b = samples[i%samples.length];
+        cumulative.push(cumulative[i-1]+Math.hypot(b.x-a.x,b.y-a.y));
+      }
+      const slots = []; let sample = 0;
+      for (let i=0; i<remaining; i++) {
+        const target = i*cumulative.at(-1)/remaining;
+        while (cumulative[sample+1] < target) sample++;
+        const a = samples[sample], b = samples[(sample+1)%samples.length];
+        const t = (target-cumulative[sample])/(cumulative[sample+1]-cumulative[sample]);
+        slots.push({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t});
+      }
+      layers.push({slots,count:remaining}); remaining = 0;
+    }
+    while (remaining > 0) {
+      const a = rx * fraction, b = ry * fraction;
+      const spacing = members.length <= 16 ? 48 : 34;
+      const capacity = Math.max(1, Math.floor(2 * Math.PI * Math.sqrt((a*a+b*b)/2) / spacing));
+      const count = Math.min(remaining, capacity);
+      layers.unshift({slots:ring(capacity, a, b), count}); remaining -= count; fraction *= .65;
+    }
+    const ordered = [...outer].sort((a,b) =>
+      ((distance.get(a.id) ?? Infinity) - (distance.get(b.id) ?? Infinity)) ||
+      adjacent.get(b.id).length - adjacent.get(a.id).length || a.id.localeCompare(b.id));
+    let index = 0;
+    for (const layer of layers) {
+      const slots = layer.slots, used = [];
+      for (let n = 0; n < layer.count; n++) {
+        const scheme = ordered[index++];
+        const neighbours = adjacent.get(scheme.id).map(id => placed.get(id)).filter(Boolean);
+        let choice = 0, best = Infinity;
+        slots.forEach((slot, i) => {
+          const clearance = Math.min(...[...placed.values()].map(p => Math.hypot(p.x-slot.x,p.y-slot.y)));
+          // Unconnected examples spread evenly around the available ring;
+          // they are not made to look like neighbours by a random placement.
+          const cost = neighbours.length ? neighbours.reduce((sum,p) => sum + (p.x-slot.x)**2 + (p.y-slot.y)**2, 0) :
+            used.length ? -Math.min(...used.map(p => (p.x-slot.x)**2 + (p.y-slot.y)**2)) : 0;
+          const collisionPenalty = clearance < 26 ? 1e9 * (26-clearance) : 0;
+          if (cost + collisionPenalty < best) { best = cost + collisionPenalty; choice = i; }
+        });
+        const chosen = slots.splice(choice, 1)[0]; used.push(chosen); placed.set(scheme.id, chosen);
+      }
+    }
+    return {height, positions:members.map(s => placed.get(s.id))};
+  }
+  function positionRegions(container, data, options) {
+    const expanded = Boolean(options.domain), schemes = new Map(data.schemes.map(s => [s.id,s]));
+    for (const field of container.querySelectorAll('.region-field')) {
+      const buttons = [...field.querySelectorAll('.region-point')], width = field.clientWidth || Math.max(260, (options.width || 1120) / (expanded ? 1 : options.width < 600 ? 1 : options.width < 1000 ? 2 : 3));
+      if (!width || !buttons.length) continue;
+      const labelled = expanded;
+      const columns = Math.max(1, Math.floor(width / 245));
+      const rowHeight = 54;
+      const cluster = labelled ? null : regionGeometry(buttons.map(b => schemes.get(b.dataset.scheme)), width, data.relationships, options.challenges);
+      const height = labelled ? Math.ceil(buttons.length / columns) * rowHeight + 12 : cluster.height;
+      const positions = labelled ? buttons.map((_, i) => ({x:14 + (i % columns) * width / columns, y:28 + Math.floor(i / columns) * rowHeight})) : cluster.positions;
+      field.style.height = `${height}px`;
+      field.classList.toggle('all-labels', labelled);
+      field.querySelector('.connection-lines')?.remove();
+      // Labels must clear the visible marker, not its larger invisible pointer
+      // target. The labelled button itself remains one continuous click target.
+      const occupied = [], dotRects = positions.map((p, i) => {
+        if (buttons[i].hidden) return null;
+        const radius = buttons[i].classList.contains('has-challenge') ? 8.5 : 5;
+        return {x:p.x-radius,y:p.y-radius,w:radius*2,h:radius*2};
+      });
+      const overlaps = (a,b) => a.x < b.x+b.w+5 && a.x+a.w+5 > b.x && a.y < b.y+b.h+4 && a.y+a.h+4 > b.y;
+      const valid = r => r.x >= 0 && r.y >= 0 && r.x+r.w <= width && r.y+r.h <= height;
+      const candidatesFor = (p,w,h) => [13, 21, 29, 37, 53, 69].flatMap(gap => [
+        {cls:'', x:p.x+gap,y:p.y-h/2,w,h},
+        {cls:'label-left',x:p.x-w-gap,y:p.y-h/2,w,h},
+        {cls:'label-above',x:p.x-w/2,y:p.y-h-gap,w,h},
+        {cls:'label-below',x:p.x-w/2,y:p.y+gap,w,h},
+        {cls:'label-ne',x:p.x+gap,y:p.y-h-gap,w,h},
+        {cls:'label-nw',x:p.x-w-gap,y:p.y-h-gap,w,h},
+        {cls:'label-se',x:p.x+gap,y:p.y+gap,w,h},
+        {cls:'label-sw',x:p.x-w-gap,y:p.y+gap,w,h},
+        ...[0, .25, .75, 1].flatMap(fraction => {
+          const x = Math.max(0, Math.min(width-w, p.x-w*fraction));
+          return [{x,y:p.y-h-gap,w,h}, {x,y:p.y+gap,w,h}];
+        })
+      ]);
+      // Establish dimensions before arranging labels. All appearances use the
+      // same node positions, but wider type needs a different wrapping width.
+      buttons.forEach((button,i) => {
+        const p = positions[i];
+        button.style.left = `${p.x}px`; button.style.top = `${p.y}px`;
+        button.classList.remove('show-label', 'label-left', 'label-above', 'label-below', 'label-ne', 'label-nw', 'label-se', 'label-sw');
+        const label = button.querySelector('.map-label');
+        for (const property of ['left','right','top','bottom','transform']) label.style[property] = '';
+        const maxWidth = 125;
+        const labelWidth = button.classList.contains('has-challenge') ? Math.min(maxWidth, width * .48) : Math.min(165, width * .45);
+        label.style.maxWidth = `${labelled ? width / columns - 35 : labelWidth}px`;
+      });
+      const measureLabels = () => buttons.map((button,i) => {
+        const label = button.querySelector('.map-label');
+        const candidates = candidatesFor(positions[i], label.offsetWidth, label.offsetHeight);
+        return {button,i,candidates, options:candidates.filter(r => valid(r) && !dotRects.some((o,j) => o && i !== j && overlaps(r,o)))};
+      });
+      let labels = measureLabels();
+      // Place the small set of always-named challenge anchors together. A
+      // greedy first choice can otherwise block a later, longer name. Bound
+      // the search so a larger future catalogue cannot stall the interface.
+      const named = entries => entries.filter(x => !x.button.hidden && x.button.classList.contains('has-challenge')).sort((a,b) => a.options.length-b.options.length);
+      let anchors = named(labels);
+      const choices = new Map();
+      let attempts = 0;
+      function fitAnchors(index) {
+        if (index === anchors.length) return true;
+        if (++attempts > 3000) return false;
+        const item = anchors[index];
+        for (const candidate of item.options) {
+          if ([...choices.values()].some(o => overlaps(candidate,o))) continue;
+          choices.set(item.i, candidate);
+          if (fitAnchors(index + 1)) return true;
+          choices.delete(item.i);
+        }
+        return false;
+      }
+      if (!labelled && !fitAnchors(0)) {
+        // A dense ring can need narrower multi-line names. Prefer wrapping to
+        // hiding a challenge or covering another scheme's marker.
+        for (const item of anchors) {
+          const label = item.button.querySelector('.map-label');
+          label.style.maxWidth = `${Math.min(parseFloat(label.style.maxWidth), Math.max(96, width * .3))}px`;
+        }
+        labels = measureLabels(); anchors = named(labels); choices.clear(); attempts = 0;
+        fitAnchors(0);
+      }
+      for (const item of anchors) if (choices.has(item.i)) occupied.push(choices.get(item.i));
+      for (const {button,i,candidates,options} of labels) {
+        if (labelled) { button.classList.add('show-label'); continue; }
+        const fitting = options.find(r => !occupied.some(o => overlaps(r,o)));
+        const chosen = choices.get(i) || fitting || candidates.find(valid) || candidates[0];
+        const label = button.querySelector('.map-label'), point = positions[i];
+        label.style.left = `${chosen.x-point.x+13}px`; label.style.top = `${chosen.y-point.y+13}px`;
+        label.style.right = 'auto'; label.style.bottom = 'auto'; label.style.transform = 'none';
+        // Challenge names are persistent; other names appear on hover/focus.
+        if (!button.hidden && button.classList.contains('has-challenge')) {
+          button.classList.add('show-label');
+          if (!choices.has(i)) occupied.push(chosen);
+        }
+      }
+      const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
+      svg.classList.add('connection-lines'); svg.setAttribute('viewBox',`0 0 ${width} ${height}`); svg.setAttribute('aria-hidden','true');
+      const coordinates = new Map(buttons.filter(b => !b.hidden).map(b => [b.dataset.scheme, {x:parseFloat(b.style.left),y:parseFloat(b.style.top)}]));
+      for (const relation of data.relationships) {
+        const from = coordinates.get(relation.from), to = coordinates.get(relation.to); if (!from || !to) continue;
+        const path = document.createElementNS('http://www.w3.org/2000/svg','path');
+        path.classList.add('connection-line'); path.dataset.from = relation.from; path.dataset.to = relation.to;
+        const length = Math.hypot(to.x-from.x, to.y-from.y), ux = (to.x-from.x)/length, uy = (to.y-from.y)/length;
+        if (!length) continue;
+        const start = options.challenges.has(relation.from) ? 10 : 6, end = options.challenges.has(relation.to) ? 10 : 6;
+        path.setAttribute('d',`M${from.x+ux*start},${from.y+uy*start} L${to.x-ux*end},${to.y-uy*end}`); svg.append(path);
+      }
+      field.prepend(svg);
+    }
+  }
+  function regions(container, entries, options) {
+    const data = {schemes:options.schemes, domains:options.domains, families:options.families, relationships:options.relationships};
+    const families = new Map(data.families.map(f => [f.id,f])), matches = new Set(entries.map(s => s.id));
+    const focused = data.domains.find(d => d.id === options.domain);
+    if (focused) {
+      const back = el('button','map-back','Whole map'); back.type = 'button';
+      back.addEventListener('click',() => options.openRegion(null, focused.id)); container.append(back);
+    }
+    const board = el('div','region-board'); board.classList.toggle('is-expanded',Boolean(focused));
+    board.classList.toggle('has-query',Boolean(options.query)); board.classList.toggle('show-connections',options.connections);
+    board.dataset.regions = String(data.domains.length); board.dataset.width = String(options.width || 1120);
+    for (const domain of focused ? [focused] : data.domains) {
+      const members = data.schemes.filter(s => families.get(s.family)?.domain === domain.id);
+      const visible = members.filter(s => !options.onlyChallenges || options.challenges.has(s.id));
+      if (!visible.length) continue;
+      const found = visible.filter(s => matches.has(s.id));
+      const section = el('section','map-region'); section.dataset.region = domain.id;
+      section.setAttribute('aria-labelledby','map-region-'+domain.id);
+      section.classList.toggle('no-match',Boolean(options.query) && !found.length);
+      const head = el('div','region-heading'), title = el('h2'); title.id = 'map-region-'+domain.id;
+      if (focused) { title.textContent = domain.name; title.tabIndex = -1; }
+      else {
+        const open = el('button','region-heading-button'); open.type = 'button';
+        open.append(el('span','',domain.name),el('span','region-open','›'));
+        open.setAttribute('aria-label','Explore '+domain.name+', '+visible.length+' schemes');
+        open.addEventListener('click',() => options.openRegion(domain.id)); title.append(open);
+      }
+      head.append(title,el('span','region-count',options.query ? found.length+' / '+visible.length : String(visible.length)));
+      section.append(head);
+      const field = el('div','region-field'); field.dataset.domain = domain.id;
+      for (const scheme of members) {
+        const button = el('button','region-point'); button.type = 'button'; button.dataset.scheme = scheme.id;
+        button.classList.toggle('has-challenge',options.challenges.has(scheme.id));
+        button.classList.toggle('is-result',Boolean(options.query) && matches.has(scheme.id));
+        button.classList.toggle('not-result',Boolean(options.query) && !matches.has(scheme.id));
+        button.hidden = options.onlyChallenges && !options.challenges.has(scheme.id);
+        button.setAttribute('aria-label',scheme.name+(options.challenges.has(scheme.id) ? ', challenge available' : '')+'. Scheme details');
+        button.setAttribute('aria-haspopup','dialog'); button.setAttribute('aria-pressed',String(options.selected === scheme.id));
+        const marker = el('span','region-marker'), label = el('span','map-label',scheme.name);
+        marker.setAttribute('aria-hidden','true'); label.setAttribute('aria-hidden','true');
+        button.append(marker,label); button.addEventListener('click',() => options.select(scheme.id)); field.append(button);
+      }
+      field.addEventListener('click',event => { if (!focused && (event.target === field || event.target.tagName.toLowerCase() === 'svg')) options.openRegion(domain.id); });
+      section.append(field); board.append(section);
+    }
+    container.append(board); positionRegions(container,data,options);
+  }
+  function render(view,container,entries,options){({table,branches,network,regions})[view](container,entries,options);}
+  return {descriptions,render,treeGeometry,networkGeometry,regionGeometry};
 });

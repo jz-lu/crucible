@@ -977,7 +977,7 @@ def register_routes(app, db, settings, clock, user_for, throttle):
         return {"id": note.id, "number": session.scalar(select(notebook_numbers.NotebookNumber.number)
                     .where(notebook_numbers.NotebookNumber.note_id == note.id)),
                 "owner": {"id": owner.id, "handle": owner.handle}, "can_edit": user.id == owner.id and deletion is None,
-                "can_delete": user.id == owner.id and not notebook_trash.has_review_history(session, note.id),
+                "can_delete": user.id == owner.id and not notebook_trash.has_shared_revision(session, note.id),
                 "can_restore": user.id == owner.id and deletion is not None,
                 "deletion": notebook_trash.data(deletion) if deletion else None,
                 "can_review": not agent and protocol_proposals.is_reviewer(settings, user) and (user.id != owner.id or protocol_proposals.can_self_review(settings, user)),
@@ -1704,7 +1704,11 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                 raise HTTPException(409, 'A moderator withdrew this revision. Address the feedback before publishing a changed note.')
             if existing and existing.decision == 'changes_requested':
                 raise HTTPException(409, 'Publication changes were requested. Address the review feedback before submitting again.')
-            if existing and existing.decision != 'cancelled':
+            from .publication_screening_models import ScreeningJob
+            has_screening = existing and session.scalar(select(ScreeningJob.id).where(
+                ScreeningJob.publication_id == existing.id).limit(1)) is not None
+            if existing and existing.decision != 'cancelled' and (
+                    existing.decision is not None or settings.publication_screening_mode == 'disabled' or has_screening):
                 notebook_visibility.record(session, note, [existing], private=False, key=body.idempotency_key,
                     commitment=commitment, now=clock())
                 return result(existing)

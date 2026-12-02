@@ -2220,7 +2220,14 @@ async function pollChallengeStatus() {
 }
 function pageHelpAvailable() {
   const path = window.location.hash.split('?')[0];
-  return Boolean(state.user && hasAccess() && !isHomeRoute() && path !== '#about' && !path.startsWith('#person/'));
+  return Boolean(state.user && hasAccess() && !isHomeRoute() && path !== '#about' && !path.startsWith('#person/') && orientationPageSteps().length);
+}
+function renderPageHelp() {
+  const control = $('#how-it-works'), path = window.location.hash.split('?')[0];
+  control.hidden = !state.user || !hasAccess() || isHomeRoute() || path === '#about' || path.startsWith('#person/');
+  control.disabled = !pageHelpAvailable();
+  control.setAttribute('aria-disabled',String(control.disabled));
+  control.title = control.disabled ? 'No tutorial for this page yet' : 'How it works';
 }
 function startSiteTutorial() { if (!pageHelpAvailable()) return; closePrimaryNavigation(); return newcomerOrientation?.start(); }
 $('#how-it-works').addEventListener('click',startSiteTutorial);
@@ -2430,7 +2437,7 @@ function orientationPageSteps(route = window.location.hash || '#home') {
   ];
   if (path.startsWith('#person/')) return [step('#person-title','Researcher profile','Browse this researcher’s schemes, notes, bounties and recorded contributions.')];
   if (path === '#about') return [];
-  return [step(workspaceSelector(state.screen)+' h1','This page','Use the page controls to explore.')];
+  return [];
 }
 function createGuideOverlay(maskId) {
   if (!document.createElementNS) return null;
@@ -2872,7 +2879,7 @@ function paintWeeklyProgress(card,scheme) {
   const reward = card.querySelector('.weekly-reward');
   const enrolled = state.recoveryScoring?.enrolled_releases.some(row => row.id === scheme.id && row.version === String(scheme.version));
   const frontier = Number(card.dataset.frontier);
-  const available = enrolled && frontier < profiles.length-1 && person?.score_status !== 'reviewer';
+  const available = enrolled && frontier < profiles.length-1;
   const stamp = JSON.stringify([available,state.recoveryScoring?.record_advance_points]);
   if (reward.dataset.stamp !== stamp) {
     if (weeklyRewardTooltip?.reward === reward) closeWeeklyRewardTooltip();
@@ -2881,7 +2888,7 @@ function paintWeeklyProgress(card,scheme) {
     if (available) {
       const points = node('span',undefined,'points-badge weekly-points '+(card.classList.contains('catalogue-weekly-card') ? 'catalogue-weekly-points' : 'home-weekly-points'));
       points.append(node('strong',pointAmount(state.recoveryScoring.record_advance_points)),node('span','points'));
-      const explanation = node('span','Set a new community record to earn '+state.recoveryScoring.record_advance_points+' points. Each new frontier advance counts.','weekly-reward-caption');
+      const explanation = node('span','Each eligible community-record advance earns '+state.recoveryScoring.record_advance_points+' points.','weekly-reward-caption');
       explanation.id = (card.classList.contains('catalogue-weekly-card') ? 'catalogue' : 'home')+'-weekly-reward-explanation'; explanation.setAttribute('role','tooltip');
       explanation.setAttribute('popover','manual');
       reward.onpointerenter = event => { if (event.pointerType !== 'touch') showWeeklyRewardTooltip(reward,explanation); };
@@ -3696,7 +3703,7 @@ function setSession(data) {
   $('#account-handle').href = state.user ? personRoute(state.user.handle) : '#people';
   $('#logout-button').hidden = !state.user;
   $('#history-button').hidden = !state.user || !hasAccess();
-  $('#how-it-works').hidden = !pageHelpAvailable();
+  renderPageHelp();
   $('#account-menu').hidden = !state.user || !hasAccess();
   if (previousId !== state.user?.id || previousCsrf !== state.csrf || !hasAccess()) closeAccountMenu();
   clearAcceptedInvitation();
@@ -4191,6 +4198,7 @@ function resetAgentSettings() {
   $('#profile-account').hidden = true;
   $('#agent-connections').hidden = true;
   $('#agent-connections').open = false;
+  $('#agent-token-history').checked = false;
   $('#agent-token-list').replaceChildren();
 }
 function ownsViewedProfile() {
@@ -4211,12 +4219,12 @@ async function loadAgentTokens(more = false) {
   setLoading(target, 'Loading connected agents…');
   $('#refresh-agent-tokens').disabled = true;
   try {
-    const data = await api('/api/agent/tokens?' + new URLSearchParams({limit: '100', offset: String(offset)}));
+    const data = await api('/api/agent/tokens?' + new URLSearchParams({limit: '20', offset: String(offset), status: $('#agent-token-history').checked ? 'all' : 'active'}));
     if (!current()) return;
     if (!Array.isArray(data.tokens)) throw new Error('Connected agents could not be loaded.');
     state.agentTokens = offset ? [...state.agentTokens, ...data.tokens.filter(token => !state.agentTokens.some(previous => previous.id === token.id))] : data.tokens;
     state.agentTokenPagination = data.pagination || null;
-    if (!state.agentTokens.length) return showEmpty(target, 'No agents connected.');
+    if (!state.agentTokens.length) return showEmpty(target, $('#agent-token-history').checked ? 'No agent connections.' : 'No active agent connections.');
     const rows = state.agentTokens.map(token => {
       const row = node('div', undefined, 'agent-token-row');
       const copy = node('div', undefined, 'agent-token-copy');
@@ -4362,6 +4370,7 @@ $('#agent-connections').addEventListener('toggle', () => {
   else { state.agentTokenRequest++; $('#agent-token-list').replaceChildren(); }
 });
 $('#refresh-agent-tokens').addEventListener('click', () => loadAgentTokens());
+$('#agent-token-history').addEventListener('change', () => loadAgentTokens());
 function peopleNumber(value, fallback = '—') {
   return Number.isFinite(value) && value >= 0 ? value.toLocaleString('en-US', {maximumFractionDigits: 2}) : fallback;
 }
@@ -6008,7 +6017,7 @@ function renderOverviewChart(scheme, cardId) {
     target.append(node('p', `${measured.length} of ${values.length} configurations have a reference. Gaps are not interpolated.`, 'overview-chart-note'));
   }
   const badge = $('#overview-badge-' + cardId);
-  badge.textContent = quantumBound ? 'Draft bound' : metric === 'ram' ? (measured.length ? 'Baseline bound' : '') : literatureOnly ? 'Published reference' : descriptor.kind === 'timing' ? timing?.report ? 'Local pilot' : timing?.status === 'loading' ? 'Loading' : timing?.status === 'error' ? 'Unavailable' : 'Not measured' : measured.length ? (descriptor.kind === 'baseline' ? attackReferenceModel(scheme) ? 'Attack reference' : 'Initial model' : 'Published values') : '';
+  badge.textContent = quantumBound ? 'Draft bound' : metric === 'ram' ? '' : literatureOnly ? 'Published reference' : descriptor.kind === 'timing' ? timing?.report ? 'Local pilot' : timing?.status === 'loading' ? 'Loading' : timing?.status === 'error' ? 'Unavailable' : 'Not measured' : measured.length ? (descriptor.kind === 'baseline' ? attackReferenceModel(scheme) ? 'Attack reference' : 'Initial model' : 'Published values') : '';
   if (metric === 'ram' || quantumBound) {
     const presentations = graphNoteSource(scheme)?.graph_models || {};
     const unsupported = measured.filter(point => ['withdrawn', 'unselected'].includes(presentations[point.model?.id]?.presentation?.current_status));
@@ -6017,7 +6026,7 @@ function renderOverviewChart(scheme, cardId) {
       target.append(node('p', 'A displayed attack argument has been withdrawn or deselected. These recorded values remain for reference; select a point to inspect its history.', 'overview-chart-note chart-argument-status'));
     }
   }
-  badge.classList.toggle('is-empty', !measured.length);
+  badge.classList.toggle('is-empty', !badge.textContent);
   if (descriptor.kind === 'timing' && timing?.status === 'loading') quietReadStatus(badge, 'Loading timings');
   if (state.noteJustificationsAvailable !== true && (descriptor.kind === 'encoding' || security) && values.length) {
     const details = node('details', undefined, 'overview-values');
@@ -8454,7 +8463,9 @@ async function loadProposalDetail(id) {
     proposals.detailRecord = record;
     proposals.detailOwn = result.author?.id === account;
     renderSpecification(target, record.specification);
-    if (record.source_note?.id) {
+    const sourceDeleted = Boolean(record.source_note?.deleted);
+    if (sourceDeleted) target.prepend(node('p', 'The source note was deleted. This submission is retained as history and cannot receive further review or implementation updates.', 'panel-footnote'));
+    if (record.source_note?.id && !sourceDeleted) {
       const source = node('a', 'Read proposal note →', 'text-button');
       source.href = '#notebook?' + new URLSearchParams({note:record.source_note.id, revision:String(record.source_note.revision)});
       target.prepend(source);
@@ -8462,7 +8473,7 @@ async function loadProposalDetail(id) {
     target.prepend(node('p', 'Revision ' + record.revision + ' · ' + (record.retracted ? 'Retracted' : proposalStatusLabel(record.status)) + ' · ' + utcDate(record.created_at), 'proposal-status'));
     const implementation = node('div'); target.prepend(implementation);
     const currentReview = (result.reviews || []).find(review => review.revision === record.revision && review.content_sha256 === record.content_sha256);
-    window.CrucibleImplementation.mountStatus(implementation, {record:{...record,test_only_self_review:currentReview?.checks?.test_only_self_review}, review:currentReview,
+    if (!sourceDeleted) window.CrucibleImplementation.mountStatus(implementation, {record:{...record,test_only_self_review:currentReview?.checks?.test_only_self_review}, review:currentReview,
       kind:'scheme', api, current, action:result.author?.id === account && record.status === 'changes_requested' && !record.retracted
         ? {label:record.source_note ? 'Open source note' : 'Revise specification',href:record.source_note?.id ? '#notebook?note=' + encodeURIComponent(record.source_note.id) : '#propose?revise=' + encodeURIComponent(record.id)} : null});
     window.CrucibleRetractions.mount(target, {record, kind:'scheme', api, current, onSuccess:async () => { await loadProposalDetail(id); if (proposalPageActive()) loadProposals(); }});
@@ -8471,13 +8482,13 @@ async function loadProposalDetail(id) {
       node('p', 'Content SHA-256 · ' + record.content_sha256, 'proposal-digest'));
     renderProposalAudit(target, result);
     const own = result.author?.id === account;
-    proposals.agentRevision = own && !record.retracted ? record : null;
+    proposals.agentRevision = own && !record.retracted && !sourceDeleted ? record : null;
     renderProposalAgentControls();
     $('#proposal-detail-actions').hidden = !own && !(state.canReviewProposals && result.author?.id);
-    $('#revise-proposal').hidden = !own || record.retracted;
+    $('#revise-proposal').hidden = !own || record.retracted || sourceDeleted;
     $('#revise-proposal').href = record.source_note?.id ? '#notebook?note=' + encodeURIComponent(record.source_note.id) : '#propose?revise=' + encodeURIComponent(record.id);
     $('#revise-proposal').textContent = record.source_note ? 'Revise proposal note →' : 'Upload a revised specification →';
-    if (proposals.reviewMode && !record.retracted && (!own || state.canSelfReviewProposals) && result.author?.id && state.canReviewProposals && (record.status === 'submitted' || proposals.reviewPending?.id === record.id)) showProposalReview(record, true);
+    if (proposals.reviewMode && !record.retracted && !sourceDeleted && (!own || state.canSelfReviewProposals) && result.author?.id && state.canReviewProposals && (record.status === 'submitted' || proposals.reviewPending?.id === record.id)) showProposalReview(record, true);
   } catch (error) { if (current()) showInlineError(target, error.message, () => loadProposalDetail(id)); }
 }
 async function loadProposalRevision(id) {
@@ -8496,6 +8507,7 @@ async function loadProposalRevision(id) {
     if (!current()) return;
     if (!validProposal(result.proposal, id) || result.author?.id !== account) throw new Error('Only the proposer can upload a revised specification.');
     if (result.proposal.retracted) throw new Error('This proposal was retracted. Start a new proposal to pursue a revised idea.');
+    if (result.proposal.source_note?.deleted) throw new Error('The source note was deleted. Start a new proposal to pursue a revised idea.');
     proposals.revisionBase = result.proposal;
     setText('#proposal-revision-context', `Replacing revision ${result.proposal.revision} of ${result.proposal.specification.name}. The earlier revision and reviews remain recorded. A new revision returns to review pending.`);
   } catch (error) { if (current()) { proposalError(error); setText('#proposal-revision-context', 'The revision could not be loaded. Reopen this proposal to retry.'); } }
@@ -8515,7 +8527,7 @@ function renderProposalAudit(target, result) {
     const content = node('div');
     renderSpecification(content, revision.specification);
     content.append(node('p', 'Content SHA-256 · ' + revision.content_sha256, 'proposal-digest'));
-    if (revision.source_note?.id) {
+    if (revision.source_note?.id && !revision.source_note.deleted) {
       const source = node('a', 'Read the note submitted with this revision →', 'text-button');
       source.href = '#notebook?' + new URLSearchParams({note:revision.source_note.id, revision:String(revision.source_note.revision)});
       content.append(source);
@@ -8726,7 +8738,7 @@ function showWorkspace(name) {
   $('.primary-nav').hidden = name === 'access';
   if (name === 'access') { closePrimaryNavigation(); }
   $('#nav-people').hidden = name === 'access' || !hasAccess();
-  $('#how-it-works').hidden = !pageHelpAvailable();
+  renderPageHelp();
   $('#catalogue-workspace').hidden = name !== 'catalogue';
   $('#workspace').hidden = name !== 'scheme';
   $('#overview-workspace').hidden = name !== 'overview';

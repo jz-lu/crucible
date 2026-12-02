@@ -1,0 +1,399 @@
+CRUCIBLE — INVITED BETA READINESS AUDIT
+2 December 2026
+
+Target and scope
+----------------
+An invited research cohort of at most 100 people, still explicitly a beta.
+This is an audit and assignment plan, not approval to expand access or evidence
+that every gate below has passed. The user's subsequent interface observations
+are TODOs for this audit, not requests to implement each immediately.
+
+Audited website source: ef5c7329a72fbf731f51037f89c135def0529a74.
+The release is live. Source CI 46880368298 and release 46880485662 succeeded;
+the release receipt records 28 native checks and exact live asset verification.
+The audit used source, tests, release receipts, read-only GitHub settings,
+read-only database status, and a read-only inspection of the recovery VM.
+It did not perform a new signed-in production browser journey, a provider
+screening call, a load test, or a restore. Distinguish missing verification from
+a demonstrated defect. No application implementation changed in this audit.
+
+What the beta must achieve
+-------------------------
+Participants should be able to understand a cryptographic question, inspect
+the exact evidence and assumptions, contribute durable research or an attack,
+receive a useful response, and follow what became of their contribution.
+Notes are the research record. Schemes, graphs, bounties and points help people
+find and improve that record. Activity volume and unrecovered challenges are
+not substitutes for useful research or evidence of security.
+
+For this cohort, success means a reliable complete contribution loop, honest
+scientific presentation, recoverable data, and enough reviewer/operator capacity
+to sustain participation. Finishing every scheme's research programme is not a
+prerequisite. Publication screening checks suitability; scientific review and
+activation are separate decisions, neither a general security certification.
+Source: web/agent/pipeline.json, especially purpose and interpretation.
+
+Assessment
+----------
+The release has substantial foundations: immutable revision identities,
+permission boundaries, real PostgreSQL concurrency tests, bounded resource
+workers, durable screening jobs, encrypted recovery tooling, and a tested image
+promotion path. Recent deployment success does not establish a fresh member's
+complete hosted journey, unattended recovery, or capacity for a cohort.
+
+Recommended progression: first 5–10 invited researchers after P0 gates pass;
+expand toward 25 and then 100 after observing contribution completion, queue
+age, failures and resource headroom. These are proposed checkpoints, not new
+membership settings. A smaller cohort does not justify untested data recovery.
+
+Priority definitions
+--------------------
+P0: close or positively verify before inviting the external cohort.
+P1: launch polish or work to complete during the first cohort, before broadening
+    toward 100 where relevant. Concrete workflow/data failures outrank cosmetics.
+P2: subsequent development; not a prerequisite for this invited beta.
+
+A. Participant and note lifecycle — P0
+Owner: a strong backend/integration model, with a separate acceptance pass.
+
+Confirmed problems:
+1. Delete is currently inside the Edit dialog, absent from the ordinary note
+   reader. The backend additionally refuses deletion if a note has publication
+   decisions or scheme/research review history. Thus a private note with
+   "changes requested" cannot be deleted. The user wants any private note to
+   be deletable, with a Delete button inside the note itself.
+2. Retract and then Publish on an unchanged revision can restore the existing
+   publication request without creating an automated job. A live example on
+   2 December restored an old human-review request; its attempt count and old
+   screening result did not change. This is repeatable lifecycle behavior,
+   not proof that the automatic reviewer has been disabled.
+
+Required result:
+- Put Delete in the owned private note reader and use the existing explicit
+  permanent-deletion confirmation. Include private changes-requested notes.
+- Update backend eligibility and the returned can_delete capability together.
+  Test privacy across revisions: a private latest draft does not imply an older
+  shared revision is private. Do not silently delete shared material when the
+  action represents deletion of a private note.
+- Preserve truthful review/usage/identity receipts while handling deleted source
+  content, frozen review copies, citations and foreign-key references explicitly.
+  A removed source must not remain usable as fresh approval/award evidence or
+  appear to contain an empty replacement under its original content hash.
+  Deletion must release quota and must not be undone by an old retry or import.
+- Make restoration of an existing request distinguishable from a new screening
+  request. A fresh eligible revision with current consent must reach the worker.
+  Preserve legitimate human-review outcomes; retracting unchanged flagged text
+  should not silently become repeated attempts to obtain automatic approval.
+  Separate retryable provider/preflight failures from content findings.
+- Exercise initial publish, queued retraction, in-flight completion, restored
+  approval, restored human-review request, requested changes, new revision,
+  deletion, lost replies, double clicks and concurrent human decisions.
+
+Current screening evidence:
+Automatic mode and current policy agree; the retained worker setting is enabled.
+No jobs are queued/running. Five older publication requests await human review;
+nine historical job rows are in human_review, which is not nine pending notes.
+The latest recorded model attempt is from November. An idle configured queue
+does not prove a fresh deployed worker/provider round trip. Verify one through
+the normal consented test workflow before claiming that gate passed.
+The old rows alone are not a release blocker. The user declined cosmetic status
+work solely for that historical backlog, while permitting fixes for recurring
+release-readiness problems such as the observed resubmission behavior.
+
+Starting points:
+  crucible/notebook_trash.py
+  crucible/notebook.py
+  crucible/notebook_publication_lifecycle.py
+  crucible/notebook_visibility.py
+  crucible/publication_screening_jobs.py
+  crucible/research_reviews.py
+  crucible/proposal_notes.py
+  web/notebook/notebook.js
+  tests/test_notebook_trash.py
+  tests/test_notebook_visibility.py
+  tests/test_publication_screening_postgresql.py
+  tests/browser/notebook-deletion.spec.cjs
+
+Done means: a disposable author/reviewer journey demonstrates the revised rules,
+and relevant concurrency/authorization/erasure tests pass. A visible button alone
+does not complete the deletion task. Do not delete or approve existing user notes
+merely to make the queue or test results look clean.
+
+B. Hosted acceptance and human ownership — P0
+Owner: an integration/QA model plus a named human operator/reviewer.
+
+Verification gaps:
+- Latest anonymous live probes and local browser journeys passed. A complete
+  signed-in hosted check after the main research release remains unverified.
+  Mocked email/OAuth tests cannot establish the actual providers work.
+- Two reviewer IDs exist in retained configuration; that is not evidence of
+  availability, ownership of queues, or a response commitment.
+- A reachable support/feedback contact and concise beta participation/data-use
+  guidance were not established by this audit. About us is populated; old
+  documentation saying it is empty is stale. Screening already has explicit
+  external-processing consent; do not report that as absent.
+
+Required journey:
+Invite -> mailbox proof/login -> read a note and linked assumption -> save and
+reload a private note -> publish or receive actionable review -> revise -> find
+feedback in My activity -> submit a useful contribution -> reviewer follow-up.
+Also verify the intended agent login/scopes, original challenge inputs and a
+small end-to-end attack submission. Rehearse bounty adjudication/points using
+disposable data; do not create fake awards or public research on production.
+Include logout/expiry, access revocation, a failed write and recovery of a draft.
+Use real hosted provider checks only with designated test identities/recipients.
+
+Name who handles publication fallback, scientific proposals, bounty decisions,
+access trouble and outages. Adopt a realistic response target and a way to report
+bugs; sophisticated assignment or email-notification software is not necessary
+to begin. Show that a returned contribution can be found without remembering its
+URL. Keep a clear beta audience and known-limitations statement.
+
+For <=100 admissions, recipient-bound invitations are a straightforward option.
+The existing shared launch link is time-limited, not a demonstrated 100-person
+cap. Do not equate an expiry date with a maximum cohort size. Decide explicitly
+how invitations are counted before distributing a broadly reusable link.
+
+Done means: dated evidence from the current release, named owners, and a short
+participant-facing start/support path. Do not send invitations in the audit.
+
+C. Recovery, observability and capacity — P0 core, P1 ramp to 100
+Owner: a strong infrastructure model; operator owns credentials and alert routing.
+
+Already done:
+The latest release had an encrypted backup, a private restore, and rehearsed
+migrations from 0033 to 0038, with rollback/commit checks. Recovery tools exist
+in deploy/backup-beta.py and deploy/backup-app-platform.py. Reuse them.
+
+Still to establish:
+- A scheduled complete recovery set, freshness/failure alerts that reach a named
+  person, retention/cleanup, and a restore of current-schema data. The recovery
+  VM inspection found no Crucible timer/unit, matching root cron entry or running
+  container. Other scheduling locations were not ruled out. The distro's
+  dpkg-db-backup timer is not a Crucible database backup.
+- A second operator can recover from the documented image/configuration/data
+  bundle without access to this conversation. Record observed restore time and
+  the acceptable data-loss window; do not invent an achieved RTO/RPO.
+- Runtime failure/latency/DB storage and pool pressure, generation saturation,
+  screening queue age, and backup age are observable. A December 1 app-spec
+  snapshot lists deployment/domain alerts; this does not establish application
+  or backup alerts. Omitted health fields do not prove provider defaults absent.
+- Retained configuration has one 1-vCPU/4-GB service, generation concurrency 1
+  and auth concurrency 1. Establish current settings and measure mixed traffic
+  on disposable comparable hosting. Do not infer 100-member capacity from unit
+  tests, or require 100 concurrent expensive generations without a use case.
+
+Proposed test load: 10–20 concurrently active readers/contributors, a bounded
+login burst, expensive generation attempts with expected backpressure, screening,
+and an hourly-round transition. Include deployment overlap. Measure p50/p95,
+errors/timeouts, queue fairness, DB waits and memory. Choose limits from results;
+do not resize resources or add paid services merely on speculation.
+
+The 256-MiB allowance is implemented. At full use, 100 accounts are 25 GiB of
+logical note storage before indexes, other data and backups. The recorded
+10-GiB DB allocation is dated; check current usage/growth before deciding cost
+or capacity. Account quota is not reserved physical disk. Keep the accepted
+allowance and add a measured growth/alert plan.
+
+Done means: successful scheduled backup plus tested failure notification,
+disposable restore evidence, current sanitized topology, and load evidence
+supporting the next invitation batch. HTTP /health alone is insufficient.
+Starting points: docs/operations.txt, docs/operating-budget.txt,
+deploy/app-platform-backup.md, docs/publication-screening-operations.txt.
+
+D. Scientific presentation and reproducibility — P0 audit, P1 improvements
+Owner: the strongest mathematical-reasoning model, with an independent review
+pass; a coding model handles mechanical source/binding verification.
+
+Audit every displayed family/model/configuration for:
+- The precise recovery goal, >=1/2 success convention, finite resource account,
+  classical versus logical-quantum model, and retained memory/depth/qubit costs.
+- Exact source revision and human-readable assumptions. A conditional attack
+  upper bound is not a security lower bound or general KEM certification.
+- Correct comparable measurement identities: machine, implementation, toolchain,
+  method and setup boundary. Do not compare Python/native implementations as if
+  a timing difference necessarily concerned the mathematical construction.
+- Missing/loose estimates or incomplete dossiers clearly scoped. Known attacks
+  cannot be suppressed merely because their plotted formal account is unfinished.
+
+The RSA/DH collection and useful modular results are a good beta focus. Finishing
+the other families or eliminating customary difficult heuristics is not a launch
+gate. Work toward the user's preferred 5-bit, acceptable roughly 10-bit gap only
+after aligning units, success, parameters and memory with the reference estimate.
+Do not hide model overhead inside an assumption. Material incorrect claims are
+P0; tighter valid bounds and further families are research work.
+
+The companion repository has validated local reference-worker/replay work at
+ea45f8c53d9f00e58ba32169293596483282fbf4, while remote main was
+2c70ddc3bde79a6d0ae144aada8936ba78f2e985 during this audit. Confirm what the
+participant-facing instructions require, reconcile the two repositories, and
+publish finalized dependencies through their own review/release path. Do not
+blindly push a collaborator's branch. A fresh clone should reproduce one chosen
+RSA/DH example with exact original public inputs.
+
+Independent attack replay remains optional. Self-reported participant compute
+claims are allowed with their scope made clear; do not turn the stricter platform
+reference measurements into a new certification hurdle for all contributors.
+The local reference VM is not an always-on production measurement service, and
+its output is not automatically admitted into live graphs.
+
+Starting points: docs/reference-worker-checkpoint-20261201.txt,
+docs/research-engineering-next-cycle.txt, web/agent/pipeline.json,
+the companion repository's docs/REFERENCE-WORKER.md and docs/ATTACKS.md.
+
+E. Interface clarity and smoothness — P1; functional blockers become P0
+Owner: a frontend model with browser-testing ability.
+
+User-requested launch TODOs:
+- Delete inside private notes, including changes-requested notes: coordinate
+  with A; the UI must use server eligibility and the existing confirmation.
+- In the publication warning, retain the sentence beginning "This exact revision
+  will be sent to OpenAI" and ending "gratuitously hostile language." Remove
+  the subsequent sentences from that warning. Keep the consent/policy binding
+  functional. The current notice is supplied by public_policy in
+  crucible/publication_screening.py, not hard-coded only in the dialog.
+- Remove "Baseline bound" from the attack-work display. Its current badge is
+  set in web/app.js; update the existing RAM-comparison frontend expectation.
+  Removing the badge must not change numerical accounts or obscure the bound's
+  scientific meaning in the relevant explanation.
+- Fade the question-mark control when the current page has no tutorial; the
+  user observed this while proposing a scheme. Audit routes and nested views,
+  not just top-level pages. Availability should govern pointer and keyboard
+  behavior and accessible disabled state, not color alone. Do not add dummy
+  tutorials solely to keep the control active.
+
+Performance work should start from docs/smoothness-checklist.txt. Existing tour
+prefetch, stable frames, list caching and graph/poll fixes are already implemented;
+do not blindly redo them. Investigate interactions taking roughly 300 ms or more,
+separating input acknowledgement, server latency and useful-content rendering.
+This is a diagnostic threshold, not a universal internet response guarantee.
+
+Cover Home/Schemes, notes list/detail, bounties list/detail, leaderboard, account
+menu/profile, proposal entry, and tour Next/Back. Exercise cold/warm/expired cache,
+held or out-of-order responses, slow network, errors, session changes, history
+navigation and deployment asset changes. Preserve useful content, focus and
+scroll; prevent placeholder -> wrong state -> final state flashes. No accidental
+writes from prefetch. Private caches must clear when identity/access changes.
+
+Measure long-note math/layout and rapid graph interaction. Check desktop and
+mobile layouts, keyboard focus and dialogs, then real Firefox/Safari behavior
+including BFCache and expiry. Synthetic 30–44 ms list results and a single live
+HTTP timing pair are not proof of actual click-to-content performance.
+Done means: a short before/after interaction record for each reproducible issue,
+plus targeted regression coverage for races or destructive actions. Cosmetic
+copy edits need existing checks, not a new broad test project.
+
+F. Data portability and contribution follow-through — P1
+Owner: backend/workflow model; coordinate note ownership with A.
+
+Confirmed portability gap: account capacity is 256 MiB, complete downloads are
+streamed, but the import path remains limited to a 2-MiB workspace. A larger
+download is not a demonstrated round-trip restore. Add a bounded segmented or
+streamed restoration workflow and test >2 MiB, interruption/retry, provenance,
+duplicate IDs, access and quota. Do not merely raise an in-memory JSON limit.
+This is distinct from the operator's complete database recovery path.
+
+General research follow-ups are currently separate requests without an explicit
+predecessor relationship; scheme proposals already have their own revision flow.
+Join that loop and make returned work findable from My activity. Preserve exact
+pins and old decisions; approval must not migrate to an edited construction.
+Manual named ownership can precede assignment/notification software.
+
+Connect implementation completion to the exact delivered catalogue/graph change.
+"Completed" is not itself deployment, activation, scientific certification or
+points. Keep actual activation in the trusted integration path.
+
+The three real ambitious bounties can anchor the beta. Ensure there is also a
+clear useful first contribution: a scoped correction, reproducible check or
+intermediate result, without manufacturing fake rewards. Track review backlog
+and disputes. The v13 frontier incentives are provisional; observe their effects
+before redesigning scoring or rewriting historical awards.
+Starting points: docs/proposal-workflow-next.txt, crucible/notebook_limits.py,
+crucible/notebook.py, docs/operating-budget.txt, docs/scoring-v13.txt.
+
+G. Release integrity, documentation and deployment efficiency — P0/P1
+Owner: one release integrator; a lighter documentation model can reconcile prose.
+
+P0: GitHub reports main protected=false and no repository rulesets. Define and
+enable appropriate protection around the existing required CI gate, force-push
+and deletion, with a documented operator recovery path. Verify enforcement;
+successful voluntary checks do not establish branch protection.
+
+P0 onboarding truth / P1 broader cleanup:
+- README still names RSA release 4, v10 scoring (500 personal / 2,000 record)
+  and an empty About page. Current code has RSA v5, v13 frontier scoring and
+  populated About content. Some agent-resource descriptions also name v12.
+- docs/bounties.txt and docs/bounties-backend.txt prohibit posters solving their
+  own tasks, while current UI/backend permit it with independent adjudication
+  and exclude the winner's own funding from earned points. Reconcile to actual
+  reviewed policy; do not change award rules as a documentation correction.
+- Older operations/launch/queue records still describe deployment holds,
+  candidate migrations, unenabled screening and missing PostgreSQL checks now
+  superseded by later evidence. Preserve dated history, but give future models
+  one current status index with exact release links and remaining gates.
+
+P1 engineering efficiency:
+The badge-only release still took roughly 29 minutes across source CI, native
+image checks and rollout. Existing improvements already reuse exact source CI
+and promote a verified immutable image. Next measure test-batch durations, expose
+progress, separate CI-wait time from native execution budgets, and evaluate safe
+parallel batches/sharding. A UI-only evidence-reuse path needs an explicit
+dependency/change contract and its own review; do not silently skip native gates.
+Automate recurring operator steps using a deliberately configured narrow
+integration rather than relying on a shared browser's changing focus.
+
+Evidence and starting points:
+  https://github.com/jz-lu/crucible/actions/runs/46880368298
+  https://github.com/jz-lu/crucible/actions/runs/46880485662
+  .github/workflows/tests.yml
+  .github/workflows/release-beta.yml
+  .github/workflows/promote-beta.yml
+  deploy/release-runtime.json
+  docs/operations.txt
+  README.md
+
+How to apportion subsequent model work
+-------------------------------------
+Use bounded assignments A–G, each with one owner, a declared base commit,
+acceptance evidence and an explicit scope. Start with A/B/C, alongside the
+read-only scientific audit in D. E's small copy/tutorial tasks can accompany
+the frontend portion of A. F follows the first working participant loop.
+G's integrator owns the final current-state register and release assembly.
+
+Use strong reasoning for deletion/review concurrency, recovery/capacity and
+scientific claims. Routine copy reconciliation can use a faster model after
+the factual decisions are settled. The mathematical account warrants the
+strongest reasoning and a separate review pass; a second model is additional
+scrutiny, not a formal proof or independent scientific certification.
+
+Future concurrent work should use separate branches/worktrees. web/app.js and
+web/notebook/notebook.js are shared hotspots: coordinate hunks and sequence
+integration. One integrator owns migrations, reviewed runtime hashes, source
+bindings and deployment. Do not let each task independently rewrite those pins
+or copy another worktree's database. No agents were delegated during this audit.
+
+Each completed task should report: what was wrong, resulting behavior, tests or
+observed evidence, limits, touched paths, and remaining owner decisions. Reuse
+the existing real PostgreSQL and browser suites; do not mistake old audit prose
+for evidence that those tests still need to be invented.
+
+Explicitly not required for this beta
+------------------------------------
+All eight full scientific dossiers; elimination of conventional hard heuristics;
+automatic scientific admission; mandatory independent replay of every attack;
+open public signup; a large project-management/notification system; a wholesale
+infrastructure rewrite; or speculative caching everywhere. Errors that affect
+the advertised beta scope, data safety or contributor outcomes remain urgent.
+
+Private evidence index (ignored operator files; do not publish their contents)
+---------------------------------------------------------------------------
+.local/badge-removal-release-completed.json
+.local/badge-removal-public-verified.json
+.local/beta-audit-screening-status-20261202.json
+.local/beta-audit-publication-resubmit-20261202.json
+.local/beta-audit-helper-schedules-20261202.json
+.local/deployment-followups-20261202.txt
+
+These distinguish direct observations from retained configuration, earlier
+rehearsal evidence and proposals. They contain no authorization to retry model
+calls, erase private notes, change roles, invite users, or deploy audit TODOs.

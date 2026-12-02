@@ -40,9 +40,7 @@ def public_policy(settings):
             "policy_id": policy_for(settings).id, "processor": "OpenAI",
             "model": settings.publication_screening_model,
             "notice": "This exact revision will be sent to OpenAI to check for abuse, privacy exposure, "
-                      "harmful misuse, spam and gratuitously hostile language. "
-                      "Private drafts are not sent. API data is not used for training by default; "
-                      "standard monitoring retention can be up to 30 days, with exceptions.",
+                      "harmful misuse, spam and gratuitously hostile language.",
             "privacy_url": "https://developers.openai.com/api/docs/guides/your-data",
             "publication": ("A passing check publishes this revision to admitted participants. "
                             "Other results go to a human. Later edits stay private."

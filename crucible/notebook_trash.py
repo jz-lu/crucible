@@ -4,7 +4,7 @@ from uuid import UUID, uuid4
 
 from fastapi import HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import Float, ForeignKey, Index, Integer, String, UniqueConstraint, delete, or_, select, text
+from sqlalchemy import Float, ForeignKey, Index, Integer, String, UniqueConstraint, delete, select, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .notebook_limits import REVISION_MAX
@@ -76,23 +76,33 @@ def data(row):
             "restored_at": row.restored_at}
 
 
-def has_review_history(session, note_id):
-    from . import notebook, proposal_notes, research_reviews
+def has_shared_revision(session, note_id):
+    from . import notebook, notebook_moderation, notebook_visibility
 
-    publication = select(notebook.NotebookPublication.id).join(
+    # A private latest draft does not make an earlier published revision private.
+    # Review history alone is not a reason to prevent deletion of private work.
+    shared = select(notebook.NotebookPublication.id).join(
         notebook.NotebookRevision, notebook.NotebookRevision.id == notebook.NotebookPublication.revision_id
-        ).where(notebook.NotebookRevision.note_id == note_id,
-            notebook.NotebookPublication.decision.is_not(None),
-            or_(notebook.NotebookPublication.decision != 'cancelled',
-                notebook.NotebookPublication.decision_source.is_(None),
-                notebook.NotebookPublication.decision_source != 'author')).exists()
-    proposal = select(proposal_notes.ProposalNoteLink.note_id).where(
-        proposal_notes.ProposalNoteLink.note_id == note_id).exists()
-    # The request contract bounds its frozen sources to eight exact references.
-    request = select(research_reviews.ResearchRequest.id).where(or_(*(
-        research_reviews.ResearchRequest.sources[index]["note_id"].as_string() == note_id
-        for index in range(8)))).exists()
-    return bool(session.scalar(select(or_(publication, proposal, request))))
+    ).where(notebook.NotebookRevision.note_id == note_id,
+            notebook.NotebookPublication.decision == 'approved',
+            notebook.NotebookRevision.id.not_in(notebook_visibility.hidden_ids()),
+            notebook.NotebookRevision.id.not_in(notebook_moderation.withdrawn_ids())).exists()
+    return bool(session.scalar(select(shared)))
+
+
+def sources_deleted(session, note_ids, *, lock=False):
+    """Optionally lock source identities before a decision that relies on them."""
+    from .notebook import NotebookNote
+    identifiers = set(note_ids)
+    if not identifiers:
+        return False
+    query = select(NotebookNote.id, NotebookNote.latest_revision).where(
+        NotebookNote.id.in_(identifiers)).order_by(NotebookNote.id)
+    rows = session.execute(query.with_for_update() if lock else query).all()
+    if any(number == 0 for _, number in rows):
+        return True
+    return session.scalar(select(NotebookDeletion.id).where(
+        NotebookDeletion.note_id.in_(identifiers), NotebookDeletion.restored_at.is_(None)).limit(1)) is not None
 
 
 def purge_content(session, note):
@@ -103,14 +113,18 @@ def purge_content(session, note):
     else's authored citation, external exports and backup retention is outside
     this operation's scope; this is not a promise of physical media erasure.
     """
-    from . import notebook, notebook_graph
+    from . import notebook, notebook_graph, notebook_moderation, notebook_visibility, proposal_notes
 
     revision_ids = select(notebook.NotebookRevision.id).where(notebook.NotebookRevision.note_id == note.id)
     session.execute(delete(notebook_graph.NotebookReference).where(
         notebook_graph.NotebookReference.source_revision_id.in_(revision_ids)))
-    retained = select(notebook.NotebookPublication.revision_id)
-    # Pending/author-cancelled requests and screening usage retain their exact
-    # content commitments through FK-required shells, never recoverable bodies.
+    retained = select(notebook.NotebookPublication.revision_id).union(
+        select(proposal_notes.ProposalNoteLink.note_revision_id),
+        select(notebook_visibility.RevisionVisibility.revision_id),
+        select(notebook_moderation.PublicationWithdrawal.revision_id))
+    # Review and visibility receipts retain their exact content commitments
+    # through FK-required shells, never recoverable notebook bodies. Separately
+    # submitted review packets remain restricted historical records.
     for revision in session.scalars(select(notebook.NotebookRevision).where(
             notebook.NotebookRevision.note_id == note.id,
             notebook.NotebookRevision.id.in_(retained))):
@@ -178,8 +192,8 @@ def register_routes(app, db, clock, account, throttle):
                 notebook.NotebookRevision.revision == note.latest_revision))
             if (target.revision, target.content_sha256) != (body.revision, body.content_sha256):
                 raise HTTPException(409, "This note changed. Read its latest revision before deleting it.")
-            if has_review_history(session, note.id):
-                raise HTTPException(409, "Published or reviewed evidence cannot be deleted. Its recorded history is preserved.")
+            if has_shared_revision(session, note.id):
+                raise HTTPException(409, "This note still has a published revision. Retract it before deleting the private note.")
             now = clock()
             publications = list(session.scalars(select(notebook.NotebookPublication).join(
                 notebook.NotebookRevision, notebook.NotebookRevision.id == notebook.NotebookPublication.revision_id)

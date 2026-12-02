@@ -38,6 +38,8 @@ async function boot(initial = [{id:'frodokem', version:'current/2'}]) {
   const add = (tag, id) => {const node=el(tag); node.id=id; root.append(node); return node;};
   add('div','landscape'); add('dialog','mobile-details'); add('div','mobile-inspector');
   add('input','search'); add('p','map-count'); add('p','filter-description');
+  add('button','challenges-only'); add('input','show-connections');
+  add('p','challenge-availability'); add('button','retry-challenges');
   add('h2','mobile-detail-title'); add('button','close-details'); root.append(el('div','workspace'));
   app.document.body.append(root);
   const controller = app.window.CrucibleResearchMap.mount(root, {currentReleases:() => releases});

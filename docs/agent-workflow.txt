@@ -98,9 +98,10 @@ Content-free identity, number reservation and retry receipts remain, so note
 numbers never change targets and old retries/imports cannot resurrect a draft.
 The receipt must say deleted:true and permanent:true. This does not erase other
 people's authored quotations, downloaded exports or retained backups. Notes
-with actual publication decisions, scheme submissions or research-request evidence
-cannot be deleted. Pending requests are cancelled atomically before erasure;
-author-cancelled requests alone do not prevent deletion. Required content-free
+with a currently shared revision must first be retracted. Private notes, including
+changes-requested notes and notes with review history, can be deleted. Submitted
+review records remain historical; deleted sources cannot receive new reviews.
+Pending requests are cancelled atomically before erasure. Required content-free
 revision shells, request hashes and screening usage records remain; model findings
 are erased. Existing publication/citation integrity is preserved.
 
@@ -186,7 +187,7 @@ All saves/imports start private; import never submits a publication request.
 Publication is a separate, explicit action and is not scientific admission.
 
 Read notebook publication-policy before requesting publication. The local
-implementation defaults to disabled and has not enabled live automated screening.
+development default is disabled; deployments may enable automated screening.
 The actual server notice is authoritative: disabled uses human publication review;
 shadow checks externally but never auto-publishes; automatic publishes the exact
 revision on a valid pass, with other results available for human attention.

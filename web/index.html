@@ -447,7 +447,7 @@
             <details id="agent-connections" class="agent-connections profile-account-option" hidden>
               <summary>Connected agents</summary>
               <div class="profile-account-body">
-                <div class="agent-connections-heading"><button id="refresh-agent-tokens" class="text-button" type="button">Refresh</button></div>
+                <div class="agent-connections-heading"><label class="field-hint"><input id="agent-token-history" type="checkbox"> Include disconnected and expired connections</label><button id="refresh-agent-tokens" class="text-button" type="button">Refresh</button></div>
                 <div id="agent-token-list" aria-live="polite"></div>
               </div>
             </details>
@@ -865,7 +865,7 @@
         <div id="proposal-draft">
           <p><a class="text-button" href="#notebook?compose=proposal">Write a proposal note →</a></p>
           <p id="proposal-revision-context" class="proposal-status" hidden></p>
-          <div class="agent-handoff-action" hidden>
+          <div class="agent-handoff-action">
             <button id="proposal-use-agent" class="button button-primary" type="button" aria-controls="proposal-agent-instructions" aria-expanded="false">Use with an agent <span aria-hidden="true">→</span></button>
             <p class="field-hint">Agent submissions create a private proposal note and submit that revision for human review.</p>
           </div>

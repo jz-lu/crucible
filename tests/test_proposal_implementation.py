@@ -70,6 +70,31 @@ def evidence(note):
     return [{'label':'Exact supporting note', 'url':f'/#notebook?note={note["id"]}&revision={note["revision"]}&sha256={note["content_sha256"]}'}]
 
 
+@pytest.mark.parametrize('kind', ['scheme', 'research'])
+def test_deleted_sources_leave_history_but_no_actionable_implementation(system, kind):
+    from test_notebook_trash import delete
+    app, owner, reviewer, *_ = system
+    if kind == 'scheme':
+        identifier, _, note = approved_scheme(app, owner, reviewer)
+        other, _, _ = approved_scheme(app, owner, reviewer)
+    else:
+        note, record = recommended(owner, reviewer)
+        identifier = record['id']
+        _, other_record = recommended(owner, reviewer)
+        other = other_record['id']
+    state = read(reviewer, kind, identifier)
+    assert delete(owner, note).status_code == 200
+    assert reviewer.post(endpoint(kind, identifier) + '/events', body(state)).status_code in (404, 409)
+    for actor, scope in ((owner, 'mine'), (reviewer, 'review')):
+        rows = actor.client.get('/api/proposal-implementations', params={'scope':scope}).json()['implementations']
+        assert identifier not in {row['target_id'] for row in rows}
+        assert other in {row['target_id'] for row in rows}
+    if kind == 'scheme':
+        historical = owner.client.get('/api/protocol/proposals/' + identifier).json()['proposal']
+        assert historical['source_note']['deleted']
+        assert 'implementation' not in historical
+
+
 def test_research_lifecycle_retains_decision_and_does_not_change_science(system):
     app, owner, reviewer, _, _ = system
     note, record = recommended(owner, reviewer)

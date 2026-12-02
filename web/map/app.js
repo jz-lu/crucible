@@ -1,4 +1,4 @@
-/* Read-only network view, mounted inside the research notebook. */
+/* Read-only Regions map, mounted inside the research notebook. */
 (() => {
   'use strict';
   function mount(root, {currentReleases = () => [], loadReleases = async () => {}, loadNotes = async () => window.CRUCIBLE_NOTES} = {}) {
@@ -10,21 +10,30 @@
     const families = new Map(data.families.map(f => [f.id, f]));
     const domains = new Map(data.domains.map(d => [d.id, d]));
     const assumptions = new Map(data.assumptions.map(a => [a.id, a]));
-    const highlights = new Map(data.highlights.map(h => [h.scheme, h.reason]));
-    const scored = new Map(data.scoring_snapshot.releases.map(r => [r.scheme, r]));
+    const challengeIDs = () => new Set((currentReleases() || []).filter(r => r.version != null).map(r => r.id));
     let noteById = notes ? new Map(notes.notes.map(n => [n.id, n])) : null;
     const map = $('#landscape'), modal = $('#mobile-details'), detail = $('#mobile-inspector');
-    const search = $('#search'), state = {filter:'all', query:'', selected:null};
-    let visible = true, destroyed = false, renderedWidth = 0, rendered = false, detailRequest = 0;
-    const descriptions = {
-      all:'Documented KEMs, each backed by a research note.',
-      scored:'KEMs with an enrolled challenge release, from the current map snapshot.',
-      highlighted:'The selected focus within Scored.'
-    };
+    const search = $('#search'), state = {challenges:false, query:'', selected:null, domain:null, connections:false};
+    let visible = true, destroyed = false, renderedWidth = 0, rendered = false, detailRequest = 0, returnFocus = null;
+    let availabilityKnown = Boolean(currentReleases()?.length), availabilityError = false, availabilityRead = null, renderedReleaseState = '';
+    const releaseState = () => JSON.stringify([availabilityKnown,availabilityError,[...challengeIDs()].sort()]);
+    function releaseAvailability(refresh = false) {
+      if (availabilityKnown && !refresh) return Promise.resolve();
+      if (availabilityRead) return availabilityRead;
+      availabilityError = false;
+      availabilityRead = Promise.resolve().then(loadReleases).then(() => {
+        if (destroyed) return;
+        if (!Array.isArray(currentReleases())) throw new Error('Challenge availability unavailable.');
+        availabilityKnown = true;
+        if (visible && renderedReleaseState !== releaseState()) render();
+      }).catch(error => { if (!destroyed) { availabilityError = true; if (visible) render(); } throw error; })
+        .finally(() => { availabilityRead = null; });
+      return availabilityRead;
+    }
     function matching() {
+      const challenges = challengeIDs();
       return data.schemes.filter(s => {
-        if (state.filter === 'scored' && !scored.has(s.id)) return false;
-        if (state.filter === 'highlighted' && !highlights.has(s.id)) return false;
+        if (state.challenges && !challenges.has(s.id)) return false;
         const family = families.get(s.family), domain = domains.get(family.domain);
         return [s.name,s.summary,...s.tags,family.name,domain.name,...s.assumptions.map(id => assumptions.get(id).name)]
           .join(' ').toLowerCase().includes(state.query.toLowerCase());
@@ -34,21 +43,28 @@
       if (destroyed) return;
       // Measure before clearing the graph, so layout never observes an empty map.
       renderedWidth = map.clientWidth; rendered = true;
+      renderedReleaseState = releaseState();
       const entries = matching(); map.replaceChildren(); map.classList.add('alternative-view');
-      $('.workspace').dataset.view = 'network';
-      if (entries.length) window.LandscapeViews.render('network', map, entries, {
+      $('.workspace').dataset.view = 'regions';
+      window.LandscapeViews.render('regions', map, entries, {
         width:renderedWidth, domains:data.domains, families:data.families, relationships:data.relationships,
-        highlights, scored, selected:state.selected, select:openScheme
+        schemes:data.schemes, challenges:challengeIDs(), onlyChallenges:state.challenges,
+        domain:state.domain, connections:state.connections, query:state.query,
+        selected:state.selected, select:openScheme, openRegion
       });
-      else map.append(el('p', 'empty', 'No matches. Try another search or collection.'));
-      $('#map-count').textContent = entries.length + (entries.length === 1 ? ' KEM' : ' KEMs');
-      const totals = {all:data.schemes.length, scored:scored.size, highlighted:highlights.size};
-      for (const button of root.querySelectorAll('[data-filter]')) {
-        const filter = button.dataset.filter;
-        button.textContent = filter[0].toUpperCase() + filter.slice(1) + ' · ' + totals[filter];
-        button.setAttribute('aria-pressed', String(state.filter === filter));
-      }
-      $('#filter-description').textContent = descriptions[state.filter];
+      const count = state.domain ? entries.filter(s => families.get(s.family).domain === state.domain).length : entries.length;
+      $('#map-count').textContent = count + (count === 1 ? ' KEM' : ' KEMs');
+      if (!count) map.append(el('p', 'empty', 'No matches. Try another search or turn off Challenges only.'));
+      const filter = $('#challenges-only'); filter.disabled = !availabilityKnown;
+      filter.setAttribute('aria-pressed',String(state.challenges));
+      $('#challenge-availability').textContent = availabilityKnown ? '' : availabilityError ? 'Challenge availability unavailable.' : 'Loading challenge availability…';
+      $('#retry-challenges').hidden = !availabilityError;
+      $('#filter-description').textContent = state.connections ? 'Lines show recorded comparisons, not security reductions.' : 'Select a category to see every name.';
+    }
+    function openRegion(id, previous = state.domain) {
+      state.domain = id; render();
+      if (id) $('#map-region-'+id)?.focus({preventScroll:true});
+      else map.querySelector('[data-region="'+previous+'"] .region-heading-button')?.focus({preventScroll:true});
     }
     function popup(title, content) {
       detailRequest++;
@@ -59,6 +75,7 @@
     }
     function openScheme(id) {
       const scheme = schemes.get(id); if (!scheme) return;
+      if (!modal.open) returnFocus = root.activeElement || document.activeElement;
       state.selected = id;
       for (const node of map.querySelectorAll('[data-scheme]')) {
         const selected = node.dataset.scheme === id;
@@ -84,7 +101,18 @@
         actions.prepend(challenge); actions.append(parameters);
       };
       addReleaseActions();
-      card.append(actions); popup('Scheme', card);
+      card.append(actions);
+      const related = [...new Set(data.relationships.filter(r => r.from === id || r.to === id)
+        .map(r => r.from === id ? r.to : r.from))].map(key => schemes.get(key)).filter(Boolean);
+      if (related.length) {
+        const section = el('section','related-schemes'); section.append(el('h3','','Related schemes'));
+        for (const other of related) {
+          const button = el('button','related-button',other.name); button.type = 'button';
+          button.addEventListener('click',() => openScheme(other.id)); section.append(button);
+        }
+        card.append(section);
+      }
+      popup('Scheme', card);
       const token = detailRequest;
       const current = () => !destroyed && visible && modal.open && token === detailRequest;
       let linksPending = false;
@@ -92,7 +120,7 @@
         if (linksPending) return;
         linksPending = true;
         actions.querySelector('.map-links-retry')?.remove();
-        Promise.resolve().then(loadReleases).then(() => {
+        releaseAvailability(true).then(() => {
           if (current()) addReleaseActions();
         }).catch(() => {
           if (!current()) return;
@@ -176,9 +204,16 @@
       window.scrollTo({top:Math.max(0, window.scrollY + bounds.top - inset),
         behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'});
     }
-    for (const button of root.querySelectorAll('[data-filter]')) button.addEventListener('click', () => {
-      state.filter = button.dataset.filter; render(); centerNetwork();
+    $('#challenges-only').addEventListener('click', () => {
+      if (!availabilityKnown) return;
+      state.challenges = !state.challenges; render(); centerNetwork();
     });
+    $('#show-connections').addEventListener('change', event => {
+      state.connections = event.target.checked;
+      map.querySelector('.region-board')?.classList.toggle('show-connections',state.connections);
+      $('#filter-description').textContent = state.connections ? 'Lines show recorded comparisons, not security reductions.' : 'Select a category to see every name.';
+    });
+    $('#retry-challenges').addEventListener('click', () => { void releaseAvailability().catch(() => {}); });
     search.addEventListener('input', () => { state.query = search.value.trim(); render(); });
     $('#close-details').addEventListener('click', () => modal.close());
     modal.addEventListener('click', event => {
@@ -193,11 +228,16 @@
       if (!destroyed) {
         for (const node of map.querySelectorAll('[data-scheme]')) {
           node.classList.remove('is-selected'); node.setAttribute('aria-pressed', 'false');
-          if (visible && node.dataset.scheme === previous) node.focus();
+        }
+        if (visible) {
+          const target = returnFocus?.isConnected && !returnFocus.hidden ? returnFocus : map.querySelector('[data-scheme="'+previous+'"]:not([hidden])');
+          (target || search).focus();
         }
       }
     });
     root.addEventListener('click', onClick);
+    const onKey = event => { if (event.key === 'Escape' && !modal.open && state.domain) { event.preventDefault(); openRegion(null); } };
+    root.addEventListener('keydown',onKey);
     // ResizeObserver runs before paint: replace the old geometry in that same
     // cycle instead of briefly stretching a mobile SVG across a desktop width.
     // A height-only observation after rendering must keep the current DOM.
@@ -208,11 +248,12 @@
     if (observer) observer.observe(map);
     else window.addEventListener('resize', onResize);
     return {
-      show() { if (!destroyed) { visible = true; if (!rendered || map.clientWidth !== renderedWidth) render(); } },
+      show() { if (!destroyed) { visible = true; if (!rendered || map.clientWidth !== renderedWidth || renderedReleaseState !== releaseState()) render(); void releaseAvailability().catch(() => {}); } },
       hide() { visible = false; detailRequest++; if (modal.open) modal.close(); },
       destroy() {
         destroyed = true; visible = false; detailRequest++; observer?.disconnect();
         window.removeEventListener('resize', onResize); root.removeEventListener('click', onClick);
+        root.removeEventListener('keydown',onKey);
         if (modal.open) modal.close();
       }
     };

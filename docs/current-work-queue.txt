@@ -1,5 +1,31 @@
 Crucible — current local work queue
-Updated 1 December 2026
+Updated 2 December 2026
+
+Current handoff — 2 December
+The research release and subsequent record-badge removal are deployed; live
+source is ef5c7329a72fbf731f51037f89c135def0529a74. The deployment hold recorded
+below belongs to the earlier work history and is superseded by that release.
+The broader invited-beta audit (at most 100 people) remains in
+beta-readiness-audit-20261202.txt. The user then prioritized the concrete bugs
+and two end-to-end audits: challenge/code/repository workflows and scheme
+proposal/review workflows, starting with autonomous model participation.
+
+Current branch fix/beta-note-lifecycle-20261202 implements private-note deletion
+from the reader, including returned reviews; short publication consent; honest
+restoration of prior screening requests; removal of the Baseline bound badge;
+disabled unavailable tutorials; the weekly challenge reward for reviewer accounts;
+and active-only agent connections with optional paginated history. Deleted note
+sources cannot be reviewed or treated as actionable implementation work.
+The selected Regions map study is integrated with current release identities,
+lazy research-note bodies and retained navigation. These changes are not deployed.
+
+See beta-workflow-audit-20261202.txt for current validation and the live workflow
+evidence. The approved participant CLI connection is private, outside Git. A real
+first-stage DH v7 recovery succeeded and its retry retained the same result.
+The newer companion-repository work is in a separate audit checkout; default
+remote main still lacks that completed commit. Do not confuse either local branch
+with a deployed/reviewed scientific change. Saber is the proposed real intake
+case; no scheme has been removed and no candidate has been approved or activated.
 
 Working rule
 Finish the quickest independent requested task first and make it immediately

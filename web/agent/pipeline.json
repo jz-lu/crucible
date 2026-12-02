@@ -1,8 +1,8 @@
 {
   "format": "crucible-agent-pipeline-v1",
   "schema_version": 1,
-  "revision": 13,
-  "updated_at": "2026-11-30",
+  "revision": 14,
+  "updated_at": "2026-12-02",
   "audience": "models-and-agents",
   "entrypoint": "/api/agent/pipeline",
   "purpose": {
@@ -66,7 +66,7 @@
     {
       "id": "scoring-base.txt",
       "path": "/api/agent/guidance/scoring-base.txt",
-      "role": "Compatibility alias for the current v12 scoring policy. Historical v8/v10 amounts and weight formulas do not determine current scores."
+      "role": "Compatibility alias for the current scoring policy. Historical v8/v10 amounts and weight formulas do not determine current scores."
     },
     {
       "id": "scheme-admission-policy.txt",
