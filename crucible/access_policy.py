@@ -43,6 +43,7 @@ MEMBER_PATHS = {
     "/api/notebook/statement-workflow/updates/{update_id}/review",
     "/api/protocol/note-justifications",
     "/api/bounties", "/api/bounties/review-queue", "/api/me/bounty-allowance",
+    "/api/bounties/proposals", "/api/bounties/{task_id}/proposals",
     "/api/bounties/{task_id}", "/api/bounties/{task_id}/revisions",
     "/api/bounties/{task_id}/admission-requests", "/api/bounties/{task_id}/admission-decisions",
     "/api/bounties/{task_id}/withdrawals", "/api/bounties/{task_id}/cancellations",

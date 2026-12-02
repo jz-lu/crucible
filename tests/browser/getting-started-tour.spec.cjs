@@ -112,7 +112,8 @@ for(const [width,height] of [[1440,1000],[390,844],[320,780]])test('the introduc
   if(index===1){
    await card.locator('.guide-back').click();await expect(page.locator('#overview-stage-slider')).toHaveValue(selected);await next.click();
    await page.locator('[data-overview-metric="quantum"]').click();await expect(card.locator('.orientation-body')).toContainText('quantum attack');
-   await page.locator('[data-overview-metric="ram"]').click();await expect(card.locator('.orientation-body')).toContainText('standardized RAM model');
+   await page.locator('[data-overview-metric="ram"]').click();await expect(card.locator('.orientation-body')).toContainText('stated RAM model');
+   await expect(card.locator('.orientation-body')).toContainText('Red vertical lines');
    await expect(card.locator('.orientation-body')).toContainText('based on the attacks analyzed on Crucible');
   }
   if(index===2)await expect(card.getByRole('link',{name:'How they’re used',exact:true})).toHaveAttribute('href',/^#/);

@@ -1,5 +1,22 @@
 Crucible beta: concrete fixes and participant workflow audit
-2 December 2026 — work in progress; no new deployment
+2 December 2026 — first update batch deployed; broader audit remains in progress
+
+Deployment checkpoint: PR #67 is merged as f518ca3a22b68f472a55c1145363d775296ff8d6.
+Source CI 46977776229 and native release 46978064869 passed. The exact tested image
+was promoted, and both domains passed three consecutive live checks at 22:10 UTC.
+Seven public assets match the frozen source and cache/compression expectations;
+five protected paths reject anonymous reads. The two previously authorized returned
+notes were rechecked and permanently deleted, with exact receipts, complete owner
+index absence and unavailable-content read-backs. These later results supersede
+the pending-deployment/deletion statements in the historical work log below.
+The current bounty/navigation update is a separate batch in the authorized cycle.
+The user chose submission for independent approval without an intermediate draft
+stop, with optional free drafts. Review diagrams, personal status filters and
+visible revision-specific feedback now accompany the new form. Local validation
+includes returned bounty resubmission without a second reservation and both note
+publication feedback and scheme-review comments. The preview uses synthetic local
+accounts; browser publication decisions do not exercise a paid model call. Worker,
+integration and retry suites separately exercise automated screening outcomes.
 
 Scope
 The user prioritized observed bugs, the selected Regions scheme map, then the
@@ -201,9 +218,16 @@ The generic RSA compilation binding remains v4 while registry.CURRENT is v5;
 the sntrup snapshot pins ntru_frontier.py at 7f2acddc, while working tree, HEAD
 and origin/main all contain 794bec7e. Four full evidence-generation/provenance
 checks therefore remain failing. Full generation also exceeds the 2 MiB import
-workspace bound. These require an explicit evidence/packaging refresh before
-the native release gate; historical pins were not relabelled. The procedural
-guide-only generation and selected immutable-history checks remain separate.
+workspace bound. These require a separate, explicit historical-generator refresh;
+historical pins must not be relabelled. Inspection of the actual release workflow
+confirmed that these checks are not its native gate. The current hosted bindings
+and RSA/sntrup implementation files are unchanged from the previous live release.
+The unchanged native gate tests current packaged presentations, exact pins and
+dependencies across nine release bindings / 429 profiles, plus RSA v5 and DH v7
+research graphs. It still runs in full before promotion; no checks were removed
+or waived. The earlier statement that the generic generator must be refreshed
+before running this gate was incorrect. The procedural guide-only generation and
+selected immutable-history checks remain separate.
 The screening/deletion regression now checks that private body excerpts are
 erased from both screening results and publication feedback, retaining hashes.
 

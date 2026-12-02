@@ -317,7 +317,7 @@ process.once('beforeExit', () => {if (!complete && !process.exitCode) {console.e
       for (const status of ['open', 'mine', 'past']) {
         await f.show('status=' + status);
         assert.equal(f.host.querySelector('h1').textContent, 'Bounties');
-        assert.equal(f.host.querySelector('.bty-count').textContent, status === 'mine' ? 'Your activity' : status === 'past' ? 'Past bounties' : 'Active bounties');
+        assert.equal(f.host.querySelector('.bty-count').textContent, status === 'mine' ? 'Your bounties' : status === 'past' ? 'Past bounties' : 'Active bounties');
       }
     } finally { f.close(); }
   });
@@ -326,7 +326,7 @@ process.once('beforeExit', () => {if (!complete && !process.exitCode) {console.e
     let saved;
     const f = fixture({responder: (url, body) => {
       if (url.pathname === '/api/notebook/notes') return {notes: [alpha, beta], next_after: null};
-      if (url.pathname === '/api/bounties' && body) { saved = task(id, {...body.terms, terms: body.terms, status: 'draft'}); return {bounty: saved, policy}; }
+      if (url.pathname === '/api/bounties/proposals' && body) { saved = task(id, {...body.terms, terms: body.terms, status: 'draft'}); return {bounty: saved, policy}; }
       if (url.pathname === '/api/bounties/' + id && saved) return {bounty: saved, policy};
     }});
     try {
@@ -406,7 +406,7 @@ process.once('beforeExit', () => {if (!complete && !process.exitCode) {console.e
     const latest = sourceNote(note, 8, {revision: 3, content_sha256: 'b'.repeat(64)});
     const f = fixture({responder: (url, body) => {
       if (url.pathname === '/api/notebook/notes') return {format: 'crucible-notebook-summary-index-v1', scope: 'all', include_curated: true, complete: true, notes: [latest], next_after: null};
-      if (url.pathname === '/api/bounties/' + id || url.pathname.endsWith('/revisions')) return {bounty: task(id, {status: 'draft', capabilities: {edit: true}}), policy};
+      if (url.pathname === '/api/bounties/' + id || url.pathname.endsWith('/proposals')) return {bounty: task(id, {status: 'draft', capabilities: {edit: true}}), policy};
     }});
     try {
       await f.show('bounty=' + id + '&compose=bounty'); await flush();
@@ -425,7 +425,7 @@ process.once('beforeExit', () => {if (!complete && !process.exitCode) {console.e
   await test('the picker enforces twelve sources and freezes tag removal for an uncertain save', async () => {
     const notes = Array.from({length: 13}, (_, index) => sourceNote('source-' + index, index + 1, {title: 'Source ' + (index + 1)}));
     const f = fixture({responder: (url, body) => url.pathname === '/api/notebook/notes' ? {notes, next_after: null}
-      : url.pathname === '/api/bounties' && body ? Promise.reject(Object.assign(Error('Save reply lost'), {status: 0})) : undefined});
+      : url.pathname === '/api/bounties/proposals' && body ? Promise.reject(Object.assign(Error('Save reply lost'), {status: 0})) : undefined});
     try {
       await f.show('compose=bounty'); focusSources(f); await flush();
       for (let index = 0; index < 12; index++) { sourceOptions(f)[0].click(); await flush(); }
@@ -438,52 +438,109 @@ process.once('beforeExit', () => {if (!complete && !process.exitCode) {console.e
       assert.ok(button(f.host, 'Retry the same request'));
     } finally { f.close(); }
   });
-  await test('saving a private proposal makes no reservation; admission costs use a freshly confirmed version and policy', async () => {
-    let draft;
-    const f = fixture({responder: (url, body) => {
-      if (url.pathname === '/api/bounties' && body) {draft = task(id, {...body.terms, terms: body.terms, status: 'draft', capabilities: {edit: true, request_admission: true, withdraw: true}}); return {bounty: draft, policy};}
-      if (url.pathname === '/api/bounties') return {bounties: draft && url.searchParams.get('status') === 'mine' ? [draft] : [], pagination: {offset: 0, limit: 6, has_more: false}, policy};
-      if (url.pathname === '/api/bounties/' + id && draft) return {bounty: draft, policy};
-      if (url.pathname.endsWith('/admission-requests')) {draft = {...draft, status: 'pending', version: 2, capabilities: {withdraw: true}}; return {bounty: draft, policy};}
+  await test('legacy saved drafts still confirm exact admission terms without being resaved', async () => {
+    let draft = task(id, {status:'draft',capabilities:{edit:true,request_admission:true,withdraw:true}});
+    const f = fixture({responder: (url,body) => {
+      if(url.pathname === '/api/bounties/' + id) return {bounty:draft,policy};
+      if(url.pathname.endsWith('/admission-requests')) {draft={...draft,status:'pending',version:2,capabilities:{withdraw:true}};return {bounty:draft,policy};}
     }});
     try {
-      await f.show('view=bounties&compose=bounty');
-      fill(f.host, 'bounty-title', 'A real task-shaped fixture'); fill(f.host, 'bounty-summary', 'Bounded scope'); fill(f.host, 'bounty-completion', 'Exact criteria'); fill(f.host, 'bounty-verification', 'Independent evidence');
-      assert.ok(button(f.host, 'Continue to review'));
-      submit(f.host, button(f.host, 'Save private draft')); await flush(); await f.routed();
-      assert.equal(f.requests.filter(r => r.body).length, 1);
-      assert.equal(f.requests.find(r => r.body).path, '/api/bounties');
-      assert.match(f.host.textContent, /Draft/);
-      click(f.host, '← Your activity'); await f.routed();
-      assert.match(f.host.querySelector('[data-bounty="' + id + '"]').textContent, /Draft/);
-      // A direct task link also starts on the default open collection.
-      await f.show('view=bounties&bounty=' + id + '&page=3');
-      click(f.host, 'Submit for review'); await flush();
-      assert.match(f.host.textContent, /Reserve 1 of your monthly bounty allowance/);
-      assert.match(f.host.textContent, /original month/);
-      assert.match(f.host.textContent, /100-point reward/);
+      await f.show('bounty='+id+'&page=3'); click(f.host,'Submit for review'); await flush();
+      assert.match(f.host.textContent,/Reserve 1 of your monthly bounty allowance/);
       submit(f.host); await flush(); await f.routed();
-      const request = f.requests.find(r => r.url.pathname.endsWith('/admission-requests'));
-      assert.equal(request.body.policy_id, policy.id); assert.equal(request.body.confirm_cost_units, 1);
-      assert.equal(request.body.expected_version, 1); assert.equal(request.body.terms_sha256, hash);
-      assert.equal(new URLSearchParams(f.model.route().split('?')[1]).get('page'), null);
-      click(f.host, '← Your activity'); await f.routed();
-      assert.match(f.host.querySelector('[data-bounty="' + id + '"]').textContent, /Submitted for review/);
+      const writes=f.requests.filter(r=>r.body); assert.equal(writes.length,1);
+      assert.equal(writes[0].body.policy_id,policy.id); assert.equal(writes[0].body.confirm_cost_units,1);
+      assert.equal(writes[0].body.expected_version,1); assert.equal(writes[0].body.terms_sha256,hash);
+      assert.equal(new URLSearchParams(f.model.route().split('?')[1]).get('page'),null);
     } finally {f.close();}
   });
-  await test('Continue to review opens the allowance confirmation without submitting or duplicating a draft', async () => {
-    let saved, writes=0;
+  await test('composing confirms allowance upfront and navigates once after one complete submission', async () => {
+    let saved;
     const f=fixture({responder:(url,body)=>{
-      if(url.pathname==='/api/bounties'&&body){writes++;saved=task(id,{...body.terms,terms:body.terms,status:'draft',capabilities:{edit:true,request_admission:true}});return{bounty:saved,policy};}
+      if(url.pathname==='/api/bounties/proposals'&&body){saved=task(id,{...body.terms,terms:body.terms,status:'pending',capabilities:{withdraw:true}});return{bounty:saved,policy};}
       if(url.pathname==='/api/bounties/'+id&&saved)return{bounty:saved,policy};
     }});
     try {
-      await f.show('compose=bounty');
+      await f.show('compose=bounty'); await flush();
       for(const [key,value] of Object.entries({'bounty-title':'Useful task','bounty-summary':'A bounded result','bounty-completion':'A reproducible artifact','bounty-verification':'Independent comparison'}))fill(f.host,key,value);
-      submit(f.host,button(f.host,'Continue to review'));await flush();await f.routed();await flush();
-      assert.equal(writes,1);assert.match(f.host.textContent,/Reserve 1 of your monthly bounty allowance/);
-      assert.equal(f.requests.some(r=>r.url.pathname.endsWith('/admission-requests')),false);
-      assert.ok(button(f.host,'Submit for review'));
+      assert.equal(button(f.host,'Save private draft'),undefined);
+      assert.match(f.host.textContent,/Submitting reserves 1 of your monthly bounty allowance/);
+      submit(f.host,button(f.host,'Submit for approval'));await flush();await f.routed();
+      const writes=f.requests.filter(r=>r.body); assert.equal(writes.length,1);
+      assert.equal(writes[0].path,'/api/bounties/proposals');
+      assert.equal(writes[0].body.policy_id,policy.id);assert.equal(writes[0].body.confirm_cost_units,1);
+      assert.equal(f.routes.length,1);assert.match(f.host.textContent,/Awaiting review/);
+      assert.equal(f.host.querySelector('.bty-action-panel'),null);
+    }finally{f.close();}
+  });
+  await test('a cold allowance read keeps writing available but cannot submit an undisclosed cost', async () => {
+    const pending=deferred();
+    const f=fixture({responder:url=>url.pathname==='/api/me/bounty-allowance'?pending.promise:undefined});
+    try {
+      await f.show('compose=bounty');
+      const input=fill(f.host,'bounty-title','Writing while the allowance loads');
+      assert.equal(button(f.host,'Submit for approval').disabled,true);assert.equal(input.disabled,false);
+      assert.doesNotMatch(f.host.textContent,/could not be loaded/);
+      submit(f.host);await flush();assert.equal(f.requests.filter(r=>r.body).length,0);
+      pending.resolve({policy,allowance:wallet});await flush();
+      assert.equal(button(f.host,'Submit for approval').disabled,false);
+      assert.equal(input.value,'Writing while the allowance loads');
+    }finally{f.close();}
+  });
+  await test('an uncertain free draft stays a free draft when retried through the primary button', async () => {
+    let attempts=0,saved;
+    const f=fixture({responder:(url,body)=>{
+      if(url.pathname==='/api/me/bounty-allowance')return{allowance:{...wallet,available_units:0},policy};
+      if(url.pathname==='/api/bounties'&&body){
+        if(++attempts===1)return Promise.reject(Object.assign(Error('Reply lost'),{status:0}));
+        saved=task(id,{terms:body.terms,status:'draft',capabilities:{edit:true,request_admission:true,withdraw:true}});return{bounty:saved,policy};
+      }
+      if(url.pathname==='/api/bounties/'+id&&saved)return{bounty:saved,policy};
+    }});
+    try {
+      await f.show('compose=bounty');await flush();
+      for(const [key,value] of Object.entries({'bounty-title':'Task','bounty-summary':'Summary','bounty-completion':'Criteria','bounty-verification':'Plan'}))fill(f.host,key,value);
+      assert.equal(button(f.host,'Submit for approval').disabled,true);
+      const draft=button(f.host,'Save draft');assert.equal(draft.disabled,false);
+      submit(f.host,draft);await flush();assert.equal(f.routes.length,0);
+      assert.equal(button(f.host,'Save draft').disabled,true);
+      assert.equal(button(f.host,'Retry the same request').disabled,false);
+      submit(f.host);await flush();await f.routed();
+      const writes=f.requests.filter(r=>r.body);assert.equal(writes.length,2);
+      assert.deepEqual(writes[0].body,writes[1].body);
+      assert.ok(writes.every(row=>row.url.pathname==='/api/bounties'&&!('policy_id' in row.body)));
+      assert.match(f.model.route(),/status=mine/);assert.equal(f.routes.length,1);
+    }finally{f.close();}
+  });
+  await test('personal status pages have distinct cached reads and preserve their filter', async () => {
+    const f=fixture();
+    try {
+      await f.client.list({status:'mine',phase:'pending'});
+      await f.client.list({status:'mine',phase:'attention'});
+      await f.client.list({status:'mine',phase:'pending'});
+      const reads=f.requests.filter(row=>row.url.pathname==='/api/bounties');
+      assert.deepEqual(reads.map(row=>row.url.searchParams.get('phase')),['pending','attention']);
+      await f.show('status=mine&phase=attention');
+      assert.match(f.model.route(),/phase=attention/);
+    }finally{f.close();}
+  });
+  await test('an uncertain complete proposal retries its original terms and cost without another route', async () => {
+    let attempts=0,saved;
+    const f=fixture({responder:(url,body)=>{
+      if(url.pathname==='/api/bounties/proposals'&&body){
+        if(++attempts===1)return Promise.reject(Object.assign(Error('Reply lost'),{status:0}));
+        saved=task(id,{terms:body.terms,status:'pending',capabilities:{withdraw:true}});return{bounty:saved,policy};
+      }
+      if(url.pathname==='/api/bounties/'+id&&saved)return{bounty:saved,policy};
+    }});
+    try {
+      await f.show('compose=bounty');await flush();
+      for(const [key,value] of Object.entries({'bounty-title':'Task','bounty-summary':'Summary','bounty-completion':'Criteria','bounty-verification':'Plan'}))fill(f.host,key,value);
+      submit(f.host);await flush();assert.equal(f.routes.length,0);
+      assert.equal(f.host.querySelector('[name="bounty-title"]').disabled,true);
+      submit(f.host);await flush();await f.routed();
+      const writes=f.requests.filter(r=>r.body);assert.equal(writes.length,2);
+      assert.deepEqual(writes[0].body,writes[1].body);assert.equal(f.routes.length,1);
     }finally{f.close();}
   });
   await test('uncertain boost retries its exact payload and cannot silently become a second spend', async () => {
@@ -592,7 +649,7 @@ process.once('beforeExit', () => {if (!complete && !process.exitCode) {console.e
       submissions: [submission], decisions: [{kind: 'poster', decision: 'approved', reason: 'An earlier recorded assessment.'}]}), policy} : undefined});
     try {
       await f.show('bounty=' + id + '&detail=contributions');
-      assert.doesNotMatch(f.host.textContent, /Awaiting independent review/);
+      assert.match(f.host.textContent, /Awaiting independent review/);
       assert.equal(button(f.host, 'Contributions'), undefined);
       assert.doesNotMatch(f.host.textContent, /Poster ·|Pipeline ·|pending|Record .* decision/);
       assert.equal(f.host.querySelector('form'), null, 'Legacy proposer capabilities must not restore an action.');
@@ -628,7 +685,7 @@ process.once('beforeExit', () => {if (!complete && !process.exitCode) {console.e
       await f.show('bounty=' + id + '&detail=contributions');
       assert.match(f.host.textContent, /Awarded/);
       assert.match(f.host.textContent, /Independent reviewer · approved/);
-      assert.doesNotMatch(f.host.textContent, /pending|Awaiting|Poster ·|Record reviewer decision/);
+      assert.doesNotMatch(f.host.querySelector('.bty-reader').textContent, /pending|Awaiting|Poster ·|Record reviewer decision/);
       assert.equal(f.host.querySelector('form'), null);
     } finally {f.close();}
   });
@@ -658,29 +715,29 @@ process.once('beforeExit', () => {if (!complete && !process.exitCode) {console.e
   await test('transport invalidation during a write retains its successful receipt and navigation', async () => {
     let f;
     f = fixture({responder: (url, body) => {
-      if (url.pathname === '/api/bounties' && body) {
+      if (url.pathname === '/api/bounties/proposals' && body) {
         f.model.invalidateReads();
-        return {bounty: task(id, {status: 'draft', capabilities: {edit: true}}), policy};
+        return {bounty: task(id, {status: 'pending', capabilities: {withdraw: true}}), policy};
       }
     }});
     try {
-      await f.show('view=bounties&compose=bounty');
+      await f.show('view=bounties&compose=bounty'); await flush();
       fill(f.host, 'bounty-title', 'Task'); fill(f.host, 'bounty-summary', 'Summary'); fill(f.host, 'bounty-completion', 'Criteria'); fill(f.host, 'bounty-verification', 'Plan');
       submit(f.host); await flush(); await f.routed();
       assert.ok(f.routes.at(-1).includes('bounty=' + id));
       assert.equal(f.requests.filter(r => r.body).length, 1);
-      assert.match(f.host.textContent, /Private bounty draft saved/);
+      assert.match(f.host.textContent, /Bounty submitted for approval/);
     } finally {f.close();}
   });
   await test('a successful hidden save shows its receipt when returning instead of duplicating a proposal', async () => {
     const pending = deferred();
-    const f = fixture({responder: (url, body) => url.pathname === '/api/bounties' && body ? pending.promise : undefined});
+    const f = fixture({responder: (url, body) => url.pathname === '/api/bounties/proposals' && body ? pending.promise : undefined});
     try {
-      await f.show('view=bounties&compose=bounty');
+      await f.show('view=bounties&compose=bounty'); await flush();
       fill(f.host, 'bounty-title', 'Task'); fill(f.host, 'bounty-summary', 'Summary'); fill(f.host, 'bounty-completion', 'Criteria'); fill(f.host, 'bounty-verification', 'Plan');
       submit(f.host); await flush(); await f.show('view=bounties');
       pending.resolve({bounty: task(id, {status: 'draft'}), policy}); await flush();
-      await f.show('view=bounties&compose=bounty');
+      await f.show('view=bounties&compose=bounty'); await flush();
       assert.match(f.host.textContent, /saved while you were browsing/);
       assert.equal(button(f.host, 'Save private draft'), undefined);
       click(f.host, 'View bounty'); await f.routed();
@@ -726,12 +783,12 @@ process.once('beforeExit', () => {if (!complete && !process.exitCode) {console.e
     const f = fixture({responder: url => url.pathname === '/api/bounties' ? {bounties:[task()],pagination:{offset:0,limit:6,has_more:false},policy:{...policy,monthly_units:0}} : undefined});
     try {await f.show('view=bounties'); assert.equal(f.host.querySelectorAll('[data-bounty]').length, 1);} finally {f.close();}
   });
-  await test('exhausted allowance disables boost and proposing, and a fresh allowance restores them', async () => {
+  await test('exhausted allowance disables spending but still allows writing a free draft', async () => {
     let remaining = 0;
     const f = fixture({responder: url => url.pathname === '/api/me/bounty-allowance' ? {allowance:{...wallet,available_units:remaining},policy} : undefined});
     try {
       await f.show(''); await flush();
-      assert.equal(button(f.host,'Propose a bounty').disabled,true);
+      assert.equal(button(f.host,'Propose a bounty').disabled,false);
       assert.equal(button(f.host,'Boost').disabled,true);
       assert.match(button(f.host,'Boost').title,/No monthly bounty allowance/);
       remaining = 1; f.client.invalidateReads(); await f.show(''); await flush();

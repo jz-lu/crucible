@@ -71,6 +71,22 @@
 .nb-proposal-link-row { display:flex; flex-wrap:wrap; align-items:baseline; gap:.4rem 1.2rem; }
 .nb-proposal-link { color:var(--primary); text-decoration:none; }
 .nb-proposal-link:hover { text-decoration:underline; text-underline-offset:3px; }
+.nb-author-feedback{padding:18px 20px;margin:18px 0 24px;border:1px solid var(--line);border-left:3px solid var(--primary);border-radius:6px;background:var(--surface)}
+.nb-author-feedback .nb-button{margin-top:12px}
+.nb-workflow{margin:0 0 22px;font:400 13px/1.65 var(--sans);color:var(--muted)}
+.nb-workflow>summary{width:fit-content;cursor:pointer;color:var(--primary);padding:8px 0;font-weight:500}
+.nb-workflow-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px;list-style:none;padding:0;margin:14px 0}
+.nb-workflow-branch .nb-workflow-steps{grid-template-columns:repeat(3,minmax(0,1fr))}
+.nb-workflow-steps>li{position:relative;display:flex;flex-direction:column;gap:6px;padding:13px 14px;border:1px solid var(--line);border-radius:6px;background:var(--surface);min-width:0}
+.nb-workflow-steps>li+li::before{content:'→';position:absolute;left:-18px;top:15px;color:var(--muted)}
+.nb-workflow-steps strong{color:var(--ink);font-weight:600}
+.nb-workflow-steps span{font-size:12px;line-height:1.55}
+.nb-workflow-branch{border-top:1px solid var(--line);padding-top:12px;margin-top:20px}
+.nb-workflow-branch h3{font:600 14px/1.5 var(--sans);color:var(--ink);margin:0 0 7px}
+.nb-workflow-return{padding:12px 15px;border-left:2px solid var(--primary);background:var(--paper);margin:18px 0}
+.nb-workflow-return>p{margin:6px 0}
+.nb-toolbar-summary>.nb-button[aria-pressed=true]{border-color:var(--primary);color:var(--primary)}
+@media(max-width:650px){.nb-workflow-steps,.nb-workflow-branch .nb-workflow-steps{grid-template-columns:1fr;gap:19px}.nb-workflow-steps>li+li::before{content:'↓';top:-21px;left:15px}.nb-author-feedback{padding:15px}}
 @media(max-width:560px) { .nb-request-heading { flex-wrap:wrap; gap:.35rem; } }
 .nb-root .nb-body { overflow-wrap:anywhere; }
 .nb-root .nb-details > .nb-body { margin-top:1rem; }

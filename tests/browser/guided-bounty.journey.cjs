@@ -13,9 +13,8 @@ test('the bounty guide follows a participant through a real evidence submission'
  async function write(path,click){const received=page.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).pathname===path);await click();const response=await received;expect(response.status()).toBe(200);await expect(panel().locator('button[type="submit"]:disabled')).toHaveCount(0);await expect(panel().locator('[aria-busy="true"]:visible')).toHaveCount(0);return response.json();}
  await as('queueauthor');await navigationAction(page, '#nav-bounties');await panel().getByRole('button',{name:'Propose a bounty',exact:true}).click();
  for(const [label,value]of [['The task','Synthetic guided bounty'],['A short description','Disposable follow-along interface verification.'],['What counts as completion?','A synthetic note recording the test workflow, with no research claim.'],['How will it be verified?','An independent reviewer inspects the exact cited test revision.']])await panel().getByLabel(label,{exact:true}).fill(value);
- const created=await write('/api/bounties',()=>panel().getByRole('button',{name:'Save private draft',exact:true}).click()),id=created.bounty.id;
- await panel().getByRole('button',{name:'Submit for review',exact:true}).click();
- await write('/api/bounties/'+id+'/admission-requests',()=>panel().locator('.bty-action-panel').getByRole('button',{name:'Submit for review',exact:true}).click());
+ const created=await write('/api/bounties/proposals',()=>panel().getByRole('button',{name:'Submit for approval',exact:true}).click()),id=created.bounty.id;
+ expect(created.bounty.status).toBe('pending');
  await as('alice');
  const pin=await page.evaluate(async()=>{
   const saved=await api('/api/notebook/notes',{idempotency_key:crypto.randomUUID(),content:{title:'Synthetic guided bounty evidence',claim:'Disposable guide verification.',conditions:'No mathematical claim.',body:'This note records an isolated interface test.',tags:['fixture']}});

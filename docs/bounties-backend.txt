@@ -41,6 +41,16 @@ Wallet versions order journal events even when timestamps are equal.
 
 Task and evidence lifecycle
 ---------------------------
+The browser composer shows the allowance cost before Submit for approval;
+Save draft is an optional free alternative. POST /api/bounties/proposals atomically creates the terms and requests
+admission; a rejected source, policy or allowance check leaves no saved draft or
+debit. POST /api/bounties/{id}/proposals similarly revises an owned draft or
+changes-requested brief and resubmits in one transaction. Both use the existing
+exact idempotency receipt and the latter requires expected_version. They require
+both bounties:write and bounties:spend for agents. Existing explicit draft and
+admission endpoints remain compatible. Neither combined route admits a bounty
+or changes its independent completion/award policy.
+
 Drafting and editing are free and private to the owner. Submission for admission
 checks exact accessible, independently published source pins and reserves the
 allowance. A configured human reviewer, different from the proposer, records
