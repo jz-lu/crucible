@@ -278,12 +278,34 @@ process.once('beforeExit', () => {if (!complete && !process.exitCode) {console.e
       await f.show(''); click(f.host, 'Boost'); await flush(); submit(f.host); await flush();
       const first = f.requests.find(r => r.body).body;
       click(f.host.querySelector('dialog'), 'Cancel'); click(f.host, 'Boost'); await flush();
-      assert.match(f.host.textContent, /does not create an additional boost/);
+      assert.match(f.host.textContent, /cannot spend allowance twice/);
       assert.ok(button(f.host, 'Retry the same request')); submit(f.host); await flush();
       const actual = f.requests.filter(r => r.body);
       assert.equal(actual.length, 2); assert.deepEqual(actual[1].body, first);
       assert.equal(f.host.querySelector('dialog').open, false);
     } finally { f.close(); }
+  });
+  await test('an uncertain admission dialog recovers the original reservation after the task becomes pending', async () => {
+    let writes = 0;
+    const draft = task(id, {status:'draft', capabilities:{request_admission:true, edit:true}});
+    const pending = task(id, {status:'pending', version:2, capabilities:{request_admission:false}, reservation:{status:'held', units:1}});
+    const f = fixture({responder:(url,body) => {
+      if (url.pathname.endsWith('/admission-requests')) {
+        if (++writes === 1) return Promise.reject(Object.assign(Error('Reply interrupted'), {status:0}));
+        return {bounty:pending, policy};
+      }
+      if (url.pathname === '/api/bounties/' + id) return {bounty:writes ? pending : draft, policy};
+    }});
+    try {
+      await f.show('bounty=' + id);click(f.host,'Submit for review');await flush();submit(f.host);await flush();
+      const first=f.requests.find(r=>r.body).body, dialog=f.host.querySelector('dialog');
+      click(dialog,'Cancel');click(f.host,'Submit for review');await flush();
+      assert.ok(button(dialog,'Retry the same request'));submit(f.host);await flush();await f.routed();
+      const actual=f.requests.filter(r=>r.body);
+      assert.equal(actual.length,2);assert.deepEqual(actual[1].body,first);
+      assert.equal(dialog.open,false);assert.match(f.host.textContent,/Awaiting review/);
+      assert.equal(f.routes.length,1);
+    } finally {f.close();}
   });
   await test('read ownership rejects late completions and a failed optional preparation does not poison retries', async () => {
     const old = deferred(); let calls = 0;
@@ -569,12 +591,12 @@ process.once('beforeExit', () => {if (!complete && !process.exitCode) {console.e
       await f.show('view=bounties&bounty=' + id);
       for (const [trigger, heading, confirmation] of [
         ['Boost this bounty', 'Confirm bounty boost', 'Confirm boost'],
-        ['Submit for review', 'Request bounty admission', 'Submit for review'],
+        ['Submit for review', 'Submit for review?', 'Submit for review'],
         ['Withdraw proposal', 'Withdraw bounty proposal', 'Confirm withdrawal']
       ]) {
         button(f.host, trigger).focus(); click(f.host, trigger); await flush();
         const panel = f.host.querySelector('.bty-action-panel');
-        assert.equal(f.document.activeElement, panel.querySelector('h3'));
+        assert.equal(f.document.activeElement, panel.closest('dialog')?.querySelector('h2') || panel.querySelector('h3'));
         assert.equal(f.document.activeElement.textContent, heading);
         const confirm = button(panel, confirmation); confirm.focus();
         await f.show('view=bounties&bounty=' + id);

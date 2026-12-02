@@ -539,7 +539,7 @@
     }
     function confirmAction(task, kind, options = {}) {
       const key = kind + ':' + task.id;
-      const recovering = kind === 'boost' && (pendingWrites.has(key) || completedWrites.has(key));
+      const recovering = pendingWrites.has(key) || completedWrites.has(key);
       const panel = el('section', 'bty-action-panel'), form = el('form', 'nb-form bty-form');
       let text, cost;
       if (kind === 'boost') {
@@ -547,14 +547,15 @@
         text = Number.isSafeInteger(policy?.points_per_boost) ? `Use ${cost} of your monthly bounty allowance to add ${policy.points_per_boost} reward points.` : 'The bounty allocation policy is not ready.';
       } else {
         cost = policy?.proposal_cost_units;
-        text = Number.isSafeInteger(cost) ? `Reserve ${cost} of your monthly bounty allowance while this proposal is reviewed. Approval starts its ${policy?.proposal_reward_points ?? policy?.default_base_reward_points ?? policy?.points_per_boost}-point reward. If declined or withdrawn before admission, the reservation returns to its original month; expired allowance cannot be spent.` : 'The bounty allocation policy is not ready.';
+        text = Number.isSafeInteger(cost) ? `Reserve ${cost} of your monthly bounty allowance. Approval opens a public ${policy?.proposal_reward_points ?? policy?.default_base_reward_points ?? policy?.points_per_boost}-point bounty.` : 'The bounty allocation policy is not ready.';
       }
-      if (recovering) text = 'Check the result of your previous boost request. This reuses its original request; it does not create an additional boost.';
+      if (recovering) text = 'Check the result of your previous request. Retrying uses the same request and cannot spend allowance twice.';
       const insufficient = kind === 'boost' && !recovering && lacksAllowance(cost);
       if (insufficient) text = 'No monthly bounty allowance remains for this boost.';
-      if (kind !== 'boost' && task.reservation?.status === 'held') text = `Your existing reservation of ${task.reservation.units} remains attached to this proposal. Submitting the revised brief uses no additional allowance.`;
-      if (!options.modal) panel.append(el('h3', '', kind === 'boost' ? 'Confirm bounty boost' : 'Request bounty admission'));
+      if (kind !== 'boost' && task.reservation?.status === 'held') text = 'Your existing reservation covers this submission; no additional allowance is used.';
+      if (!options.modal) panel.append(el('h3', '', kind === 'boost' ? 'Confirm bounty boost' : 'Submit for review?'));
       panel.append(el('p', 'bty-form-hint', text));
+      if (kind === 'admission' && !recovering) panel.append(el('p','bty-form-hint','Declining or withdrawing returns the allowance to its original month.'));
       if (task.pending_claim_count > 0 && kind === 'boost') panel.append(el('p', 'bty-form-hint', 'A solution is awaiting assessment. Your boost will return to its original month if an earlier submission receives the award; expired allowance cannot be spent.'));
       const cancel = button('Cancel', () => options.close ? options.close() : closeAction(task, kind));
       const canConfirm = !insufficient && (recovering || policy?.status === 'ready' && Number.isSafeInteger(cost));
@@ -581,13 +582,16 @@
       boostDialog.replaceChildren(); boostDialog.removeAttribute('aria-busy');
       if (!force && present() && trigger?.isConnected) trigger.focus({preventScroll: true});
     }
-    async function openBoostDialog(task, trigger) {
+    function openBoostDialog(task, trigger) { return openConfirmationDialog(task, trigger, 'boost'); }
+    async function openConfirmationDialog(task, trigger, kind) {
       if (!present() || reviewOnly || boostDialog.open) return;
       const ownerRoute = route(), epoch = ++boostEpoch;
+      const key = kind + ':' + task.id;
       const context = {trigger, writing: false}; boostContext = context;
       const valid = () => present() && boostDialog.open && boostContext === context && boostEpoch === epoch && route() === ownerRoute;
-      const heading = el('div', 'nb-dialog-heading'), title = el('h2', '', 'Confirm bounty boost'); title.tabIndex = -1;
-      const close = button('×', () => closeBoostDialog(), 'nb-close'); close.setAttribute('aria-label', 'Close boost confirmation');
+      const heading = el('div', 'nb-dialog-heading'), title = el('h2', '', kind === 'boost' ? 'Confirm bounty boost' : 'Submit for review?'); title.tabIndex = -1;
+      boostDialog.setAttribute('aria-label', kind === 'boost' ? 'Boost bounty' : 'Submit bounty for review');
+      const close = button('×', () => closeBoostDialog(), 'nb-close'); close.setAttribute('aria-label', kind === 'boost' ? 'Close boost confirmation' : 'Close review confirmation');
       heading.append(title, close);
       const body = el('div', 'bty-boost-body'), taskTitle = el('p', 'bty-boost-task', task.title);
       boostDialog.replaceChildren(heading, taskTitle, body); boostDialog.showModal(); title.focus({preventScroll: true});
@@ -599,14 +603,17 @@
         try {
           const [result, wallet] = await Promise.all([client.detail(task.id, {refresh: true}), client.allowance({refresh: true})]);
           if (!valid()) return;
-          const recovering = pendingWrites.has('boost:' + task.id) || completedWrites.has('boost:' + task.id);
-          if (!recovering && (result.bounty.status !== 'open' || !result.bounty.capabilities.boost)) throw Error('This bounty can no longer be boosted.');
+          const recovering = pendingWrites.has(key) || completedWrites.has(key);
+          if (!recovering && kind === 'boost' && (result.bounty.status !== 'open' || !result.bounty.capabilities.boost)) throw Error('This bounty can no longer be boosted.');
+          if (!recovering && kind === 'admission' && !result.bounty.capabilities.request_admission) throw Error('This proposal can no longer be submitted. Refresh the bounty.');
           allowance = wallet.allowance; policy = result.policy || wallet.policy || policy; updateAllowance(); taskTitle.textContent = result.bounty.title;
-          const panel = confirmAction(result.bounty, 'boost', {modal: true, close: () => closeBoostDialog(), allowed: valid,
+          const panel = confirmAction(result.bounty, kind, {modal: true, close: () => closeBoostDialog(), allowed: valid,
             busy(value) { if (valid()) { context.writing = value; close.disabled = value; boostDialog.setAttribute('aria-busy', String(value)); panel.querySelectorAll('button').forEach(control => { if (control.type !== 'submit') control.disabled = value; }); } },
             success(receipt) {
-              if (!valid()) { completedWrites.set('boost:' + task.id, receipt); return; }
-              closeBoostDialog(true); announce('Bounty boost recorded.');
+              if (!valid()) { completedWrites.set(key, receipt); return; }
+              closeBoostDialog(true);
+              if (kind === 'admission') { saved(receipt,'Bounty submitted for review.'); return; }
+              announce('Bounty boost recorded.');
               const card = entries.querySelector('[data-bounty="' + task.id + '"]');
               const points = card?.querySelector('.bty-points'); if (points) points.textContent = reward(receipt.bounty.reward_points).textContent;
               if (trigger?.isConnected) trigger.focus({preventScroll: true});
@@ -638,6 +645,7 @@
     boostDialog.addEventListener('click', event => { const outside = boostBackdrop === boostEpoch; boostBackdrop = null; if (outside && outsideBoostDialog(event)) closeBoostDialog(); });
     async function beginAction(kind) {
       if (!present() || !selected) return;
+      if (kind === 'admission' && !reviewOnly) return openConfirmationDialog(selected, document.activeElement, kind);
       const id = selected.id, token = request;
       try {
         const [result, wallet] = await Promise.all([client.detail(id, {refresh: true}), client.allowance({refresh: true})]);

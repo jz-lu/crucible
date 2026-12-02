@@ -155,3 +155,8 @@ phases before choosing bounded preparation or per-note delivery. Do not warm
 every private body, bypass source validation, or block the review release on this.
 The new bounty reader also preserves focus when the user opens the account menu
 while a detail response is pending; a held-response browser check covers it.
+Check all notebook toolbar controls at 320 pixels, including the vote gutter:
+the count, My notes and Timeline must wrap rather than widen the page. The tour
+exercises this with the real Linux browser and fonts in CI. Summary-only reviewer
+tests start away from the ordinary notebook so closing sign-in cannot incidentally
+hover and warm an ordinary note underneath it; the no-review-body-read check stays.

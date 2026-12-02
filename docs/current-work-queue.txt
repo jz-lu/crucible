@@ -26,6 +26,11 @@ since prioritized getting the working review process deployed promptly. The red
 recovery-line explanation is included in the security-graph tour. Admission and
 attack-model thresholds are unchanged; research-policy recommendations remain
 discussion items, not silent changes to this release.
+PR #68 contains this review-workflow batch. Follow-up feedback keeps the three
+bounty tabs, tightens the personal list without a row hover background, and uses
+a short modal for submitting an optional draft. Exact uncertain retries preserve
+the original reservation. Local visual interaction is paused; browser verification
+continues in remote CI. The 320-pixel notes toolbar now wraps its extra controls.
 
 The research release and subsequent record-badge removal preceded this cycle;
 live source is now f518ca3a22b68f472a55c1145363d775296ff8d6. The deployment hold recorded
