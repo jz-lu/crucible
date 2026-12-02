@@ -1964,10 +1964,15 @@ function liveGuideNoteView(guide) {
   if (guide.kind === 'scheme') {
     const confirm = guideControl('[data-guide-action="publish-note"]') || guideButton('Submit this revision') || guideButton('Retry this submission');
     if (confirm) return {step:3, title:'Submit this revision for publication and review.', copy:'Read the publication notice and confirm the exact saved revision. Passing screening publishes the note; reviewers assess its scheme proposal separately.', target:confirm, action:'Submit for publication and review', run:() => guideActivate(confirm), disabled:confirm.disabled};
-    const submit = guideButton('Submit for publication and review') || guideButton('Submit for scheme review');
+    const submissionControl = () => guideButton('Submit for publication and review') || guideButton('Submit for scheme review') || guideButton('Attach scheme specification');
+    const submit = submissionControl();
+    const readingSavedNote = state.screen === 'notebook' && new URLSearchParams(window.location.hash.split('?')[1]).get('note') === guide.noteId;
     return {step:3, title:guide.note.hasSpec ? 'Submit your scheme for review.' : 'Attach a specification to your draft.', copy:guide.note.hasSpec ? 'Your draft is saved. Open the review request when it is ready for reviewers.' : 'Open your saved proposal and attach its specification before requesting scheme review.',
-      target:submit || guideButton('Attach scheme specification'), action:guide.note.hasSpec ? 'Open review request' : 'Attach specification', run:() => {
-        const target = submit || guideButton('Attach scheme specification');
+      target:submit, action:guide.note.hasSpec ? 'Open review request' : 'Attach specification', disabled:readingSavedNote && (!submit || submit.disabled), run:() => {
+        // Saving can reveal this step before the fresh reader enables its
+        // actions. Resolve the current control again; a retained DOM node may
+        // have been replaced by the authorized note response in the meantime.
+        const target = submissionControl();
         if (target) guideActivate(target); else navigateTop('#notebook?' + new URLSearchParams({note:guide.noteId}));
       }};
   }

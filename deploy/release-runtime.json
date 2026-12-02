@@ -998,7 +998,7 @@
     "scripts/solve_rsa_frontier.py": "9b1869b795c955cfd4ebd9239cd87dffc8442efc178320c02dfc2a358fddf8ed",
     "scripts/verify_tii254_key.py": "09d2230fd5c44a33935ef4d4d2e6698df35f53074b84f7e3817d76346baaa98f",
     "web/agent/pipeline.json": "8860c90c1556f28f74ff22ecbff284b09554c16f5cce6d377ee0335d0b228fe3",
-    "web/app.js": "75ec6165eb90c5ec46cbe91e61138215502f2f5a969af54bc258e761c8816179",
+    "web/app.js": "56da5e8f820d4392086f01d95840427f59d537c0f6df3c86062fc45290c890bd",
     "web/index.html": "16ff35ba781c61ef65eacde83eafd29ee4158122ab20968c44a4b9caf40e9917",
     "web/map/app.js": "103964481ab148181cf9f3c9d652280e6870e0241912883b2aae2867d0201f80",
     "web/map/catalogue.js": "3daa44ea19df7f9a42401c32a9aa35c106a6a752046f43347969aa1eb5b5f780",
@@ -1015,7 +1015,7 @@
     "crucible/access_policy.py": "c1c27ff5cbd2f405d68a2eb7ad79da97413c3acd689497514d09f099d3960d69",
     "docs/bounties-backend.txt": "ab034de61e32d958a83aa9bafeb4523b4adfc1a819cd94a35dfb5219e5e567fd",
     "docs/bounties.txt": "41c49db23b4d95d9fb02472fbddd53a9f6e697986fa085089ac056ed3facc422",
-    "docs/smoothness-checklist.txt": "06dfe41f33d5c6b1170caf5842d4060f85f210c3a2129f59b6c911ace538c71c",
+    "docs/smoothness-checklist.txt": "a8f06677d655628a768be9f292b334f4f49b7c79ffb253fd48a42c5864f3247b",
     "web/notebook/bounties-api.js": "56572eae8a21135cf09aeac0bd6c534476e50afc215d872a0c9c9e31f868050c",
     "web/notebook/bounties.css": "63ab36a187dc0f0e7915f599fe7b974795458f983c8d994065c7195de15878f2",
     "web/notebook/notebook.css": "7a11aed66d1ea252bb623b1e383c8ce28b2573f64c8ea0debe1d504aca258247"

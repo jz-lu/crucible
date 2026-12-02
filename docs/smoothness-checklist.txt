@@ -160,3 +160,7 @@ the count, My notes and Timeline must wrap rather than widen the page. The tour
 exercises this with the real Linux browser and fonts in CI. Summary-only reviewer
 tests start away from the ordinary notebook so closing sign-in cannot incidentally
 hover and warm an ordinary note underneath it; the no-review-body-read check stays.
+After saving a scheme proposal, keep the guide's review action disabled until the
+fresh reader makes its underlying action available. Resolve that control again
+when clicked, since a response can replace the cached reader between guide paints.
+A held-response submission journey checks this transition before real intake.
