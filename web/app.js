@@ -2870,11 +2870,10 @@ function paintWeeklyProgress(card,scheme) {
   card.querySelector('.home-stage-fill').style.width = person ? (100*position/profiles.length)+'%' : '0%';
   const you = card.querySelector('.weekly-you-marker'); you.hidden = !person; you.style.left = (100*position/profiles.length)+'%';
   const reward = card.querySelector('.weekly-reward');
-  const earned = person?.first_records?.some(row => row.scheme_id === scheme.id);
   const enrolled = state.recoveryScoring?.enrolled_releases.some(row => row.id === scheme.id && row.version === String(scheme.version));
   const frontier = Number(card.dataset.frontier);
   const available = enrolled && frontier < profiles.length-1 && person?.score_status !== 'reviewer';
-  const stamp = JSON.stringify([available,earned,state.recoveryScoring?.record_advance_points]);
+  const stamp = JSON.stringify([available,state.recoveryScoring?.record_advance_points]);
   if (reward.dataset.stamp !== stamp) {
     if (weeklyRewardTooltip?.reward === reward) closeWeeklyRewardTooltip();
     reward.onpointerenter = reward.onpointerleave = card.onfocus = card.onblur = card.onpointerdown = null;
@@ -2892,7 +2891,7 @@ function paintWeeklyProgress(card,scheme) {
       card.onpointerdown = closeWeeklyRewardTooltip;
       points.setAttribute('aria-label',state.recoveryScoring.record_advance_points+' points'); card.setAttribute('aria-describedby',explanation.id);
       reward.append(points,explanation);
-    } else if (earned) reward.append(node('span','Record bonus earned','weekly-bonus-earned'));
+    }
   }
 }
 function refreshWeeklyCards() {

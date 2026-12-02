@@ -5177,7 +5177,6 @@ a:is(.text-button,.nb-link,.scheme-back,.person-place-link) { text-decoration:no
 .weekly-challenge-card .home-weekly-top { z-index:3; }
 .weekly-reward:empty { display:none; }
 .weekly-reward-caption { position:fixed; inset:auto; margin:0; width:230px; max-width:calc(100vw - 32px); box-sizing:border-box; padding:12px 14px; border:1px solid var(--weekly-edge); border-radius:12px; background:var(--weekly-ink); color:var(--weekly-bg); font:400 15px/1.5 var(--sans); text-align:left; pointer-events:none; box-shadow:0 8px 24px var(--shadow-soft); }
-.weekly-bonus-earned { padding:7px 10px; border:1px solid var(--weekly-edge); border-radius:20px; font:500 14px/1.4 var(--sans); }
 .home-stage-labels { align-items:flex-start; column-gap:12px; row-gap:8px; font-size:15px; }
 .home-stage-labels > :last-child { flex-shrink:1; text-align:right; }
 .weekly-personal-progress { max-width:57%; }

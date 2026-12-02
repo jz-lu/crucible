@@ -204,10 +204,12 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
   vm.runInContext("installNavigation({schemes:state.schemes,catalogue_revision:'new-release'})",app.sandbox);
   app.sandbox.renderHomeHighlights();assert.equal(app.document.querySelector('.home-weekly-points'),null);
  });
- await test('weekly personal progress uses the owned record and hides an already earned bonus',async()=>{
-  const scoring={record_advance_points:137,enrolled_releases:[{id:'fixture',version:'1'}]};
-  const app=await boot({actor:user,hook:(url,options,envelope)=>url.pathname==='/api/schemes'?envelope({schemes,recovery_scoring:scoring}):url.pathname==='/api/people/alice'?envelope({person:{handle:'alice',score_status:'active',records:[{scheme_id:'fixture',scheme_version:'1',profile_id:'p2'}],first_records:[{scheme_id:'fixture'}]}}):undefined});
-  await flush();assert.equal(app.$('.home-stage-track').getAttribute('aria-valuenow'),'2');assert.match(app.$('.weekly-personal-progress').textContent,/Your best: Stage 2/);assert.equal(app.$('.home-stage-fill').style.width,(200/3)+'%');assert.equal(app.document.querySelector('.home-weekly-points'),null);assert.equal(app.$('.weekly-bonus-earned').textContent,'Record bonus earned');
+ await test('weekly personal progress uses the owned record without a completed-reward badge',async()=>{
+  const scoring={policy_id:'unit-policy',record_advance_points:137,enrolled_releases:[{id:'fixture',version:'1'}]};
+  const completed={...schemes[0],recovered_profile_ids:['p1','p2','p3'],largest_recovered_profile_id:'p3'};
+  const app=await boot({actor:user,hook:(url,options,envelope)=>url.pathname==='/api/schemes'?envelope({schemes:[completed],recovery_scoring:scoring}):url.pathname==='/api/people/alice'?envelope({person:{handle:'alice',score_status:'active',records:[{scheme_id:'fixture',scheme_version:'1',profile_id:'p2'}],first_records:[{scheme_id:'fixture'}]}}):undefined});
+  await flush();assert.equal(app.$('.home-stage-track').getAttribute('aria-valuenow'),'2');assert.match(app.$('.weekly-personal-progress').textContent,/Your best: Stage 2/);assert.equal(app.$('.home-stage-fill').style.width,(200/3)+'%');assert.equal(app.document.querySelector('.home-weekly-points'),null);assert.equal(app.$('.home-weekly-card').querySelector('.weekly-reward').children.length,0);
+  await app.navigate('#challenge');assert.equal(app.$('.catalogue-weekly-card').querySelector('.weekly-reward').children.length,0);
  });
  await test('a failed weekly personal read stays unavailable without inventing completion',async()=>{
   const app=await boot({actor:user,hook:url=>{if(url.pathname==='/api/people/alice')throw Error('Synthetic unavailable own profile');}});await flush();assert.equal(app.$('.weekly-personal-progress').textContent,'Your progress: unavailable');assert.equal(app.$('.home-stage-track').getAttribute('aria-valuenow'),null);

@@ -155,7 +155,7 @@ states and retry controls. Account/session changes retire pending responses.
 The weekly target is the next level beyond the release's recovery record, with
 a practice fallback when the record has reached the end. The level bar shows the signed-in member’s best verified level in the current release, read from their authorized public profile. A separate marker and Record label show the highest level solved by anyone. This does not count all lower levels as personal solves or claim a security percentage. Named, unordered parameter sets retain their names and omit the ordered bar. Unavailable personal reads stay unavailable. Account/session guards retire late results.
 The prominent points amount and enrolled releases come from recovery_scoring in
-the catalogue response, derived from the live server policy. The reward explanation appears only on badge hover/focus: set a new community record, once per scheme. It does not promise points for ordinary attempts. An already earned record bonus is identified instead of re-advertised. Unenrolled or fully recovered targets do not advertise that award.
+the catalogue response, derived from the live server policy. The reward explanation appears only on badge hover/focus: each new community frontier advance earns points. It does not promise points for ordinary attempts. Unenrolled or fully recovered targets show no reward badge; previously earned points remain in the account's score and activity.
 A small sage-green money-bag icon in the bounty heading represents the points tasks.
 The challenge heading uses a matching target-and-arrow icon. Both headings use the same bold IBM Plex Sans. Font families match the public
 crucible.fail stylesheet verified on 2026-11-26: Georgia / Times New Roman for
