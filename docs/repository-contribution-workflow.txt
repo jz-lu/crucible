@@ -46,6 +46,11 @@ schemes/sntrup/attacks/input-enumeration-v1. That curated collection is not a mi
 of every website submission. Participants may maintain their own solver projects;
 the immutable submitted snapshot preserves the result if an external branch moves.
 
+The planned additional source option accepts a public repository reference pinned
+to an exact commit, without automatically storing its code. That option is not
+implemented here. Uploaded sources will remain stored; linked code will remain
+externally hosted, with its availability limit visible. See attack-source-options.txt.
+
 The draft website PR #51 proposes explicit export of a verified result to a draft
 PR in crucible-schemes. It remains open and is not the deployed attack workflow.
 Its current design requires a matching linked GitHub identity, local gh login,

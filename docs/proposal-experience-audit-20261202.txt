@@ -57,8 +57,10 @@ Discovered follow-ups
    Keep that distinction in the release checks rather than weakening the tests.
 3. Existing source limits are 1 MiB/bundle and 256 KiB/file, outside the 256 MiB
    notebook allowance. There is no cumulative source quota. The discussed 25 MiB
-   target and public-repository import require coordinated storage/CLI/API work;
-   do not increase a single constant and call that path ready.
+   upload target and public-repository references require coordinated CLI/API
+   work; do not increase a single constant and call that path ready. The later
+   confirmed design stores external URL/commit/directory metadata only, with no
+   automatic code copy. See attack-source-options.txt for the current decision.
 4. Public implementation access needs a license and audited source/history scope.
    Companion docs/PUBLIC-RELEASE.md records the concrete preparation. Beta attack
    records stay in Crucible; linking already-public code is voluntary.

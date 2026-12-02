@@ -8,6 +8,11 @@ public scheme repository and beta attack-submission storage remain separate.
 Linking already-public code is the author's choice; Crucible does not publish
 beta submissions or push participant code to GitHub automatically.
 
+Confirmed refinement: uploaded files are stored by Crucible. Repository
+submissions store the public URL, exact commit and any selected directory; their
+code remains externally hosted. Do not automatically copy or mirror that code.
+Archiving selected important results can be considered later as a separate action.
+
 Status
 
 This document records the next implementation, not a shipped feature. Current
@@ -17,8 +22,9 @@ upload, download and retry-file bounds. Immutable complete bundles are deduplica
 by hash in PostgreSQL. There is no cumulative source-storage quota. These sources
 do not consume the separate 256 MiB notebook allowance.
 
-The discussed starting target is 25 MiB per source snapshot; it is a recommendation,
-not an implemented limit. Generated tables and test vectors can justify larger
+The discussed starting target for uploaded source is 25 MiB; it is a recommendation,
+not an implemented limit. It is not a size limit on an externally linked repository.
+Generated tables and test vectors can justify larger
 individual files. Large datasets, binaries and precomputation output need an
 explicit private artifact path when useful for reproduction. Do not silently
 truncate evidence or tell contributors to publish private data to bypass a limit.
@@ -27,17 +33,22 @@ Participant experience
 
 1. Choose files or a public repository (initially a supported GitHub HTTPS URL).
 2. For a repository, optionally choose the relevant directory and version. Resolve
-   a branch/tag to its exact commit once and show what will be included. Default
-   selection must be inspectable, not the entire dependency environment by accident.
-3. Preserve the selected bytes, paths, exact source commit, upstream URL and
-   dependency references in the same immutable submission evidence used by uploads.
-4. Let readers inspect code on Crucible or check out/export the selected version
-   through an agent. A moving upstream branch is never the only preserved evidence.
+   a branch/tag to its exact commit once and show the selected version. Save the
+   URL, commit and directory as immutable source-reference metadata, not code.
+3. For uploads, retain the selected bytes and their hashes as currently supported.
+   In both cases, bind the source record to the result and explain how to reproduce
+   the attack. Key verification is distinct from independent reproduction.
+4. Uploaded sources remain available from Crucible; external sources open at the
+   pinned repository version. An agent may explicitly fetch that version for local
+   work. A moving branch must not silently replace the recorded reference.
+5. If an external repository becomes private or disappears, preserve the reference
+   and submission history and report that the code is unavailable. Do not claim
+   Crucible has a retained copy or mark a previously verified key incorrect.
 
-Repository reading is not permission to execute code, install dependencies, fetch
-submodules/LFS objects automatically, or run CI hooks. Explicitly report excluded
-or unresolved dependencies. Fetching an already-public repository should not
-require GitHub write access or a new GitHub login.
+Resolving repository metadata is not permission to clone or mirror its code,
+execute it, install dependencies, fetch submodules/LFS objects, or run CI hooks.
+Public repository references should not require GitHub write access or a new
+GitHub login. Clearly distinguish external references from stored source files.
 
 Storage and implementation boundaries
 
@@ -49,14 +60,15 @@ Storage and implementation boundaries
   large JSON payloads in PostgreSQL. Database records should identify source,
   ownership, access, hashes, sizes and attachment status. Do not use the backup
   bucket as an unreviewed application download store.
-- Both intake routes must enforce the same byte/file limits. Stream bounded
-  downloads outside web/database transactions. Limit time, concurrency, redirects
-  and archive expansion. Do not forward credentials to arbitrary hosts or permit
-  a public URL to reach internal/local network addresses.
-- Separate completed source import from the final result attachment, with durable
-  idempotent state and cleanup of unreferenced uploads. A failed import must not
-  masquerade as available reproduction evidence or invalidate an already recorded
-  result. Source remains inert; candidate verification and code execution differ.
+- Uploads enforce their byte/file allowances; repository references store bounded
+  metadata and do not consume an uploaded-code allowance for external bytes.
+  Validate supported HTTPS repository URLs and exact commits. Any public metadata
+  lookup must have bounded time, size, redirects and concurrency, outside database
+  transactions. Do not forward credentials to arbitrary hosts or allow requests
+  to internal/local network addresses.
+- Keep source attachment idempotent and preserve failed or uncertain outcomes.
+  If a lookup cannot confirm a commit, do not claim it was checked. No background
+  code-import job or automatic repository synchronization is needed for this design.
 - Preserve existing frozen source bundles and old clients while adding the new
   representation. Update browser, CLI, API, retry files and reproduction downloads
   together; changing MAX_TOTAL_BYTES alone is insufficient.
@@ -65,16 +77,19 @@ Evidence needed before enabling
 
 Exercise both routes through the ordinary submission and reproduction flows;
 test exact-commit pinning, branch movement, changed/deleted upstream, access denial,
-oversized/hostile archives, malformed paths, retry/duplicate effects, quota races
-and interrupted imports. No automatic public sharing or code execution should
-occur. Measure memory and latency for the chosen maximum upload on the beta host
-before calling the larger path ready.
+malformed URLs/directories, bounded lookup failures and idempotent retries. Check
+upload bounds, quota races and interrupted uploads separately. Confirm that the
+repository route does not download code or fabricate a locally stored source.
+No automatic public sharing or code execution should occur. Measure memory and
+latency for the chosen maximum upload before calling the larger upload path ready.
 
 Repository size is not unlimited storage. GitHub's ordinary-file limits and
 commit-addressed links are documented at:
 https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-large-files-on-github
 https://docs.github.com/en/repositories/working-with-files/using-files/getting-permanent-links-to-files
 
-The repository option improves development, code browsing and collaboration.
-Keeping a frozen copy in Crucible remains necessary for durable evidence if an
-external project is changed, removed or made private.
+The repository option improves development, code browsing and collaboration
+without requiring Crucible to host another copy. Exact commits identify what was
+referenced; they do not guarantee continuing external availability. The beta
+deliberately accepts that durability tradeoff. Do not restore mandatory mirroring
+without revisiting this decision.
