@@ -4022,9 +4022,13 @@ dialog.assumption-reader { width: min(760px, calc(100% - 40px)); padding: 0; bor
   vertical-align: -2px;
 }
 
-.proposal-guidelines-content { max-width: 760px; padding: 18px 0 8px; }
-.proposal-guidelines-content ul { padding-left: 22px; margin: 14px 0 18px; }
-.proposal-guidelines-content li + li { margin-top: 10px; }
+.proposal-entry-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; max-width: 840px; margin: 24px 0 18px; }
+.proposal-entry-option { padding: 18px 20px; border: 1px solid var(--line); border-radius: 6px; }
+.proposal-entry-option > .text-button { font-size: 15px; padding: 0; line-height: 1.5; }
+.proposal-entry-option p { margin: 9px 0 0; color: var(--muted); font-size: 14px; line-height: 1.55; }
+.proposal-start-note { font-size: 14px; color: var(--muted); }
+.proposal-start-note > .text-button { white-space: nowrap; }
+@media (max-width: 600px) { .proposal-entry-options { grid-template-columns: 1fr; gap: 10px; } }
 
 .security-model-details + .security-model-details { margin-top: 22px; }
 .security-model-details h3 { font-size: 15px; margin-bottom: 8px; }

@@ -18,6 +18,11 @@ and active-only agent connections with optional paginated history. Deleted note
 sources cannot be reviewed or treated as actionable implementation work.
 The selected Regions map study is integrated with current release identities,
 lazy research-note bodies and retained navigation. These changes are not deployed.
+The proposal entry now has a brief introduction, Read the proposal guide and
+Work with an agent. Proposal advice revision 10 adds a readable companion while
+preserving the full requirements and older exact revisions. Only this updated
+guide is restored to discovery. A disposable preview runs on 127.0.0.1:8029;
+it has demo accounts and only the portable DH challenge catalogue. PR #67 is draft.
 
 See beta-workflow-audit-20261202.txt for current validation and the live workflow
 evidence. The approved participant CLI connection is private, outside Git. A real

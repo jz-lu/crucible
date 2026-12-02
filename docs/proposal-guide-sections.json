@@ -1,0 +1,32 @@
+[
+  {
+    "id": "getting-started",
+    "title": "What you are proposing",
+    "body": "A scheme proposal asks Crucible to include a new key encapsulation mechanism (KEM), or a useful change to an existing one. A KEM lets two parties establish a shared secret using a public key and a ciphertext. Explain what your proposal adds over the closest existing construction and which use you want reviewed: a scheme on the map, a change to its presentation, or a playable numerical challenge.\n\nYour research lives in a note. A proposal sends an exact saved revision of that note, including its scheme specification, to human reviewers. You can start with an incomplete idea and state what remains unknown; submission is the beginning of review."
+  },
+  {
+    "id": "preparing-the-note",
+    "title": "What the note should explain",
+    "body": "Describe the construction precisely enough for someone else to implement and investigate it: setup, key generation, encapsulation and decapsulation; how randomness is sampled; the formats of keys and ciphertexts; and what happens on invalid inputs. Identify the configurations you propose and why their tradeoffs are useful.\n\nState the correctness and security claims separately. Name their assumptions, parameter ranges, supporting arguments and open questions. Read the primary sources and give precise citations. A numerical security estimate is not required for an early proposal.\n\nFor an admitted playable configuration, the correctness claim must be perfect agreement or an honest decapsulation failure probability of at most 2⁻¹²⁸. The claim may depend on explicitly stated conjectures or a heuristic model, but its argument and conditions must be reviewable. Experiments alone cannot establish such a small failure probability. Unknown correctness is acceptable in a draft; it is not an admission guarantee."
+  },
+  {
+    "id": "working-with-an-agent",
+    "title": "An agent can help",
+    "body": "Use “Work with an agent” on the proposal page for a prompt containing the current guide and workflow. An agent can help read sources, refine the idea, prepare the note and structured specification, and check that the submission has the expected format. You can also write the note yourself or upload a prepared specification.\n\nFor private account access, approve the agent connection in your browser. Review its work before asking it to submit. The agent should preserve uncertainty and ask for missing information. A format check confirms that the specification can be read by the system; it does not verify the mathematics or approve the scheme."
+  },
+  {
+    "id": "review-and-revision",
+    "title": "What happens after submission",
+    "body": "Submitting creates a private proposal note and sends its saved revision for human scheme review. It is visible to you and the configured reviewers. You do not need to publish the note first. Keep the returned note and proposal links so you can find the source, feedback and status.\n\nA reviewer can request changes. Edit the source note, save a new revision and submit that revision for another review. Earlier submissions and decisions remain tied to the versions they assessed; approval does not silently transfer to changed content. If you no longer support a proposal, retract the request and explain why.\n\nPublishing a note is a separate request to make the exact revision readable by eligible participants. Its automatic content screen and any moderation review concern suitability for publication; they do not replace human assessment of a scheme's correctness or security."
+  },
+  {
+    "id": "becoming-a-challenge",
+    "title": "From a proposal to a live challenge",
+    "body": "A map entry and a playable challenge need different evidence. A playable challenge also needs an identified implementation, a reviewed set of configurations, correctness coverage, and reproducible resource measurements under Crucible's reference policy. Choose natural parameter settings and useful cost–security tradeoffs; do not weaken the construction or invent settings just to fill out stages.\n\nA review decision records what was assessed and what remains open. Maintainers must then integrate and activate the approved change through the repository and release process. Submitting a proposal, passing a format check, or receiving a recommendation does not automatically deploy code or award points. An unrecovered challenge is not evidence that the construction is secure."
+  },
+  {
+    "id": "detailed-requirements",
+    "title": "The detailed requirements",
+    "body": "This is the readable introduction to the versioned proposal guide. Open “Research details” on this note for the complete guide, including specification fields, configuration selection, evidence, review scope and other kinds of proposals. The CLI also saves the guide, template and schema in an agent's workspace.\n\nThis note explains the procedure; it is not a scientific assessment of a proposed scheme."
+  }
+]

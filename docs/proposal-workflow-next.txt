@@ -1,19 +1,20 @@
 PROPOSALS — IMPLEMENTED BEHAVIOR AND NEXT WORK
 1 December 2026
 
-Candidate entry design — user suggestion, 2 December
-----------------------------------------------------
-Propose a scheme should first show a brief explanation of what proposing entails,
-then suggest two paths: read the human-readable guide note, or work with an agent.
-It should not navigate directly into the long note. The guide should explain the
-purpose, useful distinctness, information and evidence needed, how submission,
-review and revision work, and the separate step of making a construction live.
-The agent action should supply the current workflow and exact source links.
-Keep the prepared-proposal submission tools reachable from this introduction.
-Use the note's readable explanation and durable revision structure; do not create
-another independently maintained policy copy. The audit should establish which
-steps need explanation before implementing this suggested redesign. This is a
-candidate direction, not authorization to replace the whole entry flow yet.
+Implemented entry design — user suggestion, 2 December
+-----------------------------------------------------
+Propose a scheme first shows a brief explanation, then two paths: read the
+human-readable proposal guide note, or work with an agent. It does not redirect
+into the long note. The existing Write a proposal note and specification-upload
+tools remain reachable. Agent prompts retain the current workflow and source URLs.
+The guide has a readable companion explaining the purpose, useful distinctness,
+evidence, submission, review, revision and the separate step of making a scheme
+live. The complete existing requirements remain in Research details, backed by
+their exact source snapshot. This is an explanation of current policy, not a
+new admission rule. Only the updated proposal-advice note is restored to discovery;
+the other retired guides and illustrative research remain archived.
+Use scripts/build_display_notes.py --guide-only to update procedural guidance
+without rebuilding or changing any registered scheme's evidence.
 
 Purpose
 -------

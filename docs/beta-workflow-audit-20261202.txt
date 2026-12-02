@@ -28,6 +28,9 @@ Implemented locally
   qualifications remain. Pages without a guide have a faded, disabled help control.
 - Agent settings load only active connections by default, 20 per page. Disconnected
   and expired metadata is opt-in and paginated; revocation semantics are unchanged.
+- Propose a scheme opens a brief introduction with guide-note and agent choices.
+  The guide's readable companion explains the current process; its full requirements
+  and historical revisions remain intact. Prepared submission tools remain available.
 - Regions uses the existing catalogue and actual registered challenge versions,
   persistent challenge names, category expansion, stable search geometry and optional
   comparison lines. Opening a map does not download research-note bodies. Warm map
@@ -49,7 +52,13 @@ Validation so far
 - The exact source-overlay release contract passed after updating only reviewed
   source hashes. Baseline runtime inventory and native/dependency pins are unchanged.
 - Added PostgreSQL 17 deletion/history and competing deletion/review cases to the
-  required existing metadata job. Local SQLite checks do not establish PG races.
+  required existing metadata job; that job passed in PR #67 at c350263.
+  Local SQLite checks do not establish PG races.
+- The proposal introduction/guide paths passed at 1440px and 390px; both layouts
+  and the readable guide were inspected. Seven guide-generation/provenance checks
+  and 42 proposal frontend checks passed. Nine weekly-opportunity browser checks
+  passed after updating an obsolete tooltip-copy assertion found by PR CI.
+  Guidance-only regeneration preserves all earlier revisions and release evidence.
 - Exact candidate CI and native release-image checks are still required.
 
 Live participant evidence
@@ -89,11 +98,23 @@ not an unconditional executable certificate. The intake must keep that distincti
 exclude unsupported configurations from an approval claim, and test returned
 feedback/revision without granting an agent scientific-review authority.
 The upstream source checkout is pinned at f7f39e4db2f3e22a21e1dd635e0601caae2b4510.
-The actual live template/schema/guide are saved privately; no proposal is submitted
-or activated merely by creating that workspace.
+The actual live template/schema/guide are saved privately. The Saber/FireSaber
+intake passed live format validation and was submitted privately as proposal
+6ff183bd-9924-4ac0-b352-9d9d155c44ed, revision 1, content SHA-256
+0da31a7541af69ef816a6d532e0ddadc78017af4cf1dd50b2e1ea9d71307d933.
+It explicitly leaves correctness unknown pending assessment of the published
+model and argument. No native conformance, independent scientific approval or
+activation is claimed. Format validation and intake do not grant those statuses.
+
+The companion repository is private. Website beta membership alone does not grant
+GitHub access; participation through downloaded CLI source bundles still works.
+The isolated ea45f8c checkout passed 152 executed unit cases (two Linux RSS cases
+are skipped on this Mac), its research audit and 15-release/445-configuration
+catalogue validation. RSA v5 remains a research candidate there; its current
+research pointer is intentionally still v4 pending the appropriate decision.
 
 Remaining work
-Finish repository validation and the genuine proposal artifact, exercise exact
-submission/revision and human review in a disposable rehearsal, verify production
+Finish repository integration and post-round attack replay, exercise exact
+proposal revision and human review in a disposable rehearsal, verify production
 schema/permission parity via CI, then prepare the finalized release. Keep unfinished
 scientific candidates separate from the website fixes. Record new findings here.

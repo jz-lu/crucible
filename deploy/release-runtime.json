@@ -852,8 +852,9 @@
     "crucible/config.py": "67f3d03e0dcbe957034674f913f58d5784047c858fb33060e1b2720ea542f6b8",
     "crucible/data/approved_beta_releases.json": "d82d6edcea16eabd127f00f7ed967e477f2c1596597eedb7cdaeeef952dedb83",
     "crucible/data/display_evidence/1810c55c7d211c5cc364341589a5375903ee7de41f4d990d76326eac1ab19af7.json": "1810c55c7d211c5cc364341589a5375903ee7de41f4d990d76326eac1ab19af7",
+    "crucible/data/display_evidence/5b1380606320755bbeb23577c7d3da58651b507d6668dfd489ec0decaf197736.json": "5b1380606320755bbeb23577c7d3da58651b507d6668dfd489ec0decaf197736",
     "crucible/data/display_evidence/5c3fe87412f7908761f3db856dfa9299857901199f9c57c5a33269ca65b77389.json": "5c3fe87412f7908761f3db856dfa9299857901199f9c57c5a33269ca65b77389",
-    "crucible/data/display_note_bindings.json": "d21ad3249fbc75978b0df7c44946fff4684ecd1daee6c5f6b3666bd92caf6de4",
+    "crucible/data/display_note_bindings.json": "5cdd56997d06023436242ed2e5c16c88b0a761dd70607775faf1d11b8c9b5f1d",
     "crucible/data/quantum_attack_curves.json": "8da903dd009533b6300012b6a4e8a13d434b10ad197414ef21da44e1f4b3a714",
     "crucible/data/ram_attack_curves.json": "131ce70302e1b49ab26a238960ed4b88e3cf392693fa73c52eba79ccd5cd2207",
     "crucible/data/reference_resources/35675cc05d0af204305a4b634e13772edd1f118eb796bb94e68a9189cdeac94e.zip": "35675cc05d0af204305a4b634e13772edd1f118eb796bb94e68a9189cdeac94e",
@@ -917,7 +918,7 @@
     "scripts/beta_access.py": "3f52a5d897ed879bacf1cccb143fb5965897e83bd305fc315899a19cd271343d",
     "scripts/beta_preflight.py": "8511519397e79bbfc0e179b77a670507a19c4a558c46a75cd4de80880ed404d3",
     "scripts/beta_transfer.py": "fc4a208bb85d4f36fb191e39643863c07ff980decb730ef3b1e1c64b8e3cb735",
-    "scripts/build_display_notes.py": "9591ad7139accb0ff027b1f11f6239cec98842f377616ef46580e7a53b6cbf84",
+    "scripts/build_display_notes.py": "b4423390a1996e24cf00a9687d89270ad91c89bc83946ab7e8683cf320620918",
     "scripts/build_quantum_curves.py": "49939d46679c16dfbfb39353a0587febb2ee2acedfc8af57961a0153106c3a89",
     "scripts/build_ram_attack_notes.py": "86890c524f7ead22ba0df44e09e8cdf8a0e63d6863472624571e8ddd132a1e54",
     "scripts/build_rsa_nfs_curves.py": "e3e45e2f12e3cfe693d4e2489e8808d650e8ce311f18fd2370e50bb504eec0c5",
@@ -982,8 +983,8 @@
     "scripts/solve_rsa_frontier.py": "9b1869b795c955cfd4ebd9239cd87dffc8442efc178320c02dfc2a358fddf8ed",
     "scripts/verify_tii254_key.py": "09d2230fd5c44a33935ef4d4d2e6698df35f53074b84f7e3817d76346baaa98f",
     "web/app.js": "ad7d3a83334e0b5f29080e9b6f5411044665bc6f37e649e8d26d345e47751027",
-    "web/index.html": "7514424d1956e036ee328949c0d3977d2bc3954218945591cb7f8954b3af3b32",
-    "web/styles.css": "52d0c419fc57e7b036bee75faa92c401f6d98ca5ebb953d91970d40613b66ce9",
-    "web/notebook/notebook.js": "307c34498451a4b5a85570758a5ddac03c60b78b2d140a5b35bc0edac2dd3b87"
+    "web/index.html": "74dc803a72ab171c52c18030f0c422410d2e673b2e47bdaa25a70e982c696dda",
+    "web/notebook/notebook.js": "307c34498451a4b5a85570758a5ddac03c60b78b2d140a5b35bc0edac2dd3b87",
+    "web/styles.css": "45cd86b2a0a69b9b3a2b87a2c909b11eb64c1c1bb99c95afd4624eed460e14b8"
   }
 }

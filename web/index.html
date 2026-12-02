@@ -859,30 +859,22 @@
         <div class="catalogue-heading">
           <div>
             <h1 id="proposal-title">Scheme review</h1>
-            <p id="proposal-context">Proposals are research notes with a scheme specification. Submit a saved revision for scheme review.</p>
+            <p id="proposal-context">Propose a new key encapsulation scheme, or a useful change to an existing one. Describe how it works, support its claims, and submit a saved note for human review.</p>
           </div>
         </div>
         <div id="proposal-draft">
-          <p><a class="text-button" href="#notebook?compose=proposal">Write a proposal note →</a></p>
           <p id="proposal-revision-context" class="proposal-status" hidden></p>
-          <div class="agent-handoff-action">
-            <button id="proposal-use-agent" class="button button-primary" type="button" aria-controls="proposal-agent-instructions" aria-expanded="false">Use with an agent <span aria-hidden="true">→</span></button>
-            <p class="field-hint">Agent submissions create a private proposal note and submit that revision for human review.</p>
-          </div>
-          <details class="manual-tools proposal-guidelines">
-            <summary>Proposal guidelines</summary>
-            <div class="proposal-guidelines-content">
-              <p>Start with a precise construction and the claims someone else could investigate.</p>
-              <ul>
-                <li><strong>Specify the algorithms.</strong> Include sampling distributions, encodings, invalid inputs and any shared setup.</li>
-                <li><strong>Separate claims from assumptions.</strong> State the security game, supporting arguments and open questions. New mathematical directions are welcome; a numerical security estimate is not required.</li>
-                <li><strong>Claim honest agreement.</strong> Decapsulation should fail with probability at most 2⁻¹²⁸. Name any models or conjectures the claim depends on; tests alone cannot establish this bound.</li>
-                <li><strong>Choose useful configurations.</strong> Explain the cost–security tradeoffs, correctness coverage and evidence for the endpoint. Stages follow natural parameter choices.</li>
-                <li><strong>Make it reviewable.</strong> Give precise sources and reproducible evidence. Human review and implementation checks precede a live challenge.</li>
-              </ul>
-              <a class="text-button" href="/api/protocol/proposal-guide" target="_blank" rel="noopener">Full guide for people and agents ↗</a>
+          <div class="proposal-entry-options">
+            <div class="proposal-entry-option">
+              <a id="proposal-read-guide" class="text-button" href="#notebook?note=curated%3Aproposal-advice">Read the proposal guide <span aria-hidden="true">→</span></a>
+              <p>What to include, how review works, and what it takes to become a live challenge.</p>
             </div>
-          </details>
+            <div class="proposal-entry-option">
+              <button id="proposal-use-agent" class="text-button" type="button" aria-controls="proposal-agent-instructions" aria-expanded="false">Work with an agent</button>
+              <p>Get help developing the idea, preparing the note, and checking the specification.</p>
+            </div>
+          </div>
+          <p class="proposal-start-note">Already have a proposal in mind? <a class="text-button" href="#notebook?compose=proposal">Write a proposal note →</a></p>
           <details id="proposal-manual-tools" class="manual-tools">
             <summary>Manual tools</summary>
             <div class="proposal-import">
