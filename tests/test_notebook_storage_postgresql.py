@@ -10,6 +10,7 @@ from crucible import notebook
 from test_notebook import Actor, content, create, publication_body
 from test_publication_screening_postgresql import pg_screened
 from test_researcher_profiles_postgresql import postgres
+from published_note_fixtures import publish_fixture
 
 
 @pytest.mark.parametrize('kind', ['scheme', 'research'])
@@ -26,7 +27,7 @@ def test_pg_source_deletion_competes_safely_with_a_new_review(pg_screened, kind)
     from test_protocol_proposals import review_body
     from test_research_reviews import submit as research_submit, decision
     s = pg_screened
-    note = create(s.owner, scheme_content() if kind == 'scheme' else content())
+    note = publish_fixture(s.owner, create(s.owner, scheme_content() if kind == 'scheme' else content()))
     if kind == 'scheme':
         response = scheme_submit(s.owner, note, publication_body(note,
             screening_consent=True, screening_policy_id=s.policy.id))
@@ -44,8 +45,12 @@ def test_pg_source_deletion_competes_safely_with_a_new_review(pg_screened, kind)
             return action(actor).status_code
         finally:
             actor.client.close()
+    def retract_and_delete(actor):
+        result = actor.post('/api/notebook/notes/' + note['id'] + '/publication-retractions', publication_body(note))
+        assert result.status_code == 200, result.text
+        return delete(actor, note)
     with ThreadPoolExecutor(max_workers=2) as executor:
-        removing = executor.submit(operation, s.owner.identifier, lambda actor: delete(actor, note))
+        removing = executor.submit(operation, s.owner.identifier, retract_and_delete)
         reviewing = executor.submit(operation, s.reviewer.identifier, lambda actor: actor.post(path, payload))
         assert removing.result(timeout=20) == 200
         assert reviewing.result(timeout=20) in (200, 409)

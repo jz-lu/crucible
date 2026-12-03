@@ -1,8 +1,8 @@
 """Published preconditions for tests of review (not screening) behavior.
 
-Publication/consent itself is exercised end to end in the screening and MVP
-suites. These fixtures use the real publication-request route, then seed an
-independent human approval so review tests need no additional reviewer account.
+These fixtures use the real publication-request route. Portable manual fixtures
+seed an independent human approval; automatic fixtures run the real worker with
+a synthetic provider, including its consent and immutable receipt checks.
 """
 from uuid import uuid4
 
@@ -17,7 +17,6 @@ def publish_fixture(actor, note):
     if note['id'].startswith('curated:'):
         return note
     app = actor.client.app
-    assert app.state.settings.publication_screening_mode == "disabled"
     with app.state.db.transaction() as session:
         existing = session.scalar(select(notebook.NotebookPublication.id).join(
             notebook.NotebookRevision, notebook.NotebookRevision.id == notebook.NotebookPublication.revision_id
@@ -26,8 +25,20 @@ def publish_fixture(actor, note):
                 notebook.publication_screening.approved_clause()))
     if existing:
         return note
-    response = actor.post('/api/notebook/notes/' + note['id'] + '/publication-requests', publication_body(note))
+    mode = app.state.settings.publication_screening_mode
+    assert mode in {'disabled', 'automatic'}
+    payload = publication_body(note)
+    if mode == 'automatic':
+        from crucible import publication_screening_worker as worker
+        payload.update(screening_consent=True, screening_policy_id=worker.policy_for(app.state.settings).id)
+    response = actor.post('/api/notebook/notes/' + note['id'] + '/publication-requests', payload)
     assert response.status_code == 200, response.text
+    if mode == 'automatic':
+        from test_publication_screening_integration import SyntheticProvider
+        worker.run_once(app.state.db, app.state.settings, SyntheticProvider(), clock=app.state.clock)
+        result = actor.client.get('/api/notebook/notes/' + note['id']).json()['note']
+        assert next(row for row in result['revisions'] if row['revision'] == note['revision'])['publication_status'] == 'approved'
+        return result
     with app.state.db.transaction(write=True) as session:
         publication = session.scalar(select(notebook.NotebookPublication).join(
             notebook.NotebookRevision, notebook.NotebookRevision.id == notebook.NotebookPublication.revision_id

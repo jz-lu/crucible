@@ -4,6 +4,7 @@ for (const width of [1440, 390]) test(`proposal review preserves reader navigati
   await page.setViewportSize({width, height:1000}); await signIn(page, 'alice');
   const note = await page.evaluate(async () => (await api('/api/notebook/notes', {
     idempotency_key:crypto.randomUUID(), content:{title:'Synthetic review navigation fixture',
+      claim:'Exercise the proposal review workflow.', conditions:'Disposable browser fixture; no scientific claim.',
       body:'## Proposed change\nA disposable workflow check.\n\n## Evidence\nNo scientific claim is made.',
       tags:['ai-written'], extensions:{note_type:'proposal', proposal_kind:'general_proposal'}}})).note);
   await page.evaluate(async note => api('/api/notebook/notes/' + note.id + '/publication-requests', {
