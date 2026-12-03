@@ -71,7 +71,7 @@ test('Leaderboard retains points help outside the account menu',async({page})=>{
  await page.getByRole('button',{name:'How points work',exact:true}).click();
  await expect(page.locator('#points-help-dialog')).toBeVisible();await page.getByRole('button',{name:'Close points explanation'}).click();
  await page.locator('#account-handle').hover();await expect(page.locator('#account-points-popover')).toHaveCount(0);await expect(page.locator('#account-menu-panel')).toBeVisible();
- await page.locator('.account-profile-icon').hover();await expect(page.locator('#account-menu-panel > button')).toHaveText(['My activity','Sign out']);
+ await page.locator('.account-profile-icon').hover();await expect(page.locator('#account-menu-panel > button')).toHaveText(['My activity','My account','Sign out']);
 });
 
 for(const width of [1440,390])test('ordinary navigation works on its first click during a guide at '+width+'px',async({page})=>{
@@ -88,10 +88,10 @@ test('Home connects an agent and proposals open the note composer',async({page,c
  await root.getByRole('button',{name:'Copy prompt',exact:true}).click();await expect(root.getByRole('button',{name:'Copied',exact:true})).toBeVisible();
  expect(await page.evaluate(()=>navigator.clipboard.readText())).toContain('/api/agent/client');await root.getByRole('button',{name:'Close agent prompt'}).click();
  await navigationAction(page,'#nav-challenge');await page.locator('#propose-scheme-button').click();
- await page.locator('#proposal-draft a[href="#notebook?compose=proposal"]').click();
- await expect(page.locator('#notebook-workspace dialog[data-nb="dialog"]')).toBeVisible();
- await expect(page.locator('#notebook-workspace dialog[data-nb=dialog]')).toHaveAttribute('aria-label','New proposal note');
- await expect(page.locator('#notebook-workspace .nb-specification')).toBeVisible();
+ await page.locator('#proposal-write-note').click();
+ await expect(page.locator('#proposal-note-editor dialog[data-nb="dialog"]')).toBeVisible();
+ await expect(page.locator('#proposal-note-editor dialog[data-nb=dialog]')).toHaveAttribute('aria-label','New proposal note');
+ await expect(page.locator('#proposal-note-editor .nb-specification')).toBeVisible();
 });
 
 test('shared agent copy falls back honestly and ignores a retired prompt',async({page})=>{

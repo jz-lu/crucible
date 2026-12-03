@@ -42,7 +42,7 @@ for(const width of [1440,390,320])test(`new proposal Publish saves before reques
   await page.setViewportSize({width,height:1000});await useDataSaver(page);
   await page.goto('/#propose');await signIn(page,width===1440?'formsdesktop':'formsmobile',{navigate:false});
   await page.locator('#proposal-write-note').click();
-  const dialog=page.locator('#notebook-workspace dialog[data-nb="dialog"]');
+  const dialog=page.locator('#proposal-note-editor dialog[data-nb="dialog"]');
   await expect(dialog).toHaveAttribute('aria-label','New proposal note');
   const title='Proposal Publish action '+width;
   await dialog.locator('[name="title"]').fill(title);
@@ -62,5 +62,9 @@ for(const width of [1440,390,320])test(`new proposal Publish saves before reques
   await expect(dialog.getByRole('button',{name:'Send publish request',exact:true})).toBeVisible();
   expect(writes).toEqual(['/api/notebook/notes']);
   await page.screenshot({path:testInfo.outputPath('publish-confirmation.png'),fullPage:true});
-  await page.keyboard.press('Escape');
+  await dialog.getByRole('button',{name:'Send publish request',exact:true}).click();await expect(dialog).toBeHidden();
+  await expect(page).toHaveURL(/#propose$/);
+  const saved=page.locator('#proposal-list .proposal-list-entry').filter({hasText:title});
+  await expect(saved).toBeVisible();await expect(saved).toContainText(/Publish request pending|Published/);
+  await page.reload();await expect(page.locator('#proposal-list')).toContainText(title);
 });

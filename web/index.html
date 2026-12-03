@@ -124,6 +124,7 @@
             </div>
             <div id="account-menu-panel" class="account-menu-panel" hidden>
               <button id="history-button" class="nav-button" type="button" hidden>My activity</button>
+              <button id="account-button" class="nav-button" type="button" hidden>My account</button>
               <button id="logout-button" class="text-button" type="button" hidden>Sign out</button>
             </div>
           </div>
@@ -201,15 +202,15 @@
         <div class="pending-page-preview catalogue-weekly catalogue-weekly-pending" data-pending-layout="catalogue-weekly" aria-hidden="true"></div>
         <div class="pending-page-preview kem-table-wrap catalogue-preview loading-preview" data-pending-layout="catalogue" aria-hidden="true">
           <table class="kem-table">
-            <thead><tr><th>KEM</th><th class="recovery-heading"><span class="recovery-heading-label"><span>Largest recovery</span></span></th><th>Recovered by</th><th>Participants</th></tr></thead>
+            <thead><tr><th>KEM</th><th>Proposed by</th><th class="recovery-heading"><span class="recovery-heading-label"><span>Largest recovery</span></span></th><th>Recovered by</th><th>Participants</th></tr></thead>
             <tbody>
-              <tr class="kem-group-row"><th colspan="4"><span class="catalogue-placeholder catalogue-group-placeholder"></span></th></tr>
-              <tr><td><span class="catalogue-placeholder"></span></td><td data-label="Largest recovery"><span class="catalogue-placeholder"></span></td><td data-label="Recovered by"><span class="catalogue-placeholder"></span></td><td data-label="Participants"><span class="catalogue-placeholder"></span></td></tr>
-              <tr><td><span class="catalogue-placeholder"></span></td><td data-label="Largest recovery"><span class="catalogue-placeholder"></span></td><td data-label="Recovered by"><span class="catalogue-placeholder"></span></td><td data-label="Participants"><span class="catalogue-placeholder"></span></td></tr>
-              <tr><td><span class="catalogue-placeholder"></span></td><td data-label="Largest recovery"><span class="catalogue-placeholder"></span></td><td data-label="Recovered by"><span class="catalogue-placeholder"></span></td><td data-label="Participants"><span class="catalogue-placeholder"></span></td></tr>
-              <tr><td><span class="catalogue-placeholder"></span></td><td data-label="Largest recovery"><span class="catalogue-placeholder"></span></td><td data-label="Recovered by"><span class="catalogue-placeholder"></span></td><td data-label="Participants"><span class="catalogue-placeholder"></span></td></tr>
-              <tr><td><span class="catalogue-placeholder"></span></td><td data-label="Largest recovery"><span class="catalogue-placeholder"></span></td><td data-label="Recovered by"><span class="catalogue-placeholder"></span></td><td data-label="Participants"><span class="catalogue-placeholder"></span></td></tr>
-              <tr><td><span class="catalogue-placeholder"></span></td><td data-label="Largest recovery"><span class="catalogue-placeholder"></span></td><td data-label="Recovered by"><span class="catalogue-placeholder"></span></td><td data-label="Participants"><span class="catalogue-placeholder"></span></td></tr>
+              <tr class="kem-group-row"><th colspan="5"><span class="catalogue-placeholder catalogue-group-placeholder"></span></th></tr>
+              <tr><td><span class="catalogue-placeholder"></span></td><td data-label="Proposed by"><span class="catalogue-placeholder"></span></td><td data-label="Largest recovery"><span class="catalogue-placeholder"></span></td><td data-label="Recovered by"><span class="catalogue-placeholder"></span></td><td data-label="Participants"><span class="catalogue-placeholder"></span></td></tr>
+              <tr><td><span class="catalogue-placeholder"></span></td><td data-label="Proposed by"><span class="catalogue-placeholder"></span></td><td data-label="Largest recovery"><span class="catalogue-placeholder"></span></td><td data-label="Recovered by"><span class="catalogue-placeholder"></span></td><td data-label="Participants"><span class="catalogue-placeholder"></span></td></tr>
+              <tr><td><span class="catalogue-placeholder"></span></td><td data-label="Proposed by"><span class="catalogue-placeholder"></span></td><td data-label="Largest recovery"><span class="catalogue-placeholder"></span></td><td data-label="Recovered by"><span class="catalogue-placeholder"></span></td><td data-label="Participants"><span class="catalogue-placeholder"></span></td></tr>
+              <tr><td><span class="catalogue-placeholder"></span></td><td data-label="Proposed by"><span class="catalogue-placeholder"></span></td><td data-label="Largest recovery"><span class="catalogue-placeholder"></span></td><td data-label="Recovered by"><span class="catalogue-placeholder"></span></td><td data-label="Participants"><span class="catalogue-placeholder"></span></td></tr>
+              <tr><td><span class="catalogue-placeholder"></span></td><td data-label="Proposed by"><span class="catalogue-placeholder"></span></td><td data-label="Largest recovery"><span class="catalogue-placeholder"></span></td><td data-label="Recovered by"><span class="catalogue-placeholder"></span></td><td data-label="Participants"><span class="catalogue-placeholder"></span></td></tr>
+              <tr><td><span class="catalogue-placeholder"></span></td><td data-label="Proposed by"><span class="catalogue-placeholder"></span></td><td data-label="Largest recovery"><span class="catalogue-placeholder"></span></td><td data-label="Recovered by"><span class="catalogue-placeholder"></span></td><td data-label="Participants"><span class="catalogue-placeholder"></span></td></tr>
             </tbody>
           </table>
         </div>
@@ -375,11 +376,12 @@
           <button id="refresh-activity" class="text-button" type="button">Refresh <span aria-hidden="true">↻</span></button>
         </div>
         <nav class="activity-tabs" aria-label="Activity categories">
-          <button id="activity-tab-schemes" type="button" class="text-button" aria-pressed="true" aria-controls="activity-schemes-section">Schemes</button>
+          <button id="activity-tab-schemes" type="button" class="text-button" aria-pressed="true" aria-controls="activity-schemes-section activity-proposals-section">Schemes</button>
           <button id="activity-tab-bounties" type="button" class="text-button" aria-pressed="false" aria-controls="activity-bounties-section">Bounties</button>
           <button id="activity-tab-notes" type="button" class="text-button" aria-pressed="false" aria-controls="activity-notes-section">Notes</button>
         </nav>
         <section id="activity-schemes-section" class="activity-section" aria-labelledby="activity-tab-schemes">
+          <h2 class="activity-section-title">Challenge attempts</h2>
           <div id="history-content" class="activity-list" aria-live="polite"></div>
         </section>
         <section id="activity-bounties-section" class="activity-section" aria-labelledby="activity-tab-bounties" hidden>
@@ -396,6 +398,16 @@
           <select id="activity-page-select" aria-label="Activity page"><option value="0">Page 1</option></select>
           <button id="activity-next" class="text-button" type="button" disabled>Next →</button>
         </nav>
+        <section id="activity-proposals-section" class="activity-section" aria-labelledby="activity-proposals-title" hidden>
+          <h2 id="activity-proposals-title" class="activity-section-title">Scheme proposals</h2>
+          <div id="activity-proposals" class="activity-list" aria-live="polite"></div>
+          <nav id="activity-proposals-pagination" class="activity-pagination" aria-label="Scheme proposal pages">
+            <button id="activity-proposals-previous" class="text-button" type="button" disabled>← Previous</button>
+            <label class="sr-only" for="activity-proposals-page-select">Scheme proposal page</label>
+            <select id="activity-proposals-page-select" aria-label="Scheme proposal page"><option value="0">Page 1</option></select>
+            <button id="activity-proposals-next" class="text-button" type="button" disabled>Next →</button>
+          </nav>
+        </section>
       </section>
       <section id="people-workspace" class="people-workspace" aria-labelledby="people-title" tabindex="-1" hidden>
         <div class="catalogue-heading leaderboard-heading">
@@ -519,7 +531,7 @@
             </div>
             <a id="overview-assumptions" class="overview-assumptions-link" href="#challenge">Assumptions &amp; open questions</a>
           </aside>
-          <details id="overview-resources" class="overview-disclosure">
+          <details id="overview-resources" class="overview-disclosure" open>
             <summary>Resource estimates <span>How much data needs to be shared, and the computation time required</span></summary>
             <p class="overview-disclosure-intro">Compare communication size and computation time against the attack work shown above. Select a level to inspect its costs.</p>
             <div id="overview-resource-charts" class="overview-resource-charts"></div>
@@ -565,7 +577,6 @@
             <p id="scheme-page-label" class="eyebrow scheme-page-label">Challenges</p>
             <h1 id="scheme-title"></h1>
             <p id="scheme-summary" hidden></p>
-            <p id="scheme-beta" class="beta-note" hidden></p>
           </div>
           <div class="scheme-heading-entry">
             <aside id="scheme-clock" class="round-clock challenge-clock" aria-label="Current challenge round reset" hidden>
@@ -579,6 +590,7 @@
           <div class="scheme-selection">
             <div class="scheme-controls">
               <div class="profile-field">
+                <button id="open-challenge-rules" class="button button-quiet challenge-rules-button" type="button" aria-haspopup="dialog" aria-controls="challenge-rules">Challenge rules</button>
                 <div class="profile-level-selection">
                   <div class="size-heading">
                     <span class="tier-label">
@@ -596,29 +608,29 @@
                     <input id="size-slider" type="range" min="0" max="1" step="1" value="0" aria-label="Browse challenge levels" disabled>
                     <output id="size-slider-value" for="size-slider" aria-hidden="true">—</output>
                   </div>
+                  <p id="profile-note" class="field-hint">Levels follow this scheme’s default progression through reviewed configurations.</p>
                   <details id="intermediate-configurations" class="manual-tools" hidden>
                     <summary id="intermediate-configurations-label">Intermediate configurations</summary>
                     <div id="intermediate-configuration-options" class="parameter-set-options manual-tools-content" role="group" aria-label="Choose an intermediate configuration"></div>
                   </details>
                 </div>
                 <div class="profile-level-details">
-                  <div id="tier-size-jump" class="size-jump">
+                  <div class="scheme-actions">
+                    <button id="advance-size" class="next-instance-button is-concealed" type="button" disabled aria-hidden="true">
+                      <span id="advance-size-label">Go to next unsolved level</span>
+                      <strong id="advance-size-value">—</strong>
+                      <span class="action-arrow" aria-hidden="true">→</span>
+                    </button>
+                  </div>
+                  <div id="tier-size-jump" class="size-jump" hidden>
                     <label for="profile-select">Jump to</label>
                     <input id="profile-select" type="number" step="1" inputmode="numeric" autocomplete="off" placeholder="Level" aria-describedby="profile-note profile-error" disabled>
                     <button id="jump-size" class="text-button" type="button" aria-label="Go to entered level" disabled>Go <span class="action-arrow" aria-hidden="true">→</span></button>
                   </div>
                   <p id="profile-error" class="size-error" role="alert" hidden></p>
-                  <p id="profile-note" class="field-hint">Levels follow this scheme’s default progression through reviewed configurations.</p>
                 </div>
               </div>
             </div>
-          </div>
-          <div class="scheme-actions">
-            <button id="advance-size" class="next-instance-button is-concealed" type="button" disabled aria-hidden="true">
-              <span id="advance-size-label">Go to next unsolved level</span>
-              <strong id="advance-size-value">—</strong>
-              <span class="action-arrow" aria-hidden="true">→</span>
-            </button>
           </div>
         </div>
         <div id="scheme-education-note" class="educational-note" hidden>
@@ -690,7 +702,7 @@
           <div id="challenge-active" hidden>
             <div class="challenge-top">
               <div>
-                <p class="eyebrow" id="challenge-round">
+                <p class="eyebrow" id="challenge-round" hidden>
                 </p>
                 <h3 id="challenge-started-title">Challenge started</h3>
                 <p class="challenge-task">Recover the full shared key.</p>
@@ -742,19 +754,6 @@
             <div id="challenge-result" class="notice" role="status" hidden>
             </div>
           </div>
-          <details id="challenge-rules" class="disclosure challenge-rules">
-            <summary>Challenge rules</summary>
-            <h3>The task</h3>
-            <p>Given a public key and ciphertext, recover the complete shared key. No candidate key or decapsulation oracle is supplied.</p>
-            <p id="protocol-key-requirement">Each account gets one private instance per profile per round, and one well-formed answer for that instance. Submit the complete shared key, a reusable method version, and a compute declaration.</p>
-            <h3>Timing and results</h3>
-            <p>Everyone shares the same hourly round. Your answer must reach the server before the round ends. Requesting an instance later does not extend the deadline.</p>
-            <p>A correct submission establishes that the key matches this instance and arrived within its round. Crucible records the submitted method and resources; it does not independently reproduce the method or verify the declared computation.</p>
-            <p id="protocol-size-caveat"></p>
-            <p id="protocol-record-rules"></p>
-            <p id="challenge-solver-download" hidden></p>
-            <p id="protocol-solver-note" class="field-hint" hidden>The example solver is provided for this deliberately weak teaching construction.</p>
-          </details>
         </section>
 
       </section>
@@ -868,13 +867,13 @@
               <h2 id="proposal-start-title">Prepare your proposal</h2>
               <p>See what to include, how review works, and what it takes to become a live challenge.</p>
             </div>
-            <button id="proposal-read-guide" class="button button-quiet" type="button" aria-haspopup="dialog" aria-controls="proposal-guide-dialog">Read the proposal guide <span aria-hidden="true">→</span></button>
+            <a id="proposal-read-guide" class="button button-quiet" href="#notebook?note=curated%3Aproposal-advice&amp;from=propose">Read the proposal guide <span aria-hidden="true">→</span></a>
           </section>
           <div class="proposal-entry-options">
             <section class="proposal-entry-option">
               <h2>Write your proposal</h2>
               <p>A saved note is the starting point for review. Explain your construction and the evidence behind its claims.</p>
-              <a id="proposal-write-note" class="button button-primary" href="#notebook?compose=proposal">Write a proposal note <span class="action-arrow" aria-hidden="true">→</span></a>
+              <button id="proposal-write-note" class="button button-primary" type="button">Write a proposal note <span class="action-arrow" aria-hidden="true">→</span></button>
             </section>
             <section class="proposal-entry-option">
               <h2>Develop it with an agent</h2>
@@ -919,8 +918,9 @@
             </div>
           </section>
         </div>
+        <div id="proposal-note-editor"></div>
         <section id="proposal-detail" class="proposal-detail" aria-label="Submitted specification" hidden>
-          <a id="proposal-detail-back" class="text-button" href="#notebook?compose=proposal">← New proposal note</a>
+          <a id="proposal-detail-back" class="text-button" href="#propose">← Propose a scheme</a>
           <div id="proposal-detail-content" aria-live="polite"></div>
           <div id="proposal-detail-actions" class="recovery-import-actions" hidden>
             <button id="proposal-revise-agent" class="button button-quiet agent-workflow-toggle" type="button" aria-controls="proposal-revise-agent-instructions" aria-expanded="false" hidden>Work with an agent</button>
@@ -1341,13 +1341,24 @@
         </div>
       </form>
     </dialog>
-    <dialog id="proposal-guide-dialog" class="proposal-guide-dialog" aria-labelledby="proposal-guide-title">
-      <div class="proposal-guide-heading">
-        <h2 id="proposal-guide-title">Proposal guide</h2>
-        <button class="icon-button" type="button" data-close aria-label="Close proposal guide">×</button>
+    <dialog id="challenge-rules" class="challenge-rules-dialog" aria-labelledby="challenge-rules-title">
+      <div class="challenge-rules-heading">
+        <h2 id="challenge-rules-title">Challenge rules</h2>
+        <button class="icon-button" type="button" data-close aria-label="Close challenge rules">×</button>
       </div>
-      <article id="proposal-guide-content" class="proposal-guide-content"></article>
-      <div class="proposal-guide-footer"><button id="proposal-guide-done" class="button button-primary" type="button">Back to proposal</button></div>
+      <div class="challenge-rules-content">
+        <h3>The task</h3>
+        <p>Given a public key and ciphertext, recover the complete shared key. No candidate key or decapsulation oracle is supplied.</p>
+        <p id="protocol-key-requirement">Each account gets one private instance per profile per round, and one well-formed answer for that instance. Submit the complete shared key, a reusable method version, and a compute declaration.</p>
+        <h3>Timing and results</h3>
+        <p>Everyone shares the same hourly round. Your answer must reach the server before the round ends. Requesting an instance later does not extend the deadline.</p>
+        <p>A correct submission establishes that the key matches this instance and arrived within its round. Crucible records the submitted method and resources; it does not independently reproduce the method or verify the declared computation.</p>
+        <p id="protocol-size-caveat"></p>
+        <p id="protocol-record-rules"></p>
+        <p id="challenge-solver-download" hidden></p>
+        <p id="protocol-solver-note" class="field-hint" hidden>The example solver is provided for this deliberately weak teaching construction.</p>
+      </div>
+      <div class="challenge-rules-footer"><button id="challenge-rules-done" class="button button-primary" type="button">Back to challenge</button></div>
     </dialog>
     <dialog id="points-help-dialog" class="points-help-dialog" aria-labelledby="points-help-title">
       <div class="points-help-header">

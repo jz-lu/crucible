@@ -113,6 +113,24 @@ for (const width of [1440, 390]) test(`bounty board, exact detail and proposal r
   await panel.getByRole('button',{name:'← Bounties',exact:true}).click();
   await panel.getByRole('button',{name:'Propose a bounty',exact:true}).click();
   await panel.getByLabel('The task',{exact:true}).fill('Unsaved local fixture');
+  const agent=panel.locator('[data-bounty-agent]');
+  await expect(agent.locator('summary')).toHaveText('Or work with an agent');
+  if(width===1440){
+    const heading=await panel.locator('.bty-composer-heading h1').boundingBox(),entry=await agent.boundingBox();
+    expect(entry.x).toBeGreaterThan(heading.x+heading.width);
+  }
+  await agent.locator('summary').click();
+  await expect(agent).toContainText('prepare and submit this bounty proposal directly');
+  await expect(agent.locator('pre')).toContainText('Unsaved local fixture');
+  await expect(agent.locator('pre')).toContainText('bounties:spend');
+  await expect(agent.locator('pre')).toContainText('bounty request --path');
+  await expect(agent.locator('pre')).toContainText('--confirm-allowance COST');
+  await page.context().grantPermissions(['clipboard-read','clipboard-write']);
+  await agent.getByRole('button',{name:'Copy prompt',exact:true}).click();
+  await expect(agent.getByRole('button',{name:'Copied',exact:true})).toBeVisible();
+  expect(await page.evaluate(()=>navigator.clipboard.readText())).toContain('Unsaved local fixture');
+  await page.screenshot({path:testInfo.outputPath('bounty-proposal-agent-'+width+'.png')});
+  await agent.getByRole('button',{name:'Close agent prompt'}).click();
   await navigationAction(page, '#nav-notebook'); await navigationAction(page, '#nav-bounties');
   await expect(panel.locator('.bty-question')).toBeVisible();
   await panel.getByRole('button',{name:'Propose a bounty',exact:true}).click();

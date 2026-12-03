@@ -30,40 +30,47 @@ async function login(app, handle) {
 let passed=0;
 async function test(name,run){await run();passed++;console.log('PASS '+name);}
 (async()=>{
-  await test('logging out of your profile then signing in as another account opens the new account profile',async()=>{
+  await test('logging out of your profile then signing in as another account opens Home and updates the account link',async()=>{
     const {app}=await fixture();
     assert.equal(app.$('#person-title').textContent,'alice');
     await app.sandbox.logout();
     assert.equal(app.$('#person-content').textContent,'');
     assert.equal(app.$('#person-workspace').hidden,true);
     await login(app,'bob');
-    assert.equal(app.location.hash,'#person/bob');
+    assert.equal(app.location.hash,'#home');
+    assert.equal(app.$('#person-workspace').hidden,true);
+    assert.equal(app.$('#account-handle').getAttribute('href'),'#person/bob');
+    await app.navigate('#person/bob');
     assert.equal(app.$('#person-title').textContent,'bob');
     assert.equal(app.$('#account-handle').getAttribute('aria-current'),'page');
     assert.equal(app.$('#edit-researcher-profile').hidden,false);
   });
-  await test('the own-profile destination survives the signed-out document reload',async()=>{
+  await test('a signed-out profile reload signs in to Home with the new account link',async()=>{
     const original=await fixture();await original.app.sandbox.logout();
     const {app}=await fixture({actor:null,hash:original.app.location.hash});
     assert.equal(app.$('#person-workspace').hidden,true);
     await login(app,'bob');
-    assert.equal(app.location.hash,'#person/bob');
-    assert.equal(app.$('#person-title').textContent,'bob');
+    assert.equal(app.location.hash,'#home');
+    assert.equal(app.$('#person-workspace').hidden,true);
+    assert.equal(app.$('#account-handle').getAttribute('href'),'#person/bob');
   });
-  await test('an explicitly visited other researcher stays selected across account switching',async()=>{
+  await test('signing in from another researcher opens Home and leaves explicit profile navigation available',async()=>{
     const {app}=await fixture({hash:'#person/carol'});
     await app.sandbox.logout();await login(app,'bob');
+    assert.equal(app.location.hash,'#home');
+    await app.navigate('#person/carol');
     assert.equal(app.location.hash,'#person/carol');
     assert.equal(app.$('#person-title').textContent,'carol');
     assert.equal(app.$('#edit-researcher-profile').hidden,true);
     assert.equal(app.$('#account-handle').getAttribute('href'),'#person/bob');
   });
-  await test('the self-profile alias also resolves on an authenticated reload and provider return',async()=>{
+  await test('the self-profile alias resolves on an authenticated reload while provider sign-in returns Home',async()=>{
     const {app}=await fixture({actor:'bob',hash:'#person'});
     assert.equal(app.location.hash,'#person/bob');
     await app.navigate('#about');await app.sandbox.finishAuthentication('#person');await flush();
-    assert.equal(app.location.hash,'#person/bob');
-    assert.equal(app.$('#person-title').textContent,'bob');
+    assert.equal(app.location.hash,'#home');
+    assert.equal(app.$('#person-workspace').hidden,true);
+    assert.equal(app.$('#account-handle').getAttribute('href'),'#person/bob');
   });
   await test('an anonymous self-profile alias on an open site has a valid home destination',async()=>{
     const app=await createApp({schemes:[],hash:'#person'});

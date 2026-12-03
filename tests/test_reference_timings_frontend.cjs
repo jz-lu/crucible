@@ -20,7 +20,10 @@ const fetches = app => app.requests.filter(r => r.url.pathname === '/api/protoco
       assert.ok(expected.length <= 2, 'at most two distinct measures per card');
       assert.equal(chart.querySelectorAll('.chart-point').length,0,'old profile metadata never fills missing measurements');
       assert.equal(card.querySelector('.reference-timing-caption'),null);
-      assert.equal(card.querySelectorAll('.overview-metric-options').filter(options=>!options.classList.contains('resource-size-options')).length,0,'retired timing buttons are not merely hidden');
+      const modelOptions = card.querySelectorAll('.overview-metric-options').filter(options=>!options.classList.contains('resource-size-options'));
+      assert.equal(modelOptions.length,1,'the only additional options select the shared attack model');
+      assert.equal(modelOptions[0].getAttribute('aria-label'),'Attack model for '+(id === 'computation' ? 'computation' : 'communication')+' chart');
+      assert.deepEqual(modelOptions[0].querySelectorAll('button').map(button=>button.dataset.overviewMetric),['ram','quantum'],'retired timing buttons are not merely hidden');
       assert.equal(chart.querySelector('select[aria-label="Report"]'),null);
       assert.equal(chart.querySelector('select[aria-label="Measurement profile"]'),null);
       assert.doesNotMatch(chart.textContent,/Earlier site reference|Local pilot|Reference implementation timings/);

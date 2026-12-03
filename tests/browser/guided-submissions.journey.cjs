@@ -12,7 +12,7 @@ async function startChallenge(page, actor, approach) {
     await page.goto('/#challenge/teaching-dh-kem/4?profile=dh-22&view=challenge');
     await page.locator('#issue-button').click();
     await expect(page.locator('#challenge-active')).toBeVisible();
-    await page.locator('#manual-tools > summary').click();
+    await expect(page.locator('#manual-tools')).toBeVisible();
     return;
   }
   await page.goto('/#challenge'); await expect(page.locator('.kem-name')).not.toHaveCount(0);
@@ -37,7 +37,7 @@ async function startContribution(page, kind, actor = 'alice') {
   if(kind==='note'||kind==='scheme')await page.locator('#participation-guide .button-primary').click();
 }
 async function writeNote(page, title) {
-  const dialog=page.locator('[data-nb="dialog"]'); await expect(dialog).toBeVisible();
+  const dialog=page.locator('[data-nb="dialog"]:visible'); await expect(dialog).toBeVisible();
   for(const [name,value] of [['title',title],['body','This synthetic note checks the real save and submission workflow. It establishes no mathematical result.']])
     await dialog.locator('[name="'+name+'"]').fill(value);
   await expect(page.locator('#live-guide-title')).toHaveText('Save your private draft.');
@@ -49,7 +49,7 @@ async function publishNote(page) {
   await expect(page.locator('#live-guide-title')).toHaveText('Submit your saved note.');
   await page.locator('#participation-guide .button-primary').click();
   await expect(page.locator('.nb-publication-request')).toBeVisible();
-  const dialog=page.locator('[data-nb="dialog"]');
+  const dialog=page.locator('[data-nb="dialog"]:visible');
   for(const box of await dialog.getByRole('checkbox').all()) if(await box.isVisible())await box.check();
   const sent=page.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).pathname.endsWith('/publication-requests'));
   await expect(page.locator('#participation-guide .button-primary')).toHaveText('Send publish request');
@@ -60,7 +60,7 @@ for(const width of [1440,390]) test('the manual tools record a verified recovery
   await startChallenge(page,width===1440?'queueauthor':'bob','manual');
   const download=page.waitForEvent('download'); await page.locator('#download-button').click();
   const candidate=recover(readFileSync(await(await download).path(),'utf8')); expect(candidate).toMatch(/^[a-f0-9]{64}$/);
-  await page.reload(); await page.locator('#manual-tools > summary').click();
+  await page.reload(); await expect(page.locator('#manual-tools')).toBeVisible();
   await page.locator('#open-submission').click(); await expect(page.locator('#submission-dialog')).toBeVisible();
   for(const [id,value] of [
     ['candidate',candidate], ['method-name','Synthetic public-input recovery '+width],
@@ -73,7 +73,7 @@ for(const width of [1440,390]) test('the manual tools record a verified recovery
   const balance=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/me/points');
   await page.locator('#submit-answer').click(); const response=await submitted,body=await response.json();
   expect(response.status()).toBe(200); expect(body.submission.status).toBe('correct'); expect(JSON.stringify(body)).not.toContain(candidate);
-  await expect(page.locator('#challenge-status')).toHaveText('Recovered');
+  await expect(page).toHaveURL(/view=leaderboard$/);await expect(page.locator('#panel-leaderboard')).toBeVisible();
   const scoreResponse=await balance; expect(scoreResponse.ok()).toBe(true);
   const score=(await scoreResponse.json()).account_points;
   await expect(page.locator('#account-points-value')).toHaveText(score.points.toLocaleString('en-US'));
@@ -100,7 +100,7 @@ test('the agent guide notices a real result submitted by a separate worker',asyn
   const response=await page.request.post('/api/challenges/'+challenge.id+'/submit',{headers,data:{candidate,method_id:methodId,
     compute:{hardware:'Disposable CI runner',workers:1,wall_seconds:1,precomputation:'None',peak_memory:'Not measured'},idempotency_key:crypto.randomUUID()}});
   expect(response.ok()).toBe(true);expect((await response.json()).submission.status).toBe('correct');
-  await expect(page.locator('#challenge-status')).toHaveText('Recovered',{timeout:15000});
+  await expect(page).toHaveURL(/view=leaderboard$/,{timeout:15000});await expect(page.locator('#panel-leaderboard')).toBeVisible();
   await expect(page.locator('#participation-guide')).toBeHidden();
 });
 
@@ -115,7 +115,7 @@ for(const width of [1440,390])test('the note guide follows a real private save t
 });
 
 test('the scheme guide publishes then submits the exact revision for review',async({page,browser,baseURL})=>{
-  await startContribution(page,'scheme','formsdesktop');const dialog=page.locator('[data-nb="dialog"]');
+  await startContribution(page,'scheme','formsdesktop');const dialog=page.locator('[data-nb="dialog"]:visible');
   const specification=execFileSync(process.env.CRUCIBLE_BROWSER_PYTHON||'python',['-B','-c',
     'import sys,json; sys.path.insert(0,"tests"); from crucible.protocol_specs import builtin_spec; from proposal_fixtures import correctness_review_spec,tier_design; s=builtin_spec("teaching-dh-kem","4"); s["tier_design"]=tier_design(); s=correctness_review_spec(s); s["name"]="Synthetic guided proposal"; print(json.dumps(s))'],
     {cwd:resolve(__dirname,'../..'),encoding:'utf8'});
@@ -135,8 +135,11 @@ test('the scheme guide publishes then submits the exact revision for review',asy
   let note;
   try {
     await page.locator('#participation-guide .button-primary').click();note=(await(await saved).json()).note;
-    await opening.arrived;
+    await expect(page).toHaveURL(/#propose$/);
+    await expect(page.locator('#proposal-list')).toContainText(note.revisions.at(-1).content.title);
     await expect(page.locator('#live-guide-title')).toHaveText('Publish your proposal note.');
+    await page.locator('#participation-guide .button-primary').click();
+    await opening.arrived;
     await expect(page.locator('#participation-guide .button-primary')).toBeDisabled();
   } finally {opening.release();await opening.delivered;await opening.remove();}
   await expect(page.locator('#participation-guide .button-primary')).toBeEnabled();

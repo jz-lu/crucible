@@ -222,7 +222,9 @@ for (const width of [1440, 390]) {
       const url=new URL(route.request().url());if(url.searchParams.get('scope')!=='mine')return route.fallback();
       const response=await route.fetch();if(response.status()!==200)return route.fulfill({response});
       const make=(id,title,tags)=>({id,revision:1,created_at:1700000000,publication_status:'private',revisions:[{revision:1,created_at:1700000000,content:{title,tags}}]});
-      await route.fulfill({response,json:{notes:[make('fixture-attack','Investigating a reduced parameter attack',['attack-analysis']),make('fixture-proposal','A proposed construction for review',['scheme-description','proposal'])],next_after:null}});
+      await route.fulfill({response,json:{notes:url.searchParams.get('activity')==='scheme_proposals'?
+        [make('fixture-proposal','A proposed construction for review',['scheme-description','proposal'])]:
+        [make('fixture-attack','Investigating a reduced parameter attack',['attack-analysis'])],next_after:null}});
     });
     await page.route('**/api/bounties?*',async route=>{
       const url=new URL(route.request().url());if(url.searchParams.get('status')!=='mine')return route.fallback();
@@ -230,9 +232,11 @@ for (const width of [1440, 390]) {
       await route.fulfill({response,json:{bounties:[{id:'fixture-own',title:'Document the scheme assumptions',status:'pending',owner:session.user,created_at:1700000000},{id:'fixture-contribution',title:'Reproduce the reference analysis',status:'open',owner:{id:'other'},created_at:1700000000}],pagination:{offset:0,limit:25,has_more:false}}});
     });
     await accountAction(page, '#history-button');
+    await expect(page.locator('#activity-proposals .activity-scheme-tag')).toHaveText('Proposed scheme');
+    await expect(page.locator('#activity-proposals')).toContainText('A proposed construction for review');
     await page.locator('#activity-tab-notes').click();
-    await expect(page.locator('#activity-notes')).toContainText('Proposed scheme');await expect(page.locator('#activity-notes')).toContainText('Attack');
-    await expect(page.locator('#activity-notes .activity-scheme-tag')).toHaveText('Proposed scheme');
+    await expect(page.locator('#activity-notes')).not.toContainText('Proposed scheme');await expect(page.locator('#activity-notes')).toContainText('Attack');
+    await expect(page.locator('#activity-notes .activity-scheme-tag')).toHaveCount(0);
     await page.locator('#activity-tab-bounties').click();
     await expect(page.locator('#activity-bounties')).toContainText('Proposed by you');await expect(page.locator('#activity-bounties')).toContainText('You contributed');
     expect(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)).toBe(false);

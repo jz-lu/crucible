@@ -152,6 +152,7 @@
     function validSteps(proposed) {
       if (!Array.isArray(proposed) || !proposed.length || proposed.some(step => !allowedRoute(step?.route) || step.target !== null && (typeof step.target !== 'string' || !step.target) || typeof step.title !== 'string' || !['string','function'].includes(typeof step.body) ||
         ['fallback','root','reveal','extraTarget','watch','nextLabel','waitLabel','waitAction'].some(key => step[key] !== undefined && typeof step[key] !== 'string') ||
+        step.scroll !== undefined && step.scroll !== 'top' ||
         ['follow','nextSteps','ready'].some(key => step[key] !== undefined && typeof step[key] !== 'function'))) return false;
       try { for (const step of proposed) for (const key of ['target','fallback','root','reveal','interaction','extraTarget','watch','waitAction']) if (step[key]) document.querySelector(step[key]); } catch (_) { return false; }
       return true;
@@ -275,8 +276,8 @@
             if (!active || minimized || revealEpoch !== epoch || context() !== owner || window.location.hash !== route || target !== candidate || !visible(candidate) || placement.manual) return;
             placement.stationary = false; scrollPosition = null; revealing = true;
             const anchor = presentation.anchor?.(candidate) || candidate, box = anchor.getBoundingClientRect?.();
-            let delta = 0;
-            if (box) {
+            let delta = step.scroll === 'top' ? -(window.scrollY || 0) : 0;
+            if (box && step.scroll !== 'top') {
               const header = document.querySelector('.site-header')?.getBoundingClientRect?.();
               const floor = Math.max(16,(header?.bottom || 0)+16), prompt = card.getBoundingClientRect();
               const short = box.height+prompt.height+60 <= window.innerHeight-floor;

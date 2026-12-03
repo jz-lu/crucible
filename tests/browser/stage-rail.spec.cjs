@@ -60,7 +60,8 @@ for (const width of [1440, 390]) {
     for (const value of [recovered.first, recovered.last, recovered.thumb]) closeColor(value, [39, 132, 81]);
     closeColor(recovered.gap, recovered.gray);
     await page.screenshot({path:testInfo.outputPath('exact-recovered-stage.png'), fullPage:true});
-    await page.locator('#profile-select').fill('150'); await page.locator('#jump-size').click();
+    await expect(page.locator('#tier-size-jump')).toBeHidden();
+    await slider.evaluate(range=>{range.value='130';range.dispatchEvent(new Event('input',{bubbles:true}));range.dispatchEvent(new Event('change',{bubbles:true}));});
     await expect(slider).toHaveValue('130');
     await expect(slider).not.toHaveAttribute('style', /--recovery-thumb/);
     const unsolved = await railPixels(page, slider, 150, testInfo.outputPath('exact-unsolved-rail.png'));

@@ -117,10 +117,10 @@ for(const [width,height] of [[1440,1000],[390,844],[320,780]])test('the introduc
   }
   if(index===1){
    await card.locator('.guide-back').click();await expect(page.locator('#overview-stage-slider')).toHaveValue(selected);await next.click();
-   const quantum=page.locator('[data-overview-metric="quantum"]');
+   const quantum=page.locator('#overview-security-chart [data-overview-metric="quantum"]');
    if(await quantum.isVisible()){await quantum.click();await expect(card.locator('.orientation-body')).toContainText('Toffoli gates');}
    else await expect(quantum).toBeDisabled();
-   await page.locator('[data-overview-metric="ram"]').click();await expect(card.locator('.orientation-body')).toContainText('stated RAM model');
+   await page.locator('#overview-security-chart [data-overview-metric="ram"]').click();await expect(card.locator('.orientation-body')).toContainText('stated RAM model');
    await expect(card.locator('.orientation-body')).toContainText('Red vertical lines');
    await expect(card.locator('.orientation-body')).toContainText('based on the attacks analyzed on Crucible');
   }

@@ -25,7 +25,7 @@ for (const width of [1440,390]) test('page help restarts locally, supports keys 
   await card.getByRole('button',{name:'Exit guide',exact:true}).click();
 });
 
-test('a submitted agent handoff celebrates while the user continues the tour on Notes',async({page,context})=>{
+test('a submitted agent handoff opens its Record tab while the user is on Notes',async({page,context})=>{
   await context.grantPermissions(['clipboard-read','clipboard-write']);
   await page.goto('/#home');await signIn(page,'bulkdesktop',{navigate:false});
   await page.goto('/#challenge/teaching-dh-kem/4?profile=dh-20&view=challenge');
@@ -51,10 +51,26 @@ test('a submitted agent handoff celebrates while the user continues the tour on 
   },{challengeId,candidate});
   expect(result.status).toBe(200);expect(result.body.submission.status).toBe('correct');
   await expect(page.locator('#challenge-celebration')).toBeVisible();await expect(page.locator('#challenge-celebration')).toContainText('Congratulations');
-  await expect(card.locator('.orientation-title')).toHaveText('Notes');await expect(page).toHaveURL(/#notebook$/);
+  await expect(page).toHaveURL(/#challenge\/teaching-dh-kem\/4\?profile=dh-20&view=leaderboard$/);await expect(page.locator('#panel-leaderboard')).toBeVisible();await expect(page.locator('#tier-record')).toHaveAttribute('data-state','solved');
   // The portable old DH release is unscored. A correct answer alone cannot animate points.
   await expect(page.locator('#account-points-value')).toHaveText('0');await expect(page.locator('.points-increase')).toHaveCount(0);
-  await card.locator('.guide-next').click();await expect(card.locator('.orientation-title')).toHaveText('Add a note');
+});
+
+for(const [width,actor,level,correct] of [[1440,'alice',22,true],[390,'bob',23,false]])test('a manual submission opens the exact Record tab at '+width+'px',async({page})=>{
+  await page.setViewportSize({width,height:1000});await signIn(page,actor);
+  await page.goto('/#challenge/teaching-dh-kem/4?profile=dh-'+level+'&view=challenge');
+  await page.locator('#issue-button').click();await expect(page.locator('#challenge-active')).toBeVisible();
+  const id=await page.evaluate(()=>state.challenge.id),downloaded=await page.request.get('/api/challenges/'+id+'/download');
+  expect(downloaded.ok()).toBe(true);
+  let candidate=execFileSync(process.env.CRUCIBLE_BROWSER_PYTHON||'python',['-B','-c','import json,sys; from scripts.solve_teaching_frontier import recover; print(recover(json.load(sys.stdin)))'],{cwd:resolve(__dirname,'../..'),input:await downloaded.text(),encoding:'utf8',timeout:15000}).trim();
+  if(!correct)candidate=(parseInt(candidate[0],16)^1).toString(16)+candidate.slice(1);
+  await page.locator('#open-submission').click();const dialog=page.locator('#submission-dialog');await expect(dialog).toBeVisible();
+  await page.locator('#candidate').fill(candidate);await page.locator('#method-select').selectOption('new');
+  for(const [field,value] of Object.entries({'method-name':'Synthetic manual recovery '+width,'method-pseudocode':'Use the local public-input teaching BSGS solver. UI integration test only.',hardware:'Disposable local browser fixture',workers:'1','wall-seconds':'1',precomputation:'None','peak-memory':'Not measured','ai-model':'None'}))await page.locator('#'+field).fill(value);
+  await page.locator('#submit-answer').click();await expect(dialog).toBeHidden();
+  await expect(page).toHaveURL(new RegExp('#challenge/teaching-dh-kem/4\\?profile=dh-'+level+'&view=leaderboard$'));
+  await expect(page.locator('#tab-leaderboard')).toHaveAttribute('aria-selected','true');
+  await expect(page.locator('#tier-record')).toHaveAttribute('data-state',correct?'solved':'unsolved');
 });
 
 test('the header animates one confirmed points increase without replay on a matching refresh',async({page})=>{

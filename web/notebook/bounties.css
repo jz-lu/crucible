@@ -121,6 +121,10 @@
 .bty-form-title{font:650 25px/1.25 var(--display);margin:0 0 22px;color:var(--ink)}
 .bty-composer{max-width:730px;margin:0 auto;padding:27px 32px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
 .bty-composer>:is(h1,h2){font:650 29px/1.2 var(--display);color:var(--ink);margin:25px 0}
+.bty-composer-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:25px 0}
+.bty-composer-heading>:is(h1,h2){font:650 29px/1.2 var(--display);color:var(--ink);margin:0}
+.bty-composer-heading>.agent-workflow{flex-shrink:0}
+@media(max-width:650px){.bty-composer-heading{flex-wrap:wrap}.bty-composer-heading>.agent-workflow{margin-left:auto}}
 .bty-composer .nb-form{gap:21px}
 .bty-form-retained{font-size:11px;color:var(--muted);margin-right:auto;align-self:center}
 .bty-post-preview{padding:22px;background:var(--paper);border-radius:6px;margin:22px 0}

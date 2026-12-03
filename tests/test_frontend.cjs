@@ -90,7 +90,7 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     assert.match(app.$('#kem-catalogue').textContent, /Alpha <KEM>/);
     assert.match(app.$('#kem-catalogue').textContent, /Beta KEM/);
     assert.deepEqual(app.$('#kem-catalogue').querySelector('thead').querySelectorAll('th').map(heading => heading.textContent),
-      ['KEM', 'Largest recovery', 'Recovered by', 'Participants']);
+      ['KEM', 'Proposed by', 'Largest recovery', 'Recovered by', 'Participants']);
     assert.match(app.$('#kem-catalogue').textContent, /first-alpha/);
     assert.deepEqual(app.$('#kem-catalogue').querySelectorAll('.kem-participants').map(item => item.textContent), ['2', '0']);
     const participantHeading = app.$('#kem-catalogue').querySelector('thead').querySelectorAll('th').at(-1);
@@ -265,7 +265,7 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     buttons()[1].click(); await flush();
     assert.equal(app.location.hash, route(namedScheme, 'named-768'));
     assert.match(app.$('#leaderboard-scope').textContent, /this exact parameter set/);
-    assert.match(app.$('#scheme-beta').textContent, /Independent admission review pending/);
+    assert.equal(app.document.querySelector('#scheme-beta'),null);
     const prompt = app.sandbox.agentInstructions({id: 'fixture-exact-challenge', ends_at: 2000000000, public: {scheme_id: namedScheme.id}});
     assert.match(prompt, /get --challenge-id 'fixture-exact-challenge'/);
     assert.match(prompt, /init 'fixture-named' --profile-id 'named-768'/);
@@ -308,7 +308,7 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     assert.match(app.$('#size-slider').style.cssText, /--recovered-through: 0%/);
     assert.deepEqual(railButtons(app).filter(button => button.classList.contains('is-prior')).map(railSize), [2]);
     assert.doesNotMatch(railButtons(app).find(button => railSize(button) === 3).getAttribute('aria-label'), /recovered|earlier level/);
-    assert.match(app.$('#scheme-beta').textContent, /Research levels.*not scored/);
+    assert.equal(app.document.querySelector('#scheme-beta'),null);
     assert.match(app.$('#profile-note').textContent, /Security estimates are not yet available/);
     assert.equal(app.document.querySelector('#scheme-specific-facts'), null);
     assert.match(app.$('#protocol-record-rules').textContent, /exact level.*do not transfer/);
@@ -413,9 +413,9 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     assert.equal(app.$('#overview-strengths').querySelectorAll('script').length, 0);
     assert.match(app.$('#overview-strengths').textContent, /<script>not HTML<\/script>/);
     const requestCount = app.requests.length, originalHash = app.location.hash;
-    assert.equal(chart('public').closest('.overview-card').querySelectorAll('[data-overview-metric]').length, 0);
-    assert.equal(chart('cipher').closest('.overview-card').querySelectorAll('[data-overview-metric]').length, 0);
-    assert.equal(app.$('#overview-graphs').querySelectorAll('[data-overview-metric]').length, 2);
+    assert.equal(chart('public').closest('.overview-card').querySelectorAll('[data-overview-metric]').length, 2);
+    assert.equal(chart('cipher').closest('.overview-card').querySelectorAll('[data-overview-metric]').length, 2);
+    assert.equal(app.$('#overview-graphs').querySelectorAll('[data-overview-metric]').length, 6);
     assert.deepEqual(app.$('#overview-graphs').querySelectorAll('.overview-card').map(e=>e.querySelector('h2').textContent), ['Classical attack work', 'Communication size', 'Computation']);
     assert.deepEqual(points('cipher').map(point => point.dataset.value), ['8', '9', '10', '12']);
     for (const id of ['computation', 'security']) {

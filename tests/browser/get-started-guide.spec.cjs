@@ -63,7 +63,7 @@ test('an approved agent submits and the visible challenge updates even after clo
   const method=await agent.post('/api/methods',{data:{name:'Disposable public-input browser simulation',pseudocode:'Run the bounded teaching BSGS solver from scripts/solve_teaching_frontier.py on public inputs only.'}});expect(method.ok()).toBe(true);
   await page.goto('/'+challenge.route);await expect(page.locator('#challenge-status')).toHaveText('Open');await expect(page.locator('#participation-guide')).toBeHidden();
   const submitted=await agent.post('/api/challenges/'+challenge.id+'/submit',{data:{candidate:solved.stdout.trim(),method_id:(await method.json()).method.id,compute:{hardware:'Disposable local test runner',workers:1,wall_seconds:1,precomputation:'None',peak_memory:'Not measured',notes:'UI integration test only; no benchmark claim.'},idempotency_key:randomUUID()}});expect(submitted.ok()).toBe(true);expect((await submitted.json()).submission.status).toBe('correct');
-  await expect(page.locator('#challenge-status')).toHaveText('Recovered',{timeout:12000});await expect(page.locator('#challenge-description')).toHaveText('Your submission is recorded.');await expect(page.locator('#manual-tools')).toBeHidden();
+  await expect(page).toHaveURL(challenge.route.replace('view=challenge','view=leaderboard'),{timeout:12000});await expect(page.locator('#panel-leaderboard')).toBeVisible();await expect(page.locator('#tier-record')).toHaveAttribute('data-state','solved');
  } finally {await agent.dispose();}
  const headers=await page.evaluate(()=>({'Origin':location.origin,'X-CSRF-Token':state.csrf}));const revoked=await page.request.post('/api/agent/tokens/'+authorization.token.id+'/revoke',{headers,data:{}});expect(revoked.ok()).toBe(true);
 });

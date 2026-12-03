@@ -701,10 +701,15 @@ def create_app(settings: Settings | None = None, *, clock=time.time, initialize=
             records = session.execute(select(first_receipts, User.handle)
                 .join(User, User.id == first_receipts.c.user_id).where(first_receipts.c.position == 1)).all()
             participants = registry.participant_counts(session, releases)
+            from .scoring_awards import SchemeAdmissionCredit
+            proposers = dict(session.execute(select(SchemeAdmissionCredit.scheme_id, User.handle)
+                .join(User, User.id == SchemeAdmissionCredit.user_id)
+                .where(SchemeAdmissionCredit.scheme_id.in_({scheme["id"] for scheme in releases}))).all())
         recovered = {(row.scheme_id, row.scheme_version, row.profile_id): row for row in records}
         for scheme in releases:
             scheme["generation_admission"] = release_generation_admission(settings, scheme["id"], scheme["version"])
             scheme["participant_count"] = participants.get((scheme["id"], scheme["version"]), 0)
+            scheme["proposed_by"] = {"handle": proposers[scheme["id"]]} if scheme["id"] in proposers else None
             # Some frozen research manifests contain the policy flag from their
             # initial release. Catalogue descriptors use today's explicit score
             # policy; challenge downloads still preserve the original manifest.

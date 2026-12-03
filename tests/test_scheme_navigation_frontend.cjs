@@ -50,7 +50,7 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     assert.equal(reads(app, 'navigation').length, 1); assert.equal(reads(app, 'release').length, 0);
     gate.resolve(app.envelope(navigation())); await flush();
     assert.equal(app.$('#route-loading').hidden, true);
-    assert.match(app.$('#kem-catalogue').textContent, /Scheme ALevel 19@alice/);
+    assert.match(app.$('#kem-catalogue').textContent, /Scheme A—Level 19@alice/);
     assert.equal(vm.runInContext('releaseDetails.size', app.sandbox), 0);
     assert.equal(vm.runInContext('state.schemes[0].profiles[0].parameters', app.sandbox), undefined);
   });

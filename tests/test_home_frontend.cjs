@@ -16,6 +16,39 @@ async function boot({actor=null,status=actor?'active':'anonymous',hash='',hook}=
 }
 let passed=0;async function test(name,run){await run();console.log('PASS '+name);passed++;}
 (async()=>{
+ for(const route of ['#person','#person/alice'])await test('password sign-in from '+route+' opens Home and My account remains available',async()=>{
+  const app=await boot({hash:route,hook:(url,options,envelope)=>url.pathname==='/api/auth/login'?
+   envelope({user,csrf_token:'signed-in',access:access('active')}):undefined});
+  app.$('#access-sign-in').click();app.$('#auth-handle').value='alice';app.$('#auth-password').value='Synthetic local password';
+  app.$('#auth-form').dispatchEvent({type:'submit'});await flush();
+  assert.equal(app.location.hash,'#home');assert.equal(app.$('#home-workspace').hidden,false);
+  assert.equal(app.$('#account-button').hidden,false);
+  assert.deepEqual(app.$('#account-menu-panel').children.map(item=>item.textContent),['My activity','My account','Sign out']);
+  app.$('#account-button').click();await flush();assert.equal(app.location.hash,'#person/alice');
+ });
+ await test('anonymous background session interruptions stay quiet and recovered checks clear only their own error',async()=>{
+  let failure=null;
+  const app=await boot({hook:(url,options,envelope)=>{
+   if(url.pathname!=='/api/session'||!failure)return;
+   if(failure==='network')throw new TypeError('Synthetic browser interruption');
+  }});
+  const fetch=app.sandbox.fetch;
+  app.sandbox.fetch=(url,options)=>failure==='server'&&url==='/api/session'?
+   Promise.resolve({ok:false,status:503,json:async()=>({detail:'Synthetic session outage'})}):fetch(url,options);
+  failure='network';await app.sandbox.synchronizeSession();
+  assert.equal(app.$('#global-message').hidden,true);assert.equal(app.$('#access-workspace').hidden,false);
+  failure='server';await app.sandbox.synchronizeSession();
+  assert.equal(app.$('#global-message').hidden,false);
+  failure=null;await app.sandbox.synchronizeSession();assert.equal(app.$('#global-message').hidden,true);
+  app.sandbox.globalError('Keep this independent message');await app.sandbox.synchronizeSession();
+  assert.equal(app.$('#global-message-text').textContent,'Keep this independent message');
+ });
+ await test('members still see failed session checks and successful revalidation clears the warning',async()=>{
+  let fail=false;
+  const app=await boot({actor:user,hook:url=>{if(fail&&url.pathname==='/api/session')throw new TypeError('Synthetic interruption');}});
+  fail=true;await app.sandbox.synchronizeSession();assert.equal(app.$('#global-message').hidden,false);
+  fail=false;await app.sandbox.synchronizeSession();assert.equal(app.$('#global-message').hidden,true);
+ });
  await test('the menu shows the confirmed account balance on every member page and clears it on sign-out',async()=>{
   const app=await boot({actor:user,hook:(url,options,envelope)=>url.pathname==='/api/me/points'?envelope({account_points:{user_id:user.id,points:1240,score_status:'active'}}):undefined});
   assert.equal(app.$('#account-points-value').textContent,'1.2K');assert.match(app.$('#account-handle').getAttribute('aria-label'),/1,240/);

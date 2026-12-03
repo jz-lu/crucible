@@ -1165,10 +1165,13 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                    limit: int = Query(default=50, ge=1, le=100), proposals_only: bool = False,
                    include_curated: bool = False, q: str = Query(default="", max_length=200),
                    scope: Literal["all", "mine", "shared", "literature", "human", "trash"] = "all",
+                   activity: Literal["notes", "scheme_proposals"] | None = None,
                    tag: str | None = Query(default=None, min_length=1, max_length=100),
                    projection: Literal["index"] | None = None,
                    order: Literal["hot", "recent", "newest", "upvotes"] = "newest"):
         indexed = projection == "index"
+        if activity is not None and (scope != "mine" or include_curated or indexed):
+            raise HTTPException(422, "Activity filters require a paginated owned-note list.")
         if indexed:
             # An index is complete for one ordinary visibility domain, never a
             # partial search/page presented as the full notebook. Text search
@@ -1302,6 +1305,17 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                 query = query.where(_tag_clause(tag))
             if scope_tag:
                 query = query.where(_tag_clause(scope_tag))
+            if activity is not None:
+                # Classify before pagination. Exact submitted scheme sources
+                # remain scheme activity even if a later revision changes tags.
+                scheme_source = select(proposal_notes.ProposalNoteLink.note_id).where(
+                    proposal_notes.ProposalNoteLink.author_id == user.id)
+                scheme_proposal = func.coalesce(or_(
+                    NotebookRevision.content["extensions"]["note_type"].as_string() == "scheme-proposal",
+                    NotebookRevision.content["extensions"]["proposal_kind"].as_string() == "scheme_admission",
+                    and_(_tag_clause("proposal"), _tag_clause("scheme-description")),
+                    NotebookNote.id.in_(scheme_source)), False)
+                query = query.where(scheme_proposal if activity == "scheme_proposals" else ~scheme_proposal)
             rows = session.execute(query.order_by(rank.desc(), sort_time.desc(), NotebookNote.id).limit(limit + 1)).all()
 
             curated, curated_requests = [], {}
