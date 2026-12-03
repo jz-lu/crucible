@@ -4866,8 +4866,9 @@ html[data-beta-landing] #access-workspace { animation:landing-arrive 350ms ease 
 .resource-operation { display:inline-flex; }
 .resource-operation-hint { position:absolute; bottom:calc(100% + 6px); left:0; z-index:5; box-sizing:border-box; width:min(320px,100%); padding:10px 12px; border:1px solid var(--line); border-radius:8px; background:var(--surface); color:var(--text); box-shadow:0 4px 14px var(--shadow-soft); font:400 14px/1.45 var(--sans); text-align:left; visibility:hidden; }
 .resource-operation-hint::after { content:''; position:absolute; top:100%; left:0; width:100%; height:7px; }
+/* Mouse clicks retain button focus, but should not pin a hover explanation. */
 .resource-operation:not(.is-hint-dismissed):hover .resource-operation-hint,
-.resource-operation-options:not(:has(.resource-operation:hover)) .resource-operation:not(.is-hint-dismissed):focus-within .resource-operation-hint { visibility:visible; }
+.resource-operation-options:not(:has(.resource-operation:hover)) .resource-operation:not(.is-hint-dismissed):has(button:focus-visible) .resource-operation-hint { visibility:visible; }
 .overview-computation .resource-operation-options button { border-color: transparent; color: var(--muted); }
 .overview-computation .resource-operation-options button[aria-pressed="true"] { border-color: var(--line); color: var(--ink); }
 .overview-assumptions-link[aria-disabled="true"], .overview-assumptions-usage-link[aria-disabled="true"] { opacity: .55; pointer-events: none; }
