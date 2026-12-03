@@ -1,95 +1,80 @@
-ATTACK SOURCE OPTIONS — DESIGN CHECKPOINT, 2 DECEMBER 2026
+ATTACK SOURCE OPTIONS — LOCAL IMPLEMENTATION, 3 DECEMBER 2026
 
-User direction
+Participant workflow
 
-Offer two ways to supply a numerical solution's code: upload selected files, or
-give a public repository link. Neither route requires an implementation PR. The
-public scheme repository and beta attack-submission storage remain separate.
-Linking already-public code is the author's choice; Crucible does not publish
-beta submissions or push participant code to GitHub automatically.
+Keep beta attack evidence in Crucible. An implementation PR or public solver
+repository is not required. Two input paths now use the same immutable storage:
 
-Confirmed refinement: uploaded files are stored by Crucible. Repository
-submissions store the public URL, exact commit and any selected directory; their
-code remains externally hosted. Do not automatically copy or mirror that code.
-Archiving selected important results can be considered later as a separate action.
+1. Local files: the existing submit command retains explicitly selected files
+   beneath attack/ plus method.md, including a supplied replay recipe.
+2. Public GitHub code: source-github prepares a local snapshot of explicitly
+   selected regular UTF-8 files. It resolves a branch/tag once, then reads exact
+   commit/tree/blob IDs and checks each blob hash. submit --source-bundle retains
+   those bytes in Crucible along with the repository URL, commit and per-file pins.
 
-Status
+Example (placeholder repository; run from the challenge workspace):
 
-This document records the next implementation, not a shipped feature. Current
-source intake remains crucible-source-v1: up to 100 UTF-8 files, 256 KiB per file,
-1 MiB source bytes, and a separate 2 MiB HTTP body bound. The CLI has matching
-upload, download and retry-file bounds. Immutable complete bundles are deduplicated
-by hash in PostgreSQL. There is no cumulative source-storage quota. These sources
-do not consume the separate 256 MiB notebook allowance.
+  python /path/to/crucible_cli.py source-github https://github.com/OWNER/REPO \
+    --ref main --file attack/solve.py --file attack/reproduce.json \
+    --file requirements.txt --output selected-source.json
+  python /path/to/crucible_cli.py submit --path . --source-bundle selected-source.json
 
-The discussed starting target for uploaded source is 25 MiB; it is a recommendation,
-not an implemented limit. It is not a size limit on an externally linked repository.
-Generated tables and test vectors can justify larger
-individual files. Large datasets, binaries and precomputation output need an
-explicit private artifact path when useful for reproduction. Do not silently
-truncate evidence or tell contributors to publish private data to bypass a limit.
+Include every dependency file named by a replay recipe. Keep licenses/notices with
+selected code. Inspect the prepared files before submitting. No GitHub login,
+repository write access, clone, hook, submodule, LFS download or code execution is
+performed by source-github. It is a local preparation command, not a publication.
+No Crucible credential is sent to GitHub. Lookup is bounded to 120 seconds,
+150 requests and 40 MiB; public GitHub rate limits may require a later retry or
+local-file upload. There is no automatic retry or hidden full-repository copy.
 
-Participant experience
+Durability and assurance
 
-1. Choose files or a public repository (initially a supported GitHub HTTPS URL).
-2. For a repository, optionally choose the relevant directory and version. Resolve
-   a branch/tag to its exact commit once and show the selected version. Save the
-   URL, commit and directory as immutable source-reference metadata, not code.
-3. For uploads, retain the selected bytes and their hashes as currently supported.
-   In both cases, bind the source record to the result and explain how to reproduce
-   the attack. Key verification is distinct from independent reproduction.
-4. Uploaded sources remain available from Crucible; external sources open at the
-   pinned repository version. An agent may explicitly fetch that version for local
-   work. A moving branch must not silently replace the recorded reference.
-5. If an external repository becomes private or disappears, preserve the reference
-   and submission history and report that the code is unavailable. Do not claim
-   Crucible has a retained copy or mark a previously verified key incorrect.
+The selected source is retained, not just linked. Downloads and reproduction do
+not need GitHub to remain available. Repository metadata is participant-supplied;
+the service checks file/blob consistency but does not independently attest the
+repository's history or ownership. The CLI checks the public API while preparing
+the snapshot. Cryptographic SHA-256 fingerprints bind the complete retained bytes
+and metadata. A Git blob ID alone is not a scientific or execution attestation.
+The result detail offers a retained ZIP and a separate link to the exact commit.
 
-Resolving repository metadata is not permission to clone or mirror its code,
-execute it, install dependencies, fetch submodules/LFS objects, or run CI hooks.
-Public repository references should not require GitHub write access or a new
-GitHub login. Clearly distinguish external references from stored source files.
+v1 file bundles keep their existing hashes. Repository snapshots use v2. Both use
+the existing source tables, access rules, attachment-before-answer order and
+idempotent source retries. Only a consistent verified recovery makes its method
+visible under the existing beta policy. Incorrect results remain restricted.
+Original challenge inputs are available for reproduction after the round closes.
+The server verifies a key, never whether code ran or compute claims are truthful.
 
-Storage and implementation boundaries
+Bounds
 
-- Keep source allowance separate from note allowance, with visible usage and a
-  useful per-account bound. Retried or repeated references to the same snapshot
-  must not consume source bytes repeatedly. Existing whole-bundle deduplication
-  does not deduplicate individual unchanged files across different bundles.
-- Review private object storage for larger immutable blobs before increasing
-  large JSON payloads in PostgreSQL. Database records should identify source,
-  ownership, access, hashes, sizes and attachment status. Do not use the backup
-  bucket as an unreviewed application download store.
-- Uploads enforce their byte/file allowances; repository references store bounded
-  metadata and do not consume an uploaded-code allowance for external bytes.
-  Validate supported HTTPS repository URLs and exact commits. Any public metadata
-  lookup must have bounded time, size, redirects and concurrency, outside database
-  transactions. Do not forward credentials to arbitrary hosts or allow requests
-  to internal/local network addresses.
-- Keep source attachment idempotent and preserve failed or uncertain outcomes.
-  If a lookup cannot confirm a commit, do not claim it was checked. No background
-  code-import job or automatic repository synchronization is needed for this design.
-- Preserve existing frozen source bundles and old clients while adding the new
-  representation. Update browser, CLI, API, retry files and reproduction downloads
-  together; changing MAX_TOTAL_BYTES alone is insufficient.
+- 100 UTF-8 files, 5 MiB per file, 25 MiB source bytes per snapshot.
+- 32 MiB encoded JSON request/download, accounting for escaping overhead.
+- 256 MiB distinct source snapshots per account, separate from notebook storage.
+  CLI source-usage reports current usage and the remaining allowance.
+  Reusing the exact snapshot under multiple methods charges it once. Other accounts
+  have independent quotas. Global exact-bundle deduplication avoids duplicate rows.
+  Changed commit metadata produces a different immutable snapshot; this is not
+  file-level deduplication. Existing over-quota accounts retain read access.
+- Two source uploads per application worker at once; excess requests get a bounded
+  retry response without buffering their bodies. Ordinary browsing is unaffected.
+- Frozen local retry files and download bounds have been updated together. A lost
+  response reuses retained local intent; edits or removed upstream files cannot
+  silently change an already submitted snapshot.
 
-Evidence needed before enabling
+Large binary datasets/precomputation tables are outside this text-source path.
+A separate private object store is a future option if measured usage justifies it.
+Do not reuse the recovery bucket or expose beta code to avoid a storage limit.
+PostgreSQL currently retains bundles; this is not an unlimited artifact service.
 
-Exercise both routes through the ordinary submission and reproduction flows;
-test exact-commit pinning, branch movement, changed/deleted upstream, access denial,
-malformed URLs/directories, bounded lookup failures and idempotent retries. Check
-upload bounds, quota races and interrupted uploads separately. Confirm that the
-repository route does not download code or fabricate a locally stored source.
-No automatic public sharing or code execution should occur. Measure memory and
-latency for the chosen maximum upload before calling the larger upload path ready.
+Release status
 
-Repository size is not unlimited storage. GitHub's ordinary-file limits and
-commit-addressed links are documented at:
-https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-large-files-on-github
-https://docs.github.com/en/repositories/working-with-files/using-files/getting-permanent-links-to-files
+Local implementation, not a live configuration change. No schema migration is
+needed. New v2 clients need the matching application; older clients continue to
+read v1 records but reject v2 cleanly. Run normal release gates and PostgreSQL
+concurrency checks before deployment. No source intake executes participant code.
+The earlier 2 December draft's no-copy statement was inconsistent with the user's
+confirmed choice and is superseded by this retained-selected-files design.
 
-The repository option improves development, code browsing and collaboration
-without requiring Crucible to host another copy. Exact commits identify what was
-referenced; they do not guarantee continuing external availability. The beta
-deliberately accepts that durability tradeoff. Do not restore mandatory mirroring
-without revisiting this decision.
+GitHub API contracts used:
+https://docs.github.com/en/rest/commits/commits#get-a-commit
+https://docs.github.com/en/rest/git/trees#get-a-tree
+https://docs.github.com/en/rest/git/blobs#get-a-blob

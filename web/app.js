@@ -6937,6 +6937,15 @@ function renderRecovery(entry, context) {
       }
     } catch { /* Invalid artifact locations are not links. */ }
   }
+  const repository = entry.method?.source?.repository;
+  if (repository?.retained === true && typeof repository.url === 'string' &&
+      /^https:\/\/github\.com\/[A-Za-z0-9-]{1,39}\/[A-Za-z0-9_.-]{1,100}$/.test(repository.url) &&
+      /^[0-9a-f]{40}$/.test(repository.commit || '') && !['.', '..'].includes(repository.url.split('/').pop())) {
+    const link = node('a', 'View source repository ↗', 'button button-quiet');
+    link.href = repository.url + '/tree/' + repository.commit;
+    link.target = '_blank'; link.rel = 'noopener noreferrer';
+    content.append(link, node('p', 'Selected files are retained with this result. Repository provenance is participant-supplied.', 'panel-footnote'));
+  }
 }
 function openRecovery(entry, context, trigger) {
   state.recoveryRequest++;

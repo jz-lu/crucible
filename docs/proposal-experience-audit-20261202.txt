@@ -1,6 +1,11 @@
 PROPOSAL AND REPOSITORY EXPERIENCE — LOCAL INTEGRATION CHECKPOINT
 2 December 2026
 
+Historical checkpoint. Source intake was implemented locally on 3 December; see
+attack-source-options.txt. Its retained-selected-files design supersedes this
+checkpoint's erroneous no-copy refinement. Native/public-release limits below
+remain relevant.
+
 Base: f518ca3a22b68f472a55c1145363d775296ff8d6
 Branch: audit/proposal-experience-20261202
 Companion: audit/public-schemes-20261202, based on prepared commit

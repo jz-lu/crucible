@@ -929,7 +929,7 @@
       {
         "id": "historical-reproduction",
         "interface": "CLI reproduce SUBMISSION_UUID --path DIRECTORY; verify-reproduction --path DIRECTORY candidate.txt. GET /api/submissions/{id}/reproduction; POST /api/submissions/{id}/reproduction/check.",
-        "scope": "Only consistent successful results after the original deadline. Beta membership applies. Existing submissions:read/write scopes cover export/check; source reads retain methods:read. Source is inert; checks do not execute code, create scores, certify compute or expose failed attempts."
+        "scope": "Only consistent successful results after the original deadline. Beta membership applies. Existing submissions:read/write scopes cover export/check; source reads retain methods:read. Source is inert; checks do not execute code, create scores, certify compute or expose failed attempts. Source snapshots support v1 files and v2 retained selected GitHub files with participant-supplied exact-commit provenance. CLI source-github prepares selected public files without credentials, cloning or execution; submit --source-bundle attaches them. Bounds: 100 files, 5 MiB/file, 25 MiB source, 32 MiB wire, 256 MiB distinct snapshots/account. Reuse is charged once; quota is separate from notes."
       }
     ],
     "not_implemented_or_not_implied": [

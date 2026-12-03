@@ -388,9 +388,28 @@ Only paths beneath attack/ plus method.md are allowed. Hidden paths, traversal,
 symbolic links, ambiguous portable filenames and NUL-containing text are refused.
 Credentials, local state, challenge files and
 recovered-key result files are not included in this source snapshot. Source must
-not itself contain credentials. Limits: 100 files, 256 KiB per file, 1 MiB total
-UTF-8 content and 2 MiB encoded request. The server stores this as inert evidence;
+not itself contain credentials. Limits: 100 files, 5 MiB per file, 25 MiB total
+UTF-8 content and 32 MiB encoded request. Distinct snapshots have a separate
+256 MiB account allowance; reusing the exact snapshot is charged once. The server stores this as inert evidence;
 uploading it does not execute the solver on the server.
+
+Alternatively, prepare selected public repository files without cloning or running them:
+
+  python /path/to/crucible_cli.py source-github https://github.com/OWNER/REPO \
+    --ref main --file attack/solve.py --file attack/reproduce.json \
+    --file requirements.txt --output selected-source.json
+  python /path/to/crucible_cli.py submit --source-bundle selected-source.json
+
+These are placeholder repository/file names. --file is an explicit allowlist;
+select all files needed by the recipe, including license notices. Repository files
+need not be beneath attack/. The command pins one exact commit, checks blob hashes,
+and saves a private v2 snapshot locally. submit retains its bytes with the result.
+No Crucible credentials are sent to GitHub. Public API requests can be rate-limited;
+use local files if appropriate. The server treats repository provenance as
+participant-supplied, not an attestation that the code was run. Later reproduction
+uses retained bytes even if the external repository disappears. Old v1 bundles and
+hashes remain supported. No repository PR or write permission is needed. source-usage reports your own
+source allowance using methods:read; it does not expose other accounts.
 
 submit checks the owned instance is still open, freezes the result and selected
 source locally, creates an immutable method, attaches its source and then sends

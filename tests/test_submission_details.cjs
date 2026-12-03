@@ -47,6 +47,30 @@ const assertReadOnly = app => assert.equal(app.requests.some(request=>request.op
 let passed=0;
 async function test(name,run) {await run();console.log('PASS '+name);passed++;}
 (async()=>{
+  await test('source detail distinguishes retained files and an exact external repository',async()=>{
+    for (const repository of [
+      {url:'https://github.com/example/research',commit:'a'.repeat(40),retained:true},
+      {url:'https://github.com@example.invalid/research',commit:'a'.repeat(40),retained:true},
+      {url:'https://github.com/example/research',commit:'main',retained:true}
+    ]) {
+      const app=await boot({hook:async(url,options,envelope)=>{
+        if(url.pathname==='/api/submissions/owner-incorrect') return envelope({submission:receipt({...privateReceipt,
+          method:{...privateReceipt.method,source:{download_url:'/api/methods/private-method/source/download',repository}}})});
+      }});
+      app.$('#history-button').click();await flush();
+      activityButton(app).click();await flush();
+      const links=app.$('#recovery-content').querySelectorAll('a');
+      assert.equal(links.some(link=>/Download code bundle/.test(link.textContent)),true);
+      const external=links.find(link=>/View source repository/.test(link.textContent));
+      if(repository.url==='https://github.com/example/research' && repository.commit.length===40){
+        assert.equal(external.href,repository.url+'/tree/'+repository.commit);
+        assert.equal(external.rel,'noopener noreferrer');
+        assert.match(app.$('#recovery-content').textContent,/participant-supplied/);
+      }else assert.equal(external,undefined);
+      assertReadOnly(app);
+    }
+  });
+
   await test('catalogue profile links lead to an exact public receipt preserving original release and tier',async()=>{
     const app=await boot({user:null});
     const button=await publicButton(app);
