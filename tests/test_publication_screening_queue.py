@@ -81,6 +81,71 @@ def job_for(session, saved):
         notebook.NotebookRevision.revision == saved['revision']))
 
 
+@pytest.mark.parametrize('category', ['spam', 'privacy_or_credentials', 'unauthorized_harm'])
+def test_automatic_returns_alert_reviewers_without_reopening_publication(screened, category):
+    class Provider(SyntheticProvider):
+        def screen(self, prepared):
+            result = super().screen(prepared)
+            verdict = deepcopy(result.verdict)
+            verdict['concerns'][0].update(category=category,
+                explanation='PRIVATE_ALERT_EXPLANATION', next_step='Check the cited passage in context.')
+            return replace(result, verdict=verdict)
+
+    configure(screened)
+    saved = submitted(screened, body='PRIVATE_ALERT_BODY')
+    assert run(screened, Provider(flagged=True))['status'] == 'changes_requested'
+    # A later private edit is not a new publication request and cannot hide it.
+    newer = revise(screened.owner, saved, content(body='PRIVATE_NEWER_BODY'))
+    response = queue(screened, 'attention', limit=1)
+    row, = response.json()['notes']
+    assert row['revision'] == saved['revision'] and row['content_sha256'] == saved['content_sha256']
+    assert row['publication_status'] == 'changes_requested' and row['can_review'] is False
+    publication = row['revisions'][0]['publication']
+    assert publication['decision_source'] == 'automated'
+    alert = publication['screening']
+    assert alert['attention_reason'] == 'returned_to_author'
+    assert alert['attention_label'] == 'Returned to author'
+    assert alert['categories'][0]['code'] == category
+    for private in ('PRIVATE_ALERT_BODY', 'PRIVATE_NEWER_BODY', 'PRIVATE_ALERT_EXPLANATION', 'Check the cited passage'):
+        assert private not in response.text
+    assert queue(screened, 'all').json()['notes'] == []  # The pending-only API remains unchanged.
+    opened = screened.reviewer.client.get(f'/api/notebook/notes/{saved["id"]}?revision=1').json()['note']
+    assert opened['revisions'][0]['publication']['screening']['reviewer']['concerns'][0]['category'] == category
+    assert screened.reader.client.get(f'/api/notebook/notes/{saved["id"]}').status_code == 404
+    assert screened.owner.client.get('/api/notebook/review-queue?screening=attention').status_code == 403
+    decision = screened.reviewer.post(f'/api/notebook/notes/{saved["id"]}/publication-reviews', {
+        'revision':saved['revision'], 'content_sha256':saved['content_sha256'], 'decision':'approved',
+        'reason':'An alert is not a pending publication decision.', 'idempotency_key':str(uuid4())})
+    assert decision.status_code == 409
+    # A replacement publication request settles this alert; the old exact
+    # revision and findings remain in the authorized review history.
+    assert request(screened.owner, newer).status_code == 200
+    assert run(screened, SyntheticProvider())['status'] == 'published'
+    assert queue(screened, 'attention').json()['notes'] == []
+    old = screened.reviewer.client.get(f'/api/notebook/notes/{saved["id"]}?revision=1').json()['note']
+    assert old['revisions'][0]['publication_status'] == 'changes_requested'
+
+
+def test_returned_alert_pagination_and_damaged_findings_remain_bounded(screened):
+    configure(screened)
+    returned = []
+    for number in range(3):
+        saved = submitted(screened, title=f'Automatic return {number}')
+        assert run(screened, SyntheticProvider(flagged=True))['status'] == 'changes_requested'
+        returned.append(saved)
+    with screened.app.state.db.transaction(write=True) as session:
+        job = job_for(session, returned[1])
+        attempt = session.scalar(select(ScreeningAttempt).where(ScreeningAttempt.job_id == job.id))
+        attempt.result_sha256 = '0' * 64
+        publication = session.get(notebook.NotebookPublication, job.publication_id)
+        publication.review_sha256 = attempt.result_sha256
+    rows = pages(screened, 'attention', 1)
+    assert [row['id'] for row in rows] == [item['id'] for item in returned]
+    alert = rows[1]['revisions'][0]['publication']['screening']
+    assert alert['attention_reason'] == 'returned_to_author'
+    assert alert['reason_code'] == 'findings_unavailable' and alert['categories'] == []
+
+
 def pages(system, kind, limit):
     notes, cursor = [], None
     for _ in range(20):
