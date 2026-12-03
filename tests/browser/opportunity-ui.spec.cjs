@@ -40,6 +40,9 @@ test('stage-bar pointer focus never opens points help, including before navigati
  for(const [route,selector] of [['#home','.home-weekly-card'],['#challenge','.catalogue-weekly-card']]){
   await page.goto('/'+route);const card=page.locator(selector),track=card.locator('.home-stage-track'),tooltip=card.locator('.weekly-reward-caption');
   await expect(track).toBeVisible();await expect(tooltip).toHaveCount(1);await track.scrollIntoViewIfNeeded();
+  // Decorative overflow must not turn the card into an internal scroll area.
+  // Browser focus/scroll-into-view previously shifted its contents sideways.
+  expect(await card.evaluate(el=>{const frame=el.closest('.home-weekly,.catalogue-weekly');frame.scrollLeft=80;frame.scrollTop=80;return {left:frame.scrollLeft,top:frame.scrollTop};})).toEqual({left:0,top:0});
   await card.locator('.weekly-points').hover();await expect(tooltip).toBeVisible();
   await track.hover();await expect(tooltip).toBeHidden();
   await page.evaluate(()=>{window.unexpectedRewardOpens=[];for(const el of document.querySelectorAll('.weekly-reward-caption'))el.addEventListener('beforetoggle',event=>{if(event.newState==='open')window.unexpectedRewardOpens.push(el.id);});});

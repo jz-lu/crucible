@@ -16,7 +16,7 @@ for (const width of [1440, 390]) {
     try {
       await signIn(reviewer, 'queuereviewer');
       const sourcePath = '/api/notebook/notes/' + saved.id;
-      expect((await context.request.get(sourcePath)).status()).toBe(404);
+      expect(await reviewer.evaluate(async path => (await fetch(path, {credentials:'same-origin'})).status, sourcePath)).toBe(404);
       await page.goto('/#notebook?note=' + saved.id);
       const full = page.locator('[data-nb="full"]');
       await full.getByRole('button', {name:'Publish', exact:true}).click();
