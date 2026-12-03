@@ -1,5 +1,13 @@
 Crucible — current local work queue
-Updated 2 December 2026
+Updated 3 December 2026
+
+Parallel repository/source checkpoint — 3 December
+See docs/repository-development-checkpoint-20261203.txt for the complete running
+list: reference machine and memory, public source cleanup, optional PR guidance,
+exact-note agent proposals and retained GitHub-file snapshots. This isolated
+branch includes main through 60d8514. It has not deployed. PostgreSQL quota CI,
+public-repository license/scope clearance and full hosted checks remain explicit.
+This does not alter the separate beta deployment cycle recorded below.
 
 Current handoff — 2 December
 The user authorized an ongoing beta deployment cycle: deploy each coherent,

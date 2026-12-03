@@ -1,0 +1,117 @@
+CRUCIBLE REPOSITORY AND SOURCE WORK — REVIEW CHECKPOINT
+3 December 2026
+
+Review this pass as a whole: the schemes repository, measurement infrastructure,
+proposal handoff and numerical-source pipeline. These are local development
+branches; no deployment, repository visibility change or beta data write occurred.
+
+Website branch: audit/proposal-experience-20261202
+Schemes branch: audit/public-schemes-20261202
+The website branch incorporates main through 60d8514 (PR #68). The other active
+worktrees and their uncommitted changes were left intact. Shared authentication
+changes preserve BOTH exact-note proposal permissions and the new bounty scopes.
+
+Completed for review
+
+1. Repository entry point and machine model
+   Schemes README and CONTRIBUTING now expose the versioned reference machine,
+   operation boundaries, configuration/stage distinction, conformance requirements
+   and optional implementation PR path. A PR supplies useful precision; it is not
+   required to submit a scheme or a substitute for substantive review.
+
+2. Reference measurements and memory
+   Adopted the prepared durable-worker/native RSA work at ea45f8c. Unchanged
+   measurements reuse audited evidence with original identities and dates;
+   report-only rebuilds do not execute scheme code. Historical evidence retains
+   its actual machine. The named worker is a shared-host VM, not an attested or
+   isolated fixed-frequency machine. Process RSS, stack and tracked heap+stack
+   remain separate instruments. No total/worst-case RAM guarantee is invented.
+   Removed per-line generator overhead from the Massif parser (32e3336).
+   The two timed archive builds were 28.40 and 25.29 seconds, one each on a shared
+   Mac, with identical outputs; not a statistically established speedup.
+   Refreshed archive projections and documented the new RSA candidate coverage gap.
+   No extra memory graph or new full scheme-measurement batch was published.
+
+3. Public-source preparation
+   Schemes checkpoint 20bd885 removes the RSA conformance checker's dependence on
+   an entire proposal archive. Dedicated test vectors preserve 50 exact cases and
+   RFC attribution. Original archives are untouched. Scope inventory identifies
+   about 6 MB source/guidance, 143 MB raw historical evidence and 24 MB generated
+   reports (decimal MB, before Git history). A clean public source distribution
+   should retain access to evidence without bundling every trace into normal clones.
+   Public release still needs an owner-selected license and cleared history/scope.
+   This inventory is NOT a complete secret, copyright or history audit.
+
+4. Proposal-agent parity
+   aa2ffd3 adds proposal submit-note with exact note revision/hash, current consent,
+   BOTH proposals:write and notebook:publish, frozen retry intent and author-owned
+   lifecycle reporting. It preserves the authored explanation instead of making
+   a replacement specification-only note. Human scientific approval, repository
+   integration and challenge activation remain distinct.
+
+5. Source intake and reproduction
+   1b14cd0 adds selected public GitHub files as a retained source option. Prepare
+   locally with source-github, inspect it, then submit --source-bundle. Resolve a
+   moving ref once and pin exact commit/tree/blob IDs. Never clone the whole repo,
+   execute fetched code, install dependencies or forward Crucible credentials.
+   Existing file uploads still work. v1 hashes are unchanged; v2 binds repository
+   provenance to retained bytes. Provenance is participant-supplied, not a server
+   attestation. Reproduction survives upstream deletion. Numerical verification
+   still checks the submitted key, not whether the claimed program ran.
+   Defaults for review: 25 MiB/snapshot, 5 MiB/file, 100 files, 32 MiB wire,
+   256 MiB distinct snapshots/account separately from notes. Exact reuse is charged
+   once. source-usage makes the quota visible to an agent. Two upload slots per
+   process bound buffering; unrelated browsing does not acquire those slots.
+   Lost replies preserve frozen source; simultaneous preparation cannot overwrite
+   a user file. Repository URLs and source downloads are distinct in result details.
+   No beta attack is automatically published to GitHub. No schema migration,
+   paid service, new credential or DigitalOcean setting was introduced.
+
+Validation and practical limits
+
+- 514 merged Python checks passed using portable adapters, disposable SQLite and
+  local HTTP fixtures. A stale release-policy test selected an archived RSA profile;
+  it now selects the current scheme so it actually tests admission separately.
+- 106 frontend DOM checks passed (12 submission details, 48 bounty, 46 home).
+  No Chrome/Firefox session or visual-browser review was used in this pass.
+- Schemes: 155 tests passed, 2 Linux-only RSS tests skipped on this Mac. The earlier
+  named Linux fixture checks remain recorded separately; no new native conformance
+  claim is made for the fixture relocation. All 50 vectors match their originals.
+- Source contract passes with exact hashes of the merged files; release allowlists,
+  native artifact identities and migration head are not relaxed.
+- A real public GitHub read retained two selected text files with the expected
+  commit and blob hashes. Nothing was uploaded or executed.
+- A synthetic maximum-size local round trip took 0.281 s upload and 0.077 s read,
+  with 398 MB process peak RSS including BOTH TestClient and server. This is not
+  a hosted latency, PostgreSQL throughput, burst-load or worst-case JSON result.
+- Three PostgreSQL source/quota tests are added to the existing CI service gate.
+  They collected successfully; they have NOT executed locally. CI must pass them
+  before this larger intake is enabled. See docs/evidence/source-intake-20261203.json.
+
+Remaining, in order
+
+A. Review this local source/proposal experience and defaults. Then run normal CI,
+   including PostgreSQL quota races, and hosted request-size checks through the
+   existing release workflow. No deploy permission or success is inferred from
+   local passing tests; another agent is handling the live deployment cycle.
+B. Choose the original-code license with owners; complete source/history and
+   dependency-license clearance; validate the actual public candidate checkout.
+   Do not flip visibility of the mixed private archive or rewrite its history.
+C. Qualify the complete reference benchmark coverage and decide which memory
+   quantity merits a human-facing graph. Never merge incompatible machine epochs
+   or present RSS floors as algorithm workspace.
+D. Separate curated research-history packaging from the 2 MiB participant transfer
+   ceiling before appending further procedural-guide revisions. The earlier guide
+   generation stopped before writes; no historical revisions were removed.
+E. Monitor source storage. At 100 full account allowances, source text alone could
+   reach 25 GiB; DB/backup overhead is additional. Review at 1 GiB aggregate or before
+   broadening beta membership. A dedicated private object store and unreferenced-
+   artifact retention policy are future measured decisions, not hidden machinery.
+
+Entry points
+
+- docs/attack-source-options.txt: source choices, exact commands, limits and assurance.
+- docs/repository-contribution-workflow.txt: website/repository/reviewer boundaries.
+- Companion README.md and CONTRIBUTING.md: inspect, implement, measure and contribute.
+- Companion docs/PUBLIC-RELEASE.md: concrete public-release blockers and scope.
+- docs/operating-budget.txt and docs/operations.txt: costs, bounds and release checks.
