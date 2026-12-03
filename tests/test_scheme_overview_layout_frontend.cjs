@@ -38,13 +38,13 @@ const evidence = {format:'crucible-note-justifications-v1',scheme_id:scheme.id,v
   const range=app.$('#overview-stage-slider'), graph=app.$('#overview-chart-security').querySelector('svg');
   const selected=()=>app.window.CrucibleGraphPoints.selected(JSON.stringify(['overview-fixture','1']));
   assert.equal(app.$('#overview-summary').hidden,true);
-  assert.equal(app.$('#overview-resources').open,false);
+  assert.equal(app.$('#overview-resources').open,true);
   assert.equal(app.$('#overview-construction').open,false);
   assert.equal(app.$('#overview-correctness-button').closest('.overview-disclosure'),app.$('#overview-construction'));
   assert.equal(app.$('#correctness-facts').closest('#overview-construction'),app.$('#overview-construction'));
   assert.equal(app.document.querySelector('#panel-protocol'),null);
   assert.equal(app.document.querySelector('#tab-protocol'),null);
-  assert.equal(app.$('#challenge-rules').closest('#panel-challenge'),app.$('#panel-challenge'));
+  assert.equal(app.$('#challenge-rules').tagName,'DIALOG');
   assert.equal(app.document.querySelector('#overview-implementation'),null);
   assert.equal(app.document.querySelector('#parameter-json'),null);
   assert.equal(app.$('#overview-graphs').querySelectorAll('.overview-card').length,3);
@@ -117,7 +117,7 @@ const evidence = {format:'crucible-note-justifications-v1',scheme_id:scheme.id,v
   assert.equal(app.requests.length,resizeReads,'resizing uses the loaded measurements');
   await app.navigate('#scheme/named-fixture/2');
   assert.equal(observer.disconnected,true);
-  assert.equal(app.$('#overview-resources').open,false);
+  assert.equal(app.$('#overview-resources').open,true);
   assert.match(app.$('#overview-stage-help').textContent,/named parameter set/);
   range.value='1';range.dispatchEvent({type:'input'});
   assert.equal(app.$('#overview-stage-label').textContent,'Set B');assert.match(app.$('#overview-challenges').href,/profile=named-b/);

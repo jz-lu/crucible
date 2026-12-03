@@ -51,7 +51,7 @@ for(const width of [1440,390])test('page tours keep real targets and usable cont
      const before=await card.boundingBox();
      await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));await page.mouse.move(4,850);await page.mouse.wheel(0,200);
      await expect.poll(()=>page.evaluate(()=>window.scrollY)).toBeGreaterThan(0);
-     await expect.poll(async()=>{const after=await card.boundingBox();return Math.abs(after.x-before.x)<1&&Math.abs(after.y-before.y)<1;}).toBe(true);
+     await expect.poll(()=>card.evaluate(panel=>{const r=panel.getBoundingClientRect(),t=document.querySelector('.orientation-target')?.getBoundingClientRect();return r.left>=0&&r.top>=0&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1&&(!t||Math.min(r.right,t.right)<=Math.max(r.left,t.left)||Math.min(r.bottom,t.bottom)<=Math.max(r.top,t.top));})).toBe(true);
      await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));await card.locator('.orientation-body').hover();await page.mouse.wheel(0,200);
      // A compact mobile card scrolls its explanation before the document.
      await expect.poll(()=>card.locator('.orientation-body').evaluate(body=>scrollY+body.scrollTop)).toBeGreaterThan(0);

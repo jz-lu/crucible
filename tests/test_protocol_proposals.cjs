@@ -51,15 +51,31 @@ async function recordReview(app){app.$('#proposal-review-form').dispatchEvent({t
 let passed=0;
 async function test(name,run){await run();console.log('PASS '+name);passed++;}
 (async()=>{
-  await test('proposal creation stays in the notebook while the agent intake and review route stay available',async()=>{
+  await test('proposal creation stays on its page while the agent intake and review route stay available',async()=>{
     const app=await boot({account:null,hash:'#propose'});
     const entry=app.$('#catalogue-workspace').querySelectorAll('a').find(link=>link.href==='#notebook?compose=proposal');
     assert.equal(entry,undefined);
     assert.equal(app.$('#proposal-workspace').hidden,false);
     const links=app.$('#proposal-workspace').querySelectorAll('a').map(a=>a.href);
     assert.ok(links.includes('/api/protocol/spec-template'));assert.ok(links.includes('/api/protocol/spec-schema'));
-    assert.ok(links.includes('#notebook?compose=proposal'));
+    assert.equal(app.$('#proposal-write-note').tagName,'BUTTON');
     assert.equal(app.requests.some(r=>r.url.pathname.includes('protocol')),false);
+  });
+  await test('My proposals combines saved drafts and publication requests with submitted schemes without duplicates',async()=>{
+    const saved=(id,title,status='private')=>({id,revision:1,created_at:100,publication_status:status,
+      revisions:[{revision:1,created_at:100,content:{title,claim:'Draft proposal',tags:['proposal','scheme-description']}}]});
+    const app=await boot({hook:url=>{
+      if(url.pathname==='/api/me/protocol-proposals')return{proposals:[receipt({source_note:{id:'submitted-note',revision:1,content_sha256:digest}})]};
+      if(url.pathname==='/api/notebook/notes'&&url.searchParams.get('activity')==='scheme_proposals')return url.searchParams.has('after')?
+        {notes:[saved('draft-two','Second saved proposal','submitted')],next_after:null}:
+        {notes:[saved('submitted-note','Already submitted'),saved('draft-one','First saved proposal')],next_after:'next-notes-page'};
+    }});
+    const list=app.$('#proposal-list');
+    assert.equal(list.querySelectorAll('.proposal-list-entry').length,2);assert.doesNotMatch(list.textContent,/Already submitted/);
+    assert.match(list.textContent,/First saved proposal.*Draft/);
+    list.querySelector('button').click();await flush();
+    assert.equal(list.querySelectorAll('.proposal-list-entry').length,3);assert.match(list.textContent,/Second saved proposal.*Publish request pending/);
+    assert.equal(list.querySelectorAll('a').find(link=>link.href.includes('draft-two')).href,'#notebook?note=draft-two&from=propose');
   });
   await test('anonymous agent preparation is explicit, copyable and inert, with creation handled by the note editor',async()=>{
     const app=await boot({account:null});let copied='';app.sandbox.navigator.clipboard={writeText:async text=>{copied=text;}};

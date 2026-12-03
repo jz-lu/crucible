@@ -9,7 +9,7 @@ import math
 from starlette.responses import JSONResponse, Response
 
 
-PROGRESS_FIELDS = ("participant_count", "recovered_profile_ids", "largest_recovered_profile_id",
+PROGRESS_FIELDS = ("participant_count", "proposed_by", "recovered_profile_ids", "largest_recovered_profile_id",
                    "next_profile_id", "profile_recoveries", "first_recovery", "generation_admission",
                    "recovery_summary")
 

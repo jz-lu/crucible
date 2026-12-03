@@ -6,6 +6,8 @@ for(const width of [1440,390]) test('the proposal introduction offers its guide 
   await expect(page.locator('#proposal-title')).toHaveText('Propose a scheme');
   await expect(page.locator('#proposal-context')).toContainText('submit a saved note for human review');
   await expect(page.getByRole('link',{name:'Read the proposal guide'})).toBeVisible();
+  await expect(page.locator('#proposal-write-note')).toBeVisible();
+  expect((await page.locator('#proposal-write-note').boundingBox()).height).toBeGreaterThanOrEqual(56);
   await expect(page.locator('#proposal-manual-tools')).toBeHidden();
   for (const selector of ['#proposal-read-guide','#proposal-use-agent']) {
     const bounds = await page.locator(selector).boundingBox();
@@ -13,7 +15,8 @@ for(const width of [1440,390]) test('the proposal introduction offers its guide 
     expect(bounds.width).toBeGreaterThan(250);
   }
   await expect(page).toHaveURL(/#propose$/);
-  await expect(page.locator('#how-it-works')).toBeDisabled();
+  if(width===1440)expect(await page.locator('.proposal-start-panel p:not(.eyebrow)').evaluate(el=>el.getBoundingClientRect().height<=parseFloat(getComputedStyle(el).lineHeight)+1)).toBe(true);
+  await expect(page.locator('#how-it-works')).toBeEnabled();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)).toBe(false);
   await page.screenshot({path:testInfo.outputPath('proposal-introduction.png'),fullPage:true});
   await page.getByRole('button',{name:'Work with an agent',exact:true}).click({position:{x:8,y:8}});
@@ -24,11 +27,26 @@ for(const width of [1440,390]) test('the proposal introduction offers its guide 
   expect(writes).toEqual([]);
   await page.screenshot({path:testInfo.outputPath('proposal-agent.png'),fullPage:true});
   await page.getByRole('link',{name:'Read the proposal guide'}).click();
-  await expect(page.locator('.nb-full-title')).toContainText('Proposal advice');
-  await expect(page.getByRole('heading',{name:/What you are proposing$/})).toBeVisible();
-  await expect(page.getByRole('heading',{name:/What happens after submission$/})).toBeVisible();
-  await expect(page.locator('[data-nb="full"]')).not.toContainText('Archived from the featured collection');
+  const guide=page.locator('#notebook-workspace [data-nb="full"]');
+  await expect(guide).toBeVisible();await expect(page).toHaveURL(/#notebook\?note=curated%3Aproposal-advice&from=propose$/);
+  await expect(guide.locator('.nb-full-title')).toContainText('Proposal advice');
+  await expect(guide).toContainText('Two review levels');
+  await expect(guide).toContainText('Purpose: propose a concrete change');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)).toBe(false);
   expect(writes).toEqual([]);
   await page.screenshot({path:testInfo.outputPath('proposal-guide.png'),fullPage:true});
+  await guide.getByRole('button',{name:'← Propose a scheme',exact:true}).click();await expect(page).toHaveURL(/#propose$/);
+  await page.locator('#proposal-write-note').click();
+  const editor=page.locator('#proposal-note-editor dialog');
+  await expect(editor).toHaveAttribute('aria-label','New proposal note');await expect(page).toHaveURL(/#propose$/);
+  await editor.getByRole('button',{name:'Cancel',exact:true}).click();await expect(editor).toBeHidden();
+  await page.locator('#proposal-write-note').click();await expect(editor).toBeVisible();
+  const title='Saved proposal from its page '+width;
+  await editor.locator('[name="title"]').fill(title);await editor.locator('[name="body"]').fill('Private browser test draft with no cryptographic claim.');
+  await editor.getByRole('button',{name:'Save proposal draft',exact:true}).click();await expect(editor).toBeHidden();
+  await expect(page).toHaveURL(/#propose$/);await expect(page.locator('#proposal-list')).toContainText(title);
+  await page.reload();await expect(page.locator('#proposal-list')).toContainText(title);
+  const saved=page.locator('#proposal-list .proposal-list-entry').filter({hasText:title});await expect(saved).toContainText('Draft');
+  await saved.click();await expect(guide.locator('.nb-full-title')).toHaveText(title);
+  await guide.getByRole('button',{name:'← Propose a scheme',exact:true}).click();await expect(page).toHaveURL(/#propose$/);
 });

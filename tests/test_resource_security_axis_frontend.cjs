@@ -40,6 +40,9 @@ const report = {scheme_id:scheme.id, version:'1', state:'current', historical:[]
   vm.runInContext(fs.readFileSync(path.join(__dirname,'../web/graph-points.js'),'utf8'), app.sandbox);
   await app.navigate('#scheme/cost-axis/1'); await flush();
   const card = () => app.$('#overview-chart-public'), dots = () => card().querySelectorAll('.chart-point');
+  assert.equal(app.$('#overview-resources').open,true);
+  assert.equal(app.$('#overview-resource-charts').querySelectorAll('[data-overview-metric="ram"]').length,2);
+  assert.ok(app.$('#overview-resource-charts').querySelectorAll('[data-overview-metric="quantum"]').every(button=>button.hidden));
   assert.equal(dots().length,0,'cost data must not acquire stage coordinates while security evidence loads');
   resolveEvidence(evidence); await flush(); await flush();
   assert.deepEqual(dots().map(p=>[p.dataset.profileId,p.dataset.securityBits]),[['p1','0'],['p2','20'],['p4','20'],['p5','100']]);
@@ -79,8 +82,8 @@ const report = {scheme_id:scheme.id, version:'1', state:'current', historical:[]
   assert.match(card().querySelector('svg').textContent,/Estimated security \(bits\)/,'legacy security estimates keep their own interpretation');
   assert.match(dots()[0].querySelector('title').textContent,/Security estimate: 201 bits/);
   app.$('#overview-chart-security').closest('.overview-card').querySelector('[data-overview-metric="quantum"]').click();await flush();
-  assert.equal(dots().length,5);assert.equal(dots().find(p=>p.dataset.profileId==='p4').dataset.securityBits,'5');
-  assert.match(card().querySelector('svg').textContent,/Quantum security estimate/);
+  assert.equal(app.$('[data-overview-metric="quantum"]').hidden,true);
+  assert.deepEqual(dots().map(p=>p.dataset.securityBits),['201','202','203','204','205']);
   assert.equal(range.value,'3','changing the security model retains the exact selected configuration');
   assert.equal(app.requests.filter(r=>r.url.pathname==='/api/protocol/resources').length,reads);
   const quantumModel={id:'q-bound',label:'Synthetic Toffoli bound',unit:'log2 Toffoli gates',
@@ -95,10 +98,20 @@ const report = {scheme_id:scheme.id, version:'1', state:'current', historical:[]
     source.graph_models['q-bound']=${JSON.stringify({metric:'quantum',source:pin})};
     redrawResourceCharts(selectedScheme());
   }`,app.sandbox);
+  assert.equal(app.$('[data-overview-metric="quantum"]').hidden,false);
+  app.$('#overview-chart-public').closest('.overview-card').querySelector('[data-overview-metric="quantum"]').click();await flush();
   assert.deepEqual(dots().map(p=>p.dataset.securityBits),['10','11','12','13','14']);
+  assert.ok(app.document.querySelectorAll('[data-overview-metric="quantum"]').every(button=>!button.hidden&&button.getAttribute('aria-pressed')==='true'));
+  assert.equal(range.value,'3');
   assert.match(card().querySelector('svg').textContent,/Quantum attack work \(log₂ Toffoli gates\)/);
   assert.match(dots()[0].querySelector('title').textContent,/Attack work bound: 10 log₂ Toffoli gates/);
   assert.doesNotMatch(card().querySelector('svg').textContent,/Security estimate:/);
+  app.$('#overview-resources').open=false;
+  app.$('#overview-chart-computation').closest('.overview-card').querySelector('[data-overview-metric="ram"]').click();await flush();
+  assert.ok(app.document.querySelectorAll('[data-overview-metric="ram"]').every(button=>button.getAttribute('aria-pressed')==='true'));
+  assert.equal(app.$('#overview-resources').open,false,'Changing the model preserves a deliberate collapse');
+  assert.equal(range.value,'3');
+  assert.equal(app.requests.filter(r=>r.url.pathname==='/api/protocol/resources').length,reads);
   vm.runInContext("state.ramAttackComparisons=false; state.overviewMetrics.security='ram'; redrawResourceCharts(selectedScheme())",app.sandbox);
   assert.equal(dots().length,0);
   assert.match(card().textContent,/No numerical attack bound/);

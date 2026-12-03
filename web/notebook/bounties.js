@@ -40,7 +40,12 @@
   function unavailableBoost(task, cls = 'nb-button') {
     // On an active bounty, only ownership and a previous boost remove this capability.
     const reason = task.boosted_by_you ? 'You have already boosted this bounty' : 'You may not boost your own bounty';
-    const control = el('button', cls + ' bty-boost-unavailable', reason);
+    const label = task.boosted_by_you ? 'Boosted' : 'Boost';
+    const control = el('button', cls + ' bty-boost-unavailable', label);
+    if (task.boosted_by_you) {
+      const check = el('span', 'bty-boost-check', '✓'); check.setAttribute('aria-hidden', 'true'); control.append(check);
+    }
+    control.title = reason; control.setAttribute('aria-label', label); control.setAttribute('aria-description', reason);
     control.type = 'button'; control.disabled = true; return control;
   }
   function statusBadge(status, extra = '') {
@@ -63,7 +68,7 @@
     if (!pin.unavailable) link.href = '#notebook?' + new URLSearchParams({note: pin.note_id, revision: String(pin.revision), sha256: pin.content_sha256});
     link.append(el('small', '', 'Revision ' + pin.revision + ' · ' + pin.content_sha256.slice(0, 12))); return link;
   }
-  function mount(host, {api, navigate, current = () => true, canWarm = () => true, settleScroll = () => {}, reviewOnly = false, client: suppliedClient}) {
+  function mount(host, {api, navigate, agentHandoff, current = () => true, canWarm = () => true, settleScroll = () => {}, reviewOnly = false, client: suppliedClient}) {
     const client = suppliedClient || window.CrucibleBountyAPI.createClient(api, current);
     let active = false, destroyed = false, request = 0, state = {}, policy = null, allowance = null, allowanceFailed = false, selected = null, signature = '';
     let nextFocus = null, focusOrigin = null, pageTimer = null, action = null, pickerNumber = 0, proposalControls = null;
@@ -510,7 +515,18 @@
       const draft = draftFor(key, {title: terms.title || '', summary: terms.summary || '', work: (terms.background_tags || []).map(workTag).find(Boolean) || '', tags: (terms.background_tags || []).filter(tag => !workTag(tag)).join(', '), scope: String(terms.scope || 3), completion: terms.completion_criteria || '', verification: terms.verification_plan || '', sources});
       if (task && !Number.isInteger(draft.baseVersion)) draft.baseVersion = task.version;
       composer.replaceChildren(button('← Bounties', () => change({compose: false, detail: 'brief'}, 'heading'), 'nb-link'));
-      const heading = el(reviewOnly ? 'h2' : 'h1', '', task ? 'Edit bounty proposal' : 'Propose a bounty'); composer.append(heading);
+      const heading = el(reviewOnly ? 'h2' : 'h1', '', task ? 'Edit bounty proposal' : 'Propose a bounty');
+      const headingRow = el('div', 'bty-composer-heading'); headingRow.append(heading);
+      if (!reviewOnly && typeof agentHandoff === 'function') {
+        const workspace = './crucible-bounty-' + crypto.randomUUID().slice(0, 8);
+        const agent = agentHandoff({label:'Or work with an agent',
+          description:'Your agent can prepare and submit this bounty proposal directly, with your approval.',
+          current:() => present() && state.compose && composer.contains(headingRow),
+          key:() => JSON.stringify([task?.id, task?.version, draft.values]),
+          prompt:() => bountyProposalPrompt(task, draft.values, workspace)});
+        agent.setAttribute('data-bounty-agent', ''); headingRow.append(agent);
+      }
+      composer.append(headingRow);
       if (task && draft.baseVersion !== task.version && !pendingWrites.has(key)) {
         const reset = button('Discard local edits and load the latest draft', () => { drafts.delete(key); proposalForm(task); });
         composer.append(el('p', 'bty-form-hint', 'This draft changed elsewhere. Your local edits remain here until you choose to replace them.'), reset);
@@ -542,6 +558,22 @@
       form.append(el('p','bty-form-hint',task?.reservation ? 'Save changes keeps your edits without resubmitting. Earlier review decisions remain attached to the versions reviewed.' : 'Save draft keeps this brief in Your bounties, visible only to you, without using allowance.'));
       proposalControls = {form, key, task, hint, retry, save};
       composer.append(form); updateProposalControls(); focusAfter();
+    }
+    function bountyProposalPrompt(task, values, workspace) {
+      const origin = new URL(window.location.href).origin;
+      const cli = 'python3 crucible_cli.py --server ' + origin;
+      const context = {title:values.title, summary:values.summary, type_of_work:values.work,
+        useful_background:values.tags, completion_criteria:values.completion, verification_plan:values.verification,
+        source_notes:values.sources.map(({note_id,revision,content_sha256}) => ({note_id,revision,content_sha256}))};
+      const begin = task ? `Revise my existing bounty ${task.id}, starting from its current server version. Use ${cli} bounty edit ${task.id} --path ${workspace}; do not create a duplicate.` :
+        `Create a fresh local workspace with ${cli} bounty init --path ${workspace} and edit its terms.json.`;
+      return `Help me ${task ? 'revise' : 'create'} a research bounty proposal on Crucible: ${origin}/${route({...state,compose:true})}\n\n` +
+        `You can prepare and submit the proposal directly through Crucible; I do not need to copy it into the website form. Ask me for the research goal or any missing requirements, then show me the final brief and the current allowance cost before submitting.\n\n` +
+        `Read the current agent workflow at ${origin}/api/agent/pipeline and bounty instructions at ${origin}/api/agent/guidance/bounties.txt. Get the current CLI from ${origin}/api/agent/client, save it as crucible_cli.py and inspect it before running. Reuse a suitable existing connection. Otherwise run python3 crucible_cli.py --server ${origin} login --no-browser --scope bounties:read --scope bounties:write and let me approve the connection in my browser. Request notebook:read only if needed to inspect source notes.\n\n` +
+        `Check existing bounties and known results to avoid duplicates. Write a specific useful task, a title of at most 160 characters, a summary of at most 180 characters, clear completion criteria and a reproducible verification plan. Completion criteria and the verification plan each allow up to 6,000 characters. Choose a work tag and useful background tags; keep the CLI template's scope value in its allowed range. Use exact source-note IDs, revisions and SHA-256 hashes from actual saved records; do not invent citations or research claims. No source notes are required to begin a draft.\n\n` +
+        `${begin} Keep my current form text as the starting point, preserve any existing work, and follow the current CLI contract. Use ${cli} bounty save --path ${workspace} to save a private draft without using allowance, then ${cli} bounty status --path ${workspace} to check it.\n\n` +
+        `When I authorize submission and its current allowance cost, use a connection that also has bounties:spend and run ${cli} bounty request --path ${workspace} --confirm-allowance COST, replacing COST with the exact policy cost recorded by the server. Submit for independent human approval; do not claim that the bounty is already active. Preserve the CLI retry files and repeat an uncertain request unchanged instead of creating a duplicate. Return the bounty link, ID/version, receipt and actual status.\n\n` +
+        `My current form text (a draft, not a submitted or approved bounty):\n${JSON.stringify(context,null,2)}`;
     }
     function exactContext(task) { return {expected_version: task.version, terms_sha256: task.terms_sha256}; }
     function actionButton(text, kind, run, cls) {
@@ -797,7 +829,7 @@
         const actions = el('div', 'bty-actions');
         if (task.capabilities.edit && task.status !== 'changes_requested') actions.append(button('Continue draft', () => change({compose: true}, 'bounty-title')));
         if (task.capabilities.request_admission) actions.append(actionButton('Submit for review', 'admission', () => { void beginAction('admission'); }));
-        if (task.capabilities.boost) actions.append(actionButton('Boost this bounty', 'boost', () => { void beginAction('boost'); }, 'nb-button nb-primary'));
+        if (task.capabilities.boost) { const boost = actionButton('Boost this bounty', 'boost', () => { void beginAction('boost'); }, 'nb-button nb-primary'); boost.dataset.boostTask = task.id; actions.append(boost); }
         else if (task.status === 'open' && task.capabilities.boost === false) actions.append(unavailableBoost(task));
         if (task.capabilities.submit) {
           const submit = button('Submit a solution', () => change({detail: 'contribute'}, 'contribution-note'), 'nb-link');

@@ -6,7 +6,7 @@ const id = '11111111-1111-4111-8111-111111111111';
 const policy = {id:'synthetic-bounty-policy',status:'ready',monthly_units:10,proposal_cost_units:1,boost_cost_units:1,proposal_reward_points:100,points_per_boost:100};
 const terms = {title:'Reproduce a bounded fixture',summary:'A synthetic browser task; no research claim.',background_tags:['theory'],scope:4,completion_criteria:'Produce an exact independent comparison.',verification_plan:'Compare pinned outputs and document disagreements.',source_notes:[]};
 const task = {...terms,id,terms,sources:[],status:'open',version:1,revision:1,terms_sha256:'a'.repeat(64),owner:{id:'22222222-2222-4222-8222-222222222222',handle:'fixture_poster'},reward_points:100,pending_claim_count:0,capabilities:{boost:true,submit:true},submissions:[],decisions:[],award:null};
-async function fixture(page, {review = false, beforeBoard = null, beforeDetail = null} = {}) {
+async function fixture(page, {review = false, beforeBoard = null, beforeDetail = null, boostState = 'available', availableUnits = 7} = {}) {
   const reads = [];
   await page.route(url => url.pathname.startsWith('/api/bounties') || url.pathname === '/api/me/bounty-allowance', async route => {
     expect(route.request().method()).toBe('GET');
@@ -14,8 +14,9 @@ async function fixture(page, {review = false, beforeBoard = null, beforeDetail =
     const response = await route.fetch({url: url.origin + '/api/session'});
     const session = await response.json();
     expect(response.status()).toBe(200); expect(session.user).toBeTruthy(); expect(session.access.allowed).toBe(true);
-    const item = review ? {...task,status:'pending',capabilities:{review_admission:true}} : task;
-    const body = url.pathname === '/api/me/bounty-allowance' ? {allowance:{available_units:7,monthly_units:10,policy_id:policy.id,policy_status:'ready',version:1},policy} :
+    const item = review ? {...task,status:'pending',capabilities:{review_admission:true}} : boostState === 'available' ? task :
+      {...task,capabilities:{...task.capabilities,boost:false},boosted_by_you:boostState === 'boosted'};
+    const body = url.pathname === '/api/me/bounty-allowance' ? {allowance:{available_units:availableUnits,monthly_units:10,policy_id:policy.id,policy_status:'ready',version:1},policy} :
       url.pathname === '/api/bounties/' + id ? {bounty:item,policy} : {bounties:[item],pagination:{offset:Number(url.searchParams.get('offset')),limit:6,has_more:false},policy};
     if (url.pathname === '/api/bounties') await beforeBoard?.();
     if (url.pathname === '/api/bounties/' + id) await beforeDetail?.();
@@ -112,6 +113,24 @@ for (const width of [1440, 390]) test(`bounty board, exact detail and proposal r
   await panel.getByRole('button',{name:'← Bounties',exact:true}).click();
   await panel.getByRole('button',{name:'Propose a bounty',exact:true}).click();
   await panel.getByLabel('The task',{exact:true}).fill('Unsaved local fixture');
+  const agent=panel.locator('[data-bounty-agent]');
+  await expect(agent.locator('summary')).toHaveText('Or work with an agent');
+  if(width===1440){
+    const heading=await panel.locator('.bty-composer-heading h1').boundingBox(),entry=await agent.boundingBox();
+    expect(entry.x).toBeGreaterThan(heading.x+heading.width);
+  }
+  await agent.locator('summary').click();
+  await expect(agent).toContainText('prepare and submit this bounty proposal directly');
+  await expect(agent.locator('pre')).toContainText('Unsaved local fixture');
+  await expect(agent.locator('pre')).toContainText('bounties:spend');
+  await expect(agent.locator('pre')).toContainText('bounty request --path');
+  await expect(agent.locator('pre')).toContainText('--confirm-allowance COST');
+  await page.context().grantPermissions(['clipboard-read','clipboard-write']);
+  await agent.getByRole('button',{name:'Copy prompt',exact:true}).click();
+  await expect(agent.getByRole('button',{name:'Copied',exact:true})).toBeVisible();
+  expect(await page.evaluate(()=>navigator.clipboard.readText())).toContain('Unsaved local fixture');
+  await page.screenshot({path:testInfo.outputPath('bounty-proposal-agent-'+width+'.png')});
+  await agent.getByRole('button',{name:'Close agent prompt'}).click();
   await navigationAction(page, '#nav-notebook'); await navigationAction(page, '#nav-bounties');
   await expect(panel.locator('.bty-question')).toBeVisible();
   await panel.getByRole('button',{name:'Propose a bounty',exact:true}).click();
@@ -215,4 +234,30 @@ for(const width of [1440,390])test('board boost confirmation preserves its page,
  await trigger.click();await expect(dialog.getByRole('button',{name:'Confirm boost'})).toBeEnabled();await page.keyboard.press('Escape');await expect(dialog).toBeHidden();await expect(trigger).toBeFocused();
  await trigger.click();await expect(dialog.getByRole('button',{name:'Confirm boost'})).toBeEnabled();await page.mouse.click(4,4);await expect(dialog).toBeHidden();await expect(page).toHaveURL(route);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+});
+
+for(const width of [1440,390])test('unavailable boosts stay compact with a reason on hover at '+width+'px',async({page},testInfo)=>{
+ await page.setViewportSize({width,height:900});await useDataSaver(page);
+ for(const [boostState,availableUnits,label,reason] of [
+  ['own',7,'Boost','You may not boost your own bounty'],
+  ['boosted',7,'Boosted','You have already boosted this bounty'],
+  ['available',0,'Boost','No monthly bounty allowance remaining.']
+ ]){
+  await fixture(page,{boostState,availableUnits});
+  if(boostState==='own'){await page.goto('/#home');await signIn(page);}
+  await page.goto('/?boost-state='+boostState+'#bounties');
+  const panel=page.locator('[data-nb="bounties"]'),control=panel.locator('.bty-card-boost');
+  await expect(control).toBeDisabled();await expect(control).toHaveAttribute('title',reason);
+  if(boostState!=='available')await expect(control).toHaveAccessibleName(label);
+  await expect(control).toHaveCSS('opacity','0.55');await expect(control).toHaveCSS('white-space','nowrap');
+  await expect(control.locator('.bty-boost-check')).toHaveCount(boostState==='boosted'?1:0);
+  const box=await control.boundingBox();expect(box.width).toBeLessThan(115);expect(box.height).toBeLessThan(50);
+  await control.hover();await expect(control).toHaveAttribute('title',reason);
+  await page.screenshot({path:testInfo.outputPath('compact-boost-'+boostState+'.png')});
+  await panel.locator('.bty-card-open').click();
+  const detail=panel.locator('.bty-reader .bty-boost-unavailable,.bty-reader [data-boost-task]');
+  await expect(detail).toBeDisabled();await expect(detail).toHaveAttribute('title',reason);
+  await expect(detail).toHaveCSS('opacity','0.55');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ }
 });

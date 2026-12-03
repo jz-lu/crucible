@@ -1165,10 +1165,13 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                    limit: int = Query(default=50, ge=1, le=100), proposals_only: bool = False,
                    include_curated: bool = False, q: str = Query(default="", max_length=200),
                    scope: Literal["all", "mine", "shared", "literature", "human", "trash"] = "all",
+                   activity: Literal["notes", "scheme_proposals"] | None = None,
                    tag: str | None = Query(default=None, min_length=1, max_length=100),
                    projection: Literal["index"] | None = None,
                    order: Literal["hot", "recent", "newest", "upvotes"] = "newest"):
         indexed = projection == "index"
+        if activity is not None and (scope != "mine" or include_curated or indexed):
+            raise HTTPException(422, "Activity filters require a paginated owned-note list.")
         if indexed:
             # An index is complete for one ordinary visibility domain, never a
             # partial search/page presented as the full notebook. Text search
@@ -1302,6 +1305,17 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                 query = query.where(_tag_clause(tag))
             if scope_tag:
                 query = query.where(_tag_clause(scope_tag))
+            if activity is not None:
+                # Classify before pagination. Exact submitted scheme sources
+                # remain scheme activity even if a later revision changes tags.
+                scheme_source = select(proposal_notes.ProposalNoteLink.note_id).where(
+                    proposal_notes.ProposalNoteLink.author_id == user.id)
+                scheme_proposal = func.coalesce(or_(
+                    NotebookRevision.content["extensions"]["note_type"].as_string() == "scheme-proposal",
+                    NotebookRevision.content["extensions"]["proposal_kind"].as_string() == "scheme_admission",
+                    and_(_tag_clause("proposal"), _tag_clause("scheme-description")),
+                    NotebookNote.id.in_(scheme_source)), False)
+                query = query.where(scheme_proposal if activity == "scheme_proposals" else ~scheme_proposal)
             rows = session.execute(query.order_by(rank.desc(), sort_time.desc(), NotebookNote.id).limit(limit + 1)).all()
 
             curated, curated_requests = [], {}
@@ -1754,7 +1768,7 @@ def register_routes(app, db, settings, clock, user_for, throttle):
         self_review = protocol_proposals.can_self_review(settings, user)
         for publication, revision, note, handle, title, claim, tags, kind, imported, note_number in rows:
             withdrawal, deletion = withdrawals.get(revision.id), deleted.get(note.id)
-            status = "withdrawn" if withdrawal else "submitted"
+            status = "withdrawn" if withdrawal else publication.decision or "submitted"
             content = {"title": title, "claim": claim, "tags": tags or []}
             if kind is not None:
                 content["kind"] = kind
@@ -1763,6 +1777,7 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                 "content_sha256": revision.content_sha256, "content": content,
                 "publication_status": status, "imported": imported, "summary": True,
                 "publication": {"requested_at": publication.requested_at,
+                    "decision_source": publication.decision_source,
                     "test_only_self_review": publication.test_only_self_review}, "requests": linked}
             if withdrawal:
                 current["moderation"] = notebook_moderation.audit_data(withdrawal)
@@ -1772,7 +1787,7 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                 "can_delete": False,  # Every row already has publication review history.
                 "can_restore": user.id == note.author_id and deletion is not None,
                 "deletion": notebook_trash.data(deletion) if deletion else None,
-                "can_review": user.id != note.author_id or self_review,
+                "can_review": publication.decision is None and (user.id != note.author_id or self_review),
                 "can_self_review": self_review, "can_moderate": True,
                 "created_at": note.created_at, "revision": revision.revision,
                 "content_sha256": revision.content_sha256, "publication_status": status,
@@ -1791,15 +1806,19 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                 raise HTTPException(403, "A configured reviewer is required.")
             query = select(NotebookPublication, NotebookRevision, NotebookNote).join(
                 NotebookRevision, NotebookRevision.id == NotebookPublication.revision_id).join(
-                NotebookNote, NotebookNote.id == NotebookRevision.note_id).where(NotebookPublication.decision.is_(None),
+                NotebookNote, NotebookNote.id == NotebookRevision.note_id).where(
                     NotebookPublication.revision_id.not_in(notebook_visibility.hidden_ids()))
             attention = None
             if screening == "attention":
                 attention = publication_screening.attention_context(session, settings, clock())
-                query = query.where(publication_screening.attention_clause(attention))
-            elif screening != "all":
-                flagged = publication_screening.flagged_clause()
-                query = query.where(flagged if screening == "flagged" else ~flagged)
+                query = query.where(or_(
+                    and_(NotebookPublication.decision.is_(None), publication_screening.attention_clause(attention)),
+                    publication_screening.returned_alert_clause()))
+            else:
+                query = query.where(NotebookPublication.decision.is_(None))
+                if screening != "all":
+                    flagged = publication_screening.flagged_clause()
+                    query = query.where(flagged if screening == "flagged" else ~flagged)
             if summary:
                 query = query.join(User, User.id == NotebookNote.author_id).outerjoin(
                     notebook_numbers.NotebookNumber, notebook_numbers.NotebookNumber.note_id == NotebookNote.id
@@ -1808,6 +1827,7 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                     NotebookRevision.content["tags"], NotebookRevision.content["kind"].as_string(),
                     NotebookRevision.source_revision.is_not(None), notebook_numbers.NotebookNumber.number).options(
                         load_only(NotebookPublication.id, NotebookPublication.requested_at,
+                                  NotebookPublication.decision, NotebookPublication.decision_source,
                                   NotebookPublication.test_only_self_review, raiseload=True),
                         load_only(NotebookRevision.id, NotebookRevision.note_id, NotebookRevision.revision,
                                   NotebookRevision.created_at, NotebookRevision.content_sha256, raiseload=True),

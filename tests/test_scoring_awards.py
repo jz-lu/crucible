@@ -82,6 +82,29 @@ def test_approval_alone_awards_nothing_dry_run_is_inert_and_exact_retry_is_idemp
     assert again["created"] is False and again["credit"] == first["credit"] and count(db) == 1
 
 
+def test_catalogue_proposer_comes_from_recorded_admission_and_updates_in_all_views(admission):
+    from fastapi.testclient import TestClient
+    from crucible.app import create_app
+    db, settings, args, author = admission
+    client = TestClient(create_app(replace(settings, access_mode="open", origins=("http://testserver",), rate_limits=False)))
+    before = client.get('/api/schemes?projection=navigation').json()
+    assert before['schemes'][0]['proposed_by'] is None, 'An approved proposal alone does not identify an admitted scheme.'
+    award_scheme_credit(db, settings, **args)
+    for query in ('', '?projection=navigation', '?progress_only=true',
+                  '?projection=release&scheme_id=rsa-kem&version=' + CURRENT_RSA.SCHEME_VERSION):
+        response = client.get('/api/schemes' + query)
+        assert response.status_code == 200
+        data = response.json()
+        releases = [data['scheme']] if 'scheme' in data else data.get('schemes', data.get('releases'))
+        assert all(release['proposed_by'] == {'handle': 'author'} for release in releases)
+        assert data['catalogue_revision'] == before['catalogue_revision']
+    with db.transaction(write=True) as session:
+        session.get(User, author).handle = 'renamed_author'
+    after = client.get('/api/schemes?progress_only=true').json()
+    assert after['releases'][0]['proposed_by'] == {'handle': 'renamed_author'}
+    assert after['catalogue_revision'] == before['catalogue_revision']
+
+
 @pytest.mark.parametrize("changes", [
     {"confirm_new_family": False}, {"family_id": "Invalid family"}, {"evidence": "short"},
     {"scheme_id": "unregistered"}, {"scheme_version": "2"},

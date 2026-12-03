@@ -64,6 +64,52 @@ def browse(actor, **params):
     raise AssertionError('Unbounded or repeated notebook cursor')
 
 
+def test_activity_partitions_all_owned_notes_before_pagination(system):
+    _, owner, _, reader, _ = system
+    def values(number):
+        if number % 4 == 2:
+            return {'title': f'Scheme {number}', 'tags': ['proposal', 'scheme-description']}
+        if number % 4 == 3:
+            return {'title': f'Typed scheme {number}', 'tags': [],
+                    'extensions': {'note_type': 'scheme-proposal'}}
+        return {'title': f'Ordinary {number}', 'tags': ['proposal'] if number % 4 else [],
+                'extensions': {'note_type': 'proposal', 'proposal_kind': 'visualization_nomination'}}
+    records = seed_notes(owner, 93, values=values)
+    seed_notes(reader, 3, prefix=2, values=values)
+    schemes, scheme_sizes = browse(owner, scope='mine', activity='scheme_proposals', limit=25)
+    notes, note_sizes = browse(owner, scope='mine', activity='notes', limit=25)
+    expected = {record['id'] for index, record in enumerate(records, 1) if index % 4 in {2, 3}}
+    assert {note['id'] for note in schemes} == expected
+    assert {note['id'] for note in notes} == {record['id'] for record in records} - expected
+    assert len(scheme_sizes) == len(note_sizes) == 2
+    assert 'body' not in schemes[0]['revisions'][0]['content']
+    revised = records[0]
+    revise(owner, revised, content(tags=[], extensions={'note_type': 'scheme-proposal'}))
+    assert revised['id'] in {note['id'] for note in browse(owner, scope='mine', activity='scheme_proposals')[0]}
+    assert revised['id'] not in {note['id'] for note in browse(owner, scope='mine', activity='notes')[0]}
+
+
+def test_activity_keeps_submitted_scheme_sources_after_tags_change(system):
+    from test_proposal_notes import scheme_content, submit as submit_scheme
+    from published_note_fixtures import publish_fixture
+    _, owner, _, _, _ = system
+    note = create(owner, scheme_content())
+    publish_fixture(owner, note)
+    response = submit_scheme(owner, note)
+    assert response.status_code == 200, response.text
+    revise(owner, note, content(title='Revised source', tags=[], extensions={}))
+    assert [row['id'] for row in page(owner, scope='mine', activity='scheme_proposals')['notes']] == [note['id']]
+    assert page(owner, scope='mine', activity='notes')['notes'] == []
+
+
+def test_activity_filters_only_apply_to_owned_paginated_lists(system):
+    _, owner, _, _, _ = system
+    for params in ({'activity': 'notes'}, {'scope': 'mine', 'activity': 'other'},
+                   {'scope': 'mine', 'activity': 'notes', 'projection': 'index'},
+                   {'scope': 'mine', 'activity': 'scheme_proposals', 'include_curated': True}):
+        assert owner.client.get('/api/notebook/notes', params=params).status_code == 422
+
+
 def test_latest_summary_search_and_scopes_work_beyond_fifty_matches(system):
     _, owner, _, _, _ = system
     records = seed_notes(owner, 93, values=lambda number: {

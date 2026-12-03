@@ -48,7 +48,8 @@
 .bty-card-actions{display:flex;align-items:center;justify-content:flex-end;gap:16px;margin-left:auto}
 .bty-card-boost.nb-button{min-height:36px;padding:7px 11px;font-size:14px;line-height:1.5;background:var(--primary);border-color:var(--primary);color:var(--surface)}
 .bty-card-boost.nb-button:hover{background:var(--primary-hover);border-color:var(--primary-hover)}
-.bty-boost-unavailable.nb-button:disabled{max-width:100%;white-space:normal;background:transparent;border-color:var(--line);color:var(--muted);opacity:1}
+.bty-boost-unavailable.nb-button:disabled,.nb-button[data-boost-task]:disabled{max-width:100%;width:auto;white-space:nowrap;background:var(--paper);border-color:var(--line);color:var(--muted);opacity:.55;cursor:default}
+.bty-boost-check{display:inline-block;margin-left:6px;font-size:12px;line-height:1}
 .bty-no-results{grid-column:1/-1;font-size:13px;line-height:1.7;padding:32px 20px;color:var(--muted);border:1px solid var(--line);border-radius:7px;margin:0}
 .bty-pagination{display:flex;align-items:center;justify-content:center;gap:22px;margin:22px 0;font-size:14px}
 .bty-pagination:empty{display:none}
@@ -120,6 +121,10 @@
 .bty-form-title{font:650 25px/1.25 var(--display);margin:0 0 22px;color:var(--ink)}
 .bty-composer{max-width:730px;margin:0 auto;padding:27px 32px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
 .bty-composer>:is(h1,h2){font:650 29px/1.2 var(--display);color:var(--ink);margin:25px 0}
+.bty-composer-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:25px 0}
+.bty-composer-heading>:is(h1,h2){font:650 29px/1.2 var(--display);color:var(--ink);margin:0}
+.bty-composer-heading>.agent-workflow{flex-shrink:0}
+@media(max-width:650px){.bty-composer-heading{flex-wrap:wrap}.bty-composer-heading>.agent-workflow{margin-left:auto}}
 .bty-composer .nb-form{gap:21px}
 .bty-form-retained{font-size:11px;color:var(--muted);margin-right:auto;align-self:center}
 .bty-post-preview{padding:22px;background:var(--paper);border-radius:6px;margin:22px 0}

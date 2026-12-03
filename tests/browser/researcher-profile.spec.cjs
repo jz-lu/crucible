@@ -22,9 +22,11 @@ async function edit(page) {
   await expect(page.locator('#researcher-affiliation')).toBeEnabled();
 }
 
-for (const width of [1440,390]) test(`profile account switching follows the new account after logout and reload at ${width}px`,async({page},testInfo)=>{
+for (const width of [1440,390]) test(`profile sign-in returns Home and account switching updates profile navigation at ${width}px`,async({page},testInfo)=>{
   await page.setViewportSize({width,height:900});
   await page.goto('/#person/browser_alice');await signIn(page,'alice',{navigate:false});
+  await expect(page).toHaveURL(/#home$/);
+  await accountAction(page,'#account-handle');
   await expect(page.locator('#person-title')).toHaveText('browser_alice');
   await accountAction(page,'#logout-button');
   await expect(page.locator('#access-sign-in')).toBeVisible();
@@ -32,18 +34,23 @@ for (const width of [1440,390]) test(`profile account switching follows the new 
   await expect(page.locator('#person-workspace')).toBeHidden();
   await page.reload();
   await signIn(page,'bob',{navigate:false});
+  await expect(page).toHaveURL(/#home$/);
+  await expect(page.locator('#person-workspace')).toBeHidden();
+  await accountAction(page,'#account-handle');
   await expect(page).toHaveURL(/#person\/browser_bob$/);
   await expect(page.locator('#person-title')).toHaveText('browser_bob');
   await expect(page.locator('#account-handle')).toHaveAttribute('aria-current','page');
   await expect(page.locator('#edit-researcher-profile')).toBeVisible();
   expect((await (await page.request.get('/api/session')).json()).user.handle).toBe('browser_bob');
   await page.screenshot({path:testInfo.outputPath('profile-account-switch-'+width+'.png')});
-  // An intentional visit to another researcher remains that exact destination.
+  // Explicit profile navigation still works after returning Home on sign-in.
   await page.goto('/#person/browser_numbers');
   await expect(page.locator('#person-title')).toHaveText('browser_numbers');
   await accountAction(page,'#logout-button');
   await expect(page.locator('#access-sign-in')).toBeVisible();await page.reload();
   await signIn(page,'alice',{navigate:false});
+  await expect(page).toHaveURL(/#home$/);
+  await page.goto('/#person/browser_numbers');
   await expect(page).toHaveURL(/#person\/browser_numbers$/);
   await expect(page.locator('#person-title')).toHaveText('browser_numbers');
   await expect(page.locator('#edit-researcher-profile')).toBeHidden();

@@ -39,7 +39,7 @@ function summaryPage(url,records){
 }
 async function filterNotes(app,value){const select=app.root.querySelector('[name="visibility"]');select.value=value;select.dispatchEvent({type:'change'});await flush();}
 async function searchNotes(app,value){app.q('search').value=value;app.q('search').dispatchEvent({type:'input'});await app.advanceTimers(250);}
-async function boot({account=user,respond,stored=null,mapFactory,currentReleases,noteOrigin,session,digest,reviewOnly=false,readerTools=false,researchWorkspace=emptyResearch,initialParams=new URLSearchParams(),onMount}={}) {
+async function boot({account=user,respond,stored=null,mapFactory,currentReleases,noteOrigin,session,digest,reviewOnly=false,readerTools=false,composerOnly=false,onSaved,researchWorkspace=emptyResearch,initialParams=new URLSearchParams(),onMount}={}) {
   const app=await createApp({schemes:[],hash:'#about'});let current=account;const requests=[],storage=[];
   const timers=new Map();let timerId=0;
   app.sandbox.setTimeout=(fn,delay=0)=>{const id=++timerId;timers.set(id,{fn,delay});return id;};
@@ -53,10 +53,10 @@ async function boot({account=user,respond,stored=null,mapFactory,currentReleases
   const api=async(url,body,options)=>{requests.push({url,body,options});if(respond){const result=await respond(url,body,options);if(result!==undefined)return url==='/map/notes.json'?vm.runInContext('('+JSON.stringify(result)+')',app.sandbox):result;}if(url==='/notebook/request-types.json')return requestTypes;if(url==='/api/notebook/curated-note-numbers')return{numbers:Object.fromEntries(researchWorkspace.notes.map((source,index)=>['curated:'+source.id,index+1]))};if(url.startsWith('/api/notebook/research-requests?source_note_id='))return{requests:[],next_after:null};if(url==='/map/notes.json')return vm.runInContext('('+JSON.stringify(researchWorkspace)+')',app.sandbox);if(url.startsWith('/api/notebook/notes?'))return summaryPage(url,researchWorkspace.notes.map(curatedSummary));if(url.startsWith('/api/notebook/notes/note-one'))return{note:note()};throw Error('Unexpected '+url);};
   let controller,navigationTask=Promise.resolve();
   const navigate=route=>{app.history.pushState(null,'',route);navigationTask=controller.show(new URLSearchParams(route.split('?')[1]||''));return navigationTask;};
-  controller=app.sandbox.window.CrucibleNotebook.mount(root,{api,account:()=>current,navigate,mapFactory,currentReleases,noteOrigin,session,reviewOnly,readerTools});
+  controller=app.sandbox.window.CrucibleNotebook.mount(root,{api,account:()=>current,navigate,mapFactory,currentReleases,noteOrigin,session,reviewOnly,readerTools,composerOnly,onSaved});
   const q=name=>root.querySelector(`[data-nb="${name}"]`);
   onMount?.({root,q});
-  await controller.show(initialParams);
+  if(composerOnly)controller.composeProposal();else await controller.show(initialParams);
   return{...app,root,controller,q,requests,storage,advanceTimers,whenNavigated:()=>navigationTask,setAccount:value=>{current=value;controller.setAccount(value);},show:async(id,rev)=>controller.show(new URLSearchParams(id?{note:id,...(rev?{revision:String(rev)}:{})}:{}))};
 }
 // Retained auxiliary workflow coverage opts in explicitly; production mounts omit this option.
@@ -767,6 +767,9 @@ let passed=0;const selectedTests=process.env.CRUCIBLE_NOTE_TEST_PATTERN?new RegE
   await app.show('note-one');const second=app.q('full').querySelector('.nb-back');
   assert.notEqual(second,first);assert.equal(second.textContent,'← Second scheme');
   second.click();await app.whenNavigated();assert.equal(app.location.hash,origin.href);
+  await app.controller.show(new URLSearchParams({note:'note-one',from:'propose'}));
+  assert.equal(app.q('full').querySelector('.nb-back').textContent,'← Propose a scheme');
+  byText(app.q('full'),'Back to Propose a scheme').click();await app.whenNavigated();assert.equal(app.location.hash,'#propose');
   app.setAccount({id:2,handle:'bob'});assert.equal(app.q('full').childElementCount,0);
   origin=null;await app.show('note-one');const nextAccount=app.q('full').querySelector('.nb-back');
   assert.notEqual(nextAccount,second);assert.equal(nextAccount.textContent,'← Notes');
@@ -1374,6 +1377,53 @@ let passed=0;const selectedTests=process.env.CRUCIBLE_NOTE_TEST_PATTERN?new RegE
   assert.equal(saved.content.extensions.kem_specification.name,'Candidate KEM');
   assert.ok(saved.content.tags.includes('scheme-description'));
   assert.equal(app.requests.some(r=>r.url.includes('proposal-submissions')),false);
+ });
+ await test('Publish in a new proposal saves its exact draft before opening the publication confirmation',async()=>{
+  const saved=note({content:content('New proposal'),revisions:[revision(1,'New proposal')]});
+  const app=await boot({initialParams:new URLSearchParams('compose=proposal'),respond:(url,body)=>{
+   if(url==='/api/notebook/notes'&&body)return{note:saved};
+   if(url==='/api/notebook/notes/note-one')return{note:saved};
+   if(url.endsWith('/publication-requests'))return{note:saved};
+  }});
+  fill(app,'New proposal');const publish=app.root.querySelector('.nb-editor-publish');
+  assert.equal(publish.hidden,false);assert.equal(publish.textContent,'Publish');
+  app.root.querySelector('.nb-form').dispatchEvent({type:'submit',submitter:publish});await flush();
+  assert.equal(app.q('dialog-title').textContent,'Request publication');
+  assert.equal(app.requests.filter(r=>r.body).length,1);assert.equal(app.requests.find(r=>r.body).url,'/api/notebook/notes');
+  assert.equal(app.requests.some(r=>r.url.includes('proposal-submissions')),false);
+  app.root.querySelector('.nb-form').dispatchEvent({type:'submit'});await flush();
+  const publication=app.requests.find(r=>r.url.endsWith('/publication-requests'));
+  assert.equal(publication.body.revision,1);assert.equal(publication.body.content_sha256,'hash-1');
+ });
+ await test('the proposal page composer saves and publishes without navigating away',async()=>{
+  const saved=note(),receipts=[];
+  const app=await boot({composerOnly:true,onSaved:record=>receipts.push(record.id),respond:(url,body)=>{
+   if(url==='/api/notebook/notes'&&body)return{note:saved};
+   if(url.endsWith('/publication-requests'))return{note:saved};
+  }});
+  const route=app.location.hash;fill(app,'Proposal on its page');
+  app.root.querySelector('.nb-form').dispatchEvent({type:'submit',submitter:app.root.querySelector('.nb-editor-publish')});await flush();
+  assert.equal(app.location.hash,route);assert.deepEqual(receipts,['note-one']);
+  assert.equal(app.q('dialog-title').textContent,'Request publication');
+  app.root.querySelector('.nb-form').dispatchEvent({type:'submit'});await flush();
+  assert.equal(app.location.hash,route);assert.deepEqual(receipts,['note-one','note-one']);
+  assert.equal(app.q('dialog').open,false);assert.equal(app.requests.filter(r=>r.body).length,2);
+ });
+ await test('a late proposal page save cannot refresh or expose another account work',async()=>{
+  const pending=deferred(),receipts=[];
+  const app=await boot({composerOnly:true,onSaved:record=>receipts.push(record.id),respond:(url,body)=>url==='/api/notebook/notes'&&body?pending.promise:undefined});
+  fill(app);app.root.querySelector('.nb-form').dispatchEvent({type:'submit'});await flush();
+  app.setAccount({id:3,handle:'carol'});pending.resolve({note:note()});await flush();
+  assert.deepEqual(receipts,[]);assert.equal(app.q('dialog').open,false);assert.equal(app.q('dialog-body').textContent,'');
+ });
+ await test('an uncertain publish draft save retries the same payload before requesting publication',async()=>{
+  const writes=[];const app=await boot({initialParams:new URLSearchParams('compose=proposal'),respond:(url,body)=>{
+   if(url==='/api/notebook/notes'&&body){writes.push(JSON.parse(JSON.stringify(body)));if(writes.length===1)throw Object.assign(Error('Lost response'),{status:0});return{note:note()};}
+  }});
+  fill(app);const form=app.root.querySelector('.nb-form'),publish=app.root.querySelector('.nb-editor-publish');
+  form.dispatchEvent({type:'submit',submitter:publish});await flush();assert.equal(publish.textContent,'Retry save and publish');
+  form.dispatchEvent({type:'submit',submitter:publish});await flush();assert.deepEqual(writes[0],writes[1]);
+  assert.equal(app.q('dialog-title').textContent,'Request publication');assert.equal(app.requests.some(r=>r.url.endsWith('/publication-requests')),false);
  });
  await test('scheme publication retries exactly without automatically submitting for review',async()=>{
   const rev={...revision(),content:{...content(),extensions:{kem_specification:{name:'Candidate'}}}};
@@ -2312,6 +2362,13 @@ let passed=0;const selectedTests=process.env.CRUCIBLE_NOTE_TEST_PATTERN?new RegE
   assert.equal(byText(app.q('list'),'Human-written'),undefined);assert.equal(app.q('list').querySelectorAll('.nb-entry').length,2);assert.equal(app.requests.some(row=>row.url.includes('tag=human-written')),false);
   await app.show('note-one');assert.equal(app.q('full').querySelectorAll('.nb-human-written').length,1);assert.equal(byText(app.q('full'),'Edit'),undefined);
   app.setAccount({id:3,handle:'carol'});assert.equal(app.q('full').textContent,'');await app.show('note-one');assert.equal(app.q('full').querySelectorAll('.nb-human-written').length,1);
+ });
+ await test('AI-written authorship is visible on the note list without tagging unspecified notes',async()=>{
+  const tagged=note(),untagged=note({id:'unspecified',content:{...content('Unspecified'),tags:['algebra']},revisions:[{...revision(1,'Unspecified'),content:{...content('Unspecified'),tags:['algebra']}}]});
+  const app=await boot({respond:url=>url.startsWith('/api/notebook/notes?')?summaryPage(url,[tagged,untagged]):undefined});
+  assert.equal(app.q('list').querySelectorAll('.nb-ai-written').length,1);
+  assert.match(app.q('list').querySelector('.nb-ai-written').textContent,/AI-written/);
+  assert.equal(app.requests.filter(r=>r.body).length,0);
  });
  await test('historical Human-written labels never infer authorship of a later untagged revision',async()=>{
   const older=revision(1,'Earlier human draft','approved');older.content.tags=['algebra','human-written'];const latest=revision(2,'Later agent draft');latest.content.tags=['algebra'];const stored=note({revision:2,revisions:[older,latest]});const app=await boot({respond:url=>url.startsWith('/api/notebook/notes/note-one')?{note:stored}:undefined});await app.show('note-one',1);assert.equal(app.q('full').querySelectorAll('.nb-human-written').length,1);byText(app.q('full'),'Edit').click();assert.equal(app.root.querySelector('[name="authorship"]').value,'');app.q('close').click();await app.show('note-one',2);assert.equal(app.q('full').querySelectorAll('.nb-human-written').length,0);

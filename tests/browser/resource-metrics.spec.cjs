@@ -42,7 +42,7 @@ for (const width of [1440, 390]) {
     });
     await page.goto('/#scheme/teaching-dh-kem/4');
     await signIn(page,'bob',{navigate:false});
-    await page.locator('#overview-resources > summary').click();
+    await expect(page.locator('#overview-resources')).toHaveAttribute('open','');
     const card=page.locator('#overview-chart-computation');
     await expect(page.locator('#overview-badge-computation')).toHaveText('Current');
     for(const name of ['public','cipher','computation','security']) {
@@ -107,7 +107,7 @@ for (const width of [1440, 390]) {
     });
     await page.goto('/#scheme/teaching-dh-kem/4');
     await signIn(page, 'bob', {navigate:false});
-    await page.locator('#overview-resources > summary').click();
+    await expect(page.locator('#overview-resources')).toHaveAttribute('open','');
     await ready.promise;
     const chart = page.locator('#overview-chart-public');
     await expect(chart.getByLabel('Measure', {exact:true})).toBeVisible();

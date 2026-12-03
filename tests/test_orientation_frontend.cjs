@@ -216,37 +216,46 @@ test('Continue guide returns to the same page and step after browsing elsewhere'
  assert.equal(app.document.querySelector('.orientation-title').textContent,'The second note step');assert.equal(app.document.querySelector('.orientation-progress').textContent,'2 / 2');
  app.controller.cancel();closed(app);
 });
-test('page tour reveals its native target after navigation resets scroll',()=>{
- const app=harness({features,animationFrames:true});app.controller.start();
- const target=app.document.querySelector('.catalogue-heading');let reveals=0;
- target.scrollIntoView=()=>reveals++;
+test('a new page resets and reveals its target instantly without a delayed transition',()=>{
+ const app=harness({features,animationFrames:true});app.controller.start();const shifts=[];
+ app.window.scrollTo=value=>shifts.push(['top',value]);app.window.scrollBy=value=>shifts.push(['reveal',value]);
+ app.document.querySelector('.catalogue-heading').rect={top:920,bottom:1000,height:80,width:300};
  app.document.querySelector('.orientation-feature').click();
- target.rect={top:920,bottom:1000};app.frame();assert.equal(reveals,0);app.frame();assert.equal(reveals,1);
+ assert.equal(shifts[0][0],'top');assert.equal(shifts[0][1].top,0);
+ assert.equal(shifts[1][0],'reveal');assert.equal(shifts[1][1].behavior,'instant');
+ app.frame();app.frame();app.expire();assert.equal(shifts.length,2);
  app.controller.cancel();closed(app);
 });
-test('deferred target reveals retire with their step, minimized guide or account',()=>{
+test('late target reveals retire with their step, minimized guide or account',()=>{
  for(const retire of ['step','minimize','owner','close']){
   const app=harness({animationFrames:true});app.controller.start();
   const target=app.document.querySelector('.catalogue-heading');let reveals=0;
-  target.scrollIntoView=()=>reveals++;target.rect={top:920,bottom:1000};
+  app.window.scrollBy=()=>reveals++;target.hidden=true;app.mutate();
   if(retire==='step')app.button('Next').click();
   if(retire==='minimize')app.controller.minimize();
   if(retire==='owner')app.setIdentity('another-owner');
   if(retire==='close')app.controller.cancel();
+  reveals=0;
+  target.hidden=false;target.rect={top:920,bottom:1000};app.mutate();
   app.frame();app.frame();assert.equal(reveals,0);app.controller.cancel();closed(app);
  }
 });
-test('a tall phone target leaves room for the prompt instead of centering beneath it',()=>{
- for(const offscreen of [false,true]){
-  const app=harness({features});app.window.innerWidth=320;app.window.innerHeight=850;
-  app.controller.start();const target=app.document.querySelector('.catalogue-heading'),reveals=[];
-  const centered={top:260,bottom:592,width:263,height:332};
-  target.rect=offscreen?{...centered,top:572,bottom:904}:centered;
-  target.scrollIntoView=options=>{reveals.push(options.block);if(options.block==='center')target.rect=centered;};
-  app.document.querySelector('.orientation-card').rect={width:288,height:277};
-  app.document.querySelector('.orientation-feature').click();assert.deepEqual(reveals,offscreen?['center','start']:['start']);
-  app.controller.cancel();closed(app);
- }
+test('a phone reveal aligns the highlight below the header without centering it under the card',()=>{
+ const app=harness({features});app.window.innerWidth=320;app.window.innerHeight=850;app.controller.start();
+ const target=app.document.querySelector('.catalogue-heading'),shifts=[];
+ target.rect={top:572,bottom:904,width:263,height:332};
+ app.window.scrollBy=options=>{shifts.push(options);target.rect={...target.rect,top:target.rect.top-options.top,bottom:target.rect.bottom-options.top};};
+ app.document.querySelector('.orientation-feature').click();assert.equal(target.rect.top,16);assert.equal(shifts[0].behavior,'instant');
+ app.controller.cancel();closed(app);
+});
+test('an on-screen section is revealed higher when the guide would otherwise cover it',()=>{
+ const app=harness({features});app.controller.start();
+ app.document.querySelector('.orientation-card').rect={left:16,top:16,right:456,bottom:416,width:440,height:400};
+ const target=app.document.querySelector('.catalogue-heading');target.rect={top:430,bottom:600,width:600,height:170};
+ const shifts=[];app.window.scrollBy=options=>{shifts.push(options);target.rect={...target.rect,top:target.rect.top-options.top,bottom:target.rect.bottom-options.top};};
+ app.document.querySelector('.orientation-feature').click();
+ assert.equal(target.rect.top,16);assert.equal(shifts.length,1);assert.equal(shifts[0].behavior,'instant');
+ app.controller.cancel();closed(app);
 });
 test('a section taller than the viewport starts below the header and stays freely scrollable',()=>{
  const app=harness({steps:[{...stages[0],interactive:true}]});app.window.innerWidth=390;app.window.innerHeight=844;
@@ -256,5 +265,39 @@ test('a section taller than the viewport starts below the header and stays freel
  app.controller.start();assert.equal(target.rect.top,90);assert.equal(shifts.length,1);
  target.rect={...target.rect,top:-80,bottom:1020};app.window.dispatch('scroll');assert.equal(shifts.length,1);
  app.controller.cancel();closed(app);
+});
+test('the help launcher restarts on the current page instead of resuming a hidden earlier page',()=>{
+ const app=harness({features,initialHash:'#challenge'});app.controller.start();app.controller.minimize();
+ app.window.location.hash='#notebook';assert.equal(app.controller.restart(),true);
+ assert.equal(app.document.querySelector('.orientation-title').textContent,'Read the evidence');assert.equal(app.window.location.hash,'#notebook');app.controller.cancel();closed(app);
+});
+test('arrow keys navigate guide steps while editing and sliders keep their own keys',()=>{
+ const app=harness();app.controller.start();
+ app.document.dispatchEvent({type:'keydown',key:'ArrowRight',target:app.document.body});assert.equal(app.window.location.hash,'#notebook');
+ const input=app.document.createElement('input');app.document.body.append(input);
+ app.document.dispatchEvent({type:'keydown',key:'ArrowRight',target:input});assert.equal(app.window.location.hash,'#notebook');
+ app.document.dispatchEvent({type:'keydown',key:'ArrowLeft',target:app.document.body});assert.equal(app.window.location.hash,'#challenge');app.controller.cancel();closed(app);
+});
+test('finishing Getting started returns Home but finishing page help stays on its page',()=>{
+ const app=harness({journey:true,steps:[stages[0]]});app.controller.startJourney();app.button('Finish').click();assert.equal(app.window.location.hash,'#home');closed(app);
+ const page=harness({steps:[stages[0]]});page.controller.start();page.button('Finish').click();assert.equal(page.window.location.hash,'#challenge');closed(page);
+});
+test('the whole card drags while buttons and links keep their native actions',()=>{
+ const app=harness();app.controller.start();const card=app.document.querySelector('.orientation-card'),title=card.querySelector('.orientation-title');
+ assert.equal(card.querySelector('.guide-move'),null);
+ card.dispatchEvent({type:'pointerdown',target:title,button:0,pointerId:1,clientX:50,clientY:150});
+ card.dispatchEvent({type:'pointermove',target:title,pointerId:1,clientX:100,clientY:190});
+ assert.equal(app.layouts.at(-1).placementMemory.position.x,70);assert.equal(app.layouts.at(-1).placementMemory.position.y,160);
+ assert.equal(card.classList.contains('is-dragging'),true);card.dispatchEvent({type:'pointerup',pointerId:1});assert.equal(card.classList.contains('is-dragging'),false);
+ const before=app.layouts.at(-1).placementMemory.position;
+ for(const tag of ['button','a','select']){const control=app.document.createElement(tag);card.append(control);card.dispatchEvent({type:'pointerdown',target:control,button:0,pointerId:2,clientX:50,clientY:150});card.dispatchEvent({type:'pointermove',target:control,pointerId:2,clientX:300,clientY:300});assert.equal(app.layouts.at(-1).placementMemory.position,before);}
+ app.button('Next').click();assert.equal(app.window.location.hash,'#notebook');app.controller.cancel();closed(app);
+});
+test('a late replacement target cannot reset a new page to the top a second time',()=>{
+ const app=harness({features,animationFrames:true});app.controller.start();const top=[];
+ app.window.scrollTo=value=>top.push(value);app.window.scrollBy=()=>{};
+ app.document.querySelector('.orientation-feature').click();app.frame();app.frame();app.expire();assert.equal(top.length,1);
+ app.document.querySelector('.catalogue-heading').hidden=true;app.addTarget('.catalogue-heading',{left:20,top:900,right:400,bottom:980,width:380,height:80});
+ app.mutate();app.frame();app.frame();app.expire();assert.equal(top.length,1);app.controller.cancel();closed(app);
 });
 console.log(`${passed} orientation frontend tests passed`);

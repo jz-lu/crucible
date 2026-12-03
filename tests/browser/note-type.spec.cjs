@@ -6,10 +6,12 @@ for(const width of [1440,390])test(`note type survives draft saves and can chang
   await page.locator('[data-nb="new"]').click();
   const dialog=page.locator('#notebook-workspace dialog[data-nb="dialog"]'),type=dialog.getByRole('checkbox',{name:'Proposal',exact:true});
   await expect(type).not.toBeChecked();await expect(dialog.locator('.nb-specification')).toBeHidden();
+  await expect(dialog.getByRole('button',{name:'Publish',exact:true})).toBeHidden();
   const title='A proposal draft chosen from New note '+width;
   await dialog.locator('[name="title"]').fill(title);
   await dialog.locator('[name="body"]').fill('No proposed construction or research claim.');
   await type.check();
+  await expect(dialog.getByRole('button',{name:'Publish',exact:true})).toBeVisible();
   await dialog.getByRole('checkbox',{name:'Proposes a scheme',exact:true}).check();
   await expect(dialog.locator('[name="title"]')).toHaveValue(title);
   await expect(dialog.locator('.nb-specification')).toBeVisible();
@@ -34,4 +36,35 @@ for(const width of [1440,390])test(`note type survives draft saves and can chang
   await reader.getByRole('button',{name:'Edit',exact:true}).click();
   await expect(type).not.toBeChecked();await expect(dialog.locator('[name="title"]')).toHaveValue(title);
   await dialog.getByRole('button',{name:'Cancel',exact:true}).click();
+});
+
+for(const width of [1440,390,320])test(`new proposal Publish saves before requesting publication at ${width}px`,async({page},testInfo)=>{
+  await page.setViewportSize({width,height:1000});await useDataSaver(page);
+  await page.goto('/#propose');await signIn(page,width===1440?'formsdesktop':'formsmobile',{navigate:false});
+  await page.locator('#proposal-write-note').click();
+  const dialog=page.locator('#proposal-note-editor dialog[data-nb="dialog"]');
+  await expect(dialog).toHaveAttribute('aria-label','New proposal note');
+  const title='Proposal Publish action '+width;
+  await dialog.locator('[name="title"]').fill(title);
+  await dialog.locator('[name="body"]').fill('A test proposal draft with no research claim.');
+  const actions=dialog.locator('.nb-editor-actions');
+  await actions.scrollIntoViewIfNeeded();
+  await expect(actions.getByRole('button')).toHaveText(['Cancel','Save proposal draft','Publish']);
+  const buttons=await actions.getByRole('button').all();
+  const boxes=await Promise.all(buttons.map(b=>b.boundingBox()));
+  expect(boxes[2].x).toBeGreaterThan(boxes[1].x);expect(boxes[2].y).toBe(boxes[1].y);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  await page.screenshot({path:testInfo.outputPath('new-proposal-publish.png'),fullPage:true});
+  const writes=[];page.on('request',request=>{if(request.method()==='POST')writes.push(new URL(request.url()).pathname);});
+  await actions.getByRole('button',{name:'Publish',exact:true}).click();
+  await expect(dialog).toHaveAttribute('aria-label','Request publication');
+  await expect(dialog).toContainText(title);
+  await expect(dialog.getByRole('button',{name:'Send publish request',exact:true})).toBeVisible();
+  expect(writes).toEqual(['/api/notebook/notes']);
+  await page.screenshot({path:testInfo.outputPath('publish-confirmation.png'),fullPage:true});
+  await dialog.getByRole('button',{name:'Send publish request',exact:true}).click();await expect(dialog).toBeHidden();
+  await expect(page).toHaveURL(/#propose$/);
+  const saved=page.locator('#proposal-list .proposal-list-entry').filter({hasText:title});
+  await expect(saved).toBeVisible();await expect(saved).toContainText(/Publish request pending|Published/);
+  await page.reload();await expect(page.locator('#proposal-list')).toContainText(title);
 });
