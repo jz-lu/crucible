@@ -4404,6 +4404,10 @@ dialog.points-help-dialog{width:min(640px,calc(100% - 32px));padding:0}
 .about-person h3 a:hover,.about-person h3 a:focus-visible { color:var(--primary); text-decoration:underline; text-decoration-thickness:1px; }
 .about-person-affiliation { margin:5px 0 0; color:var(--muted); font:400 13px/1.5 var(--sans); }
 .about-person-description { margin:8px 0 0; color:var(--text); font:400 15px/1.55 var(--sans); text-wrap:pretty; }
+@media(min-width:761px) {
+  .about-people-list { max-width:660px; row-gap:28px; }
+  .about-person-portrait { margin-bottom:12px; }
+}
 @media(max-width:760px) {
   .about-workspace .about-intro { padding:28px 0 32px; }
   .about-workspace .about-story,.about-workspace .about-community { grid-template-columns:1fr; gap:18px; }
