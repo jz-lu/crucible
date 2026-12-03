@@ -434,11 +434,10 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
       assert.match(chart('computation').textContent, /No comparable measurements/);
     }
     const quantum = chart('security').closest('.overview-card').querySelector('[data-overview-metric="quantum"]');
-    quantum.focus(); quantum.click(); await flush();
+    assert.equal(quantum.hidden,true);assert.equal(quantum.disabled,true);quantum.click();await flush();
     assert.equal(points('security').length, 0);
-    assert.equal(quantum.getAttribute('aria-pressed'), 'true');
-    assert.equal(app.document.activeElement, quantum);
-    assert.match(chart('security').textContent, /No estimates published/);
+    assert.equal(quantum.getAttribute('aria-pressed'), 'false');
+    assert.match(chart('security').textContent, /No values published/);
     assert.equal(app.requests.length, requestCount);
     assert.equal(app.location.hash, originalHash);
     assert.equal(app.requests.some(request => request.url.pathname === '/api/challenges' || request.url.pathname === '/api/leaderboard'), false);
@@ -520,7 +519,7 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     assert.equal(chart.querySelectorAll('.chart-recovery-line').length, 0);
     assert.equal(chart.closest('.overview-card').querySelectorAll('button').length, 2);
     chart.closest('.overview-card').querySelector('[data-overview-metric="quantum"]').click(); await flush();
-    assert.equal(chart.querySelectorAll('.chart-point').length, 0);
+    assert.equal(chart.querySelectorAll('.chart-point').length, 3,'The hidden Quantum control cannot replace the current classical reference');
     vm.runInContext("state.overviewMetrics.security = 'classical'; renderOverviewChart(selectedScheme(), 'security')", app.sandbox); await flush();
     assert.equal(chart.querySelectorAll('.chart-point').length, 3);
     await app.navigate(route(calibrated, 'calibrated-1', 'leaderboard'));
@@ -1194,13 +1193,15 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
   });
   await test('keyboard tabs change the visible panel and preserve the selected KEM', async () => {
     const app = await createApp({schemes, hash: route(schemes[1], 'beta-5')});
-    assert.equal(app.$('#scheme-clock').closest('#panel-challenge'), app.$('#panel-challenge'));
-    assert.match(app.$('#scheme-clock').textContent, /Challenge closes in/);
+    assert.equal(app.$('#scheme-clock').closest('.scheme-heading-entry'), app.$('.scheme-heading-entry'));
+    assert.equal(app.$('#scheme-clock').hidden,true);
+    assert.match(app.$('#scheme-clock').textContent, /Round resets in/);
     assert.equal(app.$('#scheme-clock').querySelectorAll('#countdown').length, 1);
     assert.equal((app.$('#scheme-clock').textContent.match(/\d{2}:\d{2}/g) || []).length, 1);
     assert.doesNotMatch(app.$('#scheme-clock').textContent, /UTC|shared deadline/);
     app.$('#tab-leaderboard').dispatchEvent({type: 'keydown', key: 'ArrowRight'}); await flush();
     assert.equal(app.$('#panel-challenge').hidden, false);
+    assert.equal(app.$('#scheme-clock').hidden,false);
     assert.equal(app.$('#tab-challenge').getAttribute('aria-selected'), 'true');
     assert.equal(app.document.activeElement, app.$('#tab-challenge'));
     assert.equal(app.$('#scheme-title').textContent, 'Beta KEM');

@@ -32,6 +32,7 @@
     let mode = 'tour', followingJourney = false, journeyTotal = 0, journeyPlannedTotal = 0, interactive = false, renderedBody = null, reopening = false;
     let observer = null, resizeObserver = null, targetObserver = null, deadline = null, target = null, revealEpoch = 0;
     let placement = {}, viewportSize = null, scrollPosition = null;
+    let revealing = false, pageChanged = false, pageTopShown = false, dragging = null;
     function visible(element) {
       if (!element?.isConnected || element.closest?.('[hidden]') || element.getClientRects && !element.getClientRects().length) return false;
       const style = window.getComputedStyle?.(element);
@@ -39,6 +40,7 @@
     }
     function clearTargetWatch() {
       revealEpoch++;
+      revealing = false; dragging = null; card?.classList.remove('is-dragging');
       observer?.disconnect(); observer = null;
       resizeObserver?.disconnect(); resizeObserver = null;
       targetObserver?.disconnect(); targetObserver = null;
@@ -74,6 +76,12 @@
     function pagehide() { stop(false,'pagehide'); }
     function refreshCopy() { if (active && !minimized) place(); }
     function pageKeydown(event) {
+      if (!active || minimized || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      const editing = /^(INPUT|TEXTAREA|SELECT)$/.test(event.target?.tagName) || ['[contenteditable="true"]','[role="slider"]','[role="tablist"]','.scheme-controls','#overview-stage-control'].some(selector => event.target?.closest?.(selector));
+      if (!editing && !Array.from(document.querySelectorAll('dialog')).some(element => element !== dialog && element.open)) {
+        const control = event.key === 'ArrowRight' ? next : event.key === 'ArrowLeft' ? back : null;
+        if (control && !control.disabled && !control.hidden) { event.preventDefault(); control.click(); return; }
+      }
       if (!minimized && event.key === 'Escape' && !event.defaultPrevented && !Array.from(document.querySelectorAll('dialog')).some(element => element !== dialog && element.open)) {
         event.preventDefault(); setMinimized(true);
       }
@@ -109,11 +117,11 @@
       const viewport = window.visualViewport;
       const size = [window.innerWidth,window.innerHeight,viewport?.width,viewport?.height,viewport?.scale].join(':');
       const scroll = [window.scrollX || 0,window.scrollY || 0,viewport?.offsetLeft || 0,viewport?.offsetTop || 0].join(':');
-      if (viewportSize !== null && viewportSize !== size) { placement.locked = true; placement.stationary = false; }
+      if (viewportSize !== null && viewportSize !== size) { placement.locked = true; placement.stationary = false; if (!placement.preparing) placement.fixed = false; }
       // A layout observer can run after the page moved but before its scroll
       // event. Detect that movement before it can replace the remembered card
       // position; otherwise the later scroll event freezes an already moved card.
-      else if (placement.position && (event?.type === 'scroll' || scrollPosition !== null && scrollPosition !== scroll)) placement.stationary = true;
+      else if (!revealing && placement.position && (event?.type === 'scroll' || scrollPosition !== null && scrollPosition !== scroll)) placement.stationary = true;
       viewportSize = size; scrollPosition = scroll;
       // The explicit step reveal owns page scrolling. Repositioning the card
       // during a scroll must not fight the reader's own movement.
@@ -232,7 +240,12 @@
     function watchTarget() {
       clearTargetWatch();
       const epoch = revealEpoch;
-      const followSize = () => { if (active && !minimized && revealEpoch === epoch) place(); };
+      const followSize = () => {
+        if (!active || minimized || revealEpoch !== epoch) return;
+        if (!revealing && !placement.preparing && !placement.manual) placement.fixed = false;
+        place();
+        if (!placement.preparing) placement.fixed = true;
+      };
       // Both callbacks run before painting. Scheduling another frame here
       // leaves the old cutout visible after a disclosure has already resized.
       if (typeof window.ResizeObserver === 'function') resizeObserver = new window.ResizeObserver(followSize);
@@ -246,7 +259,9 @@
         const candidate = (step.target && Array.from(scope?.querySelectorAll(step.target) || []).find(visible)) || (step.fallback && Array.from(document.querySelectorAll(step.fallback)).find(visible)) || null;
         if (target !== candidate) {
           target?.classList.remove('orientation-target'); target = candidate || null; target?.classList.add('orientation-target');
-          placement = {}; viewportSize = null; scrollPosition = null;
+          const start = card.getBoundingClientRect?.() || {left:16,top:16};
+          placement = {position:placement.position || {x:start.left,y:start.top},fixed:true,preparing:true};
+          viewportSize = null; scrollPosition = null;
           resizeObserver?.disconnect(); resizeObserver?.observe(card);
           if (target) resizeObserver?.observe(presentation.anchor?.(target) || target);
           targetObserver?.disconnect();
@@ -257,44 +272,36 @@
           }
           const epoch = revealEpoch, owner = identity, route = expectedRoute;
           const reveal = () => {
-            if (!active || minimized || revealEpoch !== epoch || context() !== owner || window.location.hash !== route || target !== candidate || !visible(candidate)) return;
-            placement.stationary = false; scrollPosition = null;
-            const anchor = presentation.anchor?.(candidate) || candidate;
-            let box = anchor.getBoundingClientRect?.();
+            if (!active || minimized || revealEpoch !== epoch || context() !== owner || window.location.hash !== route || target !== candidate || !visible(candidate) || placement.manual) return;
+            placement.stationary = false; scrollPosition = null; revealing = true;
+            const anchor = presentation.anchor?.(candidate) || candidate, box = anchor.getBoundingClientRect?.();
+            let delta = 0;
             if (box) {
               const header = document.querySelector('.site-header')?.getBoundingClientRect?.();
-              const floor = Math.max(16,(header?.bottom || 0)+16);
-              if (box.height > window.innerHeight-floor-16) {
-                // Start a section taller than the screen at its heading.
-                // Centering it would hide the beginning above the viewport.
-                window.scrollBy?.({top:box.top-floor,behavior:'instant'});
-                box = anchor.getBoundingClientRect();
-              } else if (box.top < 12 || box.bottom > window.innerHeight-12) {
-                anchor.scrollIntoView?.({block:'center',behavior:'instant'});
-                box = anchor.getBoundingClientRect();
-              }
-              const prompt = card.getBoundingClientRect(), space = prompt.height+44;
-              const crowded = window.innerWidth-box.width-32 < prompt.width+44 && box.top-16 < space && window.innerHeight-16-box.bottom < space;
-              if (crowded && box.height+space+32 <= window.innerHeight) {
-                // A tall phone card needs room for both its full outline and
-                // the prompt; centering it can leave neither end clear.
-                if (interactive) window.scrollBy?.({top:box.top-floor,behavior:'instant'});
-                else {
-                  anchor.scrollIntoView?.({block:'start',behavior:'instant'});
-                  window.scrollBy?.({top:-floor,behavior:'instant'});
-                }
+              const floor = Math.max(16,(header?.bottom || 0)+16), prompt = card.getBoundingClientRect();
+              const short = box.height+prompt.height+60 <= window.innerHeight-floor;
+              const crowded = box.top-floor < prompt.height+44 && window.innerHeight-16-box.bottom < prompt.height+44;
+              if (pageChanged || box.top < floor || box.bottom > window.innerHeight-16 || !short || crowded) {
+                const scroll = window.scrollY || 0, total = document.documentElement?.scrollHeight;
+                const maximum = Number.isFinite(total) ? Math.max(0,total-window.innerHeight) : Math.max(0,scroll+box.top-floor);
+                delta = Math.max(0,Math.min(maximum,scroll+box.top-floor))-scroll;
               }
             }
-            place();
+            // Position against the final geometry before scrolling instantly.
+            // A slide change has no animated card, spotlight or page movement.
+            placement.preparing = false; placement.fixed = false; placement.scrollShift = delta;
+            place(); placement.fixed = true; placement.scrollShift = 0;
+            if (Math.abs(delta) > 2) window.scrollBy?.({top:delta,behavior:'instant'});
+            place(); revealing = false;
           };
+          if (candidate && pageChanged && !pageTopShown) {
+            pageTopShown = true;
+            window.scrollTo?.({top:0,left:0,behavior:'instant'});
+          }
           reveal();
-          // Navigation restores page top on its next frame. Reveal the native
-          // control after that reset, while this exact step is still active.
-          if (candidate && window.requestAnimationFrame) window.requestAnimationFrame(() => window.requestAnimationFrame(reveal));
-          overlay.classList.remove('guide-arrive');
-          if (target && overlay.getBoundingClientRect) { void overlay.getBoundingClientRect(); overlay.classList.add('guide-arrive'); }
         }
-        place();
+        if (!candidate && step.target === null && placement.preparing) { placement.preparing = false; placement.fixed = false; place(); placement.fixed = true; }
+        else place();
       };
       if (typeof MutationObserver === 'function') {
         observer = new MutationObserver(resolve);
@@ -327,8 +334,10 @@
     }
     function showStep(position) {
       if (context() !== identity) { stop(false,'context'); return; }
+      const previousRoute = expectedRoute, previousBox = card.getBoundingClientRect?.() || {left:16,top:16};
       clearTargetWatch(); mode = 'tour'; card.classList.remove('is-overview'); index = position; const step = itinerary[index]; expectedRoute = step.route;
-      placement = {}; viewportSize = null;
+      pageChanged = pageKey(previousRoute) !== pageKey(expectedRoute); pageTopShown = false;
+      placement = {position:{x:previousBox.left,y:previousBox.top},fixed:true,preparing:true}; viewportSize = null;
       const wasInteractive = interactive; interactive = step.interactive === true;
       card.classList.toggle('is-explainer',interactive); card.dataset.guideWidth = interactive ? '440' : '380';
       card.dataset.guideAlign = step.align || '';
@@ -386,13 +395,33 @@
           const continuation = itinerary[index].nextSteps(itinerary[index]); if (!validSteps(continuation)) return;
           itinerary.splice(index+1,itinerary.length,...continuation.map(step => ({...step}))); journeyTotal = itinerary.length;
         }
-        if (index+1 < itinerary.length) showStep(index+1); else stop(true,'complete');
+        if (index+1 < itinerary.length) showStep(index+1); else { const home = followingJourney; stop(!home,'complete'); if (home) navigate('#home'); }
       });
       hide.addEventListener('click',() => setMinimized(!minimized)); close.addEventListener('click',event => { event.stopPropagation(); cancel(); });
       dialog.addEventListener('cancel',event => { event.preventDefault(); setMinimized(true); });
       dialog.addEventListener('close',() => { if (active && !minimized && !reopening && !dialog.open) stop(); });
       dialog.addEventListener('click',event => { if (event.target === dialog) setMinimized(true); });
       const overviewActions = node('div','orientation-overview-actions'); overviewActions.append(begin);
+      const interactiveControl = element => ['button','a','input','textarea','select','summary','[contenteditable="true"]'].some(selector => element?.closest?.(selector));
+      const setPosition = (x,y) => { placement.manual = true; placement.fixed = true; placement.stationary = true; placement.position = {x,y}; place(); };
+      card.title = 'Drag this box to move it. Alt + arrow keys also move it.';
+      card.setAttribute('aria-keyshortcuts','Alt+ArrowLeft Alt+ArrowRight Alt+ArrowUp Alt+ArrowDown');
+      card.addEventListener('pointerdown',event => {
+        if (event.button !== 0 || minimized || interactiveControl(event.target)) return;
+        const box = card.getBoundingClientRect(); dragging = {id:event.pointerId,x:event.clientX,y:event.clientY,left:box.left,top:box.top};
+        revealing = false; placement.preparing = false;
+        if (window.scrollTo) window.scrollTo({top:window.scrollY || 0,left:window.scrollX || 0,behavior:'instant'});
+        setPosition(box.left,box.top);
+        card.classList.add('is-dragging'); card.setPointerCapture?.(event.pointerId); event.preventDefault();
+      });
+      card.addEventListener('pointermove',event => { if (dragging?.id === event.pointerId) { event.preventDefault(); setPosition(dragging.left+event.clientX-dragging.x,dragging.top+event.clientY-dragging.y); } });
+      const release = () => { dragging = null; card.classList.remove('is-dragging'); };
+      card.addEventListener('pointerup',release); card.addEventListener('pointercancel',release); card.addEventListener('lostpointercapture',release);
+      card.addEventListener('keydown',event => {
+        const delta = {ArrowLeft:[-16,0],ArrowRight:[16,0],ArrowUp:[0,-16],ArrowDown:[0,16]}[event.key];
+        if (!event.altKey || !delta || minimized || interactiveControl(event.target)) return; event.preventDefault(); event.stopPropagation();
+        const box = card.getBoundingClientRect(); setPosition(box.left+delta[0],box.top+delta[1]);
+      });
       top.append(sectionMenu,hide,close); controls.append(back,next); card.append(top,title,body,controls,overviewActions); dialog.append(overlay,card); document.body.append(dialog);
       try { openPresentation(); } catch (_) { dialog.remove(); itinerary = []; identity = null; return false; }
       active = true; minimized = false; document.addEventListener('click',outsideClick,true); onStart();
@@ -404,7 +433,7 @@
       expectedRoute = window.location.hash;
       if (showDirectory) showOverview(); else showStep(0); return active;
     }
-    return Object.freeze({start:() => start(),startJourney:() => start(true),cancel,checkContext,minimize:() => setMinimized(true)});
+    return Object.freeze({start:() => start(),restart:() => { stop(false,'restart'); return start(); },startJourney:() => start(true),refresh:place,cancel,checkContext,minimize:() => setMinimized(true)});
   }
   window.CrucibleOrientation = Object.freeze({create});
 })();

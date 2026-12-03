@@ -248,13 +248,13 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
   const app=await boot({actor:user,hook:(url,options,envelope)=>url.pathname==='/api/schemes'?envelope({schemes:[{...schemes[0],id:'other-kem'},intro]}):undefined});
   app.sandbox.startGettingStarted();await flush();
   assert.equal(app.location.hash,'#home');assert.equal(app.$('.orientation-title').textContent,'Welcome to Crucible');
-  assert.equal(app.$('.orientation-progress').textContent,'1 / 23');
+  assert.equal(app.$('.orientation-progress').textContent,'1 / 22');
   app.$('.orientation-card').querySelector('.guide-next').click();await flush();
   assert.equal(app.location.hash,'#challenge');assert.equal(app.$('.orientation-title').textContent,'Schemes');
   assert.equal(app.$('.orientation-card').querySelector('.guide-next').disabled,false);
   app.$('.orientation-card').querySelector('.guide-next').click();await flush();
   assert.match(app.location.hash,/#scheme\/teaching-dh-kem\/1/);assert.equal(app.$('.orientation-title').textContent,'Establishing a shared secret');
-  assert.equal(app.$('.orientation-progress').textContent,'3 / 23');assert.equal(vm.runInContext('liveGuide',app.sandbox),null);
+  assert.equal(app.$('.orientation-progress').textContent,'3 / 22');assert.equal(vm.runInContext('liveGuide',app.sandbox),null);
   const sharedCopy=app.$('.orientation-body').textContent;
   for(const title of ['Parameters and levels','Reading the security graph','Security assumptions','Resource estimates','How it works']){
    app.$('.orientation-card').querySelector('.guide-next').click();await flush();assert.equal(app.$('.orientation-title').textContent,title);
@@ -264,7 +264,7 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
   app.$('.orientation-card').querySelector('.guide-next').click();await flush();assert.equal(app.$('.orientation-title').textContent,'The challenge page');
   app.$('.orientation-card').querySelector('.guide-next').click();await flush();assert.equal(app.$('.orientation-title').textContent,'Choose a level');assert.equal(app.$('.orientation-card').querySelector('.guide-next').textContent,'Generate a challenge');assert.equal(app.$('.orientation-card').querySelector('.guide-next').disabled,false);
   app.$('.orientation-card').querySelector('.guide-close').click();await app.navigate(route);app.$('#how-it-works').click();await flush();
-  assert.equal(app.$('.orientation-body').textContent,sharedCopy);assert.equal(app.$('.orientation-progress').textContent,'1 / 6');assert.equal(app.location.hash,route);
+  assert.equal(app.$('.orientation-body').textContent,sharedCopy);assert.equal(app.$('.orientation-progress').textContent,'1 / 8');assert.equal(app.location.hash,route);
   assert.equal(app.requests.some(r=>r.options.method==='POST'),false);
   assert.equal(app.$('#home-get-started').disabled,false);
  });
@@ -323,10 +323,10 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
     if(url.pathname==='/api/challenges'){const clock=envelope({});return envelope({challenge:{id:'owned-'+status,scheme_id:intro.id,scheme_version:'1',profile_id:'p1',projection:'summary',shared_secret_bytes:32,status,issued_at:clock.server_time,ends_at:status==='expired'?clock.server_time-1:clock.round.ends_at,round_id:clock.round.id}});}
    }});
    app.sandbox.startGettingStarted();await flush();
-   assert.equal(app.$('.orientation-title').textContent,'Welcome to Crucible');assert.equal(app.$('.orientation-progress').textContent,'1 / 23');
+   assert.equal(app.$('.orientation-title').textContent,'Welcome to Crucible');assert.equal(app.$('.orientation-progress').textContent,'1 / 22');
    app.$('.orientation-card').querySelector('.guide-next').click();await flush();
    await app.navigate('#home');app.sandbox.startGettingStarted();await flush();
-   assert.equal(app.$('.orientation-title').textContent,'Welcome to Crucible');assert.equal(app.$('.orientation-progress').textContent,'1 / 23');
+   assert.equal(app.$('.orientation-title').textContent,'Welcome to Crucible');assert.equal(app.$('.orientation-progress').textContent,'1 / 22');
    assert.equal(vm.runInContext('liveGuide',app.sandbox),null);assert.equal(app.requests.some(r=>r.options.method==='POST'),false);
   }
  });
@@ -337,7 +337,7 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
   Object.assign(terms.dataset,{boostPoints:'75',monthlyUnits:'12',boostCost:'2',proposalCost:'3'});
   const copy=app.sandbox.orientationBoostCopy();assert.match(copy,/75 points/);assert.match(copy,/12 per month/);assert.match(copy,/Boosts use \*\*2\*\*/);assert.match(copy,/proposals use \*\*3\*\*/);
   terms.dataset.boostPoints='';assert.doesNotMatch(app.sandbox.orientationBoostCopy(),/75|100/);
-  app.window.CrucibleFeatures={bounties:false};assert.equal(app.sandbox.gettingStartedSteps().total,18);
+  app.window.CrucibleFeatures={bounties:false};assert.equal(app.sandbox.gettingStartedSteps().total,17);
   assert.equal(app.sandbox.gettingStartedResearchSteps().some(step=>step.route==='#bounties'),false);
   assert.equal(app.requests.some(r=>r.options.method==='POST'),false);
  });
@@ -372,7 +372,7 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
   for(const route of ['', '#', '#home', '#home?preview=1', '#about', '#person/alice', '#person/bob']){
    await app.navigate(route);assert.equal(app.$('#how-it-works').hidden,true);app.sandbox.startSiteTutorial();await flush();assert.equal(app.document.querySelector('.orientation-card'),null);
   }
-  for(const route of ['#propose', '#review']){
+  for(const route of ['#review']){
    await app.navigate(route);assert.equal(app.$('#how-it-works').hidden,false);assert.equal(app.$('#how-it-works').disabled,true);
    assert.equal(app.$('#how-it-works').getAttribute('aria-disabled'),'true');app.sandbox.startSiteTutorial();await flush();assert.equal(app.document.querySelector('.orientation-card'),null);
   }

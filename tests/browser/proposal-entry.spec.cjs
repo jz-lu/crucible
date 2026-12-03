@@ -5,7 +5,9 @@ for(const width of [1440,390]) test('the proposal introduction offers its guide 
   const writes=[];page.on('request',r=>{if(r.method()==='POST')writes.push(new URL(r.url()).pathname);});
   await expect(page.locator('#proposal-title')).toHaveText('Propose a scheme');
   await expect(page.locator('#proposal-context')).toContainText('submit a saved note for human review');
-  await expect(page.getByRole('link',{name:'Read the proposal guide'})).toBeVisible();
+  await expect(page.getByRole('button',{name:'Read the proposal guide'})).toBeVisible();
+  await expect(page.locator('#proposal-write-note')).toBeVisible();
+  expect((await page.locator('#proposal-write-note').boundingBox()).height).toBeGreaterThanOrEqual(56);
   await expect(page.locator('#proposal-manual-tools')).toBeHidden();
   for (const selector of ['#proposal-read-guide','#proposal-use-agent']) {
     const bounds = await page.locator(selector).boundingBox();
@@ -13,7 +15,7 @@ for(const width of [1440,390]) test('the proposal introduction offers its guide 
     expect(bounds.width).toBeGreaterThan(250);
   }
   await expect(page).toHaveURL(/#propose$/);
-  await expect(page.locator('#how-it-works')).toBeDisabled();
+  await expect(page.locator('#how-it-works')).toBeEnabled();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)).toBe(false);
   await page.screenshot({path:testInfo.outputPath('proposal-introduction.png'),fullPage:true});
   await page.getByRole('button',{name:'Work with an agent',exact:true}).click({position:{x:8,y:8}});
@@ -23,12 +25,18 @@ for(const width of [1440,390]) test('the proposal introduction offers its guide 
   expect(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)).toBe(false);
   expect(writes).toEqual([]);
   await page.screenshot({path:testInfo.outputPath('proposal-agent.png'),fullPage:true});
-  await page.getByRole('link',{name:'Read the proposal guide'}).click();
-  await expect(page.locator('.nb-full-title')).toContainText('Proposal advice');
-  await expect(page.getByRole('heading',{name:/What you are proposing$/})).toBeVisible();
-  await expect(page.getByRole('heading',{name:/What happens after submission$/})).toBeVisible();
-  await expect(page.locator('[data-nb="full"]')).not.toContainText('Archived from the featured collection');
+  await page.getByRole('button',{name:'Read the proposal guide'}).click();
+  const guide=page.locator('#proposal-guide-dialog');
+  await expect(guide).toBeVisible();await expect(page).toHaveURL(/#propose$/);
+  await expect(page.locator('#proposal-guide-title')).toContainText('Proposal advice');
+  await expect(page.locator('#proposal-guide-content')).toContainText('Two review levels');
+  await expect(page.locator('#proposal-guide-content')).toContainText('Purpose: propose a concrete change');
+  await expect(guide).not.toContainText('Archived from the featured collection');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)).toBe(false);
   expect(writes).toEqual([]);
   await page.screenshot({path:testInfo.outputPath('proposal-guide.png'),fullPage:true});
+  await page.keyboard.press('Escape');await expect(guide).toBeHidden();await expect(page).toHaveURL(/#propose$/);
+  await expect(page.locator('#proposal-read-guide')).toBeFocused();
+  await page.locator('#proposal-read-guide').click();await expect(guide).toBeVisible();await page.mouse.click(4,4);
+  await expect(guide).toBeHidden();await expect(page).toHaveURL(/#propose$/);
 });

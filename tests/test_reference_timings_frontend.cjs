@@ -35,9 +35,9 @@ const fetches = app => app.requests.filter(r => r.url.pathname === '/api/protoco
   }
   const security = app.$('#overview-chart-security');
   const quantum = security.closest('.overview-card').querySelector('[data-overview-metric="quantum"]');
-  assert.ok(quantum,'classical/quantum security controls remain separate from resource simplification');
+  assert.equal(quantum.hidden,true,'A release without Toffoli estimates has no visible Quantum option');
   quantum.click(); await flush();
-  assert.equal(app.$('#overview-title-security').textContent,'Quantum security estimate');
+  assert.equal(app.$('#overview-title-security').textContent,'Classical attack work');
   await app.sandbox.synchronizeSession(); await flush(); checkCards();
   await app.navigate('#challenge'); await app.navigate('#scheme/beta/1'); checkCards();
   assert.equal(fetches(app).length,0,'navigation and session polling cannot revive retired reference timings');

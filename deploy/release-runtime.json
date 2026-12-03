@@ -1010,9 +1010,9 @@
     "scripts/solve_rsa_frontier.py": "9b1869b795c955cfd4ebd9239cd87dffc8442efc178320c02dfc2a358fddf8ed",
     "scripts/verify_tii254_key.py": "09d2230fd5c44a33935ef4d4d2e6698df35f53074b84f7e3817d76346baaa98f",
     "web/agent/pipeline.json": "922b35cf2a68cde3080f4cbe3a003bc87edb1d266a6240f062c0dbebc276d385",
-    "web/app.js": "3f66b482dd8a3c569e6877739f6c747ad1fcaa47e277d292c5e5b8eb09bfcf72",
+    "web/app.js": "38da05b547f90bf7cf4a5343d55777b106554bbacb511fe5dfc65099210dec03",
     "web/bootstrap.js": "e5e79cc573c33bc453fe6a61caee33b8c900a1658deddb4c6f3e27a16b8b2669",
-    "web/index.html": "d7117a0d93612a960ed9f7fc1019e1829ecf06376480f20a8195434029509a3c",
+    "web/index.html": "f03481a506b84a4414b177994ed2da57426f93315a767b3680221ebb59c0735e",
     "web/map/app.js": "103964481ab148181cf9f3c9d652280e6870e0241912883b2aae2867d0201f80",
     "web/map/catalogue.js": "efc8760643899e871ce3fbe76276f681104fd6e9f0f9ce1db85a68704a077f7d",
     "web/map/index.html": "c89d66b3274a4da11d335fcc33c590c75260856886705d42c3393f5c34d72e31",
@@ -1021,13 +1021,13 @@
     "web/map/notes.json": "25f86501b11e95caa69db323a421cd8632f5f978437e7e3936ef75aa45d76d90",
     "web/map/styles.css": "ba29a0c1c5098ff6517530cdd39ea1f659e9b6b24dfb87a44e167acae2035d2d",
     "web/notebook/bounties-api.js": "56572eae8a21135cf09aeac0bd6c534476e50afc215d872a0c9c9e31f868050c",
-    "web/notebook/bounties.css": "1c6d013e3c54b0674023301041ec7370fcc51f27e678632207ed97dcfabcba48",
-    "web/notebook/bounties.js": "7bc840d6f9e78b0f03cd090f0a9b6a9b8b05403c0fb007db92fc7ef67154f216",
-    "web/notebook/notebook.css": "dc2375af6af27fef41003bbba7d906816b07ad60de69ed46122c4da8e33532ee",
-    "web/notebook/notebook.js": "7480be2380f4dab52d7f465af58ee75dce18adb84e0c3ba3bfb6281401cce8d3",
+    "web/notebook/bounties.css": "f327bf22a89e4720e2a367413f0e4b616054a8541a389aa5c5f8181db7fb9798",
+    "web/notebook/bounties.js": "af1dc040a951f906fa7d693b65d6bbdd35339e22ff9cb6c8a9d087938f45cb5d",
+    "web/notebook/notebook.css": "c4888ca22320192dcf5f37cad474bfa64b53dfd11899c33d6faec58bf49a5717",
+    "web/notebook/notebook.js": "57687f714c135c9a7868771432f422dae8897f12dc649670670ad26922c33cae",
     "web/notebook/request-types.json": "c61618b5655b17aa004cc4a5a54678d188278bbbabb39cb533f1eed5d34da283",
     "web/notebook/store.js": "c7a0e3f41052c99d7df900e6f91a4b8e81851198b5f6e8e5f4edd6c491eb2041",
     "web/resource-metrics.js": "1fd731023fbbc9a90eb40a786403ed5a75c88b2a4df81506069ccb3c1682913d",
-    "web/styles.css": "4d63da02988186fa444b6b1a0c35ec03d64a1e16d498290a79794b7111c4a002"
+    "web/styles.css": "f432a92df3a72bcb6f0359bc28170ac840574e5f9120706582678bb52ca82310"
   }
 }

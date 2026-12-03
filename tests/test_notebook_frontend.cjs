@@ -1375,6 +1375,32 @@ let passed=0;const selectedTests=process.env.CRUCIBLE_NOTE_TEST_PATTERN?new RegE
   assert.ok(saved.content.tags.includes('scheme-description'));
   assert.equal(app.requests.some(r=>r.url.includes('proposal-submissions')),false);
  });
+ await test('Publish in a new proposal saves its exact draft before opening the publication confirmation',async()=>{
+  const saved=note({content:content('New proposal'),revisions:[revision(1,'New proposal')]});
+  const app=await boot({initialParams:new URLSearchParams('compose=proposal'),respond:(url,body)=>{
+   if(url==='/api/notebook/notes'&&body)return{note:saved};
+   if(url==='/api/notebook/notes/note-one')return{note:saved};
+   if(url.endsWith('/publication-requests'))return{note:saved};
+  }});
+  fill(app,'New proposal');const publish=app.root.querySelector('.nb-editor-publish');
+  assert.equal(publish.hidden,false);assert.equal(publish.textContent,'Publish');
+  app.root.querySelector('.nb-form').dispatchEvent({type:'submit',submitter:publish});await flush();
+  assert.equal(app.q('dialog-title').textContent,'Request publication');
+  assert.equal(app.requests.filter(r=>r.body).length,1);assert.equal(app.requests.find(r=>r.body).url,'/api/notebook/notes');
+  assert.equal(app.requests.some(r=>r.url.includes('proposal-submissions')),false);
+  app.root.querySelector('.nb-form').dispatchEvent({type:'submit'});await flush();
+  const publication=app.requests.find(r=>r.url.endsWith('/publication-requests'));
+  assert.equal(publication.body.revision,1);assert.equal(publication.body.content_sha256,'hash-1');
+ });
+ await test('an uncertain publish draft save retries the same payload before requesting publication',async()=>{
+  const writes=[];const app=await boot({initialParams:new URLSearchParams('compose=proposal'),respond:(url,body)=>{
+   if(url==='/api/notebook/notes'&&body){writes.push(JSON.parse(JSON.stringify(body)));if(writes.length===1)throw Object.assign(Error('Lost response'),{status:0});return{note:note()};}
+  }});
+  fill(app);const form=app.root.querySelector('.nb-form'),publish=app.root.querySelector('.nb-editor-publish');
+  form.dispatchEvent({type:'submit',submitter:publish});await flush();assert.equal(publish.textContent,'Retry save and publish');
+  form.dispatchEvent({type:'submit',submitter:publish});await flush();assert.deepEqual(writes[0],writes[1]);
+  assert.equal(app.q('dialog-title').textContent,'Request publication');assert.equal(app.requests.some(r=>r.url.endsWith('/publication-requests')),false);
+ });
  await test('scheme publication retries exactly without automatically submitting for review',async()=>{
   const rev={...revision(),content:{...content(),extensions:{kem_specification:{name:'Candidate'}}}};
   const draft=note({revisions:[rev]});let writes=0;
@@ -2312,6 +2338,13 @@ let passed=0;const selectedTests=process.env.CRUCIBLE_NOTE_TEST_PATTERN?new RegE
   assert.equal(byText(app.q('list'),'Human-written'),undefined);assert.equal(app.q('list').querySelectorAll('.nb-entry').length,2);assert.equal(app.requests.some(row=>row.url.includes('tag=human-written')),false);
   await app.show('note-one');assert.equal(app.q('full').querySelectorAll('.nb-human-written').length,1);assert.equal(byText(app.q('full'),'Edit'),undefined);
   app.setAccount({id:3,handle:'carol'});assert.equal(app.q('full').textContent,'');await app.show('note-one');assert.equal(app.q('full').querySelectorAll('.nb-human-written').length,1);
+ });
+ await test('AI-written authorship is visible on the note list without tagging unspecified notes',async()=>{
+  const tagged=note(),untagged=note({id:'unspecified',content:{...content('Unspecified'),tags:['algebra']},revisions:[{...revision(1,'Unspecified'),content:{...content('Unspecified'),tags:['algebra']}}]});
+  const app=await boot({respond:url=>url.startsWith('/api/notebook/notes?')?summaryPage(url,[tagged,untagged]):undefined});
+  assert.equal(app.q('list').querySelectorAll('.nb-ai-written').length,1);
+  assert.match(app.q('list').querySelector('.nb-ai-written').textContent,/AI-written/);
+  assert.equal(app.requests.filter(r=>r.body).length,0);
  });
  await test('historical Human-written labels never infer authorship of a later untagged revision',async()=>{
   const older=revision(1,'Earlier human draft','approved');older.content.tags=['algebra','human-written'];const latest=revision(2,'Later agent draft');latest.content.tags=['algebra'];const stored=note({revision:2,revisions:[older,latest]});const app=await boot({respond:url=>url.startsWith('/api/notebook/notes/note-one')?{note:stored}:undefined});await app.show('note-one',1);assert.equal(app.q('full').querySelectorAll('.nb-human-written').length,1);byText(app.q('full'),'Edit').click();assert.equal(app.root.querySelector('[name="authorship"]').value,'');app.q('close').click();await app.show('note-one',2);assert.equal(app.q('full').querySelectorAll('.nb-human-written').length,0);

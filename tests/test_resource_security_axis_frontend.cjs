@@ -79,8 +79,8 @@ const report = {scheme_id:scheme.id, version:'1', state:'current', historical:[]
   assert.match(card().querySelector('svg').textContent,/Estimated security \(bits\)/,'legacy security estimates keep their own interpretation');
   assert.match(dots()[0].querySelector('title').textContent,/Security estimate: 201 bits/);
   app.$('#overview-chart-security').closest('.overview-card').querySelector('[data-overview-metric="quantum"]').click();await flush();
-  assert.equal(dots().length,5);assert.equal(dots().find(p=>p.dataset.profileId==='p4').dataset.securityBits,'5');
-  assert.match(card().querySelector('svg').textContent,/Quantum security estimate/);
+  assert.equal(app.$('[data-overview-metric="quantum"]').hidden,true);
+  assert.deepEqual(dots().map(p=>p.dataset.securityBits),['201','202','203','204','205']);
   assert.equal(range.value,'3','changing the security model retains the exact selected configuration');
   assert.equal(app.requests.filter(r=>r.url.pathname==='/api/protocol/resources').length,reads);
   const quantumModel={id:'q-bound',label:'Synthetic Toffoli bound',unit:'log2 Toffoli gates',
@@ -95,6 +95,8 @@ const report = {scheme_id:scheme.id, version:'1', state:'current', historical:[]
     source.graph_models['q-bound']=${JSON.stringify({metric:'quantum',source:pin})};
     redrawResourceCharts(selectedScheme());
   }`,app.sandbox);
+  assert.equal(app.$('[data-overview-metric="quantum"]').hidden,false);
+  app.$('[data-overview-metric="quantum"]').click();await flush();
   assert.deepEqual(dots().map(p=>p.dataset.securityBits),['10','11','12','13','14']);
   assert.match(card().querySelector('svg').textContent,/Quantum attack work \(log₂ Toffoli gates\)/);
   assert.match(dots()[0].querySelector('title').textContent,/Attack work bound: 10 log₂ Toffoli gates/);

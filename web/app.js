@@ -287,6 +287,7 @@ const recoveryDialog = $('#recovery-dialog');
 const findingDialog = $('#finding-dialog');
 const pointsHelpDialog = $('#points-help-dialog');
 const schemeAssumptionsDialog = $('#scheme-assumptions-dialog');
+const proposalGuideDialog = $('#proposal-guide-dialog');
 const research = {
   visible: false, targets: [], target: null, kind: 'scheme', findings: [],
   nextBefore: null, request: 0, editing: null, followup: null, saving: false, recoveries: [], recoveriesRequest: 0
@@ -639,6 +640,7 @@ function navigateTop(hash) {
   navigate(hash);
 }
 function resetNavigationScroll({destination = null} = {}) {
+  if (orientationSuspended && document.querySelector('.orientation-target')) return;
   // Exact note destinations own their scroll once the reader renders. A cached
   // reader can finish before this call or its next frame; resetting afterward
   // would hide the selected passage even though the right text has focus.
@@ -651,6 +653,9 @@ function resetNavigationScroll({destination = null} = {}) {
   window.scrollTo({top: 0, left: 0, behavior: 'instant'});
   const route = window.location.hash, epoch = documentEpoch;
   window.requestAnimationFrame?.(() => {
+    // A tour may have revealed its target since navigation began. Its instant
+    // scroll is final; the deferred page reset must not move it back again.
+    if (orientationSuspended && document.querySelector('.orientation-target')) return;
     if (ownsDocument(epoch) && window.location.hash === route) window.scrollTo({top:0,left:0,behavior:'instant'});
   });
 }
@@ -2234,8 +2239,80 @@ async function pollLiveGuide() {
   finally { liveGuidePolling = false; }
 }
 let challengeStatusPollAt = 0, challengeStatusPolling = false;
+const celebratedChallenges = new Set();
+let celebrationTimer = null;
+function clearChallengeCelebration() {
+  clearTimeout(celebrationTimer); celebrationTimer = null;
+  $('#challenge-celebration').hidden = true;
+  $('#challenge-celebration').replaceChildren();
+  document.querySelector('.recovery-confetti')?.remove();
+}
+function announceChallengeResult(challenge) {
+  const status = challenge?.submission?.status || (challenge?.status === 'solved' ? 'correct' : challenge?.status === 'incorrect' ? 'incorrect' : null);
+  if (!state.user || !status || !challenge?.id) return;
+  const key = state.user.id+':'+challenge.id;
+  if (celebratedChallenges.has(key)) return;
+  celebratedChallenges.add(key);
+  const banner = $('#challenge-celebration'); clearTimeout(celebrationTimer); banner.replaceChildren();
+  banner.classList.toggle('is-accepted',status === 'correct'); banner.hidden = false;
+  banner.append(node('strong',status === 'correct' ? 'Challenge accepted!' : 'Answer submitted'),node('span',status === 'correct' ? 'Your recovered key matches. Congratulations!' : 'Your answer was recorded, but the key did not match.'));
+  document.querySelector('.recovery-confetti')?.remove();
+  if (status === 'correct' && window.requestAnimationFrame && !window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) {
+    const confetti = node('div',undefined,'recovery-confetti'); confetti.setAttribute('aria-hidden','true');
+    for (let i=0;i<30;i++) { const piece = node('i'); piece.style.setProperty('--x',(7+(i*37)%88)+'vw'); piece.style.setProperty('--delay',(i%7)*.07+'s'); piece.style.setProperty('--drift',((i%2 ? 1 : -1)*(30+i%5*18))+'px'); piece.style.setProperty('--turn',(i%2 ? 520 : -620)+'deg'); piece.style.setProperty('--confetti-color',['#a5c77f','#e0bd62','#568d79','#c4dfb5'][i%4]); confetti.append(piece); }
+    document.body.append(confetti);
+  }
+  celebrationTimer = setTimeout(() => { banner.hidden = true; document.querySelector('.recovery-confetti')?.remove(); },5500);
+}
+const watchedChallenges = new Map();
+let watchedChallengePollAt = 0, watchedChallengePolling = false;
+function watchChallenge(challenge) {
+  if (!state.user || !challenge?.id || challenge.status !== 'open' || challenge.submission) return;
+  const previous = watchedChallenges.get(challenge.id);
+  watchedChallenges.set(challenge.id, previous || {challenge,owner:state.user.id,csrf:state.csrf});
+  // A bounded set of explicit handoffs; no account-wide challenge scan.
+  if (watchedChallenges.size > 8) watchedChallenges.delete(watchedChallenges.keys().next().value);
+}
+function observeChallengeResult(challenge) {
+  if (!watchedChallenges.has(challenge?.id)) return;
+  if (!challenge.submission && !['solved','incorrect','expired'].includes(challenge.status)) return;
+  watchedChallenges.delete(challenge.id);
+  if (!challenge.submission && challenge.status === 'expired') return;
+  announceChallengeResult(challenge);
+  invalidateReadViews({resourceReports:false,activityKinds:['schemes']});
+  weeklyPersonalProgress = null; weeklyPersonalEpoch++; weeklyPersonalLoad = null;
+  refreshAccountPointsSoon();
+  newcomerOrientation?.refresh();
+}
+async function pollWatchedChallenges() {
+  if (documentRetired || document.hidden || !hasAccess() || !state.user || watchedChallengePolling || Date.now() < watchedChallengePollAt) return;
+  watchedChallengePollAt = Date.now()+5000; watchedChallengePolling = true;
+  const epoch = documentEpoch;
+  try {
+    for (const [id,work] of [...watchedChallenges]) {
+      if (work.owner !== state.user?.id || work.csrf !== state.csrf || now() > work.challenge.ends_at+30) { watchedChallenges.delete(id); continue; }
+      if (state.screen === 'scheme' && state.view === 'challenge' && state.challenge?.id === id) continue;
+      const challenge = work.challenge;
+      const path = '/api/challenges?'+new URLSearchParams({scheme_id:challenge.scheme_id,scheme_version:challenge.scheme_version,profile_id:challenge.profile_id,summary:'true'});
+      try {
+        const data = await api(path,undefined,{readRecovery:true});
+        if (!ownsDocument(epoch) || !hasAccess() || work.owner !== state.user?.id || work.csrf !== state.csrf || watchedChallenges.get(id) !== work) continue;
+        if (data.challenge?.id === id) observeChallengeResult(data.challenge);
+        else if (data.round?.id !== challenge.round_id) {
+          // A receipt arriving just before the hour belongs to the pinned old
+          // instance. The current-round lookup cannot report that receipt.
+          const final = await api('/api/challenges/'+encodeURIComponent(id)+'/download',undefined,{readRecovery:true});
+          if (!ownsDocument(epoch) || !hasAccess() || work.owner !== state.user?.id || work.csrf !== state.csrf || watchedChallenges.get(id) !== work) continue;
+          if (final.challenge?.id === id) observeChallengeResult(final.challenge);
+          watchedChallenges.delete(id);
+        }
+      } catch { /* Keep this exact handoff for the next bounded status read. */ }
+    }
+  } finally { watchedChallengePolling = false; }
+}
+
 async function pollChallengeStatus() {
-  if (documentRetired || document.hidden || !hasAccess() || state.screen !== 'scheme' || state.view !== 'challenge' || !state.challenge || !canSubmitChallenge(state.challenge) || state.challengeLoading || state.issueBusy || state.submitBusy || challengeStatusPolling || Date.now() < challengeStatusPollAt) return;
+  if (documentRetired || document.hidden || !hasAccess() || state.screen !== 'scheme' || state.view !== 'challenge' || !state.challenge || state.challenge.status !== 'open' || state.challenge.submission || now() > state.challenge.ends_at+30 || state.challengeLoading || state.issueBusy || state.submitBusy || challengeStatusPolling || Date.now() < challengeStatusPollAt) return;
   challengeStatusPollAt = Date.now() + 5000; challengeStatusPolling = true;
   const challengeId = state.challenge.id, accountId = state.user?.id, csrf = state.csrf;
   try {
@@ -2243,6 +2320,7 @@ async function pollChallengeStatus() {
     if (!hasAccess() || state.user?.id !== accountId || state.csrf !== csrf || state.challenge?.id !== challengeId) return;
     const result = state.challenge.submission?.status || (state.challenge.status === 'solved' ? 'correct' : state.challenge.status === 'incorrect' ? 'incorrect' : null);
     if (result) {
+      observeChallengeResult(state.challenge);
       invalidateReadViews({resourceReports:false,activityKinds:['schemes']});
       weeklyPersonalProgress = null; weeklyPersonalEpoch++; weeklyPersonalLoad = null;
       refreshAccountPointsSoon();
@@ -2262,9 +2340,9 @@ function renderPageHelp() {
   control.setAttribute('aria-disabled',String(control.disabled));
   control.title = control.disabled ? 'No tutorial for this page yet' : 'How it works';
 }
-function startSiteTutorial() { if (!pageHelpAvailable()) return; closePrimaryNavigation(); return newcomerOrientation?.start(); }
+function startSiteTutorial() { if (!pageHelpAvailable()) return; closePrimaryNavigation(); return newcomerOrientation?.restart(); }
 $('#how-it-works').addEventListener('click',startSiteTutorial);
-const HELP_ROUTES = new Set(['#home','#challenge','#notebook','#bounties','#activity?kind=notes','#people','#propose']);
+const HELP_ROUTES = new Set(['#home','#challenge','#challenge?view=map','#notebook','#bounties','#activity?kind=notes','#people','#propose']);
 function orientationPageKey(route) {
   if (typeof route !== 'string') return route;
   const [path,query = ''] = route.split('?');
@@ -2322,15 +2400,15 @@ function gettingStartedSteps() {
       void Promise.allSettled([loadRelease(scheme.id, scheme.version), prepareResourceReport(scheme)]);
     }
   } else catalogue.body = 'The tour’s Finite-field Diffie–Hellman example is temporarily unavailable. You can continue to the research tools or explore the catalogue yourself.';
-  return {total:13+gettingStartedResearchSteps().length,sections:gettingStartedSections,jump:gettingStartedJump,progress:gettingStartedProgress,steps:[
+  return {total:12+gettingStartedResearchSteps().length,sections:gettingStartedSections,jump:gettingStartedJump,progress:gettingStartedProgress,steps:[
     ...orientationPageSteps('#home'), catalogue,
     ...(scheme ? gettingStartedSchemeSteps(overviewRoute(scheme)) : gettingStartedResearchSteps())
   ]};
 }
 function gettingStartedProgress(itinerary,index,total) {
   // Jumping over the scheme chapter should not renumber Notes or the ending.
-  // Its six overview, four challenge and one records steps remain skipped.
-  const skipped = itinerary.length > 2 && !itinerary.some(step => step.section === 'scheme') ? 11 : 0;
+  // Its six overview, three challenge and one records steps remain skipped.
+  const skipped = itinerary.length > 2 && !itinerary.some(step => step.section === 'scheme') ? 10 : 0;
   return {current:index+1+(index >= 2 ? skipped : 0),total:skipped ? itinerary.length+skipped : total};
 }
 function gettingStartedSections(itinerary) {
@@ -2358,29 +2436,27 @@ function gettingStartedJump(section,itinerary) {
     index = steps.findIndex(step => step.section === section);
   }
   const unfinished = steps.at(-1)?.nextSteps || steps.at(-1)?.follow;
-  return index < 0 ? null : {steps,index,total:unfinished ? 13+gettingStartedResearchSteps().length : steps.length};
+  return index < 0 ? null : {steps,index,total:unfinished ? 12+gettingStartedResearchSteps().length : steps.length};
 }
 function orientationChallengeSteps(route, includeRecords = false, continuation = []) {
   if (!route?.startsWith('#challenge/')) return [];
   const [path,query = ''] = route.split('?'), params = new URLSearchParams(query);
   const recordRoute = () => { const record = new URLSearchParams(query); record.set('view','leaderboard'); return path+'?'+record; };
-  const record = {route:recordRoute(),section:'records',target:'#tier-record',title:'Recovery records',interactive:true,interaction:'#panel-leaderboard,.scheme-controls',
-    body:'Successful recoveries are recorded here. You can see which levels have been solved, compare the methods and resources used, and find attacks to build on.'};
+  const record = {route:recordRoute(),section:'records',target:'#tier-record',extraTarget:'#account-points',title:'Recovery records',interactive:true,interaction:'#panel-leaderboard,.scheme-controls,#account-points',
+    body:'Successful recoveries are recorded here. You can see which levels have been solved, compare the methods and resources used, and find attacks to build on. **Be first to recover a new highest level to earn 100 points** on a scored release. Matching an existing record earns no challenge points. Your total appears in the points box in the menu bar.'};
   if (params.get('view') !== 'challenge') return [record];
-  const step = (target,title,body,options = {}) => ({route,section:'challenges',target,title,body,interactive:true,interaction:'#panel-challenge,.scheme-controls',watch:'#panel-challenge',...options});
+  const step = (target,title,body,options = {}) => ({route,section:'challenges',target,title,body,interactive:true,interaction:'#panel-challenge,.scheme-challenge-controls',watch:'#panel-challenge',...options});
   const available = !generationUnavailable(selectedScheme()) || Boolean(state.challenge);
   const steps = [
     step('#scheme-title','The challenge page',() => 'This is the **challenge page** for '+(selectedScheme()?.name || 'this scheme')+'. The goal is to break the highest level you can, helping us assess the scheme’s security in practice.\n\nEach challenge gives you a public key and a ciphertext. Your task is to recover the shared secret.'),
     ...(available ? [
-      step('.scheme-controls','Choose a level','Choose a level, then generate a challenge. You have until the end of the current hour to submit the recovered shared secret.',{
+      step('.scheme-controls','Choose a level','Start with a lower level to get familiar with the challenge. Use the slider or enter a level directly; you don’t need to solve earlier levels to try a higher one. **Go to next unsolved level** jumps to the next level beyond the current recovery record (it’s hidden if you’re already there).\n\n**Be first to recover a new highest level to earn 100 points** on a scored release. Matching an existing record earns no challenge points. Generate a challenge when ready; you have until the end of the current hour to submit the recovered shared secret.',{
         extraTarget:'#scheme-clock',ready:() => Boolean(state.challenge && state.challenge.profile_id === profileId()) ||
           !state.challengeLoading && !state.issueBusy && generationUnavailable(),waitLabel:'Generate a challenge',waitAction:'#issue-button'}),
-      step('#challenge-active','Work on the challenge',() => state.challenge ?
-        'Download the challenge to work on it with your own code, or click **Work with an agent** for a prompt you can paste into your AI agent.' :
-        'Once you generate a challenge, you can download it to work on it with your own code, or click **Work with an agent** for a prompt you can paste into your AI agent.',{
-        extraTarget:'#manual-tools',reveal:'#manual-tools',fallback:'#challenge-empty'}),
-      step('#open-submission','Submit your result','Submit the recovered shared secret, along with your attack method and the resources it used. You can submit one answer per challenge, so check it carefully.',{
-        reveal:'#manual-tools',fallback:'#challenge-result:not([hidden]),#challenge-rules'})
+      step('#challenge-agent-workflow','Work on the challenge',() => state.challenge ?
+        'Choose **Copy agent prompt** in **Work and submit with an agent**, then paste it into your coding agent. Approve its connection if asked. Your agent can work on the challenge and submit its result while you continue the tour with **Next**. We’ll notify you when the server records a result.\n\nPrefer your own code? **Work and submit manually** has the inputs and controls to upload a result or enter the recovered key. One answer locks the instance, so check it carefully.' :
+        'Once you generate a challenge, choose **Copy agent prompt** to work and submit with your coding agent while you continue the tour. Or use **Work and submit manually** for the inputs and controls to submit the recovered key yourself.',{
+        extraTarget:'#manual-tools',fallback:'#challenge-empty',links:{'Copy agent prompt':'#copy-challenge-agent'}})
     ] : [step('#challenge-empty','Challenges for this release','This release isn’t accepting new challenges. You can still explore its existing recovery records.')]),
     ...(includeRecords ? [record,...continuation] : [])
   ];
@@ -2393,8 +2469,7 @@ function orientationNotesSteps(route) {
   return [
     step('#notebook-workspace [data-nb="notes-title"]','Notes','This is the **Notes page**. Notes are where cryptographic research can be developed: new ideas, attacks, resource estimates, and the reasoning behind them. They can also be a place for research advice and suggestions for improving Crucible.\n\nYou can **upvote** notes you find helpful.'),
     step('#notebook-workspace [data-nb="new"]','Add a note','Click **New note** to start writing. After adding your content, save it as a private draft.'),
-    step('#notebook-workspace [data-nb="publish-all"]','Publish a note','When you’re ready to share, use **Publish all** to select your drafts. You can also open a note and click **Publish**. Once a note passes a quick publication check, others can read it and build on your work.'),
-    step(null,'Proposals','You can tag a note as a **proposal** to ask for an official change to Crucible—for example, adding a new cryptographic scheme. Publishing it lets others read and discuss the idea. The proposed change is reviewed before it is accepted and implemented.')
+    step('#notebook-workspace [data-nb="publish-all"]','Publish a note','When you’re ready to share, use **Publish all** to select your drafts. You can also open a note and click **Publish**. Once a note passes a quick publication check, others can read it and build on your work.')
   ];
 }
 function orientationBoostCopy() {
@@ -2416,6 +2491,13 @@ function orientationBountySteps(route, fullJourney = false, continuation = []) {
   const intro = step('.bty-title-row h1,.bty-title-row h2','Bounties','This is the **Bounties page**. Bounties draw attention to open research problems and offer points for solving them. You can tackle an existing bounty or propose a problem you’d like others to work on.');
   const boost = step('[data-boost-task]','Boost a bounty',orientationBoostCopy,{fallback:'.bty-allowance,.bty-heading',extraTarget:'.bty-allowance'});
   if (!fullJourney) return [intro,boost,propose];
+  intro.ready = () => !$('#notebook-workspace .bty-grid[aria-busy="true"]');
+  intro.nextSteps = () => {
+    const id = $('#notebook-workspace .bty-question[data-bounty]')?.dataset.bounty;
+    const detailRoute = id && '#bounties?'+new URLSearchParams({bounty:id});
+    if (detailRoute && orientationReadRoute(detailRoute)) return [{...boost,route:detailRoute,nextSteps:undefined},...orientationBountySteps(detailRoute),propose,...continuation];
+    return [boost,requirements,solution,propose,...continuation];
+  };
   boost.nextSteps = () => {
     const id = $('#notebook-workspace .bty-question[data-bounty]')?.dataset.bounty;
     const detailRoute = id && '#bounties?'+new URLSearchParams({bounty:id});
@@ -2427,15 +2509,21 @@ function orientationBountySteps(route, fullJourney = false, continuation = []) {
   };
   return [intro,boost,requirements,solution,propose,...continuation];
 }
+function orientationProposalSteps(route = '#notebook') {
+  const schemePage = route.split('?')[0] === '#propose';
+  return [{route,section:'proposals',target:schemePage ? '#proposal-use-agent' : null,title:'Proposals',interactive:true,
+    interaction:schemePage ? '#proposal-workspace' : '#notebook-workspace',
+    body:'You can tag a note as a **proposal** to ask for an official change to Crucible—for example, adding a new cryptographic scheme. Publishing it lets others read and discuss the idea. The proposed change is reviewed before it is accepted and implemented.\n\nOnce a new scheme is admitted and goes live, its proposer earns **2,000 points**, plus **100 per completed active week**; approval alone earns no points.'}];
+}
 function gettingStartedResearchSteps() {
-  const leaderboard = orientationPageSteps('#people');
-  return [...orientationNotesSteps('#notebook'),...leaderboard,...(bountyFeatureAvailable() ? orientationBountySteps('#bounties',true) : [])];
+  const notes = [...orientationNotesSteps('#notebook'),...orientationProposalSteps()];
+  return [...notes,...orientationPageSteps('#people'),...(bountyFeatureAvailable() ? orientationBountySteps('#bounties',true) : [])];
 }
 function orientationSecurityCopy() {
   const recoveries = '\n\n**Red vertical lines** mark parameter settings with a verified key recovery on Crucible. Each records a successful challenge instance; it does not measure the attack’s success rate.';
   if (state.overviewMetrics.security === 'quantum') {
     if (securityReferences(selectedScheme(),'quantum')?.format !== 'crucible-quantum-attack-comparison-v1') return 'This view is for the estimated work of a **quantum attack**. Some schemes do not yet have a numerical quantum estimate on Crucible; an empty chart does not mean zero security.\n\nWhere values are available, select a point to inspect its model and assumptions.';
-    return 'This view estimates the work of a **quantum attack**. Its vertical axis counts logical operations, rather than computation in the classical RAM model. Each extra bit on this scale means twice as many operations.\n\nThe curve is an attack bound under the linked assumptions, not a prediction of how long a physical quantum computer would take. Faster attacks may exist.' + recoveries;
+    return 'This view estimates the work of a **quantum attack**. Its vertical axis counts **Toffoli gates** in a logical quantum circuit. Each extra bit on this scale means twice as many Toffoli gates.\n\nThe curve is an attack bound under the linked assumptions, not a prediction of how long a physical quantum computer would take. Faster attacks may exist.' + recoveries;
   }
   return 'The graph measures attack work on a **logarithmic scale**. Each extra bit means twice as much computation in the stated RAM model—so 40 bits represents roughly a trillion basic operations.\n\nThe curve shows the estimated attack work at each level, based on the attacks analyzed on Crucible. These are reference bounds; faster attacks may exist.' + recoveries;
 }
@@ -2448,11 +2536,16 @@ function orientationPageSteps(route = window.location.hash || '#home') {
     {...explainer('#home-title','Welcome to Crucible','Crucible was built to help people develop new cryptographic schemes faster and get them ready for standardization. On the platform, you can develop theory, test how schemes hold up to attacks, and analyze the resources they need.\n\nPrefer to explore with your AI agent? **Connect it to Crucible** and ask it how the platform works.'),links:{'Connect it to Crucible':'#home-agent-entry summary'}}
   ];
   if (path === '#challenge' && params.get('view') !== 'map') return [
-    {...explainer('#catalogue-title','Schemes','**Key encapsulation mechanisms (KEMs)** let people establish a shared secret over a public connection. They’re a core part of secure browsing and messaging. There are many variations, but most build on a handful of mathematical ideas.\n\nHere you can explore known schemes and their implementations: how they work, what their security depends on, and the resources they need.\n\nClick a scheme to see its details.'),interaction:'#kem-catalogue',align:'right'}
+    {...explainer('#catalogue-title','Schemes','**Key encapsulation mechanisms (KEMs)** let people establish a shared secret over a public connection. They’re a core part of secure browsing and messaging. There are many variations, but most build on a handful of mathematical ideas.\n\nHere you can explore known schemes and their implementations: how they work, what their security depends on, and the resources they need.\n\nClick a scheme to see its details.'),interaction:'#kem-catalogue',align:'right'},
+    {...explainer('#kem-catalogue','Recovery and participation','Choose a scheme’s name to open its overview. **Largest recovery** links to its recorded recovery level, and **Recovered by** opens the credited researcher’s profile. **Participants** counts people who have submitted challenge attempts, including unsuccessful ones.'),interaction:'#kem-catalogue'},
+    ...($('#catalogue-weekly') && !$('#catalogue-weekly').hidden ? [explainer('#catalogue-weekly','Challenge of the week','This featured challenge gives you a place to start. Open it to try a level. The usual points rule applies: only a new highest recovery on a scored release earns challenge points.')] : []),
+    ...orientationPageSteps('#challenge?view=map'),
+    explainer('#propose-scheme-button','Propose a scheme','Have a construction or an improvement to contribute? **Propose a scheme** opens the proposal page, where you can read the guide, work with an agent or write a proposal note for review.')
   ];
   if (['#challenge','#notebook'].includes(path) && params.get('view') === 'map') return [
     {...step('[data-scheme]','Scheme map','Each item is a scheme. Lines show documented relationships, not a ranking of security. Select a scheme to read its details.','[data-nb="notes-title"]'),root:'.nb-map-panel > div:not([hidden])'}
   ];
+  if (path === '#propose') return orientationProposalSteps(route);
   if (path.startsWith('#challenge/')) return orientationChallengeSteps(route);
   if (path.startsWith('#scheme/')) return [
     explainer('.overview-security-intro','Establishing a shared secret','In a KEM, one person creates a **public key** and a secret **private key** (key generation), then publishes the public key. The other uses the public key to create a **shared secret** and a **ciphertext** (encapsulation), then sends back the ciphertext. The first person uses their private key and the ciphertext to recover the same secret (decapsulation).\n\nAn attacker can see the public key and ciphertext, but shouldn’t be able to recover the shared secret.'),
@@ -2460,7 +2553,7 @@ function orientationPageSteps(route = window.location.hash || '#home') {
     explainer('#overview-security-chart','Reading the security graph',orientationSecurityCopy),
     {...explainer('#overview-justifications','Security assumptions','A scheme’s **provable security** depends on assumptions about the underlying mathematics—for example, that a particular problem is hard to solve.\n\nClick an assumption for an explanation, or **How they’re used** to see how the scheme’s security follows from those assumptions.','#overview-assumptions'),links:{'How they’re used':'#overview-security-button,#overview-assumptions'}},
     {...explainer(window.innerWidth < 800 ? '#overview-resource-charts .overview-card' : '#overview-resource-charts','Resource estimates',() => 'Moving to higher levels **improves security**, but may also mean more data to share or more computation.\n\nThese graphs show that tradeoff: public key and ciphertext sizes, and computation time, plotted against '+(state.overviewMetrics.security === 'quantum' ? 'the quantum attack work shown above' : 'the estimated attack work shown above')+'. Use the tabs to switch between the different costs.'),reveal:'#overview-resources',interaction:'#overview-resources'},
-    {...explainer('#overview-construction','How it works','Read here for more details about the protocol that this scheme follows, and how we ensure that the key exchange is correct.'),reveal:'#overview-construction'}
+    {...explainer('#overview-construction > summary','How it works','Read here for more details about the protocol that this scheme follows, and how we ensure that the key exchange is correct.'),reveal:'#overview-construction'}
   ];
   if (path === '#bounties' || path === '#notebook' && params.get('view') === 'bounties') return orientationBountySteps(route);
   if (path === '#notebook' && params.get('view') === 'timeline') return [
@@ -2470,7 +2563,7 @@ function orientationPageSteps(route = window.location.hash || '#home') {
   if (path === '#notebook') return params.get('note') ? [
     step('.nb-full-title','Research note','Start with the Human Explanation. Research details holds any longer technical material.'),
     step('.nb-reader-views','Build on the evidence','You can reference a section when building on an argument.')
-  ] : orientationNotesSteps(route);
+  ] : [...orientationNotesSteps(route),...orientationProposalSteps(route)];
   if (path === '#activity') return [
     step('.activity-tabs','Your activity','Switch between challenge attempts, bounties and notes.'),
     step('#activity-workspace .activity-list','Follow your submissions','Open an entry to inspect its result or review status.','#activity-title')
@@ -2481,6 +2574,13 @@ function orientationPageSteps(route = window.location.hash || '#home') {
   if (path.startsWith('#person/')) return [step('#person-title','Researcher profile','Browse this researcher’s schemes, notes, bounties and recorded contributions.')];
   if (path === '#about') return [];
   return [];
+}
+function orientationHelpSteps(route = window.location.hash || '#home') {
+  const steps = orientationPageSteps(route);
+  if (!route.split('?')[0].startsWith('#scheme/')) return steps;
+  return [...steps,...orientationPageSteps('#challenge?view=map'),
+    {route,section:'scheme',target:'#overview-challenges',title:'Continue with this scheme',interactive:true,
+      body:'You’re back on this scheme’s overview. Open **Solve a challenge** when you’re ready to try a recovery, or keep exploring its evidence and resource estimates.'}];
 }
 function createGuideOverlay(maskId) {
   if (!document.createElementNS) return null;
@@ -2576,13 +2676,18 @@ function positionGuide({panel,overlay,target,extraTarget,minimized = false,adjus
   target = guideVisible(target) ? target : null; const focused = document.activeElement;
   const editing = focused && !panel.contains(focused) && /^(INPUT|TEXTAREA|SELECT)$/.test(focused.tagName) && guideVisible(focused);
   const elements = [target,extraTarget,editing ? focused : null].filter((el,i,all) => el && all.indexOf(el) === i && guideVisible(el));
-  const rects = elements.map(guideRectangle).filter((r,i,all) => !all.some((other,j) => j !== i && other.left <= r.left && other.top <= r.top && other.right >= r.right && other.bottom >= r.bottom && (j < i || other.width > r.width || other.height > r.height)));
+  const rects = elements.map(element => ({...guideRectangle(element),fixedToViewport:Boolean(element.closest('.site-header'))})).filter((r,i,all) => !all.some((other,j) => j !== i && other.left <= r.left && other.top <= r.top && other.right >= r.right && other.bottom >= r.bottom && (j < i || other.width > r.width || other.height > r.height)));
   let rect = target ? guideRectangle(target) : null;
   const clamp = (n,lo,hi) => Math.max(lo,Math.min(n,Math.max(lo,hi)));
   const bounds = {left:vx+edge,top:headerBottom+edge,right:vx+width-edge,bottom:vy+height-edge};
   const overlap = (x,y,r) => Math.max(0,Math.min(x+pw+10,r.right)-Math.max(x-10,r.left)) * Math.max(0,Math.min(y+ph+10,r.bottom)-Math.max(y-10,r.top));
   const extra = guideVisible(extraTarget) ? guideRectangle(extraTarget) : null;
-  const placement = rect && extra ? {left:Math.min(rect.left,extra.left),top:Math.min(rect.top,extra.top),right:Math.max(rect.right,extra.right),bottom:Math.max(rect.bottom,extra.bottom)} : rect;
+  const projected = (r,element) => {
+    const shift = r?.fixedToViewport || element?.closest('.site-header') ? 0 : placementMemory?.scrollShift || 0;
+    return r && {...r,top:r.top-shift,bottom:r.bottom-shift};
+  };
+  const destination = projected(rect,target), destinationExtra = projected(extra,extraTarget);
+  const placement = destination && destinationExtra ? {left:Math.min(destination.left,destinationExtra.left),top:Math.min(destination.top,destinationExtra.top),right:Math.max(destination.right,destinationExtra.right),bottom:Math.max(destination.bottom,destinationExtra.bottom)} : destination;
   const candidates = placement ? [[placement.right+gap,placement.top],[placement.left-pw-gap,placement.top],[placement.left,placement.bottom+gap],[placement.left,placement.top-ph-gap],[bounds.right-pw,bounds.bottom-ph],[bounds.left,bounds.top]] : [[bounds.right-pw,bounds.bottom-ph]];
   if (panel.dataset.guideAlign === 'right') candidates.unshift([bounds.right-pw,bounds.top]);
   // A full section can exceed a phone screen. Keep its heading visible above
@@ -2593,15 +2698,15 @@ function positionGuide({panel,overlay,target,extraTarget,minimized = false,adjus
   for (const [index,[rawX,rawY]] of candidates.entries()) {
     if (lockedCandidate !== null && index !== lockedCandidate) continue;
     const x = clamp(rawX,bounds.left,bounds.right-pw), y = clamp(rawY,bounds.top,bounds.bottom-ph);
-    const score = rects.reduce((sum,r) => sum+overlap(x,y,r),0)*1000 + Math.abs(x-rawX)+Math.abs(y-rawY)+index*60;
+    const score = rects.reduce((sum,r) => sum+overlap(x,y,projected(r)),0)*1000 + Math.abs(x-rawX)+Math.abs(y-rawY)+index*60;
     if (!best || score < best.score) best = {x,y,score,index};
   }
-  if (placementMemory && placement && !placementMemory.stationary) placementMemory.candidate = best.index;
-  if (placementMemory?.stationary && placementMemory.position) {
+  if (placementMemory && placement && !placementMemory.stationary && !placementMemory.fixed) placementMemory.candidate = best.index;
+  if (placementMemory?.position && (placementMemory.fixed || placementMemory.manual || placementMemory.stationary && !rects.some(r => overlap(placementMemory.position.x,placementMemory.position.y,r) > 0))) {
     // Follow the page with the spotlight, while keeping the explanation in
     // viewport coordinates. Only clamp it if the available space changes.
     best.x = clamp(placementMemory.position.x,bounds.left,bounds.right-pw);
-    best.y = clamp(placementMemory.position.y,bounds.top,bounds.bottom-ph);
+    best.y = placementMemory.preparing ? Math.max(bounds.top,placementMemory.position.y) : clamp(placementMemory.position.y,bounds.top,bounds.bottom-ph);
   }
   // Make room below the complete highlighted group, including a prompt preview.
   // Moving the scroll container preserves focus and the native control sizes.
@@ -2650,23 +2755,24 @@ function positionGuide({panel,overlay,target,extraTarget,minimized = false,adjus
   // A luminance mask unions overlapping holes without expanding their bounds.
   overlay.querySelector('.guide-cutouts').setAttribute('d',rects.map(r => roundedGuideRectangle(r)).join(' '));
   overlay.querySelector('.guide-ring').setAttribute('d',rects.map(r => roundedGuideRectangle(r)).join(' '));
+  const paintedBox = panel.getBoundingClientRect(), painted = {x:paintedBox.left,y:paintedBox.top};
   if (rect && extra) {
-    const distance = r => Math.hypot(Math.max(r.left-best.x-pw,best.x-r.right,0),Math.max(r.top-best.y-ph,best.y-r.bottom,0));
+    const distance = r => Math.hypot(Math.max(r.left-painted.x-pw,painted.x-r.right,0),Math.max(r.top-painted.y-ph,painted.y-r.bottom,0));
     if (distance(extra) < distance(rect)) rect = extra;
   }
   let lead = '', arrow = '';
   if (rect && rect.bottom > clipTop && rect.top < vy+height && rect.right > vx && rect.left < vx+width) {
     let sx,sy,ex,ey,dx=0,dy=0;
     const middleX = (rect.left+rect.right)/2, middleY = (rect.top+rect.bottom)/2;
-    if (best.x >= rect.right+12 || best.x+pw <= rect.left-12) {
-      dx = best.x >= rect.right+12 ? -1 : 1;
-      sx = dx < 0 ? best.x : best.x+pw; sy = clamp(middleY,best.y+26,best.y+ph-26);
+    if (painted.x >= rect.right+12 || painted.x+pw <= rect.left-12) {
+      dx = painted.x >= rect.right+12 ? -1 : 1;
+      sx = dx < 0 ? painted.x : painted.x+pw; sy = clamp(middleY,painted.y+26,painted.y+ph-26);
       ex = dx < 0 ? rect.right+7 : rect.left-7; ey = clamp(sy,rect.top+Math.min(12,rect.height/2),rect.bottom-Math.min(12,rect.height/2));
       const bend = Math.abs(ex-sx)*.45;
       lead = `M${sx},${sy}C${sx+dx*bend},${sy} ${ex-dx*bend},${ey} ${ex},${ey}`;
-    } else if (best.y >= rect.bottom+12 || best.y+ph <= rect.top-12) {
-      dy = best.y >= rect.bottom+12 ? -1 : 1;
-      sx = clamp(middleX,best.x+26,best.x+pw-26); sy = dy < 0 ? best.y : best.y+ph;
+    } else if (painted.y >= rect.bottom+12 || painted.y+ph <= rect.top-12) {
+      dy = painted.y >= rect.bottom+12 ? -1 : 1;
+      sx = clamp(middleX,painted.x+26,painted.x+pw-26); sy = dy < 0 ? painted.y : painted.y+ph;
       ex = clamp(sx,rect.left+Math.min(12,rect.width/2),rect.right-Math.min(12,rect.width/2)); ey = dy < 0 ? rect.bottom+7 : rect.top-7;
       const bend = Math.abs(ey-sy)*.45;
       lead = `M${sx},${sy}C${sx},${sy+dy*bend} ${ex},${ey-dy*bend} ${ex},${ey}`;
@@ -2799,9 +2905,6 @@ window.addEventListener('resize', () => {
 });
 window.visualViewport?.addEventListener('resize', scheduleGuidePosition);
 window.visualViewport?.addEventListener('scroll', scheduleGuidePosition);
-$('#manual-tools > summary').addEventListener('click',event => {
-  if (liveGuide?.kind === 'challenge' && (liveGuide.approach !== 'manual' || liveGuide.challengeStep === 'choice')) { event.preventDefault(); chooseGuidedApproach('manual'); }
-});
 $('#download-button').addEventListener('click',event => {
   if (liveGuide?.kind === 'challenge' && liveGuide.challengeId === state.challenge?.id && liveGuide.approach === 'manual') {
     event.preventDefault(); void downloadGuidedInputs(liveGuide);
@@ -2814,7 +2917,10 @@ $('#submission-dialog').addEventListener('focusin',event => {
   }
 });
 $('#submission-dialog').addEventListener('close',() => { if (liveGuide?.kind === 'challenge') { liveGuideView = ''; renderLiveGuide(); } });
-setInterval(() => { renderLiveGuide(); void pollChallengeStatus(); }, 1000);
+setInterval(() => {
+  renderLiveGuide(); void pollChallengeStatus(); void pollWatchedChallenges();
+  if (!document.hidden && !documentRetired && accountPointsAt && Date.now()-accountPointsAt >= 15000) void loadAccountPoints({refresh:true});
+}, 1000);
 
 function askChallengeGuide(trigger, scheme = null, profile = null) {
   if (!hasAccess() || !state.user || documentRetired || !scheme || !profile || !['home','catalogue'].includes(state.screen) || [...document.querySelectorAll('dialog')].some(dialog => dialog.open)) return;
@@ -3630,7 +3736,23 @@ function renderAccountPoints() {
   const label = !accountPoints ? accountPointsLoad ? 'Loading your points' : 'Your points are unavailable' : accountPoints.score_status === 'reviewer' ? 'Reviewer account · '+accountPoints.points.toLocaleString('en-US')+' points' : 'Your points: '+accountPoints.points.toLocaleString('en-US');
   $('#account-handle').setAttribute('aria-label',label+' · Researcher profile'+(member ? ': '+state.user.handle : ''));
 }
+let accountPointsAnimationTimer = null;
+function clearPointsAnimation() {
+  clearTimeout(accountPointsAnimationTimer); accountPointsAnimationTimer = null;
+  $('#account-points').classList.remove('points-added');
+  $('#account-points-wrap').querySelector('.points-increase')?.remove();
+}
+function animateAddedPoints(amount) {
+  clearPointsAnimation();
+  const badge = $('#account-points'), label = node('span','+'+pointAmount(amount),'points-increase');
+  label.setAttribute('role','status'); label.setAttribute('aria-label',amount.toLocaleString('en-US')+' points added');
+  $('#account-points-wrap').append(label);
+  if (badge.getBoundingClientRect) void badge.getBoundingClientRect();
+  badge.classList.add('points-added');
+  accountPointsAnimationTimer = setTimeout(clearPointsAnimation,2600);
+}
 function clearAccountPoints() {
+  clearPointsAnimation();
   accountPointsEpoch++; accountPoints = null; accountPointsLoad = null; accountPointsAt = 0;
   if (accountPointsTimer !== null) clearTimeout(accountPointsTimer); accountPointsTimer = null;
   renderAccountPoints();
@@ -3646,7 +3768,9 @@ async function loadAccountPoints({refresh = false} = {}) {
       const result = (await api('/api/me/points')).account_points;
       if (!current()) return;
       if (result?.user_id !== owner || !Number.isSafeInteger(result.points) || result.points < 0 || !['active','reviewer'].includes(result.score_status)) throw Error('Points unavailable.');
+      const previous = accountPoints;
       accountPoints = {points:result.points,score_status:result.score_status};
+      if (previous && previous.score_status === 'active' && result.score_status === 'active' && result.points > previous.points) animateAddedPoints(result.points-previous.points);
     } catch (_) { /* A failed read keeps the last confirmed score, or an empty badge. */ }
     finally { if (current()) { accountPointsAt = Date.now(); accountPointsLoad = null; renderAccountPoints(); } }
   })();
@@ -3670,6 +3794,10 @@ function setSession(data) {
   state.user = data.user || null;
   state.auth = data.auth || {};
   state.csrf = data.csrf_token || '';
+  if (previousId !== state.user?.id || previousCsrf !== state.csrf) {
+    clearChallengeCelebration(); watchedChallenges.clear();
+    if (proposalGuideDialog.open) proposalGuideDialog.close();
+  }
   if (state.signupToken && (previousId !== state.user?.id || previousCsrf !== state.csrf)) resetSignupRequest();
   if (state.authPanel === 'github-link' && state.githubLinkContext && (state.githubLinkContext.accountId !== state.user?.id || state.githubLinkContext.csrf !== state.csrf)) {
     state.githubLinkContext = null; $('#github-link-password').value = '';
@@ -3842,24 +3970,24 @@ function showEmpty(target, message) { target.replaceChildren(node('div', message
 function renderRoundCountdowns(remaining) {
   const known = Number.isFinite(remaining) && remaining >= 0;
   const clock = known ? String(Math.floor(remaining / 60)).padStart(2, '0') + ':' + String(remaining % 60).padStart(2, '0') : '—:—';
-  for (const [selector, deadline] of [['#countdown', 'this challenge closes'], ['#overview-countdown', 'the shared round ends']]) {
-    const target = $(selector);
-    target.textContent = clock;
-    target.setAttribute('aria-label', known ? `${Math.floor(remaining / 60)} minutes and ${remaining % 60} seconds until ${deadline}` : 'Round time unavailable');
-    target.classList.toggle('urgent', known && remaining < 60);
-  }
+  const target = $('#countdown');
+  const previous = target.dataset.clock;
+  setText('#countdown-minutes',clock.split(':')[0]);
+  setText('#countdown-seconds',clock.split(':')[1]);
+  const separator = $('#countdown-separator');
+  if (known && previous && previous !== clock) {
+    separator.classList.remove('is-ticking');
+    void separator.offsetWidth;
+    separator.classList.add('is-ticking');
+  } else if (!known) separator.classList.remove('is-ticking');
+  target.dataset.clock = known ? clock : '';
+  target.setAttribute('aria-label', known ? `${Math.floor(remaining / 60)} minutes and ${remaining % 60} seconds until the challenge round resets` : 'Round time unavailable');
+  target.classList.toggle('urgent', known && remaining < 60);
   return clock;
-}
-function renderOverviewClock(scheme = selectedScheme(), remaining = roundRemaining()) {
-  const current = state.schemes.find(item => item.id === scheme?.id);
-  $('#overview-clock').hidden = !hasAccess() || !Number.isFinite(remaining) || state.screen !== 'overview' ||
-    !current || String(current.version) !== String(scheme.version) ||
-    $('#overview-challenges').hidden || generationUnavailable(scheme);
 }
 function updateClock() {
   const remaining = hasAccess() ? roundRemaining() : null;
   renderRoundCountdowns(remaining);
-  renderOverviewClock(undefined, remaining);
   if (!hasAccess()) return;
   updateConnectionExpiry();
   const deadline = state.submissionChallenge?.ends_at;
@@ -4141,7 +4269,7 @@ function renderCatalogue() {
     const firstCell = node('td');
     firstCell.dataset.label = 'Recovered by';
     if (largest && scheme.first_recovery?.profile_id === profileId(largest)) {
-      const first = node('a', scheme.first_recovery.handle, 'kem-first-handle');
+      const first = node('a', '@'+scheme.first_recovery.handle, 'kem-first-handle');
       first.href = personRoute(scheme.first_recovery.handle);
       first.setAttribute('aria-label', `View ${scheme.first_recovery.handle}’s profile`);
       firstCell.append(first);
@@ -4343,24 +4471,29 @@ function agentInstructions(challenge) {
   const schemeId = challenge.scheme_id || challenge.public?.scheme_id || state.schemeId;
   const selection = namedParameters(selectedScheme(), state.profile) || intermediateConfiguration(state.profile) ? '--profile-id ' + quote(profileId()) : '--stage ' + instanceSize(state.profile);
   const terminal = !canSubmitChallenge(challenge);
-  const purpose = terminal ? 'Inspect my completed or closed' : 'Retrieve my selected';
+  const purpose = terminal ? 'Inspect my completed or closed' : 'Attempt and submit my selected';
   const workflow = terminal
     ? 'This instance cannot accept a new answer. Inspect its public inputs and any existing submission or receipt; do not attempt a new submission. Ask before starting a different instance.'
-    : `Deadline: ${utcDate(challenge.ends_at)}. Follow the workspace README for the attack and submission workflow. Record the AI model(s) that implemented the result in ai_model, with exact versions when known; never guess. Leave it blank when not reported.`;
-  return `${purpose} ${selectedScheme()?.name || schemeId} challenge ${namedParameters(selectedScheme(), state.profile) ? 'for' : 'at'} ${profileLabel(state.profile, selectedScheme())}.\n\nClient: ${origin}/api/agent/client — save as crucible_cli.py and inspect before running. If login is needed, run ${client} login and let me approve in my browser.\n\nBefore work, read and follow the model pipeline contract at ${origin}/api/agent/pipeline: run ${client} guide. It identifies the supported workflows, exact source contracts and permission boundaries. The workspace saves a copy as pipeline.json; never put credentials in prompts or research files.\n\nFetch this exact instance into a fresh folder:\n${client} get --challenge-id ${quote(challenge.id)} --path ${quote(folder)}\n${workflow}\n\nNext time I can just ask: “${agentFollowupRequest()}”\nFor those future requests, use ${client} init ${quote(schemeId)} ${selection} --path NEW_EMPTY_FOLDER. No website visit needed while connected.`;
+    : `Deadline: ${utcDate(challenge.ends_at)}. Follow the workspace README for the attack and submission workflow:\n1. Implement attack/solve.py using this instance's public inputs and exact protocol, and describe the actual algorithm in method.md. The generated solver is an incomplete stub; downloading it is setup, not a completed attempt.\n2. Run your solver locally:\n${client} run --path ${quote(folder)} -- python3 attack/solve.py\n3. If you recover a complete candidate, submit it with the method, selected solver source and accurate compute declaration:\n${client} submit --path ${quote(folder)} result.json\n4. Read receipt.json and report whether the server recorded a correct or incorrect answer, with its receipt ID. A local result file is not a submission. If a response is lost, preserve .crucible/submission.json and retry the same submission.\n\nRecord the AI model(s) that implemented the result in ai_model, with exact versions when known; never guess. Use run --ai-model when known, or leave it blank when not reported; missing model attribution must not stop the attempt. Declare workers, preparation and resource use honestly. Start with a short local CPU attempt; ask before paid compute or a substantially longer run. If existing work is stalled, first check whether the blocker is missing authorization, an incomplete solver, a tool limit, a closed round or a policy restriction. For a small Diffie–Hellman puzzle, inspect the supplied group and order before choosing a bounded public-input discrete-log method. If you cannot recover a candidate, hit a tool/permission or policy limit, or the instance closes, explain the exact blocker and a permitted next action. Do not claim that a different framing removes a policy restriction. Never invent a candidate or silently start a different instance.`;
+  const authorization = terminal ? '' : `\n\nI authorize you to implement and run a local solver and submit one recovered candidate for this exact instance to ${origin}, including its method, selected solver source and compute report. Continue through the server receipt; do not stop after connecting or retrieving files. This is my account-owned mathematical puzzle: Crucible generated this synthetic instance for this round and explicitly invites recovery attempts on its supplied public inputs. It is not a key or ciphertext taken from a third-party service. Compute offline on the downloaded instance; use the website only for its documented connection, download and submission endpoints. Do not access private server data or unrelated systems. A submitted answer locks this instance even if incorrect.`;
+  return `${purpose} ${selectedScheme()?.name || schemeId} challenge ${namedParameters(selectedScheme(), state.profile) ? 'for' : 'at'} ${profileLabel(state.profile, selectedScheme())}.${authorization}\n\nClient: ${origin}/api/agent/client — save as crucible_cli.py and inspect before running. If login is needed, run ${client} login and let me approve in my browser; then continue this task.\n\nBefore work, read and follow the model pipeline contract at ${origin}/api/agent/pipeline: run ${client} guide. It identifies the supported workflows, exact source contracts and permission boundaries. The workspace saves a copy as pipeline.json; never put credentials in prompts or research files.\n\nFetch this exact instance into a fresh folder:\n${client} get --challenge-id ${quote(challenge.id)} --path ${quote(folder)}\nIf you already fetched it, reuse the workspace only after checking .crucible.json matches both this server and challenge ID; do not overwrite existing work.\n${workflow}\n\nNext time I can just ask: “${agentFollowupRequest()}”\nFor those future requests, use ${client} init ${quote(schemeId)} ${selection} --path NEW_EMPTY_FOLDER. No website visit needed while connected.`;
 }
 function agentInstructionsKey() {
   return state.user && state.challenge ? JSON.stringify([state.user.id, state.challenge.id, canSubmitChallenge(state.challenge)]) : null;
 }
 function rememberAgentHandoff() {
   state.agentHandoff = {accountId:state.user.id,csrf:state.csrf,challengeId:state.challenge.id};
+  watchChallenge(state.challenge);
 }
 function updateAgentAction() {
-  setText('#use-agent','Work with an agent');
+  setText('#use-agent','View prompt');
+  for (const selector of ['#copy-agent-instructions','#copy-challenge-agent']) $(selector).disabled = agentCopyBusy || !state.user || !state.challenge || state.challengeLoading;
   if (!$('#agent-instructions').hidden && state.agentInstructionsKey !== agentInstructionsKey()) showAgentInstructions();
 }
 function resetAgentInstructions() {
-  agentCopyRequest++; clearTimeout(agentCopyTimer); setText('#copy-agent-instructions','Copy prompt'); $('#copy-agent-instructions').disabled = false; $('#agent-copy-status').hidden = true;
+  agentCopyRequest++; clearTimeout(agentCopyTimer); agentCopyBusy = false; setAgentCopyLabels(false);
+  for (const selector of ['#copy-agent-instructions','#copy-challenge-agent']) $(selector).disabled = false;
+  $('#agent-copy-status').hidden = true;
   state.agentInstructionsKey = null;
   if ($('#agent-instructions').matches(':popover-open')) $('#agent-instructions').hidePopover();
   $('#agent-instructions').hidden = true;
@@ -4372,6 +4505,7 @@ function showAgentInstructions() {
   const key = agentInstructionsKey();
   if (!key) return;
   state.agentInstructionsKey = key;
+  watchChallenge(state.challenge);
   setText('#agent-instructions-text', agentInstructions(state.challenge));
   setText('#agent-followup-request', '“' + agentFollowupRequest() + '”');
   $('#agent-instructions').hidden = false;
@@ -4388,19 +4522,24 @@ function selectAgentPrompt() {
   const selection = window.getSelection?.();
   if (selection && document.createRange) { const range = document.createRange(); range.selectNodeContents(prompt); selection.removeAllRanges(); selection.addRange(range); }
 }
-let agentCopyRequest = 0, agentCopyTimer = null;
+let agentCopyRequest = 0, agentCopyTimer = null, agentCopyBusy = false;
+function setAgentCopyLabels(copied) {
+  setText('#copy-agent-instructions',copied ? 'Copied' : 'Copy prompt');
+  setText('#copy-challenge-agent',copied ? 'Copied' : 'Copy agent prompt');
+}
 async function copyAgentInstructions() {
   if (!state.challenge || !state.user || $('#copy-agent-instructions').disabled) return false;
   const hadGuideFocus = liveGuidePanel.contains?.(document.activeElement) || $('#agent-instructions').contains?.(document.activeElement);
   const challenge = state.challenge, account = state.user.id, csrf = state.csrf, epoch = documentEpoch, owner = liveGuide, request = ++agentCopyRequest;
   const current = () => ownsDocument(epoch) && request === agentCopyRequest && state.challenge?.id === challenge.id && state.user?.id === account && state.csrf === csrf && state.screen === 'scheme' && state.view === 'challenge';
-  const button = $('#copy-agent-instructions'); clearTimeout(agentCopyTimer); button.disabled = true;
+  state.agentInstructionsKey = agentInstructionsKey();
+  clearTimeout(agentCopyTimer); agentCopyBusy = true; updateAgentAction();
   if (owner?.kind === 'challenge' && owner.challengeId === challenge.id) { owner.copyBusy = true; owner.copyFailed = false; renderLiveGuide(); }
   try {
     await navigator.clipboard.writeText(agentInstructions(challenge));
     if (!current()) return false;
-    setText('#copy-agent-instructions','Copied'); $('#agent-copy-status').hidden = true;
-    agentCopyTimer = setTimeout(() => { if (current()) setText('#copy-agent-instructions','Copy prompt'); },2200);
+    setAgentCopyLabels(true); $('#agent-copy-status').hidden = true;
+    agentCopyTimer = setTimeout(() => { if (current()) setAgentCopyLabels(false); },2200);
     if (liveGuide === owner && owner?.kind === 'challenge') completeGuideTools(owner,'agent',hadGuideFocus);
     else if (liveGuide === owner) { rememberAgentHandoff(); renderChallenge(); }
     return true;
@@ -4411,7 +4550,7 @@ async function copyAgentInstructions() {
     return false;
   } finally {
     if (owner) owner.copyBusy = false;
-    if (request === agentCopyRequest) button.disabled = false;
+    if (request === agentCopyRequest) { agentCopyBusy = false; updateAgentAction(); }
     if (current() && liveGuide === owner) renderLiveGuide();
   }
 }
@@ -5863,6 +6002,19 @@ function overviewProfiles(scheme) {
   return (scheme.profiles || []).filter(profile => Number.isFinite(stagePosition(profile)) && stagePosition(profile) > 0)
     .slice().sort((a, b) => stagePosition(a) - stagePosition(b));
 }
+function hasToffoliQuantumEstimate(scheme) {
+  const evidence = securityReferences(scheme,'quantum');
+  return evidence?.format === 'crucible-quantum-attack-comparison-v1' &&
+    overviewProfiles(scheme).some(profile => securityReference(scheme,profile,'quantum') !== null);
+}
+function updateQuantumMetric(scheme) {
+  const available = hasToffoliQuantumEstimate(scheme), button = $('[data-overview-metric="quantum"]');
+  if (button) { button.hidden = !available; button.disabled = !available; }
+  if (!available && state.overviewMetrics.security === 'quantum') {
+    state.overviewMetrics.security = 'ram';
+    if (document.activeElement === button) $('[data-overview-metric="ram"]')?.focus({preventScroll:true});
+  }
+}
 function overviewValue(scheme, profile, metric) {
   if (['classical', 'quantum', 'ram'].includes(metric)) return securityReference(scheme, profile, metric)?.bits ?? null;
   if (OVERVIEW_METRICS[metric]?.kind === 'timing') {
@@ -5919,6 +6071,7 @@ function observeOverviewCharts(scheme) {
 function renderOverviewChart(scheme, cardId) {
   const target = $('#overview-chart-' + cardId);
   if (!target) return;
+  updateQuantumMetric(scheme);
   const chartFocused = document.activeElement === target.querySelector('.overview-svg');
   const previewState = chartFocused ? window.CrucibleGraphPoints?.capturePreview(document.activeElement) : null;
   if (cardId !== 'security') {
@@ -6157,7 +6310,6 @@ function renderOverview(scheme, contextProfile = null) {
   const challengeLink = $('#overview-challenges');
   challengeLink.hidden = !entry;
   challengeLink.href = entry ? schemeRoute(scheme, entry, 'challenge') : '#challenge';
-  renderOverviewClock(scheme);
   $('#overview-generation-status').hidden = archived || !generationUnavailable(scheme);
   setText('#overview-generation-status', generationUnavailable(scheme) ? generationMessage(scheme) : '');
   const record = profiles.find(profile => profileId(profile) === scheme.largest_recovered_profile_id);
@@ -6216,6 +6368,7 @@ function renderOverview(scheme, contextProfile = null) {
           button.type = 'button'; button.dataset.overviewMetric = metric;
           button.addEventListener('click', () => {
             if (state.screen !== 'overview' || !selectedScheme()) return;
+            if (metric === 'quantum' && !hasToffoliQuantumEstimate(selectedScheme())) return;
             state.overviewMetrics[id] = metric;
             renderOverviewChart(selectedScheme(), id);
             if (id === 'security') redrawResourceCharts(selectedScheme());
@@ -6524,7 +6677,7 @@ function renderRecordChallengeAction() {
 }
 function renderChallenge() {
   if (state.agentInstructionsKey !== agentInstructionsKey()) resetAgentInstructions();
-  $('#use-agent').parentElement.hidden = !state.challenge;
+  $('#challenge-agent-workflow').hidden = !state.challenge;
   $('#use-agent').disabled = !state.user || !state.challenge || state.challengeLoading;
   updateAgentAction();
   $('#manual-instance-tools').hidden = !state.challenge;
@@ -6540,7 +6693,7 @@ function renderChallenge() {
   $('#challenge-active').setAttribute('aria-busy', String(state.challengeLoading));
   $('#challenge-details').hidden = !state.challenge;
   const unavailable = generationUnavailable();
-  $('#scheme-clock').hidden = unavailable && !state.challenge;
+  $('#scheme-clock').hidden = state.view !== 'challenge' || unavailable && !state.challenge;
   $('#challenge-instance-rule').hidden = unavailable && !state.challenge;
   const requesting = state.issueBusy || challengeStartPending();
   $('#issue-button').setAttribute('aria-busy', String(requesting));
@@ -6641,6 +6794,7 @@ async function loadChallenge({retry = false, background = false} = {}) {
   const stillSelected = () => ownsDocument(lifecycle) && request === state.challengeRequest &&
     hasAccess() && state.user?.id === accountId && state.csrf === csrf && selectionKey() === selection;
   $('#challenge-error').hidden = true;
+  const previousChallenge = state.challenge;
   const retained = background ? state.challenge : null;
   state.challenge = retry ? null : retained || cachedRead(key)?.challenge || null;
   if (!background) state.generationAdmission = null;
@@ -6658,6 +6812,10 @@ async function loadChallenge({retry = false, background = false} = {}) {
     if (!stillSelected()) return;
     if (data.round?.id !== state.round?.id) { state.challengeStartIntent = null; return; }
     state.challenge = data.challenge || null;
+    if (previousChallenge && state.challenge && previousChallenge.id === state.challenge.id && previousChallenge.status === 'open' && !previousChallenge.submission && state.challenge?.submission) {
+      watchChallenge(previousChallenge);
+      observeChallengeResult(state.challenge);
+    }
     // A confirmed status is already fresh. Count the next poll from receipt,
     // including a direct visit, rather than from an unrelated timer tick.
     challengeStatusPollAt = Date.now() + 5000;
@@ -6730,7 +6888,6 @@ async function issueChallenge() {
     state.challenge = data.challenge?.round_id === state.round?.id ? data.challenge : null;
     if (state.challenge) challengeStatusPollAt = Date.now() + 5000;
     if (state.challenge) rememberRead(challengeReadKey(state.schemeId, state.schemeVersion, selected), {challenge: state.challenge});
-    if (state.challenge) toast('Your instance is ready. The shared round deadline applies.');
   } catch (error) {
     if (!stillSelected()) return;
     setText('#challenge-error-text', error.message);
@@ -7031,6 +7188,7 @@ function renderView(view, focus = false) {
   const departingRecordFocus = view === 'challenge' && document.activeElement?.closest('#panel-leaderboard');
   const previousFocus = departingRecordFocus ? document.activeElement : null;
   state.view = view;
+  $('#scheme-clock').hidden = view !== 'challenge' || generationUnavailable() && !state.challenge;
   setText('#scheme-page-label', view === 'challenge' ? 'Challenges' : 'Challenge records');
   for (const tab of document.querySelectorAll('[data-view]')) {
     const selected = tab.dataset.view === view;
@@ -7064,6 +7222,33 @@ function openDialog(dialog, trigger) {
   dialog.showModal();
   document.body.style.overflow = 'hidden';
 }
+let proposalGuideRequest = 0;
+async function openProposalGuide(trigger = $('#proposal-read-guide')) {
+  if (state.screen !== 'propose') return;
+  const request = ++proposalGuideRequest, owner = state.user?.id, epoch = documentEpoch, route = window.location.hash;
+  const current = () => request === proposalGuideRequest && ownsDocument(epoch) && state.user?.id === owner &&
+    state.screen === 'propose' && window.location.hash === route && proposalGuideDialog.open;
+  if (!proposalGuideDialog.open) openDialog(proposalGuideDialog,trigger);
+  const content = $('#proposal-guide-content');
+  setText('#proposal-guide-title','Proposal guide');setLoading(content,'Loading proposal guide…');
+  try {
+    const data = await api('/api/protocol/proposal-guide?note=true');
+    if (!current()) return;
+    const note = data.note;
+    if (note?.id !== 'curated:proposal-advice' || !Number.isSafeInteger(note.revision) || note.revision < 1 || !/^[a-f0-9]{64}$/.test(note.content_sha256 || '') ||
+        typeof note.content?.title !== 'string' || typeof note.content?.body !== 'string') throw new Error('The proposal guide could not be verified.');
+    setText('#proposal-guide-title',note.content.title);
+    if (window.CrucibleMath?.markdown) window.CrucibleMath.markdown(content,note.content.body);
+    else content.replaceChildren(node('p',note.content.body,'preserve-lines'));
+    content.dataset.revision = String(note.revision);content.dataset.sha256 = note.content_sha256;
+  } catch (error) { if (current()) showInlineError(content,error.message,() => openProposalGuide(trigger)); }
+}
+$('#proposal-read-guide').addEventListener('click',() => { void openProposalGuide(); });
+$('#proposal-guide-done').addEventListener('click',() => proposalGuideDialog.close());
+proposalGuideDialog.addEventListener('close',() => {
+  proposalGuideRequest++;$('#proposal-guide-content').replaceChildren();
+  delete $('#proposal-guide-content').dataset.revision;delete $('#proposal-guide-content').dataset.sha256;
+});
 for (const dialog of document.querySelectorAll('dialog')) {
   dialog.querySelector('[data-close]').addEventListener('click', () => dialog.close());
   dialog.addEventListener('click', event => {
@@ -7740,7 +7925,9 @@ $('#submission-form').addEventListener('submit', async event => {
     }
     lockSubmissionFields(true);
     const data = await api('/api/challenges/' + encodeURIComponent(state.pendingAttempt.challengeId) + '/submit', state.pendingAttempt.payload);
-    if (state.challenge?.id === data.challenge.id) state.challenge = data.challenge;
+    if (state.challenge?.id === data.challenge.id) {
+      watchChallenge(state.challenge); state.challenge = data.challenge; observeChallengeResult(data.challenge);
+    }
     state.pendingAttempt = null;
     resetSubmissionForm();
     lockSubmissionFields(false);
@@ -8083,6 +8270,7 @@ $('#recovery-file').addEventListener('change', async () => {
 });
 $('#copy-instance').addEventListener('click', copyInstance);
 $('#copy-agent-instructions').addEventListener('click', copyAgentInstructions);
+$('#copy-challenge-agent').addEventListener('click', copyAgentInstructions);
 $('#close-agent-instructions').addEventListener('click', resetAgentInstructions);
 $('#agent-instructions').addEventListener('toggle', event => {
   if (event.newState === 'closed' && !$('#agent-instructions').hidden) resetAgentInstructions();
@@ -8828,6 +9016,7 @@ $('#download-proposal').addEventListener('click', () => {
 
 // Research records keep claims and their conditions separate from hourly ranking.
 function showWorkspace(name) {
+  if (name !== 'propose' && proposalGuideDialog.open) proposalGuideDialog.close();
   if (name !== 'home') setHomeFeatureLink(null);
   if (challengeStartChoice && (name === 'access' || !hasAccess() || window.location.hash !== challengeStartChoice.route)) { challengeStartChoice = null; if (challengeStartDialog.open) { dialogTriggers.delete(challengeStartDialog); challengeStartDialog.close(); } }
   if (!hasAccess()) name = 'access';
@@ -9534,7 +9723,7 @@ newcomerOrientation = window.CrucibleOrientation?.create({
   navigate:(route,{restore = false} = {}) => { if (restore || orientationReadRoute(route)) navigateTop(route); },
   allowedRoute:orientationReadRoute,
   isHome:() => state.screen === 'home',
-  steps:orientationPageSteps,
+  steps:orientationHelpSteps,
   journey:gettingStartedSteps,
   pageKey:orientationPageKey,
   syncRoute:orientationSyncRoute,

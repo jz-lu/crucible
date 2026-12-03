@@ -20,7 +20,8 @@ test('scheme record to ready challenge and manual tools is one complete usable j
   await page.locator('#use-agent').click();
   await expect(page.locator('#agent-instructions')).toBeVisible();
   await expect(page.locator('#agent-instructions-text')).not.toBeEmpty();
-  await page.locator('#manual-tools > summary').click();
+  await page.locator('#close-agent-instructions').click();
+  await expect(page.locator('#manual-tools')).toBeVisible();
   const download = page.waitForEvent('download');
   await page.locator('#download-button').click();
   expect((await download).suggestedFilename()).toMatch(/\.json$/);

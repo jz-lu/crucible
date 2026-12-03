@@ -135,6 +135,7 @@
         </div>
       </div>
     </header>
+    <div id="challenge-celebration" class="challenge-celebration" role="status" aria-live="polite" hidden></div>
     <main class="page-shell">
       <div id="global-message" class="notice notice-error" role="alert" hidden>
         <span id="global-message-text">
@@ -472,7 +473,7 @@
         <div id="connect-content" aria-live="polite"></div>
       </section>
       <section id="overview-workspace" class="overview-workspace" aria-labelledby="overview-title" tabindex="-1" hidden>
-        <a class="text-button scheme-back" href="#challenge">← All schemes</a>
+        <nav class="scheme-breadcrumbs" aria-label="Scheme navigation"><a class="text-button scheme-back" href="#challenge">← All schemes</a></nav>
         <div class="overview-heading">
           <div>
             <p class="eyebrow scheme-page-label">Scheme overview</p>
@@ -484,10 +485,6 @@
           <div class="overview-entry">
             <div class="overview-entry-actions">
               <div id="overview-agent-entry"></div>
-              <aside id="overview-clock" class="round-clock overview-clock" aria-label="Shared challenge round deadline" hidden>
-                <span class="round-time">Round ends in</span>
-                <p id="overview-countdown" class="countdown" aria-label="Round time unavailable">—:—</p>
-              </aside>
               <a id="overview-challenges" class="button button-primary" href="#challenge">Solve a challenge <span class="action-arrow" aria-hidden="true">→</span></a>
             </div>
             <p id="overview-progress"></p>
@@ -562,51 +559,66 @@
         <div id="assumptions-content" aria-live="polite"></div>
       </section>
       <section id="workspace" class="workspace" aria-labelledby="scheme-title" tabindex="-1" hidden>
-        <nav class="scheme-breadcrumbs" aria-label="Scheme navigation"><a id="scheme-all" class="text-button back-link" href="#challenge">← All schemes</a><a id="scheme-back" class="button button-quiet" href="#challenge">Scheme overview <span class="action-arrow" aria-hidden="true">→</span></a></nav>
+        <nav class="scheme-breadcrumbs" aria-label="Scheme navigation"><a id="scheme-all" class="text-button back-link" href="#challenge">← All schemes</a></nav>
         <div class="scheme-heading">
           <div>
             <p id="scheme-page-label" class="eyebrow scheme-page-label">Challenges</p>
             <h1 id="scheme-title"></h1>
             <p id="scheme-summary" hidden></p>
             <p id="scheme-beta" class="beta-note" hidden></p>
-            <div class="scheme-actions">
-              <button id="advance-size" class="next-instance-button is-concealed" type="button" disabled aria-hidden="true">
-                <span id="advance-size-label">Go to next unsolved level</span>
-                <strong id="advance-size-value">—</strong>
-                <span class="action-arrow" aria-hidden="true">→</span>
-              </button>
+          </div>
+          <div class="scheme-heading-entry">
+            <aside id="scheme-clock" class="round-clock challenge-clock" aria-label="Current challenge round reset" hidden>
+              <span class="round-time">Round resets in</span>
+              <p id="countdown" class="countdown" aria-label="Loading round time"><span id="countdown-minutes" aria-hidden="true">—</span><span id="countdown-separator" class="countdown-separator" aria-hidden="true">:</span><span id="countdown-seconds" aria-hidden="true">—</span></p>
+            </aside>
+            <a id="scheme-back" class="button button-quiet" href="#challenge"><span class="back-arrow" aria-hidden="true">←</span>Scheme overview</a>
+          </div>
+        </div>
+        <div class="scheme-challenge-controls">
+          <div class="scheme-selection">
+            <div class="scheme-controls">
+              <div class="profile-field">
+                <div class="profile-level-selection">
+                  <div class="size-heading">
+                    <span class="tier-label">
+                      <span id="profile-label">Level</span>
+                    </span>
+                    <span id="size-range"></span>
+                  </div>
+                  <div id="parameter-set-options" class="parameter-set-options" role="group" aria-label="Choose parameter set" hidden></div>
+                  <div id="tier-size-rail" class="size-rail">
+                    <button id="previous-size" class="size-step" type="button" aria-label="Previous supported level" disabled>‹</button>
+                    <div id="size-options" role="group" aria-label="Choose challenge level"></div>
+                    <button id="next-size" class="size-step" type="button" aria-label="Next supported level" disabled>›</button>
+                  </div>
+                  <div id="tier-size-slider" class="size-slider-control">
+                    <input id="size-slider" type="range" min="0" max="1" step="1" value="0" aria-label="Browse challenge levels" disabled>
+                    <output id="size-slider-value" for="size-slider" aria-hidden="true">—</output>
+                  </div>
+                  <details id="intermediate-configurations" class="manual-tools" hidden>
+                    <summary id="intermediate-configurations-label">Intermediate configurations</summary>
+                    <div id="intermediate-configuration-options" class="parameter-set-options manual-tools-content" role="group" aria-label="Choose an intermediate configuration"></div>
+                  </details>
+                </div>
+                <div class="profile-level-details">
+                  <div id="tier-size-jump" class="size-jump">
+                    <label for="profile-select">Jump to</label>
+                    <input id="profile-select" type="number" step="1" inputmode="numeric" autocomplete="off" placeholder="Level" aria-describedby="profile-note profile-error" disabled>
+                    <button id="jump-size" class="text-button" type="button" aria-label="Go to entered level" disabled>Go <span class="action-arrow" aria-hidden="true">→</span></button>
+                  </div>
+                  <p id="profile-error" class="size-error" role="alert" hidden></p>
+                  <p id="profile-note" class="field-hint">Levels follow this scheme’s default progression through reviewed configurations.</p>
+                </div>
+              </div>
             </div>
           </div>
-          <div class="scheme-controls">
-            <div class="profile-field">
-              <div class="size-heading">
-                <span class="tier-label">
-                  <span id="profile-label">Level</span>
-                </span>
-                <span id="size-range"></span>
-              </div>
-              <div id="parameter-set-options" class="parameter-set-options" role="group" aria-label="Choose parameter set" hidden></div>
-              <div id="tier-size-rail" class="size-rail">
-                <button id="previous-size" class="size-step" type="button" aria-label="Previous supported level" disabled>‹</button>
-                <div id="size-options" role="group" aria-label="Choose challenge level"></div>
-                <button id="next-size" class="size-step" type="button" aria-label="Next supported level" disabled>›</button>
-              </div>
-              <div id="tier-size-slider" class="size-slider-control">
-                <input id="size-slider" type="range" min="0" max="1" step="1" value="0" aria-label="Browse challenge levels" disabled>
-                <output id="size-slider-value" for="size-slider" aria-hidden="true">—</output>
-              </div>
-              <div id="tier-size-jump" class="size-jump">
-                <label for="profile-select">Jump to</label>
-                <input id="profile-select" type="number" step="1" inputmode="numeric" autocomplete="off" placeholder="Level" aria-describedby="profile-note profile-error" disabled>
-                <button id="jump-size" class="text-button" type="button" aria-label="Go to entered level" disabled>Go <span class="action-arrow" aria-hidden="true">→</span></button>
-              </div>
-              <p id="profile-error" class="size-error" role="alert" hidden></p>
-              <p id="profile-note" class="field-hint">Levels follow this scheme’s default progression through reviewed configurations.</p>
-              <details id="intermediate-configurations" class="manual-tools" hidden>
-                <summary id="intermediate-configurations-label">Intermediate configurations</summary>
-                <div id="intermediate-configuration-options" class="parameter-set-options manual-tools-content" role="group" aria-label="Choose an intermediate configuration"></div>
-              </details>
-            </div>
+          <div class="scheme-actions">
+            <button id="advance-size" class="next-instance-button is-concealed" type="button" disabled aria-hidden="true">
+              <span id="advance-size-label">Go to next unsolved level</span>
+              <strong id="advance-size-value">—</strong>
+              <span class="action-arrow" aria-hidden="true">→</span>
+            </button>
           </div>
         </div>
         <div id="scheme-education-note" class="educational-note" hidden>
@@ -644,10 +656,6 @@
           </details>
         </section>
         <section id="panel-challenge" class="view-panel" role="tabpanel" aria-labelledby="tab-challenge" tabindex="0" hidden>
-          <aside id="scheme-clock" class="round-clock challenge-clock" aria-label="Current challenge round deadline">
-            <span class="round-time">Challenge closes in</span>
-            <p id="countdown" class="countdown" aria-label="Loading round time">—:—</p>
-          </aside>
           <div id="challenge-loading" class="sr-only" role="status" hidden>
             Checking challenge status…
           </div>
@@ -684,17 +692,39 @@
               <div>
                 <p class="eyebrow" id="challenge-round">
                 </p>
-                <h3>
-                  Recover the full shared key.
-                </h3>
-                <p id="challenge-description">
-                  Your instance is ready.
-                </p>
+                <h3 id="challenge-started-title">Challenge started</h3>
+                <p class="challenge-task">Recover the full shared key.</p>
+                <dl class="challenge-facts challenge-header-facts">
+                  <div><dt>Issued at</dt><dd id="challenge-issued"></dd></div>
+                  <div><dt>Deadline</dt><dd id="challenge-ends"></dd></div>
+                  <div><dt>Required answer</dt><dd id="target-key">Declared by the instance</dd></div>
+                </dl>
               </div>
-              <span id="challenge-status" class="status-tag" hidden></span>
+              <div class="challenge-instance-status">
+                <p id="challenge-description">Your instance is ready.</p>
+                <span id="challenge-status" class="status-tag" hidden></span>
+              </div>
             </div>
-            <div class="agent-handoff-action" hidden>
-              <button id="use-agent" class="button button-primary" type="button" aria-controls="agent-instructions" aria-expanded="false">Use with an agent <span aria-hidden="true">→</span></button>
+            <div id="challenge-workflows" class="challenge-workflows">
+              <section id="challenge-agent-workflow" class="challenge-workflow" aria-labelledby="challenge-agent-title" hidden>
+                <h4 id="challenge-agent-title">Work and submit with an agent</h4>
+                <p>Give your coding agent the prompt. It can download this challenge, work on a recovery, and submit the result for you.</p>
+                <div class="challenge-workflow-actions">
+                  <button id="copy-challenge-agent" class="button button-primary" type="button" aria-live="polite">Copy agent prompt</button>
+                  <button id="use-agent" class="text-button" type="button" aria-controls="agent-instructions" aria-expanded="false">View prompt</button>
+                </div>
+              </section>
+              <section id="manual-tools" class="challenge-workflow manual-tools" aria-labelledby="challenge-manual-title" hidden>
+                <h4 id="challenge-manual-title">Work and submit manually</h4>
+                <p>Download the inputs and use your own tools to recover the shared key. Then upload your result or enter the key here.</p>
+                <div class="manual-tools-content">
+                  <div id="manual-instance-tools" class="challenge-actions" hidden>
+                    <a id="download-button" class="button button-quiet" href="#" download>Download challenge JSON <span aria-hidden="true">↓</span></a>
+                    <button id="copy-instance" class="text-button" type="button">Copy challenge JSON</button>
+                  </div>
+                  <button id="open-submission" class="button button-quiet" type="button">Upload a result or enter a key <span aria-hidden="true">→</span></button>
+                </div>
+              </section>
             </div>
             <section id="agent-instructions" class="agent-instructions" popover="auto" role="dialog" aria-labelledby="agent-instructions-title" hidden>
               <div class="agent-instructions-heading">
@@ -708,41 +738,7 @@
               <p class="field-hint">Include your attack files, or selected files from your public GitHub repository. Crucible keeps a copy with the result; it does not post your submission to GitHub.</p>
             </section>
           </div>
-          <details id="manual-tools" class="manual-tools" hidden>
-            <summary>Download or submit</summary>
-            <div class="manual-tools-content">
-              <div id="manual-instance-tools" class="challenge-actions" hidden>
-                <a id="download-button" class="button button-quiet" href="#" download>Download challenge JSON <span aria-hidden="true">↓</span></a>
-                <button id="copy-instance" class="text-button" type="button">Copy challenge JSON</button>
-              </div>
-              <button id="open-submission" class="button button-quiet" type="button">Upload a result or enter a key <span aria-hidden="true">→</span></button>
-            </div>
-          </details>
           <div id="challenge-details" hidden>
-            <dl class="challenge-facts">
-              <div>
-                <dt>
-                  Issued at
-                </dt>
-                <dd id="challenge-issued">
-                </dd>
-              </div>
-              <div>
-                <dt>
-                  Deadline
-                </dt>
-                <dd id="challenge-ends">
-                </dd>
-              </div>
-              <div>
-                <dt>
-                  Required answer
-                </dt>
-                <dd id="target-key">
-                  Declared by the instance
-                </dd>
-              </div>
-            </dl>
             <div id="challenge-result" class="notice" role="status" hidden>
             </div>
           </div>
@@ -866,17 +862,27 @@
         </div>
         <div id="proposal-draft">
           <p id="proposal-revision-context" class="proposal-status" hidden></p>
+          <section class="proposal-start-panel" aria-labelledby="proposal-start-title">
+            <div>
+              <p class="eyebrow">Start here</p>
+              <h2 id="proposal-start-title">Prepare your proposal</h2>
+              <p>See what to include, how review works, and what it takes to become a live challenge.</p>
+            </div>
+            <button id="proposal-read-guide" class="button button-quiet" type="button" aria-haspopup="dialog" aria-controls="proposal-guide-dialog">Read the proposal guide <span aria-hidden="true">→</span></button>
+          </section>
           <div class="proposal-entry-options">
-            <div class="proposal-entry-option">
-              <a id="proposal-read-guide" class="button button-quiet" href="#notebook?note=curated%3Aproposal-advice">Read the proposal guide <span aria-hidden="true">→</span></a>
-              <p>What to include, how review works, and what it takes to become a live challenge.</p>
-            </div>
-            <div class="proposal-entry-option">
-              <button id="proposal-use-agent" class="button button-quiet" type="button" aria-controls="proposal-agent-instructions" aria-expanded="false">Work with an agent</button>
+            <section class="proposal-entry-option">
+              <h2>Write your proposal</h2>
+              <p>A saved note is the starting point for review. Explain your construction and the evidence behind its claims.</p>
+              <a id="proposal-write-note" class="button button-primary" href="#notebook?compose=proposal">Write a proposal note <span class="action-arrow" aria-hidden="true">→</span></a>
+            </section>
+            <section class="proposal-entry-option">
+              <h2>Develop it with an agent</h2>
               <p>Get help developing the idea, preparing the note, and checking the specification.</p>
-            </div>
+              <button id="proposal-use-agent" class="button button-primary" type="button" aria-controls="proposal-agent-instructions" aria-expanded="false">Work with an agent</button>
+            </section>
           </div>
-          <p class="proposal-start-note"><a class="text-button" href="#notebook?compose=proposal">Write a proposal note →</a> An implementation PR is welcome, but optional.</p>
+          <p class="proposal-start-note">An implementation PR is welcome, but optional.</p>
           <details id="proposal-manual-tools" class="manual-tools" hidden>
             <summary>Upload a revised specification</summary>
             <div class="proposal-import">
@@ -1005,6 +1011,13 @@
           <div class="about-prose">
             <p>Crucible brings cryptography researchers together to develop ideas, test claims, and make the resulting evidence easier to inspect.</p>
             <p>We draw inspiration from recent efforts across research, including <a href="https://hexagonmath.org/" target="_blank" rel="noopener noreferrer">Hexagon</a>, <a href="https://largemath.org/" target="_blank" rel="noopener noreferrer">Large Math Initiative</a>, and <a href="https://arena.ai/" target="_blank" rel="noopener noreferrer">Arena</a>.</p>
+          </div>
+        </section>
+
+        <section class="about-section about-contact" aria-labelledby="about-contact-title">
+          <h2 id="about-contact-title">Contact</h2>
+          <div class="about-prose">
+            <p>For help or questions, email <a href="mailto:support@crucible.fail">support@crucible.fail</a>.</p>
           </div>
         </section>
       </section>
@@ -1327,6 +1340,14 @@
           </div>
         </div>
       </form>
+    </dialog>
+    <dialog id="proposal-guide-dialog" class="proposal-guide-dialog" aria-labelledby="proposal-guide-title">
+      <div class="proposal-guide-heading">
+        <h2 id="proposal-guide-title">Proposal guide</h2>
+        <button class="icon-button" type="button" data-close aria-label="Close proposal guide">×</button>
+      </div>
+      <article id="proposal-guide-content" class="proposal-guide-content"></article>
+      <div class="proposal-guide-footer"><button id="proposal-guide-done" class="button button-primary" type="button">Back to proposal</button></div>
     </dialog>
     <dialog id="points-help-dialog" class="points-help-dialog" aria-labelledby="points-help-title">
       <div class="points-help-header">

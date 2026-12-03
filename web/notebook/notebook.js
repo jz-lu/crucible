@@ -1456,16 +1456,14 @@
         if (identityGuard()) counters().filter(control => control.classList.contains('nb-vote-control')).forEach(control => { control.disabled = control.dataset.readerLocked === 'true'; });
       }
     }
-    function readingLabels(note, shown, proposal = null, {fullAuthorship = false} = {}) {
+    function readingLabels(note, shown, proposal = null) {
       const labels = el('div', 'nb-reading-labels');
       const stateLabels = status(note, shown, proposal);
       // Subject tags have one home. Visibility and request status stay distinct.
       for (const badge of stateLabels.querySelectorAll('.nb-purpose, .nb-authorship, .nb-literature')) badge.remove();
       if (stateLabels.children.length) labels.append(stateLabels);
       const authoredTags = Array.isArray(shown.content.tags) ? shown.content.tags : [];
-      // The list keeps only a few useful distinctions. Full authorship stays
-      // visible in the reader; hiding a list badge never changes the source.
-      const tags = [...(fullAuthorship ? authorshipTags : ['human-written']), 'literature'].filter(value => authoredTags.includes(value));
+      const tags = [...authorshipTags,'literature'].filter(value => authoredTags.includes(value));
       for (const value of tags) {
         const kind = authorshipTags.includes(value) ? ' nb-authorship nb-' + value : ' nb-literature';
         const label = el('span', 'nb-tag' + kind, tagLabel(value));
@@ -1475,7 +1473,7 @@
       return labels;
     }
     function readerLabels(note, revision) {
-      const labels = readingLabels(note, revision, null, {fullAuthorship:true});
+      const labels = readingLabels(note, revision);
       labels.classList.add('nb-reader-status', 'nb-reader-tags');
       const state = publicationState(note, revision);
       if (state) {
@@ -3439,12 +3437,14 @@
       }, 'nb-button nb-remove-note') : null;
       const saveLabel = () => note ? 'Save new revision' : selectedType() !== 'research-note' ? 'Save proposal draft' : 'Save private note';
       const cancel = button('Cancel', () => closeDialog(), 'nb-button'), save = el('button', 'nb-button nb-primary', saveLabel());
+      const publish = el('button','nb-button nb-primary nb-editor-publish','Publish');
+      publish.type = 'submit'; publish.name = 'action'; publish.value = 'publish';
       save.type = 'submit'; save.setAttribute('data-guide-action', 'save-note');
       if (remove) actions.append(remove);
-      actions.append(cancel, save); form.append(actions); container.append(form);
+      actions.append(cancel, save, publish); form.append(actions); container.append(form);
       const values = () => Object.fromEntries(Object.entries(controls).map(([k,v]) => [k,v.value])); const original = canonical(values()); hasUnsavedDraft = () => selectedType() !== initialType || (type.input.checked && selectedKind() !== initialKind) || attachmentChanged || citations.dirty() || readableSections.dirty() || Boolean(statementEditor?.dirty()) || tagPicker.dirty() || canonical(values()) !== original;
       const present = dialogGuard();
-      let busy = false, pending = null;
+      let busy = false, pending = null, publishAfterSave = false;
       function lockEditor(locked) {
         Object.values(controls).forEach(control => { control.disabled = locked; });
         type.input.disabled = subtype.input.disabled = file.input.disabled = authorship.input.disabled = locked;
@@ -3460,6 +3460,10 @@
         controls.title.placeholder = scheme ? 'e.g. A scheme based on structured lattices' : 'e.g. Testing a lattice parameter choice';
         if (!note) { const title = type.input.checked ? 'New proposal note' : 'New private note'; q('dialog-title').textContent = title; q('dialog').setAttribute('aria-label', title); }
         save.textContent = pending ? 'Retry the same save' : saveLabel();
+        publish.hidden = Boolean(note) || selectedType() === 'research-note';
+        publish.disabled = busy || reading || Boolean(pending && !publishAfterSave);
+        publish.textContent = pending && publishAfterSave ? 'Retry save and publish' : 'Publish';
+        save.classList.toggle('nb-primary',publish.hidden);
       }
       const changeType = () => {
         if (busy || reading || pending || !present()) { type.input.checked = currentType !== 'research-note'; subtype.input.checked = currentKind === 'scheme_admission'; return; }
@@ -3471,7 +3475,7 @@
         if (busy || pending || !present() || selectedType() !== 'scheme-proposal') return;
         const selected = file.input.files?.[0], token = ++fileToken;
         if (!selected) return;
-        reading = true; type.input.disabled = subtype.input.disabled = true; save.disabled = true; if (remove) remove.disabled = true; error.textContent = '';
+        reading = true; type.input.disabled = subtype.input.disabled = true; save.disabled = publish.disabled = true; if (remove) remove.disabled = true; error.textContent = '';
         try {
           if (selected.size > 48 * 1024) throw new Error('Choose a specification no larger than 48 KiB.');
           const text = await selected.text();
@@ -3487,10 +3491,10 @@
           for (const value of ['scheme-description','KEM','proposal']) tags.add(value); controls.tags.value = JSON.stringify([...tags]); tagPicker.refresh();
           attachmentHint.textContent = specification.name + ' · format checked. Save the note before requesting scheme review.';
         } catch (err) { if (present() && token === fileToken) error.textContent = err.message; }
-        finally { if (present() && token === fileToken) { reading = false; type.input.disabled = subtype.input.disabled = busy || Boolean(pending); save.disabled = busy; if (remove) remove.disabled = busy || Boolean(pending); } }
+        finally { if (present() && token === fileToken) { reading = false; type.input.disabled = subtype.input.disabled = busy || Boolean(pending); save.disabled = busy; publish.disabled = busy || Boolean(pending && !publishAfterSave); if (remove) remove.disabled = busy || Boolean(pending); } }
       });
       form.addEventListener('submit', async event => {
-        event.preventDefault(); if (busy || reading || !present()) return; busy = true; save.disabled = true; if (remove) remove.disabled = true; error.textContent = '';
+        event.preventDefault(); if (busy || reading || !present()) return; busy = true; save.disabled = publish.disabled = true; if (remove) remove.disabled = true; error.textContent = '';
         try {
           if (!pending) {
             if (!await tagPicker.commit() || !present()) return;
@@ -3513,19 +3517,25 @@
               if (!content.references && specification?.references) content.references = specification.references;
             }
             pending = {content, idempotency_key:crypto.randomUUID(), ...(note ? {expected_revision:latest.revision, content_sha256:latest.content_sha256} : {})};
+            publishAfterSave = !note && selectedType() !== 'research-note' && event.submitter === publish;
           }
           lockEditor(true);
           const result = await api(note ? '/api/notebook/notes/' + encodeURIComponent(note.id) + '/revisions' : '/api/notebook/notes', pending);
           if (!present()) return;
           if (!result.note?.id) throw new Error('The save has no confirmed receipt. Retry the same draft.');
-          closeDialog(true); if (active) openNote(result.note.id); notice(note ? 'Private revision saved.' : 'Private note saved to your account.');
+          closeDialog(true);
+          if (active) {
+            openNote(result.note.id);
+            if (publishAfterSave && latestRevision(result.note)) publicationDialog(result.note,latestRevision(result.note));
+          }
+          notice(publishAfterSave ? 'Note saved. Confirm publication to continue.' : note ? 'Private revision saved.' : 'Private note saved to your account.');
         } catch (err) {
           if (!present()) return;
-          if (!uncertain(err)) pending = null;
+          if (!uncertain(err)) { pending = null; publishAfterSave = false; }
           error.textContent = err.message + (pending ? ' Retry to check the same save; your draft is preserved.' : ' Your draft is still here.');
           if (err.status === 409 && note) { const link = el('a', 'nb-link', 'Open the latest saved revision in another tab'); link.href = url(note.id); link.target = '_blank'; link.rel = 'noopener'; error.append(el('br'), link); }
         } finally {
-          if (present()) { busy = false; save.disabled = false; if (remove) remove.disabled = Boolean(pending); lockEditor(Boolean(pending)); save.textContent = pending ? 'Retry the same save' : saveLabel(); }
+          if (present()) { busy = false; save.disabled = false; if (remove) remove.disabled = Boolean(pending); lockEditor(Boolean(pending)); renderType(); }
         }
       });
     }

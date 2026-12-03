@@ -138,8 +138,12 @@ process.once('beforeExit', () => {if (!complete && !process.exitCode) {console.e
       assert.ok(card.querySelector('.bty-card-open'));
       assert.equal(card.querySelector('.bty-card-open').querySelector('button'), null);
       assert.equal(f.host.querySelectorAll('.bty-card-boost').length, 3);
-      for (const reason of ['You may not boost your own bounty', 'You have already boosted this bounty']) {
-        const unavailable = button(f.host, reason); assert.ok(unavailable); assert.equal(unavailable.disabled, true);
+      for (const [identifier,label,reason] of [[second,'Boost','You may not boost your own bounty'],[note,'Boosted','You have already boosted this bounty']]) {
+        const unavailable = f.host.querySelector('[data-bounty="'+identifier+'"]').querySelector('.bty-boost-unavailable');
+        assert.ok(unavailable); assert.equal(unavailable.disabled, true);
+        assert.equal(unavailable.getAttribute('aria-label'),label);assert.equal(unavailable.title,reason);
+        assert.equal(unavailable.getAttribute('aria-description'),reason);assert.ok(unavailable.textContent.length<12);
+        assert.equal(Boolean(unavailable.querySelector('.bty-boost-check')),label==='Boosted');
         unavailable.click(); assert.equal(f.host.querySelector('dialog').open, false);
       }
       assert.equal(button(card, 'Boost').getAttribute('aria-label'), 'Boost bounty: Reproduce a bounded result');
@@ -159,7 +163,8 @@ process.once('beforeExit', () => {if (!complete && !process.exitCode) {console.e
       }
       for (const [identifier, reason] of [[second, 'You may not boost your own bounty'], [note, 'You have already boosted this bounty']]) {
         await f.show('bounty=' + identifier);
-        assert.equal(button(f.host.querySelector('.bty-reader'), reason).disabled, true);
+        const unavailable=f.host.querySelector('.bty-reader').querySelector('.bty-boost-unavailable');
+        assert.equal(unavailable.disabled,true);assert.equal(unavailable.title,reason);assert.ok(unavailable.textContent.length<12);
         assert.equal(f.host.querySelector('.bty-reader [data-boost-task]'), null);
       }
       assert.equal(f.requests.filter(r => r.body).length, 0);

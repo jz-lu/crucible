@@ -40,7 +40,12 @@
   function unavailableBoost(task, cls = 'nb-button') {
     // On an active bounty, only ownership and a previous boost remove this capability.
     const reason = task.boosted_by_you ? 'You have already boosted this bounty' : 'You may not boost your own bounty';
-    const control = el('button', cls + ' bty-boost-unavailable', reason);
+    const label = task.boosted_by_you ? 'Boosted' : 'Boost';
+    const control = el('button', cls + ' bty-boost-unavailable', label);
+    if (task.boosted_by_you) {
+      const check = el('span', 'bty-boost-check', '✓'); check.setAttribute('aria-hidden', 'true'); control.append(check);
+    }
+    control.title = reason; control.setAttribute('aria-label', label); control.setAttribute('aria-description', reason);
     control.type = 'button'; control.disabled = true; return control;
   }
   function statusBadge(status, extra = '') {
@@ -797,7 +802,7 @@
         const actions = el('div', 'bty-actions');
         if (task.capabilities.edit && task.status !== 'changes_requested') actions.append(button('Continue draft', () => change({compose: true}, 'bounty-title')));
         if (task.capabilities.request_admission) actions.append(actionButton('Submit for review', 'admission', () => { void beginAction('admission'); }));
-        if (task.capabilities.boost) actions.append(actionButton('Boost this bounty', 'boost', () => { void beginAction('boost'); }, 'nb-button nb-primary'));
+        if (task.capabilities.boost) { const boost = actionButton('Boost this bounty', 'boost', () => { void beginAction('boost'); }, 'nb-button nb-primary'); boost.dataset.boostTask = task.id; actions.append(boost); }
         else if (task.status === 'open' && task.capabilities.boost === false) actions.append(unavailableBoost(task));
         if (task.capabilities.submit) {
           const submit = button('Submit a solution', () => change({detail: 'contribute'}, 'contribution-note'), 'nb-link');

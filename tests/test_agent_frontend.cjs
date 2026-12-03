@@ -132,7 +132,7 @@ async function test(name, run) {await run();console.log('PASS '+name);passed++;}
     assert.match(app.$('#agent-token-list').textContent,/Newer agent.*Older agent/);
     assert.equal(app.$('#agent-token-list').querySelectorAll('.agent-token-row').length,2);
   });
-  await test('agent instructions contain exact challenge identity and CLI retrieval without credentials or submission', async () => {
+  await test('agent instructions contain exact challenge identity and CLI workflow without credentials or raw challenge data', async () => {
     let challengeId='exact-challenge-id';
     const app=await createApp({schemes,user,hash:'#challenge/fixture/1?profile=tier-1&view=challenge',responder:(url,options,envelope)=>{
       if(url.pathname==='/api/challenges'){const clock=envelope({});return envelope({challenge:{id:challengeId,profile_id:'tier-1',round_id:clock.round.id,issued_at:clock.server_time,ends_at:clock.round.ends_at,status:'open',public:{scheme_id:'fixture',version:'1',encoding:{shared_secret_bytes:32}}}});}
@@ -140,6 +140,15 @@ async function test(name, run) {await run();console.log('PASS '+name);passed++;}
     let copied='';app.sandbox.navigator.clipboard={writeText:async value=>{copied=value;}};
     const before=app.requests.length;
     assert.equal(app.$('#agent-instructions').hidden,true);
+    assert.equal(app.$('#copy-challenge-agent').closest('#challenge-agent-workflow'),app.$('#challenge-agent-workflow'));
+    assert.equal(app.$('#manual-tools').hidden,false);
+    app.$('#copy-challenge-agent').click();await flush();
+    assert.match(copied,/get --challenge-id 'exact-challenge-id'/);
+    assert.equal(app.$('#agent-instructions').hidden,true,'The main copy action does not open the prompt preview');
+    assert.equal(app.$('#copy-challenge-agent').textContent,'Copied');
+    assert.equal(app.$('#copy-agent-instructions').textContent,'Copied');
+    assert.equal(app.requests.length,before);
+    app.sandbox.resetAgentInstructions();copied='';
     app.$('#use-agent').click();await flush();
     assert.equal(app.$('#agent-instructions').hidden,false);
     assert.equal(app.$('#use-agent').getAttribute('aria-expanded'),'true');
@@ -166,7 +175,10 @@ async function test(name, run) {await run();console.log('PASS '+name);passed++;}
     assert.match(copied,/AI model\(s\).*implemented.*ai_model.*exact versions.*never guess/);
     assert.match(copied,/init 'fixture' --stage 1 --path NEW_EMPTY_FOLDER/);
     assert.match(app.$('#agent-followup-request').textContent,/Retrieve the newest Fixture challenge at Level 1/);
-    assert.doesNotMatch(copied,/test-csrf|public_key|ciphertext/);
+    assert.doesNotMatch(copied,/test-csrf|"public_key"|"ciphertext"/);
+    assert.match(copied,/I authorize you to implement and run a local solver and submit one recovered candidate/);
+    assert.match(copied,/Read receipt.json/);
+    assert.match(copied,/preserve \.crucible\/submission.json and retry the same submission/);
     assert.equal(app.requests.length,before);assert.equal(writes(app).length,0);
     app.sandbox.navigator.clipboard={writeText:async()=>{throw Error('blocked');}};
     app.$('#copy-agent-instructions').click();await flush();
@@ -224,7 +236,7 @@ async function test(name, run) {await run();console.log('PASS '+name);passed++;}
         vm.runInContext('state.challenge.ends_at = now() - 1', app.sandbox);
         app.sandbox.updateClock();
       }
-      assert.equal(app.$('#use-agent').textContent, 'Work with an agent');
+      assert.equal(app.$('#use-agent').textContent, 'View prompt');
       assert.match(app.$('#agent-instructions-text').textContent, /cannot accept a new answer.*existing submission or receipt/);
       assert.match(app.$('#agent-instructions-text').textContent, /get --challenge-id 'terminal-instance'/);
       assert.doesNotMatch(app.$('#agent-instructions-text').textContent, /attack and submission workflow|Deadline:/);
