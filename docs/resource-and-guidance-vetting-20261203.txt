@@ -96,3 +96,9 @@ executed). The earlier clean baseline had 155 executed and two skips, plus 40
 frozen-evaluation tests. Report-only rebuilding matched retained output bytes;
 it is not a fresh measurement. Focused toolchain and memory tests use hermetic
 fixtures, not the reference VM. Local test receipts remain under .local/.
+
+Final clean-checkout check: git archive of schemes commit 9431142 was extracted
+to a temporary source directory, without ignored/local files. Catalogue validation
+and the corrected 171-test suite passed there too (169 executed; two Linux-only
+skips). This establishes reproducibility of the checked portable paths, not full
+Linux/native collection or clearance of a future public source subset.
