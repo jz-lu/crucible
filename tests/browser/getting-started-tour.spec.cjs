@@ -87,7 +87,13 @@ for(const [width,height] of [[1440,1000],[390,844],[320,780]])test('the introduc
    await expect(card.locator('.orientation-body')).toContainText('different parameters into levels');
    const previousScroll=await page.evaluate(()=>window.scrollY);
    const beforeScroll=await card.boundingBox();
-   await page.evaluate(()=>{const target=document.querySelector('#overview-stage-control').getBoundingClientRect(),header=document.querySelector('.site-header').getBoundingClientRect();window.scrollBy({top:target.top-header.bottom+24,behavior:'instant'});});
+   await page.evaluate(()=>{
+    const element=document.querySelector('#overview-stage-control'),target=element.getBoundingClientRect(),header=document.querySelector('.site-header').getBoundingClientRect();
+    window.scrollBy({top:target.top-header.bottom+24,behavior:'instant'});
+    // Deliver a layout notification before the browser's deferred scroll event.
+    // The explanation must keep its old position in either callback order.
+    element.classList.toggle('synthetic-scroll-notification');
+   });
    await expect.poll(()=>page.evaluate(()=>{
     const overlay=document.querySelector('.orientation-tour .guide-overlay'),clip=overlay.querySelector('.guide-visible-area'),header=document.querySelector('.site-header').getBoundingClientRect(),target=document.querySelector('#overview-stage-control').getBoundingClientRect();
     const reference='url(#'+clip.parentElement.id+')';

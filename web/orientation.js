@@ -31,7 +31,7 @@
     let journeySections = null, journeyJump = null, journeyProgress = null;
     let mode = 'tour', followingJourney = false, journeyTotal = 0, journeyPlannedTotal = 0, interactive = false, renderedBody = null, reopening = false;
     let observer = null, resizeObserver = null, targetObserver = null, deadline = null, target = null, revealEpoch = 0;
-    let placement = {}, viewportSize = null;
+    let placement = {}, viewportSize = null, scrollPosition = null;
     function visible(element) {
       if (!element?.isConnected || element.closest?.('[hidden]') || element.getClientRects && !element.getClientRects().length) return false;
       const style = window.getComputedStyle?.(element);
@@ -108,9 +108,13 @@
       if (!minimized) { renderBody(); renderNavigation(); }
       const viewport = window.visualViewport;
       const size = [window.innerWidth,window.innerHeight,viewport?.width,viewport?.height,viewport?.scale].join(':');
+      const scroll = [window.scrollX || 0,window.scrollY || 0,viewport?.offsetLeft || 0,viewport?.offsetTop || 0].join(':');
       if (viewportSize !== null && viewportSize !== size) { placement.locked = true; placement.stationary = false; }
-      else if (event?.type === 'scroll' && placement.position) placement.stationary = true;
-      viewportSize = size;
+      // A layout observer can run after the page moved but before its scroll
+      // event. Detect that movement before it can replace the remembered card
+      // position; otherwise the later scroll event freezes an already moved card.
+      else if (placement.position && (event?.type === 'scroll' || scrollPosition !== null && scrollPosition !== scroll)) placement.stationary = true;
+      viewportSize = size; scrollPosition = scroll;
       // The explicit step reveal owns page scrolling. Repositioning the card
       // during a scroll must not fight the reader's own movement.
       const selector = itinerary[index]?.extraTarget;
@@ -242,7 +246,7 @@
         const candidate = (step.target && Array.from(scope?.querySelectorAll(step.target) || []).find(visible)) || (step.fallback && Array.from(document.querySelectorAll(step.fallback)).find(visible)) || null;
         if (target !== candidate) {
           target?.classList.remove('orientation-target'); target = candidate || null; target?.classList.add('orientation-target');
-          placement = {}; viewportSize = null;
+          placement = {}; viewportSize = null; scrollPosition = null;
           resizeObserver?.disconnect(); resizeObserver?.observe(card);
           if (target) resizeObserver?.observe(presentation.anchor?.(target) || target);
           targetObserver?.disconnect();
@@ -254,7 +258,7 @@
           const epoch = revealEpoch, owner = identity, route = expectedRoute;
           const reveal = () => {
             if (!active || minimized || revealEpoch !== epoch || context() !== owner || window.location.hash !== route || target !== candidate || !visible(candidate)) return;
-            placement.stationary = false;
+            placement.stationary = false; scrollPosition = null;
             const anchor = presentation.anchor?.(candidate) || candidate;
             let box = anchor.getBoundingClientRect?.();
             if (box) {
