@@ -106,6 +106,31 @@ def event_query(identity, kind, scheme="", version=""):
         ResourceEvent.kind == kind, ResourceEvent.scheme_id == scheme, ResourceEvent.version == version)
 
 
+def publisher_cutover(session, identity, prior_snapshot):
+    """Verify this one-way publisher switch without assuming cross-repo run order.
+
+    Existing readers order retained runs numerically. GitHub does not promise a
+    cross-repository order, so check the actual stored maximum at cutover. A
+    failing check requires an explicit ordering migration, not discarded history.
+    """
+    if prior_snapshot and prior_snapshot.repository_id == identity["repository_id"]:
+        return None
+    from .resource_publications import ResourcePublication
+    previous = []
+    for model in (ResourceEvent, ResourcePublication):
+        row = session.execute(select(model.run_id, model.run_attempt)
+            .where(model.repository_id != identity["repository_id"])
+            .order_by(model.run_id.desc(), model.run_attempt.desc()).limit(1)).first()
+        if row:
+            previous.append(tuple(row))
+    if not previous:
+        return None
+    maximum = max(previous)
+    if order(identity) <= maximum:
+        raise HTTPException(409, "Publisher transition requires a newer run order or an explicit ordering migration.")
+    return {"previous_maximum_order": [str(x) for x in maximum], "source": identity}
+
+
 def receipt(session, row):
     if row.kind == "desired":
         # Keep the immutable binding receipt unchanged. This separate, current
@@ -131,7 +156,8 @@ def receipt(session, row):
             "activation_id": binding["activation_id"],
             "publication_id": by_activation.get(binding["activation_id"])} for binding in bindings]
         return {"snapshot_id": row.id, "current": current.id == row.id,
-                "bindings": bindings, "measurements": measurements}
+                "bindings": bindings, "measurements": measurements,
+                "publisher_cutover": row.payload.get("publisher_cutover")}
     active = desired(session, row.scheme_id, row.version)
     return {"event_id": row.id, "current": bool(active and active.id == row.activation_id), "phase": row.kind}
 
@@ -174,6 +200,7 @@ def ingest_control(db, document, identity, now, validate_binding):
                 old = latest_snapshot(session)
                 if old and order(identity) <= (old.run_id, old.run_attempt):
                     raise HTTPException(409, "A newer desired resource snapshot is already recorded.")
+                cutover = publisher_cutover(session, identity, old)
                 active = {(x["scheme_id"], x["version"]): x for x in old.payload["bindings"]} if old else {}
                 bindings = []
                 for entry in entries:
@@ -189,6 +216,8 @@ def ingest_control(db, document, identity, now, validate_binding):
                         session.add(activation)
                     bindings.append({"scheme_id": key[0], "version": key[1], **expected_document(activation)})
                 payload = {"document": document, "bindings": bindings}
+                if cutover:
+                    payload["publisher_cutover"] = cutover
                 activation_id = ""
             else:
                 activation = check_activation(session, document["expected"], scheme, version, identity)

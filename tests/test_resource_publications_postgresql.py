@@ -126,3 +126,21 @@ def test_competing_catalogue_snapshots_keep_newest_and_retries_are_stable(public
             for privilege in ('INSERT','UPDATE','DELETE'):
                 assert not connection.scalar(text('SELECT has_table_privilege(current_user, :table, :p)'), {'table':table, 'p':privilege})
     assert_original_unchanged(fixture)
+
+
+def test_publisher_cutover_checks_the_real_retained_report_maximum(publications):
+    fixture, db = publications
+    old = {**IDENTITY, 'repository': 'countableclouds/crucible-schemes',
+           'repository_id': '1435154180', 'run_id': '101'}
+    activation = announce(db, old)['bindings'][0]
+    later = {**old, 'run_id': '200'}
+    files, report = fixture_files(later)
+    report['expected'] = {k: activation[k] for k in ('activation_id', 'fingerprint', 'producer_sha256')}
+    retained = rp.ingest(db, archive(files, report), later, NOW)
+    with pytest.raises(HTTPException, match='Publisher transition') as exc:
+        announce(db, {**IDENTITY, 'run_id': '150'})
+    assert exc.value.status_code == 409
+    switched = announce(db, {**IDENTITY, 'run_id': '201'})
+    assert switched['publisher_cutover']['previous_maximum_order'] == ['200', '1']
+    assert switched['measurements'][0]['publication_id'] == retained['publication_id']
+    assert_original_unchanged(fixture)

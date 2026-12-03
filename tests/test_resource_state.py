@@ -94,6 +94,29 @@ def test_new_publisher_preserves_old_repository_evidence(system):
     assert historical['selected_historical'] and historical['publication']['source'] == old
 
 
+@pytest.mark.parametrize('higher_record', ['publication', 'event'])
+def test_publisher_switch_checks_all_retained_orders_and_keeps_receipt(system, higher_record):
+    app, _ = system; db = app.state.db
+    old = {**source(101), 'repository': 'countableclouds/crucible-schemes', 'repository_id': '1435154180'}
+    prior = announce(db, old)
+    expected = {k: prior['bindings'][0][k] for k in ('activation_id', 'fingerprint', 'producer_sha256')}
+    later = {**old, 'run_id': '200'}
+    if higher_record == 'publication':
+        report(db, later, expected)
+    else:
+        event(db, later, expected=expected)
+    # Larger than the old desired snapshot alone is insufficient.
+    with pytest.raises(HTTPException, match='Publisher transition') as exc:
+        announce(db, source(150))
+    assert exc.value.status_code == 409
+    with db.transaction() as session:
+        assert rs.latest_snapshot(session).run_id == 101
+    receipt = announce(db, source(201))
+    assert receipt['publisher_cutover'] == {'previous_maximum_order': ['200', '1'], 'source': source(201)}
+    assert announce(db, source(201))['publisher_cutover'] == receipt['publisher_cutover']
+    assert announce(db, source(202))['publisher_cutover'] is None
+
+
 def test_changes_removal_readd_and_rollback_get_distinct_activations(system):
     app, client = system; db = app.state.db
     original = report(db); ids = [state(client)['expected']['activation_id']]

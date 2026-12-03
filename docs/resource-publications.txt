@@ -153,14 +153,24 @@ uses the complete catalogue and exact activations, and still refuses stale main.
 A current compatible report can be retained; changed measurement inputs trigger
 remeasurement. A failed run cannot erase a compatible completed curve.
 
-Enable the public producer only after a successful one-binding publish and a
-repeat no-op check. Its CRUCIBLE_RESOURCE_ORIGIN is the canonical public HTTPS
+Drain old private-repository publication jobs first. Use an initial all-binding
+public refresh: shared producer inputs changed, so a one-binding live pilot would
+leave the other changed activations without current evidence. Enable the daily
+switch only after complete reports and a repeat all-binding no-op check. Its CRUCIBLE_RESOURCE_ORIGIN is the canonical public HTTPS
 origin; CRUCIBLE_RESOURCE_DAILY_ENABLED=true controls the daily schedule. Both are
 GitHub repository variables, not new application secrets or DigitalOcean edits.
 The schedule is a best-effort GitHub timer; use manual dispatch for urgent work.
 Keep public producer main protected, preserve the archive as private, and do not
 merge archive history into the public repository. Source changes do not admit a
 new scheme or change the challenge implementation by themselves.
+
+At publisher cutover the server checks the new run order against the maximum
+retained event and publication order from prior repositories, not just the latest
+desired snapshot. The first new desired record retains publisher_cutover evidence.
+A higher old order refuses the transition before any activation change; it requires
+an explicit ordering migration. This is an observed cutover invariant, not a
+claim that GitHub guarantees cross-repository run ordering. Retire old publication
+authority and requalify this condition for any future publisher/restore transition.
 
 Current runners are standard GitHub-hosted Ubuntu 24.04, not a controlled physical
 reference machine. Actual instrument profiles remain attached to each report.

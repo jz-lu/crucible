@@ -896,7 +896,7 @@
     "crucible/researcher_profiles.py": "18e50b6ee29c0931346ba794f10e52530e461b2ba0f646d9832c28eb02d715cb",
     "crucible/resource_identity.py": "3a0108f9ff7f6e1c09a740c3a3b78a31ac563684494ebb0529cef22a8abdbcec",
     "crucible/resource_publications.py": "8a76780d7b71627caf91684001f6ffe4446722e6a10228b43c94cf5e4ca08aa3",
-    "crucible/resource_state.py": "c594177fd3c359d639590816460b6132b82edd7b962a946e106f1c62c1430ce5",
+    "crucible/resource_state.py": "8a2d8fdbc2f715d92f96b87dd7806d863b4972ef34f3ba95a52c6fe4b04188d4",
     "crucible/rsa_v5.py": "264b079e27920fe385c0faece71aa1c6aed47ca836bfe6c212e7ccaa07d561a2",
     "crucible/rsa_v5_spec.py": "3c37acfba83b796698b8821034d22a1cd04904413bc06541188d365b080b4e1a",
     "crucible/scoring.py": "9fa112a36143b30daaa343ae27d9ac718c5c866579fa81c6ed26167e9627e1a4",
