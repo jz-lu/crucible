@@ -86,6 +86,15 @@ class AdmissionInput(TermsVersionInput):
     confirm_cost_units: int = Field(ge=1, le=100, strict=True)
 
 
+class ProposalInput(CreateInput):
+    policy_id: str = Field(pattern=r'^[0-9a-f]{64}$')
+    confirm_cost_units: int = Field(ge=1, le=100, strict=True)
+
+
+class RevisedProposalInput(ProposalInput):
+    expected_version: int = Field(ge=1, strict=True)
+
+
 class BoostInput(AdmissionInput):
     units: int = Field(default=1, ge=1, le=10, strict=True)
 
@@ -338,8 +347,11 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                                  'qualify': human and protocol_proposals.is_reviewer(settings, user) and user.id not in (task.owner_id, row.author_id)
                                             and task.status in ('open', 'frozen') and row.claim == 'solution'
                                             and row.status in ('pending', 'qualified')}})
-        result['decisions'] = [decisions_data(row) for row in session.scalars(select(BountyDecision)
-                               .where(BountyDecision.task_id == task.id).order_by(BountyDecision.task_version, BountyDecision.id).limit(200))]
+        decision_rows = list(session.scalars(select(BountyDecision)
+                               .where(BountyDecision.task_id == task.id).order_by(BountyDecision.task_version, BountyDecision.id).limit(200)))
+        term_revisions = dict(session.execute(select(BountyTerms.id,BountyTerms.revision)
+                              .where(BountyTerms.id.in_({row.terms_id for row in decision_rows}))).all()) if decision_rows else {}
+        result['decisions'] = [{**decisions_data(row), 'terms_revision':term_revisions[row.terms_id]} for row in decision_rows]
         award = session.get(BountyAward, task.id)
         result['award'] = ({'submission_id': award.submission_id, 'user_id': award.user_id,
                             'points': award.points, 'created_at': award.created_at} if award else None)
@@ -417,7 +429,7 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                                'reward_points', 'task_id', 'original_event_id', 'created_at')} for e in events[:limit]],
                     'pagination': {'offset': offset, 'limit': limit, 'has_more': len(events) > limit}}
 
-    def listing(request, status, sort, offset, limit, review=False):
+    def listing(request, status, sort, offset, limit, review=False, phase='all'):
         with db.transaction() as session:
             user = account(request, session, human=review)
             if review: reviewer(user)
@@ -432,9 +444,16 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                               and_(BountyTask.status.in_(PUBLIC_STATES), BountyTask.id.in_(contributions))))
             elif status == 'past': query = query.where(BountyTask.status.in_(('completed', 'cancelled')))
             else: query = query.where(BountyTask.status.in_(('open', 'frozen')))
+            phases = {'attention': ('draft', 'changes_requested'), 'pending': ('pending',),
+                      'active': ('open', 'frozen'), 'closed': ('completed', 'cancelled', 'withdrawn', 'declined')}
+            if phase != 'all':
+                if status != 'mine' or review:
+                    raise HTTPException(422, 'Status filters apply to your bounty activity.')
+                query = query.where(BountyTask.status.in_(phases[phase]))
             order = {'concrete': BountyTask.scope.desc(), 'open': BountyTask.scope.asc(),
                      'points-high': BountyTask.reward_points.desc(), 'points-low': BountyTask.reward_points.asc()}[sort]
-            rows = list(session.scalars(query.order_by(order, BountyTask.created_at, BountyTask.id).offset(offset).limit(limit + 1)))
+            ordering = (BountyTask.updated_at.desc(), BountyTask.id) if status == 'mine' and not review else (order, BountyTask.created_at, BountyTask.id)
+            rows = list(session.scalars(query.order_by(*ordering).offset(offset).limit(limit + 1)))
             displayed = rows[:limit]
             owners = {row.id: row for row in session.scalars(select(User).where(User.id.in_({t.owner_id for t in displayed})))}
             counts = dict(session.execute(select(BountySubmission.task_id, func.count()).where(
@@ -448,8 +467,9 @@ def register_routes(app, db, settings, clock, user_for, throttle):
     @app.get('/api/bounties')
     def board(request: Request, status: Literal['open', 'mine', 'past'] = 'open',
               sort: Literal['concrete', 'open', 'points-high', 'points-low'] = 'concrete',
+              phase: Literal['all', 'attention', 'pending', 'active', 'closed'] = 'all',
               offset: int = Query(default=0, ge=0, le=10000), limit: int = Query(default=6, ge=1, le=25)):
-        return listing(request, status, sort, offset, limit)
+        return listing(request, status, sort, offset, limit, phase=phase)
 
     @app.get('/api/bounties/review-queue')
     def review_queue(request: Request, offset: int = Query(default=0, ge=0, le=10000), limit: int = Query(default=25, ge=1, le=25)):
@@ -465,16 +485,54 @@ def register_routes(app, db, settings, clock, user_for, throttle):
     @app.post('/api/bounties')
     def create_task(body: CreateInput, request: Request):
         def apply(session, user, task, now):
-            if session.scalar(select(func.count()).select_from(BountyTask).where(BountyTask.owner_id == user.id,
-                                       BountyTask.status.in_(('draft', 'pending', 'changes_requested')))) >= 100:
-                raise HTTPException(409, 'Finish or withdraw an existing draft before creating another.')
-            task = BountyTask(id=str(uuid4()), owner_id=user.id, status='draft', version=1, revision=1,
-                             terms_sha256='', title='', summary='', background_tags=[], scope=body.terms.scope,
-                             reward_points=0, base_reward_points=0, sequence=0, created_at=now, updated_at=now)
-            session.add(task)
-            new_terms(session, user, task, body, now)
-            return task, {}
+            return create_with_terms(session, user, body, now), {}
         return mutation(request, body, None, 'create', apply)
+
+    def create_with_terms(session, user, body, now):
+        if session.scalar(select(func.count()).select_from(BountyTask).where(BountyTask.owner_id == user.id,
+                                   BountyTask.status.in_(('draft', 'pending', 'changes_requested')))) >= 100:
+            raise HTTPException(409, 'Finish or withdraw an existing draft before creating another.')
+        task = BountyTask(id=str(uuid4()), owner_id=user.id, status='draft', version=1, revision=1,
+                         terms_sha256='', title='', summary='', background_tags=[], scope=body.terms.scope,
+                         reward_points=0, base_reward_points=0, sequence=0, created_at=now, updated_at=now)
+        session.add(task)
+        new_terms(session, user, task, body, now)
+        return task
+
+    def reserve_proposal(session, user, task, body, now):
+        owner_only(user, task)
+        if task.status not in ('draft', 'changes_requested'):
+            raise HTTPException(409, 'This task is not awaiting an admission request.')
+        require_sources(session, user, terms_for(session, task))
+        wallet, policy = allowance.prepare_spending(session, user, settings, now, body.policy_id)
+        cost = policy.configuration['proposal_cost_units']
+        if body.confirm_cost_units != cost:
+            raise HTTPException(409, 'Confirm the current proposal allowance cost.')
+        tick(task, now)
+        if task.reservation_id is None:
+            event = allowance.append(session, wallet, policy, now, kind='reservation', event_key='reserve:' + task.id,
+                     delta=-cost, units=cost, points=policy.configuration['proposal_reward_points'], task=task)
+            task.reservation_id, task.policy_id = event.id, policy.id
+        task.status = 'pending'
+        return task, {'reservation_id': task.reservation_id}
+
+    @app.post('/api/bounties/proposals')
+    def propose_task(body: ProposalInput, request: Request):
+        def apply(session, user, task, now):
+            task = create_with_terms(session, user, body, now)
+            return reserve_proposal(session, user, task, body, now)
+        return mutation(request, body, None, 'propose', apply)
+
+    @app.post('/api/bounties/{task_id}/proposals')
+    def revise_proposal(task_id: UUID, body: RevisedProposalInput, request: Request):
+        def apply(session, user, task, now):
+            owner_only(user, task)
+            if task.status not in ('draft', 'changes_requested'):
+                raise HTTPException(409, 'Open or pending task terms cannot be rewritten.')
+            task.revision += 1
+            new_terms(session, user, task, body, now)
+            return reserve_proposal(session, user, task, body, now)
+        return mutation(request, body, task_id, 'revise_proposal', apply)
 
     @app.post('/api/bounties/{task_id}/revisions')
     def revise_task(task_id: UUID, body: RevisionInput, request: Request):
@@ -491,21 +549,7 @@ def register_routes(app, db, settings, clock, user_for, throttle):
     @app.post('/api/bounties/{task_id}/admission-requests')
     def admission_request(task_id: UUID, body: AdmissionInput, request: Request):
         def apply(session, user, task, now):
-            owner_only(user, task)
-            if task.status not in ('draft', 'changes_requested'):
-                raise HTTPException(409, 'This task is not awaiting an admission request.')
-            require_sources(session, user, terms_for(session, task))
-            wallet, policy = allowance.prepare_spending(session, user, settings, now, body.policy_id)
-            cost = policy.configuration['proposal_cost_units']
-            if body.confirm_cost_units != cost:
-                raise HTTPException(409, 'Confirm the current proposal allowance cost.')
-            tick(task, now)
-            if task.reservation_id is None:
-                event = allowance.append(session, wallet, policy, now, kind='reservation', event_key='reserve:' + task.id,
-                         delta=-cost, units=cost, points=policy.configuration['proposal_reward_points'], task=task)
-                task.reservation_id, task.policy_id = event.id, policy.id
-            task.status = 'pending'
-            return task, {'reservation_id': task.reservation_id}
+            return reserve_proposal(session, user, task, body, now)
         return mutation(request, body, task_id, 'request_admission', apply)
 
     @app.post('/api/bounties/{task_id}/withdrawals')

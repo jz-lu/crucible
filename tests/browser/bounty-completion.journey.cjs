@@ -36,21 +36,23 @@ test('a reviewed bounty spends explicit allowance and awards one independently a
     ['What counts as completion?','A published synthetic note documenting this disposable workflow.'],
     ['How will it be verified?','A reviewer independent of the task poster and solver inspects the pinned synthetic evidence.']
   ]) await panel().getByLabel(label, {exact:true}).fill(value);
-  const created = await write('/api/bounties', () => panel().getByRole('button', {name:'Save private draft',exact:true}).click());
+  const created = await write('/api/bounties', () => panel().getByRole('button', {name:'Save draft',exact:true}).click());
   const id = created.bounty.id, base = '/api/bounties/' + id;
   expect(created.allowance.available_units).toBe(10);
-  await panel().getByRole('button', {name:'← Your activity',exact:true}).click();
+  await panel().getByRole('button', {name:'← Your bounties',exact:true}).click();
   const proposal = () => panel().locator('[data-bounty="' + id + '"]');
   await expect(proposal()).toContainText('Draft');
   await expect(proposal()).toBeFocused();
   await proposal().click();
   await panel().getByRole('button', {name:'Submit for review',exact:true}).click();
+  await expect(panel().getByRole('dialog',{name:'Submit bounty for review',exact:true})).toBeVisible();
+  await expect(panel().getByRole('heading',{name:'Submit for review?',exact:true})).toBeFocused();
   const pending = await write(base + '/admission-requests', () => panel().locator('.bty-action-panel').getByRole('button', {name:'Submit for review',exact:true}).click());
   expect(pending.bounty.status).toBe('pending'); expect(pending.allowance.available_units).toBe(9);
-  await panel().getByRole('button', {name:'← Your activity',exact:true}).click();
-  await expect(proposal()).toContainText('Submitted for review');
+  await panel().getByRole('button', {name:'← Your bounties',exact:true}).click();
+  await expect(proposal()).toContainText('Awaiting review');
   await page.reload();
-  await expect(proposal()).toContainText('Submitted for review');
+  await expect(proposal()).toContainText('Awaiting review');
 
   await as('queuereviewer'); await visit(id, true);
   for (const box of await panel().getByRole('checkbox').all()) await box.check();

@@ -33,12 +33,30 @@ for (const width of [1440, 390]) {
       expect(proposal.review_available).toBe(true);
       const queue = await reviewer.evaluate(async () => (await api('/api/protocol/review-queue')).proposals);
       expect(queue.some(row => row.id === proposal.id)).toBe(true);
+      await reviewer.evaluate(async id=>{
+        const record=(await api('/api/protocol/proposals/'+id)).proposal;
+        await api('/api/protocol/proposals/'+id+'/reviews',{
+          expected_revision:record.revision,content_sha256:record.content_sha256,
+          decision:'changes_requested',implementation_sha256:record.specification.implementation?.sha256||null,
+          checks:Object.fromEntries(['specification_complete','correctness','tier_design','parameter_selection','implementation_conformance','input_resource_safety','reproduction'].map(key=>[key,false])),
+          notes:'Synthetic proposal feedback: explain the configuration coverage.',
+          evidence:'Disposable browser workflow fixture, not a scientific review.',idempotency_key:crypto.randomUUID()});
+      },proposal.id);
+      await page.reload();
+      await full.getByRole('link',{name:'Review & feedback →',exact:true}).click();
+      await expect(page.locator('#proposal-detail')).toContainText('Synthetic proposal feedback: explain the configuration coverage.');
+      await page.goto('/#notebook?note='+saved.id);
       await reviewer.evaluate(async note => api('/api/notebook/notes/' + note.id + '/publication-reviews', {
         revision:note.revision, content_sha256:note.content_sha256, idempotency_key:crypto.randomUUID(),
         decision:'changes_requested', reason:'Synthetic returned-note fixture; no scientific assessment.'
       }), saved);
       await page.reload();
       await expect(full).toContainText('Changes requested');
+      const feedback=full.locator('.nb-author-feedback');
+      await expect(feedback).toContainText('Synthetic returned-note fixture; no scientific assessment.');
+      await expect(feedback.getByRole('button',{name:'Revise note',exact:true})).toBeVisible();
+      const feedbackBox=await feedback.boundingBox(),bodyBox=await full.locator('.nb-reader-views').boundingBox();
+      expect(feedbackBox.y).toBeLessThan(bodyBox.y);
       await full.getByRole('button', {name:'Delete', exact:true}).click();
       await expect(dialog).toHaveAttribute('aria-label', 'Delete note?');
       expect(await dialog.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);

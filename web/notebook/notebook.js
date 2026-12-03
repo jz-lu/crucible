@@ -536,10 +536,11 @@
     sortNotes.wrap.classList.add('nb-sort-filter');
     sortNotes.input.addEventListener('change', () => { noteOrder = sortNotes.input.value; changeQuery(); });
     const noteCount = mark('count', el('span', 'nb-count'));
+    const myNotes = button('My notes', () => navigateView('#notebook?filter=mine'), 'nb-button');
     toolbar.append(searchLabel, filter.wrap, sortNotes.wrap, mark('filter', el('span')));
     if (reviewOnly) toolbar.append(noteCount);
     else {
-      const summary = el('div', 'nb-toolbar-summary'); summary.append(noteCount, timelineView); toolbar.append(summary);
+      const summary = el('div', 'nb-toolbar-summary'); summary.append(noteCount, myNotes, timelineView); toolbar.append(summary);
     }
     const list = mark('list', el('div', 'nb-list')); list.id = reviewOnly ? 'nb-review-note-list' : 'nb-note-list';
     list.tabIndex = -1; list.setAttribute('aria-label', reviewOnly ? 'Flagged requests' : 'Research notes');
@@ -555,7 +556,9 @@
       mark('more', button('Next page', nextPage, 'nb-button nb-more')));
     q('page').setAttribute('aria-live', 'polite');
     const humanHint = el('p', 'nb-hint', 'Human-written is an authorship label supplied by the author, not independently verified.'); humanHint.hidden = true;
-    library.append(toolbar, humanHint, list, pagination);
+    library.append(toolbar, humanHint);
+    if (!reviewOnly) library.append(noteReviewFlow());
+    library.append(list, pagination);
     const full = mark('full', el('article', 'nb-full')); full.hidden = true;
     const dialog = mark('dialog', el('dialog', 'nb-dialog')); dialog.setAttribute('aria-label', 'Notebook editor');
     const dialogHeading = el('div', 'nb-dialog-heading'); dialogHeading.append(mark('dialog-title', el('h2')), mark('close', button('×', () => closeDialog(), 'nb-close'))); q('close').setAttribute('aria-label', 'Close notebook editor');
@@ -577,6 +580,24 @@
     function clearViewSpace() { root.style.minHeight = ''; root.classList.remove('nb-view-scroll-held'); }
     function navigateView(route) {
       clearViewSpace(); navigate(route);
+    }
+    function noteReviewFlow() {
+      const details = el('details','nb-workflow'); details.append(el('summary','','How note review works'));
+      const steps = el('ol','nb-workflow-steps');
+      for (const [title,description] of [['Draft','Saved in My notes. Only you can read it.'],['Submit','Send this exact revision for publication.'],['Automatic screening','Checks content, privacy and misuse concerns.'],['Published','A passing revision becomes visible to participants.']]) {
+        const step=el('li');step.append(el('strong','',title),el('span','',description));steps.append(step);
+      }
+      const scheme=el('section','nb-workflow-branch');scheme.append(el('h3','','For scheme proposals'));
+      scheme.append(el('p','','Submission also queues the attached scheme proposal for human review. This is a separate decision: publishing the note does not approve or activate the scheme. A revision returned by screening must be corrected before scheme review can continue.'));
+      const schemeSteps=el('ol','nb-workflow-steps');
+      for(const [title,description] of [['Scheme review','A reviewer assesses the exact proposal.'],['Accepted for integration','The implementation and supporting evidence still need to be checked.'],['Implemented','Trusted integration and validation precede a live challenge.']]){
+        const step=el('li');step.append(el('strong','',title),el('span','',description));schemeSteps.append(step);
+      }
+      scheme.append(schemeSteps);
+      const feedback=el('div','nb-workflow-return');
+      feedback.append(el('strong','','If changes are requested'),el('p','','Screening feedback appears above the note. Edit, save a new revision, then submit it again.'),el('p','','For proposal feedback, open Review & feedback from the note. The review page keeps the decision, comments and revision history together. Revise the source note and resubmit it for review.'));
+      details.append(steps,scheme,feedback,button('Open My notes →',()=>navigateView('#notebook?filter=mine'),'nb-link'));
+      return details;
     }
 
     function setAccount(value) {
@@ -1177,6 +1198,7 @@
         if (!current() || !authorized() || !cachedRead('summary-index')?.complete) return;
       }
       humanHint.hidden = reviewMode || visibility !== 'human';
+      myNotes.setAttribute('aria-pressed',String(visibility === 'mine'));
       knownPageCount = null;
       const indexed = indexedListPage();
       if (indexed) pageCursors = Array.from({length:pageIndex + 1}, (_, index) => index ? 'index:' + index : null);
@@ -1962,6 +1984,12 @@
         const labels = readerLabels(note, revision);
         headingRow.append(identityRow, toolbar, labels); full.append(headingRow);
       } else { headingRow.append(heading, noteActions); full.append(headingRow, noteStatus); }
+      const authorFeedback = ordinaryReader && ownsNote(note) && revision.publication_status === 'changes_requested' && revision.publication?.reason;
+      if (authorFeedback) {
+        const feedback = section('Publication feedback',revision.publication.reason); feedback.classList.add('nb-author-feedback');
+        feedback.append(el('p','nb-hint','This revision remains private. Address the feedback, save a new revision, and submit it again.'),button('Revise note',()=>editNote(note),'nb-button nb-primary'));
+        full.append(feedback);
+      }
       if (ordinaryReader && ownsNote(note)) {
         const submitted = requestRecords(revision).some(row => proposalKinds.has(row.kind)) ? revision : proposalRevision(note);
         if (submitted) {
@@ -1971,6 +1999,7 @@
               (submitted.revision === revision.revision ? 'Proposal · ' : 'Earlier proposal · ') + requestState(record));
             link.href=record.kind === 'scheme_admission' ? '#propose?proposal='+encodeURIComponent(record.id) : '#notebook?research_request='+encodeURIComponent(record.id);
             row.append(link);
+            const feedbackLink=el('a','nb-proposal-link','Review & feedback →');feedbackLink.href=link.href;row.append(feedbackLink);
             if (!record.retracted && record.status === 'changes_requested' && revision.revision === latestRevision(note).revision && submitted.revision < revision.revision) {
               const submit=button('Submit revised note',async()=>{
                 if(!present())return;
@@ -2147,7 +2176,7 @@
         if (ordinaryReader && !revision.moderation) {
           // Routine publication history is audit information, not note content.
           // Keep only feedback the author needs to act on in the ordinary reader.
-          if (revision.publication_status === 'changes_requested' && revision.publication.reason) full.append(section('Publication feedback', revision.publication.reason));
+          if (revision.publication_status === 'changes_requested' && revision.publication.reason && !authorFeedback) full.append(section('Publication feedback', revision.publication.reason));
           else if (revision.publication_status === 'submitted' && ownsNote(note) && screening?.message) full.append(el('p', 'nb-screening-status', screening.message));
           if (showReaderTools) details?.append(publication);
         } else full.append(publication);

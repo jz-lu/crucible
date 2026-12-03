@@ -6,7 +6,10 @@ for (const width of [1440,390]) test(`human-attention requests prepare two pages
   page.on('request',request=>requests.push({url:new URL(request.url()),method:request.method()}));
   const firstResponse=page.waitForResponse(response=>new URL(response.url()).pathname===queuePath&&!new URL(response.url()).searchParams.has('after'));
   const secondResponse=page.waitForResponse(response=>new URL(response.url()).pathname===queuePath&&new URL(response.url()).searchParams.has('after'));
-  await signIn(page,'queuereviewer');
+  // Start outside the ordinary notebook. Closing the sign-in dialog over a
+  // note title may legitimately warm that note under the stationary pointer;
+  // this test measures only the review queue's summary-only preparation.
+  await page.goto('/#home');await signIn(page,'queuereviewer',{navigate:false});
   const first=await firstResponse,second=await secondResponse;
   const firstData=await first.json(),secondData=await second.json();
   expect(firstData.notes).toHaveLength(25);expect(secondData.notes).toHaveLength(25);

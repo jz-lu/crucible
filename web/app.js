@@ -1964,10 +1964,15 @@ function liveGuideNoteView(guide) {
   if (guide.kind === 'scheme') {
     const confirm = guideControl('[data-guide-action="publish-note"]') || guideButton('Submit this revision') || guideButton('Retry this submission');
     if (confirm) return {step:3, title:'Submit this revision for publication and review.', copy:'Read the publication notice and confirm the exact saved revision. Passing screening publishes the note; reviewers assess its scheme proposal separately.', target:confirm, action:'Submit for publication and review', run:() => guideActivate(confirm), disabled:confirm.disabled};
-    const submit = guideButton('Submit for publication and review') || guideButton('Submit for scheme review');
+    const submissionControl = () => guideButton('Submit for publication and review') || guideButton('Submit for scheme review') || guideButton('Attach scheme specification');
+    const submit = submissionControl();
+    const readingSavedNote = state.screen === 'notebook' && new URLSearchParams(window.location.hash.split('?')[1]).get('note') === guide.noteId;
     return {step:3, title:guide.note.hasSpec ? 'Submit your scheme for review.' : 'Attach a specification to your draft.', copy:guide.note.hasSpec ? 'Your draft is saved. Open the review request when it is ready for reviewers.' : 'Open your saved proposal and attach its specification before requesting scheme review.',
-      target:submit || guideButton('Attach scheme specification'), action:guide.note.hasSpec ? 'Open review request' : 'Attach specification', run:() => {
-        const target = submit || guideButton('Attach scheme specification');
+      target:submit, action:guide.note.hasSpec ? 'Open review request' : 'Attach specification', disabled:readingSavedNote && (!submit || submit.disabled), run:() => {
+        // Saving can reveal this step before the fresh reader enables its
+        // actions. Resolve the current control again; a retained DOM node may
+        // have been replaced by the authorized note response in the meantime.
+        const target = submissionControl();
         if (target) guideActivate(target); else navigateTop('#notebook?' + new URLSearchParams({note:guide.noteId}));
       }};
   }
@@ -2377,8 +2382,8 @@ function orientationBountySteps(route, fullJourney = false, continuation = []) {
   const step = (target,title,body,options = {}) => ({route,section:'bounties',target,title,body,interactive:true,interaction:'.bty-root',watch:'.bty-root',...options});
   const requirements = step('.bty-detail-heading','The bounty’s requirements','Each bounty describes the problem, what counts as a solution, and how the result will be checked. The **Starting notes** tab points you to relevant research.',{fallback:'.bty-heading'});
   const solution = step('[data-bounty-submit],.bty-contribution-form','Submit a solution','Publish your solution as a note, then link it here. An independent reviewer checks whether it meets the bounty’s requirements before the bounty is awarded.',{fallback:'.bty-detail-tabs,.bty-heading'});
-  const propose = step('[data-bounty-propose]','Propose a bounty','Click **Propose a bounty** to describe the problem, what counts as a solution, and how it will be checked. Save a draft, then submit it for review.');
-  if (params.get('compose')) return [step('.bty-composer','Propose a bounty','Describe the problem, what counts as a solution, and how it will be checked. Save a draft, then submit it for review.')];
+  const propose = step('[data-bounty-propose]','Propose a bounty','Click **Propose a bounty** to describe the problem, completion criteria, and verification. Submit for approval when ready, or save a draft. **Your bounties** keeps your drafts, submissions, decisions, and feedback together.');
+  if (params.get('compose')) return [step('.bty-composer','Propose a bounty','Describe the problem, completion criteria, and verification. Submit for approval when ready, or save a draft. Find it again in **Your bounties**.')];
   if (params.get('bounty')) return [requirements,solution];
   const intro = step('.bty-title-row h1,.bty-title-row h2','Bounties','This is the **Bounties page**. Bounties draw attention to open research problems and offer points for solving them. You can tackle an existing bounty or propose a problem you’d like others to work on.');
   const boost = step('[data-boost-task]','Boost a bounty',orientationBoostCopy,{fallback:'.bty-allowance,.bty-heading',extraTarget:'.bty-allowance'});
@@ -2399,11 +2404,12 @@ function gettingStartedResearchSteps() {
   return [...orientationNotesSteps('#notebook'),...leaderboard,...(bountyFeatureAvailable() ? orientationBountySteps('#bounties',true) : [])];
 }
 function orientationSecurityCopy() {
+  const recoveries = '\n\n**Red vertical lines** mark parameter settings with a verified key recovery on Crucible. Each records a successful challenge instance; it does not measure the attack’s success rate.';
   if (state.overviewMetrics.security === 'quantum') {
     if (securityReferences(selectedScheme(),'quantum')?.format !== 'crucible-quantum-attack-comparison-v1') return 'This view is for the estimated work of a **quantum attack**. Some schemes do not yet have a numerical quantum estimate on Crucible; an empty chart does not mean zero security.\n\nWhere values are available, select a point to inspect its model and assumptions.';
-    return 'This view estimates the work of a **quantum attack**. Its vertical axis counts logical operations, rather than computation in the classical RAM model. Each extra bit on this scale means twice as many operations.\n\nThe curve is an attack bound under the linked assumptions, not a prediction of how long a physical quantum computer would take. Faster attacks may exist.';
+    return 'This view estimates the work of a **quantum attack**. Its vertical axis counts logical operations, rather than computation in the classical RAM model. Each extra bit on this scale means twice as many operations.\n\nThe curve is an attack bound under the linked assumptions, not a prediction of how long a physical quantum computer would take. Faster attacks may exist.' + recoveries;
   }
-  return 'The graph measures attack work in **bits of security**. Each extra bit means twice as much computation in a standardized RAM model—so 40 bits represents roughly a trillion basic operations.\n\nThe curve shows the estimated attack work at each level, based on the attacks analyzed on Crucible. These are reference bounds; faster attacks may exist.';
+  return 'The graph measures attack work on a **logarithmic scale**. Each extra bit means twice as much computation in the stated RAM model—so 40 bits represents roughly a trillion basic operations.\n\nThe curve shows the estimated attack work at each level, based on the attacks analyzed on Crucible. These are reference bounds; faster attacks may exist.' + recoveries;
 }
 function orientationPageSteps(route = window.location.hash || '#home') {
   const [path,query = ''] = route.split('?'), params = new URLSearchParams(query);

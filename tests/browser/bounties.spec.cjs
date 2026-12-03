@@ -6,7 +6,7 @@ const id = '11111111-1111-4111-8111-111111111111';
 const policy = {id:'synthetic-bounty-policy',status:'ready',monthly_units:10,proposal_cost_units:1,boost_cost_units:1,proposal_reward_points:100,points_per_boost:100};
 const terms = {title:'Reproduce a bounded fixture',summary:'A synthetic browser task; no research claim.',background_tags:['theory'],scope:4,completion_criteria:'Produce an exact independent comparison.',verification_plan:'Compare pinned outputs and document disagreements.',source_notes:[]};
 const task = {...terms,id,terms,sources:[],status:'open',version:1,revision:1,terms_sha256:'a'.repeat(64),owner:{id:'22222222-2222-4222-8222-222222222222',handle:'fixture_poster'},reward_points:100,pending_claim_count:0,capabilities:{boost:true,submit:true},submissions:[],decisions:[],award:null};
-async function fixture(page, {review = false, beforeBoard = null} = {}) {
+async function fixture(page, {review = false, beforeBoard = null, beforeDetail = null} = {}) {
   const reads = [];
   await page.route(url => url.pathname.startsWith('/api/bounties') || url.pathname === '/api/me/bounty-allowance', async route => {
     expect(route.request().method()).toBe('GET');
@@ -18,10 +18,24 @@ async function fixture(page, {review = false, beforeBoard = null} = {}) {
     const body = url.pathname === '/api/me/bounty-allowance' ? {allowance:{available_units:7,monthly_units:10,policy_id:policy.id,policy_status:'ready',version:1},policy} :
       url.pathname === '/api/bounties/' + id ? {bounty:item,policy} : {bounties:[item],pagination:{offset:Number(url.searchParams.get('offset')),limit:6,has_more:false},policy};
     if (url.pathname === '/api/bounties') await beforeBoard?.();
+    if (url.pathname === '/api/bounties/' + id) await beforeDetail?.();
     await route.fulfill({response,json:body});
   });
   return reads;
 }
+test('a late bounty reader cannot close an account menu opened while it loads',async({page})=>{
+  const arrived=gate(),release=gate();
+  await fixture(page,{beforeDetail:async()=>{arrived.resolve();await release.promise;}});
+  try {
+    await signIn(page);await navigationAction(page,'#nav-bounties');
+    await page.locator('.bty-card-open').click();await arrived.promise;
+    await page.locator('#account-handle').focus();await page.keyboard.press('ArrowDown');
+    await expect(page.locator('#account-menu-panel')).toBeVisible();
+    release.resolve();
+    await expect(page.locator('.bty-reader').getByRole('heading',{name:'Completion criteria'})).toBeVisible();
+    await expect(page.locator('#account-menu-panel')).toBeVisible();
+  } finally {release.resolve();}
+});
 test('the bounty list is ready before optional graph work and stays visible through revalidation',async({page})=>{
   let refreshing=false;
   const fresh=gate(),arrived=gate();
@@ -68,8 +82,8 @@ for (const width of [1440, 390]) test(`bounty board, exact detail and proposal r
   await expect(panel.locator('.bty-question')).toHaveCount(1);
   await expect(panel.locator('.bty-featured-label')).toHaveCount(0);
   await expect(panel.locator('.bty-card-top .bty-points')).toHaveText('100 points');
-  const utilities=await panel.locator('.bty-secondary').boundingBox(),board=await panel.locator('.bty-grid').boundingBox();
-  expect(utilities.y).toBeGreaterThanOrEqual(board.y+board.height);
+  const utilities=await panel.locator('.bty-collections').boundingBox(),board=await panel.locator('.bty-grid').boundingBox();
+  expect(utilities.y+utilities.height).toBeLessThanOrEqual(board.y);
   await expect(panel.locator('.bty-allowance')).toContainText('7 of 10 remaining');
   await expect(panel.getByRole('heading', {name:'Bounties',exact:true})).toBeVisible();
   await expect(panel.getByRole('searchbox')).toHaveCount(0);

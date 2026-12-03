@@ -66,7 +66,7 @@ or a numeric display reference. Drafts can begin with no source notes.
   python3 crucible_cli.py bounty save --path new-bounty
   python3 crucible_cli.py bounty status --path new-bounty
 
-Saving makes a private server draft, with no allowance allocation. Repeated
+These explicit CLI saving commands make a private server draft, with no allowance allocation. Repeated
 unchanged saves are a no-op. To edit an existing editable draft in a new local
 workspace, use bounty edit BOUNTY_UUID --path revised-bounty, edit terms.json,
 then save. Status refreshes the server snapshot but never overwrites local
@@ -80,6 +80,35 @@ any other needed scopes, then use the exact saved policy's allowance amount:
 
 This reserves allowance and requests independent human admission; it neither
 publishes a task immediately nor approves a research claim.
+
+The browser's primary Submit for approval action skips the separate draft step:
+the form displays the allowance cost and sends terms and admission together.
+Save draft is optional, uses no allowance, and remains available when allowance
+is exhausted. It still needs a complete valid brief. Agents may use
+POST /api/bounties/proposals with terms, policy_id, confirm_cost_units and one
+durable idempotency_key for the same atomic operation. Revising and submitting an
+existing draft or changes-requested task uses POST /api/bounties/{id}/proposals,
+with expected_version as well. Both require bounties:write and bounties:spend.
+Failed validation leaves no partial draft or allocation. A lost response must
+be retried with the identical payload and key; no independent review is implied.
+
+The Bounties page separates Active bounties, Your bounties and Past bounties.
+Your bounties includes owned proposals and public tasks you contributed to,
+ordered by last update. Its status filter applies before pagination: attention
+(draft or changes requested), pending, active, or closed. Opening a returned
+brief shows the reviewer's explanation and Revise proposal. Reviews retains
+decisions with their exact brief revision. Submissions shows solution status
+and completion feedback; reviewer actions remain in the review workspace.
+
+Write brief -> Submit for approval -> Admission review -> Active bounty
+                         ^                 |
+                         +-- Revise <--- Changes requested
+Active bounty -> Published solution note -> Independent completion review -> Award
+
+The expandable How bounty review works diagram explains these transitions.
+After saving or submitting, the exact bounty opens with a return to Your bounties.
+An uncertain Save draft retry stays a draft operation, even when the primary
+button is now labelled Retry the same request; it cannot become a spending action.
 
 To investigate an existing task:
 
