@@ -208,7 +208,7 @@ def package_notes(workspace, presentations, fingerprint, receipt, receipt_refere
             "arguments": row["argument_bindings"], "graph_models": row["graph_models"]})
     manifest = {"format": "crucible-note-presentation-bindings-v1", "releases": bindings}
     note_sections.BindingManifest.model_validate(manifest)
-    notebook._workspace(updated)
+    notebook.validate_curated_workspace(updated)
     preserve_history(workspace, updated)
     return updated, manifest
 

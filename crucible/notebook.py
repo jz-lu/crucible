@@ -31,6 +31,9 @@ from . import protocol_proposals, proposal_notes, proposal_retractions, notebook
 
 FORMAT = "crucible-theory-local-v1"
 MAX_WORKSPACE_BYTES = notebook_limits.WORKSPACE_BYTES
+# Release-owned history is not a participant upload. Keep a separate finite
+# budget so appending guidance never requires deleting exact cited revisions.
+MAX_CURATED_BYTES = notebook_limits.CURATED_BYTES
 MAX_ACCOUNT_BYTES = notebook_limits.ACCOUNT_BYTES
 MAX_IMPORT_ARCHIVE_BYTES = 20 * 1024 * 1024
 MAX_CONTENT_BYTES = 384 * 1024
@@ -288,9 +291,22 @@ def _content(value):
 
 def _workspace(value):
     """Validate legacy notes without treating any authored labels as authority."""
+    return _validate_workspace(value, max_bytes=MAX_WORKSPACE_BYTES)
+
+
+def validate_curated_workspace(value):
+    """Validate release-owned history; never use this for participant imports.
+
+    Only the aggregate byte budget differs. Per-note limits, immutable revision
+    structure and content validation are identical to the participant format.
+    """
+    return _validate_workspace(value, max_bytes=MAX_CURATED_BYTES)
+
+
+def _validate_workspace(value, *, max_bytes):
     try:
         _inspect(value)
-        if len(_bytes(value)) > MAX_WORKSPACE_BYTES:
+        if len(_bytes(value)) > max_bytes:
             raise ValueError("The workspace is too large.")
         if value.get("format") != FORMAT:
             raise ValueError("Unknown workspace format.")
@@ -561,10 +577,10 @@ def _curated_workspace(path, identity):
     if _file_identity(source.stat()) != identity:
         raise ValueError("The curated collection changed while opening it.")
     with source.open("rb") as stream:
-        raw = stream.read(MAX_WORKSPACE_BYTES + 1)
-    if len(raw) > MAX_WORKSPACE_BYTES or _file_identity(source.stat()) != identity:
+        raw = stream.read(MAX_CURATED_BYTES + 1)
+    if len(raw) > MAX_CURATED_BYTES or _file_identity(source.stat()) != identity:
         raise ValueError("The curated collection changed or exceeds its limit.")
-    workspace = _workspace(json.loads(raw))
+    workspace = validate_curated_workspace(json.loads(raw))
     extensions = workspace.get("extensions") or {}
     selection = extensions.get("editorial_selection", {}) if isinstance(extensions, dict) else None
     if not isinstance(selection, dict):

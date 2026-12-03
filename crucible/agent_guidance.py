@@ -19,7 +19,9 @@ RESOURCES = {
     "scoring-policy.txt": ("docs/scoring-v13.txt", "text/plain"),
     "scoring-base.txt": ("docs/scoring-v13.txt", "text/plain"),
     "scheme-admission-policy.txt": ("docs/scheme-admission-points-v2.txt", "text/plain"),
-    "benchmark-policy.txt": ("docs/reference-benchmarks.txt", "text/plain"),
+    "benchmark-policy.txt": ("docs/resource-measurements.txt", "text/plain"),
+    "legacy-benchmark-policy.txt": ("docs/reference-benchmarks.txt", "text/plain"),
+    "attack-model.txt": ("docs/attack-comparison-model-draft.txt", "text/plain"),
 }
 
 

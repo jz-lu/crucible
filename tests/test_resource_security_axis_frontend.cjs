@@ -1,4 +1,4 @@
-// Synthetic values: exercise the mapping from exact security evidence to costs.
+// Synthetic values: exercise the mapping from exact attack evidence to costs.
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
 const {createApp, flush} = require('./frontend-dom.cjs');
@@ -45,7 +45,10 @@ const report = {scheme_id:scheme.id, version:'1', state:'current', historical:[]
   assert.deepEqual(dots().map(p=>[p.dataset.profileId,p.dataset.securityBits]),[['p1','0'],['p2','20'],['p4','20'],['p5','100']]);
   assert.equal(Number(dots()[1].getAttribute('cx')),48+(480-15-48)*.2,'horizontal spacing uses bits, not stage ordinals');
   assert.equal(dots()[1].getAttribute('cx'),dots()[2].getAttribute('cx'),'equal estimates are not jittered');
-  assert.match(card().querySelector('svg').textContent,/Estimated security \(bits\)/);
+  assert.match(card().querySelector('svg').textContent,/Classical attack work \(log₂ bit operations\)/);
+  assert.match(dots()[1].querySelector('title').textContent,/Attack work bound: 20 log₂ bit operations/);
+  assert.match(card().querySelector('desc').textContent,/Equal work bounds do not establish equal security/);
+  assert.doesNotMatch(card().querySelector('svg').textContent,/Estimated security|Security estimate:/);
   assert.equal(card().querySelector('.chart-recovery-line').getAttribute('x1'),dots()[2].getAttribute('cx'));
   assert.equal(card().querySelector('.chart-recovery-area'),null);
   assert.equal((card().querySelector('.chart-series').getAttribute('d').match(/M/g)||[]).length,2,'missing estimates break the curve');
@@ -62,7 +65,7 @@ const report = {scheme_id:scheme.id, version:'1', state:'current', historical:[]
   app.$('#overview-resources').open=true;
   const range=app.$('#overview-stage-slider'), svg=card().querySelector('svg');
   range.value='2';range.dispatchEvent({type:'input'});
-  assert.match(card().querySelector('.chart-point-values').textContent,/Level 3.*Security estimate unavailable.*30/);
+  assert.match(card().querySelector('.chart-point-values').textContent,/Level 3.*Attack work bound unavailable.*30/);
   assert.equal(card().querySelector('.chart-selected-dot').getAttribute('visibility'),'hidden');
   assert.equal(svg,card().querySelector('svg'),'slider preserves graph and focus');
   assert.doesNotMatch(svg.textContent,/203 bits/,'missing RAM values never borrow the old heuristic');
@@ -71,14 +74,34 @@ const report = {scheme_id:scheme.id, version:'1', state:'current', historical:[]
   svg.dispatchEvent({type:'click',clientX:Number(fourth.getAttribute('cx')),clientY:Number(fourth.getAttribute('cy'))});
   assert.equal(range.value,'3','equal x coordinates are selectable by their resource height');
   const reads=app.requests.filter(r=>r.url.pathname==='/api/protocol/resources').length;
+  vm.runInContext("state.overviewMetrics.security='classical'; redrawResourceCharts(selectedScheme())",app.sandbox);
+  assert.deepEqual(dots().map(p=>p.dataset.securityBits),['201','202','203','204','205']);
+  assert.match(card().querySelector('svg').textContent,/Estimated security \(bits\)/,'legacy security estimates keep their own interpretation');
+  assert.match(dots()[0].querySelector('title').textContent,/Security estimate: 201 bits/);
   app.$('#overview-chart-security').closest('.overview-card').querySelector('[data-overview-metric="quantum"]').click();await flush();
   assert.equal(dots().length,5);assert.equal(dots().find(p=>p.dataset.profileId==='p4').dataset.securityBits,'5');
   assert.match(card().querySelector('svg').textContent,/Quantum security estimate/);
   assert.equal(range.value,'3','changing the security model retains the exact selected configuration');
   assert.equal(app.requests.filter(r=>r.url.pathname==='/api/protocol/resources').length,reads);
+  const quantumModel={id:'q-bound',label:'Synthetic Toffoli bound',unit:'log2 Toffoli gates',
+    computation_model_id:'logical-clifford-toffoli-v1',success_target:'1/2'};
+  const quantumEvidence={format:'crucible-quantum-attack-comparison-v1',scheme_id:scheme.id,version:'1',
+    computation_model_id:quantumModel.computation_model_id,analysis_sha256:'f'.repeat(64),models:[quantumModel],
+    estimates:profiles.map((p,i)=>({profile_id:p.id,model_id:quantumModel.id,bits:i+10,
+      logical_qubits_log2:8,computation_model_id:quantumModel.computation_model_id}))};
+  vm.runInContext(`{
+    const source=graphNoteSource(selectedScheme());
+    source.quantum_attack_comparison=${JSON.stringify(quantumEvidence)};
+    source.graph_models['q-bound']=${JSON.stringify({metric:'quantum',source:pin})};
+    redrawResourceCharts(selectedScheme());
+  }`,app.sandbox);
+  assert.deepEqual(dots().map(p=>p.dataset.securityBits),['10','11','12','13','14']);
+  assert.match(card().querySelector('svg').textContent,/Quantum attack work \(log₂ Toffoli gates\)/);
+  assert.match(dots()[0].querySelector('title').textContent,/Attack work bound: 10 log₂ Toffoli gates/);
+  assert.doesNotMatch(card().querySelector('svg').textContent,/Security estimate:/);
   vm.runInContext("state.ramAttackComparisons=false; state.overviewMetrics.security='ram'; redrawResourceCharts(selectedScheme())",app.sandbox);
   assert.equal(dots().length,0);
-  assert.match(card().textContent,/No numerical security estimate/);
+  assert.match(card().textContent,/No numerical attack bound/);
   assert.match(card().querySelector('.chart-point-values').textContent,/Level 4.*40/,'resource values remain available without an x coordinate');
   for(const circle of card().querySelectorAll('circle'))assert.notEqual(circle.getAttribute('cx'),'NaN');
   console.log('PASS security coordinates, delayed evidence, gaps, zero/equal estimates, selection, recoveries, model changes and local report provenance');

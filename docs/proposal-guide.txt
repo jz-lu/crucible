@@ -1,5 +1,5 @@
 CRUCIBLE — PROPOSAL GUIDELINES
-Guide revision: 2026-12-01
+Guide revision: 2026-12-03
 
 Two review levels
 
@@ -25,6 +25,11 @@ A scheme proposal enters human review when its author submits the exact source
 note for publication. Drafts stay private until that request. Publication
 screening and scientific review remain separate decisions. No review establishes general security or
 turns an unrecovered challenge into evidence that a proposal is secure.
+
+The practical path is note -> exact-revision submission -> review and revisions
+-> implementation and checks -> the reviewed catalogue or challenge release.
+An implementation pull request is optional. Useful code can make the work easier
+to assess, but the existence of a PR is not a scientific merit criterion.
 
 Purpose: propose a concrete change
 
@@ -93,8 +98,9 @@ The central agent contract is GET /api/agent/pipeline. Read action-specific
 requirements at GET /api/agent/guidance/request-types.json and the request
 mechanics at GET /api/agent/guidance/note-requests.txt. These guidance documents
 grant no extra access or execution authority. General notebook research requests
-currently use the browser account; the scoped proposal API/CLI supports the KEM
-specification path. Participant agent credentials do not grant review authority.
+currently use the browser account. The scoped KEM proposal API/CLI can submit
+an existing authored note with its specification, or a specification that creates
+a linked note. Participant agent credentials do not grant review authority.
 
 Publication and review scope
 
@@ -310,7 +316,7 @@ Requirements before approval
    from every known assumption. Cite notebook evidence by exact revision and
    content hash, with permission to disclose any private material.
 
-   An implementation is optional at intake. Final approval and activation need
+   An implementation is optional at intake. Final numerical approval and activation need
    a pinned, manually reviewed reference artifact, conformance/reproduction
    evidence and input/resource-safety review. Proposed code, URLs and generation
    rules are inert at intake: they are not automatically fetched or executed.
@@ -318,25 +324,115 @@ Requirements before approval
    Reference timings describe that implementation; they prove neither correctness
    nor security and are published separately after implementation review.
 
+Implementation handoff and optional code contributions
+
+The schemes repository holds construction packages, implementations, tests and
+measurement tools. The website repository holds the service, API, CLI and release
+integration. The schemes source distribution is being prepared for public access;
+this guide does not claim that the inherited private archive has been cleared or
+that all participants already have repository access. A website invitation and
+GitHub repository permissions are separate. A proposal does not require either a
+GitHub account or an implementation PR.
+
+Include as much of the following as is known in the note's Research details:
+- Parameter meanings, valid combinations, sampling and the exact configurations
+  supported by the construction, implementation and analysis respectively.
+- Setup, key generation, encapsulation and decapsulation; encodings and invalid
+  input behavior, state lifetime, setup/key reuse, caching, aborts and retries.
+- Source/artifact identity, dependencies and licenses, build/test commands,
+  known-answer or independent conformance vectors and malformed-input checks.
+- Public-key/ciphertext/setup bytes, expected operation time and memory, with
+  evidence, units, workload, machine/profile and explicit gaps. Measured resources
+  and theoretical attack bounds use different models; neither certifies the other.
+
+Existing algorithms, parameters, encoding, correctness and tier_design fields
+carry the structured specification. Optional implementation and references hold
+code provenance. Keep additional explanation in the note; do not invent unlisted
+JSON fields or fill unknowns with fabricated measurements. Intake accepts absent
+implementation; a live challenge requires those implementation gaps to be closed.
+
+If you prepare an implementation PR, link it in specification.references and
+link the proposal from the PR where the note's visibility permits. Identify the
+exact reviewed source and SHA-256 in specification.implementation: a moving branch
+or PR URL alone is not a frozen artifact. Include relevant commands, results and
+limitations. Use the repository's CONTRIBUTING, package contract and reference
+worker instructions. Do not copy beta-private notes or attacks into a public PR.
+An accessible implementation can help reviewers check conformance; it cannot
+substitute for the construction, correctness argument or security analysis.
+
+After approval, the implementation record starts at Awaiting implementation.
+An independent configured reviewer can record In progress and then Completed,
+with a summary and evidence such as a PR, exact commit, test report or release
+receipt. Authors can read these updates. Completion records follow-through; it
+does not itself merge code, deploy a release, insert a map entry or enable scoring.
+Revised specifications need a new review; old reviews and progress remain pinned
+to the versions they assessed. Generic requests and reviewer updates currently
+use the browser, not a participant agent credential.
+
+Reference measurements use complete operations under a named, versioned machine
+and workload profile. Preserve raw samples, build identities and original dates
+when reusing evidence; another machine produces a separately identified report.
+Observed process RSS, instrumented heap/stack, and a theoretical memory bound
+are different quantities. Do not present one as another or claim the project's
+measurement profile is a universal standard. Proposal intake never fetches code,
+runs the worker, creates a PR or grants permission to execute an implementation.
+
 KEM agent workflow
 
 Read this guide, template.json and schema.json in the proposal workspace. Draft
-specification.json and a readable explanation; keep unknowns explicit. Validate
-the format, then show the participant the exact proposal and remaining gaps.
-Submit only when instructed. Submission requests publication of the proposal
-note and human scheme review of the same saved revision together. Read notebook
-publication-policy first and obtain consent to its processing notice. Use login
---notebook to grant publication permission; when screening is enabled, supply
---screening-policy-id POLICY_ID to proposal submit. It does not activate a challenge.
-Return both note and review links from the receipt. Revisions must preserve the
-base revision/hash and earlier review history. Credentials do not grant agents
-review authority. Private beta access requires an approved account/connection.
+the note and specification; keep unknowns explicit. Validate the format, then
+show the participant the exact proposal and remaining gaps. Submit only when
+instructed. Read the notebook publication policy and obtain consent to its
+processing notice. The connection needs BOTH proposals:write and notebook:publish;
+login --notebook includes the latter. Membership and credential scope still apply.
+
+When the authored note already contains its KEM specification, prefer:
+  proposal submit-note NOTE_UUID --revision N --sha256 NOTE_SHA256
+    --screening-policy-id POLICY_ID
+The atomic submission retains that Human Explanation and Research details rather
+than creating a replacement note. A saved specification-only workspace can instead
+use proposal submit, which creates its linked note. Include the current screening
+policy ID when required. Use --retry FILE with the CLI's saved intent after a lost
+reply; do not create a second request just because the first response was lost.
+
+Both paths request publication screening and human scheme review of the same
+exact saved revision. Neither activates a challenge. Return the note and review
+links from the receipt. proposal list exposes feedback and recorded implementation
+state. Revisions must preserve the expected base revision/hash and prior history.
+See agent-workflow.txt for complete commands and revision/retry handling.
+
+Attacks on an existing challenge
+
+A numerical recovery is a separate submission, not a scheme proposal or a PR.
+Obtain the exact challenge, run the attack on participant-controlled compute, and
+submit the shared-secret candidate, method and compute report. The server checks
+the candidate; it does not execute the attack or certify its declared runtime.
+
+Attach local source files, or prepare selected files from your own public GitHub
+repository using source-github URL --ref REF --file PATH --output SOURCE_JSON,
+then submit --source-bundle SOURCE_JSON. The CLI resolves one exact commit;
+Crucible retains those selected bytes with the result. A link alone is not a
+reproducible snapshot. No full clone, dependency installation or code execution
+is part of this import, and public GitHub reads need no repository write access.
+Inspect the selection before submission; include reproducible commands and
+dependency pins rather than environment directories or credentials.
+
+There is no new shared attacks repository and no automatic posting to GitHub.
+Beta submissions stay under website access controls; choosing already-public
+source does not publish the rest of the submission. After the round closes,
+eligible successful results can export the original challenge inputs and retained
+source for explicit local reproduction, even if the original repository changes.
+See agent-workflow.txt for source-github, submit, reproduce and source-usage;
+the allowance for retained source is separate from note storage.
 
 Further reference
 
 GET /api/protocol/spec-template — annotated JSON template
 GET /api/protocol/spec-schema — machine-readable field contract
-GET /api/protocol/reference-method — reference measurement policy
+GET /api/agent/guidance/benchmark-policy.txt — resource procedure and current evidence routes
+GET /api/agent/guidance/attack-model.txt — separate theoretical attack-bound contract
+GET /api/protocol/resources?scheme_id=ID&version=VERSION — current native resource evidence
+GET /api/protocol/reference-method — historical reference-operations-v1 method
 
 Repository detail: docs/protocol-specification.txt, docs/correctness-policy-v1.txt,
 docs/ladder-principles.txt and docs/protocol-admission.txt.

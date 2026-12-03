@@ -5,6 +5,10 @@ Review this pass as a whole: the schemes repository, measurement infrastructure,
 proposal handoff and numerical-source pipeline. These are local development
 branches; no deployment, repository visibility change or beta data write occurred.
 
+Follow-up: docs/resource-and-guidance-vetting-20261203.txt records the independent
+resource audit, fixes, MIT license decision and updated proposal-guide revision.
+It supersedes the unresolved license-choice and curated-history-limit items below.
+
 Website branch: audit/proposal-experience-20261202
 Schemes branch: audit/public-schemes-20261202
 The website branch incorporates main through 60d8514 (PR #68). The other active
@@ -39,7 +43,8 @@ Completed for review
    about 6 MB source/guidance, 143 MB raw historical evidence and 24 MB generated
    reports (decimal MB, before Git history). A clean public source distribution
    should retain access to evidence without bundling every trace into normal clones.
-   Public release still needs an owner-selected license and cleared history/scope.
+   Original code now has an owner-authorized MIT license. Public release still
+   needs third-party permission review and cleared history/scope.
    This inventory is NOT a complete secret, copyright or history audit.
 
 4. Proposal-agent parity
@@ -94,15 +99,15 @@ A. Review this local source/proposal experience and defaults. Then run normal CI
    including PostgreSQL quota races, and hosted request-size checks through the
    existing release workflow. No deploy permission or success is inferred from
    local passing tests; another agent is handling the live deployment cycle.
-B. Choose the original-code license with owners; complete source/history and
-   dependency-license clearance; validate the actual public candidate checkout.
+B. Complete source/history and dependency-license clearance; validate the actual
+   public candidate checkout. The original-code MIT choice is now recorded.
    Do not flip visibility of the mixed private archive or rewrite its history.
 C. Qualify the complete reference benchmark coverage and decide which memory
    quantity merits a human-facing graph. Never merge incompatible machine epochs
    or present RSS floors as algorithm workspace.
-D. Separate curated research-history packaging from the 2 MiB participant transfer
-   ceiling before appending further procedural-guide revisions. The earlier guide
-   generation stopped before writes; no historical revisions were removed.
+D. Completed: curated research-history packaging has a separate 16 MiB budget;
+   participant transfers remain 2 MiB. Proposal guide revision 12 is packaged and
+   exact historical revisions/citations remain unchanged.
 E. Monitor source storage. At 100 full account allowances, source text alone could
    reach 25 GiB; DB/backup overhead is additional. Review at 1 GiB aggregate or before
    broadening beta membership. A dedicated private object store and unreferenced-

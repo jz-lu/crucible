@@ -1,0 +1,102 @@
+CRUCIBLE — RESOURCE MEASUREMENTS AND ATTACK MODELS
+3 December 2026
+
+What is standardized
+
+Crucible uses a project-defined, reproducible measurement procedure with familiar
+instruments. NIST asks submitters to report sizes, operation costs, platform and
+implementation information; it does not standardize Crucible's VM, sampling plan
+or thresholds. A common procedure makes reports inspectable, not machine-independent.
+
+Communication: encoded public-key and ciphertext bytes, with setup delivery stated
+separately. The construction's encodings determine these quantities.
+Runtime: complete native KeyGen, Encaps and Decaps calls, including their sampling,
+validation, arithmetic, key derivation and serialization. Driver startup, network,
+database and orchestration are outside timed calls. Buffer/library setup and reuse
+must be disclosed by the exact method. Do not compare a Python reference and an
+optimized native implementation as if their difference were only mathematical.
+Memory: fresh-process RSS includes resident libraries/buffers; tracked heap/stack
+is a separate instrument with its own exclusions. Neither is a proven worst-case
+RAM bound. Do not sum peaks from different executions or subtract a runtime floor
+and call the difference required memory. Instrumentation time is not operation time.
+
+Read the actual publication
+
+Use GET /api/protocol/resources?scheme_id=ID&version=VERSION for the full current
+publication, configuration identities, implementation, method and evidence link.
+The version is required. projection=charts returns abbreviated browsing data;
+omit it when inspecting the method. publication_id selects an exact historical
+report. Check state, completeness, selected_historical and per-configuration status;
+absence or failure is not a zero measurement. Follow publication.evidence_url to
+/api/resource-publications/ID/download for the retained evidence ZIP. Its SHA-256
+is the publication ID and is also returned as X-Content-SHA256.
+
+These reads need current membership and challenges:read for agents. They never
+start measurements. Published reports keep their original machine, compiler,
+library, source, parameter, sampling and collection identities. No result is
+silently moved onto the latest worker profile or a different scheme version.
+
+GET /api/protocol/benchmarks and GET /api/protocol/reference-method describe the
+separate legacy reference-operations-v1 path. That policy uses 3 warmups and 20
+measured exchanges; it remains available to interpret its own reports. It is not
+the policy for every native resource publication. The complete legacy procedure
+is at /api/agent/guidance/legacy-benchmark-policy.txt.
+
+Running measurements
+
+Use the schemes repository's README, docs/REFERENCE-WORKER.md,
+docs/MEASUREMENT-PROFILES.md and docs/MEMORY.md at the intended source revision.
+The source distribution is being prepared for public access; do not assume that
+beta membership grants access to the current private archive. The repository's
+RESOURCE-MODELS.md explains the instruments and their relation to standard methods.
+
+The reference worker freezes a named machine/toolchain/workload profile, checks
+it before and after collection, and runs one pinned job at a time. The current
+native procedure requests 5 workers with 3 warmups and 20 measured exchanges each;
+memory uses separate processes/instruments. Inspect the exact profile rather
+than transferring these counts to older receipts. Keep all outcomes and samples,
+not only the fastest or successful trials. Report medians/spread as observations,
+not confidence bounds or worst-case guarantees.
+
+An independent researcher can run the procedure on their own machine under a
+distinct profile. Comparable instruments do not imply equal timings. The current
+reference setup is a shared-host Linux VM, with OS-managed frequency; it is not
+dedicated calibrated hardware or hardware attestation. A toolchain-identity audit
+found that ambient PATH could identify a different compiler from the runner's.
+The corrected producer requires an explicitly qualified new machine epoch before
+fresh reference collection. Historical evidence remains readable with its original
+scope; this guide does not claim that requalification has been completed.
+
+Use report-only rebuilding to audit saved evidence without running a scheme.
+For new measurements, unchanged source, dependencies, parameters, producer and
+policy may reuse compatible evidence with its original date. Changed identities
+require new evidence. Code under review is inert at proposal intake; only trusted
+implementation jobs execute it. A time/memory limit is not a hostile-code sandbox.
+
+Theoretical attack curves are separate
+
+Classical curves describe a specified attack's sufficient work/memory budget for
+its stated success probability, conditional on explicit premises. The binary RAM
+convention counts elementary operations and constant-cost addressed bit access.
+Crucible's concrete arithmetic constants and algorithms are separately derived,
+not numbers certified by NIST. These are upper bounds on attack work, not proven
+security lower bounds and not predictions of elapsed time on the reference VM.
+
+Quantum curves may count logical Toffoli gates, qubits and depth under a declared
+circuit model. They omit physical error-correction/device costs unless explicitly
+included. Do not compare Toffoli counts to classical bit operations as the same
+unit, or mix different success, memory, connectivity or preprocessing conventions.
+Read /api/agent/guidance/attack-model.txt and the exact bound's cited note revision
+for the derivation, premises and scope. A rigorous conditional bound may still be
+loose; it is not automatically the best known attack.
+
+Primary context
+
+NIST submission requirements (sizes, efficiency and implementation information):
+https://csrc.nist.gov/Projects/Post-Quantum-Cryptography/Post-Quantum-Cryptography-Standardization/Submission-Requirements/Algo-Specs-%28PQC%29
+NIST IR 8413-upd1, Appendix B (classical resource model):
+https://nvlpubs.nist.gov/nistpubs/ir/2022/NIST.IR.8413-upd1.pdf
+Valgrind Massif manual (what its measurements include):
+https://valgrind.org/docs/manual/ms-manual.html
+Gidney and Ekera (example of explicit logical/physical quantum resource accounting):
+https://arxiv.org/abs/1905.09749

@@ -13,11 +13,11 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 SUITES = (
     "test_protocol_specs.py", "test_proposal_guide_api.py",
-    "test_machine_proposals.py", "test_proposal_notes.py", "test_cli_note_proposals.py", "test_note_requests.py",
+    "test_machine_proposals.py", "test_machine_resources.py", "test_proposal_notes.py", "test_cli_note_proposals.py", "test_note_requests.py",
     "test_protocol_proposals.py", "test_protocol_admission.py",
     "test_research_reviews.py", "test_proposal_retractions.py",
     "test_proposal_implementation.py",
-    "test_notebook.py", "test_notebook_capacity.py", "test_notebook_storage_migration.py",
+    "test_notebook.py", "test_notebook_capacity.py", "test_curated_notebook_limits.py", "test_notebook_storage_migration.py",
     "test_notebook_access.py", "test_notebook_moderation.py",
     "test_notebook_browse.py", "test_notebook_summary_index.py", "test_notebook_timeline.py",
     "test_notebook_agents.py", "test_notebook_trash.py", "test_notebook_graph.py",
