@@ -118,12 +118,19 @@ def notebook_metadata(session, identifiers):
 
 
 def viewer_votes(session, user_id, identifiers):
-    """Only the signed-in account's indication; write versions are read on demand."""
+    """The viewer's vote/version, so a click need not make a preliminary read.
+
+    Cleared votes retain their version. Missing rows alone start at version zero;
+    every write still checks authorization, the exact revision and that version.
+    """
     if not identifiers:
         return {}
-    return {row.note_id: {"value": row.value, "revision": row.revision, "content_sha256": row.content_sha256}
-            for row in session.scalars(select(NoteRating).where(
-                NoteRating.user_id == user_id, NoteRating.note_id.in_(identifiers), NoteRating.value > 0))}
+    result = {identifier: {"value": 0, "version": 0} for identifier in identifiers}
+    for row in session.scalars(select(NoteRating).where(
+            NoteRating.user_id == user_id, NoteRating.note_id.in_(identifiers))):
+        result[row.note_id] = {"value": row.value, "version": row.version,
+                              "revision": row.revision, "content_sha256": row.content_sha256}
+    return result
 
 
 def curated_scores(session, records):
