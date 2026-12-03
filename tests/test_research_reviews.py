@@ -60,6 +60,26 @@ def test_retired_technical_requests_cannot_be_created_or_modify_notes(system):
         assert session.scalar(select(func.count()).select_from(notebook.NotebookPublication)) == 0
 
 
+def test_general_proposal_keeps_exact_note_and_private_review_access(system):
+    _,owner,reviewer,other,_=system
+    note=create(owner,content(extensions={'note_type':'proposal','proposal_kind':'general_proposal'}))
+    authored=note['revisions'][0]['content']
+    payload=request_body(note,purpose='general_proposal',title=authored['title'])
+    response=owner.post('/api/notebook/research-requests',payload)
+    assert response.status_code==200,response.text
+    record=response.json()['request']; path='/api/notebook/research-requests/'+record['id']
+    assert record['purpose']=='general_proposal' and record['can_retract']
+    assert record['sources'][0]['content_sha256']==note['content_sha256']
+    assert record['sources'][0]['content']==authored
+    assert owner.post('/api/notebook/research-requests',payload).json()['request']['id']==record['id']
+    assert reviewer.client.get(path).status_code==200
+    assert other.client.get(path).status_code==404
+    queued=reviewer.client.get('/api/notebook/research-requests?review=true').json()['requests']
+    assert any(row['id']==record['id'] for row in queued)
+    labelled=owner.client.get('/api/notebook/notes/'+note['id']).json()['note']
+    assert any(row['kind']=='general_proposal' for row in labelled['revisions'][0]['requests'])
+
+
 def test_pending_research_queue_serves_oldest_requests_before_random_identifiers(system):
     app, owner, reviewer, _, now = system
     records = sorted([submit(owner, create(owner)) for _ in range(3)], key=lambda row: row['id'])

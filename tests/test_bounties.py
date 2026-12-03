@@ -311,17 +311,19 @@ def test_decline_and_withdraw_return_reservation_once_without_reward(system):
         assert session.scalar(select(func.count()).select_from(BountyAward))==0
 
 
-@pytest.mark.parametrize('state',['draft','changes_requested'])
+@pytest.mark.parametrize('state',['draft','pending','changes_requested'])
 def test_pre_admission_withdrawal_remains_available(system,state):
     _,owner,reviewer,*_=system
     value=create(owner)
-    if state=='changes_requested':
+    if state=='pending':
+        value=request(owner,value)
+    elif state=='changes_requested':
         value=decision(reviewer,request(owner,value),'changes_requested')
         value=owner.client.get('/api/bounties/'+value['bounty']['id']).json()
     assert value['bounty']['capabilities']['withdraw'] is True
     assert value['bounty']['capabilities']['cancel'] is False
     path='/api/bounties/'+value['bounty']['id']+'/withdrawals'
-    payload=body(value,reason='Withdraw this proposal before admission.')
+    payload=body(value)
     first=post(owner,path,payload)
     assert first['bounty']['status']=='withdrawn' and available(owner)==10
     assert post(owner,path,payload)['receipt']==first['receipt']
@@ -395,17 +397,55 @@ def test_revision_feedback_keeps_one_reservation_and_frozen_terms_do_not_edit(sy
 
 
 def test_review_completes_and_refunds_boosts_after_the_claim_boundary(system):
-    _,owner,reviewer,solver,supporter,*_=system
+    _,owner,reviewer,solver,supporter,second_supporter,_=system
     value=boost(supporter,opened(system))
     value=submit(solver,value,published(solver,reviewer));sid=value['receipt']['submission_id']
-    value=boost(supporter,value)
-    assert value['bounty']['reward_points']==300 and available(supporter)==8
+    value=boost(second_supporter,value)
+    assert value['bounty']['reward_points']==300 and available(supporter)==9 and available(second_supporter)==9
     value=assess(reviewer,value,'pipeline',submission_id=sid)
     assert value['bounty']['status']=='completed'
-    assert value['bounty']['reward_points']==200 and available(supporter)==9
+    assert value['bounty']['reward_points']==200 and available(supporter)==9 and available(second_supporter)==10
     post(supporter,'/api/bounties/'+value['bounty']['id']+'/boosts',body(value,
         terms_sha256=value['bounty']['terms_sha256'],policy_id=value['policy']['id'],units=1,confirm_cost_units=1),409)
     assert value['bounty']['award']['points']==200 and available(supporter)==9
+
+
+def test_boosts_exclude_owner_and_repeat_supporters_and_preserve_retries(system):
+    app,owner,_,_,supporter,other,now=system
+    value=opened(system); path='/api/bounties/'+value['bounty']['id']
+    assert value['bounty']['capabilities']['boost'] is True  # Independent reviewer response.
+    own=owner.client.get(path).json()['bounty']
+    assert own['capabilities']['boost'] is False
+    payload=body(value,terms_sha256=value['bounty']['terms_sha256'],policy_id=value['policy']['id'],units=1,confirm_cost_units=1)
+    post(owner,path+'/boosts',payload,403)
+    assert available(owner)==9
+    first=post(supporter,path+'/boosts',payload)
+    assert first['bounty']['boosted_by_you'] is True and first['bounty']['capabilities']['boost'] is False
+    assert post(supporter,path+'/boosts',payload)['receipt']==first['receipt']
+    repeat={**payload,'expected_version':first['bounty']['version'],'idempotency_key':str(uuid4())}
+    rejected=post(supporter,path+'/boosts',repeat,409)
+    assert 'already boosted' in rejected['detail'] and available(supporter)==9
+    for actor,allowed in [(owner,False),(supporter,False),(other,True)]:
+        listed=next(row for row in actor.client.get('/api/bounties').json()['bounties'] if row['id']==value['bounty']['id'])
+        assert listed['capabilities']['boost'] is allowed
+    now[0]=datetime(2026,11,2,tzinfo=timezone.utc).timestamp()
+    supporter=Actor(app,supporter.identifier)
+    post(supporter,path+'/boosts',repeat,409)
+    assert available(supporter)==10
+    with app.state.db.transaction() as session:
+        assert session.scalar(select(func.count()).select_from(Event).where(Event.kind=='boost'))==1
+
+
+def test_concurrent_distinct_boost_requests_charge_a_supporter_once(system):
+    app,_,_,_,supporter,*_=system
+    value=opened(system); path='/api/bounties/'+value['bounty']['id']+'/boosts'
+    payload=body(value,terms_sha256=value['bounty']['terms_sha256'],policy_id=value['policy']['id'],units=1,confirm_cost_units=1)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        responses=list(pool.map(lambda _: supporter.post(path,{**payload,'idempotency_key':str(uuid4())}),range(2)))
+    assert sorted(result.status_code for result in responses)==[200,409]
+    assert available(supporter)==9
+    with app.state.db.transaction() as session:
+        assert session.scalar(select(func.count()).select_from(Event).where(Event.kind=='boost'))==1
 
 
 def test_winner_cannot_convert_their_own_boost_to_score(system):

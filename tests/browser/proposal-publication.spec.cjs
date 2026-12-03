@@ -43,6 +43,7 @@ for (const width of [1440, 390]) {
           evidence:'Disposable browser workflow fixture, not a scientific review.',idempotency_key:crypto.randomUUID()});
       },proposal.id);
       await page.reload();
+      await full.getByRole('button',{name:'Reviews',exact:true}).click();
       await full.getByRole('link',{name:'Review & feedback →',exact:true}).click();
       await expect(page.locator('#proposal-detail')).toContainText('Synthetic proposal feedback: explain the configuration coverage.');
       await page.goto('/#notebook?note='+saved.id);
@@ -52,11 +53,12 @@ for (const width of [1440, 390]) {
       }), saved);
       await page.reload();
       await expect(full).toContainText('Changes requested');
-      const feedback=full.locator('.nb-author-feedback');
+      await full.getByRole('button',{name:'Reviews',exact:true}).click();
+      const feedback=full.locator('.nb-note-reviews');
       await expect(feedback).toContainText('Synthetic returned-note fixture; no scientific assessment.');
       await expect(feedback.getByRole('button',{name:'Revise note',exact:true})).toBeVisible();
       const feedbackBox=await feedback.boundingBox(),bodyBox=await full.locator('.nb-reader-views').boundingBox();
-      expect(feedbackBox.y).toBeLessThan(bodyBox.y);
+      expect(feedbackBox.y).toBeGreaterThan(bodyBox.y);
       await full.getByRole('button', {name:'Delete', exact:true}).click();
       await expect(dialog).toHaveAttribute('aria-label', 'Delete note?');
       expect(await dialog.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);

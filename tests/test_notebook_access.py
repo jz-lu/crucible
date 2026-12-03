@@ -86,6 +86,30 @@ def token_for(app, actor):
         return response.json()['access_token']
 
 
+def test_publication_feedback_is_private_to_author_and_reviewer(notebook_access):
+    _, _, _, actors = notebook_access
+    note = create(actors['author'], 'Published note with private feedback')
+    request_sharing(actors['author'], note)
+    reason = 'PRIVATE REVIEW: confirm the supplied permission context.'
+    result = actors['reviewer'].post(f"/api/notebook/notes/{note['id']}/publication-reviews", {
+        **publication_body(note), 'decision': 'approved', 'reason': reason})
+    assert result.status_code == 200
+    for actor_name in ['author', 'reviewer', 'reader']:
+        response = actors[actor_name].client.get(f"/api/notebook/notes/{note['id']}")
+        assert response.status_code == 200
+        record = response.json()['note']
+        publication = record['revisions'][-1]['publication']
+        assert record['publication_status'] == 'approved'
+        if actor_name == 'reader':
+            assert record['can_read_reviews'] is False
+            assert 'reason' not in publication and 'reviewer' not in publication
+            assert reason not in response.text
+        else:
+            assert record['can_read_reviews'] is True
+            assert publication['reason'] == reason
+            assert publication['reviewer']['handle'] == 'reviewer'
+
+
 def test_private_note_is_owner_only_even_for_configured_reviewer(notebook_access):
     app, _, _, actors = notebook_access
     author, reviewer, reader = (actors[name] for name in ('author', 'reviewer', 'reader'))

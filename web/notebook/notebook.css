@@ -537,6 +537,8 @@
 .nb-reader-navigation { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:0 20px; margin:20px 0 24px; border-bottom:1px solid var(--line); }
 .nb-reader-navigation .nb-reader-views { border:0; margin:0; gap:22px; }
 .nb-readable-view .nb-readable-section:first-of-type { margin-top:0; }
+.nb-readable-view>.nb-body,.nb-readable-view>.nb-readable { margin-top:0; }
+.nb-readable-prose>:first-child { margin-top:0; }
 .nb-root:not(.nb-review-workspace) .nb-structured-research .nb-statement-heading h2,
 .nb-root:not(.nb-review-workspace) .nb-structured-research .nb-statement-heading h3 { font:600 19px/1.5 var(--sans); }
 .nb-reader-header .nb-number-label { display:inline-flex; align-items:center; min-height:44px; padding:7px 0; }

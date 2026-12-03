@@ -515,10 +515,11 @@ let passed=0;async function test(name,fn){await fn();console.log('PASS '+name);p
   let saved;
   const app=await boot({respond:(url,body)=>url==='/api/notebook/notes'&&body?(saved=JSON.parse(JSON.stringify(body)),{note:note()}):undefined});
   app.q('new').click();fill(app,'My new construction');
-  const type=app.root.querySelector('[name="scheme-proposal"]'),attachment=app.root.querySelector('.nb-specification');
+  const type=app.root.querySelector('[name="proposal"]'),attachment=app.root.querySelector('.nb-specification');
   assert.equal(type.checked,false);assert.equal(attachment.hidden,true);
   assert.equal(type.type,'checkbox');assert.equal(app.root.querySelector('select[name="note-type"]'),null);
   type.checked=true;type.dispatchEvent({type:'change'});
+  const subtype=app.root.querySelector('[name="proposal-scheme"]');subtype.checked=true;subtype.dispatchEvent({type:'change'});
   assert.equal(attachment.hidden,false);assert.match(attachment.querySelector('summary').textContent,/Scheme specification \*/);
   assert.match(attachment.textContent,/Required for scheme review.*save a draft/);
   assert.equal(app.root.querySelector('[name="title"]').value,'My new construction');
@@ -535,7 +536,7 @@ let passed=0;async function test(name,fn){await fn();console.log('PASS '+name);p
   const app=await bootWithReaderTools({respond:(url,body)=>url.endsWith('/revisions')&&body?(saved=JSON.parse(JSON.stringify(body)),{note:stored}):url.startsWith('/api/notebook/notes/note-one')?{note:stored}:undefined});
   stored=vm.runInContext('('+JSON.stringify(stored)+')',app.sandbox);
   await app.show('note-one');byText(app.q('full'),'Edit').click();
-  const type=app.root.querySelector('[name="scheme-proposal"]');assert.equal(type.checked,true);
+  const type=app.root.querySelector('[name="proposal"]');assert.equal(type.checked,true);
   type.checked=false;type.dispatchEvent({type:'change'});assert.equal(app.root.querySelector('.nb-specification').hidden,true);
   app.root.querySelector('.nb-form').dispatchEvent({type:'submit'});await flush();
   assert.ok(saved,app.q('dialog-body').textContent);
@@ -546,13 +547,39 @@ let passed=0;async function test(name,fn){await fn();console.log('PASS '+name);p
   const reopened=await bootWithReaderTools({respond:url=>url.startsWith('/api/notebook/notes/note-one')?{note:note({content:draft})}:undefined});
   await reopened.show('note-one');assert.match(reopened.q('full').textContent,/Attach scheme specification/);
   assert.equal(byText(reopened.q('full'),'Submit for scheme review'),undefined);
-  byText(reopened.q('full'),'Edit').click();assert.equal(reopened.root.querySelector('[name="scheme-proposal"]').checked,true);
+  byText(reopened.q('full'),'Edit').click();assert.equal(reopened.root.querySelector('[name="proposal"]').checked,true);
+ });
+ await test('Proposal marks a general note and its subtype without creating a review request',async()=>{
+  let saved;
+  const app=await boot({respond:(url,body)=>url==='/api/notebook/notes'&&body?(saved=JSON.parse(JSON.stringify(body)),{note:note()}):undefined});
+  app.q('new').click();fill(app,'A proposed process improvement');
+  const flag=app.root.querySelector('[name="proposal"]'),kind=app.root.querySelector('[name="proposal-scheme"]');
+  assert.equal(flag.checked,false);assert.equal(kind.closest('.nb-field').hidden,true);
+  flag.checked=true;flag.dispatchEvent({type:'change'});
+  assert.equal(kind.checked,false);
+  assert.equal(kind.closest('.nb-field').hidden,false);assert.equal(app.root.querySelector('.nb-specification').hidden,true);
+  app.root.querySelector('.nb-form').dispatchEvent({type:'submit'});await flush();
+  assert.equal(saved.content.extensions.note_type,'proposal');assert.equal(saved.content.extensions.proposal_kind,'general_proposal');
+  assert.equal(app.requests.filter(request=>request.body).length,1);
+  const stored=note({content:saved.content});
+  const reopened=await boot({respond:url=>url.startsWith('/api/notebook/notes/note-one')?{note:stored}:undefined});
+  await reopened.show('note-one');assert.ok(byText(reopened.q('full'),'Submit proposal'));
+  assert.equal(byText(reopened.q('full'),'Propose a change'),undefined);assert.match(reopened.q('full').textContent,/Proposal draft/);
+  byText(reopened.q('full'),'Edit').click();assert.equal(reopened.root.querySelector('[name="proposal"]').checked,true);
+  assert.equal(reopened.root.querySelector('[name="proposal-scheme"]').checked,false);
+ });
+ await test('ordinary participants never see the Reviews tab or legacy publication feedback',async()=>{
+  const stored=note({...revision(1,'A published note','approved'),owner:{id:2,handle:'bob'},can_edit:false,can_read_reviews:false,
+   publication:{reason:'PRIVATE REVIEW FEEDBACK',reviewer:{handle:'reviewer'},decision_source:'human'}});
+  const app=await boot({respond:url=>url.startsWith('/api/notebook/notes/note-one')?{note:stored}:undefined});
+  await app.show('note-one');assert.equal(byText(app.q('full'),'Reviews'),undefined);
+  assert.equal(app.q('full').querySelector('.nb-note-reviews'),null);assert.doesNotMatch(app.q('full').textContent,/PRIVATE REVIEW FEEDBACK/);
  });
  await test('note type is part of the unsaved draft and freezes with an uncertain save',async()=>{
   const writes=[];const app=await boot({respond:(url,body)=>{
    if(url==='/api/notebook/notes'&&body){writes.push(JSON.parse(JSON.stringify(body)));if(writes.length===1)throw Object.assign(Error('Lost reply'),{status:0});return{note:note()};}
   }});
-  app.q('new').click();const type=app.root.querySelector('[name="scheme-proposal"]');type.checked=true;type.dispatchEvent({type:'change'});
+  app.q('new').click();const type=app.root.querySelector('[name="proposal"]');type.checked=true;type.dispatchEvent({type:'change'});
   let warned=false;app.window.confirm=()=>{warned=true;return false;};app.q('close').click();assert.equal(warned,true);assert.equal(app.q('dialog').open,true);
   fill(app);app.root.querySelector('.nb-form').dispatchEvent({type:'submit'});await flush();assert.equal(type.disabled,true);
   type.checked=false;type.dispatchEvent({type:'change'});assert.equal(type.checked,true);
@@ -1267,7 +1294,8 @@ let passed=0;async function test(name,fn){await fn();console.log('PASS '+name);p
     if(url==='/api/notebook/notes'&&body){saved=body;return{note:note()};}
   }});
   assert.equal(app.q('dialog').open,true);
-  assert.equal(app.root.querySelector('[name="scheme-proposal"]'),null);
+  assert.equal(app.root.querySelector('[name="proposal"]').checked,true);
+  assert.equal(app.root.querySelector('[name="proposal-scheme"]').checked,true);
   assert.equal(app.root.querySelector('select[name="note-type"]'),null);
   assert.equal(JSON.parse(app.root.querySelector('[name="tags"]').value).includes('KEM'),false);
   const file=app.root.querySelector('[name="kem-specification"]');file.files=[{size:30,text:async()=>JSON.stringify(spec)}];file.dispatchEvent({type:'change'});await flush();
@@ -1593,7 +1621,7 @@ let passed=0;async function test(name,fn){await fn();console.log('PASS '+name);p
   const app=await bootWithReaderTools({respond:url=>url==='/notebook/request-types.json'?activeTypes:undefined});
   await app.show('note-one');byText(app.q('full'),'Request source check').click();await flush();
   const purpose=app.root.querySelector('[name="research-purpose"]');
-  assert.deepEqual(purpose.options.map(option=>option.value).sort(),['highlight_nomination','map_nomination','procedure','scoring_nomination','source_check','visualization_nomination']);
+  assert.deepEqual(purpose.options.map(option=>option.value).sort(),['general_proposal','highlight_nomination','map_nomination','procedure','scoring_nomination','source_check','visualization_nomination']);
   for(const option of purpose.options){purpose.value=option.value;purpose.dispatchEvent({type:'change'});await flush();assert.equal(byText(app.q('dialog-body'),'Send for review').disabled,false);assert.ok(app.q('dialog-body').textContent.includes(activeTypes.actions.find(action=>action.id===option.value).description));}
  });
  await test('retired technical requests remain readable without pending labels or assessment actions',async()=>{
@@ -1701,32 +1729,48 @@ let passed=0;async function test(name,fn){await fn();console.log('PASS '+name);p
   byText(app.q('full'),'View request →').click();assert.equal(app.location.hash,'#notebook?research_request=r');
   await app.show('note-one',2);assert.equal(app.q('full').querySelectorAll('.nb-request-label').length,0);
  });
- await test('visualization requests show extraction requirements and keep scoring a distinct purpose',async()=>{
-  let sent;const record={id:'visual-request',title:'A precise claim',purpose:'visualization_nomination',question:'Use the exact lemma in the assumptions view.',sources:[],scope:'Recommendation only',assessment:null};
-  const app=await bootWithReaderTools({respond:(url,body)=>{if(url==='/api/notebook/research-requests'&&body){sent=body;return{request:record};}if(url.endsWith('/visual-request'))return{request:record};}});
-  await app.show('note-one');byText(app.q('full'),'Propose a change').click();await flush();
-  const purpose=app.root.querySelector('[name="research-purpose"]');
-  assert.equal(purpose.value,'visualization_nomination');
-  assert.match(app.q('dialog-body').textContent,/What to include/);
-  assert.ok(requestTypes.actions.find(action=>action.id==='visualization_nomination').requirements.every(text=>app.q('dialog-body').textContent.includes(text)));
-  assert.equal(purpose.options.some(option=>option.value==='contribution_nomination'),false);
-  purpose.value='scoring_nomination';purpose.dispatchEvent({type:'change'});await flush();
-  assert.ok(requestTypes.actions.find(action=>action.id==='scoring_nomination').requirements.every(text=>app.q('dialog-body').textContent.includes(text)));
-  purpose.value='visualization_nomination';purpose.dispatchEvent({type:'change'});await flush();
-  assert.equal(app.requests.some(request=>request.body),false);
-  app.root.querySelector('[name="research-question"]').value=record.question;
-  app.root.querySelector('.nb-form').dispatchEvent({type:'submit'});await flush();
-  assert.equal(sent.purpose,'visualization_nomination');assert.equal(sent.sources[0].content_sha256,'hash-1');
-  assert.equal(app.requests.some(request=>/publication|proposal-submissions/.test(request.url)),false);
+ await test('marked proposals use a compact confirmation and submit the exact note without loading another form',async()=>{
+  let sent;
+  const stored=note({content:{...content(),extensions:{note_type:'proposal'}}});
+  const app=await boot({respond:(url,body)=>{
+   if(url==='/api/notebook/research-requests'&&body){sent=JSON.parse(JSON.stringify(body));stored.revisions[0].requests=[{id:'general-request',kind:'general_proposal',status:'pending'}];return{request:{id:'general-request',...body}};}
+   if(url.startsWith('/api/notebook/notes/note-one'))return{note:stored};
+  }});
+  await app.show('note-one');byText(app.q('full'),'Submit proposal').click();
+  assert.equal(app.q('dialog').classList.contains('nb-publish-dialog'),true);
+  assert.equal(app.q('dialog-body').querySelectorAll('input,textarea,select,details').length,0);
+  assert.ok(byText(app.q('dialog-body'),'Cancel'));
+  assert.equal(byText(app.q('dialog-body'),'Submit proposal').disabled,false);
+  assert.equal(app.requests.some(request=>request.url==='/notebook/request-types.json'),false);
+  app.q('dialog-body').querySelector('.nb-form').dispatchEvent({type:'submit'});await flush();
+  assert.equal(sent.purpose,'general_proposal');assert.equal(sent.title,stored.revisions[0].content.title);
+  assert.deepEqual(JSON.parse(JSON.stringify(sent.sources)),[{note_id:'note-one',revision:1,content_sha256:'hash-1'}]);
+  assert.equal(app.q('dialog').open,false);assert.equal(byText(app.q('full'),'Submit proposal'),undefined);
+  assert.ok(byText(app.q('full'),'Reviews'));
  });
- await test('requirements must load before a request and a late response cannot reopen an old account dialog',async()=>{
-  const late=deferred();const app=await bootWithReaderTools({respond:url=>url==='/notebook/request-types.json'?late.promise:undefined});
-  await app.show('note-one');byText(app.q('full'),'Propose a change').click();
-  assert.equal(byText(app.q('dialog-body'),'Send for review').disabled,true);
-  app.root.querySelector('[name="research-question"]').value='A target and exact claim';
-  app.root.querySelector('.nb-form').dispatchEvent({type:'submit'});await flush();assert.equal(app.requests.some(request=>request.body),false);
-  app.setAccount(null);late.resolve(requestTypes);await flush();
-  assert.equal(app.q('dialog').open,false);assert.equal(app.q('dialog-body').textContent,'');
+ await test('an uncertain proposal retries the same exact request and cannot double-submit while pending',async()=>{
+  const writes=[],wait=deferred();
+  const app=await boot({respond:(url,body)=>{
+   if(url==='/api/notebook/research-requests'&&body){writes.push(JSON.parse(JSON.stringify(body)));return writes.length===1?wait.promise:{request:{id:'confirmed',...body}};}
+   if(url.startsWith('/api/notebook/notes/note-one'))return{note:note({content:{...content(),extensions:{note_type:'proposal'}}})};
+  }});
+  await app.show('note-one');byText(app.q('full'),'Submit proposal').click();
+  const form=app.q('dialog-body').querySelector('.nb-form');form.dispatchEvent({type:'submit'});form.dispatchEvent({type:'submit'});await flush();
+  assert.equal(writes.length,1);assert.equal(byText(app.q('dialog-body'),'Cancel').disabled,true);
+  wait.reject(Object.assign(Error('Lost reply'),{status:0}));await flush();
+  assert.ok(byText(app.q('dialog-body'),'Retry submission'));form.dispatchEvent({type:'submit'});await flush();
+  assert.equal(writes.length,2);assert.deepEqual(writes[0],writes[1]);assert.equal(app.q('dialog').open,false);
+ });
+ await test('a late proposal response cannot reopen the previous account or navigate away',async()=>{
+  const late=deferred();let sent;
+  const app=await boot({respond:(url,body)=>{
+   if(url==='/api/notebook/research-requests'&&body){sent=body;return late.promise;}
+   if(url.startsWith('/api/notebook/notes/note-one'))return{note:note({content:{...content(),extensions:{note_type:'proposal'}}})};
+  }});
+  await app.show('note-one');byText(app.q('full'),'Submit proposal').click();
+  app.q('dialog-body').querySelector('.nb-form').dispatchEvent({type:'submit'});await flush();
+  app.setAccount(null);const route=app.location.hash;late.resolve({request:{id:'late',...sent}});await flush();
+  assert.equal(app.q('dialog').open,false);assert.equal(app.q('dialog-body').textContent,'');assert.equal(app.location.hash,route);
  });
  await test('curated note request labels use authenticated exact-source metadata and do not mutate static notes',async()=>{
   const source=research.notes[0],raw=source.revisions.at(-1),id='curated:'+source.id;

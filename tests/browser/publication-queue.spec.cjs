@@ -108,12 +108,12 @@ for (const width of [1440,390]) test(`human-attention requests retain cached sum
       expect(requests.filter(request=>request.url.pathname==='/api/notebook/notes/'+candidate.id&&request.method==='GET')).toHaveLength(visit+1);
       reader.release();await reader.delivered;await reader.remove();
       await expect(full.locator('.nb-reader-header')).toBeVisible();
-      await expect(full.locator('.nb-body')).toBeVisible();
-      await expect(full.locator('.nb-body')).toContainText('QUEUEAUTHOR_PRIVATE_BROWSER_BODY');
+      await expect(full.locator('.nb-readable-view > .nb-body')).toBeVisible();
+      await expect(full.locator('.nb-readable-view > .nb-body')).toContainText('QUEUEAUTHOR_PRIVATE_BROWSER_BODY');
       await full.getByRole('button',{name:'Research details',exact:true}).click();
       await expect(full.locator('.nb-readable-unavailable')).toHaveText('No separate research details have been added.');
       await full.getByRole('button',{name:'Human Explanation',exact:true}).click();
-      await expect(full.locator('.nb-body')).toBeVisible();
+      await expect(full.locator('.nb-readable-view > .nb-body')).toBeVisible();
       await expect(full.locator('.nb-publication-review')).toBeVisible();
       if(visit===0){
         await full.locator('[name="decision"]').selectOption('changes_requested');

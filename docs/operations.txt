@@ -2,6 +2,8 @@ CRUCIBLE OPERATIONS
 ==================
 Maintained entry point, 2026-11-04. Target: hundreds of active researchers with
 occasional bursts. Budget and upgrade thresholds: docs/operating-budget.txt.
+Recurring checks, including graph resource estimates and reference measurements:
+docs/periodic-maintenance.txt. This checklist does not enable scheduled jobs.
 
 Keep the architecture small: one modular web application, managed PostgreSQL,
 private recovery storage, email and hosted CI. Durable background work can use

@@ -853,7 +853,7 @@ def register_routes(app, db, settings, clock, user_for, throttle):
         return ({row.revision_id: row for row, _ in rows},
                 {row.revision_id: handle for row, handle in rows})
 
-    def revision_data(revision, publication=None, withdrawal=None, reviewer_handle=None):
+    def revision_data(revision, publication=None, withdrawal=None, reviewer_handle=None, *, with_feedback=False):
         data = {"revision": revision.revision, "created_at": revision.created_at,
                 "content_sha256": revision.content_sha256, "content": revision.content,
                 "publication_status": (publication.decision or "submitted") if publication else "private",
@@ -866,10 +866,12 @@ def register_routes(app, db, settings, clock, user_for, throttle):
             data["imported_created_at"] = revision.source_revision["createdAt"]
         if publication:
             data["publication"] = {"id": publication.id, "decision": publication.decision, "requested_at": publication.requested_at, "reviewed_at": publication.reviewed_at,
-                "reason": publication.reason, "reviewer": {"handle": reviewer_handle} if reviewer_handle is not None else None,
                 "test_only_self_review": publication.test_only_self_review,
                 "decision_source": publication.decision_source or ("human" if publication.reviewer_id else None),
                 "scope": "Publication makes this exact revision readable to eligible Crucible participants. It does not certify mathematics or activate a scheme."}
+            if with_feedback:
+                data["publication"].update(reason=publication.reason,
+                    reviewer={"handle": reviewer_handle} if reviewer_handle is not None else None)
         if withdrawal:
             data["publication_status"] = "withdrawn"
             data["moderation"] = notebook_moderation.audit_data(withdrawal)
@@ -946,8 +948,9 @@ def register_routes(app, db, settings, clock, user_for, throttle):
         if chosen is None:
             raise HTTPException(404, "Note revision not found.")
         owner = session.get(User, note.author_id)
+        can_read_reviews = user.id == note.author_id or (not agent and protocol_proposals.is_reviewer(settings, user))
         author_private = notebook_visibility.hidden_set(session, [item.id for item in revisions])
-        serial = [revision_data(item, publications.get(item.id), withdrawals.get(item.id), reviewer_handles.get(item.id))
+        serial = [revision_data(item, publications.get(item.id), withdrawals.get(item.id), reviewer_handles.get(item.id), with_feedback=can_read_reviews)
                   for item in ([chosen] if summary else revisions)]
         submissions = (proposal_notes.review_records(session, revisions, settings=settings)
             if user.id == note.author_id or protocol_proposals.is_reviewer(settings, user) else {})
@@ -1001,6 +1004,7 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                 "can_review": not agent and protocol_proposals.is_reviewer(settings, user) and (user.id != owner.id or protocol_proposals.can_self_review(settings, user)),
                 "can_self_review": not agent and protocol_proposals.can_self_review(settings, user),
                 "can_moderate": not agent and protocol_proposals.is_reviewer(settings, user),
+                "can_read_reviews": can_read_reviews,
                 "created_at": note.created_at, "revision": chosen.revision, "content_sha256": chosen.content_sha256,
                 "publication_status": current["publication_status"], "revision_count": count, "revisions": serial,
                 **({"history": history} if history is not None else {}),

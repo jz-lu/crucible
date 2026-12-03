@@ -1198,7 +1198,7 @@ function showReviewProposals() {
       if (current()) return window.CrucibleStatementWorkflow?.updatesList(target, {api, navigate, current, reviewOnly:true});
     }).catch(() => { if (current()) showInlineError(target, 'Argument updates could not be opened.', showReviewProposals); });
   }
-  const changeTypes = {visualization_nomination:'Content or visualization change', procedure:'Pipeline or process change',
+  const changeTypes = {general_proposal:'Proposal',visualization_nomination:'Content or visualization change', procedure:'Pipeline or process change',
     scoring_nomination:'Challenge scoring', map_nomination:'Scheme map inclusion', highlight_nomination:'Highlight a result', source_check:'Source check'};
   for (const kind of ['schemes', 'changes']) {
     const target = $('#review-' + kind + '-list'), pages = $('#review-' + kind + '-pages');

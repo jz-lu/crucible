@@ -255,7 +255,7 @@
       for (const [title,description] of [['Submit brief','Task and completion criteria.'],['Approval','Independent review.'],['Active bounty','Participants submit solution notes.'],['Award points','After independent completion review.']]) {
         const step = el('li'); step.append(el('strong','',title),el('span','',description)); steps.append(step);
       }
-      details.append(steps,el('p','nb-workflow-return','Changes requested? Open Reviews, revise and resubmit.'));
+      details.append(steps);
       return details;
     }
     function draftFor(key, initial) {
@@ -686,11 +686,11 @@
       return form;
     }
     function withdrawalForm(task) {
-      const key = 'withdraw:' + task.id, draft = draftFor(key, {reason: ''});
+      const key = 'withdraw:' + task.id, draft = draftFor(key, {});
       const panel = el('section', 'bty-action-panel'), form = el('form', 'nb-form bty-form');
       panel.append(el('h3', '', 'Withdraw bounty proposal'), el('p', 'bty-form-hint', 'A pending reservation returns to its original month. An expired allowance cannot be spent.'));
-      attachForm(form, {reason: field('Reason', 'withdrawal-reason', draft.values.reason, {rows: 3, max: 2000})}, draft, key);
-      formActions(form, key, 'Confirm withdrawal', () => mutate(key, () => ({expected_version: task.version, reason: draft.values.reason.trim()}), body => client.withdraw(task.id, body), result => { drafts.delete(key); saved(result, 'Bounty proposal withdrawn.'); }));
+      attachForm(form, {}, draft, key);
+      formActions(form, key, 'Confirm withdrawal', () => mutate(key, () => ({expected_version: task.version}), body => client.withdraw(task.id, body), result => { drafts.delete(key); saved(result, 'Bounty proposal withdrawn.'); }));
       panel.append(button('Cancel', () => closeAction(task, 'withdraw')), form); return panel;
     }
     function decisionForm(task, submission) {
@@ -836,6 +836,7 @@
       const inReader = Boolean(state.id) && !state.compose;
       board.hidden = inReader || state.compose; reader.hidden = !inReader; composer.hidden = !state.compose; heading.hidden = inReader || state.compose;
       title.textContent = reviewOnly ? 'Bounty reviews' : 'Bounties';
+      listHeading.hidden = reviewOnly;
       propose.hidden = reviewOnly; secondary.hidden = reviewOnly; sortField.wrap.hidden = reviewOnly || state.status !== 'open'; sortField.input.value = state.sort;
       personal.hidden = reviewOnly || state.status !== 'mine'; phaseField.wrap.hidden = reviewOnly || state.status !== 'mine'; phaseField.input.value = state.phase;
       for (const [name,control] of [['open',open],['mine',mine],['past',past]]) control.setAttribute('aria-pressed',String(state.status === name));

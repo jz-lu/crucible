@@ -17,9 +17,9 @@ from .notebook_limits import REVISION_MAX
 from . import notebook, protocol_proposals, proposal_retractions, notebook_moderation
 from .db import Base, User
 
-PURPOSES = ('source_check', 'map_nomination', 'scoring_nomination', 'visualization_nomination', 'highlight_nomination', 'procedure')
+PURPOSES = ('general_proposal', 'source_check', 'map_nomination', 'scoring_nomination', 'visualization_nomination', 'highlight_nomination', 'procedure')
 RETIRED_PURPOSES = ('technical_review',)
-PROPOSAL_PURPOSES = ('map_nomination', 'scoring_nomination', 'visualization_nomination', 'highlight_nomination', 'procedure')
+PROPOSAL_PURPOSES = ('general_proposal', 'map_nomination', 'scoring_nomination', 'visualization_nomination', 'highlight_nomination', 'procedure')
 SCOPE = 'A research recommendation on the frozen evidence below. It does not publish notes, change a visualization, activate a challenge, award points or select a highlight.'
 
 
@@ -61,7 +61,7 @@ class SourceRef(BaseModel):
 
 class RequestInput(BaseModel):
     model_config = ConfigDict(extra='forbid')
-    purpose: Literal['source_check', 'map_nomination', 'scoring_nomination', 'visualization_nomination', 'highlight_nomination', 'procedure']
+    purpose: Literal['general_proposal', 'source_check', 'map_nomination', 'scoring_nomination', 'visualization_nomination', 'highlight_nomination', 'procedure']
     title: str = Field(min_length=1, max_length=240)
     question: str = Field(min_length=1, max_length=10000)
     sources: list[SourceRef] = Field(min_length=1, max_length=8)

@@ -4,12 +4,13 @@ for(const width of [1440,390])test(`note type survives draft saves and can chang
   await page.setViewportSize({width,height:1000});await useDataSaver(page);
   await signIn(page,width===1440?'formsdesktop':'formsmobile');
   await page.locator('[data-nb="new"]').click();
-  const dialog=page.locator('#notebook-workspace dialog[data-nb="dialog"]'),type=dialog.getByRole('checkbox',{name:'Scheme proposal',exact:true});
+  const dialog=page.locator('#notebook-workspace dialog[data-nb="dialog"]'),type=dialog.getByRole('checkbox',{name:'Proposal',exact:true});
   await expect(type).not.toBeChecked();await expect(dialog.locator('.nb-specification')).toBeHidden();
   const title='A proposal draft chosen from New note '+width;
   await dialog.locator('[name="title"]').fill(title);
   await dialog.locator('[name="body"]').fill('No proposed construction or research claim.');
   await type.check();
+  await dialog.getByRole('checkbox',{name:'Proposes a scheme',exact:true}).check();
   await expect(dialog.locator('[name="title"]')).toHaveValue(title);
   await expect(dialog.locator('.nb-specification')).toBeVisible();
   await expect(dialog.locator('.nb-specification summary')).toContainText('Scheme specification *');

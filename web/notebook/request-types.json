@@ -3,6 +3,28 @@
   "version": 1,
   "actions": [
     {
+      "id": "general_proposal",
+      "label": "Proposal",
+      "description": "Propose a change in a note, without choosing a fixed category.",
+      "requirements": [
+        "Explain the proposed change, why it would be useful, and the supporting evidence in the note.",
+        "State important uncertainties or unfinished work. Submit the exact saved revision you want reviewed."
+      ],
+      "review_requirements": [
+        "Assess the proposal's reasoning, evidence, feasibility and limitations within the scope of the requested change."
+      ],
+      "outcome": "Records a recommendation and private feedback for the author. Implementation remains a separate step.",
+      "limitations": [
+        "Submission does not publish the note, apply the change or award points.",
+        "Use scheme review for a proposed scheme and its specification. An implementation pull request is optional at submission."
+      ],
+      "api": {
+        "method": "POST",
+        "path": "/api/notebook/research-requests",
+        "purpose": "general_proposal"
+      }
+    },
+    {
       "id": "visualization_nomination",
       "label": "Content or visualization change",
       "description": "Propose adding or updating a scheme entry, assumption sheet, graph or curated view.",

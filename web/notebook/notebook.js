@@ -587,8 +587,7 @@
         const step=el('li');step.append(el('strong','',title),el('span','',description));steps.append(step);
       }
       const scheme=el('p','nb-workflow-branch','Scheme proposals also need human review before implementation and activation.');
-      const feedback=el('p','nb-workflow-return','Changes requested? Read the feedback, edit and resubmit.');
-      details.append(steps,scheme,feedback);
+      details.append(steps,scheme);
       return details;
     }
 
@@ -1313,7 +1312,7 @@
         group.append(badge);
         const proposals = proposal ? requestRecords(proposal) : requests.filter(row => proposalKinds.has(row.kind));
         if (proposals.length && proposals.every(row => row.retracted === true)) group.append(el('span', 'nb-visibility nb-retracted', 'Retracted'));
-      }
+      } else if (['proposal','scheme-proposal'].includes(noteType(revision.content))) group.append(el('span', 'nb-visibility nb-proposal-draft', 'Proposal draft'));
       if (requests.some(record => record.kind === 'source_check' && record.status === 'submitted' && !record.retracted && !retiredRequest(record))) group.append(el('span', 'nb-visibility nb-request-label', 'Source check requested'));
       return group;
     }
@@ -1998,6 +1997,10 @@
           noteActions.append(button('Retry screening', () => publicationDialog(note, revision), 'nb-button'));
         }
         if (ordinaryReader && !showReaderTools && canRequestSchemeReview(note, revision)) noteActions.append(button('Submit for scheme review', () => schemeSubmissionDialog(note, revision), 'nb-button'));
+        if (ordinaryReader && !showReaderTools && noteType(r) === 'proposal' && revision.revision === latestRevision(note).revision &&
+            !requestRecords(revision).some(record => record.kind === noteProposalKind(r) && !record.retracted && !retiredRequest(record))) {
+          noteActions.append(button('Submit proposal', () => researchRequestDialog(note, revision, noteProposalKind(r)), 'nb-button'));
+        }
       }
       if (reviewOnly && canCancelPublication(note, revision)) noteActions.append(button('Cancel publish request', () => cancellationDialog(note, revision), 'nb-button nb-publication-cancel'));
       else if (!reviewOnly && ownsNote(note) && ['submitted', 'approved'].includes(revision.publication_status)) noteActions.append(button('Retract', () => retractionDialog(note, latestRevision(note)), 'nb-button'));
@@ -2014,7 +2017,8 @@
       } else { headingRow.append(heading, noteActions); full.append(headingRow, noteStatus); }
       const reviewHistory = (note.revisions || []).filter(item => item.revision <= revision.revision && item.publication).sort((a,b) => b.revision - a.revision);
       const proposal = proposalRevision(note);
-      const reviewPanel = ordinaryReader && !showReaderTools && (reviewHistory.length || proposal)
+      const canReadReviews = note.can_read_reviews === true || ownsNote(note) || note.can_review || note.can_moderate;
+      const reviewPanel = ordinaryReader && !showReaderTools && canReadReviews && (reviewHistory.length || proposal)
         ? el('section', 'nb-note-reviews nb-reader-panel') : null;
       const articleExtras = [];
       if (reviewPanel) {
@@ -2301,10 +2305,10 @@
       }
       panel.append(content); return panel;
     }
-    const purposeNames = {visualization_nomination:'Content or visualization change',procedure:'Pipeline or process change',scoring_nomination:'Enable challenge scoring for a scheme',map_nomination:'Add to the Scheme map',highlight_nomination:'Highlight a result',source_check:'Check sources'};
+    const purposeNames = {general_proposal:'Proposal',visualization_nomination:'Content or visualization change',procedure:'Pipeline or process change',scoring_nomination:'Enable challenge scoring for a scheme',map_nomination:'Add to the Scheme map',highlight_nomination:'Highlight a result',source_check:'Check sources'};
     const outcomeNames = {recommend:'Recommended for the requested next step',changes_requested:'Further work requested',decline:'Not recommended'};
-    const proposalKinds = new Set(['scheme_admission','visualization_nomination','procedure','scoring_nomination','map_nomination','highlight_nomination']);
-    const requestNames = {scheme_admission:'Scheme proposal',scoring_nomination:'Challenge scoring',visualization_nomination:'Content or visualization change',map_nomination:'Scheme map inclusion',source_check:'Source check',technical_review:'Technical review (retired)',highlight_nomination:'Highlight',procedure:'Pipeline or process change'};
+    const proposalKinds = new Set(['scheme_admission','general_proposal','visualization_nomination','procedure','scoring_nomination','map_nomination','highlight_nomination']);
+    const requestNames = {scheme_admission:'Scheme proposal',general_proposal:'Proposal',scoring_nomination:'Challenge scoring',visualization_nomination:'Content or visualization change',map_nomination:'Scheme map inclusion',source_check:'Source check',technical_review:'Technical review (retired)',highlight_nomination:'Highlight',procedure:'Pipeline or process change'};
     const requestName = kind => requestNames[kind] || 'Review';
     const retiredRequest = record => record.retired === true || (record.purpose || record.kind) === 'technical_review';
     const purposeLabel = record => purposeNames[record.purpose] || requestName(record.purpose);
@@ -2408,24 +2412,28 @@
     }
     function researchRequestDialog(note, revision, initialPurpose = 'source_check', previous = null) {
       const proposal = proposalKinds.has(initialPurpose);
-      const container = openDialog(proposal ? 'Propose a change' : 'Request source check'), present = dialogGuard();
+      const fromNote = proposal && noteType(revision.content) === 'proposal';
+      if (fromNote) return proposalConfirmation(note, revision, initialPurpose);
+      const container = openDialog(fromNote ? 'Submit proposal' : proposal ? 'Propose a change' : 'Request source check'), present = dialogGuard();
       container.append(el('p','nb-hint','Reviewers will assess revision ' + revision.revision + ' of this note. The request is private to you and reviewers.'));
+      if (fromNote) container.append(el('p', '', revision.content.title + ' · ' + purposeNames[initialPurpose]));
       if(previous)container.append(el('p','nb-hint','This starts a new review of your revised note. The earlier decision stays recorded.'));
       const form = el('form','nb-form');
       const purpose = field(proposal ? 'Proposed change' : 'Requested decision','research-purpose',initialPurpose,{options:Object.entries(purposeNames).filter(([value])=>!proposal||proposalKinds.has(value)).map(([value,label])=>({value,label}))});
       const title = field(proposal ? 'Proposal title' : 'Request title','research-title',previous?.title || revision.content.title,{required:true,max:240});
-      const question = field(proposal ? 'What should change, and why?' : 'What should be assessed?','research-question',previous?.question || '',{required:true,rows:5,max:10000,placeholder:'Explain the claim or decision, supporting evidence, objections and known gaps.'});
+      const question = field(proposal ? 'What should change, and why?' : 'What should be assessed?','research-question',fromNote ? 'Please assess the proposal and supporting evidence in this exact note revision.' : previous?.question || '',{required:true,rows:5,max:10000,placeholder:'Explain the claim or decision, supporting evidence, objections and known gaps.'});
       const priorSources=(previous?.sources || []).slice(1).filter(source=>source.note_id!==note.id || source.revision!==revision.revision).map(({note_id,revision,content_sha256})=>({note_id,revision,content_sha256}));
       const supporting = field('Additional exact note references (optional)','research-sources',priorSources.length?JSON.stringify(priorSources,null,2):'',{rows:3,help:'JSON array of {note_id, revision, content_sha256}. Use saved IDs and hashes; never guess them.'});
       const extra = el('details','nb-details'); extra.append(el('summary','','Supporting notes'),supporting.wrap);
       const error = el('p','nb-error'); error.setAttribute('role','alert');
-      const submit = el('button','nb-button nb-primary','Send for review'); submit.type='submit';
+      const submit = el('button','nb-button nb-primary',fromNote ? 'Submit proposal' : 'Send for review'); submit.type='submit';
       const controls=[purpose.input,title.input,question.input,supporting.input]; let pending=null,busy=false,guidanceReady=false;
       const guidance = el('div', 'nb-request-guidance');
       const updateGuidance = () => requestGuidance(guidance, purpose.input.value, present, (ready, action) => { guidanceReady = ready; submit.disabled = !ready || busy; if (action?.question_prompt) question.input.placeholder = action.question_prompt; });
       purpose.input.addEventListener('change', () => { if (!pending && !busy) updateGuidance(); });
       form.append(purpose.wrap,guidance,title.wrap,question.wrap,extra,error,submit); container.append(form); updateGuidance();
-      hasUnsavedDraft = () => Boolean(question.input.value.trim() || supporting.input.value.trim());
+      if (fromNote) for (const wrapper of [purpose.wrap,title.wrap,question.wrap,extra]) wrapper.hidden = true;
+      hasUnsavedDraft = () => fromNote ? Boolean(pending) : Boolean(question.input.value.trim() || supporting.input.value.trim());
       form.addEventListener('submit',async event=>{
         event.preventDefault(); if(busy||!present()||!guidanceReady)return;
         try {
@@ -2434,6 +2442,44 @@
           const result=await api('/api/notebook/research-requests',pending);if(!present())return;closeDialog(true);navigate('#notebook?research_request='+encodeURIComponent(result.request.id));
         } catch(err){if(present()){error.textContent=err.message+(uncertain(err)?' Retry to confirm the same request.':' Your draft is retained.');if(!uncertain(err)){pending=null;controls.forEach(c=>c.disabled=false);}}}
         finally{if(present()){busy=false;submit.disabled=!guidanceReady;}}
+      });
+    }
+    function proposalConfirmation(note, revision, purpose) {
+      const container = openDialog('Submit proposal?', 'publication'), present = dialogGuard();
+      container.append(publicationSelection(revision.content.title, revision.revision),
+        el('p', 'nb-publication-intro', 'Send this revision for review. Feedback is private to you and reviewers.'));
+      const form = el('form', 'nb-form'), error = el('p', 'nb-error'); error.setAttribute('role', 'alert');
+      const submit = el('button', 'nb-button nb-primary', 'Submit proposal'); submit.type = 'submit';
+      const cancel = button('Cancel', () => closeDialog(), 'nb-button');
+      const actions = el('div', 'nb-form-actions'); actions.append(cancel, submit); form.append(error, actions); container.append(form);
+      const source = {note_id:note.id, revision:revision.revision, content_sha256:revision.content_sha256};
+      let pending = null, busy = false;
+      dismissOnBackdrop = () => !busy;
+      hasUnsavedDraft = () => Boolean(pending);
+      discardMessage = 'The proposal may already have reached the server. Close and check its status later?';
+      form.addEventListener('submit', async event => {
+        event.preventDefault(); if (busy || !present()) return;
+        pending ||= {purpose, title:revision.content.title,
+          question:'Please assess the proposal and supporting evidence in this exact note revision.',
+          sources:[source], idempotency_key:crypto.randomUUID()};
+        busy = true; submit.disabled = cancel.disabled = true; error.textContent = '';
+        try {
+          const result = await api('/api/notebook/research-requests', pending);
+          if (!present()) return;
+          const record = result?.request, received = record?.sources?.[0];
+          if (!record?.id || record.purpose !== purpose || Object.keys(source).some(key => received?.[key] !== source[key])) {
+            throw Error('Submission could not be confirmed. Retry the same request.');
+          }
+          pending = null; closeDialog(true); listLoaded = false;
+          if (params.get('note') === note.id) await loadNote(note.id, {quiet:true});
+          else await loadList({quiet:true});
+          notice('Proposal submitted for review.');
+        } catch (err) {
+          if (!present()) return;
+          if (!uncertain(err)) pending = null;
+          error.textContent = err.message + (pending ? ' Retry to confirm the same submission.' : '');
+          submit.textContent = pending ? 'Retry submission' : 'Submit proposal';
+        } finally { if (present()) { busy = false; submit.disabled = cancel.disabled = false; } }
       });
     }
     async function listResearchRequests() {
@@ -2868,7 +2914,7 @@
     }
     function publicationDialog(note, revision) {
       if (!ownsNote(note)) return;
-      const scheme = Boolean(revision.content.extensions?.kem_specification);
+      const scheme = noteType(revision.content) === 'scheme-proposal' && Boolean(revision.content.extensions?.kem_specification);
       const container = openDialog(scheme ? 'Submit proposal' : 'Request publication', 'publication'), present = dialogGuard();
       container.append(publicationSelection(revision.content.title, revision.revision));
       if (scheme) container.append(el('p', 'nb-hint', 'Submitting for publication also sends this exact revision for scheme review.'));
@@ -3015,12 +3061,17 @@
       // Authored editor intent only; permissions and scheme admission remain
       // tied to the server's exact saved revision and review records.
       const chosen = content?.extensions?.note_type;
-      return ['research-note', 'scheme-proposal'].includes(chosen) ? chosen :
+      return ['research-note', 'proposal', 'scheme-proposal'].includes(chosen) ? chosen :
         content?.extensions?.kem_specification ? 'scheme-proposal' : 'research-note';
+    }
+    function noteProposalKind(content) {
+      if (noteType(content) === 'scheme-proposal') return 'scheme_admission';
+      const kind = content?.extensions?.proposal_kind;
+      return proposalKinds.has(kind) && Object.hasOwn(purposeNames, kind) ? kind : 'general_proposal';
     }
     function canRequestSchemeReview(note, revision) {
       return note.can_edit && !revision.scheme_review && revision.revision === latestRevision(note).revision &&
-        Boolean(revision.content.extensions?.kem_specification) && !(note.revisions || []).some(row =>
+        noteType(revision.content) === 'scheme-proposal' && Boolean(revision.content.extensions?.kem_specification) && !(note.revisions || []).some(row =>
           row.scheme_review?.retracted || requestRecords(row).some(value => value.kind === 'scheme_admission' && value.retracted));
     }
     function schemePanel(note, revision) {
@@ -3044,25 +3095,27 @@
     }
     function schemeSubmissionDialog(note, revision) {
       if (['private', 'cancelled'].includes(revision.publication_status)) return publicationDialog(note, revision);
-      const container = openDialog('Submit for scheme review'), present = dialogGuard();
-      container.append(el('p', 'nb-hint', 'Reviewers will receive revision ' + revision.revision + ' of this note and its attached specification, already submitted for publication. This does not activate a challenge.'));
+      const container = openDialog('Submit for scheme review?', 'publication'), present = dialogGuard();
+      container.append(publicationSelection(revision.content.title, revision.revision),
+        el('p', 'nb-publication-intro', 'Send this revision and its specification for scheme review.'));
       const error = el('p', 'nb-error'); error.setAttribute('role', 'alert');
       const payload = {revision:revision.revision, content_sha256:revision.content_sha256, idempotency_key:crypto.randomUUID()};
-      let busy = false, guidanceReady = false;
+      let busy = false, sent = false;
+      dismissOnBackdrop = () => !busy; hasUnsavedDraft = () => sent;
+      discardMessage = 'The proposal may already have reached the server. Close and check its status later?';
+      const cancel = button('Cancel', () => closeDialog(), 'nb-button');
       const submit = button('Submit this revision', async () => {
-        if (busy || !present() || !guidanceReady) return; busy = true; submit.disabled = true; error.textContent = '';
+        if (busy || !present()) return; busy = sent = true; submit.disabled = cancel.disabled = true; error.textContent = '';
         try {
           const result = await api('/api/notebook/notes/' + encodeURIComponent(note.id) + '/proposal-submissions', payload);
           if (!present()) return;
           if (!result.proposal?.source_note || result.proposal.source_note.id !== note.id || result.proposal.source_note.revision !== revision.revision) throw new Error('The submission receipt could not be confirmed.');
-          closeDialog(true); openNote(note.id, revision.revision); notice('This revision was submitted for scheme review.');
+          sent = false; closeDialog(true); listLoaded = false; openNote(note.id, revision.revision); notice('This revision was submitted for scheme review.');
         } catch (err) {
-          if (present()) { error.textContent = err.message; submit.textContent = uncertain(err) ? 'Retry this submission' : 'Try again'; }
-        } finally { if (present()) { busy = false; submit.disabled = !guidanceReady; } }
+          if (present()) { sent = uncertain(err); error.textContent = err.message; submit.textContent = sent ? 'Retry this submission' : 'Try again'; }
+        } finally { if (present()) { busy = false; submit.disabled = cancel.disabled = false; } }
       }, 'nb-button nb-primary');
-      const guidance = el('div', 'nb-request-guidance');
-      container.append(guidance, error, submit);
-      requestGuidance(guidance, 'scheme_admission', present, ready => { guidanceReady = ready; submit.disabled = !ready || busy; });
+      const actions = el('div', 'nb-form-actions'); actions.append(cancel, submit); container.append(error, actions);
     }
     function noteTagPicker(initial, changed) {
       const wrap = el('div', 'nb-field nb-tag-picker'), label = el('label', '', 'Tags');
@@ -3228,14 +3281,18 @@
       const latest = note ? latestRevision(note) : null;
       const r = latest?.content, initialType = proposal ? 'scheme-proposal' : noteType(r);
       const locLinks = editorLocLinks(r);
-      const container = openDialog(note ? 'Revise note' : initialType === 'scheme-proposal' ? 'New proposal note' : 'New private note');
+      const container = openDialog(note ? 'Revise note' : initialType !== 'research-note' ? 'New proposal note' : 'New private note');
       container.append(el('p', 'nb-hint', 'Saved to your account as a private revision.'));
       const form = el('form', 'nb-form'), error = el('p', 'nb-error'); error.setAttribute('role', 'alert'); const controls = {};
-      const type = field('Scheme proposal', 'scheme-proposal', '', {type:'checkbox'});
-      type.input.checked = initialType === 'scheme-proposal'; type.wrap.classList.add('nb-proposal-option');
-      const selectedType = () => (proposal || type.input.checked) ? 'scheme-proposal' : 'research-note';
+      const type = field('Proposal', 'proposal', '', {type:'checkbox'});
+      const initialKind = initialType === 'scheme-proposal' ? 'scheme_admission' : 'general_proposal';
+      const subtype = field('Proposes a scheme', 'proposal-scheme', '', {type:'checkbox'});
+      subtype.input.checked = initialKind === 'scheme_admission'; subtype.wrap.classList.add('nb-proposal-option');
+      type.input.checked = initialType !== 'research-note'; type.wrap.classList.add('nb-proposal-option');
+      const selectedKind = () => subtype.input.checked ? 'scheme_admission' : 'general_proposal';
+      const selectedType = () => type.input.checked ? subtype.input.checked ? 'scheme-proposal' : 'proposal' : 'research-note';
       const retainedAttachment = el('p', 'nb-hint', 'The attached scheme specification will be kept with this research note.');
-      if (!proposal) form.append(type.wrap);
+      form.append(type.wrap, subtype.wrap);
       form.append(retainedAttachment);
       const add = (label, name, value, options) => { const f = field(label, name, value, options); controls[name] = f.input; return f.wrap; };
       form.append(add('Title', 'title', r?.title, {required:true,max:240,placeholder:proposal ? 'e.g. A scheme based on structured lattices' : 'e.g. Testing a lattice parameter choice'}));
@@ -3303,39 +3360,41 @@
         closeDialog();
         if (!q('dialog').open) deleteDialog(note);
       }, 'nb-button nb-remove-note') : null;
-      const saveLabel = () => note ? 'Save new revision' : selectedType() === 'scheme-proposal' ? 'Save proposal draft' : 'Save private note';
+      const saveLabel = () => note ? 'Save new revision' : selectedType() !== 'research-note' ? 'Save proposal draft' : 'Save private note';
       const cancel = button('Cancel', () => closeDialog(), 'nb-button'), save = el('button', 'nb-button nb-primary', saveLabel());
       save.type = 'submit'; save.setAttribute('data-guide-action', 'save-note');
       if (remove) actions.append(remove);
       actions.append(cancel, save); form.append(actions); container.append(form);
-      const values = () => Object.fromEntries(Object.entries(controls).map(([k,v]) => [k,v.value])); const original = canonical(values()); hasUnsavedDraft = () => selectedType() !== initialType || attachmentChanged || citations.dirty() || readableSections.dirty() || Boolean(statementEditor?.dirty()) || tagPicker.dirty() || canonical(values()) !== original;
+      const values = () => Object.fromEntries(Object.entries(controls).map(([k,v]) => [k,v.value])); const original = canonical(values()); hasUnsavedDraft = () => selectedType() !== initialType || (type.input.checked && selectedKind() !== initialKind) || attachmentChanged || citations.dirty() || readableSections.dirty() || Boolean(statementEditor?.dirty()) || tagPicker.dirty() || canonical(values()) !== original;
       const present = dialogGuard();
       let busy = false, pending = null;
       function lockEditor(locked) {
         Object.values(controls).forEach(control => { control.disabled = locked; });
-        type.input.disabled = file.input.disabled = authorship.input.disabled = locked;
+        type.input.disabled = subtype.input.disabled = file.input.disabled = authorship.input.disabled = locked;
         citations.disable(locked); readableSections.disable(locked); statementEditor?.disable(locked); tagPicker.disable(locked);
       }
       dismissOnBackdrop = () => !busy && !reading && !pending;
-      let currentType = initialType;
+      let currentType = initialType, currentKind = initialKind;
       function renderType() {
         const scheme = selectedType() === 'scheme-proposal';
+        subtype.wrap.hidden = !type.input.checked;
         attachment.hidden = !scheme;
         retainedAttachment.hidden = scheme || !specification;
         controls.title.placeholder = scheme ? 'e.g. A scheme based on structured lattices' : 'e.g. Testing a lattice parameter choice';
-        if (!note) { const title = scheme ? 'New proposal note' : 'New private note'; q('dialog-title').textContent = title; q('dialog').setAttribute('aria-label', title); }
+        if (!note) { const title = type.input.checked ? 'New proposal note' : 'New private note'; q('dialog-title').textContent = title; q('dialog').setAttribute('aria-label', title); }
         save.textContent = pending ? 'Retry the same save' : saveLabel();
       }
-      type.input.addEventListener('change', () => {
-        if (proposal || busy || reading || pending || !present()) { type.input.checked = currentType === 'scheme-proposal'; return; }
-        currentType = selectedType(); renderType();
-      });
+      const changeType = () => {
+        if (busy || reading || pending || !present()) { type.input.checked = currentType !== 'research-note'; subtype.input.checked = currentKind === 'scheme_admission'; return; }
+        currentType = selectedType(); currentKind = selectedKind(); renderType();
+      };
+      type.input.addEventListener('change', changeType); subtype.input.addEventListener('change', changeType);
       renderType();
       file.input.addEventListener('change', async () => {
         if (busy || pending || !present() || selectedType() !== 'scheme-proposal') return;
         const selected = file.input.files?.[0], token = ++fileToken;
         if (!selected) return;
-        reading = true; type.input.disabled = true; save.disabled = true; if (remove) remove.disabled = true; error.textContent = '';
+        reading = true; type.input.disabled = subtype.input.disabled = true; save.disabled = true; if (remove) remove.disabled = true; error.textContent = '';
         try {
           if (selected.size > 48 * 1024) throw new Error('Choose a specification no larger than 48 KiB.');
           const text = await selected.text();
@@ -3351,7 +3410,7 @@
           for (const value of ['scheme-description','KEM','proposal']) tags.add(value); controls.tags.value = JSON.stringify([...tags]); tagPicker.refresh();
           attachmentHint.textContent = specification.name + ' · format checked. Save the note before requesting scheme review.';
         } catch (err) { if (present() && token === fileToken) error.textContent = err.message; }
-        finally { if (present() && token === fileToken) { reading = false; type.input.disabled = busy || Boolean(pending); save.disabled = busy; if (remove) remove.disabled = busy || Boolean(pending); } }
+        finally { if (present() && token === fileToken) { reading = false; type.input.disabled = subtype.input.disabled = busy || Boolean(pending); save.disabled = busy; if (remove) remove.disabled = busy || Boolean(pending); } }
       });
       form.addEventListener('submit', async event => {
         event.preventDefault(); if (busy || reading || !present()) return; busy = true; save.disabled = true; if (remove) remove.disabled = true; error.textContent = '';
@@ -3368,10 +3427,12 @@
             if (!present()) return;
             window.CrucibleStatementWorkflow?.validate(content);
             window.TheoryStore.statementPlacements(content);
-            if (specification || selectedType() === 'scheme-proposal' || selectedType() !== initialType || ['research-note','scheme-proposal'].includes(r?.extensions?.note_type)) {
+            if (specification || selectedType() !== 'research-note' || selectedType() !== initialType || ['research-note','proposal','scheme-proposal'].includes(r?.extensions?.note_type)) {
               const previous = content.extensions;
               const extensions = previous && typeof previous === 'object' && !Array.isArray(previous) ? previous : previous === undefined ? {} : {previous_metadata:previous};
               content.extensions = {...extensions, note_type:selectedType(), ...(specification ? {kem_specification:specification} : {})};
+              if (type.input.checked) content.extensions.proposal_kind = selectedKind();
+              else delete content.extensions.proposal_kind;
               if (!content.references && specification?.references) content.references = specification.references;
             }
             pending = {content, idempotency_key:crypto.randomUUID(), ...(note ? {expected_revision:latest.revision, content_sha256:latest.content_sha256} : {})};
