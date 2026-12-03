@@ -37,6 +37,12 @@
   function reward(value) {
     return el('span', 'bty-points', Number.isSafeInteger(value) && value >= 0 ? value.toLocaleString('en-US') + ' points' : 'Reward not set');
   }
+  function unavailableBoost(task, cls = 'nb-button') {
+    // On an active bounty, only ownership and a previous boost remove this capability.
+    const reason = task.boosted_by_you ? 'You have already boosted this bounty' : 'You may not boost your own bounty';
+    const control = el('button', cls + ' bty-boost-unavailable', reason);
+    control.type = 'button'; control.disabled = true; return control;
+  }
   function statusBadge(status, extra = '') {
     const badge = el('span', 'nb-row-state bty-status' + (extra ? ' ' + extra : ''), statuses[status] || status);
     badge.dataset.bountyStatus = status;
@@ -206,7 +212,7 @@
             boost.dataset.boostTask = item.id;
             boost.dataset.bountyFocus = 'boost:' + item.id;
             boost.setAttribute('aria-label', 'Boost bounty: ' + item.title); rewards.append(boost);
-          }
+          } else if (item.status === 'open' && item.capabilities.boost === false) rewards.append(unavailableBoost(item, 'nb-button bty-card-boost'));
           footer.append(reward(item.reward_points), rewards);
           openTask.append(cardHeading, tags, el('span', 'bty-question-summary', item.summary));
           card.append(footer, openTask);
@@ -792,6 +798,7 @@
         if (task.capabilities.edit && task.status !== 'changes_requested') actions.append(button('Continue draft', () => change({compose: true}, 'bounty-title')));
         if (task.capabilities.request_admission) actions.append(actionButton('Submit for review', 'admission', () => { void beginAction('admission'); }));
         if (task.capabilities.boost) actions.append(actionButton('Boost this bounty', 'boost', () => { void beginAction('boost'); }, 'nb-button nb-primary'));
+        else if (task.status === 'open' && task.capabilities.boost === false) actions.append(unavailableBoost(task));
         if (task.capabilities.submit) {
           const submit = button('Submit a solution', () => change({detail: 'contribute'}, 'contribution-note'), 'nb-link');
           submit.setAttribute('data-bounty-submit',''); actions.append(submit);

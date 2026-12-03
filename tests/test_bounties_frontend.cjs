@@ -126,17 +126,22 @@ process.once('beforeExit', () => {if (!complete && !process.exitCode) {console.e
       assert.match(f.host.textContent, /Monthly bounty allowance10 of 10 remaining/);
     } finally {f.close();}
   });
-  await test('open cards keep navigation separate from a permission-gated boost confirmation', async () => {
+  await test('open cards explain unavailable boosts and keep spending separate from navigation', async () => {
     const f = fixture({responder: url => url.pathname === '/api/bounties' ? {
-      bounties: [task(), task(second, {capabilities: {boost: false}})],
-      pagination: {offset: 0, limit: 6, has_more: false}, policy} : undefined});
+      bounties: [task(), task(second, {capabilities: {boost: false}, boosted_by_you: false}), task(note, {capabilities: {boost: false}, boosted_by_you: true})],
+      pagination: {offset: 0, limit: 6, has_more: false}, policy}
+      : [second, note].some(identifier => url.pathname === '/api/bounties/' + identifier) ? {bounty: task(url.pathname.split('/').at(-1), {capabilities: {boost: false}, boosted_by_you: url.pathname.endsWith(note)}), policy} : undefined});
     try {
       await f.show('');
       const card = f.host.querySelector('[data-bounty="' + id + '"]');
       assert.equal(card.tagName, 'ARTICLE');
       assert.ok(card.querySelector('.bty-card-open'));
       assert.equal(card.querySelector('.bty-card-open').querySelector('button'), null);
-      assert.equal(f.host.querySelectorAll('.bty-card-boost').length, 1);
+      assert.equal(f.host.querySelectorAll('.bty-card-boost').length, 3);
+      for (const reason of ['You may not boost your own bounty', 'You have already boosted this bounty']) {
+        const unavailable = button(f.host, reason); assert.ok(unavailable); assert.equal(unavailable.disabled, true);
+        unavailable.click(); assert.equal(f.host.querySelector('dialog').open, false);
+      }
       assert.equal(button(card, 'Boost').getAttribute('aria-label'), 'Boost bounty: Reproduce a bounded result');
       click(card, 'Boost'); await flush();
       assert.equal(f.model.route(), '#bounties'); assert.equal(f.routes.length, 0);
@@ -152,6 +157,12 @@ process.once('beforeExit', () => {if (!complete && !process.exitCode) {console.e
         await f.show('status=' + status);
         assert.equal(f.host.querySelector('.bty-card-boost'), null);
       }
+      for (const [identifier, reason] of [[second, 'You may not boost your own bounty'], [note, 'You have already boosted this bounty']]) {
+        await f.show('bounty=' + identifier);
+        assert.equal(button(f.host.querySelector('.bty-reader'), reason).disabled, true);
+        assert.equal(f.host.querySelector('.bty-reader [data-boost-task]'), null);
+      }
+      assert.equal(f.requests.filter(r => r.body).length, 0);
     } finally { f.close(); }
   });
   await test('card boost refreshes the exact task and allowance before any confirmed spend', async () => {
