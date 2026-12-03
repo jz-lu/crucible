@@ -14,6 +14,7 @@ from crucible import beta_access, machine_auth, registry
 from crucible.app import create_app
 from crucible.config import ROOT
 from crucible.security import token_hash
+from scripts.crucible_cli import MAX_AGENT_PIPELINE
 from test_beta_boundary import private_app
 
 
@@ -54,6 +55,9 @@ def assert_document(response, path):
         relative_path, media_type = agent_guidance.RESOURCES[path.removeprefix(PREFIX)]
         expected = ROOT / relative_path
     assert response.content == expected.read_bytes()
+    # The CLI bounds the transferred bytes before parsing JSON. Pretty-printed
+    # source can exceed that budget even when json.dumps(response.json()) fits.
+    assert len(response.content) <= MAX_AGENT_PIPELINE
     assert response.headers["content-type"].startswith(media_type)
     assert response.headers["cache-control"] == "no-store"
     assert response.headers["x-content-type-options"] == "nosniff"

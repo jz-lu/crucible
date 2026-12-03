@@ -78,6 +78,8 @@ def server(tmp_path):
             if path == cli.AGENT_GUIDANCE + "note-format.txt":
                 return self.reply(state.get("guidance", b"Note format fixture.\n"), raw=True)
             if path == cli.AGENT_PIPELINE:
+                if "pipeline_bytes" in state:
+                    return self.reply(state["pipeline_bytes"], state.get("pipeline_status", 200), raw=True)
                 return self.reply(state["pipeline"], state.get("pipeline_status", 200))
             if path == "/api/schemes":
                 return self.reply({"schemes": [{"id": "rsa-kem", "name": "RSA", "version": "3", "profiles": [manifest],
@@ -262,6 +264,19 @@ def test_init_fetches_contract_and_verified_reference_without_executing_or_leaki
     assert "read and follow pipeline.json" in (root / "README.md").read_text()
     assert all(TOKEN not in item.read_text() for item in root.rglob("*") if item.is_file())
     assert config.parent != root
+
+
+def test_shipped_pipeline_raw_bytes_work_for_guide_and_challenge_init(server, capsys):
+    state, _, root = server
+    raw = (Path(cli.__file__).resolve().parents[1] / "web/agent/pipeline.json").read_bytes()
+    # Match FileResponse: do not shrink the shipped file by serializing it in
+    # this HTTP fixture. The real client's transfer limit applies before parsing.
+    state.update(beta_required=True, pipeline_bytes=raw)
+    assert invoke(server, "guide") == 0
+    assert json.loads(capsys.readouterr().out) == json.loads(raw)
+    assert invoke(server, "init", "rsa-kem", "--tier", "1", "--path", root) == 0
+    assert cli.load_json(root / "pipeline.json") == json.loads(raw)
+    assert TOKEN not in capsys.readouterr().out
 
 
 def test_beta_catalogue_and_model_guide_use_connection_without_exposing_it(server, capsys):
