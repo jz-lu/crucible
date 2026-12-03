@@ -308,8 +308,10 @@ Daily resource-check candidate (3 December 2026)
   The public countableclouds/crucible-kems repository checks approved bindings
   daily and measures only new/unattempted inputs. No additional paid worker
   is provisioned. Standard GitHub-hosted runner compute is free for public repos
-  under the current policy; this does not remove the private website repo's CI
-  charges, artifact storage, or database/backup storage for permanent evidence.
+  under the current policy. Both crucible-kems and jz-lu/crucible are public at
+  the 3 December check; private-repository CI allowances matter again if the
+  website repository becomes private. Artifact storage and database/backup
+  storage for permanent evidence still need monitoring.
   Confirmed against https://docs.github.com/en/actions/concepts/billing-and-usage
   on 3 December. A fixed physical reference worker is a separate hosting choice.
 
