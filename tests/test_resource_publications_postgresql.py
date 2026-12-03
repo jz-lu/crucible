@@ -94,8 +94,27 @@ def test_backup_restore_retains_exact_bundle_and_current_projection(publications
     inventory = announce(db, {**IDENTITY, 'run_id': '101'})
     assert inventory['measurements'][0]['publication_id'] == receipt['publication_id']
     assert inventory['measurements'][0]['activation_id'] == inventory['bindings'][0]['activation_id']
+    assert inventory['terminal_attempts'][0]['evidence_id'] == receipt['publication_id']
+    assert inventory['terminal_attempts'][0]['outcome'] == 'complete'
     assert_original_unchanged(fixture)
     command.check(fixture.config)
+
+
+def test_terminal_attempt_inventory_keeps_incomplete_outcomes_on_postgresql(publications):
+    from test_resource_state import event, failure_archive, source
+    fixture, db = publications
+    empty = announce(db)['terminal_attempts'][0]
+    assert empty['evidence_id'] is None and empty['outcome'] is None
+    event(db, phase='failed', reason='measurement_incomplete')
+    failed = rp.ingest(db, failure_archive(), IDENTITY, NOW)
+    receipt = announce(db, source(101))
+    assert receipt['measurements'][0]['publication_id'] is None
+    assert receipt['terminal_attempts'][0]['evidence_id'] == failed['publication_id']
+    assert receipt['terminal_attempts'][0]['outcome'] == 'incomplete'
+    event(db, source(101))  # A later queue cannot erase retained terminal evidence.
+    assert announce(db, source(101))['terminal_attempts'] == receipt['terminal_attempts']
+    assert announce(db, source(102), producer='e'*64)['terminal_attempts'][0]['evidence_id'] is None
+    assert_original_unchanged(fixture)
 
 
 def test_competing_catalogue_snapshots_keep_newest_and_retries_are_stable(publications):

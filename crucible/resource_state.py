@@ -131,6 +131,45 @@ def publisher_cutover(session, identity, prior_snapshot):
     return {"previous_maximum_order": [str(x) for x in maximum], "source": identity}
 
 
+def terminal_attempts(session, bindings):
+    """Small terminal-evidence inventory; never turn a failure into graph data.
+
+    A publication may retain more precise information than its lifecycle event
+    (incomplete versus failed). Prefer it for the same run/attempt. A queued
+    event alone does not establish that measurement finished.
+    """
+    from .resource_publications import ResourcePublication
+    ids = [binding["activation_id"] for binding in bindings]
+    if not ids:
+        return []
+    activation = ResourcePublication.publication["expected"]["activation_id"].as_string()
+    outcome = ResourcePublication.publication["outcome"].as_string()
+    reports = select(activation.label("activation_id"), ResourcePublication.id.label("evidence_id"),
+        outcome.label("outcome"), ResourcePublication.run_id, ResourcePublication.run_attempt,
+        func.row_number().over(partition_by=activation,
+            order_by=(ResourcePublication.run_id.desc(), ResourcePublication.run_attempt.desc())).label("rank")).where(
+        activation.in_(ids), outcome.in_(("complete", "incomplete", "failed", "cancelled", "timed_out"))).subquery()
+    events = select(ResourceEvent.activation_id, ResourceEvent.id.label("evidence_id"),
+        ResourceEvent.kind.label("outcome"), ResourceEvent.run_id, ResourceEvent.run_attempt,
+        func.row_number().over(partition_by=ResourceEvent.activation_id,
+            order_by=(ResourceEvent.run_id.desc(), ResourceEvent.run_attempt.desc())).label("rank")).where(
+        ResourceEvent.activation_id.in_(ids), ResourceEvent.kind.in_(("failed", "cancelled", "timed_out"))).subquery()
+    latest = {}
+    for preference, ranked in enumerate((events, reports)):
+        for item in session.execute(select(ranked).where(ranked.c.rank == 1)).mappings():
+            key = item["activation_id"]
+            priority = (item["run_id"], item["run_attempt"], preference)
+            if key not in latest or priority > latest[key][0]:
+                latest[key] = (priority, item)
+    result = []
+    for binding in bindings:
+        item = latest.get(binding["activation_id"], (None, {}))[1]
+        result.append({"scheme_id": binding["scheme_id"], "version": binding["version"],
+            "activation_id": binding["activation_id"], "evidence_id": item.get("evidence_id"),
+            "outcome": item.get("outcome")})
+    return result
+
+
 def receipt(session, row):
     if row.kind == "desired":
         # Keep the immutable binding receipt unchanged. This separate, current
@@ -157,6 +196,7 @@ def receipt(session, row):
             "publication_id": by_activation.get(binding["activation_id"])} for binding in bindings]
         return {"snapshot_id": row.id, "current": current.id == row.id,
                 "bindings": bindings, "measurements": measurements,
+                "terminal_attempts": terminal_attempts(session, bindings),
                 "publisher_cutover": row.payload.get("publisher_cutover")}
     active = desired(session, row.scheme_id, row.version)
     return {"event_id": row.id, "current": bool(active and active.id == row.activation_id), "phase": row.kind}

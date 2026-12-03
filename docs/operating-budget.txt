@@ -306,10 +306,12 @@ Open confirmations
 ------------------
 Daily resource-check candidate (3 December 2026)
   The public countableclouds/crucible-kems repository checks approved bindings
-  daily and measures only changed/missing evidence. No additional paid worker
+  daily and measures only new/unattempted inputs. No additional paid worker
   is provisioned. Standard GitHub-hosted runner compute is free for public repos
-  under the current policy; this does not remove the private website repo's CI
-  charges, artifact storage, or database/backup storage for permanent evidence.
+  under the current policy. Both crucible-kems and jz-lu/crucible are public at
+  the 3 December check; private-repository CI allowances matter again if the
+  website repository becomes private. Artifact storage and database/backup
+  storage for permanent evidence still need monitoring.
   Confirmed against https://docs.github.com/en/actions/concepts/billing-and-usage
   on 3 December. A fixed physical reference worker is a separate hosting choice.
 
@@ -318,10 +320,12 @@ Daily resource-check candidate (3 December 2026)
   per-job rounding. It predates shared preparation and the public-runner switch;
   it is not a current duration or bill. An unchanged daily check queues no builds
   or measurements and adds only a small desired-state receipt. Changed shared
-  measurement inputs can still require a full catalogue run. Failed/missing
-  bindings retry at most once per scheduled run (120-minute per-binding limit,
-  three measurement runners at once); pause the daily variable to investigate
-  repeated failures. Full evidence is kept; track actual storage and run times.
+  measurement inputs can still require a full catalogue run. Known terminal
+  failures stop automatic attempts for unchanged inputs; a deliberate force or
+  changed activation is needed. Missing terminal evidence remains unattempted.
+  Each binding has a 120-minute limit and at most three measurement runners run
+  at once. Transport retries send the same immutable archive. Full evidence is
+  kept; track actual storage and run times.
 
 Reconcile registry tier, DB allocation, auxiliary VM inventory, billing credits,
 domain renewal invoice, current CI allowance and usage. Confirm the backup/cleanup

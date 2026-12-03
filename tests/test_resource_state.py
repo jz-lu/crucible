@@ -67,16 +67,42 @@ def test_daily_inventory_keeps_original_report_without_loading_curves(system):
         'activation_id': receipt['bindings'][0]['activation_id'],
         'publication_id': first['publication_id']}]
     reads = [q.lower() for q in queries if 'resource_publications' in q.lower()]
-    assert len(reads) == 1
-    assert 'resource_publications.resources' not in reads[0]
-    assert 'resource_publications.bundle' not in reads[0]
-    assert 'row_number()' in reads[0]
+    assert len(reads) == 2
+    assert all('resource_publications.resources' not in q for q in reads)
+    assert all('resource_publications.bundle' not in q for q in reads)
+    assert all('row_number()' in q for q in reads)
     # A later failed refresh does not conceal already complete evidence.
     event(db, source(101), phase='failed', reason='measurement_failed')
     assert announce(db, source(101, 'b'))['measurements'] == receipt['measurements']
     # Neither a changed binding nor rollback can reuse an obsolete activation.
     assert announce(db, source(102), producer='e'*64)['measurements'][0]['publication_id'] is None
     assert announce(db, source(103))['measurements'][0]['publication_id'] is None
+
+
+def test_terminal_inventory_preserves_failures_without_reusing_changed_activations(system):
+    app, _ = system; db = app.state.db
+    empty = announce(db)['terminal_attempts'][0]
+    assert empty['outcome'] is None and empty['evidence_id'] is None
+    event(db)  # Queued alone is not a terminal measurement.
+    assert announce(db)['terminal_attempts'][0] == empty
+    failed_event = event(db, phase='failed', reason='measurement_incomplete')
+    terminal = announce(db)['terminal_attempts'][0]
+    assert terminal['outcome'] == 'failed' and terminal['evidence_id'] == failed_event['event_id']
+    incomplete = rp.ingest(db, failure_archive(), IDENTITY, NOW)
+    terminal = announce(db)['terminal_attempts'][0]
+    assert terminal['outcome'] == 'incomplete' and terminal['evidence_id'] == incomplete['publication_id']
+    assert announce(db)['measurements'][0]['publication_id'] is None
+    # An explicit later attempt gets its own outcome; an older late arrival
+    # cannot replace it, and a changed input or rollback starts a fresh attempt.
+    later = report(db, source(102))
+    event(db, source(101), phase='failed', reason='measurement_failed')
+    assert announce(db, source(102))['terminal_attempts'][0]['evidence_id'] == later['publication_id']
+    event(db, source(103), phase='failed', reason='measurement_failed')
+    receipt = announce(db, source(103))
+    assert receipt['terminal_attempts'][0]['outcome'] == 'failed'
+    assert receipt['measurements'][0]['publication_id'] == later['publication_id']
+    assert announce(db, source(104), producer='e'*64)['terminal_attempts'][0]['evidence_id'] is None
+    assert announce(db, source(105))['terminal_attempts'][0]['evidence_id'] is None
 
 
 def test_new_publisher_preserves_old_repository_evidence(system):

@@ -148,6 +148,19 @@ test('late targets use the shared presentation and the target watch is bounded',
  app.button('Next').click();assert.equal(target.classList.contains('orientation-target'),false);app.controller.cancel();closed(app);
 });
 
+test('a layout callback after scrolling keeps the card still before the scroll event arrives',()=>{
+ const app=harness();app.window.scrollX=app.window.scrollY=0;app.controller.start();
+ const memory=app.layouts.at(-1).placementMemory;memory.position={x:16,y:400};
+ app.window.scrollY=40;app.mutate();
+ assert.equal(app.layouts.at(-1).placementMemory,memory);
+ assert.equal(memory.stationary,true);
+ app.window.dispatch('scroll');assert.equal(memory.stationary,true);
+ app.window.innerWidth-=100;app.window.dispatch('resize');assert.equal(memory.stationary,false);
+ app.button('Next').click();assert.notEqual(app.layouts.at(-1).placementMemory,memory);
+ assert.equal(Boolean(app.layouts.at(-1).placementMemory.stationary),false);
+ app.controller.cancel();closed(app);
+});
+
 test('a shorter capability-based itinerary omits excluded pages',()=>{
  const app=harness({steps:stages.filter(step=>step.route!=='#bounties')});app.controller.start();app.button('Next').click();app.button('Next').click();
  assert.equal(app.document.querySelector('.orientation-progress').textContent,'3 / 3');app.button('Finish').click();
