@@ -8113,9 +8113,21 @@ $('.skip-link').addEventListener('click', event => {
 });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) void synchronizeSession().finally(scheduleBrowseWarmup); });
 window.addEventListener('online', synchronizeSession);
+let preparedHistoryRoute = null;
+window.addEventListener('popstate', () => {
+  if (window.history.state?.crucibleRoute !== window.location.hash) return;
+  // Native scroll restoration follows popstate, before hashchange. Reveal the
+  // cached destination now so its saved position is not clamped by the short
+  // page being left. Keep the browser's per-entry restoration in charge.
+  applyRoute(true);
+  preparedHistoryRoute = window.location.hash;
+});
 window.addEventListener('hashchange', () => {
-  const returning = window.history.state?.crucibleRoute === window.location.hash;
-  markHistoryRoute(); applyRoute(true);
+  const prepared = preparedHistoryRoute === window.location.hash;
+  const returning = prepared || window.history.state?.crucibleRoute === window.location.hash;
+  preparedHistoryRoute = null;
+  markHistoryRoute();
+  if (!prepared) applyRoute(true);
   if (!returning) resetNavigationScroll({destination:window.location.hash});
 });
 document.addEventListener('click', event => {

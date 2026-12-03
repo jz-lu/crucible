@@ -271,8 +271,18 @@ test('a full note reader returns to the same activity page and scroll position',
     await row.locator('.activity-toggle').scrollIntoViewIfNeeded();const before=await page.evaluate(()=>scrollY);
     await row.locator('.activity-toggle').click();await expect(page.locator('#notebook-workspace .nb-full-title')).toBeVisible();
     expect(readCounts.filter(path=>path==='/api/notebook/notes/'+source.id).length).toBeGreaterThan(0);
+    await page.evaluate(()=>window.addEventListener('popstate',()=>{
+      window.activityAtTraversal={visible:!document.querySelector('#activity-workspace').hidden,
+        maximum:Math.max(0,document.documentElement.scrollHeight-innerHeight)};
+    },{once:true}));
     await page.goBack();await expect(page.locator('#activity-workspace')).toBeVisible();
+    const traversal=await page.evaluate(()=>window.activityAtTraversal);
+    expect(traversal.visible,'Activity is rendered before native scroll restoration').toBe(true);
+    expect(traversal.maximum).toBeGreaterThanOrEqual(before);
     await expect(page.locator('#activity-page-select')).toHaveValue('1');
+    await expect.poll(async()=>Math.abs(await page.evaluate(()=>scrollY)-before)).toBeLessThanOrEqual(2);
+    await page.goForward();await expect(page.locator('#notebook-workspace .nb-full-title')).toBeVisible();
+    await page.goBack();await expect(page.locator('#activity-page-select')).toHaveValue('1');
     await expect.poll(async()=>Math.abs(await page.evaluate(()=>scrollY)-before)).toBeLessThanOrEqual(2);
   } finally {
     // Back paints its cached page immediately, before the fresh read completes.

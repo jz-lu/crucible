@@ -21,6 +21,12 @@ const select=(app,kind)=>app.navigate('#activity?kind='+kind);
 const rows=(app,kind)=>app.$(kind==='schemes'?'#history-content':'#activity-'+kind).querySelectorAll('.activity-item');
 const reads=(app,path)=>app.requests.filter(row=>row.url.pathname===path);
 const cache=(app,kind)=>vm.runInContext(`cachedRead(activityPageKey('${kind}',activityFirstPath('${kind}')))`,app.sandbox);
+function historyEntry(app,route,marked=true) {
+ let entry=null;const replace=app.history.replaceState;
+ Object.defineProperty(app.history,'state',{get:()=>entry});
+ app.history.replaceState=(data,title,url)=>{entry=data;if(url!==undefined)replace(data,title,url);};
+ app.history.replaceState(marked?{crucibleRoute:route}:null,'',route);
+}
 let passed=0;async function test(name,run){await run();console.log('PASS '+name);passed++;}
 (async()=>{
  await test('activity selects one compact category without fetching the two hidden lists',async()=>{
@@ -98,6 +104,40 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
   assert.equal(rows(app,'notes')[0],row);assert.equal(row.querySelector('.activity-preview'),null);
   held.resolve(app.envelope({notes:[note('attack',['attack-analysis']),note('scheme',['proposal','scheme-description'])],next_after:null}));await flush();
   assert.equal(rows(app,'notes')[0],row);assert.equal(app.document.activeElement,toggle);
+ });
+ await test('history return paints the cached destination before native scroll restoration and refreshes only once',async()=>{
+  const held=deferred();let slow=false;const route='#activity?kind=notes';
+  const app=await boot({hash:route,hook:url=>slow&&url.pathname==='/api/notebook/notes'?held.promise:undefined});
+  const row=rows(app,'notes')[0];await app.navigate('#about');slow=true;
+  // The small DOM harness has no native history state or layout. Reproduce the
+  // browser's ordering explicitly: popstate, scroll restoration, hashchange.
+  let scroll=0;historyEntry(app,route);
+  app.window.scrollTo=({top})=>{scroll=top;};
+  const before=reads(app,'/api/notebook/notes').length;
+  app.window.dispatchEvent({type:'popstate'});
+  assert.equal(app.$('#activity-workspace').hidden,false,'destination is visible before the browser restores its scroll');
+  assert.equal(rows(app,'notes')[0],row);
+  scroll=1310;app.window.dispatchEvent({type:'hashchange'});await flush();
+  assert.equal(scroll,1310);assert.equal(reads(app,'/api/notebook/notes').length,before+1);
+  held.resolve(app.envelope({notes:[note('attack',['attack-analysis']),note('scheme',['proposal','scheme-description'])],next_after:null}));await flush();
+  assert.equal(rows(app,'notes')[0],row);assert.equal(scroll,1310);
+ });
+ await test('canonicalizing a visited route keeps native restoration and consumes the following hashchange',async()=>{
+  const app=await boot({hash:'#about'});historyEntry(app,'#notebook?view=map');
+  let scroll=0;app.window.scrollTo=({top})=>{scroll=top;};
+  app.window.dispatchEvent({type:'popstate'});
+  assert.equal(app.location.hash,'#challenge?view=map');assert.equal(app.history.state,null);
+  const request=vm.runInContext('workspaceLoadRequest',app.sandbox);
+  scroll=420;app.window.dispatchEvent({type:'hashchange'});
+  assert.equal(scroll,420);assert.equal(vm.runInContext('workspaceLoadRequest',app.sandbox),request);
+  assert.equal(app.history.state.crucibleRoute,'#challenge?view=map');await flush();
+ });
+ await test('an unmarked new entry waits for hashchange and keeps ordinary top-of-page navigation',async()=>{
+  const app=await boot({hash:'#about'});historyEntry(app,'#activity?kind=notes',false);
+  let scroll=420;app.window.scrollTo=({top})=>{scroll=top;};
+  app.window.dispatchEvent({type:'popstate'});assert.equal(app.$('#activity-workspace').hidden,true);assert.equal(scroll,420);
+  app.window.dispatchEvent({type:'hashchange'});await flush();
+  assert.equal(app.$('#activity-workspace').hidden,false);assert.equal(scroll,0);assert.equal(reads(app,'/api/notebook/notes').length,1);
  });
  await test('changed rows restore focus after repaint',async()=>{
   let changed=false;const app=await boot({hash:'#activity?kind=notes',hook:(url,options,envelope)=>url.pathname==='/api/notebook/notes'?envelope({notes:[note('same',[],{publication_status:changed?'submitted':'private'})],next_after:null}):undefined});
