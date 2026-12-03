@@ -139,6 +139,15 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
   app.window.dispatchEvent({type:'hashchange'});await flush();
   assert.equal(app.$('#activity-workspace').hidden,false);assert.equal(scroll,0);assert.equal(reads(app,'/api/notebook/notes').length,1);
  });
+ await test('a later unmarked entry cannot inherit a prepared same-hash traversal',async()=>{
+  const route='#activity?kind=notes',app=await boot({hash:route});historyEntry(app,route);
+  app.window.dispatchEvent({type:'popstate'}); // Same fragment: no hashchange follows.
+  app.history.replaceState(null,'','#about');app.sandbox.applyRoute();
+  app.history.replaceState(null,'',route);let scroll=420;app.window.scrollTo=({top})=>{scroll=top;};
+  app.window.dispatchEvent({type:'popstate'});assert.equal(app.$('#activity-workspace').hidden,true);
+  app.window.dispatchEvent({type:'hashchange'});await flush();
+  assert.equal(app.$('#activity-workspace').hidden,false);assert.equal(scroll,0);
+ });
  await test('changed rows restore focus after repaint',async()=>{
   let changed=false;const app=await boot({hash:'#activity?kind=notes',hook:(url,options,envelope)=>url.pathname==='/api/notebook/notes'?envelope({notes:[note('same',[],{publication_status:changed?'submitted':'private'})],next_after:null}):undefined});
   const row=rows(app,'notes')[0];row.querySelector('.activity-toggle').focus();changed=true;

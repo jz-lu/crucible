@@ -8115,6 +8115,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) void
 window.addEventListener('online', synchronizeSession);
 let preparedHistoryRoute = null;
 window.addEventListener('popstate', () => {
+  preparedHistoryRoute = null;
   if (window.history.state?.crucibleRoute !== window.location.hash) return;
   // Native scroll restoration follows popstate, before hashchange. Reveal the
   // cached destination now so its saved position is not clamped by the short
