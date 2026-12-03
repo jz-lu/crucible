@@ -140,24 +140,19 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
     assert.match(route,/#reviews\?section=flagged&note=note-one/);assert.match(route,/note_section=idea/);
     assert.equal(app.q('full').querySelector('[name="reason"]'),null);
   });
-  await test('single-body notes use Human Explanation with an explicit empty Research details view and preserve reviewer disclosures',async()=>{
+  await test('single-body notes use the same article views for authors and reviewers',async()=>{
     for(const sections of [undefined,[]])for(const reviewOnly of [false,true]){
       const content=source();if(sections===undefined)delete content.sections;else content.sections=sections;
       const app=await boot({record:note(content),reviewOnly});
       assert.equal(app.q('full').querySelector('.nb-readable'),null);
-      if(reviewOnly)assert.match(app.q('full').textContent,/No readable explanation has been added\./);
-      else {assert.doesNotMatch(app.q('full').textContent,/No readable explanation has been added\./);assert.ok(app.q('full').querySelector('.nb-reader-views'));}
+      assert.doesNotMatch(app.q('full').textContent,/No readable explanation has been added\./);
+      assert.ok(app.q('full').querySelector('.nb-reader-views'));
       const disclosure=app.q('full').querySelector('.nb-full-text');
-      assert.equal(disclosure.tagName,'DETAILS');assert.equal(disclosure.open,!reviewOnly);assert.equal(disclosure.hidden,!reviewOnly);
-      if(reviewOnly){
-        assert.equal(disclosure.querySelector('summary').textContent,'Full text');
-        assert.match(disclosure.querySelector('.nb-body').textContent,/Complete derivation.*Original technical text.*Exact code/s);
-      }else{
-        assert.match(app.q('full').querySelector('.nb-readable-view').textContent,/Complete derivation.*Original technical text.*Exact code/s);
-        byText(app.q('full'),'Research details').click();assert.equal(disclosure.hidden,false);
-        assert.match(disclosure.textContent,/No separate research details have been added/);
-        byText(app.q('full'),'Human Explanation').click();assert.equal(disclosure.hidden,true);
-      }
+      assert.equal(disclosure.tagName,'DETAILS');assert.equal(disclosure.open,true);assert.equal(disclosure.hidden,true);
+      assert.match(app.q('full').querySelector('.nb-readable-view').textContent,/Complete derivation.*Original technical text.*Exact code/s);
+      byText(app.q('full'),'Research details').click();assert.equal(disclosure.hidden,false);
+      assert.match(disclosure.textContent,/No separate research details have been added/);
+      byText(app.q('full'),'Human Explanation').click();assert.equal(disclosure.hidden,true);
     }
   });
   await test('passage citations select the panel containing the exact source with or without a readable companion',async()=>{
@@ -166,7 +161,7 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
       const app=await boot({record:note(content),reviewOnly,params:query(null,{location:'L3'})});
       const disclosure=app.q('full').querySelector('.nb-full-text');
       assert.equal(app.document.activeElement.getAttribute('data-nb-location'),'L3');
-      if(readable||reviewOnly){
+      if(readable){
         assert.equal(disclosure.open,true);assert.equal(disclosure.hidden,false);
         assert.equal(app.document.activeElement.closest('.nb-full-text'),disclosure);
       }else{

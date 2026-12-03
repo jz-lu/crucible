@@ -189,7 +189,8 @@
       signature = nextSignature; entries.replaceChildren(); pagination.replaceChildren();
       const openBoard = state.status === 'open' && !reviewOnly;
       entries.classList.toggle('bty-grid', openBoard); entries.classList.toggle('bty-management-list', !openBoard);
-      count.textContent = reviewOnly ? 'Awaiting review' : state.status === 'mine' ? 'Your bounties' : state.status === 'past' ? 'Past bounties' : 'Active bounties';
+      count.hidden = reviewOnly;
+      count.textContent = reviewOnly ? '' : state.status === 'mine' ? 'Your bounties' : state.status === 'past' ? 'Past bounties' : 'Active bounties';
       if (!result.bounties.length) entries.append(el('p', 'bty-no-results', reviewOnly ? 'No bounty reviews are waiting.' : state.status === 'mine' ? state.phase === 'all' ? 'Your saved drafts, submitted proposals and contributions will appear here.' : 'No bounties match this status.' : state.status === 'past' ? 'No completed bounties yet.' : 'No active bounties yet.'));
       for (const item of result.bounties) {
         const openTask = button('', () => change({id: item.id, detail: 'brief'}, 'reader-title'), openBoard ? 'bty-card-open' : 'bty-management-row');

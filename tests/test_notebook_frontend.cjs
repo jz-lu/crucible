@@ -65,6 +65,34 @@ function fill(app,title='New mathematical claim'){for(const [key,value]of Object
 const byText=(root,label)=>root.querySelectorAll('button').find(n=>n.textContent===label);
 let passed=0;async function test(name,fn){await fn();console.log('PASS '+name);passed++;}
 (async()=>{
+ await test('note cards distinguish returned screening and proposal feedback from private drafts',async()=>{
+  const returned=note({...revision(1,'Returned by screening','changes_requested')});
+  const draft=note({id:'draft',...revision(1,'Unsubmitted draft')});
+  const proposal=proposalNote('Returned scheme proposal',{id:'proposal',publication_status:'approved',revisions:[revision(1,'Returned scheme proposal','approved')],
+   proposal_revision:{revision:1,content_sha256:'a'.repeat(64),requests:[{...proposalRecord('scheme','scheme_admission'),status:'changes_requested'}]}});
+  const retracted=proposalNote('Retracted proposal',{id:'retracted',proposal_revision:{revision:1,content_sha256:'a'.repeat(64),requests:[{...proposalRecord(),status:'changes_requested',retracted:true}]}});
+  const records=[returned,draft,proposal,retracted];
+  const app=await boot({respond:url=>url.startsWith('/api/notebook/notes?')?summaryPage(url,records):undefined});
+  for(const [id,label]of[['note-one','Changes requested'],['draft','Private'],['proposal','Changes requested'],['retracted','Private']]){
+   assert.equal(app.q('list').querySelector('[data-note-id="'+id+'"]').querySelector('.nb-row-state').textContent,label);
+  }
+ });
+ await test('publication feedback has its own Reviews tab with an attention marker and exact source history',async()=>{
+  const returned={...revision(1,'A returned note','changes_requested'),publication:{reason:'First detailed finding.\n\nSecond detailed finding.',decision_source:'automated'}};
+  returned.content.references=[{title:'A cited source',url:'https://example.com/research'}];
+  const saved=note({...returned,revisions:[returned]});
+  const app=await boot({respond:url=>url.startsWith('/api/notebook/notes/note-one')?{note:saved}:undefined});
+  await app.show('note-one');
+  const full=app.q('full'),reviews=full.querySelector('.nb-note-reviews'),button=byText(full,'Reviews');
+  assert.ok(button);assert.ok(button.querySelector('.nb-review-alert'));assert.equal(reviews.hidden,true);
+  assert.equal(full.querySelector('.nb-author-feedback'),null);
+  button.click();assert.equal(reviews.hidden,false);assert.equal(full.querySelector('.nb-readable-view').hidden,true);
+  assert.equal(full.querySelector('.nb-full-text').hidden,true);assert.equal(full.querySelector('.nb-citations').hidden,true);
+  assert.match(reviews.textContent,/Changes requested.*Automatic screening.*First detailed finding.*Second detailed finding/s);
+  assert.ok(byText(reviews,'Revise note'));
+  byText(full,'Human Explanation').click();assert.equal(reviews.hidden,true);assert.equal(full.querySelector('.nb-citations').hidden,false);
+  assert.equal(saved.revisions[0].publication.reason,returned.publication.reason);
+ });
  const exactLoc = (alias='P.3',noteId='source-note') => '/#notebook?loc='+alias+'&note='+noteId+'&revision=2&sha256='+'a'.repeat(64)+'&passage=p1-b-1-3';
  await test('editing shortens guarded links and saves the exact original pins without resolving again',async()=>{
   const link=exactLoc(),body='See [premise]('+link+').\n\n`[example]('+link+')`\n\n```md\n[example]('+link+')\n```';

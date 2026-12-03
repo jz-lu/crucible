@@ -1,5 +1,48 @@
 const {test, expect, signIn, navigationAction} = require('./helpers.cjs');
 
+for (const width of [1440, 390]) {
+  test(`Returned note feedback uses the Reviews tab at ${width}px`, async ({page}, testInfo) => {
+    await page.setViewportSize({width, height:1000});
+    await signIn(page, 'alice');
+    const saved = await page.evaluate(async width => {
+      const note = (await api('/api/notebook/notes', {idempotency_key:crypto.randomUUID(),
+        content:{title:'Synthetic returned-note review ' + width, claim:'', conditions:'',
+          body:'A readable research note whose publication feedback has its own tab.', tags:['fixture']}})).note;
+      await api('/api/notebook/notes/' + note.id + '/publication-requests', {
+        revision:note.revision, content_sha256:note.content_sha256, idempotency_key:crypto.randomUUID()});
+      await api('/api/auth/logout', {}); return note;
+    }, width);
+    await signIn(page, 'queuereviewer');
+    await page.evaluate(async saved => {
+      await api('/api/notebook/notes/' + saved.id + '/publication-reviews', {
+        revision:saved.revision, content_sha256:saved.content_sha256, idempotency_key:crypto.randomUUID(),
+        decision:'changes_requested', reason:'Clarify which examples are intentionally public.\n\nInclude the attribution and permission context for the quoted material. A longer review should remain readable without crowding the research note.'});
+      await api('/api/auth/logout', {});
+    }, saved);
+    await signIn(page, 'alice');
+    await page.goto('/#notebook?filter=mine&q=' + encodeURIComponent('Synthetic returned-note review ' + width));
+    const row = page.locator('#notebook-workspace .nb-entry').filter({hasText:'Synthetic returned-note review ' + width});
+    await expect(row.locator('.nb-row-state')).toHaveText('Changes requested');
+    await row.locator('.nb-title').click();
+    const reader = page.locator('#notebook-workspace [data-nb="full"]'), reviews = reader.locator('.nb-note-reviews');
+    await expect(reader.locator('.nb-readable-view')).toBeVisible();
+    await expect(reviews).toBeHidden();
+    const tab = reader.getByRole('button', {name:'Reviews',exact:true});
+    await expect(tab.locator('.nb-review-alert')).toBeVisible();
+    await expect(reader.locator('.nb-author-feedback, .nb-record, .nb-related')).toHaveCount(0);
+    await tab.click();
+    await expect(reviews).toBeVisible();
+    await expect(reviews).toContainText('Clarify which examples are intentionally public.');
+    await expect(reviews.getByRole('button',{name:'Revise note',exact:true})).toBeVisible();
+    await expect(reader.locator('.nb-readable-view')).toBeHidden();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.screenshot({path:testInfo.outputPath('returned-note-reviews.png'),fullPage:true});
+    await reader.getByRole('button',{name:'Human Explanation',exact:true}).click();
+    await expect(reviews).toBeHidden();
+    await expect(reader.locator('.nb-readable-view')).toBeVisible();
+  });
+}
+
 for (const [width, actor, reviewReader] of [[1440, 'alice', false], [390, 'queuereviewer', true]]) {
   test(`Author cancels a pending publication and deletes its private content at ${width}px`, async ({page}, testInfo) => {
     await page.setViewportSize({width, height:1000});
@@ -54,7 +97,7 @@ for (const width of [1440, 390]) {
   test(`Reviewer screening findings are collapsed and inert at ${width}px`, async ({page}, testInfo) => {
     await page.setViewportSize({width, height:1000});
     await signIn(page, 'queuereviewer');
-    const saved = await page.evaluate(async () => (await api('/api/notebook/review-queue?summary=true')).notes[0]);
+    const saved = await page.evaluate(async () => (await api('/api/notebook/review-queue?summary=true')).notes.find(note => note.owner?.handle === 'browser_queueauthor'));
     // Only synthetic screening evidence is overlaid on the real authorized
     // fixture read. No worker or model runs; API scoping has separate tests.
     await page.route('**/api/notebook/notes/' + saved.id + '*', async route => {

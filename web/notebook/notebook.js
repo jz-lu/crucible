@@ -1502,11 +1502,14 @@
       if (vote) votes.append(vote);
       aside.append(actions);
       if (ownsNote(note)) {
-        const pending = shown.publication_status === 'submitted', published = shown.publication_status === 'approved';
-        if (!published) {
-          const state = el('span', 'nb-row-state', pending ? 'In review' : 'Private');
-          state.classList.toggle('nb-in-review', pending); actions.append(state);
-        }
+        const returnedProposal = requestRecords(proposal || shown).some(record =>
+          proposalKinds.has(record.kind) && !record.retracted && !retiredRequest(record) && record.status === 'changes_requested');
+        const state = publicationState(note, shown);
+        if (returnedProposal && shown.publication_status !== 'changes_requested') {
+          const feedback = el('span', 'nb-row-state nb-changes-requested', 'Changes requested');
+          feedback.title = 'Your proposal has reviewer feedback to address.';
+          actions.append(feedback);
+        } else if (state) actions.append(state);
       }
       if (listRefreshing) for (const control of actions.querySelectorAll('button')) control.disabled = true;
       row.append(votes, main, aside, identity); item.append(row); return item;
@@ -1641,7 +1644,10 @@
         if (token !== cardAction || !currentPage() || opened !== dialogEpoch) { message.textContent = ''; message.hidden = true; }
       }
     }
-    function tagLabel(value) { return ({'human-written':'Human-written', 'human-ai-hybrid':'Human–AI hybrid', 'ai-written':'AI-written', literature:'Literature', 'scheme-description':'Scheme', comparison:'Comparison', procedure:'Procedure', 'research-lead':'Research lead', 'attack-analysis':'Attack analysis'})[value] || value; }
+    function tagLabel(value) {
+      const labels = {'human-written':'Human-written', 'human-ai-hybrid':'Human–AI hybrid', 'ai-written':'AI-written', literature:'Literature', 'scheme-description':'Scheme', comparison:'Comparison', procedure:'Procedure', 'research-lead':'Research lead', 'attack-analysis':'Attack analysis', 'teaching-dh-kem':'Finite-field Diffie–Hellman'};
+      return labels[value] || currentReleases().find(scheme => scheme.id === value)?.name || value;
+    }
     function renderTags(r, excluded = [], includeKind = true) { const group = el('div', 'nb-tags'); if (includeKind && r.kind && r.kind !== 'research-note') group.append(el('span', 'nb-kind', r.kind)); r.tags.filter(t => t !== 'literature' && !excluded.includes(t)).forEach(t => group.append(el('span', 'nb-tag' + (['scheme-description','research-lead','attack-analysis','comparison','procedure'].includes(t) ? ' nb-purpose-' + t : ''), tagLabel(t)))); return group; }
     function section(title, text) { const s = el('section', 'nb-section'); s.append(el('h3', '', title), math('p', '', text)); return s; }
     function bodyContent(text, onCite, plain = false, offset = 0) {
@@ -1830,7 +1836,7 @@
       const fields = {note:note.id, revision:String(revision.revision), sha256:revision.content_sha256, note_section:id};
       return reviewOnly ? reviewUrl(reviewSection, fields) : '#notebook?' + new URLSearchParams(fields);
     }
-    function readableContent(note, revision) {
+    function readableContent(note, revision, legacyNavigation = false) {
       const sections = revision.content.sections;
       if (!Array.isArray(sections) || !sections.length) return null;
       const out = el('div', 'nb-readable'), nav = el('nav', 'nb-note-contents');
@@ -1843,7 +1849,7 @@
           event.preventDefault(); navigate(route);
         }); nav.append(link);
       }
-      if (reviewOnly || reviewMode) out.append(nav);
+      if (legacyNavigation && (reviewOnly || reviewMode)) out.append(nav);
       const focusedArgument = revision.content.arguments?.find(argument => argument.id === params.get('argument'));
       for (const item of sections) {
         // The selected argument already presents this exact reasoning section.
@@ -1909,7 +1915,8 @@
       for (const {passage,target} of items) {
         const item = el('li'), link = math('a', '', passage.heading);
         const anchor = passage.start_line === 0 ? {note_section:passage.section_id} : {passage:passage.id};
-        link.href = '#notebook?' + new URLSearchParams({note:note.id,revision:String(revision.revision),sha256:revision.content_sha256,...anchor});
+        const fields = {note:note.id,revision:String(revision.revision),sha256:revision.content_sha256,...anchor};
+        link.href = reviewOnly ? reviewUrl(reviewSection, fields) : '#notebook?' + new URLSearchParams(fields);
         item.style.marginLeft = Math.min(3, Math.max(0, depth(target) - base)) * 14 + 'px';
         link.addEventListener('click', event => {
           if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button > 0) return;
@@ -1922,6 +1929,14 @@
     function statementContext() { return {params,api,navigate,openDialog,closeDialog,dialogGuard,field,current:pageGuard(),enabled:statementWorkflowAvailable,reviewOnly,
       composeRelated:reviewOnly ? null : reference => editNote(null, false, reference),
       protectDraft:(dirty,message) => { hasUnsavedDraft = dirty; discardMessage = message; }}; }
+    function reviewAlert() {
+      const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      icon.setAttribute('class', 'nb-review-alert'); icon.setAttribute('viewBox', '0 0 24 24');
+      icon.setAttribute('aria-hidden', 'true'); icon.setAttribute('focusable', 'false');
+      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      path.setAttribute('d', 'M12 3 2 21h20L12 3ZM12 9v5m0 3h.01'); icon.append(path);
+      return icon;
+    }
     function renderFull(note, requested, requestsPending = false) {
       activeReaderView = null;
       const full = q('full'); full.replaceChildren(backToNotes(note));
@@ -1997,11 +2012,32 @@
         const labels = readerLabels(note, revision);
         headingRow.append(identityRow, toolbar, labels); full.append(headingRow);
       } else { headingRow.append(heading, noteActions); full.append(headingRow, noteStatus); }
-      const authorFeedback = ordinaryReader && ownsNote(note) && revision.publication_status === 'changes_requested' && revision.publication?.reason;
-      if (authorFeedback) {
-        const feedback = section('Publication feedback',revision.publication.reason); feedback.classList.add('nb-author-feedback');
-        feedback.append(el('p','nb-hint','This revision remains private. Address the feedback, save a new revision, and submit it again.'),button('Revise note',()=>editNote(note),'nb-button nb-primary'));
-        full.append(feedback);
+      const reviewHistory = (note.revisions || []).filter(item => item.revision <= revision.revision && item.publication).sort((a,b) => b.revision - a.revision);
+      const proposal = proposalRevision(note);
+      const reviewPanel = ordinaryReader && !showReaderTools && (reviewHistory.length || proposal)
+        ? el('section', 'nb-note-reviews nb-reader-panel') : null;
+      const articleExtras = [];
+      if (reviewPanel) {
+        reviewPanel.id = 'nb-reviews-view'; reviewPanel.setAttribute('aria-label', 'Reviews'); reviewPanel.hidden = true;
+        reviewPanel.append(el('h2', '', 'Review history'));
+        for (const reviewed of reviewHistory) {
+          const publication = reviewed.publication, entry = el('article', 'nb-review-entry-history');
+          const label = {approved:'Published',changes_requested:'Changes requested',submitted:'Awaiting screening',cancelled:'Request cancelled',withdrawn:'Access withdrawn'}[reviewed.publication_status] || 'Publication review';
+          entry.append(el('h3', '', label));
+          const by = publication.decision_source === 'automated' ? 'Automatic screening' : publication.reviewer?.handle ? 'Reviewed by ' + publication.reviewer.handle : 'Publication screening';
+          entry.append(el('p', 'nb-hint', by));
+          if (publication.reason) entry.append(math('p', 'nb-review-feedback', publication.reason));
+          if (ownsNote(note) && reviewed.publication_status === 'submitted' && publication.screening?.revision === reviewed.revision &&
+              publication.screening.content_sha256 === reviewed.content_sha256 && publication.screening.message) entry.append(el('p', 'nb-screening-status', publication.screening.message));
+          if (reviewed.revision !== revision.revision) {
+            const link = el('a', 'nb-link', 'Read reviewed version'); link.href = url(note.id, reviewed.revision) + '&sha256=' + encodeURIComponent(reviewed.content_sha256); entry.append(link);
+          }
+          if (publication.test_only_self_review) entry.append(el('p', 'nb-hint', 'Development-only self-review.'));
+          reviewPanel.append(entry);
+        }
+        if (ownsNote(note) && revision.revision === latestRevision(note).revision && reviewHistory[0]?.publication_status === 'changes_requested') {
+          reviewPanel.append(button('Revise note', () => editNote(note), 'nb-button nb-primary'));
+        }
       }
       if (ordinaryReader && ownsNote(note)) {
         const submitted = requestRecords(revision).some(row => proposalKinds.has(row.kind)) ? revision : proposalRevision(note);
@@ -2032,7 +2068,7 @@
             }
             links.append(row);
           }
-          if(links.children.length)full.append(links);
+          if(links.children.length)(reviewPanel || full).append(links);
         }
       }
       if (reviewOnly && revision.publication_status === 'submitted' && note.can_review === false && accountId !== null && String(note.owner?.id) === accountId) {
@@ -2054,7 +2090,7 @@
       if (!articleLayout) full.append(renderTags(r));
       if (r.extensions?.illustrative === true && r.extensions?.statement_trial) full.append(el('p','nb-trial-marker','Illustrative trial · not a claim about a deployed KEM'));
       const structured = window.CrucibleStatementWorkflow?.renderNote(note, revision, statementContext(), {selectedOnly:articleLayout && !showReaderTools});
-      const readable = readableContent(note, revision);
+      const readable = readableContent(note, revision, showReaderTools);
       const fullText = el('details', 'nb-details nb-full-text'); fullText.append(el('summary', '', 'Full text'), body);
       if (!articleLayout) {
         full.append(reviewOnly ? section('Summary', r.claim) : el('p', 'nb-reader-summary', r.claim), section('Conditions', r.conditions));
@@ -2087,20 +2123,36 @@
           const modes = el('div', 'nb-reader-views'); modes.setAttribute('role', 'group'); modes.setAttribute('aria-label', 'Note view');
           const readableButton = button('Human Explanation', () => selectMode('readable'), 'nb-link nb-reader-view');
           const fullButton = button('Research details', () => selectMode('full'), 'nb-link nb-reader-view');
+          const reviewsButton = reviewPanel ? button('Reviews', () => selectMode('reviews'), 'nb-link nb-reader-view') : null;
+          if (reviewsButton) {
+            reviewsButton.setAttribute('aria-controls', reviewPanel.id);
+            const needsAttention = reviewHistory[0]?.publication_status === 'changes_requested' || requestRecords(proposal || revision).some(record =>
+              proposalKinds.has(record.kind) && !record.retracted && record.status === 'changes_requested');
+            if (needsAttention) {
+              reviewsButton.title = 'Review feedback needs attention';
+              const hint = el('span', '', 'Review feedback needs attention.'); hint.hidden = true; hint.id = 'nb-review-attention-hint';
+              reviewsButton.setAttribute('aria-describedby', hint.id); reviewsButton.append(reviewAlert()); modes.append(hint);
+            }
+          }
           readableButton.setAttribute('aria-controls', readablePanel.id); fullButton.setAttribute('aria-controls', fullText.id);
           const key = JSON.stringify([accountId, currentSession, params.toString(), note.id, revision.revision, revision.content_sha256]);
           const current = pageGuard(), credential = currentSession;
           function selectMode(mode) {
             if (!current() || session() !== credential || !readablePanel.isConnected || !fullText.isConnected) return;
-            readerPresentation = {key, mode:mode === 'full' ? 'full' : 'readable'};
+            readerPresentation = {key, mode:mode === 'reviews' && reviewPanel ? 'reviews' : mode === 'full' ? 'full' : 'readable'};
             readablePanel.hidden = readerPresentation.mode !== 'readable'; fullText.hidden = readerPresentation.mode !== 'full';
+            if (reviewPanel) reviewPanel.hidden = readerPresentation.mode !== 'reviews';
+            articleExtras.forEach(node => { node.hidden = readerPresentation.mode === 'reviews'; });
             fullText.open = true;
             readableButton.setAttribute('aria-pressed', String(!readablePanel.hidden)); fullButton.setAttribute('aria-pressed', String(!fullText.hidden));
+            reviewsButton?.setAttribute('aria-pressed', String(!reviewPanel.hidden));
           }
           modes.append(readableButton, fullButton);
+          if (reviewsButton) modes.append(reviewsButton);
           const navigation = el('div', 'nb-reader-navigation'); navigation.append(modes);
           if (outline) { readablePanel.prepend(outline); readablePanel.classList.add('nb-with-contents'); }
           full.append(navigation, readablePanel, fullText);
+          if (reviewPanel) full.append(reviewPanel);
           activeReaderView = {select:selectMode};
           selectMode(readerPresentation?.key === key ? readerPresentation.mode : location && readable ? 'full' : 'readable');
         }
@@ -2123,7 +2175,7 @@
       if (references.length) sources.append(list);
       else if (showReaderTools) sources.append(el('p', 'nb-hint', 'No citations recorded for this revision.'));
       if (showReaderTools) sources.append(button('Cite this note', () => citeNote(note, revision)));
-      if (references.length || showReaderTools) full.append(sources);
+      if (references.length || showReaderTools) { sources.hidden = readerPresentation?.mode === 'reviews'; articleExtras.push(sources); full.append(sources); }
       if (showReaderTools) full.append(relatedNotes(note, revision));
       const archiveReason = revision.archive_reason || (note.source_kind === 'curated-research' ? note.archive_reason : null);
       if (archiveReason) full.append(el('p', 'nb-notice', 'Archived from the featured collection: ' + archiveReason + ' This exact revision remains available for citations.'));
@@ -2193,8 +2245,8 @@
         if (ordinaryReader && !revision.moderation) {
           // Routine publication history is audit information, not note content.
           // Keep only feedback the author needs to act on in the ordinary reader.
-          if (revision.publication_status === 'changes_requested' && revision.publication.reason && !authorFeedback) full.append(section('Publication feedback', revision.publication.reason));
-          else if (revision.publication_status === 'submitted' && ownsNote(note) && screening?.message) full.append(el('p', 'nb-screening-status', screening.message));
+          if (!reviewPanel && revision.publication_status === 'changes_requested' && revision.publication.reason) full.append(section('Publication feedback', revision.publication.reason));
+          else if (!reviewPanel && revision.publication_status === 'submitted' && ownsNote(note) && screening?.message) full.append(el('p', 'nb-screening-status', screening.message));
           if (showReaderTools) details?.append(publication);
         } else full.append(publication);
       }

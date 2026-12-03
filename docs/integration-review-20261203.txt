@@ -116,3 +116,36 @@ Fresh measurements require a deliberately requalified, newly named worker epoch;
 old profiles and archived observations must not be rewritten. Public-source/history
 and third-party clearance remains a separate unfinished task. Neither gate is
 waived by the local code merge, portable tests or report regeneration.
+
+3 December — note feedback and preview continuity
+
+The 8038 preview was still serving the older notebook UI. Its four notebook
+assets now mirror the integrated preview without restarting either server or
+changing either local database. The mirror records exact file hashes locally
+so subsequent updates can detect unexpected collaborator edits.
+
+Notes returned by publication screening or active proposal review show Changes
+requested on their list cards. Ordinary note readers put publication feedback
+and proposal-review links in a Reviews tab with a warning icon when attention
+is needed; the highlighted author-feedback block is removed. This tab preserves
+authorized review history and keeps reviewer-only screening findings out of
+ordinary readers. Bounty reviews omit the redundant Awaiting review subheading.
+
+Current scheme names replace technical identifiers in note tags, including
+Finite-field Diffie–Hellman, and the legacy contribution target uses the registry
+name. Immutable scheme IDs, note revisions, source hashes and existing links
+are unchanged. Internal teaching-dh-kem remains a compatibility identifier.
+
+The previous UI CI exposed an article-contents link leaving the review route and
+several expectations for the removed review layout. Exact review links retain
+their reviewer route; regression coverage now follows the ordinary article views.
+New desktop/mobile Chromium cases create a real disposable publication request,
+return it from another reviewer account and check its card and Reviews tab.
+Local browser interaction remains paused; hosted CI supplies visual checks.
+
+For this feedback batch, all six affected frontend suites passed, as did 47
+research/review backend checks under the explicit portable fixture. The two
+section/statement suites passed again after removing duplicate review contents.
+Authenticated HTTP reads verified all four final notebook assets on both 8038
+and 8040. The reviewed runtime contract passed without changing baseline pins.
+Exact-final Chromium CI remains a separate remote check; no deployment occurred.

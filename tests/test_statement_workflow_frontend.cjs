@@ -283,13 +283,16 @@ let passed=0;async function test(name,fn){await fn();passed++;console.log('PASS 
     assert.equal(app.q('full').querySelectorAll('[data-note-statement="failure-bound"]').length,1);
     assert.equal(app.q('full').querySelector('.nb-statement-index'),null);
   });
-  await test('the review reader retains its existing statement disclosure and section navigation',async()=>{
+  await test('the review reader uses the ordinary article layout and keeps exact statements reachable',async()=>{
     const value=content();value.sections=[{id:'reasoning',title:'A readable explanation',body:'Exact authored reasoning.'}];
     const app=await boot({record:note(value),reviewOnly:true,params:query({section:'flagged'})}),full=app.q('full');
     assert.equal(full.querySelector('.nb-reader-outline'),null);assert.equal(full.querySelector('.nb-reader-contents'),null);
-    assert.equal(full.querySelector('.nb-statements-list').open,false);assert.equal(full.querySelectorAll('.nb-statement-index').length,1);
-    assert.equal(full.querySelector('.nb-statement-index').closest('.nb-structured-research')!==null,true);
-    assert.ok(full.querySelector('.nb-note-contents'));assert.equal(full.querySelector('.nb-reader-views'),null);
+    assert.equal(full.querySelector('.nb-statements-list'),null);assert.equal(full.querySelector('.nb-statement-index'),null);
+    assert.ok(full.querySelector('.nb-reader-header'));assert.ok(full.querySelector('.nb-reader-views'));
+    assert.match(full.querySelector('.nb-readable-view').textContent,/Exact authored reasoning/);
+    await app.show(query({section:'flagged',statement:'failure-bound'}));
+    assert.equal(app.document.activeElement.dataset.noteStatement,'failure-bound');
+    assert.equal(full.querySelectorAll('[data-note-statement="failure-bound"]').length,1);
   });
   await test('exact statement anchors focus the canonical block and carry revision/hash to server',async()=>{
     const app=await boot({params:query({statement:'failure-bound'})});assert.equal(app.document.activeElement.dataset.noteStatement,'failure-bound');
