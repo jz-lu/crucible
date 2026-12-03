@@ -2037,7 +2037,8 @@
       const reviewHistory = (note.revisions || []).filter(item => item.revision <= revision.revision && item.publication).sort((a,b) => b.revision - a.revision);
       const proposal = proposalRevision(note);
       const canReadReviews = note.can_read_reviews === true || ownsNote(note) || note.can_review || note.can_moderate;
-      const reviewPanel = ordinaryReader && !showReaderTools && canReadReviews && (reviewHistory.length || proposal)
+      const proposalNote = noteType(r) !== 'research-note' || Boolean(proposal);
+      const reviewPanel = ordinaryReader && !showReaderTools && proposalNote && canReadReviews && (reviewHistory.length || proposal)
         ? el('section', 'nb-note-reviews nb-reader-panel') : null;
       const articleExtras = [];
       if (reviewPanel) {

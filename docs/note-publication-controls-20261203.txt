@@ -20,5 +20,13 @@ actions are retained; no history or publication state is rewritten.
 Validation: 82 portable backend checks including archive/deletion, account scope,
 filters/index overflow, cancellation/retraction and one-query/no-body bounds;
 37 bulk frontend checks including late sessions, exact retries and archived-only
-selection; 250 notebook frontend checks. Browser/source contract results are
-recorded in the PR. No schema, production-data or model-service changes.
+selection; 253 notebook frontend checks and 10 desktop/mobile publication browser
+cases. The source contract passes. No schema, production-data or model-service
+changes.
+
+Ordinary notes no longer offer a Reviews reading tab just because publication
+screening left a history entry. Actionable feedback remains in the ordinary
+reader, with its existing Edit action. Marked proposals and notes with recorded
+proposal submissions retain their permission-checked review workspace; changing
+an authored label cannot erase a durable proposal's review context. Exact source
+history and reviewer permissions are unchanged.

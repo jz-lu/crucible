@@ -1,13 +1,13 @@
 const {test, expect, signIn, navigationAction} = require('./helpers.cjs');
 
 for (const width of [1440, 390]) {
-  test(`Returned note feedback uses the Reviews tab at ${width}px`, async ({page}, testInfo) => {
+  test(`Returned ordinary note keeps feedback without a Reviews tab at ${width}px`, async ({page}, testInfo) => {
     await page.setViewportSize({width, height:1000});
     await signIn(page, 'alice');
     const saved = await page.evaluate(async width => {
       const note = (await api('/api/notebook/notes', {idempotency_key:crypto.randomUUID(),
         content:{title:'Synthetic returned-note review ' + width, claim:'', conditions:'',
-          body:'A readable research note whose publication feedback has its own tab.', tags:['fixture']}})).note;
+          body:'A readable research note with actionable publication feedback.', tags:['fixture']}})).note;
       await api('/api/notebook/notes/' + note.id + '/publication-requests', {
         revision:note.revision, content_sha256:note.content_sha256, idempotency_key:crypto.randomUUID()});
       await api('/api/auth/logout', {}); return note;
@@ -24,22 +24,16 @@ for (const width of [1440, 390]) {
     const row = page.locator('#notebook-workspace .nb-entry').filter({hasText:'Synthetic returned-note review ' + width});
     await expect(row.locator('.nb-row-state')).toHaveText('Changes requested');
     await row.locator('.nb-title').click();
-    const reader = page.locator('#notebook-workspace [data-nb="full"]'), reviews = reader.locator('.nb-note-reviews');
+    const reader = page.locator('#notebook-workspace [data-nb="full"]');
     await expect(reader.locator('.nb-readable-view')).toBeVisible();
-    await expect(reviews).toBeHidden();
-    const tab = reader.getByRole('button', {name:'Reviews',exact:true});
-    await expect(tab.locator('.nb-review-alert')).toBeVisible();
+    await expect(reader.getByRole('button', {name:'Reviews',exact:true})).toHaveCount(0);
+    await expect(reader.locator('.nb-note-reviews')).toHaveCount(0);
     await expect(reader.locator('.nb-author-feedback, .nb-record, .nb-related')).toHaveCount(0);
-    await tab.click();
-    await expect(reviews).toBeVisible();
-    await expect(reviews).toContainText('Clarify which examples are intentionally public.');
-    await expect(reviews.getByRole('button',{name:'Revise note',exact:true})).toBeVisible();
-    await expect(reader.locator('.nb-readable-view')).toBeHidden();
+    await expect(reader.getByRole('heading',{name:'Publication feedback',exact:true})).toBeVisible();
+    await expect(reader).toContainText('Clarify which examples are intentionally public.');
+    await expect(reader.getByRole('button',{name:'Edit',exact:true})).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    await page.screenshot({path:testInfo.outputPath('returned-note-reviews.png'),fullPage:true});
-    await reader.getByRole('button',{name:'Human Explanation',exact:true}).click();
-    await expect(reviews).toBeHidden();
-    await expect(reader.locator('.nb-readable-view')).toBeVisible();
+    await page.screenshot({path:testInfo.outputPath('returned-note-feedback.png'),fullPage:true});
   });
 }
 
