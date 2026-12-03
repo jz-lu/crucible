@@ -1010,7 +1010,7 @@
     "scripts/solve_rsa_frontier.py": "9b1869b795c955cfd4ebd9239cd87dffc8442efc178320c02dfc2a358fddf8ed",
     "scripts/verify_tii254_key.py": "09d2230fd5c44a33935ef4d4d2e6698df35f53074b84f7e3817d76346baaa98f",
     "web/agent/pipeline.json": "922b35cf2a68cde3080f4cbe3a003bc87edb1d266a6240f062c0dbebc276d385",
-    "web/app.js": "64cb57e3bbb12066fb49afbd3d2925d05da9fb97d06f31aa078f07eef9b61059",
+    "web/app.js": "3f66b482dd8a3c569e6877739f6c747ad1fcaa47e277d292c5e5b8eb09bfcf72",
     "web/bootstrap.js": "e5e79cc573c33bc453fe6a61caee33b8c900a1658deddb4c6f3e27a16b8b2669",
     "web/index.html": "d7117a0d93612a960ed9f7fc1019e1829ecf06376480f20a8195434029509a3c",
     "web/map/app.js": "103964481ab148181cf9f3c9d652280e6870e0241912883b2aae2867d0201f80",
