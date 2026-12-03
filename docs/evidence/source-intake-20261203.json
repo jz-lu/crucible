@@ -1,0 +1,82 @@
+{
+  "format": "crucible-source-intake-checkpoint-v1",
+  "date": "2026-12-03",
+  "source_feature_commit": "1b14cd0",
+  "merged_main": "60d8514",
+  "validation": {
+    "merged_portable_python": {
+      "passed": 514,
+      "warnings": 1,
+      "scope": "Disposable SQLite, portable cryptographic registry, local HTTP fixtures; source/proposal/bounty/privacy and release-contract suites."
+    },
+    "frontend_dom": {
+      "submission_details": 12,
+      "bounties": 48,
+      "home": 46
+    },
+    "postgresql": {
+      "new_tests_collected": 3,
+      "executed_locally": false,
+      "gate": ".github/workflows/tests.yml PostgreSQL job"
+    },
+    "browser_visual_review": false,
+    "hosted_writes": false
+  },
+  "capacity": {
+    "format": "crucible-source-capacity-check-v1",
+    "scope": "One isolated local SQLite TestClient process; synthetic repetitive text; not hosted latency, PostgreSQL throughput, concurrent traffic or worst-case compression.",
+    "source_bytes": 26214400,
+    "encoded_download_bytes": 27009026,
+    "upload_seconds": 0.2809,
+    "download_seconds": 0.0772,
+    "process_peak_rss_bytes": 397869056,
+    "rss_platform": "darwin",
+    "per_worker_upload_concurrency": 2,
+    "account_allowance_bytes": 268435456
+  },
+  "public_github_smoke": {
+    "repository": "https://github.com/python/cpython",
+    "commit": "e82a65ade532d4204e9c507e462dbcce8815fb93",
+    "files": [
+      "LICENSE",
+      "README.rst"
+    ],
+    "snapshot_sha256": "b8b7c8c0303bf9731172132f647dc43c6a9958a21b019d66999381019c7d10e2",
+    "uploaded": false,
+    "code_executed": false
+  },
+  "runtime_files": [
+    {
+      "path": "crucible/method_sources.py",
+      "sha256": "a1b650c27f3d64466676accafb92ac04559f4b93374165fcfefd2df8c186e09b"
+    },
+    {
+      "path": "crucible/app.py",
+      "sha256": "4b967e893da9237de3657067599b0ee00304ccdabe077a9c6cc285fed5de9664"
+    },
+    {
+      "path": "crucible/machine_auth.py",
+      "sha256": "dbb84d2d4d2452735adc75a7c73a922b4fe1141989b8ddd19c8018c8140bda58"
+    },
+    {
+      "path": "crucible/access_policy.py",
+      "sha256": "ae95d2b1e948ae726de310a1bf06b62a249252c57e0c07528022c28b559cf35c"
+    },
+    {
+      "path": "scripts/crucible_cli.py",
+      "sha256": "8e02ef42aa94c023e46a7f62d1d550e7f7249b8ba1fede267fe4eca1da290a26"
+    },
+    {
+      "path": "web/app.js",
+      "sha256": "8e380e524ef85e1ad99656073ae42067a0c5b7acdee406c992308673dd38c1fe"
+    }
+  ],
+  "limits": {
+    "source_snapshot_bytes": 26214400,
+    "file_bytes": 5242880,
+    "wire_bytes": 33554432,
+    "account_bytes": 268435456,
+    "file_count": 100,
+    "concurrent_source_uploads_per_process": 2
+  }
+}

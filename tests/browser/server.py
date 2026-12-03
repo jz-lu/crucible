@@ -30,7 +30,7 @@ ORIGIN = "http://127.0.0.1:8029"
 PASSWORD = "Synthetic browser fixture password"
 
 
-def main(*, presentation_preview=False, port=8029):
+def main(*, presentation_preview=False, port=8029, review_queue_fixtures=False):
     # Keep the current portable release and its declared record-comparison
     # sources together. Record pages must be able to resolve v2/v3 receipts.
     # Native pin checks are not bypassed or altered in application code.
@@ -82,6 +82,8 @@ def main(*, presentation_preview=False, port=8029):
                 if actor == "revoked":
                     session.add(LoginSession(token_hash=token_hash("synthetic-revoked-browser-cookie"),
                                              user_id=user.id, expires_at=now + 3600))
+                    continue
+                if actor == "queueauthor" and not review_queue_fixtures:
                     continue
                 content = {"title": actor.title() + " browser-only private note",
                            "claim": "Synthetic browser fixture, not research.",
@@ -159,7 +161,10 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--presentation-preview", action="store_true")
     parser.add_argument("--port", type=int, default=8029)
+    parser.add_argument("--review-queue-fixtures", action="store_true",
+                        help="Seed synthetic publication requests for automated pagination checks.")
     args = parser.parse_args()
     if not 1024 <= args.port <= 65535:
         parser.error("Choose an unprivileged loopback port.")
-    main(presentation_preview=args.presentation_preview, port=args.port)
+    main(presentation_preview=args.presentation_preview, port=args.port,
+         review_queue_fixtures=args.review_queue_fixtures)

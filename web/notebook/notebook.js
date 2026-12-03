@@ -961,7 +961,7 @@
           curatedNotes = curatedNotes.map(record => reconcileVotes({...record, ...references.metadata?.[record.id]}, votesAtStart));
           curatedMetadataEpoch = metadataEpoch; return curatedNotes;
         }
-        const workspace = window.TheoryStore.validateSnapshot(snapshot);
+        const workspace = window.TheoryStore.validateCuratedSnapshot(snapshot);
         const records = await Promise.all(workspace.notes.map(async source => {
           const revisions = await Promise.all(source.revisions.map(async original => {
             const content = Object.fromEntries(['title','claim','conditions','body','tags','kind','references','artifacts','extensions','sections','statements','arguments'].filter(key => original[key] !== undefined).map(key => [key, original[key]]));
@@ -1976,7 +1976,9 @@
       const ordinaryReader = !reviewOnly && !reviewMode;
       // Auxiliary workflows are retained for review and future placement, but
       // are not part of the ordinary reading page. No URL or stored toggle.
-      const showReaderTools = !ordinaryReader || readerTools === true;
+      // Reviewers get the same article as other readers, with their decision
+      // controls below it. Auxiliary research tools are an explicit legacy opt-in.
+      const showReaderTools = readerTools === true;
       const headingRow = el('div', ordinaryReader ? 'nb-reader-header' : 'nb-reader-heading');
       const noteActions = el('div', 'nb-note-actions');
       const noteIdentity = ordinaryReader ? el('div', 'nb-reader-identity') : noteActions;
@@ -2128,7 +2130,7 @@
       else if (showReaderTools) sources.append(el('p', 'nb-hint', 'No citations recorded for this revision.'));
       if (showReaderTools) sources.append(button('Cite this note', () => citeNote(note, revision)));
       if (references.length || showReaderTools) full.append(sources);
-      if (showReaderTools || params.get('connections') === '1') full.append(relatedNotes(note, revision));
+      if (showReaderTools) full.append(relatedNotes(note, revision));
       const archiveReason = revision.archive_reason || (note.source_kind === 'curated-research' ? note.archive_reason : null);
       if (archiveReason) full.append(el('p', 'nb-notice', 'Archived from the featured collection: ' + archiveReason + ' This exact revision remains available for citations.'));
       const provenance = r.extensions?.research_note;

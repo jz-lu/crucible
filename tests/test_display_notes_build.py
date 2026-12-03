@@ -87,7 +87,7 @@ def test_current_generated_sources_are_fresh_and_existing_map_bindings_survive()
             assert claim["precise_statement"] in revision["body"]
             assert claim["scope"] in revision["body"]
         assert binding["timing_report_sha256"] == builder.digest(snapshot["timing_report"])
-    assert len((json.dumps(generated, ensure_ascii=False, indent=2) + "\n").encode()) < notebook.MAX_WORKSPACE_BYTES
+    assert len((json.dumps(generated, ensure_ascii=False, indent=2) + "\n").encode()) < notebook.MAX_CURATED_BYTES
 
 
 def test_check_mode_does_not_write(monkeypatch):

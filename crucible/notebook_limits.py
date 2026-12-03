@@ -2,6 +2,8 @@
 
 ACCOUNT_BYTES = 256 * 1024 * 1024
 WORKSPACE_BYTES = 2 * 1024 * 1024
+# Trusted release-owned history, never participant JSON imports or uploads.
+CURATED_BYTES = 16 * 1024 * 1024
 # PostgreSQL's revision representation, not a practical history quota.
 REVISION_MAX = 2_147_483_647
 DETAIL_REVISIONS = 4

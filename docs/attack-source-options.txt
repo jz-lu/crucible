@@ -1,0 +1,80 @@
+ATTACK SOURCE OPTIONS — LOCAL IMPLEMENTATION, 3 DECEMBER 2026
+
+Participant workflow
+
+Keep beta attack evidence in Crucible. An implementation PR or public solver
+repository is not required. Two input paths now use the same immutable storage:
+
+1. Local files: the existing submit command retains explicitly selected files
+   beneath attack/ plus method.md, including a supplied replay recipe.
+2. Public GitHub code: source-github prepares a local snapshot of explicitly
+   selected regular UTF-8 files. It resolves a branch/tag once, then reads exact
+   commit/tree/blob IDs and checks each blob hash. submit --source-bundle retains
+   those bytes in Crucible along with the repository URL, commit and per-file pins.
+
+Example (placeholder repository; run from the challenge workspace):
+
+  python /path/to/crucible_cli.py source-github https://github.com/OWNER/REPO \
+    --ref main --file attack/solve.py --file attack/reproduce.json \
+    --file requirements.txt --output selected-source.json
+  python /path/to/crucible_cli.py submit --path . --source-bundle selected-source.json
+
+Include every dependency file named by a replay recipe. Keep licenses/notices with
+selected code. Inspect the prepared files before submitting. No GitHub login,
+repository write access, clone, hook, submodule, LFS download or code execution is
+performed by source-github. It is a local preparation command, not a publication.
+No Crucible credential is sent to GitHub. Lookup is bounded to 120 seconds,
+150 requests and 40 MiB; public GitHub rate limits may require a later retry or
+local-file upload. There is no automatic retry or hidden full-repository copy.
+
+Durability and assurance
+
+The selected source is retained, not just linked. Downloads and reproduction do
+not need GitHub to remain available. Repository metadata is participant-supplied;
+the service checks file/blob consistency but does not independently attest the
+repository's history or ownership. The CLI checks the public API while preparing
+the snapshot. Cryptographic SHA-256 fingerprints bind the complete retained bytes
+and metadata. A Git blob ID alone is not a scientific or execution attestation.
+The result detail offers a retained ZIP and a separate link to the exact commit.
+
+v1 file bundles keep their existing hashes. Repository snapshots use v2. Both use
+the existing source tables, access rules, attachment-before-answer order and
+idempotent source retries. Only a consistent verified recovery makes its method
+visible under the existing beta policy. Incorrect results remain restricted.
+Original challenge inputs are available for reproduction after the round closes.
+The server verifies a key, never whether code ran or compute claims are truthful.
+
+Bounds
+
+- 100 UTF-8 files, 5 MiB per file, 25 MiB source bytes per snapshot.
+- 32 MiB encoded JSON request/download, accounting for escaping overhead.
+- 256 MiB distinct source snapshots per account, separate from notebook storage.
+  CLI source-usage reports current usage and the remaining allowance.
+  Reusing the exact snapshot under multiple methods charges it once. Other accounts
+  have independent quotas. Global exact-bundle deduplication avoids duplicate rows.
+  Changed commit metadata produces a different immutable snapshot; this is not
+  file-level deduplication. Existing over-quota accounts retain read access.
+- Two source uploads per application worker at once; excess requests get a bounded
+  retry response without buffering their bodies. Ordinary browsing is unaffected.
+- Frozen local retry files and download bounds have been updated together. A lost
+  response reuses retained local intent; edits or removed upstream files cannot
+  silently change an already submitted snapshot.
+
+Large binary datasets/precomputation tables are outside this text-source path.
+A separate private object store is a future option if measured usage justifies it.
+Do not reuse the recovery bucket or expose beta code to avoid a storage limit.
+PostgreSQL currently retains bundles; this is not an unlimited artifact service.
+
+Release status
+
+Local implementation, not a live configuration change. No schema migration is
+needed. New v2 clients need the matching application; older clients continue to
+read v1 records but reject v2 cleanly. Run normal release gates and PostgreSQL
+concurrency checks before deployment. No source intake executes participant code.
+The earlier 2 December draft's no-copy statement was inconsistent with the user's
+confirmed choice and is superseded by this retained-selected-files design.
+
+GitHub API contracts used:
+https://docs.github.com/en/rest/commits/commits#get-a-commit
+https://docs.github.com/en/rest/git/trees#get-a-tree
+https://docs.github.com/en/rest/git/blobs#get-a-blob

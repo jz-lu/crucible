@@ -304,7 +304,7 @@ def generate_guide(workspace, bindings, *, now=None):
     snapshot = guide_snapshot()
     revision = append_revision(workspace, "proposal-advice", note_content(snapshot, [], guide=True), now=now)
     bindings["proposal_guide"] = binding("proposal-advice", revision, snapshot)
-    notebook._workspace(workspace)
+    notebook.validate_curated_workspace(workspace)
     return workspace, bindings
 
 
@@ -330,6 +330,8 @@ def build(*, check=False, guide_only=False):
         map_root / "catalogue.js": "// Generated projection.\nwindow.CRUCIBLE_LANDSCAPE = " + compact(projection) + ";\n",
         ROOT / "crucible/data/display_note_bindings.json": pretty(bindings),
     }
+    if len(outputs[map_root / "notes.json"].encode()) > notebook.MAX_CURATED_BYTES:
+        raise ValueError("Curated history exceeds the release-owned reader budget.")
     snapshots = ([] if guide_only else [source_snapshot(registry.ADAPTERS[sid, version]) for sid, version in registry.CURRENT.items()]) + [guide_snapshot()]
     for snapshot in snapshots:
         path = ROOT / "crucible/data/display_evidence" / (digest(snapshot) + ".json")

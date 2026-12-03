@@ -311,11 +311,11 @@ def test_merged_curated_proposals_remain_exact_and_private_across_old_revisions(
 def test_curated_cache_is_validated_refreshed_and_never_caches_account_requests(system, curated, monkeypatch):
     _, owner, _, reader, _ = system
     path, value = curated
-    calls, original = [], notebook._workspace
+    calls, original = [], notebook.validate_curated_workspace
     def validate(document):
         calls.append(True)
         return original(document)
-    monkeypatch.setattr(notebook, '_workspace', validate)
+    monkeypatch.setattr(notebook, 'validate_curated_workspace', validate)
     for actor in (owner, reader, owner):
         assert len(page(actor, include_curated='true', scope='literature')['notes']) == 7
     assert len(calls) == 1

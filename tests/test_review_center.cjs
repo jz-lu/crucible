@@ -43,7 +43,9 @@ async function test(name, run) {await run(); passed++; console.log('PASS '+name)
     app.sandbox.setSession(app.envelope({user:reviewer,csrf_token:'same',capabilities:{review_protocol_proposals:false}}));
     assert.equal(app.$('#profile-review-link').hidden,true);
     app.sandbox.setSession(app.envelope({user:participant,csrf_token:'next',capabilities:{review_protocol_proposals:true}}));
-    assert.equal(app.$('#profile-review-link').hidden,true);
+    assert.equal(app.location.hash,'#person/participant');
+    assert.equal(app.$('#profile-review-link').hidden,false);
+    await app.navigate('#person/reviewer'); assert.equal(app.$('#profile-review-link').hidden,true);
   });
   await test('Flagged requests are the default page, with a separate review-only notebook controller', async () => {
     const app = await boot();

@@ -275,7 +275,10 @@
     const plottedPoints = securityAxis ? points.slice().sort((a, b) => (a.x ?? Infinity) - (b.x ?? Infinity) || a.stage - b.stage) : points;
     const recovery = recoveryFor?.(points.map(p => ({tier: p.stage, profileId: p.id, label: p.label}))) || {points: [], tier: null, label: '', meaning: ''};
     const axisLabel = securityAxis?.label || (named ? 'Parameter set (see values)' : 'Challenge level');
-    const bitsLabel = p => Number.isFinite(p.x) ? p.x.toLocaleString('en-US', {maximumFractionDigits: 1}) + ' ' + (securityAxis?.valueUnit || 'bits') : 'Security estimate unavailable';
+    const attackBoundAxis = securityAxis?.kind === 'attack-bound';
+    const estimateLabel = attackBoundAxis ? 'Attack work bound' : 'Security estimate';
+    const missingEstimate = attackBoundAxis ? 'No numerical attack bound' : 'No numerical security estimate';
+    const bitsLabel = p => Number.isFinite(p.x) ? p.x.toLocaleString('en-US', {maximumFractionDigits: 1}) + ' ' + (securityAxis?.valueUnit || 'bits') : estimateLabel + ' unavailable';
     const description = p => p.label + (securityAxis ? ' · ' + bitsLabel(p) : '') + ' · ' + (p.value === null ? 'No comparable measurement' : p.value.toLocaleString('en-US', {maximumSignificantDigits: 4}) + (timed ? ' µs' : ' bytes'));
     const plotWidth = Math.max(220, Math.round(target.clientWidth || 480)), right = plotWidth - 15;
     const renderKey = JSON.stringify([key(scheme), cardId, choice, cleanPresentation, entry?.revision, Boolean(data), entry?.status === 'error', cache.get(requestKey(scheme))?.revision, points.map(p => [p.id, p.label, p.stage, p.x, p.securityModel]), securityAxis?.metric, axisLabel, named, recovery, plotWidth]);
@@ -310,7 +313,7 @@
     const chartLabel = labels[view] + (rss?.includesLauncher ? ' · includes launcher memory' : '');
     const chart = svg('svg', {viewBox: `0 0 ${plotWidth} 240`, role: 'img', class: 'overview-svg', 'aria-label': `${chartLabel} by ${securityAxis ? axisLabel.toLowerCase() : named ? 'parameter set' : 'level'}`});
     const positions = securityAxis ? ' ' + securityAxis.description + ' Configurations without a numerical estimate are not positioned on this axis.' : !points.length ? ' No challenge levels published.' : named ? ' Distinct named parameter sets are not interpolated.' : xs.length ? ` Challenge levels ${low} to ${high}.` : ' No valid level coordinates published.';
-    const recoveryMeaning = securityAxis ? 'Red markers identify recovered configurations at their estimated security; other configurations do not inherit the recovery.' : recovery.meaning;
+    const recoveryMeaning = securityAxis ? 'Red markers identify recovered configurations at ' + (attackBoundAxis ? 'the plotted attack work bounds' : 'their estimated security') + '; other configurations do not inherit the recovery.' : recovery.meaning;
     chart.append(svg('title', {}, chartLabel), svg('desc', {}, `${measured.length} comparable observations. Missing values are gaps.${positions}${timed ? ' Dots show medians. Sample variation is retained in ' + (cleanPresentation ? 'the measurement report.' : 'Values, method & source.') : ''}${rss?.text ? ' ' + rss.text : ''}${recovery.label ? ' ' + recovery.label + '. ' + recoveryMeaning : ''}`));
     chart.append(svg('text', {x: 48, y: 19, class: 'chart-axis-title'}, unit));
     if (!securityAxis && Number.isFinite(recovery.tier) && x(recovery.tier) > 48) chart.append(svg('rect', {x: 48, y: 43, width: x(recovery.tier) - 48, height: 147, class: 'chart-recovery-area', 'aria-hidden': 'true'}));
@@ -327,10 +330,10 @@
     if (!named && path) chart.append(svg('path', {d: path, class: 'chart-series'}));
     for (const p of measured) {
       const dot = svg('circle', {cx: scaleX(p.x), cy: y(p.value), r: 3, class: 'chart-point' + (measured.length > 20 ? ' chart-idle-muted' : ''), 'data-profile-id': p.id, 'data-tier': p.stage, 'data-value': p.value, 'aria-hidden': 'true', ...(securityAxis ? {'data-security-bits': p.x} : {})});
-      dot.append(svg('title', {}, pointDescription(p, unit, timed) + (securityAxis ? ' Security estimate: ' + bitsLabel(p) + '.' : '') + (rss?.includesLauncher ? ' Includes pre-exec launcher memory.' : ''))); chart.append(dot);
+      dot.append(svg('title', {}, pointDescription(p, unit, timed) + (securityAxis ? ' ' + estimateLabel + ': ' + bitsLabel(p) + '.' : '') + (rss?.includesLauncher ? ' Includes pre-exec launcher memory.' : ''))); chart.append(dot);
     }
     if (!measured.length) {
-      const empty = securityAxis && points.some(p => p.value !== null) ? 'No numerical security estimate' : publication ? complete ? 'No comparable measurements' : 'Incomplete report · not plotted' : data ? 'Resources not calculated' : entry?.status === 'error' ? 'Resources unavailable' : '';
+      const empty = securityAxis && points.some(p => p.value !== null) ? missingEstimate : publication ? complete ? 'No comparable measurements' : 'Incomplete report · not plotted' : data ? 'Resources not calculated' : entry?.status === 'error' ? 'Resources unavailable' : '';
       chart.append(svg('text', {x: plotWidth / 2 + 10, y: 110, 'text-anchor': 'middle', class: 'chart-empty-label'}, empty));
     }
     for (const p of recovery.points) {
@@ -363,8 +366,8 @@
       if (!measured.length) {
         chart.setAttribute('aria-hidden', 'true'); chart.setAttribute('tabindex', '-1');
         const empty = element('div', undefined, 'overview-empty-state');
-        empty.append(element('p', unpositioned ? 'No numerical security estimate' : entry?.status === 'loading' ? 'Loading measurements…' : publication ? complete ? 'No comparable measurements' : 'This report is incomplete' : 'No measurements available in this view', 'overview-empty-title'));
-        empty.append(element('p', unpositioned ? 'Resource values are available, but this security model does not provide coordinates for the graph.' : publication ? 'No compatible values are available for this operation and measurement profile.' : 'A complete report for this release is needed to plot these values.'));
+        empty.append(element('p', unpositioned ? missingEstimate : entry?.status === 'loading' ? 'Loading measurements…' : publication ? complete ? 'No comparable measurements' : 'This report is incomplete' : 'No measurements available in this view', 'overview-empty-title'));
+        empty.append(element('p', unpositioned ? 'Resource values are available, but this ' + (attackBoundAxis ? 'attack' : 'security') + ' model does not provide coordinates for the graph.' : publication ? 'No compatible values are available for this operation and measurement profile.' : 'A complete report for this release is needed to plot these values.'));
         target.append(empty);
       }
       const actions = element('div', undefined, 'resource-evidence-links resource-chart-actions');

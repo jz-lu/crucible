@@ -54,7 +54,7 @@ MEMBER_PATHS = {
     "/api/agent/notes", "/api/agent/notes/{note_id}", "/api/agent/notes/{note_id}/rating",
     "/openapi.json", "/api/schemes", "/api/challenges",
     "/api/challenges/{challenge_id}/download", "/api/challenges/{challenge_id}/submit",
-    "/api/methods", "/api/methods/{method_id}/source", "/api/methods/{method_id}/source/download",
+    "/api/methods", "/api/methods/{method_id}/source", "/api/methods/{method_id}/source/download", "/api/me/source-usage",
     "/api/leaderboard", "/api/submissions/{submission_id}", "/api/me/submissions", "/api/me/points",
     "/api/submissions/{submission_id}/reproduction", "/api/submissions/{submission_id}/reproduction/check",
     "/map/{asset_name}",

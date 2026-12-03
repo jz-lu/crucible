@@ -5916,10 +5916,13 @@ function renderOverviewChart(scheme, cardId) {
     window.CrucibleResources?.render({scheme, cardId, target, profiles: overviewProfiles(scheme), cleanPresentation: state.noteJustificationsAvailable === true,
         profileId, profileLabel, stagePosition, named: namedParameters(scheme), api,
         securityAxis: state.noteJustificationsAvailable === true ? {
-          metric, label: quantumBound ? 'Quantum attack work (log₂ Toffoli gates)' : metric === 'quantum' ? 'Quantum security estimate (bits)' : 'Estimated security (bits)',
-          valueUnit: quantumBound ? 'log₂ Toffoli gates' : 'bits',
+          metric, kind: metric === 'ram' || quantumBound ? 'attack-bound' : 'security-estimate',
+          label: quantumBound ? 'Quantum attack work (log₂ Toffoli gates)' : metric === 'ram' ? 'Classical attack work (log₂ bit operations)' : metric === 'quantum' ? 'Quantum security estimate (bits)' : 'Estimated security (bits)',
+          valueUnit: quantumBound ? 'log₂ Toffoli gates' : metric === 'ram' ? 'log₂ bit operations' : 'bits',
           reference: profile => securityReference(scheme, profile, metric),
-          description: 'Uses the same ' + (metric === 'quantum' ? 'quantum' : 'classical') + ' attack estimates as the security graph. These are model-dependent attack references, not proven security lower bounds.'
+          description: metric === 'ram' || quantumBound
+            ? 'Coordinates show the logarithm of a specified attack’s sufficient work budget for at least 50% shared-key recovery under its premises. Equal work bounds do not establish equal security.'
+            : 'Uses the same ' + (metric === 'quantum' ? 'quantum' : 'classical') + ' attack estimates as the security graph. These are model-dependent attack references, not proven security lower bounds.'
         } : null,
         recoveryFor: points => overviewRecovery(scheme, points, namedParameters(scheme)),
         redraw: () => redrawResourceCharts(scheme)});
@@ -6968,6 +6971,15 @@ function renderRecovery(entry, context) {
         link.href = source.href; link.setAttribute('download', ''); content.append(link);
       }
     } catch { /* Invalid artifact locations are not links. */ }
+  }
+  const repository = entry.method?.source?.repository;
+  if (repository?.retained === true && typeof repository.url === 'string' &&
+      /^https:\/\/github\.com\/[A-Za-z0-9-]{1,39}\/[A-Za-z0-9_.-]{1,100}$/.test(repository.url) &&
+      /^[0-9a-f]{40}$/.test(repository.commit || '') && !['.', '..'].includes(repository.url.split('/').pop())) {
+    const link = node('a', 'View source repository ↗', 'button button-quiet');
+    link.href = repository.url + '/tree/' + repository.commit;
+    link.target = '_blank'; link.rel = 'noopener noreferrer';
+    content.append(link, node('p', 'Selected files are retained with this result. Repository provenance is participant-supplied.', 'panel-footnote'));
   }
 }
 function openRecovery(entry, context, trigger) {
@@ -8129,7 +8141,7 @@ function proposalAgentTarget(kind) {
 function proposalAgentPrompt(record) {
   const origin = siteOrigin();
   const base = record ? `\nProposal: ${origin}/#propose?proposal=${encodeURIComponent(record.id)}\nExpected base: revision ${record.revision}, content SHA-256 ${record.content_sha256}. If the fetched revision or hash differs, show me the change before editing.\n` : '\n';
-  return `${record ? 'Help me revise my KEM proposal' : 'Help me prepare a new KEM proposal'} for Crucible.\n\nRead the proposal guide: ${origin}/api/protocol/proposal-guide?note=true\nFollow the current agent workflow: ${origin}/api/agent/pipeline\n${base}Help me prepare the note and specification, keeping unknowns explicit. Show me the draft first. Only submit for publication and review when I ask. Return the note link and review link from the receipt.`;
+  return `${record ? 'Help me revise my KEM proposal' : 'Help me prepare a new KEM proposal'} for Crucible.\n\nRead the proposal guide: ${origin}/api/protocol/proposal-guide?note=true\nFollow the current agent workflow: ${origin}/api/agent/pipeline\n${base}Keep my authored note and its specification together; state unknowns. An implementation PR is optional. Show me the draft first. Only submit for publication and review when I ask. Return the note link and review link from the receipt.`;
 }
 function resetProposalAgentInstructions(kind = null) {
   for (const name of kind ? [kind] : Object.keys(PROPOSAL_AGENT_UI)) {

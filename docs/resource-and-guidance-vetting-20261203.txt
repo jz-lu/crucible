@@ -1,0 +1,104 @@
+RESOURCE AND PROPOSAL GUIDANCE — INTEGRATION CHECKPOINT
+3 December 2026
+
+Scope
+
+Local website branch audit/proposal-experience-20261202 and companion schemes
+branch audit/public-schemes-20261202. No repository visibility change, deployment,
+production data write, provider setting, new service, API spend or reference-machine
+mutation. No new native measurement batch or independent cryptographic proof review.
+The user explicitly authorized independent adversarial resource-pipeline reviews.
+
+Website and agent changes
+
+- Proposal advice revision 12 explains optional implementation PRs, exact existing
+  note submission, review/implementation progress, code conformance and resource
+  handoff. Its short Human Explanation stays separate from the detailed contract.
+  Original curated revisions, note identity, editorial selection, scheme graph
+  bindings and all historical evidence files are preserved. The new evidence file
+  and source changes have exact reviewed release-overlay hashes.
+- The schemes repository holds implementations and measurement tooling. No shared
+  attacks repository is created. A participant can attach files or retain selected
+  files from their own public GitHub repository; source remains under the website's
+  access policy. A URL alone does not replace retained reproduction evidence.
+  This is stated in the challenge agent panel and full guide.
+- Curated release history has a separate 16 MiB reader/packaging bound; participant
+  imports remain 2 MiB with the same per-note and structural validation. The curated
+  corpus is 2,126,281 bytes. This needs no database migration or host setting.
+- Current resource evidence and retained ZIPs now accept challenges:read. Specific
+  GET routes only; no publication, code execution, write or reviewer authority.
+  Anonymous, unrelated-scope and revoked-member requests remain denied.
+- benchmark-policy.txt now locates current native resources and states the model
+  boundaries. legacy-benchmark-policy.txt preserves the old method; attack-model.txt
+  exposes the actual conditional-bound contract. Historical /reference-method and
+  legacy evidence remain unchanged.
+- Resource graph coordinates derived from bit-RAM attack bounds now say classical
+  attack work, not estimated security bits. Toffoli bounds and legacy references
+  retain their distinct units. No plotted value or calculation changed.
+
+Schemes audit and repairs
+
+The defensible public claim is a project-defined reproducible procedure using
+standard instruments, with measurements tied to an exact implementation/machine.
+NIST supports reporting these dimensions; it does not certify this VM or procedure.
+docs/RESOURCE-MODELS.md and docs/MEASUREMENT-PROFILES.md make the distinction explicit.
+
+1. Compiler identity defect: capture followed the operator's PATH while native
+   compilation used a sanitized fixed PATH. A harmless shadow compiler reproduced
+   the mismatch. New profiles bind the actual collector environment and resolver;
+   compiler headers come from the actual cc. Clang selected as cc and Node.js
+   prerequisites are now documented. Valgrind paths are made absolute before cwd
+   changes, matching their recorded identities.
+2. Memory consistency defect: Massif audit accepted copied receipts with missing
+   agreement checks, zero lengths/capacities or mismatched platform metadata after
+   rehashing. It now validates the archived package, parameter table, Linux build/
+   run identity, fixture outcomes, buffers, lengths and agreement, and excludes
+   stack-watermark contamination. All 404 original Massif receipts / 2,424 attempts
+   still pass. Hashes are provenance, not hardware attestation.
+3. Source-checkout audit: the baseline clean archive ran documented inspection
+   commands, portable tests, frozen tests and report-only rebuilding. The current
+   corrected tree also passes its suite and reproduces saved resources, dashboard
+   and manifest byte for byte. Full pinned-dependency rebuild/collection on the
+   reference Linux worker is still a separate qualification exercise.
+4. Licensing: original code and associated documentation now use MIT, with explicit
+   third-party/archived research exceptions in docs/LICENSING.md. This is not a
+   claim that imported sources, all history or participant records are cleared.
+
+Important remaining work
+
+- Requalify the official worker and freeze a NEW named machine epoch before fresh
+  collection with the corrected producer. Do not rewrite existing v1/v2 profiles
+  or relabel historical measurements. The current producer fails clearly on legacy
+  profiles; report-only inspection remains available. Use REFERENCE-WORKER.md.
+- Finish source/history and upstream redistribution clearance, then test the actual
+  public source selection. A clean checkout of the full private archive is useful
+  evidence but is not validation of a yet-unbuilt public subset.
+- Frozen native_v3/report.py's standalone bundle renderer hardcodes the v1 method
+  label. Current dashboards/reference reports use the validated outer projection
+  and are unaffected. Do not edit the frozen source inventory or publish its
+  mislabeled standalone bundle. Repair through a new renderer/version if that
+  legacy export is needed.
+- Run normal release CI, including the previously added PostgreSQL source-quota
+  races and hosted transfer checks, before deployment. No claim of full CI or
+  hosted/browser verification is made by this checkpoint.
+
+Validation
+
+Website: 259 targeted proposal/notebook/history checks, then 73 agent/resource
+authorization checks passed with disposable SQLite and portable adapters.
+The proposal frontend suite passed 42 checks and agent handoffs passed 14. Four
+resource/quantum/reference DOM suites passed. A final 130 release/package checks
+passed. Guide-only generation and frozen research-package checks pass.
+Separate new-memory/native hardware tests are not claimed by these website checks.
+
+Schemes: the corrected tree's 171 tests passed with two Linux-only skips (169
+executed). The earlier clean baseline had 155 executed and two skips, plus 40
+frozen-evaluation tests. Report-only rebuilding matched retained output bytes;
+it is not a fresh measurement. Focused toolchain and memory tests use hermetic
+fixtures, not the reference VM. Local test receipts remain under .local/.
+
+Final clean-checkout check: git archive of schemes commit 9431142 was extracted
+to a temporary source directory, without ignored/local files. Catalogue validation
+and the corrected 171-test suite passed there too (169 executed; two Linux-only
+skips). This establishes reproducibility of the checked portable paths, not full
+Linux/native collection or clearance of a future public source subset.

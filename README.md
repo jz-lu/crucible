@@ -351,11 +351,20 @@ python3 scripts/crucible_cli.py proposal show PROPOSAL_ID --json
 python3 scripts/crucible_cli.py proposal revise PROPOSAL_ID --path my-revision
 ```
 
-Drafting and format checks need no account. Submission needs a browser-approved
+Public-mode drafting and format checks need no account; the private beta requires
+an admitted account for its server resources. Submission needs a browser-approved
 connection with proposal and notebook publication permissions (`login --notebook`). Agent proposal access is
 owner-only, even for reviewer accounts. The note editor has **Attach specification** and template/schema downloads.
 The [agent workflow](docs/agent-workflow.txt) explains feedback, revisions, private
 workspaces and safe retries. Neither path executes supplied code or admits a scheme.
+
+For an already-authored note with an attached specification, use
+`proposal submit-note NOTE_UUID --revision N --sha256 NOTE_SHA256 --screening-policy-id POLICY_ID`.
+It submits the saved explanation intact through the browser's publication-and-review
+route. Keep its retry file after an interrupted response. See the
+[repository contribution workflow](docs/repository-contribution-workflow.txt)
+for the distinction between a research proposal, an implementation PR and a
+numerical submission.
 
 - `GET /api/protocol/spec-schema` — JSON Schema.
 - `GET /api/protocol/spec-template` — annotated, intentionally incomplete template.

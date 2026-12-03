@@ -516,7 +516,7 @@ def test_run_measures_only_local_command_then_submit_uploads_only_selected_sourc
     assert result["compute"]["peak_memory"] == "Not measured"
     assert "Remote compute" in result["compute"]["notes"] and not state["answers"]
     assert invoke(server, "submit", "--path", root) == 0
-    assert [item["path"] for item in state["source"]["files"]] == ["attack/solve.py", "method.md", "attack/reproduce.json"]
+    assert [item["path"] for item in state["source"]["files"]] == ["attack/reproduce.json", "attack/solve.py", "method.md"]
     assert "DO_NOT_UPLOAD" not in json.dumps(state["source"])
     assert state["methods"] == state["uploads"] == len(state["answers"]) == 1
     assert state["answers"][0]["ai_model"] == result["ai_model"]
@@ -652,7 +652,7 @@ def test_source_allowlist_rejects_symlinks_and_oversized_files(server):
     root = ready(server)
     (root / "attack" / "link.py").symlink_to(root / "result.json")
     with pytest.raises(cli.ClientError): cli.source_bundle(root, ["attack/link.py"])
-    (root / "attack" / "huge.py").write_bytes(b"a" * (256 * 1024 + 1))
+    (root / "attack" / "huge.py").write_bytes(b"a" * (cli.MAX_SOURCE_FILE + 1))
     with pytest.raises(cli.ClientError): cli.source_bundle(root, ["attack/huge.py"])
 
 
@@ -703,3 +703,20 @@ def test_solver_failure_and_invalid_output_do_not_write_key_or_submit(server, ca
     (root / "attack" / "solve.py").write_text("print('not a key')\n")
     assert invoke(server, "run", "--path", root, "--", sys.executable, "attack/solve.py") == 1
     assert cli.load_json(root / "result.json")["candidate"] == ""
+
+
+def test_repository_source_retry_uses_frozen_copy_after_local_source_changes(server, capsys):
+    from test_source_snapshots import snapshot
+    root = ready(server)
+    state, _, _ = server
+    assert invoke(server, "run", "--path", root, "--", sys.executable, "attack/solve.py") == 0
+    cli.save_json(root / "selected.json", snapshot())
+    state["fail_answer_once"] = True
+    assert invoke(server, "submit", "--path", root, "--source-bundle", "selected.json") == 1
+    frozen = cli.load_json(root / ".crucible/submission.json")
+    assert frozen["source"] == snapshot()
+    (root / "selected.json").unlink()
+    assert invoke(server, "submit", "--path", root, "--source-bundle", "selected.json") == 0
+    assert state["uploads"] == 1
+    assert state["source"] == snapshot()
+    assert state["answers"][0] == state["answers"][1]

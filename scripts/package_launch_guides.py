@@ -72,7 +72,7 @@ def package(workspace, guides, bindings, *, created_at):
     selection["reviewed_on"] = "2026-11-16"
     selection["purpose"] = "Eight scheme dossiers and four practical launch guides for constructive cryptographic research. Editorial inclusion is not scientific admission."
     preserve_history(workspace, updated)
-    notebook._workspace(updated)
+    notebook.validate_curated_workspace(updated)
     return updated
 
 

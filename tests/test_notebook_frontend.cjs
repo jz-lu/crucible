@@ -1058,7 +1058,11 @@ let passed=0;async function test(name,fn){await fn();console.log('PASS '+name);p
   const queued=note({can_edit:false,can_review:true,owner:{id:2,handle:'bob'},...revision(2,'Candidate','submitted')});const app=await boot({respond:url=>url.startsWith('/api/notebook/notes/note-one')?{note:queued}:undefined});await app.show('note-one',2);byText(app.q('full'),'Review note').click();assert.equal(app.location.hash,'#reviews?section=flagged&note=note-one&revision=2');assert.equal(app.q('dialog').open,false);assert.equal(app.requests.some(row=>row.body),false);
  });
  await test('review-only notebook has no ordinary author tools and records a publication decision inline',async()=>{
-  const queued=note({can_edit:false,can_review:true,owner:{id:2,handle:'bob'},...revision(2,'Candidate','submitted')});const app=await boot({reviewOnly:true,initialParams:new URLSearchParams('section=publication&note=note-one&revision=2'),respond:(url,body)=>body?{note:queued}:url.startsWith('/api/notebook/notes/note-one')?{note:queued}:undefined});assert.equal(app.q('new'),null);assert.equal(app.q('files'),null);assert.equal(app.q('notes-view'),null);assert.equal(app.q('dialog').open,false);assert.equal(byText(app.q('full'),'Edit'),undefined);assert.match(app.q('full').textContent,/Publication decision.*certify its mathematics/);app.root.querySelector('[name="reason"]').value='Unproved claim clearly marked.';app.root.querySelector('.nb-form').dispatchEvent({type:'submit'});await flush();const write=app.requests.find(r=>r.body);assert.equal(write.url,'/api/notebook/notes/note-one/publication-reviews');assert.equal(write.body.decision,'approved');assert.equal(write.body.revision,2);
+  const queued=note({can_edit:false,can_review:true,owner:{id:2,handle:'bob'},...revision(2,'Candidate','submitted')});const app=await boot({reviewOnly:true,initialParams:new URLSearchParams('section=publication&note=note-one&revision=2'),respond:(url,body)=>body?{note:queued}:url.startsWith('/api/notebook/notes/note-one')?{note:queued}:undefined});assert.equal(app.q('new'),null);assert.equal(app.q('files'),null);assert.equal(app.q('notes-view'),null);assert.equal(app.q('dialog').open,false);assert.equal(byText(app.q('full'),'Edit'),undefined);
+  for(const selector of ['.nb-related','.nb-record'])assert.equal(app.q('full').querySelector(selector),null);
+  for(const label of ['Cite this note','Download agent research task'])assert.equal(byText(app.q('full'),label),undefined);
+  assert.equal(app.requests.some(row=>row.url.startsWith('/api/notebook/graph')),false);
+  assert.match(app.q('full').textContent,/Publication decision.*certify its mathematics/);app.root.querySelector('[name="reason"]').value='Unproved claim clearly marked.';app.root.querySelector('.nb-form').dispatchEvent({type:'submit'});await flush();const write=app.requests.find(r=>r.body);assert.equal(write.url,'/api/notebook/notes/note-one/publication-reviews');assert.equal(write.body.decision,'approved');assert.equal(write.body.revision,2);
  });
  await test('own pending publish requests explain missing review permission without exposing decision controls',async()=>{
   for(const [reviewOnly,owner,canReview,status,shown] of [
@@ -1487,9 +1491,9 @@ let passed=0;async function test(name,fn){await fn();console.log('PASS '+name);p
    assert.doesNotMatch(app.root.textContent,/PRIVATE late response/);
   }
  });
- await test('connection deep links explore the chosen revision and reject a mismatched graph root',async()=>{
+ await test('legacy research-tool connection links reject a mismatched graph root',async()=>{
   const hash='a'.repeat(64),saved=note({content_sha256:hash});
-  const app=await boot({respond:url=>url.startsWith('/api/notebook/notes/note-one')?{note:saved}:url.startsWith('/api/notebook/graph?')?{format:'crucible-note-graph-v1',root:{note_id:'note-one',revision:2,content_sha256:hash},direction:new URL(url,'http://test').searchParams.get('direction'),links:[],next_after:null}:undefined});
+  const app=await bootWithReaderTools({respond:url=>url.startsWith('/api/notebook/notes/note-one')?{note:saved}:url.startsWith('/api/notebook/graph?')?{format:'crucible-note-graph-v1',root:{note_id:'note-one',revision:2,content_sha256:hash},direction:new URL(url,'http://test').searchParams.get('direction'),links:[],next_after:null}:undefined});
   await app.controller.show(new URLSearchParams({note:'note-one',revision:'1',sha256:hash,connections:'1'}));await flush();
   assert.match(app.root.textContent,/connections could not be verified/);assert.doesNotMatch(app.root.querySelector('.nb-note-graph').textContent,/No readable connections/);
  });

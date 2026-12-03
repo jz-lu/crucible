@@ -60,7 +60,7 @@ def test_map_notes_and_projection_remain_consistent():
     root = Path(__file__).resolve().parents[1] / 'web' / 'map'
     workspace = json.loads((root / 'notes.json').read_text())
     catalogue = json.loads((root / 'catalogue.json').read_text())
-    notebook._workspace(workspace)
+    notebook.validate_curated_workspace(workspace)
     spec = importlib.util.spec_from_file_location('research_map_builder', root / 'build.py')
     builder = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(builder)

@@ -117,7 +117,7 @@ def package(workspace, inputs, bindings, *, include_proposal_guide=False):
         if 'proposal-advice' not in existing:
             raise ValueError('The procedural proposal guide is missing')
         selection['archived'].pop('proposal-advice', None)
-    notebook._workspace(updated)
+    notebook.validate_curated_workspace(updated)
     result_bindings = rewrite(bindings)
     receipt = {'format': 'crucible-selected-research-package-v1',
                'input_sha256': notebook._hash(inputs), 'featured': sorted(names.values()),
@@ -137,13 +137,13 @@ def main():
     updated, bindings, receipt = package(workspace, json.loads(INPUT.read_text()),
                                         json.loads(args.bindings.read_text()),
                                         include_proposal_guide=args.include_proposal_guide)
-    # Compact JSON keeps the complete selected closure within the same bounded
-    # import format. This changes no content hash or historical revision.
+    # Compact JSON retains the complete closure under the separate release-owned
+    # history budget. Participant imports keep their smaller transfer limit.
     # Match the guide builder so either producer verifies the same projections.
     compact = lambda x: json.dumps(x, ensure_ascii=True, separators=(',', ':'), allow_nan=False)
     raw = compact(updated) + '\n'
-    if len(raw.encode()) > notebook.MAX_WORKSPACE_BYTES:
-        raise ValueError('Packaged corpus exceeds the existing bounded reader')
+    if len(raw.encode()) > notebook.MAX_CURATED_BYTES:
+        raise ValueError('Packaged corpus exceeds the release-owned reader budget')
     spec = importlib.util.spec_from_file_location('research_map_builder', ROOT / 'web/map/build.py')
     builder = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(builder)

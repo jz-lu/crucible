@@ -27,6 +27,9 @@ import webbrowser
 DEFAULT_SERVER = "http://127.0.0.1:8000"
 DEFAULT_CONFIG = Path.home() / ".config" / "crucible" / "config.json"
 MAX_RESPONSE = 2 * 1024 * 1024
+MAX_SOURCE_FILE = 5 * 1024 * 1024
+MAX_SOURCE_BYTES = 25 * 1024 * 1024
+MAX_SOURCE_WIRE = 32 * 1024 * 1024
 MAX_CATALOGUE_RESPONSE = 8 * 1024 * 1024
 MAX_CHALLENGE_RESPONSE = 8 * 1024 * 1024
 # Up to 50 bounded specifications plus reviewer notes/evidence per history page.
@@ -135,7 +138,7 @@ def load_json(path, limit=MAX_RESPONSE):
     return value
 
 
-def private_write(path, data):
+def private_write(path, data, *, overwrite=True):
     """Atomic 0600 write; do not follow a destination or parent symlink."""
     path = Path(path).absolute()
     if any(part.is_symlink() for part in (path, *path.parents)):
@@ -149,14 +152,19 @@ def private_write(path, data):
             stream.write(data if isinstance(data, bytes) else data.encode("utf-8"))
             stream.flush()
             os.fsync(stream.fileno())
-        os.replace(temporary, path)
+        if overwrite:
+            os.replace(temporary, path)
+        else:
+            # Publish the complete private file atomically only if still absent.
+            # Another import or user edit during network work must not be lost.
+            os.link(temporary, path)
     finally:
         if temporary and temporary.exists():
             temporary.unlink()
 
 
-def save_json(path, value):
-    private_write(path, json.dumps(value, ensure_ascii=False, indent=2, allow_nan=False) + "\n")
+def save_json(path, value, *, exclusive=False):
+    private_write(path, json.dumps(value, ensure_ascii=False, indent=2, allow_nan=False) + "\n", overwrite=not exclusive)
 
 
 def configuration(path):
@@ -261,7 +269,9 @@ class Client:
         # Catalogue manifests and full public-key encodings need separate read
         # budgets. This does not enlarge result or source upload limits.
         response_limit = MAX_RESPONSE
-        if parts.path == "/api/schemes":
+        if re.fullmatch(r"/api/methods/[0-9a-f-]{36}/source", parts.path):
+            response_limit = MAX_SOURCE_WIRE
+        elif parts.path == "/api/schemes":
             response_limit = MAX_CATALOGUE_RESPONSE
         elif parts.path == "/api/agent/notes":
             response_limit = MAX_NOTE_LIST_RESPONSE
@@ -296,7 +306,8 @@ class Client:
                         429: "Too many requests. Wait before retrying."}
             delay = retry_after_seconds(error.headers.get("Retry-After"))
             details = {"retry_after_seconds": delay} if delay is not None else {}
-            proposal_request = parts.path == "/api/me/protocol-proposals" or parts.path == PROPOSALS or parts.path.startswith(PROPOSALS + "/")
+            note_proposal_request = parts.path.startswith(NOTEBOOK + "/notes/") and parts.path.endswith("/proposal-submissions")
+            proposal_request = parts.path == "/api/me/protocol-proposals" or parts.path == PROPOSALS or parts.path.startswith(PROPOSALS + "/") or note_proposal_request
             if proposal_request:
                 messages.update({403: "Proposal access needs a newly connected agent with proposal permissions. Run login again and use the proposal author's account.",
                                  409: "The proposal revision or frozen retry conflicts with recorded state. Preserve the retry file; use proposal show, then proposal revise into a new directory for a new revision.",
@@ -319,6 +330,9 @@ class Client:
                                  422: "Check the note-format contract, required content fields and exact revision/hash."})
                 if parts.path.endswith("/delete"):
                     messages[409] = "Deletion requires the exact latest revision of a fully private note. Retract any still-published revision first. Review history alone does not prevent deletion; preserve the original retry file."
+            if note_proposal_request:
+                messages.update({403: "Submitting a scheme note needs proposals:write and notebook:publish. Reconnect with login --notebook --no-browser using the note author's account.",
+                                 422: "Attach a valid KEM specification under extensions.kem_specification, and check the note revision/hash and publication screening policy."})
             if parts.path == "/api/bounties" or parts.path.startswith("/api/bounties/") or parts.path == "/api/me/bounty-allowance":
                 messages.update({403: "Bounty actions need the explicit matching scope and task permission. Reviews remain human-only; proposers cannot win their own tasks.",
                                  404: "This bounty or exact evidence is unavailable to this account.",
@@ -798,9 +812,9 @@ def source_text(root, value):
     if any(part.is_symlink() for part in (local, *local.parents)) or not local.is_file():
         raise ClientError("Selected source must be a regular file without symbolic links: " + value)
     with local.open("rb") as stream:
-        raw = stream.read(256 * 1024 + 1)
-    if len(raw) > 256 * 1024:
-        raise ClientError("A selected source file exceeds 256 KiB: " + value)
+        raw = stream.read(MAX_SOURCE_FILE + 1)
+    if len(raw) > MAX_SOURCE_FILE:
+        raise ClientError("A selected source file exceeds 5 MiB: " + value)
     try:
         content = raw.decode("utf-8")
     except UnicodeError:
@@ -824,9 +838,196 @@ def source_bundle(root, selected):
         total += len(content.encode("utf-8"))
         files.append({"path": value, "content": content})
     bundle = {"format": "crucible-source-v1", "files": files}
-    if len(files) > 100 or total > 1024 * 1024 or len(encode(bundle)) > 2 * 1024 * 1024:
+    if len(files) > 100 or total > MAX_SOURCE_BYTES or len(encode(bundle)) > MAX_SOURCE_WIRE:
         raise ClientError("Selected source exceeds the upload limit.")
     return bundle
+
+
+def github_repository(value):
+    if not isinstance(value, str):
+        raise ClientError("Use a public https://github.com/owner/repository URL.")
+    value = value.rstrip("/")
+    if value.endswith(".git"):
+        value = value[:-4]
+    if (not re.fullmatch(r"https://github\.com/[A-Za-z0-9-]{1,39}/[A-Za-z0-9_.-]{1,100}", value)
+            or value.rsplit("/", 1)[1] in {".", ".."}):
+        raise ClientError("Use a public https://github.com/owner/repository URL without credentials or a file/branch suffix.")
+    return value
+
+
+def git_blob_digest(raw):
+    return hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
+
+
+def validated_source(source):
+    """Validate the standalone snapshot contract before freezing or extracting it."""
+    if not isinstance(source, dict):
+        raise ClientError("The source snapshot must be a JSON object.")
+    repository = source.get("repository")
+    expected = {"format", "files", "repository"} if repository is not None else {"format", "files"}
+    if (set(source) != expected or source.get("format") != ("crucible-source-v2" if repository is not None else "crucible-source-v1")
+            or not isinstance(source.get("files"), list) or not 1 <= len(source["files"]) <= 100):
+        raise ClientError("The attached source snapshot has an invalid format.")
+    if any(not isinstance(item, dict) or set(item) != {"path", "content"} for item in source["files"]):
+        raise ClientError("The attached source snapshot has an invalid file entry.")
+    portable_source_paths([item["path"] for item in source["files"]])
+    total = 0
+    for item in source["files"]:
+        if not isinstance(item["content"], str) or "\x00" in item["content"]:
+            raise ClientError("Source must be bounded UTF-8 text without NUL bytes.")
+        size = len(item["content"].encode("utf-8"))
+        if size > MAX_SOURCE_FILE:
+            raise ClientError("A selected source file exceeds 5 MiB.")
+        total += size
+    if total > MAX_SOURCE_BYTES or len(encode(source)) > MAX_SOURCE_WIRE:
+        raise ClientError("Selected source exceeds 25 MiB of text or 32 MiB of encoded JSON.")
+    result = {"format": source["format"], "files": sorted(source["files"], key=lambda item: item["path"])}
+    if repository is not None:
+        if (not isinstance(repository, dict) or set(repository) != {"url", "commit", "files"}
+                or github_repository(repository.get("url")) != repository["url"]
+                or not isinstance(repository.get("commit"), str) or not re.fullmatch(r"[0-9a-f]{40}", repository["commit"])
+                or not isinstance(repository.get("files"), list) or len(repository["files"]) != len(source["files"])):
+            raise ClientError("Invalid repository provenance: use an exact commit and selected file hashes.")
+        entries = repository["files"]
+        if any(not isinstance(item, dict) or set(item) != {"path", "git_blob_sha1"}
+               or not isinstance(item["path"], str) for item in entries):
+            raise ClientError("Invalid repository file provenance.")
+        pins = {item["path"]: item["git_blob_sha1"] for item in entries}
+        if len(pins) != len(entries) or pins.keys() != {item["path"] for item in source["files"]}:
+            raise ClientError("Repository provenance must cover every selected file once.")
+        if any(pins[item["path"]] != git_blob_digest(item["content"].encode("utf-8")) for item in source["files"]):
+            raise ClientError("A selected file differs from its declared Git blob.")
+        result["repository"] = {**repository, "files": sorted(entries, key=lambda item: item["path"])}
+    recipe = next((item for item in result["files"] if item["path"] == RECIPE_PATH), None)
+    if recipe is not None:
+        attack_recipe(recipe["content"], {item["path"] for item in result["files"]})
+    return result
+
+
+class PublicGitHubReader:
+    """Public metadata/selected blobs only; no auth, redirects, clones or execution."""
+    def __init__(self):
+        self.opener = build_opener(NoRedirect(), ProxyHandler({}))
+        self.deadline = time.monotonic() + 120
+        self.calls = 0
+        self.remaining_bytes = 40 * 1024 * 1024
+
+    def read(self, path, limit, accept="application/vnd.github+json"):
+        self.calls += 1
+        remaining = self.deadline - time.monotonic()
+        if self.calls > 150 or remaining <= 0 or self.remaining_bytes <= 0:
+            raise ClientError("Repository snapshot exceeded its bounded fetch budget. Select fewer files.")
+        if not path.startswith("/repos/") or "?" in path or "#" in path:
+            raise ClientError("Invalid public repository request.")
+        url = "https://api.github.com" + path
+        request = Request(url, headers={"Accept": accept, "User-Agent": "Crucible-source-snapshot",
+                                       "X-GitHub-Api-Version": "2022-11-28"})
+        try:
+            with self.opener.open(request, timeout=min(20, remaining)) as response:
+                if response.url != url:
+                    raise ClientError("Repository redirects are not followed; use its current canonical URL.")
+                chunks, size = [], 0
+                cap = min(limit, self.remaining_bytes)
+                while True:
+                    if time.monotonic() > self.deadline:
+                        raise ClientError("Repository snapshot exceeded its time budget.")
+                    chunk = response.read1(min(65536, cap + 1 - size))
+                    if not chunk:
+                        break
+                    chunks.append(chunk)
+                    size += len(chunk)
+                    if size > cap:
+                        break
+                raw = b"".join(chunks)
+        except (HTTPError, URLError, HTTPTransferError, TimeoutError, OSError):
+            raise ClientError("Public GitHub fetch failed or was rate-limited. No snapshot was written; retry later or upload local files.") from None
+        if len(raw) > limit or len(raw) > self.remaining_bytes or time.monotonic() > self.deadline:
+            raise ClientError("Repository response exceeded its size or time budget.")
+        self.remaining_bytes -= len(raw)
+        return raw
+
+    def document(self, path):
+        try:
+            value = json.loads(self.read(path, 1024 * 1024))
+            if not isinstance(value, dict):
+                raise ValueError()
+            return value
+        except (ValueError, UnicodeError, RecursionError):
+            raise ClientError("GitHub returned invalid bounded metadata.") from None
+
+
+def github_source_bundle(repository, ref, paths, reader=None):
+    url = github_repository(repository)
+    if (not isinstance(ref, str) or not 1 <= len(ref) <= 200
+            or any(ord(c) < 33 or ord(c) > 126 for c in ref)):
+        raise ClientError("Choose a branch, tag or full commit ID.")
+    paths = list(paths or [])
+    if not 1 <= len(paths) <= 100:
+        raise ClientError("Explicitly select between 1 and 100 source files with --file.")
+    portable_source_paths(paths)
+    reader = reader or PublicGitHubReader()
+    base = "/repos/" + url.removeprefix("https://github.com/")
+    # Resolve the moving name only once. Every subsequent read uses object IDs.
+    commit = reader.read(base + "/commits/" + quote(ref, safe=""), 80,
+                         "application/vnd.github.sha").decode("ascii").strip()
+    if not re.fullmatch(r"[0-9a-f]{40}", commit) or (re.fullmatch(r"[0-9a-fA-F]{40}", ref) and commit != ref.lower()):
+        raise ClientError("GitHub did not resolve the requested exact commit.")
+    metadata = reader.document(base + "/git/commits/" + commit)
+    tree_id = metadata.get("tree", {}).get("sha")
+    if metadata.get("sha") != commit or not isinstance(tree_id, str) or not re.fullmatch(r"[0-9a-f]{40}", tree_id):
+        raise ClientError("GitHub commit metadata did not match the resolved commit.")
+    trees, files, pins, total = {}, [], [], 0
+    for path in sorted(paths):
+        current = tree_id
+        for index, part in enumerate(path.split("/")):
+            if current not in trees:
+                tree = reader.document(base + "/git/trees/" + current)
+                entries = tree.get("tree")
+                if (tree.get("sha") != current or tree.get("truncated") is not False or not isinstance(entries, list)
+                        or any(not isinstance(e, dict) or not isinstance(e.get("path"), str) for e in entries)
+                        or len({e["path"] for e in entries}) != len(entries)):
+                    raise ClientError("Repository directory metadata is incomplete or invalid.")
+                trees[current] = {e["path"]: e for e in entries}
+            entry = trees[current].get(part, {})
+            sha = entry.get("sha")
+            if not isinstance(sha, str) or not re.fullmatch(r"[0-9a-f]{40}", sha):
+                raise ClientError("A selected repository file does not exist at this commit: " + path)
+            if index < len(path.split("/")) - 1:
+                if entry.get("type") != "tree" or entry.get("mode") != "040000":
+                    raise ClientError("Selected paths cannot traverse symlinks or submodules.")
+                current = sha
+                continue
+            size = entry.get("size")
+            if (entry.get("type") != "blob" or entry.get("mode") not in {"100644", "100755"}
+                    or type(size) is not int or not 0 <= size <= MAX_SOURCE_FILE):
+                raise ClientError("Select regular source files of at most 5 MiB; symlinks and submodules are not imported.")
+            total += size
+            if total > MAX_SOURCE_BYTES:
+                raise ClientError("Selected repository files exceed 25 MiB.")
+            raw = reader.read(base + "/git/blobs/" + sha, MAX_SOURCE_FILE, "application/vnd.github.raw+json")
+            if len(raw) != size or git_blob_digest(raw) != sha:
+                raise ClientError("Downloaded source differs from the pinned Git blob.")
+            if raw.startswith(b"version https://git-lfs.github.com/spec/v1"):
+                raise ClientError("LFS pointers are not source snapshots; select the actual text files separately.")
+            try:
+                content = raw.decode("utf-8")
+            except UnicodeError:
+                raise ClientError("Selected repository files must be UTF-8 source text.") from None
+            files.append({"path": path, "content": content})
+            pins.append({"path": path, "git_blob_sha1": sha})
+    return validated_source({"format": "crucible-source-v2", "files": files,
+        "repository": {"url": url, "commit": commit, "files": pins}})
+
+
+def source_github(args):
+    destination = Path(args.output).expanduser().absolute()
+    if destination.exists() or destination.is_symlink():
+        raise ClientError("Choose a new output file; an existing source snapshot is never overwritten.")
+    bundle = github_source_bundle(args.repository, args.ref, args.file)
+    save_json(destination, bundle, exclusive=True)
+    return {"status": "prepared", "path": str(destination), "repository": bundle["repository"]["url"],
+            "commit": bundle["repository"]["commit"], "files": len(bundle["files"]),
+            "sha256": hashlib.sha256(encode(bundle)).hexdigest(), "uploaded": False, "code_executed": False}
 
 
 def reproduction_digest(package):
@@ -870,23 +1071,9 @@ def reproduce(client, args):
         # Derive the same-origin route ourselves; never follow supplied URLs.
         method_id = safe_id(submission.get("method", {}).get("id"))
         source = client.request("/api/methods/" + method_id + "/source")
-        if (set(source) != {"format", "files"} or source.get("format") != "crucible-source-v1"
-                or not isinstance(source.get("files"), list) or not 1 <= len(source["files"]) <= 100):
-            raise ClientError("The attached source snapshot has an invalid format.")
-        if any(not isinstance(item, dict) or set(item) != {"path", "content"} for item in source["files"]):
-            raise ClientError("The attached source snapshot has an invalid file entry.")
-        portable_source_paths([item["path"] for item in source["files"]])
-        total = 0
-        for item in source["files"]:
-            if not isinstance(item["content"], str) or "\x00" in item["content"]:
-                raise ClientError("Source must be bounded UTF-8 text without NUL bytes.")
-            count = len(item["content"].encode("utf-8"))
-            if count > 256 * 1024:
-                raise ClientError("An attached source file exceeds 256 KiB.")
-            total += count
-        source = {"format": source["format"], "files": sorted(source["files"], key=lambda item: item["path"])}
-        if (total > 1024 * 1024 or descriptor.get("total_bytes") != total
-                or descriptor.get("files") != len(source["files"])
+        source = validated_source(source)
+        total = sum(len(item["content"].encode("utf-8")) for item in source["files"])
+        if (descriptor.get("total_bytes") != total or descriptor.get("files") != len(source["files"])
                 or hashlib.sha256(encode(source)).hexdigest() != descriptor.get("sha256")):
             raise ClientError("The attached source differs from the receipt's immutable fingerprint or size.")
         recipe_file = next((item for item in source["files"] if item["path"] == RECIPE_PATH), None)
@@ -975,7 +1162,7 @@ def submit(client, args):
     fingerprint = hashlib.sha256(encode(result)).hexdigest()
     pending_path = root / ".crucible" / "submission.json"
     if pending_path.exists():
-        pending = load_json(pending_path, 3 * 1024 * 1024)
+        pending = load_json(pending_path, MAX_SOURCE_WIRE + 8 * 1024 * 1024)
         if (pending.get("format") != "crucible-pending-submission-v1" or pending.get("result") != result
                 or pending.get("result_sha256") != fingerprint or pending.get("server") != client.server):
             raise ClientError("A different submission is already frozen. Retry the original result and server.")
@@ -989,7 +1176,8 @@ def submit(client, args):
         if fresh["challenge"].get("status") != "open":
             raise ClientError("This challenge is no longer open; no new submission was sent.", "challenge_closed")
         pending = {"format": "crucible-pending-submission-v1", "server": client.server,
-                   "result_sha256": fingerprint, "result": result, "source": source_bundle(root, args.source),
+                   "result_sha256": fingerprint, "result": result, "source": validated_source(load_json(root / args.source_bundle, MAX_SOURCE_WIRE)
+                       if getattr(args, "source_bundle", None) else source_bundle(root, args.source)),
                    "method_id": None, "source_uploaded": False, "idempotency_key": str(uuid4())}
         save_json(pending_path, pending)
     if not pending.get("method_id"):
@@ -1000,6 +1188,12 @@ def submit(client, args):
         save_json(pending_path, pending)
     if not pending.get("source_uploaded"):
         source = client.request("/api/methods/" + safe_id(pending["method_id"]) + "/source", pending["source"])
+        frozen = validated_source(pending["source"])
+        descriptor = source.get("source", {})
+        if (descriptor.get("sha256") != hashlib.sha256(encode(frozen)).hexdigest()
+                or descriptor.get("files") != len(frozen["files"])
+                or descriptor.get("total_bytes") != sum(len(item["content"].encode("utf-8")) for item in frozen["files"])):
+            raise ClientError("The stored source receipt differs from the frozen files. No final answer was sent; preserve the retry file.")
         pending["source_uploaded"] = True
         pending["source_receipt"] = source.get("source")
         save_json(pending_path, pending)
@@ -1088,6 +1282,20 @@ def checked_proposal(record):
 
 def proposal_summary(record):
     result = {key: record[key] for key in ("id", "status", "revision", "content_sha256", "created_at") if key in record}
+    # Approval alone is not the current lifecycle state: a proposal can be
+    # withdrawn afterwards, or still be waiting for implementation.
+    for key in ("retracted", "review_available"):
+        if key in record:
+            if type(record[key]) is not bool:
+                raise ClientError("The server returned an invalid proposal state.")
+            result[key] = record[key]
+    implementation = record.get("implementation")
+    if implementation is not None:
+        if (not isinstance(implementation, dict) or implementation.get("status") not in {
+                "awaiting_implementation", "in_progress", "completed"}
+                or implementation.get("kind") != "scheme" or implementation.get("target_id") != record["id"]):
+            raise ClientError("The server returned invalid proposal implementation progress.")
+        result["implementation"] = implementation
     source = record.get("source_note")
     if source is not None:
         if (not isinstance(source, dict) or type(source.get("revision")) is not int or source["revision"] < 1
@@ -1109,8 +1317,10 @@ def save_specification(path, value):
 
 def proposal_result(client, receipt, *, replayed):
     summary = proposal_summary(receipt)
-    result = {"status": "recorded", "proposal": summary, "replayed": replayed,
+    result = {"status": "recorded", "proposal": summary,
               "proposal_url": client.server + "/#propose?proposal=" + proposal_id(receipt.get("id"))}
+    if replayed is not None:
+        result["replayed"] = replayed
     source = summary.get("source_note")
     if source and not source.get("deleted"):
         result["note_url"] = client.server + "/#notebook?" + urlencode({"note": source["id"],
@@ -1390,6 +1600,30 @@ def proposal_read(client, args):
     if checked_proposal(response.get("proposal"))["id"] != identifier:
         raise ClientError("The server returned a different proposal.")
     return response
+
+
+def proposal_submit_note(client, args):
+    """Submit an authored revision intact, through the browser's atomic route."""
+    identifier = notebook_id(args.note_id)
+    notebook_pin(args.revision, args.sha256)
+    owner = proposal_owner(client)
+    client.expected_handle = owner
+    endpoint = NOTEBOOK + "/notes/" + identifier + "/proposal-submissions"
+    body = {"revision": args.revision, "content_sha256": args.sha256,
+            **publication_consent(client, args)}
+    path, pending, request = notebook_retry(client, args, endpoint, body, owner)
+    response = client.request(endpoint, request)
+    receipt = checked_proposal(response.get("proposal"))
+    # This route does not report whether it replayed a prior write. A lost HTTP
+    # reply is ambiguous, so do not infer that from the local receipt file.
+    result = proposal_result(client, receipt, replayed=None)
+    source = result["proposal"].get("source_note")
+    if not source or (source["id"], source["revision"], source["content_sha256"]) != (
+            identifier, args.revision, args.sha256):
+        raise ClientError("The returned proposal source note does not match the submitted revision.")
+    pending["receipt"] = result
+    save_json(path, pending)
+    return {**result, "retry_file": str(path)}
 
 
 def notes_command(client, args):
@@ -2021,7 +2255,7 @@ def parser():
         target.add_argument("--json", action="store_true", default=argparse.SUPPRESS if suppress else False, help="Print one machine-readable record")
     common(command)
     commands = command.add_subparsers(dest="action", required=True)
-    for name in ("login", "guide", "schemes", "init", "get", "run", "submit", "reproduce", "verify-reproduction"):
+    for name in ("login", "guide", "schemes", "source-usage", "init", "get", "run", "submit", "reproduce", "verify-reproduction"):
         item = commands.add_parser(name)
         common(item, True)
         if name == "login":
@@ -2054,17 +2288,30 @@ def parser():
             item.add_argument("command", nargs=argparse.REMAINDER)
         if name == "submit":
             item.add_argument("result", nargs="?", default="result.json")
-            item.add_argument("--source", action="append", default=[], help="Additional selected UTF-8 source file beneath attack/")
+            source_options = item.add_mutually_exclusive_group()
+            source_options.add_argument("--source", action="append", default=[], help="Additional selected UTF-8 source file beneath attack/")
+            source_options.add_argument("--source-bundle", help="Prepared source-github snapshot (or validated file bundle) to retain with this result")
+    sources = commands.add_parser("source-github", help="Prepare selected public GitHub source files at one exact commit; no upload or execution")
+    common(sources, True)
+    sources.add_argument("repository", help="Public https://github.com/owner/repository URL")
+    sources.add_argument("--ref", default="HEAD", help="Branch, tag or full commit ID (resolved once)")
+    sources.add_argument("--file", action="append", required=True, help="Explicit repository-relative file; repeat for every file to retain")
+    sources.add_argument("--output", default="source.json", help="New local snapshot file")
     proposals = commands.add_parser("proposal", help="Prepare a KEM specification and submit its note for publication and scheme review")
     common(proposals, True)
     actions = proposals.add_subparsers(dest="proposal_action", required=True)
-    for name in ("init", "validate", "submit", "list", "show", "revise"):
+    for name in ("init", "validate", "submit", "submit-note", "list", "show", "revise"):
         item = actions.add_parser(name)
         common(item, True)
         if name in {"init", "validate", "submit", "revise"}:
             item.add_argument("--path", default=".", help="Local proposal workspace directory")
-        if name == "submit":
+        if name in {"submit", "submit-note"}:
             item.add_argument("--screening-policy-id", help="Consent to publication screening under the exact notebook publication-policy notice; requires notebook:publish")
+        if name == "submit-note":
+            item.add_argument("note_id", help="Full saved note UUID with an attached KEM specification")
+            item.add_argument("--revision", type=int, required=True)
+            item.add_argument("--sha256", required=True, help="Exact saved note content hash")
+            item.add_argument("--retry", help="Private retry file; repeat unchanged after an uncertain response")
         if name in {"show", "revise"}:
             item.add_argument("proposal_id", help="Full proposal UUID")
         if name == "show":
@@ -2155,6 +2402,10 @@ def parser():
 def main(argv=None):
     args = parser().parse_args(argv)
     try:
+        if args.action == "source-github":
+            result = source_github(args)
+            print(json.dumps(result, ensure_ascii=False, indent=None if args.json else 2, allow_nan=False))
+            return 0
         if args.action in {"run", "submit"}:
             _, metadata = workspace_metadata(args.path)
             server = origin(metadata["server"])
@@ -2182,6 +2433,7 @@ def main(argv=None):
         if args.action == "login": result = login(client, args)
         elif args.action == "guide": result = agent_guidance(client, args.resource) if args.resource else agent_pipeline(client)
         elif args.action == "schemes": result = public_reference(client, "/api/schemes")
+        elif args.action == "source-usage": result = client.request("/api/me/source-usage")
         elif args.action == "notes": result = notes_command(client, args)
         elif args.action == "notebook": result = notebook_command(client, args)
         elif args.action == "bounty": result = bounty_command(client, args)
@@ -2195,6 +2447,7 @@ def main(argv=None):
                 result = proposal_workspace(client, args, revise=args.proposal_action == "revise")
             elif args.proposal_action == "validate": result = proposal_validate(client, args)
             elif args.proposal_action == "submit": result = proposal_submit(client, args)
+            elif args.proposal_action == "submit-note": result = proposal_submit_note(client, args)
             else: result = proposal_read(client, args)
         else: result = submit(client, args)
         if args.json:

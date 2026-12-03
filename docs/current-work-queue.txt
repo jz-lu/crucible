@@ -28,9 +28,14 @@ Returned bounties flag the Reviews tab with a small warning icon. Feedback lives
 there, newest first, alongside the Revise proposal action;
 the task brief no longer repeats it in a large feedback box.
 Review comments have no revision labels or version-explanation lines.
-The 8038 preview's 52 seeded review-queue notes are ordinary synthetic manual
-requests for pagination tests, not proposals or actual security flags. Automatic
-screening is disabled in this disposable fixture; it is enabled on the live site.
+The user requested removal of the 52 synthetic queue notes. Exact original-content
+hashes identified these fixtures in previews 8038 and 8040; their owner deleted
+them through the normal API. No participant-authored or production notes changed.
+Manual previews now start without seeded review requests; CI opts in explicitly.
+Automatic screening is disabled in these disposable fixtures and enabled live.
+Review readers use the normal article presentation without Record details, Cite
+this note or Related notes panels. Ordinary citations still link exact notes and
+revisions. Feedback and decision controls remain available.
 The account-switch regression was reproduced: the new session was correct, but
 logout retained the old account's concrete profile URL. A self-profile destination
 now survives the signed-out reload and resolves to the newly authenticated user.
@@ -38,6 +43,21 @@ Explicit visits to another researcher remain unchanged. Six focused regressions
 cover reload, provider return, another-tab changes and delayed old responses;
 the surrounding profile, session and navigation suites also pass. Desktop/phone
 browser coverage is queued for remote CI; local browser interaction remains paused.
+
+Integrated repository/source checkpoint — 3 December
+See docs/repository-development-checkpoint-20261203.txt for the complete running
+list: reference machine and memory, public source cleanup, optional PR guidance,
+exact-note agent proposals and retained GitHub-file snapshots. The isolated
+integration/review-proposals-20261203 branch merges this handoff
+with the newer review UI and account-switch fix. It has not deployed. PostgreSQL
+quota CI, public-source/history clearance and hosted checks remain separate gates.
+This does not alter the separate beta deployment cycle recorded below.
+The complete local preview is http://127.0.0.1:8040/; the older 8038 preview and its
+user-created data are retained. The tour names Finite-field Diffie–Hellman.
+Integration caught a browser-side 2 MiB curated-reader limit. It now uses the
+same separate 16 MiB release-history budget as the backend, preserving the 2 MiB
+participant import limit and all revision/content checks. See
+integration-review-20261203.txt for conflicts, validation and remaining gates.
 
 Current handoff — 2 December
 The user authorized an ongoing beta deployment cycle: deploy each coherent,

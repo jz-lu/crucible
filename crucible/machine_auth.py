@@ -97,6 +97,10 @@ def source_upload_path(path):
     return re.fullmatch(rf"/api/methods/{_UUID}/source", path) is not None
 
 
+def note_proposal_path(path):
+    return re.fullmatch(rf"/api/notebook/notes/{_UUID}/proposal-submissions", path) is not None
+
+
 def required_scope(method, path):
     """An explicit route/method allowlist, never a prefix-wide authorization."""
     if agent_guidance.is_guidance_read(method, path):
@@ -121,9 +125,10 @@ def required_scope(method, path):
                     "/api/protocol/source", "/api/protocol/example", "/api/protocol/spec",
                     "/api/protocol/artifacts", "/api/protocol/artifact-source", "/api/protocol/correctness",
                     "/api/protocol/reference-method", "/api/protocol/benchmarks", "/api/protocol/assumptions", "/api/protocol/evidence-note",
-                    "/api/agent/client"} or re.fullmatch(rf"/api/challenges/{_UUID}/download", path):
+                    "/api/protocol/resources", "/api/agent/client"} or re.fullmatch(
+                        rf"/api/challenges/{_UUID}/download|/api/resource-publications/[0-9a-f]{{64}}/download", path):
             return "challenges:read"
-        if path == "/api/methods" or re.fullmatch(rf"/api/methods/{_UUID}/source(?:/download)?", path):
+        if path in {"/api/methods", "/api/me/source-usage"} or re.fullmatch(rf"/api/methods/{_UUID}/source(?:/download)?", path):
             return "methods:read"
         if path == "/api/me/submissions" or re.fullmatch(rf"/api/submissions/{_UUID}(?:/reproduction)?", path):
             return "submissions:read"
@@ -156,7 +161,7 @@ def required_scope(method, path):
         if re.fullmatch(rf"/api/challenges/{_UUID}/submit", path):
             return "submissions:write"
         if path in {"/api/protocol/proposals/validate", "/api/protocol/proposals"} or re.fullmatch(
-                rf"/api/protocol/proposals/{_UUID}/revisions", path):
+                rf"/api/protocol/proposals/{_UUID}/revisions", path) or note_proposal_path(path):
             return "proposals:write"
     return None
 
@@ -179,7 +184,7 @@ def authorize(header, method, path, session, settings, clock, *, mutation=False)
         raise HTTPException(401, "Invalid or expired agent credential.")
     accepted_scopes = scope if isinstance(scope, tuple) else (scope,)
     publishes_proposal = method == "POST" and (path == "/api/protocol/proposals" or re.fullmatch(
-        rf"/api/protocol/proposals/{_UUID}/revisions", path))
+        rf"/api/protocol/proposals/{_UUID}/revisions", path) or note_proposal_path(path))
     composes_bounty = method == "POST" and (path == "/api/bounties/proposals" or re.fullmatch(
         rf"/api/bounties/{_UUID}/proposals", path))
     def allowed():

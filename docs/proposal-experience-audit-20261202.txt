@@ -1,0 +1,78 @@
+PROPOSAL AND REPOSITORY EXPERIENCE — LOCAL INTEGRATION CHECKPOINT
+2 December 2026
+
+Historical checkpoint. Source intake was implemented locally on 3 December; see
+attack-source-options.txt. Its retained-selected-files design supersedes this
+checkpoint's erroneous no-copy refinement. Native/public-release limits below
+remain relevant.
+
+Base: f518ca3a22b68f472a55c1145363d775296ff8d6
+Branch: audit/proposal-experience-20261202
+Companion: audit/public-schemes-20261202, based on prepared commit
+ea45f8c53d9f00e58ba32169293596483282fbf4 above companion main 2c70ddc.
+This is a local checkpoint. No push, deployment, hosted data or access change.
+
+Implemented
+
+- proposal submit-note NOTE_UUID --revision N --sha256 HASH uses the existing
+  atomic browser proposal-submissions route. It preserves the author's note
+  rather than creating a specification-only replacement. Existing publication
+  consent, exact pins, ownership and frozen idempotent retries apply.
+- Only that exact POST gains agent access, requiring both proposals:write and
+  notebook:publish. No existing token gains permissions and no reviewer action
+  becomes available to participant agents.
+- proposal list preserves recorded implementation progress and retraction state.
+- The generated specification template and protocol-specification documentation
+  explain optional implementation PRs, exact source pins, dependency/build/test
+  details, conformance, resource boundaries and unresolved implementation gaps.
+  No schema field, database migration or new mandatory PR requirement is added.
+- Repository-contribution-workflow.txt describes current access and contribution
+  boundaries. Attack-source-options.txt records the subsequent two-source design:
+  upload files or an optional public repository. That intake is not implemented.
+
+Validation
+
+- 281 proposal/auth/notebook/publication/lifecycle regression cases passed using
+  the existing portable critical-workflow registry and disposable SQLite.
+- After the implementation-handoff guidance change, 234 specification, guide API,
+  CLI and pipeline cases passed. Local HTTP test fixtures need localhost socket
+  permission; the initial restricted run's socket errors were environmental.
+- 125 release-pipeline tests passed. Exact hashes of six changed runtime inputs
+  are pinned in reviewed_overlay_files. The baseline, immutable scheme artifacts,
+  allowed mutable paths, release list, dependency pins and migration head are
+  unchanged. Source-contract success is not full native release qualification.
+- Guide-only generation --check and research package --check with
+  --include-proposal-guide pass. Existing curated notes/history are unchanged.
+- No browser, PostgreSQL concurrency, hosted deployment or independent scientific
+  validation is claimed by this checkpoint. Ordinary release CI still applies.
+
+Discovered follow-ups
+
+1. Curated archive packaging is near the 2 MiB notebook transfer ceiling. Current
+   canonical bytes are 2,085,241; appending the proposed procedural-guide revision
+   produced 2,116,116 against a 2,097,152 limit. That attempted build failed before
+   writing anything. The human guide sources were restored; new guidance is in
+   the downloadable template, protocol docs and companion contributor guide.
+   Separate durable curated-history packaging from bounded participant transfers
+   before adding further guide revisions. Do not erase history or silently raise
+   participant input limits as a workaround.
+2. Two broad display-generator tests failed under the portable critical registry
+   when generating fresh full scheme evidence. This registry cannot qualify the
+   full native display rebuild; guide-only and selected-research packaging pass.
+   Keep that distinction in the release checks rather than weakening the tests.
+3. Existing source limits are 1 MiB/bundle and 256 KiB/file, outside the 256 MiB
+   notebook allowance. There is no cumulative source quota. The discussed 25 MiB
+   upload target and public-repository references require coordinated CLI/API
+   work; do not increase a single constant and call that path ready. The later
+   confirmed design stores external URL/commit/directory metadata only, with no
+   automatic code copy. See attack-source-options.txt for the current decision.
+4. Public implementation access needs a license and audited source/history scope.
+   Companion docs/PUBLIC-RELEASE.md records the concrete preparation. Beta attack
+   records stay in Crucible; linking already-public code is voluntary.
+
+Integration
+
+The other active worktree's machine_auth.py and release-runtime.json were already
+being edited for unrelated beta fixes. Merge these hunks into the final current
+base, re-run relevant checks, and pin the resulting exact file hashes. Do not copy
+an older complete file over that work. Recheck remote main before release.
