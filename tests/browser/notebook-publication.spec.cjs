@@ -204,6 +204,10 @@ for (const [width, actor] of [[1440, 'bulkdesktop'], [390, 'bulkmobile']]) {
         claim:'Synthetic bulk-publication summary.', conditions:'Disposable browser test only.',
         body:'This body should not be fetched by bulk publication.', tags:['fixture']}});
     }, title);
+    // This out-of-band fixture write invalidates the old invitation. Re-enter
+    // the list as the real editor does after saving, before asserting actions.
+    await navigationAction(page, '#nav-notebook');
+    await expect(page.locator('[data-nb="publish-all"]')).toBeEnabled();
     const posts = [], bodies = [], receipts = [];
     page.on('request', request => {
       const url = new URL(request.url());
@@ -246,8 +250,8 @@ for (const [width, actor] of [[1440, 'bulkdesktop'], [390, 'bulkmobile']]) {
       expect(data.publication_request.status).toBe('submitted');
     }
     await page.screenshot({path:testInfo.outputPath('publish-all-confirmed.png'), fullPage:true});
-    await publish.click();
-    await expect(dialog.locator('.nb-batch-status')).toHaveText('No eligible private notes to publish.');
+    await expect(publish).toBeDisabled();
+    await expect(dialog).not.toBeVisible();
     expect(posts).toHaveLength(2);
   });
 }

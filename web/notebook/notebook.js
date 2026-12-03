@@ -292,10 +292,14 @@
     const reviewListReads = new Map();
     const reviewPreparations = new Map();
     let reviewPageTimer = null;
-    let publicationTimer = null, publicationWatch = null, listPublicationPolicy = null;
+    let publicationTimer = null, publicationWatch = null, listPublicationPolicy = null, publicationAvailable = false;
     const publicationWindows = new Map();
     function cancelReviewPagePreparation() { clearTimeout(reviewPageTimer); reviewPageTimer = null; }
-    function invalidateReads({publicationsOnly = false} = {}) { if (!publicationsOnly) bountyController?.invalidateReads(); cancelReviewPagePreparation(); readCache.clear(); preparingNotes.clear(); preparingLists.clear(); reviewListReads.clear(); reviewPreparations.clear(); timelinePreparation = null; indexPreparation = null; warmEnabled = false; listStamp = null; timelineStamp = null; readEpoch++; }
+    function invalidateReads({publicationsOnly = false} = {}) { if (!publicationsOnly) bountyController?.invalidateReads(); cancelReviewPagePreparation(); readCache.clear(); preparingNotes.clear(); preparingLists.clear(); reviewListReads.clear(); reviewPreparations.clear(); timelinePreparation = null; indexPreparation = null; warmEnabled = false; listStamp = null; timelineStamp = null; setBulkPublicationAvailable(false); readEpoch++; }
+    function setBulkPublicationAvailable(available) {
+      publicationAvailable = available === true;
+      q('publish-all').disabled = !accountId || reviewOnly || !publicationAvailable;
+    }
     function stopPublicationWatch() { clearTimeout(publicationTimer); publicationTimer = null; publicationWatch = null; }
     function watchPublications(records, policy, readerId = null) {
       stopPublicationWatch();
@@ -694,7 +698,7 @@
       const id = params.get('note'), inResearch = params.has('research') || params.has('research_request') || params.has('statement_update') || params.has('statement_target'); q('library').hidden = inVisualization || Boolean(id) || inResearch; q('full').hidden = inVisualization || (!id && !inResearch);
       if (q('library').hidden) q('list').removeAttribute('aria-busy');
       if (!inTimeline) q('timeline').removeAttribute('aria-busy');
-      q('new').disabled = !accountId; q('files').hidden = true; q('files').disabled = !accountId; q('publish-all').disabled = !accountId;
+      q('new').disabled = !accountId; q('files').hidden = true; q('files').disabled = !accountId; setBulkPublicationAvailable(publicationAvailable);
       if (!accountId) { q('list').replaceChildren(); q('full').replaceChildren(); notice('Sign in to read your notebook.'); return; }
       const pinError = passagePinError(params, reviewOnly);
       if (pinError) {
@@ -1112,7 +1116,7 @@
       entry.task.then(result => {
         if (preparingLists.get(key) !== entry || !current() || !active || Date.now() - entry.at >= 10000) { forget(); return; }
         if (!Array.isArray(result.notes) || result.next_after === after) { forget(); return; }
-        rememberRead(key, {notes:result.notes, next_after:result.next_after || null});
+        rememberRead(key, {notes:result.notes, next_after:result.next_after || null, capabilities:result.capabilities});
       }, error => { if (preparingLists.get(key) === entry && current() && forbiddenRead(error)) invalidateReads(); forget(); });
     }
     function readReviewList(key, query) {
@@ -1224,6 +1228,7 @@
         (quiet && listLoaded || listStamp?.generation === readEpoch && listStamp.child === q('list').firstChild && cachedRead(listStamp.key));
       const paint = result => {
         listPublicationPolicy = result.capabilities?.publication_policy || null;
+        setBulkPublicationAvailable(result.capabilities?.has_publishable_notes === true);
         notes = result.notes; nextAfter = result.next_after || null; listLoaded = true;
         const signature = JSON.stringify(result);
         if (listStamp?.key !== key || listStamp.signature !== signature || listStamp.child !== q('list').firstChild) {
@@ -2840,12 +2845,13 @@
       container.append(error, actions);
     }
     async function publishAllDialog() {
-      if (reviewOnly || !active || !accountId || identity() !== accountId || session() !== currentSession) return;
+      if (reviewOnly || !active || !accountId || !publicationAvailable || identity() !== accountId || session() !== currentSession) return;
       const container = openDialog('Request publication', 'publication'), alive = dialogGuard(), credential = currentSession;
       const owned = () => alive() && currentSession === credential && session() === credential;
       const preparation = request, preparing = () => owned() && active && request === preparation;
-      const noticePanel = el('div'); container.append(noticePanel,
-        el('p', 'nb-hint', 'All eligible private notes are included, regardless of your current filters.'));
+      const noticePanel = el('div'), selectionHint = el('p', 'nb-hint',
+        'Includes your private drafts across all filters. Archived and deleted notes are excluded.');
+      container.append(noticePanel, selectionHint);
       const status = el('p', 'nb-batch-status'); status.setAttribute('role', 'status');
       const rows = el('ol', 'nb-publication-batch'), error = el('p', 'nb-error'); error.setAttribute('role', 'alert');
       const actions = el('div', 'nb-form-actions'), cancel = button('Cancel', () => closeDialog(), 'nb-button');
@@ -2872,7 +2878,7 @@
               typeof revision.content?.title !== 'string' || typeof revision.publication_status !== 'string' ||
               note.publication_status !== revision.publication_status) throw Error('The complete note selection could not be confirmed. No requests were sent.');
           seen.add(note.id);
-          if (note.deletion || !canPublish(note, revision)) continue;
+          if (note.deletion || note.archive_reason || !canPublish(note, revision)) continue;
           items.push({id:note.id, title:revision.content.title, state:'waiting', payload:{revision:revision.revision,
             content_sha256:revision.content_sha256, idempotency_key:crypto.randomUUID()}});
         }
@@ -2898,7 +2904,11 @@
             cursors.add(cursor);
           }
         }
-        publicationNotice(noticePanel, policy, true);
+        setBulkPublicationAvailable(items.length > 0);
+        if (!items.length) {
+          q('dialog-title').textContent = 'Nothing to publish'; q('dialog').setAttribute('aria-label', 'Nothing to publish');
+          selectionHint.hidden = true; cancel.textContent = 'Close';
+        } else publicationNotice(noticePanel, policy, true);
         for (const item of items) Object.assign(item.payload, publicationConsent(policy));
         for (const item of items) {
           const row = el('li'); item.label = el('span', 'nb-batch-result');
