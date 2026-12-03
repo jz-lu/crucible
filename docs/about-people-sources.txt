@@ -86,6 +86,6 @@ Local validation
 98 public-asset/access-boundary checks passed with the portable test catalogue.
 The existing desktop/mobile About first-paint tests include the People region
 in their strict before/after geometry checks. Isolated headless Chromium visual
-checks cover 1440, 1024, 760, 390 and 320 pixels, light and dark; all six images
+checks cover 1440, 1200, 1024, 760, 390 and 320 pixels, light and dark; all six images
 load, no horizontal overflow and no page errors. This is a local UI draft;
 full source CI and the native release gate remain part of any future deployment.
