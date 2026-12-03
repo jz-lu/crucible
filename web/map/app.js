@@ -99,11 +99,19 @@
       const addReleaseActions = () => {
         const releases = currentReleases();
         const release = Array.isArray(releases) && releases.find(item => item.id === id && item.version != null);
-        if (!release || actions.querySelector('.challenge-action')) return;
+        if (!release) return;
+        const key = JSON.stringify([release.id, release.version, release.generation_admission]);
+        if (actions.dataset.release === key) return;
+        actions.dataset.release = key;
+        for (const action of actions.querySelectorAll('.challenge-action,.parameters-action')) action.remove();
         const href = '#scheme/' + encodeURIComponent(release.id) + '/' + encodeURIComponent(release.version);
-        const challenge = el('a', 'challenge-action', 'Open challenge');
-        challenge.href = '#challenge/' + encodeURIComponent(release.id) + '/' + encodeURIComponent(release.version) + '?view=challenge';
-        const parameters = el('a', '', 'View parameters');
+        const locked = release.generation_admission?.reason === 'deployed_scheme';
+        const challenge = el(locked ? 'p' : 'a', 'challenge-action' + (locked ? ' challenge-policy' : ''), locked ? undefined : 'Open challenge');
+        if (locked) {
+          const icon = el('span', '', '🔒'); icon.setAttribute('aria-hidden', 'true');
+          challenge.append(icon, el('span', '', 'Crucible does not host challenges for this scheme because it protects widely deployed systems.'));
+        } else challenge.href = '#challenge/' + encodeURIComponent(release.id) + '/' + encodeURIComponent(release.version) + '?view=challenge';
+        const parameters = el('a', 'parameters-action', 'View parameters');
         parameters.href = href;
         actions.prepend(challenge); actions.append(parameters);
       };

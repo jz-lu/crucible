@@ -25,7 +25,7 @@ IDENTITIES = (("teaching-dh-kem", "7", "dh-v7-tier-1", recover_dh),
 
 
 @pytest.fixture
-def current_system(tmp_path):
+def current_system(tmp_path, monkeypatch, allow_synthetic_challenges):
     # Deliberately do not import/use the archive-pinning system fixture.
     assert {k: registry.CURRENT[k] for k in ("teaching-dh-kem", "rsa-kem")} == {"teaching-dh-kem": "7", "rsa-kem": "5"}
     clock = [3_600_600.0]

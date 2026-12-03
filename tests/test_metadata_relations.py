@@ -149,7 +149,7 @@ def queries(session, owner):
     }
 
 
-def test_registered_receipts_scores_and_milestones_match_original_values(connection, monkeypatch):
+def test_registered_receipts_scores_and_milestones_match_original_values(connection, monkeypatch, allow_synthetic_challenges):
     # All tables are created in memory or the unique rolled-back CI schema.
     Base.metadata.create_all(connection)
     with Session(bind=connection, join_transaction_mode='create_savepoint') as session:
@@ -169,7 +169,7 @@ def test_registered_receipts_scores_and_milestones_match_original_values(connect
             assert fresh == queries(session, second)
 
 
-def test_rsa_awards_survive_replacement_with_separate_frontiers(connection, monkeypatch):
+def test_rsa_awards_survive_replacement_with_separate_frontiers(connection, monkeypatch, allow_synthetic_challenges):
     Base.metadata.create_all(connection)
     with Session(bind=connection, join_transaction_mode='create_savepoint') as session:
         owner, second, _, add = seed(session, monkeypatch)

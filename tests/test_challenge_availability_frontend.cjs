@@ -125,5 +125,39 @@ async function test(name,run){await run();console.log('PASS '+name);count++;}
     const app=await boot({admission:yes,exact:{admitted:'true'},view:'challenge',started:true});
     assert.equal(postCount(app),0);assert.equal(app.$('#issue-button').disabled,true);
   });
+  await test('participation locks replace controls but keep scheme parameters and records',async()=>{
+    const locked={admitted:false,reason:'deployed_scheme'};
+    const app=await boot({admission:locked,view:'challenge',existing:true});
+    assert.match(app.location.hash,/#scheme\/fixture\/2/);
+    assert.equal(app.$('#workspace').hidden,true);
+    assert.equal(app.$('#overview-safety').hidden,false);
+    assert.match(app.$('#overview-safety').textContent,/protects widely deployed systems/);
+    assert.ok(reads(app).length<=1,'Only the read-only route prefetch may precede catalogue policy');assert.equal(postCount(app),0);
+    await app.sandbox.issueChallenge();assert.equal(postCount(app),0);
+    await app.navigate('#scheme/fixture/2');
+    assert.equal(app.$('#overview-challenges').hidden,true);
+    assert.equal(app.$('#overview-safety').hidden,false);
+    assert.equal(app.$('#overview-generation-status').hidden,true);
+    await app.navigate(route());
+    assert.equal(app.document.querySelector('.tier-record-challenge'),null);
+    assert.match(app.location.hash,/#scheme\/fixture\/2/);
+  });
+  await test('locked historical instances are not submittable while ordinary admission denial still permits them',async()=>{
+    const app=await boot();const old=challenge(app.envelope);
+    app.sandbox.old=old;
+    assert.equal(vm.runInContext('canSubmitChallenge(old)',app.sandbox),true);
+    old.participation_locked=true;
+    assert.equal(vm.runInContext('canSubmitChallenge(old)',app.sandbox),false);
+  });
+  await test('the tour prefers Frodo and never selects a participation-locked scheme',async()=>{
+    const app=await boot({admission:yes});
+    app.sandbox.examples=[{...release({admitted:false,reason:'deployed_scheme'}),id:'teaching-dh-kem',name:'Finite-field Diffie–Hellman'},
+      {...release(yes),id:'hqc',name:'HQC'}, {...release(yes),id:'frodokem',name:'FrodoKEM'}];
+    assert.equal(vm.runInContext('state.schemes=examples; tutorialScheme().id',app.sandbox),'frodokem');
+    const journey=app.sandbox.gettingStartedSteps();
+    assert.match(journey.steps[1].body,/FrodoKEM/);
+    assert.ok(journey.steps.filter(step=>step.section==='scheme').every(step=>step.route.startsWith('#scheme/frodokem/')));
+    assert.equal(vm.runInContext('state.schemes=examples.slice(0,1); tutorialScheme()',app.sandbox),null);
+  });
   console.log(`${count} challenge availability checks passed.`);
 })().catch(error=>{console.error(error);process.exitCode=1;});

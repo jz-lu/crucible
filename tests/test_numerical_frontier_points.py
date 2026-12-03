@@ -11,7 +11,7 @@ from crucible.db import Base, Challenge, Database, Method, Submission, User
 
 
 @pytest.fixture
-def ledger(tmp_path):
+def ledger(tmp_path, allow_synthetic_challenges):
     db = Database(f"sqlite:///{tmp_path / 'frontier.db'}")
     Base.metadata.create_all(db.engine)
     with db.transaction(write=True) as session:

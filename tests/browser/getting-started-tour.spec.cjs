@@ -36,7 +36,7 @@ for(const width of [1440,390])test('guide sections can be skipped and revisited 
  await menu.selectOption('1');await expect(title).toHaveText('Add a note');await expect(page).toHaveURL(/#notebook$/);expect(writes).toEqual([]);
 });
 
-for(const [width,height] of [[1440,1000],[390,844],[320,780]])test('the introductory tour uses the fixed DH example and preserves its controls at '+width+'px',async({page},testInfo)=>{
+for(const [width,height] of [[1440,1000],[390,844],[320,780]])test('the introductory tour uses the fixed Frodo example and preserves its controls at '+width+'px',async({page},testInfo)=>{
  test.setTimeout(75000);await tourBounty(page);
  await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await useDataSaver(page);
  await page.goto('/#home');await signIn(page,'discoverydesktop',{navigate:false});
@@ -55,7 +55,7 @@ for(const [width,height] of [[1440,1000],[390,844],[320,780]])test('the introduc
  })).toBe(true);
  await next.click();await expect(title).toHaveText('Schemes');await expect(next).toBeEnabled();
  await next.click();await expect(title).toHaveText('Establishing a shared secret');
- expect(new URL(page.url()).hash).toMatch(/^#scheme\/teaching-dh-kem\//);
+ expect(new URL(page.url()).hash).toMatch(/^#scheme\/frodokem\//);
  await expect(card.locator('strong')).toHaveText(['public key','private key','shared secret','ciphertext']);
  await page.keyboard.press('Escape');await expect(card).toHaveClass(/is-minimized/);await card.getByRole('button',{name:'Continue guide',exact:true}).click();
  await expect(title).toHaveText('Establishing a shared secret');

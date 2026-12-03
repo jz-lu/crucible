@@ -30,6 +30,7 @@ from . import benchmark_reports, assumption_sheets, agent_guidance
 from .reference_policy import METHOD as REFERENCE_METHOD
 from . import github_auth, password_recovery, researcher_profiles
 from . import resource_publications
+from . import challenge_safety
 from . import reproduction
 from .submission_records import record_query
 
@@ -61,6 +62,8 @@ def database_busy_response():
 
 def generation_admission(settings, manifest, *, current_version):
     """Describe settings-level issuance permission, not capacity or build health."""
+    if challenge_safety.locked(manifest['scheme_id']):
+        return {"admitted": False, "reason": challenge_safety.REASON}
     if manifest["version"] != current_version:
         return {"admitted": False, "reason": "archived_release"}
     # Keep this predicate shared with POST: a catalogue entry alone never admits
@@ -77,7 +80,7 @@ def release_generation_admission(settings, scheme_id, version):
     """Fresh settings summary; mixed development profiles defer to exact GET."""
     manifest = {"scheme_id": scheme_id, "version": version}
     current = registry.CURRENT[scheme_id]
-    if settings.production or version != current:
+    if settings.production or version != current or challenge_safety.locked(scheme_id):
         return generation_admission(settings, manifest, current_version=current)
     outcomes = [generation_admission(settings, {**manifest, "educational": educational, "profile_kind": kind},
                                      current_version=current)
@@ -491,7 +494,8 @@ def create_app(settings: Settings | None = None, *, clock=time.time, initialize=
             raise HTTPException(409, "The implementation changed without a new scheme version. New challenges are paused.")
 
     def owned_challenge(session, challenge_id, user_id, *, lock=False):
-        query = select(Challenge).where(Challenge.id == challenge_id, Challenge.user_id == user_id)
+        query = select(Challenge).where(Challenge.id == challenge_id, Challenge.user_id == user_id,
+                                       Challenge.scheme_id.not_in(challenge_safety.LOCKED_SCHEMES))
         if lock:
             query = query.with_for_update()
         result = session.scalar(query)
@@ -515,7 +519,8 @@ def create_app(settings: Settings | None = None, *, clock=time.time, initialize=
                 **({} if summary else {"public": challenge.public_data}),
                 "status": status,
                 "submission": submission_data(submission) if submission else None,
-                "download_url": f"/api/challenges/{challenge.id}/download"}
+                "download_url": f"/api/challenges/{challenge.id}/download",
+                "participation_locked": challenge_safety.locked(challenge.scheme_id)}
         if summary:
             # Use the frozen declaration enforced by answer submission, never
             # load a large public key just to display the shared-secret length.
@@ -655,7 +660,10 @@ def create_app(settings: Settings | None = None, *, clock=time.time, initialize=
             # Graph layout is bundled separately. Its action links need only
             # current release identities, never all profile labels/live scores.
             return catalogue_response(envelope(projection="map", schemes=[
-                {"id": identifier, "version": version} for identifier, version in registry.CURRENT.items()],
+                {"id": identifier, "version": version,
+                 **({'generation_admission': {'admitted': False, 'reason': challenge_safety.REASON}}
+                    if challenge_safety.locked(identifier) else {})}
+                for identifier, version in registry.CURRENT.items()],
                 catalogue_revision=registry.catalogue_revision()), request.headers.get("accept-encoding"))
         if projection == "release":
             releases = [catalogue_note_metadata(registry.descriptor(adapter_for(version, scheme_id)))]
@@ -712,6 +720,10 @@ def create_app(settings: Settings | None = None, *, clock=time.time, initialize=
                                    if "scoring_eligible" in profile else profile)
                                   for profile in scheme["profiles"]]
             profiles = scheme["profiles"]
+            if challenge_safety.locked(scheme['id']):
+                scheme.update(participant_count=None, recovered_profile_ids=[], largest_recovered_profile_id=None,
+                              next_profile_id=None, profile_recoveries=[], first_recovery=None, recovery_summary={})
+                continue
             first_by_profile = {}
             for profile in profiles:
                 receipts = [recovered[(scheme["id"], version, profile["id"])]
@@ -743,7 +755,8 @@ def create_app(settings: Settings | None = None, *, clock=time.time, initialize=
                     "recovery_scoring": {"policy_id": scoring.POLICY_ID,
                         "record_advance_points": scoring.FRONTIER_POINTS,
                         "enrolled_releases": [{"id": identifier, "version": release["version"]}
-                                              for identifier, release in scoring.FAMILY_RELEASES.items()]}}
+                                              for identifier, release in scoring.FAMILY_RELEASES.items()
+                                              if not challenge_safety.locked(identifier)]}}
         if projection == "release":
             document.update(projection="release", scheme=releases[0], current_version=registry.CURRENT[scheme_id])
         elif projection == "navigation":
@@ -778,6 +791,10 @@ def create_app(settings: Settings | None = None, *, clock=time.time, initialize=
             user = user_for(request, session)
             observed_at = clock()
             round_ = current_round(observed_at)
+            if challenge_safety.locked(manifest['scheme_id']):
+                return {'challenge': None, 'generation_admission': {'admitted': False, 'reason': challenge_safety.REASON},
+                        'round_started': False, 'round_started_round_id': round_['id'],
+                        'server_time': observed_at, 'round': round_}
             query = select(Challenge, Submission).outerjoin(Submission, Submission.challenge_id == Challenge.id)
             if summary:
                 query = query.options(defer(Challenge.public_data, raiseload=True))
@@ -804,8 +821,11 @@ def create_app(settings: Settings | None = None, *, clock=time.time, initialize=
         profile_id = manifest["id"]
         adapter = adapter_for(manifest["version"], manifest["scheme_id"])
         # Adapters are an explicit code registry; proposals never execute uploads.
-        if not generation_admission(settings, manifest,
-                current_version=registry.CURRENT[manifest["scheme_id"]])["admitted"]:
+        admission = generation_admission(settings, manifest,
+                current_version=registry.CURRENT[manifest["scheme_id"]])
+        if admission['reason'] == 'deployed_scheme':
+            raise HTTPException(403, challenge_safety.MESSAGE)
+        if not admission["admitted"]:
             raise HTTPException(409, "This profile has not been admitted to this challenge track.")
 
         def preflight(session, *, expected_user=None, expected_round=None):
@@ -822,6 +842,8 @@ def create_app(settings: Settings | None = None, *, clock=time.time, initialize=
             # not attach its result to a replacement source or parameter set.
             if challenge_manifest(body) != manifest:
                 raise HTTPException(409, "The registered challenge changed. Refresh and try again.")
+            if challenge_safety.locked(manifest['scheme_id']):
+                raise HTTPException(403, challenge_safety.MESSAGE)
             if body.active_round_id is not None:
                 if body.active_round_id != round_["id"]:
                     raise HTTPException(409, "The active round changed. Request the new round manually.")
@@ -1005,6 +1027,8 @@ def create_app(settings: Settings | None = None, *, clock=time.time, initialize=
     @app.get("/api/leaderboard")
     def leaderboard(profile_id: str, scheme_version: str | None = None, scheme_id: str | None = None):
         manifest = manifest_for(profile_id, scheme_version, scheme_id)
+        if challenge_safety.locked(manifest['scheme_id']):
+            raise HTTPException(403, challenge_safety.MESSAGE)
         target_size = manifest.get("instance_size", manifest["parameter_bits"])
         source_profiles, source_sizes, registered_sizes = {}, {}, {}
         adapter = adapter_for(manifest["version"], manifest["scheme_id"])
@@ -1098,7 +1122,7 @@ def create_app(settings: Settings | None = None, *, clock=time.time, initialize=
             query = (select(Submission, Method.name, Challenge.scheme_id, Challenge.manifest)
                 .join(Method, Submission.method_id == Method.id)
                 .join(Challenge, Submission.challenge_id == Challenge.id)
-                .where(Submission.user_id == user.id))
+                .where(Submission.user_id == user.id, Challenge.scheme_id.not_in(challenge_safety.LOCKED_SCHEMES)))
             if after is not None:
                 anchor = session.execute(select(Submission.received_at, Submission.id).where(
                     Submission.id == str(after), Submission.user_id == user.id)).first()

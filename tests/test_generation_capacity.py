@@ -127,7 +127,7 @@ def test_150_concurrent_synthetic_requests_do_not_queue_or_exceed_capacity():
 
 
 @pytest.fixture
-def capacity_app(tmp_path):
+def capacity_app(tmp_path, allow_synthetic_challenges):
     settings = Settings(f"sqlite:///{tmp_path / 'capacity.db'}", b"c" * 32,
                         origins=("http://testserver",), rate_limits=False)
     app = create_app(settings, clock=lambda: 3_600_600.0, initialize=True)

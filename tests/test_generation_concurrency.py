@@ -59,7 +59,7 @@ def admit_reviewed_native_fixture(system, manifest):
 
 
 @pytest.fixture
-def generation(tmp_path):
+def generation(tmp_path, allow_synthetic_challenges):
     now = [3_600_600.0]
     settings = Settings(f"sqlite:///{tmp_path / 'generation.db'}", b"g" * 32,
                         origins=("http://testserver",), rate_limits=False)

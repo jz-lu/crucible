@@ -23,3 +23,6 @@ tests/browser/points-report/
 .native-code/
 
 .native-hqc-growth/
+
+tests/browser/participation-results/
+tests/browser/participation-report/

@@ -17,7 +17,7 @@ from test_api import Actor
 
 
 @pytest.fixture
-def beta(tmp_path, monkeypatch):
+def beta(tmp_path, monkeypatch, allow_synthetic_challenges):
     # Exercise the unchanged published adapters in an isolated registration.
     # The live catalogue now selects mathematical research-tier releases.
     for adapter in (registry.dhkem_x25519, registry.pq_mlkem, registry.pq_frodokem,

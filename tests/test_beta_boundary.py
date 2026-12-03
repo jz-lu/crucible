@@ -20,7 +20,7 @@ from test_api import Actor
 PASSWORD = "a separate beta testing password"
 
 @pytest.fixture
-def private_app(tmp_path):
+def private_app(tmp_path, allow_synthetic_challenges):
     now = [3_600_600.0]
     admin_id, member_id = str(uuid4()), str(uuid4())
     settings = Settings(f"sqlite:///{tmp_path / 'private.db'}", b'b'*32,

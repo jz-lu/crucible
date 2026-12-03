@@ -25,18 +25,40 @@ study the literature before deciding whether existing curves should change.
 
 Current priority (user clarification)
 
-Finish the essential description/parameter/correctness/security notes for the
-strong group first: RSA, finite-field DH, FrodoKEM and elliptic-curve DH. Give
-ML-KEM a focused review and include it if its foundation is comparably sound.
-Detailed new attack estimates and the harder NTRU/HQC/McEliece families can be
-deferred. Do not pad the release with provisional foundations merely to cover
-every scheme. The remaining map-only families can also wait.
+Finish the essential description/parameter/correctness/security notes for all
+five participation-locked families and FrodoKEM. RSA and finite-field DH have
+existing ordinary foundations; Frodo and EC foundations are committed locally.
+Finish ML-KEM next, then give Streamlined NTRU Prime a natural progression and
+complete foundation. Work hard to repair McEliece and HQC after that; difficulty
+alone is not a reason to drop either. New candidates are useful only if an
+existing family proves a poor founding example. Attack-estimate notes follow
+these baseline foundations.
+
+Participation policy (latest user decision)
+
+RSA, finite-field DH, elliptic-curve DH, ML-KEM and Streamlined NTRU Prime are
+reference-only families across every version. Keep implementations, parameter
+progressions, ordinary research notes and resource/graph histories. They retain
+their map membership, including the Challenges-only filter, but have no live
+challenge page, best solved level, attack records or recovery points. Old links
+resolve to the parameter overview. Theoretical security curves remain.
+
+The separately approved deletion is limited to these five families' challenges,
+submissions and exclusive method/source records. Preserve shared methods and
+all notes; detach obsolete checked-recovery links from authored contributions.
+See participation-retirement-20261203.txt for the exact plan, rehearsal evidence
+and unperformed production steps. No production cleanup has occurred.
+
+Frodo is the fixed featured challenge and the preferred eligible tour example.
+Map default remains Challenges only OFF, connections ON. The requested rename
+to All schemes (map), with a short tooltip about schemes without challenges,
+is queued at low priority; coordinate real and loading-frame headings together.
 
 Status and order
 
 RSA and finite-field DH: existing foundations retained, not re-audited in this
-pass. Their current map links are being redirected from archived landscape
-summaries to their existing ordinary foundations, preserving exact history.
+pass. Their map links now select their existing ordinary foundations, preserving
+exact history (local commit b06784f).
 FrodoKEM: first authored foundation and ordinary-reader integration committed
 locally at 87ac8e7; see frodo-foundation-review-20261203.txt.
 
@@ -93,8 +115,8 @@ families; a background note must not imply an admitted challenge implementation.
 
 Collaboration boundary
 
-Christine owns the wider UI revamp. This branch changes only note navigation
-needed for one ordinary reader and suppresses quantum values outside the stated
-resource model. The security audit and invitation/GitHub-branding follow-ups are
+Christine owns the wider UI revamp. This branch owns scientific foundations, their ordinary-reader links,
+suppression of unpriced quantum values and the explicitly requested family
+participation policy. Keep wider styling and feedback/voting changes separate. The security audit and invitation/GitHub-branding follow-ups are
 owned separately. This research pass has performed no deployment, credential
 use, invitation, data reset, fresh resource collection or publisher action.

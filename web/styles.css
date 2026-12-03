@@ -5264,6 +5264,9 @@ a:is(.text-button,.nb-link,.scheme-back,.person-place-link) { text-decoration:no
 #home-agent-entry .agent-workflow-toggle { min-height:54px; padding:13px 28px; border-radius:8px; border-color:var(--primary); font:500 20px/1.3 var(--sans); }
 #home-agent-entry .agent-workflow-panel { text-align:left; }
 .overview-entry-actions { flex-wrap:wrap; }
+.participation-notice { display:flex; align-items:flex-start; gap:.65em; max-width:38rem; color:var(--muted); font-size:.875rem; line-height:1.55; }
+.participation-notice[hidden] { display:none; }
+.participation-notice > :first-child { flex-shrink:0; }
 @media(prefers-reduced-motion:reduce) { .agent-workflow-toggle::after { transition:none; } }
 
 /* Hold the landing cards quietly while their compact summaries arrive. */
