@@ -1,14 +1,17 @@
 CRUCIBLE — RESEARCH, REPOSITORIES AND CONTRIBUTIONS
-Checked 2 December 2026
+Repository guidance updated 3 December 2026
 
 Responsibility and access
 
 jz-lu/crucible contains the website, API, agent CLI, review workflows, service
 adapters and pinned release data. It is public at the time of this check.
-countableclouds/crucible-schemes contains scheme/construction packages,
-implementations, measurement tools/evidence and selected attack packages. It is
-private at the time of this check. These are current settings, not instructions
-to publish research or change access.
+countableclouds/crucible-kems is the public companion: construction packages,
+implementations, measurement tools and reproducible public conformance inputs.
+Anyone can inspect, clone, fork and propose changes; only authorized maintainers
+can merge or publish website measurements. Its SOURCE-PROVENANCE.json describes
+the fresh, selected source distribution. Private history and participant attacks
+were not copied into it. countableclouds/crucible-schemes remains the separate
+private archive, not the public contribution destination.
 
 Crucible beta membership, GitHub repository access, configured reviewer status
 and deployment authority are different permissions. A website invitation does
@@ -19,8 +22,8 @@ repository or GitHub write access.
 
 A code repository can be public while the hosted service remains invitation-only.
 Everything committed in that public repository is nevertheless public, including
-bundled notes, evidence and history. Changing the schemes repository's visibility
-is a separate publication decision; do not infer consent from beta admission.
+bundled notes, evidence and history. Public source access does not imply consent
+to publish beta research, attack submissions or the private archive.
 
 Numerical results
 
@@ -40,10 +43,8 @@ These records are stored by the service, not automatically committed to GitHub.
 The current beta policy keeps participant attack submissions on the website under
 its access controls. Public implementation access does not authorize publishing
 those attacks or their source bundles. No automatic attack export is being enabled.
-The schemes repository already has selected attack packages at
-schemes/hqc/attacks/weight-one-recovery-v1 and
-schemes/sntrup/attacks/input-enumeration-v1. That curated collection is not a mirror
-of every website submission. Participants may maintain their own solver projects;
+The public companion is not an attack-submission repository. Historical selected
+attacks remain in the private archive. Participants may maintain their own solver projects;
 the immutable submitted snapshot preserves the result if an external branch moves.
 
 The additional local source option prepares explicitly selected public GitHub files
@@ -52,12 +53,8 @@ clone a whole repository. The CLI, API and reproduction path preserve the same
 bytes; the result detail links both the retained code and the source repository.
 See attack-source-options.txt for limits, provenance and release status.
 
-The draft website PR #51 proposes explicit export of a verified result to a draft
-PR in crucible-schemes. It remains open and is not the deployed attack workflow.
-Its current design requires a matching linked GitHub identity, local gh login,
-existing repository write access and explicit confirmation. A public fork-based
-contribution path would need to be considered separately; do not advertise it as
-already implemented. No per-result PR should be required to submit a recovery.
+Earlier attack-export drafts are not the adopted beta workflow. No per-result PR,
+repository write access, or public source disclosure is required to submit a recovery.
 
 Scheme proposals and implementation changes
 
@@ -67,14 +64,14 @@ Scheme proposals and implementation changes
    Publication does not certify the science or automatically submit a proposal.
    Saving later edits does not silently change what was submitted.
 3. An implementation PR is optional, not a submission requirement or a scientific
-   merit criterion. The participant can prepare one with available repository
-   access. Link the proposal/note and the exact implementation commit or artifact.
+   merit criterion. The participant can fork countableclouds/crucible-kems and
+   open a PR without write access. Link the proposal/note and the exact implementation commit or artifact.
    A PR can be prepared while scientific review proceeds; final scheme approval
    still requires the implementation fingerprint and current review checks.
 4. Reviewers request changes or approve the frozen proposal. Maintainers review
    implementation conformance, bounded execution, correctness evidence, parameter
    choices and reference measurement evidence. Use the companion repository's
-   AUTHORING/WORKFLOW instructions for its actual package and measurement contract.
+   docs/AUTHORING.md and docs/WORKFLOW.md for its package and measurement contract.
 5. After an independent approval, review acceptance starts implementation; a reviewer
    can then mark the proposal Implemented. Its existing evidence links can
    identify the PR, exact merged commit and release/verification receipt. Updating
@@ -103,7 +100,7 @@ retracted/review_available and recorded implementation progress. See
 agent-workflow.txt for commands; proposal-implementation.txt for the lifecycle;
 protocol-admission.txt for the actual admission checks; operations.txt for release.
 
-Audit base and limits
+Historical audit base and limits (2 December, not current deployment status)
 
 Website main and the live health endpoint both identified
 f518ca3a22b68f472a55c1145363d775296ff8d6 when checked. Schemes main identified
@@ -112,5 +109,6 @@ ea45f8c53d9f00e58ba32169293596483282fbf4 was found in a separate local checkout,
 not on that main branch. Do not assume its reference-worker/RSA-v5 additions have
 been merged. These observations need rechecking before integration or release.
 
-This audit uses a separate website branch and synthetic fixtures. It changes no
-repository visibility, access, live account, note, submission, schema or deployment.
+Those initial audit observations predate the public companion. Current source
+provenance is recorded in crucible-kems/SOURCE-PROVENANCE.json. Check release
+receipts and live health before claiming that a source change is deployed.
