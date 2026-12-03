@@ -304,6 +304,25 @@ No cloud resource, billing plan, hosted allowance or retention policy changed.
 
 Open confirmations
 ------------------
+Daily resource-check candidate (3 December 2026)
+  The public countableclouds/crucible-kems repository checks approved bindings
+  daily and measures only changed/missing evidence. No additional paid worker
+  is provisioned. Standard GitHub-hosted runner compute is free for public repos
+  under the current policy; this does not remove the private website repo's CI
+  charges, artifact storage, or database/backup storage for permanent evidence.
+  Confirmed against https://docs.github.com/en/actions/concepts/billing-and-usage
+  on 3 December. A fixed physical reference worker is a separate hosting choice.
+
+  Historical private full run 40770844682 (28 October) took 44m18s elapsed across
+  14 measurements plus planner/publishers: 108.45 runner-minutes, or 125 after
+  per-job rounding. It predates shared preparation and the public-runner switch;
+  it is not a current duration or bill. An unchanged daily check queues no builds
+  or measurements and adds only a small desired-state receipt. Changed shared
+  measurement inputs can still require a full catalogue run. Failed/missing
+  bindings retry at most once per scheduled run (120-minute per-binding limit,
+  three measurement runners at once); pause the daily variable to investigate
+  repeated failures. Full evidence is kept; track actual storage and run times.
+
 Reconcile registry tier, DB allocation, auxiliary VM inventory, billing credits,
 domain renewal invoice, current CI allowance and usage. Confirm the backup/cleanup
 schedules and their alerts actually run. Confirm the final screening model/policy,

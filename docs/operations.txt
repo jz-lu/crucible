@@ -212,6 +212,18 @@ local data; do not reinterpret their timings as hosted performance promises.
 
 Maintenance locations
 ---------------------
+Daily resource graphs
+  countableclouds/crucible-kems -> Measure and publish approved website resources
+  docs/resource-publications.txt covers the receiver and rollout.
+  Its protected main branch is checked at 03:17 UTC when the repository variable
+  CRUCIBLE_RESOURCE_DAILY_ENABLED=true. Unchanged completed evidence is retained;
+  changed or missing bindings are measured outside the web service. Manual
+  publish dispatch uses the same check; force deliberately remeasures.
+  Pause via that repository variable, not a DigitalOcean environment edit.
+  Keep source/run/machine identity and inspect failures in Actions. The first
+  public-repository activation must pass a live publish and repeat no-op check;
+  this documentation alone is not evidence that it is enabled.
+
 docs/operating-budget.txt             cost register and funding assumptions
 docs/releasing-beta.txt               release identity, guards and recovery detail
 docs/schema-change-template.txt       reusable migration PR evidence

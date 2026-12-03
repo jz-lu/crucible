@@ -1,0 +1,28 @@
+{
+  "base_commit": "60d8514201acf03bf787abd5d1ed532e36284c41",
+  "cutover": "Receiver verifies the new run outranks all retained prior-publisher event/report orders and saves that receipt before changing desired state.",
+  "dependencies_installed": false,
+  "format": "crucible-release-source-overlay-v1",
+  "native_base_changed": false,
+  "purpose": "Daily resource publication from the fresh public repository; bounded completed-report inventory; preserve old evidence. No scientific admission change.",
+  "schema_changed": false,
+  "source_files": {
+    "crucible/resource_identity.py": {
+      "previous_sha256": "068fd102a41e924a45e276699c6f816993d585d3b184a79f3a8d78288f59c553",
+      "sha256": "3a0108f9ff7f6e1c09a740c3a3b78a31ac563684494ebb0529cef22a8abdbcec"
+    },
+    "crucible/resource_state.py": {
+      "previous_sha256": "da004619bee08456cdfb2968a1604ca42a0a21c8f0200808b2313ef42675ab4b",
+      "sha256": "8a2d8fdbc2f715d92f96b87dd7806d863b4972ef34f3ba95a52c6fe4b04188d4"
+    }
+  },
+  "validation": {
+    "additional_source_checks": "103 passed; one native-catalogue check awaits the retained Linux release image (native PQ artifact unavailable in this local checkout)",
+    "local_resource_checks": "100 passed; identity, inventory, history, privacy and chart projection",
+    "required_before_promotion": [
+      "Source CI including PostgreSQL",
+      "Exact native-image release checks",
+      "First hosted publication and repeat no-op before enabling daily schedule"
+    ]
+  }
+}

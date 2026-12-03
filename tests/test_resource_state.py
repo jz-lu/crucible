@@ -48,6 +48,75 @@ def test_docs_only_commit_preserves_activation_and_exact_current_report(system):
     assert current['publication']['source']['commit'] != source(101, 'b')['commit']
 
 
+def test_daily_inventory_keeps_original_report_without_loading_curves(system):
+    app, _ = system; db = app.state.db
+    assert announce(db)['measurements'][0]['publication_id'] is None
+    first = report(db)
+    queries = []
+    def capture(conn, cursor, statement, parameters, context, executemany):
+        queries.append(statement)
+    with db.transaction() as session:
+        engine = session.bind
+    sql_event.listen(engine, 'before_cursor_execute', capture)
+    try:
+        receipt = announce(db, source(101, 'b'))
+    finally:
+        sql_event.remove(engine, 'before_cursor_execute', capture)
+    assert receipt['measurements'] == [{
+        'scheme_id': 'dhkem-x25519', 'version': '1',
+        'activation_id': receipt['bindings'][0]['activation_id'],
+        'publication_id': first['publication_id']}]
+    reads = [q.lower() for q in queries if 'resource_publications' in q.lower()]
+    assert len(reads) == 1
+    assert 'resource_publications.resources' not in reads[0]
+    assert 'resource_publications.bundle' not in reads[0]
+    assert 'row_number()' in reads[0]
+    # A later failed refresh does not conceal already complete evidence.
+    event(db, source(101), phase='failed', reason='measurement_failed')
+    assert announce(db, source(101, 'b'))['measurements'] == receipt['measurements']
+    # Neither a changed binding nor rollback can reuse an obsolete activation.
+    assert announce(db, source(102), producer='e'*64)['measurements'][0]['publication_id'] is None
+    assert announce(db, source(103))['measurements'][0]['publication_id'] is None
+
+
+def test_new_publisher_preserves_old_repository_evidence(system):
+    app, client = system; db = app.state.db
+    old = {**source(101), 'repository': 'countableclouds/crucible-schemes', 'repository_id': '1435154180'}
+    prior = announce(db, old)
+    expected = {k: prior['bindings'][0][k] for k in ('activation_id', 'fingerprint', 'producer_sha256')}
+    old_report = report(db, old, expected)
+    receipt = announce(db, source(102))
+    assert receipt['measurements'][0]['publication_id'] == old_report['publication_id']
+    assert state(client)['publication']['source'] == old
+    # After input changes it is still readable, with its original attribution.
+    announce(db, source(103), producer='e'*64)
+    historical = client.get(URL + '&publication_id=' + old_report['publication_id']).json()
+    assert historical['selected_historical'] and historical['publication']['source'] == old
+
+
+@pytest.mark.parametrize('higher_record', ['publication', 'event'])
+def test_publisher_switch_checks_all_retained_orders_and_keeps_receipt(system, higher_record):
+    app, _ = system; db = app.state.db
+    old = {**source(101), 'repository': 'countableclouds/crucible-schemes', 'repository_id': '1435154180'}
+    prior = announce(db, old)
+    expected = {k: prior['bindings'][0][k] for k in ('activation_id', 'fingerprint', 'producer_sha256')}
+    later = {**old, 'run_id': '200'}
+    if higher_record == 'publication':
+        report(db, later, expected)
+    else:
+        event(db, later, expected=expected)
+    # Larger than the old desired snapshot alone is insufficient.
+    with pytest.raises(HTTPException, match='Publisher transition') as exc:
+        announce(db, source(150))
+    assert exc.value.status_code == 409
+    with db.transaction() as session:
+        assert rs.latest_snapshot(session).run_id == 101
+    receipt = announce(db, source(201))
+    assert receipt['publisher_cutover'] == {'previous_maximum_order': ['200', '1'], 'source': source(201)}
+    assert announce(db, source(201))['publisher_cutover'] == receipt['publisher_cutover']
+    assert announce(db, source(202))['publisher_cutover'] is None
+
+
 def test_changes_removal_readd_and_rollback_get_distinct_activations(system):
     app, client = system; db = app.state.db
     original = report(db); ids = [state(client)['expected']['activation_id']]

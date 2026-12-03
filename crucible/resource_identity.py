@@ -15,8 +15,8 @@ from fastapi import HTTPException
 import httpx
 
 ISSUER = "https://token.actions.githubusercontent.com"
-REPOSITORY = "countableclouds/crucible-schemes"
-REPOSITORY_ID = "1435154180"
+REPOSITORY = "countableclouds/crucible-kems"
+REPOSITORY_ID = "1481562442"
 OWNER_ID = "24554788"
 WORKFLOW = REPOSITORY + "/.github/workflows/publish-resources.yml@refs/heads/main"
 UPLOAD_PATH = "/api/resource-publications"
@@ -80,8 +80,8 @@ def verify(authorization, audience, now=None, *, keys=None):
         if any(claims.get(k) != v for k, v in expected.items()):
             raise ValueError
         subjects = {f"repo:{REPOSITORY}:ref:refs/heads/main",
-                    f"repo:countableclouds@{OWNER_ID}/crucible-schemes@{REPOSITORY_ID}:ref:refs/heads/main"}
-        if claims.get("sub") not in subjects or claims.get("event_name") not in {"push", "workflow_dispatch"}:
+                    f"repo:countableclouds@{OWNER_ID}/crucible-kems@{REPOSITORY_ID}:ref:refs/heads/main"}
+        if claims.get("sub") not in subjects or claims.get("event_name") not in {"schedule", "workflow_dispatch"}:
             raise ValueError
         # GitHub also emits these job-level claims for direct jobs. Admit only
         # the same pinned workflow and source; a different reusable workflow is
