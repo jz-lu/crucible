@@ -40,6 +40,9 @@ PUBLIC_FILES = (
     '/styles.css', '/app.js', '/bootstrap.js', '/math.js', '/assumptions.js', '/orientation.js',
     '/proposal-retractions.js', '/proposal-implementation.js', '/resource-metrics.js', '/graph-points.js', '/assets/crucible-logo.png',
     '/assets/crucible-icon-light.svg', '/assets/crucible-icon-dark.svg', '/assets/crucible-mark.svg',
+    '/assets/people/andrew-huang.jpg', '/assets/people/christine-li.jpg',
+    '/assets/people/jonathan-lu.jpg', '/assets/people/alex-poremba.jpg',
+    '/assets/people/yihui-quek.jpg', '/assets/people/akshar-ramkumar.jpg',
     '/vendor/resi/cardo-normal-400-latin.woff2',
     '/vendor/resi/cardo-normal-700-latin.woff2', '/vendor/resi/plex-sans-normal-100-700-latin.woff2',
 )
@@ -98,7 +101,7 @@ PROTECTED_FILES = {
 # Minimal Linux images do not always have a system MIME database. The browser
 # must receive the same declared types for our fixed UI inventory on every host.
 UI_MEDIA_TYPES = {
-    '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml',
+    '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg',
     '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf',
 }
 

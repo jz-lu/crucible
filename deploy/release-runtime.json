@@ -810,7 +810,7 @@
   "retained_backup_config": "sha256:5bbaba546a20bbcf8aae1e6efe000d6b22cad6cef9775b8092abfaa7afa8deee",
   "retained_backup_image": "registry.digitalocean.com/crucible-beta/backup@sha256:491572468a1654fb241ab50d2c36f0b34bfb685df308104739dd8fd7ff1b9ac7",
   "reviewed_overlay_files": {
-    "crucible/access_policy.py": "ae95d2b1e948ae726de310a1bf06b62a249252c57e0c07528022c28b559cf35c",
+    "crucible/access_policy.py": "24a50860203d2bf91ae7e0fc1e6da36d85d233aae5c6b3a45021dea135d72cb4",
     "crucible/app_platform.py": "7599115606516508a61cb1402de69fcdcef5c9475212034d1b176eda32ded6f4",
     "crucible/attack_models/__init__.py": "d9099342262d5722c6ec57114f7153b88cbc73ee5ae089ad71beb29e83b1b6cd",
     "crucible/attack_models/bit_multiplication.py": "388ebbb87f0b7a8a97c6501a169c415e1d852053ea0000021e99717268ddf167",
@@ -1012,7 +1012,7 @@
     "web/agent/pipeline.json": "922b35cf2a68cde3080f4cbe3a003bc87edb1d266a6240f062c0dbebc276d385",
     "web/app.js": "3f66b482dd8a3c569e6877739f6c747ad1fcaa47e277d292c5e5b8eb09bfcf72",
     "web/bootstrap.js": "e5e79cc573c33bc453fe6a61caee33b8c900a1658deddb4c6f3e27a16b8b2669",
-    "web/index.html": "d7117a0d93612a960ed9f7fc1019e1829ecf06376480f20a8195434029509a3c",
+    "web/index.html": "f70d3c9c5dbbcd14fe3a2e33c84b1aed2980539d8d696a1389e56c92d0c89ecd",
     "web/map/app.js": "103964481ab148181cf9f3c9d652280e6870e0241912883b2aae2867d0201f80",
     "web/map/catalogue.js": "efc8760643899e871ce3fbe76276f681104fd6e9f0f9ce1db85a68704a077f7d",
     "web/map/index.html": "c89d66b3274a4da11d335fcc33c590c75260856886705d42c3393f5c34d72e31",
@@ -1028,6 +1028,6 @@
     "web/notebook/request-types.json": "c61618b5655b17aa004cc4a5a54678d188278bbbabb39cb533f1eed5d34da283",
     "web/notebook/store.js": "c7a0e3f41052c99d7df900e6f91a4b8e81851198b5f6e8e5f4edd6c491eb2041",
     "web/resource-metrics.js": "1fd731023fbbc9a90eb40a786403ed5a75c88b2a4df81506069ccb3c1682913d",
-    "web/styles.css": "4d63da02988186fa444b6b1a0c35ec03d64a1e16d498290a79794b7111c4a002"
+    "web/styles.css": "4631e6f28547d29b6885ba5edb54c9829fafb57650f1b26a28b0391ac4ba803c"
   }
 }
