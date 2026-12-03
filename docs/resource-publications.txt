@@ -9,11 +9,15 @@ security claim, correctness admission or side-channel assessment.
 
 The producer checks approved main daily at 03:17 UTC when its repository variable
 CRUCIBLE_RESOURCE_DAILY_ENABLED is true. It announces the full desired catalogue
-and measures only bindings without a complete matching publication. The response
-contains a bounded inventory of report IDs, without loading curves or archives.
+and measures only new or unattempted bindings. The response contains bounded
+inventories of completed report IDs and terminal-attempt IDs/outcomes, without
+loading curves or archives. An incomplete, failed, cancelled or timed-out attempt
+is retained without automatically repeating unchanged inputs until they succeed.
 Unchanged evidence keeps its original date/profile/source; a check is not a new
 measurement. Manual publish dispatches use the same check, with an explicit force
-option for remeasurement. Collection-only dispatches do not update this website.
+option for deliberate remeasurement. A new activation is eligible again. Bounded
+transport retries of the same immutable archive are distinct from remeasurement.
+Collection-only dispatches do not update this website.
 Results live in the site's database and immutable ZIPs, not generated Git commits.
 The clean publisher has short-lived GitHub OIDC authority; measurement jobs do not. Producer
 instructions and authentication reference:
@@ -81,7 +85,15 @@ Control JSON:
   measurements array gives each activation and its latest complete publication_id
   or null. This is a current inventory, separate from the immutable snapshot;
   it changes when a report completes. Missing inventory must not be interpreted
-  as permission to skip all work. No curves, archives or private notes are included.
+  as permission to skip all work. The separate terminal_attempts array contains
+  scheme_id/version/activation_id, evidence_id and outcome for each binding.
+  Both evidence_id/outcome are null if no terminal evidence exists. Otherwise
+  evidence_id names the latest immutable publication or terminal lifecycle event;
+  outcome is complete/incomplete/failed/cancelled/timed_out. Publication detail
+  wins over an event from the same run/attempt. Queued alone is not terminal.
+  This inventory suppresses automatic retries, not failure notices or graph
+  eligibility. Missing or inconsistent inventories block the automatic planner.
+  No curves, archives or private notes are included.
 - crucible-resource-event-v1: source, scheme_id, version, expected activation/
   fingerprint/producer_sha256, phase and bounded reason. Exact retries are safe.
 
@@ -156,7 +168,9 @@ remeasurement. A failed run cannot erase a compatible completed curve.
 Drain old private-repository publication jobs first. Use an initial all-binding
 public refresh: shared producer inputs changed, so a one-binding live pilot would
 leave the other changed activations without current evidence. Enable the daily
-switch only after complete reports and a repeat all-binding no-op check. Its CRUCIBLE_RESOURCE_ORIGIN is the canonical public HTTPS
+switch only after verifying published outcomes (including retained failures) and
+a repeat all-binding no-op check. Zero work does not mean all measurements passed.
+Its CRUCIBLE_RESOURCE_ORIGIN is the canonical public HTTPS
 origin; CRUCIBLE_RESOURCE_DAILY_ENABLED=true controls the daily schedule. Both are
 GitHub repository variables, not new application secrets or DigitalOcean edits.
 The schedule is a best-effort GitHub timer; use manual dispatch for urgent work.
