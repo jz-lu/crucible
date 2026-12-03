@@ -8,6 +8,7 @@
   const FORMAT = 'crucible-theory-local-v1';
   const DEFAULT_NAMESPACE = 'crucible-theory-prototype-v1';
   const MAX_BYTES = 2 * 1024 * 1024;
+  const MAX_CURATED_BYTES = 16 * 1024 * 1024;
   const forbidden = new Set(['__proto__', 'prototype', 'constructor']);
   const assessments = new Set(['unreviewed', 'reviewed', 'disputed']);
 
@@ -310,9 +311,17 @@
     }
   }
   function validateSnapshot(value) {
+    return validateBoundedSnapshot(value, MAX_BYTES, 'Snapshots must fit within 2 MiB.');
+  }
+  function validateCuratedSnapshot(value) {
+    // Only the release-owned reader uses this budget. Imports and local storage
+    // retain the participant limit and the same structural/content validation.
+    return validateBoundedSnapshot(value, MAX_CURATED_BYTES, 'Curated history must fit within 16 MiB.');
+  }
+  function validateBoundedSnapshot(value, maxBytes, sizeMessage) {
     inspect(value);
     object(value, 'Snapshot');
-    if (bytes(JSON.stringify(value)) > MAX_BYTES) fail('too_large', 'Snapshots must fit within 2 MiB.');
+    if (bytes(JSON.stringify(value)) > maxBytes) fail('too_large', sizeMessage);
     if (value.format !== FORMAT) fail('invalid_snapshot', 'Unknown snapshot format.');
     if (!Array.isArray(value.notes) || value.notes.length > 1000) fail('invalid_snapshot', 'Use at most 1000 notes per import file.');
     if (!Array.isArray(value.views) || value.views.length > 50) fail('invalid_snapshot', 'Use at most 50 views.');
@@ -518,5 +527,5 @@
     };
     return api;
   }
-  return { FORMAT, DEFAULT_NAMESPACE, MAX_BYTES, StoreError, validateSnapshot, clone, authoredMetadata, readableStatementBlocks, markdownHeadings, markdownStructure, headingPassage, headingSlug, resolveHeadingFragment, passages, resolvePassage, validPassage, materializeStatement, statementPlacements, create };
+  return { FORMAT, DEFAULT_NAMESPACE, MAX_BYTES, MAX_CURATED_BYTES, StoreError, validateSnapshot, validateCuratedSnapshot, clone, authoredMetadata, readableStatementBlocks, markdownHeadings, markdownStructure, headingPassage, headingSlug, resolveHeadingFragment, passages, resolvePassage, validPassage, materializeStatement, statementPlacements, create };
 });

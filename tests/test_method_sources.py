@@ -6,7 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 
-from crucible.method_sources import SourceArtifact, MethodSource
+from crucible.method_sources import SourceArtifact, MethodSource, MAX_FILE_BYTES, MAX_WIRE_BYTES
 from test_api import Actor
 from test_calibrated_api import current_system
 
@@ -110,12 +110,12 @@ def test_unsafe_archive_paths_rejected(current_system, path):
     {"format": "crucible-source-v1", "files": []},
     {**bundle(), "execute": True},
     {"format": "crucible-source-v1", "files": [{"path": "x", "content": 5}]},
-    bundle("nul\x00content"), bundle("\ud800"), bundle("x" * (256 * 1024 + 1)),
-    bundle("é" * (128 * 1024 + 1)),
+    bundle("nul\x00content"), bundle("\ud800"), bundle("x" * (MAX_FILE_BYTES + 1)),
+    bundle("é" * (MAX_FILE_BYTES // 2 + 1)),
     {"format": "crucible-source-v1", "files": [{"path": "X.py", "content": "a"}, {"path": "x.py", "content": "b"}]},
     {"format": "crucible-source-v1", "files": [{"path": "attack", "content": "a"}, {"path": "attack/x.py", "content": "b"}]},
     {"format": "crucible-source-v1", "files": [{"path": f"f{i}.py", "content": "x"} for i in range(101)]},
-    {"format": "crucible-source-v1", "files": [{"path": f"f{i}.py", "content": "x" * (256 * 1024)} for i in range(5)]},
+    {"format": "crucible-source-v1", "files": [{"path": f"f{i}.py", "content": "x" * MAX_FILE_BYTES} for i in range(6)]},
 ])
 def test_invalid_or_oversized_sources_rejected_without_echo(current_system, payload):
     app, _, _ = current_system
@@ -137,7 +137,7 @@ def test_upload_has_own_byte_limit_and_keeps_browser_csrf(current_system):
     assert alice.post(path, payload).status_code == 200
     assert alice.client.post(path, json=payload, headers={"Origin": "http://testserver"}).status_code == 403
     assert alice.client.post(path, json=payload).status_code == 403
-    huge = json.dumps(bundle("x" * (2 * 1024 * 1024)))
+    huge = json.dumps(bundle("x" * MAX_WIRE_BYTES))
     assert alice.client.post(path, content=huge, headers={"Origin": "http://testserver", "Content-Type": "application/json"}).status_code == 413
     assert alice.post("/api/methods", {"name": "x", "pseudocode": "x" * 70000}).status_code == 413
 

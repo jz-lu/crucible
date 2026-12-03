@@ -43,7 +43,9 @@ async function test(name, run) {await run(); passed++; console.log('PASS '+name)
     app.sandbox.setSession(app.envelope({user:reviewer,csrf_token:'same',capabilities:{review_protocol_proposals:false}}));
     assert.equal(app.$('#profile-review-link').hidden,true);
     app.sandbox.setSession(app.envelope({user:participant,csrf_token:'next',capabilities:{review_protocol_proposals:true}}));
-    assert.equal(app.$('#profile-review-link').hidden,true);
+    assert.equal(app.location.hash,'#person/participant');
+    assert.equal(app.$('#profile-review-link').hidden,false);
+    await app.navigate('#person/reviewer'); assert.equal(app.$('#profile-review-link').hidden,true);
   });
   await test('Flagged requests are the default page, with a separate review-only notebook controller', async () => {
     const app = await boot();
@@ -83,7 +85,7 @@ async function test(name, run) {await run(); passed++; console.log('PASS '+name)
     assert.match(app.location.hash,/section=flagged/);
     assert.equal(app.$('#review-nav-flagged').getAttribute('aria-current'),'page');
     assert.equal(app.$('#review-navigation').querySelectorAll('a').length,3);
-    assert.deepEqual(app.$('#review-navigation').querySelectorAll('a').map(node=>node.textContent),['Flagged requests','Proposals','Bounties']);
+    assert.deepEqual(app.$('#review-navigation').querySelectorAll('a').map(node=>node.textContent),['Notes','Proposals','Bounties']);
     const controller=app.notebook.mounts[0],params=controller.shows.at(-1);
     assert.equal(params.get('note'),'note-one');assert.equal(params.get('revision'),'3');
     assert.equal(params.get('review'),'1');assert.equal(params.has('research'),false);
@@ -134,10 +136,9 @@ async function test(name, run) {await run(); passed++; console.log('PASS '+name)
     installRealNotebook(app);
     await app.navigate('#person/reviewer'); app.$('#profile-review-link').click(); await flush();
     const root=app.$('#review-notebook-workspace');
-    assert.match(root.textContent,/Requests needing human publication review.*Exact publication candidate/);
+    assert.match(root.textContent,/Needs attention.*Exact publication candidate/);
     assert.equal(root.querySelector('[data-nb="new"]'),null); assert.equal(root.querySelector('[data-nb="notes-view"]'),null);
-    root.querySelector('.nb-title').click();
-    buttonText(root,'Read note →').click(); await flush();
+    root.querySelector('.nb-title').click(); await flush();
     assert.equal(app.location.hash,'#reviews?section=flagged&note=publication-one&revision=3');
     assert.equal(app.requests.filter(row=>row.url.pathname==='/api/notebook/notes/publication-one').at(-1).url.searchParams.get('revision'),'3');
     assert.match(root.textContent,/Publication decision/); assert.equal(root.querySelector('[data-nb="dialog"]').open,false);
@@ -197,18 +198,18 @@ async function test(name, run) {await run(); passed++; console.log('PASS '+name)
     installRealNotebook(app);
     await app.navigate('#reviews?section=flagged');await app.navigate('#reviews?section=flagged');
     const root=app.$('#review-notebook-workspace');
-    root.querySelector('.nb-title').click();buttonText(root,'Read note →').click();await flush();
+    root.querySelector('.nb-title').click();await flush();
     assert.equal(app.location.hash,'#reviews?section=flagged&note=flagged-one&revision=2');
     root.querySelector('[name="reason"]').value='Checked the exact submitted revision in context.';
     root.querySelector('.nb-form').dispatchEvent({type:'submit'});await flush();
     assert.equal(app.location.hash,'#reviews?section=flagged&note=flagged-one&revision=2');
     assert.equal(root.querySelector('.nb-publication-review'),null);assert.match(root.textContent,/Published/);
     assert.equal(app.$('#review-nav-flagged').getAttribute('aria-current'),'page');
-    buttonText(root,'← Flagged requests').click();await flush();
-    assert.equal(app.location.hash,'#reviews?section=flagged');assert.match(root.textContent,/No flagged requests awaiting approval/);
+    buttonText(root,'← Notes').click();await flush();
+    assert.equal(app.location.hash,'#reviews?section=flagged');assert.match(root.textContent,/No notes need your attention/);
     app.history.back();await flush();assert.equal(root.querySelector('.nb-publication-review'),null);
     assert.match(app.location.hash,/section=flagged&note=flagged-one&revision=2/);
-    await app.navigate('#reviews?section=flagged');assert.match(root.textContent,/No flagged requests awaiting approval/);
+    await app.navigate('#reviews?section=flagged');assert.match(root.textContent,/No notes need your attention/);
     assert.equal(app.requests.filter(row=>row.url.pathname.endsWith('/publication-reviews')).length,1);
     assert.ok(app.requests.filter(row=>row.url.pathname==='/api/notebook/notes/flagged-one').every(row=>row.url.searchParams.get('revision')==='2'));
   });

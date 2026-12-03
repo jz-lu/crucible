@@ -3,6 +3,28 @@
   "version": 1,
   "actions": [
     {
+      "id": "general_proposal",
+      "label": "Proposal",
+      "description": "Propose a change in a note, without choosing a fixed category.",
+      "requirements": [
+        "Explain the proposed change, why it would be useful, and the supporting evidence in the note.",
+        "State important uncertainties or unfinished work. Submit the exact saved revision you want reviewed."
+      ],
+      "review_requirements": [
+        "Assess the proposal's reasoning, evidence, feasibility and limitations within the scope of the requested change."
+      ],
+      "outcome": "Records a recommendation and private feedback for the author. Implementation remains a separate step.",
+      "limitations": [
+        "Submission does not publish the note, apply the change or award points.",
+        "Use scheme review for a proposed scheme and its specification. An implementation pull request is optional at submission."
+      ],
+      "api": {
+        "method": "POST",
+        "path": "/api/notebook/research-requests",
+        "purpose": "general_proposal"
+      }
+    },
+    {
       "id": "visualization_nomination",
       "label": "Content or visualization change",
       "description": "Propose adding or updating a scheme entry, assumption sheet, graph or curated view.",
@@ -45,7 +67,7 @@
         "Conditional, modeled and conjectural premises are allowed when explicit. Unknown or weaker correctness targets are draft-only; review does not certify that the premises are true.",
         "Review challenge and recovery-scoring readiness together. Bind the reviewed specification, implementation closure and configurations. An accepted parameter update uses a reviewed new version and explicit enrollment; it must not rewrite historical results or weights. Development self-review cannot satisfy independent admission."
       ],
-      "outcome": "Submits this exact note revision for publication and human scheme review together. Publication screening and scientific review make separate decisions. Trusted integration and challenge enrollment remain explicit steps.",
+      "outcome": "Submits this exact published note revision for human scheme review. Publication is a separate prior step; integration and challenge enrollment remain explicit operations.",
       "limitations": [
         "Submitting or approving the proposal does not activate a challenge or award points.",
         "An update to an existing scheme does not imply a new-family contribution award."

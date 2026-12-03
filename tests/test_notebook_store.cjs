@@ -51,6 +51,30 @@ test('notebook seed has six claim-bearing notes and no generic views', () => {
   }
 });
 
+function largeCuratedSnapshot(count) {
+  return {format: Store.FORMAT, views: [], notes: Array.from({length: count}, (_, index) => ({
+    id: 'curated-fixture-' + index,
+    revisions: [{...input({body: 'x'.repeat(100000)}), revision: 1, createdAt: 1000}]
+  }))};
+}
+test('curated history can exceed the import budget without widening imports or stored workspaces', () => {
+  const snapshot = largeCuratedSnapshot(24), raw = JSON.stringify(snapshot);
+  assert.ok(Buffer.byteLength(raw) > Store.MAX_BYTES);
+  assert.equal(Store.validateCuratedSnapshot(snapshot).notes.length, 24);
+  assert.throws(() => Store.validateSnapshot(snapshot), error => error.code === 'too_large');
+  assert.throws(() => fixture().store.importJSON(raw), error => error.code === 'too_large');
+  assert.throws(() => Store.create(snapshot, {persist: false}), error => error.code === 'too_large');
+});
+test('curated history retains its finite budget and ordinary revision/content checks', () => {
+  assert.throws(() => Store.validateCuratedSnapshot(largeCuratedSnapshot(170)), error => error.code === 'too_large');
+  const snapshot = largeCuratedSnapshot(24);
+  snapshot.notes[0].revisions[0].revision = 2;
+  assert.throws(() => Store.validateCuratedSnapshot(snapshot), error => error.code === 'invalid_snapshot');
+  snapshot.notes[0].revisions[0].revision = 1;
+  snapshot.notes[0].revisions[0].body = 'x'.repeat(120001);
+  assert.throws(() => Store.validateCuratedSnapshot(snapshot), error => error.code === 'invalid_snapshot');
+});
+
 test('legacy view exports still import, retain exact pins, and survive restart without changing the seed', () => {
   const { store, storage } = fixture();
   const legacy = legacySnapshot();

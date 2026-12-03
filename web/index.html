@@ -338,10 +338,11 @@
         <a id="review-account-back" class="text-button scheme-back" href="#people">← My account</a>
         <div class="catalogue-heading"><h1 id="review-title">Review center</h1></div>
         <nav id="review-navigation" class="review-navigation" aria-label="Review queues" hidden>
-          <a id="review-nav-flagged" href="#reviews?section=flagged">Flagged requests</a>
+          <a id="review-nav-flagged" href="#reviews?section=flagged">Notes</a>
           <a id="review-nav-proposals" href="#reviews?section=proposals">Proposals</a>
           <a id="review-nav-bounties" href="#reviews?section=bounties">Bounties</a>
         </nav>
+        <p id="review-context" class="review-context" hidden></p>
         <p id="review-access-message" class="empty-state">The review center is available to configured reviewers.</p>
       </section>
       <section id="review-proposals-workspace" class="review-proposals-workspace" aria-label="Proposal review and implementation" hidden>
@@ -704,6 +705,7 @@
               <p id="agent-copy-status" class="field-hint" role="status" hidden></p>
               <p class="agent-followup">Next time, just ask your agent: <strong id="agent-followup-request"></strong></p>
               <pre id="agent-instructions-text" class="code-block" tabindex="0" aria-label="Instructions to give your agent"></pre>
+              <p class="field-hint">Include your attack files, or selected files from your public GitHub repository. Crucible keeps a copy with the result; it does not post your submission to GitHub.</p>
             </section>
           </div>
           <details id="manual-tools" class="manual-tools" hidden>
@@ -874,7 +876,7 @@
               <p>Get help developing the idea, preparing the note, and checking the specification.</p>
             </div>
           </div>
-          <p class="proposal-start-note">Already have a proposal in mind? <a class="text-button" href="#notebook?compose=proposal">Write a proposal note →</a></p>
+          <p class="proposal-start-note"><a class="text-button" href="#notebook?compose=proposal">Write a proposal note →</a> An implementation PR is welcome, but optional.</p>
           <details id="proposal-manual-tools" class="manual-tools" hidden>
             <summary>Upload a revised specification</summary>
             <div class="proposal-import">

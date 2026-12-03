@@ -8,6 +8,7 @@ from sqlalchemy import select, func
 from crucible import notebook, research_reviews as reviews
 from crucible.app import create_app
 from crucible.db import User
+from published_note_fixtures import publish_fixture
 from test_notebook import system, Actor, create, revise, content, request_publication, approve
 
 
@@ -19,6 +20,8 @@ def request_body(note, **overrides):
 
 
 def submit(actor, note, **overrides):
+    if overrides.get('purpose', 'source_check') in reviews.PROPOSAL_PURPOSES:
+        publish_fixture(actor, note)
     response=actor.post('/api/notebook/research-requests',request_body(note,**overrides))
     assert response.status_code == 200, response.text
     return response.json()['request']
@@ -32,9 +35,9 @@ def decision(record, **overrides):
             'idempotency_key':str(uuid4()), **overrides}
 
 
-def legacy_technical_request(app, actor, note, created_at):
+def legacy_technical_request(app, actor, note, created_at, *, purpose="technical_review"):
     """Seed an existing packet through the same frozen-source path as old releases."""
-    body = request_body(note, purpose='technical_review')
+    body = request_body(note, purpose=purpose)
     identifier = str(uuid4())
     with app.state.db.transaction(write=True) as session:
         user = session.get(User, actor.identifier)
@@ -58,6 +61,27 @@ def test_retired_technical_requests_cannot_be_created_or_modify_notes(system):
     with app.state.db.transaction() as session:
         assert session.scalar(select(func.count()).select_from(reviews.ResearchRequest)) == 0
         assert session.scalar(select(func.count()).select_from(notebook.NotebookPublication)) == 0
+
+
+def test_general_proposal_keeps_exact_note_and_private_review_access(system):
+    _,owner,reviewer,other,_=system
+    note=create(owner,content(extensions={'note_type':'proposal','proposal_kind':'general_proposal'}))
+    publish_fixture(owner, note)
+    authored=note['revisions'][0]['content']
+    payload=request_body(note,purpose='general_proposal',title=authored['title'])
+    response=owner.post('/api/notebook/research-requests',payload)
+    assert response.status_code==200,response.text
+    record=response.json()['request']; path='/api/notebook/research-requests/'+record['id']
+    assert record['purpose']=='general_proposal' and record['can_retract']
+    assert record['sources'][0]['content_sha256']==note['content_sha256']
+    assert record['sources'][0]['content']==authored
+    assert owner.post('/api/notebook/research-requests',payload).json()['request']['id']==record['id']
+    assert reviewer.client.get(path).status_code==200
+    assert other.client.get(path).status_code==404
+    queued=reviewer.client.get('/api/notebook/research-requests?review=true').json()['requests']
+    assert any(row['id']==record['id'] for row in queued)
+    labelled=owner.client.get('/api/notebook/notes/'+note['id']).json()['note']
+    assert any(row['kind']=='general_proposal' for row in labelled['revisions'][0]['requests'])
 
 
 def test_pending_research_queue_serves_oldest_requests_before_random_identifiers(system):
@@ -109,7 +133,7 @@ def test_retired_technical_history_is_private_frozen_and_not_pending(system):
     assert owner.client.get('/api/notebook/notes/' + note['id']).json() == before
     with app.state.db.transaction() as session:
         assert session.scalar(select(func.count()).select_from(reviews.ResearchAssessment)) == 0
-        assert session.scalar(select(func.count()).select_from(notebook.NotebookPublication)) == 0
+        assert session.scalar(select(func.count()).select_from(notebook.NotebookPublication)) == 1
 
 
 def test_retired_assessments_remain_readable_but_cannot_be_replayed_or_replaced(system):
@@ -211,7 +235,7 @@ def test_only_configured_reviewer_can_record_immutable_scoped_assessment(system)
     assert reviewer.client.get('/api/notebook/research-requests?review=true').json()['requests']==[]
     with app.state.db.transaction() as session:
         assert session.scalar(select(func.count()).select_from(reviews.ResearchAssessment))==1
-        assert session.scalar(select(func.count()).select_from(notebook.NotebookPublication))==0
+        assert session.scalar(select(func.count()).select_from(notebook.NotebookPublication))==1
 
 
 def test_self_review_cannot_become_independent_by_switching_development_off(system):
@@ -306,11 +330,11 @@ def test_visualization_nomination_is_frozen_review_without_publication_activatio
     assert 'award points' in stored['scope'] and 'change a visualization' in stored['scope']
     with app.state.db.transaction() as session:
         assert session.scalar(select(func.count()).select_from(SchemeAdmissionCredit)) == 0
-        assert session.scalar(select(func.count()).select_from(notebook.NotebookPublication)) == 0
+        assert session.scalar(select(func.count()).select_from(notebook.NotebookPublication)) == 1
         assert session.scalar(select(func.count()).select_from(AdapterVersion)) == pins
     assert dict(registry.CURRENT) == releases
     assert owner.client.get('/api/people').json() == before
-    assert reviewer.client.get('/api/notebook/notes/' + first['id']).status_code == 404
+    assert reviewer.client.get('/api/notebook/notes/' + first['id'] + '?revision=2').status_code == 404
     original = owner.client.get('/api/notebook/notes/' + first['id'] + '?revision=1').json()['note']
     summary = original['revisions'][0]['requests'][0]
     assert summary['kind'] == 'visualization_nomination' and summary['status'] == 'recommend'

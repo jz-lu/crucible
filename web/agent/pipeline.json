@@ -1,8 +1,8 @@
 {
   "format": "crucible-agent-pipeline-v1",
   "schema_version": 1,
-  "revision": 14,
-  "updated_at": "2026-12-02",
+  "revision": 15,
+  "updated_at": "2026-12-03",
   "audience": "models-and-agents",
   "entrypoint": "/api/agent/pipeline",
   "purpose": {
@@ -76,7 +76,17 @@
     {
       "id": "benchmark-policy.txt",
       "path": "/api/agent/guidance/benchmark-policy.txt",
-      "role": "Trusted offline reference-operation measurements, raw outcomes and publication bindings. Discover current coverage from published reports rather than dated summary counts."
+      "role": "Current native resource discovery, machine and workload identities, reproduction procedure, memory scope and separation from theoretical attack bounds. Includes the legacy-method boundary."
+    },
+    {
+      "id": "legacy-benchmark-policy.txt",
+      "path": "/api/agent/guidance/legacy-benchmark-policy.txt",
+      "role": "Historical reference-operations-v1 procedure for its own reports; not the current native resource policy."
+    },
+    {
+      "id": "attack-model.txt",
+      "path": "/api/agent/guidance/attack-model.txt",
+      "role": "Conditional attack-work bounds, computation models and exact-evidence requirements; distinct from measured implementation timings."
     },
     {
       "id": "bounties.txt",
@@ -873,8 +883,8 @@
       },
       {
         "id": "scheme-evidence",
-        "interface": "GET /api/protocol/assumptions; GET /api/protocol/benchmarks; GET /api/protocol/reference-method",
-        "scope": "Supply the required exact scheme/release identifiers. Read published evidence and method metadata; these reads do not generate instances or run benchmarks."
+        "interface": "GET /api/protocol/assumptions; GET /api/protocol/resources?scheme_id=ID&version=VERSION[&publication_id=ID]; GET /api/resource-publications/{sha256}/download. Historical policy: GET /api/protocol/benchmarks; GET /api/protocol/reference-method.",
+        "scope": "Current membership and challenges:read required. Supply exact scheme/release identifiers; omit projection=charts for complete method/evidence metadata. Follow publication.evidence_url for retained evidence and verify its SHA-256 publication ID. Check state/completeness/history and original machine identities. Legacy reference-method is not the method for every native publication. Reads never generate instances or run benchmarks."
       },
       {
         "id": "scheme-specification",
@@ -883,8 +893,8 @@
       },
       {
         "id": "agent-challenges-and-proposals",
-        "interface": "First-party CLI from GET /api/agent/client; existing scoped challenge, method, submission and proposal APIs.",
-        "scope": "Browser-approved, revocable connection for authorized account actions. Agent proposal access is owner-only; existing connections retain their original scopes."
+        "interface": "First-party CLI from GET /api/agent/client; existing scoped challenge, method, submission and proposal APIs. CLI proposal submit-note NOTE_UUID --revision N --sha256 NOTE_SHA256 [--retry FILE]; POST /api/notebook/notes/{note_id}/proposal-submissions.",
+        "scope": "Browser-approved, revocable connection for authorized account actions. Agent proposal access is owner-only; existing connections retain their original scopes. Prefer submit-note for an authored note with extensions.kem_specification: it preserves the explanation and exact source revision instead of generating another note from a specification. Publish the exact revision first, consenting to the current screening notice when required; then explicitly submit it for scheme review with both proposals:write and notebook:publish. Submission does not republish or rescreen the note. Read the publication notice with notebook:read. Save and repeat the same retry intent after interruption; a later note edit needs a new submission pin. Scheme approval, repository merge and live activation remain separate. CLI proposal list retains retracted and implementation state; retraction takes precedence over historical approval."
       },
       {
         "id": "notebook-and-change-proposals",
@@ -929,7 +939,7 @@
       {
         "id": "historical-reproduction",
         "interface": "CLI reproduce SUBMISSION_UUID --path DIRECTORY; verify-reproduction --path DIRECTORY candidate.txt. GET /api/submissions/{id}/reproduction; POST /api/submissions/{id}/reproduction/check.",
-        "scope": "Only consistent successful results after the original deadline. Beta membership applies. Existing submissions:read/write scopes cover export/check; source reads retain methods:read. Source is inert; checks do not execute code, create scores, certify compute or expose failed attempts."
+        "scope": "Only consistent successful results after the original deadline. Beta membership applies. Existing submissions:read/write scopes cover export/check; source reads retain methods:read. Source is inert; checks do not execute code, create scores, certify compute or expose failed attempts. Source snapshots support v1 files and v2 retained selected GitHub files with participant-supplied exact-commit provenance. CLI source-github prepares selected public files without credentials, cloning or execution; submit --source-bundle attaches them. Bounds: 100 files, 5 MiB/file, 25 MiB source, 32 MiB wire, 256 MiB distinct snapshots/account. Reuse is charged once; quota is separate from notes."
       }
     ],
     "not_implemented_or_not_implied": [

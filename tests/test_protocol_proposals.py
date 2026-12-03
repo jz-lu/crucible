@@ -23,6 +23,7 @@ from crucible.protocol_specs import ProtocolSpec, SPEC_MAX_BYTES, builtin_spec, 
 from scripts.solve_teaching import recover
 from test_api import pin_legacy_releases
 from proposal_fixtures import correctness_review_spec, tier_design
+from published_note_fixtures import publish_fixture
 
 
 ORIGIN = "http://testserver"
@@ -68,10 +69,32 @@ def digest(value):
 
 
 def submit(actor, spec=None, key=None):
-    response = actor.post(SUBMIT, {"specification": spec if spec is not None else specification(),
-                                 "idempotency_key": key or str(uuid4())})
+    """Create, publish and explicitly submit an exact authored note revision."""
+    from crucible.proposal_notes import content_from_spec
+    from test_notebook import create, publication_body
+    spec, key = canonical(spec if spec is not None else specification()), key or str(uuid4())
+    saved = getattr(actor, '_submitted_notes', {})
+    if key in saved:
+        note = saved[key]
+    else:
+        note = create(actor, content_from_spec(spec))
+        publish_fixture(actor, note)
+        saved[key] = note
+        actor._submitted_notes = saved
+    response = actor.post('/api/notebook/notes/' + note['id'] + '/proposal-submissions',
+                          {**publication_body(note), 'idempotency_key': key})
     assert response.status_code == 200, response.text
-    return response.json()["proposal"]
+    return response.json()['proposal']
+
+
+def revise_proposal(actor, record, spec=None):
+    from crucible.proposal_notes import content_from_spec
+    from test_notebook import revise, publication_body
+    source = record['source_note']
+    note = actor.client.get('/api/notebook/notes/' + source['id']).json()['note']
+    updated = revise(actor, note, content_from_spec(canonical(spec or revision_body(record)['specification'])))
+    publish_fixture(actor, updated)
+    return actor.post('/api/notebook/notes/' + note['id'] + '/proposal-submissions', publication_body(updated))
 
 
 def count(app, model):
@@ -118,7 +141,7 @@ def test_anonymous_validation_is_format_only_without_proposal_or_session(proposa
     assert result["content_sha256"] == digest(result["specification"])
     assert result["validation"] == {"status": "format-valid", "scope": VALIDATION_SCOPE}
     assert "unverified" in result["validation"]["scope"]
-    assert "publication screening and human scheme review" in result["validation"]["scope"]
+    assert "published note before human scheme review" in result["validation"]["scope"]
     assert "not an active challenge" in result["validation"]["scope"]
     assert "proposal" not in result and "set-cookie" not in response.headers
     assert count(app, ProtocolProposal) == count(app, LoginSession) == count(app, Challenge) == 0
@@ -244,12 +267,17 @@ def test_legacy_draft_submission_keeps_original_canonical_hash(proposal_system):
 def test_concurrent_replays_are_one_record_and_key_is_scoped_per_author(proposal_system):
     app, _, _ = proposal_system
     alice, bob = Actor(app, "alice"), Actor(app, "bob")
+    from crucible.proposal_notes import content_from_spec
+    from test_notebook import create, publication_body
     key, spec = str(uuid4()), specification()
+    note = publish_fixture(alice, create(alice, content_from_spec(canonical(spec))))
+    payload = {**publication_body(note), 'idempotency_key': key}
+    endpoint = '/api/notebook/notes/' + note['id'] + '/proposal-submissions'
     cookies = dict(alice.client.cookies)
     def run(_):
         with TestClient(app) as client:
             client.cookies.update(cookies)
-            return client.post(SUBMIT, json={"specification": spec, "idempotency_key": key},
+            return client.post(endpoint, json=payload,
                 headers={"Origin": ORIGIN, "X-CSRF-Token": alice.csrf})
     with ThreadPoolExecutor(max_workers=3) as executor:
         responses = list(executor.map(run, range(3)))
@@ -310,10 +338,10 @@ def test_validation_and_intake_are_rate_limited_independently(proposal_system):
         for _ in range(10):
             response = client.post(SUBMIT, json={"specification": spec, "idempotency_key": str(uuid4())},
                 headers={"Origin": ORIGIN, "X-CSRF-Token": actor.csrf})
-            assert response.status_code == 200, response.text
+            assert response.status_code == 409, response.text
         assert client.post(SUBMIT, json={"specification": spec, "idempotency_key": str(uuid4())},
             headers={"Origin": ORIGIN, "X-CSRF-Token": actor.csrf}).status_code == 429
-    assert count(app, ProtocolProposal) == 10
+    assert count(app, ProtocolProposal) == 0
     limited.state.db.engine.dispose()
 
 
@@ -569,7 +597,7 @@ def test_changes_requested_are_private_visible_to_author_and_new_revision_is_sub
     path = f'{SUBMIT}/{record["id"]}/revisions'
     assert reviewer.post(path, payload).status_code == 404
     assert bob.post(path, payload).status_code == 404
-    revised = alice.post(path, payload)
+    revised = revise_proposal(alice, record, payload["specification"])
     assert revised.status_code == 200, revised.text
     latest = revised.json()["proposal"]
     assert latest["revision"] == 2 and latest["status"] == "submitted"
@@ -589,7 +617,7 @@ def test_revision_after_approval_resets_approval_and_old_review_cannot_approve_n
     approved = reviewer.post(f'{SUBMIT}/{record["id"]}/reviews', old_body).json()
     path = f'{SUBMIT}/{record["id"]}/revisions'
     body = revision_body(record)
-    result = alice.post(path, body)
+    result = revise_proposal(alice, record, body["specification"])
     assert result.status_code == 200
     latest = result.json()["proposal"]
     assert latest["status"] == "submitted" and latest["revision"] == 2
@@ -607,20 +635,22 @@ def test_revision_after_approval_resets_approval_and_old_review_cannot_approve_n
     assert count(app, ProtocolProposalReview) == 1
 
 
-def test_revision_retries_are_idempotent_and_changed_or_stale_requests_conflict(review_system):
+def test_note_revision_retries_are_idempotent_and_stale_pins_conflict(review_system):
+    from crucible.proposal_notes import content_from_spec
+    from test_notebook import revise, publication_body
     app, _, _, alice, _, _ = review_system
     record = submit(alice)
-    path, body = f'{SUBMIT}/{record["id"]}/revisions', revision_body(record)
-    result = alice.post(path, body)
+    note = alice.client.get('/api/notebook/notes/' + record['source_note']['id']).json()['note']
+    changed = revise(alice, note, content_from_spec(canonical(revision_body(record)['specification'])))
+    publish_fixture(alice, changed)
+    path = '/api/notebook/notes/' + note['id'] + '/proposal-submissions'
+    payload = publication_body(changed)
+    result = alice.post(path, payload)
     assert result.status_code == 200
-    assert alice.post(path, body).json()["proposal"] == result.json()["proposal"]
-    altered = deepcopy(body)
-    altered["specification"]["summary"] = "A different revision request."
-    assert alice.post(path, altered).status_code == 409
-    assert alice.post(path, {**body, "idempotency_key": str(uuid4())}).status_code == 409
-    latest = result.json()["proposal"]
-    wrong_hash = revision_body(latest, content_sha256="0" * 64)
-    assert alice.post(path, wrong_hash).status_code == 409
+    assert alice.post(path, payload).json()['proposal'] == result.json()['proposal']
+    assert alice.post(path, {**payload, 'content_sha256':'0' * 64}).status_code == 409
+    newer = revise(alice, changed, content_from_spec(canonical(revision_body(result.json()['proposal'])['specification'])))
+    assert alice.post(path, publication_body(newer)).status_code == 409
     assert count(app, ProtocolProposalRevision) == 2
 
 
@@ -641,7 +671,7 @@ def test_review_retry_is_stable_and_only_one_concurrent_decision_wins(review_sys
     assert reviewer.post(path, {**body, "idempotency_key": str(uuid4())}).status_code == 409
     assert count(app, ProtocolProposalReview) == 1
     # Independent decisions against a fresh revision cannot both win either.
-    revised = alice.post(f'{SUBMIT}/{record["id"]}/revisions', revision_body(record)).json()["proposal"]
+    revised = revise_proposal(alice, record).json()["proposal"]
     with ThreadPoolExecutor(max_workers=2) as executor:
         responses = list(executor.map(run, [review_body(revised), review_body(revised, decision="changes_requested")]))
     assert sorted(response.status_code for response in responses) == [200, 409]
@@ -663,7 +693,7 @@ def test_review_queue_and_revision_audit_are_bounded_and_paginated(review_system
     assert own["id"] not in str([first, second])
     current = records[0]
     for _ in range(4):
-        current = alice.post(f'{SUBMIT}/{current["id"]}/revisions', revision_body(current)).json()["proposal"]
+        current = revise_proposal(alice, current).json()["proposal"]
     first_history = alice.client.get(f'{SUBMIT}/{current["id"]}/revisions?limit=2').json()
     assert [row["revision"] for row in first_history["revisions"]] == [5, 4]
     assert first_history["next_before_revision"] == 4

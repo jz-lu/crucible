@@ -1,0 +1,198 @@
+CRUCIBLE — LOCAL INTEGRATION CHECKPOINT
+3 December 2026
+
+Current candidate update
+
+The integration now includes main through resource publisher PR #71 (463823b),
+merged normally as 506443a. There were no conflicts in the resource identity or
+state modules; their exact overlay hashes, runtime baseline, native identities,
+schema head and release allowlists are preserved. The resource-only deployment
+is live. The following proposal/UI changes remain a separate release candidate.
+
+Publication and proposal review are now explicit sequential actions on an exact
+note revision. Both scheme and general submissions reject private or pending
+publication revisions; old committed request receipts remain recoverable.
+The CLI and guide describe the same flow. A guide-only build appends a revision
+without renumbering or replacing existing notes, citations or scheme bindings.
+
+General proposal review has Decision and Feedback. Accept and start records the
+decision and initial progress in one transaction. Mark implemented is a compact
+confirmation; it neither deploys nor admits a scheme. Completed work is excluded
+before review-queue pagination. Public notes expose status only, while review
+text, identities, evidence and detail routes remain author/reviewer restricted.
+The ordinary source reader retains an unfinished review on browser Back without
+persisting that private draft across accounts. Retraction needs no reason.
+
+The preserved 8038 preview now runs the integrated checkout directly; its earlier
+asset mirror is disabled. Synthetic seed deletions and all user-authored preview
+data remain preserved. No production data reset, migration or credential change
+is part of this candidate. The requested beta reset needs separate preparation.
+
+Final local validation: the complete portable gate passed all 1,369 checks.
+Resource receiver and publication checks passed separately (87); legacy CLI
+receipt checks passed (40); release/package checks passed (135). All 90 frontend
+test files have passed: the full run passed 89 and the remaining notebook file
+passed after its old labels, private-proposal fixtures and retraction controls
+were updated to the requested behavior. Guide-only freshness, frozen research
+packaging and the exact source contract passed. PostgreSQL and desktop/mobile
+browser results remain gates in CI for the final commit. Earlier successful CI
+is not substituted for it.
+Challenge coverage includes owned inert source bytes, wrong-answer privacy,
+quota/race fixtures and replaying an actual solver on retained original inputs.
+Hosted transfer limits and exact native-image verification remain release gates.
+
+The public producer agent owns qualification, first all-binding publication,
+unchanged-input no-op and schedule enablement. Its first public run encountered
+a producer-only dependency-identity mismatch. Daily scheduling remains off;
+existing reports and newly accepted desired states must remain intact.
+
+Historical checkpoints follow
+
+Inputs and isolation
+
+Website integration/review-proposals-20261203 starts from review-center commit
+368a109, including the account-switch fix and Finite-field Diffie–Hellman tour
+wording, and normally merges audit/proposal-experience-20261202 at
+c0dacf5465a0340f170bffd0b16b81da35c7a633. Main was re-fetched and still identified
+60d8514201acf03bf787abd5d1ed532e36284c41. That is the latest successfully deployed
+website, from release run 46996571498. This integration has not been deployed.
+
+The separate schemes integration/resource-guidance-20261203 normally merges
+94311422844de3fb20d23379ee2e8efd7e855412 into refreshed main 2c70ddc, producing
+0195f36aece42df8bb2db120fa8b930733432d32. Its tree is identical to the handed-off
+tree. Both source worktrees were clean at the initial check and neither was edited
+by this integration. The schemes collaborator has since added follow-up commits
+and is continuing work; those later changes are outside this exact handoff and
+remain untouched in its source worktree. The schemes integration
+has not been pushed, made public, collected new measurements or activated a scheme.
+
+Conflict decisions and retained contracts
+
+- The website's only textual conflicts were the work log and release manifest.
+  Both work-log entries were retained. Release overlay hashes were reconciled
+  against the final bytes, preserving every baseline, native identity, schema
+  requirement and release allowlist. Ordinary app/notebook code was merged, not
+  replaced with a branch snapshot.
+- The target's curated corpus and display bindings were restored before running
+  build_display_notes.py --guide-only. All 57 other notes, editorial selection,
+  scheme bindings and all eleven earlier guide revisions are identical. Guide
+  revision 12 is appended; no published citation is renumbered or overwritten.
+- Exact-note proposals retain both proposals:write and notebook:publish checks
+  and current screening consent. PR #68's bounty permissions remain intact.
+- Retained selected source, immutable retries, v1 fingerprints, independent
+  source quotas and exact GET-only resource access are preserved. The superseded
+  link-only source design was not restored. Participant code is not executed or
+  posted to a shared repository.
+- Classical attack bounds, logical quantum gates and measured resources retain
+  distinct labels. Numerical formulas, curves and scientific bindings are unchanged.
+
+Integration fixes and current UI feedback
+
+The full frontend checks found that the curated note reader still used the 2 MiB
+participant-import validator. The 2,126,281-byte collection could no longer open.
+The reader now has the same separate 16 MiB release-owned budget as the backend;
+imports and local stored workspaces still use 2 MiB. Both paths retain structural,
+revision and per-field validation. New checks exercise growth, rejection above
+the curated bound, invalid revisions and unchanged participant import limits.
+
+Two stale test expectations were updated: the backend cache spy now observes the
+curated validator, and the reviewer-profile test follows the new active-account
+destination while still hiding controls on somebody else's profile.
+
+Review readers now use the normal article presentation. Record details, Cite this
+note and Related notes are not added to production readers. Normal inline and
+listed citations still support exact other-note references; reviewer feedback
+and decision forms remain available. The explicit legacy reader-tools test mode
+is not enabled by production mounts.
+
+At the user's request, the 52 unchanged seeded queue notes in each of the 8038
+and 8040 loopback previews were identified by their original content hashes and
+deleted through their synthetic author's API. No user-authored or live notes
+were changed. Manual previews default to an empty review queue; the automated
+runner explicitly opts into queue fixtures. Automatic screening remains disabled
+in the disposable previews. The integrated preview is http://127.0.0.1:8040/.
+
+Checks performed locally
+
+- The complete critical research/account suite executed: 1,354 passed and the
+  cache-spy expectation failed. After correcting it, all 42 notebook-browse and
+  curated-limit checks passed. This includes the initial run of exact-note
+  proposals, permissions, machine resources, source snapshots and reproduction.
+- All 87 standalone frontend test files ran. The curated-reader limit and stale
+  reviewer-profile assertion were the only failures. The three corrected suites
+  then passed, including the two new budget tests. The complete notebook reader
+  suite also passed after the final UI cleanup; profile account switching, review
+  center and notebook warmup passed. Exact-final CI is a separate gate.
+- Guide-only --check, retained-note-history validation, frozen research-package
+  checking and the reviewed runtime contract passed after integration.
+- Release/source/package checks executed; 324 passed before the expected manifest
+  refresh. Agent-pipeline fixtures need the portable registry in this checkout;
+  a raw invocation correctly refused missing native builds. All 161 agent-pipeline
+  and release-pipeline checks then passed with the existing explicit portable
+  fixture runner and refreshed manifest. Artifact guards remain enabled.
+- Manual preview initialization creates zero seeded publication requests, while
+  explicit CI mode creates exactly 52. Both use disposable databases only.
+- Schemes catalogue validation and 169 executed shared tests passed; two Linux-only
+  checks skipped on this Mac. All 40 frozen evaluation tests passed. Dashboard
+  arithmetic and retained research audits passed. Report-only rebuilding audited
+  the stored evidence and reproduced resources.json, COVERAGE.md, dashboard.html
+  and manifest.json byte for byte. It did not collect new measurements.
+
+Remaining release boundaries
+
+Website integration 27452037e9ea11ca58fcac42fe272a4426e1f180 was pushed as draft
+PR #70 and passed every job in CI 47013466910, including the PostgreSQL quota
+races, all Chromium shards, participant/points journeys, full frontend tests,
+Python matrix and critical workflows. Synthetic desktop/mobile screenshots were
+inspected without interacting with the user's browser. No deployment was started.
+
+The subsequent UI follow-up shortens both review guides, removes the redundant
+My notes shortcuts, and gives review readers the ordinary header and article-view
+controls. The submitted summary/conditions and publication controls remain visible
+for review. All four affected frontend suites passed locally. The browser case
+now asserts the common layout and absence of the removed panels. Remote CI for
+this follow-up is separate from the completed integration run above.
+
+Exact-final CI must pass before deployment. The larger source transfer envelope
+also needs the
+hosted proxy/timeout and resource check before production use. Normal native-image
+release verification remains mandatory. No database migration or hosting setting
+change is introduced by this source integration.
+
+Fresh measurements require a deliberately requalified, newly named worker epoch;
+old profiles and archived observations must not be rewritten. Public-source/history
+and third-party clearance remains a separate unfinished task. Neither gate is
+waived by the local code merge, portable tests or report regeneration.
+
+3 December — note feedback and preview continuity
+
+The 8038 preview was still serving the older notebook UI. Its four notebook
+assets now mirror the integrated preview without restarting either server or
+changing either local database. The mirror records exact file hashes locally
+so subsequent updates can detect unexpected collaborator edits.
+
+Notes returned by publication screening or active proposal review show Changes
+requested on their list cards. Ordinary note readers put publication feedback
+and proposal-review links in a Reviews tab with a warning icon when attention
+is needed; the highlighted author-feedback block is removed. This tab preserves
+authorized review history and keeps reviewer-only screening findings out of
+ordinary readers. Bounty reviews omit the redundant Awaiting review subheading.
+
+Current scheme names replace technical identifiers in note tags, including
+Finite-field Diffie–Hellman, and the legacy contribution target uses the registry
+name. Immutable scheme IDs, note revisions, source hashes and existing links
+are unchanged. Internal teaching-dh-kem remains a compatibility identifier.
+
+The previous UI CI exposed an article-contents link leaving the review route and
+several expectations for the removed review layout. Exact review links retain
+their reviewer route; regression coverage now follows the ordinary article views.
+New desktop/mobile Chromium cases create a real disposable publication request,
+return it from another reviewer account and check its card and Reviews tab.
+Local browser interaction remains paused; hosted CI supplies visual checks.
+
+For this feedback batch, all six affected frontend suites passed, as did 47
+research/review backend checks under the explicit portable fixture. The two
+section/statement suites passed again after removing duplicate review contents.
+Authenticated HTTP reads verified all four final notebook assets on both 8038
+and 8040. The reviewed runtime contract passed without changing baseline pins.
+Exact-final Chromium CI remains a separate remote check; no deployment occurred.

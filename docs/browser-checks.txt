@@ -119,6 +119,10 @@ For a person reviewing the local UI, start the disposable server:
 
   .venv/bin/python -B tests/browser/server.py
 
+Manual previews start without seeded publication requests. The automated runner
+explicitly adds --review-queue-fixtures for its synthetic queue/pagination checks.
+Both modes keep automatic model screening disabled and use only disposable data.
+
 The UI is the same as the deployed application, including Continue with GitHub.
 This fixture has a synthetic OAuth client, so real GitHub authorization cannot
 complete here. Automated tests intercept only the provider exchange and exercise

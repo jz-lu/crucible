@@ -1,0 +1,77 @@
+CRUCIBLE — RECURRING MAINTENANCE
+Established 3 December 2026 for the invited beta (up to 100 participants).
+
+This is an operating checklist, not a claim that scheduled jobs or alerts exist.
+The site operator owns the calendar and records each review's date, evidence,
+result and next action. A model may prepare evidence and a proposed update;
+ordinary review and release gates still apply. No automatic measurement or
+publication is enabled by this document.
+
+Graph resources: review monthly and when inputs change
+------------------------------------------------------
+Next routine freshness review: by 3 January 2027. The public implementation
+repository now owns the guarded daily producer; see the rollout status below.
+
+Review measured time/memory AND estimated attack work. They have different
+producers and must not be treated as the same measurement.
+
+For each current scheme release, check coverage, last collection/publication
+date, source commit, parameters/fixtures, compiler/dependencies, producer policy,
+machine profile/epoch and the graph's active evidence binding. Keep a compact
+record of what was checked, including unchanged results and missing coverage.
+
+Recheck affected measurements after an implementation, parameter, toolchain,
+measurement method or reference-machine change. Review anomalous peaks, missing
+points and materially changed timing/memory. Use a new qualified profile epoch
+when required; do not silently merge measurements from different machines or
+rewrite historical identities. A monthly review need not rerun unchanged,
+compatible measurements just to make their date look recent.
+
+Rollout status, 3 December: the website receiver accepts the public producer
+countableclouds/crucible-kems. Its first all-binding run found a shared-dependency
+identity mismatch between preparation and consumer runners; the producer owner
+is resolving it. Daily remains disabled until successful publication and an
+unchanged-input no-op are verified. Historical reports remain available. The
+compiler-environment rules still require a qualified machine epoch; never make
+old profiles collect by silently changing their identity. See resource-publications.txt,
+resource-measurements.txt and the implementation repository's RESOURCE-MODELS.md
+and REFERENCE-WORKER.md for collection and qualification.
+
+For theoretical attack curves, check new accepted notes, improved algorithms,
+corrections and changed assumptions. Preserve the exact success probability,
+computation model and cited revision. Compare with the best known estimate in
+that same scope; investigate gaps above the project's roughly 5–10-bit target.
+Do not lower a curve just to meet a target or hide an unproved heuristic.
+
+Run the maintained resource validation and receipt checks, review graph coverage
+and outliers, then deliberately publish the approved evidence binding through
+the existing workflow. Keep the prior evidence available. Measurement/report
+updates can use the resource-publication pipeline without a website redeploy;
+changes to formulas or note bindings need their applicable release checks.
+See resource-publications.txt. Once the guarded schedule is enabled, unchanged
+compatible inputs should reuse their completed reports; monthly review remains
+necessary for coverage, anomalies and theoretical estimates.
+
+Other recurring checks
+----------------------
+Weekly: inspect publication-screening backlog, retries, failures and budget;
+proposal/bounty review queues; application errors and latency; storage/quota
+growth; backup freshness and unattended-job failures. Fix the cause of a stuck
+queue without bypassing screening, reviewer independence or exact-note checks.
+
+Monthly: rehearse a restore into disposable private storage; review dependencies
+and access/credential lifecycle, stale connected-agent display, and expired or
+stalled bounties. Coordinate credential changes with the account owner. Preserve
+earned awards, revision history and evidence under their existing retention rules.
+
+Each deployment: run the release gates and changed authenticated journeys,
+check the live revision and access boundary, inspect slow navigation or flashes,
+and record any remaining problems. See operations.txt and the current work queue.
+
+Record for each occurrence
+-------------------------
+Date; responsible operator; affected releases; checked source/evidence/machine
+identities; checks actually run; result or blocker; link to the approved change
+or unchanged evidence; next due date. Unknown setup or missing receipts are
+recorded as unknown, not assumed healthy. Avoid participant data and credentials
+in maintenance records.

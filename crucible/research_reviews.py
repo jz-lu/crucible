@@ -11,15 +11,15 @@ from uuid import UUID, uuid4
 from fastapi import HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import Boolean, Float, ForeignKey, JSON, String, UniqueConstraint, and_, func, or_, select
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, aliased, mapped_column
 
 from .notebook_limits import REVISION_MAX
 from . import notebook, protocol_proposals, proposal_retractions, notebook_moderation
 from .db import Base, User
 
-PURPOSES = ('source_check', 'map_nomination', 'scoring_nomination', 'visualization_nomination', 'highlight_nomination', 'procedure')
+PURPOSES = ('general_proposal', 'source_check', 'map_nomination', 'scoring_nomination', 'visualization_nomination', 'highlight_nomination', 'procedure')
 RETIRED_PURPOSES = ('technical_review',)
-PROPOSAL_PURPOSES = ('map_nomination', 'scoring_nomination', 'visualization_nomination', 'highlight_nomination', 'procedure')
+PROPOSAL_PURPOSES = ('general_proposal', 'map_nomination', 'scoring_nomination', 'visualization_nomination', 'highlight_nomination', 'procedure')
 SCOPE = 'A research recommendation on the frozen evidence below. It does not publish notes, change a visualization, activate a challenge, award points or select a highlight.'
 
 
@@ -61,7 +61,7 @@ class SourceRef(BaseModel):
 
 class RequestInput(BaseModel):
     model_config = ConfigDict(extra='forbid')
-    purpose: Literal['source_check', 'map_nomination', 'scoring_nomination', 'visualization_nomination', 'highlight_nomination', 'procedure']
+    purpose: Literal['general_proposal', 'source_check', 'map_nomination', 'scoring_nomination', 'visualization_nomination', 'highlight_nomination', 'procedure']
     title: str = Field(min_length=1, max_length=240)
     question: str = Field(min_length=1, max_length=10000)
     sources: list[SourceRef] = Field(min_length=1, max_length=8)
@@ -91,6 +91,7 @@ class AssessmentInput(BaseModel):
     findings: str = Field(min_length=1, max_length=20000)
     limitations: str = Field(min_length=1, max_length=10000)
     idempotency_key: UUID
+    start_implementation: bool = Field(default=False, strict=True)
 
     @field_validator('findings', 'limitations')
     @classmethod
@@ -134,6 +135,28 @@ def packet_hash(record):
                           'question': record.question, 'sources': record.sources})
 
 
+def published_source_clause(note_id, number, digest):
+    revision = aliased(notebook.NotebookRevision)
+    return select(revision.id).join(notebook.NotebookPublication,
+        notebook.NotebookPublication.revision_id == revision.id).where(
+        revision.note_id == note_id, revision.revision == number, revision.content_sha256 == digest,
+        notebook.publication_screening.approved_clause(),
+        revision.note_id.not_in(notebook.notebook_trash.deleted_ids()))\
+        .correlate_except(revision, notebook.NotebookPublication).exists()
+
+
+def published_packet_clause(sources):
+    return and_(*[or_(sources[index]['note_id'].as_string().is_(None),
+        sources[index]['note_id'].as_string().startswith('curated:'),
+        published_source_clause(sources[index]['note_id'].as_string(), sources[index]['revision'].as_integer(),
+                                sources[index]['content_sha256'].as_string())) for index in range(8)])
+
+
+def sources_published(session, sources):
+    return all(ref['note_id'].startswith('curated:') or session.scalar(select(published_source_clause(
+        ref['note_id'], ref['revision'], ref['content_sha256']))) for ref in sources)
+
+
 def register_routes(app, db, settings, clock, user_for, throttle):
     def account(request, session, mutation=False):
         if 'authorization' in request.headers:
@@ -154,7 +177,7 @@ def register_routes(app, db, settings, clock, user_for, throttle):
             raise HTTPException(404, 'Research request not found.')
         return record
 
-    def serialize(session, record, user, *, detail=True):
+    def serialize(session, record, user, *, detail=True, review_available=None):
         from . import proposal_implementation
         if notebook_moderation.packet_is_withheld(session, record, user, settings):
             return {'id': record.id, 'purpose': record.purpose, 'title': 'Review packet withheld',
@@ -164,6 +187,8 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                 'scope': 'A source note is deleted or no longer available. The frozen packet is retained for restricted audit.'}
         assessment = session.get(ResearchAssessment, record.id)
         retired = record.purpose in RETIRED_PURPOSES
+        if review_available is None:
+            review_available = record.purpose not in PROPOSAL_PURPOSES or sources_published(session, record.sources)
         withdrawal = proposal_retractions.get(session, proposal_retractions.RESEARCH, record.id)
         self_review = record.author_id == user.id or any(s['author_id'] == user.id for s in record.sources)
         decision = None
@@ -181,7 +206,8 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                 'assessment': decision if detail else ({'outcome': decision['outcome'], 'effective': decision['effective'],
                     'test_only_self_review': decision['test_only_self_review']} if decision else None),
                 **({'primary_source': {key: record.sources[0][key] for key in ('note_id', 'revision', 'content_sha256')}} if not detail else {}),
-                'can_review': not retired and not assessment and withdrawal is None and protocol_proposals.is_reviewer(settings, user) and
+                'review_available': review_available,
+                'can_review': review_available and not retired and not assessment and withdrawal is None and protocol_proposals.is_reviewer(settings, user) and
                     (not self_review or protocol_proposals.can_self_review(settings, user)),
                 'self_review': self_review, 'scope': SCOPE,
                 'implementation': ((proposal_implementation.for_record(session, 'research', record, user, settings)
@@ -208,6 +234,8 @@ def register_routes(app, db, settings, clock, user_for, throttle):
             if count >= 200:
                 raise HTTPException(409, 'Research request capacity reached; existing records are preserved.')
             sources = [source_snapshot(session, user, ref) for ref in body.sources]
+            if body.purpose in PROPOSAL_PURPOSES and not sources_published(session, sources):
+                raise HTTPException(409, 'Publish the exact note revision before submitting a proposal. All supporting note revisions must also be published.')
             if len(notebook._bytes(sources)) > 256 * 1024:
                 raise HTTPException(422, 'Choose a smaller review packet; the source notes remain unchanged.')
             record = ResearchRequest(id=str(uuid4()), author_id=user.id, created_at=clock(),
@@ -265,10 +293,12 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                         'can_review': protocol_proposals.is_reviewer(settings, user)}
             if review and not protocol_proposals.is_reviewer(settings, user):
                 raise HTTPException(403, 'A configured reviewer is required.')
-            query = select(ResearchRequest)
+            available = or_(ResearchRequest.purpose.not_in(PROPOSAL_PURPOSES), published_packet_clause(ResearchRequest.sources))
+            query = select(ResearchRequest, available.label('review_available'))
             if review:
                 query = query.where(~ResearchRequest.id.in_(select(ResearchAssessment.request_id)),
                     ResearchRequest.purpose.not_in(RETIRED_PURPOSES),
+                    available,
                     ~ResearchRequest.id.in_(proposal_retractions.target_ids(proposal_retractions.RESEARCH)))
             else:
                 query = query.where(ResearchRequest.author_id == user.id)
@@ -282,9 +312,9 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                     raise HTTPException(422, 'Invalid research request cursor.')
                 query = query.where(or_(ResearchRequest.created_at > anchor.created_at,
                     and_(ResearchRequest.created_at == anchor.created_at, ResearchRequest.id > anchor.id)))
-            rows = session.scalars(query.order_by(ResearchRequest.created_at, ResearchRequest.id).limit(limit + 1)).all()
-            return {'requests': [serialize(session, r, user, detail=False) for r in rows[:limit]],
-                    'next_after': rows[limit-1].id if len(rows) > limit else None,
+            rows = session.execute(query.order_by(ResearchRequest.created_at, ResearchRequest.id).limit(limit + 1)).all()
+            return {'requests': [serialize(session, r, user, detail=False, review_available=bool(available)) for r, available in rows[:limit]],
+                    'next_after': rows[limit-1][0].id if len(rows) > limit else None,
                     'can_review': protocol_proposals.is_reviewer(settings, user)}
 
     @app.get('/api/notebook/research-requests/{request_id}')
@@ -320,7 +350,8 @@ def register_routes(app, db, settings, clock, user_for, throttle):
             self_review = record.author_id == user.id or any(s['author_id'] == user.id for s in record.sources)
             if self_review and not protocol_proposals.can_self_review(settings, user):
                 raise HTTPException(403, 'Ask an independent reviewer to assess this request.')
-            commit = notebook._hash({'request_id':str(request_id), **body.model_dump(mode='json', exclude={'idempotency_key'})})
+            commit = notebook._hash({'request_id':str(request_id), **body.model_dump(mode='json',
+                exclude={'idempotency_key'} | ({'start_implementation'} if not body.start_implementation else set()))})
             replay = session.scalar(select(ResearchAssessment).where(ResearchAssessment.reviewer_id == user.id,
                 ResearchAssessment.idempotency_key == str(body.idempotency_key)))
             if replay:
@@ -334,11 +365,18 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                 raise HTTPException(409, 'Review the exact frozen evidence packet.')
             if session.get(ResearchAssessment, record.id):
                 raise HTTPException(409, 'This request already has an assessment. Create a follow-up request for new evidence.')
-            if body.outcome == 'recommend' and body.checks.sources != 'checked':
+            if record.purpose in PROPOSAL_PURPOSES and not sources_published(session, record.sources):
+                raise HTTPException(409, 'Proposal review is paused until the exact source notes are published.')
+            if body.outcome == 'recommend' and record.purpose != 'general_proposal' and body.checks.sources != 'checked':
                 raise HTTPException(422, 'A recommendation requires checked sources; record outstanding work otherwise.')
+            if body.start_implementation and (body.outcome != 'recommend' or record.purpose not in PROPOSAL_PURPOSES):
+                raise HTTPException(422, 'Implementation can start only when accepting a proposal.')
             session.add(ResearchAssessment(request_id=record.id, reviewer_id=user.id, created_at=clock(),
                 outcome=body.outcome, checks=body.checks.model_dump(), findings=body.findings,
                 limitations=body.limitations, test_only_self_review=self_review,
                 idempotency_key=str(body.idempotency_key), request_sha256=commit))
             session.flush()
+            if body.start_implementation:
+                from .proposal_implementation import start_accepted
+                start_accepted(session, 'research', record.id, user, settings, clock())
             return {'request': serialize(session, record, user)}

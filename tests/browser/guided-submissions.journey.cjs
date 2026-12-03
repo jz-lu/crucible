@@ -114,7 +114,7 @@ for(const width of [1440,390])test('the note guide follows a real private save t
   expect(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)).toBe(false);
 });
 
-test('the scheme guide submits the exact saved proposal revision for real review',async({page})=>{
+test('the scheme guide publishes then submits the exact revision for review',async({page,browser,baseURL})=>{
   await startContribution(page,'scheme','formsdesktop');const dialog=page.locator('[data-nb="dialog"]');
   const specification=execFileSync(process.env.CRUCIBLE_BROWSER_PYTHON||'python',['-B','-c',
     'import sys,json; sys.path.insert(0,"tests"); from crucible.protocol_specs import builtin_spec; from proposal_fixtures import correctness_review_spec,tier_design; s=builtin_spec("teaching-dh-kem","4"); s["tier_design"]=tier_design(); s=correctness_review_spec(s); s["name"]="Synthetic guided proposal"; print(json.dumps(s))'],
@@ -136,15 +136,29 @@ test('the scheme guide submits the exact saved proposal revision for real review
   try {
     await page.locator('#participation-guide .button-primary').click();note=(await(await saved).json()).note;
     await opening.arrived;
-    await expect(page.locator('#live-guide-title')).toHaveText('Submit your scheme for review.');
+    await expect(page.locator('#live-guide-title')).toHaveText('Publish your proposal note.');
     await expect(page.locator('#participation-guide .button-primary')).toBeDisabled();
   } finally {opening.release();await opening.delivered;await opening.remove();}
   await expect(page.locator('#participation-guide .button-primary')).toBeEnabled();
-  await expect(page.locator('#live-guide-title')).toHaveText('Submit your scheme for review.');await page.locator('#participation-guide .button-primary').click();
-  await expect(page.locator('#live-guide-title')).toHaveText('Submit this revision for publication and review.');await expect(page.locator('#participation-guide .button-primary')).toBeEnabled();
+  await expect(page.locator('#live-guide-title')).toHaveText('Publish your proposal note.');await page.locator('#participation-guide .button-primary').click();
+  await expect(page.locator('#live-guide-title')).toHaveText('Publish this exact revision.');await expect(page.locator('#participation-guide .button-primary')).toBeEnabled();
   const submitted=page.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).pathname.endsWith('/publication-requests'));
   await page.locator('#participation-guide .button-primary').click();const response=await submitted,body=await response.json();
   expect(response.status()).toBe(200);expect(body.note).toMatchObject({id:note.id,revision:note.revision});
-  expect(body.note.revisions.find(row=>row.revision===note.revision).scheme_review.review_available).toBe(true);
-  await expect(page.locator('#live-guide-title')).toHaveText('Scheme review submission recorded.');
+  expect(body.note.revisions.find(row=>row.revision===note.revision).scheme_review).toBeNull();
+  await expect(page.locator('#live-guide-title')).toHaveText('Publication check in progress.');
+  const context=await browser.newContext({baseURL});
+  await context.route('**/*',route=>new URL(route.request().url()).origin===new URL(baseURL).origin?route.continue():route.abort());
+  try {
+    const reviewer=await context.newPage();await signIn(reviewer,'queuereviewer');
+    await reviewer.evaluate(async note=>api('/api/notebook/notes/'+note.id+'/publication-reviews',{
+      revision:note.revision,content_sha256:note.content_sha256,idempotency_key:crypto.randomUUID(),
+      decision:'approved',reason:'Synthetic publication for the guided submission test.'}),note);
+    await page.reload();await expect(page.locator('#live-guide-title')).toHaveText('Submit your scheme for review.');
+    await page.locator('#participation-guide .button-primary').click();
+    await expect(page.locator('#live-guide-title')).toHaveText('Submit this revision for scheme review.');
+    const reviewed=page.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).pathname.endsWith('/proposal-submissions'));
+    await page.locator('#participation-guide .button-primary').click();expect((await reviewed).status()).toBe(200);
+    await expect(page.locator('#live-guide-title')).toHaveText('Scheme review submission recorded.');
+  } finally {await context.close();}
 });

@@ -1,0 +1,116 @@
+CRUCIBLE — RESEARCH, REPOSITORIES AND CONTRIBUTIONS
+Checked 2 December 2026
+
+Responsibility and access
+
+jz-lu/crucible contains the website, API, agent CLI, review workflows, service
+adapters and pinned release data. It is public at the time of this check.
+countableclouds/crucible-schemes contains scheme/construction packages,
+implementations, measurement tools/evidence and selected attack packages. It is
+private at the time of this check. These are current settings, not instructions
+to publish research or change access.
+
+Crucible beta membership, GitHub repository access, configured reviewer status
+and deployment authority are different permissions. A website invitation does
+not grant repository access; GitHub collaboration does not grant website review
+authority. The ordinary challenge CLI obtains its exact public-input and source
+package through authenticated Crucible routes, without requiring a participant
+repository or GitHub write access.
+
+A code repository can be public while the hosted service remains invitation-only.
+Everything committed in that public repository is nevertheless public, including
+bundled notes, evidence and history. Changing the schemes repository's visibility
+is a separate publication decision; do not infer consent from beta admission.
+
+Numerical results
+
+1. The participant/agent obtains an exact challenge with the CLI.
+2. The solver runs on participant-controlled compute. The source, method,
+   environment/compute declarations and candidate are submitted to Crucible.
+3. Crucible checks the candidate and records the submission, exact configuration,
+   original public inputs and any attached immutable source snapshot. It does
+   not run the submitted attack code or certify the reported compute.
+4. Eligible successful results appear through the challenge/profile/activity
+   records. Their detail shows method and compute evidence; attached source is
+   downloadable under the existing visibility policy. After the round closes,
+   reproduce exports the original inputs and available source for explicit local
+   reproduction. A successful key check alone is not independent reproduction.
+
+These records are stored by the service, not automatically committed to GitHub.
+The current beta policy keeps participant attack submissions on the website under
+its access controls. Public implementation access does not authorize publishing
+those attacks or their source bundles. No automatic attack export is being enabled.
+The schemes repository already has selected attack packages at
+schemes/hqc/attacks/weight-one-recovery-v1 and
+schemes/sntrup/attacks/input-enumeration-v1. That curated collection is not a mirror
+of every website submission. Participants may maintain their own solver projects;
+the immutable submitted snapshot preserves the result if an external branch moves.
+
+The additional local source option prepares explicitly selected public GitHub files
+at one exact commit and retains them with the result. It does not require a PR or
+clone a whole repository. The CLI, API and reproduction path preserve the same
+bytes; the result detail links both the retained code and the source repository.
+See attack-source-options.txt for limits, provenance and release status.
+
+The draft website PR #51 proposes explicit export of a verified result to a draft
+PR in crucible-schemes. It remains open and is not the deployed attack workflow.
+Its current design requires a matching linked GitHub identity, local gh login,
+existing repository write access and explicit confirmation. A public fork-based
+contribution path would need to be considered separately; do not advertise it as
+already implemented. No per-result PR should be required to submit a recovery.
+
+Scheme proposals and implementation changes
+
+1. Save an authored note with the explanation, detailed construction, premises,
+   citations and attached KEM specification.
+2. Publish its exact revision, then explicitly submit it for scheme review.
+   Publication does not certify the science or automatically submit a proposal.
+   Saving later edits does not silently change what was submitted.
+3. An implementation PR is optional, not a submission requirement or a scientific
+   merit criterion. The participant can prepare one with available repository
+   access. Link the proposal/note and the exact implementation commit or artifact.
+   A PR can be prepared while scientific review proceeds; final scheme approval
+   still requires the implementation fingerprint and current review checks.
+4. Reviewers request changes or approve the frozen proposal. Maintainers review
+   implementation conformance, bounded execution, correctness evidence, parameter
+   choices and reference measurement evidence. Use the companion repository's
+   AUTHORING/WORKFLOW instructions for its actual package and measurement contract.
+5. After an independent approval, review acceptance starts implementation; a reviewer
+   can then mark the proposal Implemented. Its existing evidence links can
+   identify the PR, exact merged commit and release/verification receipt. Updating
+   the specification requires a new review; a moving branch is not a frozen pin.
+6. Merge and deploy through the maintained release process and register/admit the
+   exact reviewed release. A publication pass, approved proposal, merged PR or
+   Implemented label alone must not be described as a verified live challenge.
+
+Current automation boundary
+
+Intake does not fetch or execute code, create a PR, merge a branch, update the
+companion repository, run the reference worker or enable a challenge. The existing
+implementation evidence links support a manual, inspectable PR handoff. Automatic
+PR linking/status synchronization is future work, not a requirement for submission.
+Likewise, generic research-change requests and reviewer implementation updates
+remain browser-only; the participant CLI cannot acquire reviewer privileges.
+
+Agent parity in this change
+
+proposal submit-note submits the exact already-published note and KEM
+specification through the browser route. Publication consent is obtained on the
+separate prior publication request. Both proposals:write
+and notebook:publish are required. Private retries preserve identity and do not
+duplicate notes or replace the human explanation. proposal list retains
+retracted/review_available and recorded implementation progress. See
+agent-workflow.txt for commands; proposal-implementation.txt for the lifecycle;
+protocol-admission.txt for the actual admission checks; operations.txt for release.
+
+Audit base and limits
+
+Website main and the live health endpoint both identified
+f518ca3a22b68f472a55c1145363d775296ff8d6 when checked. Schemes main identified
+2c70ddc3bde79a6d0ae144aada8936ba78f2e985. The prepared companion commit
+ea45f8c53d9f00e58ba32169293596483282fbf4 was found in a separate local checkout,
+not on that main branch. Do not assume its reference-worker/RSA-v5 additions have
+been merged. These observations need rechecking before integration or release.
+
+This audit uses a separate website branch and synthetic fixtures. It changes no
+repository visibility, access, live account, note, submission, schema or deployment.

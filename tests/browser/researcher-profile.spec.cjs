@@ -22,6 +22,33 @@ async function edit(page) {
   await expect(page.locator('#researcher-affiliation')).toBeEnabled();
 }
 
+for (const width of [1440,390]) test(`profile account switching follows the new account after logout and reload at ${width}px`,async({page},testInfo)=>{
+  await page.setViewportSize({width,height:900});
+  await page.goto('/#person/browser_alice');await signIn(page,'alice',{navigate:false});
+  await expect(page.locator('#person-title')).toHaveText('browser_alice');
+  await accountAction(page,'#logout-button');
+  await expect(page.locator('#access-sign-in')).toBeVisible();
+  await expect(page).toHaveURL(/#person$/);
+  await expect(page.locator('#person-workspace')).toBeHidden();
+  await page.reload();
+  await signIn(page,'bob',{navigate:false});
+  await expect(page).toHaveURL(/#person\/browser_bob$/);
+  await expect(page.locator('#person-title')).toHaveText('browser_bob');
+  await expect(page.locator('#account-handle')).toHaveAttribute('aria-current','page');
+  await expect(page.locator('#edit-researcher-profile')).toBeVisible();
+  expect((await (await page.request.get('/api/session')).json()).user.handle).toBe('browser_bob');
+  await page.screenshot({path:testInfo.outputPath('profile-account-switch-'+width+'.png')});
+  // An intentional visit to another researcher remains that exact destination.
+  await page.goto('/#person/browser_numbers');
+  await expect(page.locator('#person-title')).toHaveText('browser_numbers');
+  await accountAction(page,'#logout-button');
+  await expect(page.locator('#access-sign-in')).toBeVisible();await page.reload();
+  await signIn(page,'alice',{navigate:false});
+  await expect(page).toHaveURL(/#person\/browser_numbers$/);
+  await expect(page.locator('#person-title')).toHaveText('browser_numbers');
+  await expect(page.locator('#edit-researcher-profile')).toBeHidden();
+});
+
 for (const width of [1440, 390]) {
   test(`optional researcher profile preserves identity, draft and responsive layout at ${width}px`, async ({page}, testInfo) => {
     await page.setViewportSize({width, height: 900});

@@ -16,6 +16,7 @@ from test_notebook_browse import seed_notes
 from test_notebook_sharing import seed_legacy_shares
 from test_proposal_notes import scheme_content, submit as submit_scheme
 from test_research_reviews import submit as submit_research
+from published_note_fixtures import publish_fixture
 
 PATH = '/api/notebook/timeline'
 
@@ -79,13 +80,13 @@ def test_current_visibility_matches_all_notes_and_ignores_retired_grants(system,
     public = create(owner); request_publication(owner, public); approve(reviewer, public)
     private = create(owner)
     submitted = create(owner); request_publication(owner, submitted)
-    scheme = create(owner, scheme_content()); assert submit_scheme(owner, scheme).status_code == 200
+    scheme = publish_fixture(owner, create(owner, scheme_content())); assert submit_scheme(owner, scheme).status_code == 200
     packet = create(owner); submit_research(owner, packet, purpose='procedure')
     revise(owner, public, content(title='Private later revision'))
     assert timeline(owner)['total'] == 5
-    assert timeline(reader)['total'] == timeline(reviewer)['total'] == 1
+    assert timeline(reader)['total'] == timeline(reviewer)['total'] == 3
     seed_legacy_shares(owner, private, ['reader'])
-    assert timeline(reader)['total'] == timeline(reviewer)['total'] == 1
+    assert timeline(reader)['total'] == timeline(reviewer)['total'] == 3
     for actor in (owner, reviewer, reader):
         notes = actor.client.get('/api/notebook/notes?include_curated=true&limit=100').json()['notes']
         assert timeline(actor)['total'] == len(notes)

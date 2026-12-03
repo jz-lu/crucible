@@ -27,7 +27,7 @@ module.exports = defineConfig({
   },
   webServer: {
     env: {CRUCIBLE_BROWSER_OUTBOX: mailOutbox},
-    command: '"' + (process.env.CRUCIBLE_BROWSER_PYTHON || 'python') + '" -B server.py',
+    command: '"' + (process.env.CRUCIBLE_BROWSER_PYTHON || 'python') + '" -B server.py --review-queue-fixtures',
     cwd: __dirname,
     url: 'http://127.0.0.1:8029/health',
     reuseExistingServer: false,

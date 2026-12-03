@@ -37,6 +37,20 @@
   function reward(value) {
     return el('span', 'bty-points', Number.isSafeInteger(value) && value >= 0 ? value.toLocaleString('en-US') + ' points' : 'Reward not set');
   }
+  function statusBadge(status, extra = '') {
+    const badge = el('span', 'nb-row-state bty-status' + (extra ? ' ' + extra : ''), statuses[status] || status);
+    badge.dataset.bountyStatus = status;
+    badge.classList.toggle('nb-in-review', ['submitted','pending','under_review','frozen'].includes(status));
+    return badge;
+  }
+  function reviewAlert() {
+    const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    icon.setAttribute('class', 'bty-review-alert'); icon.setAttribute('viewBox', '0 0 24 24');
+    icon.setAttribute('aria-hidden', 'true'); icon.setAttribute('focusable', 'false');
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', 'M12 3 2 21h20L12 3ZM12 9v5m0 3h.01'); icon.append(path);
+    return icon;
+  }
   function reference(pin) {
     const number = pin.note_number ?? pin.number;
     const link = el(pin.unavailable ? 'span' : 'a', 'bty-note-ref', pin.unavailable ? 'Unavailable note' : pin.title || (Number.isInteger(number) ? '#' + String(number).padStart(4, '0') : 'Research note'));
@@ -175,7 +189,8 @@
       signature = nextSignature; entries.replaceChildren(); pagination.replaceChildren();
       const openBoard = state.status === 'open' && !reviewOnly;
       entries.classList.toggle('bty-grid', openBoard); entries.classList.toggle('bty-management-list', !openBoard);
-      count.textContent = reviewOnly ? 'Awaiting review' : state.status === 'mine' ? 'Your bounties' : state.status === 'past' ? 'Past bounties' : 'Active bounties';
+      count.hidden = reviewOnly;
+      count.textContent = reviewOnly ? '' : state.status === 'mine' ? 'Your bounties' : state.status === 'past' ? 'Past bounties' : 'Active bounties';
       if (!result.bounties.length) entries.append(el('p', 'bty-no-results', reviewOnly ? 'No bounty reviews are waiting.' : state.status === 'mine' ? state.phase === 'all' ? 'Your saved drafts, submitted proposals and contributions will appear here.' : 'No bounties match this status.' : state.status === 'past' ? 'No completed bounties yet.' : 'No active bounties yet.'));
       for (const item of result.bounties) {
         const openTask = button('', () => change({id: item.id, detail: 'brief'}, 'reader-title'), openBoard ? 'bty-card-open' : 'bty-management-row');
@@ -196,8 +211,8 @@
           openTask.append(cardHeading, tags, el('span', 'bty-question-summary', item.summary));
           card.append(footer, openTask);
         } else {
-          const text = el('span'); text.append(el('span', 'bty-management-status', statuses[item.status] || item.status), title);
-          const next = {draft:'Continue draft',pending:'View submission',changes_requested:'Read feedback & revise',declined:'Read decision',withdrawn:'View withdrawn proposal',completed:'View outcome'}[item.status] || 'View bounty';
+          const text = el('span'); text.append(statusBadge(item.status, 'bty-management-status'), title);
+          const next = reviewOnly ? item.status === 'pending' && !item.capabilities.review_admission ? 'View bounty' : 'Review bounty' : {draft:'Continue draft',pending:'View submission',changes_requested:'Read feedback & revise',declined:'Read decision',withdrawn:'View withdrawn proposal',completed:'View outcome'}[item.status] || 'View bounty';
           card.append(text, el('span','bty-next-step',next + ' →'));
         }
         entries.append(card);
@@ -237,10 +252,10 @@
     function bountyReviewFlow() {
       const details = el('details','nb-workflow'); details.append(el('summary','','How bounty review works'));
       const steps = el('ol','nb-workflow-steps');
-      for (const [title,description] of [['Write a brief','Save a draft or submit for approval.'],['Admission review','A reviewer checks the task and completion criteria.'],['Active bounty','Participants submit published solution notes.'],['Completion review','An independent reviewer checks the solution before points are awarded.']]) {
+      for (const [title,description] of [['Submit brief','Task and completion criteria.'],['Approval','Independent review.'],['Active bounty','Participants submit solution notes.'],['Award points','After independent completion review.']]) {
         const step = el('li'); step.append(el('strong','',title),el('span','',description)); steps.append(step);
       }
-      details.append(steps,el('p','nb-workflow-return','Changes requested → read the feedback on your bounty → revise and resubmit. If the proposal is declined, its decision stays here too.'));
+      details.append(steps);
       return details;
     }
     function draftFor(key, initial) {
@@ -671,11 +686,11 @@
       return form;
     }
     function withdrawalForm(task) {
-      const key = 'withdraw:' + task.id, draft = draftFor(key, {reason: ''});
+      const key = 'withdraw:' + task.id, draft = draftFor(key, {});
       const panel = el('section', 'bty-action-panel'), form = el('form', 'nb-form bty-form');
       panel.append(el('h3', '', 'Withdraw bounty proposal'), el('p', 'bty-form-hint', 'A pending reservation returns to its original month. An expired allowance cannot be spent.'));
-      attachForm(form, {reason: field('Reason', 'withdrawal-reason', draft.values.reason, {rows: 3, max: 2000})}, draft, key);
-      formActions(form, key, 'Confirm withdrawal', () => mutate(key, () => ({expected_version: task.version, reason: draft.values.reason.trim()}), body => client.withdraw(task.id, body), result => { drafts.delete(key); saved(result, 'Bounty proposal withdrawn.'); }));
+      attachForm(form, {}, draft, key);
+      formActions(form, key, 'Confirm withdrawal', () => mutate(key, () => ({expected_version: task.version}), body => client.withdraw(task.id, body), result => { drafts.delete(key); saved(result, 'Bounty proposal withdrawn.'); }));
       panel.append(button('Cancel', () => closeAction(task, 'withdraw')), form); return panel;
     }
     function decisionForm(task, submission) {
@@ -702,19 +717,26 @@
           if (value && typeof value === 'object' && value.reason) row.append(section('Reviewer feedback', value.reason));
         }
         if (reviewOnly && item.capabilities?.qualify) row.append(decisionForm(task, item));
+        else if (reviewOnly && ['open','frozen'].includes(task.status) && item.claim === 'solution' && item.status === 'pending') row.append(el('p', 'bty-form-hint', 'Another reviewer must assess this submission. The reviewer must be someone other than the bounty proposer and solver.'));
         body.append(row);
       }
     }
     function admissionReview(task) {
       const key = 'review:' + task.id;
-      const draft = draftFor(key, {decision: 'approved', reason: '', scope: false, evidence: false, verification: false, duplicates: false, ownership: false});
+      const draft = draftFor(key, {decision: 'approved', reason: '', scope: false, verification: false, duplicates: false, ownership: false});
       const panel = el('section', 'bty-action-panel'), form = el('form', 'nb-form bty-form'); panel.append(el('h3', '', 'Admission review'));
       attachForm(form, {decision: field('Decision', 'admission-decision', draft.values.decision, {options: [['approved', 'Admit bounty'], ['changes_requested', 'Request changes'], ['declined', 'Decline']]}), reason: field('Review findings', 'admission-reason', draft.values.reason, {rows: 4, max: 6000})}, draft, key);
-      for (const [name, label] of [['scope', 'Task scope and completion criteria'], ['evidence', 'Exact source evidence is accessible'], ['verification', 'Verification plan can assess completion'], ['duplicates', 'Duplicates and existing answers checked'], ['ownership', 'Responsible poster and independent reviewer']]) {
+      const checklist = el('fieldset', 'bty-review-checklist'), hint = el('p', 'bty-form-hint', 'These are your confirmations, not automatic checks. All four are required to approve; you can request changes or decline without checking them all.');
+      hint.id = 'bounty-checklist-hint-' + ++fieldNumber; checklist.setAttribute('aria-describedby', hint.id);
+      checklist.append(el('legend', '', 'Approval checklist'), hint);
+      for (const [name, label] of [['scope', 'The task and completion criteria are clear.'], ['verification', 'The verification plan gives a workable way to check a solution.'], ['duplicates', 'I checked for duplicate bounties and already-known answers.'], ['ownership', 'The proposer is responsible for this task, and I am independent of them.']]) {
         const wrap = el('label', 'nb-check'), input = el('input'); input.type = 'checkbox'; input.checked = draft.values[name]; input.disabled = pendingWrites.has(key);
-        input.addEventListener('change', () => { draft.values[name] = input.checked; draft.dirty = true; }); wrap.append(input, el('span', '', label)); form.append(wrap);
+        input.addEventListener('change', () => { draft.values[name] = input.checked; draft.dirty = true; }); wrap.append(input, el('span', '', label)); checklist.append(wrap);
       }
-      formActions(form, key, 'Record admission decision', () => mutate(key, () => ({...exactContext(task), decision: draft.values.decision, reason: draft.values.reason.trim(), checks: Object.fromEntries(['scope', 'evidence', 'verification', 'duplicates', 'ownership'].map(name => [name, draft.values[name]]))}), body => client.admissionDecision(task.id, body), result => { drafts.delete(key); saved(result, 'Admission decision recorded.'); }));
+      form.append(checklist);
+      // Older servers require the evidence wire flag, but already verify sources
+      // themselves before approval. It is not an additional manual confirmation.
+      formActions(form, key, 'Record admission decision', () => mutate(key, () => ({...exactContext(task), decision: draft.values.decision, reason: draft.values.reason.trim(), checks: {...Object.fromEntries(['scope', 'verification', 'duplicates', 'ownership'].map(name => [name, draft.values[name]])), evidence: draft.values.decision === 'approved'}}), body => client.admissionDecision(task.id, body), result => { drafts.delete(key); saved(result, 'Admission decision recorded.'); }));
       panel.append(form); return panel;
     }
     function paintDetail(result) {
@@ -727,14 +749,22 @@
       signature = nextSignature; reader.replaceChildren();
       reader.append(button('← ' + (reviewOnly ? 'Bounty reviews' : state.status === 'mine' ? 'Your bounties' : state.status === 'past' ? 'Past bounties' : 'Bounties'), () => change({id: '', detail: 'brief'}, task.id), 'nb-link bty-reader-back'));
       const article = el('article', 'bty-detail'), heading = el('div', 'bty-detail-heading'), title = el(reviewOnly ? 'h2' : 'h1', '', task.title); title.tabIndex = -1; title.dataset.bountyFocus = 'reader-title';
-      heading.append(el('p', 'bty-meta', statuses[task.status] || task.status), title, el('p', 'bty-byline', 'Posted by ' + task.owner.handle));
+      heading.append(statusBadge(task.status), title, el('p', 'bty-byline', 'Posted by ' + task.owner.handle));
       const facts = el('div', 'bty-task-facts');
       if (['open','frozen','completed','cancelled'].includes(task.status)) facts.append(reward(task.reward_points));
-      else facts.append(el('span','bty-form-hint',task.status === 'draft' ? 'Private draft · no allowance used' : task.status === 'pending' ? 'Submitted for approval · not yet on the public board' : 'See the review decision below.'));
-      heading.append(facts, taskTags(task.background_tags, true), taskTags(task.background_tags));
+      else if (['draft','pending'].includes(task.status)) facts.append(el('span','bty-form-hint',task.status === 'draft' ? 'Private draft · no allowance used' : 'Submitted for approval · not yet on the public board'));
+      if (facts.childElementCount) heading.append(facts);
+      heading.append(taskTags(task.background_tags, true), taskTags(task.background_tags));
+      const latestAdmission = (task.decisions || []).filter(row => row.kind === 'admission').at(-1);
+      const needsReviewAttention = ['changes_requested','declined'].includes(task.status) && Boolean(latestAdmission);
       const tabs = el('nav', 'bty-detail-tabs'); tabs.setAttribute('aria-label', 'Bounty information');
       for (const [name, label] of [['brief', 'The task'], ['notes', 'Starting notes'], ['reviews','Reviews'], ...(reviewOnly || task.submissions?.length ? [['contributions', 'Submissions']] : [])]) {
         const tab = button(label, () => change({detail: name}, name), 'nb-link'); tab.dataset.bountyFocus = name;
+        if (name === 'reviews' && needsReviewAttention) {
+          const hint = el('span', '', 'Review feedback needs attention.'); hint.hidden = true;
+          hint.id = 'bounty-review-hint-' + ++fieldNumber; tabs.append(hint);
+          tab.setAttribute('aria-describedby', hint.id); tab.title = 'Review feedback needs attention'; tab.append(reviewAlert());
+        }
         tab.setAttribute('aria-pressed', String(state.detail === name || name === 'contributions' && state.detail === 'contribute')); tabs.append(tab);
       }
       const body = el('div', 'bty-detail-body'); article.append(heading, tabs, body); reader.append(article);
@@ -746,26 +776,17 @@
       else if (state.detail === 'reviews') {
         body.append(bountyReviewFlow());
         const history = el('section','bty-review-history'); history.append(el('h3','','Review history'));
-        for (const decision of task.decisions || []) {
+        for (const decision of [...(task.decisions || [])].reverse()) {
           const entry=section((({admission:'Admission review',poster:'Historical proposer assessment',pipeline:'Completion review'})[decision.kind] || 'Review') + ' · ' + (statuses[decision.decision] || decision.decision.replaceAll('_',' ')), decision.reason);
-          if(Number.isSafeInteger(decision.terms_revision))entry.append(el('p','bty-form-hint','Brief revision '+decision.terms_revision));
           history.append(entry);
         }
         if (!task.decisions?.length) history.append(el('p','bty-form-hint',task.status === 'pending' ? 'Your proposal is awaiting a reviewer. Their decision and feedback will appear here.' : 'No review decisions have been recorded.'));
         body.append(history);
+        if (task.status === 'changes_requested' && task.capabilities.edit) body.append(button('Revise proposal', () => change({compose:true},'bounty-title'),'nb-button nb-primary'));
       }
       else if (state.detail === 'contribute' && task.capabilities.submit) body.append(contributionForm(task));
       else if (state.detail === 'contributions') paintContributions(body, task);
       else {
-        if (['changes_requested','declined'].includes(task.status)) {
-          const latest = (task.decisions || []).filter(row => row.kind === 'admission').at(-1);
-          if (latest) {
-            const feedback = section('Reviewer feedback',latest.reason); feedback.classList.add('bty-review-feedback');
-            if(Number.isSafeInteger(latest.terms_revision))feedback.append(el('p','bty-form-hint','Review of brief revision '+latest.terms_revision+(latest.terms_revision !== task.revision ? '. Your saved edits have not been resubmitted yet.' : '.')));
-            if (task.capabilities.edit) feedback.append(button('Revise proposal', () => change({compose:true},'bounty-title'),'nb-button nb-primary'));
-            body.append(feedback);
-          }
-        }
         body.append(el('p', 'bty-context', task.summary), section('Completion criteria', task.terms.completion_criteria), section('How it is verified', task.terms.verification_plan));
         const actions = el('div', 'bty-actions');
         if (task.capabilities.edit && task.status !== 'changes_requested') actions.append(button('Continue draft', () => change({compose: true}, 'bounty-title')));
@@ -783,11 +804,7 @@
           body.append(panel);
         }
         if (reviewOnly && task.capabilities.review_admission) body.append(admissionReview(task));
-        if (reviewOnly && task.decisions?.length) {
-          const history = el('details', 'bty-decision-history'); history.append(el('summary', '', 'Review history'));
-          for (const decision of task.decisions) history.append(section((({admission:'Admission', poster:'Historical proposer assessment', pipeline:'Independent reviewer'})[decision.kind] || 'Review') + ' · ' + decision.decision.replaceAll('_', ' '), decision.reason));
-          body.append(history);
-        }
+        else if (reviewOnly && task.status === 'pending') body.append(el('p', 'bty-form-hint', 'Another reviewer must decide. Bounty proposers cannot review their own proposals.'));
         if (task.award) {
           const winner = task.submissions?.find(item => item.id === task.award.submission_id)?.author;
           body.append(section('Recorded award', `${task.award.points} points${winner ? ' · ' + winner.handle : ''}`));
@@ -819,6 +836,7 @@
       const inReader = Boolean(state.id) && !state.compose;
       board.hidden = inReader || state.compose; reader.hidden = !inReader; composer.hidden = !state.compose; heading.hidden = inReader || state.compose;
       title.textContent = reviewOnly ? 'Bounty reviews' : 'Bounties';
+      listHeading.hidden = reviewOnly;
       propose.hidden = reviewOnly; secondary.hidden = reviewOnly; sortField.wrap.hidden = reviewOnly || state.status !== 'open'; sortField.input.value = state.sort;
       personal.hidden = reviewOnly || state.status !== 'mine'; phaseField.wrap.hidden = reviewOnly || state.status !== 'mine'; phaseField.input.value = state.phase;
       for (const [name,control] of [['open',open],['mine',mine],['past',past]]) control.setAttribute('aria-pressed',String(state.status === name));

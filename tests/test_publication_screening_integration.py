@@ -449,28 +449,27 @@ def test_disabled_mode_retains_existing_human_publication_without_consent(screen
         app.state.db.engine.dispose()
 
 
-def test_publication_and_review_share_consent_and_roll_back_together(screened):
+def test_publication_consent_precedes_separate_proposal_submission(screened):
     from test_proposal_notes import scheme_content, counts as proposal_counts
     from test_protocol_proposals import specification
-    from crucible.publication_screening_models import ScreeningJob
     owner, app = screened.owner, screened.app
-    note = create(owner, scheme_content())
-    payload = publication_body(note)
+    note = create(owner, scheme_content()); payload = publication_body(note)
     path = '/api/notebook/notes/' + note['id']
-    for endpoint in ('/publication-requests?summary=true', '/proposal-submissions'):
-        assert owner.post(path + endpoint, payload).status_code == 422
-        assert proposal_counts(app) == [1, 1, 0, 0, 0, 0]
-    consent = {'screening_consent': True,
-               'screening_policy_id': owner.client.get('/api/notebook/publication-policy').json()['policy_id']}
-    response = owner.post(path + '/publication-requests?summary=true', {**payload, **consent})
-    assert response.status_code == 200, response.text
+    assert owner.post(path + '/publication-requests?summary=true', payload).status_code == 422
+    assert owner.post(path + '/proposal-submissions', payload).status_code == 409
+    assert proposal_counts(app) == [1, 1, 0, 0, 0, 0]
+    consent = {'screening_consent':True, 'screening_policy_id':owner.client.get('/api/notebook/publication-policy').json()['policy_id']}
+    assert owner.post(path + '/publication-requests?summary=true', {**payload, **consent}).status_code == 200
+    assert proposal_counts(app) == [1, 1, 0, 0, 0, 1]
+    assert owner.post(path + '/proposal-submissions', payload).status_code == 409
+    configure(screened); run(screened, SyntheticProvider())
+    response = owner.post(path + '/proposal-submissions', payload)
+    assert response.status_code == 200 and response.json()['proposal']['review_available'] is True
+    assert owner.post(path + '/proposal-submissions', payload).json()['proposal'] == response.json()['proposal']
     assert proposal_counts(app) == [1, 1, 1, 1, 1, 1]
     with app.state.db.transaction() as session:
         assert session.scalar(select(func.count()).select_from(ScreeningJob)) == 1
-    direct = {'specification': specification(), 'idempotency_key': str(uuid4())}
-    assert owner.post('/api/protocol/proposals', direct).status_code == 422
+    direct = {'specification':specification(), 'idempotency_key':str(uuid4())}
+    for extra in ({}, consent):
+        assert owner.post('/api/protocol/proposals', {**direct, **extra}).status_code == 409
     assert proposal_counts(app) == [1, 1, 1, 1, 1, 1]
-    first = owner.post('/api/protocol/proposals', {**direct, **consent})
-    assert first.status_code == 200 and first.json()['proposal']['review_available'] is True
-    assert owner.post('/api/protocol/proposals', {**direct, **consent}).json()['proposal'] == first.json()['proposal']
-    assert proposal_counts(app) == [2, 2, 2, 2, 2, 2]

@@ -3,10 +3,13 @@ import json
 import hashlib
 import copy
 import re
+import sys
 from pathlib import Path
 from urllib.parse import urlparse, parse_qs
 
 ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT.parents[1]))
+from crucible.notebook_limits import CURATED_BYTES
 CONTENT_FIELDS = {'title', 'claim', 'conditions', 'body', 'sections', 'statements', 'arguments',
                   'tags', 'kind', 'references', 'artifacts', 'extensions'}
 
@@ -107,8 +110,8 @@ def validate_notes(workspace, data):
             for reference in revision['references']:
                 validate_citation(reference, sources)
             revisions[note['id'], number] = revision
-    if len(json.dumps(workspace, ensure_ascii=False, separators=(',', ':')).encode()) > 2 * 1024 * 1024:
-        raise ValueError('Notes must remain portable within the global workspace bound.')
+    if len(json.dumps(workspace, ensure_ascii=False, separators=(',', ':')).encode()) > CURATED_BYTES:
+        raise ValueError('Release-owned notes exceed their curated history budget.')
     for scheme in data['schemes']:
         binding = scheme['note_ref']
         revision = revisions.get((binding['note_id'], binding['revision']))

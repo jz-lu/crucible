@@ -13,7 +13,7 @@ from test_notebook_agents import agent
 from test_notebook_browse import curated, seed_notes, browse, page
 from test_notebook_moderation import withdraw
 from test_notebook_trash import delete
-from test_research_reviews import submit
+from test_research_reviews import submit, legacy_technical_request
 
 
 def index(actor, **params):
@@ -57,7 +57,7 @@ def test_index_keeps_latest_visible_revision_and_exact_proposal_status(system, c
     public = create(owner, content(title='Approved summary', tags=['literature', 'ai-written']))
     request_publication(owner, public); approve(reviewer, public)
     private = revise(owner, public, content(title='PRIVATE_LATEST_SUMMARY', tags=['human-written']))
-    proposal = submit(owner, private, purpose='procedure')
+    proposal = legacy_technical_request(owner.app, owner, private, owner.app.state.clock(), purpose='procedure')
     create(owner, content(title='PRIVATE_UNPUBLISHED_SUMMARY'))
     for actor in (reviewer, reader):
         result = index(actor, include_curated=True)

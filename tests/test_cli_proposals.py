@@ -1,4 +1,8 @@
-"""Agent proposal workspaces, private review feedback and durable write retries."""
+"""Specification preparation and recovery of legacy client retry files.
+
+The HTTP fixture models a historical server. Current note-first submissions are
+covered against the real application in test_cli_note_proposals.py.
+"""
 from copy import deepcopy
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import hashlib
@@ -150,6 +154,26 @@ def invoke(server, *args):
     return cli.main(['--server', state['origin'], '--config', str(config), '--json', 'proposal', *map(str, args)])
 
 
+def recover_legacy(server, *args):
+    """Supply the frozen file an earlier client left before recovering its reply."""
+    state, _, _ = server
+    root = Path(args[args.index('--path') + 1])
+    path = root / '.crucible/proposal-submission.json'
+    if not path.exists():
+        _, metadata = cli.proposal_metadata(root)
+        original = cli.load_json(root / 'specification.json')
+        canonical = canonical_spec(ProtocolSpec.model_validate(original))
+        payload = {'specification':canonical, 'idempotency_key':str(uuid4())}
+        if metadata['mode'] == 'revision':
+            payload.update(expected_revision=metadata['expected_revision'], content_sha256=metadata['content_sha256'])
+        if '--screening-policy-id' in args:
+            payload.update(screening_consent=True, screening_policy_id=args[args.index('--screening-policy-id') + 1])
+        cli.save_json(path, {'format':'crucible-pending-proposal-v1', 'workspace':metadata,
+            'input_sha256':hashlib.sha256(cli.encode(original)).hexdigest(), 'owner_handle':state['owner'],
+            'payload':payload, 'payload_sha256':hashlib.sha256(cli.encode(payload)).hexdigest()})
+    return invoke(server, *args)
+
+
 def prepared(server):
     _, _, root = server
     assert invoke(server, 'init', '--path', root) == 0
@@ -163,7 +187,7 @@ def prepared(server):
 
 def submitted(server):
     root = prepared(server)
-    assert invoke(server, 'submit', '--path', root) == 0
+    assert recover_legacy(server, 'submit', '--path', root) == 0
     return root, cli.load_json(root / 'proposal-receipt.json')['proposal']
 
 
@@ -318,7 +342,7 @@ def test_complete_tier_design_roundtrips_in_agent_submission(proposal_server, ca
     specification['tier_design'] = tier_design()
     cli.save_specification(root/'specification.json', specification)
     capsys.readouterr()
-    assert invoke(proposal_server, 'submit', '--path', root) == 0
+    assert recover_legacy(proposal_server, 'submit', '--path', root) == 0
     receipt = cli.load_json(root/'proposal-receipt.json')
     pending = cli.load_json(root/'.crucible/proposal-submission.json')
     recorded = state['records'][receipt['proposal']['id']]
@@ -335,14 +359,14 @@ def test_validation_checks_hash_without_submitting_or_overwriting_specification(
     assert json.loads(capsys.readouterr().out)['status'] == 'format-valid'
     assert (root/'specification.json').read_bytes() == before and not state['writes']
     state['bad_validation_hash'] = True
-    assert invoke(proposal_server, 'submit', '--path', root) == 1
+    assert invoke(proposal_server, 'validate', '--path', root) == 1
     assert not state['writes'] and not (root/'.crucible/proposal-submission.json').exists()
 
 
 def test_submit_freezes_canonical_body_and_saves_safe_linked_receipt(proposal_server, capsys):
     state, _, _ = proposal_server
     root = prepared(proposal_server); capsys.readouterr()
-    assert invoke(proposal_server, 'submit', '--path', root) == 0
+    assert recover_legacy(proposal_server, 'submit', '--path', root) == 0
     report = json.loads(capsys.readouterr().out)
     receipt = cli.load_json(root/'proposal-receipt.json')
     pending = cli.load_json(root/'.crucible/proposal-submission.json')
@@ -355,7 +379,7 @@ def test_submit_freezes_canonical_body_and_saves_safe_linked_receipt(proposal_se
     assert (root/'.crucible/proposal-submission.json').stat().st_mode & 0o777 == 0o600
     assert all(TOKEN not in p.read_text() for p in root.rglob('*') if p.is_file())
     before = len(state['requests'])
-    assert invoke(proposal_server, 'submit', '--path', root) == 0
+    assert recover_legacy(proposal_server, 'submit', '--path', root) == 0
     replay = json.loads(capsys.readouterr().out)
     assert replay['replayed'] and replay['proposal_url'] == report['proposal_url']
     assert len(state['requests']) == before and len(state['records']) == 1
@@ -367,7 +391,7 @@ def test_source_note_link_survives_saved_receipt_and_offline_retry(proposal_serv
     state['source_note'] = {**source, 'url': 'https://unrelated.invalid/not-the-note',
                             'content': 'Do not copy note bodies into the receipt.'}
     root = prepared(proposal_server); capsys.readouterr()
-    assert invoke(proposal_server, 'submit', '--path', root) == 0
+    assert recover_legacy(proposal_server, 'submit', '--path', root) == 0
     report = json.loads(capsys.readouterr().out)
     expected = state['origin'] + '/#notebook?note=' + source['id'] + '&revision=3&sha256=' + source['content_sha256']
     assert report['note_url'] == expected and report['proposal']['source_note'] == source
@@ -376,7 +400,7 @@ def test_source_note_link_survives_saved_receipt_and_offline_retry(proposal_serv
     pending = cli.load_json(root/'.crucible/proposal-submission.json')
     assert pending['receipt']['source_note'] == source
     before = len(state['requests'])
-    assert invoke(proposal_server, 'submit', '--path', root) == 0
+    assert recover_legacy(proposal_server, 'submit', '--path', root) == 0
     replay = json.loads(capsys.readouterr().out)
     assert replay['replayed'] and replay['note_url'] == expected
     assert len(state['requests']) == before and len(state['records']) == 1
@@ -387,7 +411,7 @@ def test_invalid_source_pin_preserves_frozen_request_for_recovery(proposal_serve
     state, _, _ = proposal_server
     state['source_note'] = {'id': str(uuid4()), 'revision': 1, 'content_sha256': 'c' * 64, field: value}
     root = prepared(proposal_server); capsys.readouterr()
-    assert invoke(proposal_server, 'submit', '--path', root) == 1
+    assert recover_legacy(proposal_server, 'submit', '--path', root) == 1
     capsys.readouterr()
     pending = cli.load_json(root/'.crucible/proposal-submission.json')
     assert pending['payload']['idempotency_key'] and 'receipt' not in pending
@@ -398,21 +422,21 @@ def test_invalid_source_pin_preserves_frozen_request_for_recovery(proposal_serve
 def test_lost_committed_response_reuses_identical_frozen_request(proposal_server, capsys):
     state, _, _ = proposal_server
     root = prepared(proposal_server); state['disconnect_once'] = True; capsys.readouterr()
-    assert invoke(proposal_server, 'submit', '--path', root) == 1
+    assert recover_legacy(proposal_server, 'submit', '--path', root) == 1
     assert json.loads(capsys.readouterr().out)['error']['code'] == 'network_error'
     frozen = (root/'.crucible/proposal-submission.json').read_bytes()
     assert len(state['records']) == 1 and not (root/'proposal-receipt.json').exists()
-    assert invoke(proposal_server, 'submit', '--path', root) == 0
+    assert recover_legacy(proposal_server, 'submit', '--path', root) == 0
     assert len(state['records']) == 1 and state['writes'][0] == state['writes'][1]
     assert cli.load_json(root/'.crucible/proposal-submission.json')['payload'] == json.loads(frozen)['payload']
-    assert len([r for r in state['requests'] if r['path'].endswith('/validate')]) == 1
+    assert len([r for r in state['requests'] if r['path'].endswith('/validate')]) == 0
 
 
 @pytest.mark.parametrize('change', ['specification','account','payload','origin'])
 def test_frozen_retry_refuses_changed_content_account_payload_or_origin(proposal_server, change):
     state, config, _ = proposal_server
     root = prepared(proposal_server); state['disconnect_once'] = True
-    assert invoke(proposal_server, 'submit', '--path', root) == 1
+    assert recover_legacy(proposal_server, 'submit', '--path', root) == 1
     if change == 'specification':
         spec = cli.load_json(root/'specification.json');spec['summary']='Changed after write'
         cli.save_specification(root/'specification.json', spec)
@@ -424,17 +448,17 @@ def test_frozen_retry_refuses_changed_content_account_payload_or_origin(proposal
     else:
         path=root/'.crucible-proposal.json';saved=cli.load_json(path);saved['server']='https://elsewhere.example';cli.save_json(path,saved)
     before=len(state['requests'])
-    assert invoke(proposal_server,'submit','--path',root)==1
+    assert recover_legacy(proposal_server,'submit','--path',root)==1
     assert len(state['requests'])==before and len(state['writes'])==1
 
 
 def test_same_author_can_reconnect_and_retry_after_token_rotation(proposal_server):
     state, config, _ = proposal_server
     root=prepared(proposal_server);state['disconnect_once']=True
-    assert invoke(proposal_server,'submit','--path',root)==1
+    assert recover_legacy(proposal_server,'submit','--path',root)==1
     new='cru_'+'b'*43;state['token']=new
     saved=cli.configuration(config);saved['servers'][state['origin']]['access_token']=new;cli.save_json(config,saved)
-    assert invoke(proposal_server,'submit','--path',root)==0
+    assert recover_legacy(proposal_server,'submit','--path',root)==0
     assert state['writes'][0]==state['writes'][1] and len(state['records'])==1
 
 
@@ -450,7 +474,7 @@ def test_revision_workspace_preserves_review_feedback_and_exact_compare_and_swap
     assert cli.load_json(revision/'feedback.json')['reviews'][0]['notes'].startswith('Explain')
     spec=cli.load_json(revision/'specification.json');spec['summary']='A revised specification with the requested explanation.'
     cli.save_specification(revision/'specification.json',spec)
-    assert invoke(proposal_server,'submit','--path',revision)==0
+    assert recover_legacy(proposal_server,'submit','--path',revision)==0
     payload=state['writes'][-1]
     assert payload['expected_revision']==1 and payload['content_sha256']==record['content_sha256']
     assert state['records'][identifier]['revision']==2 and state['records'][identifier]['status']=='submitted'
@@ -472,7 +496,7 @@ def test_stale_revision_remains_frozen_and_does_not_overwrite_newer_content(prop
     assert invoke(proposal_server,'revise',identifier,'--path',revision)==0
     state['records'][identifier]['revision']=2
     capsys.readouterr()
-    assert invoke(proposal_server,'submit','--path',revision)==1
+    assert recover_legacy(proposal_server,'submit','--path',revision)==1
     error=json.loads(capsys.readouterr().out)['error']
     assert error['code']=='http_409' and 'proposal revise' in error['message']
     assert cli.load_json(revision/'.crucible/proposal-submission.json')['payload']['expected_revision']==1
@@ -484,18 +508,18 @@ def test_revision_lost_response_has_one_new_revision(proposal_server):
     root,record=submitted(proposal_server);identifier=record['id'];revision=root.parent/'revision-2'
     assert invoke(proposal_server,'revise',identifier,'--path',revision)==0
     state['disconnect_once']=True
-    assert invoke(proposal_server,'submit','--path',revision)==1
-    assert invoke(proposal_server,'submit','--path',revision)==0
+    assert recover_legacy(proposal_server,'submit','--path',revision)==1
+    assert recover_legacy(proposal_server,'submit','--path',revision)==0
     assert len(state['history'][identifier])==2 and state['writes'][-1]==state['writes'][-2]
 
 
 def test_old_permissions_have_actionable_reconnect_error_without_echoing_server_text(proposal_server,capsys):
     state,_,_=proposal_server
     root=prepared(proposal_server);state['forbidden']=True;capsys.readouterr()
-    assert invoke(proposal_server,'submit','--path',root)==1
+    assert recover_legacy(proposal_server,'submit','--path',root)==1
     error=capsys.readouterr().out
-    assert 'login --notebook' in error and SECRET not in error and TOKEN not in error
-    assert not (root/'.crucible/proposal-submission.json').exists()  # No consent: no mutation frozen.
+    assert 'login again' in error and SECRET not in error and TOKEN not in error
+    assert (root/'.crucible/proposal-submission.json').exists()  # Preserve the earlier client's retry intent.
     assert not state['records']
 
 
@@ -535,19 +559,18 @@ def test_large_valid_document_is_saved_without_expanding_past_local_limit(tmp_pa
     assert cli.load_json(path,cli.MAX_SPECIFICATION)==value
 
 
-def test_proposal_publication_requires_consent_and_freezes_it_across_lost_replies(proposal_server, capsys):
+def test_new_spec_only_writes_are_retired_but_historical_consent_is_preserved(proposal_server, capsys):
     state, _, root = proposal_server
-    prepared(proposal_server)
+    prepared(proposal_server); capsys.readouterr()
     policy = 'a' * 64
     state['publication_policy'] = {'mode':'automatic','screening_required':True,'policy_id':policy}
-    assert invoke(proposal_server, 'submit', '--path', root) == 1
-    assert state['writes'] == []
-    assert not (root / '.crucible' / 'proposal-submission.json').exists()
-    capsys.readouterr()
+    for extra in ((), ('--screening-policy-id',policy)):
+        assert invoke(proposal_server, 'submit', '--path', root, *extra) == 1
+        assert json.loads(capsys.readouterr().out)['error']['code'] == 'proposal_note_required'
+        assert state['writes'] == [] and not (root/'.crucible/proposal-submission.json').exists()
     state['disconnect_once'] = True
-    assert invoke(proposal_server, 'submit', '--path', root, '--screening-policy-id', policy) == 1
+    assert recover_legacy(proposal_server, 'submit', '--path', root, '--screening-policy-id', policy) == 1
     first = deepcopy(state['writes'][-1])
     assert first['screening_consent'] is True and first['screening_policy_id'] == policy
     assert invoke(proposal_server, 'submit', '--path', root) == 0
-    assert state['writes'][-1] == first
-    assert len(state['records']) == 1
+    assert state['writes'][-1] == first and len(state['records']) == 1

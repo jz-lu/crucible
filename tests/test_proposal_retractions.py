@@ -19,6 +19,7 @@ from test_proposal_notes import scheme_content, submit as submit_scheme, counts
 from test_protocol_proposals import review_body, revision_body
 from test_research_reviews import submit as submit_research, decision, request_body, legacy_technical_request
 from test_scoring_awards import admission, CURRENT_RSA
+from published_note_fixtures import publish_fixture
 
 
 def scheme_body(record, **changes):
@@ -40,6 +41,7 @@ def source_ref(note):
 def test_only_author_browser_can_withdraw_exact_current_record(system, kind):
     app, owner, reviewer, reader, now = system
     note = create(owner, scheme_content() if kind == 'scheme' else content())
+    publish_fixture(owner, note)
     record = submit_scheme(owner, note).json()['proposal'] if kind == 'scheme' else submit_research(owner, note, purpose='visualization_nomination')
     prefix = '/api/protocol/proposals/' if kind == 'scheme' else '/api/notebook/research-requests/'
     endpoint = prefix + record['id'] + '/retraction'
@@ -56,7 +58,6 @@ def test_only_author_browser_can_withdraw_exact_current_record(system, kind):
         'Authorization': 'Bearer ' + raw}).status_code == 403
     field = 'content_sha256' if kind == 'scheme' else 'packet_sha256'
     assert owner.post(endpoint, {**body, field: '0'*64}).status_code == 409
-    assert owner.post(endpoint, {**body, 'reason': '   '}).status_code == 422
     if kind == 'scheme':
         assert owner.post(endpoint, {**body, 'expected_revision': 2}).status_code == 409
     with app.state.db.transaction() as session:
@@ -73,12 +74,13 @@ def test_only_author_browser_can_withdraw_exact_current_record(system, kind):
 
 def test_scheme_withdrawal_preserves_history_and_prevents_revival(system):
     app, owner, reviewer, reader, _ = system
-    first = create(owner, scheme_content()); original_submit = publication_body(first)
+    first = publish_fixture(owner, create(owner, scheme_content())); original_submit = publication_body(first)
     original = submit_scheme(owner, first, original_submit).json()['proposal']
     approved_body = review_body(original)
     approval = reviewer.post('/api/protocol/proposals/' + original['id'] + '/reviews', approved_body)
     assert approval.status_code == 200, approval.text
     second = revise(owner, first, {**scheme_content(), 'body': 'A new explanation that still needs review.'})
+    publish_fixture(owner, second)
     current = submit_scheme(owner, second).json()['proposal']
     frozen_counts = counts(app); catalogue_before = tuple(registry.CURRENT.items())
     path = '/api/protocol/proposals/' + current['id']
@@ -105,7 +107,7 @@ def test_scheme_withdrawal_preserves_history_and_prevents_revival(system):
     assert summary['proposal_revision']['revision'] == 2
     assert summary['proposal_revision']['requests'][0]['retracted'] is True
     assert summary['revisions'][0]['requests'] == []  # A new note is not an implicit proposal.
-    fresh = submit_scheme(owner, create(owner, scheme_content()))
+    fresh = submit_scheme(owner, publish_fixture(owner, create(owner, scheme_content())))
     assert fresh.status_code == 200 and fresh.json()['proposal']['id'] != current['id']
     with app.state.db.transaction() as session:
         with pytest.raises(ValueError, match='retracted'):
@@ -114,7 +116,7 @@ def test_scheme_withdrawal_preserves_history_and_prevents_revival(system):
 
 def test_research_withdrawal_preserves_assessment_and_retries_without_publishing(system):
     app, owner, reviewer, reader, _ = system
-    note = create(owner); body = request_body(note, purpose='visualization_nomination')
+    note = publish_fixture(owner, create(owner)); body = request_body(note, purpose='visualization_nomination')
     record = owner.post('/api/notebook/research-requests', body).json()['request']
     path = '/api/notebook/research-requests/' + record['id']
     reviewed_body = decision(record)
@@ -126,7 +128,7 @@ def test_research_withdrawal_preserves_assessment_and_retries_without_publishing
     assert reviewer.post(path + '/assessments', decision(record)).status_code == 409
     assert reviewer.post(path + '/assessments', reviewed_body).json()['request']['retracted']
     assert owner.post('/api/notebook/research-requests', body).json()['request']['retracted']
-    assert detail(owner, note)['revisions'][0]['publication_status'] == 'private'
+    assert detail(owner, note)['revisions'][0]['publication_status'] == 'approved'
     assert detail(owner, note)['revisions'][0]['requests'][0]['retracted']
     assert reader.client.get(path).status_code == 404
     pending = submit_research(owner, note, purpose='procedure')
@@ -148,6 +150,7 @@ def test_supporting_note_access_and_compact_summary_privacy(system, kind):
     unavailable = create(reader)
     note = create(owner, scheme_content() if kind == 'scheme' else content())
     request_publication(owner, note); approve(reviewer, note)
+    publish_fixture(owner, note)
     record = submit_scheme(owner, note).json()['proposal'] if kind == 'scheme' else submit_research(owner, note, purpose='map_nomination')
     prefix = '/api/protocol/proposals/' if kind == 'scheme' else '/api/notebook/research-requests/'
     endpoint = prefix + record['id']
@@ -164,7 +167,9 @@ def test_supporting_note_access_and_compact_summary_privacy(system, kind):
         rendered = json.dumps(detail(actor, note)) + json.dumps(listed(actor, note['id']))
         assert support['id'] not in rendered and support['content_sha256'] not in rendered
         assert body['reason'] not in rendered and 'PRIVATE_SUPPORT' not in rendered
-    assert detail(reader, note)['revisions'][0]['requests'] == []
+    public_status = detail(reader, note)['revisions'][0]['requests'][0]
+    assert public_status['retracted'] and public_status['can_read_review'] is False
+    assert 'url' not in public_status
     request_publication(owner, support); approve(reviewer, support)
     assert reviewer.client.get(endpoint).json()[key]['retraction']['supporting_note'] == source_ref(support)
 
@@ -184,7 +189,9 @@ def test_curated_proposal_metadata_retains_private_withdrawal_flags(system):
         index = actor.client.get('/api/notebook/research-requests?curated_proposals=true').json()
         assert index['requests'][0]['retracted'] is True
         assert body['reason'] not in json.dumps(page) + json.dumps(index)
-    assert reader.client.get('/api/notebook/notes?include_curated=true&scope=all&proposals_only=true').json()['notes'] == []
+    visible = reader.client.get('/api/notebook/notes?include_curated=true&scope=all&proposals_only=true').json()
+    assert visible['notes'][0]['proposal_revision']['requests'][0]['can_read_review'] is False
+    assert body['reason'] not in json.dumps(visible)
 
 
 def test_concurrent_withdrawal_retries_make_one_terminal_record(system):

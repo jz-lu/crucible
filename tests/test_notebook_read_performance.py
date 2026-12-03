@@ -48,7 +48,10 @@ def test_reviewed_history_reads_stay_bounded_with_an_old_selected_revision(syste
                 3, *range(count - notebook_limits.DETAIL_REVISIONS + 1, count + 1)]
             assert [row['revision'] for row in result['history']['revisions']] == list(range(count, 0, -1))
             assert result['revisions'][0]['content']['body'] == 'Complete body 3'
-            assert all(row['publication']['reviewer'] == {'handle': 'reviewer'} for row in result['revisions'])
+            if result['can_read_reviews']:
+                assert all(row['publication']['reviewer'] == {'handle': 'reviewer'} for row in result['revisions'])
+            else:
+                assert all('reviewer' not in row['publication'] and 'reason' not in row['publication'] for row in result['revisions'])
             assert result['can_delete'] is False
             publication_reads = [q for q in selected_queries if 'FROM notebook_publications LEFT OUTER JOIN users' in q]
             assert len(publication_reads) == 1

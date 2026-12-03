@@ -8,8 +8,9 @@ from sqlalchemy import func, select
 
 from crucible import notebook, proposal_implementation as progress, protocol_proposals as schemes, registry, research_reviews
 from crucible.proposal_notes import link_revision
-from test_notebook import system, create, content, revise, request_publication, approve
+from test_notebook import system, create, content, revise, request_publication, approve, publication_body
 from test_research_reviews import submit, decision
+from published_note_fixtures import publish_fixture
 
 
 def recommended(owner, reviewer, *, purpose="procedure"):
@@ -41,11 +42,7 @@ def approved_scheme(app, owner, reviewer):
         saved = session.get(notebook.NotebookNote, note['id'])
         saved_revision = session.scalar(select(notebook.NotebookRevision).where(notebook.NotebookRevision.note_id == saved.id))
         link_revision(session, record, revision, saved, saved_revision, 2, origin='notebook')
-    from test_notebook import publication_body
-    policy = owner.client.get('/api/notebook/publication-policy').json()
-    consent = {'screening_consent': True, 'screening_policy_id': policy['policy_id']} if policy['screening_required'] else {}
-    published = owner.post('/api/notebook/notes/' + note['id'] + '/publication-requests', publication_body(note, **consent))
-    assert published.status_code == 200, published.text
+    publish_fixture(owner, note)
     return identifier, review_id, note
 
 
@@ -88,6 +85,7 @@ def test_deleted_sources_leave_history_but_no_actionable_implementation(system, 
         _, other_record = recommended(owner, reviewer)
         other = other_record['id']
     state = read(reviewer, kind, identifier)
+    assert owner.post('/api/notebook/notes/' + note['id'] + '/publication-retractions', publication_body(note)).status_code == 200
     assert delete(owner, note).status_code == 200
     assert reviewer.post(endpoint(kind, identifier) + '/events', body(state)).status_code in (404, 409)
     for actor, scope in ((owner, 'mine'), (reviewer, 'review')):
@@ -117,7 +115,7 @@ def test_research_lifecycle_retains_decision_and_does_not_change_science(system)
     assert after['implementation']['status'] == 'in_progress'
     assert registry.CURRENT == before_registry
     with app.state.db.transaction() as session:
-        assert session.scalar(select(func.count()).select_from(notebook.NotebookPublication)) == 0
+        assert session.scalar(select(func.count()).select_from(notebook.NotebookPublication)) == 1
         assert session.scalar(select(func.count()).select_from(progress.ImplementationEvent)) == 3
     annotated = owner.client.get('/api/notebook/notes/' + note['id']).json()['note']['revisions'][0]['requests']
     assert annotated[0]['implementation']['status'] == 'in_progress'
@@ -170,17 +168,14 @@ def test_review_required_and_source_check_is_not_implementation(system):
     assert reviewer.client.get('/api/proposal-implementations').json()['implementations'] == []
 
 
-def test_progress_requires_real_transition_and_completion_evidence(system):
+def test_completion_needs_a_reviewer_decision_but_not_a_progress_report(system):
     _, owner, reviewer, _, _ = system
     _, record = recommended(owner, reviewer)
     state = read(reviewer, 'research', record['id']); url = endpoint('research', record['id']) + '/events'
-    assert reviewer.post(url, body(state, status='completed', evidence=[{'label':'PR','url':'https://example.org/pull/1'}])).status_code == 422
-    state = post(reviewer, state)
-    assert reviewer.post(url, body(state)).status_code == 409
-    assert reviewer.post(url, body(state, status='completed')).status_code == 422
     assert reviewer.post(url, body(state, status='completed', summary='  ')).status_code == 422
-    state = post(reviewer, state, status='completed', evidence=[{'label':'Reviewed change','url':'https://example.org/commit/123'}])
-    assert state['status'] == 'completed'
+    completed = post(reviewer, state, status='completed', summary='Marked implemented.')
+    assert completed['status'] == 'completed' and completed['events'][0]['evidence'] == []
+    assert reviewer.post(url, body(completed, status='completed')).status_code == 409
 
 
 def test_in_progress_accepts_further_work_without_a_false_completion(system):
@@ -278,9 +273,11 @@ def test_queue_is_bounded_private_and_keeps_completed_work_discoverable(system):
     state = post(reviewer, read(reviewer, 'research', record['id']))
     post(reviewer, state, status='completed', evidence=evidence(note))
     first = reviewer.client.get('/api/proposal-implementations?limit=1').json()
-    second = reviewer.client.get('/api/proposal-implementations', params={'limit':1,'after':first['next_after']}).json()
-    assert {first['implementations'][0]['target_id'], second['implementations'][0]['target_id']} == {identifier, record['id']}
-    assert second['next_after'] is None
+    assert [row['target_id'] for row in first['implementations']] == [identifier]
+    assert first['next_after'] is None
+    mine = owner.client.get('/api/proposal-implementations?scope=mine').json()['implementations']
+    assert {row['target_id'] for row in mine} == {identifier, record['id']}
+    assert next(row for row in mine if row['target_id'] == record['id'])['status'] == 'completed'
     assert 'sources' not in str(first) and 'events' not in first['implementations'][0]
     assert owner.client.get('/api/proposal-implementations?scope=mine').json()['implementations']
     assert reader.client.get('/api/proposal-implementations?scope=mine').json()['implementations'] == []
@@ -319,13 +316,14 @@ def test_invalid_database_text_is_rejected_before_mutation(invalid):
         progress.evidence_url('https://example.org/' + invalid)
 
 
-def test_shared_note_never_exposes_its_private_proposal_progress(system):
+def test_shared_note_exposes_progress_without_private_review_evidence(system):
     _, owner, reviewer, reader, _ = system
     note, record = recommended(owner, reviewer)
     post(reviewer, read(reviewer, 'research', record['id']))
-    request_publication(owner, note); approve(reviewer, note)
     visible = reader.client.get('/api/notebook/notes/' + note['id']).json()['note']
-    assert visible['revisions'][0]['requests'] == []
+    status = visible['revisions'][0]['requests'][0]
+    assert status['implementation'] == {'status':'in_progress'} and status['can_read_review'] is False
+    assert 'url' not in status and 'assessment' not in status
     assert reader.client.get(endpoint('research', record['id'])).status_code == 404
 
 
@@ -343,4 +341,4 @@ def test_withdrawn_other_author_source_hides_private_packet_from_own_queue(syste
     assert response.status_code == 200, response.text
     assert owner.client.get('/api/proposal-implementations?scope=mine').json()['implementations'] == []
     assert owner.client.get(endpoint('research', record['id'])).status_code == 404
-    assert read(reviewer, 'research', record['id'])['eligible']
+    assert not read(reviewer, 'research', record['id'])['eligible']

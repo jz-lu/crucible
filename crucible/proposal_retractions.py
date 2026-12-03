@@ -44,7 +44,7 @@ class SupportingNote(BaseModel):
 
 class RetractionInput(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
-    reason: str = Field(min_length=1, max_length=4000)
+    reason: str = Field(default="", max_length=4000)
     supporting_note: SupportingNote | None = None
     idempotency_key: UUID
 

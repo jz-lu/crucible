@@ -110,10 +110,23 @@ class ReasonInput(VersionInput):
         return value.strip()
 
 
+class WithdrawalInput(VersionInput):
+    # Keep older clients' optional explanation without requiring one.
+    reason: str = Field(default='', max_length=6000)
+
+    @field_validator('reason')
+    @classmethod
+    def explanation(cls, value):
+        notebook._inspect(value)
+        return value.strip()
+
+
 class AdmissionChecks(BaseModel):
     model_config = ConfigDict(extra='forbid')
     scope: bool = Field(strict=True)
-    evidence: bool = Field(strict=True)
+    # Accepted for older clients. Source accessibility is verified by the server,
+    # not a reviewer attestation, and this input cannot waive that check.
+    evidence: bool | None = Field(default=None, strict=True)
     verification: bool = Field(strict=True)
     duplicates: bool = Field(strict=True)
     ownership: bool = Field(strict=True)
@@ -297,23 +310,28 @@ def register_routes(app, db, settings, clock, user_for, throttle):
     def decisions_data(record):
         return {key: getattr(record, key) for key in ('id', 'kind', 'decision', 'actor_id', 'reason', 'checks', 'terms_id', 'evidence_sha256', 'created_at')}
 
-    def task_data(session, user, task, *, detail=False, human=True, owners=None, pending_counts=None):
+    def boosted_tasks(session, user, identifiers):
+        return set(session.scalars(select(Event.task_id).where(Event.user_id == user.id,
+            Event.kind == 'boost', Event.task_id.in_(identifiers))))
+
+    def task_data(session, user, task, *, detail=False, human=True, owners=None, pending_counts=None, boosted=None):
         owner = owners[task.owner_id] if owners is not None else session.get(User, task.owner_id)
         pending = pending_counts.get(task.id, 0) if pending_counts is not None else session.scalar(select(func.count()).select_from(BountySubmission).where(
             BountySubmission.task_id == task.id, BountySubmission.claim == 'solution',
             BountySubmission.status.in_(('pending', 'qualified'))))
         own = task.owner_id == user.id
+        already_boosted = task.id in (boosted if boosted is not None else boosted_tasks(session, user, [task.id]))
         capabilities = {'edit': own and task.status in ('draft', 'changes_requested'),
                         'request_admission': own and task.status in ('draft', 'changes_requested'),
                         'withdraw': own and task.status in ('draft', 'pending', 'changes_requested'),
                         'cancel': False,
-                        'boost': task.status == 'open',
+                        'boost': task.status == 'open' and not own and not already_boosted,
                         'submit': task.status == 'open',
                         'review_admission': human and not own and protocol_proposals.is_reviewer(settings, user)
                                             and task.status == 'pending'}
         result = {key: getattr(task, key) for key in ('id', 'title', 'summary', 'background_tags', 'scope', 'status', 'version',
                   'revision', 'terms_sha256', 'reward_points', 'created_at', 'updated_at')}
-        result.update(owner=identity(owner), pending_claim_count=pending, capabilities=capabilities)
+        result.update(owner=identity(owner), pending_claim_count=pending, capabilities=capabilities, boosted_by_you=already_boosted)
         if not detail: return result
         terms = terms_for(session, task)
         result['terms'] = terms.terms
@@ -459,8 +477,9 @@ def register_routes(app, db, settings, clock, user_for, throttle):
             counts = dict(session.execute(select(BountySubmission.task_id, func.count()).where(
                 BountySubmission.task_id.in_([t.id for t in displayed]), BountySubmission.claim == 'solution',
                 BountySubmission.status.in_(('pending', 'qualified'))).group_by(BountySubmission.task_id)).all())
+            boosted = boosted_tasks(session, user, [task.id for task in displayed])
             return {'bounties': [task_data(session, user, row, human='authorization' not in request.headers,
-                                           owners=owners, pending_counts=counts) for row in displayed],
+                                           owners=owners, pending_counts=counts, boosted=boosted) for row in displayed],
                     'pagination': {'offset': offset, 'limit': limit, 'has_more': len(rows) > limit},
                     'policy': allowance.policy_data(allowance.current_policy(session, clock()))}
 
@@ -553,7 +572,7 @@ def register_routes(app, db, settings, clock, user_for, throttle):
         return mutation(request, body, task_id, 'request_admission', apply)
 
     @app.post('/api/bounties/{task_id}/withdrawals')
-    def withdraw_task(task_id: UUID, body: ReasonInput, request: Request):
+    def withdraw_task(task_id: UUID, body: WithdrawalInput, request: Request):
         def apply(session, user, task, now):
             owner_only(user, task)
             if task.status not in ('draft', 'pending', 'changes_requested'):
@@ -572,16 +591,19 @@ def register_routes(app, db, settings, clock, user_for, throttle):
             if task.owner_id == user.id: raise HTTPException(403, 'An independent reviewer must admit the bounty.')
             if task.status != 'pending': raise HTTPException(409, 'This bounty has no pending admission request.')
             terms = terms_for(session, task)
+            checks = body.checks.model_dump(exclude={'evidence'})
+            if body.decision == 'approved':
+                if not all(checks.values()):
+                    raise HTTPException(422, 'Every reviewer check must pass before the task opens.')
+                require_sources(session, user, terms)
+                checks['evidence'] = True  # Recorded only after exact-source verification.
             tick(task, now)
             decision = BountyDecision(id=str(uuid4()), task_id=task.id, terms_id=terms.id, actor_id=user.id,
-                       kind='admission', decision=body.decision, reason=body.reason, checks=body.checks.model_dump(),
+                       kind='admission', decision=body.decision, reason=body.reason, checks=checks,
                        task_version=task.version, created_at=now)
             session.add(decision)
             reservation = session.get(Event, task.reservation_id)
             if body.decision == 'approved':
-                if not all(body.checks.model_dump().values()):
-                    raise HTTPException(422, 'Every admission check must pass before the task opens.')
-                require_sources(session, user, terms)
                 wallet = allowance.wallet(session, task.owner_id, now)
                 allowance.append(session, wallet, session.get(BountyPolicy, reservation.policy_id), now,
                     kind='consumption', event_key='consume:' + reservation.id, delta=0, units=reservation.units,
@@ -599,6 +621,9 @@ def register_routes(app, db, settings, clock, user_for, throttle):
     def boost_task(task_id: UUID, body: BoostInput, request: Request):
         def apply(session, user, task, now):
             if task.status != 'open': raise HTTPException(409, 'Only an open bounty can receive a boost.')
+            if task.owner_id == user.id: raise HTTPException(403, 'You cannot boost your own bounty.')
+            if task.id in boosted_tasks(session, user, [task.id]):
+                raise HTTPException(409, 'You have already boosted this bounty.')
             require_sources(session, user, terms_for(session, task))
             wallet, policy = allowance.prepare_spending(session, user, settings, now, body.policy_id)
             cost = body.units * policy.configuration['boost_cost_units']

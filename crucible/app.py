@@ -5,6 +5,7 @@ import hashlib
 import hmac
 import json
 import secrets
+from threading import BoundedSemaphore
 import time
 from uuid import UUID, uuid4
 
@@ -145,8 +146,24 @@ class RequestBoundary:
     def __init__(self, app, settings, clock, db, policy=None):
         self.app, self.settings, self.clock, self.db = app, settings, clock, db
         self.policy = policy or AccessPolicy()
+        # Large source snapshots must not exhaust memory or queue bodies while
+        # ordinary browsing waits. This bound is per application worker process.
+        self.source_upload_slots = BoundedSemaphore(2)
 
     async def __call__(self, scope, receive, send):
+        source_upload = (scope["type"] == "http" and scope["method"] == "POST"
+                         and machine_auth.source_upload_path(scope["path"]))
+        acquired = self.source_upload_slots.acquire(blocking=False) if source_upload else False
+        if source_upload and not acquired:
+            return await JSONResponse({"detail": "Source uploads are busy. Retry the same snapshot shortly."}, 503,
+                headers={"Retry-After": "2", "Cache-Control": "no-store"})(scope, receive, send)
+        try:
+            return await self._request(scope, receive, send)
+        finally:
+            if acquired:
+                self.source_upload_slots.release()
+
+    async def _request(self, scope, receive, send):
         if scope["type"] != "http":
             return await self.app(scope, receive, send)
         started = time.perf_counter()
@@ -228,7 +245,7 @@ class RequestBoundary:
             if headers.get(b"content-type", b"").split(b";")[0].strip().lower() != b"application/json":
                 return await JSONResponse({"detail": "Send an application/json request."}, 415)(scope, receive, send)
             try:
-                limit = 2097152 if scope["method"] == "POST" and machine_auth.source_upload_path(scope["path"]) else 65536
+                limit = method_sources.MAX_WIRE_BYTES if scope["method"] == "POST" and machine_auth.source_upload_path(scope["path"]) else 65536
                 if scope["method"] == "POST":
                     if scope["path"] == "/api/notebook/import":
                         limit = notebook.MAX_WORKSPACE_BYTES + 1024
@@ -239,16 +256,21 @@ class RequestBoundary:
                         limit = 512 * 1024
                 if int(headers.get(b"content-length", b"0")) > limit:
                     return await JSONResponse({"detail": "Request is too large."}, 413)(scope, receive, send)
+                chunks, received_bytes = [], 0
                 async with asyncio.timeout(10):
                     while True:
                         message = await receive()
                         if message["type"] == "http.disconnect":
                             return
-                        body += message.get("body", b"")
-                        if len(body) > limit:
+                        chunk = message.get("body", b"")
+                        chunks.append(chunk)
+                        received_bytes += len(chunk)
+                        if received_bytes > limit:
                             return await JSONResponse({"detail": "Request is too large."}, 413)(scope, receive, send)
                         if not message.get("more_body", False):
                             break
+                body = b"".join(chunks)
+                del chunks
             except (ValueError, TimeoutError):
                 return await JSONResponse({"detail": "Incomplete or invalid request."}, 408)(scope, receive, send)
         scope.setdefault("state", {})["received_at"] = self.clock()

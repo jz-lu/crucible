@@ -663,6 +663,17 @@ function markHistoryRoute() {
 if ('scrollRestoration' in window.history) window.history.scrollRestoration = 'auto';
 markHistoryRoute();
 function personRoute(handle) { return '#person/' + encodeURIComponent(handle); }
+function profileRouteBelongsTo(user) {
+  const match = window.location.hash.split('?')[0].match(/^#person\/([^/]+)$/);
+  try { return Boolean(user?.handle && match && decodeURIComponent(match[1]).toLowerCase() === user.handle.toLowerCase()); }
+  catch { return false; }
+}
+function resolveOwnProfileRoute() {
+  if (window.location.hash.split('?')[0] !== '#person' || !hasAccess()) return false;
+  const destination = state.user ? personRoute(state.user.handle) : '#home';
+  window.history.replaceState(null, '', destination); state.returnRoute = destination;
+  return true;
+}
 function siteOrigin() { return new URL(window.location.href).origin; }
 function connectionCode(value) {
   const code = String(value || '').trim().toUpperCase().replace(/-/g, '');
@@ -1116,6 +1127,7 @@ function routeNeedsCatalogue() {
 }
 async function loadAuthorizedWorkspace() {
   if (!hasAccess()) return false;
+  resolveOwnProfileRoute();
   state.ready = true;
   state.protectedLoaded = true;
   if (routeNeedsCatalogue() && !state.catalogueLoaded) {
@@ -1186,7 +1198,7 @@ function showReviewProposals() {
       if (current()) return window.CrucibleStatementWorkflow?.updatesList(target, {api, navigate, current, reviewOnly:true});
     }).catch(() => { if (current()) showInlineError(target, 'Argument updates could not be opened.', showReviewProposals); });
   }
-  const changeTypes = {visualization_nomination:'Content or visualization change', procedure:'Pipeline or process change',
+  const changeTypes = {general_proposal:'Proposal',visualization_nomination:'Content or visualization change', procedure:'Pipeline or process change',
     scoring_nomination:'Challenge scoring', map_nomination:'Scheme map inclusion', highlight_nomination:'Highlight a result', source_check:'Source check'};
   for (const kind of ['schemes', 'changes']) {
     const target = $('#review-' + kind + '-list'), pages = $('#review-' + kind + '-pages');
@@ -1201,7 +1213,7 @@ function showReviewProposals() {
           for (const record of result.records) {
             const link = node('a', undefined, 'proposal-list-entry');
             link.href = reviewerRoute('proposals', kind === 'schemes' ? {proposal:record.id} : {research_request:record.id});
-            link.append(node('span', record.title, 'proposal-list-name'), node('span', record.meta, 'proposal-list-meta')); target.append(link);
+            link.append(node('span', record.title, 'proposal-list-name'), node('span', record.meta, 'proposal-list-meta'),node('span','Review proposal →','review-entry-open')); target.append(link);
           }
           if (!result.records.length) showEmpty(target, kind === 'schemes' ? 'No scheme proposals awaiting review.' : 'No proposed changes awaiting review.');
         });
@@ -1321,6 +1333,11 @@ function renderReviewPage(query) {
   $('#review-account-back').href = state.user ? personRoute(state.user.handle) : '#people';
   $('#review-navigation').hidden = !allowed;
   $('#review-access-message').hidden = allowed;
+  const context = $('#review-context');
+  context.hidden = !allowed || Boolean(params.get('note') || params.get('bounty') || ['scheme-detail','change-detail'].includes(surface));
+  context.textContent = state.reviewSection === 'flagged' ? 'Publication requests that need attention. Routine notes publish automatically.' :
+    state.reviewSection === 'bounties' ? 'Review proposed tasks and submitted solutions.' :
+    'Assess proposals and follow approved work through integration.';
   for (const section of ['flagged', 'proposals', 'bounties']) {
     const link = $('#review-nav-' + section), selected = state.reviewSection === section;
     if (selected) link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current');
@@ -1962,18 +1979,29 @@ function liveGuideNoteView(guide) {
       else navigateTop('#notebook?compose=' + (guide.kind === 'scheme' ? 'proposal' : 'note'));
     }};
   if (guide.kind === 'scheme') {
-    const confirm = guideControl('[data-guide-action="publish-note"]') || guideButton('Submit this revision') || guideButton('Retry this submission');
-    if (confirm) return {step:3, title:'Submit this revision for publication and review.', copy:'Read the publication notice and confirm the exact saved revision. Passing screening publishes the note; reviewers assess its scheme proposal separately.', target:confirm, action:'Submit for publication and review', run:() => guideActivate(confirm), disabled:confirm.disabled};
-    const submissionControl = () => guideButton('Submit for publication and review') || guideButton('Submit for scheme review') || guideButton('Attach scheme specification');
-    const submit = submissionControl();
     const readingSavedNote = state.screen === 'notebook' && new URLSearchParams(window.location.hash.split('?')[1]).get('note') === guide.noteId;
-    return {step:3, title:guide.note.hasSpec ? 'Submit your scheme for review.' : 'Attach a specification to your draft.', copy:guide.note.hasSpec ? 'Your draft is saved. Open the review request when it is ready for reviewers.' : 'Open your saved proposal and attach its specification before requesting scheme review.',
-      target:submit, action:guide.note.hasSpec ? 'Open review request' : 'Attach specification', disabled:readingSavedNote && (!submit || submit.disabled), run:() => {
-        // Saving can reveal this step before the fresh reader enables its
-        // actions. Resolve the current control again; a retained DOM node may
-        // have been replaced by the authorized note response in the meantime.
-        const target = submissionControl();
-        if (target) guideActivate(target); else navigateTop('#notebook?' + new URLSearchParams({note:guide.noteId}));
+    const openSaved = () => navigateTop('#notebook?' + new URLSearchParams({note:guide.noteId}));
+    if (!guide.note.hasSpec) {
+      const attach = guideButton('Attach scheme specification');
+      return {step:3,title:'Attach a specification to your draft.',copy:'Attach its specification before requesting scheme review.',target:attach,
+        action:'Attach specification',disabled:readingSavedNote && (!attach || attach.disabled),run:() => attach ? guideActivate(attach) : openSaved()};
+    }
+    if (guide.note.status !== 'approved') {
+      const confirm = guideControl('[data-guide-action="publish-note"]');
+      if (confirm) return {step:3,title:'Publish this exact revision.',copy:'Read the publication notice before confirming.',target:confirm,
+        action:'Send publish request',run:() => guideActivate(confirm),disabled:confirm.disabled};
+      if (guide.note.status === 'submitted') return {step:3,title:'Publication check in progress.',copy:'Submit the proposal once this revision is published.',
+        action:'Open your note',run:openSaved};
+      const publish = guideButton('Publish');
+      return {step:3,title:'Publish your proposal note.',copy:'Publish the note, then submit it for review.',target:publish,
+        action:'Review publication request',disabled:readingSavedNote && (!publish || publish.disabled),run:() => { const current = guideButton('Publish'); if (current) guideActivate(current); else openSaved(); }};
+    }
+    const confirm = guideControl('[data-guide-action="submit-proposal"]');
+    const submit = confirm || guideButton('Submit for scheme review') || guideButton('Submit proposal') || guideButton('Retry submission');
+    return {step:3,title:confirm ? 'Submit this revision for scheme review.' : 'Submit your scheme for review.',copy:'The published note stays intact; reviewers assess this exact revision.',
+      target:submit,action:confirm ? 'Submit proposal' : 'Open review request',disabled:readingSavedNote && (!submit || submit.disabled),run:() => {
+        const current = guideControl('[data-guide-action="submit-proposal"]') || guideButton('Submit for scheme review') || guideButton('Submit proposal') || guideButton('Retry submission');
+        if (current) guideActivate(current); else openSaved();
       }};
   }
   const confirm = guideButton('Send publish request') || guideButton('Retry the same request');
@@ -2288,12 +2316,12 @@ function gettingStartedSteps() {
   const scheme = state.schemes.find(item => item.id === 'teaching-dh-kem' && orderedProfiles(item).length);
   const catalogue = {...orientationPageSteps('#challenge')[0]};
   if (scheme) {
-    catalogue.body = 'Schemes are different ways to establish a shared secret. Their pages explain the construction, security assumptions, and resource costs.\n\nWe’ll use **Teaching Diffie–Hellman** throughout this tour. Select **Next** to explore it.';
+    catalogue.body = 'Schemes are different ways to establish a shared secret. Their pages explain the construction, security assumptions, and resource costs.\n\nWe’ll use **Finite-field Diffie–Hellman** throughout this tour. Select **Next** to explore it.';
     // The tour has a known next page: warm its read-only metadata now.
     if (browseWarmAllowed() && !navigator.connection?.saveData) {
       void Promise.allSettled([loadRelease(scheme.id, scheme.version), prepareResourceReport(scheme)]);
     }
-  } else catalogue.body = 'The tour’s Teaching Diffie–Hellman example is temporarily unavailable. You can continue to the research tools or explore the catalogue yourself.';
+  } else catalogue.body = 'The tour’s Finite-field Diffie–Hellman example is temporarily unavailable. You can continue to the research tools or explore the catalogue yourself.';
   return {total:13+gettingStartedResearchSteps().length,sections:gettingStartedSections,jump:gettingStartedJump,progress:gettingStartedProgress,steps:[
     ...orientationPageSteps('#home'), catalogue,
     ...(scheme ? gettingStartedSchemeSteps(overviewRoute(scheme)) : gettingStartedResearchSteps())
@@ -3250,6 +3278,7 @@ function applyRoute(focus = false) {
   if (authenticationRoute() && state.sessionResolved) { void handleAuthenticationRoute().catch(error => globalError(error.message)); return; }
   captureInvitation();
   clearAcceptedInvitation();
+  resolveOwnProfileRoute();
   if (state.sessionResolved && (!hasAccess() || window.location.hash.split('?')[0] === '#join')) {
     renderAccessGate();
     if (focus) $('#access-workspace').focus({preventScroll:true});
@@ -3637,6 +3666,7 @@ function setSession(data) {
   const previousCsrf = state.csrf;
   const previousReview = state.canReviewProposals;
   const previousSelfReview = state.canSelfReviewProposals;
+  const followOwnProfile = state.user?.id !== data.user?.id && profileRouteBelongsTo(state.user);
   state.user = data.user || null;
   state.auth = data.auth || {};
   state.csrf = data.csrf_token || '';
@@ -3649,6 +3679,11 @@ function setSession(data) {
   state.access = data.access || (state.access?.mode === 'beta' ?
     {mode: 'beta', allowed: false, status: state.user ? 'pending' : 'anonymous'} :
     {mode: 'open', allowed: true, status: state.user ? 'active' : 'anonymous'});
+  if (followOwnProfile) {
+    // Preserve the self-profile intent through logout's document reload without
+    // retaining the old handle. Explicit links to other researchers stay put.
+    window.history.replaceState(null, '', '#person'); state.returnRoute = '#person';
+  }
   newcomerOrientation?.checkContext();
   // Presentation only: the next reload can keep the gate or route frame in
   // place, but every reload still waits for its fresh session before any data.
@@ -3744,6 +3779,7 @@ function setSession(data) {
   $('#account-menu').hidden = !state.user || !hasAccess();
   if (previousId !== state.user?.id || previousCsrf !== state.csrf || !hasAccess()) closeAccountMenu();
   clearAcceptedInvitation();
+  const ownProfileResolved = resolveOwnProfileRoute();
   renderAuthMethods();
   renderHomeAccount();
   if (!hasAccess()) {
@@ -3756,6 +3792,7 @@ function setSession(data) {
   renderReviewAccountLink();
   if (state.screen === 'reviews' && state.ready && (previousId !== state.user?.id || previousCsrf !== state.csrf || previousReview !== state.canReviewProposals || previousSelfReview !== state.canSelfReviewProposals)) renderReviewPage(window.location.hash.split('?')[1] || '');
   if (previousId !== state.user?.id && state.ready) {
+    if (followOwnProfile || ownProfileResolved) applyRoute();
     if (state.screen === 'connect') loadConnection();
     if (state.screen === 'person') renderAgentSettings();
     if (state.screen === 'notebook') showNotebook();
@@ -5890,10 +5927,13 @@ function renderOverviewChart(scheme, cardId) {
     window.CrucibleResources?.render({scheme, cardId, target, profiles: overviewProfiles(scheme), cleanPresentation: state.noteJustificationsAvailable === true,
         profileId, profileLabel, stagePosition, named: namedParameters(scheme), api,
         securityAxis: state.noteJustificationsAvailable === true ? {
-          metric, label: quantumBound ? 'Quantum attack work (log₂ Toffoli gates)' : metric === 'quantum' ? 'Quantum security estimate (bits)' : 'Estimated security (bits)',
-          valueUnit: quantumBound ? 'log₂ Toffoli gates' : 'bits',
+          metric, kind: metric === 'ram' || quantumBound ? 'attack-bound' : 'security-estimate',
+          label: quantumBound ? 'Quantum attack work (log₂ Toffoli gates)' : metric === 'ram' ? 'Classical attack work (log₂ bit operations)' : metric === 'quantum' ? 'Quantum security estimate (bits)' : 'Estimated security (bits)',
+          valueUnit: quantumBound ? 'log₂ Toffoli gates' : metric === 'ram' ? 'log₂ bit operations' : 'bits',
           reference: profile => securityReference(scheme, profile, metric),
-          description: 'Uses the same ' + (metric === 'quantum' ? 'quantum' : 'classical') + ' attack estimates as the security graph. These are model-dependent attack references, not proven security lower bounds.'
+          description: metric === 'ram' || quantumBound
+            ? 'Coordinates show the logarithm of a specified attack’s sufficient work budget for at least 50% shared-key recovery under its premises. Equal work bounds do not establish equal security.'
+            : 'Uses the same ' + (metric === 'quantum' ? 'quantum' : 'classical') + ' attack estimates as the security graph. These are model-dependent attack references, not proven security lower bounds.'
         } : null,
         recoveryFor: points => overviewRecovery(scheme, points, namedParameters(scheme)),
         redraw: () => redrawResourceCharts(scheme)});
@@ -6942,6 +6982,15 @@ function renderRecovery(entry, context) {
         link.href = source.href; link.setAttribute('download', ''); content.append(link);
       }
     } catch { /* Invalid artifact locations are not links. */ }
+  }
+  const repository = entry.method?.source?.repository;
+  if (repository?.retained === true && typeof repository.url === 'string' &&
+      /^https:\/\/github\.com\/[A-Za-z0-9-]{1,39}\/[A-Za-z0-9_.-]{1,100}$/.test(repository.url) &&
+      /^[0-9a-f]{40}$/.test(repository.commit || '') && !['.', '..'].includes(repository.url.split('/').pop())) {
+    const link = node('a', 'View source repository ↗', 'button button-quiet');
+    link.href = repository.url + '/tree/' + repository.commit;
+    link.target = '_blank'; link.rel = 'noopener noreferrer';
+    content.append(link, node('p', 'Selected files are retained with this result. Repository provenance is participant-supplied.', 'panel-footnote'));
   }
 }
 function openRecovery(entry, context, trigger) {
@@ -8103,7 +8152,7 @@ function proposalAgentTarget(kind) {
 function proposalAgentPrompt(record) {
   const origin = siteOrigin();
   const base = record ? `\nProposal: ${origin}/#propose?proposal=${encodeURIComponent(record.id)}\nExpected base: revision ${record.revision}, content SHA-256 ${record.content_sha256}. If the fetched revision or hash differs, show me the change before editing.\n` : '\n';
-  return `${record ? 'Help me revise my KEM proposal' : 'Help me prepare a new KEM proposal'} for Crucible.\n\nRead the proposal guide: ${origin}/api/protocol/proposal-guide?note=true\nFollow the current agent workflow: ${origin}/api/agent/pipeline\n${base}Help me prepare the note and specification, keeping unknowns explicit. Show me the draft first. Only submit for publication and review when I ask. Return the note link and review link from the receipt.`;
+  return `${record ? 'Help me revise my KEM proposal' : 'Help me prepare a new KEM proposal'} for Crucible.\n\nRead the proposal guide: ${origin}/api/protocol/proposal-guide?note=true\nFollow the current agent workflow: ${origin}/api/agent/pipeline\n${base}Keep my authored note and its specification together; state unknowns. An implementation PR is optional. Show me the draft first. Only submit for publication and review when I ask. Return the note link and review link from the receipt.`;
 }
 function resetProposalAgentInstructions(kind = null) {
   for (const name of kind ? [kind] : Object.keys(PROPOSAL_AGENT_UI)) {
@@ -8530,7 +8579,7 @@ async function loadProposalDetail(id) {
     if (sourceDeleted) target.prepend(node('p', 'The source note was deleted. This submission is retained as history and cannot receive further review or implementation updates.', 'panel-footnote'));
     if (record.source_note?.id && !sourceDeleted) {
       const source = node('a', 'Read proposal note →', 'text-button');
-      source.href = '#notebook?' + new URLSearchParams({note:record.source_note.id, revision:String(record.source_note.revision)});
+      source.href = '#notebook?' + new URLSearchParams({note:record.source_note.id, revision:String(record.source_note.revision),sha256:record.source_note.content_sha256});
       target.prepend(source);
     }
     target.prepend(node('p', 'Revision ' + record.revision + ' · ' + (record.retracted ? 'Retracted' : proposalStatusLabel(record.status)) + ' · ' + utcDate(record.created_at), 'proposal-status'));
@@ -8548,7 +8597,7 @@ async function loadProposalDetail(id) {
     proposals.agentRevision = own && !record.retracted && !sourceDeleted ? record : null;
     renderProposalAgentControls();
     $('#proposal-detail-actions').hidden = !own && !(state.canReviewProposals && result.author?.id);
-    $('#revise-proposal').hidden = !own || record.retracted || sourceDeleted;
+    $('#revise-proposal').hidden = !own || record.retracted || sourceDeleted || window.CrucibleImplementation.status(record, 'scheme') === 'completed';
     $('#revise-proposal').href = record.source_note?.id ? '#notebook?note=' + encodeURIComponent(record.source_note.id) : '#propose?revise=' + encodeURIComponent(record.id);
     $('#revise-proposal').textContent = record.source_note ? 'Revise proposal note →' : 'Upload a revised specification →';
     if (proposals.reviewMode && record.review_available !== false && !record.retracted && !sourceDeleted && (!own || state.canSelfReviewProposals) && result.author?.id && state.canReviewProposals && (record.status === 'submitted' || proposals.reviewPending?.id === record.id)) showProposalReview(record, true);
@@ -8592,7 +8641,7 @@ function renderProposalAudit(target, result) {
     content.append(node('p', 'Content SHA-256 · ' + revision.content_sha256, 'proposal-digest'));
     if (revision.source_note?.id && !revision.source_note.deleted) {
       const source = node('a', 'Read the note submitted with this revision →', 'text-button');
-      source.href = '#notebook?' + new URLSearchParams({note:revision.source_note.id, revision:String(revision.source_note.revision)});
+      source.href = '#notebook?' + new URLSearchParams({note:revision.source_note.id, revision:String(revision.source_note.revision),sha256:revision.source_note.content_sha256});
       content.append(source);
     }
     item.append(content);
@@ -8702,6 +8751,7 @@ async function submitProposalReview(event) {
     if (decision === 'approved' && (!checks.parameter_selection || !checks.tier_design || !Object.values(checks).every(Boolean) || !/^[a-f0-9]{64}$/.test(implementation || '') || [...evidence].length < 20 || record.specification.correctness.kind === 'unknown')) return setError('#proposal-review-error', 'Approval requires all review checks, an explicit correctness claim, an identified implementation artifact, and a documented reproduction record.');
     proposals.reviewPending = {id: record.id, payload: {
       expected_revision: record.revision, content_sha256: record.content_sha256, decision,
+      ...(decision === 'approved' && !proposals.detailOwn ? {start_implementation:true} : {}),
       implementation_sha256: implementation, checks, notes, evidence, idempotency_key: crypto.randomUUID()
     }};
   }

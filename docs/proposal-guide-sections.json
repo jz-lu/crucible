@@ -2,7 +2,7 @@
   {
     "id": "getting-started",
     "title": "What you are proposing",
-    "body": "A scheme proposal asks Crucible to include a new key encapsulation mechanism (KEM), or a useful change to an existing one. A KEM lets two parties establish a shared secret using a public key and a ciphertext. Explain what your proposal adds over the closest existing construction and which use you want reviewed: a scheme on the map, a change to its presentation, or a playable numerical challenge.\n\nYour research lives in a note. A proposal sends an exact saved revision of that note, including its scheme specification, to human reviewers. You can start with an incomplete idea and state what remains unknown; submission is the beginning of review."
+    "body": "A scheme proposal asks Crucible to include a new key encapsulation mechanism (KEM), or a useful change to an existing one. A KEM lets two parties establish a shared secret using a public key and a ciphertext. Explain what your proposal adds over the closest existing construction and which use you want reviewed: a scheme on the map, a change to its presentation, or a playable numerical challenge.\n\nStart with a research note. Submitting it sends an exact saved version, including its scheme specification, to reviewers. You can begin with an incomplete idea and state what remains unknown. You do not need a GitHub account or a pull request to propose it."
   },
   {
     "id": "preparing-the-note",
@@ -12,7 +12,12 @@
   {
     "id": "working-with-an-agent",
     "title": "An agent can help",
-    "body": "Use “Work with an agent” on the proposal page for a prompt containing the current guide and workflow. An agent can help read sources, refine the idea, prepare the note and structured specification, and check that the submission has the expected format. You can also write the note yourself or upload a prepared specification.\n\nFor private account access, approve the agent connection in your browser, including publication permission if you want it to submit. Read and consent to the publication processing notice before submission. Review its work before asking it to submit. The agent should preserve uncertainty and ask for missing information. A format check confirms that the specification can be read by the system; it does not verify the mathematics or approve the scheme."
+    "body": "Use “Work with an agent” on the proposal page for the current guide and workflow. An agent can help read sources, refine the idea, prepare the note and specification, and check its format. You can also write the note yourself. If you already have a note, submit that saved version so its explanation stays with the proposal; a specification-only submission instead creates a linked note.\n\nApprove the agent connection in your browser, including publication permission if you want it to submit. Read the publication processing notice and review the work before asking it to submit. A format check confirms that the specification can be read by the system; it does not verify the mathematics or approve the scheme."
+  },
+  {
+    "id": "implementation-code",
+    "title": "If you have an implementation",
+    "body": "Code is welcome, and an implementation pull request is optional. A useful implementation makes the proposal easier to check; having a PR does not make the scientific claim stronger. Include its source version, dependencies, build and test instructions, and any measurements you have. State what remains unfinished.\n\nLink the PR in the specification's references and identify the exact code being assessed. Maintainers can help with repository integration after review. The schemes repository holds implementations and measurement tools; beta attack submissions stay on the website. Do not copy private research into a public PR."
   },
   {
     "id": "review-and-revision",
@@ -22,7 +27,7 @@
   {
     "id": "becoming-a-challenge",
     "title": "From a proposal to a live challenge",
-    "body": "A map entry and a playable challenge need different evidence. A playable challenge also needs an identified implementation, a reviewed set of configurations, correctness coverage, and reproducible resource measurements under Crucible's reference policy. Choose natural parameter settings and useful cost–security tradeoffs; do not weaken the construction or invent settings just to fill out stages.\n\nA review decision records what was assessed and what remains open. Maintainers must then integrate and activate the approved change through the repository and release process. Submitting a proposal, passing a format check, or receiving a recommendation does not automatically deploy code or award points. An unrecovered challenge is not evidence that the construction is secure."
+    "body": "A map entry and a playable challenge need different evidence. A playable challenge also needs a reviewed implementation, suitable configurations, correctness coverage, and reproducible resource measurements on an identified machine. Choose natural parameter settings; do not weaken the construction just to fill out stages.\n\nAfter approval, the proposal shows Awaiting implementation, In progress or Completed as a reviewer records the work and its evidence. You can follow these updates from the proposal. Maintainers integrate the code, check it and release the approved change. Completed records that work; it does not itself make a challenge live.\n\nMeasurements describe the tested implementation and machine. They do not establish security, and an unrecovered challenge is not proof that the construction is secure."
   },
   {
     "id": "detailed-requirements",

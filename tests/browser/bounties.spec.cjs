@@ -155,12 +155,13 @@ for (const width of [1440,390]) test(`cold bounty navigation reserves only its o
   }
 });
 
-test('old bounty deep links select the main tab and preserve the requested collection', async ({page}) => {
+test('old bounty deep links select the main tab and preserve the requested collection', async ({page},testInfo) => {
   await useDataSaver(page); await fixture(page); await signIn(page);
   await page.goto('/#notebook?view=bounties&status=mine');
   await expect(page).toHaveURL(/#bounties\?status=mine$/);
   await expect(page.locator('#nav-bounties')).toHaveAttribute('aria-current','page');
   await expect(page.locator('[data-nb="bounties"]:visible .bty-management-row')).toHaveCount(1);
+  await page.screenshot({path:testInfo.outputPath('bounty-status-personal.png'),fullPage:true});
 });
 
 test('a server-provided unavailable capability hides the main tab and redirects its links to Notes', async ({page}) => {
@@ -188,7 +189,8 @@ test('a signed-out main bounty link does not read private tasks', async ({page})
   expect(reads.filter(path => path.startsWith('/api/bounties') || path === '/api/me/bounty-allowance' || path === '/api/notebook/notes')).toEqual([]);
 });
 
-test('bounty admission decisions remain in the dedicated reviewer workspace', async ({page},testInfo) => {
+for (const width of [1440,390]) test('bounty admission decisions remain in the dedicated reviewer workspace at '+width+'px', async ({page},testInfo) => {
+  await page.setViewportSize({width,height:1000});
   await useDataSaver(page); await fixture(page,{review:true});
   await signIn(page,'queuereviewer');
   await page.goto('/#reviews?section=bounties');
@@ -197,10 +199,11 @@ test('bounty admission decisions remain in the dedicated reviewer workspace', as
   await expect(panel.locator('.bty-management-row')).toHaveCount(1);
   await panel.locator('.bty-management-row').click();
   await expect(panel.getByRole('heading',{name:'Admission review'})).toBeVisible();
-  await expect(panel.getByRole('checkbox')).toHaveCount(5);
+  await expect(panel.getByRole('checkbox')).toHaveCount(4);
   await expect(panel.getByRole('button',{name:'Record admission decision'})).toBeVisible();
   await expect(panel.getByRole('button',{name:'Boost this bounty'})).toHaveCount(0);
   await page.screenshot({path:testInfo.outputPath('bounty-review.png'),fullPage:true});
+  await panel.locator('.bty-action-panel').screenshot({path:testInfo.outputPath('bounty-review-checklist.png')});
 });
 
 for(const width of [1440,390])test('board boost confirmation preserves its page, supports cancellation and restores focus at '+width+'px',async({page})=>{

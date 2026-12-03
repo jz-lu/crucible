@@ -18,7 +18,7 @@ async function mount({initial=base(),api}={}) {
   }});
   const control = name => host.querySelector('[name="implementation-' + name + '"]');
   return {...app,host,calls,changes:()=>changes,setCurrent:value=>{active=value;},control,
-    submit:async()=>{host.querySelector('form').dispatchEvent({type:'submit'});await flush();}};
+    submit:async()=>{if(!host.querySelector('dialog').open)host.querySelector('.implementation-complete').click();host.querySelector('form').dispatchEvent({type:'submit'});await flush();}};
 }
 let passed=0; async function test(name,fn) {await fn(); console.log('PASS '+name);passed++;}
 (async()=>{
@@ -37,14 +37,14 @@ let passed=0; async function test(name,fn) {await fn(); console.log('PASS '+name
   await test('a pending proposal has a clear read-only panel without speculative progress requests',async()=>{
     const app=await createApp({schemes:[],hash:'#about'}), host=app.document.createElement('section');app.document.body.append(host);
     app.window.CrucibleImplementation.mountStatus(host,{record:{id:'request-one',assessment:null},kind:'research',current:()=>true,api:()=>{throw Error('No request is needed');}});
-    assert.match(host.textContent,/Awaiting review/);assert.match(host.textContent,/No action is needed/);
-    assert.equal(host.querySelector('form'),null);assert.equal(host.querySelector('[aria-current="step"]').textContent,'Review');
+    assert.match(host.textContent,/Awaiting review/);assert.doesNotMatch(host.textContent,/No action is needed/);
+    assert.equal(host.querySelector('form'),null);assert.equal(host.querySelector('[aria-current="step"]'),null);
   });
   await test('returned feedback is visible, inert, and links to the source without granting review powers',async()=>{
     const app=await createApp({schemes:[],hash:'#about'}), host=app.document.createElement('section');app.document.body.append(host);
     app.window.CrucibleImplementation.mountStatus(host,{record:{id:'request-one',assessment:{outcome:'changes_requested',findings:'<script>literal feedback</script>',limitations:'Specify the units.',reviewer:{handle:'reviewer'}}},kind:'research',current:()=>true,
       action:{label:'Open source note',href:'#notebook?note=source'},api:()=>{throw Error('No mutation');}});
-    assert.match(host.textContent,/Changes requested.*literal feedback.*To address.*Specify the units/);
+    assert.match(host.textContent,/Needs revision.*literal feedback.*To address.*Specify the units/);
     assert.equal(host.querySelector('script'),null);assert.equal(host.querySelector('form'),null);
     assert.equal(host.querySelector('a').href,'#notebook?note=source');
   });
@@ -52,7 +52,7 @@ let passed=0; async function test(name,fn) {await fn(); console.log('PASS '+name
     const app=await createApp({schemes:[],hash:'#about'}), host=app.document.createElement('section');app.document.body.append(host);
     const implementation=base({status:'completed',can_update:false,head_event_id:'done',events:[{id:'start',status:'in_progress',summary:'Preparing the implementation.',evidence:[]},{id:'done',status:'completed',summary:'The agreed change is complete.',evidence:[{label:'Validation report',url:'https://example.org/report'}]}]});
     app.window.CrucibleImplementation.mountStatus(host,{record:{id:'proposal-one',status:'approved',implementation},kind:'scheme',review:{notes:'Approved for integration.'},current:()=>true,api:()=>{throw Error('No mutation');}});
-    assert.match(host.textContent,/Completed.*The agreed change is complete/);assert.equal(host.querySelector('a').href,'https://example.org/report');
+    assert.match(host.textContent,/Implemented.*The agreed change is complete/);assert.equal(host.querySelector('a').href,'https://example.org/report');
     assert.equal(host.querySelector('.proposal-feedback').tagName,'DETAILS');assert.equal(host.querySelector('.proposal-feedback').open,false);
     assert.match(host.querySelector('.implementation-history').textContent,/Preparing the implementation/);assert.equal(host.querySelector('form'),null);
   });
@@ -60,65 +60,60 @@ let passed=0; async function test(name,fn) {await fn(); console.log('PASS '+name
     for(const can_update of [false,undefined,'true']) {
       const app=await mount({initial:base({can_update})});assert.equal(app.host.querySelector('form'),null);assert.equal(app.calls.length,0);
     }
-    const app=await mount({initial:base({can_update:false})});assert.match(app.host.textContent,/Awaiting implementation/);
+    const app=await mount({initial:base({can_update:false})});assert.match(app.host.textContent,/Accepted/);
     assert.match(app.host.textContent,/does not certify research/);assert.equal(app.host.querySelector('form'),null);
   });
-  await test('start binds an update to the approved decision and current event',async()=>{
-    const app=await mount();app.control('summary').value='  Implementing the reviewed change.  ';await app.submit();
-    assert.deepEqual(app.calls[0],{path:'/api/proposal-implementations/scheme/proposal-one/events',body:{decision_id:'decision-one',expected_event_id:null,status:'in_progress',summary:'Implementing the reviewed change.',evidence:[],idempotency_key:'update-1'}});
-    assert.equal(app.changes(),1);assert.match(app.host.textContent,/Updated by reviewer/);assert.match(app.host.textContent,/Implementing the reviewed change/);
+  await test('completion binds one explicit confirmation to the approved decision',async()=>{
+    const app=await mount();assert.equal(app.calls.length,0);assert.equal(app.host.querySelector('dialog').open,false);
+    assert.equal(app.host.querySelector('textarea'),null);assert.equal(app.host.querySelector('select'),null);await app.submit();
+    assert.deepEqual(app.calls[0],{path:'/api/proposal-implementations/scheme/proposal-one/events',body:{decision_id:'decision-one',expected_event_id:null,status:'completed',summary:'Marked implemented.',evidence:[],idempotency_key:'update-1'}});
+    assert.equal(app.changes(),1);assert.match(app.host.textContent,/Implemented/);assert.equal(app.host.querySelector('.implementation-complete'),null);
   });
-  await test('completion requires evidence and preserves an exact note citation',async()=>{
-    const app=await mount({initial:base({status:'in_progress',head_event_id:'started'})});app.control('status').value='completed';app.control('summary').value='Implemented and checked.';await app.submit();
-    assert.equal(app.calls.length,0);assert.match(app.host.textContent,/Completion needs/);
-    app.control('evidence-title').value='Implementation check';app.control('evidence-url').value='#notebook?note=note-one&revision=2&sha256='+digest;
-    await app.submit();assert.equal(app.calls[0].body.expected_event_id,'started');assert.equal(app.calls[0].body.status,'completed');
-    assert.equal(app.calls[0].body.evidence[0].url,'/#notebook?note=note-one&revision=2&sha256='+digest);assert.equal(app.changes(),1);
+  await test('completion preserves the latest event pin without asking for a progress report',async()=>{
+    const app=await mount({initial:base({status:'in_progress',head_event_id:'started'})});await app.submit();
+    assert.equal(app.calls[0].body.expected_event_id,'started');assert.equal(app.calls[0].body.status,'completed');assert.deepEqual(app.calls[0].body.evidence,[]);
   });
-  await test('implementation evidence accepts exact section passages without changing their selector',async()=>{
-    const app=await mount();app.control('summary').value='A precise source supports this work.';
-    app.control('evidence-title').value='Source passage';
-    const url='/#notebook?note=note-one&revision=2&sha256='+digest+'&passage=p1-b-3-8';
-    app.control('evidence-url').value=url;await app.submit();assert.equal(app.calls[0].body.evidence[0].url,url);
+  await test('historical evidence accepts exact section passages without changing their selector',async()=>{
+    const app=await mount();const url='/#notebook?note=note-one&revision=2&sha256='+digest+'&passage=p1-b-3-8';
+    assert.equal(app.window.CrucibleImplementation.evidenceLink(url),url);
   });
-  await test('an in-progress proposal defaults to recording further progress without declaring completion',async()=>{
-    const app=await mount({initial:base({status:'in_progress',head_event_id:'started'})});
-    assert.equal(app.control('status').value,'in_progress');assert.deepEqual(app.control('status').options.map(option=>option.textContent),['Record progress','Mark completed']);
-    app.control('summary').value='Parameter checks are complete; implementation review remains.';await app.submit();
-    assert.equal(app.calls[0].body.status,'in_progress');assert.equal(app.calls[0].body.expected_event_id,'started');assert.deepEqual(app.calls[0].body.evidence,[]);assert.equal(app.changes(),1);
+  await test('canceling completion makes no request and restores the trigger',async()=>{
+    const app=await mount(),trigger=app.host.querySelector('.implementation-complete');trigger.click();
+    assert.equal(app.host.querySelector('dialog').open,true);app.host.querySelector('dialog').querySelectorAll('button').find(button=>button.textContent==='Cancel').click();
+    assert.equal(app.calls.length,0);assert.equal(app.host.querySelector('dialog').open,false);
   });
   await test('unsafe and unpinned evidence cannot become links or writes',async()=>{
-    const app=await mount();app.control('summary').value='Starting';app.control('evidence-title').value='Source';
+    const app=await mount();
     for(const link of ['javascript:alert(1)','http://external.invalid/x','https://user:password@example.org','#notebook?note=x','#notebook?note=x&revision=2&sha256='+digest+'&review=1']) {
-      app.control('evidence-url').value=link;await app.submit();assert.equal(app.calls.length,0,link);
+      assert.throws(()=>app.window.CrucibleImplementation.evidenceLink(link));assert.equal(app.calls.length,0,link);
     }
     const rendered=await mount({initial:base({status:'completed',can_update:false,head_event_id:'done',events:[{id:'done',status:'completed',summary:'<img onerror=attack()>',evidence:[{label:'<script>evil</script>',url:'javascript:alert(1)'},{label:'<b>valid</b>',url:'https://example.org/evidence'}]}]})});
     assert.equal(rendered.host.querySelector('img'),null);assert.equal(rendered.host.querySelector('script'),null);assert.equal(rendered.host.querySelector('a').textContent,'<b>valid</b>');
     assert.match(rendered.host.textContent,/Evidence link unavailable/);
   });
-  await test('ambiguous failures retry one frozen write even if controls change',async()=>{
+  await test('ambiguous failures retry the same frozen completion',async()=>{
     let tries=0;const app=await mount({api:async(path,body,receipt)=>{if(++tries===1)throw Error('Response lost');return receipt(body);}});
-    app.control('summary').value='Original';await app.submit();assert.equal(app.control('summary').disabled,true);assert.match(app.host.textContent,/Retry to confirm the same update/);
-    app.control('summary').value='Different';await app.submit();assert.deepEqual(app.calls[0],app.calls[1]);assert.equal(app.changes(),1);
+    await app.submit();assert.match(app.host.textContent,/Retry to confirm the same action/);
+    await app.submit();assert.deepEqual(app.calls[0],app.calls[1]);assert.equal(app.changes(),1);
   });
-  await test('validation failure permits correction, conflict requires refreshed progress',async()=>{
-    const app=await mount({api:async()=>{throw Object.assign(Error('Needs correction'),{status:422});}});app.control('summary').value='Initial';await app.submit();
-    assert.equal(app.control('summary').disabled,false);app.control('summary').value='Corrected';await app.submit();assert.notEqual(app.calls[0].body.idempotency_key,app.calls[1].body.idempotency_key);
-    const conflicted=await mount({api:async()=>{throw Object.assign(Error('Updated by another reviewer'),{status:409});}});conflicted.control('summary').value='Start';await conflicted.submit();
-    assert.equal(conflicted.control('summary').disabled,true);assert.match(conflicted.host.textContent,/Refresh progress/);
+  await test('definite rejection gets a new identity while a conflict requires refresh',async()=>{
+    const app=await mount({api:async()=>{throw Object.assign(Error('No longer eligible'),{status:422});}});await app.submit();await app.submit();
+    assert.notEqual(app.calls[0].body.idempotency_key,app.calls[1].body.idempotency_key);
+    const conflicted=await mount({api:async()=>{throw Object.assign(Error('Updated by another reviewer'),{status:409});}});await conflicted.submit();
+    assert.equal(conflicted.host.querySelector('form').querySelectorAll('button').find(button=>button.type==='submit').disabled,true);assert.match(conflicted.host.textContent,/Refresh/);
   });
   await test('mismatched receipt is never announced as successful',async()=>{
     const app=await mount({api:async(path,body,receipt)=>{const result=receipt(body);result.event.summary='Different update';return result;}});
-    app.control('summary').value='Original';await app.submit();assert.equal(app.changes(),0);assert.match(app.host.textContent,/receipt could not be confirmed/);assert.equal(app.control('summary').disabled,true);
+    await app.submit();assert.equal(app.changes(),0);assert.match(app.host.textContent,/Completion could not be confirmed.*Retry/);
   });
   await test('an exact retry receipt is accepted when another reviewer has already advanced progress',async()=>{
     const app=await mount({api:async(path,body,receipt)=>{const result=receipt(body);result.implementation.status='completed';result.implementation.head_event_id='later';result.implementation.events.push({id:'later',status:'completed',summary:'Completed afterward',evidence:[]});return result;}});
-    app.control('summary').value='Starting implementation';await app.submit();assert.equal(app.changes(),1);assert.match(app.host.textContent,/Completed afterward/);assert.doesNotMatch(app.host.textContent,/Retry to confirm/);
+    await app.submit();assert.equal(app.changes(),1);assert.match(app.host.textContent,/Completed afterward/);assert.doesNotMatch(app.host.textContent,/Retry to confirm/);
   });
   await test('late replies and duplicate clicks cannot mutate a departed reader',async()=>{
-    const pending=deferred(),app=await mount({api:()=>pending.promise});app.control('summary').value='Start';await app.submit();await app.submit();assert.equal(app.calls.length,1);
+    const pending=deferred(),app=await mount({api:()=>pending.promise});await app.submit();await app.submit();assert.equal(app.calls.length,1);
     app.setCurrent(false);app.host.replaceChildren();pending.resolve({implementation:base({status:'in_progress'})});await flush();assert.equal(app.changes(),0);assert.equal(app.host.textContent,'');
-    const departed=await mount();departed.control('summary').value='Start';departed.setCurrent(false);await departed.submit();assert.equal(departed.calls.length,0);
+    const departed=await mount();departed.setCurrent(false);await departed.submit();assert.equal(departed.calls.length,0);
   });
   await test('compact progress loads its pinned history before enabling edits',async()=>{
     const pending=deferred(),initial=base();delete initial.events;
@@ -128,7 +123,7 @@ let passed=0; async function test(name,fn) {await fn(); console.log('PASS '+name
   await test('a permission loss removes previously visible progress',async()=>{
     const initial=base();delete initial.events;
     const app=await mount({initial,api:async()=>{throw Object.assign(Error('No access'),{status:403});}});await flush();
-    assert.doesNotMatch(app.host.textContent,/Awaiting implementation/);assert.match(app.host.textContent,/no longer available/);
+    assert.doesNotMatch(app.host.textContent,/Accepted/);assert.match(app.host.textContent,/no longer available/);
   });
   console.log(`${passed} implementation frontend tests passed`);
 })().catch(error=>{console.error(error);process.exitCode=1;});

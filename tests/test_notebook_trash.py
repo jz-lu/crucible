@@ -14,6 +14,7 @@ from test_proposal_notes import scheme_content, submit as submit_scheme
 from test_research_reviews import submit as submit_research, request_body, decision
 from test_notebook_visibility import retract
 from test_protocol_proposals import review_body
+from published_note_fixtures import publish_fixture
 
 
 def delete(actor, note, body=None):
@@ -113,6 +114,7 @@ def test_private_reviewed_notes_can_be_deleted_but_shared_revisions_must_be_retr
     app, owner, reviewer, *_ = system
     note = create(owner, scheme_content() if history == 'scheme' else content())
     if history == 'scheme':
+        publish_fixture(owner, note)
         submitted = submit_scheme(owner, note)
         assert submitted.status_code == 200
         record = submitted.json()['proposal']
@@ -125,7 +127,7 @@ def test_private_reviewed_notes_can_be_deleted_but_shared_revisions_must_be_retr
             assert reviewer.post(f'/api/notebook/notes/{note["id"]}/publication-reviews',
                 publication_body(note, decision='changes_requested', reason='Needs clearer attribution.')).status_code == 200
     revised = revise(owner, note)
-    if history == 'approved':
+    if history in ('approved', 'scheme', 'research'):
         assert not revised['can_delete']
         response = delete(owner, revised)
         assert response.status_code == 409 and 'published revision' in response.text

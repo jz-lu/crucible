@@ -1,5 +1,98 @@
 Crucible — current local work queue
-Updated 2 December 2026
+Updated 3 December 2026
+
+Current release candidate — supersedes the historical preview locations below
+The complete preserved-data preview now runs directly from
+integration/review-proposals-20261203 at http://127.0.0.1:8038/.
+Draft PR #70 contains the integrated repository/source handoff and review UI.
+Main through PR #71 (463823b) is merged without changing resource identity/state
+or its reviewed runtime hashes. That resource-only release is already live;
+the proposal/UI candidate has not yet deployed.
+
+The MVP uses an ordinary note marked Proposal, optionally Proposes a scheme.
+Publish the exact revision first, then submit it for review. General reviews
+need only a decision and feedback. Acceptance starts implementation atomically;
+Mark implemented is a compact confirmation. Completed proposals leave the active
+queue, show their status to note readers and hide revision/retraction shortcuts.
+Only the author and configured reviewers can read the feedback. Reading the
+source uses the ordinary note reader and preserves an unfinished review on Back.
+Implementation PRs remain optional; submission, scientific review, repository
+integration and live challenge admission remain distinct.
+
+Final gates: exact candidate CI and native release checks; hosted source-transfer
+limits; coordinated rollout with the resource producer agent. Their first public
+all-binding run found a producer dependency-identity mismatch; daily scheduling
+is still off. Preserve all resource desired states and retained publications.
+The requested beta numbering/points/progress reset is not applied or bundled
+with this code release. It needs its own reference inventory and backup/rehearsal.
+See integration-review-20261203.txt for the current check evidence and limits.
+
+Historical checkpoints
+----------------------
+Review-center design preview — separate from the PR #68 release
+PR #68 merged as 60d8514201acf03bf787abd5d1ed532e36284c41 and deployed at
+23:53 UTC on 2 December. Exact-main CI 46994895833 and release 46996571498
+passed; both domains passed three consecutive source/access checks, seven public
+assets matched the frozen source with caching, and five protected paths denied
+anonymous access. The user then requested a broader review-center
+design pass; it is isolated on design/review-center-20261202 for preview.
+Notes, Proposals and Bounties share quieter navigation and compact queue rows.
+Note rows show the author, revision and fixed screening summary, then open the
+exact reader directly. They do not prefetch private bodies. Publication criteria
+remain available inside an expandable section beside a shorter decision form.
+Existing authorization, exact-request checks, retained review drafts, independent
+decisions and publication policy are unchanged. Remote CI retains a small set of
+synthetic reviewer screenshots so layout can be inspected without local browser
+interaction. The preview is not part of the current deployment batch.
+The bounty reviewer view explains when proposer/solver independence prevents a
+decision instead of silently hiding the form. Self-review remains unavailable.
+The approval checklist uses explicit statements and explains that these are the
+reviewer's confirmations. Approval needs all four; changes/declines do not.
+Source accessibility is automatic, not a fifth reviewer checkbox. Older browser
+clients remain compatible; the server verifies exact published sources itself.
+Bounty statuses share the note status badge's compact shape and type, including
+amber review states and red changes-requested labels, in the list and reader.
+Returned bounties flag the Reviews tab with a small warning icon. Feedback lives
+there, newest first, alongside the Revise proposal action;
+the task brief no longer repeats it in a large feedback box.
+Review comments have no revision labels or version-explanation lines.
+The user requested removal of the 52 synthetic queue notes. Exact original-content
+hashes identified these fixtures in previews 8038 and 8040; their owner deleted
+them through the normal API. No participant-authored or production notes changed.
+Manual previews now start without seeded review requests; CI opts in explicitly.
+Automatic screening is disabled in these disposable fixtures and enabled live.
+Review readers use the normal article presentation without Record details, Cite
+this note or Related notes panels. Ordinary citations still link exact notes and
+revisions. Feedback and decision controls remain available.
+The review reader shares the ordinary note header and Human Explanation / Research
+details controls while retaining the submitted summary and conditions for review.
+Both review guides now use short steps and one feedback sentence. My notes remains
+in the filter; its duplicate toolbar and guide-footer shortcuts are removed.
+The account-switch regression was reproduced: the new session was correct, but
+logout retained the old account's concrete profile URL. A self-profile destination
+now survives the signed-out reload and resolves to the newly authenticated user.
+Explicit visits to another researcher remain unchanged. Six focused regressions
+cover reload, provider return, another-tab changes and delayed old responses;
+the surrounding profile, session and navigation suites also pass. Desktop/phone
+browser coverage is queued for remote CI; local browser interaction remains paused.
+
+Integrated repository/source checkpoint — 3 December
+See docs/repository-development-checkpoint-20261203.txt for the complete running
+list: reference machine and memory, public source cleanup, optional PR guidance,
+exact-note agent proposals and retained GitHub-file snapshots. The isolated
+integration/review-proposals-20261203 branch merges this handoff
+with the newer review UI and account-switch fix. It has not deployed. PostgreSQL
+quota CI, public-source/history clearance and hosted checks remain separate gates.
+This does not alter the separate beta deployment cycle recorded below.
+The complete local preview is http://127.0.0.1:8040/; the older 8038 preview and its
+user-created data are retained. The tour names Finite-field Diffie–Hellman.
+Integration caught a browser-side 2 MiB curated-reader limit. It now uses the
+same separate 16 MiB release-history budget as the backend, preserving the 2 MiB
+participant import limit and all revision/content checks. See
+integration-review-20261203.txt for conflicts, validation and remaining gates.
+The integration at 2745203 passed complete CI 47013466910, including all browser
+shards and PostgreSQL source-quota checks. The subsequent compact-reader/guide
+follow-up passed its four focused frontend suites; its own remote CI is separate.
 
 Current handoff — 2 December
 The user authorized an ongoing beta deployment cycle: deploy each coherent,
@@ -1128,3 +1221,29 @@ background_tags field, with the four reserved labels recognized for display.
 - Roadmap: docs/proposal-workflow-next.txt. Near-term follow-up relationship and
   author navigation; then reviewer ownership/updates and exact catalogue delivery.
   No automatic scientific admission or new workflow service was enabled.
+
+3 December — note feedback and preview continuity
+
+The 8038 preview was still serving the older notebook UI. Its four notebook
+assets now mirror the integrated preview without restarting either server or
+changing either local database. The mirror records exact file hashes locally
+so subsequent updates can detect unexpected collaborator edits.
+
+Notes returned by publication screening or active proposal review show Changes
+requested on their list cards. Ordinary note readers put publication feedback
+and proposal-review links in a Reviews tab with a warning icon when attention
+is needed; the highlighted author-feedback block is removed. This tab preserves
+authorized review history and keeps reviewer-only screening findings out of
+ordinary readers. Bounty reviews omit the redundant Awaiting review subheading.
+
+Current scheme names replace technical identifiers in note tags, including
+Finite-field Diffie–Hellman, and the legacy contribution target uses the registry
+name. Immutable scheme IDs, note revisions, source hashes and existing links
+are unchanged. Internal teaching-dh-kem remains a compatibility identifier.
+
+The previous UI CI exposed an article-contents link leaving the review route and
+several expectations for the removed review layout. Exact review links retain
+their reviewer route; regression coverage now follows the ordinary article views.
+New desktop/mobile Chromium cases create a real disposable publication request,
+return it from another reviewer account and check its card and Reviews tab.
+Local browser interaction remains paused; hosted CI supplies visual checks.

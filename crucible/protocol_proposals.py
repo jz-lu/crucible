@@ -22,7 +22,7 @@ from .protocol_specs import ProtocolSpec, SPEC_MAX_BYTES, builtin_spec, canonica
 VALIDATION_SCOPE = (
     "Only the specification format was checked. Correctness, security, novelty, "
     "parameter mappings, and implementation claims are unverified. A submitted "
-    "proposal enters publication screening and human scheme review together; it is not an active challenge."
+    "proposal must reference a published note before human scheme review; it is not an active challenge."
 )
 
 
@@ -116,6 +116,7 @@ class ReviewInput(BaseModel):
     notes: str = Field(min_length=1, max_length=10000)
     evidence: str = Field(min_length=1, max_length=10000)
     idempotency_key: UUID
+    start_implementation: bool = Field(default=False, strict=True)
 
     @field_validator("notes", "evidence")
     @classmethod
@@ -330,19 +331,7 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                     raise HTTPException(409, "This submission identifier was already used for a different specification.")
                 result = _historical_proposal(session, record, initial, user)
             else:
-                record = ProtocolProposal(id=str(uuid4()), author_id=user.id,
-                    idempotency_key=key, created_at=clock(), status="submitted", revision=1,
-                    content_sha256=content_sha256, specification=specification)
-                session.add(record)
-                session.flush()
-                revision = ProtocolProposalRevision(id=str(uuid4()), proposal_id=record.id,
-                    revision=1, created_at=record.created_at, idempotency_key=key,
-                    request_sha256=content_sha256, content_sha256=content_sha256, specification=specification)
-                session.add(revision)
-                session.flush()
-                note, source = proposal_notes.capture_submission(session, user, record, revision, clock())
-                proposal_notes.request_publication(session, settings, user, note, source, body, clock())
-                result = _proposal_data(record, session, user)
+                raise HTTPException(409, "Publish an authored proposal note first, then submit its exact revision through /api/notebook/notes/{note_id}/proposal-submissions.")
             return {"proposal": result, "validation": _validation(), "server_time": clock()}
 
     @app.get("/api/me/protocol-proposals")
@@ -400,21 +389,7 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                     raise HTTPException(409, "This revision identifier was already used for a different request.")
                 return {"proposal": _historical_proposal(session, record, replay, user),
                         "validation": _validation(), "server_time": clock()}
-            proposal_retractions.ensure_active(session, proposal_retractions.SCHEME, record.id)
-            if record.revision != body.expected_revision or record.content_sha256 != body.content_sha256:
-                raise HTTPException(409, "The proposal changed. Refresh its latest revision before submitting.")
-            if proposal_notes.source_deleted(session, record.id, record.revision, lock=True):
-                raise HTTPException(409, "The source note was deleted. Start a new proposal to pursue a revised idea.")
-            revision = ProtocolProposalRevision(id=str(uuid4()), proposal_id=record.id,
-                revision=record.revision + 1, created_at=clock(), idempotency_key=str(body.idempotency_key),
-                request_sha256=commitment, content_sha256=content_sha256, specification=specification)
-            session.add(revision)
-            record.revision, record.status = revision.revision, "submitted"
-            record.content_sha256, record.specification = content_sha256, specification
-            session.flush()
-            note, source = proposal_notes.capture_submission(session, user, record, revision, clock())
-            proposal_notes.request_publication(session, settings, user, note, source, body, clock())
-            return {"proposal": _proposal_data(record, session, user), "validation": _validation(), "server_time": clock()}
+            raise HTTPException(409, "Revise and publish the source note, then submit that exact note revision for proposal review.")
 
     @app.post("/api/protocol/proposals/{proposal_id}/retraction")
     def retract_proposal(proposal_id: UUID, body: proposal_retractions.SchemeRetractionInput, request: Request):
@@ -450,7 +425,8 @@ def register_routes(app, db, settings, clock, user_for, throttle):
             self_review = record.author_id == reviewer.id
             if self_review and not can_self_review(settings, reviewer):
                 raise HTTPException(403, "Review another author's proposal; self-review is not allowed.")
-            reviewed_request = body.model_dump(mode="json", exclude={"idempotency_key"})
+            reviewed_request = body.model_dump(mode="json", exclude={"idempotency_key"} |
+                ({"start_implementation"} if not body.start_implementation else set()))
             # Preserve exact retries of historical decisions whose request did
             # not contain the new check. This never grants a fresh approval.
             for added_check in ("tier_design", "parameter_selection"):
@@ -505,6 +481,11 @@ def register_routes(app, db, settings, clock, user_for, throttle):
             session.add(review)
             record.status = body.decision
             session.flush()
+            if body.start_implementation:
+                if body.decision != 'approved':
+                    raise HTTPException(422, 'Implementation can start only when accepting a proposal.')
+                from .proposal_implementation import start_accepted
+                start_accepted(session, 'scheme', record.id, reviewer, settings, clock())
             return {"proposal": _proposal_data(record, session, reviewer), "review": _review_data(session, review), "server_time": clock()}
 
     @app.get("/api/protocol/proposals/{proposal_id}/revisions")

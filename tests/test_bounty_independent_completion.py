@@ -69,14 +69,14 @@ def test_later_qualified_claim_waits_and_settlement_refunds_only_late_boosts(sys
     value = boost(funder, value, 3)
     value = submit(supporter, value, published(supporter, reviewer))
     second = value['receipt']['submission_id']
-    value = boost(funder, value)
+    value = boost(reviewer, value)
     value = assess(reviewer, value, 'pipeline', submission_id=second)
     assert value['bounty']['status'] == 'frozen' and value['bounty']['award'] is None
-    assert value['bounty']['reward_points'] == 400 and available(funder) == 6
+    assert value['bounty']['reward_points'] == 400 and available(funder) == 7 and available(reviewer) == 9
     value = assess(reviewer, value, 'pipeline', 'declined', submission_id=first)
     assert value['bounty']['status'] == 'completed'
     assert value['bounty']['award']['submission_id'] == second
-    assert value['bounty']['award']['points'] == 400 and available(funder) == 7
+    assert value['bounty']['award']['points'] == 400 and available(funder) == 7 and available(reviewer) == 10
     with app.state.db.transaction() as session:
         assert session.scalar(select(func.count()).select_from(BountyAllowanceEvent).where(BountyAllowanceEvent.kind == 'refund')) == 1
 

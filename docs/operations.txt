@@ -2,6 +2,8 @@ CRUCIBLE OPERATIONS
 ==================
 Maintained entry point, 2026-11-04. Target: hundreds of active researchers with
 occasional bursts. Budget and upgrade thresholds: docs/operating-budget.txt.
+Recurring checks, including graph resource estimates and reference measurements:
+docs/periodic-maintenance.txt. This checklist does not enable scheduled jobs.
 
 Keep the architecture small: one modular web application, managed PostgreSQL,
 private recovery storage, email and hosted CI. Durable background work can use
@@ -181,6 +183,32 @@ hostname's intentional rejection of non-health routes; the checker now respects
 that boundary and has a regression test. These read-only samples exercised the
 currently deployed app, not a deployment of this branch. The new GitHub workflow
 still needs its first deliberate hosted execution after merge.
+
+Retained attack sources (local candidate, 2026-12-03)
+----------------------------------------------------
+The source intake extension is an ordinary code release: existing JSON source
+rows and attachment tables hold both formats; no migration or hosting setting is
+required. Preserve old v1 hashes. A v2 snapshot adds exact-commit provenance to
+retained files. Upgrade participant CLI clients to read v2; old clients reject
+unknown v2 rather than silently claiming a full reproduction. The previous
+application can still serve retained files, but cannot accept new v2 input.
+
+The source POST buffers at most 32 MiB, with two concurrent uploads per application
+worker. Other requests do not acquire that capacity slot. Excess uploads receive
+503 with Retry-After; the CLI preserves its frozen submission for explicit retry.
+Match proxy request limits/timeouts during the ordinary hosted check. Validate
+PostgreSQL quota contention before enabling this larger limit in production.
+
+Use CLI source-usage for an account's retained source usage and remaining allowance.
+An operator can inspect aggregate logical source bytes without reading any code:
+
+  SELECT count(*) AS snapshots, coalesce(sum(total_bytes), 0) AS source_bytes
+  FROM source_artifacts;
+
+Logical text bytes exclude JSON/DB/backup overhead; also monitor physical DB size.
+Compare the storage envelope in operating-budget.txt. No automated garbage
+collection of referenced historical source is included. Capacity tests use synthetic
+local data; do not reinterpret their timings as hosted performance promises.
 
 Maintenance locations
 ---------------------

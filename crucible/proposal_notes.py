@@ -115,14 +115,14 @@ def request_publication(session, settings, user, note, revision, submission, now
 
 
 def reviewable_source_clause(proposal_id, number):
-    """Only the exact revision submitted for publication may enter review."""
+    """Only a published exact revision may enter scheme review."""
     from . import notebook, notebook_moderation, notebook_visibility, notebook_trash, protocol_proposals as proposals
     revision, link = aliased(proposals.ProtocolProposalRevision), aliased(ProposalNoteLink)
     return select(link.proposal_revision_id).join(
         revision, revision.id == link.proposal_revision_id
     ).join(notebook.NotebookPublication, notebook.NotebookPublication.revision_id == link.note_revision_id
     ).where(link.proposal_id == proposal_id, revision.revision == number,
-        or_(notebook.NotebookPublication.decision.is_(None), notebook.NotebookPublication.decision == "approved"),
+        notebook.publication_screening.approved_clause(),
         link.note_revision_id.not_in(notebook_visibility.hidden_ids()),
         link.note_revision_id.not_in(notebook_moderation.withdrawn_ids()),
         link.note_id.not_in(notebook_trash.deleted_ids())).exists()
@@ -209,6 +209,10 @@ def submit_note(session, user, note, revision, body, now):
         return {"proposal": proposals._historical_proposal(session, record, frozen, user), "validation": proposals._validation()}
     if note.latest_revision != body.revision:
         raise HTTPException(409, "The note changed. Read its latest saved revision before submitting for scheme review.")
+    if not session.scalar(select(notebook.NotebookPublication.id).where(
+            notebook.NotebookPublication.revision_id == revision.id,
+            notebook.publication_screening.approved_clause())):
+        raise HTTPException(409, "Publish this exact note revision before submitting it for scheme review.")
     ext = revision.content.get("extensions")
     specification = ext.get(SPEC_FIELD) if isinstance(ext, dict) else None
     if not isinstance(specification, dict):

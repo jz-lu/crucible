@@ -5,18 +5,15 @@ Scientific review and implementation progress are separate records. A scheme
 proposal still needs independent approval; other change proposals need a
 recommendation. Neither decision publishes a note or activates a scheme.
 
-After a qualifying decision, the derived implementation state is Awaiting
-implementation. An independent configured reviewer can record In progress,
-then Completed with a concrete summary and at least one evidence reference.
-While work is In progress, reviewers can record further updates with a changed
-summary or evidence. An identical update is recovered through its original
-idempotency key rather than added again. Completed work must be reopened before
-recording more work; repeated completion events are rejected.
-Reopening requires an explanation. Every event is retained;
-there is no overwrite endpoint. The author can read progress but cannot mark
-their own proposal completed. The updater is shown as Updated by, not an
-invented assigned implementer. Source checks are assessments, not changes to
-implement, so they do not enter this queue.
+The current review UI accepts a proposal and starts implementation in one
+transaction. Historical approvals without a start event remain Accepted.
+An independent configured reviewer can then use Mark implemented with a compact
+confirmation. Completion does not require a separate progress form or evidence
+link; existing evidence and events remain accessible. The API still supports
+recorded progress and explained reopening for compatibility. It retains every
+event and rejects repeated completion; there is no overwrite endpoint.
+The author can read progress but cannot mark their own proposal implemented.
+Source checks are assessments, so they do not enter the implementation queue.
 
 Events pin the exact scheme-review ID (and specification hash) or research
 assessment (and frozen packet hash). A revised scheme proposal starts a fresh
@@ -41,14 +38,17 @@ API and access
 --------------
 GET /api/proposal-implementations?scope=review|mine&limit=25&after=...
   The review queue is for configured reviewers. Mine returns only the current
-  author's proposals. Both include approved/recommended changes, including
-  completed items, with compact progress metadata and bounded pagination.
+  author's proposals, including completed items. The review queue contains only
+  unfinished approved/recommended changes. The latest event is filtered before
+  pagination so completed work cannot create empty pages ahead of active work.
 
 GET /api/proposal-implementations/{scheme|research}/{target_id}
   Only the author and configured reviewers can read it. An optional decision_id
   selects preserved historical scheme progress. Existing proposal detail
-  responses include the same implementation record. Note request labels are
-  augmented in one bounded batch without exposing private review packets.
+  responses include the same implementation record. Published-note summaries
+  expose proposal status to ordinary readers in a bounded batch. Public status
+  excludes review text, implementation evidence, actor details and review links;
+  the request and implementation-detail endpoints remain author/reviewer only.
 
 POST /api/proposal-implementations/{scheme|research}/{target_id}/events
   Browser session, current beta membership, CSRF and independent configured
@@ -80,18 +80,20 @@ research-review, retraction and frontend review-center tests. Native crypto
 artifacts are required by the app test fixtures, but these tests never execute
 submitted code or change a scientific runtime.
 
-Author presentation (local pass, 1 December 2026)
+Author presentation (local pass, 3 December 2026)
 ------------------------------------------------
 Scheme and research-change detail pages share a status panel. It distinguishes
-Awaiting review, Awaiting implementation, In progress, Completed, Changes
-requested, Not recommended and Retracted. Withdrawn sources and test-only
+Awaiting review, Accepted, Implementation in progress, Implemented, Needs
+revision, Not accepted and Retracted. Withdrawn sources and test-only
 decisions take precedence over apparent approval. These are presentations of
 existing server records, not new decisions or authorization.
 
-The author lists include implementation state. Returned feedback is visible
-near the heading, with remaining work and a link to the source note. Approved
-work shows the latest progress and evidence; review details and older updates
-can be expanded. Ordinary source notes link back to their own saved proposals.
+Proposal labels in note lists and readers include the current state. Feedback
+remains private to authors and configured reviewers. Implemented proposals
+leave the active review queue and omit Revise note and Retract proposal from
+their detail controls; the source note and existing history remain accessible.
+Open note follows normal same-tab navigation, preserving browser Back and the
+unfinished assessment for the same account and exact packet in memory.
 After editing a returned note, Submit revised note prepares an explicitly
 confirmed new request using the latest saved revision/hash and the previous
 request's purpose, question and supporting references. It does not submit on

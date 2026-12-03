@@ -70,6 +70,17 @@ opt-in screening child has its own pool (default maximum five connections); its
 serial loop normally uses one. Account for both old/new web and child processes
 during deployment overlap, plus migration and backup connections.
 
+Retained attack sources (local candidate, 2026-12-03; not yet deployed): selected
+text snapshots allow 25 MiB each and 256 MiB of distinct snapshots per account,
+separate from notes. PostgreSQL still stores them; no paid service has been added.
+At the ceiling, 100 accounts could retain 25 GiB of source text before JSON, indexes,
+replication and backups. This is an upper envelope, not measured usage or a budget
+cap. Review source storage at 1 GiB total or before widening beta membership; if
+uploads become common, move immutable payloads to a dedicated private object store
+with lifecycle, access and recovery tests. Do not borrow the backup bucket or
+assume GitHub links eliminate retention costs. Account quotas charge repeated
+identical snapshots once but do not deduplicate individual files across snapshots.
+
 Registry: CI publishes images and retains runtime/rollback images. Storage grows
 with retained unique layers. Preserve the reviewed base, recovery images and
 required scientific provenance before defining deletion policies.

@@ -18,6 +18,7 @@ from crucible.protocol_proposals import ProtocolProposal, ProtocolProposalRevisi
 from crucible.scoring_awards import SchemeAdmissionCredit
 from crucible.security import token_hash
 from test_machine_auth import start, poll
+from published_note_fixtures import publish_fixture
 from test_protocol_proposals import (
     Actor, ORIGIN, SUBMIT, VALIDATE, count, proposal_system, review_system,
     review_body, revision_body, specification, submit,
@@ -37,7 +38,7 @@ def connect(app, browser):
     return agent, credential
 
 
-def test_new_connection_can_validate_submit_revise_and_replay_its_private_proposal(proposal_system):
+def test_new_connection_can_validate_submit_revise_and_replay_its_published_note_proposal(proposal_system):
     app, _, _ = proposal_system
     browser = Actor(app, "author")
     agent, credential = connect(app, browser)
@@ -55,32 +56,37 @@ def test_new_connection_can_validate_submit_revise_and_replay_its_private_propos
     valid = agent.post(VALIDATE, json={"specification": body["specification"]})
     assert valid.status_code == 200 and valid.json()["validation"]["status"] == "format-valid"
     assert count(app, ProtocolProposal) == 0
-    response = agent.post(SUBMIT, json=body)
+    from crucible.proposal_notes import content_from_spec
+    from test_notebook import create, revise, publication_body
+    assert agent.post(SUBMIT, json=body).status_code == 409
+    note = create(browser, content_from_spec(body['specification']))
+    path = '/api/notebook/notes/' + note['id'] + '/proposal-submissions'
+    payload = publication_body(note)
+    assert agent.post(path, json=payload).status_code == 409
+    publish_fixture(browser, note)
+    response = agent.post(path, json=payload)
     assert response.status_code == 200, response.text
-    record = response.json()["proposal"]
-    assert record["status"] == "submitted" and record["revision"] == 1
-    assert agent.post(SUBMIT, json=body).json()["proposal"] == record
-    conflicting = deepcopy(body)
-    conflicting["specification"]["summary"] = "Changed content under the same request key."
-    assert agent.post(SUBMIT, json=conflicting).status_code == 409
+    record = response.json()['proposal']
+    assert record['status'] == 'submitted' and record['revision'] == 1
+    assert agent.post(path, json=payload).json()['proposal'] == record
+    assert agent.post(path, json={**payload, 'content_sha256':'0' * 64}).status_code == 409
     url = f'{SUBMIT}/{record["id"]}'
     assert agent.get(url).json()["proposal"]["id"] == record["id"]
     assert [p["id"] for p in agent.get("/api/me/protocol-proposals").json()["proposals"]] == [record["id"]]
-    revision = revision_body(record)
-    changed = agent.post(url + "/revisions", json=revision)
+    revision = revise(browser, note, content_from_spec(revision_body(record)['specification']))
+    revised_payload = publication_body(revision)
+    assert agent.post(path, json=revised_payload).status_code == 409
+    publish_fixture(browser, revision)
+    changed = agent.post(path, json=revised_payload)
     assert changed.status_code == 200, changed.text
-    updated = changed.json()["proposal"]
-    assert updated["revision"] == 2 and updated["status"] == "submitted"
-    assert agent.post(url + "/revisions", json=revision).json()["proposal"] == updated
-    conflict = deepcopy(revision)
-    conflict["specification"]["summary"] = "Another change with the same revision request key."
-    assert agent.post(url + "/revisions", json=conflict).status_code == 409
-    stale = {**revision, "idempotency_key": str(uuid4())}
-    assert agent.post(url + "/revisions", json=stale).status_code == 409
+    updated = changed.json()['proposal']
+    assert updated['revision'] == 2 and updated['status'] == 'submitted'
+    assert agent.post(path, json=revised_payload).json()['proposal'] == updated
+    assert agent.post(path, json={**revised_payload, 'content_sha256':'0' * 64}).status_code == 409
     history = agent.get(url + "/revisions").json()
     assert [row["revision"] for row in history["revisions"]] == [2, 1]
     # An initial submission retry stays bound to its original historical document.
-    assert agent.post(SUBMIT, json=body).json()["proposal"] == record
+    assert agent.post(path, json=payload).json()['proposal'] == record
     assert count(app, ProtocolProposal) == 1
     assert count(app, ProtocolProposalRevision) == 2
     assert count(app, ProtocolProposalReview) == count(app, SchemeAdmissionCredit) == 0

@@ -16,7 +16,7 @@ for(const width of [1440,390])test(`form placeholders and searchable note tags w
   const input=dialog.getByRole('combobox',{name:'Tags',exact:true});
   await expect(input).toHaveAttribute('placeholder',/.+/);
   await expect(dialog.locator('.nb-required-marker:visible')).toHaveCount(2);
-  await expect(dialog.getByRole('checkbox',{name:'Scheme proposal',exact:true})).not.toBeChecked();
+  await expect(dialog.getByRole('checkbox',{name:'Proposal',exact:true})).not.toBeChecked();
   await expect(dialog.locator('.nb-specification')).toBeHidden();
   await expect(dialog).not.toContainText('Enter chooses the first');
   await expect(dialog).not.toContainText('Optional, self-reported label; not verified');
@@ -61,7 +61,8 @@ for(const width of [1440,390])test(`form placeholders and searchable note tags w
   await page.getByRole('link',{name:'Write a proposal note →',exact:true}).click();
   await expect(dialog).toHaveAttribute('aria-label','New proposal note');
   await expect(dialog.locator('.nb-required-marker:visible')).toHaveCount(3);
-  await expect(dialog.getByRole('checkbox',{name:'Scheme proposal',exact:true})).toHaveCount(0);
+  await expect(dialog.getByRole('checkbox',{name:'Proposal',exact:true})).toBeChecked();
+  await expect(dialog.getByRole('checkbox',{name:'Proposes a scheme',exact:true})).toBeChecked();
   await expect(dialog.locator('select[name="note-type"]')).toHaveCount(0);
   await expect(dialog.locator('.nb-specification')).toBeVisible();
   await expect(dialog.locator('[name="title"]')).toHaveAttribute('placeholder',/scheme/);

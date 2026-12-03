@@ -35,7 +35,7 @@ def test_selected_exact_closure_is_reproducible_and_history_is_unchanged():
     all_ids = {n['id'] for n in original['notes']}
     archived = original['extensions']['editorial_selection']['archived']
     assert all_ids - set(archived) == set(receipt['featured']) | {'proposal-advice'}
-    assert len(notebook._bytes(original)) <= notebook.MAX_WORKSPACE_BYTES
+    assert len(notebook._bytes(original)) <= notebook.MAX_CURATED_BYTES
     for row in receipt['mappings']:
         pin = row['packaged']
         note = next(n for n in original['notes'] if 'curated:' + n['id'] == pin['id'])
