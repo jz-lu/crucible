@@ -663,6 +663,17 @@ function markHistoryRoute() {
 if ('scrollRestoration' in window.history) window.history.scrollRestoration = 'auto';
 markHistoryRoute();
 function personRoute(handle) { return '#person/' + encodeURIComponent(handle); }
+function profileRouteBelongsTo(user) {
+  const match = window.location.hash.split('?')[0].match(/^#person\/([^/]+)$/);
+  try { return Boolean(user?.handle && match && decodeURIComponent(match[1]).toLowerCase() === user.handle.toLowerCase()); }
+  catch { return false; }
+}
+function resolveOwnProfileRoute() {
+  if (window.location.hash.split('?')[0] !== '#person' || !hasAccess()) return false;
+  const destination = state.user ? personRoute(state.user.handle) : '#home';
+  window.history.replaceState(null, '', destination); state.returnRoute = destination;
+  return true;
+}
 function siteOrigin() { return new URL(window.location.href).origin; }
 function connectionCode(value) {
   const code = String(value || '').trim().toUpperCase().replace(/-/g, '');
@@ -1116,6 +1127,7 @@ function routeNeedsCatalogue() {
 }
 async function loadAuthorizedWorkspace() {
   if (!hasAccess()) return false;
+  resolveOwnProfileRoute();
   state.ready = true;
   state.protectedLoaded = true;
   if (routeNeedsCatalogue() && !state.catalogueLoaded) {
@@ -2293,12 +2305,12 @@ function gettingStartedSteps() {
   const scheme = state.schemes.find(item => item.id === 'teaching-dh-kem' && orderedProfiles(item).length);
   const catalogue = {...orientationPageSteps('#challenge')[0]};
   if (scheme) {
-    catalogue.body = 'Schemes are different ways to establish a shared secret. Their pages explain the construction, security assumptions, and resource costs.\n\nWe’ll use **Teaching Diffie–Hellman** throughout this tour. Select **Next** to explore it.';
+    catalogue.body = 'Schemes are different ways to establish a shared secret. Their pages explain the construction, security assumptions, and resource costs.\n\nWe’ll use **Finite-field Diffie–Hellman** throughout this tour. Select **Next** to explore it.';
     // The tour has a known next page: warm its read-only metadata now.
     if (browseWarmAllowed() && !navigator.connection?.saveData) {
       void Promise.allSettled([loadRelease(scheme.id, scheme.version), prepareResourceReport(scheme)]);
     }
-  } else catalogue.body = 'The tour’s Teaching Diffie–Hellman example is temporarily unavailable. You can continue to the research tools or explore the catalogue yourself.';
+  } else catalogue.body = 'The tour’s Finite-field Diffie–Hellman example is temporarily unavailable. You can continue to the research tools or explore the catalogue yourself.';
   return {total:13+gettingStartedResearchSteps().length,sections:gettingStartedSections,jump:gettingStartedJump,progress:gettingStartedProgress,steps:[
     ...orientationPageSteps('#home'), catalogue,
     ...(scheme ? gettingStartedSchemeSteps(overviewRoute(scheme)) : gettingStartedResearchSteps())
@@ -3255,6 +3267,7 @@ function applyRoute(focus = false) {
   if (authenticationRoute() && state.sessionResolved) { void handleAuthenticationRoute().catch(error => globalError(error.message)); return; }
   captureInvitation();
   clearAcceptedInvitation();
+  resolveOwnProfileRoute();
   if (state.sessionResolved && (!hasAccess() || window.location.hash.split('?')[0] === '#join')) {
     renderAccessGate();
     if (focus) $('#access-workspace').focus({preventScroll:true});
@@ -3642,6 +3655,7 @@ function setSession(data) {
   const previousCsrf = state.csrf;
   const previousReview = state.canReviewProposals;
   const previousSelfReview = state.canSelfReviewProposals;
+  const followOwnProfile = state.user?.id !== data.user?.id && profileRouteBelongsTo(state.user);
   state.user = data.user || null;
   state.auth = data.auth || {};
   state.csrf = data.csrf_token || '';
@@ -3654,6 +3668,11 @@ function setSession(data) {
   state.access = data.access || (state.access?.mode === 'beta' ?
     {mode: 'beta', allowed: false, status: state.user ? 'pending' : 'anonymous'} :
     {mode: 'open', allowed: true, status: state.user ? 'active' : 'anonymous'});
+  if (followOwnProfile) {
+    // Preserve the self-profile intent through logout's document reload without
+    // retaining the old handle. Explicit links to other researchers stay put.
+    window.history.replaceState(null, '', '#person'); state.returnRoute = '#person';
+  }
   newcomerOrientation?.checkContext();
   // Presentation only: the next reload can keep the gate or route frame in
   // place, but every reload still waits for its fresh session before any data.
@@ -3749,6 +3768,7 @@ function setSession(data) {
   $('#account-menu').hidden = !state.user || !hasAccess();
   if (previousId !== state.user?.id || previousCsrf !== state.csrf || !hasAccess()) closeAccountMenu();
   clearAcceptedInvitation();
+  const ownProfileResolved = resolveOwnProfileRoute();
   renderAuthMethods();
   renderHomeAccount();
   if (!hasAccess()) {
@@ -3761,6 +3781,7 @@ function setSession(data) {
   renderReviewAccountLink();
   if (state.screen === 'reviews' && state.ready && (previousId !== state.user?.id || previousCsrf !== state.csrf || previousReview !== state.canReviewProposals || previousSelfReview !== state.canSelfReviewProposals)) renderReviewPage(window.location.hash.split('?')[1] || '');
   if (previousId !== state.user?.id && state.ready) {
+    if (followOwnProfile || ownProfileResolved) applyRoute();
     if (state.screen === 'connect') loadConnection();
     if (state.screen === 'person') renderAgentSettings();
     if (state.screen === 'notebook') showNotebook();

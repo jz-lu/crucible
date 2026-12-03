@@ -71,6 +71,7 @@
       const view = params.get('view');
       return {page: ['bounties', 'guide'].includes(view) ? 'notebook-bounties' : view === 'timeline' ? 'notebook-timeline' : view === 'map' ? 'notebook-map' : 'notebook-notes', title: view === 'map' ? 'Scheme map' : view === 'timeline' ? 'Timeline' : 'Notes'};
     }
+    if (path === '#person') return {page: 'profile', title: 'Your profile'};
     if (path.startsWith('#person/')) {
       let title = 'Profile';
       try {

@@ -907,7 +907,7 @@
     "docs/agent-workflow.txt": "54d22e2f7c1dc7ea18dba3ab99a00dcb49a3123caf89e57d39b099a90bd6abb4",
     "docs/beta-release-policy.txt": "69a527c5c3befa0ca377968ce4a4534c633ee5872592bcdfb75ce82059310e58",
     "docs/beta-workflow-audit-20261202.txt": "4aaca0b7b4e0a11a08fc8051ce27facac37e375a02390fe633f66cac04d4a8ba",
-    "docs/current-work-queue.txt": "3ea4f6c57d8f89f388fd1ee4dea8b6669fa8c443e8d5a4ca668a1ce8c1c4360e",
+    "docs/current-work-queue.txt": "2cdda041c5499858ab2e6d985bbab5222afc6303e2c2ffa09dcf1fd7745d0de7",
     "docs/note-requests.txt": "7d236eaa64391a3ba93e628e0cd223b3b40c8ff46b850628373247c287363183",
     "docs/proposal-guide-sections.json": "18ebe85962f7493c4572fdb9f3ef661ca79fe72fbe606f0d0e617e5941e497fa",
     "docs/proposal-guide.txt": "241ea495699d2bed595ff07de3b9e36d814f536c6741322655ad2f6c5f31fb4f",
@@ -998,7 +998,7 @@
     "scripts/solve_rsa_frontier.py": "9b1869b795c955cfd4ebd9239cd87dffc8442efc178320c02dfc2a358fddf8ed",
     "scripts/verify_tii254_key.py": "09d2230fd5c44a33935ef4d4d2e6698df35f53074b84f7e3817d76346baaa98f",
     "web/agent/pipeline.json": "8860c90c1556f28f74ff22ecbff284b09554c16f5cce6d377ee0335d0b228fe3",
-    "web/app.js": "be21dfbe263e8818bcb919c0e90fa37f59b730a3133ee74a39eb0d48c6850fe6",
+    "web/app.js": "af41e02de7d4fa9787dd875bd40d7d1ae75b7629080b6a6d7ad07196b47d1e2c",
     "web/index.html": "81f1cc508cc70cce653da725e5ca63e998d771d5817dc88139ea44cc6b974de1",
     "web/map/app.js": "103964481ab148181cf9f3c9d652280e6870e0241912883b2aae2867d0201f80",
     "web/map/catalogue.js": "3daa44ea19df7f9a42401c32a9aa35c106a6a752046f43347969aa1eb5b5f780",
@@ -1018,6 +1018,7 @@
     "docs/smoothness-checklist.txt": "a8f06677d655628a768be9f292b334f4f49b7c79ffb253fd48a42c5864f3247b",
     "web/notebook/bounties-api.js": "56572eae8a21135cf09aeac0bd6c534476e50afc215d872a0c9c9e31f868050c",
     "web/notebook/bounties.css": "fa52b6f743792d82acaa6cfdef0ef0517ab8b2b67a022b20b9359609dc31b479",
-    "web/notebook/notebook.css": "89c58d9e419d1607f425e9c2beed7479a4f5229d13aba6ebf9f7bab2cdc26c1f"
+    "web/notebook/notebook.css": "89c58d9e419d1607f425e9c2beed7479a4f5229d13aba6ebf9f7bab2cdc26c1f",
+    "web/bootstrap.js": "e5e79cc573c33bc453fe6a61caee33b8c900a1658deddb4c6f3e27a16b8b2669"
   }
 }

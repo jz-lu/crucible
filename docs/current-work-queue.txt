@@ -31,6 +31,13 @@ Review comments have no revision labels or version-explanation lines.
 The 8038 preview's 52 seeded review-queue notes are ordinary synthetic manual
 requests for pagination tests, not proposals or actual security flags. Automatic
 screening is disabled in this disposable fixture; it is enabled on the live site.
+The account-switch regression was reproduced: the new session was correct, but
+logout retained the old account's concrete profile URL. A self-profile destination
+now survives the signed-out reload and resolves to the newly authenticated user.
+Explicit visits to another researcher remain unchanged. Six focused regressions
+cover reload, provider return, another-tab changes and delayed old responses;
+the surrounding profile, session and navigation suites also pass. Desktop/phone
+browser coverage is queued for remote CI; local browser interaction remains paused.
 
 Current handoff — 2 December
 The user authorized an ongoing beta deployment cycle: deploy each coherent,
