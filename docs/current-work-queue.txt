@@ -27,6 +27,8 @@ amber review states and red changes-requested labels, in the list and reader.
 Returned bounties flag the Reviews tab with a small warning icon. Feedback lives
 there, newest first, alongside the revision context and Revise proposal action;
 the task brief no longer repeats it in a large feedback box.
+Current feedback has no revision label. Older feedback says plainly that it is
+about an earlier version of the bounty, without exposing internal revision numbers.
 The 8038 preview's 52 seeded review-queue notes are ordinary synthetic manual
 requests for pagination tests, not proposals or actual security flags. Automatic
 screening is disabled in this disposable fixture; it is enabled on the live site.

@@ -777,7 +777,7 @@
         const history = el('section','bty-review-history'); history.append(el('h3','','Review history'));
         for (const decision of [...(task.decisions || [])].reverse()) {
           const entry=section((({admission:'Admission review',poster:'Historical proposer assessment',pipeline:'Completion review'})[decision.kind] || 'Review') + ' · ' + (statuses[decision.decision] || decision.decision.replaceAll('_',' ')), decision.reason);
-          if(Number.isSafeInteger(decision.terms_revision))entry.append(el('p','bty-form-hint','Brief revision '+decision.terms_revision+(needsReviewAttention && decision === latestAdmission && decision.terms_revision !== task.revision ? '. Your saved edits have not been resubmitted yet.' : '')));
+          if(Number.isSafeInteger(decision.terms_revision) && Number.isSafeInteger(task.revision) && decision.terms_revision < task.revision) entry.append(el('p','bty-form-hint','This feedback is about an earlier version of this bounty.'+(needsReviewAttention && decision === latestAdmission ? ' Your saved edits have not been resubmitted yet.' : '')));
           history.append(entry);
         }
         if (!task.decisions?.length) history.append(el('p','bty-form-hint',task.status === 'pending' ? 'Your proposal is awaiting a reviewer. Their decision and feedback will appear here.' : 'No review decisions have been recorded.'));
