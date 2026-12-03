@@ -37,6 +37,25 @@
         "revision": 1,
         "content_sha256": "f8d96472f5fc9b247f4a2b1cbf180901b99aa0bd5f8e7c56ceea17f64c233df0"
       }
+    },
+    {
+      "id": "research-ml-kem",
+      "path": "docs/examples/mlkem-note.json",
+      "scheme_id": "ml-kem",
+      "version": "compressed-research-v4",
+      "replaces": {
+        "id": "curated:display-evidence-ml-kem-compressed-research-v4",
+        "revision": 4,
+        "content_sha256": "8ba015a92536fa33f8716abe044c4340f59ff6c8ba5b66d7c31fe914eb5c779a"
+      },
+      "map_replaces": {
+        "note_id": "landscape-ml-kem",
+        "revision": 1,
+        "content_sha256": "a4d541a2a03f92032fa3b662a443c9a720a2551218d4a8a2e0a337044337bbdd"
+      },
+      "retired_graph_models": [
+        "kyber2021-primal-core-svp-quantum"
+      ]
     }
   ],
   "existing_foundations": [

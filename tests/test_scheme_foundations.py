@@ -5,10 +5,11 @@ from pathlib import Path
 
 import pytest
 
-from crucible import ec_compressed as ec, lattice_frodo_v3 as frodo, notebook, registry
+from crucible import ec_compressed as ec, lattice_frodo_v3 as frodo, lattice_module_v4 as mlkem, notebook, registry
 from scripts import package_scheme_foundations as builder
 from scripts.check_frodo_note import build as check_frodo, domains, require_disjoint_domains
 from scripts.check_ec_note import build as check_ec
+from scripts.check_mlkem_note import build as check_mlkem, require_separate_g_inputs
 from test_note_sections import local_system, publish, binding_url
 from test_notebook import create
 
@@ -32,6 +33,13 @@ def frodo_system(tmp_path, monkeypatch):
 def ec_system(tmp_path, monkeypatch):
     monkeypatch.setattr(registry, 'ADAPTERS', {(ec.SCHEME_ID, ec.SCHEME_VERSION): ec})
     monkeypatch.setattr(registry, 'CURRENT', {ec.SCHEME_ID: ec.SCHEME_VERSION})
+    yield from local_system.__wrapped__(tmp_path)
+
+
+@pytest.fixture
+def mlkem_system(tmp_path, monkeypatch):
+    monkeypatch.setattr(registry, 'ADAPTERS', {(mlkem.SCHEME_ID, mlkem.SCHEME_VERSION): mlkem})
+    monkeypatch.setattr(registry, 'CURRENT', {mlkem.SCHEME_ID: mlkem.SCHEME_VERSION})
     yield from local_system.__wrapped__(tmp_path)
 
 
@@ -127,6 +135,15 @@ def test_ec_note_evidence_reproduces_exactly():
     assert check_ec() == read('docs/evidence/ec-note-20261203.json')
 
 
+def test_mlkem_note_evidence_reproduces_and_detects_overlapping_hash_inputs(monkeypatch):
+    assert check_mlkem() == read('docs/evidence/mlkem-note-20261203.json')
+    from crucible import module_compressed_v4_core as core
+    # At n=8 both messages would have 33 bytes without their role prefixes.
+    monkeypatch.setattr(core, 'domain', lambda *_: b'')
+    with pytest.raises(ValueError, match='reuse a G input'):
+        require_separate_g_inputs(core.Parameters(8, 2, 3))
+
+
 def test_frodo_foundation_publishes_and_resolves_through_normal_note_api(frodo_system):
     _, owner, reviewer, reader, path = frodo_system
     content = read('docs/examples/frodokem-note.json')
@@ -172,6 +189,34 @@ def test_ec_foundation_resolves_readable_premises_and_retained_attack_accounts(e
     assert {use['statement']['id'] for use in dependencies} == {'ec-registered-cdh-budget', 'ec-sha256-passive-transfer'}
     assert all(use['configuration_ids'] == [f'ec-compressed-v2-tier-{i}' for i in range(1, 51)] for use in dependencies)
     assert set(packet['graph_models']) == {'ec-generic-rho-v1', 'shor-polynomial-quantum-v1', 'ram-curve-bsgs-v1'}
+    for role in ('security', 'correctness'):
+        link = packet['scheme_arguments'][role]['reasoning_source']
+        assert link['id'] == note['id'] and link['content_sha256'] == note['content_sha256']
+        assert link['note_section'] == role
+    read_back = reader.client.get(f"/api/notebook/notes/{note['id']}?revision={note['revision']}&sha256={note['content_sha256']}")
+    assert read_back.status_code == 200
+    assert read_back.json()['note']['revisions'][0]['content'] == content
+
+
+def test_mlkem_foundation_publishes_with_exact_model_coverage_and_readable_arguments(mlkem_system):
+    _, owner, reviewer, reader, path = mlkem_system
+    content = read('docs/examples/mlkem-note.json')
+    note = create(owner, content)
+    publish(owner, reviewer, note)
+    row = deepcopy(next(r for r in read('crucible/data/scheme_note_bindings.json')['releases']
+                        if r['scheme_id'] == mlkem.SCHEME_ID and r['version'] == mlkem.SCHEME_VERSION))
+    row['note'] = {key: note[key] for key in ('id', 'revision', 'content_sha256')}
+    path.write_text(json.dumps({'format': 'crucible-local-note-bindings-v1', 'releases': [row]}))
+    response = reader.client.get(binding_url(mlkem.SCHEME_ID))
+    assert response.status_code == 200, response.text
+    packet = response.json()
+    correctness = packet['scheme_arguments']['correctness']
+    uses = {use['statement']['id']: use for use in correctness['dependencies']}
+    assert uses['module-independent-expansion']['configuration_ids'] == [f'module-lwe-v4-tier-{i}' for i in range(3, 7)]
+    assert uses['module-independent-compression']['configuration_ids'] == [f'module-lwe-v4-tier-{i}' for i in range(5, 7)]
+    assert 'Hash expansion' == uses['module-independent-expansion']['statement']['title']
+    assert '2^{-256}' in uses['module-independent-expansion']['statement']['definition']
+    assert 'kyber2021-primal-core-svp-quantum' not in packet['graph_models']
     for role in ('security', 'correctness'):
         link = packet['scheme_arguments'][role]['reasoning_source']
         assert link['id'] == note['id'] and link['content_sha256'] == note['content_sha256']

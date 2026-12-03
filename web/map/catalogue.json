@@ -223,9 +223,9 @@
       "scoring_admission": null,
       "form": "specified-kem",
       "note_ref": {
-        "note_id": "landscape-ml-kem",
-        "revision": 1,
-        "content_sha256": "a4d541a2a03f92032fa3b662a443c9a720a2551218d4a8a2e0a337044337bbdd"
+        "note_id": "research-ml-kem",
+        "revision": 2,
+        "content_sha256": "36f4fb83226f0e770f4219014f8f7f1aa1141da6c4e3f1d145b6edc84d9eb18d"
       }
     },
     {

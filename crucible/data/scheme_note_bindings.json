@@ -125,9 +125,9 @@
       "scheme_id": "ml-kem",
       "version": "compressed-research-v4",
       "note": {
-        "id": "curated:display-evidence-ml-kem-compressed-research-v4",
-        "revision": 4,
-        "content_sha256": "8ba015a92536fa33f8716abe044c4340f59ff6c8ba5b66d7c31fe914eb5c779a"
+        "id": "curated:research-ml-kem",
+        "revision": 2,
+        "content_sha256": "36f4fb83226f0e770f4219014f8f7f1aa1141da6c4e3f1d145b6edc84d9eb18d"
       },
       "sections": {
         "security": "security",
@@ -146,15 +146,6 @@
             "module-endpoint-attack-model"
           ],
           "argument_id": "kyber2021-primal-core-svp-classical"
-        },
-        "kyber2021-primal-core-svp-quantum": {
-          "section_id": "attack",
-          "metric": "quantum",
-          "kind": "historical-reference",
-          "assumption_ids": [
-            "module-endpoint-attack-model"
-          ],
-          "argument_id": "kyber2021-primal-core-svp-quantum"
         }
       }
     },

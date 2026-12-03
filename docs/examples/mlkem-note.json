@@ -1,0 +1,623 @@
+{
+  "title": "ML-KEM",
+  "claim": "A shared key from noisy polynomial equations: the construction, its smaller-ring progression, and the arguments for agreement and secrecy.",
+  "conditions": "",
+  "body": "## Construction and parameter progression\n\nThis note describes the exact research release `ml-kem@compressed-research-v4`. Its six degrees are \\(n=8,16,32,64,128,256\\), with \\(q=3329\\), module rank \\(k=2\\), noise parameters \\(\\eta_1=3,\\eta_2=2\\), and ciphertext widths \\(d_u=10,d_v=4\\). Only degree 256 is the ML-KEM-512 endpoint. The reduced degrees are separate research constructions, not approved ML-KEM parameter sets. The implementation remains available for study; Crucible's participation policy does not host recovery challenges for this family.\n\n### Noisy polynomial equations\n\nWork in \\(R_n=\\mathbb Z_{3329}[X]/(X^n+1)\\). A polynomial has \\(n\\) coefficients; products are negacyclic, so \\(X^n=-1\\). A public 32-byte seed \\(\\rho\\) expands into a \\(2\\times2\\) matrix \\(A\\). Key generation samples small secret and error vectors \\(s,e\\in R_n^2\\) with coefficient law \\(\\beta_3\\), and publishes \\(t=As+e\\) together with \\(\\rho\\). Here \\(\\beta_\\eta(j)=\\binom{2\\eta}{\\eta+j}/2^{2\\eta}\\) for \\(-\\eta\\le j\\le\\eta\\); the implemented bit sampler produces exactly this law on independent unbiased bits.\n\nFor a fresh uniform native message \\(m\\in\\{0,1\\}^n\\), compute \\(K\\Vert r=G(m,H(pk))\\), two 32-byte halves. The noise expander at seed \\(r\\) supplies \\(y\\sim\\beta_3^2\\), \\(e_1\\sim\\beta_2^2\\), \\(e_2\\sim\\beta_2\\), with the actual finite-seed correlations retained unless a model explicitly changes them. The uncompressed ciphertext is\n\\[\nu=A^Ty+e_1,\\qquad v=t^Ty+e_2+\\operatorname{Encode}(m).\n\\]\nOne bit is encoded per coefficient, at 0 or 1665. The ciphertext packs each coefficient of \\(u\\) into 10 bits and each coefficient of \\(v\\) into 4 bits. The recipient decompresses, subtracts \\(s^Tu\\), and decodes the bits. It recomputes \\(G\\) and the full ciphertext before returning the candidate key; a mismatch returns the specified rejection value. All hash purposes and parameter prefixes are exactly those in `module_compressed_v4_core.domain`.\n\nThe key is always **32 bytes**. The internal message has **n bits** and is fresh encapsulation randomness, not an application payload. A 32-byte output does not promise 256 bits of security: enumerating the \\(2^n\\) possible messages is a legitimate small-instance attack. Packing extra bits per coefficient or concatenating several ciphertexts merely to keep 256 message bits would change the noise/encoding construction. This progression deliberately keeps one bit per coefficient.\n\n### Why this progression\n\nDoubling \\(n\\) preserves the power-of-two cyclotomic family, the number of polynomial components, noise laws, modulus and compression rules. It grows the actual lattice dimension rather than restricting a secret inside a fixed deployment instance. No attack estimator selects its points. The price is coarse spacing: there are six algebraically natural sizes, not fifty interpolated ones. The published ML-KEM family varies module rank at fixed degree 256; this research path approaches its smallest standard endpoint by changing degree. These are different design choices.\n\nFor \\(n\\le128\\), \\(X^n+1\\) splits into linear factors over \\(\\mathbb F_{3329}\\); at \\(n=256\\) it splits into irreducible quadratics. This follows from \\(3328=13\\cdot256\\): primitive \\(2n\\)-th roots exist in the base field precisely for the smaller admitted degrees. The incomplete NTT still gives an exact product of quadratic quotient rings for every degree; the smaller quadratic factors can split further. Invertibility of the transform does not require irreducibility of those quadratics. It is not a claim that hardness stays unchanged: coefficient-small errors become correlated under a CRT change of basis, and reduced-ring structural attacks require their own analysis.\n\nWith \\(k=2\\), public keys use \\(3n+32\\) bytes, ciphertexts \\(3n\\), private keys \\(6n+96\\), and shared keys 32. At the endpoint these are 800, 768, 1632 and 32 bytes. The finite checker compares the NTT product against independent schoolbook negacyclic multiplication, checks the roots/factor types, and exercises the actual encoded exchange. Existing pinned ACVP fixtures check the endpoint. This variable-time research implementation is not a certified or side-channel-hardened cryptographic module.\n\n### Exact source and completion scope\n\nThe note's source hashes bind the adapter, arithmetic core and exact-rational checker. The core caps matrix rejection sampling; a cap or worker deadline abort is an availability outcome. Mathematical agreement below concerns completed valid operations, and never licenses retrying until an honest mismatch disappears. The correctness model can condition on matrix sampling completion because its conservative bound holds for any matrix and its independent noise remains independent of that matrix event. No corresponding conditioning shortcut is asserted for the security argument; its distributions must share the same experiment or account for issue probability.\n\n## Security argument\n\n### Experiment, finite seeds and advantage convention\n\nThis original argument covers one fresh public key and honest encapsulation. A classical adversary sees pk,c and outputs one **complete encapsulator key**, with all preprocessing/hash work charged. There is no decapsulation, plaintext-checking, correctness-bit, timing or private-key oracle. It is not a CCA, quantum-query, multi-target or side-channel theorem.\n\nEpsilon_key and epsilon_ephemeral bound absolute differences of event probabilities for the exact distributions below, at the adversary's work plus ciphertext formation and lazy-oracle bookkeeping. No numerical bounds are established. The public seed and every correlation from shared finite-seed noise expansion remain in these distributions. They are seeded noisy-equation premises, not independent-sample LWE. Keeping a public seed while replacing its matrix by unrelated uniform data is invalid if its fixed expander remains available.\n\n### Hybrid proof of the target-message query bound\n\nIdealize the stated transform-hash roles only. Permit preprocessing after pk is shown but before c is released; presample hidden uniform M at the outset. In a companion experiment draw independent encryption seed/key material, form c when requested, and answer transform queries with an unprogrammed lazy table. Couple to honest ideal-hash encapsulation only until the first target message/context query: before it, both transcripts match because the target value is fresh independent key material and seed. A pre-challenge target query is already a hit.\n\nIn the companion experiment, replace the public noisy vector t by uniform, keeping the public seed and its matrix map. This changes hit probability by at most epsilon_key: the distinguisher samples M, simulates encryption and the oracle tables, and tests whether M's context is queried. Then replace the pre-message ephemeral equations by uniform outputs, at cost epsilon_ephemeral. The second distinguisher adds Encode(M) and performs exact compression/packing. Uniform values plus a message remain uniform; later deterministic compression need not have uniform output. The ciphertext and oracle tables are now independent of M, so at most Q_G candidate queries hit with probability at most min(1,Q_G/|M|). This direct event comparison incurs no multiplicative query loss. The key-guess terms are derived below.\n\n### Concrete scope and operational limits\n\nCorrectness is not needed for this passive encapsulator-key argument; it is proved separately. This cannot justify dropping failure terms from CCA proofs. The specified transform random functions are consistent (including XOF prefixes), but fixed SHA3/SHAKE are not literally random oracles. A concrete inference adds epsilon_hash: an unproved, application-specific bound on excess recovery when those roles use their concrete functions. No universal fixed-hash/oracle indistinguishability claim is made.\n\nThe algebra assumes specified exact arithmetic, successful randomness and no faults/leakage. Tests support code correspondence without proving it. Resource aborts are availability events, separate from disagreement. Count them as non-winning attempts; conditional-on-issue success requires dividing a per-attempt bound by the issue probability, or defining both premise distributions in that same conditioned experiment. No negligible abort probability or correctness-conditioned retry is assumed.\n\n### Exact seeded problems and recovery bound\n\nFor epsilon_key, D0 is the actual (rho,t) marginal from keygen_internal with uniform d,z. In coefficient notation t=A(rho)s+e. D1 keeps that rho marginal and replaces t by independent uniform R^2. Encode both canonically in the same public-key format. For epsilon_ephemeral sample rho with that marginal, t uniform R^2, and uniform 32-byte r; apply _noise(r,nonce,eta,p) exactly. Compare (rho,t,A^T y+e1,t^T y+e2) with (rho,t,U,V), U uniform R^2 and V uniform R. These are joint distributions, so the correlation between each output, secret and error is not discarded. Secret/error independence is not assumed here.\n\nIn the ideal transform, G returns K||r with both halves uniform256 bits. Keygen uses a different role: endpoint input lengths are33 versus64; reduced profiles use distinct role prefixes. The public-key hash is only fixed context for this single target. The companion game and the two hybrids above give\n\\[\nP_{\\rm rec}^{\\rm ROM}\\le\\min(1,\\epsilon_{\\rm key}+\\epsilon_{\\rm ephemeral}+Q_G/2^n+2^{-256}).\n\\]\nWithout the target G query, K is independent of the adversary's complete view; one final guess succeeds with probability2^-256. Adding epsilon_hash gives the conditional concrete-hash statement. Repeated key-submission guesses would need their own output-count factor; this equation is for one output. Tiny n makes the message-guess term large quickly. No parameter-specific epsilon bound is established, so this theorem alone supplies no bit-security number.\n\nThe proof is inspired by the public-key/ciphertext pseudorandomness reasoning in Kyber v3.02 Section4.3.1, Theorem1, but is independently scoped to these seeded distributions and passive recovery. It is not an application of Kyber's full-KEM Theorem2 to FIPS203 or to changed rings. The mixed CBD3/CBD2 laws and compression in the local code are retained explicitly.\n\n\n## Correctness argument\n\n### Cancellation and decoding margin\n\nUsing integer lifts of the negacyclic products, let reconstructed ciphertext components be \\(u+\\Delta_u,v+\\Delta_v\\). Decryption leaves \\(\\operatorname{Encode}(m)+E\\) modulo 3329, where\n\\[\nE=e^Ty-s^T(e_1+\\Delta_u)+e_2+\\Delta_v.\n\\]\nThe \\(A\\) terms cancel identically. Exhaustive integer quantization checks give \\(|\\Delta_u|\\le2\\), \\(|\\Delta_v|\\le104\\). Enumerating both encoded bits gives a conservative failure threshold 832. Thus a message-bit error requires \\(|W|\\ge728\\), for the integer lift \\(W=e^Ty-s^T(e_1+\\Delta_u)+e_2\\). This remains a valid sufficient tail event if the lift wraps modulo \\(q\\).\n\nFor every possible in-support sample, \\(|E_i|\\le2n(3\\cdot3+3(2+2))+2+104=42n+106\\). At \\(n=8,16\\) this is 442 or 778, strictly below 832. These two settings therefore have **perfect honest agreement** in the specified exact arithmetic, with no random-oracle or noise-independence premise. Consistent hashes suffice.\n\n### What ideal expansion actually supplies\n\nFor the remaining degrees, first analyze an explicit ideal experiment. Replace SHA3-512 at the key-generation and encapsulation purposes by one consistent random function on their exact inputs, and SHAKE256 at noise inputs by a consistent random XOF. Other primitives may also be idealized but are not needed for the argument about independence below. Endpoint G inputs have lengths 33 and 64 bytes; reduced degrees use different purpose prefixes. They cannot coincide. The second G output is fresh even though its input includes a public-key hash computed from the first exchange. Consequently the key-generation noise seed \\(\\sigma\\) and the encryption seed \\(r\\) are independent uniform 256-bit strings.\n\nWithin each phase, the one-byte nonces are distinct. Between phases their XOF inputs can collide only if \\(r=\\sigma\\), with probability \\(2^{-256}\\). Otherwise the required bit strings are fresh independent outputs, and disjoint chunks within an output give independent CBD samples. Repeated calls and shorter output requests use the same XOF prefix; they are not resampled. Couple this experiment to one with all noise coefficients drawn independently, changing encryption outputs only on the seed-collision event. The difference in any failure probability is at most \\(2^{-256}\\). No such allowance is needed for the support proofs at degrees 8 and 16.\n\nThis is a derivation **inside the ideal experiment**. Applying it to fixed SHA3/SHAKE needs the stated hash-expansion assumption, with additive excess \\(\\eta_{\\rm exp}\\). Setting that excess to zero is a modeling choice, not a consequence of the finite calculation or the size of a seed. In particular, the note does not assert statistical independence of a fixed 256-bit expander's arbitrarily long output.\n\n### Conservative compression at degrees 32 and 64\n\nIn the independent-noise experiment, condition on \\(A,y,e_1\\), which fixes the actual \\(\\Delta_u\\). The remaining \\(s,e,e_2\\) are independent. For a symmetric CBD variable \\(S\\) and rational \\(x>1\\), \\(\\mathbb E[x^{aS}]\\) increases with \\(|a|\\); hence the multiplier \\(e_{1,j}+\\Delta_{u,j}\\) is bounded by replacing its magnitude with \\(|e_{1,j}|+2\\). Each single output coefficient of a negacyclic product pairs each source coefficient exactly once; signs preserve symmetry. Averaging over independent \\(y,e_1\\) yields\n\\[\n\\Pr[\\exists i:\\ |W_i|\\ge728]\\le\nC_{\\rm cons}(n,x)=2n x^{-728}\\bigl(M_{EY}(x)M_{S(|E_1|+2)}(x)\\bigr)^{2n}M_{E_2}(x).\n\\]\nHere \\(M_Z(x)=\\mathbb E[x^Z]\\), \\(E,Y,S\\) are independent \\(\\beta_3\\), and \\(E_1,E_2\\) independent \\(\\beta_2\\). The union bound does not assume independent failure events across message coefficients. The actual rounding error stays dependent throughout this argument.\n\n### Rounding model at degrees 128 and 256\n\nThe conservative calculation is too weak to certify the platform's \\(2^{-128}\\) target at these degrees. A tighter **heuristic** replaces the \\(u\\)-rounding residual with independent samples \\(D\\) having the exact residual distribution of a uniform coefficient: counts 128, 1024, 1024, 1024, 129 out of 3329 at values \\(-2,-1,0,1,2\\). Its Chernoff expression \\(C_{\\rm round}(n,x)\\) replaces \\(M_{S(|E_1|+2)}\\) above with \\(M_{S(E_1+D)}\\). The product law is symmetric because \\(S\\) is symmetric, despite the one-count asymmetry in \\(D\\). The \\(v\\)-rounding error remains bounded by 104 and is never independently modeled.\n\nThis independence model has a recognizable precedent in Kyber's published analysis and its distribution-convolution code, but that precedent does not prove its accuracy at reduced degrees. A-22 states the exact extra use here: the independent-noise experiment's actual tail probability is at most this modeled upper bound plus \\(\\eta_{\\rm round}\\). The zero-slack case is an unproved modeling assumption. We do not turn the calculation into a proof that actual residuals are independent. The smaller-ring extrapolation at degree 128 remains a specific review point.\n\n### Exact conditional bounds\n\nAll CBD and rounding masses are rational. Floating point proposes the Chernoff witness; exact integer comparisons verify the expression and its dyadic upper bound. The new checker adds the seed-collision allowance to the **unrounded rational** before rounding upward. This avoids incorrectly using all the endpoint margin and then adding a term beyond the target.\n\n| Degree | Noise/rounding model | Certified ideal-experiment upper bound |\n| --- | --- | --- |\n| 8 | Deterministic support | 0 |\n| 16 | Deterministic support | 0 |\n| 32 | Ideal expansion; actual bounded rounding | \\(2^{-255}\\) |\n| 64 | Ideal expansion; actual bounded rounding | \\(2^{-192}\\) |\n| 128 | Ideal expansion and A-22, zero rounding slack | \\(2^{-235}\\) |\n| 256 | Ideal expansion and A-22, zero rounding slack | \\(2^{-128}\\) |\n\nFor fixed hashes add \\(\\eta_{\\rm exp}\\); for the last two rows also add \\(\\eta_{\\rm round}\\). A positive slack must be charged against the exact target margin, not silently ignored. The old independent-noise rational certificates remain unchanged; these new dyadic figures include the collision coupling and are intentionally weaker. The endpoint figure is a conservative local certificate, not NIST's separate reported failure estimate. The conservative-only bounds at 128 and 256 are approximately \\(2^{-95}\\) and \\(2^{-43}\\); their weakness is not evidence that actual failures are that likely.\n\nIf message decoding returns the original \\(m\\), deterministic G and full re-encryption reproduce the original ciphertext and K, so KEM disagreement is a subset of message-decoding failure. Implicit rejection introduces no additional error on a correctly recovered message. This implication needs consistent computation, not collision resistance. Bounds average over fresh honest keys and encapsulations; no every-key, adversarial-ciphertext, side-channel or fault guarantee follows.\n\n## Reproduction and evidence limits\n\nRun `python scripts/check_mlkem_note.py --check` for all six parameter/encoding/root checks, independent schoolbook products, 72 synthetic exchanges, all 256 native messages for one first-setting key, and the exact conditional bounds including the seed collision. The pinned ACVP test fixture separately checks endpoint bytes; run `python -m pytest -q tests/test_module_compressed_v4_core.py tests/test_lattice_module_v4.py tests/test_mlkem_correctness_certificate.py tests/test_scheme_foundations.py`.\n\nRun `python scripts/mlkem_correctness_certificate.py --verify docs/mlkem-correctness-candidates.json` for the 60 unchanged candidate certificates. No test establishes lattice hardness, the rounding model's applicability, concrete-hash transfer or independent scientific acceptance. Historical notes and graph sources retain their exact revisions; this foundation selects a new ordinary-reader revision without rewriting them.\n\n## Explicit statements\n\n### Hash expansion\n\nConsider one fresh honest exchange of this exact release, under the completed matrix-sampling convention in the correctness argument. The ideal experiment uses a consistent random SHA3-512 function for key-generation/encapsulation G inputs and a consistent random SHAKE256 XOF for the noise inputs, preserving exact purpose framing, input sharing and output prefixes. Let \\(\\delta_{\\rm ideal}\\) be its message-decoding failure probability and \\(\\delta_{\\rm fixed}\\) that of the specified fixed SHA3/SHAKE functions. The \\(\\eta_{\\rm exp}\\) assumption is \\(\\delta_{\\rm fixed}\\le\\delta_{\\rm ideal}+\\eta_{\\rm exp}\\). Using the ideal calculation directly means the zero-slack modeling case. No value of this slack is proved. Inside the ideal experiment, distinct G inputs and nonces imply a coupling to independent CBD coefficients with loss at most \\(2^{-256}\\), as derived in the body. This premise is needed only at degrees 32, 64, 128 and 256; degrees 8 and 16 have a deterministic support proof.\n\n### Rounding errors\n\nFor \\(n=128,256\\), retain the matrix marginal and draw \\(s,e,y\\) independently coefficientwise from \\(\\beta_3\\), and \\(e_1,e_2\\) from \\(\\beta_2\\). Compute the actual \\(\\Delta_u=\\operatorname{Decompress}_{10}(\\operatorname{Compress}_{10}(A^Ty+e_1))-(A^Ty+e_1)\\) in centered representatives. Set \\(B=\\{\\exists i: |(e^Ty-s^T(e_1+\\Delta_u)+e_2)_i|\\ge728\\}\\) for the integer negacyclic lift. The assumption is \\(\\Pr[B]\\le C_{\\rm round}(n,x_n)+\\eta_{\\rm round}\\), where the body defines the exact rational Chernoff bound with independent rounding residual counts \\((128,1024,1024,1024,129)/3329\\), and the saved certificate fixes \\(x_n\\). Zero slack is the stated heuristic. Actual deterministic rounding residuals are not asserted to be literally independent. The model is unnecessary at degrees 8 through 64. No bound on positive model error is established.\n\n### Historical endpoint lattice references\n\nThe historical primal Core-SVP success and cost model applies to the exact degree-256 endpoint under its declared free-memory convention.\n\n### Noisy public equations\n\nFix a ring \\(R=\\mathbb Z_q[X]/(X^n+1)\\), rank \\(k\\), and public deterministic maps \\(A:\\{0,1\\}^a\\to R^{k\\times k}\\) and \\(J:\\{0,1\\}^b\\to\\{0,1\\}^a\\times R^k\\times R^k\\). Draw \\((\\rho,s,e)=J(D)\\) for uniform \\(D\\), and independent uniform \\(U\\in R^k\\). Compare\n\n\\[\n D_0=(\\rho,A(\\rho)s+e),\\qquad D_1=(\\rho,U).\n\\]\n\nThe \\((T,\\varepsilon_{\\rm key})\\) premise is that every classical distinguisher of total work at most \\(T\\) satisfies \\(|\\Pr[B(D_0)=1]-\\Pr[B(D_1)=1]|\\le\\varepsilon_{\\rm key}\\). Both experiments keep the same public-seed marginal and every correlation inside \\(J\\).\n\n### Noisy encapsulation equations\n\nFix \\(R=\\mathbb Z_q[X]/(X^n+1)\\), rank \\(k\\), a public seed distribution \\(P\\), matrix map \\(A\\), and joint sampler \\(N:\\{0,1\\}^b\\to R^k\\times R^k\\times R\\). Draw \\(\\rho\\sim P\\), uniform \\(t,U\\in R^k\\), uniform \\(V\\in R\\), and \\((y,e_1,e_2)=N(D)\\) from an independent uniform seed \\(D\\). Compare\n\n\\[\n D_0=(\\rho,t,A(\\rho)^Ty+e_1,t^Ty+e_2),\\quad D_1=(\\rho,t,U,V).\n\\]\n\nThe \\((T,\\varepsilon_{\\rm eph})\\) premise bounds every classical \\(T\\)-work distinguisher's absolute output-probability difference by \\(\\varepsilon_{\\rm eph}\\). The two noisy outputs are tested jointly; their shared noise seed is retained.\n\n### Hash-based key derivation\n\nFix public algorithms \\(\\mathsf{KG}\\), \\(\\mathsf{Enc}(pk,m;r)\\) and context function \\(h\\). Draw \\(pk\\leftarrow\\mathsf{KG}\\) and uniform \\(M\\in\\{0,1\\}^n\\); set \\(K\\Vert r=G(M,h(pk))\\), with two 256-bit halves, and \\(C=\\mathsf{Enc}(pk,M;r)\\). An attacker receives \\((pk,C)\\) and outputs one complete \\(K\\).\n\nLet \\(R_G(T)\\) be the supremum complete-key recovery probability over classical attackers of total work at most \\(T\\). The premise is \\(R_{G_{\\rm fixed}}(T)\\le R_{G_{\\rm random}}(T)+\\delta_G\\). The random function is consistent and shared with the attacker; only this role changes. No value of \\(\\delta_G\\) is proved here.\n\n### Message-decoding reliability\n\nFor the actual seeded scheme at the linked stages, require \\(\\Pr[D(F(m))\\ne m]\\le1/8\\). This suffices for at least \\(3/4\\) success of the enumeration attack. Idealized correctness calculations motivate this weak threshold: degrees32/64 use a worst-case compression bound, while degrees128/256 also model rounding. The required statement is about actual message-decoding failures; transferring those calculations to the implementation remains unproved.\n\nApplies to Stages 3–6.\n\n### Passive shared-key recovery bound\n\nFor every registered native configuration of exact research release `ml-kem@compressed-research-v4`, generate one fresh honest public key and one encapsulation. Let R be the supremum probability, among classical adversaries using at most T total computation work and the stated query budgets, of returning the complete 256-bit shared key in one output. Probability includes honest generation, encapsulation and the adversary's coins; condition on valid successful generation. Pre-challenge computation and designated hash queries count toward the same budgets.\n\n\\[R\\le\\min\\{1,\\epsilon_{\\rm key}+\\epsilon_{\\rm ephemeral}+Q_G2^{-n}+2^{-256}+\\epsilon_{\\rm hash}\\}.\\]\n\nHere \\(n\\in\\{8,16,32,64,128,256\\}\\) is the native message length. With \\(R_q=\\mathbb Z_q[X]/(X^n+1)\\) and the native rank, \\(\\epsilon_{\\rm key}\\) bounds the absolute distinguishing advantage between \\((\\rho,A(\\rho)s+e)\\) and \\((\\rho,U)\\); \\(\\epsilon_{\\rm ephemeral}\\) bounds it between \\((\\rho,t,A(\\rho)^Ty+e_1,t^Ty+e_2)\\) and \\((\\rho,t,U,V)\\). In the second pair \\(t\\) is uniform; all comparison values \\(U,V\\) are independent uniform values of their required shapes. The public-seed marginal, matrix map and joint noise laws are exactly those of the registered native configuration, including shared-seed correlations. The two budgets include the adversary, ciphertext formation and lazy-oracle bookkeeping. \\(Q_G\\) bounds transform-hash queries, and \\(\\epsilon_{\\rm hash}\\) bounds the excess recovery probability for concrete \\(G(M,h(pk))\\) over an independent consistent random function, at the same budgets.\n\nNo decapsulation, key-checking or leakage oracle is available. The bounds concern a single classical target; they do not assert CCA, quantum or multi-target security. The success/advantage bounds and hash-transfer slack are explicit parameters, not numerically certified small values.\n\n### Honest decoding and key agreement\n\nFor one completed fresh honest exchange of `ml-kem@compressed-research-v4`, under specified samplers, exact arithmetic and canonical encodings, degrees 8 and 16 have zero message-decoding failure and zero shared-key disagreement. For degrees 32,64,128,256 the explicit ideal-expansion coupling and exact-rational calculation give upper bounds \\(2^{-255},2^{-192},2^{-235},2^{-128}\\), respectively, with A-22's zero-slack rounding premise needed only at degrees 128 and 256. For fixed hashes add \\(\\eta_{\\rm exp}\\), and for the last two degrees also \\(\\eta_{\\rm round}\\). Under the zero-slack versions of the indicated assumptions all six meet \\(\\Pr[K'\\ne K]\\le2^{-128}\\). Positive slack must be checked against the exact rational margin. The claim is averaged over honest keys/coins; it is not every-key, adversarial-ciphertext, fault, side-channel or resource-availability correctness.\n\n### Historical classical lattice reference\n\n**Unquantified reference.** The retained historical references concern degree 256 only. The 2021 Kyber primal Core-SVP model uses block size 406 and reports approximately 118 classical or 107 quantum work bits for the corresponding lattice parameters. It charges a specified SVP cost with free exponential-memory access. These are historical primal-only references, not physical gate counts or a complete current best-attack analysis.\n\nFIPS 203 changed the complete transform from Kyber. Parameter correspondence transfers no full-KEM proof. No endpoint value is interpolated to smaller degrees, and native-message counts are not substituted for lattice work.\n\n**Scope.** Exact research release ml-kem@compressed-research-v4; classical model kyber2021-primal-core-svp-classical (historical-reference). Retain the source's qualifications; this is not converted into a current comparable bit-RAM estimate. This entry does not supply a complete quantified attack guarantee in the common computation model.\n\n### Historical quantum lattice reference\n\n**Unquantified reference.** The retained historical references concern degree 256 only. The 2021 Kyber primal Core-SVP model uses block size 406 and reports approximately 118 classical or 107 quantum work bits for the corresponding lattice parameters. It charges a specified SVP cost with free exponential-memory access. These are historical primal-only references, not physical gate counts or a complete current best-attack analysis.\n\nFIPS 203 changed the complete transform from Kyber. Parameter correspondence transfers no full-KEM proof. No endpoint value is interpolated to smaller degrees, and native-message counts are not substituted for lattice work.\n\n**Scope.** Exact research release ml-kem@compressed-research-v4; quantum model kyber2021-primal-core-svp-quantum (historical-reference). Retain the source's qualifications; this is not converted into a current comparable bit-RAM estimate. This entry does not supply a complete quantified attack guarantee in the common computation model.\n\n### Native-message enumeration — stated conclusion\n\nFor exact research release `ml-kem@compressed-research-v4`, use computation model `crucible-bit-ram-v1` and algorithm `ram-module-native-message-enumeration-v1`. For each configuration j listed below, let W_j and M_j be the exact `work_bound` and `memory_bits` integers of its row in `crucible/data/ram_attack_curves.json`, release analysis SHA-256 `d380bc15ea86ee7aed28da548560b909a36beaa42a1fa86c9a3e2da514afb524`. That account also pins the native parameter manifest and source implementations.\n\nThe stated attack, with all setup charged to one fresh honest challenge, uses at most \\(W_j\\) bit-RAM work and \\(M_j\\) bits of storage, and has \\(\\Pr[\\text{recover the complete shared key}]\\ge1/2\\). Probability is over that configuration's honest challenge and the attack's randomness. The argument records any premises separately with their exact configuration coverage.\n\n**Exact configurations.** `module-lwe-v4-tier-1`, `module-lwe-v4-tier-2`, `module-lwe-v4-tier-3`, `module-lwe-v4-tier-4`, `module-lwe-v4-tier-5`, `module-lwe-v4-tier-6`.\n\nThis is an upper bound for this named attack in the stated model. It is neither a lower bound against all attacks nor a claim that this is the best known attack. Full text contains the model, method and reproduction instructions.\n\n## Reproducible bit-RAM attack analysis\n\n## Shared computation model: crucible-bit-ram-v1\n\nThe program is uniform in public configuration inputs; no answer-dependent\nadvice is permitted. Its fixed-address bit registers support arbitrary Boolean\nfunctions of one or two bits at unit cost. Constants, fixed wiring and fixed bit\npermutations are free. A dynamically addressed bit read or write costs one;\ncomputing that address is additional charged arithmetic. This is a bit-RAM\nabstraction inspired by NIST's classical gate-count discussions, not the CAT\npure circuit metric and not a NIST-approved scheme classification.\n\nThe baseline has no memory-cap constraint. It measures neither physical latency\nnor energy. A pointer of b bits must be manipulated with the b-bit arithmetic\naccount. Loops use a public counter width and charge increment/comparison.\nInput generation for the honest challenger is outside the attack budget; all\nattacker initialization, candidate generation, verification and key derivation\nare inside. Randomness and any rejection sampling need explicit budgets or\ntheir own success-loss treatment. A counter on high-level Python operations is\nvalidation of the operation census, not a trace of exact elementary gates.\n\nPrimitive upper bounds, for width w: ADD/SUB/CMP=8w; MUX=3w;\nMODADD=24(w+1); MUL=16(w+1)^2; DIVMOD=64(w+1)^2;\nMODMUL=80(w+1)^2; LOOP(b)=16(b+1).\nMODPOW(w,e)=e(2 MODMUL(w)+MUX(w)+LOOP(e))+2w.\nAll bounds refer to schoolbook/ripple, restoring-division and double-and-add\nalgorithms. They deliberately upper-bound a particular implementation.\n\nSHA-256/SHA-512 follow FIPS180-4. The schedule uses two small sigmas and three\nword additions per expanded word. Each round uses two large sigmas, Ch, Maj,\nand seven additions. Eight final additions update the chaining value. Padding\nand block input/output are charged. SHA3/SHAKE follow FIPS202: Keccak-f[1600]\nuses at most193536 Boolean operations (24 rounds of8064), padded to200000\nfor control. Absorption and output transfers are additional. These are\nalgorithmic upper bounds, not claims about optimized hardware.\n\nEvery profile's complete attack is stopped within its reported budget. Its\nsuccess statement names the probability space and any unproved premises.\nThe resulting curve is a documented attack upper bound, not a proven security\nlevel and not necessarily the cheapest known attack. No 50%-success result is\ninferred simply by dividing cost by average success probability.\n\nPrimary specifications:\n- https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.180-4.pdf\n- https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.202.pdf\n\n\n## Reproduction\n\nFrom this source checkout:\n```text\npython scripts/build_ram_attack_notes.py --check\npython -m pytest tests/test_ram_common.py tests/test_ram_classical_attacks.py tests/test_ram_lattice_attacks.py tests/test_ram_code_attacks.py tests/test_ram_catalogue.py\n```\nThe generated `crucible/data/ram_attack_curves.json` retains integer cost components, parameters, assumptions and source-file hashes. No cryptographic-size attack is executed. Small examples check implementation paths; they do not verify heuristic premises at large sizes. No external model service or paid API is used.\n\n## Native-message enumeration\n\nWorked configuration: module-lwe-v4-tier-6. The same algorithm and parameterized formulas generate the other rows below.\n\n### Why enumeration recovers the complete shared secret\n\nFix an honest key and any public encapsulation salt. Let F(x) be the deterministic\nciphertext produced by native input x and K(x) its derived key. Enumerate every\ninput and return K(x) for the first exact full-ciphertext match. This algorithm\ndoes not receive a correctness oracle or the challenge target key.\n\nSuppose an honest PKE decoder D fails to return x on at most a fraction delta of\nuniform native inputs. The good inputs are injective under F: D(F(x)) cannot\nequal two different x. A first-match attack can be wrong on at most all bad\ninputs, plus one good input for each bad first representative. There are at most\nas many such good inputs as bad inputs. Hence its key-recovery success is at\nleast 1-2*delta. The statement also holds after averaging over keys and salts.\nIt uses message recovery, not merely agreement of KEM outputs. No hash collision\nresistance or random-oracle premise is needed for this combinatorial lemma.\n\nThis is a full-space, worst-case work budget that achieves at least 1/2 success;\nit is not the minimum possible budget for 1/2 success. Early stopping only saves\nwork. Where every input decodes, success is exactly one in the mathematical\nimplementation. Operational faults are not a cryptanalytic assumption.\n\n### Exact module account\nUse q=3329, n=256, rank2, CBD3/CBD2, du10/dv4. Cache public A and H(pk), then run the documented NTT program for all 2^256 messages. A butterfly has one modular product and two modular additions; each quadratic NTT base product uses five modular products and two additions. Count two forward transforms, three inverse transforms and six polynomial base products per message. Compress all 3n coefficients via bounded-width integer division. G and all five noise XOF calls use the exact parameter/purpose domains. Compare all ciphertext bits and output the 32-byte K already produced by G. The matrix expansion uses a deliberately conservative 65536-byte bound per polynomial. The exact registered key generator, including its degree256 endpoint, calls the same capped SampleNTT routine; its maximum successful prefix is49152 bytes. Thus every issued public key has its matrix reproduced within this bound. This argument concerns successful generation by the registered release and does not claim a finite worst-case cap for arbitrary uncapped FIPS203 key generation. Arithmetic and control counts are upper bounds for this specified program, not operation timings of CPython.\n\n### Memory layout and control conventions\n\nPolynomial and matrix scalar slots and matrix row strides are padded to powers\nof two. An indexed slot address is the concatenation of the public-width index\nand a fixed intra-slot bit offset; bit transfers inside a scalar are unrolled.\nThe storage bound includes that padding. Loop/control allowances cover up to\neight counter increment/comparison pairs per compound step. Arithmetic\nsubroutines use the common register-level bounds; array reads/writes are charged\nseparately. The fixed13-entry Frodo CDF scan is unrolled. None of these costs\nare measured CPython instruction counts. The bounds specify an elementary\nimplementation; they are deliberately less optimized than production kernels.\n\n\nSuccess statement for this worked configuration: 3/4\n\n## A-27 · At most one eighth of honest messages fail to decode\n\nThe assumed event concerns the real fixed SHA3/SHAKE implementation, averaged over its stated key/message distribution: Pr[D(F(m)) != m] <= 1/8. The local conditional message-residual calculation gives the much stronger 2^(-128) under independent expanded CBD noise, and an additional independent uniform u-rounding model. That idealized calculation motivates, but does not prove, this weaker actual-distribution premise. It is a message-decoding statement, not just KEM key agreement; literal information-theoretic independence of long expansions from fixed finite seeds is not asserted.\n\nThe assumed event concerns the real fixed SHA3/SHAKE implementation, averaged over its stated key/message distribution: Pr[D(F(m)) != m] <= 1/8. The local conditional message-residual calculation gives the much stronger 2^(-193) under independent expanded CBD noise, keeping compression conservatively bounded. That idealized calculation motivates, but does not prove, this weaker actual-distribution premise. It is a message-decoding statement, not just KEM key agreement; literal information-theoretic independence of long expansions from fixed finite seeds is not asserted.\n\nThe assumed event concerns the real fixed SHA3/SHAKE implementation, averaged over its stated key/message distribution: Pr[D(F(m)) != m] <= 1/8. The local conditional message-residual calculation gives the much stronger 2^(-236) under independent expanded CBD noise, and an additional independent uniform u-rounding model. That idealized calculation motivates, but does not prove, this weaker actual-distribution premise. It is a message-decoding statement, not just KEM key agreement; literal information-theoretic independence of long expansions from fixed finite seeds is not asserted.\n\nThe assumed event concerns the real fixed SHA3/SHAKE implementation, averaged over its stated key/message distribution: Pr[D(F(m)) != m] <= 1/8. The local conditional message-residual calculation gives the much stronger 2^(-367) under independent expanded CBD noise, keeping compression conservatively bounded. That idealized calculation motivates, but does not prove, this weaker actual-distribution premise. It is a message-decoding statement, not just KEM key agreement; literal information-theoretic independence of long expansions from fixed finite seeds is not asserted.\n\n## Configuration results\n\nThese are upper bounds for the named baseline, not lower bounds on security. Exact integer accounts are in the generated artifact.\n\n| Configuration | log₂ work | log₂ stored bits |\n|---|---:|---:|\n| module-lwe-v4-tier-1 | 31.126 | 19.046 |\n| module-lwe-v4-tier-2 | 39.490 | 19.069 |\n| module-lwe-v4-tier-3 | 56.483 | 19.113 |\n| module-lwe-v4-tier-4 | 89.521 | 19.198 |\n| module-lwe-v4-tier-5 | 154.579 | 19.354 |\n| module-lwe-v4-tier-6 | 283.645 | 19.623 |\n\n## Earlier source and provenance\n\nThese current derivations are locally authored research arguments, not independent scientific admission. They supersede the older narrative only within their stated scope. Earlier immutable curated revisions retain the older discussion; no history has been deleted. The original bundled evidence is also pinned below and remains reproducible from this source checkout.\n\nSource note: `curated:display-evidence-ml-kem-compressed-research-v4`, revision `3`, content SHA256 `52baf333f8c95f70074ae23949067f9930f4d032672abfaba3d6d647f660b1b5`.\n\n```python\nfrom crucible import display_notes\nrecord = display_notes.document(display_notes.for_release('ml-kem', 'compressed-research-v4'))\nassert record['content_sha256'] == '52baf333f8c95f70074ae23949067f9930f4d032672abfaba3d6d647f660b1b5'\nprint(record['content']['body'])\n```\n",
+  "sections": [
+    {
+      "id": "construction",
+      "title": "Noisy equations, compact keys",
+      "body": "ML-KEM hides a shared key using equations with small errors. The recipient publishes noisy polynomial equations and keeps the small secret used to make them. The sender combines those equations with fresh small values to hide a random message. The recipient can cancel the large terms and recover the message by rounding.\n\nThe message determines both the shared key and the randomness used to encrypt it. After decoding, the recipient recreates the ciphertext as a check. Both sides obtain a **32-byte shared key**.\n\nThis note follows a small-ring research family that ends at **ML-KEM-512**. Only that endpoint is a standardized ML-KEM parameter set. Crucible keeps this family available for study but does not host recovery challenges for it."
+    },
+    {
+      "id": "parameters",
+      "title": "A progression to ML-KEM-512",
+      "body": "The polynomial length doubles through **8, 16, 32, 64, 128 and 256**. The number of polynomial components, noise sizes, modulus and compression settings stay fixed. This gives a simple progression that does not depend on whichever attack estimator is currently preferred.\n\nEach polynomial coefficient carries one bit of the internal random message, so the message grows with the polynomial. The final shared key remains 32 bytes throughout. That does **not** make the small instances 256-bit secure: trying every possible message is an effective attack when the message is short.\n\nThe smaller rings are research instances with their own algebraic structure. Their security must be assessed directly; it is not inherited from ML-KEM-512."
+    },
+    {
+      "id": "correctness",
+      "title": "Why the two keys agree",
+      "body": "The recipient's secret cancels the large public terms. Small sampling errors and the error introduced by compressing the ciphertext remain. Decoding succeeds when their sum stays within the rounding margin.\n\nAt polynomial lengths **8 and 16**, even the largest possible combined error fits, so agreement follows exactly. At **32 and 64**, a verified probability calculation uses ideal hash expansion while keeping actual rounding errors bounded. At **128 and 256**, it also needs the stated model for rounding errors.\n\nThe larger-size bounds meet the common target under those modeling assumptions. The Research Details separate the exact arithmetic from the assumptions about hashes and rounding; passing examples alone cannot establish such rare failure rates."
+    },
+    {
+      "id": "security",
+      "title": "What keeps the key hidden",
+      "body": "The security argument uses two noisy-equation assumptions. First, the recipient's public equations should conceal their small secret. Second, the fresh equations used in encapsulation should conceal the message. Hash-based key derivation then turns that hidden message into the shared key.\n\nThe conclusion concerns one fresh public key and ciphertext, with the attacker trying to recover the **entire shared key**. It charges message guesses explicitly and keeps the real seeded distributions in the assumptions. It does not assign a numerical hardness level or claim a proof against chosen-ciphertext or quantum attacks. The endpoint's broader published analysis is a separate result; the reduced rings need their own assessment."
+    },
+    {
+      "id": "expansion",
+      "title": "Hash expansion",
+      "body": "The code expands short random seeds into many small coefficients. The ideal model treats each distinct hash input as giving fresh random bits, while repeated inputs keep the same output. The note checks the actual purposes and nonces and accounts for the rare possibility that two noise seeds coincide.\n\nThis derives the sampling calculation inside a consistent ideal model. Applying it to fixed SHA3/SHAKE is the remaining assumption; a finite seed does not literally contain unlimited independent randomness. The two smallest settings need none of this for correctness."
+    },
+    {
+      "id": "rounding",
+      "title": "Rounding errors",
+      "body": "Compression saves space by discarding some precision. For the two largest sizes, the calculation models the resulting first-component rounding errors using the residual distribution of a uniform coefficient, independently of the small noise.\n\nRelated models appear in Kyber's analysis, but their use here remains an assumption—especially for the smaller, nonstandard ring of length 128. The note states exactly which tail bound is needed. It does not pretend that the actual dependent rounding errors have become independent."
+    },
+    {
+      "id": "security-key-premise",
+      "title": "Noisy public equations",
+      "body": "The public key contains a reproducible matrix seed and a vector of noisy equations. This assumption says a bounded attacker cannot reliably distinguish that vector from uniform values, with the seed and its matrix still available.\n\nThe premise retains the implementation's actual shared seed and coefficient correlations. No numerical advantage bound is proved for the six sizes."
+    },
+    {
+      "id": "security-ephemeral-premise",
+      "title": "Noisy encapsulation equations",
+      "body": "The sender creates two linked noisy expressions using the same fresh small values. This assumption treats those expressions jointly, before adding the hidden message or compressing the ciphertext.\n\nIt lets the argument replace that joint pair with uniform values. Treating the pieces separately would discard a correlation the attacker can see."
+    },
+    {
+      "id": "security-hash-premise",
+      "title": "Hash-based key derivation",
+      "body": "A hash of the hidden message and public-key context produces the shared key and encryption seed. In the ideal model, an attacker who has not queried that message has no information about the fresh key beyond a final guess.\n\nThe proof counts message queries explicitly and states the extra assumption needed to transfer this conclusion to the concrete hash. It makes no quantum-oracle claim."
+    },
+    {
+      "id": "security-bridge",
+      "title": "How the assumptions fit",
+      "body": "Replace the noisy public equations using the first premise, then the fresh encapsulation equations using the second. After those changes, the ciphertext no longer reveals the internal message. An attacker can still guess messages or guess the whole shared key; both possibilities remain in the bound.\n\nThe proof compares the target-query event directly, so it does not multiply either noisy-equation advantage by the number of guesses. All simulator and hash work still belongs in the resource budget."
+    },
+    {
+      "id": "attack",
+      "title": "What the attack curves mean",
+      "body": "The retained RAM analysis enumerates native messages and verifies complete ciphertext matches. It is useful for understanding the small instances, but becomes a loose upper bound when lattice attacks are better.\n\nThe old endpoint Core-SVP figures are historical lattice-model references. They have not been converted into the common RAM model, and the old quantum figure is not a standardized quantum work estimate. This foundation does not supply a new numerical quantum curve. Tightening these attack accounts is separate from establishing the construction and its correctness/security premises."
+    },
+    {
+      "id": "ram-model",
+      "title": "One common measure of attack work",
+      "body": "These curves use **Classical bit-RAM v1**: elementary Boolean operations and one-bit memory transfers share a fixed accounting rule. All attack setup is charged to one fresh challenge. Memory capacity is unlimited in this abstraction, and the storage bound remains visible beside the graph.\n\nThe plotted quantity is \\(\\log_2 W\\), where \\(W\\) bounds a specified strategy's work and its stated assumptions imply at least **50% probability of recovering the complete shared key**. These are reproducible **baseline upper bounds**, not the cheapest known attacks or a security lower bound. A bigger value does not establish a more secure scheme. Full text contains the cost rules, proofs, parameter table and reproduction commands."
+    },
+    {
+      "id": "ram-module-native-message-enumeration-v1",
+      "title": "Native-message enumeration",
+      "body": "At polynomial degree \\(n\\), there are \\(2^n\\) native messages. Try each one, reproduce its full ciphertext and return the corresponding shared key at the first match. The plot includes hashing, sampling, polynomial arithmetic and comparison. Faster lattice attacks are outside this baseline.\n\nThe recorded recovery claim is:\n\nEnumeration uses this bound on actual honest message decoding:"
+    }
+  ],
+  "statements": [
+    {
+      "id": "module-independent-expansion",
+      "label": "A-21",
+      "title": "Hash expansion",
+      "location": {
+        "heading": "Hash expansion"
+      }
+    },
+    {
+      "id": "module-independent-compression",
+      "label": "A-22",
+      "title": "Rounding errors",
+      "location": {
+        "heading": "Rounding errors"
+      }
+    },
+    {
+      "id": "module-endpoint-attack-model",
+      "label": "A-23",
+      "title": "Historical endpoint lattice references",
+      "location": {
+        "heading": "Historical endpoint lattice references"
+      }
+    },
+    {
+      "id": "module-seeded-key-equations",
+      "label": "A-24",
+      "title": "Noisy public equations",
+      "location": {
+        "heading": "Noisy public equations"
+      }
+    },
+    {
+      "id": "module-seeded-ephemeral-equations",
+      "label": "A-25",
+      "title": "Noisy encapsulation equations",
+      "location": {
+        "heading": "Noisy encapsulation equations"
+      }
+    },
+    {
+      "id": "module-passive-transform-hash",
+      "label": "A-26",
+      "title": "Hash-based key derivation",
+      "location": {
+        "heading": "Hash-based key derivation"
+      }
+    },
+    {
+      "id": "ram-module-v4-message-correctness",
+      "label": "A-27",
+      "title": "Message-decoding reliability",
+      "location": {
+        "heading": "Message-decoding reliability"
+      }
+    },
+    {
+      "id": "claim-scheme-security",
+      "label": "Security claim",
+      "title": "Passive shared-key recovery bound",
+      "location": {
+        "heading": "Passive shared-key recovery bound"
+      }
+    },
+    {
+      "id": "claim-scheme-correctness",
+      "label": "Correctness claim",
+      "title": "Honest decoding and key agreement",
+      "location": {
+        "heading": "Honest decoding and key agreement"
+      }
+    },
+    {
+      "id": "claim-kyber2021-primal-core-svp-classical",
+      "label": "Reference claim",
+      "title": "Historical classical lattice reference",
+      "location": {
+        "heading": "Historical classical lattice reference"
+      }
+    },
+    {
+      "id": "claim-kyber2021-primal-core-svp-quantum",
+      "label": "Reference claim",
+      "title": "Historical quantum lattice reference",
+      "location": {
+        "heading": "Historical quantum lattice reference"
+      }
+    },
+    {
+      "id": "claim-ram-module-native-message-enumeration-v1",
+      "label": "Attack claim",
+      "title": "Native-message enumeration — stated conclusion",
+      "location": {
+        "heading": "Native-message enumeration — stated conclusion"
+      }
+    }
+  ],
+  "arguments": [
+    {
+      "id": "scheme-security",
+      "title": "What keeps the key hidden",
+      "conclusion_statement": {
+        "statement_id": "claim-scheme-security"
+      },
+      "scope": "Classical complete-key recovery for one fresh honest encapsulation, no decapsulation/leakage oracle; conditional on exact seeded noisy-equation advantage bounds and the stated transform-hash model. No numerical security level, CCA, quantum, multi-target, or standard-MLWE reduction is claimed.",
+      "status": "conditional",
+      "section_id": "security",
+      "dependencies": [
+        {
+          "statement": {
+            "statement_id": "module-seeded-key-equations"
+          },
+          "configuration_ids": [
+            "module-lwe-v4-tier-1",
+            "module-lwe-v4-tier-2",
+            "module-lwe-v4-tier-3",
+            "module-lwe-v4-tier-4",
+            "module-lwe-v4-tier-5",
+            "module-lwe-v4-tier-6"
+          ],
+          "use": "The public key contains noisy polynomial equations. This premise lets the proof replace their noisy vector by uniform values, retaining the actual public seed and its sampler correlations."
+        },
+        {
+          "statement": {
+            "statement_id": "module-seeded-ephemeral-equations"
+          },
+          "configuration_ids": [
+            "module-lwe-v4-tier-1",
+            "module-lwe-v4-tier-2",
+            "module-lwe-v4-tier-3",
+            "module-lwe-v4-tier-4",
+            "module-lwe-v4-tier-5",
+            "module-lwe-v4-tier-6"
+          ],
+          "use": "The two fresh encapsulation expressions share small secret values. This premise replaces them jointly by uniform values, before the message is added or the ciphertext is compressed."
+        },
+        {
+          "statement": {
+            "statement_id": "module-passive-transform-hash"
+          },
+          "configuration_ids": [
+            "module-lwe-v4-tier-1",
+            "module-lwe-v4-tier-2",
+            "module-lwe-v4-tier-3",
+            "module-lwe-v4-tier-4",
+            "module-lwe-v4-tier-5",
+            "module-lwe-v4-tier-6"
+          ],
+          "use": "The hash turns the hidden message into both a shared key and encryption randomness. The argument first uses an ideal hash, then explicitly accounts for any extra recovery advantage from the concrete function."
+        }
+      ]
+    },
+    {
+      "id": "scheme-correctness",
+      "title": "Why the two keys agree",
+      "conclusion_statement": {
+        "statement_id": "claim-scheme-correctness"
+      },
+      "scope": "Fresh honest completed mathematical exchange. Degrees 8/16: deterministic agreement. Degrees 32/64: ideal expansion with exact seed-collision allowance and bounded actual rounding. Degrees 128/256 also use the rounding-tail heuristic. Fixed-hash/model excess is explicit; no every-key, fault, availability or adversarial-ciphertext claim.",
+      "status": "conditional",
+      "section_id": "correctness",
+      "dependencies": [
+        {
+          "statement": {
+            "statement_id": "module-independent-expansion"
+          },
+          "configuration_ids": [
+            "module-lwe-v4-tier-3",
+            "module-lwe-v4-tier-4",
+            "module-lwe-v4-tier-5",
+            "module-lwe-v4-tier-6"
+          ],
+          "use": "Degrees 32,64,128,256: consistent ideal hash expansion; the derived seed-collision allowance is included. Applying the model to fixed hashes uses explicit eta_exp."
+        },
+        {
+          "statement": {
+            "statement_id": "module-independent-compression"
+          },
+          "configuration_ids": [
+            "module-lwe-v4-tier-5",
+            "module-lwe-v4-tier-6"
+          ],
+          "use": "Degrees 128/256 only: the stated rounding model with explicit eta_round; actual residuals are deterministic and dependent. The second component stays bounded."
+        }
+      ]
+    },
+    {
+      "id": "kyber2021-primal-core-svp-classical",
+      "title": "Historical endpoint lattice references",
+      "conclusion_statement": {
+        "statement_id": "claim-kyber2021-primal-core-svp-classical"
+      },
+      "scope": "Exact research release ml-kem@compressed-research-v4; classical model kyber2021-primal-core-svp-classical (historical-reference). Retain the source's qualifications; this is not converted into a current comparable bit-RAM estimate.",
+      "status": "incomplete",
+      "section_id": "attack",
+      "dependencies": [
+        {
+          "statement": {
+            "statement_id": "module-endpoint-attack-model"
+          },
+          "configuration_ids": [
+            "module-lwe-v4-tier-6"
+          ],
+          "use": "Degree 256 only; separate classical and quantum models of underlying lattice work."
+        }
+      ]
+    },
+    {
+      "id": "kyber2021-primal-core-svp-quantum",
+      "title": "Historical endpoint lattice references",
+      "conclusion_statement": {
+        "statement_id": "claim-kyber2021-primal-core-svp-quantum"
+      },
+      "scope": "Exact research release ml-kem@compressed-research-v4; quantum model kyber2021-primal-core-svp-quantum (historical-reference). Retain the source's qualifications; this is not converted into a current comparable bit-RAM estimate.",
+      "status": "incomplete",
+      "section_id": "attack",
+      "dependencies": [
+        {
+          "statement": {
+            "statement_id": "module-endpoint-attack-model"
+          },
+          "configuration_ids": [
+            "module-lwe-v4-tier-6"
+          ],
+          "use": "Degree 256 only; separate classical and quantum models of underlying lattice work."
+        }
+      ]
+    },
+    {
+      "id": "ram-module-native-message-enumeration-v1",
+      "title": "Native-message enumeration",
+      "conclusion_statement": {
+        "statement_id": "claim-ram-module-native-message-enumeration-v1"
+      },
+      "scope": "Exact research release ml-kem@compressed-research-v4, under crucible-bit-ram-v1. The generated account specifies the registered configurations, work budget and complete-key success event. This is an upper bound for this attack, not a security lower bound or a best-known-attack claim.",
+      "status": "conditional",
+      "section_id": "ram-module-native-message-enumeration-v1",
+      "dependencies": [
+        {
+          "statement": {
+            "statement_id": "ram-module-v4-message-correctness"
+          },
+          "configuration_ids": [
+            "module-lwe-v4-tier-3",
+            "module-lwe-v4-tier-4",
+            "module-lwe-v4-tier-5",
+            "module-lwe-v4-tier-6"
+          ]
+        }
+      ]
+    }
+  ],
+  "tags": [
+    "literature",
+    "ai-written",
+    "lattices",
+    "module-learning-with-errors",
+    "correctness",
+    "security"
+  ],
+  "kind": "research-note",
+  "references": [
+    {
+      "id": "mlkem",
+      "title": "NIST FIPS 203 · ML-KEM",
+      "url": "https://csrc.nist.gov/pubs/fips/203/final",
+      "scope": "Named KEM and module-LWE basis; no review of the local ladder."
+    },
+    {
+      "id": "display-source-b8f8c7e379b904ad",
+      "title": "Pinned NIST ACVP vectors",
+      "url": "https://github.com/usnistgov/ACVP-Server/tree/v1.1.0.41/gen-val/json-files",
+      "scope": "Primary source context for the exact release's named model or argument. Applicability, numerical evidence and limitations are stated in the pinned evidence note; citation is not certification."
+    },
+    {
+      "id": "display-source-5fd1ce8282f6d6a3",
+      "title": "NIST FIPS 203: ML-KEM algorithms and parameters",
+      "url": "https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.203.pdf",
+      "scope": "Primary source context for the exact release's named model or argument. Applicability, numerical evidence and limitations are stated in the pinned evidence note; citation is not certification."
+    },
+    {
+      "id": "display-source-a5ff15cc2b1bcfa2",
+      "title": "Analysis of KEM decryption-failure models",
+      "url": "https://www.cryptojedi.org/papers/frodoec-20250831.pdf",
+      "scope": "Primary source context for the exact release's named model or argument. Applicability, numerical evidence and limitations are stated in the pinned evidence note; citation is not certification."
+    },
+    {
+      "id": "display-source-96d1192cd95367fd",
+      "title": "Kyber v3.02: Table 4, primal Core-SVP estimates (2021-08-04)",
+      "url": "https://pq-crystals.org/kyber/data/kyber-specification-round3-20210804.pdf#page=21",
+      "scope": "Primary source context for the exact release's named model or argument. Applicability, numerical evidence and limitations are stated in the pinned evidence note; citation is not certification."
+    },
+    {
+      "id": "display-source-d8eacecc2e677205",
+      "title": "FIPS 203: ML-KEM parameter sets, Table 2; changes from Kyber, Appendix C",
+      "url": "https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.203.pdf#page=48",
+      "scope": "Primary source context for the exact release's named model or argument. Applicability, numerical evidence and limitations are stated in the pinned evidence note; citation is not certification."
+    },
+    {
+      "id": "display-source-869bd8c7b92b8c58",
+      "title": "NIST SP 800-227: KEM recommendations",
+      "url": "https://csrc.nist.gov/pubs/sp/800/227/final",
+      "scope": "Primary source context for the exact release's named model or argument. Applicability, numerical evidence and limitations are stated in the pinned evidence note; citation is not certification."
+    },
+    {
+      "id": "display-source-d3f80d0c3d92ab1d",
+      "title": "RFC 10024: hybrid key agreement for TLS 1.3",
+      "url": "https://www.rfc-editor.org/rfc/rfc10024.html",
+      "scope": "Primary source context for the exact release's named model or argument. Applicability, numerical evidence and limitations are stated in the pinned evidence note; citation is not certification."
+    },
+    {
+      "id": "display-source-e03f868acd576a84",
+      "title": "SUPERCOP: separate KEM operation benchmarks",
+      "url": "https://bench.cr.yp.to/call-kem.html",
+      "scope": "Primary source context for the exact release's named model or argument. Applicability, numerical evidence and limitations are stated in the pinned evidence note; citation is not certification."
+    },
+    {
+      "title": "NIST FIPS 203",
+      "url": "https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.203.pdf"
+    },
+    {
+      "title": "Kyber v 3.02, Table 4",
+      "url": "https://pq-crystals.org/kyber/data/kyber-specification-round3-20210804.pdf"
+    },
+    {
+      "title": "Kyber v3.02, Section4.3.1 Theorem1",
+      "url": "https://pq-crystals.org/kyber/data/kyber-specification-round3-20210804.pdf"
+    },
+    {
+      "title": "Regev: The Learning with Errors Problem, Section 1",
+      "url": "https://cims.nyu.edu/~regev/papers/lwesurvey.pdf"
+    },
+    {
+      "title": "NIST IR 8413-upd1, Appendix B: bit-operation RAM",
+      "url": "https://nvlpubs.nist.gov/nistpubs/ir/2022/NIST.IR.8413-upd1.pdf#page=90"
+    },
+    {
+      "title": "NIST Kyber512 FAQ (December 2023): gate-count and RAM conventions",
+      "url": "https://csrc.nist.gov/csrc/media/Projects/post-quantum-cryptography/documents/faq/Kyber-512-FAQ.pdf"
+    },
+    {
+      "title": "Bernstein–Chou: executable attacks, cost and success predictors",
+      "url": "https://iacr.org/submit/files/slides/2024/crypto/crypto2024/407/slides.pdf"
+    },
+    {
+      "title": "FIPS 203, Algorithms 14 and 17: deterministic ML-KEM encapsulation",
+      "url": "https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.203.pdf"
+    },
+    {
+      "title": "Kyber distribution-convolution model",
+      "checked_on": "2026-12-03",
+      "url": "https://github.com/pq-crystals/security-estimates/blob/master/Kyber_failure.py",
+      "scope": "Primary model precedent; inspection on 3 December 2026. Its use for reduced rings is an additional assumption, not a proved transfer."
+    }
+  ],
+  "extensions": {
+    "scheme_context": {
+      "scheme_id": "ml-kem",
+      "version": "compressed-research-v4"
+    },
+    "ram_analysis_sha256": "d380bc15ea86ee7aed28da548560b909a36beaa42a1fa86c9a3e2da514afb524",
+    "source_refs": [
+      {
+        "id": "reading-draft",
+        "title": "Exact-release mathematical reading draft",
+        "path": "crucible/assumption_sheets.py",
+        "sha256": "b6a607483187da1b8dc8932afaf8abe29f7fface7fef08ba5088b186386071cf",
+        "scope": "Use this exact release entry. Editorial reading drafts are not independently accepted arguments."
+      },
+      {
+        "id": "graph-references",
+        "title": "Exact-release graph models",
+        "path": "crucible/security_references.py",
+        "sha256": "4714afbf86165b872a8b1704c07caad27296a5f8127009fca519f9f2a705d22c",
+        "scope": "Only exact graph_models IDs apply; missing values remain missing."
+      },
+      {
+        "id": "design",
+        "title": "Module release 4 design",
+        "path": "docs/module-v4-design.txt",
+        "sha256": "93913c9dc8d554bc5ea6dac05cbfae2afa6da477be790e02e8646d30c05fe42a",
+        "scope": "Current six profiles and endpoint identity."
+      },
+      {
+        "id": "derivation",
+        "title": "Reduced-profile correctness derivation",
+        "path": "docs/mlkem-correctness-candidates.txt",
+        "sha256": "177063d055661ce5ae8852ccbb5dacd627fa1ca845bff3c1c8627770077e5034",
+        "scope": "Crucible-specific bounds, not claims taken from a standard."
+      },
+      {
+        "id": "certificate",
+        "title": "Exact correctness certificates",
+        "path": "docs/mlkem-correctness-candidates.json",
+        "sha256": "89a088b38782b7b476cb5cfc6df5fb9c5de1631024fa2efa94cf27d9b4414e14",
+        "scope": "Arithmetic inside stated models, not their applicability proof."
+      },
+      {
+        "id": "fips",
+        "title": "NIST FIPS 203",
+        "url": "https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.203.pdf",
+        "scope": "Published algorithms and parameter sets, not reduced degrees."
+      },
+      {
+        "id": "kyber",
+        "title": "Kyber v 3.02, Table 4",
+        "url": "https://pq-crystals.org/kyber/data/kyber-specification-round3-20210804.pdf",
+        "scope": "Historical lattice references; complete transform differs from ML-KEM."
+      },
+      {
+        "id": "argument-module-core",
+        "title": "Exact compressed module implementation",
+        "path": "crucible/module_compressed_v4_core.py",
+        "sha256": "5dbada3df32060952556c48bd5d1ec6a7ab8862f18de5a7513d2590dcc42d982",
+        "scope": "Key generation, independent-seed encryption core, transform, compression and complete decapsulation used by this argument."
+      },
+      {
+        "id": "argument-module-adapter",
+        "title": "Exact six-profile adapter",
+        "path": "crucible/lattice_module_v4.py",
+        "sha256": "b3bd1e34b22a93e1e049868dfcd29b7e4f134793b411b1619029c8ad0dca452c",
+        "scope": "Parameters, randomness, bounded generation and no correctness-conditioned retry."
+      },
+      {
+        "id": "argument-module-certificate",
+        "title": "Exact-rational module correctness verifier",
+        "path": "scripts/mlkem_correctness_certificate.py",
+        "sha256": "97cf0a4a18337d328ec70d5da83ced73258b60d9cc26a98f741c69fa2266d77c",
+        "scope": "Computes support and conditional Chernoff/union certificates; does not establish the model premises."
+      },
+      {
+        "id": "argument-kyber-proof",
+        "title": "Kyber v3.02, Section4.3.1 Theorem1",
+        "url": "https://pq-crystals.org/kyber/data/kyber-specification-round3-20210804.pdf",
+        "scope": "Primary-source context for PKE public-key/ciphertext hybrids; no automatic theorem transfer to this changed seeded KEM."
+      },
+      {
+        "id": "argument-checker",
+        "title": "Reproducible lattice argument arithmetic",
+        "path": "scripts/check_scheme_lattice_arguments.py",
+        "sha256": "3933000cfeec9e2d499ed6c4ff49c7b9606ec2429843a7a09452141c6a6e6962",
+        "scope": "All certificates, all Frodo sampler words and six independent module equation fixtures; no verification of unproved premises."
+      },
+      {
+        "id": "argument-checker-evidence",
+        "title": "Pinned lattice argument calculation receipt",
+        "path": "docs/evidence/scheme-lattice-arguments-20261105.json",
+        "sha256": "845ff2fb87ba1acbed367ce99e056690086e66bfc529d87b7cb59df0449f6e37",
+        "scope": "Deterministic local evidence generated by the checked script; not independent scientific review."
+      },
+      {
+        "id": "formal-lwe-definition",
+        "title": "Regev: The Learning with Errors Problem, Section 1",
+        "url": "https://cims.nyu.edu/~regev/papers/lwesurvey.pdf",
+        "scope": "Standard independent-sample LWE definition for comparison only; does not prove the concrete seeded premises."
+      },
+      {
+        "id": "ram-source-common",
+        "title": "Reproducible bit-RAM account: crucible/attack_models/common.py",
+        "path": "crucible/attack_models/common.py",
+        "sha256": "0c1cefa286eaa540931c989ab1a6b6b3a1d9ba86d61dc2f6303d0f3925ef1393"
+      },
+      {
+        "id": "ram-source-classical",
+        "title": "Reproducible bit-RAM account: crucible/attack_models/classical.py",
+        "path": "crucible/attack_models/classical.py",
+        "sha256": "98f709c3caa103ae552ae4cb2f7484b8469690b0603ec9b252fddf7d8103fad6"
+      },
+      {
+        "id": "ram-source-lattice",
+        "title": "Reproducible bit-RAM account: crucible/attack_models/lattice.py",
+        "path": "crucible/attack_models/lattice.py",
+        "sha256": "f4ee01db4ed4d6b221d3226974e668713588a827e869db4fe4b10db470eba3a6"
+      },
+      {
+        "id": "ram-source-codes",
+        "title": "Reproducible bit-RAM account: crucible/attack_models/codes.py",
+        "path": "crucible/attack_models/codes.py",
+        "sha256": "7bc23052a4e1f619a66fff7945e436d739921bed8563da79d9fb1d446a294744"
+      },
+      {
+        "id": "ram-source-build_ram_attack_notes",
+        "title": "Reproducible bit-RAM account: scripts/build_ram_attack_notes.py",
+        "path": "scripts/build_ram_attack_notes.py",
+        "sha256": "86890c524f7ead22ba0df44e09e8cdf8a0e63d6863472624571e8ddd132a1e54"
+      },
+      {
+        "id": "ram-model-source-0",
+        "title": "NIST IR 8413-upd1, Appendix B: bit-operation RAM",
+        "url": "https://nvlpubs.nist.gov/nistpubs/ir/2022/NIST.IR.8413-upd1.pdf#page=90"
+      },
+      {
+        "id": "ram-model-source-1",
+        "title": "NIST Kyber512 FAQ (December 2023): gate-count and RAM conventions",
+        "url": "https://csrc.nist.gov/csrc/media/Projects/post-quantum-cryptography/documents/faq/Kyber-512-FAQ.pdf"
+      },
+      {
+        "id": "ram-model-source-2",
+        "title": "Bernstein–Chou: executable attacks, cost and success predictors",
+        "url": "https://iacr.org/submit/files/slides/2024/crypto/crypto2024/407/slides.pdf"
+      },
+      {
+        "id": "ram-attack-source-0",
+        "title": "FIPS 203, Algorithms 14 and 17: deterministic ML-KEM encapsulation",
+        "url": "https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.203.pdf"
+      },
+      {
+        "id": "foundation-check_mlkem_note",
+        "title": "Finite ML-KEM foundation checker",
+        "path": "scripts/check_mlkem_note.py",
+        "sha256": "2d883a419b7df5fe84398ba118e860e4461fa191af506adf6a9348684c9760aa",
+        "scope": "Arithmetic and model accounting only; not hardness or model-applicability evidence."
+      },
+      {
+        "id": "foundation-mlkem-note-20261203",
+        "title": "Exact finite checks and corrected conditional bounds",
+        "path": "docs/evidence/mlkem-note-20261203.json",
+        "sha256": "192bd264e853641bcf896475d9f3ba081e4e8abb15d896101421ba1cebbd1691",
+        "scope": "Arithmetic and model accounting only; not hardness or model-applicability evidence."
+      }
+    ],
+    "foundation": {
+      "generator": "crucible-scheme-foundations-v1",
+      "prepared_on": "2026-12-03",
+      "source_note": {
+        "id": "curated:display-evidence-ml-kem-compressed-research-v4",
+        "revision": 4,
+        "content_sha256": "8ba015a92536fa33f8716abe044c4340f59ff6c8ba5b66d7c31fe914eb5c779a"
+      }
+    },
+    "research_note": {
+      "schema_version": 1,
+      "role": "scheme-description",
+      "origin": "crucible-compilation",
+      "scheme_ids": [
+        "ml-kem"
+      ],
+      "prepared_by": "AI-written research prepared with Codex.",
+      "evidence_scope": "Authored arguments and explicit models; editorial inclusion is not independent scientific review."
+    }
+  },
+  "artifacts": [
+    {
+      "path": "crucible/data/display_evidence/cf9df9302c0ae6c9d848469170f8670fdcae74fe9006c00ad0c5948d0264ce1b.json",
+      "sha256": "cf9df9302c0ae6c9d848469170f8670fdcae74fe9006c00ad0c5948d0264ce1b",
+      "url": "/api/protocol/evidence-note?scheme_id=ml-kem&version=compressed-research-v4&evidence_sha256=cf9df9302c0ae6c9d848469170f8670fdcae74fe9006c00ad0c5948d0264ce1b&data=true",
+      "scope": "Immutable canonical JSON source snapshot; exact parameters, graph rows, claims and provenance."
+    }
+  ]
+}

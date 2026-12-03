@@ -62,11 +62,13 @@ exact history (local commit b06784f).
 FrodoKEM: first authored foundation and ordinary-reader integration committed
 locally at 87ac8e7; see frodo-foundation-review-20261203.txt.
 
-ML-KEM: promising next case. Six power-of-two degrees end at ML-KEM-512 while
-other parameters stay fixed. Reduced rings remain nonstandard. Audit the exact
-seeded noise and compression-error assumptions, and separate standard modeling
-assumptions from extrapolation to reduced rings. Do not assert that smaller
-rings inherit endpoint security or that an ideal XOF removes every dependency.
+ML-KEM: authored and checked locally; see mlkem-foundation-review-20261203.txt.
+Six power-of-two degrees end at ML-KEM-512 while other parameters stay fixed.
+Reduced rings remain nonstandard. The note derives ideal-expansion independence
+with an explicit 2^-256 seed-collision allowance and retains a stated rounding
+heuristic only where the conservative proof is insufficient (n=128,256).
+Smaller-ring applicability of that heuristic remains a scientific review point.
+Do not assert inherited endpoint security or unconditional fixed-hash correctness.
 The full native message has n bits, while the returned key stays 32 bytes.
 That message is internal encapsulation randomness, not application payload.
 Its exhaustive search is a legitimate attack, not a reason by itself to reject
