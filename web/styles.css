@@ -4408,6 +4408,11 @@ dialog.points-help-dialog{width:min(640px,calc(100% - 32px));padding:0}
   .about-people-list { max-width:660px; row-gap:28px; }
   .about-person-portrait { margin-bottom:12px; }
 }
+@media(min-width:1200px) {
+  .about-workspace .about-people { grid-template-columns:1fr; gap:24px; }
+  .about-people-list { grid-template-columns:repeat(6,minmax(0,1fr)); max-width:none; gap:24px; }
+  .about-person h3 { font-size:18px; }
+}
 @media(max-width:760px) {
   .about-workspace .about-intro { padding:28px 0 32px; }
   .about-workspace .about-story,.about-workspace .about-community { grid-template-columns:1fr; gap:18px; }

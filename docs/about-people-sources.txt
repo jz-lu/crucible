@@ -67,8 +67,9 @@ Akshar Ramkumar
 Implementation and integration
 ------------------------------
 The People section is static markup in web/index.html, after Our principles.
-It reuses the About typography and theme. Desktop uses three columns; narrow
-screens use one column with a portrait beside the text. Fixed square portrait
+It reuses the About typography and theme. Wide desktop screens use one row of
+six; tablets use three columns and narrow screens use one column with a portrait
+beside the text. Fixed square portrait
 frames reserve space before images arrive. The six files total 427,510 bytes;
 images load lazily and use the existing versioned public-asset/ETag machinery.
 No third-party photo request is made by a visitor's browser. Names open an
