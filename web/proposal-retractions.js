@@ -2,15 +2,6 @@
 (() => {
   'use strict';
   const node = (tag, text, cls) => { const n = document.createElement(tag); if (text !== undefined) n.textContent = text; if (cls) n.className = cls; return n; };
-  function sourceFromLink(value) {
-    if (!value.trim()) return null;
-    const base = new URL(window.location.href), link = new URL(value, base.origin + '/');
-    if (link.origin !== base.origin || link.pathname !== '/' || link.username || link.password || !link.hash.startsWith('#notebook?')) throw Error('Use an exact Crucible note link from “Cite this note”.');
-    const fields = new URLSearchParams(link.hash.slice(10));
-    const revision = Number(fields.get('revision'));
-    if (!fields.get('note') || !Number.isSafeInteger(revision) || revision < 1 || revision > 2147483647 || !/^[a-f0-9]{64}$/.test(fields.get('sha256') || '')) throw Error('The supporting link needs a note ID, revision and content hash. Use “Cite this note”.');
-    return {note_id:fields.get('note'), revision, content_sha256:fields.get('sha256')};
-  }
   function mount(host, {record, kind, api, current, onSuccess}) {
     if (record.retracted) {
       const box = node('section', undefined, 'proposal-retraction');
@@ -24,42 +15,46 @@
       box.append(node('p', 'Withdrawn by the proposer. The original evidence and review history remain available.', 'field-hint'));
       host.append(box); return;
     }
-    if (record.can_retract !== true) return;
-    const details = node('details', undefined, 'proposal-retraction');
-    details.append(node('summary', 'Retract proposal'));
-    const form = node('form');
-    form.append(node('p', 'Withdraw this proposal if you no longer support it. Explain what changed and link the relevant evidence. Retraction ends this request; the note and earlier reviews remain available. A later proposal needs a new request.', 'field-hint'));
-    const reasonLabel = node('label', 'Reason for retraction'), reason = node('textarea');
-    reason.name = 'retraction-reason'; reason.setAttribute('name', reason.name); reason.value = ''; reason.required = true; reason.maxLength = 4000; reason.rows = 4; reasonLabel.append(reason);
-    const sourceLabel = node('label', 'Supporting note link (optional)'), source = node('input');
-    source.name = 'retraction-source'; source.setAttribute('name', source.name); source.value = ''; source.type = 'text'; source.maxLength = 2048; source.placeholder = 'Paste the exact link from Cite this note'; sourceLabel.append(source);
-    const error = node('p', '', 'form-error'); error.setAttribute('role', 'alert');
-    const submit = node('button', 'Retract proposal', 'button button-quiet'); submit.type = 'submit';
-    form.append(reasonLabel, sourceLabel, error, submit); details.append(form); host.append(details);
-    let pending = null, busy = false;
+    if (record.can_retract !== true || window.CrucibleImplementation?.status(record, kind) === 'completed') return;
+    const trigger = node('button', 'Retract proposal', 'nb-button'); trigger.type = 'button';
+    const dialog = node('dialog', undefined, 'nb-dialog nb-publish-dialog'); dialog.setAttribute('aria-label', 'Retract proposal?');
+    const heading = node('div', undefined, 'nb-dialog-heading'); heading.append(node('h2', 'Retract proposal?'));
+    const form = node('form', undefined, 'nb-form');
+    form.append(node('p', 'Your note and previous reviews will remain available.', 'nb-publication-intro'));
+    const error = node('p', '', 'nb-error'); error.setAttribute('role', 'alert');
+    const actions = node('div', undefined, 'nb-form-actions');
+    const cancel = node('button', 'Cancel', 'nb-button'); cancel.type = 'button';
+    const submit = node('button', 'Retract proposal', 'nb-button nb-primary'); submit.type = 'submit';
+    actions.append(cancel, submit); form.append(error, actions); dialog.append(heading, form); host.append(trigger, dialog);
+    let pending = null, busy = false, backdrop = false;
+    const present = () => current() && dialog.isConnected;
+    const close = () => { if (busy) return; dialog.close(); if (current() && trigger.isConnected) trigger.focus(); };
+    trigger.addEventListener('click', () => { if (!present() || dialog.open) return; dialog.showModal(); cancel.focus(); });
+    cancel.addEventListener('click', close);
+    dialog.addEventListener('cancel', event => { event.preventDefault(); close(); });
+    const outside = event => { if (event.target !== dialog) return false; const box = dialog.getBoundingClientRect(); return event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom; };
+    dialog.addEventListener('pointerdown', event => { backdrop = event.isPrimary && event.button === 0 && outside(event); });
+    dialog.addEventListener('pointercancel', () => { backdrop = false; });
+    dialog.addEventListener('click', event => { const began = backdrop; backdrop = false; if (began && outside(event)) close(); });
     form.addEventListener('submit', async event => {
-      event.preventDefault(); if (busy || !current()) return;
+      event.preventDefault(); if (busy || !present() || !dialog.open) return;
+      pending ||= {idempotency_key:crypto.randomUUID(),
+        ...(kind === 'scheme' ? {expected_revision:record.revision,content_sha256:record.content_sha256} : {packet_sha256:record.packet_sha256})};
+      busy = true; submit.disabled = cancel.disabled = true; error.textContent = '';
       try {
-        if (!pending) {
-          if (!reason.value.trim()) throw Error('Explain why you are withdrawing this proposal.');
-          const supporting = sourceFromLink(source.value);
-          pending = {reason:reason.value.trim(), ...(supporting ? {supporting_note:supporting} : {}), idempotency_key:crypto.randomUUID(),
-            ...(kind === 'scheme' ? {expected_revision:record.revision,content_sha256:record.content_sha256} : {packet_sha256:record.packet_sha256})};
-        }
-        busy = true; submit.disabled = true; reason.disabled = source.disabled = true; error.textContent = '';
         const path = kind === 'scheme' ? '/api/protocol/proposals/' : '/api/notebook/research-requests/';
         const result = await api(path + encodeURIComponent(record.id) + '/retraction', pending);
-        if (!current()) return;
+        if (!present()) return;
         const receipt = kind === 'scheme' ? result.proposal : result.request;
         if (receipt?.id !== record.id || receipt.retracted !== true) throw Error('The retraction receipt could not be confirmed.');
-        pending = null; await onSuccess();
+        pending = null; dialog.close(); await onSuccess();
       } catch (failure) {
-        if (!current()) return;
-        const uncertain = busy && (!failure.status || failure.status >= 500);
+        if (!present()) return;
+        const uncertain = !failure.status || failure.status >= 500;
         error.textContent = failure.message + (uncertain ? ' Retry to confirm the same retraction.' : '');
-        if (!uncertain) { pending = null; reason.disabled = source.disabled = false; }
+        if (!uncertain) pending = null;
         submit.textContent = uncertain ? 'Retry retraction' : 'Retract proposal';
-      } finally { if (current()) { busy = false; submit.disabled = false; } }
+      } finally { if (present()) { busy = false; submit.disabled = cancel.disabled = false; } }
     });
   }
   window.CrucibleRetractions = Object.freeze({mount});

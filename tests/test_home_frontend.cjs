@@ -418,17 +418,21 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
   const guide=vm.runInContext('liveGuide',app.sandbox);
   const note={id:'owned-note',owner:user,revision:1,revisions:[{revision:1,content_sha256:'a'.repeat(64),publication_status:'private',content:{extensions:{kem_specification:{}}}}]};
   app.sandbox.observeLiveGuide('/api/notebook/notes/owned-note','GET',{note},guide);app.sandbox.renderLiveGuide();
-  assert.equal(app.$('#live-guide-title').textContent,'Submit your scheme for review.');
+  assert.equal(app.$('#live-guide-title').textContent,'Publish your proposal note.');
   assert.equal(app.$('#participation-guide').querySelector('.button-primary').disabled,true);
-  const old=app.document.createElement('button');old.textContent='Submit for scheme review';old.disabled=true;
+  const old=app.document.createElement('button');old.textContent='Publish';old.disabled=true;
   app.$('#notebook-workspace').append(old);app.sandbox.renderLiveGuide();
   assert.equal(app.$('#participation-guide').querySelector('.button-primary').disabled,true);
   old.disabled=false;app.sandbox.renderLiveGuide();
   assert.equal(app.$('#participation-guide').querySelector('.button-primary').disabled,false);
   let staleClicks=0,currentClicks=0;old.addEventListener('click',()=>staleClicks++);old.remove();
-  const fresh=app.document.createElement('button');fresh.textContent='Submit for scheme review';fresh.addEventListener('click',()=>currentClicks++);app.$('#notebook-workspace').append(fresh);
+  const fresh=app.document.createElement('button');fresh.textContent='Publish';fresh.addEventListener('click',()=>currentClicks++);app.$('#notebook-workspace').append(fresh);
   vm.runInContext('liveGuideCurrentView.run()',app.sandbox);
   assert.equal(staleClicks,0);assert.equal(currentClicks,1);
+  note.revisions[0].publication_status='submitted';app.sandbox.observeLiveGuide('/api/notebook/notes/owned-note','GET',{note},guide);app.sandbox.renderLiveGuide();
+  assert.equal(app.$('#live-guide-title').textContent,'Publication check in progress.');
+  note.revisions[0].publication_status='approved';app.sandbox.observeLiveGuide('/api/notebook/notes/owned-note','GET',{note},guide);app.sandbox.renderLiveGuide();
+  assert.equal(app.$('#live-guide-title').textContent,'Submit your scheme for review.');
  });
  await test('a private note save is distinct from a confirmed publication submission',async()=>{
   const app=await boot({actor:user,hash:'#notebook'});app.sandbox.startLiveGuide('note');

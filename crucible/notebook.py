@@ -547,14 +547,21 @@ def proposal_request_clause(settings, user, *, own_only=False):
     link, revision = proposal_notes.ProposalNoteLink, protocol_proposals.ProtocolProposalRevision
     scheme_query = select(link.note_id, link.note_revision_id).join(revision,
         and_(revision.id == link.proposal_revision_id, revision.proposal_id == link.proposal_id))
-    if own_only or not protocol_proposals.is_reviewer(settings, user):
+    if own_only:
         scheme_query = scheme_query.where(link.author_id == user.id)
+    elif not protocol_proposals.is_reviewer(settings, user):
+        scheme_query = scheme_query.where(or_(link.author_id == user.id,
+            link.note_revision_id.in_(select(NotebookPublication.revision_id).where(publication_screening.approved_clause()))))
     scheme = tuple_(NotebookRevision.note_id, NotebookRevision.id).in_(scheme_query)
     request = research_reviews.ResearchRequest
     research = select(request.sources[0]["note_id"].as_string(), request.sources[0]["revision"].as_integer(),
         request.sources[0]["content_sha256"].as_string()).where(request.purpose.in_(research_reviews.PROPOSAL_PURPOSES))
-    if own_only or not protocol_proposals.is_reviewer(settings, user):
+    if own_only:
         research = research.where(request.author_id == user.id)
+    elif not protocol_proposals.is_reviewer(settings, user):
+        research = research.where(or_(request.author_id == user.id, research_reviews.published_source_clause(
+            request.sources[0]["note_id"].as_string(), request.sources[0]["revision"].as_integer(),
+            request.sources[0]["content_sha256"].as_string())))
     # Uncorrelated membership sets avoid scanning/decoding every request packet
     # again for each historical note revision. Both identities remain exact.
     return or_(scheme, tuple_(NotebookRevision.note_id, NotebookRevision.revision,
@@ -687,19 +694,21 @@ def curated_request_summaries(session, settings, user, records):
         ResearchRequest.sources[0]["content_sha256"].as_string())
     withdrawal = proposal_retractions.ProposalRetraction
     query = (select(*primary, ResearchRequest.id, ResearchRequest.purpose,
-        ResearchAssessment.outcome, ResearchAssessment.test_only_self_review, withdrawal.created_at)
+        ResearchAssessment.outcome, ResearchAssessment.test_only_self_review, withdrawal.created_at, ResearchRequest.author_id)
         .select_from(ResearchRequest).outerjoin(ResearchAssessment,
             ResearchAssessment.request_id == ResearchRequest.id)
         .outerjoin(withdrawal, and_(withdrawal.target_kind == proposal_retractions.RESEARCH,
             withdrawal.target_id == ResearchRequest.id))
         .where(primary[0].in_([note["id"] for note in records])).order_by(ResearchRequest.id))
     if not protocol_proposals.is_reviewer(settings, user):
-        query = query.where(ResearchRequest.author_id == user.id)
+        from .research_reviews import PROPOSAL_PURPOSES
+        query = query.where(or_(ResearchRequest.author_id == user.id, ResearchRequest.purpose.in_(PROPOSAL_PURPOSES)))
     result = {}
-    for note_id, number, digest, identifier, purpose, outcome, test_only, withdrawn_at in session.execute(query):
+    for note_id, number, digest, identifier, purpose, outcome, test_only, withdrawn_at, author_id in session.execute(query):
         if expected.get((note_id, number)) != digest:
             continue
         item = {"id": identifier, "kind": purpose, "status": outcome or "submitted",
+                "_status_only": author_id != user.id and not protocol_proposals.is_reviewer(settings, user),
                 "url": f"/#notebook?research_request={identifier}", **proposal_retractions.compact(withdrawn_at)}
         if outcome:
             item.update(test_only_self_review=bool(test_only), effective=not test_only or
@@ -707,7 +716,22 @@ def curated_request_summaries(session, settings, user, records):
         result.setdefault((note_id, number, digest), []).append(item)
     from .proposal_implementation import decorate_requests
     decorate_requests(session, [record for records in result.values() for record in records])
+    redact_public_request_statuses(result)
     return result
+
+
+def redact_public_request_statuses(result):
+    """A published proposal's progress is public; its review record is not."""
+    for records in result.values():
+        for record in records:
+            if not record.pop("_status_only", False):
+                continue
+            status = {key: record[key] for key in ("id", "kind", "status", "retracted", "test_only_self_review", "effective") if key in record}
+            status["can_read_review"] = False
+            if record.get("implementation"):
+                status["implementation"] = {"status": record["implementation"]["status"]}
+            record.clear()
+            record.update(status)
 
 
 def latest_proposal_reference(note_id, revisions, requests):
@@ -770,7 +794,8 @@ def request_summaries(session, settings, user, revision_refs, *, own_only=False)
 
     No authored tags/extensions, proposal bodies, or frozen research packets
     are loaded. A research packet labels only its first (primary) source and is
-    visible only to its requester or configured reviewers, even on shared notes.
+    visible only to its requester or configured reviewers. Other readers of a
+    published proposal receive its status, without review or implementation details.
     """
     from . import research_reviews
 
@@ -785,7 +810,7 @@ def request_summaries(session, settings, user, revision_refs, *, own_only=False)
     withdrawal = proposal_retractions.ProposalRetraction
     schemes = (select(*identity, link.proposal_id, proposal_revision.revision,
         review.decision, review.checks["test_only_self_review"].as_boolean(), withdrawal.created_at, review.id,
-        proposal_notes.reviewable_source_clause(link.proposal_id, proposal_revision.revision))
+        proposal_notes.reviewable_source_clause(link.proposal_id, proposal_revision.revision), link.author_id)
         .select_from(link)
         .join(NotebookRevision, NotebookRevision.id == link.note_revision_id)
         .join(proposal_revision, and_(proposal_revision.id == link.proposal_revision_id,
@@ -797,13 +822,17 @@ def request_summaries(session, settings, user, revision_refs, *, own_only=False)
             withdrawal.target_id == link.proposal_id))
         .where(tuple_(*identity).in_(refs), link.note_id == NotebookRevision.note_id)
         .order_by(link.created_at, link.proposal_id))
-    if own_only or not protocol_proposals.is_reviewer(settings, user):
+    if own_only:
         schemes = schemes.where(link.author_id == user.id)
-    for note_id, number, digest, proposal_id, proposal_number, decision, test_only, withdrawn_at, decision_id, available in session.execute(schemes):
+    elif not protocol_proposals.is_reviewer(settings, user):
+        schemes = schemes.where(or_(link.author_id == user.id,
+            research_reviews.published_source_clause(*identity)))
+    for note_id, number, digest, proposal_id, proposal_number, decision, test_only, withdrawn_at, decision_id, available, author_id in session.execute(schemes):
         item = {"id": proposal_id, "kind": "scheme_admission", "status": decision or "submitted",
                 "review_available": available,
                 "url": f"/#propose?proposal={proposal_id}", "proposal_revision": proposal_number,
                 "_implementation_decision_id": decision_id,
+                "_status_only": author_id != user.id and not protocol_proposals.is_reviewer(settings, user),
                 **proposal_retractions.compact(withdrawn_at)}
         if decision:
             item.update(test_only_self_review=bool(test_only), effective=not test_only or
@@ -814,15 +843,19 @@ def request_summaries(session, settings, user, revision_refs, *, own_only=False)
     primary = (request.sources[0]["note_id"].as_string(), request.sources[0]["revision"].as_integer(),
                request.sources[0]["content_sha256"].as_string())
     query = (select(*primary, request.id, request.purpose, assessment.outcome, assessment.test_only_self_review,
-        withdrawal.created_at)
+        withdrawal.created_at, request.author_id)
         .select_from(request).outerjoin(assessment, assessment.request_id == request.id)
         .outerjoin(withdrawal, and_(withdrawal.target_kind == proposal_retractions.RESEARCH,
             withdrawal.target_id == request.id))
         .where(tuple_(*primary).in_(refs)).order_by(request.created_at, request.id))
-    if own_only or not protocol_proposals.is_reviewer(settings, user):
+    if own_only:
         query = query.where(request.author_id == user.id)
-    for note_id, number, digest, identifier, purpose, outcome, test_only, withdrawn_at in session.execute(query):
+    elif not protocol_proposals.is_reviewer(settings, user):
+        query = query.where(or_(request.author_id == user.id, and_(request.purpose.in_(research_reviews.PROPOSAL_PURPOSES),
+            research_reviews.published_source_clause(*primary))))
+    for note_id, number, digest, identifier, purpose, outcome, test_only, withdrawn_at, author_id in session.execute(query):
         item = {"id": identifier, "kind": purpose, "status": outcome or "submitted",
+                "_status_only": author_id != user.id and not protocol_proposals.is_reviewer(settings, user),
                 "url": f"/#notebook?research_request={identifier}", **proposal_retractions.compact(withdrawn_at)}
         if outcome:
             item.update(test_only_self_review=bool(test_only), effective=not test_only or
@@ -830,6 +863,7 @@ def request_summaries(session, settings, user, revision_refs, *, own_only=False)
         result[(note_id, number, digest)].append(item)
     from .proposal_implementation import decorate_requests
     decorate_requests(session, [record for records in result.values() for record in records])
+    redact_public_request_statuses(result)
     return result
 
 
@@ -1539,11 +1573,7 @@ def register_routes(app, db, settings, clock, user_for, throttle):
             revision = session.scalar(select(NotebookRevision).where(NotebookRevision.note_id == note.id,
                 NotebookRevision.revision == body.revision))
             result = proposal_notes.submit_note(session, user, note, revision, body, clock())
-            if isinstance(result, JSONResponse):
-                return result
-            from .notebook_publication_requests import request_revision
-            request_revision(session, settings, note, user, body, clock())
-            return proposal_notes.submit_note(session, user, note, revision, body, clock())
+            return result
 
     @app.get("/api/notebook/export")
     def export_notebook(request: Request, note_id: UUID | None = Query(default=None), download: bool = False):
@@ -1702,18 +1732,8 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                     "content_sha256": body.content_sha256, "requested_at": publication.requested_at,
                     "status": "withdrawn" if withdrawn is not None else "private" if notebook_visibility.hidden(session, publication.revision_id) else publication.decision or "submitted"}}
 
-            # A scheme note enters both queues in this transaction. Ordinary
-            # bulk publication only reads the small attachment discriminator;
-            # its note bodies are not loaded into the list/summary path.
-            has_specification = session.scalar(select(NotebookRevision.content["extensions"][proposal_notes.SPEC_FIELD]
-                .as_string().is_not(None).label("has_scheme_specification"))
-                .where(NotebookRevision.note_id == note.id, NotebookRevision.revision == body.revision))
-            if has_specification:
-                revision = session.scalar(select(NotebookRevision).where(NotebookRevision.note_id == note.id,
-                    NotebookRevision.revision == body.revision))
-                submission = proposal_notes.submit_note(session, user, note, revision, body, clock())
-                if isinstance(submission, JSONResponse):
-                    return submission
+            # Publication and proposal submission are separate author actions.
+            # A specification attachment alone never creates a review request.
             from .notebook_publication_requests import request_revision
             publication = request_revision(session, settings, note, user, body, clock(), summary=summary)
             return result(publication)

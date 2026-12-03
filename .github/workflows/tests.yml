@@ -216,6 +216,7 @@ jobs:
             tests/browser/test-results/**/publication-queue-*.png
             tests/browser/test-results/**/screening-review-*.png
             tests/browser/test-results/**/returned-note-reviews.png
+            tests/browser/test-results/**/proposal-review-*.png
             tests/browser/test-results/**/bounty-review*.png
             tests/browser/test-results/**/bounty-status*.png
             tests/browser/test-results/**/profile-account-switch-*.png

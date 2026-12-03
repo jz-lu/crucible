@@ -1,7 +1,7 @@
 const {test, expect, signIn} = require('./helpers.cjs');
 
 for (const width of [1440, 390]) {
-  test(`Publication submits a scheme for review and a returned private note remains deletable at ${width}px`, async ({page, browser, baseURL}, testInfo) => {
+  test(`Published notes submit separately for review and remain deletable after retraction at ${width}px`, async ({page, browser, baseURL}, testInfo) => {
     await page.setViewportSize({width, height:1000});
     await signIn(page, 'alice');
     const saved = await page.evaluate(async () => {
@@ -21,15 +21,27 @@ for (const width of [1440, 390]) {
       const full = page.locator('[data-nb="full"]');
       await full.getByRole('button', {name:'Publish', exact:true}).click();
       const dialog = page.locator('#notebook-workspace dialog[data-nb="dialog"]');
-      await expect(dialog).toHaveAttribute('aria-label', 'Submit proposal');
-      await expect(dialog).toContainText('also sends this exact revision for scheme review');
+      await expect(dialog).toHaveAttribute('aria-label', 'Request publication');
+      await expect(dialog).not.toContainText('also sends this exact revision for scheme review');
       const publication = page.waitForResponse(response => response.request().method() === 'POST' &&
         new URL(response.url()).pathname === sourcePath + '/publication-requests');
-      await dialog.getByRole('button', {name:'Submit for publication and review', exact:true}).click();
+      await dialog.getByRole('button', {name:'Send publish request', exact:true}).click();
       const response = await publication;
       expect(response.status()).toBe(200);
       const published = (await response.json()).note;
-      const proposal = published.revisions.find(row => row.revision === saved.revision).scheme_review;
+      expect(published.revisions.find(row => row.revision === saved.revision).scheme_review).toBeNull();
+      await reviewer.evaluate(async note => api('/api/notebook/notes/' + note.id + '/publication-reviews', {
+        revision:note.revision, content_sha256:note.content_sha256, idempotency_key:crypto.randomUUID(),
+        decision:'approved', reason:'Synthetic publication precondition; no scientific approval.'
+      }), saved);
+      await page.reload();
+      await full.getByRole('button', {name:'Submit for scheme review', exact:true}).click();
+      await expect(dialog).toHaveAttribute('aria-label', 'Submit for scheme review?');
+      const submission = page.waitForResponse(result => result.request().method() === 'POST' &&
+        new URL(result.url()).pathname === sourcePath + '/proposal-submissions');
+      await dialog.getByRole('button', {name:'Submit this revision', exact:true}).click();
+      const submitted = await submission; expect(submitted.status()).toBe(200);
+      const proposal = (await submitted.json()).proposal;
       expect(proposal.review_available).toBe(true);
       const queue = await reviewer.evaluate(async () => (await api('/api/protocol/review-queue')).proposals);
       expect(queue.some(row => row.id === proposal.id)).toBe(true);
@@ -47,18 +59,11 @@ for (const width of [1440, 390]) {
       await full.getByRole('link',{name:'Review & feedback →',exact:true}).click();
       await expect(page.locator('#proposal-detail')).toContainText('Synthetic proposal feedback: explain the configuration coverage.');
       await page.goto('/#notebook?note='+saved.id);
-      await reviewer.evaluate(async note => api('/api/notebook/notes/' + note.id + '/publication-reviews', {
-        revision:note.revision, content_sha256:note.content_sha256, idempotency_key:crypto.randomUUID(),
-        decision:'changes_requested', reason:'Synthetic returned-note fixture; no scientific assessment.'
+      await page.evaluate(async note => api('/api/notebook/notes/' + note.id + '/publication-retractions', {
+        revision:note.revision, content_sha256:note.content_sha256, idempotency_key:crypto.randomUUID()
       }), saved);
       await page.reload();
-      await expect(full).toContainText('Changes requested');
-      await full.getByRole('button',{name:'Reviews',exact:true}).click();
-      const feedback=full.locator('.nb-note-reviews');
-      await expect(feedback).toContainText('Synthetic returned-note fixture; no scientific assessment.');
-      await expect(feedback.getByRole('button',{name:'Revise note',exact:true})).toBeVisible();
-      const feedbackBox=await feedback.boundingBox(),bodyBox=await full.locator('.nb-reader-views').boundingBox();
-      expect(feedbackBox.y).toBeGreaterThan(bodyBox.y);
+      await expect(full).toContainText('Proposal — Needs revision');
       await full.getByRole('button', {name:'Delete', exact:true}).click();
       await expect(dialog).toHaveAttribute('aria-label', 'Delete note?');
       expect(await dialog.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);

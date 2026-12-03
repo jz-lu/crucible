@@ -1,6 +1,53 @@
 CRUCIBLE — LOCAL INTEGRATION CHECKPOINT
 3 December 2026
 
+Current candidate update
+
+The integration now includes main through resource publisher PR #71 (463823b),
+merged normally as 506443a. There were no conflicts in the resource identity or
+state modules; their exact overlay hashes, runtime baseline, native identities,
+schema head and release allowlists are preserved. The resource-only deployment
+is live. The following proposal/UI changes remain a separate release candidate.
+
+Publication and proposal review are now explicit sequential actions on an exact
+note revision. Both scheme and general submissions reject private or pending
+publication revisions; old committed request receipts remain recoverable.
+The CLI and guide describe the same flow. A guide-only build appends a revision
+without renumbering or replacing existing notes, citations or scheme bindings.
+
+General proposal review has Decision and Feedback. Accept and start records the
+decision and initial progress in one transaction. Mark implemented is a compact
+confirmation; it neither deploys nor admits a scheme. Completed work is excluded
+before review-queue pagination. Public notes expose status only, while review
+text, identities, evidence and detail routes remain author/reviewer restricted.
+The ordinary source reader retains an unfinished review on browser Back without
+persisting that private draft across accounts. Retraction needs no reason.
+
+The preserved 8038 preview now runs the integrated checkout directly; its earlier
+asset mirror is disabled. Synthetic seed deletions and all user-authored preview
+data remain preserved. No production data reset, migration or credential change
+is part of this candidate. The requested beta reset needs separate preparation.
+
+Final local validation: the complete portable gate passed all 1,369 checks.
+Resource receiver and publication checks passed separately (87); legacy CLI
+receipt checks passed (40); release/package checks passed (135). All 90 frontend
+test files have passed: the full run passed 89 and the remaining notebook file
+passed after its old labels, private-proposal fixtures and retraction controls
+were updated to the requested behavior. Guide-only freshness, frozen research
+packaging and the exact source contract passed. PostgreSQL and desktop/mobile
+browser results remain gates in CI for the final commit. Earlier successful CI
+is not substituted for it.
+Challenge coverage includes owned inert source bytes, wrong-answer privacy,
+quota/race fixtures and replaying an actual solver on retained original inputs.
+Hosted transfer limits and exact native-image verification remain release gates.
+
+The public producer agent owns qualification, first all-binding publication,
+unchanged-input no-op and schedule enablement. Its first public run encountered
+a producer-only dependency-identity mismatch. Daily scheduling remains off;
+existing reports and newly accepted desired states must remain intact.
+
+Historical checkpoints follow
+
 Inputs and isolation
 
 Website integration/review-proposals-20261203 starts from review-center commit

@@ -63,8 +63,49 @@ async function boot({account=user,respond,stored=null,mapFactory,currentReleases
 const bootWithReaderTools = (options={}) => boot({...options,readerTools:true});
 function fill(app,title='New mathematical claim'){for(const [key,value]of Object.entries(content(title))){const field=key!=='tags'&&app.root.querySelector(`[name="${key}"]`);if(field)field.value=value;}app.root.querySelector('[name="tags"]').value=JSON.stringify(['algebra','ai-written']);}
 const byText=(root,label)=>root.querySelectorAll('button').find(n=>n.textContent===label);
-let passed=0;async function test(name,fn){await fn();console.log('PASS '+name);passed++;}
+let passed=0;const selectedTests=process.env.CRUCIBLE_NOTE_TEST_PATTERN?new RegExp(process.env.CRUCIBLE_NOTE_TEST_PATTERN):null;async function test(name,fn){if(selectedTests&&!selectedTests.test(name))return;await fn();console.log('PASS '+name);passed++;}
 (async()=>{
+ await test('MVP proposal review uses the traditional reader and only decision and feedback',async()=>{
+  let sent;const source={note_id:'note-one',revision:3,content_sha256:'a'.repeat(64),content:content('Long proposal')};
+  source.content.body='LONG_BODY_MUST_USE_NOTE_READER';
+  let record={id:'mvp-review',title:'Long proposal',purpose:'general_proposal',question:'Please assess the proposal and supporting evidence in this exact note revision.',packet_sha256:'b'.repeat(64),sources:[source],can_review:true,review_available:true,can_retract:false,assessment:null};
+  const app=await boot({reviewOnly:true,initialParams:new URLSearchParams('section=research&research_request=mvp-review'),respond:(url,body)=>{
+   if(url.endsWith('/assessments')&&body){sent=JSON.parse(JSON.stringify(body));record={...record,can_review:false,assessment:{outcome:'recommend',findings:body.findings,limitations:body.limitations,checks:body.checks}};return{request:record};}
+   if(url.endsWith('/mvp-review'))return{request:record};
+  }});
+  const full=app.q('full'),open=full.querySelector('.nb-proposal-open');
+  assert.ok(open);assert.equal(open.textContent,'Open note');assert.notEqual(open.target,'_blank');
+  assert.equal(open.href,'#notebook?note=note-one&revision=3&sha256='+'a'.repeat(64));
+  assert.doesNotMatch(full.textContent,/LONG_BODY_MUST_USE_NOTE_READER|Frozen source|Download review packet|Review scope|What reviewers/);
+  const form=full.querySelector('.nb-proposal-review-form');assert.ok(form);
+  assert.equal(form.querySelectorAll('textarea').length,1);assert.equal(form.querySelectorAll('select').length,1);
+  form.querySelector('[name="assessment-outcome"]').value='recommend';form.querySelector('[name="assessment-findings"]').value='Accepted for implementation.';
+  form.dispatchEvent({type:'submit'});await flush();
+  assert.equal(sent.start_implementation,true);assert.equal(sent.packet_sha256,'b'.repeat(64));
+  assert.deepEqual(sent.checks,{sources:'not_checked',mathematics:'not_checked',reproduction:'not_checked'});
+ });
+ await test('MVP author proposal actions match and retract uses a compact confirmation',async()=>{
+  const record={id:'mvp-author',title:'A proposal',purpose:'general_proposal',packet_sha256:'b'.repeat(64),sources:[{note_id:'note-one',revision:1,content_sha256:'a'.repeat(64),content:content()}],can_review:false,can_retract:true,assessment:{outcome:'changes_requested',findings:'Please revise the wording.'}};
+  const app=await boot({initialParams:new URLSearchParams('research_request=mvp-author'),respond:url=>url.endsWith('/mvp-author')?{request:record}:undefined});
+  const actions=app.q('full').querySelector('.nb-proposal-actions'),revise=actions.querySelector('a'),retract=byText(actions,'Retract proposal');
+  assert.equal(revise.textContent,'Revise note');assert.equal(revise.className,retract.className);
+  retract.click();const dialog=actions.querySelector('dialog');assert.equal(dialog.open,true);assert.equal(dialog.classList.contains('nb-publish-dialog'),true);
+  assert.equal(dialog.querySelectorAll('input,textarea,select').length,0);byText(dialog,'Cancel').click();assert.equal(dialog.open,false);
+  assert.equal(app.requests.some(row=>row.body),false);
+ });
+ await test('MVP an implemented proposal keeps its note and history without revision or retraction actions',async()=>{
+  const record={id:'mvp-completed',title:'An implemented proposal',purpose:'general_proposal',packet_sha256:'b'.repeat(64),sources:[{note_id:'note-one',revision:1,content_sha256:'a'.repeat(64),content:content()}],can_review:false,can_retract:true,assessment:{outcome:'recommend',findings:'Accepted.'},implementation:{status:'completed'}};
+  const app=await boot({initialParams:new URLSearchParams('research_request=mvp-completed'),respond:url=>url.endsWith('/mvp-completed')?{request:record}:undefined});
+  const full=app.q('full');assert.ok(full.querySelector('.nb-proposal-open'));assert.match(full.textContent,/Proposal — Implemented/);
+  assert.equal(full.querySelector('.nb-proposal-actions'),null);assert.equal(byText(full,'Retract proposal'),undefined);assert.equal(byText(full,'Mark implemented'),undefined);
+ });
+ await test('MVP only a published note exposes Submit proposal',async()=>{
+  for(const state of ['private','submitted','cancelled','changes_requested','approved']){
+   const stored=note({publication_status:state,content:{...content(),extensions:{note_type:'proposal'}}});
+   const app=await boot({respond:url=>url.startsWith('/api/notebook/notes/note-one')?{note:stored}:undefined});await app.show('note-one');
+   assert.equal(Boolean(byText(app.q('full'),'Submit proposal')),state==='approved',state);
+  }
+ });
  await test('note cards distinguish returned screening and proposal feedback from private drafts',async()=>{
   const returned=note({...revision(1,'Returned by screening','changes_requested')});
   const draft=note({id:'draft',...revision(1,'Unsubmitted draft')});
@@ -73,9 +114,10 @@ let passed=0;async function test(name,fn){await fn();console.log('PASS '+name);p
   const retracted=proposalNote('Retracted proposal',{id:'retracted',proposal_revision:{revision:1,content_sha256:'a'.repeat(64),requests:[{...proposalRecord(),status:'changes_requested',retracted:true}]}});
   const records=[returned,draft,proposal,retracted];
   const app=await boot({respond:url=>url.startsWith('/api/notebook/notes?')?summaryPage(url,records):undefined});
-  for(const [id,label]of[['note-one','Changes requested'],['draft','Private'],['proposal','Changes requested'],['retracted','Private']]){
+  for(const [id,label]of[['note-one','Changes requested'],['draft','Private'],['retracted','Private']]){
    assert.equal(app.q('list').querySelector('[data-note-id="'+id+'"]').querySelector('.nb-row-state').textContent,label);
   }
+  assert.match(app.q('list').querySelector('[data-note-id="proposal"]').textContent,/Proposal — Needs revision/);
  });
  await test('publication feedback has its own Reviews tab with an attention marker and exact source history',async()=>{
   const returned={...revision(1,'A returned note','changes_requested'),publication:{reason:'First detailed finding.\n\nSecond detailed finding.',decision_source:'automated'}};
@@ -563,8 +605,8 @@ let passed=0;async function test(name,fn){await fn();console.log('PASS '+name);p
   assert.equal(app.requests.filter(request=>request.body).length,1);
   const stored=note({content:saved.content});
   const reopened=await boot({respond:url=>url.startsWith('/api/notebook/notes/note-one')?{note:stored}:undefined});
-  await reopened.show('note-one');assert.ok(byText(reopened.q('full'),'Submit proposal'));
-  assert.equal(byText(reopened.q('full'),'Propose a change'),undefined);assert.match(reopened.q('full').textContent,/Proposal draft/);
+  await reopened.show('note-one');assert.equal(byText(reopened.q('full'),'Submit proposal'),undefined);assert.ok(byText(reopened.q('full'),'Publish'));
+  assert.equal(byText(reopened.q('full'),'Propose a change'),undefined);assert.match(reopened.q('full').textContent,/Proposal/);
   byText(reopened.q('full'),'Edit').click();assert.equal(reopened.root.querySelector('[name="proposal"]').checked,true);
   assert.equal(reopened.root.querySelector('[name="proposal-scheme"]').checked,false);
  });
@@ -1306,7 +1348,7 @@ let passed=0;async function test(name,fn){await fn();console.log('PASS '+name);p
   assert.ok(saved.content.tags.includes('scheme-description'));
   assert.equal(app.requests.some(r=>r.url.includes('proposal-submissions')),false);
  });
- await test('scheme publication and review share one exact retry and consent boundary',async()=>{
+ await test('scheme publication retries exactly without automatically submitting for review',async()=>{
   const rev={...revision(),content:{...content(),extensions:{kem_specification:{name:'Candidate'}}}};
   const draft=note({revisions:[rev]});let writes=0;
   const app=await boot({respond:(url,body)=>{
@@ -1314,7 +1356,7 @@ let passed=0;async function test(name,fn){await fn();console.log('PASS '+name);p
     if(url.startsWith('/api/notebook/notes/note-one'))return{note:draft};
   }});
   await app.show('note-one');byText(app.q('full'),'Publish').click();await flush();
-  assert.match(app.q('dialog-body').textContent,/Submitting for publication also sends this exact revision for scheme review/);
+  assert.doesNotMatch(app.q('dialog-body').textContent,/also sends.*scheme review/);
   assert.equal(writes,0);
   const form=app.q('dialog-body').querySelector('form');
   form.dispatchEvent({type:'submit'});await flush();
@@ -1668,23 +1710,23 @@ let passed=0;async function test(name,fn){await fn();console.log('PASS '+name);p
   const records=['awaiting_implementation','in_progress','completed'].map((status,i)=>({id:'r'+i,purpose:'procedure',title:'Change '+i,assessment:{outcome:'recommend'},implementation:{status}}));
   const app=await boot({respond:url=>url.startsWith('/api/notebook/research-requests?')?{requests:records,next_after:null}:undefined});
   await app.controller.show(new URLSearchParams('research=1'));
-  assert.deepEqual(app.q('full').querySelectorAll('.proposal-list-state').map(n=>n.textContent),['Awaiting implementation','In progress','Completed']);
+  assert.deepEqual(app.q('full').querySelectorAll('.proposal-list-state').map(n=>n.textContent),['Accepted','Implementation in progress','Implemented']);
   assert.equal(app.q('full').querySelector('.nb-request-title').href,'#notebook?research_request=r0');
  });
  await test('returned proposals put findings and next action above the frozen packet',async()=>{
   const record={id:'returned',title:'Correct the units',purpose:'procedure',question:'Use explicit units.',scope:'Recommendation only.',can_retract:true,sources:[{note_id:'note-one',revision:1,content_sha256:'a'.repeat(64),content:content()}],assessment:{outcome:'changes_requested',findings:'Identify which operation is counted.',limitations:'Cite the exact source.',reviewer:{handle:'reviewer'},checks:{sources:'gaps'}}};
   const app=await boot({respond:url=>url.endsWith('/returned')?{request:record}:undefined});
   await app.controller.show(new URLSearchParams('research_request=returned'));
-  const panel=app.q('full').querySelector('.proposal-progress');assert.match(panel.textContent,/Changes requested.*Identify which operation.*To address.*Cite the exact source/);
-  assert.equal(panel.querySelector('a').href,'#notebook?note=note-one');assert.equal(panel.querySelector('form'),null);
+  const panel=app.q('full').querySelector('.proposal-progress');assert.match(panel.textContent,/Proposal — Needs revision.*Identify which operation.*To address.*Cite the exact source/);
+  assert.equal(app.q('full').querySelector('.nb-proposal-actions').querySelector('a').href,'#notebook?note=note-one');assert.equal(panel.querySelector('form'),null);
   assert.equal(app.requests.some(r=>r.body),false);
  });
  await test('a revised source offers deliberate resubmission with its new exact revision',async()=>{
-  const old={...revision(1),content_sha256:'a'.repeat(64),requests:[{id:'returned',kind:'procedure',status:'changes_requested'}]},latest={...revision(2),content_sha256:'b'.repeat(64)};
+  const old={...revision(1),content_sha256:'a'.repeat(64),requests:[{id:'returned',kind:'procedure',status:'changes_requested'}]},latest={...revision(2),publication_status:'approved',content_sha256:'b'.repeat(64)};
   const saved=note({revision:2,content_sha256:latest.content_sha256,revisions:[old,latest]});
   const previous={id:'returned',title:'Improve units',purpose:'procedure',question:'State the measured operation.',assessment:{outcome:'changes_requested'},sources:[{note_id:saved.id,revision:1,content_sha256:old.content_sha256}]};let sent;
   const app=await boot({respond:(url,body)=>url==='/api/notebook/research-requests/returned'?{request:previous}:url==='/api/notebook/research-requests'&&body?(sent=body,{request:{id:'followup'}}):url==='/api/notebook/research-requests/followup'?{request:{id:'followup',purpose:'procedure',title:'Improve units',question:'State the measured operation.',sources:[],assessment:null}}:url.startsWith('/api/notebook/notes/note-one')?{note:saved}:undefined});
-  await app.show('note-one');assert.match(app.q('full').querySelector('.nb-proposal-link').textContent,/Earlier proposal.*Changes requested/);
+  await app.show('note-one');assert.match(app.q('full').querySelector('.nb-proposal-link').textContent,/Earlier proposal.*Needs revision/);
   byText(app.q('full'),'Submit revised note').click();await flush();
   assert.equal(sent,undefined);assert.match(app.q('dialog-body').textContent,/earlier decision stays recorded/);
   assert.equal(app.root.querySelector('[name="research-question"]').value,previous.question);
@@ -1725,13 +1767,13 @@ let passed=0;async function test(name,fn){await fn();console.log('PASS '+name);p
   await app.show('note-one',1);
   assert.match(app.q('full').textContent,/Proposal/);
   assert.equal(app.q('full').querySelector('.nb-requests').open,false);
-  assert.match(app.q('full').querySelector('.nb-request-row').textContent,/Awaiting implementation/);
+  assert.match(app.q('full').querySelector('.nb-request-row').textContent,/Accepted/);
   byText(app.q('full'),'View request →').click();assert.equal(app.location.hash,'#notebook?research_request=r');
   await app.show('note-one',2);assert.equal(app.q('full').querySelectorAll('.nb-request-label').length,0);
  });
  await test('marked proposals use a compact confirmation and submit the exact note without loading another form',async()=>{
   let sent;
-  const stored=note({content:{...content(),extensions:{note_type:'proposal'}}});
+  const stored=note({publication_status:'approved',content:{...content(),extensions:{note_type:'proposal'}}});
   const app=await boot({respond:(url,body)=>{
    if(url==='/api/notebook/research-requests'&&body){sent=JSON.parse(JSON.stringify(body));stored.revisions[0].requests=[{id:'general-request',kind:'general_proposal',status:'pending'}];return{request:{id:'general-request',...body}};}
    if(url.startsWith('/api/notebook/notes/note-one'))return{note:stored};
@@ -1752,7 +1794,7 @@ let passed=0;async function test(name,fn){await fn();console.log('PASS '+name);p
   const writes=[],wait=deferred();
   const app=await boot({respond:(url,body)=>{
    if(url==='/api/notebook/research-requests'&&body){writes.push(JSON.parse(JSON.stringify(body)));return writes.length===1?wait.promise:{request:{id:'confirmed',...body}};}
-   if(url.startsWith('/api/notebook/notes/note-one'))return{note:note({content:{...content(),extensions:{note_type:'proposal'}}})};
+   if(url.startsWith('/api/notebook/notes/note-one'))return{note:note({publication_status:'approved',content:{...content(),extensions:{note_type:'proposal'}}})};
   }});
   await app.show('note-one');byText(app.q('full'),'Submit proposal').click();
   const form=app.q('dialog-body').querySelector('.nb-form');form.dispatchEvent({type:'submit'});form.dispatchEvent({type:'submit'});await flush();
@@ -1765,7 +1807,7 @@ let passed=0;async function test(name,fn){await fn();console.log('PASS '+name);p
   const late=deferred();let sent;
   const app=await boot({respond:(url,body)=>{
    if(url==='/api/notebook/research-requests'&&body){sent=body;return late.promise;}
-   if(url.startsWith('/api/notebook/notes/note-one'))return{note:note({content:{...content(),extensions:{note_type:'proposal'}}})};
+   if(url.startsWith('/api/notebook/notes/note-one'))return{note:note({publication_status:'approved',content:{...content(),extensions:{note_type:'proposal'}}})};
   }});
   await app.show('note-one');byText(app.q('full'),'Submit proposal').click();
   app.q('dialog-body').querySelector('.nb-form').dispatchEvent({type:'submit'});await flush();
@@ -1820,9 +1862,9 @@ let passed=0;async function test(name,fn){await fn();console.log('PASS '+name);p
   const app=await boot({respond:url=>url.startsWith('/api/notebook/notes?')?summaryPage(url,[submitted,forged,reviewed]):undefined});
   const entries=app.q('list').querySelectorAll('.nb-entry');
   assert.equal(entries[0].querySelector('.nb-expand'),null);
-  assert.equal(entries[0].querySelector('.nb-request-label').textContent,'Proposal');
+  assert.equal(entries[0].querySelector('.nb-request-label').textContent,'Proposal — Awaiting review');
   assert.equal(entries[1].querySelector('.nb-request-label'),null);
-  assert.equal(entries[2].querySelectorAll('.nb-request-label').some(node=>node.textContent==='Proposal'),false);
+  assert.equal(entries[2].querySelectorAll('.nb-request-label').some(node=>node.textContent.startsWith('Proposal')),false);
   await filterNotes(app,'proposals');
   assert.ok(app.requests.some(request=>request.url.startsWith('/api/notebook/notes?')&&listQuery(request.url).get('proposals_only')==='true'));
   assert.equal(app.q('count').textContent,'1 note');
@@ -1850,7 +1892,7 @@ let passed=0;async function test(name,fn){await fn();console.log('PASS '+name);p
   const latest={...revision(2,'New private draft'),content_sha256:'c'.repeat(64),requests:[]};
   const saved=note({...latest,revisions:[old,latest],proposal_revision:{revision:1,content_sha256:old.content_sha256,requests:old.requests}});
   const app=await boot({respond:url=>url.startsWith('/api/notebook/notes?')?{notes:[saved],next_after:null}:url.startsWith('/api/notebook/notes/note-one')?{note:saved}:undefined});
-  assert.match(app.q('list').textContent,/New private draft/);assert.equal(app.q('list').querySelector('.nb-request-label').textContent,'Proposal');
+  assert.match(app.q('list').textContent,/New private draft/);assert.equal(app.q('list').querySelector('.nb-request-label').textContent,'Proposal — Awaiting review');
   await filterNotes(app,'proposals');
   const directRoute=app.q('list').querySelector('.nb-title').getAttribute('href');
   assert.equal(app.q('list').querySelector('.nb-preview'),null);
@@ -1873,7 +1915,7 @@ let passed=0;async function test(name,fn){await fn();console.log('PASS '+name);p
    if(url.startsWith('/api/notebook/notes?'))return summaryPage(url,[summary]);
    if(url.startsWith('/api/notebook/research-requests?source_note_id='))return{requests:[curatedRequest(source,1)],next_after:null};
   }});
-  assert.equal(app.q('list').querySelector('.nb-request-label').textContent,'Proposal');assert.equal(app.requests.some(r=>r.url==='/map/notes.json'||r.url.includes('curated_proposals=')),false);
+  assert.equal(app.q('list').querySelector('.nb-request-label').textContent,'Proposal — Awaiting review');assert.equal(app.requests.some(r=>r.url==='/map/notes.json'||r.url.includes('curated_proposals=')),false);
   await filterNotes(app,'proposals');app.q('list').querySelector('.nb-title').click();
   // WebCrypto completes on a worker, not after a fixed number of event-loop turns.
   // Hold it explicitly to verify the reader waits for the exact-revision digest.
@@ -1960,7 +2002,9 @@ let passed=0;async function test(name,fn){await fn();console.log('PASS '+name);p
    assessment:{outcome:'recommend',reviewer:{handle:'reviewer'},findings:'Earlier assessment',limitations:'Historical limits',checks:{}},...(withdrawn?{retraction:{reason:'The source does not support this curve.'}}:{})});
   const app=await boot({respond:(url,body)=>{if(url==='/api/notebook/research-requests/r/retraction'){withdrawn=true;return{request:record()};}if(url==='/api/notebook/research-requests/r')return{request:record()};}});
   await app.controller.show(new URLSearchParams('research_request=r'));assert.equal(app.requests.some(r=>r.body),false);
-  const host=app.q('full').querySelector('.proposal-retraction');host.querySelector('textarea').value='The source does not support this curve.';host.querySelector('form').dispatchEvent({type:'submit'});await flush();
+  byText(app.q('full'),'Retract proposal').click();
+  const dialog=app.q('full').querySelector('dialog');assert.equal(dialog.open,true);assert.equal(dialog.querySelector('textarea'),null);
+  dialog.querySelector('form').dispatchEvent({type:'submit'});await flush();
   const sent=app.requests.find(r=>r.body);assert.equal(sent.url,'/api/notebook/research-requests/r/retraction');assert.equal(sent.body.packet_sha256,'a'.repeat(64));
   assert.equal('expected_revision' in sent.body,false);assert.match(app.q('full').textContent,/Retracted.*Earlier assessment/);
   assert.equal(byText(app.q('full'),'Record assessment'),undefined);assert.equal(app.q('full').querySelector('textarea'),null);
@@ -1969,13 +2013,13 @@ let passed=0;async function test(name,fn){await fn();console.log('PASS '+name);p
   const withdrawn=proposalNote('Withdrawn proposal'),ordinary=note({id:'forged',content:{...content('Authored tags only'),tags:['proposal','retracted']}});
   withdrawn.proposal_revision.requests[0].retracted=true;
   const app=await boot({respond:url=>url.startsWith('/api/notebook/notes?')?summaryPage(url,[withdrawn,ordinary]):undefined});
-  const entries=app.q('list').querySelectorAll('.nb-entry');assert.equal(entries[0].querySelectorAll('.nb-retracted').length,1);
-  assert.equal(entries[1].querySelectorAll('.nb-retracted').length,0);assert.equal(app.requests.some(r=>r.body),false);
+  const entries=app.q('list').querySelectorAll('.nb-entry');assert.equal(entries[0].querySelector('.nb-request-label').textContent,'Proposal — Retracted by proposer');
+  assert.equal(entries[1].querySelectorAll('.nb-request-label').length,0);assert.equal(app.requests.some(r=>r.body),false);
  });
  await test('a late research retraction cannot reopen private detail after signout',async()=>{
   const pending=deferred(),record={id:'r',title:'PRIVATE proposal',purpose:'procedure',question:'PRIVATE change',sources:[],packet_sha256:'a'.repeat(64),assessment:null,scope:'Research proposal',can_retract:true};
   const app=await boot({respond:url=>url==='/api/notebook/research-requests/r'?{request:record}:url==='/api/notebook/research-requests/r/retraction'?pending.promise:undefined});
-  await app.controller.show(new URLSearchParams('research_request=r'));const host=app.q('full').querySelector('.proposal-retraction');host.querySelector('textarea').value='PRIVATE reason';host.querySelector('form').dispatchEvent({type:'submit'});await flush();
+  await app.controller.show(new URLSearchParams('research_request=r'));byText(app.q('full'),'Retract proposal').click();app.q('full').querySelector('dialog').querySelector('form').dispatchEvent({type:'submit'});await flush();
   const reads=app.requests.filter(r=>r.url==='/api/notebook/research-requests/r').length;app.setAccount(null);
   pending.resolve({request:{...record,retracted:true}});await flush();assert.equal(app.requests.filter(r=>r.url==='/api/notebook/research-requests/r').length,reads);
   assert.doesNotMatch(app.root.textContent,/PRIVATE proposal|PRIVATE change|PRIVATE reason/);

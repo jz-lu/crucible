@@ -115,7 +115,7 @@ def test_admission_is_explicit_and_reuses_one_spend_receipt(connected_cli,capsys
     assert available(poster)==9
 
 
-def test_boost_retries_across_status_refresh_and_requires_new_intent_for_repeat(connected_cli,capsys):
+def test_boost_retries_across_status_refresh_but_cannot_boost_twice(connected_cli,capsys):
     system,invoke,state,root,_,connect=connected_cli;app,poster,reviewer,solver,supporter,*_=system
     value=opened(system);connect(supporter);path=root/'existing'
     assert invoke('init','--bounty',value['bounty']['id'],'--path',path)==0;output(capsys)
@@ -125,7 +125,7 @@ def test_boost_retries_across_status_refresh_and_requires_new_intent_for_repeat(
     assert invoke('boost','--path',path,'--confirm-allowance','1')==0;assert output(capsys)['receipt']['reward_points']==200
     assert posts(state)[-1]==posts(state)[-2];assert available(supporter)==9
     assert invoke('boost','--path',path,'--confirm-allowance','1')==0;output(capsys);assert available(supporter)==9
-    assert invoke('boost','--path',path,'--confirm-allowance','1','--new-request')==0;assert output(capsys)['receipt']['reward_points']==300;assert available(supporter)==8
+    assert invoke('boost','--path',path,'--confirm-allowance','1','--new-request')==1;assert output(capsys)['error']['code']=='http_409';assert available(supporter)==9
 
 
 def test_contribution_pins_a_published_note_without_approving_it(connected_cli,capsys):
@@ -258,8 +258,8 @@ def test_old_completed_receipt_does_not_rewind_a_newer_status(connected_cli,caps
     before=len(posts(state))
     assert invoke('boost','--path',path,'--confirm-allowance','1')==0;assert output(capsys)['replayed_receipt']
     assert cli.load_json(path/cli.BOUNTY_META)['bounty']['version']==latest;assert len(posts(state))==before
-    assert invoke('boost','--path',path,'--confirm-allowance','1','--new-request')==0;output(capsys)
-    assert available(supporter)==8
+    assert invoke('boost','--path',path,'--confirm-allowance','1','--new-request')==1;assert output(capsys)['error']['code']=='http_409'
+    assert available(supporter)==9
 
 
 def test_unknown_committed_boost_followed_by_409_stays_frozen_then_replays(connected_cli,capsys,monkeypatch):

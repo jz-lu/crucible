@@ -500,9 +500,11 @@ async function test(name,run){await run();console.log('PASS '+name);passed++;}
       if(url.pathname==='/api/protocol/proposals/proposal-one/retraction'){retracted=true;return detail();}
       if(url.pathname==='/api/protocol/proposals/proposal-one')return detail();
     }});
-    const host=app.$('#proposal-detail-content').querySelector('.proposal-retraction');
+    const host=app.$('#proposal-detail-content');
     assert.ok(host);assert.equal(app.$('#revise-proposal').hidden,false);
-    host.querySelector('textarea').value='Withdrawn after a scoped counterexample.';host.querySelector('form').dispatchEvent({type:'submit'});await flush();
+    host.querySelectorAll('button').find(button=>button.textContent==='Retract proposal').click();
+    assert.equal(host.querySelector('dialog').open,true);
+    host.querySelector('dialog').querySelector('form').dispatchEvent({type:'submit'});await flush();
     const call=app.requests.find(r=>r.url.pathname.endsWith('/retraction'));
     assert.equal(call.options.method,'POST');assert.equal(JSON.parse(call.options.body).expected_revision,1);
     assert.equal(JSON.parse(call.options.body).content_sha256,digest);
@@ -527,7 +529,7 @@ async function test(name,run){await run();console.log('PASS '+name);passed++;}
       if(url.pathname.endsWith('/retraction'))return pending.promise;
       if(url.pathname==='/api/protocol/proposals/proposal-one')return{proposal:receipt({can_retract:true}),author:user};
     }});
-    const host=app.$('#proposal-detail-content').querySelector('.proposal-retraction');host.querySelector('textarea').value='PRIVATE reason';host.querySelector('form').dispatchEvent({type:'submit'});await flush();
+    const host=app.$('#proposal-detail-content');host.querySelectorAll('button').find(button=>button.textContent==='Retract proposal').click();host.querySelector('dialog form').dispatchEvent({type:'submit'});await flush();
     const priorReads=app.requests.filter(r=>r.url.pathname==='/api/protocol/proposals/proposal-one').length;
     app.sandbox.setSession(app.envelope({user:null,csrf_token:'guest'}));await app.navigate('#about');
     pending.resolve({proposal:receipt({retracted:true,retraction:{reason:'PRIVATE reason'}})});await flush();

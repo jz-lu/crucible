@@ -1,7 +1,7 @@
 /* Implementation follows a recorded decision; it never activates a release. */
 (() => {
   'use strict';
-  const labels = {awaiting_review:'Awaiting review', awaiting_implementation:'Awaiting implementation', in_progress:'In progress', completed:'Completed', changes_requested:'Changes requested', declined:'Not recommended', retracted:'Retracted', test_review:'Test review only', withheld:'Review unavailable', retired:'Retired request'};
+  const labels = {awaiting_review:'Awaiting review', awaiting_implementation:'Accepted', in_progress:'Implementation in progress', completed:'Implemented', changes_requested:'Needs revision', declined:'Not accepted', retracted:'Retracted', test_review:'Test review only', withheld:'Review unavailable', retired:'Retired request'};
   const node = (tag, text, cls) => { const n = document.createElement(tag); if (text !== undefined) n.textContent = text; if (cls) n.className = cls; return n; };
   const label = status => labels[status] || 'Progress unavailable';
   const dateLabel = value => typeof value === 'number' && Number.isFinite(value) && value > 0 ? new Date(value * 1000).toLocaleDateString('en-GB', {day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}) : '';
@@ -70,11 +70,11 @@
       box.replaceChildren();
       box.dataset.status = record.status;
       const heading = node('div', undefined, 'implementation-heading');
-      heading.append(node('h3', proposal ? label(record.status) : 'Implementation'));
+      heading.append(node('h3', proposal ? 'Proposal — ' + label(record.status) : 'Implementation'));
       if (!proposal) heading.append(node('span', label(record.status), 'implementation-status'));
       else heading.querySelector('h3').className = 'implementation-status';
       box.append(heading);
-      if (record.eligible || proposal && record.status === 'awaiting_review') {
+      if (!proposal && record.eligible) {
         const steps = node('ol', undefined, 'implementation-steps'); steps.setAttribute('aria-label', 'Implementation progress');
         for (const status of [...(proposal ? ['awaiting_review'] : []),'awaiting_implementation','in_progress','completed']) {
           const step = node('li', proposal ? ({awaiting_review:'Review',awaiting_implementation:'Accepted',in_progress:'In progress',completed:'Completed'})[status] : label(status)); if (status === record.status) step.setAttribute('aria-current', 'step'); steps.append(step);
@@ -85,7 +85,7 @@
       else if (record.actor?.handle) box.append(node('p', ['Updated by ' + record.actor.handle, dateLabel(record.updated_at)].filter(Boolean).join(' · '), 'implementation-meta'));
       const events = Array.isArray(record.events) ? record.events : [], latest = events.find(event => event.id === record.head_event_id);
       if (latest) {
-        box.append(node('p', latest.summary, 'implementation-update'));
+        if (!['Marked implemented.','Accepted for implementation.'].includes(latest.summary)) box.append(node('p', latest.summary, 'implementation-update'));
         if (latest.evidence?.length) box.append(linkList(latest.evidence));
       }
       if (proposal) {
@@ -124,7 +124,7 @@
           retracted:'This request has been withdrawn. Its earlier review remains recorded.',
           test_review:'This test decision does not replace independent review.',
           withheld:'A source is no longer available for this review.',retired:'This request type is no longer used.'}[record.status];
-        if (next) box.append(node('p', next, 'proposal-next-step'));
+        if (next && ['awaiting_implementation','test_review','withheld','retired'].includes(record.status)) box.append(node('p', next, 'proposal-next-step'));
         if (proposal.action) {
           const action = proposal.action, link = node(action.run ? 'button' : 'a', action.label, 'text-button proposal-next-action');
           if (action.run) { link.type = 'button'; link.addEventListener('click', () => { if (present()) action.run(); }); }
@@ -148,55 +148,46 @@
       if (record.can_update === true && record.eligible === true && Array.isArray(record.events)) editor();
     }
     function editor() {
-      const details = node('details', undefined, 'implementation-editor'); details.append(node('summary', record.status === 'completed' ? 'Reopen implementation' : 'Update implementation'));
-      const form = node('form'), controls = [];
-      function field(title, tag, name) {
-        const wrap = node('label', title), input = node(tag); input.name = name; input.setAttribute('name', name); controls.push(input); wrap.append(input); form.append(wrap); return input;
-      }
-      const status = field('Next step', 'select', 'implementation-status');
-      for (const value of record.status === 'in_progress' ? ['in_progress','completed'] : ['in_progress']) {
-        const caption = value === 'completed' ? 'Mark completed' : record.status === 'completed' ? 'Reopen · in progress' : record.status === 'in_progress' ? 'Record progress' : 'Start implementation';
-        const option = node('option', caption); option.value = value; status.append(option);
-      }
-      status.value = 'in_progress';
-      const summary = field('Update', 'textarea', 'implementation-summary'); summary.rows = 3; summary.maxLength = 4000; summary.required = true;
-      const evidenceTitle = field('Evidence title', 'input', 'implementation-evidence-title'); evidenceTitle.maxLength = 200;
-      const evidenceURL = field('Evidence link', 'input', 'implementation-evidence-url'); evidenceURL.type = 'text'; evidenceURL.maxLength = 2000;
-      evidenceURL.placeholder = 'HTTPS link or exact note citation';
-      form.append(node('p', 'Completion needs an update and evidence. Each update records the reviewer who made it.', 'implementation-meta'));
-      const error = node('p', '', 'form-error'); error.setAttribute('role', 'alert');
-      const submit = node('button', 'Save progress', 'button button-quiet'); submit.type = 'submit'; form.append(error, submit); details.append(form); box.append(details);
+      if (record.status === 'completed') return;
+      const trigger = node('button', 'Mark implemented', 'nb-button implementation-complete'); trigger.type = 'button';
+      const dialog = node('dialog', undefined, 'nb-dialog nb-publish-dialog'); dialog.setAttribute('aria-label', 'Mark implemented?');
+      const heading = node('div', undefined, 'nb-dialog-heading'); heading.append(node('h2', 'Mark implemented?'));
+      const form = node('form', undefined, 'nb-form'); form.append(node('p', 'Confirm that the accepted proposal has been implemented.', 'nb-publication-intro'));
+      const error = node('p', '', 'nb-error'); error.setAttribute('role', 'alert');
+      const actions = node('div', undefined, 'nb-form-actions'), cancel = node('button', 'Cancel', 'nb-button'), submit = node('button', 'Mark implemented', 'nb-button nb-primary');
+      cancel.type = 'button'; submit.type = 'submit'; actions.append(cancel, submit); form.append(error, actions); dialog.append(heading, form); box.append(trigger, dialog);
       let pending = null, busy = false;
+      const close = () => { if (busy) return; dialog.close(); if (present()) trigger.focus(); };
+      trigger.addEventListener('click', () => { if (!present() || dialog.open) return; dialog.showModal(); cancel.focus(); });
+      cancel.addEventListener('click', close); dialog.addEventListener('cancel', event => { event.preventDefault(); close(); });
       form.addEventListener('submit', async event => {
-        event.preventDefault(); if (busy || !present()) return;
+        event.preventDefault(); if (busy || !present() || !dialog.open) return;
+        pending ||= {decision_id:record.decision_id, expected_event_id:record.head_event_id || null,
+          status:'completed', summary:'Marked implemented.', evidence:[], idempotency_key:crypto.randomUUID()};
+        busy = true; submit.disabled = cancel.disabled = true; error.textContent = '';
         try {
-          if (!pending) {
-            if (!summary.value.trim()) throw Error('Describe the implementation update.');
-            if (status.value === 'completed' && (!evidenceTitle.value.trim() || !evidenceURL.value.trim())) throw Error('Completion needs an evidence title and link.');
-            if (Boolean(evidenceTitle.value.trim()) !== Boolean(evidenceURL.value.trim())) throw Error('Include both the evidence title and link.');
-            pending = {decision_id:record.decision_id, expected_event_id:record.head_event_id || null, status:status.value, summary:summary.value.trim(),
-              evidence:evidenceURL.value.trim() ? [{label:evidenceTitle.value.trim(),url:evidenceLink(evidenceURL.value)}] : [], idempotency_key:crypto.randomUUID()};
-          }
-          busy = true; submit.disabled = true; controls.forEach(control => { control.disabled = true; }); error.textContent = '';
           const result = await api(endpoint(kind, targetId) + '/events', pending);
           if (!present()) return;
           const receipt = result.event;
           if (!valid(result.implementation, kind, targetId) || result.implementation.decision_id !== pending.decision_id ||
-              !receipt?.id || receipt.id === pending.expected_event_id ||
-              receipt?.status !== pending.status || receipt?.summary !== pending.summary ||
-              !Array.isArray(receipt.evidence) || JSON.stringify(receipt.evidence.map(item => ({label:item.label,url:item.url}))) !== JSON.stringify(pending.evidence)) throw Error('The progress receipt could not be confirmed.');
-          record = result.implementation; pending = null; render(); onChange(record);
+              !receipt?.id || receipt.id === pending.expected_event_id || receipt.status !== pending.status ||
+              receipt.summary !== pending.summary || !Array.isArray(receipt.evidence) || receipt.evidence.length) throw Error('Completion could not be confirmed.');
+          record = result.implementation; pending = null; dialog.close(); render(); onChange(record);
         } catch (failure) {
           if (!present()) return;
-          const uncertain = busy && (!failure.status || failure.status >= 500);
-          error.textContent = failure.message + (uncertain ? ' Retry to confirm the same update.' : '');
-          if (!uncertain) { pending = null; controls.forEach(control => { control.disabled = false; }); }
-          submit.textContent = uncertain ? 'Retry update' : 'Save progress';
-          if (failure.status === 409) {
-            controls.forEach(control => { control.disabled = true; }); submit.disabled = true;
-            const refresh = node('button', 'Refresh progress', 'text-button'); refresh.type = 'button'; refresh.addEventListener('click', load); error.append(' ', refresh);
+          if ([401,403,404].includes(failure.status)) {
+            dialog.close(); box.replaceChildren(node('p', 'Implementation progress is no longer available.', 'implementation-meta')); return;
           }
-        } finally { if (present()) { busy = false; if (!error.querySelector('button')) submit.disabled = false; } }
+          const uncertain = !failure.status || failure.status >= 500;
+          error.textContent = failure.message + (uncertain ? ' Retry to confirm the same action.' : '');
+          if (!uncertain) pending = null;
+          submit.textContent = uncertain ? 'Retry confirmation' : 'Mark implemented';
+          if (failure.status === 409) {
+            submit.disabled = true;
+            const refresh = node('button', 'Refresh', 'nb-link'); refresh.type = 'button';
+            refresh.addEventListener('click', () => { dialog.close(); void load(); }); error.append(' ', refresh);
+          }
+        } finally { if (present()) { busy = false; cancel.disabled = false; if (!error.querySelector('button')) submit.disabled = false; } }
       });
     }
     async function load() {

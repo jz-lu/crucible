@@ -1979,18 +1979,29 @@ function liveGuideNoteView(guide) {
       else navigateTop('#notebook?compose=' + (guide.kind === 'scheme' ? 'proposal' : 'note'));
     }};
   if (guide.kind === 'scheme') {
-    const confirm = guideControl('[data-guide-action="publish-note"]') || guideButton('Submit this revision') || guideButton('Retry this submission');
-    if (confirm) return {step:3, title:'Submit this revision for publication and review.', copy:'Read the publication notice and confirm the exact saved revision. Passing screening publishes the note; reviewers assess its scheme proposal separately.', target:confirm, action:'Submit for publication and review', run:() => guideActivate(confirm), disabled:confirm.disabled};
-    const submissionControl = () => guideButton('Submit for publication and review') || guideButton('Submit for scheme review') || guideButton('Attach scheme specification');
-    const submit = submissionControl();
     const readingSavedNote = state.screen === 'notebook' && new URLSearchParams(window.location.hash.split('?')[1]).get('note') === guide.noteId;
-    return {step:3, title:guide.note.hasSpec ? 'Submit your scheme for review.' : 'Attach a specification to your draft.', copy:guide.note.hasSpec ? 'Your draft is saved. Open the review request when it is ready for reviewers.' : 'Open your saved proposal and attach its specification before requesting scheme review.',
-      target:submit, action:guide.note.hasSpec ? 'Open review request' : 'Attach specification', disabled:readingSavedNote && (!submit || submit.disabled), run:() => {
-        // Saving can reveal this step before the fresh reader enables its
-        // actions. Resolve the current control again; a retained DOM node may
-        // have been replaced by the authorized note response in the meantime.
-        const target = submissionControl();
-        if (target) guideActivate(target); else navigateTop('#notebook?' + new URLSearchParams({note:guide.noteId}));
+    const openSaved = () => navigateTop('#notebook?' + new URLSearchParams({note:guide.noteId}));
+    if (!guide.note.hasSpec) {
+      const attach = guideButton('Attach scheme specification');
+      return {step:3,title:'Attach a specification to your draft.',copy:'Attach its specification before requesting scheme review.',target:attach,
+        action:'Attach specification',disabled:readingSavedNote && (!attach || attach.disabled),run:() => attach ? guideActivate(attach) : openSaved()};
+    }
+    if (guide.note.status !== 'approved') {
+      const confirm = guideControl('[data-guide-action="publish-note"]');
+      if (confirm) return {step:3,title:'Publish this exact revision.',copy:'Read the publication notice before confirming.',target:confirm,
+        action:'Send publish request',run:() => guideActivate(confirm),disabled:confirm.disabled};
+      if (guide.note.status === 'submitted') return {step:3,title:'Publication check in progress.',copy:'Submit the proposal once this revision is published.',
+        action:'Open your note',run:openSaved};
+      const publish = guideButton('Publish');
+      return {step:3,title:'Publish your proposal note.',copy:'Publish the note, then submit it for review.',target:publish,
+        action:'Review publication request',disabled:readingSavedNote && (!publish || publish.disabled),run:() => { const current = guideButton('Publish'); if (current) guideActivate(current); else openSaved(); }};
+    }
+    const confirm = guideControl('[data-guide-action="submit-proposal"]');
+    const submit = confirm || guideButton('Submit for scheme review') || guideButton('Submit proposal') || guideButton('Retry submission');
+    return {step:3,title:confirm ? 'Submit this revision for scheme review.' : 'Submit your scheme for review.',copy:'The published note stays intact; reviewers assess this exact revision.',
+      target:submit,action:confirm ? 'Submit proposal' : 'Open review request',disabled:readingSavedNote && (!submit || submit.disabled),run:() => {
+        const current = guideControl('[data-guide-action="submit-proposal"]') || guideButton('Submit for scheme review') || guideButton('Submit proposal') || guideButton('Retry submission');
+        if (current) guideActivate(current); else openSaved();
       }};
   }
   const confirm = guideButton('Send publish request') || guideButton('Retry the same request');
@@ -8568,7 +8579,7 @@ async function loadProposalDetail(id) {
     if (sourceDeleted) target.prepend(node('p', 'The source note was deleted. This submission is retained as history and cannot receive further review or implementation updates.', 'panel-footnote'));
     if (record.source_note?.id && !sourceDeleted) {
       const source = node('a', 'Read proposal note →', 'text-button');
-      source.href = '#notebook?' + new URLSearchParams({note:record.source_note.id, revision:String(record.source_note.revision)});
+      source.href = '#notebook?' + new URLSearchParams({note:record.source_note.id, revision:String(record.source_note.revision),sha256:record.source_note.content_sha256});
       target.prepend(source);
     }
     target.prepend(node('p', 'Revision ' + record.revision + ' · ' + (record.retracted ? 'Retracted' : proposalStatusLabel(record.status)) + ' · ' + utcDate(record.created_at), 'proposal-status'));
@@ -8586,7 +8597,7 @@ async function loadProposalDetail(id) {
     proposals.agentRevision = own && !record.retracted && !sourceDeleted ? record : null;
     renderProposalAgentControls();
     $('#proposal-detail-actions').hidden = !own && !(state.canReviewProposals && result.author?.id);
-    $('#revise-proposal').hidden = !own || record.retracted || sourceDeleted;
+    $('#revise-proposal').hidden = !own || record.retracted || sourceDeleted || window.CrucibleImplementation.status(record, 'scheme') === 'completed';
     $('#revise-proposal').href = record.source_note?.id ? '#notebook?note=' + encodeURIComponent(record.source_note.id) : '#propose?revise=' + encodeURIComponent(record.id);
     $('#revise-proposal').textContent = record.source_note ? 'Revise proposal note →' : 'Upload a revised specification →';
     if (proposals.reviewMode && record.review_available !== false && !record.retracted && !sourceDeleted && (!own || state.canSelfReviewProposals) && result.author?.id && state.canReviewProposals && (record.status === 'submitted' || proposals.reviewPending?.id === record.id)) showProposalReview(record, true);
@@ -8630,7 +8641,7 @@ function renderProposalAudit(target, result) {
     content.append(node('p', 'Content SHA-256 · ' + revision.content_sha256, 'proposal-digest'));
     if (revision.source_note?.id && !revision.source_note.deleted) {
       const source = node('a', 'Read the note submitted with this revision →', 'text-button');
-      source.href = '#notebook?' + new URLSearchParams({note:revision.source_note.id, revision:String(revision.source_note.revision)});
+      source.href = '#notebook?' + new URLSearchParams({note:revision.source_note.id, revision:String(revision.source_note.revision),sha256:revision.source_note.content_sha256});
       content.append(source);
     }
     item.append(content);
@@ -8740,6 +8751,7 @@ async function submitProposalReview(event) {
     if (decision === 'approved' && (!checks.parameter_selection || !checks.tier_design || !Object.values(checks).every(Boolean) || !/^[a-f0-9]{64}$/.test(implementation || '') || [...evidence].length < 20 || record.specification.correctness.kind === 'unknown')) return setError('#proposal-review-error', 'Approval requires all review checks, an explicit correctness claim, an identified implementation artifact, and a documented reproduction record.');
     proposals.reviewPending = {id: record.id, payload: {
       expected_revision: record.revision, content_sha256: record.content_sha256, decision,
+      ...(decision === 'approved' && !proposals.detailOwn ? {start_implementation:true} : {}),
       implementation_sha256: implementation, checks, notes, evidence, idempotency_key: crypto.randomUUID()
     }};
   }

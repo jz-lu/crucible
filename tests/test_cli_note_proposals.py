@@ -9,7 +9,8 @@ from test_notebook import system, create, revise, publication_body, count, Actor
 from test_notebook_agents import agent
 from test_notebook_cli import connected_cli, output
 from test_proposal_notes import scheme_content, counts
-from test_publication_screening_integration import screened
+from test_publication_screening_integration import screened, configure, run, SyntheticProvider
+from published_note_fixtures import publish_fixture
 
 
 PROPOSAL_SCOPES = (*machine_auth.NOTEBOOK_SCOPES, "proposals:read", "proposals:write")
@@ -27,7 +28,7 @@ def test_saved_note_is_submitted_without_rewriting_or_copying(connected_cli, cap
     authored = {**scheme_content(), "title": "Our carefully explained construction",
                 "body": "## Correctness\nThe full argument, including its remaining premise.",
                 "references": [{"url": "https://example.com/specification", "title": "Exact source"}]}
-    note = create(owner, authored)
+    note = publish_fixture(owner, create(owner, authored))
     assert submit_note(config, note) == 0
     result = output(capsys)
     assert result["proposal"]["status"] == "submitted"
@@ -43,7 +44,7 @@ def test_saved_note_is_submitted_without_rewriting_or_copying(connected_cli, cap
 @pytest.mark.parametrize("connected_cli", [PROPOSAL_SCOPES], indirect=True)
 def test_uncertain_reply_reuses_exact_request_and_does_not_resubmit_later_revision(connected_cli, capsys):
     app, owner, _, state, config, root = connected_cli
-    note = create(owner, scheme_content())
+    note = publish_fixture(owner, create(owner, scheme_content()))
     retry = root / 'scheme-retry.json'
     state['lose_once'] = True
     assert submit_note(config, note, '--retry', retry) == 1
@@ -59,6 +60,9 @@ def test_uncertain_reply_reuses_exact_request_and_does_not_resubmit_later_revisi
     assert retry.stat().st_mode & 0o777 == 0o600
     assert submit_note(config, later, '--retry', retry) == 1
     assert output(capsys)['error']['code'] == 'notebook_retry_changed'
+    assert submit_note(config, later) == 1
+    assert output(capsys)['error']['code'] == 'http_409'
+    publish_fixture(owner, later)
     assert submit_note(config, later) == 0
     revised = output(capsys)['proposal']
     assert revised['id'] == result['proposal']['id'] and revised['revision'] == 2
@@ -86,7 +90,7 @@ def test_note_submission_cannot_borrow_another_users_browser_or_review_authority
     response = client.post('/api/notebook/notes/' + note['id'] + '/proposal-submissions',
                            json=publication_body(note))
     assert response.status_code == 404
-    own = create(reviewer, scheme_content())
+    own = publish_fixture(reviewer, create(reviewer, scheme_content()))
     response = client.post('/api/notebook/notes/' + own['id'] + '/proposal-submissions',
                            json=publication_body(own))
     assert response.status_code == 200
@@ -107,56 +111,55 @@ def test_wrong_or_stale_note_pin_has_no_publication_effect(connected_cli, capsys
 
 
 @pytest.mark.parametrize("connected_cli", [PROPOSAL_SCOPES], indirect=True)
-def test_cli_requires_notice_and_rejects_a_different_source_note_receipt(connected_cli, capsys, monkeypatch):
+def test_cli_requires_publication_and_rejects_a_different_source_note_receipt(connected_cli, capsys, monkeypatch):
     app, owner, _, state, config, _ = connected_cli
     note = create(owner, scheme_content())
+    assert submit_note(config, note) == 1
+    assert output(capsys)['error']['code'] == 'http_409'
+    assert counts(app) == [1, 1, 0, 0, 0, 0]
+    publish_fixture(owner, note)
     original = cli.Client.request
-    mode = {'screening': True, 'wrong_receipt': False}
+    wrong = [True]
     def request(self, path, *args, **kwargs):
-        if mode['screening'] and path == '/api/notebook/publication-policy':
-            return {'mode': 'automatic', 'screening_required': True, 'policy_id': 'b' * 64}
+        assert path != '/api/notebook/publication-policy', 'Review must not request screening again.'
         result = original(self, path, *args, **kwargs)
-        if mode['wrong_receipt'] and path.endswith('/proposal-submissions'):
+        if wrong[0] and path.endswith('/proposal-submissions'):
             result['proposal']['source_note']['content_sha256'] = 'f' * 64
         return result
     monkeypatch.setattr(cli.Client, 'request', request)
     assert submit_note(config, note) == 1
-    assert output(capsys)['error']['code'] == 'screening_consent_required'
-    assert not any(method == 'POST' for method, *_ in state['requests'])
-    assert counts(app) == [1, 1, 0, 0, 0, 0]
-    mode.update(screening=False, wrong_receipt=True)
-    assert submit_note(config, note) == 1
     assert 'source note' in output(capsys)['error']['message']
-    # The committed submission is retained; the mismatched reply is not accepted.
     assert counts(app) == [1, 1, 1, 1, 1, 1]
-    mode['wrong_receipt'] = False
+    wrong[0] = False
     assert submit_note(config, note) == 0
     assert output(capsys)['proposal']['source_note']['content_sha256'] == note['content_sha256']
 
 
-def test_bearer_note_submission_enqueues_only_the_consented_revision(screened):
+def test_bearer_submits_only_after_consented_publication_without_screening_again(screened):
     from crucible.publication_screening_models import ScreeningJob
     app, owner = screened.app, screened.owner
     note = create(owner, scheme_content())
     client = agent(app, owner, PROPOSAL_SCOPES)
-    path = '/api/notebook/notes/' + note['id'] + '/proposal-submissions'
+    base = '/api/notebook/notes/' + note['id']
     policy = client.get('/api/notebook/publication-policy').json()
     body = publication_body(note)
     for extra in ({}, {'screening_consent': True, 'screening_policy_id': '0' * 64}):
-        assert client.post(path, json={**body, **extra}).status_code == 422
+        assert client.post(base + '/publication-requests', json={**body, **extra}).status_code == 422
         assert counts(app) == [1, 1, 0, 0, 0, 0]
-    body.update(screening_consent=True, screening_policy_id=policy['policy_id'])
+    consent = {**body, 'screening_consent': True, 'screening_policy_id': policy['policy_id']}
+    assert client.post(base + '/publication-requests', json=consent).status_code == 200
+    assert client.post(base + '/proposal-submissions', json=body).status_code == 409
+    assert counts(app) == [1, 1, 0, 0, 0, 1]
+    configure(screened); run(screened, SyntheticProvider())
+    assert screened.reader.client.get(base).status_code == 200
     for _ in range(2):
-        response = client.post(path, json=body)
+        response = client.post(base + '/proposal-submissions', json=body)
         assert response.status_code == 200, response.text
         assert response.json()['proposal']['status'] == 'submitted'
     assert counts(app) == [1, 1, 1, 1, 1, 1]
     assert count(app, ScreeningJob) == 1
-    assert screened.reader.client.get('/api/notebook/notes/' + note['id']).status_code == 404
-    # A retry cannot undo the author's later cancellation.
-    assert owner.post('/api/notebook/notes/' + note['id'] + '/publication-cancellations',
-                      publication_body(note)).status_code == 200
-    assert client.post(path, json=body).status_code == 200
+    assert owner.post(base + '/publication-retractions', publication_body(note)).status_code == 200
+    assert client.post(base + '/proposal-submissions', json=body).status_code == 200
     assert screened.reviewer.client.get('/api/protocol/review-queue').json()['proposals'] == []
     assert count(app, ScreeningJob) == 1
 

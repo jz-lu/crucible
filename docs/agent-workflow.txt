@@ -477,50 +477,41 @@ On the website, use Research notebook → New note and attach a scheme specifica
 or open /#notebook?compose=proposal. Prepare with an agent and Copy prompt start
 a local drafting workflow.
 The note editor offers the annotated template, schema and Attach specification.
-The legacy specification upload remains available for existing revision workflows. You can also ask a connected agent directly:
+Specification workspaces support drafting and validation; new proposals originate in published notes. You can also ask a connected agent directly:
 "Prepare a Crucible proposal for this KEM" and describe the construction.
 
 For an authored note, preserve its Human Explanation, Research details, sections,
 references and exact revision. Use notebook create/revise with a note-format
 document whose extensions.kem_specification contains the KEM specification.
-Saving is private and does not request review. Then submit that saved note:
+Saving is private and does not request review. Publish the exact note first:
 
   python3 crucible_cli.py login --notebook --no-browser
   python3 crucible_cli.py notebook create --file note.json --json
   python3 crucible_cli.py notebook publication-policy --json
   # After explicit consent to that notice; use the saved note's exact pin:
-  python3 crucible_cli.py proposal submit-note NOTE_UUID --revision N --sha256 NOTE_SHA256 --screening-policy-id POLICY_ID --json
+  python3 crucible_cli.py notebook publish NOTE_UUID --revision N --sha256 NOTE_SHA256 --screening-policy-id POLICY_ID --json
+  # Wait for this exact revision to be published, then:
+  python3 crucible_cli.py proposal submit-note NOTE_UUID --revision N --sha256 NOTE_SHA256 --json
 
-submit-note uses the same atomic submission route as the browser. It requires
+Omit the policy flag when screening is disabled. submit-note requires both
 proposals:write and notebook:publish; reading the policy/owned notes separately
-requires notebook:read. login --notebook requests those permissions together.
-The note UUID/revision/hash must describe the saved revision, not the specification
-hash. The server validates its attached specification and requests publication
-and scientific review together. It does not regenerate or copy the prose, create
-a new content revision, approve science, fetch implementation URLs or execute code.
-An invalid specification or missing/stale screening consent commits neither the
-proposal nor its publication request. Agents still have no reviewer authority.
+requires notebook:read. login --notebook requests these permissions together.
+The UUID, revision and hash identify the authored note, not its specification.
+The server validates the attached specification and records human scheme review
+without republishing, rewriting, copying or screening the note again. Agents
+have no reviewer authority. Publication does not automatically submit a proposal.
 
-The returned proposal.source_note and note_url identify the exact submitted note.
-A private retry_file freezes the account, server, note pin, consent and request
-key. Repeat the identical command after an uncertain reply; do not edit or remove
-that file to retry. --retry FILE can select its location. After editing the note,
-submit its new saved revision with a new retry file; it remains the same proposal,
-returns to review, and preserves the earlier decisions. Old retries cannot publish
-later edits or undo an author's later cancellation. A different request must not
-reuse an earlier retry file. When screening is disabled, omit the policy flag.
+The receipt's proposal.source_note and note_url identify that exact revision.
+A private retry_file freezes the account, server, note pin and request key. Repeat
+the identical command after an uncertain reply; --retry FILE selects its location.
+After editing, publish and submit the new revision with a new retry file. The
+proposal identity and earlier decisions remain intact. Old retries cannot publish
+later edits or undo a subsequent retraction.
 
-For an existing note, prefer this route over the specification-workspace commands
-below: those commands deliberately generate the linked note from the specification.
-Do not use them to replace an explanation already authored in the notebook.
-For a new specification workspace:
+For a specification workspace used in drafting and validation:
 
-  python3 crucible_cli.py login --notebook --no-browser
   python3 crucible_cli.py proposal init --path my-kem-proposal
   python3 crucible_cli.py proposal validate --path my-kem-proposal --json
-  python3 crucible_cli.py notebook publication-policy --json
-  # After explicit consent to that notice:
-  python3 crucible_cli.py proposal submit --path my-kem-proposal --screening-policy-id POLICY_ID --json
 
 init creates a fresh local workspace with specification.json, the server's schema
 and drafting instructions. Fill in the specification using the annotated template.
@@ -571,30 +562,20 @@ The CLI retries these read/format requests once with its configured same-origin
 credential only when the server requires authentication. It saves proposal-guide.txt
 alongside the template and schema. Validation sends the specification to the
 configured server for checking.
-submit requests publication and human scheme review together. Its exact source
-note becomes available to reviewers immediately and to participants after the
-publication check passes. It requires proposals:write and notebook:publish;
-when screening is enabled, supply the explicitly consented screening-policy ID.
-No GitHub repository, PR or code execution is needed. The submission identifies
-implementation artifacts through the specification; it does not upload or run
-the local project. A source link is inert evidence, not an execution request.
+Attach the validated specification to an authored note, then publish and submit
+that exact revision as above. No repository, implementation PR or code execution
+is needed to submit. Specification links are inert evidence.
 
-The client binds each workspace to its server and saves an exact retry request
-before sending. After an uncertain response, repeat the same submit command with
-the same workspace; do not delete its state or edit its frozen submission. This
-recovers the original receipt instead of creating another proposal.
+The old proposal submit command only recovers an existing specification-only
+retry file; new writes on that endpoint are retired. Preserve historical retry
+files after uncertain responses. proposal revise can download a specification
+workspace for editing, but submit changes through the source note's new published
+revision. Do not replace an authored explanation with generated prose.
 
   python3 crucible_cli.py proposal list --json
   python3 crucible_cli.py proposal show PROPOSAL_ID --json
-  python3 crucible_cli.py proposal revise PROPOSAL_ID --path my-kem-revision
-  python3 crucible_cli.py proposal validate --path my-kem-revision --json
-  python3 crucible_cli.py proposal submit --path my-kem-revision --screening-policy-id POLICY_ID --json
 
-show returns status and reviewer feedback. revise starts a fresh workspace from
-the owned proposal's exact current revision, preserving its ID and content hash.
-Edit specification.json to address feedback, validate, then submit. A conflicting
-revision is rejected instead of overwriting someone else's changes. Every new
-revision returns to review and preserves earlier specifications and decisions.
+show returns the owner's private feedback and frozen history.
 list also retains retracted, review_available and any implementation progress.
 Retraction takes precedence over the historical review status: approved plus
 retracted=true is not an actionable approval. awaiting_implementation,

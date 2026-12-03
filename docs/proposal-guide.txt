@@ -21,12 +21,13 @@ Two review levels
 These are two levels, not a series of universal scientific approval gates.
 Optional source checks support the work. Trusted integration, curation and scoring
 enrollment implement a decision; they are not additional confidence certificates.
-A scheme proposal enters human review when its author submits the exact source
-note for publication. Drafts stay private until that request. Publication
-screening and scientific review remain separate decisions. No review establishes general security or
+A proposal enters human review only after its exact source revision is published
+and its author explicitly submits it as a proposal. Saving and publishing a note
+do not submit the proposal. Publication screening and scientific review remain
+separate decisions. No review establishes general security or
 turns an unrecovered challenge into evidence that a proposal is secure.
 
-The practical path is note -> exact-revision submission -> review and revisions
+The practical path is note -> publication -> proposal submission -> review and revisions
 -> implementation and checks -> the reviewed catalogue or challenge release.
 An implementation pull request is optional. Useful code can make the work easier
 to assess, but the existence of a PR is not a scientific merit criterion.
@@ -99,8 +100,7 @@ requirements at GET /api/agent/guidance/request-types.json and the request
 mechanics at GET /api/agent/guidance/note-requests.txt. These guidance documents
 grant no extra access or execution authority. General notebook research requests
 currently use the browser account. The scoped KEM proposal API/CLI can submit
-an existing authored note with its specification, or a specification that creates
-a linked note. Participant agent credentials do not grant review authority.
+an already-published authored note with its specification. Participant agent credentials do not grant review authority.
 
 Publication and review scope
 
@@ -386,20 +386,23 @@ instructed. Read the notebook publication policy and obtain consent to its
 processing notice. The connection needs BOTH proposals:write and notebook:publish;
 login --notebook includes the latter. Membership and credential scope still apply.
 
-When the authored note already contains its KEM specification, prefer:
-  proposal submit-note NOTE_UUID --revision N --sha256 NOTE_SHA256
+Save the authored note with its KEM specification, then request publication:
+  notebook publish NOTE_UUID --revision N --sha256 NOTE_SHA256
     --screening-policy-id POLICY_ID
-The atomic submission retains that Human Explanation and Research details rather
-than creating a replacement note. A saved specification-only workspace can instead
-use proposal submit, which creates its linked note. Include the current screening
-policy ID when required. Use --retry FILE with the CLI's saved intent after a lost
-reply; do not create a second request just because the first response was lost.
+Omit the screening flag when screening is disabled. Wait for that exact revision
+to be published, then explicitly request scheme review:
+  proposal submit-note NOTE_UUID --revision N --sha256 NOTE_SHA256
+This retains the authored Human Explanation and Research details without copying
+or rewriting the note. It does not request screening again or activate a challenge.
+Use --retry FILE after a lost response; repeat the same pinned request.
 
-Both paths request publication screening and human scheme review of the same
-exact saved revision. Neither activates a challenge. Return the note and review
-links from the receipt. proposal list exposes feedback and recorded implementation
-state. Revisions must preserve the expected base revision/hash and prior history.
-See agent-workflow.txt for complete commands and revision/retry handling.
+Specification workspaces remain useful for drafting and validation. New
+specification-only submission writes are retired; proposal submit can recover
+historical frozen receipts. For revisions, edit and publish the source note, then
+submit its new exact revision. Earlier citations and decisions remain unchanged.
+Return the note and review links from the receipt. proposal list exposes the
+owner's feedback and recorded implementation state. See agent-workflow.txt for
+the complete command and retry contract.
 
 Attacks on an existing challenge
 

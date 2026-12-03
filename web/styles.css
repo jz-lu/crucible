@@ -4100,6 +4100,7 @@ dialog.assumption-reader { width: min(760px, calc(100% - 40px)); padding: 0; bor
 .proposal-next-action { display:inline-block; margin-top:.4rem; }
 .proposal-feedback > summary,.proposal-review-limits > summary { cursor:pointer; font:500 .88rem/1.5 var(--sans); }
 .proposal-feedback > summary { margin-top:1rem; }
+.proposal-progress > .implementation-complete { display:block; margin-top:16px; }
 .proposal-review-limits { margin:.7rem 0; }
 .proposal-review-limits h4 { margin:1rem 0 .3rem; font:600 .9rem/1.5 var(--sans); }
 .proposal-review-limits .implementation-update { margin:.3rem 0; }

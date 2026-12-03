@@ -67,7 +67,7 @@
         "Conditional, modeled and conjectural premises are allowed when explicit. Unknown or weaker correctness targets are draft-only; review does not certify that the premises are true.",
         "Review challenge and recovery-scoring readiness together. Bind the reviewed specification, implementation closure and configurations. An accepted parameter update uses a reviewed new version and explicit enrollment; it must not rewrite historical results or weights. Development self-review cannot satisfy independent admission."
       ],
-      "outcome": "Submits this exact note revision for publication and human scheme review together. Publication screening and scientific review make separate decisions. Trusted integration and challenge enrollment remain explicit steps.",
+      "outcome": "Submits this exact published note revision for human scheme review. Publication is a separate prior step; integration and challenge enrollment remain explicit operations.",
       "limitations": [
         "Submitting or approving the proposal does not activate a challenge or award points.",
         "An update to an existing scheme does not imply a new-family contribution award."

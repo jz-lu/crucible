@@ -67,21 +67,20 @@ objective, improvements or competing tradeoffs, evidence and uncertainty.
 
 It uses an owned saved note with an exact specification attached
 at content.extensions.kem_specification. The existing proposal template and
-schema define that specification. The note must be its latest saved revision.
+schema define that specification. The note must be its latest saved revision, already published.
 
 POST /api/notebook/notes/{note_id}/proposal-submissions
   {"revision": 3, "content_sha256": "<64 lowercase hex characters>",
-   "idempotency_key": "<new UUID>",
-   "screening_consent": true, "screening_policy_id": "<current publication policy>"}
+   "idempotency_key": "<new UUID>"}
 
-This compatibility endpoint requests publication and scheme review together.
-The ordinary publication-requests endpoint also submits an attached scheme
-specification for review in the same transaction. Read publication-policy and
-obtain consent when screening is enabled. A draft without a publication request
-is not available for scheme review. Publication screening and scientific review
-make separate decisions. The service validates the specification and records
-a scheme proposal linked to that exact note revision. Unknown or weaker correctness and incomplete
-implementation evidence can be represented at intake; approval needs the
+First use publication-requests with consent to the current screening notice when
+required, and wait for this exact revision to be published. Publication does not
+submit a proposal. The separate proposal-submissions request validates the
+specification and links scheme review to that exact published revision. It does
+not publish, rewrite or rescreen the note. General proposals likewise require
+published exact sources. Private source-check requests remain separate.
+Unknown or weaker correctness and incomplete implementation evidence can be
+represented at intake; approval needs the
 requirements in docs/proposal-guide.txt. Approval permits trusted integration
 review; it does not activate the challenge or create contribution credit.
 Challenge readiness and recovery-scoring readiness should normally be considered
@@ -91,7 +90,8 @@ guidance does not automatically add a release to the scoring policy.
 An accepted parameter update uses a reviewed new version; it does not overwrite
 historical configurations, results or scoring weights. Updating an existing
 scheme does not imply a new-family contribution award.
-Revising through either the note or proposal flow preserves the earlier links.
+Revise and publish the source note, then explicitly submit its new exact revision.
+Earlier links remain unchanged; new specification-only writes are retired.
 
 RESEARCH REQUEST CONTRACT
 
@@ -147,6 +147,11 @@ published revisions; configured reviewers also see exact evidence submitted to
 review through the respective review endpoints.
 
 List responses contain summaries; full note bodies are loaded only on opening.
+Published proposal notes expose their progress label to all authorized readers,
+including in the note list. These status-only records set can_read_review=false
+and omit review text, review links, implementation evidence and actor details.
+Source-check requests and the full proposal records remain private to their
+requesters and configured reviewers. A progress label grants no review access.
 The curated source cache contains no account-specific review metadata. The
 compact research-request index (curated_proposals=true, limit up to 100) remains
 available to clients needing only curated proposal status, under the same

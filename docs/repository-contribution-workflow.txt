@@ -61,13 +61,11 @@ already implemented. No per-result PR should be required to submit a recovery.
 
 Scheme proposals and implementation changes
 
-1. Save a note containing the human explanation, detailed construction, premises,
-   citations and attached KEM specification. A specification-only intake is also
-   supported; it generates a linked note. Prefer submitting the existing note
-   when the explanation has already been authored.
-2. The author explicitly submits an exact note revision for publication screening
-   and human scheme review. Publication is not scientific approval. Saving later
-   edits does not silently change what was submitted.
+1. Save an authored note with the explanation, detailed construction, premises,
+   citations and attached KEM specification.
+2. Publish its exact revision, then explicitly submit it for scheme review.
+   Publication does not certify the science or automatically submit a proposal.
+   Saving later edits does not silently change what was submitted.
 3. An implementation PR is optional, not a submission requirement or a scientific
    merit criterion. The participant can prepare one with available repository
    access. Link the proposal/note and the exact implementation commit or artifact.
@@ -77,13 +75,13 @@ Scheme proposals and implementation changes
    implementation conformance, bounded execution, correctness evidence, parameter
    choices and reference measurement evidence. Use the companion repository's
    AUTHORING/WORKFLOW instructions for its actual package and measurement contract.
-5. After an independent approval, the implementation lifecycle records Awaiting
-   implementation, In progress and Completed. Its existing evidence links can
+5. After an independent approval, review acceptance starts implementation; a reviewer
+   can then mark the proposal Implemented. Its existing evidence links can
    identify the PR, exact merged commit and release/verification receipt. Updating
    the specification requires a new review; a moving branch is not a frozen pin.
 6. Merge and deploy through the maintained release process and register/admit the
    exact reviewed release. A publication pass, approved proposal, merged PR or
-   Completed label alone must not be described as a verified live challenge.
+   Implemented label alone must not be described as a verified live challenge.
 
 Current automation boundary
 
@@ -96,8 +94,9 @@ remain browser-only; the participant CLI cannot acquire reviewer privileges.
 
 Agent parity in this change
 
-proposal submit-note submits the exact existing note with its KEM specification,
-using the browser route and the same publication consent. Both proposals:write
+proposal submit-note submits the exact already-published note and KEM
+specification through the browser route. Publication consent is obtained on the
+separate prior publication request. Both proposals:write
 and notebook:publish are required. Private retries preserve identity and do not
 duplicate notes or replace the human explanation. proposal list retains
 retracted/review_available and recorded implementation progress. See

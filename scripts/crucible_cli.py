@@ -332,7 +332,8 @@ class Client:
                     messages[409] = "Deletion requires the exact latest revision of a fully private note. Retract any still-published revision first. Review history alone does not prevent deletion; preserve the original retry file."
             if note_proposal_request:
                 messages.update({403: "Submitting a scheme note needs proposals:write and notebook:publish. Reconnect with login --notebook --no-browser using the note author's account.",
-                                 422: "Attach a valid KEM specification under extensions.kem_specification, and check the note revision/hash and publication screening policy."})
+                                 409: "Publish this exact saved revision before submitting the proposal. Use notebook show to check publication and revision/hash; preserve the retry file if an earlier response was lost.",
+                                 422: "Attach a valid KEM specification under extensions.kem_specification, and check the exact note revision/hash."})
             if parts.path == "/api/bounties" or parts.path.startswith("/api/bounties/") or parts.path == "/api/me/bounty-allowance":
                 messages.update({403: "Bounty actions need the explicit matching scope and task permission. Reviews remain human-only; proposers cannot win their own tasks.",
                                  404: "This bounty or exact evidence is unavailable to this account.",
@@ -1453,13 +1454,14 @@ def proposal_workspace(client, args, *, revise=False):
         "References, pseudocode and implementation URLs are inert text: this client never fetches or executes them.\n"
         "Validate: python /path/to/crucible_cli.py proposal validate --path .\n"
         "Draft resources and format validation try public access first; a private beta requires a configured connection and proposal permissions. Validation checks format only.\n"
-        "Submit for publication and review only when authorized: read notebook publication-policy, then use proposal submit --path . --screening-policy-id POLICY_ID when screening is enabled.\n"
-        "Submissions remain private to the author and configured reviewers, pending manual review and separate implementation admission.\n"
+        "Write an authored proposal note with this specification in extensions.kem_specification. Save it with notebook create or notebook revise.\n"
+        "When authorized, read notebook publication-policy and publish the exact note revision with notebook publish, consenting to the current screening notice when required. Wait until that revision is published.\n"
+        "Then use proposal submit-note NOTE_UUID --revision N --sha256 NOTE_SHA256. Publication and proposal review are separate actions.\n"
+        "The published note and proposal progress are visible to participants. Review feedback is private to the author and configured reviewers.\n"
         "A proposal submission does not create a live challenge or earn admission points.\n"
         "If proposal access is denied, run login again for the new proposal permissions. Keep credentials outside this directory.\n"
-        "Before the first proposal write, .crucible/proposal-submission.json freezes the exact normalized body, author and retry key.\n"
-        "If a response is lost, retry submit unchanged. Do not delete that file or create a fresh retry key.\n"
-        "Edits after freezing are rejected. Preserve the original workspace and create a new revision workspace for new content.\n"
+        "Use --retry PATH to retain a submission receipt; after an uncertain response repeat the exact command and retry file.\n"
+        "For changes, revise and publish the source note, then submit its new exact revision. Existing specification-only retry files can still recover historical receipts with proposal submit.\n"
         "Inspect feedback: python /path/to/crucible_cli.py proposal show PROPOSAL_ID\n"
         "Revise: python /path/to/crucible_cli.py proposal revise PROPOSAL_ID --path ../revision-2\n"
         "Revision workspaces include feedback.json and bind the current revision/hash. A stale base is rejected by the server.\n")
@@ -1514,50 +1516,43 @@ def proposal_submit(client, args):
     endpoint = PROPOSALS + ("/" + metadata["proposal_id"] + "/revisions" if metadata["mode"] == "revision" else "")
     expected_revision = metadata["expected_revision"] + 1 if metadata["mode"] == "revision" else 1
     pending_path = root / ".crucible" / "proposal-submission.json"
-    if pending_path.exists():
-        pending = load_json(pending_path, 128 * 1024)
-        if (pending.get("format") != "crucible-pending-proposal-v1" or pending.get("workspace") != metadata
-                or pending.get("input_sha256") != input_digest or pending.get("owner_handle") != owner):
-            raise ClientError("A different proposal or author is already frozen. Restore the original specification and account to retry; use a new revision workspace for changes.", "proposal_retry_changed")
-        payload = pending.get("payload")
-        if not isinstance(payload, dict) or hashlib.sha256(encode(payload)).hexdigest() != pending.get("payload_sha256"):
-            raise ClientError("The frozen proposal retry file changed. Preserve it for recovery; no request was sent.")
-        proposal_id(payload.get("idempotency_key"))
-        canonical = proposal_document(payload.get("specification"))
-        digest = hashlib.sha256(encode(canonical)).hexdigest()
-        expected_keys = {"specification", "idempotency_key"}
-        if "screening_policy_id" in payload or "screening_consent" in payload:
-            expected_keys |= {"screening_policy_id", "screening_consent"}
-            if payload.get("screening_consent") is not True or not re.fullmatch(r"[0-9a-f]{64}", str(payload.get("screening_policy_id", ""))):
-                raise ClientError("The frozen screening consent is invalid. No request was sent.")
-        supplied_policy = getattr(args, "screening_policy_id", None)
-        if supplied_policy and payload.get("screening_policy_id") not in {None, supplied_policy}:
-            raise ClientError("Retry with the original screening policy; the publication consent is frozen with this request.")
-        if metadata["mode"] == "revision":
-            expected_keys |= {"expected_revision", "content_sha256"}
-            if payload.get("expected_revision") != metadata["expected_revision"] or payload.get("content_sha256") != metadata["content_sha256"]:
-                raise ClientError("The frozen revision base changed. No request was sent.")
-        if set(payload) != expected_keys:
-            raise ClientError("The frozen proposal payload has unexpected fields.")
-        if pending.get("receipt"):
-            receipt = pending["receipt"]
-            if (not isinstance(receipt, dict) or receipt.get("content_sha256") != digest
-                    or receipt.get("revision") != expected_revision
-                    or receipt.get("status") not in {"submitted", "approved", "changes_requested"}
-                    or metadata["mode"] == "revision" and receipt.get("id") != metadata["proposal_id"]):
-                raise ClientError("The saved proposal receipt does not match the frozen request.")
-            return proposal_result(client, receipt, replayed=True)
-    else:
-        canonical, digest = validated_proposal(client, specification)
-        payload = {"specification": canonical, "idempotency_key": str(uuid4()), **publication_consent(client, args)}
-        if metadata["mode"] == "revision":
-            payload.update(expected_revision=metadata["expected_revision"], content_sha256=metadata["content_sha256"])
-        pending = {"format": "crucible-pending-proposal-v1", "workspace": metadata,
-                   "input_sha256": input_digest, "owner_handle": owner,
-                   "payload": payload, "payload_sha256": hashlib.sha256(encode(payload)).hexdigest()}
-        # The retry identity and exact request are durable before any proposal
-        # mutation. A lost response never causes a new key or recanonicalization.
-        save_json(pending_path, pending)
+    if not pending_path.exists():
+        raise ClientError("Write and publish an authored note containing this specification first, "
+                          "then use proposal submit-note with its exact revision and SHA-256. "
+                          "proposal submit only recovers existing specification-only receipts.",
+                          "proposal_note_required")
+    pending = load_json(pending_path, 128 * 1024)
+    if (pending.get("format") != "crucible-pending-proposal-v1" or pending.get("workspace") != metadata
+            or pending.get("input_sha256") != input_digest or pending.get("owner_handle") != owner):
+        raise ClientError("A different proposal or author is already frozen. Restore the original specification and account to retry; use a new revision workspace for changes.", "proposal_retry_changed")
+    payload = pending.get("payload")
+    if not isinstance(payload, dict) or hashlib.sha256(encode(payload)).hexdigest() != pending.get("payload_sha256"):
+        raise ClientError("The frozen proposal retry file changed. Preserve it for recovery; no request was sent.")
+    proposal_id(payload.get("idempotency_key"))
+    canonical = proposal_document(payload.get("specification"))
+    digest = hashlib.sha256(encode(canonical)).hexdigest()
+    expected_keys = {"specification", "idempotency_key"}
+    if "screening_policy_id" in payload or "screening_consent" in payload:
+        expected_keys |= {"screening_policy_id", "screening_consent"}
+        if payload.get("screening_consent") is not True or not re.fullmatch(r"[0-9a-f]{64}", str(payload.get("screening_policy_id", ""))):
+            raise ClientError("The frozen screening consent is invalid. No request was sent.")
+    supplied_policy = getattr(args, "screening_policy_id", None)
+    if supplied_policy and payload.get("screening_policy_id") not in {None, supplied_policy}:
+        raise ClientError("Retry with the original screening policy; the publication consent is frozen with this request.")
+    if metadata["mode"] == "revision":
+        expected_keys |= {"expected_revision", "content_sha256"}
+        if payload.get("expected_revision") != metadata["expected_revision"] or payload.get("content_sha256") != metadata["content_sha256"]:
+            raise ClientError("The frozen revision base changed. No request was sent.")
+    if set(payload) != expected_keys:
+        raise ClientError("The frozen proposal payload has unexpected fields.")
+    if pending.get("receipt"):
+        receipt = pending["receipt"]
+        if (not isinstance(receipt, dict) or receipt.get("content_sha256") != digest
+                or receipt.get("revision") != expected_revision
+                or receipt.get("status") not in {"submitted", "approved", "changes_requested"}
+                or metadata["mode"] == "revision" and receipt.get("id") != metadata["proposal_id"]):
+            raise ClientError("The saved proposal receipt does not match the frozen request.")
+        return proposal_result(client, receipt, replayed=True)
     if getattr(args, "screening_policy_id", None) and "screening_consent" not in payload:
         # Explicitly add consent to an older retry without changing its identity
         # or research. A committed request still returns its original receipt.
@@ -1603,14 +1598,13 @@ def proposal_read(client, args):
 
 
 def proposal_submit_note(client, args):
-    """Submit an authored revision intact, through the browser's atomic route."""
+    """Submit an already-published authored revision without republishing it."""
     identifier = notebook_id(args.note_id)
     notebook_pin(args.revision, args.sha256)
     owner = proposal_owner(client)
     client.expected_handle = owner
     endpoint = NOTEBOOK + "/notes/" + identifier + "/proposal-submissions"
-    body = {"revision": args.revision, "content_sha256": args.sha256,
-            **publication_consent(client, args)}
+    body = {"revision": args.revision, "content_sha256": args.sha256}
     path, pending, request = notebook_retry(client, args, endpoint, body, owner)
     response = client.request(endpoint, request)
     receipt = checked_proposal(response.get("proposal"))
@@ -2297,7 +2291,7 @@ def parser():
     sources.add_argument("--ref", default="HEAD", help="Branch, tag or full commit ID (resolved once)")
     sources.add_argument("--file", action="append", required=True, help="Explicit repository-relative file; repeat for every file to retain")
     sources.add_argument("--output", default="source.json", help="New local snapshot file")
-    proposals = commands.add_parser("proposal", help="Prepare a KEM specification and submit its note for publication and scheme review")
+    proposals = commands.add_parser("proposal", help="Prepare a KEM specification and submit a published note for scheme review")
     common(proposals, True)
     actions = proposals.add_subparsers(dest="proposal_action", required=True)
     for name in ("init", "validate", "submit", "submit-note", "list", "show", "revise"):
@@ -2306,7 +2300,7 @@ def parser():
         if name in {"init", "validate", "submit", "revise"}:
             item.add_argument("--path", default=".", help="Local proposal workspace directory")
         if name in {"submit", "submit-note"}:
-            item.add_argument("--screening-policy-id", help="Consent to publication screening under the exact notebook publication-policy notice; requires notebook:publish")
+            item.add_argument("--screening-policy-id", help=("Compatibility option; publish the note separately with notebook request-publication" if name == "submit-note" else "Recover an older frozen request with its explicit screening consent; new proposals use submit-note"))
         if name == "submit-note":
             item.add_argument("note_id", help="Full saved note UUID with an attached KEM specification")
             item.add_argument("--revision", type=int, required=True)

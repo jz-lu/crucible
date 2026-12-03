@@ -12,6 +12,7 @@ from crucible.db import User
 from test_notebook import system, Actor, create, revise, content, request_publication, approve
 from test_proposal_notes import scheme_content, submit as submit_scheme
 from test_protocol_proposals import review_body
+from published_note_fixtures import publish_fixture, legacy_scheme_fixture
 from test_research_reviews import submit as submit_research, decision, legacy_technical_request
 
 
@@ -36,7 +37,7 @@ def test_request_labels_ignore_forged_metadata(system):
 
 def test_scheme_request_status_is_exact_revision_and_never_means_active(system):
     _, owner, reviewer, _, _ = system
-    first = create(owner, scheme_content())
+    first = publish_fixture(owner, create(owner, scheme_content()))
     record = submit_scheme(owner, first).json()['proposal']
     result = reviewer.post('/api/protocol/proposals/' + record['id'] + '/reviews', review_body(record))
     assert result.status_code == 200, result.text
@@ -55,6 +56,7 @@ def test_scheme_request_status_is_exact_revision_and_never_means_active(system):
     assert listed(owner, first['id'])['revisions'][0]['requests'] == []
     assert listed(owner, first['id'])['proposal_revision'] == {
         'revision': 1, 'content_sha256': first['content_sha256'], 'requests': old}
+    publish_fixture(owner, second)
     next_record = submit_scheme(owner, second).json()['proposal']
     assert next_record['revision'] == 2
     revisions = detail(owner, first)['revisions']
@@ -131,7 +133,7 @@ def test_test_only_assessments_remain_ineffective_after_development_switch(syste
     app, _, reviewer, _, now = system
     note = create(reviewer)
     record = submit_research(reviewer, note)
-    proposal_note = create(reviewer, scheme_content())
+    proposal_note = publish_fixture(reviewer, create(reviewer, scheme_content()))
     proposal = submit_scheme(reviewer, proposal_note).json()['proposal']
     dev = create_app(replace(app.state.settings, allow_self_review=True), clock=lambda: now[0])
     try:
@@ -160,7 +162,7 @@ def test_list_batches_scalar_metadata_without_packet_or_proposal_bodies(system):
     for number in range(8):
         note = create(owner, content(title=f'Claim {number}', body='SECRET NOTE BODY'))
         submit_research(owner, note, question='SECRET PACKET QUESTION')
-    proposal_note = create(owner, scheme_content()); submit_scheme(owner, proposal_note)
+    proposal_note = publish_fixture(owner, create(owner, scheme_content())); submit_scheme(owner, proposal_note)
     def read(limit):
         statements = []
         def capture(_, __, statement, ___, ____, _____):
@@ -220,29 +222,30 @@ def test_proposals_filter_uses_visible_history_and_privacy_before_pagination(sys
     legacy_technical_request(app, owner, technical, now[0])
     request_publication(owner, private_packet); approve(reviewer, private_packet)
     other_request = submit_research(other, private_packet, purpose='procedure', question='PRIVATE TO OTHER')
+    publish_fixture(owner, supporting)
     old_request = submit_research(owner, old_revision, purpose='visualization_nomination', sources=[
         {'note_id': note['id'], 'revision': 1, 'content_sha256': note['content_sha256']}
         for note in (old_revision, supporting)])
     newest = revise(owner, old_revision, content(title='Later draft, not yet proposed'))
     scheme = revise(owner, scheme, scheme_content())
+    publish_fixture(owner, scheme)
     submit_scheme(owner, scheme)
     record = submit_research(owner, assessed, purpose='procedure')
     assert reviewer.post('/api/notebook/research-requests/' + record['id'] + '/assessments',
         decision(record, outcome='decline')).status_code == 200
-    # The scheme's pending publication leads the default newest view.
-    expected = [scheme['id'], old_revision['id'], assessed['id']]
+    expected = {scheme['id'], old_revision['id'], assessed['id'], private_packet['id']}
     found, cursor = [], None
-    for _ in range(4):
+    for _ in range(5):
         response = owner.client.get('/api/notebook/notes', params={
             'proposals_only': 'true', 'limit': 1, **({'after': cursor} if cursor else {})})
         assert response.status_code == 200, response.text
         page = response.json()
         found.extend(note['id'] for note in page['notes'])
-        assert 'PRIVATE TO OTHER' not in response.text and other_request['id'] not in response.text
+        assert 'PRIVATE TO OTHER' not in response.text
         cursor = page['next_after']
         if cursor is None:
             break
-    assert found == expected
+    assert set(found) == expected and len(found) == len(expected)
     old = listed(owner, old_revision['id'])
     assert old['revision'] == newest['revision'] == 2
     assert old['revisions'][0]['requests'] == []
@@ -251,11 +254,12 @@ def test_proposals_filter_uses_visible_history_and_privacy_before_pagination(sys
     assert old['proposal_revision']['requests'][0]['id'] == old_request['id']
     assert detail(owner, old_revision)['proposal_revision'] == old['proposal_revision']
     assert listed(owner, supporting['id'])['proposal_revision'] is None
-    assert listed(owner, private_packet['id'])['proposal_revision'] is None
+    assert listed(owner, private_packet['id'])['proposal_revision']['requests'][0]['can_read_review'] is False
     for actor in (other, reviewer):
-        page = actor.client.get('/api/notebook/notes?proposals_only=true&limit=1').json()
-        assert [note['id'] for note in page['notes']] == [private_packet['id']]
-        assert page['notes'][0]['proposal_revision']['requests'][0]['id'] == other_request['id']
+        page = actor.client.get('/api/notebook/notes?proposals_only=true&limit=10').json()
+        assert {note['id'] for note in page['notes']} == expected
+        selected = next(row for row in page['notes'] if row['id'] == private_packet['id'])
+        assert selected['proposal_revision']['requests'][0]['id'] == other_request['id']
 
 
 def test_private_later_proposal_does_not_label_shared_earlier_revision(system):
@@ -263,7 +267,7 @@ def test_private_later_proposal_does_not_label_shared_earlier_revision(system):
     first = create(owner)
     request_publication(owner, first); approve(reviewer, first)
     second = revise(owner, first, scheme_content())
-    record = submit_scheme(owner, second).json()['proposal']
+    record = legacy_scheme_fixture(owner, second)
     assert listed(owner, first['id'])['proposal_revision']['revision'] == 2
     for actor in (reader, reviewer):
         visible = listed(actor, first['id'])

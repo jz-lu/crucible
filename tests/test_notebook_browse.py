@@ -303,7 +303,9 @@ def test_merged_curated_proposals_remain_exact_and_private_across_old_revisions(
         assert records[0]['proposal_revision']['revision'] == 1
         assert records[0]['proposal_revision']['requests'][0]['id'] == record['id']
         assert records[0]['revisions'][0]['requests'] == []
-    assert page(reader, include_curated='true', proposals_only='true')['notes'] == []
+    public = page(reader, include_curated='true', proposals_only='true')['notes']
+    assert public[0]['proposal_revision']['requests'][0]['can_read_review'] is False
+    assert 'url' not in public[0]['proposal_revision']['requests'][0]
     assert page(owner, include_curated='true', proposals_only='true', q='Curated match')['notes'] == []
     assert page(owner, include_curated='true', proposals_only='true', q='Current curated')['notes'][0]['id'] == ref['id']
 

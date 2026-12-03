@@ -1,6 +1,34 @@
 Crucible — current local work queue
 Updated 3 December 2026
 
+Current release candidate — supersedes the historical preview locations below
+The complete preserved-data preview now runs directly from
+integration/review-proposals-20261203 at http://127.0.0.1:8038/.
+Draft PR #70 contains the integrated repository/source handoff and review UI.
+Main through PR #71 (463823b) is merged without changing resource identity/state
+or its reviewed runtime hashes. That resource-only release is already live;
+the proposal/UI candidate has not yet deployed.
+
+The MVP uses an ordinary note marked Proposal, optionally Proposes a scheme.
+Publish the exact revision first, then submit it for review. General reviews
+need only a decision and feedback. Acceptance starts implementation atomically;
+Mark implemented is a compact confirmation. Completed proposals leave the active
+queue, show their status to note readers and hide revision/retraction shortcuts.
+Only the author and configured reviewers can read the feedback. Reading the
+source uses the ordinary note reader and preserves an unfinished review on Back.
+Implementation PRs remain optional; submission, scientific review, repository
+integration and live challenge admission remain distinct.
+
+Final gates: exact candidate CI and native release checks; hosted source-transfer
+limits; coordinated rollout with the resource producer agent. Their first public
+all-binding run found a producer dependency-identity mismatch; daily scheduling
+is still off. Preserve all resource desired states and retained publications.
+The requested beta numbering/points/progress reset is not applied or bundled
+with this code release. It needs its own reference inventory and backup/rehearsal.
+See integration-review-20261203.txt for the current check evidence and limits.
+
+Historical checkpoints
+----------------------
 Review-center design preview — separate from the PR #68 release
 PR #68 merged as 60d8514201acf03bf787abd5d1ed532e36284c41 and deployed at
 23:53 UTC on 2 December. Exact-main CI 46994895833 and release 46996571498

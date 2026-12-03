@@ -17,7 +17,7 @@ from sqlalchemy.orm import Mapped, load_only, mapped_column
 
 from .db import Base, User
 
-SCOPE = ("Implementation progress recorded by a reviewer. Completion records the evidence below; "
+SCOPE = ("Implementation progress recorded by a reviewer. Completion records a reviewer's confirmation and any supplied evidence; "
          "it does not publish research, activate a scheme, deploy code or award points.")
 MAX_EVENTS = 200
 
@@ -173,7 +173,10 @@ def _resolve(session, kind, identifier, user, settings, *, decision_id=None, loc
     if decision_id and (decision is None or identity != decision_id):
         raise HTTPException(404, "Proposal decision not found.")
     retracted = proposal_retractions.get(session, proposal_retractions.SCHEME if kind == "scheme" else proposal_retractions.RESEARCH, record.id) is not None
-    eligible = accepted and current and not retracted
+    from . import proposal_notes
+    public_source = (proposal_notes.source_reviewable(session, record.id, record.revision) if kind == 'scheme'
+                     else research.sources_published(session, record.sources))
+    eligible = accepted and current and not retracted and public_source
     return {"record": record, "decision": decision, "kind": kind, "target_id": record.id, "title": title,
             "url": route, "decision_id": identity, "decision_sha256": digest, "source_revision": revision,
             "accepted": accepted, "superseded": not current, "retracted": retracted, "eligible": eligible,
@@ -200,6 +203,24 @@ def _serialize(session, state, *, history=True):
                              "evidence": event.evidence, "created_at": event.created_at, "actor": {"handle": handle}}
                             for event, handle in reversed(rows)]
     return result
+
+
+def start_accepted(session, kind, identifier, user, settings, now):
+    """Record explicit accept-and-start intent in the decision's transaction."""
+    from .notebook import _hash
+    state = _resolve(session, kind, identifier, user, settings)
+    if not state['can_update']:
+        raise HTTPException(403, 'An independent reviewer must accept and start this proposal.')
+    if session.scalar(select(ImplementationEvent.id).where(_event_filter(kind, state['decision_id'])).limit(1)):
+        raise HTTPException(409, 'Implementation already has recorded progress.')
+    event = ImplementationEvent(id=str(uuid4()),
+        scheme_review_id=state['decision_id'] if kind == 'scheme' else None,
+        research_request_id=state['decision_id'] if kind == 'research' else None,
+        sequence=1, decision_sha256=state['decision_sha256'], actor_id=user.id,
+        created_at=now, status='in_progress', summary='Accepted for implementation.', evidence=[],
+        idempotency_key=str(uuid4()), request_sha256=_hash({'accept_and_start':state['decision_id'],'kind':kind}))
+    session.add(event)
+    session.flush()
 
 
 def _check_evidence(session, state, evidence):
@@ -350,11 +371,22 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                 r.purpose.in_(research.PROPOSAL_PURPOSES), a.outcome == "recommend", a.test_only_self_review.is_(False),
                 a.reviewer_id != r.author_id, r.id.not_in(proposal_retractions.target_ids(proposal_retractions.RESEARCH)))
             from . import notebook_trash, proposal_notes
-            left = left.where(~proposal_notes.deleted_source_clause(p.id, p.revision))
+            left = left.where(~proposal_notes.deleted_source_clause(p.id, p.revision),
+                              proposal_notes.reviewable_source_clause(p.id, p.revision))
+            right = right.where(research.published_packet_clause(r.sources))
             deleted_source = notebook_trash.NotebookDeletion
             right = right.where(~or_(*[select(deleted_source.id).where(
                 deleted_source.note_id == r.sources[index]["note_id"].as_string(),
                 deleted_source.restored_at.is_(None)).exists() for index in range(8)]))
+            if scope == "review":
+                # Filter before pagination, using the latest event rather than
+                # hiding completed rows from an already-limited page.
+                scheme_head = select(ImplementationEvent.status).where(ImplementationEvent.scheme_review_id == d.id)\
+                    .order_by(ImplementationEvent.sequence.desc()).limit(1).correlate(d).scalar_subquery()
+                research_head = select(ImplementationEvent.status).where(ImplementationEvent.research_request_id == r.id)\
+                    .order_by(ImplementationEvent.sequence.desc()).limit(1).correlate(r).scalar_subquery()
+                left = left.where(func.coalesce(scheme_head, "awaiting_implementation") != "completed")
+                right = right.where(func.coalesce(research_head, "awaiting_implementation") != "completed")
             if scope == "mine":
                 left, right = left.where(p.author_id == user.id), right.where(r.author_id == user.id)
                 if not schemes.is_reviewer(settings, user):
@@ -440,8 +472,8 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                     raise HTTPException(409, "This implementation is already completed. Reopen it before recording further work.")
                 if head.summary == body.summary and head.evidence == evidence:
                     raise HTTPException(409, "This progress update is already recorded. Describe the new work or add new evidence.")
-            if body.status == "completed" and (head is None or not body.evidence):
-                raise HTTPException(422, "Start implementation first, then record a completion summary and at least one concrete evidence reference.")
+            # Completion is a named reviewer's confirmation. Evidence may be
+            # attached, but this status never performs admission or deployment.
             _check_evidence(session, state, body.evidence)
             event = ImplementationEvent(id=str(uuid4()), scheme_review_id=state["decision_id"] if kind == "scheme" else None,
                 research_request_id=state["decision_id"] if kind == "research" else None, sequence=head.sequence + 1 if head else 1,
