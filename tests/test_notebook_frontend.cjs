@@ -39,7 +39,7 @@ function summaryPage(url,records){
 }
 async function filterNotes(app,value){const select=app.root.querySelector('[name="visibility"]');select.value=value;select.dispatchEvent({type:'change'});await flush();}
 async function searchNotes(app,value){app.q('search').value=value;app.q('search').dispatchEvent({type:'input'});await app.advanceTimers(250);}
-async function boot({account=user,respond,stored=null,mapFactory,currentReleases,session,digest,reviewOnly=false,readerTools=false,researchWorkspace=emptyResearch,initialParams=new URLSearchParams(),onMount}={}) {
+async function boot({account=user,respond,stored=null,mapFactory,currentReleases,noteOrigin,session,digest,reviewOnly=false,readerTools=false,researchWorkspace=emptyResearch,initialParams=new URLSearchParams(),onMount}={}) {
   const app=await createApp({schemes:[],hash:'#about'});let current=account;const requests=[],storage=[];
   const timers=new Map();let timerId=0;
   app.sandbox.setTimeout=(fn,delay=0)=>{const id=++timerId;timers.set(id,{fn,delay});return id;};
@@ -53,7 +53,7 @@ async function boot({account=user,respond,stored=null,mapFactory,currentReleases
   const api=async(url,body,options)=>{requests.push({url,body,options});if(respond){const result=await respond(url,body,options);if(result!==undefined)return url==='/map/notes.json'?vm.runInContext('('+JSON.stringify(result)+')',app.sandbox):result;}if(url==='/notebook/request-types.json')return requestTypes;if(url==='/api/notebook/curated-note-numbers')return{numbers:Object.fromEntries(researchWorkspace.notes.map((source,index)=>['curated:'+source.id,index+1]))};if(url.startsWith('/api/notebook/research-requests?source_note_id='))return{requests:[],next_after:null};if(url==='/map/notes.json')return vm.runInContext('('+JSON.stringify(researchWorkspace)+')',app.sandbox);if(url.startsWith('/api/notebook/notes?'))return summaryPage(url,researchWorkspace.notes.map(curatedSummary));if(url.startsWith('/api/notebook/notes/note-one'))return{note:note()};throw Error('Unexpected '+url);};
   let controller,navigationTask=Promise.resolve();
   const navigate=route=>{app.history.pushState(null,'',route);navigationTask=controller.show(new URLSearchParams(route.split('?')[1]||''));return navigationTask;};
-  controller=app.sandbox.window.CrucibleNotebook.mount(root,{api,account:()=>current,navigate,mapFactory,currentReleases,session,reviewOnly,readerTools});
+  controller=app.sandbox.window.CrucibleNotebook.mount(root,{api,account:()=>current,navigate,mapFactory,currentReleases,noteOrigin,session,reviewOnly,readerTools});
   const q=name=>root.querySelector(`[data-nb="${name}"]`);
   onMount?.({root,q});
   await controller.show(initialParams);
@@ -744,6 +744,33 @@ let passed=0;const selectedTests=process.env.CRUCIBLE_NOTE_TEST_PATTERN?new RegE
   assert.match(app.q('list').textContent,/Private claim/);assert.ok(app.q('list').firstChild===first, 'preserve the loaded list DOM');
   late.resolve({notes:[note()],next_after:null});await loading;
   assert.ok(app.q('list').firstChild===first, 'preserve the loaded list DOM');assert.equal(app.q('list').querySelector('.nb-preview'),null);
+ });
+ await test('loading and changed cached readers preserve an engaged Back control',async()=>{
+  for(const cached of [false,true]){
+   const late=deferred();let delay=false;
+   const app=await boot({respond:url=>url==='/api/notebook/notes/note-one'?(delay?late.promise:{note:note()}):undefined});
+   if(cached){await app.show('note-one');await app.show();}
+   delay=true;const loading=app.show('note-one');await flush();
+   const back=app.q('full').querySelector('.nb-back');back.focus();
+   late.resolve({note:{...note(),rating:{score:1}}});await loading;
+   assert.ok(app.q('full').querySelector('.nb-back')===back,'Loading must retain the actual Back control, including an in-flight keyboard or pointer action');
+   assert.ok(app.document.activeElement===back,'Loading must not steal the engaged Back control focus');
+   back.click();await app.whenNavigated();
+   assert.equal(app.q('full').hidden,true);assert.ok(app.document.activeElement===app.q('notes-title'));
+  }
+ });
+ await test('reader Back destinations update and their controls do not cross accounts',async()=>{
+  let origin={href:'#scheme/first/v1?profile=p1',label:'First scheme'};
+  const app=await boot({noteOrigin:()=>origin});await app.show('note-one');
+  const first=app.q('full').querySelector('.nb-back');
+  origin={href:'#scheme/second/v2/assumptions',label:'Second scheme'};
+  await app.show('note-one');const second=app.q('full').querySelector('.nb-back');
+  assert.notEqual(second,first);assert.equal(second.textContent,'← Second scheme');
+  second.click();await app.whenNavigated();assert.equal(app.location.hash,origin.href);
+  app.setAccount({id:2,handle:'bob'});assert.equal(app.q('full').childElementCount,0);
+  origin=null;await app.show('note-one');const nextAccount=app.q('full').querySelector('.nb-back');
+  assert.notEqual(nextAccount,second);assert.equal(nextAccount.textContent,'← Notes');
+  nextAccount.click();await app.whenNavigated();assert.equal(app.location.hash,'#notebook');
  });
  await test('cached note bodies render before the network while stale action buttons stay disabled',async()=>{
   const late=deferred();let delay=false;

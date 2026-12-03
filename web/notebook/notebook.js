@@ -614,14 +614,23 @@
     const reviewUrl = (section, extra = {}) => '#reviews?' + new URLSearchParams({section:['schemes', 'research'].includes(section) ? 'proposals' : section === 'publication' ? 'flagged' : section, ...extra});
     function pageGuard() { const current = guard(), token = request; return () => current() && token === request; }
     function backToNotes(note = null) {
+      let href = reviewOnly ? reviewUrl(reviewSection) : '#notebook';
+      let label = reviewOnly ? '← ' + reviewLabel() : '← Notes';
       if (reviewOnly && (params.has('statement_update') || params.has('statement_target'))) {
-        return button('← Proposals', () => navigate(reviewUrl('proposals')), 'nb-link nb-back');
+        href = reviewUrl('proposals'); label = '← Proposals';
       }
       const origin = note && !reviewOnly ? noteOrigin(note) : null;
       if (typeof origin?.label === 'string' && typeof origin.href === 'string' && /^#scheme\/[^/?#]+\/[^/?#]+(?:\/assumptions)?(?:\?[^#]*)?$/.test(origin.href)) {
-        return button('← ' + origin.label, () => navigate(origin.href), 'nb-link nb-back');
+        href = origin.href; label = '← ' + origin.label;
       }
-      return button(reviewOnly ? '← ' + reviewLabel() : '← Notes', () => navigate(reviewOnly ? reviewUrl(reviewSection) : '#notebook'), 'nb-link nb-back');
+      const existing = q('full').firstChild;
+      if (existing?.dataset?.nbBackHref === href) {
+        if (existing.textContent !== label) existing.textContent = label;
+        return existing;
+      }
+      const back = button(label, () => navigate(href), 'nb-link nb-back');
+      back.dataset.nbBackHref = href;
+      return back;
     }
     function url(id, revision) { return '#notebook?' + new URLSearchParams({note:id, ...(revision ? {revision:String(revision)} : {})}); }
     function openNote(id, revision) { navigate(reviewOnly ? reviewUrl(reviewSection, {note:id, ...(revision ? {revision:String(revision)} : {})}) : url(id, revision)); }
@@ -1704,8 +1713,11 @@
       if (exactPassage) activeReaderView?.select(exactPassage.closest('.nb-full-text') ? 'full' : 'readable');
       const selected = exactPassage || passage || section || statement || argument;
       const destination = selected?.closest('.nb-passage') || selected?.closest('.nb-referenced-heading') || selected;
-      (selected || q('full').querySelector('.nb-full-title'))?.focus({preventScroll:true});
-      if (selected) destination.scrollIntoView({block:passage ? 'center' : 'start'});
+      // Resolve the cited view, but do not interrupt an action on the Back control.
+      if (document.activeElement !== q('full').querySelector('.nb-back')) {
+        (selected || q('full').querySelector('.nb-full-title'))?.focus({preventScroll:true});
+        if (selected) destination.scrollIntoView({block:passage ? 'center' : 'start'});
+      }
     }
     async function loadNote(id, {quiet = false} = {}) {
       captureReviewDraft(); captureReviewDraft = () => {};
@@ -1935,7 +1947,12 @@
     }
     function renderFull(note, requested, requestsPending = false) {
       activeReaderView = null;
-      const full = q('full'); full.replaceChildren(backToNotes(note));
+      const full = q('full'), back = backToNotes(note);
+      // Keep a matching navigation control attached while the content arrives.
+      // Replacing/reinserting it can lose a keypress or pointer activation.
+      if (full.firstChild === back) {
+        for (const child of [...full.childNodes].slice(1)) child.remove();
+      } else full.replaceChildren(back);
       const pinError = passagePinError(params, reviewOnly);
       if (pinError) { full.append(el('p', 'nb-error', pinError)); return; }
       const revision = requested ? note.revisions.find(r => String(r.revision) === requested) : note.revisions.find(r => r.revision === note.revision) || note.revisions[note.revisions.length - 1];

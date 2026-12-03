@@ -221,9 +221,18 @@ test('a response authorized for Alice cannot reappear after logout and Bob signs
 
 test('notebook Back restores visible focus and changing linked filters survives navigation', async ({page}) => {
   await signIn(page); await notebookReady(page);
-  await page.locator('#nb-note-list .nb-title').filter({hasText: 'Alice browser-only private note'}).click();
   const back = page.getByRole('button', {name: '← Notes', exact: true});
-  await back.focus(); await back.press('Enter');
+  const pending = await holdResponse(page, url => /^\/api\/notebook\/notes\/[^/]+$/.test(url.pathname));
+  try {
+    await page.locator('#nb-note-list .nb-title').filter({hasText: 'Alice browser-only private note'}).click();
+    await pending.arrived;
+    await back.focus();
+    await expect(back).toBeFocused();
+    pending.release(); await pending.delivered;
+    await expect(page.locator('.nb-full-title')).toHaveText('Alice browser-only private note');
+    await expect(back).toBeFocused();
+  } finally {pending.release(); await pending.delivered; await pending.remove();}
+  await back.press('Enter');
   await expect(page.locator('[data-nb="notes-title"]')).toBeFocused();
   await expect(page.locator('[data-nb="full"]')).toBeHidden();
   await page.goto('/#notebook?filter=proposals');
