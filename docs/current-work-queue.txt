@@ -36,6 +36,10 @@ Automatic screening is disabled in these disposable fixtures and enabled live.
 Review readers use the normal article presentation without Record details, Cite
 this note or Related notes panels. Ordinary citations still link exact notes and
 revisions. Feedback and decision controls remain available.
+The review reader shares the ordinary note header and Human Explanation / Research
+details controls while retaining the submitted summary and conditions for review.
+Both review guides now use short steps and one feedback sentence. My notes remains
+in the filter; its duplicate toolbar and guide-footer shortcuts are removed.
 The account-switch regression was reproduced: the new session was correct, but
 logout retained the old account's concrete profile URL. A self-profile destination
 now survives the signed-out reload and resolves to the newly authenticated user.
@@ -58,6 +62,9 @@ Integration caught a browser-side 2 MiB curated-reader limit. It now uses the
 same separate 16 MiB release-history budget as the backend, preserving the 2 MiB
 participant import limit and all revision/content checks. See
 integration-review-20261203.txt for conflicts, validation and remaining gates.
+The integration at 2745203 passed complete CI 47013466910, including all browser
+shards and PostgreSQL source-quota checks. The subsequent compact-reader/guide
+follow-up passed its four focused frontend suites; its own remote CI is separate.
 
 Current handoff — 2 December
 The user authorized an ongoing beta deployment cycle: deploy each coherent,

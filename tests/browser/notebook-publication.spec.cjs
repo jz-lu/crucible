@@ -70,6 +70,9 @@ for (const width of [1440, 390]) {
       await route.fulfill({response,json:data});
     });
     await page.goto('/#reviews?section=publication&note=' + saved.id + '&revision=' + saved.revision);
+    await expect(page.locator('#review-notebook-workspace .nb-reader-header')).toBeVisible();
+    await expect(page.locator('#review-notebook-workspace .nb-readable-view')).toBeVisible();
+    await expect(page.locator('#review-notebook-workspace .nb-record, #review-notebook-workspace .nb-related')).toHaveCount(0);
     const panel = page.locator('.nb-screening'), disclosure = panel.locator('summary');
     await expect(disclosure).toHaveText('Publication screening');
     await expect(panel.locator('.nb-screening-content')).not.toBeVisible();

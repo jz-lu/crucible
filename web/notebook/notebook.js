@@ -536,11 +536,10 @@
     sortNotes.wrap.classList.add('nb-sort-filter');
     sortNotes.input.addEventListener('change', () => { noteOrder = sortNotes.input.value; changeQuery(); });
     const noteCount = mark('count', el('span', 'nb-count'));
-    const myNotes = button('My notes', () => navigateView('#notebook?filter=mine'), 'nb-button');
     toolbar.append(searchLabel, filter.wrap, sortNotes.wrap, mark('filter', el('span')));
     if (reviewOnly) { toolbar.classList.add('nb-review-toolbar'); toolbar.append(el('h2','','Needs attention'), noteCount); }
     else {
-      const summary = el('div', 'nb-toolbar-summary'); summary.append(noteCount, myNotes, timelineView); toolbar.append(summary);
+      const summary = el('div', 'nb-toolbar-summary'); summary.append(noteCount, timelineView); toolbar.append(summary);
     }
     const list = mark('list', el('div', 'nb-list')); list.id = reviewOnly ? 'nb-review-note-list' : 'nb-note-list';
     list.tabIndex = -1; list.setAttribute('aria-label', reviewOnly ? 'Flagged requests' : 'Research notes');
@@ -583,20 +582,13 @@
     }
     function noteReviewFlow() {
       const details = el('details','nb-workflow'); details.append(el('summary','','How note review works'));
-      const steps = el('ol','nb-workflow-steps');
-      for (const [title,description] of [['Draft','Saved in My notes. Only you can read it.'],['Submit','Send this exact revision for publication.'],['Automatic screening','Checks content, privacy and misuse concerns.'],['Published','A passing revision becomes visible to participants.']]) {
+      const steps = el('ol','nb-workflow-steps nb-workflow-notes');
+      for (const [title,description] of [['Draft','Only you can read it.'],['Automatic screening','Checks privacy, abuse and spam.'],['Published','Visible to participants.']]) {
         const step=el('li');step.append(el('strong','',title),el('span','',description));steps.append(step);
       }
-      const scheme=el('section','nb-workflow-branch');scheme.append(el('h3','','For scheme proposals'));
-      scheme.append(el('p','','Submission also queues the attached scheme proposal for human review. This is a separate decision: publishing the note does not approve or activate the scheme. A revision returned by screening must be corrected before scheme review can continue.'));
-      const schemeSteps=el('ol','nb-workflow-steps');
-      for(const [title,description] of [['Scheme review','A reviewer assesses the exact proposal.'],['Accepted for integration','The implementation and supporting evidence still need to be checked.'],['Implemented','Trusted integration and validation precede a live challenge.']]){
-        const step=el('li');step.append(el('strong','',title),el('span','',description));schemeSteps.append(step);
-      }
-      scheme.append(schemeSteps);
-      const feedback=el('div','nb-workflow-return');
-      feedback.append(el('strong','','If changes are requested'),el('p','','Screening feedback appears above the note. Edit, save a new revision, then submit it again.'),el('p','','For proposal feedback, open Review & feedback from the note. The review page keeps the decision, comments and revision history together. Revise the source note and resubmit it for review.'));
-      details.append(steps,scheme,feedback,button('Open My notes →',()=>navigateView('#notebook?filter=mine'),'nb-link'));
+      const scheme=el('p','nb-workflow-branch','Scheme proposals also need human review before implementation and activation.');
+      const feedback=el('p','nb-workflow-return','Changes requested? Read the feedback, edit and resubmit.');
+      details.append(steps,scheme,feedback);
       return details;
     }
 
@@ -1198,7 +1190,6 @@
         if (!current() || !authorized() || !cachedRead('summary-index')?.complete) return;
       }
       humanHint.hidden = reviewMode || visibility !== 'human';
-      myNotes.setAttribute('aria-pressed',String(visibility === 'mine'));
       knownPageCount = null;
       const indexed = indexedListPage();
       if (indexed) pageCursors = Array.from({length:pageIndex + 1}, (_, index) => index ? 'index:' + index : null);
@@ -1955,11 +1946,16 @@
         for (const kind of ['statement','argument']) if (params.has(kind) && !r[kind === 'statement' ? 'statements' : 'arguments']?.some(item => item.id === params.get(kind))) throw Error('This ' + kind + ' is not present in this exact revision. No replacement has been selected.');
       } catch (error) { full.append(heading, el('p','nb-error',error.message)); return; }
       const citeBody = location => citeNote(note, revision, location);
-      const ordinaryBody = !reviewOnly && !reviewMode && !sections?.length && window.CrucibleStatementWorkflow;
+      const ordinaryReader = !reviewOnly && !reviewMode;
+      // Auxiliary research tools remain an explicit legacy opt-in. Reviewers use
+      // the ordinary article layout, with scope and decision controls retained.
+      const showReaderTools = readerTools === true;
+      const articleLayout = ordinaryReader || !showReaderTools;
+      const ordinaryBody = articleLayout && !sections?.length && window.CrucibleStatementWorkflow;
       const body = ordinaryBody
         ? window.CrucibleStatementWorkflow.renderReadable(note, revision, {id:'$body',body:r.body}, statementContext(),
             (text, line) => bodyContent(text, citeBody, false, line - 1))
-        : bodyContent(r.body, citeBody, !reviewOnly && !reviewMode && Boolean(sections?.length));
+        : bodyContent(r.body, citeBody, articleLayout && Boolean(sections?.length));
       if (!ordinaryBody) window.CrucibleStatementWorkflow?.decorateHeadings(body, {note_id:note.id,revision:revision.revision,content_sha256:revision.content_sha256,number:note.number,
         sectionRefs:note.section_refs_by_revision?.[revision.revision] || {}}, r, '$body', statementContext());
       if (ordinaryBody) body.classList.add('nb-body');
@@ -1973,15 +1969,9 @@
         }
         (passage.closest('.nb-passage') || passage).classList.add('nb-passage-selected');
       }
-      const ordinaryReader = !reviewOnly && !reviewMode;
-      // Auxiliary workflows are retained for review and future placement, but
-      // are not part of the ordinary reading page. No URL or stored toggle.
-      // Reviewers get the same article as other readers, with their decision
-      // controls below it. Auxiliary research tools are an explicit legacy opt-in.
-      const showReaderTools = readerTools === true;
-      const headingRow = el('div', ordinaryReader ? 'nb-reader-header' : 'nb-reader-heading');
+      const headingRow = el('div', articleLayout ? 'nb-reader-header' : 'nb-reader-heading');
       const noteActions = el('div', 'nb-note-actions');
-      const noteIdentity = ordinaryReader ? el('div', 'nb-reader-identity') : noteActions;
+      const noteIdentity = articleLayout ? el('div', 'nb-reader-identity') : noteActions;
       const number = noteNumber(note);
       if (number) {
         noteIdentity.append(el('span', 'nb-note-number nb-number-label', number));
@@ -1998,7 +1988,7 @@
       else if (!reviewOnly && ownsNote(note) && ['submitted', 'approved'].includes(revision.publication_status)) noteActions.append(button('Retract', () => retractionDialog(note, latestRevision(note)), 'nb-button'));
       if (!reviewOnly && ownsNote(note) && note.can_delete) noteActions.append(button('Delete', () => deleteDialog(note), 'nb-button'));
       const noteStatus = status(note, revision); noteStatus.classList.add('nb-reader-status');
-      if (ordinaryReader) {
+      if (articleLayout) {
         const metadata = noteMetadata(note, revision), votes = el('div', 'nb-reader-votes nb-row-votes');
         const vote = metadata.querySelector('.nb-note-votes'); if (vote) votes.append(vote);
         const titleGroup = el('div', 'nb-reader-title-group'); titleGroup.append(heading, votes);
@@ -2061,12 +2051,12 @@
           }, 'nb-link nb-read nb-newer-revision'));
         }
       }
-      if (!ordinaryReader) full.append(renderTags(r));
+      if (!articleLayout) full.append(renderTags(r));
       if (r.extensions?.illustrative === true && r.extensions?.statement_trial) full.append(el('p','nb-trial-marker','Illustrative trial · not a claim about a deployed KEM'));
-      const structured = window.CrucibleStatementWorkflow?.renderNote(note, revision, statementContext(), {selectedOnly:ordinaryReader && !showReaderTools});
+      const structured = window.CrucibleStatementWorkflow?.renderNote(note, revision, statementContext(), {selectedOnly:articleLayout && !showReaderTools});
       const readable = readableContent(note, revision);
       const fullText = el('details', 'nb-details nb-full-text'); fullText.append(el('summary', '', 'Full text'), body);
-      if (!ordinaryReader) {
+      if (!articleLayout) {
         full.append(reviewOnly ? section('Summary', r.claim) : el('p', 'nb-reader-summary', r.claim), section('Conditions', r.conditions));
         if (structured) full.append(structured);
         if (readable) full.append(readable);
@@ -2074,6 +2064,10 @@
         if (location) fullText.open = true;
         full.append(fullText);
       } else {
+        // These fields are part of the reviewed revision even when the ordinary
+        // article uses only its explanation/body. Keep them inspectable here.
+        if (!ordinaryReader && r.claim?.trim()) full.append(section('Summary', r.claim));
+        if (!ordinaryReader && r.conditions?.trim()) full.append(section('Conditions', r.conditions));
         const outline = readerOutline(note, revision, readable || body, structured);
         // Exact legacy targets remain readable when followed. They do not add
         // a second inventory or section hierarchy to the ordinary article.

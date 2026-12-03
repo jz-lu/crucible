@@ -2224,10 +2224,15 @@ let passed=0;async function test(name,fn){await fn();console.log('PASS '+name);p
   assert.equal(app.q('full').querySelector('.nb-readable-view').hidden,false);assert.equal(app.q('full').querySelector('.nb-full-text').hidden,true);
   assert.equal(app.document.activeElement.getAttribute('data-note-section'),'idea');
  });
- await test('reviewer readers retain their original single-view layout and exact source',async()=>{
+ await test('reviewer readers share the normal article layout while retaining scope and exact source',async()=>{
   const stored=readingNote({can_review:true,publication_status:'submitted'});const app=await boot({reviewOnly:true,respond:url=>url.startsWith('/api/notebook/notes/note-one')?{note:stored}:undefined});await app.show('note-one',1);
-  const full=app.q('full');assert.ok(full.querySelector('.nb-reader-heading'));assert.equal(full.querySelector('.nb-reader-header'),null);assert.equal(full.querySelector('.nb-reader-views'),null);
-  assert.equal(full.querySelector('.nb-full-text').open,false);assert.ok(full.querySelector('.nb-note-contents'));assert.equal(full.querySelector('.nb-reader-contents'),null);
+  const full=app.q('full');assert.ok(full.querySelector('.nb-reader-header'));assert.equal(full.querySelector('.nb-reader-heading'),null);
+  assert.equal(full.querySelector('.nb-readable-view').hidden,false);assert.equal(full.querySelector('.nb-full-text').hidden,true);
+  assert.match(full.textContent,/Summary.*Conditions.*Scope/);assert.match(full.querySelector('.nb-readable-view').textContent,/An authored explanation/);
+  byText(full,'Research details').click();assert.equal(full.querySelector('.nb-full-text').hidden,false);
+  assert.match(full.querySelector('.nb-body').textContent,/Technical record.*Exact original text/);
+  assert.equal(byText(full,'Edit'),undefined);assert.equal(byText(full,'Cite this note'),undefined);
+  assert.equal(stored.content_sha256,'a'.repeat(64));assert.equal(stored.revisions[0].content.body,'# Technical record\nExact original text.');
  });
  await test('large note histories page metadata and open an exact older revision',async()=>{
   const newest={...revision(105,'Long-running research'),content_sha256:'a'.repeat(64)};

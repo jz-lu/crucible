@@ -93,8 +93,21 @@ Checks performed locally
 
 Remaining release boundaries
 
-Exact-final CI must pass, including the three PostgreSQL source-quota races and
-Chromium checks. The source upload's larger transfer envelope also needs the
+Website integration 27452037e9ea11ca58fcac42fe272a4426e1f180 was pushed as draft
+PR #70 and passed every job in CI 47013466910, including the PostgreSQL quota
+races, all Chromium shards, participant/points journeys, full frontend tests,
+Python matrix and critical workflows. Synthetic desktop/mobile screenshots were
+inspected without interacting with the user's browser. No deployment was started.
+
+The subsequent UI follow-up shortens both review guides, removes the redundant
+My notes shortcuts, and gives review readers the ordinary header and article-view
+controls. The submitted summary/conditions and publication controls remain visible
+for review. All four affected frontend suites passed locally. The browser case
+now asserts the common layout and absence of the removed panels. Remote CI for
+this follow-up is separate from the completed integration run above.
+
+Exact-final CI must pass before deployment. The larger source transfer envelope
+also needs the
 hosted proxy/timeout and resource check before production use. Normal native-image
 release verification remains mandatory. No database migration or hosting setting
 change is introduced by this source integration.

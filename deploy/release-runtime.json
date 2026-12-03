@@ -907,7 +907,7 @@
     "docs/agent-workflow.txt": "952fc195c9942261cfb49f7367325775fbb27ee9f99c96a9ea0af51d1ee7e17a",
     "docs/beta-release-policy.txt": "69a527c5c3befa0ca377968ce4a4534c633ee5872592bcdfb75ce82059310e58",
     "docs/beta-workflow-audit-20261202.txt": "4aaca0b7b4e0a11a08fc8051ce27facac37e375a02390fe633f66cac04d4a8ba",
-    "docs/current-work-queue.txt": "ce29f151be2db4194a6afb7723afe3bcf49587647d8bbb1ba99eaeb470e15cc1",
+    "docs/current-work-queue.txt": "875aecca49889681ac4f552f5bb02cd7db4838e80de40340484bc9b6fee9c148",
     "docs/note-requests.txt": "7d236eaa64391a3ba93e628e0cd223b3b40c8ff46b850628373247c287363183",
     "docs/proposal-guide-sections.json": "e2768483a4ec851e7f4fb89d98c220fcd114d2ae70a566ec96bb362c73fbe05e",
     "docs/proposal-guide.txt": "fe5de4dc29017bc8250b12a927454e17fcaeada0d53c433d49ba62bbf1b0a724",
@@ -1007,8 +1007,8 @@
     "web/map/notes-data.js": "c1f0e3d2ce6df8fd3c764553cb5070dd080fae69c4f94e62239f506848b64b26",
     "web/map/notes.json": "01ac4e78aea376bd06c350830d3c8a2b9dded4ce13426775fece6ea44dd9b7e5",
     "web/map/styles.css": "ba29a0c1c5098ff6517530cdd39ea1f659e9b6b24dfb87a44e167acae2035d2d",
-    "web/notebook/bounties.js": "22ba86cb59d7c362a83e1c69f7ea16b0a6d7463d3c713259f4fb03db482bc109",
-    "web/notebook/notebook.js": "6a462dc0f613ca786e9a05f4b756474e62d240e1d3bf05d898d6a5390a97528f",
+    "web/notebook/bounties.js": "d3b32b827a959a0fd587fc4e3a1a022c724d4c8791876aa7d5f2494c34f2bce3",
+    "web/notebook/notebook.js": "d4584cdc3c3c3d1728a4fe479edee6ec808fbf33068b29803e0c6ddf40ccd198",
     "web/notebook/request-types.json": "4bc7323572ca12ed92ac48ea295391783e3fc795e45a7886e9b2e8ef7ae0dd6a",
     "web/resource-metrics.js": "1fd731023fbbc9a90eb40a786403ed5a75c88b2a4df81506069ccb3c1682913d",
     "web/styles.css": "b2d8e560377a4e8712273f3dbb470c9019dcf153f36d6a202e9fb05f7c4c05f8",
@@ -1018,11 +1018,11 @@
     "docs/smoothness-checklist.txt": "a8f06677d655628a768be9f292b334f4f49b7c79ffb253fd48a42c5864f3247b",
     "web/notebook/bounties-api.js": "56572eae8a21135cf09aeac0bd6c534476e50afc215d872a0c9c9e31f868050c",
     "web/notebook/bounties.css": "fa52b6f743792d82acaa6cfdef0ef0517ab8b2b67a022b20b9359609dc31b479",
-    "web/notebook/notebook.css": "89c58d9e419d1607f425e9c2beed7479a4f5229d13aba6ebf9f7bab2cdc26c1f",
+    "web/notebook/notebook.css": "cb3244ebf348433462439bb87d02b7c2396e7603d46487b131dcca9c6de06d6e",
     "web/bootstrap.js": "e5e79cc573c33bc453fe6a61caee33b8c900a1658deddb4c6f3e27a16b8b2669",
     "crucible/data/display_evidence/1f19ab1aaee0214aabfe7a2b1be05af754abc7ec47180eb8aa19a45b8caf0e18.json": "1f19ab1aaee0214aabfe7a2b1be05af754abc7ec47180eb8aa19a45b8caf0e18",
     "web/notebook/store.js": "c7a0e3f41052c99d7df900e6f91a4b8e81851198b5f6e8e5f4edd6c491eb2041",
     "docs/browser-checks.txt": "eaf8c3fc3721ab4656215c4686d800998fa07f4c94bcaa86c34673ac0fe4f1f9",
-    "docs/integration-review-20261203.txt": "b9ce40c483fd5f49fad10538e0a85f5fc6bebcd645153950644beba70e7af52b"
+    "docs/integration-review-20261203.txt": "af0c0567dd4477d03e8b965658e1db3a1935f13ccfa34225387540f1bb60ba0f"
   }
 }

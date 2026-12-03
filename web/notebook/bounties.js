@@ -251,10 +251,10 @@
     function bountyReviewFlow() {
       const details = el('details','nb-workflow'); details.append(el('summary','','How bounty review works'));
       const steps = el('ol','nb-workflow-steps');
-      for (const [title,description] of [['Write a brief','Save a draft or submit for approval.'],['Admission review','A reviewer checks the task and completion criteria.'],['Active bounty','Participants submit published solution notes.'],['Completion review','An independent reviewer checks the solution before points are awarded.']]) {
+      for (const [title,description] of [['Submit brief','Task and completion criteria.'],['Approval','Independent review.'],['Active bounty','Participants submit solution notes.'],['Award points','After independent completion review.']]) {
         const step = el('li'); step.append(el('strong','',title),el('span','',description)); steps.append(step);
       }
-      details.append(steps,el('p','nb-workflow-return','Changes requested → read the feedback on your bounty → revise and resubmit. If the proposal is declined, its decision stays here too.'));
+      details.append(steps,el('p','nb-workflow-return','Changes requested? Open Reviews, revise and resubmit.'));
       return details;
     }
     function draftFor(key, initial) {

@@ -76,7 +76,7 @@
 .nb-workflow{margin:0 0 22px;font:400 13px/1.65 var(--sans);color:var(--muted)}
 .nb-workflow>summary{width:fit-content;cursor:pointer;color:var(--primary);padding:8px 0;font-weight:500}
 .nb-workflow-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px;list-style:none;padding:0;margin:14px 0}
-.nb-workflow-branch .nb-workflow-steps{grid-template-columns:repeat(3,minmax(0,1fr))}
+.nb-workflow-notes{grid-template-columns:repeat(3,minmax(0,1fr))}
 .nb-workflow-steps>li{position:relative;display:flex;flex-direction:column;gap:6px;padding:13px 14px;border:1px solid var(--line);border-radius:6px;background:var(--surface);min-width:0}
 .nb-workflow-steps>li+li::before{content:'→';position:absolute;left:-18px;top:15px;color:var(--muted)}
 .nb-workflow-steps strong{color:var(--ink);font-weight:600}
