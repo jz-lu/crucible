@@ -77,8 +77,8 @@
 .nb-review-entry-history>h3{font:600 16px/1.5 var(--sans);margin:0 0 5px}
 .nb-review-feedback{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.75}
 .nb-review-alert{width:16px;height:16px;flex-shrink:0;color:var(--amber);fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-.nb-workflow{margin:0 0 22px;font:400 13px/1.65 var(--sans);color:var(--muted)}
-.nb-workflow>summary{width:fit-content;cursor:pointer;color:var(--primary);padding:8px 0;font-weight:500}
+
+
 .nb-workflow-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px;list-style:none;padding:0;margin:14px 0}
 .nb-workflow-notes{grid-template-columns:repeat(3,minmax(0,1fr))}
 .nb-workflow-steps>li{position:relative;display:flex;flex-direction:column;gap:6px;padding:13px 14px;border:1px solid var(--line);border-radius:6px;background:var(--surface);min-width:0}

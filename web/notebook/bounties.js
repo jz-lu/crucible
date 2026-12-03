@@ -80,6 +80,7 @@
     const heading = el('div', 'bty-heading'), title = el(reviewOnly ? 'h2' : 'h1', '', 'Bounties'); title.tabIndex = -1;
     const titleRow = el('div', 'bty-title-row'); titleRow.append(title);
     const headingActions = el('div', 'bty-heading-actions'), allowanceNode = el('span', 'bty-allowance');
+    allowanceNode.hidden = reviewOnly;
     const propose = button('Propose a bounty', () => change({compose: true, id: ''}, 'bounty-title'), 'nb-button nb-primary');
     propose.setAttribute('data-bounty-propose','');
     headingActions.append(allowanceNode, propose); heading.append(titleRow, headingActions);
@@ -872,6 +873,9 @@
       next.phase = next.status === 'mine' && Object.hasOwn(phases,params.get('phase')) ? params.get('phase') : 'all';
       if (JSON.stringify(next) !== JSON.stringify(state)) { signature = ''; action = null; closeBoostDialog(true); }
       state = next;
+      count.textContent = reviewOnly ? '' : state.status === 'mine' ? 'Your bounties' : state.status === 'past' ? 'Past bounties' : 'Active bounties';
+      entries.classList.toggle('bty-grid', state.status === 'open' && !reviewOnly);
+      entries.classList.toggle('bty-management-list', state.status !== 'open' || reviewOnly);
       const inReader = Boolean(state.id) && !state.compose;
       board.hidden = inReader || state.compose; reader.hidden = !inReader; composer.hidden = !state.compose; heading.hidden = inReader || state.compose;
       title.textContent = reviewOnly ? 'Bounty reviews' : 'Bounties';

@@ -95,7 +95,7 @@ for (const [route, layout, title] of pendingRoutes) {
     page.on('request', request => reads.push(new URL(request.url()).pathname));
     const primary = page.locator('.primary-nav');
     const notebook = layout.startsWith('notebook-');
-    const heading = page.locator(notebook ? '#notebook-frame-template .nb-heading h1' : '#access-title');
+    const heading = page.locator(notebook ? '#notebook-frame-template .nb-heading h1' : layout === 'chart' ? '[data-pending-layout="chart"] h1' : '#access-title');
     const frameLayout = notebook ? 'notebook' : layout;
     const privateReads = () => reads.filter(path => (path.startsWith('/api/') && path !== '/api/session') ||
       path.startsWith('/notebook/') || path.startsWith('/map/'));
