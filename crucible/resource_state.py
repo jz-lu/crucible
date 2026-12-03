@@ -8,7 +8,7 @@ import json
 import re
 
 from fastapi import HTTPException
-from sqlalchemy import BigInteger, Float, Integer, JSON, String, UniqueConstraint, select, text
+from sqlalchemy import BigInteger, Float, Integer, JSON, String, UniqueConstraint, func, select, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .db import Base
@@ -108,8 +108,30 @@ def event_query(identity, kind, scheme="", version=""):
 
 def receipt(session, row):
     if row.kind == "desired":
+        # Keep the immutable binding receipt unchanged. This separate, current
+        # inventory lets a daily planner skip already measured activations.
+        # Import locally because publications also validate against this module.
+        from .resource_publications import ResourcePublication
         current = latest_snapshot(session)
-        return {"snapshot_id": row.id, "current": current.id == row.id, "bindings": row.payload["bindings"]}
+        bindings = row.payload["bindings"]
+        activation = ResourcePublication.publication["expected"]["activation_id"].as_string()
+        ranked = select(activation.label("activation_id"), ResourcePublication.id.label("publication_id"),
+            func.row_number().over(partition_by=activation,
+                order_by=(ResourcePublication.run_id.desc(), ResourcePublication.run_attempt.desc())).label("rank")).where(
+            activation.in_([binding["activation_id"] for binding in bindings]),
+            ResourcePublication.publication["outcome"].as_string() == "complete").subquery()
+        complete = session.execute(select(ranked.c.activation_id, ranked.c.publication_id)
+            .where(ranked.c.rank == 1)).all() if bindings else []
+        # Select the latest compatible report, never the fastest sample. Select
+        # only IDs: even a full catalogue check loads no curves or ZIP contents.
+        by_activation = {}
+        for aid, publication_id in complete:
+            by_activation.setdefault(aid, publication_id)
+        measurements = [{"scheme_id": binding["scheme_id"], "version": binding["version"],
+            "activation_id": binding["activation_id"],
+            "publication_id": by_activation.get(binding["activation_id"])} for binding in bindings]
+        return {"snapshot_id": row.id, "current": current.id == row.id,
+                "bindings": bindings, "measurements": measurements}
     active = desired(session, row.scheme_id, row.version)
     return {"event_id": row.id, "current": bool(active and active.id == row.activation_id), "phase": row.kind}
 

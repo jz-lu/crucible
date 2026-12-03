@@ -1,21 +1,23 @@
-MANUALLY DISPATCHED RESOURCE PUBLICATIONS — schema 0027
+RESOURCE PUBLICATIONS — daily checks, existing schema 0027
 
-The measurement repository is countableclouds/crucible-schemes. Its reviewed
+The measurement repository is countableclouds/crucible-kems. Its reviewed
 publication/registry.json selects one main implementation per scheme release
 and maps exact configurations to the website's existing profile IDs. Each mapping
 covers parameters, distributions, algorithms, encodings and KDF. Selecting a new
 measurement implementation does not change the site's challenge implementation,
 security claim, correctness admission or side-channel assessment.
 
-Measurements start only through a deliberate workflow dispatch on main; pushes,
-merges and schedules do not run benchmarks. Select an approved binding, or enter
-all to measure every approved release, and explicitly enable publication to
-announce the complete desired catalogue and transfer audited evidence. A dispatch
-without publication enabled collects evidence without updating the site. Results
-live in the site's database and immutable ZIPs, not generated Git result commits.
+The producer checks approved main daily at 03:17 UTC when its repository variable
+CRUCIBLE_RESOURCE_DAILY_ENABLED is true. It announces the full desired catalogue
+and measures only bindings without a complete matching publication. The response
+contains a bounded inventory of report IDs, without loading curves or archives.
+Unchanged evidence keeps its original date/profile/source; a check is not a new
+measurement. Manual publish dispatches use the same check, with an explicit force
+option for remeasurement. Collection-only dispatches do not update this website.
+Results live in the site's database and immutable ZIPs, not generated Git commits.
 The clean publisher has short-lived GitHub OIDC authority; measurement jobs do not. Producer
 instructions and authentication reference:
-https://github.com/countableclouds/crucible-schemes/blob/main/docs/PUBLICATION.md
+https://github.com/countableclouds/crucible-kems/blob/main/docs/PUBLICATION.md
 https://docs.github.com/en/actions/reference/security/oidc
 
 Identity and current state
@@ -47,7 +49,8 @@ explicitly marked rather than silently discarded or treated as complete.
 
 Authentication and formats
 
-The site pins GitHub repository ID, owner ID, main ref, exact publishing workflow,
+The site pins public repository ID 1481562442, owner ID 24554788, main ref,
+manual/schedule event and exact publishing workflow,
 source commit, run/attempt and destination-specific audience. Signatures use the
 fixed GitHub issuer keys. PR/fork and other-workflow tokens are rejected. Old and
 immutable GitHub subject formats are explicitly supported. Authentication proves
@@ -74,7 +77,11 @@ Control JSON:
 - crucible-resource-desired-v1: source plus the FULL bindings array, including
   unchanged bindings; omitted entries are removed. Empty intentionally removes all.
   Each entry contains binding, fingerprint and producer_sha256. Response returns
-  snapshot_id/current plus the exact activation for each entry.
+  snapshot_id/current plus the exact activation for each entry. The additive
+  measurements array gives each activation and its latest complete publication_id
+  or null. This is a current inventory, separate from the immutable snapshot;
+  it changes when a report completes. Missing inventory must not be interpreted
+  as permission to skip all work. No curves, archives or private notes are included.
 - crucible-resource-event-v1: source, scheme_id, version, expected activation/
   fingerprint/producer_sha256, phase and bounded reason. Exact retries are safe.
 
@@ -101,7 +108,7 @@ actual migration owner's table/default grants. Normal graph reads omit ZIP bytes
 All three tables must be included in backups; preserve the permanent note-number
 sequence as well. Evidence is not pruned yet: monitor storage/backup growth.
 
-Deployment sequence (not an ordinary schema-unchanged release)
+Historical initial deployment sequence (schema 0027, October 2026)
 
 1. Pass source and PostgreSQL gates and the exact native image gate with Promote
    disabled. Retain immutable image/source receipts. Update native source pins
@@ -123,17 +130,41 @@ Deployment sequence (not an ordinary schema-unchanged release)
    with publication enabled. Verify authenticated state, plotted measurements,
    incomplete/history handling and exact evidence download. Check anonymous reads
    and other writes remain denied. Initialize other approved bindings through an
-   explicit all-bindings dispatch. Measurements and uploads are manual during
-   beta: neither repository pushes nor a schedule starts them. Later relevant
-   merges require another deliberate dispatch; reports can then update without
-   another website build. Before that dispatch the site describes the last
-   announced inputs, not every subsequent repository commit.
+   explicit all-bindings dispatch. That initial deployment used manual measurements.
+   The current public-producer transition below replaces that scheduling policy.
 
 Rollback preserves evidence. Select an earlier implementation in a new reviewed
 measurement-repo commit; the new activation requires remeasurement. Website
 rollback needs a schema-0027-compatible image or a reviewed preservation plan.
 Populated resource tables refuse downgrade. Never erase evidence to satisfy an
 older image's startup check.
+
+Public producer transition — 3 December 2026
+
+This is an ordinary schema-unchanged source release. Only the exact OIDC identity
+and the additive planner response change; runtime dependencies, challenges,
+accounts and scientific admissions do not. Update the reviewed source hashes
+for these two modules after validation; retain the native image gate.
+
+Deploy this receiver before enabling the public producer. Existing reports from
+private repository 1435154180 remain readable with their original attribution;
+tokens from that repository no longer authorize new uploads. The daily planner
+uses the complete catalogue and exact activations, and still refuses stale main.
+A current compatible report can be retained; changed measurement inputs trigger
+remeasurement. A failed run cannot erase a compatible completed curve.
+
+Enable the public producer only after a successful one-binding publish and a
+repeat no-op check. Its CRUCIBLE_RESOURCE_ORIGIN is the canonical public HTTPS
+origin; CRUCIBLE_RESOURCE_DAILY_ENABLED=true controls the daily schedule. Both are
+GitHub repository variables, not new application secrets or DigitalOcean edits.
+The schedule is a best-effort GitHub timer; use manual dispatch for urgent work.
+Keep public producer main protected, preserve the archive as private, and do not
+merge archive history into the public repository. Source changes do not admit a
+new scheme or change the challenge implementation by themselves.
+
+Current runners are standard GitHub-hosted Ubuntu 24.04, not a controlled physical
+reference machine. Actual instrument profiles remain attached to each report.
+No hosted-runner result may be relabeled as the local M5 reference-worker profile.
 
 Read API and interface
 

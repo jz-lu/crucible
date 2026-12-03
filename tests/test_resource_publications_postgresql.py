@@ -89,6 +89,11 @@ def test_backup_restore_retains_exact_bundle_and_current_projection(publications
         assert row.bundle == raw and row.publication['source'] == IDENTITY
         assert row.resources['configurations'][0]['sizes_bytes']['public_key'] == 32
     assert rp.ingest(db, raw, IDENTITY, NOW + 1) == receipt
+    # Daily inventory uses a JSON-expression/window query on real PostgreSQL;
+    # restoration keeps the exact original report eligible without remeasurement.
+    inventory = announce(db, {**IDENTITY, 'run_id': '101'})
+    assert inventory['measurements'][0]['publication_id'] == receipt['publication_id']
+    assert inventory['measurements'][0]['activation_id'] == inventory['bindings'][0]['activation_id']
     assert_original_unchanged(fixture)
     command.check(fixture.config)
 
