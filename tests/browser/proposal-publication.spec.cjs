@@ -16,7 +16,8 @@ for (const width of [1440, 390]) {
     try {
       await signIn(reviewer, 'queuereviewer');
       const sourcePath = '/api/notebook/notes/' + saved.id;
-      expect((await context.request.get(sourcePath)).status()).toBe(404);
+      const sourceStatus = () => reviewer.evaluate(async path => (await fetch(path, {credentials:'same-origin',cache:'no-store',redirect:'error'})).status, sourcePath);
+      expect(await sourceStatus()).toBe(404);
       await page.goto('/#notebook?note=' + saved.id);
       const full = page.locator('[data-nb="full"]');
       await full.getByRole('button', {name:'Publish', exact:true}).click();
@@ -72,7 +73,7 @@ for (const width of [1440, 390]) {
         new URL(result.url()).pathname === sourcePath + '/delete');
       await dialog.getByRole('button', {name:'Delete', exact:true}).click();
       expect(await (await deletion).json()).toMatchObject({deleted:true, permanent:true});
-      expect((await context.request.get(sourcePath)).status()).toBe(404);
+      expect(await sourceStatus()).toBe(404);
       const after = await reviewer.evaluate(async () => (await api('/api/protocol/review-queue')).proposals);
       expect(after.some(row => row.id === proposal.id)).toBe(false);
     } finally { await context.close(); }

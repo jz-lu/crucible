@@ -4486,7 +4486,7 @@ body[data-access-pending=true] #home-workspace { display:none; }
 .home-bounty-icon path:last-child { fill:var(--primary); stroke:none; }
 .home-challenge-icon { fill:none; stroke:var(--feature-accent); }
 .home-challenge-icon .challenge-icon-center { fill:var(--feature-accent); stroke:none; }
-.home-weekly,.catalogue-weekly { position:relative; display:flex; flex-direction:column; overflow:hidden; isolation:isolate; border:1px solid var(--primary); border-radius:12px; background:var(--primary); box-shadow:0 8px 24px #183c3012; transition:box-shadow .18s; }
+.home-weekly,.catalogue-weekly { position:relative; display:flex; flex-direction:column; overflow:clip; isolation:isolate; border:1px solid var(--primary); border-radius:12px; background:var(--primary); box-shadow:0 8px 24px #183c3012; transition:box-shadow .18s; }
 .home-weekly .home-section-heading h2,.home-weekly .home-section-heading > a { color:var(--surface); }
 #home-featured-challenge { display:flex; flex:1; }
 .weekly-challenge-card { display:flex; flex:1; flex-direction:column; gap:20px; min-width:0; padding:8px 24px 24px; border:0; color:#fbfff5; text-decoration:none; }
