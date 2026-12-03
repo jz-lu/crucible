@@ -235,25 +235,30 @@
             <section data-notebook-panel="notes">
               <div class="nb-toolbar">
                 <label class="nb-search"><span class="sr-only">Search notes</span><input type="search" placeholder="Search titles, tags or #number…" disabled></label>
-                <label class="nb-field nb-visibility-filter"><span>Show</span><select disabled><option>All notes</option></select></label>
+                <label class="nb-field nb-visibility-filter"><span>Show</span><select data-frame-select="filter" disabled><option value="all">All notes</option><option value="mine">My notes</option><option value="human">Human-written</option><option value="proposals">Proposals</option></select></label>
+                <label class="nb-field nb-sort-filter"><span>Sort by</span><select data-frame-select="order" disabled><option value="newest">Newest first</option><option value="upvotes">Most upvoted</option></select></label>
+                <span></span>
                 <div class="nb-toolbar-summary"><span class="nb-count"></span><button class="nb-button nb-visualization-button" data-notebook-control="timeline" type="button" disabled>Timeline</button></div>
               </div>
               <div class="nb-list nb-list-placeholder"></div>
             </section>
             <section data-notebook-panel="map" class="nb-map-panel">
               <div class="nb-map-toolbar">
-                <div class="nb-map-filters"><button type="button" disabled>All</button><button type="button" disabled>Scored</button><button type="button" disabled>Highlighted</button></div>
+                <div class="nb-map-options"><button type="button" aria-pressed="false" disabled>Challenges only</button><button type="button" aria-pressed="true" disabled>Show connections</button></div>
                 <label class="nb-map-search"><span class="sr-only">Find a scheme, family, or assumption</span><input type="search" placeholder="Find a scheme or an idea…" disabled></label>
               </div>
-              <div class="nb-map-meta"></div>
+              <div class="nb-map-meta"><p class="nb-map-count"></p><span class="nb-map-legend"><span><i class="nb-map-marker nb-map-scored-marker"></i>Challenge available</span><span><i class="nb-map-marker nb-map-catalogue-marker"></i>Catalogue scheme</span></span></div>
+              <p class="nb-map-description">Lines show recorded comparisons, not security reductions.</p>
               <div class="nb-map-placeholder"></div>
             </section>
             <section data-notebook-panel="bounties" class="nb-bounties-panel">
-              <div class="bty-shell-frame" aria-busy="true">
-                <div class="bty-shell-heading"><h2>Bounties</h2><div class="bty-shell-actions"><span aria-hidden="true"></span><button class="nb-button nb-primary" type="button" disabled>Propose a bounty</button></div></div>
-                <div class="bty-shell-toolbar" aria-hidden="true"></div>
-                <div class="bty-shell-grid" aria-hidden="true"><span></span><span></span><span></span></div>
-                <span class="nb-sr-only" role="status">Bounties</span>
+              <div class="bty-root bty-shell-frame" aria-busy="true">
+                <div class="bty-heading"><div class="bty-title-row"><h1>Bounties</h1></div><div class="bty-heading-actions"><span class="bty-allowance"></span><button class="nb-button nb-primary" type="button" disabled>Propose a bounty</button></div></div>
+                <nav class="bty-collections" aria-label="Bounty collections"><button class="bty-collection" data-bounty-frame-kind="open" type="button" aria-pressed="true" disabled>Active bounties</button><button class="bty-collection" data-bounty-frame-kind="mine" type="button" aria-pressed="false" disabled>Your bounties</button><button class="bty-collection" data-bounty-frame-kind="past" type="button" aria-pressed="false" disabled>Past bounties</button></nav>
+                <div class="bty-personal-intro" hidden><p>Your proposals and contributions, with the most recently updated first. Open a bounty to see feedback and its next step.</p><details class="nb-workflow"><summary>How bounty review works</summary></details></div>
+                <div class="bty-list-heading"><span class="bty-count"></span><label class="nb-field bty-sort" data-bounty-frame-sort><span>Sort by</span><select data-frame-select="sort" disabled><option value="points-high">Highest points first</option><option value="points-low">Lowest points first</option></select></label><label class="nb-field bty-sort" data-bounty-frame-phase hidden><span>Status</span><select data-frame-select="phase" disabled><option value="all">All statuses</option><option value="attention">Needs your attention</option><option value="pending">Awaiting review</option><option value="active">Active</option><option value="closed">Finished or closed</option></select></label></div>
+                <div class="bty-grid" data-bounty-frame-entries aria-hidden="true"><div class="bty-pending"></div><div class="bty-pending"></div><div class="bty-pending"></div></div>
+                <span class="sr-only" role="status">Bounties</span>
               </div>
             </section>
             <section data-notebook-panel="timeline" class="nb-timeline-panel">
@@ -271,7 +276,7 @@
               <button class="text-button" type="button" data-activity-frame-kind="notes" aria-pressed="false" disabled>Notes</button>
             </div>
             <div class="activity-section">
-              <div class="activity-section-heading" hidden><span class="text-button" data-activity-frame-link></span></div>
+              <div class="activity-section-heading" hidden><span class="text-button" data-activity-frame-link><span data-activity-frame-label></span> <span class="action-arrow" data-direction="forward">→</span></span></div>
               <div class="activity-list"><div class="history-preview">
                 <div class="activity-row-heading"><span class="history-item-copy"><span class="history-item-title"><span class="catalogue-placeholder"></span></span><span class="history-item-meta"><span class="catalogue-placeholder"></span></span></span><span class="activity-marker">+</span></div>
                 <div class="activity-row-heading"><span class="history-item-copy"><span class="history-item-title"><span class="catalogue-placeholder"></span></span><span class="history-item-meta"><span class="catalogue-placeholder"></span></span></span><span class="activity-marker">+</span></div>
@@ -292,11 +297,15 @@
             <div class="pending-list-row"><span class="catalogue-placeholder"></span><span class="catalogue-placeholder"></span></div>
             <div class="pending-list-row"><span class="catalogue-placeholder"></span><span class="catalogue-placeholder"></span></div>
           </div>
-          <div class="pending-page-preview" data-pending-layout="chart" aria-hidden="true">
-            <div class="pending-chart-card"><span class="catalogue-placeholder"></span><div class="pending-chart-axis"></div></div>
-            <div class="pending-chart-card"><span class="catalogue-placeholder"></span><div class="pending-chart-axis"></div></div>
-            <div class="pending-chart-card"><span class="catalogue-placeholder"></span><div class="pending-chart-axis"></div></div>
-            <div class="pending-chart-card"><span class="catalogue-placeholder"></span><div class="pending-chart-axis"></div></div>
+          <div class="pending-page-preview overview-workspace overview-frame" data-pending-layout="chart" aria-hidden="true" inert>
+            <span class="text-button scheme-back"><span class="action-arrow" data-direction="back">←</span> All schemes</span>
+            <div class="overview-heading"><div><p class="eyebrow scheme-page-label">Scheme overview</p><h1 class="pending-scheme-title">Scheme</h1></div></div>
+            <div class="overview-graphs">
+              <section class="overview-security-intro"><h2>Can an attacker recover the shared key from the public key and ciphertext?</h2></section>
+              <div class="overview-security-analysis"><div class="pending-chart-card"><span class="catalogue-placeholder"></span><div class="pending-chart-axis"></div></div></div>
+              <details class="overview-disclosure"><summary>Resource estimates <span>How much data needs to be shared, and the computation time required</span></summary></details>
+              <details class="overview-disclosure"><summary>How it works <span>From a public exchange to a shared key</span></summary></details>
+            </div>
           </div>
           <div class="pending-page-preview" data-pending-layout="timeline" aria-hidden="true">
             <div class="pending-chart-card"><span class="catalogue-placeholder"></span><div class="pending-chart-axis"></div></div>

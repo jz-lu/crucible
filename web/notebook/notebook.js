@@ -762,6 +762,7 @@
       const current = () => owner() && token === request && session() === credential;
       if (!bountyController) {
         const frame = params.has('bounty') || params.get('compose') === 'bounty' ? el('div', 'bty-detail-placeholder') : notebookPendingPart('[data-notebook-panel="bounties"]', 'Bounties');
+        window.CruciblePendingPage?.configureNotebookFrame(frame, params);
         frame.setAttribute('aria-hidden', 'true'); q('bounties').replaceChildren(frame);
       }
       try {

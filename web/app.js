@@ -1104,6 +1104,15 @@ function showRouteLoading() {
     showWorkspace('loading'); document.title = title + ' — Crucible';
     return;
   }
+  if (/^#scheme\/[^/]+\/[^/]+$/.test(path)) {
+    const frame = $('[data-pending-layout="chart"]').cloneNode(true);
+    frame.classList.remove('pending-page-preview'); frame.removeAttribute('data-pending-layout');
+    frame.querySelector('.pending-scheme-title').textContent = title;
+    quietReadStatus(routeLoadingPanel, 'Loading scheme…'); routeLoadingPanel.append(frame);
+    routeLoadingPanel.setAttribute('aria-busy', 'true');
+    showWorkspace('loading'); document.title = title + ' — Crucible';
+    return;
+  }
   routeLoadingPanel.replaceChildren(node('h1', title));
   routeLoadingPanel.setAttribute('aria-busy', 'true');
   const status = node('p', 'Loading…', 'sr-only'); status.setAttribute('role', 'status');
@@ -1512,6 +1521,7 @@ function notebookPendingFrame(params) {
   const view = ['map', 'timeline', 'bounties'].includes(requestedView) ? requestedView : 'notes';
   frame.setAttribute('data-notebook-view', view);
   frame.querySelector('.nb-heading h1').textContent = view === 'map' ? 'Scheme map' : view === 'timeline' ? 'Timeline' : 'Notes';
+  window.CruciblePendingPage?.configureNotebookFrame(frame, params);
   return frame;
 }
 async function showNotebook(query, reviewing = false, page = 'notebook') {

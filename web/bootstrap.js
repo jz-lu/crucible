@@ -98,6 +98,35 @@
     if (['#challenge', '#propose'].includes(path) || /^#(?:scheme|challenge)\//.test(path)) return 'challenge';
     return {'#people': 'people', '#notebook': 'notebook', '#about': 'about', '#research': 'research'}[path] || null;
   }
+  function configureNotebookFrame(frame, params = new URLSearchParams()) {
+    if (!frame) return;
+    // Only bounded public selections belong in an unauthenticated frame. Never
+    // copy search text, identifiers, results or permissions from the URL/cache.
+    const select = (name, choices, fallback) => {
+      const input = frame.querySelector('[data-frame-select="' + name + '"]');
+      if (input) input.value = choices.includes(params.get(name)) ? params.get(name) : fallback;
+    };
+    select('filter', ['all','mine','human','proposals'], 'all');
+    select('order', ['newest','upvotes'], 'newest');
+    select('sort', ['points-high','points-low'], 'points-high');
+    select('phase', ['all','attention','pending','active','closed'], 'all');
+    const status = ['mine','past'].includes(params.get('status')) ? params.get('status') : 'open';
+    const collectionLabel = frame.querySelector('.bty-count');
+    if (collectionLabel) collectionLabel.textContent = status === 'mine' ? 'Your bounties' : status === 'past' ? 'Past bounties' : 'Active bounties';
+    for (const kind of ['open','mine','past']) {
+      const tab = frame.querySelector('[data-bounty-frame-kind="' + kind + '"]');
+      if (tab) tab.setAttribute('aria-pressed', String(status === kind));
+    }
+    for (const [selector, visible] of [['.bty-personal-intro',status === 'mine'],
+      ['[data-bounty-frame-sort]',status === 'open'],['[data-bounty-frame-phase]',status === 'mine']]) {
+      const part = frame.querySelector(selector); if (part) part.hidden = !visible;
+    }
+    const entries = frame.querySelector('[data-bounty-frame-entries]');
+    if (entries) {
+      entries.classList.toggle('bty-grid', status === 'open');
+      entries.classList.toggle('bty-management-list', status !== 'open');
+    }
+  }
   function apply() {
     if (typeof document === 'undefined') return;
     const root = document.documentElement || document.querySelector('html');
@@ -137,13 +166,15 @@
         const tab = document.querySelector('#activity-frame [data-activity-frame-kind=' + name + ']');
         if (tab) {tab.setAttribute('aria-pressed', String(kind === name)); tab.hidden = name === 'bounties' && !bountyAvailable();}
       }
-      const link = document.querySelector('#activity-frame [data-activity-frame-link]');
-      if (link) link.textContent = kind === 'notes' ? 'All your notes →' : kind === 'bounties' ? 'All your bounties →' : '';
+      const link = document.querySelector('#activity-frame [data-activity-frame-label]');
+      if (link) link.textContent = kind === 'notes' ? 'All your notes' : kind === 'bounties' ? 'All your bounties' : '';
       const sectionHeading = document.querySelector('#activity-frame .activity-section-heading');
       if (sectionHeading) sectionHeading.hidden = kind === 'schemes';
     }
     const notebookTitle = document.querySelector('#notebook-frame-template .nb-heading h1');
     if (notebookTitle) notebookTitle.textContent = route.title;
+    configureNotebookFrame(document.querySelector('#notebook-frame-template'),
+      new URLSearchParams((window.location?.hash || '').split('?')[1] || ''));
     const selected = route.page === 'gate' ? null : section();
     for (const kind of ['challenge', 'bounties', 'people', 'notebook', 'research', 'about']) {
       const selector = '#nav-' + kind;
@@ -155,7 +186,7 @@
     }
     return route;
   }
-  window.CruciblePendingPage = Object.freeze({describe, section, apply, remember});
+  window.CruciblePendingPage = Object.freeze({describe, section, apply, remember, configureNotebookFrame});
   apply();
   if (typeof document !== 'undefined' && typeof (document.documentElement || document.querySelector('html'))?.setAttribute === 'function') {
     // Interactive fires once parsing finishes, before a stalled deferred app

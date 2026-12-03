@@ -33,6 +33,22 @@ async function frameGeometry(root, view, pending) {
   }, {view, pending});
 }
 
+async function controlGeometry(root, view, pending) {
+  const selectors = view === 'notes' ? ['.nb-search input','.nb-visibility-filter select','.nb-sort-filter select','.nb-toolbar-summary'] :
+    view === 'map' ? pending ? ['.nb-map-options','.nb-map-search input','.nb-map-legend','.nb-map-description'] :
+      ['.map-options','#search','.map-legend','.filter-description'] : ['.nb-timeline-heading','.nb-timeline-plot'];
+  return Promise.all(selectors.map(selector => root.locator(selector).evaluate(element => {
+    const r=element.getBoundingClientRect(), s=getComputedStyle(element);
+    return {x:r.x+scrollX,y:r.y+scrollY,width:r.width,height:r.height,font:s.font};
+  })));
+}
+function sameControls(actual, expected, phase) {
+  actual.forEach((part,i) => {
+    for (const coordinate of ['x','y','width','height']) expect(Math.abs(part[coordinate]-expected[i][coordinate]),`${phase}: control ${i} ${coordinate}`).toBeLessThanOrEqual(1);
+    expect(part.font,`${phase}: control ${i} font`).toBe(expected[i].font);
+  });
+}
+
 function sameFrame(actual, expected, phase) {
   for (const part of ['heading', 'title', 'action', 'body']) {
     // Records and the real map may legitimately determine a different body
@@ -80,7 +96,7 @@ async function pendingFrameChecks(frame, view) {
   await expect(frame.locator('.nb-count')).toBeEmpty();
   await expect(frame.locator('.nb-timeline-total')).toBeEmpty();
   await expect(frame.locator('.nb-timeline-plot svg')).toHaveCount(0);
-  await expect(frame.locator('.nb-map-meta')).toBeEmpty();
+  await expect(frame.locator('.nb-map-count')).toBeEmpty();
   await noVisibleLoading(frame);
 }
 
@@ -98,7 +114,7 @@ for (const width of [1440, 390]) for (const [view, config] of Object.entries(vie
     page.on('request', request => requests.push({path: new URL(request.url()).pathname, method: request.method()}));
     const template = page.locator('#notebook-frame-template');
     const workspace = page.locator('#notebook-workspace');
-    let initial, shadowSurface, shadowStylesheet;
+    let initial, initialControls, shadowSurface, shadowStylesheet;
     try {
       await page.goto('/' + config.route);
       await session.arrived;
@@ -112,6 +128,7 @@ for (const width of [1440, 390]) for (const [view, config] of Object.entries(vie
       await expect(page.locator('body')).not.toContainText('ALICE_PRIVATE_BROWSER_BODY');
       await expect(page.locator('body')).not.toContainText('Alice browser-only private note');
       initial = await frameGeometry(template, view, true);
+      initialControls = await controlGeometry(template, view, true);
       expect(initial.body.width).toBeGreaterThan(250);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       await page.screenshot({path: testInfo.outputPath('session-pending.png'), fullPage: true});
@@ -120,6 +137,7 @@ for (const width of [1440, 390]) for (const [view, config] of Object.entries(vie
       const shell = workspace.locator('.notebook-frame');
       await pendingFrameChecks(shell, view);
       sameFrame(await frameGeometry(shell, view, true), initial, 'notebook script pending');
+      sameControls(await controlGeometry(shell, view, true), initialControls, 'notebook script pending');
       await expect(workspace.locator('.nb-entry')).toHaveCount(0);
       await expect(workspace.locator('#landscape .region-board')).toHaveCount(0);
       await expect(workspace.locator('.nb-timeline-plot svg')).toHaveCount(0);
@@ -153,6 +171,7 @@ for (const width of [1440, 390]) for (const [view, config] of Object.entries(vie
         expect(requests.filter(request => request.path === '/map/styles.css')).toHaveLength(1);
       }
       sameFrame(await frameGeometry(workspace, view, false), initial, 'ready');
+      sameControls(await controlGeometry(workspace, view, false), initialControls, 'ready');
       await expect(page.locator('#nav-about')).toBeFocused();
       await noVisibleLoading(workspace);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

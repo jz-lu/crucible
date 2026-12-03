@@ -171,6 +171,7 @@ button:is(:hover,:focus-visible),summary:is(:hover,:focus-visible),.quiet-link:i
 .region-board.has-query .region-point.is-result:not(.has-challenge) .region-marker{border:2px solid var(--accent)}
 .region-board.has-query .no-match .region-heading{opacity:.45}
 .map-legend{display:flex;align-items:center;flex-wrap:wrap;gap:10px 22px}
+.map-meta>p{min-width:16ch;min-height:1.55em}
 .catalogue-key{display:flex;align-items:center;gap:8px;white-space:nowrap}
 .legend-marker{display:inline-block;flex-shrink:0;border-radius:50%}
 .scored-marker{width:12px;height:12px;background:var(--accent);border:2px solid var(--paper);box-shadow:0 0 0 1.4px var(--accent)}

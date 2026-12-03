@@ -350,3 +350,13 @@ Notes use compact rectangles with a thin outline, faint fill and small gaps.
 Titles retain their existing typography; votes stay in the outer margin. On
 mobile, author and publication status share a line below the title. This is the
 normal Notes presentation; the temporary local comparison choices are removed.
+
+Initial route frames follow the current page outline through session admission,
+lazy assets and the first result. Match the selected collection, static controls,
+typography and geometry, not just the outer heading. Share structural CSS with the
+real page where practical. Bounded URL enums may select an inert public frame;
+search text, note identities, result counts and permissions do not belong there.
+The frame is neither an empty result nor an enabled action. Changes to the real
+page's controls or outline must update its frame in the same change. Browser
+coverage holds each loading boundary at desktop/mobile widths and compares the
+controls before/after admission; private results still require authorization.

@@ -1,0 +1,36 @@
+Initial page frame coherence — 3 December 2026
+
+The hosted source da48baa showed obsolete map controls, bounty cards while a
+personal/history list was selected, an incomplete Notes toolbar and a four-chart
+scheme frame before the current security-first overview. Late styles also moved
+map metadata, mobile bounty actions and activity arrows.
+
+This change keeps public frames inert and selection-aware, reuses bounty layout
+rules in the initial stylesheet, reserves the allowance/count geometry, and uses
+the current scheme overview outline during catalogue reads. It follows rules 2,
+3 and 6 of interaction-model.txt. No private bodies, result counts, participation
+rights or account capabilities are inferred from URLs or cached frames.
+
+Validation on disposable local data
+
+- 44 Chromium cases passed at desktop/mobile widths, including held session,
+  assets and data responses for Notes, map, timeline, bounty collections, activity,
+  catalogue, scheme overview, About and profile continuity.
+- 15 initial-route, 48 bounty, 10 notebook-startup and 250 notebook frontend checks
+  passed. The broader loading-polish and lazy-workspace suites also passed.
+- The new Your bounties case failed on the original missing collection frame.
+  Strict geometry comparisons then caught real late stylesheet/allowance shifts;
+  the final checks retain their one-pixel tolerance.
+- The release source contract passes with only the nine changed, already-listed
+  web overlay hashes refreshed. Native runtime and resource identities are intact.
+- Screenshots inspected for the map, scheme overview and mobile bounty layout.
+
+Integration and limits
+
+No schema, deployment, resource report or production-data changes. Keep this
+separate from PR77's vote controller and the pending participation policy; merge
+their shared frontend files semantically and refresh exact final overlay hashes.
+The map rename was deferred; both its initial and real headings remain Scheme
+map. Detail readers still need their authorized content; this does not promise
+that every dynamic result occupies an identical height. CI/native release gates
+and a hosted check remain required before claiming a deployed fix.
