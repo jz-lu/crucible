@@ -113,7 +113,9 @@ class ReasonInput(VersionInput):
 class AdmissionChecks(BaseModel):
     model_config = ConfigDict(extra='forbid')
     scope: bool = Field(strict=True)
-    evidence: bool = Field(strict=True)
+    # Accepted for older clients. Source accessibility is verified by the server,
+    # not a reviewer attestation, and this input cannot waive that check.
+    evidence: bool | None = Field(default=None, strict=True)
     verification: bool = Field(strict=True)
     duplicates: bool = Field(strict=True)
     ownership: bool = Field(strict=True)
@@ -572,16 +574,19 @@ def register_routes(app, db, settings, clock, user_for, throttle):
             if task.owner_id == user.id: raise HTTPException(403, 'An independent reviewer must admit the bounty.')
             if task.status != 'pending': raise HTTPException(409, 'This bounty has no pending admission request.')
             terms = terms_for(session, task)
+            checks = body.checks.model_dump(exclude={'evidence'})
+            if body.decision == 'approved':
+                if not all(checks.values()):
+                    raise HTTPException(422, 'Every reviewer check must pass before the task opens.')
+                require_sources(session, user, terms)
+                checks['evidence'] = True  # Recorded only after exact-source verification.
             tick(task, now)
             decision = BountyDecision(id=str(uuid4()), task_id=task.id, terms_id=terms.id, actor_id=user.id,
-                       kind='admission', decision=body.decision, reason=body.reason, checks=body.checks.model_dump(),
+                       kind='admission', decision=body.decision, reason=body.reason, checks=checks,
                        task_version=task.version, created_at=now)
             session.add(decision)
             reservation = session.get(Event, task.reservation_id)
             if body.decision == 'approved':
-                if not all(body.checks.model_dump().values()):
-                    raise HTTPException(422, 'Every admission check must pass before the task opens.')
-                require_sources(session, user, terms)
                 wallet = allowance.wallet(session, task.owner_id, now)
                 allowance.append(session, wallet, session.get(BountyPolicy, reservation.policy_id), now,
                     kind='consumption', event_key='consume:' + reservation.id, delta=0, units=reservation.units,

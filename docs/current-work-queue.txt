@@ -1,9 +1,12 @@
 Crucible — current local work queue
-Updated 2 December 2026
+Updated 3 December 2026
 
 Review-center design preview — separate from the PR #68 release
-PR #68 merged as 60d8514201acf03bf787abd5d1ed532e36284c41 and is completing
-its exact-main release checks. The user then requested a broader review-center
+PR #68 merged as 60d8514201acf03bf787abd5d1ed532e36284c41 and deployed at
+23:53 UTC on 2 December. Exact-main CI 46994895833 and release 46996571498
+passed; both domains passed three consecutive source/access checks, seven public
+assets matched the frozen source with caching, and five protected paths denied
+anonymous access. The user then requested a broader review-center
 design pass; it is isolated on design/review-center-20261202 for preview.
 Notes, Proposals and Bounties share quieter navigation and compact queue rows.
 Note rows show the author, revision and fixed screening summary, then open the
@@ -16,7 +19,14 @@ interaction. The preview is not part of the current deployment batch.
 The bounty reviewer view explains when proposer/solver independence prevents a
 decision instead of silently hiding the form. Self-review remains unavailable.
 The approval checklist uses explicit statements and explains that these are the
-reviewer's confirmations. Approval needs all five; changes/declines do not.
+reviewer's confirmations. Approval needs all four; changes/declines do not.
+Source accessibility is automatic, not a fifth reviewer checkbox. Older browser
+clients remain compatible; the server verifies exact published sources itself.
+Bounty statuses share the note status badge's compact shape and type, including
+amber review states and red changes-requested labels, in the list and reader.
+The 8038 preview's 52 seeded review-queue notes are ordinary synthetic manual
+requests for pagination tests, not proposals or actual security flags. Automatic
+screening is disabled in this disposable fixture; it is enabled on the live site.
 
 Current handoff — 2 December
 The user authorized an ongoing beta deployment cycle: deploy each coherent,

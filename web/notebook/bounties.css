@@ -64,7 +64,11 @@
 .bty-management-row{display:flex;align-items:center;justify-content:space-between;gap:25px;width:100%;background:transparent;border-bottom:1px solid var(--line);padding:16px 0;text-align:left}
 .bty-management-row:hover{background:transparent}
 .bty-management-row:hover .bty-question-title{color:var(--primary)}
-.bty-management-status{display:block;font:400 12px/1.5 var(--sans);color:var(--muted);margin-bottom:6px}
+.bty-status{display:inline-block;max-width:100%;white-space:normal;box-sizing:border-box}
+.bty-status:is([data-bounty-status="changes_requested"],[data-bounty-status="declined"]){color:var(--error)}
+.bty-status:is([data-bounty-status="open"],[data-bounty-status="completed"],[data-bounty-status="closed"]){color:var(--primary)}
+.bty-management-status{margin-bottom:6px}
+.bty-detail-heading>.bty-status{margin-bottom:10px}
 .bty-management-row .bty-question-title{font:400 18.4px/1.4 Georgia,serif;letter-spacing:-.012em;margin:0}
 .bty-management-row>svg{width:18px;height:18px;color:var(--primary);flex-shrink:0}
 .bty-reader{max-width:820px;margin:0 auto;scroll-margin-top:24px}

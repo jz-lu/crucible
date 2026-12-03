@@ -111,6 +111,61 @@ def opened(system):
     return decision(reviewer,request(owner,create(owner)))
 
 
+@pytest.mark.parametrize('legacy_evidence', [None, True, False])
+def test_admission_verifies_sources_without_a_manual_evidence_check(system, legacy_evidence):
+    app, owner, reviewer, *_ = system
+    pin = published(owner, reviewer)
+    value = request(owner, create(owner, source_notes=[pin]))
+    checks = dict(scope=True, verification=True, duplicates=True, ownership=True)
+    if legacy_evidence is not None:
+        checks['evidence'] = legacy_evidence
+    payload = body(value, terms_sha256=value['bounty']['terms_sha256'], decision='approved',
+                   reason='The four reviewer checks pass.', checks=checks)
+    path = '/api/bounties/' + value['bounty']['id'] + '/admission-decisions'
+    result = post(reviewer, path, payload)
+    assert result['bounty']['status'] == 'open'
+    assert post(reviewer, path, payload)['receipt'] == result['receipt']
+    with app.state.db.transaction() as session:
+        record = session.get(BountyDecision, result['receipt']['decision_id'])
+        assert record.checks == dict(scope=True, verification=True, duplicates=True, ownership=True, evidence=True)
+
+
+def test_admission_still_requires_each_manual_check_and_exact_published_sources(system):
+    app, owner, reviewer, *_ = system
+    pin = published(owner, reviewer)
+    value = request(owner, create(owner, source_notes=[pin]))
+    task = value['bounty']; path = '/api/bounties/' + task['id'] + '/admission-decisions'
+    checks = dict(scope=True, verification=True, duplicates=True, ownership=True)
+    for missing in checks:
+        post(reviewer, path, body(value, terms_sha256=task['terms_sha256'], decision='approved',
+             reason='One reviewer check failed.', checks={**checks, missing:False}), 422)
+    post(reviewer, '/api/notebook/notes/' + pin['note_id'] + '/publication-withdrawals',
+         {**{key:pin[key] for key in ('revision','content_sha256')},
+          'reason':'The source needs correction.', 'idempotency_key':str(uuid4())})
+    # Neither omitting the old flag nor supplying it can bypass source validation.
+    for evidence in ({}, {'evidence':True}):
+        post(reviewer, path, body(value, terms_sha256=task['terms_sha256'], decision='approved',
+             reason='The manual checks pass.', checks={**checks, **evidence}), 409)
+    current = owner.client.get('/api/bounties/' + task['id']).json()['bounty']
+    assert (current['status'], current['version']) == ('pending', task['version'])
+    assert available(owner) == 9
+    with app.state.db.transaction() as session:
+        assert session.scalar(select(func.count()).select_from(BountyDecision)) == 0
+
+
+@pytest.mark.parametrize('choice', ['changes_requested', 'declined'])
+def test_returning_bounty_does_not_require_passing_manual_checks(system, choice):
+    app, owner, reviewer, *_ = system
+    value = request(owner, create(owner))
+    checks = dict(scope=False, verification=False, duplicates=False, ownership=False)
+    result = post(reviewer, '/api/bounties/' + value['bounty']['id'] + '/admission-decisions',
+                  body(value, terms_sha256=value['bounty']['terms_sha256'], decision=choice,
+                       reason='The brief needs work.', checks=checks))
+    assert result['bounty']['status'] == choice
+    with app.state.db.transaction() as session:
+        assert session.get(BountyDecision, result['receipt']['decision_id']).checks == checks
+
+
 def boost(actor,value,units=1,key=None):
     return post(actor,'/api/bounties/'+value['bounty']['id']+'/boosts',body(value,
         terms_sha256=value['bounty']['terms_sha256'],policy_id=value['policy']['id'],units=units,

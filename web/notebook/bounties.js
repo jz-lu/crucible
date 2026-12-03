@@ -37,6 +37,12 @@
   function reward(value) {
     return el('span', 'bty-points', Number.isSafeInteger(value) && value >= 0 ? value.toLocaleString('en-US') + ' points' : 'Reward not set');
   }
+  function statusBadge(status, extra = '') {
+    const badge = el('span', 'nb-row-state bty-status' + (extra ? ' ' + extra : ''), statuses[status] || status);
+    badge.dataset.bountyStatus = status;
+    badge.classList.toggle('nb-in-review', ['submitted','pending','under_review','frozen'].includes(status));
+    return badge;
+  }
   function reference(pin) {
     const number = pin.note_number ?? pin.number;
     const link = el(pin.unavailable ? 'span' : 'a', 'bty-note-ref', pin.unavailable ? 'Unavailable note' : pin.title || (Number.isInteger(number) ? '#' + String(number).padStart(4, '0') : 'Research note'));
@@ -196,7 +202,7 @@
           openTask.append(cardHeading, tags, el('span', 'bty-question-summary', item.summary));
           card.append(footer, openTask);
         } else {
-          const text = el('span'); text.append(el('span', 'bty-management-status', statuses[item.status] || item.status), title);
+          const text = el('span'); text.append(statusBadge(item.status, 'bty-management-status'), title);
           const next = reviewOnly ? item.status === 'pending' && !item.capabilities.review_admission ? 'View bounty' : 'Review bounty' : {draft:'Continue draft',pending:'View submission',changes_requested:'Read feedback & revise',declined:'Read decision',withdrawn:'View withdrawn proposal',completed:'View outcome'}[item.status] || 'View bounty';
           card.append(text, el('span','bty-next-step',next + ' →'));
         }
@@ -708,18 +714,20 @@
     }
     function admissionReview(task) {
       const key = 'review:' + task.id;
-      const draft = draftFor(key, {decision: 'approved', reason: '', scope: false, evidence: false, verification: false, duplicates: false, ownership: false});
+      const draft = draftFor(key, {decision: 'approved', reason: '', scope: false, verification: false, duplicates: false, ownership: false});
       const panel = el('section', 'bty-action-panel'), form = el('form', 'nb-form bty-form'); panel.append(el('h3', '', 'Admission review'));
       attachForm(form, {decision: field('Decision', 'admission-decision', draft.values.decision, {options: [['approved', 'Admit bounty'], ['changes_requested', 'Request changes'], ['declined', 'Decline']]}), reason: field('Review findings', 'admission-reason', draft.values.reason, {rows: 4, max: 6000})}, draft, key);
-      const checklist = el('fieldset', 'bty-review-checklist'), hint = el('p', 'bty-form-hint', 'These are your confirmations, not automatic checks. All five are required to approve; you can request changes or decline without checking them all.');
+      const checklist = el('fieldset', 'bty-review-checklist'), hint = el('p', 'bty-form-hint', 'These are your confirmations, not automatic checks. All four are required to approve; you can request changes or decline without checking them all.');
       hint.id = 'bounty-checklist-hint-' + ++fieldNumber; checklist.setAttribute('aria-describedby', hint.id);
       checklist.append(el('legend', '', 'Approval checklist'), hint);
-      for (const [name, label] of [['scope', 'The task and completion criteria are clear.'], ['evidence', 'Any source notes cited in the brief are accessible.'], ['verification', 'The verification plan gives a workable way to check a solution.'], ['duplicates', 'I checked for duplicate bounties and already-known answers.'], ['ownership', 'The proposer is responsible for this task, and I am independent of them.']]) {
+      for (const [name, label] of [['scope', 'The task and completion criteria are clear.'], ['verification', 'The verification plan gives a workable way to check a solution.'], ['duplicates', 'I checked for duplicate bounties and already-known answers.'], ['ownership', 'The proposer is responsible for this task, and I am independent of them.']]) {
         const wrap = el('label', 'nb-check'), input = el('input'); input.type = 'checkbox'; input.checked = draft.values[name]; input.disabled = pendingWrites.has(key);
         input.addEventListener('change', () => { draft.values[name] = input.checked; draft.dirty = true; }); wrap.append(input, el('span', '', label)); checklist.append(wrap);
       }
       form.append(checklist);
-      formActions(form, key, 'Record admission decision', () => mutate(key, () => ({...exactContext(task), decision: draft.values.decision, reason: draft.values.reason.trim(), checks: Object.fromEntries(['scope', 'evidence', 'verification', 'duplicates', 'ownership'].map(name => [name, draft.values[name]]))}), body => client.admissionDecision(task.id, body), result => { drafts.delete(key); saved(result, 'Admission decision recorded.'); }));
+      // Older servers require the evidence wire flag, but already verify sources
+      // themselves before approval. It is not an additional manual confirmation.
+      formActions(form, key, 'Record admission decision', () => mutate(key, () => ({...exactContext(task), decision: draft.values.decision, reason: draft.values.reason.trim(), checks: {...Object.fromEntries(['scope', 'verification', 'duplicates', 'ownership'].map(name => [name, draft.values[name]])), evidence: draft.values.decision === 'approved'}}), body => client.admissionDecision(task.id, body), result => { drafts.delete(key); saved(result, 'Admission decision recorded.'); }));
       panel.append(form); return panel;
     }
     function paintDetail(result) {
@@ -732,7 +740,7 @@
       signature = nextSignature; reader.replaceChildren();
       reader.append(button('← ' + (reviewOnly ? 'Bounty reviews' : state.status === 'mine' ? 'Your bounties' : state.status === 'past' ? 'Past bounties' : 'Bounties'), () => change({id: '', detail: 'brief'}, task.id), 'nb-link bty-reader-back'));
       const article = el('article', 'bty-detail'), heading = el('div', 'bty-detail-heading'), title = el(reviewOnly ? 'h2' : 'h1', '', task.title); title.tabIndex = -1; title.dataset.bountyFocus = 'reader-title';
-      heading.append(el('p', 'bty-meta', statuses[task.status] || task.status), title, el('p', 'bty-byline', 'Posted by ' + task.owner.handle));
+      heading.append(statusBadge(task.status), title, el('p', 'bty-byline', 'Posted by ' + task.owner.handle));
       const facts = el('div', 'bty-task-facts');
       if (['open','frozen','completed','cancelled'].includes(task.status)) facts.append(reward(task.reward_points));
       else facts.append(el('span','bty-form-hint',task.status === 'draft' ? 'Private draft · no allowance used' : task.status === 'pending' ? 'Submitted for approval · not yet on the public board' : 'See the review decision below.'));

@@ -54,7 +54,10 @@ or changes its independent completion/award policy.
 Drafting and editing are free and private to the owner. Submission for admission
 checks exact accessible, independently published source pins and reserves the
 allowance. A configured human reviewer, different from the proposer, records
-scope, evidence, verification, duplicate/known-answer and ownership checks.
+scope, verification, duplicate/known-answer and ownership checks. Exact source
+access and publication are checked by the server before approval. The legacy
+checks.evidence input is optional and cannot waive that check; approved decisions
+record evidence=true only after the server verifies the sources.
 Only an approved brief opens on the board. Requesting changes keeps it private
 and retains its reservation. Open terms cannot be rewritten.
 
