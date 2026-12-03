@@ -89,6 +89,11 @@ def test_backup_restore_retains_exact_bundle_and_current_projection(publications
         assert row.bundle == raw and row.publication['source'] == IDENTITY
         assert row.resources['configurations'][0]['sizes_bytes']['public_key'] == 32
     assert rp.ingest(db, raw, IDENTITY, NOW + 1) == receipt
+    # Daily inventory uses a JSON-expression/window query on real PostgreSQL;
+    # restoration keeps the exact original report eligible without remeasurement.
+    inventory = announce(db, {**IDENTITY, 'run_id': '101'})
+    assert inventory['measurements'][0]['publication_id'] == receipt['publication_id']
+    assert inventory['measurements'][0]['activation_id'] == inventory['bindings'][0]['activation_id']
     assert_original_unchanged(fixture)
     command.check(fixture.config)
 
@@ -120,4 +125,22 @@ def test_competing_catalogue_snapshots_keep_newest_and_retries_are_stable(public
             assert connection.scalar(text('SELECT has_table_privilege(current_user, :table, :p)'), {'table':table, 'p':'SELECT'})
             for privilege in ('INSERT','UPDATE','DELETE'):
                 assert not connection.scalar(text('SELECT has_table_privilege(current_user, :table, :p)'), {'table':table, 'p':privilege})
+    assert_original_unchanged(fixture)
+
+
+def test_publisher_cutover_checks_the_real_retained_report_maximum(publications):
+    fixture, db = publications
+    old = {**IDENTITY, 'repository': 'countableclouds/crucible-schemes',
+           'repository_id': '1435154180', 'run_id': '101'}
+    activation = announce(db, old)['bindings'][0]
+    later = {**old, 'run_id': '200'}
+    files, report = fixture_files(later)
+    report['expected'] = {k: activation[k] for k in ('activation_id', 'fingerprint', 'producer_sha256')}
+    retained = rp.ingest(db, archive(files, report), later, NOW)
+    with pytest.raises(HTTPException, match='Publisher transition') as exc:
+        announce(db, {**IDENTITY, 'run_id': '150'})
+    assert exc.value.status_code == 409
+    switched = announce(db, {**IDENTITY, 'run_id': '201'})
+    assert switched['publisher_cutover']['previous_maximum_order'] == ['200', '1']
+    assert switched['measurements'][0]['publication_id'] == retained['publication_id']
     assert_original_unchanged(fixture)

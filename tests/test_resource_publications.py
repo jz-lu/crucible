@@ -232,9 +232,9 @@ def signing_key():
 def token(private, **overrides):
     claims = {'iss': auth.ISSUER, 'aud': ORIGIN + auth.UPLOAD_PATH, 'repository': auth.REPOSITORY,
         'repository_id': auth.REPOSITORY_ID, 'repository_owner_id': auth.OWNER_ID,
-        'sub': f'repo:countableclouds@{auth.OWNER_ID}/crucible-schemes@{auth.REPOSITORY_ID}:ref:refs/heads/main',
+        'sub': f'repo:countableclouds@{auth.OWNER_ID}/crucible-kems@{auth.REPOSITORY_ID}:ref:refs/heads/main',
         'ref': 'refs/heads/main', 'ref_type': 'branch', 'workflow_ref': auth.WORKFLOW,
-        'workflow_sha': IDENTITY['commit'], 'sha': IDENTITY['commit'], 'event_name': 'push',
+        'workflow_sha': IDENTITY['commit'], 'sha': IDENTITY['commit'], 'event_name': 'workflow_dispatch',
         'run_id': '100', 'run_attempt': '1', 'iat': NOW - 10, 'nbf': NOW - 10, 'exp': NOW + 290, **overrides}
     message = b64(rp.canonical({'typ': 'JWT', 'alg': 'RS256', 'kid': 'fixture'})) + '.' + b64(rp.canonical(claims))
     return 'Bearer ' + message + '.' + b64(private.sign(message.encode(), padding.PKCS1v15(), hashes.SHA256()))
@@ -242,7 +242,7 @@ def token(private, **overrides):
 
 @pytest.mark.parametrize('change', [{}, {'aud': 'https://other.invalid'}, {'repository_id': '1'}, {'repository_owner_id': '1'},
     {'ref': 'refs/heads/other'}, {'workflow_ref': auth.WORKFLOW.replace('publish-resources', 'evaluate')},
-    {'event_name': 'pull_request'}, {'exp': NOW - 1}, {'workflow_sha': 'b' * 40}, {'sub': 'repo:someone/fork:ref:refs/heads/main'}])
+    {'event_name': 'pull_request'}, {'event_name': 'push'}, {'exp': NOW - 1}, {'workflow_sha': 'b' * 40}, {'sub': 'repo:someone/fork:ref:refs/heads/main'}])
 def test_signed_identity_pins_workflow_repository_audience_and_expiry(signing_key, change):
     private, keys = signing_key
     if change:
@@ -267,13 +267,24 @@ def test_real_signed_upload_boundary_and_beta_read_privacy(system, signing_key, 
     assert client.get('/api/resource-publications/' + response.json()['publication_id'] + '/download').status_code == 401
 
 
+@pytest.mark.parametrize('event_name', ['workflow_dispatch', 'schedule'])
 @pytest.mark.parametrize('job_claims', [
     {}, {'job_workflow_ref': auth.WORKFLOW, 'job_workflow_sha': IDENTITY['commit']},
 ])
-def test_direct_job_identity_accepts_only_the_same_workflow_source(signing_key, job_claims):
+def test_direct_job_identity_accepts_only_the_same_workflow_source(signing_key, job_claims, event_name):
     private, keys = signing_key
-    assert auth.verify(token(private, event_name='workflow_dispatch', **job_claims),
+    assert auth.verify(token(private, event_name=event_name, **job_claims),
                        ORIGIN + auth.UPLOAD_PATH, NOW, keys=keys) == IDENTITY
+
+
+def test_private_archive_no_longer_has_publication_authority(signing_key):
+    private, keys = signing_key
+    old = 'countableclouds/crucible-schemes'
+    with pytest.raises(HTTPException) as exc:
+        auth.verify(token(private, repository=old, repository_id='1435154180',
+            workflow_ref=old + '/.github/workflows/publish-resources.yml@refs/heads/main',
+            sub='repo:' + old + ':ref:refs/heads/main'), ORIGIN + auth.UPLOAD_PATH, NOW, keys=keys)
+    assert exc.value.status_code == 401
 
 
 @pytest.mark.parametrize('change', [
