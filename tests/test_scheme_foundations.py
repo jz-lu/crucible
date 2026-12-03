@@ -1,0 +1,112 @@
+"""Authored foundations use ordinary notes and preserve exact existing evidence."""
+from copy import deepcopy
+import json
+from pathlib import Path
+
+import pytest
+
+from crucible import lattice_frodo_v3 as frodo, notebook, registry
+from scripts import package_scheme_foundations as builder
+from scripts.check_frodo_note import build as check_frodo, domains, require_disjoint_domains
+from test_note_sections import local_system, publish, binding_url
+from test_notebook import create
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def read(name):
+    return json.loads((ROOT/name).read_text())
+
+
+@pytest.fixture
+def frodo_system(tmp_path, monkeypatch):
+    # This API test exercises the actual Python Frodo adapter. Unrelated native
+    # families need their own qualified runtime and are not fabricated here.
+    monkeypatch.setattr(registry, 'ADAPTERS', {(frodo.SCHEME_ID, frodo.SCHEME_VERSION): frodo})
+    monkeypatch.setattr(registry, 'CURRENT', {frodo.SCHEME_ID: frodo.SCHEME_VERSION})
+    yield from local_system.__wrapped__(tmp_path)
+
+
+def ingredients():
+    inputs = read('docs/scheme-foundations-20261203.json')
+    return (read('web/map/notes.json'), read('web/map/catalogue.json'),
+            read('crucible/data/scheme_note_bindings.json'), inputs,
+            {row['id']: read(row['path']) for row in inputs['notes']})
+
+
+def test_foundation_package_is_reproducible_and_preserves_every_revision():
+    workspace, catalogue, bindings, inputs, authored = ingredients()
+    before = deepcopy((workspace, catalogue, bindings))
+    result = builder.package(workspace, catalogue, bindings, inputs, authored)
+    assert (workspace, catalogue, bindings) == before
+    assert result == before
+    for name, text in builder.plan().items():
+        assert (ROOT/name).read_text() == text, name
+    for row in inputs['notes']:
+        note = next(n for n in workspace['notes'] if n['id'] == row['id'])
+        assert builder.contents(note['revisions'][-1]) == authored[row['id']]
+        assert row['id'] not in workspace['extensions']['editorial_selection']['archived']
+        scheme = next(s for s in catalogue['schemes'] if s['id'] == row['scheme_id'])
+        release = next(r for r in bindings['releases'] if r['scheme_id'] == row['scheme_id'] and r['version'] == row['version'])
+        expected = builder.pin(note, note['revisions'][-1])
+        assert release['note'] == expected
+        assert scheme['note_ref'] == {'note_id': row['id'], 'revision': expected['revision'], 'content_sha256': expected['content_sha256']}
+
+
+@pytest.mark.parametrize('conflict', ['source', 'adoption', 'map', 'ownership'])
+def test_foundation_package_refuses_to_overwrite_independent_changes(conflict):
+    w, c, b, inputs, authored = ingredients()
+    row = inputs['notes'][0]
+    if conflict == 'source':
+        note = next(n for n in w['notes'] if 'curated:' + n['id'] == row['replaces']['id'])
+        note['revisions'][row['replaces']['revision']-1]['body'] += '\nAltered historical proof.'
+    elif conflict == 'adoption':
+        next(r for r in b['releases'] if r['scheme_id'] == row['scheme_id'])['note']['content_sha256'] = '0'*64
+    elif conflict == 'map':
+        next(s for s in c['schemes'] if s['id'] == row['scheme_id'])['note_ref']['content_sha256'] = '0'*64
+    else:
+        next(n for n in w['notes'] if n['id'] == row['id'])['revisions'][0]['extensions']['foundation']['generator'] = 'another-author'
+    before = deepcopy((w, c, b))
+    with pytest.raises(ValueError):
+        builder.package(w, c, b, inputs, authored)
+    assert (w, c, b) == before
+
+
+def test_frodo_noise_domain_argument_detects_a_reused_prefix():
+    for n in range(8, 641, 8):
+        require_disjoint_domains(domains(n))
+    damaged = domains(640)
+    damaged['encapsulation-noise'] = damaged['key-noise']
+    with pytest.raises(ValueError, match='Overlapping'):
+        require_disjoint_domains(damaged)
+
+
+def test_frodo_note_evidence_reproduces_exactly():
+    assert check_frodo() == read('docs/evidence/frodo-note-20261203.json')
+
+
+def test_frodo_foundation_publishes_and_resolves_through_normal_note_api(frodo_system):
+    _, owner, reviewer, reader, path = frodo_system
+    content = read('docs/examples/frodokem-note.json')
+    note = create(owner, content)
+    publish(owner, reviewer, note)
+    row = deepcopy(next(r for r in read('crucible/data/scheme_note_bindings.json')['releases'] if r['scheme_id'] == 'frodokem'))
+    row['note'] = {key: note[key] for key in ('id', 'revision', 'content_sha256')}
+    path.write_text(json.dumps({'format': 'crucible-local-note-bindings-v1', 'releases': [row]}))
+    response = reader.client.get(binding_url('frodokem'))
+    assert response.status_code == 200, response.text
+    packet = response.json()
+    assert packet['note'] == row['note']
+    assert set(packet['graph_models']) == {'frodo-lwe-anchor-core-svp-v3'}
+    correctness = packet['scheme_arguments']['correctness']
+    assert correctness['status'] == 'conditional'
+    use, = correctness['dependencies']
+    assert use['statement']['id'] == 'frodo-shake-correctness-model'
+    assert use['configuration_ids'] == [f'frodo-lwe-v3-tier-{i}' for i in range(2, 81)]
+    for role in ('security', 'correctness'):
+        link = packet['scheme_arguments'][role]['reasoning_source']
+        assert link['id'] == note['id'] and link['content_sha256'] == note['content_sha256']
+        assert link['note_section'] == role
+    read_back = reader.client.get(f"/api/notebook/notes/{note['id']}?revision={note['revision']}&sha256={note['content_sha256']}")
+    assert read_back.status_code == 200
+    assert read_back.json()['note']['revisions'][0]['content'] == content

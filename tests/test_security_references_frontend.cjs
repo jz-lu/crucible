@@ -25,7 +25,7 @@ const points = app => chart(app).querySelectorAll('.chart-point');
 const switchMetric = async(app,name) => {chart(app).closest('.overview-card').querySelector('[data-overview-metric="'+name+'"]').click();await flush();};
 let passed=0;async function test(name,run){await run();console.log('PASS '+name);passed++;}
 (async()=>{
-  await test('endpoint references stay isolated and classical/quantum models remain distinct',async()=>{
+  await test('classical references remain isolated and historical quantum work is not plotted',async()=>{
     const app=await boot(scheme());
     assert.deepEqual(points(app).map(p=>[p.dataset.profileId,p.dataset.value]),[['p6','118']]);
     assert.deepEqual(chart(app).querySelector('.chart-series').getAttribute('d').match(/[ML]/g),['M']);
@@ -37,9 +37,10 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
     assert.equal(chart(app).querySelector('tbody').querySelectorAll('tr').filter(r=>r.textContent.includes('Not reported')).length,5);
     chart(app).querySelector('details').open=true;
     await switchMetric(app,'quantum');
-    assert.deepEqual(points(app).map(p=>[p.dataset.profileId,p.dataset.value]),[['p6','107']]);
-    assert.equal(app.$('#overview-title-security').textContent,'Quantum attack reference');
-    assert.match(chart(app).textContent,/Published model reference-quantum/);
+    assert.deepEqual(points(app).map(p=>[p.dataset.profileId,p.dataset.value]),[]);
+    assert.equal(app.$('#overview-title-security').textContent,'Quantum attack work');
+    assert.match(chart(app).textContent,/No quantum estimate in the logical-circuit model/);
+    assert.doesNotMatch(chart(app).textContent,/Published model reference-quantum/);
     assert.equal(chart(app).querySelector('details').open,true);
     assert.doesNotMatch(chart(app).querySelector('svg').textContent,/Estimated security \(bits\)/);
   });
@@ -49,7 +50,7 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
     const app=await boot(s);
     assert.deepEqual(points(app).map(p=>p.dataset.value),['141.912']);
     assert.equal(app.sandbox.securityReference(s,s.profiles[5],'classical').model.id,'frozen');
-    await switchMetric(app,'quantum');assert.deepEqual(points(app).map(p=>p.dataset.value),['107']);
+    await switchMetric(app,'quantum');assert.deepEqual(points(app).map(p=>p.dataset.value),[]);
     s.profiles[5].initial_security_estimate.model_id='wrong-frozen-model';
     assert.equal(app.sandbox.securityReference(s,s.profiles[5],'classical').bits,118);
   });

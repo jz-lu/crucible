@@ -1,0 +1,75 @@
+SCHEME FOUNDATIONS — CURRENT DESIGN DIRECTION
+3 December 2026; local research checkpoint based on da48baa
+
+User decisions
+
+Every current scheme's description, correctness and security should live in
+ordinary, readable notes. Preserve historical citations. Clear scientific
+foundations come before detailed attack-work notes. State genuine heuristics,
+but do not substitute a tailored desired conclusion for a useful explanation.
+
+Prefer natural parameter progressions, with recognizable published reference
+settings. Attack heuristics may help choose range and sampling density; a
+particular attack optimizer should not define the entire construction. New
+attacks should update the assessment without making the parameter rule arbitrary.
+
+For elliptic curves, increasing the actual field/group size is preferred to
+restricting private keys on one fixed 256-bit curve. Use full-range scalars.
+Smaller research curves are acceptable if the selection rule is defensible;
+study the literature before deciding whether existing curves should change.
+
+Status and order
+
+RSA and finite-field DH: existing foundations retained, not re-audited in this
+pass. FrodoKEM: first authored foundation and ordinary-reader integration are
+in local validation; see frodo-foundation-review-20261203.txt.
+
+ML-KEM: promising next case. Six power-of-two degrees end at ML-KEM-512 while
+other parameters stay fixed. Reduced rings remain nonstandard. Audit the exact
+seeded noise and compression-error assumptions, and separate standard modeling
+assumptions from extrapolation to reduced rings. Do not assert that smaller
+rings inherit endpoint security or that an ideal XOF removes every dependency.
+
+Streamlined NTRU Prime: exact arithmetic for all 27 current tuples and three
+published sntrup653 reference decapsulations passed an independent local check.
+The recorded evidence is .local/ntru-algebra-evidence.json; the standalone
+checker is .local/check_ntru_algebra.py. This is exploratory evidence, not an
+installed runtime component or native-worker qualification.
+
+Current NTRU levels are a communication frontier under the pinned 2020 model.
+The user prefers a more natural rule. Do not simply restore the old degree
+ladder: its p=613,q=4363 and p=617,q=12829 examples show that a larger degree
+can demand a much larger modulus and fare worse under the same heuristic.
+The construction remains mathematically valid; compare degree/density/modulus
+rules before proposing a new release. A fixed-ring weight experiment is useful
+as a control, not automatically a replacement for a scalable main family.
+
+Elliptic curves: the existing current release already grows certified
+prime-order short-Weierstrass curves and samples full-range scalars. It is not
+X25519 despite its historical scheme identifier. Literature supports using
+separate curves across field sizes: Certicom ECC Challenge, sections 3.2–3.3.
+Review the generation/screening rules, exact certificates, framing and naming;
+do not conclude that changing curves by itself makes this family invalid.
+Named P-256/X25519 references must retain their actual identities and transforms.
+
+HQC: dated 2025 endpoint, subsequently revised upstream parameters, and a
+correlated decoding-failure problem. Ideal expansion does not make cyclic
+product errors IID. Reduced-instance extrapolation of the published failure
+model needs explicit treatment. Compare against current primary specifications.
+
+Classic McEliece: exact decoding correctness is a strong foundation, but the
+fixed-m/t shortening path is costly for tiny instances. Current structural
+attacks matter; a generic decoding-only cost is inadequate. Read the existing
+joint-parameter study before repeating its 45,497-tuple screen. No new native
+decoder or alternative progression has been qualified by this work.
+
+Map-only families still need coherent background notes after the playable
+families; a background note must not imply an admitted challenge implementation.
+
+Collaboration boundary
+
+Christine owns the wider UI revamp. This branch changes only note navigation
+needed for one ordinary reader and suppresses quantum values outside the stated
+resource model. The security audit and invitation/GitHub-branding follow-ups are
+owned separately. This research pass has performed no deployment, credential
+use, invitation, data reset, fresh resource collection or publisher action.

@@ -71,9 +71,9 @@
       "scheme_id": "frodokem",
       "version": "anchor-research-v3",
       "note": {
-        "id": "curated:display-evidence-frodokem-anchor-research-v3",
-        "revision": 3,
-        "content_sha256": "1fb9a417b346418730bd8aad2fbe2f5f92c1a178106556e601b2f7ae564813a2"
+        "id": "curated:research-frodokem",
+        "revision": 1,
+        "content_sha256": "2bda839e7a9546cc2c4ebf8a4b70841c2443d141e62b9851813fc8cde0aca5ed"
       },
       "sections": {
         "security": "security",
@@ -92,15 +92,6 @@
             "frodo-classical-attack-model"
           ],
           "argument_id": "frodo-lwe-anchor-core-svp-v3"
-        },
-        "frodo-qrw-core-svp-quantum-v1": {
-          "section_id": "quantum",
-          "metric": "quantum",
-          "kind": "published-model-reference",
-          "assumption_ids": [
-            "frodo-quantum-attack-model"
-          ],
-          "argument_id": "frodo-qrw-core-svp-quantum-v1"
         }
       }
     },

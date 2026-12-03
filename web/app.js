@@ -538,8 +538,17 @@ function securityReferences(scheme, metric) {
   }
   const evidence = scheme?.security_references;
   const value = evidence?.metrics?.[metric];
-  return evidence?.format === 'crucible-security-references-v1' && evidence.scheme_id === scheme.id &&
-    String(evidence.version) === String(scheme.version) && Array.isArray(value?.models) && Array.isArray(value?.estimates) ? value : null;
+  if (!(evidence?.format === 'crucible-security-references-v1' && evidence.scheme_id === scheme.id &&
+    String(evidence.version) === String(scheme.version) && Array.isArray(value?.models) && Array.isArray(value?.estimates))) return null;
+  // Historical Core-SVP figures remain in the frozen evidence. Current quantum
+  // plots require the exact logical-circuit account validated above; they must
+  // not briefly fall back to a differently priced estimate while it loads.
+  if (metric === 'quantum') {
+    const qualitative = value.models.filter(model => model?.unit === 'Qualitative; no numerical work estimate');
+    return {explanation: value.estimates.length ? 'No quantum estimate in the logical-circuit model is available for this release.' : value.explanation,
+      models: qualitative, estimates: []};
+  }
+  return value;
 }
 function securityReference(scheme, profile, metric) {
   // Frozen release references remain intact. Later literature evidence is
@@ -5964,6 +5973,9 @@ function renderOverviewChart(scheme, cardId) {
     descriptor.unit = singleModel.unit;
   } else if (polynomialQuantum) {
     descriptor.title = 'Quantum recovery';
+    descriptor.unit = 'Resource estimate pending';
+  } else if (metric === 'quantum') {
+    descriptor.title = 'Quantum attack work';
     descriptor.unit = 'Resource estimate pending';
   }
   if (descriptor.kind === 'timing' && values.some(point => point.value !== null) && Math.max(...values.map(point => point.value || 0)) < 1) {

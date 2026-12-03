@@ -14,8 +14,8 @@ from test_note_presentations import Actor, ORIGIN
 def test_selected_research_and_native_measurements_are_served_privately(tmp_path, monkeypatch):
     root = Path(notebook.__file__).resolve().parents[1]
     monkeypatch.setattr(registry, 'ADAPTERS', {key: value for key, value in registry.ADAPTERS.items()
-                       if key[0] in {'rsa-kem', 'teaching-dh-kem'}})
-    monkeypatch.setattr(registry, 'CURRENT', {'rsa-kem': '5', 'teaching-dh-kem': '7'})
+                       if key[0] in {'rsa-kem', 'teaching-dh-kem'} or key == ('frodokem', 'anchor-research-v3')})
+    monkeypatch.setattr(registry, 'CURRENT', {'rsa-kem': '5', 'teaching-dh-kem': '7', 'frodokem': 'anchor-research-v3'})
     settings = Settings(f"sqlite:///{tmp_path / 'research.db'}", b't' * 32,
         production=True, access_mode='beta', origins=(ORIGIN,), rate_limits=False,
         note_presentation_bindings_path=str(root / 'crucible/data/scheme_note_bindings.json'))
@@ -29,14 +29,19 @@ def test_selected_research_and_native_measurements_are_served_privately(tmp_path
         reader = Actor(app, identifier)
         collection = {n['id']: n for n in notebook.curated_collection()}
         research = json.loads((root / 'docs/release-notes-20261201/receipt.json').read_text())['featured']
+        foundations = [row['id'] for row in json.loads((root / 'docs/scheme-foundations-20261203.json').read_text())['notes']]
         assert {note['id'] for note in notebook.curated_collection(include_archived=False)} == {
-            'curated:' + identifier for identifier in [*research, 'proposal-advice']}
-        for scheme, version in [('rsa-kem', '5'), ('teaching-dh-kem', '7')]:
+            'curated:' + identifier for identifier in [*research, *foundations, 'proposal-advice']}
+        for scheme, version in [('rsa-kem', '5'), ('teaching-dh-kem', '7'), ('frodokem', 'anchor-research-v3')]:
             response = reader.client.get('/api/protocol/note-justifications', params={'scheme_id':scheme, 'version':version})
             assert response.status_code == 200, response.text
             packet = response.json()
             assert packet['scientific_adoption'] is False
-            assert len(packet['attack_comparison']['estimates']) == 50
+            if scheme == 'frodokem':
+                assert packet['note']['id'] == 'curated:research-frodokem'
+                assert set(packet['graph_models']) == {'frodo-lwe-anchor-core-svp-v3'}
+            else:
+                assert len(packet['attack_comparison']['estimates']) == 50
             for model in packet['graph_models'].values():
                 argument = model['argument']
                 conclusion = argument.get('resolved_conclusion_statement')

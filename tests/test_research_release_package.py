@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 from crucible import notebook
 from scripts.package_research_notes import package
+from scripts.package_scheme_foundations import package as package_foundations
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -27,14 +28,20 @@ def test_selected_exact_closure_is_reproducible_and_history_is_unchanged():
     frozen, _, frozen_receipt = package(original, inputs(), bindings)
     assert frozen['extensions']['editorial_selection']['archived'].pop('proposal-advice')
     assert frozen == updated and frozen_receipt == receipt
-    assert updated == original
-    assert actual == json.loads((ROOT / 'crucible/data/scheme_note_bindings.json').read_text())
+    # Later foundations append ordinary notes and adopt selected links. Replay
+    # that explicit second batch instead of freezing discovery at December 1.
+    foundations = json.loads((ROOT / 'docs/scheme-foundations-20261203.json').read_text())
+    authored = {row['id']: json.loads((ROOT/row['path']).read_text()) for row in foundations['notes']}
+    current, _, current_bindings = package_foundations(updated,
+        json.loads((ROOT / 'web/map/catalogue.json').read_text()), actual, foundations, authored)
+    assert current == original
+    assert current_bindings == json.loads((ROOT / 'crucible/data/scheme_note_bindings.json').read_text())
     assert receipt == json.loads((ROOT / 'docs/release-notes-20261201/receipt.json').read_text())
     assert len(receipt['featured']) == 13 and len(receipt['mappings']) == 15
     assert receipt['independent_scientific_review'] is False
     all_ids = {n['id'] for n in original['notes']}
     archived = original['extensions']['editorial_selection']['archived']
-    assert all_ids - set(archived) == set(receipt['featured']) | {'proposal-advice'}
+    assert all_ids - set(archived) == set(receipt['featured']) | {'proposal-advice'} | set(authored)
     assert len(notebook._bytes(original)) <= notebook.MAX_CURATED_BYTES
     for row in receipt['mappings']:
         pin = row['packaged']

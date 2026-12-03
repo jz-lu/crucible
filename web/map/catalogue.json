@@ -243,9 +243,9 @@
       "scoring_admission": null,
       "form": "specified-kem",
       "note_ref": {
-        "note_id": "landscape-frodokem",
+        "note_id": "research-frodokem",
         "revision": 1,
-        "content_sha256": "8f52ef6b87038657c30ccceeedb2c6d1e24ec68307f8a24408f682749463a6cf"
+        "content_sha256": "2bda839e7a9546cc2c4ebf8a4b70841c2443d141e62b9851813fc8cde0aca5ed"
       }
     },
     {

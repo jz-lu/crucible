@@ -1,0 +1,128 @@
+FRODOKEM FOUNDATION REVIEW — 3 DECEMBER 2026
+
+Decision under review
+
+Retain anchor-research-v3 as a dimension study of salted FrodoKEM-640-SHAKE.
+The intended experiment is defensible: vary n through 8,16,...,640 while
+holding q=32768, nbar=8, the finite noise law, message and key lengths, salt,
+transform and encoding rules fixed. The endpoint is an external reference;
+the smaller instances are explicitly research constructions. This is neither
+an equal-security optimization nor an argument that every larger n is harder.
+
+This is a better first foundation than changing the construction merely to
+improve a graph. There is no identified need for a new adapter release here.
+Do not remove n=640 because a restricted estimator reaches a plotting target
+earlier. Do not reduce message entropy or salt to manufacture easy levels.
+Do not call FrodoKEM-640 a standardized ISO parameter set on the strength of
+the project's general standardization announcement; the exact source used
+here is the pinned salted reference and its known-answer fixture.
+
+Correctness improvement
+
+The prior note proves an exact independent-noise tail calculation, then assumes
+one-sided domination of that event by the concrete seeded implementation. That
+is a precisely stated condition, but is a poor primary explanation: it asks
+the reader to accept a statement very close to the desired rare-event bound.
+
+The new note instead states a theorem in an explicit ideal-XOF experiment.
+One random infinite bit stream is assigned to each distinct SHAKE input;
+repeated inputs return consistent prefixes. In a single fresh honest exchange,
+the two noise calls use distinct 33-byte inputs beginning 0x5f and 0x96. No
+earlier call occupies the 0x96 domain. All other SHAKE roles have different
+input lengths for every registered n. The second seed may depend on the public
+key and hence the first noise sample: fresh-query sampling still makes the
+second noise stream independent of the prior transcript. Words inside each
+stream are independent uniform 16-bit values. Therefore the independent-noise
+experiment follows from the model, rather than being an additional premise.
+
+This does NOT prove a bound of 2^-133 for the one fixed function SHAKE128.
+It changes the stated model, not the implementation, and is not logically
+weaker than every possible one-sided event-domination assumption. If eta is
+a justified bound on the concrete failure event's excess probability over
+this model, the concrete conclusion is delta_model + eta. No eta is supplied.
+The n=8 support proof requires no idealization, even for concrete SHAKE.
+
+Security
+
+Retain the precise passive complete-key-recovery reduction and its two seeded
+noisy-equation problems. They are meaningful intermediate distributions, not
+the assertion that the final KEM is secure. They still need cryptanalytic
+support at each n; no small numerical advantage is asserted. The security
+argument idealizes the transform G/F roles while keeping the expanders inside
+the seeded problems. It is distinct from the all-role ideal-XOF correctness
+experiment. In particular, the new correctness proof does not prove the
+seeded security assumptions or a quantum-query/CCA theorem.
+
+The fixed 128-bit message and key spaces remain visible. The public salt does
+not contribute secret entropy. A Core-SVP number above 128 is not a claim of
+more than 128 bits of whole-key secrecy in a common work model.
+
+Authorship and integration
+
+The candidate is an ordinary AI-written note, with readable sections and full
+technical arguments. No human authorship or independent scientific approval
+is asserted. Current map/security/correctness links will select its exact
+revision. Historical notes and their hashes remain intact. Existing classical
+and bit-RAM arguments may be retained with their original scope; better attack
+accounts are a later task. Unpriced quantum lattice references must not appear
+as current logical-gate estimates.
+
+Source context checked on 3 December 2026
+
+https://frodokem.org/
+https://cic.iacr.org/p/2/3/25/pdf
+https://datatracker.ietf.org/doc/draft-longa-cfrg-frodokem/
+
+The academic paper separates the salted and ephemeral constructions and
+contains conventional ROM/QROM transform analyses. It is motivation and
+context, not automatic validation of every reduced research dimension.
+
+Validation completed locally
+
+- The finite checker reproduced all 80 exact certificates and input-domain
+  descriptions, all 65,536 sampler words, 192 residual identities, three honest
+  SHAKE call traces and the pinned n=640 published-anchor fixture.
+- 138 targeted Python tests passed: release packaging, new foundation adoption,
+  ordinary note/API access and map projection. Earlier broader note/package
+  checks also passed (41 tests; overlapping coverage, not an additive count).
+- Seven frontend suites passed: security references, quantum resource graphs,
+  map assumptions/navigation/loading, note sections and the ordinary notebook.
+- The focused real-browser map regression passed in installed headless Chrome:
+  keyboard dialog, exact ordinary-reader navigation, no legacy body download,
+  and warm return to the retained map. The occupied port 8029 was left intact;
+  an isolated copy changed only the test origin/fixture port to 8056. Assertions
+  were unchanged. This is functional browser evidence, not manual visual approval
+  of the new Frodo prose or the full pinned-Chromium release gate.
+- Both selective foundation packaging and proposal-guide-only generation are
+  reproducible. The two generators now use the same browser-bundle headers.
+- All 58 pre-existing note identities retain every revision as identical JSON
+  values. The new foundation is one unpublished candidate revision. No existing
+  native parameters, runtime baseline, resource identities or measurements change.
+
+These are source/local checks. A finite sample of exchanges cannot establish a
+probability as small as 2^-133. Independent scientific review, final integration
+with collaborator work, exact-main CI and native release gates remain separate.
+
+Reader changes in this batch
+
+Current map reading links select the ordinary note reader with the exact note,
+revision and hash. Old map bookmarks redirect to that same reader, retaining
+their original revision; they do not silently select the new foundation.
+The old inline map reader and standalone map notebook are retired. An old
+bookmark no longer downloads the entire historical body bundle to redirect.
+
+Current quantum charts show numerical values only through the existing exact
+logical-circuit comparison. Old unpriced Core-SVP numbers remain historical
+evidence rather than appearing as current comparable quantum estimates.
+
+Preview and release boundary
+
+The disposable preview at http://127.0.0.1:8046/preview contains a synthetic
+reader and the actual Python Frodo catalogue. It has no production configuration,
+native timing collection or participant data. Manual Chrome automation was
+unavailable, so manual visual approval has not been claimed.
+
+No push or deployment is part of this checkpoint. The separate security audit
+at ../security-audit-20261203/docs/security-readiness-audit-20261203.txt recommends
+focused hardening before expansion. Its findings and operational follow-ups
+belong to that audit; this research branch does not perform those changes.
