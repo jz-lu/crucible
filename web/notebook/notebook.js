@@ -502,7 +502,7 @@
       controls.forEach(control => { control.disabled = true; control.dataset.readerLocked = 'true'; });
       return () => controls.forEach((control, index) => {
         delete control.dataset.readerLocked;
-        control.disabled = control.classList.contains('nb-vote-control') ? Boolean(voteWrites.get(control.dataset.noteVotes)?.busy) : previous[index];
+        control.disabled = previous[index];
       });
     }
     let returnFocus = null, hasUnsavedDraft = () => false, suspendedDialog = false, reviewMode = false;
@@ -1376,7 +1376,7 @@
         const selected = preview?.selected ?? note.my_vote?.value > 0;
         votes.title = canVote ? (selected ? 'Remove your upvote' : 'Upvote this note') : votes.classList.contains('nb-own-votes') ? 'Your note — other people can upvote it · ' + description : description;
         votes.setAttribute('aria-label', (canVote ? votes.title + ' · ' : votes.classList.contains('nb-own-votes') ? 'Your note · ' : '') + description);
-        if (canVote) { votes.classList.toggle('nb-voted', selected); votes.setAttribute('aria-pressed', String(selected)); votes.disabled = Boolean(pending?.busy); }
+        if (canVote) { votes.classList.toggle('nb-voted', selected); votes.setAttribute('aria-pressed', String(selected)); }
       }
       if (votes) meta.prepend(votes);
       const timestamp = published ?? revision.created_at;
@@ -1400,13 +1400,32 @@
       return Number.isSafeInteger(rating?.raters) && rating.raters >= 0 ? rating.raters :
         (Number.isSafeInteger(rating?.upvotes) ? rating.upvotes : 0) + (Number.isSafeInteger(rating?.double_upvotes) ? rating.double_upvotes : 0);
     }
+    function validVote(rating) {
+      const own = rating?.your_rating;
+      return typeof rating?.can_rate === 'boolean' && Number.isSafeInteger(rating.raters) && rating.raters >= 0 &&
+        [0,1,2].includes(own?.value) && Number.isSafeInteger(own?.version) && own.version >= 0 &&
+        (own.value === 0 || (Number.isSafeInteger(own.revision) && own.revision > 0 && /^[a-f0-9]{64}$/.test(own.content_sha256 || '')));
+    }
     async function toggleVote(note, revision) {
       const present = pageGuard(), owner = accountId, generation = epoch, credential = currentSession;
       const identityGuard = () => accountId === owner && identity() === owner && epoch === generation && currentSession === credential && session() === credential;
       if (!present() || String(note.owner?.id) === accountId) return;
       let task = voteWrites.get(note.id);
-      if (task?.busy) return;
-      task ||= {pending:null, busy:false}; voteWrites.set(note.id, task); task.busy = true;
+      const target = {revision:revision.revision, content_sha256:revision.content_sha256};
+      if (task?.busy) {
+        task.desired = !task.desired;
+        if (task.desired) task.target = target;
+        task.paint(); return;
+      }
+      if (!task) {
+        // Metadata is a concurrency hint, not write authority. The server still
+        // checks access, the exact revision and the account's current version.
+        const before = {...note.rating, can_rate:note.rating?.can_rate ?? true,
+          your_rating:note.my_vote ?? note.rating?.your_rating};
+        task = {pending:null, before, desired:!(before.your_rating?.value > 0), target};
+        voteWrites.set(note.id, task);
+      }
+      task.busy = true;
       const counters = () => Array.from(root.querySelectorAll('[data-note-votes]')).filter(node => node.dataset.noteVotes === note.id);
       const paint = (count, selected) => { task.preview = {count, selected}; for (const counter of counters()) {
         counter.querySelector('.nb-vote-total').textContent = String(count);
@@ -1416,44 +1435,59 @@
         counter.setAttribute('aria-label', (interactive ? counter.title + ' · ' : '') + description);
         if (interactive) { counter.classList.toggle('nb-voted', selected); counter.setAttribute('aria-pressed', String(selected)); }
       } };
-      const valid = value => value && typeof value.can_rate === 'boolean' && Number.isSafeInteger(value.raters) && value.raters >= 0 &&
-        [0,1,2].includes(value.your_rating?.value) && Number.isSafeInteger(value.your_rating?.version) && value.your_rating.version >= 0;
+      task.paint = () => paint(Math.max(0, voteCount(task.before) + Number(task.desired) - Number(task.before.your_rating?.value > 0)), task.desired);
       const path = '/api/notebook/notes/' + encodeURIComponent(note.id) + '/rating';
-      let before = note.rating, selectedBefore = note.my_vote?.value > 0;
-      counters().forEach(control => { control.disabled = true; });
-      // A fresh read supplies the concurrency version. The visual response is
-      // immediate, but the exact saved revision and current permissions govern the write.
-      paint(Math.max(0, voteCount(before) + (selectedBefore ? -1 : 1)), !selectedBefore);
-      try {
-        if (!task.pending) {
-          const result = await api(path + '?' + new URLSearchParams({revision:revision.revision, content_sha256:revision.content_sha256}));
-          if (!identityGuard()) return;
-          if (result.note_id !== note.id || result.revision !== revision.revision || result.content_sha256 !== revision.content_sha256 || !valid(result.rating)) throw Error('The vote could not be checked.');
-          if (!result.rating.can_rate) throw Error('You cannot vote on your own note.');
-          before = result.rating; selectedBefore = before.your_rating.value > 0;
-          const own = before.your_rating, value = selectedBefore ? 0 : 1;
-          task.pending = {value, expected_version:own.version, revision:value === 0 ? own.revision : revision.revision,
-            content_sha256:value === 0 ? own.content_sha256 : revision.content_sha256};
-          paint(Math.max(0, voteCount(before) + (selectedBefore ? -1 : 1)), !selectedBefore);
-        }
-        const result = await api(path, task.pending);
+      const refresh = async () => {
+        const pin = {...task.target}, result = await api(path + '?' + new URLSearchParams(pin));
         if (!identityGuard()) return;
-        if (result.note_id !== note.id || !valid(result.rating) || result.rating.your_rating.value !== task.pending.value) throw Error('The vote has no confirmed receipt.');
-        rememberVote(note, result.rating);
-        task.pending = null; voteWrites.delete(note.id);
-        paint(voteCount(note.rating), note.my_vote.value > 0);
-        if (present()) notice('');
+        if (result.note_id !== note.id || result.revision !== pin.revision || result.content_sha256 !== pin.content_sha256 || !validVote(result.rating)) throw Error('The vote could not be checked.');
+        task.before = result.rating; rememberVote(note, result.rating); task.paint();
+      };
+      task.paint();
+      try {
+        // Older metadata falls back to a read. Ordinary votes use the loaded
+        // version directly; a cross-tab/agent conflict gets one bounded refresh.
+        if (!task.pending && !validVote(task.before)) await refresh();
+        let conflicts = 0;
+        while (identityGuard()) {
+          if (!task.pending) {
+            if (!task.before.can_rate) throw Object.assign(Error('You cannot vote on your own note.'), {status:403});
+            const own = task.before.your_rating;
+            if ((own.value > 0) === task.desired) break;
+            task.pending = {value:task.desired ? 1 : 0, expected_version:own.version,
+              revision:task.desired ? task.target.revision : own.revision,
+              content_sha256:task.desired ? task.target.content_sha256 : own.content_sha256};
+          }
+          // Keep one immutable write in flight. Further clicks change only the
+          // desired state; a lost receipt retries this exact write before undoing it.
+          const pending = task.pending;
+          let result;
+          try { result = await api(path, pending); }
+          catch (error) {
+            if (!identityGuard()) return;
+            if (error.status === 409 && conflicts++ === 0) {
+              task.pending = null; await refresh(); continue;
+            }
+            throw error;
+          }
+          if (!identityGuard()) return;
+          const own = result?.rating?.your_rating;
+          if (result?.note_id !== note.id || !validVote(result.rating) || own.value !== pending.value ||
+            own.version !== pending.expected_version + 1 || own.revision !== pending.revision || own.content_sha256 !== pending.content_sha256) throw Error('The vote has no confirmed receipt.');
+          task.before = result.rating; task.pending = null;
+          rememberVote(note, result.rating); task.paint();
+        }
+        if (identityGuard() && active && (present() || params.get('note') === note.id)) notice('');
       } catch (err) {
         if (!identityGuard()) return;
         if (!uncertain(err)) task.pending = null;
-        paint(voteCount(before), selectedBefore);
+        paint(voteCount(task.before), task.before.your_rating?.value > 0);
         if (active && (present() || params.get('note') === note.id)) {
-          notice(task.pending ? 'Your vote could not be confirmed. Click the arrow to retry the same vote.' : 'Your vote was not changed. ' + err.message, true);
+          notice(task.pending ? 'Your vote could not be confirmed. Click the arrow to retry the same vote.' : 'Your latest vote change was not saved. ' + err.message, true);
         }
       } finally {
         task.busy = false; task.preview = null;
         if (!task.pending && voteWrites.get(note.id) === task) voteWrites.delete(note.id);
-        if (identityGuard()) counters().filter(control => control.classList.contains('nb-vote-control')).forEach(control => { control.disabled = control.dataset.readerLocked === 'true'; });
       }
     }
     function readingLabels(note, shown, proposal = null, {fullAuthorship = false} = {}) {

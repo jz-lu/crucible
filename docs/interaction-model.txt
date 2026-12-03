@@ -73,6 +73,14 @@ Intentional differences
 - Optional warming is finite, account-bound and subordinate to foreground work,
   visibility and Save-Data. Prepare metadata and selected detail intent, not all
   private bodies or generated challenges. Caches remain bounded and in memory.
+- Note votes show the desired selection immediately. The existing note metadata
+  carries only the viewer's vote/version, including a cleared vote's version;
+  the server still checks authorization, the exact revision and concurrency.
+  One write per note is in flight at a time. Further clicks coalesce to the latest
+  desired state after its receipt. A definite version conflict may refresh once
+  before applying that intent; a lost or invalid receipt instead requires an
+  explicit retry of the identical payload. Lists and readers share confirmed
+  metadata, while session/account changes retire queued intents and late receipts.
 - A labelled parent destination is not a promise to return to the previous page.
   Keep that distinction visible instead of replacing every parent link with Back.
 
