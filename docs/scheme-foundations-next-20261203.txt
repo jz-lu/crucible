@@ -13,22 +13,45 @@ settings. Attack heuristics may help choose range and sampling density; a
 particular attack optimizer should not define the entire construction. New
 attacks should update the assessment without making the parameter rule arbitrary.
 
+Choose the natural construction before optimizing the form of its proofs.
+Proof convenience is not a reason to distort a good parameter progression.
+Correctness/security arguments must then explain that family honestly; a serious
+failure or a particularly artificial premise can still warrant reconsideration.
+
 For elliptic curves, increasing the actual field/group size is preferred to
 restricting private keys on one fixed 256-bit curve. Use full-range scalars.
 Smaller research curves are acceptable if the selection rule is defensible;
 study the literature before deciding whether existing curves should change.
 
+Current priority (user clarification)
+
+Finish the essential description/parameter/correctness/security notes for the
+strong group first: RSA, finite-field DH, FrodoKEM and elliptic-curve DH. Give
+ML-KEM a focused review and include it if its foundation is comparably sound.
+Detailed new attack estimates and the harder NTRU/HQC/McEliece families can be
+deferred. Do not pad the release with provisional foundations merely to cover
+every scheme. The remaining map-only families can also wait.
+
 Status and order
 
 RSA and finite-field DH: existing foundations retained, not re-audited in this
-pass. FrodoKEM: first authored foundation and ordinary-reader integration are
-in local validation; see frodo-foundation-review-20261203.txt.
+pass. Their current map links are being redirected from archived landscape
+summaries to their existing ordinary foundations, preserving exact history.
+FrodoKEM: first authored foundation and ordinary-reader integration committed
+locally at 87ac8e7; see frodo-foundation-review-20261203.txt.
 
 ML-KEM: promising next case. Six power-of-two degrees end at ML-KEM-512 while
 other parameters stay fixed. Reduced rings remain nonstandard. Audit the exact
 seeded noise and compression-error assumptions, and separate standard modeling
 assumptions from extrapolation to reduced rings. Do not assert that smaller
 rings inherit endpoint security or that an ideal XOF removes every dependency.
+The full native message has n bits, while the returned key stays 32 bytes.
+That message is internal encapsulation randomness, not application payload.
+Its exhaustive search is a legitimate attack, not a reason by itself to reject
+the progression. Lattice attacks need not win at every tiny level; assess the
+family as a whole. Preserving a 256-bit message in every reduced ring would
+change encoding/noise or add ciphertext components and should not be presumed
+the more natural design merely to keep the message length fixed.
 
 Streamlined NTRU Prime: exact arithmetic for all 27 current tuples and three
 published sntrup653 reference decapsulations passed an independent local check.
@@ -48,8 +71,10 @@ Elliptic curves: the existing current release already grows certified
 prime-order short-Weierstrass curves and samples full-range scalars. It is not
 X25519 despite its historical scheme identifier. Literature supports using
 separate curves across field sizes: Certicom ECC Challenge, sections 3.2–3.3.
-Review the generation/screening rules, exact certificates, framing and naming;
-do not conclude that changing curves by itself makes this family invalid.
+The new ordinary note retains the construction and has passed all-curve exact
+certificate and independent Sage order/arithmetic checks. See the detailed
+decision and remaining selection qualifications in ec-foundation-review-20261203.txt.
+Do not conclude that changing curves by itself makes this family invalid.
 Named P-256/X25519 references must retain their actual identities and transforms.
 
 HQC: dated 2025 endpoint, subsequently revised upstream parameters, and a

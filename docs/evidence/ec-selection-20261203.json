@@ -1,0 +1,2123 @@
+{
+  "format": "crucible-ec-selection-diagnostic-v1",
+  "sage_version": "10.1",
+  "parameter_sha256": "3a33802acf992bbebc7bd9cac5e9056a278143c9becbf6db0f32b83f8d8b6e1a",
+  "scope": "Compare current parameters to two RFC7748 numerical screens. This is not RFC7748 conformance, an attack estimate, or a new parameter-selection rule.",
+  "per_phase_timeout_seconds": 30,
+  "rows": [
+    {
+      "tier": 1,
+      "field_bits": 17,
+      "embedding_degree": 79186,
+      "order_minus_one_factors": [
+        [
+          2,
+          1
+        ],
+        [
+          17,
+          2
+        ],
+        [
+          137,
+          1
+        ]
+      ],
+      "rfc7748_embedding_comparison": true,
+      "cm_field_discriminant": -306547,
+      "frobenius_discriminant_factors": [
+        [
+          43,
+          1
+        ],
+        [
+          7129,
+          1
+        ]
+      ],
+      "rfc7748_cm_comparison": false,
+      "status": "complete"
+    },
+    {
+      "tier": 2,
+      "field_bits": 22,
+      "embedding_degree": 133483,
+      "order_minus_one_factors": [
+        [
+          2,
+          4
+        ],
+        [
+          7,
+          1
+        ],
+        [
+          19069,
+          1
+        ]
+      ],
+      "rfc7748_embedding_comparison": true,
+      "cm_field_discriminant": -7818715,
+      "frobenius_discriminant_factors": [
+        [
+          5,
+          1
+        ],
+        [
+          1563743,
+          1
+        ]
+      ],
+      "rfc7748_cm_comparison": false,
+      "status": "complete"
+    },
+    {
+      "tier": 3,
+      "field_bits": 27,
+      "embedding_degree": 11341888,
+      "order_minus_one_factors": [
+        [
+          2,
+          7
+        ],
+        [
+          3,
+          1
+        ],
+        [
+          177217,
+          1
+        ]
+      ],
+      "rfc7748_embedding_comparison": true,
+      "cm_field_discriminant": -7554667,
+      "frobenius_discriminant_factors": [
+        [
+          5,
+          2
+        ],
+        [
+          61,
+          1
+        ],
+        [
+          271,
+          1
+        ],
+        [
+          457,
+          1
+        ]
+      ],
+      "rfc7748_cm_comparison": false,
+      "status": "complete"
+    },
+    {
+      "tier": 4,
+      "field_bits": 32,
+      "embedding_degree": 2657745742,
+      "order_minus_one_factors": [
+        [
+          2,
+          1
+        ],
+        [
+          37,
+          1
+        ],
+        [
+          59,
+          1
+        ],
+        [
+          608737,
+          1
+        ]
+      ],
+      "rfc7748_embedding_comparison": true,
+      "cm_field_discriminant": -7018131523,
+      "frobenius_discriminant_factors": [
+        [
+          13,
+          1
+        ],
+        [
+          43,
+          1
+        ],
+        [
+          12554797,
+          1
+        ]
+      ],
+      "rfc7748_cm_comparison": false,
+      "status": "complete"
+    },
+    {
+      "tier": 5,
+      "field_bits": 37,
+      "embedding_degree": 7593141488,
+      "order_minus_one_factors": [
+        [
+          2,
+          6
+        ],
+        [
+          3,
+          1
+        ],
+        [
+          31,
+          1
+        ],
+        [
+          1901,
+          1
+        ],
+        [
+          8053,
+          1
+        ]
+      ],
+      "rfc7748_embedding_comparison": true,
+      "cm_field_discriminant": -25271580243,
+      "frobenius_discriminant_factors": [
+        [
+          3,
+          3
+        ],
+        [
+          7,
+          1
+        ],
+        [
+          13,
+          1
+        ],
+        [
+          1409,
+          1
+        ],
+        [
+          65699,
+          1
+        ]
+      ],
+      "rfc7748_cm_comparison": false,
+      "status": "complete"
+    },
+    {
+      "tier": 6,
+      "field_bits": 42,
+      "embedding_degree": 2214242099392,
+      "order_minus_one_factors": [
+        [
+          2,
+          6
+        ],
+        [
+          59809,
+          1
+        ],
+        [
+          578467,
+          1
+        ]
+      ],
+      "rfc7748_embedding_comparison": true,
+      "cm_field_discriminant": -8773303413571,
+      "frobenius_discriminant_factors": [
+        [
+          16649,
+          1
+        ],
+        [
+          526956779,
+          1
+        ]
+      ],
+      "rfc7748_cm_comparison": false,
+      "status": "complete"
+    },
+    {
+      "tier": 7,
+      "field_bits": 47,
+      "embedding_degree": 78448251827572,
+      "order_minus_one_factors": [
+        [
+          2,
+          2
+        ],
+        [
+          11,
+          2
+        ],
+        [
+          59,
+          1
+        ],
+        [
+          233,
+          1
+        ],
+        [
+          11790439,
+          1
+        ]
+      ],
+      "rfc7748_embedding_comparison": true,
+      "cm_field_discriminant": -139814453961643,
+      "frobenius_discriminant_factors": [
+        [
+          151603,
+          1
+        ],
+        [
+          922240681,
+          1
+        ]
+      ],
+      "rfc7748_cm_comparison": false,
+      "status": "complete"
+    },
+    {
+      "tier": 8,
+      "field_bits": 52,
+      "embedding_degree": 1533502508413853,
+      "order_minus_one_factors": [
+        [
+          2,
+          1
+        ],
+        [
+          29,
+          1
+        ],
+        [
+          89,
+          1
+        ],
+        [
+          919,
+          1
+        ],
+        [
+          9533,
+          1
+        ],
+        [
+          67819,
+          1
+        ]
+      ],
+      "rfc7748_embedding_comparison": true,
+      "cm_field_discriminant": -8759503645592467,
+      "frobenius_discriminant_factors": [
+        [
+          2399,
+          1
+        ],
+        [
+          3651314566733,
+          1
+        ]
+      ],
+      "rfc7748_cm_comparison": false,
+      "status": "complete"
+    },
+    {
+      "tier": 9,
+      "field_bits": 57,
+      "embedding_degree": 49211529652983971,
+      "order_minus_one_factors": [
+        [
+          2,
+          1
+        ],
+        [
+          7,
+          1
+        ],
+        [
+          13,
+          1
+        ],
+        [
+          11867,
+          1
+        ],
+        [
+          45570577243,
+          1
+        ]
+      ],
+      "rfc7748_embedding_comparison": true,
+      "cm_field_discriminant": -148257424800810931,
+      "frobenius_discriminant_factors": [
+        [
+          41,
+          1
+        ],
+        [
+          19379,
+          1
+        ],
+        [
+          186595528729,
+          1
+        ]
+      ],
+      "rfc7748_cm_comparison": false,
+      "status": "complete"
+    },
+    {
+      "tier": 10,
+      "field_bits": 62,
+      "embedding_degree": 2514090591916278700,
+      "order_minus_one_factors": [
+        [
+          2,
+          2
+        ],
+        [
+          5,
+          2
+        ],
+        [
+          13,
+          2
+        ],
+        [
+          97,
+          1
+        ],
+        [
+          1533636669259,
+          1
+        ]
+      ],
+      "rfc7748_embedding_comparison": true,
+      "cm_field_discriminant": -3929865854519047555,
+      "frobenius_discriminant_factors": [
+        [
+          5,
+          1
+        ],
+        [
+          7,
+          1
+        ],
+        [
+          223,
+          1
+        ],
+        [
+          429587,
+          1
+        ],
+        [
+          1172070373,
+          1
+        ]
+      ],
+      "rfc7748_cm_comparison": false,
+      "status": "complete"
+    },
+    {
+      "tier": 11,
+      "field_bits": 66,
+      "embedding_degree": 8264765786718558865,
+      "order_minus_one_factors": [
+        [
+          2,
+          1
+        ],
+        [
+          3,
+          1
+        ],
+        [
+          5,
+          1
+        ],
+        [
+          11,
+          1
+        ],
+        [
+          97,
+          1
+        ],
+        [
+          3547,
+          1
+        ],
+        [
+          436752036277,
+          1
+        ]
+      ],
+      "rfc7748_embedding_comparison": true,
+      "cm_field_discriminant": -129454150062978711523,
+      "frobenius_discriminant_factors": [
+        [
+          7,
+          1
+        ],
+        [
+          18493450008996958789,
+          1
+        ]
+      ],
+      "rfc7748_cm_comparison": false,
+      "status": "complete"
+    },
+    {
+      "tier": 12,
+      "field_bits": 71,
+      "embedding_degree": 531025362779795719784,
+      "order_minus_one_factors": [
+        [
+          2,
+          3
+        ],
+        [
+          3,
+          1
+        ],
+        [
+          13,
+          1
+        ],
+        [
+          30341183,
+          1
+        ],
+        [
+          168286553087,
+          1
+        ]
+      ],
+      "rfc7748_embedding_comparison": true,
+      "cm_field_discriminant": -2063530426645558196187,
+      "frobenius_discriminant_factors": [
+        [
+          3,
+          1
+        ],
+        [
+          687843475548519398729,
+          1
+        ]
+      ],
+      "rfc7748_cm_comparison": false,
+      "status": "complete"
+    },
+    {
+      "tier": 13,
+      "field_bits": 76,
+      "embedding_degree": 40909177701190155175306,
+      "order_minus_one_factors": [
+        [
+          2,
+          1
+        ],
+        [
+          4129,
+          1
+        ],
+        [
+          4953884439475678757,
+          1
+        ]
+      ],
+      "rfc7748_embedding_comparison": true,
+      "cm_field_discriminant": -104191130292457284476107,
+      "frobenius_discriminant_factors": [
+        [
+          20939,
+          1
+        ],
+        [
+          196477,
+          1
+        ],
+        [
+          25325795411669,
+          1
+        ]
+      ],
+      "rfc7748_cm_comparison": false,
+      "status": "complete"
+    },
+    {
+      "tier": 14,
+      "field_bits": 81,
+      "embedding_degree": 490218530306944270465204,
+      "order_minus_one_factors": [
+        [
+          2,
+          2
+        ],
+        [
+          3,
+          1
+        ],
+        [
+          17,
+          1
+        ],
+        [
+          109,
+          1
+        ],
+        [
+          2243,
+          1
+        ],
+        [
+          29486623149393019,
+          1
+        ]
+      ],
+      "rfc7748_embedding_comparison": true,
+      "cm_field_discriminant": -5860134841316047874675323,
+      "frobenius_discriminant_factors": [
+        [
+          71,
+          1
+        ],
+        [
+          82537110441071096826413,
+          1
+        ]
+      ],
+      "rfc7748_cm_comparison": false,
+      "status": "complete"
+    },
+    {
+      "tier": 15,
+      "field_bits": 86,
+      "embedding_degree": 56497877616013749633797770,
+      "order_minus_one_factors": [
+        [
+          2,
+          1
+        ],
+        [
+          5,
+          1
+        ],
+        [
+          587,
+          1
+        ],
+        [
+          44029,
+          1
+        ],
+        [
+          218602543383357599,
+          1
+        ]
+      ],
+      "rfc7748_embedding_comparison": true,
+      "cm_field_discriminant": -206857644247591563809825059,
+      "frobenius_discriminant_factors": [
+        [
+          1378729943,
+          1
+        ],
+        [
+          150034925474590613,
+          1
+        ]
+      ],
+      "rfc7748_cm_comparison": false,
+      "status": "complete"
+    },
+    {
+      "tier": 16,
+      "field_bits": 91,
+      "embedding_degree": 341446859257695094318161852,
+      "order_minus_one_factors": [
+        [
+          2,
+          2
+        ],
+        [
+          3,
+          3
+        ],
+        [
+          5,
+          1
+        ],
+        [
+          7,
+          1
+        ],
+        [
+          451649284732400918410267,
+          1
+        ]
+      ],
+      "rfc7748_embedding_comparison": true,
+      "cm_field_discriminant": -739812536711757909909758387,
+      "frobenius_discriminant_factors": [
+        [
+          3,
+          2
+        ],
+        [
+          2925157,
+          1
+        ],
+        [
+          252913787776778446391,
+          1
+        ]
+      ],
+      "rfc7748_cm_comparison": false,
+      "status": "complete"
+    },
+    {
+      "tier": 17,
+      "field_bits": 96,
+      "embedding_degree": 1408216442081991640196786693,
+      "order_minus_one_factors": [
+        [
+          2,
+          2
+        ],
+        [
+          3,
+          2
+        ],
+        [
+          109,
+          1
+        ],
+        [
+          1724664901,
+          1
+        ],
+        [
+          7490972241821477,
+          1
+        ]
+      ],
+      "rfc7748_embedding_comparison": true,
+      "cm_field_discriminant": -140757440040146363128221746227,
+      "frobenius_discriminant_factors": [
+        [
+          542551,
+          1
+        ],
+        [
+          571787063,
+          1
+        ],
+        [
+          453728925241379,
+          1
+        ]
+      ],
+      "rfc7748_cm_comparison": false,
+      "status": "complete"
+    },
+    {
+      "tier": 18,
+      "field_bits": 101,
+      "embedding_degree": 806803122718443851318267160714,
+      "order_minus_one_factors": [
+        [
+          2,
+          2
+        ],
+        [
+          3,
+          2
+        ],
+        [
+          549719,
+          1
+        ],
+        [
+          81536922876197137013867,
+          1
+        ]
+      ],
+      "rfc7748_embedding_comparison": true,
+      "cm_field_discriminant": -2190572849104305631035677809915,
+      "frobenius_discriminant_factors": [
+        [
+          5,
+          1
+        ],
+        [
+          1648837,
+          1
+        ],
+        [
+          265711267894195197103859,
+          1
+        ]
+      ],
+      "rfc7748_cm_comparison": true,
+      "status": "complete"
+    },
+    {
+      "tier": 19,
+      "field_bits": 106,
+      "embedding_degree": 59090185966996365775416443527756,
+      "order_minus_one_factors": [
+        [
+          2,
+          2
+        ],
+        [
+          53,
+          1
+        ],
+        [
+          3527,
+          1
+        ],
+        [
+          112173035701,
+          1
+        ],
+        [
+          704507406129469,
+          1
+        ]
+      ],
+      "rfc7748_embedding_comparison": true,
+      "cm_field_discriminant": -766144423435948232566903101859,
+      "frobenius_discriminant_factors": [
+        [
+          7,
+          1
+        ],
+        [
+          11,
+          3
+        ],
+        [
+          9949927577090236786583157167,
+          1
+        ]
+      ],
+      "rfc7748_cm_comparison": false,
+      "status": "complete"
+    },
+    {
+      "tier": 20,
+      "field_bits": 111,
+      "embedding_degree": 81017782503768540330664123744770,
+      "order_minus_one_factors": [
+        [
+          2,
+          1
+        ],
+        [
+          3,
+          1
+        ],
+        [
+          5,
+          1
+        ],
+        [
+          19,
+          1
+        ],
+        [
+          2700592750125618011022137458159,
+          1
+        ]
+      ],
+      "rfc7748_embedding_comparison": true,
+      "cm_field_discriminant": -657430903691323576009577283822707,
+      "frobenius_discriminant_factors": [
+        [
+          3,
+          2
+        ],
+        [
+          449,
+          1
+        ],
+        [
+          1464211366795820881981241166643,
+          1
+        ]
+      ],
+      "rfc7748_cm_comparison": true,
+      "status": "complete"
+    },
+    {
+      "tier": 21,
+      "field_bits": 115,
+      "embedding_degree": 2831995757086099313080298519824446,
+      "order_minus_one_factors": [
+        [
+          2,
+          1
+        ],
+        [
+          3,
+          1
+        ],
+        [
+          11,
+          1
+        ],
+        [
+          884290824587,
+          1
+        ],
+        [
+          533760251406121060543,
+          1
+        ]
+      ],
+      "rfc7748_embedding_comparison": true,
+      "cm_field_discriminant": -683364992551183979279652709218067,
+      "frobenius_discriminant_factors": [
+        [
+          11,
+          2
+        ],
+        [
+          73,
+          1
+        ],
+        [
+          29567,
+          1
+        ],
+        [
+          79124839,
+          1
+        ],
+        [
+          4001379715575228083,
+          1
+        ]
+      ],
+      "rfc7748_cm_comparison": true,
+      "status": "complete"
+    },
+    {
+      "tier": 22,
+      "field_bits": 120,
+      "embedding_degree": 470654807628588370702372572873979571,
+      "order_minus_one_factors": [
+        [
+          2,
+          1
+        ],
+        [
+          13,
+          1
+        ],
+        [
+          7013,
+          1
+        ],
+        [
+          5859017,
+          1
+        ],
+        [
+          3156081823,
+          1
+        ],
+        [
+          279178709854949,
+          1
+        ]
+      ],
+      "rfc7748_embedding_comparison": true,
+      "cm_field_discriminant": -2583950567571323071317214906634922547,
+      "frobenius_discriminant_factors": [
+        [
+          1237,
+          1
+        ],
+        [
+          3426383,
+          1
+        ],
+        [
+          609647215902407282537351657,
+          1
+        ]
+      ],
+      "rfc7748_cm_comparison": true,
+      "status": "complete"
+    },
+    {
+      "tier": 23,
+      "field_bits": 125,
+      "embedding_degree": 14519448545124915269431305161554358993,
+      "order_minus_one_factors": [
+        [
+          2,
+          1
+        ],
+        [
+          47,
+          1
+        ],
+        [
+          7759,
+          1
+        ],
+        [
+          5010762473,
+          1
+        ],
+        [
+          7945892697311381496617,
+          1
+        ]
+      ],
+      "rfc7748_embedding_comparison": true,
+      "cm_field_discriminant": -98416164166896493888791196828241482027,
+      "frobenius_discriminant_factors": [
+        [
+          53,
+          1
+        ],
+        [
+          293,
+          1
+        ],
+        [
+          509,
+          1
+        ],
+        [
+          1013,
+          1
+        ],
+        [
+          935805447827,
+          1
+        ],
+        [
+          13134397248571457,
+          1
+        ]
+      ],
+      "rfc7748_cm_comparison": true,
+      "status": "complete"
+    },
+    {
+      "tier": 24,
+      "field_bits": 130,
+      "embedding_degree": 385366380435944603633866632593643089111,
+      "order_minus_one_factors": [
+        [
+          2,
+          1
+        ],
+        [
+          173,
+          1
+        ],
+        [
+          36791263351,
+          1
+        ],
+        [
+          60545660276684522427916357,
+          1
+        ]
+      ],
+      "rfc7748_embedding_comparison": true,
+      "cm_field_discriminant": -2946447709707445327108962394713646547563,
+      "frobenius_discriminant_factors": [
+        [
+          283,
+          1
+        ],
+        [
+          1474300403,
+          1
+        ],
+        [
+          7061977318087578189562459787,
+          1
+        ]
+      ],
+      "rfc7748_cm_comparison": true,
+      "status": "complete"
+    },
+    {
+      "tier": 25,
+      "field_bits": 135,
+      "embedding_degree": 16207594604159416223405445617858977331973,
+      "order_minus_one_factors": [
+        [
+          2,
+          1
+        ],
+        [
+          3,
+          1
+        ],
+        [
+          11,
+          1
+        ],
+        [
+          13,
+          1
+        ],
+        [
+          17,
+          1
+        ],
+        [
+          18379,
+          1
+        ],
+        [
+          64577,
+          1
+        ],
+        [
+          1872460256529605200866823067,
+          1
+        ]
+      ],
+      "rfc7748_embedding_comparison": true,
+      "cm_field_discriminant": -106429289101012993481595402756779354060539,
+      "frobenius_discriminant_factors": [
+        [
+          7,
+          1
+        ],
+        [
+          13,
+          1
+        ],
+        [
+          1169552627483659269028520909415157736929,
+          1
+        ]
+      ],
+      "rfc7748_cm_comparison": true,
+      "status": "complete"
+    },
+    {
+      "tier": 26,
+      "field_bits": 140,
+      "embedding_degree": 348312835179269215003840176435406878543506,
+      "order_minus_one_factors": [
+        [
+          2,
+          1
+        ],
+        [
+          3,
+          1
+        ],
+        [
+          79,
+          1
+        ],
+        [
+          197,
+          1
+        ],
+        [
+          11190414289637898059623471581167091131,
+          1
+        ]
+      ],
+      "rfc7748_embedding_comparison": true,
+      "cm_field_discriminant": -868138076699958290703580603039422601561267,
+      "frobenius_discriminant_factors": [
+        [
+          23,
+          1
+        ],
+        [
+          29,
+          1
+        ],
+        [
+          1301556336881496687711515146985641081801,
+          1
+        ]
+      ],
+      "rfc7748_cm_comparison": true,
+      "status": "complete"
+    },
+    {
+      "tier": 27,
+      "field_bits": 145,
+      "embedding_degree": 1841799719256190609167678001260842835079083,
+      "order_minus_one_factors": [
+        [
+          2,
+          1
+        ],
+        [
+          3,
+          1
+        ],
+        [
+          7,
+          1
+        ],
+        [
+          11,
+          1
+        ],
+        [
+          17,
+          1
+        ],
+        [
+          157,
+          1
+        ],
+        [
+          82684051,
+          1
+        ],
+        [
+          28873440857,
+          1
+        ],
+        [
+          8759102340209452597,
+          1
+        ]
+      ],
+      "rfc7748_embedding_comparison": true,
+      "cm_field_discriminant": -96618210108705289558605839780835671202538027,
+      "frobenius_discriminant_factors": [
+        [
+          102002079961,
+          1
+        ],
+        [
+          947218038550260867837852067590307,
+          1
+        ]
+      ],
+      "rfc7748_cm_comparison": true,
+      "status": "complete"
+    },
+    {
+      "tier": 28,
+      "field_bits": 150,
+      "embedding_degree": 140159923212590611608494556181990573994975357,
+      "order_minus_one_factors": [
+        [
+          2,
+          1
+        ],
+        [
+          3,
+          1
+        ],
+        [
+          7,
+          1
+        ],
+        [
+          31,
+          1
+        ],
+        [
+          61,
+          1
+        ],
+        [
+          113,
+          1
+        ],
+        [
+          383,
+          1
+        ],
+        [
+          451634955127,
+          1
+        ],
+        [
+          541713323199808846912817,
+          1
+        ]
+      ],
+      "rfc7748_embedding_comparison": true,
+      "cm_field_discriminant": -369041194680174393462050415807017159762630739,
+      "frobenius_discriminant_factors": [
+        [
+          3,
+          3
+        ],
+        [
+          19,
+          1
+        ],
+        [
+          1283,
+          1
+        ],
+        [
+          5046303136565538464701021670796477003769,
+          1
+        ]
+      ],
+      "rfc7748_cm_comparison": true,
+      "status": "complete"
+    },
+    {
+      "tier": 29,
+      "field_bits": 155,
+      "embedding_degree": 30655906906331138183990830373538281407039197022,
+      "order_minus_one_factors": [
+        [
+          2,
+          1
+        ],
+        [
+          47,
+          1
+        ],
+        [
+          2622570801989,
+          1
+        ],
+        [
+          124353809235178313400057366767117,
+          1
+        ]
+      ],
+      "rfc7748_embedding_comparison": true,
+      "cm_field_discriminant": -106668130299629026827020487236763691915092027571,
+      "frobenius_discriminant_factors": [
+        [
+          7,
+          1
+        ],
+        [
+          15238304328518432403860069605251955987870289653,
+          1
+        ]
+      ],
+      "rfc7748_cm_comparison": true,
+      "status": "complete"
+    },
+    {
+      "tier": 30,
+      "field_bits": 160,
+      "embedding_degree": 81491189837272062101022658112448631780109812192,
+      "order_minus_one_factors": [
+        [
+          2,
+          5
+        ],
+        [
+          13,
+          1
+        ],
+        [
+          29,
+          1
+        ],
+        [
+          1427,
+          1
+        ],
+        [
+          179461,
+          1
+        ],
+        [
+          174410507,
+          1
+        ],
+        [
+          4873351360217,
+          1
+        ],
+        [
+          403430062210823,
+          1
+        ]
+      ],
+      "rfc7748_embedding_comparison": true,
+      "cm_field_discriminant": -3513718381951924654199140010182050550530184076827,
+      "frobenius_discriminant_factors": [
+        [
+          7,
+          1
+        ],
+        [
+          501959768850274950599877144311721507218597725261,
+          1
+        ]
+      ],
+      "rfc7748_cm_comparison": true,
+      "status": "complete"
+    },
+    {
+      "tier": 31,
+      "field_bits": 164,
+      "status": "timeout"
+    },
+    {
+      "tier": 32,
+      "field_bits": 169,
+      "embedding_degree": 547201614056538005141170365657397592211364179646786,
+      "order_minus_one_factors": [
+        [
+          2,
+          1
+        ],
+        [
+          1713481997643253,
+          1
+        ],
+        [
+          159675332104208484525184516737248381,
+          1
+        ]
+      ],
+      "rfc7748_embedding_comparison": true,
+      "cm_field_discriminant": -2187469673793802629207200192865539279333940790536427,
+      "frobenius_discriminant_factors": [
+        [
+          107,
+          1
+        ],
+        [
+          269,
+          1
+        ],
+        [
+          643323457425732206861,
+          1
+        ],
+        [
+          118134458748127549681755929,
+          1
+        ]
+      ],
+      "rfc7748_cm_comparison": true,
+      "status": "complete"
+    },
+    {
+      "tier": 33,
+      "field_bits": 174,
+      "embedding_degree": 7029128337553616442470884191854301930857648870362074,
+      "order_minus_one_factors": [
+        [
+          2,
+          2
+        ],
+        [
+          3,
+          1
+        ],
+        [
+          53,
+          1
+        ],
+        [
+          109,
+          1
+        ],
+        [
+          202790616166222850454990600422777160315551580127,
+          1
+        ]
+      ],
+      "rfc7748_embedding_comparison": true,
+      "cm_field_discriminant": -55755995837295587106432769586345018791028719013867787,
+      "frobenius_discriminant_factors": [
+        [
+          3,
+          1
+        ],
+        [
+          163,
+          1
+        ],
+        [
+          431,
+          1
+        ],
+        [
+          264548587900377146913929035468687072870096740893,
+          1
+        ]
+      ],
+      "rfc7748_cm_comparison": true,
+      "status": "complete"
+    },
+    {
+      "tier": 34,
+      "field_bits": 179,
+      "embedding_degree": 447994236807110543921506433634757317060503661148419162,
+      "order_minus_one_factors": [
+        [
+          2,
+          1
+        ],
+        [
+          3,
+          2
+        ],
+        [
+          37,
+          1
+        ],
+        [
+          672664019229895711593853503956092067658413905628257,
+          1
+        ]
+      ],
+      "rfc7748_embedding_comparison": true,
+      "cm_field_discriminant": -1780170169999885371897001712367576768781680910633133251,
+      "frobenius_discriminant_factors": [
+        [
+          1301,
+          1
+        ],
+        [
+          1603844268991,
+          1
+        ],
+        [
+          853143381939254217040097175705779423561,
+          1
+        ]
+      ],
+      "rfc7748_cm_comparison": true,
+      "status": "complete"
+    },
+    {
+      "tier": 35,
+      "field_bits": 184,
+      "embedding_degree": 17807837663681614827160394161589852311793884488888865770,
+      "order_minus_one_factors": [
+        [
+          2,
+          1
+        ],
+        [
+          3,
+          2
+        ],
+        [
+          5,
+          1
+        ],
+        [
+          17,
+          1
+        ],
+        [
+          110434565596891,
+          1
+        ],
+        [
+          105393719087833308583515263837968718299,
+          1
+        ]
+      ],
+      "rfc7748_embedding_comparison": true,
+      "cm_field_discriminant": -71185124160333856425099619206659951761199337845891854923,
+      "frobenius_discriminant_factors": [
+        [
+          3,
+          1
+        ],
+        [
+          863,
+          1
+        ],
+        [
+          19751,
+          1
+        ],
+        [
+          3278378629,
+          1
+        ],
+        [
+          424628361030249109686242248161101428333,
+          1
+        ]
+      ],
+      "rfc7748_cm_comparison": true,
+      "status": "complete"
+    },
+    {
+      "tier": 36,
+      "field_bits": 189,
+      "embedding_degree": 206956109226657173844904779695872899937808105207717078685,
+      "order_minus_one_factors": [
+        [
+          2,
+          1
+        ],
+        [
+          3,
+          1
+        ],
+        [
+          5,
+          1
+        ],
+        [
+          103,
+          1
+        ],
+        [
+          151,
+          1
+        ],
+        [
+          157,
+          1
+        ],
+        [
+          60923,
+          1
+        ],
+        [
+          66354947,
+          1
+        ],
+        [
+          7282573721,
+          1
+        ],
+        [
+          191925946205205349415319799,
+          1
+        ]
+      ],
+      "rfc7748_embedding_comparison": true,
+      "cm_field_discriminant": -1472239194532325632536124478908866324025181702681375497243,
+      "frobenius_discriminant_factors": [
+        [
+          22535321,
+          1
+        ],
+        [
+          1923024319259,
+          1
+        ],
+        [
+          33972683280903562983674555647481952937,
+          1
+        ]
+      ],
+      "rfc7748_cm_comparison": true,
+      "status": "complete"
+    },
+    {
+      "tier": 37,
+      "field_bits": 194,
+      "embedding_degree": 18212105524606123477642941739253777720376726950884786399408,
+      "order_minus_one_factors": [
+        [
+          2,
+          4
+        ],
+        [
+          1138256595287882717352683858703361107523545434430299149963,
+          1
+        ]
+      ],
+      "rfc7748_embedding_comparison": true,
+      "cm_field_discriminant": -64457174302022258771321491024617606388988485275255707720155,
+      "frobenius_discriminant_factors": [
+        [
+          5,
+          1
+        ],
+        [
+          47,
+          1
+        ],
+        [
+          22859,
+          1
+        ],
+        [
+          550049,
+          1
+        ],
+        [
+          1204997766913211,
+          1
+        ],
+        [
+          2843137258569019,
+          1
+        ],
+        [
+          6367379350585067,
+          1
+        ]
+      ],
+      "rfc7748_cm_comparison": true,
+      "status": "complete"
+    },
+    {
+      "tier": 38,
+      "field_bits": 199,
+      "status": "timeout"
+    },
+    {
+      "tier": 39,
+      "field_bits": 204,
+      "embedding_degree": 18171048779920747226603390569869603534614127304322685531730276,
+      "order_minus_one_factors": [
+        [
+          2,
+          2
+        ],
+        [
+          19,
+          1
+        ],
+        [
+          337,
+          1
+        ],
+        [
+          10103,
+          1
+        ],
+        [
+          20129,
+          1
+        ],
+        [
+          3564705371977,
+          1
+        ],
+        [
+          12335259221293,
+          1
+        ],
+        [
+          79339969129264169226289,
+          1
+        ]
+      ],
+      "rfc7748_embedding_comparison": true,
+      "cm_field_discriminant": -30299541677127967918283570622795730701676605338822049161196883,
+      "frobenius_discriminant_factors": [
+        [
+          7,
+          1
+        ],
+        [
+          812503,
+          1
+        ],
+        [
+          5572951,
+          1
+        ],
+        [
+          39480904993369459,
+          1
+        ],
+        [
+          24212560691471244010354524539047,
+          1
+        ]
+      ],
+      "rfc7748_cm_comparison": true,
+      "status": "complete"
+    },
+    {
+      "tier": 40,
+      "field_bits": 209,
+      "embedding_degree": 188074142878420510139069016037860033300937131960918152065555114,
+      "order_minus_one_factors": [
+        [
+          2,
+          1
+        ],
+        [
+          3,
+          1
+        ],
+        [
+          12073,
+          1
+        ],
+        [
+          12143,
+          1
+        ],
+        [
+          367649,
+          1
+        ],
+        [
+          1342287512873,
+          1
+        ],
+        [
+          102937195398727,
+          1
+        ],
+        [
+          12627187505195950830397,
+          1
+        ]
+      ],
+      "rfc7748_embedding_comparison": true,
+      "cm_field_discriminant": -1711007022161206104775211392392873377283296115720171023469504843,
+      "frobenius_discriminant_factors": [
+        [
+          3,
+          1
+        ],
+        [
+          7307,
+          1
+        ],
+        [
+          9001,
+          1
+        ],
+        [
+          208261,
+          1
+        ],
+        [
+          152317750952929,
+          1
+        ],
+        [
+          306852193322767,
+          1
+        ],
+        [
+          890867197991601348121,
+          1
+        ]
+      ],
+      "rfc7748_cm_comparison": true,
+      "status": "complete"
+    },
+    {
+      "tier": 41,
+      "field_bits": 213,
+      "embedding_degree": 7470050689417564260368448015780001785327069269294704068940091556,
+      "order_minus_one_factors": [
+        [
+          2,
+          2
+        ],
+        [
+          3,
+          2
+        ],
+        [
+          2421942427,
+          1
+        ],
+        [
+          85675615458953593453951524135466185296079538398433523,
+          1
+        ]
+      ],
+      "rfc7748_embedding_comparison": true,
+      "cm_field_discriminant": -2361023691537520486078913011615154081217588258934862089712687907,
+      "frobenius_discriminant_factors": [
+        [
+          3,
+          1
+        ],
+        [
+          44959,
+          1
+        ],
+        [
+          71881,
+          1
+        ],
+        [
+          86106299,
+          1
+        ],
+        [
+          11003611808376791701,
+          1
+        ],
+        [
+          257026648615719547457972689,
+          1
+        ]
+      ],
+      "rfc7748_cm_comparison": true,
+      "status": "complete"
+    },
+    {
+      "tier": 42,
+      "field_bits": 218,
+      "embedding_degree": 1937958523913443180996098111111985109518499464482061033603811950,
+      "order_minus_one_factors": [
+        [
+          2,
+          1
+        ],
+        [
+          3,
+          2
+        ],
+        [
+          5,
+          2
+        ],
+        [
+          17,
+          1
+        ],
+        [
+          761,
+          1
+        ],
+        [
+          9200775949,
+          1
+        ],
+        [
+          653443713719,
+          1
+        ],
+        [
+          8471438794935587338081184119708469429,
+          1
+        ]
+      ],
+      "rfc7748_embedding_comparison": false,
+      "status": "timeout"
+    },
+    {
+      "tier": 43,
+      "field_bits": 223,
+      "embedding_degree": 605506020986660452589915186590333347590700725423405553898255405636,
+      "order_minus_one_factors": [
+        [
+          2,
+          2
+        ],
+        [
+          3,
+          1
+        ],
+        [
+          5,
+          1
+        ],
+        [
+          20771,
+          1
+        ],
+        [
+          6338653943,
+          1
+        ],
+        [
+          21214814263,
+          1
+        ],
+        [
+          54195695356707855562626439149124187390731,
+          1
+        ]
+      ],
+      "rfc7748_embedding_comparison": true,
+      "cm_field_discriminant": -35439195654194903944051702439930459487998440519107870760795838677939,
+      "frobenius_discriminant_factors": [
+        [
+          35439195654194903944051702439930459487998440519107870760795838677939,
+          1
+        ]
+      ],
+      "rfc7748_cm_comparison": true,
+      "status": "complete"
+    },
+    {
+      "tier": 44,
+      "field_bits": 228,
+      "status": "timeout"
+    },
+    {
+      "tier": 45,
+      "field_bits": 233,
+      "status": "timeout"
+    },
+    {
+      "tier": 46,
+      "field_bits": 238,
+      "status": "timeout"
+    },
+    {
+      "tier": 47,
+      "field_bits": 243,
+      "embedding_degree": 8566460202153383268393313782618248031028428851283833931648235467746500372,
+      "order_minus_one_factors": [
+        [
+          2,
+          2
+        ],
+        [
+          1123,
+          1
+        ],
+        [
+          1907048130488286569099134858107357086159489949083667393510292846782391,
+          1
+        ]
+      ],
+      "rfc7748_embedding_comparison": true,
+      "status": "timeout"
+    },
+    {
+      "tier": 48,
+      "field_bits": 248,
+      "embedding_degree": 240065552473290201577293006370735781446116658062522225614675981849642354250,
+      "order_minus_one_factors": [
+        [
+          2,
+          1
+        ],
+        [
+          3,
+          1
+        ],
+        [
+          5,
+          3
+        ],
+        [
+          59,
+          1
+        ],
+        [
+          191,
+          1
+        ],
+        [
+          28404242017722980634459491391810664234758086557520303560171086680231,
+          1
+        ]
+      ],
+      "rfc7748_embedding_comparison": true,
+      "cm_field_discriminant": -156008275306726702370289992790550120178313688703803936254394767073688871235,
+      "frobenius_discriminant_factors": [
+        [
+          5,
+          1
+        ],
+        [
+          11,
+          1
+        ],
+        [
+          5857,
+          1
+        ],
+        [
+          33820471,
+          1
+        ],
+        [
+          87012187,
+          1
+        ],
+        [
+          123497608966958368523,
+          1
+        ],
+        [
+          1332574311079360296036231485884091,
+          1
+        ]
+      ],
+      "rfc7748_cm_comparison": true,
+      "status": "complete"
+    },
+    {
+      "tier": 49,
+      "field_bits": 253,
+      "embedding_degree": 1255221884912309367308128231471722904683844167410651920821727368325874982346,
+      "order_minus_one_factors": [
+        [
+          2,
+          2
+        ],
+        [
+          3,
+          1
+        ],
+        [
+          627610942456154683654064115735861452341922083705325960410863684162937491173,
+          1
+        ]
+      ],
+      "rfc7748_embedding_comparison": true,
+      "cm_field_discriminant": -26697443538920185333755748191268027716435734298332429504817209036574151150083,
+      "frobenius_discriminant_factors": [
+        [
+          3,
+          1
+        ],
+        [
+          17,
+          1
+        ],
+        [
+          1051,
+          1
+        ],
+        [
+          2340864017,
+          1
+        ],
+        [
+          10591265161,
+          1
+        ],
+        [
+          1241852151395989597,
+          1
+        ],
+        [
+          16177181705998781999934239668756247,
+          1
+        ]
+      ],
+      "rfc7748_cm_comparison": true,
+      "status": "complete"
+    },
+    {
+      "tier": 50,
+      "field_bits": 257,
+      "status": "timeout"
+    }
+  ]
+}

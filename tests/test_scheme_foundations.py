@@ -5,9 +5,10 @@ from pathlib import Path
 
 import pytest
 
-from crucible import lattice_frodo_v3 as frodo, notebook, registry
+from crucible import ec_compressed as ec, lattice_frodo_v3 as frodo, notebook, registry
 from scripts import package_scheme_foundations as builder
 from scripts.check_frodo_note import build as check_frodo, domains, require_disjoint_domains
+from scripts.check_ec_note import build as check_ec
 from test_note_sections import local_system, publish, binding_url
 from test_notebook import create
 
@@ -24,6 +25,13 @@ def frodo_system(tmp_path, monkeypatch):
     # families need their own qualified runtime and are not fabricated here.
     monkeypatch.setattr(registry, 'ADAPTERS', {(frodo.SCHEME_ID, frodo.SCHEME_VERSION): frodo})
     monkeypatch.setattr(registry, 'CURRENT', {frodo.SCHEME_ID: frodo.SCHEME_VERSION})
+    yield from local_system.__wrapped__(tmp_path)
+
+
+@pytest.fixture
+def ec_system(tmp_path, monkeypatch):
+    monkeypatch.setattr(registry, 'ADAPTERS', {(ec.SCHEME_ID, ec.SCHEME_VERSION): ec})
+    monkeypatch.setattr(registry, 'CURRENT', {ec.SCHEME_ID: ec.SCHEME_VERSION})
     yield from local_system.__wrapped__(tmp_path)
 
 
@@ -51,6 +59,36 @@ def test_foundation_package_is_reproducible_and_preserves_every_revision():
         expected = builder.pin(note, note['revisions'][-1])
         assert release['note'] == expected
         assert scheme['note_ref'] == {'note_id': row['id'], 'revision': expected['revision'], 'content_sha256': expected['content_sha256']}
+
+
+def test_established_foundations_reach_map_without_duplicating_or_rewriting_notes():
+    workspace, catalogue, bindings, inputs, _ = ingredients()
+    for row in inputs['existing_foundations']:
+        note = next(n for n in workspace['notes'] if 'curated:' + n['id'] == row['source']['id'])
+        original = next(r for r in note['revisions'] if r['revision'] == row['source']['revision'])
+        assert builder.pin(note, original) == row['source']
+        expected = deepcopy(builder.contents(original))
+        expected['extensions']['research_note'].update(role='scheme-description', scheme_ids=[row['scheme_id']])
+        assert builder.contents(note['revisions'][-1]) == expected
+        adopted = builder.pin(note, note['revisions'][-1])
+        scheme = next(s for s in catalogue['schemes'] if s['id'] == row['scheme_id'])
+        assert scheme['note_ref'] == {'note_id': note['id'], 'revision': adopted['revision'], 'content_sha256': adopted['content_sha256']}
+        release = next(r for r in bindings['releases'] if (r['scheme_id'], r['version']) == (row['scheme_id'], row['version']))
+        assert release['note'] == adopted
+
+
+def test_existing_foundation_adoption_refuses_a_newer_authored_revision():
+    w, c, b, inputs, authored = ingredients()
+    identifier = inputs['existing_foundations'][0]['source']['id']
+    note = next(n for n in w['notes'] if 'curated:' + n['id'] == identifier)
+    newer = deepcopy(note['revisions'][-1])
+    newer['revision'] += 1
+    newer['body'] += '\nAn independent scientific revision.'
+    note['revisions'].append(newer)
+    before = deepcopy((w, c, b))
+    with pytest.raises(ValueError, match='newer existing foundation'):
+        builder.package(w, c, b, inputs, authored)
+    assert (w, c, b) == before
 
 
 @pytest.mark.parametrize('conflict', ['source', 'adoption', 'map', 'ownership'])
@@ -85,6 +123,10 @@ def test_frodo_note_evidence_reproduces_exactly():
     assert check_frodo() == read('docs/evidence/frodo-note-20261203.json')
 
 
+def test_ec_note_evidence_reproduces_exactly():
+    assert check_ec() == read('docs/evidence/ec-note-20261203.json')
+
+
 def test_frodo_foundation_publishes_and_resolves_through_normal_note_api(frodo_system):
     _, owner, reviewer, reader, path = frodo_system
     content = read('docs/examples/frodokem-note.json')
@@ -103,6 +145,33 @@ def test_frodo_foundation_publishes_and_resolves_through_normal_note_api(frodo_s
     use, = correctness['dependencies']
     assert use['statement']['id'] == 'frodo-shake-correctness-model'
     assert use['configuration_ids'] == [f'frodo-lwe-v3-tier-{i}' for i in range(2, 81)]
+    for role in ('security', 'correctness'):
+        link = packet['scheme_arguments'][role]['reasoning_source']
+        assert link['id'] == note['id'] and link['content_sha256'] == note['content_sha256']
+        assert link['note_section'] == role
+    read_back = reader.client.get(f"/api/notebook/notes/{note['id']}?revision={note['revision']}&sha256={note['content_sha256']}")
+    assert read_back.status_code == 200
+    assert read_back.json()['note']['revisions'][0]['content'] == content
+
+
+def test_ec_foundation_resolves_readable_premises_and_retained_attack_accounts(ec_system):
+    _, owner, reviewer, reader, path = ec_system
+    content = read('docs/examples/elliptic-curve-dh-note.json')
+    note = create(owner, content)
+    publish(owner, reviewer, note)
+    row = deepcopy(next(r for r in read('crucible/data/scheme_note_bindings.json')['releases']
+                        if r['scheme_id'] == ec.SCHEME_ID and r['version'] == ec.SCHEME_VERSION))
+    row['note'] = {key: note[key] for key in ('id', 'revision', 'content_sha256')}
+    path.write_text(json.dumps({'format': 'crucible-local-note-bindings-v1', 'releases': [row]}))
+    response = reader.client.get(binding_url(ec.SCHEME_ID))
+    assert response.status_code == 200, response.text
+    packet = response.json()
+    assert packet['scheme_arguments']['correctness']['status'] == 'unconditional'
+    assert packet['scheme_arguments']['correctness']['dependencies'] == []
+    dependencies = packet['scheme_arguments']['security']['dependencies']
+    assert {use['statement']['id'] for use in dependencies} == {'ec-registered-cdh-budget', 'ec-sha256-passive-transfer'}
+    assert all(use['configuration_ids'] == [f'ec-compressed-v2-tier-{i}' for i in range(1, 51)] for use in dependencies)
+    assert set(packet['graph_models']) == {'ec-generic-rho-v1', 'shor-polynomial-quantum-v1', 'ram-curve-bsgs-v1'}
     for role in ('security', 'correctness'):
         link = packet['scheme_arguments'][role]['reasoning_source']
         assert link['id'] == note['id'] and link['content_sha256'] == note['content_sha256']

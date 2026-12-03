@@ -90,6 +90,45 @@ def package(workspace, catalogue, bindings, inputs, authored):
                               'content_sha256': adopted['content_sha256']}
         selection = updated['extensions']['editorial_selection']
         selection['archived'].pop(identifier, None)
+    # Existing authored RSA/DH foundations already have their scientific text.
+    # Append only the explicit descriptive metadata needed by the map, retaining
+    # their identities and every old citation instead of making duplicate notes.
+    adopted_ids = set()
+    for row in inputs.get('existing_foundations', []):
+        source = row['source']
+        identifier = source['id'].removeprefix('curated:')
+        if identifier in adopted_ids or identifier in authored:
+            raise ValueError('Duplicate existing foundation adoption')
+        adopted_ids.add(identifier)
+        current = by_id[identifier]
+        original = next(r for r in current['revisions'] if r['revision'] == source['revision'])
+        if pin(current, original) != source:
+            raise ValueError('Existing foundation source changed')
+        content = deepcopy(contents(original))
+        context = {'scheme_id': row['scheme_id'], 'version': row['version']}
+        if content.get('extensions', {}).get('scheme_context') != context:
+            raise ValueError('Existing foundation describes a different release')
+        content['extensions']['research_note'].update(role='scheme-description', scheme_ids=[row['scheme_id']])
+        notebook.NoteContent.model_validate(content)
+        latest = current['revisions'][-1]
+        if pin(current, latest) != source and contents(latest) != content:
+            raise ValueError('A newer existing foundation needs review')
+        release = next(r for r in selected['releases'] if all(r[k] == v for k, v in context.items()))
+        if release['note'] not in (source, pin(current, latest)):
+            raise ValueError('A newer independent adoption needs review')
+        scheme = next(s for s in mapped['schemes'] if s['id'] == row['scheme_id'])
+        previous_map = {'note_id': identifier, 'revision': latest['revision'],
+                        'content_sha256': pin(current, latest)['content_sha256']}
+        if scheme['note_ref'] not in (row['map_replaces'], previous_map):
+            raise ValueError('A newer independent map adoption needs review')
+        if contents(latest) != content:
+            current['revisions'].append({'revision': latest['revision']+1,
+                'createdAt': inputs['created_at'], **content})
+        adopted = pin(current, current['revisions'][-1])
+        release['note'] = adopted
+        scheme['note_ref'] = {'note_id': identifier, 'revision': adopted['revision'],
+                              'content_sha256': adopted['content_sha256']}
+        updated['extensions']['editorial_selection']['archived'].pop(identifier, None)
     updated['extensions']['editorial_selection'].update(reviewed_on=inputs['reviewed_on'],
         purpose='Selected scheme foundations and supporting security-estimate notes. Editorial inclusion is not independent scientific review.')
     notebook.validate_curated_workspace(updated)

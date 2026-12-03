@@ -21,6 +21,52 @@
       "retired_graph_models": [
         "frodo-qrw-core-svp-quantum-v1"
       ]
+    },
+    {
+      "id": "research-elliptic-curve-dh",
+      "path": "docs/examples/elliptic-curve-dh-note.json",
+      "scheme_id": "dhkem-x25519",
+      "version": "curve-compressed-v2",
+      "replaces": {
+        "id": "curated:display-evidence-dhkem-x25519-curve-compressed-v2",
+        "revision": 3,
+        "content_sha256": "6279c772c442b6edfeac4507197fbe01cfc7bb61905a0c9fa78f78d7028ce6ce"
+      },
+      "map_replaces": {
+        "note_id": "landscape-dhkem-x25519",
+        "revision": 1,
+        "content_sha256": "f8d96472f5fc9b247f4a2b1cbf180901b99aa0bd5f8e7c56ceea17f64c233df0"
+      }
+    }
+  ],
+  "existing_foundations": [
+    {
+      "scheme_id": "rsa-kem",
+      "version": "5",
+      "source": {
+        "id": "curated:research-rsa-kem",
+        "revision": 3,
+        "content_sha256": "2d1cedbe431f7cae27d0d238eb50cc92a5ace699cc7ddb078efbe2df305d3025"
+      },
+      "map_replaces": {
+        "note_id": "landscape-rsa-kem",
+        "revision": 1,
+        "content_sha256": "b14f46893671c512ef7f79006cb0c0dd18b8d712784c178ce826528b98e6b045"
+      }
+    },
+    {
+      "scheme_id": "teaching-dh-kem",
+      "version": "7",
+      "source": {
+        "id": "curated:research-finite-field-dh",
+        "revision": 1,
+        "content_sha256": "5e6ff7d112164814eee42a14f7eb953ff148b4798af2f493926f2f86f912673f"
+      },
+      "map_replaces": {
+        "note_id": "landscape-teaching-dh-kem",
+        "revision": 1,
+        "content_sha256": "49472a745ee18b501396b0d7902eb5379b7c4d9bf44385f10da96bcac7b73684"
+      }
     }
   ]
 }
