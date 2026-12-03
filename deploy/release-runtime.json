@@ -907,7 +907,7 @@
     "docs/agent-workflow.txt": "54d22e2f7c1dc7ea18dba3ab99a00dcb49a3123caf89e57d39b099a90bd6abb4",
     "docs/beta-release-policy.txt": "69a527c5c3befa0ca377968ce4a4534c633ee5872592bcdfb75ce82059310e58",
     "docs/beta-workflow-audit-20261202.txt": "4aaca0b7b4e0a11a08fc8051ce27facac37e375a02390fe633f66cac04d4a8ba",
-    "docs/current-work-queue.txt": "9f7863677c3cb2d3932638c60c67c2f3d3342162aa53e306665207284347f36c",
+    "docs/current-work-queue.txt": "b83acd763c79824396b04be7e58d342a918ce37639a0158aae08026563385d05",
     "docs/note-requests.txt": "7d236eaa64391a3ba93e628e0cd223b3b40c8ff46b850628373247c287363183",
     "docs/proposal-guide-sections.json": "18ebe85962f7493c4572fdb9f3ef661ca79fe72fbe606f0d0e617e5941e497fa",
     "docs/proposal-guide.txt": "241ea495699d2bed595ff07de3b9e36d814f536c6741322655ad2f6c5f31fb4f",
@@ -1007,7 +1007,7 @@
     "web/map/notes-data.js": "fbc0c51d357e0de6d35583c04bf34ad2c6ef9158f381b9d816a407c6ff1e9f4f",
     "web/map/notes.json": "97fd2daa3e2bf27c92a34591e4069aa44bb483a036c4aa6eeb0086bd76e4eadb",
     "web/map/styles.css": "ba29a0c1c5098ff6517530cdd39ea1f659e9b6b24dfb87a44e167acae2035d2d",
-    "web/notebook/bounties.js": "e18f5b7213ae18fd1a124fc4f1f2c7ed68b9d99f77971fbf8b746ed7303bae0e",
+    "web/notebook/bounties.js": "fb17ee59f0fd7dec7fb7255f4e4419b701b4de68037359bbe60cc4ab59561ad7",
     "web/notebook/notebook.js": "b17c77c88514d05b184c7a0b62b089ebe432c7ee783bec114a73655c78371d20",
     "web/notebook/request-types.json": "4bc7323572ca12ed92ac48ea295391783e3fc795e45a7886e9b2e8ef7ae0dd6a",
     "web/resource-metrics.js": "7f6911169b153aaa3d16c1b1f58d19e2fc478bc29c041eaac9a03e2c85d99726",
@@ -1017,7 +1017,7 @@
     "docs/bounties.txt": "41c49db23b4d95d9fb02472fbddd53a9f6e697986fa085089ac056ed3facc422",
     "docs/smoothness-checklist.txt": "a8f06677d655628a768be9f292b334f4f49b7c79ffb253fd48a42c5864f3247b",
     "web/notebook/bounties-api.js": "56572eae8a21135cf09aeac0bd6c534476e50afc215d872a0c9c9e31f868050c",
-    "web/notebook/bounties.css": "f25f54a3dd7705ecb735c0b8a562593678c1b02a3d848a832eac17428c4a3f02",
+    "web/notebook/bounties.css": "fa52b6f743792d82acaa6cfdef0ef0517ab8b2b67a022b20b9359609dc31b479",
     "web/notebook/notebook.css": "89c58d9e419d1607f425e9c2beed7479a4f5229d13aba6ebf9f7bab2cdc26c1f"
   }
 }

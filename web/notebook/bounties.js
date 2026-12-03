@@ -43,6 +43,14 @@
     badge.classList.toggle('nb-in-review', ['submitted','pending','under_review','frozen'].includes(status));
     return badge;
   }
+  function reviewAlert() {
+    const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    icon.setAttribute('class', 'bty-review-alert'); icon.setAttribute('viewBox', '0 0 24 24');
+    icon.setAttribute('aria-hidden', 'true'); icon.setAttribute('focusable', 'false');
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', 'M12 3 2 21h20L12 3ZM12 9v5m0 3h.01'); icon.append(path);
+    return icon;
+  }
   function reference(pin) {
     const number = pin.note_number ?? pin.number;
     const link = el(pin.unavailable ? 'span' : 'a', 'bty-note-ref', pin.unavailable ? 'Unavailable note' : pin.title || (Number.isInteger(number) ? '#' + String(number).padStart(4, '0') : 'Research note'));
@@ -743,11 +751,19 @@
       heading.append(statusBadge(task.status), title, el('p', 'bty-byline', 'Posted by ' + task.owner.handle));
       const facts = el('div', 'bty-task-facts');
       if (['open','frozen','completed','cancelled'].includes(task.status)) facts.append(reward(task.reward_points));
-      else facts.append(el('span','bty-form-hint',task.status === 'draft' ? 'Private draft · no allowance used' : task.status === 'pending' ? 'Submitted for approval · not yet on the public board' : 'See the review decision below.'));
-      heading.append(facts, taskTags(task.background_tags, true), taskTags(task.background_tags));
+      else if (['draft','pending'].includes(task.status)) facts.append(el('span','bty-form-hint',task.status === 'draft' ? 'Private draft · no allowance used' : 'Submitted for approval · not yet on the public board'));
+      if (facts.childElementCount) heading.append(facts);
+      heading.append(taskTags(task.background_tags, true), taskTags(task.background_tags));
+      const latestAdmission = (task.decisions || []).filter(row => row.kind === 'admission').at(-1);
+      const needsReviewAttention = ['changes_requested','declined'].includes(task.status) && Boolean(latestAdmission);
       const tabs = el('nav', 'bty-detail-tabs'); tabs.setAttribute('aria-label', 'Bounty information');
       for (const [name, label] of [['brief', 'The task'], ['notes', 'Starting notes'], ['reviews','Reviews'], ...(reviewOnly || task.submissions?.length ? [['contributions', 'Submissions']] : [])]) {
         const tab = button(label, () => change({detail: name}, name), 'nb-link'); tab.dataset.bountyFocus = name;
+        if (name === 'reviews' && needsReviewAttention) {
+          const hint = el('span', '', 'Review feedback needs attention.'); hint.hidden = true;
+          hint.id = 'bounty-review-hint-' + ++fieldNumber; tabs.append(hint);
+          tab.setAttribute('aria-describedby', hint.id); tab.title = 'Review feedback needs attention'; tab.append(reviewAlert());
+        }
         tab.setAttribute('aria-pressed', String(state.detail === name || name === 'contributions' && state.detail === 'contribute')); tabs.append(tab);
       }
       const body = el('div', 'bty-detail-body'); article.append(heading, tabs, body); reader.append(article);
@@ -759,26 +775,18 @@
       else if (state.detail === 'reviews') {
         body.append(bountyReviewFlow());
         const history = el('section','bty-review-history'); history.append(el('h3','','Review history'));
-        for (const decision of task.decisions || []) {
+        for (const decision of [...(task.decisions || [])].reverse()) {
           const entry=section((({admission:'Admission review',poster:'Historical proposer assessment',pipeline:'Completion review'})[decision.kind] || 'Review') + ' · ' + (statuses[decision.decision] || decision.decision.replaceAll('_',' ')), decision.reason);
-          if(Number.isSafeInteger(decision.terms_revision))entry.append(el('p','bty-form-hint','Brief revision '+decision.terms_revision));
+          if(Number.isSafeInteger(decision.terms_revision))entry.append(el('p','bty-form-hint','Brief revision '+decision.terms_revision+(needsReviewAttention && decision === latestAdmission && decision.terms_revision !== task.revision ? '. Your saved edits have not been resubmitted yet.' : '')));
           history.append(entry);
         }
         if (!task.decisions?.length) history.append(el('p','bty-form-hint',task.status === 'pending' ? 'Your proposal is awaiting a reviewer. Their decision and feedback will appear here.' : 'No review decisions have been recorded.'));
         body.append(history);
+        if (task.status === 'changes_requested' && task.capabilities.edit) body.append(button('Revise proposal', () => change({compose:true},'bounty-title'),'nb-button nb-primary'));
       }
       else if (state.detail === 'contribute' && task.capabilities.submit) body.append(contributionForm(task));
       else if (state.detail === 'contributions') paintContributions(body, task);
       else {
-        if (['changes_requested','declined'].includes(task.status)) {
-          const latest = (task.decisions || []).filter(row => row.kind === 'admission').at(-1);
-          if (latest) {
-            const feedback = section('Reviewer feedback',latest.reason); feedback.classList.add('bty-review-feedback');
-            if(Number.isSafeInteger(latest.terms_revision))feedback.append(el('p','bty-form-hint','Review of brief revision '+latest.terms_revision+(latest.terms_revision !== task.revision ? '. Your saved edits have not been resubmitted yet.' : '.')));
-            if (task.capabilities.edit) feedback.append(button('Revise proposal', () => change({compose:true},'bounty-title'),'nb-button nb-primary'));
-            body.append(feedback);
-          }
-        }
         body.append(el('p', 'bty-context', task.summary), section('Completion criteria', task.terms.completion_criteria), section('How it is verified', task.terms.verification_plan));
         const actions = el('div', 'bty-actions');
         if (task.capabilities.edit && task.status !== 'changes_requested') actions.append(button('Continue draft', () => change({compose: true}, 'bounty-title')));
@@ -797,11 +805,6 @@
         }
         if (reviewOnly && task.capabilities.review_admission) body.append(admissionReview(task));
         else if (reviewOnly && task.status === 'pending') body.append(el('p', 'bty-form-hint', 'Another reviewer must decide. Bounty proposers cannot review their own proposals.'));
-        if (reviewOnly && task.decisions?.length) {
-          const history = el('details', 'bty-decision-history'); history.append(el('summary', '', 'Review history'));
-          for (const decision of task.decisions) history.append(section((({admission:'Admission', poster:'Historical proposer assessment', pipeline:'Independent reviewer'})[decision.kind] || 'Review') + ' · ' + decision.decision.replaceAll('_', ' '), decision.reason));
-          body.append(history);
-        }
         if (task.award) {
           const winner = task.submissions?.find(item => item.id === task.award.submission_id)?.author;
           body.append(section('Recorded award', `${task.award.points} points${winner ? ' · ' + winner.handle : ''}`));

@@ -79,7 +79,12 @@ for (const width of [1440,390]) test(`source notes can be searched and selected 
     checks:{scope:false,evidence:false,verification:false,duplicates:false,ownership:false}}),receipt.bounty);
   await as('numbers');await page.goto('/#bounties?status=mine&phase=attention');
   await panel().locator(`[data-bounty="${receipt.bounty.id}"]`).click();
-  await expect(panel().locator('.bty-review-feedback')).toContainText('Synthetic fixture: exercise retained source pins when revising.');
+  await expect(panel().locator('.bty-review-feedback')).toHaveCount(0);
+  const reviews = panel().getByRole('button',{name:'Reviews',exact:true});
+  await expect(reviews.locator('.bty-review-alert')).toBeVisible();
+  await page.screenshot({path:testInfo.outputPath(`bounty-review-attention-${width}.png`),fullPage:true});
+  await reviews.click();
+  await expect(panel().locator('.bty-review-history')).toContainText('Synthetic fixture: exercise retained source pins when revising.');
   await panel().getByRole('button',{name:'Revise proposal',exact:true}).click();
   await expect(tags().getByRole('listitem')).toHaveCount(2);
   await expect(tags()).toContainText(label(notes[0])); await expect(tags()).toContainText(label(notes[1]));
@@ -90,6 +95,7 @@ for (const width of [1440,390]) test(`source notes can be searched and selected 
   expect(revised.bounty.status).toBe('pending');
   expect(revised.bounty.reservation.id).toBe(receipt.bounty.reservation.id);
   await expect(panel().locator('.bty-detail')).toContainText('Awaiting review');
+  await expect(panel().locator('.bty-review-alert')).toHaveCount(0);
   await panel().getByRole('button',{name:'Reviews',exact:true}).click();
   await expect(panel().locator('.bty-reader')).toContainText('Synthetic fixture: exercise retained source pins when revising.');
   await page.screenshot({path:testInfo.outputPath(`revision-history-${width}.png`),fullPage:true});

@@ -678,7 +678,7 @@ process.once('beforeExit', () => {if (!complete && !process.exitCode) {console.e
       await f.show('bounty=' + id);
       assert.equal(f.host.querySelector('.bty-decision-history'),null);
       const review = fixture({reviewOnly:true,responder:url=>url.pathname==='/api/bounties/'+id ? {bounty:task(id,{decisions:[{kind:'poster',decision:'approved',reason:'An earlier recorded assessment.'}]}),policy}:undefined});
-      try {await review.show('bounty='+id);assert.match(review.host.querySelector('.bty-decision-history').textContent,/Historical proposer assessment · approvedAn earlier recorded assessment\./);} finally {review.close();}
+      try {await review.show('bounty='+id+'&detail=reviews');assert.match(review.host.querySelector('.bty-review-history').textContent,/Historical proposer assessment · approvedAn earlier recorded assessment\./);} finally {review.close();}
       assert.equal(f.requests.filter(r => r.body).length, 0);
     } finally {f.close();}
   });
