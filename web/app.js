@@ -2292,6 +2292,9 @@ function observeChallengeResult(challenge) {
   if (target.scheme_id && target.scheme_version && target.profile_id) {
     navigateTop(schemeRoute({id:target.scheme_id, version:target.scheme_version}, {id:target.profile_id}, 'leaderboard'));
   }
+  // The Record view can render directly from the catalogue snapshot. An
+  // off-page agent receipt must refresh that snapshot as well as read caches.
+  if (challenge.submission?.status === 'correct' || challenge.status === 'solved') void refreshRecoveryViews();
 }
 async function pollWatchedChallenges() {
   if (documentRetired || document.hidden || !hasAccess() || !state.user || watchedChallengePolling || Date.now() < watchedChallengePollAt) return;
@@ -2333,7 +2336,6 @@ async function pollChallengeStatus() {
       invalidateReadViews({resourceReports:false,activityKinds:['schemes']});
       weeklyPersonalProgress = null; weeklyPersonalEpoch++; weeklyPersonalLoad = null;
       refreshAccountPointsSoon();
-      if (result === 'correct') void refreshRecoveryViews();
     }
   } catch { /* Retain the last confirmed status; retry only while this page is active. */ }
   finally { challengeStatusPolling = false; }
@@ -6335,8 +6337,6 @@ function renderOverview(scheme, contextProfile = null) {
   if (contextProfile) window.CrucibleGraphPoints?.select(releaseKey(scheme.id, scheme.version), profileId(contextProfile));
   setText('#overview-title', scheme.name);
   setText('#overview-summary', scheme.summary || '');
-  $('#overview-beta').hidden = scheme.review_status !== 'local-beta';
-  setText('#overview-beta', (researchTiers(scheme) ? 'Research levels · ' : '') + 'Local beta. Independent admission review pending.' + (scheme.scoring_eligible === false ? ' These profiles are not scored.' : ''));
   const profiles = overviewProfiles(scheme);
   const current = state.schemes.find(item => item.id === scheme.id);
   const archived = String(current?.version) !== String(scheme.version);
@@ -7979,8 +7979,6 @@ $('#submission-form').addEventListener('submit', async event => {
     renderChallenge();
     observeChallengeResult(data.challenge);
     toast(data.submission.status === 'correct' ? 'Key recovered. Your recovery has been recorded.' : 'Answer recorded. The key did not match this instance.');
-    // A progress hint refresh cannot change the accepted submission receipt.
-    if (data.submission.status === 'correct') refreshRecoveryViews();
     if (state.view === 'leaderboard') loadLeaderboard();
   } catch (error) {
     if (!current()) return;

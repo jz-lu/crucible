@@ -442,6 +442,6 @@ for(const width of [1440,390])test('Getting started opens on Home and scheme hel
  const before=page.url(),copy=await page.locator('.orientation-body').innerText();
  await page.getByRole('button',{name:'Exit guide',exact:true}).click();await page.locator('#how-it-works').click();
  await expect(page.locator('.orientation-title')).toHaveText('Establishing a shared secret');await expect(page.locator('.orientation-body')).toHaveText(copy,{useInnerText:true});await expect(page).toHaveURL(before);
- await expect(page.locator('.orientation-progress')).toHaveText('1 / 6');
+ await expect(page.locator('.orientation-progress')).toHaveText('1 / 8');
  await page.getByRole('button',{name:'Exit guide',exact:true}).click();await expect(page.locator('#participation-guide')).toBeHidden();expect(writes).toEqual([]);
 });

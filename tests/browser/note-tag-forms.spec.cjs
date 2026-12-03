@@ -8,7 +8,7 @@ for(const width of [1440,390])test(`form placeholders and searchable note tags w
       conditions:'Disposable test account only.',body:'No research claim.',tags:['autocomplete-lattice','autocomplete-lattice-attacks','comma, subject']}
   }));
   await page.locator('[data-nb="new"]').click();
-  const dialog=page.locator('#notebook-workspace dialog[data-nb="dialog"]');
+  let dialog=page.locator('#notebook-workspace dialog[data-nb="dialog"]');
   for(const name of ['title','body']){
     await expect(dialog.locator('[name="'+name+'"]')).toHaveAttribute('placeholder',/.+/);
     await expect(dialog.locator('[name="'+name+'"]')).toHaveValue('');
@@ -58,7 +58,8 @@ for(const width of [1440,390])test(`form placeholders and searchable note tags w
   await expect(dialog.getByRole('button',{name:'Remove tag comma, subject',exact:true})).toBeVisible();
   await dialog.getByRole('button',{name:'Cancel',exact:true}).click();
   await navigationAction(page, '#nav-challenge');await page.locator('#propose-scheme-button').click();
-  await page.getByRole('link',{name:'Write a proposal note →',exact:true}).click();
+  await page.getByRole('button',{name:'Write a proposal note',exact:true}).click();
+  dialog=page.locator('#proposal-note-editor dialog[data-nb="dialog"]');
   await expect(dialog).toHaveAttribute('aria-label','New proposal note');
   await expect(dialog.locator('.nb-required-marker:visible')).toHaveCount(3);
   await expect(dialog.getByRole('checkbox',{name:'Proposal',exact:true})).toBeChecked();

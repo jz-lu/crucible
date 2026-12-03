@@ -1010,9 +1010,9 @@
     "scripts/solve_rsa_frontier.py": "9b1869b795c955cfd4ebd9239cd87dffc8442efc178320c02dfc2a358fddf8ed",
     "scripts/verify_tii254_key.py": "09d2230fd5c44a33935ef4d4d2e6698df35f53074b84f7e3817d76346baaa98f",
     "web/agent/pipeline.json": "922b35cf2a68cde3080f4cbe3a003bc87edb1d266a6240f062c0dbebc276d385",
-    "web/app.js": "62e370585a4e5f1e12e9a5be44fdb1ec584975e12c59c71f10867208df290e2f",
+    "web/app.js": "08618dc6e8e3232684b5a4451a49c7465540e2cf9c5f90a9ff1d78415d9e3b09",
     "web/bootstrap.js": "e5e79cc573c33bc453fe6a61caee33b8c900a1658deddb4c6f3e27a16b8b2669",
-    "web/index.html": "946f6dd2319f7dfa339f97e6e0fa36e23ed17bb17100f3894dd0958ffcda35a8",
+    "web/index.html": "d5fa341c239f88bc9f22f8af7b3f77ad423124f0494fd68e0c82ead4e834778a",
     "web/map/app.js": "103964481ab148181cf9f3c9d652280e6870e0241912883b2aae2867d0201f80",
     "web/map/catalogue.js": "efc8760643899e871ce3fbe76276f681104fd6e9f0f9ce1db85a68704a077f7d",
     "web/map/index.html": "c89d66b3274a4da11d335fcc33c590c75260856886705d42c3393f5c34d72e31",
@@ -1028,7 +1028,7 @@
     "web/notebook/request-types.json": "c61618b5655b17aa004cc4a5a54678d188278bbbabb39cb533f1eed5d34da283",
     "web/notebook/store.js": "c7a0e3f41052c99d7df900e6f91a4b8e81851198b5f6e8e5f4edd6c491eb2041",
     "web/resource-metrics.js": "1fd731023fbbc9a90eb40a786403ed5a75c88b2a4df81506069ccb3c1682913d",
-    "web/styles.css": "64ef79c088ad0ef33d02bf02aa382cef0be74165c51960142bcbcc68852d7875",
+    "web/styles.css": "11871dc93a311dcdf454e0d99013e91c7893795f78ea4f3f1d53617e0026d37c",
     "crucible/app.py": "06895a96d245e1181ecf4db171d310df534a3d9928f7ebbf91b0865de03dbbb2",
     "crucible/public_json.py": "716dd87080059d8330eb371cd5b42818c9e119a3386b3a8baa2cec41f88f642e"
   }

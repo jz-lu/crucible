@@ -2485,6 +2485,7 @@ dialog h2 {
 html[data-pending-page=activity] .access-workspace[aria-busy=true] .access-heading-space { visibility:visible; }
 #activity-frame .activity-tabs button:disabled { opacity:1; }
 #activity-frame .activity-section-heading span { color:var(--muted); }
+html:not([data-pending-activity=schemes]) #activity-frame .activity-section-title { display:none; }
 html[data-pending-activity] #activity-frame .activity-marker { visibility:hidden; }
 .activity-tabs { display:flex; gap:25px; margin-top:24px; border-bottom:1px solid var(--line); }
 .activity-tabs button { padding:9px 0 12px; border-bottom:2px solid transparent; font:500 15px/1.4 var(--sans); color:var(--muted); }
@@ -5420,7 +5421,7 @@ a:is(.text-button,.nb-link,.scheme-back,.person-place-link) { text-decoration:no
 .workspace { --challenge-selector-width:330px; }
 .scheme-heading-entry { display:flex; align-items:flex-start; width:var(--challenge-selector-width); max-width:100%; gap:18px; }
 .scheme-heading-entry:has(.challenge-clock[hidden]) { width:auto; }
-.scheme-heading-entry .challenge-clock { flex:0 0 110px; max-width:110px; padding:0; font-size:11px; text-align:left; }
+.scheme-heading-entry .challenge-clock { flex:0 1 110px; min-width:0; max-width:110px; padding:0; font-size:11px; text-align:left; }
 .scheme-heading-entry .challenge-clock .countdown { margin-top:4px; font-size:24px; }
 .countdown-separator { display:inline-block; }
 .countdown-separator.is-ticking { animation:countdown-tick .45s ease-out; }

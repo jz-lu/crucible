@@ -185,7 +185,7 @@ test('an admitted catalogue and ordinary reload retain full typography and layou
   const before = await catalogueStyle();
   expect(before).toMatchObject({paddingTop: '31px', titleSize: '32px', titleWeight: '700', overflow: false});
   expect(before.titleFamily).toContain('Cardo');
-  expect(before.headerCells).toHaveLength(4);
+  expect(before.headerCells).toHaveLength(5);
   expect(before.headerCells.every(width => width > 0)).toBe(true);
   const reloaded = await page.reload();
   // Deliberately wait for preparation to exercise the post-admission state,

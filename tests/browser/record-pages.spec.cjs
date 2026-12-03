@@ -358,7 +358,8 @@ test('a legacy-server record reserves its heading without an interim label befor
   const title = page.locator('#leaderboard-title'), refresh = page.locator('#refresh-leaderboard');
   let header, control;
   try {
-    await page.evaluate(() => {location.hash = '#challenge/teaching-dh-kem/4?profile=dh-20&view=leaderboard';});
+    // Use a level above the real recoveries made by earlier shard scenarios.
+    await page.evaluate(() => {location.hash = '#challenge/teaching-dh-kem/4?profile=dh-40&view=leaderboard';});
     await pending.arrived;
     await expect(page.locator('#panel-leaderboard')).toBeVisible();
     await expect(title).toBeEmpty();

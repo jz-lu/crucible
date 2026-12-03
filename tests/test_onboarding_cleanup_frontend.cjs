@@ -32,6 +32,25 @@ function challenge(app,status='open') {
     assert.equal(vm.runInContext('watchedChallenges.size',app.sandbox),0);
     assert.equal(app.requests.filter(request=>request.options.method==='POST').length,0);
   });
+  await test('an off-page accepted result replaces the cached unsolved recovery snapshot',async()=>{
+    const snapshot = winner => ({format:'crucible-recovery-summary-v1',complete:true,
+      scheme_id:'fixture',scheme_version:'1',profiles:{p1:{winner,includes_compatible_versions:[]}}});
+    let current={...schemes[0],recovery_summary:snapshot(null)},result;
+    const app=await createApp({schemes:[current],user,hash:'#challenge/fixture/1?profile=p1&view=leaderboard',responder:(url,options,envelope)=>{
+      if(url.pathname==='/api/schemes')return envelope({schemes:[current]});
+      if(url.pathname==='/api/challenges')return envelope({challenge:result||null});
+    }});
+    assert.equal(app.$('#tier-record').getAttribute('data-state'),'unsolved');
+    app.sandbox.watchChallenge(challenge(app));await app.navigate('#notebook');
+    current={...current,recovery_summary:snapshot({rank:1,submission_id:'receipt-one',handle:user.handle,
+      profile_id:'p1',scheme_id:'fixture',scheme_version:'1',instance_size:1,is_inherited:false,
+      received_at:1700000000,method:{name:'Recorded recovery'}})};
+    result=challenge(app,'solved');await app.sandbox.pollWatchedChallenges();await flush();
+    assert.equal(app.location.hash,'#challenge/fixture/1?profile=p1&view=leaderboard');
+    assert.equal(app.$('#tier-record').getAttribute('data-state'),'solved');
+    assert.equal(app.$('.tier-winner-name').textContent,user.handle);
+    assert.equal(app.requests.filter(request=>request.url.pathname==='/api/leaderboard').length,0,'fresh complete metadata supplies the record');
+  });
   await test('a receipt just before the hour is resolved by exact instance after the round changes',async()=>{
     let result;
     const app=await createApp({schemes,user,responder:(url,options,envelope)=>{

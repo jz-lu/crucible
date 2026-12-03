@@ -326,7 +326,7 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
   await test('all research graphs highlight the range to one highest-recovered tier line without inventing recoveries or security', async () => {
     const app = await createMeasuredApp({schemes: [researchScheme], hash: '#scheme/fixture-research/2'});
     assert.equal(app.$('#overview-release').hidden,true);assert.match(app.$('.overview-heading').textContent,/Scheme overview/);
-    assert.match(app.$('#overview-beta').textContent, /Research levels/);
+    assert.equal(app.document.querySelector('#overview-beta'), null);
     for (const id of ['public', 'cipher', 'computation', 'security']) {
       const chart = app.$('#overview-chart-' + id);
       const area = chart.querySelector('.chart-recovery-area');
