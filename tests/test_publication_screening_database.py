@@ -39,7 +39,7 @@ def test_worker_connection_enforces_bounds_preserves_tls_and_overrides_weaker_ur
     assert worker.PROVIDER_TIMEOUT_SECONDS + worker.DATABASE_STATEMENT_TIMEOUT_MS / 1000 < worker.LEASE_SECONDS
 
 
-def test_worker_bounds_do_not_change_general_http_database_configuration():
+def test_worker_bounds_do_not_change_operator_database_configuration():
     url = 'postgresql+psycopg://synthetic:synthetic-secret@invalid.example/synthetic?sslmode=verify-full'
     worker_parameters = capture_connection(worker.worker_database(url))
     ordinary_parameters = capture_connection(Database(url))

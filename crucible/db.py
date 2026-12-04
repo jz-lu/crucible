@@ -1,5 +1,6 @@
 """Relational constraints remain authoritative across processes and retries."""
 from contextlib import contextmanager
+from dataclasses import dataclass
 from sqlalchemy import (Boolean, Float, ForeignKey, Index, Integer, JSON, String, Text,
                         UniqueConstraint, create_engine, event, text)
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
@@ -101,8 +102,25 @@ class AdapterVersion(Base):
     created_at: Mapped[float] = mapped_column(Float)
 
 
+@dataclass(frozen=True)
+class DatabaseDeadlines:
+    connect_seconds: int
+    statement_ms: int
+    lock_ms: int
+    idle_transaction_ms: int
+
+    def __post_init__(self):
+        if any(type(value) is not int or value <= 0 for value in vars(self).values()):
+            raise ValueError('Database deadlines must be positive integer limits.')
+        if self.lock_ms >= self.statement_ms:
+            raise ValueError('Lock wait must end before the statement deadline.')
+
+
+WEB_DATABASE_DEADLINES = DatabaseDeadlines(5, 15000, 3000, 15000)
+
+
 class Database:
-    def __init__(self, url):
+    def __init__(self, url, *, deadlines=None):
         self.sqlite = url.startswith("sqlite")
         if self.sqlite:
             options = {"connect_args": {"check_same_thread": False, "timeout": 15}}
@@ -112,7 +130,22 @@ class Database:
             # operator work; a full pool waits briefly rather than overflowing.
             options = {"pool_pre_ping": True, "pool_size": 5,
                        "max_overflow": 0, "pool_timeout": 5}
-        self.engine = create_engine(url, **options)
+        self.engine = create_engine(url, hide_parameters=True, **options)
+        if not self.sqlite and deadlines is not None:
+            original_options = None
+
+            @event.listens_for(self.engine, 'do_connect')
+            def bounded_connection(_dialect, _record, _arguments, parameters):
+                nonlocal original_options
+                parameters['connect_timeout'] = deadlines.connect_seconds
+                if original_options is None:
+                    original_options = parameters.get('options') or ''
+                # Later libpq options override weaker URL settings. Preserve TLS
+                # and unrelated options; reconnects must not accumulate copies.
+                parameters['options'] = (original_options +
+                    f' -c statement_timeout={deadlines.statement_ms}'
+                    f' -c lock_timeout={deadlines.lock_ms}'
+                    f' -c idle_in_transaction_session_timeout={deadlines.idle_transaction_ms}').strip()
         if self.sqlite:
             @event.listens_for(self.engine, "connect")
             def configure(connection, _):

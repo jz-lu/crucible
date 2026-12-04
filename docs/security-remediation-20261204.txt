@@ -1,0 +1,76 @@
+Security remediation progress — 4 December 2026
+================================================
+
+Scope: integration/ui-security-20261203, based on website da48baa.
+No production deployment, database migration, data reset or provider setting
+change has been made by this work. This is a progress record, not release approval.
+The baseline findings are A1–A8 in the separate 3 December security-readiness audit.
+
+A3 — Private database failure diagnostics
+----------------------------------------
+Database engines now hide bound parameters. An outer HTTP database-error boundary
+also handles failures before route dispatch, including admission. It records only
+a generated reference, fixed category and resolved route template; raw SQL, driver
+DETAIL, request URLs, headers and exception text are not logged. Responses expose
+the same reference and a generic message with no-store. Connectivity/timeouts
+return 503 and Retry-After; unexpected constraint/database failures return 500.
+Previously handled idempotency and uniqueness conflicts retain their own behavior.
+An already-started response is aborted with a sanitized error, never a second body.
+
+Actual SQLite failed note writes, rollback/retry, member-admission failure, and
+started-response failures pass with synthetic note/mail/password markers absent
+from captured logs and HTTP output. A PostgreSQL trigger version of the same
+failed-write/rollback test has been added to the required PostgreSQL CI step.
+That driver-specific test has not yet been executed locally.
+
+A4 — Bounded web database waits
+-------------------------------
+Web connections use 5s connect, 15s statement, 3s lock and 15s idle-in-transaction
+deadlines. The five-connection pool, zero overflow and five-second checkout limit
+are unchanged. Connect options retain TLS and unrelated URL settings, override
+weaker caller-supplied timeout options and do not accumulate on reconnect.
+The screening worker reuses the helper with its existing 5s/10s/5s/10s deadlines.
+Operator/migration Database() calls have no new implicit deadlines. SQLite retains
+its own transaction configuration.
+
+The full portable critical-workflow gate passes 1,403 checks. Sixteen focused
+local tests pass across parameter redaction, failure boundaries,
+pool recovery, connection options, and worker isolation. Real PG17 checks now
+verify effective production values, cancel slow queries, cancel held-row writes,
+expire an idle transaction and recover the pool. Cancellation tests use shorter
+fixture-only budgets; the separate SHOW/pg_settings test checks real web values.
+Actual PostgreSQL execution remains a CI gate, not a claimed local result.
+
+A8 — Required PostgreSQL authentication races
+--------------------------------------------
+The existing PG17 metadata job now explicitly runs the three previously optional
+signup, account-link/restart and password-reset races, plus the A3/A4 PG cases.
+tests/run_postgresql_auth.py refuses an unenabled fixture, removes inherited
+database/provider settings, selects the fixed loopback synthetic service and fails
+on any skipped test. Each test receives its own migrated disposable database.
+There is no new service, credential or production database dependency.
+
+Outstanding findings and rollout
+--------------------------------
+A1: dependency-bearing image refresh and actual-image vulnerability inventory.
+A2: enforced main/release authority and reviewed immutable Actions pins.
+A5: admission/rate limits for large JSON source, source ZIP and resource downloads.
+A6: bounded malformed Markdown/LaTeX parsing, preserving legitimate research.
+A7: current unattended recovery/alerts and representative mixed-load evidence.
+These findings are not resolved by the database patches above.
+
+Before rollout: execute real PG gates, full integrated source/browser checks and
+native release checks; inspect the exact image; coordinate the managed database
+capacity decision and scientific integration. Confirm effective live DB deadlines
+and sanitized failures only through an approved disposable exercise, never by
+injecting failures into participant data. Update this record with exact CI/image
+receipts and hosted evidence before marking any pending acceptance complete.
+
+Separate managed-DB diagnosis found approximately 100MB available and 750–800MiB
+occupied swap on the 1GB node, with six stable idle app connections. No application
+RAM leak or outage was established; occupied swap does not prove active thrashing.
+Timeouts and redaction are not a demonstrated memory fix. The user subsequently
+approved a 2GB/1vCPU/30GiB resize; its separate operator reported it in progress
+at approximately 00:49 UTC on 4 December. Deployments remain held until that
+operator verifies the new capacity and service. This work did not perform it.
+The diagnosis owner retained details in work/db-memory-20261204/diagnosis.txt.

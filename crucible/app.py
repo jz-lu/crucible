@@ -20,12 +20,13 @@ from starlette.concurrency import run_in_threadpool
 
 from . import bounties, beta_access, generation, generation_policy, implementation_builds, standard_schemes, kem, machine_auth, method_sources, notebook, people, proposal_implementation, protocol_proposals, registry, research, research_reviews
 from .config import ROOT, Settings, load_settings
-from .db import AdapterVersion, Base, Challenge, Database, LoginSession, Method, ProfileIncident, RateBucket, Submission, User
+from .db import AdapterVersion, Base, Challenge, Database, LoginSession, Method, ProfileIncident, RateBucket, Submission, User, WEB_DATABASE_DEADLINES
 from .schemas import Credentials, NewChallenge, NewMethod, NewSubmission
 from .security import mac, passwords, payload_mac, target_mac, token_hash, verify_password
 from .public_json import catalogue_progress, catalogue_response
 from .public_assets import Asset, CONTENT_SECURITY_POLICY, ProtectedAssets, PublicAssets, PublicMathFiles, is_public_ui
 from .access_policy import AccessPolicy
+from .database_errors import DatabaseErrorBoundary
 from . import benchmark_reports, assumption_sheets, agent_guidance
 from .reference_policy import METHOD as REFERENCE_METHOD
 from . import feedback, github_auth, password_recovery, researcher_profiles
@@ -291,7 +292,7 @@ def create_app(settings: Settings | None = None, *, clock=time.time, initialize=
     registry.validate_registry()
     registry.warm_navigation_metadata()
     settings = settings or load_settings()
-    db = Database(settings.database_url)
+    db = Database(settings.database_url, deadlines=WEB_DATABASE_DEADLINES)
     # Shared source resolvers also run outside notebook routes. Keep the local
     # corpus policy on each app-owned session rather than process-global state.
     db.sessions.configure(info={"local_note_corpus_only": settings.local_note_corpus_only})
@@ -309,6 +310,7 @@ def create_app(settings: Settings | None = None, *, clock=time.time, initialize=
     protected_assets = ProtectedAssets(ROOT / "web")
     app.add_middleware(RequestBoundary, settings=settings, clock=clock, db=db, policy=policy)
     app.add_middleware(resource_publications.ResourceIngestBoundary, db=db, settings=settings, clock=clock)
+    app.add_middleware(DatabaseErrorBoundary, production=settings.production)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=settings.hosts)
 
     @app.exception_handler(DatabasePoolTimeout)

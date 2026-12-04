@@ -32,6 +32,14 @@ Current backup scheduling, failure alerts, branch protection and live DB timeout
 have not been established by this audit; successful historical restores do not
 prove that unattended recovery is running today.
 
+Database safeguards in the December integration candidate are tracked in
+docs/security-remediation-20261204.txt. Web connections use 5s connect, 15s query,
+3s lock and 15s idle-transaction budgets; operator/migration connections retain
+their explicit configuration. This does not establish the effective live settings
+until that candidate is deployed and verified. A database_failure log contains a
+safe reference/category/route; use that reference for investigation without adding
+raw database diagnostics or private request content to logs.
+
 Routine release
 ---------------
 1. Review the PR, pass required CI and merge. Merging does not deploy.

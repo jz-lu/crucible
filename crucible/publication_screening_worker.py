@@ -13,7 +13,7 @@ import json
 import re
 import time
 
-from sqlalchemy import event, func, select
+from sqlalchemy import func, select
 
 # Register the notebook FK targets before the first claim flush. A standalone
 # worker has not imported the web application, unlike in-process worker tests.
@@ -52,24 +52,10 @@ def worker_database(url):
     Interrupted/uncertain transactions retain the durable lease and reserved
     budget for recovery instead of authorizing a new unaccounted call.
     """
-    from .db import Database
-    db = Database(url)
-    if not db.sqlite:
-        original_options = None
-
-        @event.listens_for(db.engine, 'do_connect')
-        def bounded_connection(_dialect, _record, _arguments, parameters):
-            # The hook runs before every new DBAPI connection and overrides a
-            # weaker URL option. Preserve verified TLS and unrelated settings.
-            nonlocal original_options
-            parameters['connect_timeout'] = DATABASE_CONNECT_TIMEOUT_SECONDS
-            if original_options is None:
-                original_options = parameters.get('options') or ''
-            parameters['options'] = (original_options +
-                f' -c statement_timeout={DATABASE_STATEMENT_TIMEOUT_MS}'
-                f' -c lock_timeout={DATABASE_LOCK_TIMEOUT_MS}'
-                f' -c idle_in_transaction_session_timeout={DATABASE_IDLE_TRANSACTION_TIMEOUT_MS}').strip()
-    return db
+    from .db import Database, DatabaseDeadlines
+    return Database(url, deadlines=DatabaseDeadlines(
+        DATABASE_CONNECT_TIMEOUT_SECONDS, DATABASE_STATEMENT_TIMEOUT_MS,
+        DATABASE_LOCK_TIMEOUT_MS, DATABASE_IDLE_TRANSACTION_TIMEOUT_MS))
 
 
 def _cost(inputs, outputs, rates):
