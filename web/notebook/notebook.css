@@ -207,6 +207,10 @@
 .nb-review-workspace .nb-review-entry .nb-entry-title{display:block;margin:0}
 .nb-review-workspace .nb-review-entry .nb-title{display:block;width:fit-content;padding:0;font:400 20px/1.4 Georgia,serif;overflow-wrap:anywhere;text-decoration:none}
 .nb-review-entry-meta{display:flex;flex-wrap:wrap;gap:6px 16px;font:400 12px/1.6 var(--sans);color:var(--muted);margin-top:6px}
+.nb-review-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.nb-review-tag{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:4px;padding:3px 7px;font:500 11px/1.4 var(--sans);color:var(--muted);background:var(--surface)}
+.nb-review-tag-status{color:var(--primary);border-color:var(--points-edge);background:var(--points-bg)}
+.nb-review-tag-author,.nb-author-flag{color:var(--error);border-color:var(--error-border);background:var(--error-bg)}
 .nb-review-note-number{font-variant-numeric:tabular-nums}
 .nb-review-workspace .nb-review-entry .nb-screening-summary{margin:7px 0 0;font-size:12px}
 .nb-review-open{flex-shrink:0;white-space:nowrap;text-decoration:none}
@@ -217,7 +221,7 @@
 .nb-review-criteria>summary{cursor:pointer;color:var(--primary);width:fit-content;padding:4px 0}
 .nb-review-criteria>.nb-hint{font-size:12px;margin:8px 0 0;max-width:760px}
 .nb-review-workspace .nb-publication-review>.nb-form{display:grid;grid-template-columns:minmax(160px,1fr) minmax(0,2fr);gap:16px}
-.nb-review-workspace .nb-publication-review .nb-form>:is(.nb-error,.nb-form-actions){grid-column:1/-1}
+.nb-review-workspace .nb-publication-review .nb-form>:is(.nb-error,.nb-form-actions,.nb-hint){grid-column:1/-1}
 .nb-review-workspace .nb-publication-review .nb-form-actions{margin:0;padding:0;border:0}
 @media(max-width:650px){.nb-review-workspace .nb-review-entry{align-items:flex-start;flex-direction:column;gap:10px;padding:16px 0}.nb-review-workspace .nb-review-entry .nb-title{font-size:18px}.nb-review-workspace .nb-publication-review{padding:18px}.nb-review-workspace .nb-publication-review>.nb-form{grid-template-columns:minmax(0,1fr)}.nb-review-workspace .nb-full-title{font-size:26px}}
 

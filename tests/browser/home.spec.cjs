@@ -279,7 +279,7 @@ for(const width of [1440,390])test('compact account controls and tagline links w
  await expect(page.locator('#how-it-works')).toHaveText('?');
  await expect(page.locator('#account-menu-panel')).toBeHidden();
  await page.locator('.account-profile-icon').hover();await expect(page.locator('#account-menu-panel')).toBeVisible();
- await expect(page.locator('#account-handle')).toHaveAttribute('aria-label',/Researcher profile: browser_alice/);await expect(page.locator('#account-handle')).toHaveAttribute('href','#person/browser_alice');await expect(page.locator('#account-menu-panel > button')).toHaveText(['My activity','My account','Sign out']);
+ await expect(page.locator('#account-handle')).toHaveAttribute('aria-label',/Researcher profile: browser_alice/);await expect(page.locator('#account-handle')).toHaveAttribute('href','#person/browser_alice');await expect(page.locator('#account-menu-panel > button:visible')).toHaveText(['My activity','My account','Sign out']);
  await page.mouse.move(4,950);await expect(page.locator('#account-menu-panel')).toBeHidden();
  await page.locator('#account-handle').focus();await expect(page.locator('#account-menu-panel')).toBeVisible();
  await page.keyboard.press('Escape');await expect(page.locator('#account-menu-panel')).toBeHidden();await expect(page.locator('#account-handle')).toBeFocused();
@@ -377,7 +377,7 @@ for(const width of [1440,390,320])test('merged account control opens the profile
  }
  await expect(page.locator('#points-help-dialog')).toBeHidden();await expect.poll(()=>page.evaluate(()=>scrollY)).toBe(0);
  await badge.focus();await page.keyboard.press('ArrowDown');await expect(page.locator('#history-button')).toBeFocused();
- await expect(page.locator('#account-menu-panel > button')).toHaveText(['My activity','My account','Sign out']);
+ await expect(page.locator('#account-menu-panel > button:visible')).toHaveText(['My activity','My account','Sign out']);
  await page.keyboard.press('Escape');await expect(badge).toBeFocused();await expect(page.locator('#account-menu-panel')).toBeHidden();
  await navigationAction(page,'#nav-people');await expect(page.locator('#people-content th').last()).toHaveText('Accepted scheme proposals');
  await expect(page.locator('#people-content td[data-label="Accepted scheme proposals"]').first()).toBeVisible();

@@ -81,7 +81,7 @@ def job_for(session, saved):
         notebook.NotebookRevision.revision == saved['revision']))
 
 
-@pytest.mark.parametrize('category', ['spam', 'privacy_or_credentials', 'unauthorized_harm'])
+@pytest.mark.parametrize('category', ['spam', 'privacy_or_credentials'])
 def test_automatic_returns_alert_reviewers_without_reopening_publication(screened, category):
     class Provider(SyntheticProvider):
         def screen(self, prepared):

@@ -261,6 +261,7 @@ class PublicationRequestInput(PublicationInput):
 class ReviewInput(PublicationInput):
     decision: Literal["approved", "changes_requested"]
     reason: str = Field(min_length=1, max_length=10000)
+    flag_author: bool = Field(default=False, strict=True)
 
     @field_validator("reason")
     @classmethod
@@ -1032,6 +1033,7 @@ def register_routes(app, db, settings, clock, user_for, throttle):
         return {"id": note.id, "number": session.scalar(select(notebook_numbers.NotebookNumber.number)
                     .where(notebook_numbers.NotebookNumber.note_id == note.id)),
                 "owner": {"id": owner.id, "handle": owner.handle}, "can_edit": user.id == owner.id and deletion is None,
+                **({"author_flagged":owner.id in publication_screening.flagged_authors(session, [owner.id])} if screening_reviewer else {}),
                 "can_delete": user.id == owner.id and not notebook_trash.has_shared_revision(session, note.id),
                 "can_restore": user.id == owner.id and deletion is not None,
                 "deletion": notebook_trash.data(deletion) if deletion else None,
@@ -1766,6 +1768,7 @@ def register_routes(app, db, settings, clock, user_for, throttle):
             item["requests"] = requests.get((identifier, item["revision"], item["content_sha256"]), [])
         records = []
         self_review = protocol_proposals.can_self_review(settings, user)
+        flagged = publication_screening.flagged_authors(session, {row[2].author_id for row in rows})
         for publication, revision, note, handle, title, claim, tags, kind, imported, note_number in rows:
             withdrawal, deletion = withdrawals.get(revision.id), deleted.get(note.id)
             status = "withdrawn" if withdrawal else publication.decision or "submitted"
@@ -1783,6 +1786,7 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                 current["moderation"] = notebook_moderation.audit_data(withdrawal)
             proposals = proposal_records(linked)
             records.append({"id": note.id, "number": note_number, "owner": {"id": note.author_id, "handle": handle},
+                "author_flagged":note.author_id in flagged,
                 "can_edit": user.id == note.author_id and deletion is None,
                 "can_delete": False,  # Every row already has publication review history.
                 "can_restore": user.id == note.author_id and deletion is not None,
@@ -1858,9 +1862,29 @@ def register_routes(app, db, settings, clock, user_for, throttle):
     @app.post("/api/notebook/notes/{note_id}/publication-reviews")
     def review_publication(note_id: UUID, body: ReviewInput, request: Request):
         throttle(request, "notebook-review", 120, 3600)
-        commitment = _hash({"note_id": str(note_id), **body.model_dump(mode="json", exclude={"idempotency_key"})})
+        values = body.model_dump(mode="json", exclude={"idempotency_key"})
+        if not body.flag_author:
+            values.pop('flag_author')  # Preserve historical review retry commitments.
+        elif body.decision != 'changes_requested':
+            raise HTTPException(422, "Flagging an author must return the note with a reason.")
+        commitment = _hash({"note_id": str(note_id), **values})
+        with db.transaction() as session:
+            actor = account(request, session)
+            if not protocol_proposals.is_reviewer(settings, actor):
+                raise HTTPException(403, "A configured reviewer is required.")
+            actor_id = actor.id
+            author_id = session.scalar(select(NotebookNote.author_id).where(NotebookNote.id == str(note_id)))
+            if author_id is None:
+                raise HTTPException(404, "Submitted note revision not found.")
         with db.transaction(write=True) as session:
+            # Match screening/account operations: users precede note/publication
+            # locks. Stable peer order also prevents reciprocal reviewer flags
+            # from waiting on each other's author foreign-key checks.
+            for identifier in sorted({actor_id, author_id}):
+                session.execute(select(User.id).where(User.id == identifier).with_for_update())
             user = account(request, session, True)
+            if user.id != actor_id:
+                raise HTTPException(403, "Your session changed. Refresh before reviewing.")
             if not protocol_proposals.is_reviewer(settings, user):
                 raise HTTPException(403, "A configured reviewer is required.")
             note = session.scalar(select(NotebookNote).where(NotebookNote.id == str(note_id)).with_for_update())
@@ -1871,6 +1895,8 @@ def register_routes(app, db, settings, clock, user_for, throttle):
             if note is None or target is None or publication is None:
                 raise HTTPException(404, "Submitted note revision not found.")
             self_review = note.author_id == user.id
+            if self_review and body.flag_author:
+                raise HTTPException(403, "A reviewer cannot flag their own account.")
             if self_review and not protocol_proposals.can_self_review(settings, user):
                 raise HTTPException(403, "Ask a different configured reviewer to approve publication.")
             replay = session.scalar(select(NotebookPublication).where(NotebookPublication.reviewer_id == user.id,
@@ -1891,6 +1917,8 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                 publication.review_key = str(body.idempotency_key)
                 publication.review_sha256 = commitment
                 publication.test_only_self_review = self_review
+                if body.flag_author:
+                    publication_screening.record_author_flag(session, publication, target, user, publication.reviewed_at)
                 session.flush()
             revisions = revision_window(session, visible(session, user, note.id, review=True), body.revision)
             return {"note": note_data(session, note, user, revisions, selected=body.revision)}

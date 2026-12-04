@@ -1,5 +1,24 @@
 const {test, expect, signIn, holdResponse, useDataSaver} = require('./helpers.cjs');
 
+test('reviewer can return an exact note and flag its author internally',async({page},testInfo)=>{
+  await useDataSaver(page);await page.goto('/#home');await signIn(page,'queuereviewer',{navigate:false});
+  const response=await page.request.get('/api/notebook/review-queue?summary=true');
+  expect(response.ok()).toBe(true);const note=(await response.json()).notes.at(-1);
+  await page.goto('/#reviews?section=flagged&note='+note.id+'&revision='+note.revision);
+  const reader=page.locator('#review-notebook-workspace [data-nb="full"]');
+  await reader.locator('[name="decision"]').selectOption('flag_author');
+  await expect(reader).toContainText('It does not suspend account access.');
+  await reader.locator('[name="reason"]').fill('Synthetic browser check: remove the operative review-bypass request.');
+  const receipt=page.waitForResponse(r=>new URL(r.url()).pathname.endsWith('/publication-reviews')&&r.request().method()==='POST');
+  await reader.getByRole('button',{name:'Return note and flag author',exact:true}).click();
+  const saved=await receipt;expect(saved.ok()).toBe(true);
+  const result=(await saved.json()).note;
+  expect(result.publication_status).toBe('changes_requested');expect(result.author_flagged).toBe(true);
+  await expect(reader).toContainText('Author flagged · internal');
+  await expect(reader.locator('.nb-publication-review')).toHaveCount(0);
+  await page.screenshot({path:testInfo.outputPath('reviewer-internal-flag.png'),fullPage:true});
+});
+
 for (const [width,category,label] of [[1440,'spam','Possible spam or off-topic content'],[390,'privacy_or_credentials','Possible private information or credentials']]) {
   test(`automatic returns show a read-only reviewer alert at ${width}px`,async({page},testInfo)=>{
     await page.setViewportSize({width,height:1000});await useDataSaver(page);

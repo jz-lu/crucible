@@ -36,7 +36,9 @@ async function test(name, run) {await run(); passed++; console.log('PASS '+name)
   await test('Review center belongs only to the current reviewer account, never primary navigation', async () => {
     const app = await boot({hash:'#person/reviewer'});
     assert.equal(app.$('#profile-review-link').hidden,false);
-    assert.equal(app.$('#profile-review-link').href,'#reviews?section=flagged');
+    assert.equal(app.$('#profile-review-link').tagName,'BUTTON');
+    assert.equal(app.$('#profile-review-link').classList.contains('button-primary'),true);
+    assert.equal(app.$('#review-center-button').hidden,false);
     assert.equal(app.$('.primary-nav').querySelectorAll('a').some(link=>link.href.startsWith('#reviews')),false);
     await app.navigate('#person/participant'); assert.equal(app.$('#profile-review-link').hidden,true);
     await app.navigate('#person/reviewer'); assert.equal(app.$('#profile-review-link').hidden,false);

@@ -61,12 +61,34 @@ async function test(name, run) {
   } finally {clearTimeout(timeout);}
 }
 (async()=>{
+  await test('reviewer can return and internally flag an author with a frozen, retry-safe decision',async()=>{
+    let finished=false,first=true;const writes=[];
+    const value=()=>{const result=record('Safety concern',true);result.author_flagged=finished;result.can_review=!finished;
+      if(finished){result.revisions[0].publication_status='changes_requested';result.revisions[0].publication.decision_source='human';}return result;};
+    const app=await boot((url,body)=>{
+      if(url.endsWith('/publication-reviews')){writes.push(JSON.parse(JSON.stringify(body)));if(first){first=false;throw Object.assign(Error('Lost receipt'),{status:0});}finished=true;return{note:value()};}
+      if(url.startsWith('/api/notebook/notes/candidate'))return{note:value()};
+    });
+    await app.show({note:'candidate',revision:'2'});
+    const decision=app.root.querySelector('[name="decision"]'),reason=app.root.querySelector('[name="reason"]');
+    decision.value='flag_author';decision.dispatchEvent({type:'change'});reason.value='The operative override needs correction.';reason.dispatchEvent({type:'input'});
+    const form=app.root.querySelector('.nb-form');form.dispatchEvent({type:'submit'});await flush();
+    assert.equal(writes.length,1,app.q('full').textContent);assert.equal(writes[0].flag_author,true);assert.equal(writes[0].decision,'changes_requested');
+    assert.equal(decision.disabled,true);form.dispatchEvent({type:'submit'});await flush();await app.navigateDone();
+    assert.deepEqual(writes[1],writes[0]);assert.match(app.q('full').textContent,/Author flagged · internal/);
+  });
+  await test('review list tags include fixed note status, content categories and internal author state',async()=>{
+    const response=page();response.notes[0].author_flagged=true;
+    response.notes[0].revisions[0].publication.screening={verification:'summary_only',attention_reason:'content_findings',categories:[{code:'unauthorized_harm',count:1}]};
+    const app=await boot(url=>url.startsWith('/api/notebook/review-queue?')?response:undefined);
+    assert.deepEqual(app.q('list').querySelectorAll('.nb-review-tag').map(tag=>tag.textContent),['Awaiting manual review','Unauthorized harm','Author flagged · internal']);
+  });
   await test('provider safety filters and model refusals have distinct reviewer labels without invented content flags',async()=>{
     for(const [reason,label]of [['provider_safety_filter','OpenAI safety filter'],['provider_refusal','OpenAI model refusal']]){
       const response=page();response.notes[0].revisions[0].publication.screening={attention_reason:reason,
         verification:'summary_only',categories:[{code:'spam',count:1}],attention_label:'UNTRUSTED_PROVIDER_TEXT'};
       const app=await boot(url=>url.startsWith('/api/notebook/review-queue?')?response:undefined);
-      assert.equal(app.q('list').querySelector('.nb-screening-summary').textContent,label+' · Manual review needed');
+      assert.equal(app.q('list').querySelector('.nb-screening-summary').textContent,label.replace('OpenAI ','OpenAI automated screening ')+' · Reviewer decision required');
       assert.equal(app.q('list').querySelector('.nb-review-open').textContent,'Review note →');
       assert.doesNotMatch(app.q('list').textContent,/UNTRUSTED_PROVIDER_TEXT|Possible spam/);
     }
@@ -177,7 +199,7 @@ async function test(name, run) {
     });
     const app=await boot(url=>url.startsWith('/api/notebook/review-queue?')?result:undefined);
     const summaries=app.q('list').querySelectorAll('.nb-screening-summary').map(node=>node.textContent);
-    assert.deepEqual(summaries,['Possible spam or off-topic content','Screening unavailable · Manual review needed','Manual review needed']);
+    assert.deepEqual(summaries,['Possible spam or off-topic content','Automated screening could not complete · Reviewer decision required','Publication request awaiting human review']);
     assert.doesNotMatch(app.q('list').textContent,/UNTRUSTED_LABEL|UNTRUSTED_REASON/);
     await app.show({section:'flagged',research:'1',research_request:'old-research'});
     assert.equal(app.requests.some(row=>row.url.includes('/research-requests')),false);

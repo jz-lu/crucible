@@ -1311,7 +1311,10 @@
           const badge = el('span', 'nb-visibility ' + (revision.publication_status === 'approved' ? 'nb-shared' : 'nb-private'), revisionStatusLabel(note, revision) + (testReview ? ' · test review' : ''));
           badge.dataset.publicationStatus = revision.publication_status; group.append(badge);
         }
-        if (reviewOnly || reviewMode) group.append(el('span', 'nb-owner', note.owner?.handle || ''));
+        if (reviewOnly || reviewMode) {
+          group.append(el('span', 'nb-owner', note.owner?.handle || ''));
+          if (note.author_flagged) group.append(el('span','nb-visibility nb-author-flag','Author flagged · internal'));
+        }
       }
       for (const tag of authorshipTags) if (revision.content?.tags.includes(tag)) { const badge = el('span', 'nb-visibility nb-authorship nb-' + tag, tagLabel(tag)); badge.setAttribute('title', 'Self-reported by the author; not verified.'); group.append(badge); }
       if (revision.content?.tags.includes('literature')) group.append(el('span', 'nb-visibility nb-literature', 'Literature'));
@@ -1523,7 +1526,7 @@
       const item = el('section','nb-entry nb-review-entry'); item.dataset.noteId = note.id;
       const content = el('div','nb-review-entry-content'), heading = el('h2','nb-entry-title');
       const title = el('a','nb-title',revision.content.title);
-      const returned = revision.publication?.screening?.attention_reason === 'returned_to_author';
+      const returned = revision.publication_status === 'changes_requested';
       const read = el('a','nb-link nb-review-open',returned ? 'View screening alert →' : 'Review note →');
       const destination = reviewUrl(reviewSection,{note:note.id,revision:String(revision.revision)});
       for (const link of [title,read]) {
@@ -1538,7 +1541,7 @@
       if(note.owner?.handle)meta.append(el('span','','@'+note.owner.handle));
       meta.append(el('span','','Revision '+revision.revision));
       const number=noteNumber(note);if(number)meta.append(el('span','nb-review-note-number',number));
-      content.append(heading,meta,screeningSummary(revision.publication?.screening));
+      content.append(heading,meta,screeningSummary(revision.publication?.screening),reviewTags(note,revision));
       item.append(content,read);return item;
     }
     function renderList() {
@@ -2288,13 +2291,26 @@
     function screeningSummary(screening) {
       // Queue reasons are fixed labels. Model explanations belong only to the
       // freshly authorized, exact-revision reader.
-      if (screening?.attention_reason === 'provider_safety_filter') return el('p', 'nb-screening-summary', 'OpenAI safety filter · Manual review needed');
-      if (screening?.attention_reason === 'provider_refusal') return el('p', 'nb-screening-summary', 'OpenAI model refusal · Manual review needed');
-      const returned = screening?.attention_reason === 'returned_to_author', prefix = returned ? 'Returned to author · ' : '';
+      if (screening?.attention_reason === 'provider_safety_filter') return el('p', 'nb-screening-summary', 'OpenAI automated screening safety filter · Reviewer decision required');
+      if (screening?.attention_reason === 'provider_refusal') return el('p', 'nb-screening-summary', 'OpenAI automated screening model refusal · Reviewer decision required');
+      const returned = ['returned_to_author','returned_by_reviewer'].includes(screening?.attention_reason),
+        prefix = screening?.attention_reason==='returned_by_reviewer'?'Returned by reviewer · ':returned?'Returned to author · ':'';
       if (screening?.attention_reason === 'screening_unavailable' || screening?.reason_code === 'findings_unavailable') {
-        return el('p', 'nb-screening-summary', prefix + (returned ? 'Screening findings unavailable' : 'Screening unavailable · Manual review needed'));
+        const reasons={provider_timeout:'OpenAI automated screening timed out',provider_unavailable:'OpenAI screening service unavailable',
+          provider_unconfigured:'OpenAI screening is not configured',provider_authentication_failed:'OpenAI screening credentials need attention',
+          provider_access_denied:'OpenAI screening access denied',provider_quota_exhausted:'OpenAI screening quota exhausted',
+          provider_configuration_error:'OpenAI screening configuration error',budget_exhausted:'Automated screening budget exhausted',
+          disabled:'Automated screening is disabled',policy_changed:'Screening policy changed after submission',
+          input_token_limit:'Note exceeds the screening token limit',input_content_size_limit:'Note exceeds the screening size limit',
+          input_structure_limit:'Note exceeds the screening structure limit',provider_count_unavailable:'Screening input size could not be checked',
+          coverage_incomplete:'Automated screening could not cover the full note',invalid_response:'OpenAI screening returned an unusable verdict',
+          input_too_large:'Note exceeds the automated screening size limit',unsupported_input:'Note could not be prepared for automated screening',
+          publication_unavailable:'This request is no longer eligible for automatic publication',usage_invalid:'Screening service returned invalid completion data',
+          usage_exceeded_reservation:'Automated screening exceeded its reserved budget',internal_error:'Automated screening encountered an internal error',
+          lease_expired:'Automated screening did not finish in time',findings_unavailable:'Stored screening findings could not be verified'};
+        return el('p', 'nb-screening-summary', prefix + (returned ? 'Screening findings unavailable' : (reasons[screening?.reason_code] || 'Automated screening could not complete')+' · Reviewer decision required'));
       }
-      if (screening?.attention_reason !== 'content_findings' && !returned) return el('p', 'nb-screening-summary', 'Manual review needed');
+      if (screening?.attention_reason !== 'content_findings' && !returned) return el('p', 'nb-screening-summary', screening?.status==='completed'?'Evaluation screening completed · Human publication review required':'Publication request awaiting human review');
       const labels = [];
       if (screening?.verification === 'summary_only') {
         for (const [code, label] of Object.entries(screeningCategories)) {
@@ -2304,6 +2320,21 @@
         if (Number.isSafeInteger(screening.limitation_count) && screening.limitation_count > 0 && screening.limitation_count <= 2) labels.push('Screening limitation' + (screening.limitation_count > 1 ? ' (' + screening.limitation_count + ')' : ''));
       }
       return el('p', 'nb-screening-summary', prefix + (labels.length ? labels.join(' · ') : returned ? 'View screening findings' : 'Screening requested review'));
+    }
+    const reviewCategoryLabels={privacy_or_credentials:'Privacy / credentials',targeted_abuse:'Targeted abuse',
+      gratuitous_hostility:'Hostile language',unauthorized_harm:'Unauthorized harm',deceptive_content:'Deceptive content',spam:'Spam',other_concrete_harm:'Other concrete harm'};
+    function reviewTags(note,revision) {
+      const tags=el('div','nb-review-tags'),screening=revision.publication?.screening;
+      const add=(text,kind)=>tags.append(el('span','nb-review-tag nb-review-tag-'+kind,text));
+      add(({submitted:'Awaiting manual review',changes_requested:'Returned to author',approved:'Published',private:'Private',cancelled:'Cancelled',withdrawn:'Withdrawn'})[revision.publication_status]||'Status unavailable','status');
+      if(screening?.verification==='summary_only')for(const [code,label]of Object.entries(reviewCategoryLabels)){
+        if(screening.categories?.some(item=>item.code===code && Number.isSafeInteger(item.count) && item.count>0 && item.count<=4))add(label,'category');
+      }
+      if(screening?.attention_reason==='provider_safety_filter')add('OpenAI safety filter','process');
+      if(screening?.attention_reason==='provider_refusal')add('OpenAI model refusal','process');
+      if(screening?.limitation_count>0 && screening.limitation_count<=2)add('Screening limitation','process');
+      if(note.author_flagged)add('Author flagged · internal','author');
+      return tags;
     }
     function screeningPanel(screening) {
       const panel = el('details', 'nb-screening'), finding = screening.reviewer;
@@ -3066,11 +3097,14 @@
         session() === draft.credential && currentSession === draft.credential;
       const visible = () => owns() && present();
       const form = el('form', 'nb-form'), error = el('p', 'nb-error'); error.setAttribute('role', 'alert');
-      const decision = field('Decision', 'decision', draft.decision, {options:[{value:'approved',label:'Approve publication'}, {value:'changes_requested',label:'Request changes'}]});
+      const decisions=[{value:'approved',label:'Approve publication'}, {value:'changes_requested',label:'Request changes'}];
+      if(String(note.owner?.id)!==accountId)decisions.push({value:'flag_author',label:'Return note and flag author (internal)'});
+      const decision = field('Decision', 'decision', draft.decision, {options:decisions});
       const reason = field('Reason', 'reason', draft.reason, {required:true,rows:3,max:10000});
+      const flagHint=el('p','nb-hint','An author flag is visible only to reviewers. It does not suspend account access.');
       const actions = el('div', 'nb-form-actions'), save = el('button', 'nb-button nb-primary'); save.type = 'submit';
-      actions.append(save); form.append(decision.wrap, reason.wrap, error, actions); panel.append(form);
-      const capture = () => { if (visible() && !draft.pending && !draft.busy) { draft.decision = decision.input.value; draft.reason = reason.input.value; } };
+      actions.append(save); form.append(decision.wrap, reason.wrap, flagHint, error, actions); panel.append(form);
+      const capture = () => { if (visible() && !draft.pending && !draft.busy) { draft.decision = decision.input.value; draft.reason = reason.input.value; draft.render?.(); } };
       captureReviewDraft = capture;
       draft.clear = () => { decision.input.value = 'approved'; reason.input.value = ''; decision.input.disabled = reason.input.disabled = save.disabled = true; error.textContent = ''; };
       for (const control of [decision.input, reason.input]) for (const event of ['input', 'change']) control.addEventListener(event, capture);
@@ -3078,7 +3112,8 @@
         if (!visible()) return;
         decision.input.disabled = reason.input.disabled = Boolean(draft.pending || draft.busy);
         save.disabled = draft.busy;
-        save.textContent = draft.pending ? 'Retry the same request' : 'Record publication decision';
+        flagHint.hidden=draft.decision!=='flag_author';
+        save.textContent = draft.pending ? 'Retry the same request' : draft.decision==='flag_author'?'Return note and flag author':'Record publication decision';
         error.textContent = draft.error;
       };
       draft.render();
@@ -3086,7 +3121,8 @@
         event.preventDefault(); if (!visible() || draft.busy) return;
         capture();
         if (!draft.reason.trim()) { draft.error = 'Explain the publication decision.'; draft.render(); return; }
-        draft.pending ||= {revision:draft.revision, content_sha256:draft.hash, idempotency_key:crypto.randomUUID(), decision:draft.decision, reason:draft.reason.trim()};
+        draft.pending ||= {revision:draft.revision, content_sha256:draft.hash, idempotency_key:crypto.randomUUID(),
+          decision:draft.decision==='flag_author'?'changes_requested':draft.decision, reason:draft.reason.trim(),...(draft.decision==='flag_author'?{flag_author:true}:{})};
         draft.busy = true; draft.error = ''; draft.render();
         try {
           await api('/api/notebook/notes/' + encodeURIComponent(draft.noteId) + '/publication-reviews', draft.pending);
