@@ -1656,7 +1656,8 @@
       "test_reviewer_scoring.py",
       "test_people.py::test_rsa_profile_retains_old_awards_without_comparing_release_ordinals",
       "test_scoring_all_schemes.py::test_all_eight_frozen_enrollments_match_registered_profiles_and_limits",
-      "test_scoring_all_schemes.py::test_catalogue_and_challenge_presentation_follow_policy_without_editing_frozen_artifacts"
+      "test_scoring_all_schemes.py::test_catalogue_and_challenge_presentation_follow_policy_without_editing_frozen_artifacts",
+      "test_scoring_all_schemes.py::test_natural_ntru_registration_does_not_inherit_enrollment_or_receipt_credit"
     ],
     "session-notebook": [
       "test_session_read_performance.py",
@@ -2207,7 +2208,7 @@
     "scripts/package_reference_resources.py": "156b3c221b1f77cc973fa527bc4ef882b5bdf766c8ceeb7d677acea69b5d03ef",
     "scripts/package_research_notes.py": "41c711d239c2f80b0ba1f8dffb9de2f8b80930524b5783da1c0f75ff844222ae",
     "scripts/package_resource_methodology.py": "2053dc1f3f401e7f0c784be92bc2500e80ffef13f10d9ce81cc0b3ddb9ec12c5",
-    "scripts/package_scheme_dossiers.py": "059d47943db9311f51ffe8be829e47bc3aec296b2ba0c88a5ef40907948cfdd5",
+    "scripts/package_scheme_dossiers.py": "03564140a55c7687973b95030d566135db24e3e7fe45464621fe939b37841c0e",
     "scripts/package_scheme_foundations.py": "5c4534da6998440c25ebfff47b3428e1931391eac850bd5a663a990db45cc06c",
     "scripts/package_vm_resources.py": "e7c11bbffeb7ebf61228e41238e0225d94e6f2c709db33449ceb11396c52d453",
     "scripts/plot_quantum_candidates.py": "b740a2dbf93f213aa5fd55e314cc4e7809534f3ea560e31395187db82c1f1854",

@@ -15,7 +15,7 @@ COUNTS = {"teaching-dh-kem": 50, "rsa-kem": 50, "dhkem-x25519": 50,
           "classic-mceliece": 50}
 
 
-def test_frozen_integer_weights_cover_all_current_configurations(allow_synthetic_challenges):
+def test_frozen_integer_weights_cover_all_enrolled_configurations(allow_synthetic_challenges):
     assert scoring.POLICY_ID == "crucible-points-v13"
     for scheme, count in COUNTS.items():
         release = scoring.FAMILY_RELEASES[scheme]
@@ -39,7 +39,7 @@ def test_frozen_integer_weights_cover_all_current_configurations(allow_synthetic
 def test_each_family_endpoint_has_equal_first_and_later_solver_caps(current_system, scheme):
     app, _, _ = current_system
     alice, bob = (add_user(app, handle) for handle in ("alice", "bob"))
-    adapter = registry.adapter_for(scheme)
+    adapter = registry.adapter_for(scheme, scoring.FAMILY_RELEASES[scheme]["version"])
     count = COUNTS[scheme]
     best = registered_receipt(app, alice, adapter, count, 0)
     registered_receipt(app, alice, adapter, count, 1)
@@ -58,7 +58,7 @@ def test_each_family_endpoint_has_equal_first_and_later_solver_caps(current_syst
 def test_filling_lower_stages_after_a_leap_earns_no_more_points(current_system, scheme):
     app, _, _ = current_system
     user = add_user(app, "alice")
-    adapter = registry.adapter_for(scheme)
+    adapter = registry.adapter_for(scheme, scoring.FAMILY_RELEASES[scheme]["version"])
     registered_receipt(app, user, adapter, 5, 0)
     before = person(app, "alice")
     for ordinal in range(1, 6):
@@ -73,7 +73,7 @@ def test_off_route_configuration_keeps_its_weight_when_default_navigation_change
         current_system, monkeypatch, scheme, ordinal, expected):
     app, _, _ = current_system
     user = add_user(app, "alice")
-    adapter = registry.adapter_for(scheme)
+    adapter = registry.adapter_for(scheme, scoring.FAMILY_RELEASES[scheme]["version"])
     profile = adapter.manifests()[ordinal - 1]
     route = progressions.for_release(scheme, adapter.SCHEME_VERSION, adapter.manifests())
     assert profile["id"] in route["additional_configuration_ids"]
