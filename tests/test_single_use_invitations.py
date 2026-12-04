@@ -239,3 +239,16 @@ def test_renewal_does_not_restore_consumed_revoked_or_locked_invitations(reviewe
         if state=='locked': invitation.failed_attempts=beta.MAX_CODE_FAILURES
     assert s.post('/api/access/invitations/'+row['id']+'/renew',{'request_id':str(uuid4())}).status_code == 409
     assert len(mails(s)) == 1
+
+
+def test_revoking_assigned_invitation_also_closes_prepared_parent(reviewer):
+    s=reviewer
+    with s.db.transaction(write=True) as session:
+        link=beta.create_signup_link(session,s.settings,'Pool',s.now[0],single_use=True);session.flush();identifier=link.id
+        raw=beta.signup_link_data(s.settings,link,s.now[0])['url'].split('token=')[1]
+    row=s.post('/api/access/invitation-links/'+identifier+'/assign',{'email':'recipient@example.org'}).json()['invitation']
+    assert s.post('/api/access/invitations/'+row['id']+'/revoke',{}).status_code==200
+    assert s.post('/api/access/signup-links/inspect',{'token':raw}).status_code==403
+    with s.db.transaction() as session:
+        assert beta.signup_link_status(session.get(beta.BetaSignupLink,identifier),s.now[0])=='revoked'
+    assert listing(s).json()['invitations'][0]['status']=='revoked'

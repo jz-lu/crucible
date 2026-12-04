@@ -434,12 +434,19 @@ def invitation_status(invitation, now):
 
 
 def invalidate_invitation(session, invitation_id, now, *, actor_id=None, reason=""):
+    source = session.get(BetaSignupInvitation,invitation_id)
+    parent = None
+    if source:
+        parent = session.scalar(select(BetaSignupLink).where(BetaSignupLink.id == source.signup_link_id)
+            .with_for_update().execution_options(populate_existing=True))
     invitation = session.scalar(select(BetaInvitation).where(BetaInvitation.id == invitation_id)
                                 .with_for_update().execution_options(populate_existing=True))
     if invitation is None:
         raise HTTPException(404, "Invitation not found.")
     if invitation.revoked_at is None:
         invitation.revoked_at = now
+        if parent and parent.single_use and parent.revoked_at is None:
+            parent.revoked_at = now
         _event(session, None, actor_id, "invitation_revoked", now,
                invitation_id=invitation.id, reason=reason[:500])
     return invitation

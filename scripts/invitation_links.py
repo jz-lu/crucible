@@ -67,7 +67,7 @@ def prepare(directory, count, origin, label):
         "Do not edit manifest.json. Back it up privately; the server stores token hashes only.\n"
         "Opening a link or entering an email does not consume it. The first successful\n"
         "email verification and admission consumes it; existing members keep access.\n\n"
-        "After releasing schema0039, run on the intended service host with its existing configuration:\n"
+        "After the reviewed schema/code release, run on the intended service host with its existing configuration:\n"
         "  python -B -m scripts.invitation_links activate --manifest PATH/manifest.json\n"
         "Retain the JSON registration receipt. Retrying the same manifest never resets a deadline.\n"
         f"  python -B -m scripts.invitation_links status --batch-id {manifest['batch_id']}\n"

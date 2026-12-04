@@ -42,8 +42,14 @@ def delivery_data(delivery, now):
 
 def invitation_data(session, invitation, delivery, now):
     joined = session.get(User, invitation.redeemed_by) if invitation.redeemed_by else None
+    status = beta.invitation_status(invitation,now)
+    source = session.get(beta.BetaSignupInvitation,invitation.id)
+    if source and invitation.redeemed_at is None:
+        parent = session.get(beta.BetaSignupLink,source.signup_link_id)
+        if parent and beta.signup_link_status(parent,now) != 'available':
+            status = beta.signup_link_status(parent,now)
     return {"id": invitation.id, "email": invitation.email, "created_at": invitation.created_at,
-            "expires_at": invitation.expires_at, "status": beta.invitation_status(invitation, now),
+            "expires_at": invitation.expires_at, "status": status,
             "joined_at": invitation.redeemed_at, "joined_handle": joined.handle if joined else None,
             "delivery": delivery_data(delivery, now)}
 
@@ -166,6 +172,13 @@ def register_routes(app, db, settings, clock, account_for, throttle):
             actor = inviter(session, request, True)
             if actor.id != account_id:
                 raise HTTPException(403, "Your session changed. Refresh and try again.")
+            row = owned(session, actor, invitation_id)
+            source = session.get(beta.BetaSignupInvitation,row.id)
+            if source:
+                parent = session.scalar(select(beta.BetaSignupLink).where(beta.BetaSignupLink.id == source.signup_link_id)
+                    .with_for_update().execution_options(populate_existing=True))
+                if beta.signup_link_status(parent,clock()) != 'available':
+                    raise beta.invitation_error(beta.signup_link_status(parent,clock()))
             row = owned(session, actor, invitation_id, True)
             prior = session.get(beta.BetaInvitationDelivery, attempt_id)
             if prior:
