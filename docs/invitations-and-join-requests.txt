@@ -101,7 +101,7 @@ Independent as their affiliation. One optional, multiline About field asks for
 any additional information about why they want to join, up to2000 characters. It stays with the
 verified request and is included in the private admin queue and notification.
 The first verified application is preserved if that email applies again.
-The form explains that admins and support receive these details. Same-origin,
+Admins and support receive these details through the private request workflow. Same-origin,
 CSRF, field bounds, IP/email throttles, code expiry and guess budgets apply.
 
 The first email contains an eight-digit code with a ten-minute lifetime. Only
