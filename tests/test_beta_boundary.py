@@ -47,6 +47,7 @@ def private_app(tmp_path):
 
 @pytest.mark.parametrize('path',[
  '/api/schemes','/api/people','/api/people/participant','/api/leaderboard','/api/me/points',
+ '/api/access/invitations','/api/access/invitation-links','/api/access/join-requests',
  '/api/protocol/source','/api/protocol/artifacts','/api/protocol/artifact-source',
  '/api/protocol/spec','/api/protocol/spec-schema','/api/protocol/spec-template',
  '/api/protocol/proposal-guide',

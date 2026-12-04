@@ -146,9 +146,15 @@ def main(*, presentation_preview=False, port=8029, review_queue_fixtures=False):
             signup = beta_access.create_signup_link(session, settings, "Browser signup fixture", now)
             session.flush()
             signup_url = beta_access.signup_link_data(settings, signup, now)["url"]
+            prepared_links = []
+            for width in (1440,390):
+                prepared = beta_access.create_signup_link(session,settings,f'Browser prepared link {width}',now,single_use=True)
+                session.flush()
+                prepared_links.append({'width':width,'url':beta_access.signup_link_data(settings,prepared,now)['url']})
         (outbox / "invitation.json").write_text(json.dumps({"invitation_url": preview_link,
             "email": preview_invitation.email, "expires_at": preview_invitation.expires_at}))
         (outbox / "signup.json").write_text(json.dumps({"url": signup_url}))
+        (outbox / 'prepared-links.json').write_text(json.dumps(prepared_links))
         print("Disposable browser fixture ready; " + ("full current catalogue and hosted note presentation." if presentation_preview else "portable DH catalogue only."), flush=True)
         print("Local test invitation and verification emails: " + str(outbox), flush=True)
         try:

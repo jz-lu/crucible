@@ -1,0 +1,114 @@
+INVITATIONS AND VERIFIED JOIN REQUESTS
+=====================================
+Candidate based on PR79 head698ec3a. No live migration, provider change, actual
+invitation delivery or hosted batch registration is implied by this document.
+
+Reviewer portal
+---------------
+My account -> Invitations & access, or the account menu -> Invitations.
+The three URL-backed sections are Join requests, Invitations and Prepared links.
+Ordinary participants and scoped agents have no invitation/reviewer authority.
+Reviewers can list/manage their own email invitations; access admins can manage
+all. Prepared links form an operator-issued shared reviewer pool. Assignments are
+visible to reviewers, and only one reviewer can assign a particular pool link.
+Reviewer permissions are assigned by the operator, never by invitation or approval.
+
+Prepared single-use links
+-------------------------
+Prepare outside Git, without any production configuration or email recipients:
+  python -B -m scripts.invitation_links prepare --count 100 --origin https://crucible.fail --label "Beta launch" --output-dir PRIVATE_NEW_DIRECTORY
+
+The mode0700 directory contains mode0600 manifest.json, links.csv and README.txt.
+CSV has a stable numbered URL per row and blank assignment/distribution columns.
+Keep the manifest unchanged and backed up privately. It contains bearer tokens;
+the database stores only hashes. No email/account/access is created by preparation.
+The command refuses to overwrite a directory or its distribution annotations.
+
+After the reviewed schema/code release, register on the intended service host
+using its existing database, origin and original server key:
+  python -B -m scripts.invitation_links activate --manifest PRIVATE_DIRECTORY/manifest.json
+Keep the nonsecret JSON receipt. Origin mismatch rejects the whole batch. One
+transaction registers all entries; retries preserve identities and assignments.
+Registration does not start the expiry clock. Unassigned links cannot be used.
+
+In Prepared links, assign an email. This atomically binds the recipient and sets
+expiry to seven days from assignment, then emails the invitation with an exact
+UTC date/time. The recipient can use the emailed URL or the original prepared URL;
+the latter accepts only the assigned email. Assignment retries cannot change the
+recipient, extend expiry or send duplicate mail. First successful mailbox proof
+and membership admission consumes the parent and recipient in one transaction.
+Opening a URL, typing an email, creating an account or a failed code does not use it.
+
+Invitations shows pending, joined, expired, revoked and verification-locked states,
+plus separate mail status. Sent means SMTP accepted the message; it does not prove
+inbox delivery or signup. A failed/unknown send offers an explicit resend. Request
+UUIDs preserve each attempt across retries. Resend keeps the original deadline.
+Renew for7 days works for assigned, unused invitations, including expired ones.
+It preserves recipient/token, moves expiry to seven days from renewal and emails
+the new exact deadline. A renewal retry cannot renew/send twice. Used, revoked,
+locked and legacy shared-campaign invitations cannot be individually renewed.
+Renewal does not reset verification-guess budgets or revive expired codes.
+
+Operator status and batch closure (no tokens in output):
+  python -B -m scripts.invitation_links status --batch-id UUID
+  python -B -m scripts.invitation_links revoke --batch-id UUID --reason "..."
+Status includes IDs/labels, assigned emails, expiry and joined handles/times.
+Keep that output private. Revocation never removes an existing member's access.
+
+Request to join
+---------------
+The logged-out landing page offers Request to join. Name/email are required;
+institution/affiliation and role are optional, including independent researchers.
+The form explains that reviewers and support receive these details. Same-origin,
+CSRF, field bounds, IP/email throttles, code expiry and guess budgets apply.
+
+The first email contains an eight-digit code with a ten-minute lifetime. Only
+verified requests enter the reviewer queue. A unique verified-email index prevents
+duplicate queue entries and repeated reviewer notifications. Unverified forms do
+not create accounts or grant access. Request UUIDs freeze exact form retries.
+An existing reviewed request is preserved; resubmission does not overwrite it.
+
+New verified requests notify active, unsuspended reviewers at their verified
+account emails and support@crucible.fail, deduplicated. Reviewers without a verified
+mailbox still have the portal; support remains the fallback. An optional comma-
+separated CRUCIBLE_JOIN_REQUEST_NOTIFY_EMAILS overrides the support destinations;
+verified reviewer recipients are always added. Do not change provider settings
+or add reviewer email addresses without checking current verified accounts.
+
+Approve/decline requires an explicit confirmation in the reviewer queue. The first
+terminal decision wins under a row lock. Approval creates one email-bound invitation
+and queues its email; it does not grant membership. Decline queues a short decision
+email and creates no invitation. Approved cards distinguish waiting for signup,
+expired/revoked invitation and joined. Another reviewer cannot reverse a decision.
+
+Reviewer/applicant notification mail uses a durable outbox in the existing app
+lifespan, no extra paid service. Leases coordinate deployment overlap. Failed sends
+retry at most three times with backoff, then appear as failed in the portal with
+an explicit retry action. A crash after SMTP accepted a message can cause duplicate
+notification email; at-least-once delivery is not an exactly-once inbox guarantee.
+No form content, credentials or mail transport diagnostics are logged by this worker.
+
+Operational limits
+------------------
+New code reuses the configured mail service and adds no plan or paid dependency.
+Each application uses a verification email, reviewer/support notifications and a
+decision email, plus the normal signup verification. Confirm quota before launch;
+100 prepared links is neither 100 available emails nor proven hosted user capacity.
+The actual hosted mail plan/quota and reviewer verified-mail coverage remain to
+be inspected. No real applicant or invitation email is sent by tests or migration.
+Unverified/declined request retention is currently durable; no cleanup is invented.
+
+Interaction model
+-----------------
+Tabs and the landing form use URL destinations; drafts/pending writes stay with
+their account/session. Exact request IDs recover uncertain sends/assignments/
+renewals without replaying mail. Late responses cannot paint another account or
+tab. Account changes clear applicant details, private queues and pending payloads.
+Only the server grants access. Errors, empty queues, queued mail and confirmed
+receipts have separate states. Invite management does not load the KEM catalogue.
+
+Schema release
+--------------
+See invitations-schema-release.txt. The ordinary release workflow cannot migrate
+the hosted database, and the exact-head startup gate is unchanged. Schema0039/0040
+need the explicit migration/recovery process before this code can serve production.

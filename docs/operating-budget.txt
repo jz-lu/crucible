@@ -1,5 +1,13 @@
 CRUCIBLE OPERATING BUDGET
 =======================
+2026-12-04 invitation candidate: no paid plan or provider setting changed. Direct
+invitations use one invitation email plus the normal verification email per new
+member, before resends/renewals. Each verified join request also sends an applicant
+code, a notification per distinct active verified reviewer/support recipient, and
+a decision email. Check actual mail quotas before registering/distributing the
+launch batch; 100 links do not imply 100 completed signups within an email quota.
+The current provider account/plan has not been re-inspected by this feature work.
+
 Last reviewed: 2026-11-16 (live hosting and signup-volume audit). Currency: USD, before tax and credits.
 Public rates retain their 2026-11-04 verification date below.
 Planning scale: hundreds of active researchers, with occasional bursts.
