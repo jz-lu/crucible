@@ -160,7 +160,7 @@ def test_code_adoption_preserves_old_releases_and_exact_hqc_exception_scope():
 
 
 @pytest.mark.parametrize('production', [False, True])
-def test_code_beta_issuance_is_exact_and_does_not_reopen_archived_releases(production):
+def test_code_beta_issuance_is_exact_and_does_not_reopen_archived_releases(production, monkeypatch):
     from types import SimpleNamespace
     from crucible.app import generation_admission
     from crucible.config import approved_beta_releases
@@ -173,6 +173,10 @@ def test_code_beta_issuance_is_exact_and_does_not_reopen_archived_releases(produ
         assert generation_admission(settings, manifest, current_version=registry.CURRENT[manifest['scheme_id']]) == {
             'admitted': True, 'reason': None}
     for scheme, version in [('classic-mceliece', 'length-research-v1'), ('hqc', 'modeled-research-v3')]:
-        manifest = registry.adapter_for(scheme, version).manifests()[0]
-        assert generation_admission(settings, manifest, current_version=registry.CURRENT[scheme]) == {
+        adapter = registry.adapter_for(scheme, version)
+        def no_native_manifest():
+            raise AssertionError('Archived admission must precede native manifest loading')
+        monkeypatch.setattr(adapter, 'manifests', no_native_manifest)
+        identity = {'scheme_id': adapter.SCHEME_ID, 'version': adapter.SCHEME_VERSION}
+        assert generation_admission(settings, identity, current_version=registry.CURRENT[scheme]) == {
             'admitted': False, 'reason': 'archived_release'}

@@ -63,7 +63,11 @@ def test_hosted_code_release_issues_one_real_draw_with_only_exact_public_bytes(h
         return result
     monkeypatch.setattr(adapter, 'generate', observe)
     old_version = ('modeled-research-v3' if adapter is hqc else 'length-research-v1')
-    old_profile = registry.adapter_for(adapter.SCHEME_ID, old_version).profile_for_size(1)
+    old_manifest = registry.adapter_for(adapter.SCHEME_ID, old_version).manifests()[0]
+    old_profile = old_manifest['id']
+    from crucible.app import generation_admission
+    assert generation_admission(app.state.settings, old_manifest,
+        current_version=adapter.SCHEME_VERSION) == {'admitted': False, 'reason': 'archived_release'}
     for body, status in [
         ({'scheme_id': adapter.SCHEME_ID, 'instance_size': 0}, 422),
         ({'scheme_id': adapter.SCHEME_ID, 'instance_size': len(adapter.manifests()) + 1}, 404),
