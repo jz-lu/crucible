@@ -89,6 +89,7 @@ jobs:
           tests/test_release_pipeline.py
           tests/test_release_dependencies.py
           tests/test_release_config_identity.py
+          tests/test_image_startup_check.py
           tests/test_release_native_addition.py
           tests/test_release_code_native.py
           tests/test_code_candidate_adapters.py

@@ -144,6 +144,8 @@ jobs:
           "$RELEASE_OUTPUT/context"
       - name: Verify exact native catalogue and application regressions
         run: python3 -B deploy/release.py check-image --image "$IMAGE" --output "$RELEASE_OUTPUT"
+      - name: Exercise the actual production entrypoint on isolated PostgreSQL TLS
+        run: python3 -B deploy/startup_check.py --image "$IMAGE" --output "$RELEASE_OUTPUT"
       - name: Publish the tested image
         if: github.ref == 'refs/heads/main' && inputs.publish
         run: >-
@@ -227,6 +229,7 @@ jobs:
             ${{ runner.temp }}/crucible-release/native-addition.json
             ${{ runner.temp }}/crucible-release/code-native-addition.json
             ${{ runner.temp }}/crucible-release/verified.json
+            ${{ runner.temp }}/crucible-release/startup-verified.json
             ${{ runner.temp }}/crucible-release/published.json
             ${{ runner.temp }}/crucible-release/promotion.json
             ${{ runner.temp }}/crucible-release/rollout.json
