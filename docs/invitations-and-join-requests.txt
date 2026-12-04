@@ -129,10 +129,11 @@ their account/session. Exact request IDs recover uncertain sends/assignments/
 renewals without replaying mail. Late responses cannot paint another account or
 tab. Account changes clear applicant details, private queues and pending payloads.
 Anonymous session refresh preserves the open request dialog and its draft/code
-step. Completed pending-request receipts persist in tab session storage, show the
-verified email and reopen without sending another request; account changes clear
-them. This presentation state never grants access. Only the server grants access. Errors, empty queues, queued mail and confirmed
-receipts have separate states. Invite management does not load the KEM catalogue.
+step. Completed pending-request receipts show the verified email and reopen without
+sending another request until a full page refresh. Refresh starts with a blank
+form and Request to join; account changes also clear the receipt. This
+presentation state never grants access. Only the server grants access. Errors,
+empty queues, queued mail and confirmed receipts have separate states. Invite management does not load the KEM catalogue.
 
 Schema release
 --------------

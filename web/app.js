@@ -1182,18 +1182,11 @@ function proposalPageActive() {
 function renderReviewAccountLink() {
   $('#profile-review-link').hidden = !ownsViewedProfile() || !canUseReviewCenter();
   $('#review-center-button').hidden = !canUseReviewCenter();
-  $('#profile-moderation-link').hidden = !state.canModerateAccounts || !hasAccess() || !state.personHandle;
-  $('#profile-moderation-link').href = '#reviews?section=accounts&q='+encodeURIComponent(state.personHandle || '');
   renderAccountSignIn();
 }
 const joinApplication = {pending:null, requestId:null, busy:false, complete:false, resendKey:null, email:'', result:null, generation:0};
-// A completed application is presentation state in this tab, never an access grant.
-try {
-  const saved = JSON.parse(window.sessionStorage.getItem('crucible.join-request') || 'null');
-  if (saved?.version === 1 && typeof saved.email === 'string' && saved.email.length <= 254 && ['received','already_pending'].includes(saved.result?.status)) {
-    joinApplication.email = saved.email; joinApplication.result = saved.result; joinApplication.complete = true;
-  }
-} catch { /* Browser storage can be unavailable. The server still deduplicates. */ }
+// Request progress lasts for this document; a page refresh starts blank.
+try { window.sessionStorage.removeItem('crucible.join-request'); } catch {}
 function joinRequestMessage(result) {
   if (['received','already_pending'].includes(result?.status)) return (result.status === 'received' ? 'Your request has been received.' : 'Your request is already pending review.') + ' We’ll email you at ' + joinApplication.email + ' after review.';
   return result?.message || '';
@@ -1205,7 +1198,6 @@ function accessPortalActive(section) { return state.screen === 'reviews' && acce
 function resetJoinApplication() {
   joinApplication.generation++;
   joinApplication.pending = null; joinApplication.requestId = null; joinApplication.busy = false; joinApplication.complete = false; joinApplication.resendKey = null; joinApplication.email = ''; joinApplication.result = null;
-  try { window.sessionStorage.removeItem('crucible.join-request'); } catch {}
   for (const key of ['name','email','institution','role','code']) $('#join-request-' + key).value = '';
   setText('#join-request-status', ''); setError('#join-request-error', '');
   $('#join-request-next-actions').replaceChildren();
@@ -1214,6 +1206,7 @@ function resetJoinApplication() {
 }
 function renderJoinApplication() {
   const first = !joinApplication.requestId && !joinApplication.complete;
+  $('#join-request-dialog').classList.toggle('is-complete',joinApplication.complete);
   $('#join-request-intro').hidden = !first;
   $('#join-request-verification-copy').hidden = first || joinApplication.complete;
   setText('#join-request-title', joinApplication.complete ? (joinApplication.result?.next_action === 'wait' ? 'Access requested' : 'Your access status') : joinApplication.requestId ? 'Verify your email' : 'Request to join Crucible');
@@ -1265,9 +1258,6 @@ async function verifyJoinApplication(event) {
     const result = await api('/api/access/join-requests/' + encodeURIComponent(joinApplication.requestId) + '/verify', {code:$('#join-request-code').value});
     if (!owner()) return;
     joinApplication.complete = true; joinApplication.result = result; $('#join-request-code').value = ''; setText('#join-request-status',joinRequestMessage(result));
-    if (result.next_action === 'wait') {
-      try { window.sessionStorage.setItem('crucible.join-request', JSON.stringify({version:1,email:joinApplication.email,result:{status:result.status,next_action:'wait'}})); } catch {}
-    }
     const actions = $('#join-request-next-actions'); actions.replaceChildren();
     if (result.expires_at) actions.append(node('p','Invitation expires '+signupExpiry(result.expires_at)+'.','field-hint'));
     if (result.next_action === 'sign_in') {
