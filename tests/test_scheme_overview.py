@@ -9,7 +9,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 
-from crucible import dh_v3, dh_v4, kem, registry, rsa, scoring
+from crucible import challenge_safety, dh_v3, dh_v4, kem, registry, rsa, scoring
 from crucible.db import Challenge, Submission
 from crucible.legacy import teaching_dh_v1
 from test_api import system
@@ -102,7 +102,7 @@ def test_api_overview_preserves_archived_manifests_source_pins_and_byte_metrics_
         assert response.status_code == 200
         schemes = response.json()["schemes"]
         releases = [release for scheme in schemes for release in [scheme, *scheme["previous_releases"]]]
-        assert {(item["id"], item["version"]) for item in releases} == set(registry.ADAPTERS)
+        assert {(item["id"], item["version"]) for item in releases} == set(registry.ADAPTERS) - registry.CANDIDATE_RELEASES
         for release in releases:
             identity = release["id"], release["version"]
             adapter = registry.ADAPTERS[identity]
@@ -130,7 +130,9 @@ def test_api_overview_preserves_archived_manifests_source_pins_and_byte_metrics_
             source = client.get(release["protocol"]["source_url"])
             assert source.status_code == 200
             assert hashlib.sha256(source.content).hexdigest() == adapter.IMPLEMENTATION_SHA256
-            assert release["participant_count"] == 0
+            # Retired challenge families suppress participation altogether;
+            # active families still report an explicit empty count.
+            assert release["participant_count"] == (None if challenge_safety.locked(release["id"]) else 0)
             assert release["recovered_profile_ids"] == []
             assert release["largest_recovered_profile_id"] is None
     with app.state.db.transaction() as session:

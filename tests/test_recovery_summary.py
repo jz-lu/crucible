@@ -30,7 +30,7 @@ def assert_matches_board(client, release, profile_id):
     assert summary['winner'] == expected
 
 
-def test_empty_snapshot_is_complete_for_all_registered_profiles_without_extra_queries(current_system):
+def test_empty_snapshot_is_complete_for_all_browsable_profiles_without_extra_queries(current_system):
     app, _, _ = current_system
     client = TestClient(app)
     with selects(app) as queries:
@@ -42,7 +42,9 @@ def test_empty_snapshot_is_complete_for_all_registered_profiles_without_extra_qu
     assert 'methods.name' in queries[0]
     assert 'pseudocode' not in queries[0] and 'public_data' not in queries[0] and 'compute' not in queries[0]
     releases = flattened(response.json()['schemes'])
-    assert set(releases) == set(registry.ADAPTERS)
+    # Registering an unadmitted candidate must not present it as a past release.
+    assert set(releases) == set(registry.ADAPTERS) - registry.CANDIDATE_RELEASES
+    assert not registry.CANDIDATE_RELEASES.intersection(releases)
     for identity, release in releases.items():
         summary = release['recovery_summary']
         assert set(summary) == {'format', 'complete', 'scheme_id', 'scheme_version', 'profiles'}

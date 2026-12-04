@@ -32,12 +32,12 @@ def admit_reviewed_native_fixture(system, manifest):
     changed candidate, create a review through HTTP, or alter production pins.
     The ordinary Mac path retains the application's normal baseline behavior.
     """
+    raw, reviewed = reviewed_native_document()
+    identity = manifest["scheme_id"], manifest["version"]
+    assert identity == (reviewed["scheme_id"], reviewed["scheme_version"]), "Release differs from the reviewed test build"
     platform = implementation_builds.additional_platform_admission(manifest)
     if platform is None:
         return None
-    raw, reviewed = reviewed_native_document()
-    identity = manifest["scheme_id"], manifest["version"]
-    assert identity == (reviewed["scheme_id"], reviewed["scheme_version"])
     pair = {key: manifest["implementation"].get(key)
             for key in ("source_sha256", "artifact_sha256")}
     assert pair == reviewed["implementation"], "Candidate differs from the reviewed test build"
@@ -140,7 +140,10 @@ def test_separate_apps_still_converge_on_one_durable_instance(generation, monkey
 
 
 def test_duplicate_does_not_consume_native_capacity_and_retry_reuses_instance(generation, monkeypatch):
-    adapter = registry.adapter_for("sntrup")
+    # This lifecycle fixture retains the exact v3 Linux build review above.
+    # A newer current release cannot inherit that admission.
+    monkeypatch.setitem(registry.CURRENT, "sntrup", "3")
+    adapter = registry.adapter_for("sntrup", "3")
     manifest = adapter.manifests()[0]
     admit_reviewed_native_fixture(generation, manifest)
     profile_id = manifest["id"]
@@ -184,7 +187,8 @@ def test_duplicate_does_not_consume_native_capacity_and_retry_reuses_instance(ge
 
 
 def test_generation_resource_abort_releases_reservation_for_retry(generation, monkeypatch):
-    adapter = registry.adapter_for("sntrup")
+    monkeypatch.setitem(registry.CURRENT, "sntrup", "3")
+    adapter = registry.adapter_for("sntrup", "3")
     manifest = adapter.manifests()[0]
     admit_reviewed_native_fixture(generation, manifest)
     profile_id = manifest["id"]
@@ -213,6 +217,15 @@ def test_native_fixture_rejects_unreviewed_candidate_before_creating_baseline(ge
     changed["implementation"]["artifact_sha256"] = "0" * 64
     with pytest.raises(AssertionError, match="Candidate differs"):
         admit_reviewed_native_fixture(generation, changed)
+    assert count(generation, AdapterVersion) == 0
+    assert count(generation, implementation_builds.ImplementationBuild) == 0
+
+
+def test_native_fixture_rejects_newer_release_even_without_additional_platform_admission(generation):
+    manifest = deepcopy(registry.adapter_for("sntrup", "4").manifests()[0])
+    manifest["implementation"].pop("admission", None)
+    with pytest.raises(AssertionError, match="Release differs"):
+        admit_reviewed_native_fixture(generation, manifest)
     assert count(generation, AdapterVersion) == 0
     assert count(generation, implementation_builds.ImplementationBuild) == 0
 

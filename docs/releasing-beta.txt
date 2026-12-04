@@ -123,10 +123,12 @@ maintainer changing both the workflow and its verifier. Main protection and
 review remain necessary; no repository or provider permissions are broadened
 beyond read-only Actions access for the release job.
 
-One-time setup
---------------
-Complete docs/github-main-protection.txt before dispatching the revised workflows.
-Store DIGITALOCEAN_REGISTRY_TOKEN only in the beta-release environment restricted
+Deferred owner setup
+--------------------
+The owner has deferred main protection and the release-environment cutover;
+authorized main releases currently use the existing repository credential.
+When resuming that hardening, follow docs/github-main-protection.txt and store
+DIGITALOCEAN_REGISTRY_TOKEN only in the beta-release environment restricted
 to branch main; remove the old repository-level writer. It must have Registry Read and Update permission for
 the existing private registry crucible-beta. It needs no app/database permissions.
 Each run exchanges this API token for fresh Docker credentials expiring in one
@@ -143,9 +145,11 @@ renewal owner/date. Missing or expired reader access blocks that verification;
 it never falls back to the writer. The helper validates the Docker config shape
 and fixed registry, but cannot establish the provider-side scope from its JSON.
 The operator must provision read-only access. Candidate verification can remain
-disabled until this separate credential is ready; ordinary main releases use
-their own protected environment. GitHub environment settings enforce the boundary,
-not the names written in YAML. The one-time owner setup is a rollout prerequisite.
+disabled until this separate credential is ready; ordinary main releases keep
+the existing repository credential until the owner completes the cutover.
+GitHub environment settings enforce the boundary, not the names written in YAML.
+This setup is required before claiming those additional protections; it is not
+a blocker for the separately authorized release under the existing controls.
 
 The workflow uses native Linux AMD64 GitHub runners and the exact reviewed app
 base recorded in deploy/release-runtime.json. The private base must be retained
