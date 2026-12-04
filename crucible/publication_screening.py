@@ -39,8 +39,11 @@ def public_policy(settings):
     return {"mode": mode, "screening_required": True,
             "policy_id": policy_for(settings).id, "processor": "OpenAI",
             "model": settings.publication_screening_model,
-            "notice": "This exact revision will be sent to OpenAI to check for abuse, privacy exposure, "
-                      "harmful misuse, spam and gratuitously hostile language.",
+            "notice": (("This note will be visible to participants after automatic screening by an OpenAI model "
+                        "to check for abuse, privacy exposure, harmful misuse, spam and gratuitously hostile language.")
+                       if mode == "automatic" else
+                       "This exact revision will be sent to OpenAI to check for abuse, privacy exposure, "
+                       "harmful misuse, spam and gratuitously hostile language."),
             "privacy_url": "https://developers.openai.com/api/docs/guides/your-data",
             "publication": ("A passing check publishes this revision to admitted participants. "
                             "Content concerns are returned to you for changes. Screening errors can be retried. Later edits stay private."
@@ -59,6 +62,8 @@ _STATUS_COPY = {
     "cancelled": "The author cancelled this publish request. This revision remains private.",
 }
 _FAILURE_COPY = {
+    "provider_safety_filter": "OpenAI's safety filter stopped the screening response. No screening verdict was produced; a reviewer must assess the note.",
+    "provider_refusal": "The OpenAI model declined to screen this note. No screening verdict was produced; a reviewer must assess the note.",
     "provider_timeout": "The screening service timed out.",
     "provider_unavailable": "The screening service was unavailable.",
     "provider_unconfigured": "The screening service is not configured.",
@@ -296,6 +301,10 @@ def _attention_summary(data, *, manual=False):
     """Neutral presentation categories, separate from any model concern code."""
     if data["status"] == "changes_requested":
         data.update(attention_reason="returned_to_author", attention_label="Returned to author")
+        return data
+    if data["reason_code"] in {"provider_safety_filter", "provider_refusal"}:
+        data.update(attention_reason=data["reason_code"], attention_label=(
+            "OpenAI safety filter" if data["reason_code"] == "provider_safety_filter" else "OpenAI model refusal"))
         return data
     if data["reason_code"] in {"model_concerns", "screening_limitations", "model_concerns_and_limitations"}:
         kind, label = "content_findings", "Screening requested review"

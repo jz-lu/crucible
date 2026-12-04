@@ -275,7 +275,8 @@ def run_once(db, settings, provider, *, clock=time.time):
         elif exc.code in ('provider_transport_error', 'provider_http_error', 'provider_rate_limited') and exc.retryable:
             code, retryable = 'provider_unavailable', True
         elif exc.code in ('provider_authentication_failed', 'provider_access_denied',
-                          'provider_quota_exhausted', 'provider_configuration_error'):
+                          'provider_quota_exhausted', 'provider_configuration_error',
+                          'provider_safety_filter', 'provider_refusal'):
             code, retryable = exc.code, False
         elif exc.code == 'missing_or_invalid_api_key':
             return _failure(db, lease, 'provider_unconfigured', clock, actual_cost=0)
