@@ -101,7 +101,7 @@ jobs:
           tests/test_verify_deployment.py
           tests/test_dev_preflight.py
           tests/test_resource_publications.py tests/test_resource_chart_projection.py
-          tests/test_research_release_package.py tests/test_research_release_api.py tests/test_reference_resources.py
+          tests/test_research_release_package.py tests/test_research_release_api.py tests/test_reference_resources.py tests/test_reference_resource_packages.py tests/test_resource_methodology.py
           tests/test_scheme_foundations.py
           tests/test_rsa_nfs_graphs.py
           tests/test_resource_state.py
@@ -136,8 +136,9 @@ jobs:
   frontend-checks:
     name: Standalone frontend regressions
     runs-on: ubuntu-24.04
-    # Isolate every file in a process; two workers keep the full gate bounded.
-    timeout-minutes: 15
+    # Run 47317362289 reached the 15-minute cap while tests were still passing.
+    # Retain every isolated suite and two workers, with bounded cleanup headroom.
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6

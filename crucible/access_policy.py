@@ -57,6 +57,7 @@ MEMBER_PATHS = {
     "/api/bounties/{task_id}/boosts", "/api/bounties/{task_id}/submissions",
     "/api/bounties/{task_id}/submissions/{submission_id}/decisions",
     "/api/protocol/resources", "/api/resource-publications/{publication_id}/download",
+    "/api/protocol/resource-methodology/evidence/{checksum}",
     "/api/agent/pipeline", "/api/agent/guidance/{resource_name}",
     "/api/agent/notes", "/api/agent/notes/{note_id}", "/api/agent/notes/{note_id}/rating",
     "/openapi.json", "/api/schemes", "/api/challenges",

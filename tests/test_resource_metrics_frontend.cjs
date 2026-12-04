@@ -340,5 +340,19 @@ const report = {scheme_id: scheme.id, version: scheme.version, state: 'current',
   assert.match(cleanChart.textContent, /Refresh failed · retained measurements shown/);
   assert.equal(cleanChart.querySelector('[data-resource-refresh]').textContent, 'Try again');
   assert.deepEqual(cleanChart.querySelectorAll('.chart-point').map(p => p.dataset.value), ['4', '4']);
+  const packaged = structuredClone(report);
+  delete packaged.publication.received_at;
+  packaged.publication.source = {kind:'packaged-reference', measured_at:'2026-12-04T06:35:56+00:00'};
+  packaged.publication.measurement_status = 'provisional';
+  const referenceApp = await createApp({schemes:[scheme],hash:'#scheme/resource-fixture/1',responder:url => url.pathname === '/api/protocol/resources' ? packaged : undefined});
+  const referenceChart = referenceApp.$('#overview-chart-computation');
+  assert.equal(referenceApp.$('#overview-badge-computation').textContent,'Reference measurement');
+  assert.doesNotMatch(referenceChart.textContent,/Invalid Date|Measured locally|Published/);
+  assert.ok(referenceChart.textContent.includes(new Date(packaged.publication.source.measured_at).toLocaleString()));
+  assert.match(referenceChart.textContent,/Provisional typical costs; not a precise speed ranking/);
+  // Same report in the compact overview retains the qualification and a reader link.
+  await cleanModel.load(scheme,async()=>packaged,cleanRender,{refresh:true});
+  assert.match(cleanChart.querySelector('.resource-measurement-summary').textContent,/Provisional median time/);
+  assert.equal(cleanChart.querySelector('.resource-measurement-summary').querySelector('a').href,'#notebook?note=curated%3Aresearch-resource-measurement');
   console.log('PASS resource states, explicit historical evidence, incomplete reports, zero values, profile isolation, focus, cache, clean graph presentation and retired-account requests');
 })().catch(error => { console.error(error); process.exitCode = 1; });

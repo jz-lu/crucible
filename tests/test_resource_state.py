@@ -350,7 +350,9 @@ def test_resource_history_loads_only_the_selected_projection(system, count):
     result, queries, projections = resource_read_queries(app, client)
     assert result['publication']['id'] == ids[-1] and result['state'] == 'current'
     assert result['resources']['fixture_label'] == 'Synthetic resource report ' + str(count - 1)
-    assert [row['id'] for row in result['historical']] == list(reversed(ids[-20:-1]))
+    from crucible import reference_resources
+    packaged = [row['id'] for row in reference_resources.metadata('dhkem-x25519', '1')]
+    assert [row['id'] for row in result['historical']] == [*reversed(ids[-20:-1]), *packaged]
     assert len(queries) == 2 and len(projections) == 1
     assert all('resources' not in row for row in result['historical'])
 

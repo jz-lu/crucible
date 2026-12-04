@@ -76,7 +76,13 @@
     const reference = profile.platform_context?.declaration?.reference_profile;
     const machine = reference?.physical_host?.cpu || environment.hardware?.['machdep.cpu.brand_string'] || environment.cpu;
     const summary = element('p', undefined, 'overview-chart-note resource-measurement-summary');
-    summary.append(element('span', 'Median warm time' + (machine ? ' · ' + machine : '')));
+    const provisional = publication?.measurement_status === 'provisional';
+    summary.append(element('span', (provisional ? 'Provisional median time' : 'Median warm time') + (machine ? ' · ' + machine : '')));
+    if (provisional) {
+      const link = element('a', 'How these are measured');
+      link.href = '#notebook?note=curated%3Aresearch-resource-measurement'; summary.append(link);
+      return summary;
+    }
     if (/^[a-f0-9]{64}$/.test(publication?.id)) {
       const link = element('a', 'Measurement report');
       link.href = '/api/resource-publications/' + publication.id + '/download'; summary.append(link);
@@ -272,7 +278,7 @@
     target.classList.add('resource-chart');
     const heading = document.querySelector('#overview-title-' + cardId);
     if (heading) heading.textContent = computational ? 'Computation' : labels[view];
-    document.querySelector('#overview-badge-' + cardId).textContent = historical ? reportLabel : localReport ? 'Local measurement' : stateLabels[data?.state] || '';
+    document.querySelector('#overview-badge-' + cardId).textContent = historical ? reportLabel : publication?.source?.kind === 'packaged-reference' ? 'Reference measurement' : localReport ? 'Local measurement' : stateLabels[data?.state] || '';
     const controls = element('div', undefined, 'resource-controls' + (cleanPresentation ? ' resource-clean-controls' : ''));
     if (!cleanPresentation && views[cardId].length > 1) controls.append(control('Measure', views[cardId], view, value => { choice.view = value; redraw(); }));
     if (computational) controls.append(cleanPresentation
@@ -423,7 +429,14 @@
     scroll.setAttribute('aria-label', chartLabel + ' values by ' + (named ? 'parameter set' : 'challenge level'));
     scroll.append(table); details.append(scroll);
     const source = publication?.source || {};
-    if (publication) details.append(element('p', `${reportLabel} implementation: ${binding.implementation.id}. ${localReport ? 'Measured locally' : 'Published'} ${new Date(publication.received_at * 1000).toLocaleString()}.`, 'overview-chart-note'));
+    if (publication) {
+      const measured = localReport && typeof source.measured_at === 'string' ? Date.parse(source.measured_at) : NaN;
+      const received = typeof publication.received_at === 'number' ? publication.received_at * 1000 : NaN;
+      const date = Number.isFinite(measured) ? measured : received;
+      const when = Number.isFinite(date) ? ` ${localReport ? 'Measured' : 'Published'} ${new Date(date).toLocaleString()}.` : '';
+      details.append(element('p', `${reportLabel} implementation: ${binding.implementation.id}.${when}`, 'overview-chart-note'));
+      if (publication.measurement_status === 'provisional') details.append(element('p', 'Provisional typical costs; not a precise speed ranking.', 'overview-chart-note'));
+    }
     if (computational) {
       const methodDetails = {comparison_profile: method, implementation_sha256: binding?.implementation?.sha256,
         environment: record?.environment || record?.profile?.environment, method: record?.profile,
@@ -437,7 +450,7 @@
       const commit = element('a', 'Source commit ' + source.commit.slice(0, 8)); commit.href = 'https://github.com/' + source.repository + '/tree/' + source.commit; links.append(commit);
       if (/^[1-9][0-9]+$/.test(source.run_id)) { const run = element('a', 'Measurement workflow'); run.href = 'https://github.com/' + source.repository + '/actions/runs/' + source.run_id; links.append(run); }
     }
-    details.append(links, element('p', (localReport ? 'Local reference measurements with raw samples, source and runtime identities. ' : 'Repository workflow provenance and receipt consistency checks. ') + 'Security, correctness guarantees and side-channel resistance are assessed separately.', 'overview-chart-note'));
+    details.append(links, element('p', (localReport ? 'Reference measurements with raw samples, source and runtime identities. ' : 'Repository workflow provenance and receipt consistency checks. ') + 'Security, correctness guarantees and side-channel resistance are assessed separately.', 'overview-chart-note'));
     const refresh = retryControl(scheme, choice, api, redraw); refresh.dataset.resourceRefresh = 'true'; details.append(refresh); target.append(details);
     if (focusChart) chart.focus({preventScroll: true});
     else if (focusLabel) target.querySelector('select[aria-label="' + focusLabel + '"]')?.focus({preventScroll: true});

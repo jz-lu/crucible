@@ -74,3 +74,15 @@ CRUCIBLE_HQC_MODEL_BACKEND=.local/native-hqc-model/install.
 Each value is passed as an absolute path; no native artifact was changed.
 The unchanged PostgreSQL workload and retained plans still need a fresh
 comparison after this patch. No deployment or active-user capacity is claimed.
+
+Third PostgreSQL comparison: run 47316638386 at 9ae11be passed the unchanged
+20-user and 50-user workload with no unexpected responses. Search's retained
+serial plan is 53.592ms instead of 364ms. Synchronized HTTP bursts still queue
+(individual p95s around 3–6s),
+and this is not a production capacity/SLO claim. Both bounded 8MiB download
+routes admitted two concurrent transfers and explicitly rejected seven with
+their existing retryable 503 response; this is expected admission control,
+not an unnoticed success. All ordinary requests and permission assertions
+passed. The fixture uses no production data or network services beyond its
+isolated local PostgreSQL container. Full evidence is retained in
+.local/http-capacity-47316638386/http-capacity.json.

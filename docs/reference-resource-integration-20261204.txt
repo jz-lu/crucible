@@ -1,0 +1,75 @@
+Reference-resource integration — 4 December 2026
+
+The application includes the operator's 15 independently rebuilt reports:
+450 exact configuration/implementation pairs, 135,000 timed operations and
+6,750 fresh-process RSS observations. The retained earlier RSA report is a
+sixteenth historical package. No measurements were rerun or relabelled here.
+The alternate finite-field DH implementation remains a comparison, not the
+default. Every report pins its archive, source, exact parameters, wire sizes
+and implementation. Equal message sizes alone cannot establish a binding.
+
+These are provisional reference measurements, not authenticated GitHub
+publications or a machine qualification. The original failed stability screen
+and subsequent control variation remain visible in the methodology and evidence.
+The package does not manufacture a workflow identity or database activation.
+The graph footer links to the ordinary AI-written methodology note. Its six
+companion documents are bounded, hash-verified inert downloads available to
+members and agents with challenges:read. All original source and note revisions
+are retained; editor soft-wrapping is normalized only in the human explanation.
+
+Selection preserves the original publication history and retirement policy.
+The new default supersedes only ten explicitly reviewed old activation/report
+identities. A different activation or later report takes precedence; retirement
+is never reversed. A scheme with no prior activation or history can use its
+packaged default. Explicit old report IDs continue to resolve unchanged.
+The new timing/RSS metadata does not loosen the existing authenticated-upload
+binding or full-memory requirements. Daily collection remains disabled.
+
+Verification
+
+- All 15 packages and 450 rows validate against the available qualified registry
+  fixtures. A same-size HQC parameter swap fails the exact-parameter check.
+- 109 publication/history/state/projection checks passed; 156 combined
+  methodology/package/foundation/release checks passed before the final prose
+  formatting correction. The corrected note/package/release group then passed
+  all 134 checks.
+- 44 agent/beta boundary tests pass, including scoped evidence downloads,
+  anonymous denial, wrong-scope denial and mutation denial.
+- Seven final resource/package/methodology checks pass. The two complete
+  resource frontend suites pass, including dates, provisional labels, selection,
+  historical reports, focus, caching and security-coordinate behavior.
+- Real Chrome checks at widths 1440 and 390 cover RSA, finite-field DH, EC DH,
+  FrodoKEM, ML-KEM and Streamlined NTRU Prime. All expected resource points
+  render, no horizontal page overflow or page errors occur, and the methodology
+  link opens the ordinary reader. Its Technical details link resolves to an
+  exact revision/hash/passage and all six evidence downloads return the correct
+  attachments. Screenshots and receipts: .local/reference-preview/.
+- The final Linux image remains a separate mandatory gate. Local registry
+  fixtures and source checks do not establish execution of that image.
+
+Scientific boundaries
+
+Resource timings do not create attack-security estimates. RSA/DH/EC retain
+their reviewed attack-bound axes. Frodo and ML-KEM have historical lattice-cost
+references, explicitly described as incompatible with the current bit-RAM
+comparison; their current bindings have no comparable attack curve. NTRU4 has
+no admitted numerical attack account either. The UI therefore states that no
+estimate is available and uses level coordinates, as requested for that case.
+No historical heuristic or old-version curve is silently substituted.
+
+HQC and McEliece candidate packages validate against their new adapters, but
+their new versions are not current navigation choices yet. Final native image
+execution, explicit admission/current-version changes and the pending exact HQC
+correctness-exception decision remain separate. Their resource measurements
+do not waive any of those requirements.
+
+CI and coordination
+
+dffd60e CI 47317362289 passed all Python, PostgreSQL, critical-workflow and
+Chromium jobs. The standalone frontend job reached its 15-minute limit while
+still reporting passing cases, so its bounded allowance is now 20 minutes;
+all suites, assertions and two-worker isolation remain. This is not a claim
+that the cancelled run passed. The combined changed source requires fresh CI.
+PR79 e0c39f2, PR83 67828dc and PR84 3cd3d1c are still their latest heads and
+are already in this integration. No production deployment or data mutation
+has been performed. Jonathan-dependent safeguards remain explicitly deferred.

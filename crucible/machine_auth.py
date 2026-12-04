@@ -126,7 +126,7 @@ def required_scope(method, path):
                     "/api/protocol/artifacts", "/api/protocol/artifact-source", "/api/protocol/correctness",
                     "/api/protocol/reference-method", "/api/protocol/benchmarks", "/api/protocol/assumptions", "/api/protocol/evidence-note",
                     "/api/protocol/resources", "/api/agent/client"} or re.fullmatch(
-                        rf"/api/challenges/{_UUID}/download|/api/resource-publications/[0-9a-f]{{64}}/download", path):
+                        rf"/api/challenges/{_UUID}/download|/api/resource-publications/[0-9a-f]{{64}}/download|/api/protocol/resource-methodology/evidence/[0-9a-f]{{64}}", path):
             return "challenges:read"
         if path in {"/api/methods", "/api/me/source-usage"} or re.fullmatch(rf"/api/methods/{_UUID}/source(?:/download)?", path):
             return "methods:read"

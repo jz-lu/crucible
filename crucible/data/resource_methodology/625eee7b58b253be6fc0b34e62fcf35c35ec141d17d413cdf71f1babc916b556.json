@@ -1,0 +1,36 @@
+{
+  "format": "crucible-reference-diagnostic-summary-v1",
+  "as_of": "2026-12-04",
+  "official_reference_ready": false,
+  "scope": "Two original diagnostics plus a reboot extension declared after reviewing them. All 26 configurations, all workers/trials and all earlier histories retained. Descriptive spread only; no independence, error-bound, best-performance or publication claim. The original fixed-work qualification remains failed.",
+  "profile_sha256": "7691686a238405effebd868e79199b9318c4ff3b77259842eea2a198c91e6205",
+  "measurement_source_commit": "42fead6",
+  "original_fixed_work_campaign": "failed",
+  "summary": {
+    "operation_comparisons": 78,
+    "non_RSA_keygen_comparisons": 73,
+    "largest_non_RSA_keygen_median_spread": 0.049652679330876096,
+    "typical_non_RSA_keygen_median_spread": 0.00531966813079551,
+    "largest_non_RSA_keygen_mean_spread": 0.202746724172982,
+    "non_RSA_keygen_median_spreads_over_5_percent": 0,
+    "max_reported_cpu_steal_fraction": 0.0012195121951219512,
+    "swap_page_activity": 0,
+    "largest_observed_process_rss_bytes": 5750784
+  },
+  "spread_definition": "(maximum - minimum) / median of the three session statistics",
+  "archives": [
+    {
+      "name": "completed-qualification-01-evidence.tar.gz",
+      "sha256": "4c4e01c472c960a794ce4e8111d78597b7b20ee86a61c45791af1313daa00cdd"
+    },
+    {
+      "name": "all-frodo-conformance-evidence.tar.gz",
+      "sha256": "bae5beea7fcbbc297fd6df87d343b9d284076d44f86fceece450bef43f4323fc"
+    },
+    {
+      "name": "diagnostic-pilot-03-evidence.tar.gz",
+      "sha256": "87be3a485525802d278dd5718729cdea3897b6a0e9b196e9777293512c8b57bd"
+    }
+  ],
+  "retention": "Archives retained off the VM and independently audited. A recurring backup policy and public downloads remain pending."
+}

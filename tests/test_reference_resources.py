@@ -8,7 +8,7 @@ from crucible.resource_publications import validate_binding
 
 
 def test_native_reference_covers_exact_rsa_release_without_ci_provenance():
-    data = reference.document('rsa-kem', '5', projection='charts')
+    data = reference.document('rsa-kem', '5', reference.PUBLICATION_ID, projection='charts')
     publication = data['publication']
     assert publication['source']['kind'] == 'packaged-reference'
     assert 'repository' not in publication['source']
@@ -40,8 +40,9 @@ def test_native_reference_covers_exact_rsa_release_without_ci_provenance():
 
 def test_reference_does_not_fill_another_release_or_publication():
     assert reference.document('rsa-kem', '4') is None
-    assert reference.document('teaching-dh-kem', '7') is None
+    assert reference.document('teaching-dh-kem', 'unknown-version') is None
     assert reference.document('rsa-kem', '5', 'a' * 64) is None
+    assert reference.document('rsa-kem', '5', '') is None
     assert reference.archive('a' * 64) is None
     data = reference.document('rsa-kem', '5')
     data['publication']['source']['kind'] = 'changed'
