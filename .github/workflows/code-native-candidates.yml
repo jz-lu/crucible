@@ -1,0 +1,73 @@
+name: Qualify exact code-family generators
+on:
+  workflow_dispatch:
+  push:
+    branches: ['integration/code-runtime-*']
+    paths:
+      - .github/workflows/code-native-candidates.yml
+      - scripts/build_code_candidates.py
+      - crucible/data/code_native_profiles.json
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {scheme: hqc, first: 1, last: 17}
+          - {scheme: hqc, first: 18, last: 34}
+          - {scheme: hqc, first: 35, last: 51}
+          - {scheme: hqc, first: 52, last: 67}
+          - {scheme: classic-mceliece, first: 1, last: 16}
+          - {scheme: classic-mceliece, first: 17, last: 32}
+          - {scheme: classic-mceliece, first: 33, last: 48}
+          - {scheme: classic-mceliece, first: 49, last: 63}
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: countableclouds/crucible-kems
+          ref: d479d6630d6b63009bd455bd70274d212c03b739
+          path: .code-candidate/producer
+          persist-credentials: false
+      - name: Prepare exact public source and pinned dependency
+        env:
+          SCHEME: ${{ matrix.scheme }}
+        run: |
+          sudo update-alternatives --install /usr/bin/cc cc "$(command -v clang)" 100
+          if [ "$SCHEME" = hqc ]; then
+            python3 .code-candidate/producer/scripts/prepare_hqc_source.py --output .code-candidate/upstream
+          else
+            python3 .code-candidate/producer/scripts/prepare_mceliece_source.py --output .code-candidate/upstream
+          fi
+          curl --fail --location --proto '=https' --tlsv1.2 --max-time 180 --output .code-candidate/openssl.tar.gz https://github.com/openssl/openssl/releases/download/openssl-3.6.3/openssl-3.6.3.tar.gz
+          python3 .code-candidate/producer/scripts/build_openssl.py --archive .code-candidate/openssl.tar.gz --output .code-candidate/openssl
+      - name: Build and check every exact generator in this batch
+        env:
+          SCHEME: ${{ matrix.scheme }}
+          FIRST: ${{ matrix.first }}
+          LAST: ${{ matrix.last }}
+        run: |
+          python3 scripts/build_code_candidates.py --producer .code-candidate/producer \
+            --scheme "$SCHEME" --first "$FIRST" --last "$LAST" \
+            --source .code-candidate/upstream --dependency .code-candidate/openssl/artifact.json \
+            --output .code-candidate/build
+      - name: Retain workers and receipts, including incomplete batches
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: code-generators-${{ matrix.scheme }}-${{ matrix.first }}-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            .code-candidate/build/export/
+            .code-candidate/build/**/*.log
+            .code-candidate/openssl/artifact.json
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30
