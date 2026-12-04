@@ -26,7 +26,7 @@ jobs:
       PYTHONDONTWRITEBYTECODE: '1'
       ORIGINAL_RUN_ID: ${{ inputs.release_run_id }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Set isolated release directories
         run: |
           printf '%s\n' "RELEASE_OUTPUT=$RUNNER_TEMP/crucible-release" "DOCKER_CONFIG=$RUNNER_TEMP/crucible-registry-auth" >> "$GITHUB_ENV"
@@ -42,7 +42,7 @@ jobs:
           python3 -B -m deploy.reuse_release select --run-id "$ORIGINAL_RUN_ID"
           --revision "$GITHUB_SHA" --selection "$RUNNER_TEMP/reused-release.json"
       - name: Download only the verified artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           artifact-ids: ${{ steps.original.outputs.artifact_id }}
           github-token: ${{ github.token }}
@@ -90,7 +90,7 @@ jobs:
           PY
       - name: Retain promotion and rollout evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: beta-promotion-${{ github.sha }}-${{ github.run_attempt }}
           retention-days: 30

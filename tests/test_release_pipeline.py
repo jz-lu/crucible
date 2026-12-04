@@ -323,6 +323,21 @@ def test_workflow_is_manual_and_promotes_only_after_successful_publication():
     assert 'test "$METADATA_RESULT" = success' in aggregate
 
 
+def test_third_party_actions_are_immutable_and_main_policy_requires_real_ci():
+    import re
+    for path in (ROOT / '.github/workflows').glob('*.yml'):
+        for use in re.findall(r'\buses:\s+([^\s#]+)', path.read_text()):
+            assert use.startswith('./') or re.fullmatch(r'[\w.-]+/[\w./-]+@[a-f0-9]{40}', use), (path, use)
+    policy = json.loads((ROOT / '.github/main-protection.json').read_text())
+    assert policy['required_status_checks'] == {
+        'strict': True, 'checks': [{'context': 'CI passed', 'app_id': 15368}]}
+    assert policy['enforce_admins'] and policy['required_conversation_resolution']
+    assert not policy['allow_force_pushes'] and not policy['allow_deletions']
+    review = policy['required_pull_request_reviews']
+    assert review['required_approving_review_count'] >= 1
+    assert review['dismiss_stale_reviews'] and review['require_last_push_approval']
+
+
 def ci_job(name):
     workflow = (ROOT / '.github/workflows/tests.yml').read_text()
     return re.split(r'\n  [a-z][\w-]*:\n', workflow.split(f'  {name}:\n', 1)[1], maxsplit=1)[0]

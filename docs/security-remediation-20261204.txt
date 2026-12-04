@@ -53,7 +53,12 @@ There is no new service, credential or production database dependency.
 Outstanding findings and rollout
 --------------------------------
 A1: dependency-bearing image refresh and actual-image vulnerability inventory.
-A2: enforced main/release authority and reviewed immutable Actions pins.
+A2: all external Actions now use full commit pins verified against the official
+repositories; 237 release/source-CI checks pass. Main protection is prepared in
+.github/main-protection.json, with the owner procedure in
+docs/github-main-protection.txt. It has not been applied: the current login has
+write access but no repository administration. Moving production registry
+authority into a protected environment remains outstanding.
 A5: admission/rate limits for large JSON source, source ZIP and resource downloads.
 A6: bounded malformed Markdown/LaTeX parsing, preserving legitimate research.
 A7: current unattended recovery/alerts and representative mixed-load evidence.

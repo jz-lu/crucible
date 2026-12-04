@@ -1,0 +1,47 @@
+One-time repository protection — prepared, not applied
+=====================================================
+
+On 4 December the API reported jz-lu/crucible main unprotected, with no rulesets
+or deployment environments. The current CLI identity has write access but not
+repository administration, so it cannot apply these settings. Main remains
+da48baa; no repository settings have been changed by this integration.
+
+The concrete proposed main policy is .github/main-protection.json:
+- Use a pull request with one approval from another collaborator.
+- Require the current branch to be up to date and pass CI passed, supplied by
+  the verified GitHub Actions app (ID 15368).
+- Dismiss stale approvals; require approval of the latest push by someone else.
+- Resolve review conversations before merging.
+- Apply the rules to administrators too; prohibit force pushes and deletion.
+- Keep merge commits available for the existing integration workflow.
+
+The CI app identity was read from the successful main check on da48baa, not
+inferred from a caller-supplied workflow. This policy depends on maintaining the
+aggregate CI job and reviewing changes to its own workflow.
+
+Repository owner/admin action, after reviewing the JSON
+------------------------------------------------------
+Run from a checkout containing the reviewed file, using your own GitHub login:
+
+  gh api --method PUT repos/jz-lu/crucible/branches/main/protection \
+    --input .github/main-protection.json
+
+Then inspect the actual result (a local file alone does not enforce anything):
+
+  gh api repos/jz-lu/crucible/branches/main/protection
+
+Confirm the check name/app, strict checking, approval rules, administrator
+enforcement and disabled force pushes/deletion. The next ordinary PR should
+remain blocked until its checks and independent approval are complete. Do not
+test this by trying to merge intentionally broken production code.
+
+This is separate from production registry authority. A repository-level registry
+secret is still available to repository workflows even with main protected.
+The remaining A2 rollout must move production authority into a branch-restricted
+deployment environment, preserve a deliberate candidate-verification path with
+lesser authority, remove the repository-level write secret, and verify the normal
+release flow. That change is not implemented or implied by this policy file.
+
+GitHub reference:
+https://docs.github.com/en/rest/branches/branch-protection
+https://docs.github.com/en/actions/concepts/workflows-and-actions/deployment-environments

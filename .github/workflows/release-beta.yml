@@ -39,7 +39,7 @@ jobs:
       IMAGE: crucible-beta-check:${{ github.sha }}
       PYTHONDONTWRITEBYTECODE: '1'
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Set isolated release directories
         run: |
           printf '%s\n' "RELEASE_OUTPUT=$RUNNER_TEMP/crucible-release" "DOCKER_CONFIG=$RUNNER_TEMP/crucible-registry-auth" >> "$GITHUB_ENV"
@@ -146,7 +146,7 @@ jobs:
           PY
       - name: Retain non-secret release evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: beta-release-${{ github.sha }}-${{ github.run_attempt }}
           retention-days: 30
