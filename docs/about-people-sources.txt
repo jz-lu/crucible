@@ -53,7 +53,8 @@ Yihui Quek
   Asset: web/assets/people/yihui-quek.jpg (1200 x 1200)
   Photo page: https://simons.berkeley.edu/people/yihui-quek-0
   Original: https://simons.berkeley.edu/sites/default/files/styles/post_card_lg_2x/public/profiles/Oxfordpic_9.jpg?h=57014e5d&itok=it_rQDiU
-  Affiliation, research and linked profile: EPFL; quantum algorithms, complexity
+  Affiliation (updated by user request, 2026-12-04): EPFL/NUS.
+  Research and linked profile: quantum algorithms, complexity
   and many-body physics. https://sites.google.com/view/yihui-quek/home
 
 Akshar Ramkumar
