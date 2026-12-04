@@ -50,8 +50,8 @@ database/provider settings, selects the fixed loopback synthetic service and fai
 on any skipped test. Each test receives its own migrated disposable database.
 There is no new service, credential or production database dependency.
 
-Outstanding findings and rollout
---------------------------------
+Other findings and rollout
+--------------------------
 A1: dependency-bearing image refresh and actual-image vulnerability inventory.
 A2: all external Actions now use full commit pins verified against the official
 repositories; 237 release/source-CI checks pass. Main protection is prepared in
@@ -71,9 +71,21 @@ Seven focused admission tests pass, including held response sends, concurrent
 saturation, restart-persistent rates and browser/agent shared limits. The related
 portable suites pass 75 checks; the real registry resource-publication suite
 passes 56. Hosted burst evidence remains A7, not implied by these local checks.
-A6: bounded malformed Markdown/LaTeX parsing, preserving legitimate research.
+A6: failed Markdown/LaTeX pairing now has an explicit shared comparison budget,
+16 times the source length plus 64. The tokenizer recognizes starts without the
+previous backtracking code/link pattern. Exhausting the budget leaves the rest
+literal, without truncating or modifying stored text. Safe DOM construction,
+URL checks, KaTeX trust=false and expression/expansion limits are retained.
+Twenty math groups pass, including deterministic work bounds and maximum-size
+malformed input. Four note/lazy-render/warmup frontend suites and four Chromium
+desktop/mobile reading/exact-passage checks pass. Their screenshots were inspected.
+A before/after comparison of all 462 distinct packaged body/claim/conditions
+strings produced identical rendered DOM. On this machine's inert Node fixture,
+40,000 unmatched math characters fell from 1,241ms to 2ms; unmatched links from
+698ms to 3ms. These are local parser timings, not hosted page-load promises.
 A7: current unattended recovery/alerts and representative mixed-load evidence.
-These findings are not resolved by the database patches above.
+Actual-image/dependency, release authority and recovery/load acceptance remain
+outstanding; passing the local fixes above does not settle those findings.
 
 Before rollout: execute real PG gates, full integrated source/browser checks and
 native release checks; inspect the exact image; coordinate the managed database

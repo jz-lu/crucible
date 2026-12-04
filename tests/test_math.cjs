@@ -46,7 +46,7 @@ const document = {
   createTextNode(text) { return new Node(this, '', String(text)); },
   createDocumentFragment() { return new Node(this, '#fragment'); },
 };
-const context = {document, console, URL};
+const context = {document, console, URL, module: {exports:{}}};
 context.window = context;
 vm.createContext(context);
 const web = path.resolve(__dirname, '../web');
@@ -274,5 +274,39 @@ check('dollar expressions retain the existing safety and size bounds', () => {
   const long = '$' + 'x'.repeat(2001) + '$';
   assert.equal(render(long).textContent, long);
   assert.equal(render(Array(70).fill('$x$').join(' ')).querySelectorAll('.katex').length, 64);
+});
+check('failed pairing has a shared linear character-comparison budget', () => {
+  const {scanner, searchBudget} = context.module.exports;
+  for (const length of [4000, 16000, 40000, 64000]) {
+    for (const [value, token] of [[String.raw`\(`.repeat(length / 2), String.raw`\)`],
+                                 ['['.repeat(length), ']'], ['`'.repeat(length - 1) + 'x', '```y']]) {
+      const budget = searchBudget(value.length), initial = budget.remaining;
+      const scan = scanner(value, budget);
+      let probes = 0;
+      while (!budget.exhausted && probes < value.length) scan.find(token, probes++);
+      assert.equal(initial, 16 * value.length + 64);
+      assert.equal(budget.remaining, 0);
+      assert.ok(budget.exhausted && probes < 20, `${length}: repeated whole-tail searches stopped`);
+      assert.equal(scan.find(token, 0), -1);
+      assert.equal(budget.remaining, 0);
+    }
+  }
+});
+
+check('max-size malformed Markdown and fields remain intact and inert', () => {
+  // Test the real rendering entry points, not only the scanner. The explicit
+  // work-count test above establishes the bound independently of wall time.
+  for (const length of [4000, 16000, 40000, 64000]) {
+    for (const text of [String.raw`\(`.repeat(length / 2), '['.repeat(length),
+                        'x' + '`'.repeat(length - 1), '*'.repeat(length - 1) + 'x']) {
+      context.boundInput = text;
+      vm.runInContext('boundTarget = document.createElement("div"); CrucibleMath.markdown(boundTarget, boundInput)', context, {timeout:2000});
+      assert.equal(context.boundTarget.textContent, text);
+      assert.equal(context.boundTarget.querySelectorAll('a').length, 0);
+      vm.runInContext('CrucibleMath.render(boundTarget, boundInput)', context, {timeout:2000});
+      assert.equal(context.boundTarget.textContent, text);
+    }
+  }
+  delete context.boundInput; delete context.boundTarget;
 });
 console.log(`${groups} math rendering groups passed.`);

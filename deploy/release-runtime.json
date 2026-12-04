@@ -1035,6 +1035,7 @@
     "crucible/feedback.py": "9c0370f63076f59b044671a36d9b44421c491789a1fe8ab8bbd30f735778d3c6",
     "crucible/database_errors.py": "3e910d8d0dcf273840a7baddfc68dc0069979476cb2e4cfa6ae65ecad8839d57",
     "crucible/db.py": "fd1cfd494ae560a48d5c3f9d26e812864b7d56d47e2dc6f3234fedb033ff241c",
-    "crucible/download_limits.py": "eac27f59b3a99f2fcda19d0ca8e3cdb8c344820aaa890587bfeda35fe0b52ae0"
+    "crucible/download_limits.py": "eac27f59b3a99f2fcda19d0ca8e3cdb8c344820aaa890587bfeda35fe0b52ae0",
+    "web/math.js": "9ea4b3eea6ef61f44aa10d44b073cd830ea6f8e12cb7a41a3266fc23e0ed48ff"
   }
 }

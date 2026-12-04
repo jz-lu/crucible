@@ -118,15 +118,47 @@
     return -1;
   }
 
-  function mathSpan(source, start, displayOnly = false) {
+  // Successful-expression limits do not bound repeated failed delimiter
+  // searches. Share a character-comparison budget across each reading section.
+  // Once spent, leave the remaining source literal; never truncate research.
+  function searchBudget(length) { return {remaining: 16 * length + 64, exhausted: false}; }
+  function scanner(source, budget = searchBudget(source.length)) {
+    function step() {
+      if (budget.remaining <= 0) { budget.exhausted = true; return false; }
+      budget.remaining--; return true;
+    }
+    function escaped(at) {
+      let slashes = 0;
+      for (let i = at - 1; i >= 0 && source[i] === '\\'; i--) {
+        if (!step()) return true;
+        slashes++;
+      }
+      return slashes % 2 === 1;
+    }
+    function find(token, from, limit = source.length, ignoreEscaped = false) {
+      for (let at = from; at <= limit - token.length; at++) {
+        let matched = true;
+        for (let j = 0; j < token.length; j++) {
+          if (!step()) return -1;
+          if (source[at + j] !== token[j]) { matched = false; break; }
+        }
+        if (matched && (!ignoreEscaped || !escaped(at)) && !budget.exhausted) return at;
+      }
+      return -1;
+    }
+    return {source, budget, escaped, find};
+  }
+
+  function mathSpan(scan, start, displayOnly = false) {
+    const {source} = scan;
     const opening = ['\\[', '\\(', '$$', '$'].find(token => source.startsWith(token, start));
-    if (!opening || delimiter(source, opening, start) !== start) return null;
+    if (!opening || scan.escaped(start)) return null;
     const displayMode = opening === '\\[' || opening === '$$';
     if (displayOnly && !displayMode) return null;
     if (opening[0] === '$' && (source[start - 1] === '$' || source[start + opening.length] === '$')) return null;
     const closing = {'\\[':'\\]', '\\(':'\\)', '$$':'$$', '$':'$'}[opening];
     const from = start + opening.length;
-    const end = delimiter(source, closing, from);
+    const end = scan.find(closing, from, source.length, true);
     if (end === -1) return null;
     if (opening === '$') {
       // Inline dollars stay on one line. Tight delimiters and no digit after
@@ -137,14 +169,15 @@
     return {start, end:end + closing.length, expression:source.slice(from, end).trim(), displayMode};
   }
 
-  function nextMath(source, from, displayOnly) {
+  function nextMath(scan, from, displayOnly) {
+    const {source} = scan;
     const tokens = /\\[([]|\$+/g;
     tokens.lastIndex = from;
     let token;
-    while ((token = tokens.exec(source))) {
+    while (!scan.budget.exhausted && (token = tokens.exec(source))) {
       // Preserve the existing field renderer's opt-in for bracket display math.
       if (!displayOnly && token[0] === '\\[') continue;
-      const span = mathSpan(source, token.index, displayOnly);
+      const span = mathSpan(scan, token.index, displayOnly);
       if (span) return span;
     }
     return null;
@@ -157,7 +190,10 @@
     pending.delete(element);
     element.removeAttribute?.('data-crucible-math-pending');
     element.replaceChildren();
-    if (source.length > MAX_TEXT_LENGTH || !nextMath(source, 0, options.displayMode === true)) {
+    if (source.length > MAX_TEXT_LENGTH) { element.append(source); return element; }
+    const scan = scanner(source);
+    let match = nextMath(scan, 0, options.displayMode === true);
+    if (!match) {
       element.append(source); return element;
     }
     if (!rendererReady || !katex || typeof katex.render !== 'function') {
@@ -173,9 +209,7 @@
 
     let cursor = 0;
     let expressions = 0;
-    while (cursor < source.length && expressions < MAX_EXPRESSIONS) {
-      const match = nextMath(source, cursor, options.displayMode === true);
-      if (!match) break;
+    while (match && expressions < MAX_EXPRESSIONS) {
       const {start, end, expression, displayMode} = match;
       element.append(source.slice(cursor, start));
       const original = source.slice(start, end);
@@ -205,6 +239,7 @@
       }
       cursor = end;
       expressions++;
+      match = expressions < MAX_EXPRESSIONS ? nextMath(scan, cursor, options.displayMode === true) : null;
     }
     element.append(source.slice(cursor));
     scheduleReadingLayout();
@@ -221,14 +256,39 @@
     if (source.length > MAX_TEXT_LENGTH) { target.append(source); return target; }
     const node = (tag, text) => { const n = doc.createElement(tag); if (text !== undefined) n.textContent = text; return n; };
     let expressions = 0;
+    const budget = searchBudget(source.length);
     function inline(parent, text) {
-      const token = /\\[([]|\$+|\*\*(?<strong>[^*\n]+)\*\*|(?<ticks>`+)(?<code>[\s\S]*?)\k<ticks>(?!`)|\[(?<label>[^\]\n]+)\]\((?<href>https?:\/\/[^\s)]+|\/(?!\/)[^\s)]+|#[^\s)]+)\)/g;
+      // Recognize starts only. Pairing is bounded explicitly, so an unmatched
+      // code run/link cannot cause regex backtracking over the whole note.
+      const token = /\\[([]|\$+|\*\*|`+|\[/g;
+      const scan = scanner(text, budget);
       const prose = text => text.replace(/\\([\\$])/g, (whole, char) => char === '$' ? '$' : whole);
       let at = 0, match;
-      while ((match = token.exec(text))) {
+      while (!budget.exhausted && (match = token.exec(text))) {
         const mathToken = /^(?:\\[([]|\$)/.test(match[0]);
-        const math = mathToken ? mathSpan(text, match.index) : null;
+        const math = mathToken ? mathSpan(scan, match.index) : null;
         if (mathToken && !math) continue;
+        let end = math?.end, strong, code, label, href;
+        const from = token.lastIndex;
+        if (match[0] === '**') {
+          const close = scan.find('*', from);
+          if (close <= from || !text.startsWith('**', close) || scan.find('\n', from, close) !== -1) continue;
+          strong = text.slice(from, close); end = close + 2;
+        } else if (match[0][0] === '`') {
+          let close = scan.find(match[0], from);
+          while (close !== -1 && text[close + match[0].length] === '`' && !budget.exhausted) close = scan.find(match[0], close + 1);
+          if (close === -1) continue;
+          code = text.slice(from, close); end = close + match[0].length;
+        } else if (match[0] === '[') {
+          const close = scan.find(']', from);
+          if (close <= from || text[close + 1] !== '(' || scan.find('\n', from, close) !== -1) continue;
+          const finish = scan.find(')', close + 2);
+          if (finish === -1) continue;
+          href = text.slice(close + 2, finish);
+          if (!/^(?:https?:\/\/[^\s)]+|\/(?!\/)[^\s)]+|#[^\s)]+)$/.test(href)) continue;
+          label = text.slice(from, close); end = finish + 1;
+        }
+        if (budget.exhausted) break;
         parent.append(prose(text.slice(at, match.index)));
         if (math) {
           const span = node('span');
@@ -237,9 +297,7 @@
           if (displayMode) span.className = 'nb-reading-equation';
           if (++expressions <= MAX_READING_EXPRESSIONS) render(span, original, {displayMode}); else span.textContent = original;
           parent.append(span);
-          token.lastIndex = math.end;
-        } else if (match.groups.label !== undefined) {
-          const {label,href} = match.groups;
+        } else if (label !== undefined) {
           const link = node('a', label);
           try {
             const internal = /^[/#]/.test(href);
@@ -248,9 +306,10 @@
             if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) throw new Error();
             if (internal && (url.origin !== base.origin || /[\\\u0000-\u001f\u007f]/.test(href))) throw new Error();
             link.href = internal ? href : url.href; link.rel = 'noreferrer noopener'; parent.append(link);
-          } catch (_) { parent.append(match[0]); }
-        } else parent.append(node(match.groups.strong !== undefined ? 'strong' : 'code', match.groups.strong ?? match.groups.code));
-        at = token.lastIndex;
+          } catch (_) { parent.append(text.slice(match.index, end)); }
+        } else parent.append(node(strong !== undefined ? 'strong' : 'code', strong ?? code));
+        token.lastIndex = end;
+        at = end;
       }
       parent.append(prose(text.slice(at)));
     }
@@ -319,4 +378,7 @@
   }
 
   window.CrucibleMath = Object.freeze({render, markdown});
+  // Pure scanner access for deterministic Node work-bound checks; no browser
+  // global or renderer setting is added by the test entry point.
+  if (typeof module !== 'undefined' && module.exports) module.exports = {scanner, searchBudget};
 })();
