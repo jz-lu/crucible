@@ -58,6 +58,7 @@ for(const width of [1440,390])test('Review center title aligns with Schemes and 
   const review=await page.locator('#review-title').boundingBox();
   const selected=page.locator('#moderation-accounts-tab');
   expect(await selected.evaluate(el=>getComputedStyle(el).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
+  expect(await selected.evaluate(el=>getComputedStyle(el).borderBottomColor)).not.toBe('rgba(0, 0, 0, 0)');
   await page.screenshot({path:info.outputPath('review-center-heading.png'),fullPage:true});
   await page.goto('/#challenge');await expect(page.locator('#catalogue-title')).toBeVisible();
   const schemes=await page.locator('#catalogue-title').boundingBox();

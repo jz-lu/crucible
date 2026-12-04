@@ -38,6 +38,7 @@ RATES = {
 MAX_OUTPUT_TOKENS = 1500
 PROVIDER_TIMEOUT_SECONDS = 45
 LEASE_SECONDS = 120
+AUTO_RETURN_CATEGORIES = frozenset({'spam', 'privacy_or_credentials'})
 DATABASE_CONNECT_TIMEOUT_SECONDS = 5
 DATABASE_STATEMENT_TIMEOUT_MS = 10_000
 DATABASE_LOCK_TIMEOUT_MS = 5_000
@@ -95,6 +96,7 @@ def policy_for(settings):
             'output_micro_usd_per_million_tokens': rates[1],
             'cost_policy': 'full-input-rate-ceiling-v1',
             'input_admission': ADMISSION_VERSION,
+            'review_routing': 'spam-disclosure-return-safety-human-v1',
         })
 
 
@@ -151,8 +153,9 @@ def _request_changes(session, job, attempt, now):
         return False
     findings = attempt.result
     feedback = ['Automated publication screening requested changes. Edit the note and submit a new revision.']
+    from .publication_screening import category_label
     for concern in findings.get('concerns', []):
-        feedback.append(concern['explanation'] + ' ' + concern['next_step'])
+        feedback.append(category_label(concern['category']) + ': ' + concern['explanation'] + ' ' + concern['next_step'])
     for limitation in findings.get('limitations', []):
         feedback.append(limitation['reason'])
     publication.decision, publication.decision_source = 'changes_requested', 'automated'
@@ -289,7 +292,8 @@ def run_once(db, settings, provider, *, clock=time.time):
         elif exc.code in ('provider_transport_error', 'provider_http_error', 'provider_rate_limited') and exc.retryable:
             code, retryable = 'provider_unavailable', True
         elif exc.code in ('provider_authentication_failed', 'provider_access_denied',
-                          'provider_quota_exhausted', 'provider_configuration_error'):
+                          'provider_quota_exhausted', 'provider_configuration_error',
+                          'provider_safety_filter', 'provider_refusal'):
             code, retryable = exc.code, False
         elif exc.code == 'missing_or_invalid_api_key':
             return _failure(db, lease, 'provider_unconfigured', clock, actual_cost=0)
@@ -309,11 +313,14 @@ def run_once(db, settings, provider, *, clock=time.time):
         return _failure(db, lease, 'internal_error', clock, actual_cost=actual_cost)
 
     try:
+        auto_return = (bool(verdict['concerns']) and not verdict['limitations'] and
+            all(item['category'] in AUTO_RETURN_CATEGORIES for item in verdict['concerns']))
         status = jobs.finish(db, lease, verdict=verdict['outcome'], result=result,
             model_id=response.model, actual_cost_micro_usd=actual_cost, policy=policy,
             enabled=enabled, automatic=(settings.publication_screening_mode == 'automatic'),
             now=clock(), publish=_publish, content_sha256=prepared.content_sha256,
-            full_coverage=True, clock=clock, request_changes=_request_changes)
+            full_coverage=True, clock=clock, request_changes=_request_changes,
+            manual_review=verdict['outcome'] == 'human_review_needed' and not auto_return)
         return {'status': status, 'job_id': lease.job_id}
     except Exception:
         # finish rolls back the entire receipt/publication transaction. A failed

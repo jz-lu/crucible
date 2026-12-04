@@ -1,4 +1,4 @@
-"""Private reviewer account flags and audited, reversible account suspension."""
+"""Shared internal account flags and admin-only account controls."""
 import hashlib
 import json
 from uuid import UUID
@@ -31,7 +31,7 @@ class ModerationInput(BaseModel):
     model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
     request_id: UUID
     action: str = Field(pattern=r'^(flag|clear_flag|suspend|restore)$')
-    note: str = Field(default='', max_length=2000, validate_default=True)
+    note: str = Field(default='', max_length=4000, validate_default=True)
 
     @field_validator('note')
     @classmethod
@@ -61,6 +61,31 @@ def account_query():
         .outerjoin(beta.BetaMembership,beta.BetaMembership.user_id == User.id)
         .outerjoin(flag,flag.id == latest).outerjoin(flagger,flagger.id == flag.actor_id))
     return query,flag
+
+
+def flagged_users(session,user_ids):
+    """Return status only; private admin notes never enter reviewer projections."""
+    if not user_ids:
+        return set()
+    query,flag = account_query()
+    return set(session.scalars(query.with_only_columns(User.id).where(
+        User.id.in_(user_ids),flag.action == 'flag')))
+
+
+def next_event_time(session,user_id,now):
+    # Both account controls and note-review flags hold the same User locks.
+    last = session.scalar(select(func.max(AccountModerationEvent.created_at))
+        .where(AccountModerationEvent.user_id == user_id))
+    return max(now,last+0.000001) if last is not None else now
+
+
+def record_publication_flag(session,event,reason,commitment):
+    """Join the review's immutable audit to the shared, clearable flag status."""
+    session.add(AccountModerationEvent(id=event.id,user_id=event.user_id,actor_id=event.actor_id,
+        action='flag',note=reason or 'Flag recorded during publication review.',
+        created_at=next_event_time(session,event.user_id,event.created_at),
+        request_sha256=hashlib.sha256(json.dumps(['publication_author_flagged',event.id,commitment],
+            separators=(',',':')).encode()).hexdigest()))
 
 
 def account_data(row,settings,actor):
@@ -147,11 +172,7 @@ def register_routes(app,db,settings,clock,account_for,throttle):
                 raise HTTPException(409,'You cannot moderate your own account here.')
             if body.action in {'suspend','restore'} and protected(settings,target):
                 raise HTTPException(403,'Reviewer and administrator accounts are protected here. Contact an operator.')
-            # Timestamps stay ordered even when a test/host clock repeats or
-            # moves backwards. Flags always refer to the last committed action.
-            last = session.scalar(select(AccountModerationEvent.created_at).where(AccountModerationEvent.user_id == user_id)
-                .order_by(AccountModerationEvent.created_at.desc()).limit(1))
-            now = max(clock(),last+0.000001) if last is not None else clock()
+            now = next_event_time(session,user_id,clock())
             if body.action in {'suspend','restore'}:
                 beta.set_suspension(session,user_id,body.action == 'suspend',clock(),actor_id=actor.id,reason=body.note)
             session.add(AccountModerationEvent(id=str(body.request_id),user_id=user_id,actor_id=actor.id,

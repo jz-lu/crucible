@@ -344,7 +344,7 @@ test('touching the tagline reveals its panel without leaving Home',async({browse
  }finally{await page.close();}
 });
 
-for(const width of [1440,390,320])test('merged account control opens the profile and a two-item menu at '+width+'px',async({page},testInfo)=>{
+for(const width of [1440,390,320])test('merged account control opens the profile and the account menu at '+width+'px',async({page},testInfo)=>{
  await page.setViewportSize({width,height:1000});await useDataSaver(page);await page.emulateMedia({reducedMotion:'reduce'});
  // Explicit display fixture for a large balance; the real endpoint's owner and
  // authentication are retained. Backend tests check canonical score equality.

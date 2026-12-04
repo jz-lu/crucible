@@ -6,6 +6,7 @@ for(const width of [1440,390])test('account sign-in lands on Home and the hover 
  await expect(page).toHaveURL(/#home$/);await expect(page.locator('#home-workspace')).toBeVisible();
  await page.locator('#account-handle').hover();const menu=page.locator('#account-menu-panel');
  await expect(menu).toBeVisible();await expect(menu.locator('button:visible')).toHaveText(['My activity','My account','Sign out']);
+ await expect(menu.locator('#review-center-button')).toBeHidden();
  await page.locator('#account-handle').focus();await page.keyboard.press('ArrowDown');await expect(page.locator('#history-button')).toBeFocused();
  await page.keyboard.press('ArrowDown');await expect(page.locator('#account-button')).toBeFocused();
  await page.keyboard.press('Enter');await expect(page).toHaveURL(/#person\/browser_alice$/);await expect(menu).toBeHidden();

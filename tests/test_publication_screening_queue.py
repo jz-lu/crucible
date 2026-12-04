@@ -81,7 +81,7 @@ def job_for(session, saved):
         notebook.NotebookRevision.revision == saved['revision']))
 
 
-@pytest.mark.parametrize('category', ['spam', 'privacy_or_credentials', 'unauthorized_harm'])
+@pytest.mark.parametrize('category', ['spam', 'privacy_or_credentials'])
 def test_automatic_returns_alert_reviewers_without_reopening_publication(screened, category):
     class Provider(SyntheticProvider):
         def screen(self, prepared):
@@ -96,7 +96,8 @@ def test_automatic_returns_alert_reviewers_without_reopening_publication(screene
     assert run(screened, Provider(flagged=True))['status'] == 'changes_requested'
     # A later private edit is not a new publication request and cannot hide it.
     newer = revise(screened.owner, saved, content(body='PRIVATE_NEWER_BODY'))
-    response = queue(screened, 'attention', limit=1)
+    assert queue(screened, 'attention').json()['notes'] == []
+    response = queue(screened, 'reviewed', limit=1)
     row, = response.json()['notes']
     assert row['revision'] == saved['revision'] and row['content_sha256'] == saved['content_sha256']
     assert row['publication_status'] == 'changes_requested' and row['can_review'] is False
@@ -117,11 +118,12 @@ def test_automatic_returns_alert_reviewers_without_reopening_publication(screene
         'revision':saved['revision'], 'content_sha256':saved['content_sha256'], 'decision':'approved',
         'reason':'An alert is not a pending publication decision.', 'idempotency_key':str(uuid4())})
     assert decision.status_code == 409
-    # A replacement publication request settles this alert; the old exact
-    # revision and findings remain in the authorized review history.
+    # A replacement request preserves both completed decisions in review history.
+    screened.now[0] += 1
     assert request(screened.owner, newer).status_code == 200
     assert run(screened, SyntheticProvider())['status'] == 'published'
     assert queue(screened, 'attention').json()['notes'] == []
+    assert [row['revision'] for row in pages(screened, 'reviewed', 1)] == [newer['revision'], saved['revision']]
     old = screened.reviewer.client.get(f'/api/notebook/notes/{saved["id"]}?revision=1').json()['note']
     assert old['revisions'][0]['publication_status'] == 'changes_requested'
 
@@ -139,8 +141,8 @@ def test_returned_alert_pagination_and_damaged_findings_remain_bounded(screened)
         attempt.result_sha256 = '0' * 64
         publication = session.get(notebook.NotebookPublication, job.publication_id)
         publication.review_sha256 = attempt.result_sha256
-    rows = pages(screened, 'attention', 1)
-    assert [row['id'] for row in rows] == [item['id'] for item in returned]
+    rows = pages(screened, 'reviewed', 1)
+    assert [row['id'] for row in rows] == [item['id'] for item in reversed(returned)]
     alert = rows[1]['revisions'][0]['publication']['screening']
     assert alert['attention_reason'] == 'returned_to_author'
     assert alert['reason_code'] == 'findings_unavailable' and alert['categories'] == []
@@ -585,3 +587,37 @@ def test_attention_corrupt_result_is_unavailable_not_a_content_accusation(screen
     assert data['attention_reason'] == 'screening_unavailable'
     assert data['attention_label'] == 'Screening unavailable'
     assert data['reason_code'] == 'findings_unavailable' and data['categories'] == []
+
+
+def test_manual_queue_is_oldest_first_and_completed_decisions_move_to_history(screened):
+    from test_publication_screening_integration import SafetyProvider
+    configure(screened)
+    first = submitted(screened, title='First safety request')
+    assert run(screened, SafetyProvider())['status'] == 'human_review'
+    second = submitted(screened, title='Second safety request')
+    assert run(screened, SafetyProvider('unauthorized_harm'))['status'] == 'human_review'
+    returned = submitted(screened, title='Automatically returned spam')
+    assert run(screened, SyntheticProvider(flagged=True))['status'] == 'changes_requested'
+    published = submitted(screened, title='Automatically published note')
+    assert run(screened, SyntheticProvider())['status'] == 'published'
+    assert [row['id'] for row in pages(screened, 'attention', 1)] == [first['id'], second['id']]
+    assert [row['id'] for row in pages(screened, 'reviewed', 1)] == [published['id'], returned['id']]
+    for saved, decision in [(first, 'approved'), (second, 'changes_requested')]:
+        screened.now[0] += 1
+        response = screened.reviewer.post(f'/api/notebook/notes/{saved["id"]}/publication-reviews',
+            publication_body(saved, decision=decision, reason='A documented human publication decision.'))
+        assert response.status_code == 200, response.text
+    assert pages(screened, 'attention', 1) == []
+    history = pages(screened, 'reviewed', 1)
+    assert [row['id'] for row in history] == [second['id'], first['id'], published['id'], returned['id']]
+    assert [row['id'] for row in pages(screened, 'returned', 1)] == [second['id'], returned['id']]
+    assert [row['id'] for row in pages(screened, 'published', 1)] == [first['id'], published['id']]
+    assert all(not row['can_review'] for row in history)
+    assert all('body' not in row['revisions'][0]['content'] for row in history)
+    assert history[1]['revisions'][0]['publication']['screening']['attention_reason'] == 'published'
+    full = screened.reviewer.client.get('/api/notebook/review-queue?screening=reviewed').json()['notes']
+    assert [(row['id'], row['revision'], row['content_sha256'], row['publication_status']) for row in full] == [
+        (row['id'], row['revision'], row['content_sha256'], row['publication_status']) for row in history]
+    for actor in [screened.owner, screened.reader]:
+        for mode in ['reviewed', 'returned', 'published']:
+            assert actor.client.get('/api/notebook/review-queue?screening='+mode).status_code == 403

@@ -43,9 +43,9 @@ async function test(name,fn){await fn();passed++;console.log('PASS '+name);}
     for(const hash of ['#notebook?tag=algebra','#notebook?filter=proposals','#reviews?section=publication','#reviews?section=flagged']){
       const app=await boot({hash});assert.equal(lists(app).length,0);await finishAssets(app);
       if(hash.startsWith('#reviews')){
-        assert.equal(lists(app).length,0);assert.equal(app.requests.filter(row=>row.url.pathname==='/api/notebook/review-queue').length,1);
+        assert.equal(lists(app).length,0);assert.deepEqual(app.requests.filter(row=>row.url.pathname==='/api/notebook/review-queue').map(row=>row.url.searchParams.get('screening')).sort(),['attention','published','returned']);
         assert.equal(app.requests.find(row=>row.url.pathname==='/api/notebook/review-queue').url.searchParams.get('screening'),'attention');
-        assert.match(app.$('#nb-review-note-list').textContent,/No notes need your attention/);
+        assert.match(app.$('#nb-review-note-list').textContent,/No notes need manual review/);
       }else{
         assert.equal(lists(app).length,1);
         assert.equal(lists(app)[0].url.searchParams.get(hash.includes('tag=')?'tag':'proposals_only'),hash.includes('tag=')?'algebra':'true');

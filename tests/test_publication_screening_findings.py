@@ -51,7 +51,8 @@ def test_review_findings_are_exact_private_and_not_scientific_authority(screened
     assert screening(screened.owner, newer) is None
     owner = screening(screened.owner, saved)
     assert set(owner) == {'revision', 'content_sha256', 'status', 'message'}
-    assert 'requested changes' in owner['message']
+    assert 'reviewer makes a publication decision' in owner['message']
+    assert 'requested changes' not in owner['message']
     assert screened.reader.client.get(f'/api/notebook/notes/{saved["id"]}').status_code == 404
     approve(screened.reviewer, saved)
     # Community publication does not publish the internal screening evidence.

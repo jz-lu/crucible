@@ -1448,7 +1448,7 @@ function openAccountModeration(card,row,action) {
   if(action==='suspend')form.append(node('p','This signs the account out, revokes its agent tokens and blocks access until restored.'));
   if(action==='restore')form.append(node('p','This removes the suspension. Revoked access stays revoked, and the person must sign in again.'));
   const label=node('label',action==='flag'?'Admin note (required)':action==='suspend'?'Reason for suspension (required)':'Admin note (optional)');
-  const note=node('textarea');note.id='moderation-note-'+row.id;label.setAttribute('for',note.id);note.maxLength=2000;note.rows=3;note.required=['flag','suspend'].includes(action);
+  const note=node('textarea');note.id='moderation-note-'+row.id;label.setAttribute('for',note.id);note.maxLength=4000;note.rows=3;note.required=['flag','suspend'].includes(action);
   note.value=pending?.note || (draft?.action===action?draft.note:action==='flag'?row.flag_note||'':'');note.disabled=Boolean(pending)||moderationAccounts.busy;
   note.addEventListener('input',()=>moderationAccounts.drafts.set(row.id,{action,note:note.value}));form.append(label,note);
   const controls=node('div',undefined,'invitation-actions'),confirm=node('button',pending?'Retry same action':labels[action],'button button-small');confirm.type='submit';confirm.disabled=moderationAccounts.busy;
@@ -1745,8 +1745,8 @@ function renderReviewPage(query) {
   $('#review-navigation').hidden = !allowed;
   $('#review-access-message').hidden = sectionAllowed;
   const context = $('#review-context');
-  context.hidden = !sectionAllowed || Boolean(accessSection) || Boolean(params.get('note') || params.get('bounty') || ['scheme-detail','change-detail'].includes(surface));
-  context.textContent = state.reviewSection === 'flagged' ? 'Publication requests that need attention. Routine notes publish automatically.' :
+  context.hidden = !sectionAllowed || Boolean(accessSection) || state.reviewSection === 'flagged' || Boolean(params.get('note') || params.get('bounty') || ['scheme-detail','change-detail'].includes(surface));
+  context.textContent = state.reviewSection === 'flagged' ? '' :
     state.reviewSection === 'bounties' ? 'Review proposed tasks and submitted solutions.' :
     'Assess proposals and follow approved work through integration.';
   for (const section of ['flagged', 'proposals', 'bounties']) {
@@ -1766,7 +1766,7 @@ function renderReviewPage(query) {
   }
   if (surface === 'proposals') { showReviewProposals(); return; }
   if (surface === 'scheme-detail') { params.set('review', '1'); enterProposalPage(params, true); return; }
-  if (surface === 'flagged') {
+  if (['flagged', 'reviewed'].includes(surface)) {
     params.set('review', '1');
     for (const key of ['research', 'research_review', 'research_request']) params.delete(key);
   } else if (surface === 'change-detail') {
@@ -1914,7 +1914,7 @@ function getNotebookWorkspace(reviewing = false) {
     currentReleases: () => hasAccess() ? (state.catalogueLoaded ? state.schemes : mapReleases || []) : [],
     canWarm: () => browseWarmAllowed() && !protectedRequests.size &&
       !browseWarmDialogOpen() && !state.issueBusy && !state.submitBusy,
-    session: () => state.csrf, reviewOnly: reviewing};
+    session: () => state.csrf, reviewOnly: reviewing, reviewGroups: reviewing};
   // mount creates static controls only. Background jobs never call .show(),
   // render private lists, draw a hidden graph or load individual note bodies.
   if (reviewing) return reviewNotebookWorkspace ||= window.CrucibleNotebook.mount(target, options);
@@ -4342,6 +4342,7 @@ function setSession(data) {
   $('#logout-button').hidden = !state.user;
   $('#history-button').hidden = !state.user || !hasAccess();
   $('#account-button').hidden = !state.user || !hasAccess();
+  $('#review-center-button').hidden = !canUseReviewCenter();
   renderPageHelp();
   $('#account-menu').hidden = !state.user || !hasAccess();
   if (previousId !== state.user?.id || previousCsrf !== state.csrf || !hasAccess()) closeAccountMenu();

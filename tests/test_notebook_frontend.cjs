@@ -349,13 +349,13 @@ let passed=0;const selectedTests=process.env.CRUCIBLE_NOTE_TEST_PATTERN?new RegE
   assert.equal(app.q('full').querySelector('.nb-vote-control').getAttribute('aria-pressed'),'false');
  });
  const screeningPolicy = mode => ({mode,screening_required:true,policy_id:'a'.repeat(64),processor:'OpenAI',model:'gpt-6-luna',
-  notice:'This exact revision is sent to OpenAI. Private drafts are not sent. Monitoring retention may be up to30days.',privacy_url:'https://developers.openai.com/api/docs/guides/your-data'});
+  notice:'This note will be visible to participants after automatic screening by an OpenAI model. This exact revision is sent to OpenAI. Private drafts are not sent. Monitoring retention may be up to30days.',privacy_url:'https://developers.openai.com/api/docs/guides/your-data'});
  for(const mode of ['automatic','shadow']) await test(mode+' publication confirmation shows processing before pinned consent',async()=>{
   const policy=screeningPolicy(mode),stored=note({publication_policy:policy});let sent;
   const app=await boot({respond:(url,body)=>{if(url.endsWith('/publication-requests')&&body){sent=JSON.parse(JSON.stringify(body));return{note:stored};}if(url.startsWith('/api/notebook/notes/note-one'))return{note:stored};}});
   await app.show('note-one');byText(app.q('full'),'Publish').click();
   assert.equal(sent,undefined);assert.match(app.q('dialog-body').textContent,/sent to OpenAI.*Private drafts.*retention/);
-  assert.match(app.q('dialog-body').textContent,mode==='automatic'?/after automated screening/:/evaluation only.*will not publish/);
+  assert.match(app.q('dialog-body').textContent,mode==='automatic'?/after automatic screening by an OpenAI model/:/evaluation only.*will not publish/);
   app.root.querySelector('.nb-form').dispatchEvent({type:'submit'});await flush();
   assert.equal(sent.screening_consent,true);assert.equal(sent.screening_policy_id,policy.policy_id);
   assert.equal(sent.revision,1);assert.equal(sent.content_sha256,'hash-1');
@@ -1189,7 +1189,7 @@ let passed=0;const selectedTests=process.env.CRUCIBLE_NOTE_TEST_PATTERN?new RegE
   for(const selector of ['.nb-related','.nb-record'])assert.equal(app.q('full').querySelector(selector),null);
   for(const label of ['Cite this note','Download agent research task'])assert.equal(byText(app.q('full'),label),undefined);
   assert.equal(app.requests.some(row=>row.url.startsWith('/api/notebook/graph')),false);
-  assert.match(app.q('full').textContent,/Publication decision.*certify its mathematics/);app.root.querySelector('[name="reason"]').value='Unproved claim clearly marked.';app.root.querySelector('.nb-form').dispatchEvent({type:'submit'});await flush();const write=app.requests.find(r=>r.body);assert.equal(write.url,'/api/notebook/notes/note-one/publication-reviews');assert.equal(write.body.decision,'approved');assert.equal(write.body.revision,2);
+  assert.match(app.q('full').textContent,/Publication decision.*certify its mathematics/);app.root.querySelector('[name="decision"]').value='approved';app.root.querySelector('[name="reason"]').value='Unproved claim clearly marked.';app.root.querySelector('.nb-form').dispatchEvent({type:'submit'});await flush();const write=app.requests.find(r=>r.body);assert.equal(write.url,'/api/notebook/notes/note-one/publication-reviews');assert.equal(write.body.decision,'approved');assert.equal(write.body.revision,2);
  });
  await test('own pending publish requests explain missing review permission without exposing decision controls',async()=>{
   for(const [reviewOnly,owner,canReview,status,shown] of [
@@ -1210,7 +1210,7 @@ let passed=0;const selectedTests=process.env.CRUCIBLE_NOTE_TEST_PATTERN?new RegE
  await test('inline publication retries preserve the exact decision and ignore an account switch',async()=>{
   const queued=note({can_edit:false,can_review:true,owner:{id:2,handle:'bob'},...revision(2,'Candidate','submitted')}),late=deferred(),writes=[];
   const app=await boot({reviewOnly:true,initialParams:new URLSearchParams('section=publication&note=note-one&revision=2'),respond:(url,body)=>{if(url.endsWith('/publication-reviews')){writes.push(JSON.parse(JSON.stringify(body)));if(writes.length===1)throw Object.assign(Error('Lost response'),{status:0});return late.promise;}if(url.startsWith('/api/notebook/notes/note-one'))return{note:queued};}});
-  const form=app.root.querySelector('.nb-form'),reason=app.root.querySelector('[name="reason"]');reason.value='Exact saved reason';form.dispatchEvent({type:'submit'});await flush();assert.equal(reason.disabled,true);reason.value='Mutated after send';form.dispatchEvent({type:'submit'});await flush();assert.deepEqual(writes[0],writes[1]);const route=app.location.hash;app.setAccount({id:3,handle:'carol'});late.resolve({});await flush();assert.equal(app.location.hash,route);assert.equal(app.q('full').textContent,'');assert.equal(app.q('notice').textContent,'');
+  const form=app.root.querySelector('.nb-form'),reason=app.root.querySelector('[name="reason"]');app.root.querySelector('[name="decision"]').value='approved';reason.value='Exact saved reason';form.dispatchEvent({type:'submit'});await flush();assert.equal(reason.disabled,true);reason.value='Mutated after send';form.dispatchEvent({type:'submit'});await flush();assert.deepEqual(writes[0],writes[1]);const route=app.location.hash;app.setAccount({id:3,handle:'carol'});late.resolve({});await flush();assert.equal(app.location.hash,route);assert.equal(app.q('full').textContent,'');assert.equal(app.q('notice').textContent,'');
  });
  await test('inline research assessment retries preserve the frozen packet and ignore late account responses',async()=>{
   const record={id:'r',title:'A source check',purpose:'source_check',question:'Check the theorem',sources:[],packet_sha256:'a'.repeat(64),assessment:null,scope:'Recommendation only',can_review:true},late=deferred(),writes=[];
@@ -1336,7 +1336,7 @@ let passed=0;const selectedTests=process.env.CRUCIBLE_NOTE_TEST_PATTERN?new RegE
  });
  await test('human-attention queue uses neutral manual review language and excludes curated research',async()=>{
   const app=await boot({reviewOnly:true,researchWorkspace:research,initialParams:new URLSearchParams('section=publication'),respond:url=>url.startsWith('/api/notebook/review-queue')?{notes:[note({...revision(1,'Review candidate','submitted')})],next_after:null,screening:'attention'}:undefined});
-  assert.match(app.q('list').textContent,/Review candidate.*Revision 1.*Manual review needed.*Review note/);assert.doesNotMatch(app.q('list').textContent,/Sharing review|Awaiting sharing approval/);assert.equal(app.q('list').querySelectorAll('.nb-literature').length,0);
+  assert.match(app.q('list').textContent,/Review candidate.*Revision 1.*Publication request awaiting human review.*Awaiting manual review.*Review note/);assert.doesNotMatch(app.q('list').textContent,/Sharing review|Awaiting sharing approval/);assert.equal(app.q('list').querySelectorAll('.nb-literature').length,0);
   assert.equal(listQuery(app.requests.find(row=>row.url.startsWith('/api/notebook/review-queue')).url).get('screening'),'attention');
   assert.equal(app.requests.some(r=>r.url==='/map/notes.json'),false);
   const title=app.q('list').querySelector('.nb-title');
