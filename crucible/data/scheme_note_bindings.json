@@ -72,8 +72,8 @@
       "version": "anchor-research-v3",
       "note": {
         "id": "curated:research-frodokem",
-        "revision": 2,
-        "content_sha256": "6e823adbb893a60c35808e18cb2035c17b7c2c1aad97155fee1c8a74ce0dd18e"
+        "revision": 3,
+        "content_sha256": "bb3191818ead5fea91be7a61c2f722e099ffe38ca8eb7e96856c90d517a24574"
       },
       "sections": {
         "security": "security",
@@ -126,8 +126,8 @@
       "version": "compressed-research-v4",
       "note": {
         "id": "curated:research-ml-kem",
-        "revision": 5,
-        "content_sha256": "f1cee82af7c596ea0e7433efdef0d1bf639c4b3d7e158dfe1f1f8d3d182b02dd"
+        "revision": 6,
+        "content_sha256": "77c4cea7ccb5096df55e9d2b5220aacfbaa8e0d7c741c99e06e229a9fd9f725c"
       },
       "sections": {
         "security": "security",
@@ -343,8 +343,8 @@
       "version": "4",
       "note": {
         "id": "curated:research-streamlined-ntru-prime",
-        "revision": 3,
-        "content_sha256": "041a8485dba9b3811bb8e21140e5ab7b2d63f49df60d8fe368be57c60ffd1ad5"
+        "revision": 4,
+        "content_sha256": "1f9691694821c051b06a7f837aa90efe59bc0f1a0b7746934f9cf11a2a391928"
       },
       "sections": {
         "security": "security",

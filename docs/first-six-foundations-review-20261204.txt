@@ -26,16 +26,16 @@ curated:research-elliptic-curve-dh revision 4
 57c2b5dc7140108ce83309adb30ebed60fcd239c220abb4bb2205d5d3eda627f
 
 frodokem@anchor-research-v3
-curated:research-frodokem revision 2
-6e823adbb893a60c35808e18cb2035c17b7c2c1aad97155fee1c8a74ce0dd18e
+curated:research-frodokem revision 3
+bb3191818ead5fea91be7a61c2f722e099ffe38ca8eb7e96856c90d517a24574
 
 ml-kem@compressed-research-v4
-curated:research-ml-kem revision 5
-f1cee82af7c596ea0e7433efdef0d1bf639c4b3d7e158dfe1f1f8d3d182b02dd
+curated:research-ml-kem revision 6
+77c4cea7ccb5096df55e9d2b5220aacfbaa8e0d7c741c99e06e229a9fd9f725c
 
 sntrup@4
-curated:research-streamlined-ntru-prime revision 3
-041a8485dba9b3811bb8e21140e5ab7b2d63f49df60d8fe368be57c60ffd1ad5
+curated:research-streamlined-ntru-prime revision 4
+1f9691694821c051b06a7f837aa90efe59bc0f1a0b7746934f9cf11a2a391928
 
 Scientific boundaries:
 
@@ -125,3 +125,28 @@ progression with arithmetic rule for NTRU and removes repeated sentences.
 Maintained package/history/guide/source-contract checks pass on the final bytes.
 The finite-field DH public-URL alias is a separate integration-owner follow-up;
 this note checkpoint does not claim that routing change is implemented.
+
+Lattice introductions, 4 December 2026:
+
+Three short introduction changes distinguish ML-KEM's Module-LWE structure,
+FrodoKEM's plain LWE matrices and Streamlined NTRU Prime's quotient/rounding
+construction. They explain the compactness/structure tradeoff without claiming
+that one family is automatically more secure. All other authored fields,
+formal arguments, assumptions and implementation parameters remain identical.
+The maintained builder appends one revision per note and updates current map
+and scheme bindings; all prior exact revisions and the guide remain intact.
+
+Primary sources rechecked for this wording:
+- FIPS 203, Section 3.2:
+  https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.203.pdf
+- FrodoKEM standard proposal, introduction (29 September 2025):
+  https://frodokem.org/files/FrodoKEM_standard_proposal_20250929.pdf
+- NTRU Prime design introduction and FAQ:
+  https://ntruprime.cr.yp.to/
+  https://ntruprime.cr.yp.to/faq.html
+
+These are explanation changes, not a new hardness reduction or numerical
+security comparison. No measurements, code execution policy or deployment
+changed in this follow-up.
+The 25 existing foundation/API/quota checks passed. Package reproducibility,
+prior-revision preservation and the exact source contract also passed.
