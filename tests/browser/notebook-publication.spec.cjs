@@ -64,7 +64,7 @@ for (const [width, actor, reviewReader] of [[1440, 'alice', false], [390, 'queue
     await dialog.getByRole('button',{name:'Cancel',exact:true}).click();
     const prefix = reviewReader ? '/#reviews?section=flagged&note=' : '/#notebook?note=';
     await page.goto(prefix + saved.id + '&revision=1');
-    const workspace = page.locator(reviewReader ? '#review-notebook-workspace' : '#notebook-workspace');
+    const workspace = page.locator(reviewReader ? '#review-notebook-workspace [data-review-group="attention"]' : '#notebook-workspace');
     const reader = workspace.locator('[data-nb="full"]');
     const action = reviewReader ? 'Cancel publish request' : 'Retract';
     const readerCancel = reader.getByRole('button', {name:action, exact:true});

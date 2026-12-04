@@ -352,10 +352,10 @@ OFFICIAL REFERENCES (reviewed for the design on 2026-11-04)
 
 REVIEW CENTER
 
-The review center has three entries: Flagged requests, Proposals and Bounties.
+The review center has three entries: Notes, Proposals and Bounties.
 There is no separate Publish requests tab. With automatic screening enabled, a
-passing publication request publishes without reviewer intervention. The Flagged
-requests entry collects unresolved requests needing human attention: model-raised
+passing publication request publishes without reviewer intervention. The Notes
+Needs manual review section collects unresolved requests needing human attention: model-raised
 concerns or limitations, screening failures, evaluation-only outcomes and older
 manual requests. Active automatic jobs are not review work. Fixed neutral labels
 distinguish screening unavailability and manual review from content concerns.
@@ -368,8 +368,8 @@ the queue is not a worker-health monitor.
 
 GET /api/notebook/review-queue accepts screening=attention for this combined human
 queue. The existing all|flagged|unflagged filters remain API-compatible, with all
-retaining its original default response. Filters are applied in SQL before keyset
-pagination, and the response identifies the chosen filter. The frontend checks
+retaining its original default response. Status/search filters are applied in SQL and validated category-tag filters scan
+compact metadata in batches before keyset pagination, and the response identifies the chosen filter. The frontend checks
 that identity before rendering or caching a page, so an older server ignoring an
 unknown parameter cannot silently show every pending request as human review
 work. Browser reviewer authorization remains required.
@@ -399,3 +399,16 @@ scheme-list API still returns specifications, while the changes API omits source
 bodies. Opening a request uses its existing detailed review endpoint.
 Authorization loss clears both groups and prevents late responses from painting.
 This simplification introduces no schema or provider changes.
+
+REVIEW DRAFTS AND DECLINED PUBLICATION (SCHEMA 0039)
+
+Manual decisions now require an explicit choice among approval, changes requested
+and declined publication. Declined revisions remain private, are tagged Not
+accepted under Reviewed notes, and cannot be resubmitted without a new revision.
+Reviewer drafts and internal flag explanations are stored in separate private
+tables; neither is included in author/agent payloads or content-free queue rows.
+Public review feedback remains a separate required field. Optional author flags
+on negative decisions require an editable internal explanation and retain their
+reference-only AccessEvent. Saving a draft never records an actual moderation
+decision. See publication-screening-operations.txt for version guards, search,
+filters, migration and rollback behavior.

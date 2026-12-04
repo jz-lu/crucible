@@ -111,7 +111,7 @@ def test_pg17_safety_review_flags_author_internally_without_suspending_access(pg
     system = pg_screened
     note, publication_id = requested(system)
     assert run(system, SafetyProvider())['status'] == 'human_review'
-    payload = publication_body(note, decision='changes_requested', flag_author=True,
+    payload = publication_body(note, decision='changes_requested', flag_author=True,flag_reason='Internal moderation explanation.',
         reason='Synthetic safety review: remove the operative override request.')
     path = f'/api/notebook/notes/{note["id"]}/publication-reviews'
     for _ in range(2):
@@ -1311,3 +1311,26 @@ def test_pg17_worker_finalization_wins_control_lock_without_deadlocking_author_r
         assert (budget.spent_micro_usd, budget.reserved_micro_usd) == (25, 0)
         assert session.get(notebook.NotebookRevision, publication.revision_id).content
     assert system.reader.client.get(f'/api/notebook/notes/{note["id"]}').status_code == 200
+
+
+def test_pg17_private_review_draft_decline_and_filtered_history(pg_screened):
+    from test_publication_screening_integration import SafetyProvider
+    system=pg_screened
+    note,_=requested(system)
+    assert run(system,SafetyProvider())['status']=='human_review'
+    fetched=system.reviewer.client.get(f'/api/notebook/notes/{note["id"]}').json()['note']
+    publication=fetched['revisions'][0]['publication']
+    body={'revision':note['revision'],'content_sha256':note['content_sha256'],'requested_at':publication['requested_at'],
+        'expected_version':0,'idempotency_key':str(uuid4()),'decision':'declined','reason':'Reviewer draft feedback.',
+        'flag_author':True,'flag_reason':'PRIVATE_PG_REVIEW_FLAG'}
+    saved=system.reviewer.client.put(f'/api/notebook/notes/{note["id"]}/publication-review-draft',json=body,
+        headers={'Origin':'http://testserver','X-CSRF-Token':system.reviewer.csrf})
+    assert saved.status_code==200,saved.text
+    assert saved.json()['review_draft_version']==1
+    assert 'review_draft' not in system.owner.client.get(f'/api/notebook/notes/{note["id"]}').text
+    response=system.reviewer.post(f'/api/notebook/notes/{note["id"]}/publication-reviews',publication_body(note,
+        decision='declined',reason='Publication not accepted.',flag_author=True,flag_reason=body['flag_reason'],expected_draft_version=1))
+    assert response.status_code==200,response.text
+    rows=system.reviewer.client.get('/api/notebook/review-queue?summary=true&screening=published&q=screen_author&tag=concern:deceptive_content').json()['notes']
+    assert len(rows)==1 and rows[0]['publication_status']=='declined'
+    assert body['flag_reason'] not in system.owner.client.get(f'/api/notebook/notes/{note["id"]}').text

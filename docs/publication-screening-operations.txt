@@ -360,3 +360,38 @@ Downgrade of schema 0031 refuses to discard screening jobs, attempts, cost evide
 or automated publication provenance. After such evidence exists, disable the
 feature and use a compatible code rollback instead of deleting its history.
 See publication-screening-design.txt for policy, budget assumptions and privacy.
+
+REVIEWER DECISIONS AND PRIVATE DRAFTS (SCHEMA 0039)
+
+The Review center keeps one Notes tab with Needs manual review (oldest first),
+Returned for changes, and Reviewed notes (both newest first). Section checkboxes,
+search by title/author/tag/note number, and tag checkboxes filter the queue before
+pagination. Completed decisions leave manual review; earlier requested revisions
+remain visible in their appropriate history section.
+
+A reviewer must choose Approve publication, Request changes, or Decline publication
+and supply feedback shared with the author. Decline publication keeps that
+revision private and places it in Reviewed notes with Not accepted status. The
+author can revise and request publication of a new revision. It cannot resubmit
+the declined immutable revision.
+
+Request changes and Decline publication allow a separate Flag author (internal)
+checkbox. It reveals a required editable internal explanation, prefilled with the
+note number, revision, and validated screening categories. The explanation is
+reviewer-only, separate from author-visible feedback and from the reference-only
+AccessEvent. Recording the final decision, internal flag and explanation is one
+atomic retry-safe transaction. Flags never suspend membership or account access.
+
+Save review draft persists an unfinished decision privately to that reviewer's
+account. It does not publish, return a note, or flag its author. Each save is
+pinned to the exact request/revision/hash and guarded by a draft version; another
+session's changes require a fresh read. A final decision removes that reviewer's
+review draft, while drafts from other reviewers remain private and cannot be
+applied after completion. Authors and agent tokens cannot read or save these
+drafts or internal explanations.
+
+Migration 0039 adds notebook_publication_review_drafts and
+notebook_author_flag_reasons without changing existing research or review data.
+Its downgrade refuses to drop either table once private records exist. Use the
+normal backup/restore and migration rehearsal before a hosted release. No worker
+activation, provider calls or account suspension is implied by this UI change.

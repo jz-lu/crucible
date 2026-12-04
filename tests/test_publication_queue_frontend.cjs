@@ -61,6 +61,48 @@ async function test(name, run) {
   } finally {clearTimeout(timeout);}
 }
 (async()=>{
+  await test('decision is mandatory and decline supports an editable private flag explanation',async()=>{
+    let finished=false;const writes=[];
+    const value=()=>{const note=record('Decision test',true);note.number=69;note.can_review=!finished;
+      note.revisions[0].publication.screening={reviewer:{concerns:[{category:'deceptive_content'}]}};
+      if(finished)note.publication_status=note.revisions[0].publication_status='declined';return note;};
+    const app=await boot((url,body)=>{
+      if(url.endsWith('/publication-reviews')){writes.push(body);finished=true;return{};}
+      if(url.startsWith('/api/notebook/notes/candidate'))return{note:value()};
+    });
+    await app.show({note:'candidate',revision:'2'});
+    const decision=app.root.querySelector('[name="decision"]'),reason=app.root.querySelector('[name="reason"]'),flag=app.root.querySelector('[name="flag_author"]'),internal=app.root.querySelector('[name="flag_reason"]'),form=app.root.querySelector('.nb-form');
+    assert.equal(decision.value,'');assert.equal(decision.required,true);reason.value='Publication feedback.';
+    form.dispatchEvent({type:'submit'});await flush();assert.equal(writes.length,0);assert.match(app.q('full').textContent,/Choose a publication decision/);
+    decision.value='declined';decision.dispatchEvent({type:'change'});flag.checked=true;flag.dispatchEvent({type:'change'});
+    assert.match(internal.value,/#0069.*Deceptive content/);assert.equal(internal.closest('label').hidden,false);
+    internal.value='My internal explanation.';internal.dispatchEvent({type:'input'});
+    assert.equal(app.root.querySelector('.nb-note-status').querySelector('.nb-owner'),null);
+    form.dispatchEvent({type:'submit'});await flush();await app.navigateDone();
+    assert.equal(writes[0].decision,'declined');assert.equal(writes[0].flag_reason,'My internal explanation.');assert.match(app.q('full').textContent,/Not accepted/);
+  });
+  await test('save review draft permits an unfinished decision and restores after a fresh mount',async()=>{
+    let saved=null,version=0;const writes=[];
+    const respond=(url,body)=>{
+      if(url.endsWith('/publication-review-draft')){writes.push(body);saved={decision:body.decision,reason:body.reason,flag_author:body.flag_author,flag_reason:body.flag_reason};version++;return{review_draft:saved,review_draft_version:version};}
+      if(url.startsWith('/api/notebook/notes/candidate')){const note=record('Saved review',true);note.review_draft=saved;note.review_draft_version=version;return{note};}
+    };
+    const app=await boot(respond);await app.show({note:'candidate',revision:'2'});
+    app.root.querySelector('[name="reason"]').value='Unfinished private reviewer feedback.';
+    byText(app.q('full'),'Save review draft').click();await flush();assert.equal(writes[0].decision,null);assert.match(app.q('full').textContent,/Review draft saved/);
+    const fresh=await boot(respond);await fresh.show({note:'candidate',revision:'2'});
+    assert.equal(fresh.root.querySelector('[name="decision"]').value,'');assert.equal(fresh.root.querySelector('[name="reason"]').value,'Unfinished private reviewer feedback.');assert.match(fresh.q('full').textContent,/Saved review draft restored/);
+  });
+  await test('Notes search and tag checkboxes reset every section cursor and query the server',async()=>{
+    const app=await boot(url=>{
+      if(!url.startsWith('/api/notebook/review-queue?'))return;
+      const q=new URLSearchParams(url.split('?')[1]),mode=q.get('screening'),result=page(q.get('q')||'Initial note',null,mode);
+      result.notes[0].revisions[0].publication_status=mode==='attention'?'submitted':mode==='returned'?'changes_requested':'approved';return result;
+    },{reviewGroups:true});
+    const search=app.root.querySelector('.nb-review-search').querySelector('input');search.value='needle';search.dispatchEvent({type:'input'});await app.advanceTimers(250);
+    const tag=app.root.querySelector('[data-review-tag="concern:spam"]');tag.checked=true;tag.dispatchEvent({type:'change'});await flush();
+    for(const request of queueReads(app).slice(-3)){const query=new URLSearchParams(request.url.split('?')[1]);assert.equal(query.get('q'),'needle');assert.deepEqual(query.getAll('tag'),['concern:spam']);assert.equal(query.has('after'),false);}
+  });
   await test('one Notes view groups independent queues and checkbox filters preserve paging',async()=>{
     const app=await boot(url=>{
       if(!url.startsWith('/api/notebook/review-queue?'))return;
@@ -562,6 +604,7 @@ async function test(name, run) {
     const app=await boot((url,body)=>url.endsWith('/publication-reviews')?(decided=true,{note:record('Approved',true)}):
       decided&&url.startsWith('/api/notebook/review-queue?')?late.promise:undefined);
     await app.show({note:'candidate',revision:'2'});
+    app.root.querySelector('[name="decision"]').value='approved';
     app.root.querySelector('[name="reason"]').value='Suitable for discussion.';
     app.root.querySelector('.nb-form').dispatchEvent({type:'submit'});await flush();await app.navigateDone();
     assert.equal(app.requests.filter(row=>row.body).length,1);
@@ -625,7 +668,7 @@ async function test(name, run) {
       app.sandbox.window.confirm=()=>true;
       byText(app.q('full'),'Discard draft and review this request').click();await app.navigateDone();
       assert.equal(app.root.querySelector('[name="reason"]').value,'');
-      assert.equal(app.root.querySelector('[name="decision"]').value,'approved');
+      assert.equal(app.root.querySelector('[name="decision"]').value,'');
       assert.equal(warnsOnUnload(app),false);
       assert.equal(app.requests.some(row=>row.body),false);
     }
