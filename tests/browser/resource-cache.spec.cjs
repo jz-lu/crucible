@@ -55,7 +55,13 @@ async function resourceFixture(page) {
 }
 
 async function openResourceCards(page) {
-  if (!(await page.locator('#overview-resources').evaluate(element=>element.open))) await page.locator('#overview-resources > summary').click();
+  const resources = page.locator('#overview-resources'), summary = resources.locator(':scope > summary');
+  // A cold route keeps the old disclosure hidden until release metadata is
+  // ready. Reading that hidden state and queuing a click can close the newly
+  // opened page instead. Decide only once the control is actually available.
+  await expect(summary).toBeVisible();
+  if (!(await resources.evaluate(element => element.open))) await summary.click();
+  await expect(resources).toHaveJSProperty('open', true);
 }
 async function chartPointsReady(page, publicValue = '32') {
   await openResourceCards(page);
