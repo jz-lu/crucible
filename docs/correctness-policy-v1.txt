@@ -1,23 +1,30 @@
-CORRECTNESS CLAIMS AND ASSUMPTIONS — 17 OCTOBER 2026
+CORRECTNESS CLAIMS AND ASSUMPTIONS — UPDATED 4 DECEMBER 2026
+
+Maintained at this existing path; current policy is version 2.
 
 Admission requires a precise correctness guarantee and a scoped security claim.
 Both may depend on explicitly stated, unproved assumptions. Inclusion makes a
 scheme available for research; it does not certify the truth of those claims.
-New approval and admission require a claimed honest-failure probability at most
-2^-128 for every admitted configuration, or perfect agreement. This is a required
-claimed goal under explicit premises, not a requirement to prove every premise.
-The policy identifier remains crucible-honest-agreement-128-v1.
+The usual target for new approval and admission is a claimed honest-failure
+probability at most 2^-128 for every admitted configuration, or perfect agreement.
+Occasional exceptions require separate documented manual review of the exact
+specification and configurations. Keep the actual bound, assumptions and
+reliability/security tradeoff visible; an exception does not establish the usual
+target or waive normal review. This is a target under explicit premises, not a
+requirement to prove every premise. No exception has been granted by this update.
+The current policy identifier is crucible-honest-agreement-128-v2.
 
 Correctness claim
 
 State either perfect honest agreement (failure bound "0") or a precise statistical
-failure bound at most 2^-128, with probability scope, parameter coverage,
+failure bound, normally at most 2^-128, with probability scope, parameter coverage,
 assumptions and the reasoning connecting them to the bound. Bounds may be conditional,
 model-based or conjectural. Identify exactly which steps are proved, modeled or
 unproved. A scheme need not prove every premise before it can be studied.
 Unknown correctness and weaker claimed bounds are allowed in intake drafts.
 Before new proposal approval or live-challenge admission, the proposal must claim
-the required target and provide its dependencies and supporting reasoning. Merely
+the usual target or have an exact recorded exception, and provide its dependencies
+and supporting reasoning. Merely
 changing the numerical label without a justified argument is insufficient.
 
 Security claim
@@ -60,10 +67,10 @@ conditionality in downstream security arguments, graph summaries and reviews.
 Refutation and challenges to the justification
 
 A rigorous demonstration that the actual honest-failure probability exceeds
-2^-128 in the claimed configuration and experiment refutes the target claim for
+the stated bound in the claimed configuration and experiment refutes that claim for
 that scope. This need not refute a conditional theorem whose premises fail.
 Distinguish an actual lower bound from a loose upper bound: proving
-only delta<=2^-64 leaves the required target unestablished by that argument; it
+only delta<=2^-64 leaves the usual target unestablished by that argument; it
 does not prove delta>2^-128. Disproving a narrower claimed bound may require its
 own comparison even when the common target still holds.
 
@@ -107,26 +114,54 @@ handling, bounded resources and reproducible checks. Submitted code stays inert
 until trusted integration. Relaxing evidentiary certainty does not relax these
 execution controls, access permissions or private-data protections.
 
-Required target and prospective metadata
+Default target, exceptions and prospective metadata
 
-2^-128 is Crucible's required claimed correctness goal for new approvals and
+2^-128 is Crucible's default claimed correctness target for new approvals and
 admissions. It is not a security-bit claim or a NIST-mandated numerical cutoff.
 Preserve stronger per-configuration bounds within the reviewed common envelope.
 A security reduction or usage requirement may demand a stricter bound.
 
-correctness.policy_id = "crucible-honest-agreement-128-v1" identifies this policy
+correctness.policy_id = "crucible-honest-agreement-128-v2" identifies this policy
 but is optional. For a statistical claim, new approval/admission requires
-correctness.failure_bound_exponent as a conservative integer b>=128 declaring
+correctness.failure_bound_exponent as a conservative integer b, normally b>=128, declaring
 delta<=2^-b under the stated premises. Review consistency with failure_bound,
 justification and parameter coverage; the server does not evaluate formulas or
 prove the assertion. Round fractional exponents down and retain the tighter
 expression in the reasoning. Perfect claims state failure_bound "0" and omit
-the exponent. Unknown claims also omit it and remain draft-only. Weak statistical
-claims and missing exponents remain valid drafts but cannot receive new approval
-or admission. Historical omitted fields retain their canonical hashes; prior
+the exponent. Unknown claims also omit it and remain draft-only. Weaker statistical
+claims need an exact recorded exception for approval/admission; missing exponents
+remain draft-only. Historical v1 identifiers and omitted fields retain their
+canonical hashes; prior
 records are not retroactively certified or rewritten.
 
-The six-profile module-v4 construction continues to claim this target:
+Exceptions are deliberately case-specific, not a new lower cutoff or numerical
+rounding tolerance. Reviewers should compare the actual result with alternatives:
+retaining recognized parameters, improving the analysis, or changing parameters.
+Document scientific value, reliability and failure-based security consequences,
+probability/parameter scope, model uncertainty and why this exception is justified.
+A later result such as 2^-126.9 does not inherit an exception for 2^-127.9. Neither
+number proves that the actual failure probability is that large. Do not replace
+a real estimate with a stronger, artificially convenient premise.
+
+Mechanism: a maintainer-reviewed CorrectnessException in
+crucible/correctness_policy.py pins the entire canonical specification SHA-256,
+reviewer, date, rationale and evidence reference. The registry is initially empty.
+An author cannot grant an exception through the specification or review checkbox.
+The specification must include the actual statistical bound, conservative exponent,
+conditions, complete parameter domain and pinned implementation. The ordinary
+independent proposal review and exact implementation/admission checks still apply.
+Changed specification bytes, parameters, premises or pinned implementation require
+new review; a closure change cannot borrow an earlier exception. Admission receipts
+report the default target, actual bound and exception separately. Keep the decision
+and real bound readable in the scheme's ordinary note before adopting an exception.
+Source changes use the maintained review/release workflow, with no database change.
+
+Attack comparisons retain the separate standard of at least 50% recovery success
+for the full shared secret. An attack may report another success probability, but
+a 50% comparison needs a justified amplification argument and all its costs. A
+correctness exception grants no attack-success exception and no security level.
+
+The six-profile module-v4 construction continues to claim the usual target:
 degrees8/16 have deterministic support arguments,32/64 conservative conditional
 bounds,128/256 explicitly modeled compression bounds. Its parameters, claims,
 source identities and timing receipts are unchanged by this admission refinement.
