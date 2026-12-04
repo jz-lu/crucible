@@ -1,47 +1,5 @@
 const {test, expect, signIn, holdResponse, useDataSaver} = require('./helpers.cjs');
 
-for (const [width,category,label] of [[1440,'spam','Possible spam or off-topic content'],[390,'privacy_or_credentials','Possible private information or credentials']]) {
-  test(`automatic returns show a read-only reviewer alert at ${width}px`,async({page},testInfo)=>{
-    await page.setViewportSize({width,height:1000});await useDataSaver(page);
-    await page.goto('/#home');await signIn(page,'queuereviewer',{navigate:false});
-    const response=await page.request.get('/api/notebook/review-queue?summary=true');
-    expect(response.ok()).toBe(true);const saved=(await response.json()).notes[0];
-    const decorate=(note,full)=>{
-      const revision=note.revisions.find(row=>row.revision===saved.revision);
-      note.can_review=false;note.can_moderate=true;
-      note.publication_status=revision.publication_status='changes_requested';
-      revision.publication.decision_source='automated';
-      revision.publication.screening={revision:revision.revision,content_sha256:revision.content_sha256,
-        status:'changes_requested',attention_reason:'returned_to_author',verification:'summary_only',categories:[{code:category,count:1}],
-        ...(full?{reviewer:{outcome:'human_review_needed',concerns:[{category,field_label:'Body',field_id:'f00003',line_start:1,line_end:1,
-          explanation:'Synthetic reviewer delivery finding.',next_step:'Check the cited passage in context.'}],limitations:[]}}:{})};
-    };
-    // Rendering-only overlay after real reviewer authorization; worker-to-queue
-    // delivery and exact-revision privacy are checked by the API suite.
-    await page.route('**/api/notebook/review-queue?*',async route=>{
-      const response=await route.fetch();expect(response.ok()).toBe(true);const data=await response.json();
-      for(const note of data.notes)if(note.id===saved.id)decorate(note,false);
-      await route.fulfill({response,json:data});
-    });
-    await page.route('**/api/notebook/notes/'+saved.id+'*',async route=>{
-      const response=await route.fetch();expect(response.ok()).toBe(true);const data=await response.json();decorate(data.note,true);
-      await route.fulfill({response,json:data});
-    });
-    await page.goto('/#reviews?section=flagged');
-    const row=page.locator('#review-notebook-workspace .nb-review-entry').filter({hasText:saved.revisions[0].content.title});
-    await expect(row.locator('.nb-screening-summary')).toHaveText('Returned to author · '+label);
-    await row.getByRole('link',{name:'View screening alert →',exact:true}).click();
-    const reader=page.locator('#review-notebook-workspace [data-nb="full"]');
-    await expect(reader).toContainText('does not reopen the publication decision');
-    await expect(reader.locator('.nb-publication-review')).toHaveCount(0);
-    await reader.locator('.nb-screening > summary').click();
-    await expect(reader.locator('.nb-screening')).toContainText(label);
-    await expect(reader.locator('.nb-screening')).toContainText('Synthetic reviewer delivery finding.');
-    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
-    await page.screenshot({path:testInfo.outputPath('screening-returned-alert-'+width+'.png'),fullPage:true});
-  });
-}
-
 for (const width of [1440,390]) test(`human-attention requests prepare two pages, then only the next page at ${width}px`,async({page},testInfo)=>{
   await page.setViewportSize({width,height:1000});
   const requests=[],queuePath='/api/notebook/review-queue';

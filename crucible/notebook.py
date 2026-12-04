@@ -1768,7 +1768,7 @@ def register_routes(app, db, settings, clock, user_for, throttle):
         self_review = protocol_proposals.can_self_review(settings, user)
         for publication, revision, note, handle, title, claim, tags, kind, imported, note_number in rows:
             withdrawal, deletion = withdrawals.get(revision.id), deleted.get(note.id)
-            status = "withdrawn" if withdrawal else publication.decision or "submitted"
+            status = "withdrawn" if withdrawal else "submitted"
             content = {"title": title, "claim": claim, "tags": tags or []}
             if kind is not None:
                 content["kind"] = kind
@@ -1777,7 +1777,6 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                 "content_sha256": revision.content_sha256, "content": content,
                 "publication_status": status, "imported": imported, "summary": True,
                 "publication": {"requested_at": publication.requested_at,
-                    "decision_source": publication.decision_source,
                     "test_only_self_review": publication.test_only_self_review}, "requests": linked}
             if withdrawal:
                 current["moderation"] = notebook_moderation.audit_data(withdrawal)
@@ -1787,7 +1786,7 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                 "can_delete": False,  # Every row already has publication review history.
                 "can_restore": user.id == note.author_id and deletion is not None,
                 "deletion": notebook_trash.data(deletion) if deletion else None,
-                "can_review": publication.decision is None and (user.id != note.author_id or self_review),
+                "can_review": user.id != note.author_id or self_review,
                 "can_self_review": self_review, "can_moderate": True,
                 "created_at": note.created_at, "revision": revision.revision,
                 "content_sha256": revision.content_sha256, "publication_status": status,
@@ -1806,19 +1805,15 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                 raise HTTPException(403, "A configured reviewer is required.")
             query = select(NotebookPublication, NotebookRevision, NotebookNote).join(
                 NotebookRevision, NotebookRevision.id == NotebookPublication.revision_id).join(
-                NotebookNote, NotebookNote.id == NotebookRevision.note_id).where(
+                NotebookNote, NotebookNote.id == NotebookRevision.note_id).where(NotebookPublication.decision.is_(None),
                     NotebookPublication.revision_id.not_in(notebook_visibility.hidden_ids()))
             attention = None
             if screening == "attention":
                 attention = publication_screening.attention_context(session, settings, clock())
-                query = query.where(or_(
-                    and_(NotebookPublication.decision.is_(None), publication_screening.attention_clause(attention)),
-                    publication_screening.returned_alert_clause()))
-            else:
-                query = query.where(NotebookPublication.decision.is_(None))
-                if screening != "all":
-                    flagged = publication_screening.flagged_clause()
-                    query = query.where(flagged if screening == "flagged" else ~flagged)
+                query = query.where(publication_screening.attention_clause(attention))
+            elif screening != "all":
+                flagged = publication_screening.flagged_clause()
+                query = query.where(flagged if screening == "flagged" else ~flagged)
             if summary:
                 query = query.join(User, User.id == NotebookNote.author_id).outerjoin(
                     notebook_numbers.NotebookNumber, notebook_numbers.NotebookNumber.note_id == NotebookNote.id
@@ -1827,7 +1822,6 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                     NotebookRevision.content["tags"], NotebookRevision.content["kind"].as_string(),
                     NotebookRevision.source_revision.is_not(None), notebook_numbers.NotebookNumber.number).options(
                         load_only(NotebookPublication.id, NotebookPublication.requested_at,
-                                  NotebookPublication.decision, NotebookPublication.decision_source,
                                   NotebookPublication.test_only_self_review, raiseload=True),
                         load_only(NotebookRevision.id, NotebookRevision.note_id, NotebookRevision.revision,
                                   NotebookRevision.created_at, NotebookRevision.content_sha256, raiseload=True),

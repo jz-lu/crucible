@@ -186,18 +186,6 @@ Disable dispatch and late automatic publication without deleting evidence:
 
 INTERPRETING RESULTS
 
-Reviewer alerts, updated 2026-12-03: automatic content findings still return the
-exact revision to its author for changes. The Review center's Flagged requests
-list also shows a "Returned to author" alert with compact concern categories.
-"View screening alert" opens the exact revision and its Publication screening
-findings. This is informational: the completed changes-required decision is not
-reopened, and the reviewer cannot approve that old request. A newer uncancelled
-publication request replaces the older alert; a private edit alone does not.
-Historical findings remain available in the authorized exact-revision reader.
-These are in-product alerts, not email or webhook notifications. Queue summaries
-exclude note bodies and model explanations; those require the full authorized
-reader. Screening failures continue to appear as pending manual-review work.
-
 In Review center, Flagged requests is the single publication-review entry. It
 lists model-raised concerns with compact reason categories, plus manual requests
 and operational fallbacks such as timeouts or exhausted budgets. Neutral labels

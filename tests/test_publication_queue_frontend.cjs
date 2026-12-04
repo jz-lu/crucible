@@ -61,29 +61,6 @@ async function test(name, run) {
   } finally {clearTimeout(timeout);}
 }
 (async()=>{
-  await test('automatic-return alerts name the concern and open read-only exact screening details',async()=>{
-    const returned=full=>{
-      const note=record('Returned spam note',full),revision=note.revisions[0];
-      note.can_review=false;note.can_moderate=true;
-      note.publication_status=revision.publication_status='changes_requested';
-      revision.publication.decision_source='automated';
-      revision.publication.screening={revision:2,content_sha256:revision.content_sha256,status:'changes_requested',
-        attention_reason:'returned_to_author',verification:'summary_only',categories:[{code:'spam',count:1}],
-        ...(full?{reviewer:{outcome:'human_review_needed',concerns:[{category:'spam',field_label:'Body',field_id:'f00003',
-          line_start:1,line_end:1,explanation:'Synthetic spam finding.',next_step:'Remove unrelated advertising.'}],limitations:[]}}:{})};
-      return note;
-    };
-    const app=await boot(url=>url.startsWith('/api/notebook/review-queue?')?
-      {notes:[returned(false)],next_after:null,screening:'attention'}:
-      url.startsWith('/api/notebook/notes/candidate')?{note:returned(true)}:undefined);
-    assert.equal(app.q('list').querySelector('.nb-screening-summary').textContent,'Returned to author · Possible spam or off-topic content');
-    const link=app.q('list').querySelector('.nb-review-open');assert.equal(link.textContent,'View screening alert →');
-    link.click();await app.navigateDone();await flush();
-    assert.match(app.q('full').textContent,/does not reopen the publication decision/);
-    assert.match(app.q('full').textContent,/Synthetic spam finding/);
-    assert.equal(app.root.querySelector('.nb-publication-review'),null);
-    assert.equal(app.requests.some(row=>row.body!==undefined),false);
-  });
   await test('initial warming prepares exactly two compact pages without hidden rendering or note bodies',async()=>{
     const app=await boot(url=>url.startsWith('/api/notebook/review-queue?')?
       new URLSearchParams(url.split('?')[1]).has('after')?page('Second request','cursor-three'):page('First request','cursor-two'):undefined,{initial:false});
