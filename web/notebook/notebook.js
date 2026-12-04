@@ -1558,8 +1558,7 @@
       const item = el('section','nb-entry nb-review-entry'); item.dataset.noteId = note.id;
       const content = el('div','nb-review-entry-content'), heading = el('h2','nb-entry-title');
       const title = el('a','nb-title',revision.content.title);
-      const returned = revision.publication?.screening?.attention_reason === 'returned_to_author';
-      const read = el('a','nb-link nb-review-open',returned ? 'View screening alert →' : 'Review note →');
+      const read = el('a','nb-link nb-review-open','Review note →');
       const destination = reviewUrl(reviewSection,{note:note.id,revision:String(revision.revision)});
       for (const link of [title,read]) {
         link.href=destination;
@@ -2286,9 +2285,6 @@
         const publication = el('section', 'nb-publication');
         publication.append(el('p', 'nb-hint', revision.moderation ? 'Historical publication decision. Access was subsequently withdrawn; the original decision remains in the audit record.' : revision.publication.scope || 'Publication applies only to this revision and makes it readable by all approved participants. It does not publish it to the internet, certify the mathematics or activate a scheme.'));
         if (revision.publication.reason) publication.append(el('p', '', revision.publication.reason));
-        if (reviewOnly && revision.publication_status === 'changes_requested' && revision.publication.decision_source === 'automated') {
-          publication.append(el('p', 'nb-screening-status', 'Returned to the author by automated screening. This reviewer alert does not reopen the publication decision. A corrected revision can be submitted by the author.'));
-        }
         if (revision.publication.decision_source === 'automated') publication.append(el('p', 'nb-hint',
           revision.publication_status === 'approved' ? 'Published after automated screening. This is not a scientific review.' : 'Automatic publication screening. This is not a scientific review.'));
         else if (revision.publication.reviewer?.handle) publication.append(el('p', 'nb-hint', 'Reviewed by ' + revision.publication.reviewer.handle));
@@ -2324,13 +2320,10 @@
     function screeningSummary(screening) {
       // Queue reasons are fixed labels. Model explanations belong only to the
       // freshly authorized, exact-revision reader.
-      if (screening?.attention_reason === 'provider_safety_filter') return el('p', 'nb-screening-summary', 'OpenAI safety filter · Manual review needed');
-      if (screening?.attention_reason === 'provider_refusal') return el('p', 'nb-screening-summary', 'OpenAI model refusal · Manual review needed');
-      const returned = screening?.attention_reason === 'returned_to_author', prefix = returned ? 'Returned to author · ' : '';
       if (screening?.attention_reason === 'screening_unavailable' || screening?.reason_code === 'findings_unavailable') {
-        return el('p', 'nb-screening-summary', prefix + (returned ? 'Screening findings unavailable' : 'Screening unavailable · Manual review needed'));
+        return el('p', 'nb-screening-summary', 'Screening unavailable · Manual review needed');
       }
-      if (screening?.attention_reason !== 'content_findings' && !returned) return el('p', 'nb-screening-summary', 'Manual review needed');
+      if (screening?.attention_reason !== 'content_findings') return el('p', 'nb-screening-summary', 'Manual review needed');
       const labels = [];
       if (screening?.verification === 'summary_only') {
         for (const [code, label] of Object.entries(screeningCategories)) {
@@ -2339,7 +2332,7 @@
         }
         if (Number.isSafeInteger(screening.limitation_count) && screening.limitation_count > 0 && screening.limitation_count <= 2) labels.push('Screening limitation' + (screening.limitation_count > 1 ? ' (' + screening.limitation_count + ')' : ''));
       }
-      return el('p', 'nb-screening-summary', prefix + (labels.length ? labels.join(' · ') : returned ? 'View screening findings' : 'Screening requested review'));
+      return el('p', 'nb-screening-summary', labels.length ? labels.join(' · ') : 'Screening requested review');
     }
     function screeningPanel(screening) {
       const panel = el('details', 'nb-screening'), finding = screening.reviewer;
@@ -3031,15 +3024,9 @@
       return policy ? {screening_consent:true, screening_policy_id:policy.policy_id} : {};
     }
     function publicationNotice(container, policy, plural = false) {
-      if (policy?.mode === 'automatic') {
-        const intro=el('p','nb-publication-intro',(plural ? policy.notice.replace(/^This note\b/,'These notes') : policy.notice)+' ');
-        const privacy=el('a','',policy.processor+' data policy');
-        privacy.href=policy.privacy_url;privacy.target='_blank';privacy.rel='noopener noreferrer';intro.append(privacy);
-        container.append(intro,el('p','nb-hint','Publication applies to '+(plural?'the selected saved revisions':'this saved revision')+'. Later edits stay private.'));
-        return;
-      }
       const subject = policy ? (plural ? 'These exact revisions' : 'This exact revision') : (plural ? 'These notes' : 'This revision');
-      const action = subject + ' will be visible to participants after publication review.';
+      const action = policy?.mode === 'automatic' ? subject + ' will be visible to participants after automated screening.' :
+        subject + ' will be visible to participants after publication review.';
       container.append(el('p', 'nb-publication-intro', action + ' Later edits stay private.'));
       if (policy) {
         const processing = el('p', 'nb-hint', policy.notice + ' ');

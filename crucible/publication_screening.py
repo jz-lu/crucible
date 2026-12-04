@@ -39,11 +39,8 @@ def public_policy(settings):
     return {"mode": mode, "screening_required": True,
             "policy_id": policy_for(settings).id, "processor": "OpenAI",
             "model": settings.publication_screening_model,
-            "notice": (("This note will be visible to participants after automatic screening by an OpenAI model "
-                        "to check for abuse, privacy exposure, harmful misuse, spam and gratuitously hostile language.")
-                       if mode == "automatic" else
-                       "This exact revision will be sent to OpenAI to check for abuse, privacy exposure, "
-                       "harmful misuse, spam and gratuitously hostile language."),
+            "notice": "This exact revision will be sent to OpenAI to check for abuse, privacy exposure, "
+                      "harmful misuse, spam and gratuitously hostile language.",
             "privacy_url": "https://developers.openai.com/api/docs/guides/your-data",
             "publication": ("A passing check publishes this revision to admitted participants. "
                             "Content concerns are returned to you for changes. Screening errors can be retried. Later edits stay private."
@@ -62,8 +59,6 @@ _STATUS_COPY = {
     "cancelled": "The author cancelled this publish request. This revision remains private.",
 }
 _FAILURE_COPY = {
-    "provider_safety_filter": "OpenAI's safety filter stopped the screening response. No screening verdict was produced; a reviewer must assess the note.",
-    "provider_refusal": "The OpenAI model declined to screen this note. No screening verdict was produced; a reviewer must assess the note.",
     "provider_timeout": "The screening service timed out.",
     "provider_unavailable": "The screening service was unavailable.",
     "provider_unconfigured": "The screening service is not configured.",
@@ -133,30 +128,6 @@ def flagged_clause():
         Attempt.finished_at.is_not(None), Attempt.outcome == "human_review_needed",
         Attempt.result_sha256.is_not(None)
     ).correlate(Publication, Revision).exists()
-
-
-def returned_alert_clause():
-    """Latest automatic return stays visible to reviewers without reopening it.
-
-    A newer, uncancelled publication request replaces the old alert. Private
-    edits do not hide it, and the exact original revision remains the evidence.
-    """
-    from .notebook import NotebookPublication as Publication, NotebookRevision as Revision
-    Job, Attempt = publication_screening_models.ScreeningJob, publication_screening_models.ScreeningAttempt
-    newer_publication, newer_revision = aliased(Publication), aliased(Revision)
-    newer = select(newer_publication.id).join(newer_revision,
-        newer_revision.id == newer_publication.revision_id).where(
-            newer_revision.note_id == Revision.note_id, newer_revision.revision > Revision.revision,
-            or_(newer_publication.decision.is_(None), newer_publication.decision != "cancelled")
-        ).correlate(Revision).exists()
-    returned = select(Job.id).join(Attempt, Attempt.id == _latest_attempt_id(Job)).where(
-        Job.id == _latest_job_id(Publication, Revision), Job.status == "changes_requested",
-        Job.error_code.is_(None), Attempt.error_code.is_(None),
-        Attempt.finished_at.is_not(None), Attempt.outcome == "human_review_needed",
-        Attempt.result_sha256 == Publication.review_sha256
-    ).correlate(Publication, Revision).exists()
-    return and_(Publication.decision == "changes_requested", Publication.decision_source == "automated",
-        Publication.reviewer_id.is_(None), Publication.review_sha256.is_not(None), returned, ~newer)
 
 
 def attention_context(session, settings, now):
@@ -299,13 +270,6 @@ def _summary_findings(policy, policy_id, result, result_sha256, outcome):
 
 def _attention_summary(data, *, manual=False):
     """Neutral presentation categories, separate from any model concern code."""
-    if data["status"] == "changes_requested":
-        data.update(attention_reason="returned_to_author", attention_label="Returned to author")
-        return data
-    if data["reason_code"] in {"provider_safety_filter", "provider_refusal"}:
-        data.update(attention_reason=data["reason_code"], attention_label=(
-            "OpenAI safety filter" if data["reason_code"] == "provider_safety_filter" else "OpenAI model refusal"))
-        return data
     if data["reason_code"] in {"model_concerns", "screening_limitations", "model_concerns_and_limitations"}:
         kind, label = "content_findings", "Screening requested review"
     elif manual or (data["status"] in {"completed", "superseded", "published"}
@@ -342,12 +306,9 @@ def queue_summaries(session, publication_ids, *, attention=None):
         Attempt.result, Attempt.result_sha256).join(Revision, Revision.id == Publication.revision_id)
     query = (query.outerjoin(Job, Job.id == _latest_job_id(Publication, Revision)) if attention is not None else
              query.join(Job, Job.id == _latest_job_id(Publication, Revision)))
-    eligible = Publication.decision.is_(None)
-    if attention is not None:
-        eligible = or_(eligible, returned_alert_clause())
     rows = session.execute(query
         .outerjoin(Attempt, Attempt.id == _latest_attempt_id(Job))
-        .where(Publication.id.in_(publication_ids), eligible))
+        .where(Publication.id.in_(publication_ids), Publication.decision.is_(None)))
     summaries = {}
     for row in rows:
         status = row.status if row.status in _STATUS_COPY else "human_review"
@@ -362,7 +323,7 @@ def queue_summaries(session, publication_ids, *, attention=None):
                 "categories": [], "concern_count": 0, "limitation_count": 0,
                 "verification": "summary_only"}
         summaries[row.id] = data
-        if (row.status not in {"human_review", "changes_requested"} or has_error or row.outcome != "human_review_needed"
+        if (row.status != "human_review" or has_error or row.outcome != "human_review_needed"
                 or row.finished_at is None or row.result_sha256 is None):
             if attention is not None:
                 _attention_summary(data, manual=row.job_id is None)

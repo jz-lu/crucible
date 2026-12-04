@@ -478,13 +478,13 @@ let passed=0;const selectedTests=process.env.CRUCIBLE_NOTE_TEST_PATTERN?new RegE
   assert.equal(app.q('full').querySelector('.nb-vote-control').getAttribute('aria-pressed'),'false');
  });
  const screeningPolicy = mode => ({mode,screening_required:true,policy_id:'a'.repeat(64),processor:'OpenAI',model:'gpt-6-luna',
-  notice:'This note will be visible to participants after automatic screening by an OpenAI model. This exact revision is sent to OpenAI. Private drafts are not sent. Monitoring retention may be up to30days.',privacy_url:'https://developers.openai.com/api/docs/guides/your-data'});
+  notice:'This exact revision is sent to OpenAI. Private drafts are not sent. Monitoring retention may be up to30days.',privacy_url:'https://developers.openai.com/api/docs/guides/your-data'});
  for(const mode of ['automatic','shadow']) await test(mode+' publication confirmation shows processing before pinned consent',async()=>{
   const policy=screeningPolicy(mode),stored=note({publication_policy:policy});let sent;
   const app=await boot({respond:(url,body)=>{if(url.endsWith('/publication-requests')&&body){sent=JSON.parse(JSON.stringify(body));return{note:stored};}if(url.startsWith('/api/notebook/notes/note-one'))return{note:stored};}});
   await app.show('note-one');byText(app.q('full'),'Publish').click();
   assert.equal(sent,undefined);assert.match(app.q('dialog-body').textContent,/sent to OpenAI.*Private drafts.*retention/);
-  assert.match(app.q('dialog-body').textContent,mode==='automatic'?/after automatic screening by an OpenAI model/:/evaluation only.*will not publish/);
+  assert.match(app.q('dialog-body').textContent,mode==='automatic'?/after automated screening/:/evaluation only.*will not publish/);
   app.root.querySelector('.nb-form').dispatchEvent({type:'submit'});await flush();
   assert.equal(sent.screening_consent,true);assert.equal(sent.screening_policy_id,policy.policy_id);
   assert.equal(sent.revision,1);assert.equal(sent.content_sha256,'hash-1');

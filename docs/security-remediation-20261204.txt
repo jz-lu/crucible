@@ -2,7 +2,7 @@ Security remediation progress — 4 December 2026
 ================================================
 
 Scope: integration/security-science-20261204, based on website da48baa;
-combines integration/ui-security-20261203, Christine's PR79 through cd00c81,
+combines integration/ui-security-20261203, Christine's PR79 through e0c39f2,
 and the scientific notes/policy checkpoint 9d0cf59. This excludes the later
 unregistered NTRU worker and reference-VM implementation.
 No production deployment, database migration, data reset or hosting setting
@@ -181,3 +181,12 @@ generator still needs confirmation on the pinned Linux runtime, since local Mac
 artifact identities differ legitimately. Source/native foundation checks are
 now separated correctly: 18 combined checks pass locally, and the native release
 gate explicitly includes the worker-dependent API cases.
+
+The next fetched PR79 revision, e0c39f2, explicitly reverts two earlier screening
+presentation additions. It removes the extra reviewer alerts for already-returned
+notes and the separate provider-refusal labels; failures still remain private and
+reach the human fallback. The latest authored PR behavior is retained. Exact
+revision consent, pending human review, queue caching, deletion/retraction and
+the security database boundary remain in place. These changes are undergoing
+focused publication/queue checks; the earlier 1,418-pass portable run is not
+claimed as validation of this later source.
