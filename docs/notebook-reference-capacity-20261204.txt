@@ -1,0 +1,30 @@
+Notebook reference compilation — 4 December 2026
+
+Each request previously parsed every bundled historical note's citations while
+holding a database session. The release-owned citation inputs are now compiled
+once per validated bundle identity into immutable sets. Only these public
+release inputs are shared: local shorthand links are resolved inside each
+request/installation, and participant content, permissions and database results
+are never cached globally. Corrupt or missing replacement bundles still fail
+closed; the local-only corpus flag remains effective.
+
+Verification: 78 section-reference, shorthand, graph and browse checks passed,
+including private incoming-reference visibility and history. An isolated
+microbenchmark on the current 4,524,609-byte bundle preserves all 379 exact
+reference edges; the repeated-session median drops from 21.241ms to 0.034ms.
+This is a compilation measurement, not an HTTP throughput or production claim.
+
+The maintained tests/run_http_capacity.py pressure harness uses a fixed empty
+loopback PostgreSQL service, synthetic accounts/content, real HTTP routes,
+real rate limits, the normal schema, and a deliberately portable test catalogue.
+It exercises 20 then 50 simultaneous users against 2,000 notes, private denials,
+votes, pagination, generation and bounded source downloads. Linux participant
+clients have distinct loopback peers to avoid accidentally benchmarking one
+shared IP's 120/hour vote allowance. Unexpected request errors fail the run;
+large downloads may use their existing explicit retryable admission response.
+No query monkeypatch, provider, live credentials or production data is used.
+
+Six-user/36-note SQLite smoke passed with no unexpected errors. PostgreSQL
+evidence is pending its dedicated private CI run; native generation and the
+actual image remain separate mandatory gates. This workload has no think time
+and shares the client/server runner, so it cannot establish an active-user limit.

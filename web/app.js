@@ -3200,8 +3200,6 @@ function positionGuide({panel,overlay,target,extraTarget,contextTarget,minimized
   panel.style.width = Math.min((width>800 && Number(panel.dataset.guideWideWidth)) || Number(panel.dataset.guideWidth) || 380,width-edge*2) + 'px';
   const box = panel.getBoundingClientRect(), pw = box.width;
   let ph = box.height;
-  const prose = panel.querySelector('.orientation-body');
-  const naturalHeight = ph + (prose ? prose.scrollHeight-prose.clientHeight : 0);
   target = guideVisible(target) ? target : null; const focused = document.activeElement;
   const editing = focused && !panel.contains(focused) && /^(INPUT|TEXTAREA|SELECT)$/.test(focused.tagName) && guideVisible(focused);
   const elements = [target,extraTarget,editing ? focused : null].filter((el,i,all) => el && all.indexOf(el) === i && guideVisible(el));
@@ -3226,13 +3224,11 @@ function positionGuide({panel,overlay,target,extraTarget,contextTarget,minimized
   const destination = projected(rect,target), destinationExtra = projected(extra,extraTarget);
   const placement = destination && destinationExtra ? {left:Math.min(destination.left,destinationExtra.left),top:Math.min(destination.top,destinationExtra.top),right:Math.max(destination.right,destinationExtra.right),bottom:Math.max(destination.bottom,destinationExtra.bottom)} : destination;
   if (contextTarget) {
-    let maximum = Math.max(110,bounds.bottom-bounds.top);
-    if (pinnedContext && placement && placement.left-bounds.left < pw+gap && bounds.right-placement.right < pw+gap) {
-      const below = bounds.bottom-placement.bottom-gap;
-      if (below >= 220 && below < naturalHeight) maximum = Math.min(maximum,below);
-    }
+    const maximum = Math.max(110,bounds.bottom-bounds.top);
     // Apply one final height only. Temporarily expanding a flex explanation
     // would reset its native scroll position on every scroll/layout event.
+    // Use the space below the actual navigation, not a half-screen cap or
+    // the leftover space below a tall target. Those can clip short prose.
     panel.style.maxHeight = maximum+'px'; ph = panel.getBoundingClientRect().height;
   }
   const candidates = placement ? [[placement.right+gap,placement.top],[placement.left-pw-gap,placement.top],[placement.left,placement.bottom+gap],[placement.left,placement.top-ph-gap],[bounds.right-pw,bounds.bottom-ph],[bounds.left,bounds.top]] : [[bounds.right-pw,bounds.bottom-ph]];

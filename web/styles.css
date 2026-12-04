@@ -4747,7 +4747,7 @@ button.orientation-inline-link { display:inline; padding:0; border:0; border-rad
 /* Let a section near the footer move above its explanation while touring. */
 body:has(dialog.orientation-tour.is-interactive[open]) { padding-bottom:55dvh; }
 @media (max-width:800px) {
-  .orientation-card.is-explainer:not(.is-minimized):not(.is-overview) { display:flex; flex-direction:column; max-height:calc(50dvh - 80px)!important; }
+  .orientation-card.is-explainer:not(.is-minimized):not(.is-overview):not(.has-context) { display:flex; flex-direction:column; max-height:calc(50dvh - 80px)!important; }
   .orientation-card.is-explainer .live-guide-top,.orientation-card.is-explainer h2,.orientation-card.is-explainer .guide-navigation { flex-shrink:0; }
   .orientation-card.is-explainer .orientation-body { min-height:0; overflow:auto; overscroll-behavior:auto; }
   /* Keep the opening choice of guide or agent visible on a phone. */

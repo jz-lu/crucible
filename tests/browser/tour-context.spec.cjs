@@ -1,6 +1,6 @@
 const {test,expect,signIn,useDataSaver}=require('./helpers.cjs');
 
-for(const [width,height] of [[1440,1000],[1280,720],[390,844],[320,780]]) test('challenge tour retains its view navigation without scrolling its explanation at '+width+'px',async({page})=>{
+for(const [width,height] of [[1440,1000],[1280,720],[390,844],[320,780]]) test('challenge tour retains its view navigation without scrolling its explanation at '+width+'px',async({page},testInfo)=>{
  await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await useDataSaver(page);
  await page.goto('/#home');await signIn(page,'discoverydesktop',{navigate:false});
  const card=page.locator('.orientation-card'),title=card.locator('.orientation-title'),next=card.locator('.guide-next'),tabs=page.locator('#workspace > .workspace-tabs');
@@ -23,6 +23,7 @@ for(const [width,height] of [[1440,1000],[1280,720],[390,844],[320,780]]) test('
   const before=await card.boundingBox();await card.locator('.orientation-body').evaluate(el=>el.dispatchEvent(new Event('scroll',{bubbles:true})));
   const after=await card.boundingBox();expect(Math.abs(after.x-before.x)+Math.abs(after.y-before.y)).toBeLessThan(1);
   await expect(next).toBeInViewport();
+  await page.screenshot({path:testInfo.outputPath(view+'-context.png')});
  };
  await next.click();await expect(title).toHaveText('Work on the challenge');await usable('challenge');
  await card.locator('.guide-back').click();await expect(title).toHaveText('Choose a level');await expect(tabs).not.toHaveClass(/orientation-context/);

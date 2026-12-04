@@ -39,3 +39,14 @@ Focused evidence:
 Retained local logs are .local/ui-integration-followup-browser-{2,3}.log,
 .local/guided-submission-followup.log, .local/ci-frontend-reconciliation-*.log,
 and .local/transfer-fixture-recheck.log. No production state was changed.
+
+Exact 255dd4f CI 47306862657 passed all backend, PostgreSQL, frontend and
+three browser shards. The fourth exposed three stale legacy URL expectations
+and a real narrow-screen tour constraint. The route test still enters the
+legacy URL, and now expects the intentional canonical URL on return.
+
+The context guide now uses the available height below its real navigation,
+without a half-screen cap or shortening itself to the space below a tall target.
+The existing no-inner-scroll, visible-tabs, viewport and stable-placement checks
+remain unchanged. Nine focused real Chrome cases (including 320px), plus 32
+orientation controller checks pass. Screenshots are retained for visual review.

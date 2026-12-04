@@ -47,7 +47,7 @@ for(const [width,actor,level] of [[1440,'bulkdesktop',45],[390,'bulkmobile',46],
  expect(await page.locator('#challenge-description').evaluate(el=>getComputedStyle(el).fontSize)).toBe(await page.locator('#issue-button').evaluate(el=>getComputedStyle(el).fontSize));
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  await page.screenshot({path:testInfo.outputPath('challenge-aligned.png')});
- await page.locator('#scheme-back').click();await expect(page).toHaveURL(overview);await expect(page.locator('#overview-title')).toBeVisible();
+ await page.locator('#scheme-back').click();await expect(page).toHaveURL(overview.replace('teaching-dh-kem','finite-field-dh'));await expect(page.locator('#overview-title')).toBeVisible();
 });
 
 for(const width of [1440,390])test('Recovered by uses the same username type as Notes at '+width+'px',async({page},testInfo)=>{

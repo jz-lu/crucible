@@ -101,3 +101,55 @@ def test_invalid_short_references(value):
 def test_section_references_do_not_reintroduce_the_retired_revision_quota():
     assert refs.parse('56.2@101') == (56, '2', 101)
     assert refs.parse('56.2@2147483647') == (56, '2', 2147483647)
+
+
+def test_curated_reference_compilation_reuses_only_release_content(tmp_path, monkeypatch):
+    import json
+    from types import SimpleNamespace
+    from fastapi import HTTPException
+    path = tmp_path / 'curated.json'
+    target = {'note': 'curated:target-a', 'revision': 1, 'sha256': 'a' * 64, 'statement': 'premise'}
+    value = {'format': notebook.FORMAT, 'views': [], 'notes': [{'id': 'source', 'revisions': [
+        dict(content(body='[Assumption](/#notebook?' + urlencode(target) + ')'), revision=1, createdAt=1000)]}]}
+    path.write_text(json.dumps(value))
+    monkeypatch.setattr(notebook, 'CURATED_NOTES_PATH', path)
+    original, calls = refs.source_references, []
+    def inputs(*args, **kwargs):
+        calls.append(1)
+        yield from original(*args, **kwargs)
+    monkeypatch.setattr(refs, 'source_references', inputs)
+    first = refs.curated_section_uses(SimpleNamespace(info={}))
+    count = len(calls)
+    assert first == frozenset({('curated:target-a', 1, 'a' * 64, 'statement:premise')})
+    assert refs.curated_section_uses(SimpleNamespace(info={})) == first
+    assert len(calls) == count  # Separate requests do not rescan every note body.
+    assert refs.curated_section_uses(SimpleNamespace(info={'local_note_corpus_only': True})) == frozenset()
+    assert len(calls) == count
+    changed = tmp_path / 'next.json'
+    changed.write_text(path.read_text().replace('target-a', 'target-b'))
+    changed.replace(path)
+    assert refs.curated_section_uses(SimpleNamespace(info={})) == frozenset({('curated:target-b', 1, 'a' * 64, 'statement:premise')})
+    assert len(calls) > count and first == frozenset({('curated:target-a', 1, 'a' * 64, 'statement:premise')})
+    path.write_text('{}')
+    with pytest.raises(HTTPException) as error:
+        refs.curated_section_uses(SimpleNamespace(info={}))
+    assert error.value.status_code == 503  # A stale valid cache cannot hide corruption.
+
+
+def test_curated_short_loc_resolution_is_never_shared_between_installations(tmp_path, monkeypatch):
+    import json
+    from types import SimpleNamespace
+    from crucible import notebook_locs
+    path = tmp_path / 'curated.json'
+    path.write_text(json.dumps({'format': notebook.FORMAT, 'views': [], 'notes': [
+        {'id': 'source', 'revisions': [dict(content(body='[Premise](/#notebook?loc=1.1%401)'), revision=1, createdAt=1000)]}]}))
+    monkeypatch.setattr(notebook, 'CURATED_NOTES_PATH', path)
+    resolutions = []
+    def checked(fields, session):
+        resolutions.append(session.info['target'])
+        return {'note': [session.info['target']], 'revision': ['1'], 'sha256': ['a' * 64], 'statement': ['premise']}
+    monkeypatch.setattr(notebook_locs, 'checked_link', checked)
+    for identifier in ('site-a-note', 'site-b-note', 'site-a-note'):
+        assert refs.curated_section_uses(SimpleNamespace(info={'target': identifier})) == frozenset({
+            (identifier, 1, 'a' * 64, 'statement:premise')})
+    assert resolutions == ['site-a-note', 'site-b-note', 'site-a-note']

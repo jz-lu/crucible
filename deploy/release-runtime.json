@@ -981,7 +981,7 @@
     "crucible/notebook_publication_lifecycle.py": "d40a0b00fe253fe44b4e619ad47e4780104c4a7cde998145038c44bf6046429f",
     "crucible/notebook_publication_requests.py": "067eeeb0cba63adff6fdc007da91e0773e113ccdef6d05f1405822b9b8856e93",
     "crucible/notebook_review_drafts.py": "152a29e6db654ee5cb0ca6162d28d295b331c749274d8e2399c351bbd49730f6",
-    "crucible/notebook_section_refs.py": "a93a046516d0bbeee9fd23532f7217cbe77e5b438b52b3bd91d54fb5a6df60bd",
+    "crucible/notebook_section_refs.py": "1a858a70d1c2c978b04e0e00b035640edd25a614d617c05508791194456ea4e3",
     "crucible/notebook_trash.py": "edb086c23dd52711e9b54ca34f542f62a7930ff458e53ec35ad72f522121e7f2",
     "crucible/notebook_visibility.py": "cad39c58e6e988246c8e20c3f8f44c80488bbdc7a3c13eee5881d73382fb99a2",
     "crucible/ntru_natural.py": "9d9e141174c86ff8db664f33ef2958d6cf563f13ad065bc5f0c869188bc2f2d4",
@@ -1161,7 +1161,7 @@
     "scripts/study_hqc_correctness.py": "6be78ba74cea7ee9bff9e63479747afb61353be80ce709cb96d70a50d9b15bc1",
     "scripts/verify_tii254_key.py": "09d2230fd5c44a33935ef4d4d2e6698df35f53074b84f7e3817d76346baaa98f",
     "web/agent/pipeline.json": "50ba89b57a4d90f3a3d9c6cccf078824940573370521035e24a9cd8fe71ecaae",
-    "web/app.js": "0da1a0d1ea005f48fcfa4b5ff4f6d8a421d94ed2a7c2ec385dd5fb37faafedd3",
+    "web/app.js": "fa7d38355a4a1d4aab26ad0f6de4310b383d2cf87bf92a5f0c0e04b5b0b4e857",
     "web/bootstrap.js": "3fa17cc6b0fe15b17460a618b1772577f8065366a03103ecf51e19e927feec4e",
     "web/index.html": "1c186e6c13cd2bd38fc5a554cff8f5163d82fef7a48444e5364081934378ff7e",
     "web/map/app.js": "90b2fb525f98b962ff674aa07897b1f4f47aa1dc51a0dda0948276a0b07e4840",
@@ -1184,6 +1184,6 @@
     "web/notebook/store.js": "c7a0e3f41052c99d7df900e6f91a4b8e81851198b5f6e8e5f4edd6c491eb2041",
     "web/orientation.js": "b907f9de5ca041b1ad6567c17030e0e725d2c604e57516d33fcdc0f8d9839d71",
     "web/resource-metrics.js": "40c0e68f294bdd616ec518e04420f0578a445b9a799a99b6030cc8760abee480",
-    "web/styles.css": "651351da0da9452b447cb65241f22dea13c696c3764302997e0b8d041f289636"
+    "web/styles.css": "7dbbc3dbe8f965e94942aa9654df17f6d6b4df7f6299ef927bd0dd0198a645df"
   }
 }
