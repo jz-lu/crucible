@@ -27,12 +27,12 @@
     {
       "id": "ec-cdh-hardness",
       "title": "The shared-point problem",
-      "body": "On the exact registered curve, sample independent uniform \\(x,r\\in\\{1,\\ldots,q-1\\}\\). Given the curve, generator, \\(xG\\) and \\(rG\\), recover \\(xrG\\).\n\nThe premise bounds the greatest success probability of **any classical algorithm** within a stated work budget, including preparation. It does not restrict attacks to generic point operations or assume that discrete-log recovery is the only route.\n\nThis is an assumption about each selected curve, not a consequence of its prime-order certificate. A useful numerical guarantee needs an explicit budget and justified success bound. The note does not claim that every small research instance is secure."
+      "body": "A curve point \\(xG\\) means adding the public starting point \\(G\\) to itself \\(x\\) times. The public exchange reveals \\(xG\\) and \\(rG\\); the parties use their private numbers to obtain the same point \\(xrG\\). The **curve Diffie–Hellman assumption** bounds an observer's ability to compute that point without either private number.\n\nRecovering a scalar by solving a discrete logarithm is one possible attack, but the premise also covers ways to find \\(xrG\\) directly. It applies to the particular curve and scalar distribution used here, not automatically to every curve of a similar size. The proof turns relevant hash queries into candidate shared points and applies this bound, paying for selecting a candidate and simulating the attack."
     },
     {
       "id": "ec-hash-transfer",
       "title": "Transcript hashing",
-      "body": "The proof first treats the transcript hash as one consistent random function: repeat an input and receive the same output; use a new input and receive an independent uniform 256-bit output.\n\nThe implementation uses SHA-256. Extending the ideal-model conclusion to this exact concrete use is a cryptographic modeling assumption, expressed as an additive slack \\(\\delta\\) in the stated recovery and distinguishing experiments. No numerical bound on that slack has been proved here; collision resistance alone does not supply it.\n\nThis premise is used for confidentiality. Honest agreement only requires that both participants hash the same bytes."
+      "body": "The shared point is encoded and hashed together with the public exchange to obtain the key. The proof first treats the hash as a consistent public random function. Without querying the actual point in the correct transcript, an attacker can only guess the complete 256-bit output.\n\nA successful attack therefore supplies a candidate shared-point query for the Diffie–Hellman argument. Unlike an RSA preimage, a candidate shared point has no cheap correctness test supplied by this proof, so selecting a query costs success probability; the technical bound records that loss. This separate assumption bounds any extra key-recovery success when the ideal hash is replaced by the actual SHA-256 implementation."
     },
     {
       "id": "attack",
@@ -175,7 +175,7 @@
             "ec-compressed-v2-tier-49",
             "ec-compressed-v2-tier-50"
           ],
-          "use": "One fresh honest curve-compressed-v2 transcript, classical complete-key recovery or one-challenge key indistinguishability, no decapsulation/equality oracle; exact registered curves and symbolic resource-success bounds."
+          "use": "A curve point \\(xG\\) means adding the public starting point \\(G\\) to itself \\(x\\) times. The public exchange reveals \\(xG\\) and \\(rG\\); the parties use their private numbers to obtain the same point \\(xrG\\). The **curve Diffie–Hellman assumption** bounds an observer's ability to compute that point without either private number.\n\nRecovering a scalar by solving a discrete logarithm is one possible attack, but the premise also covers ways to find \\(xrG\\) directly. It applies to the particular curve and scalar distribution used here, not automatically to every curve of a similar size. The proof turns relevant hash queries into candidate shared points and applies this bound, paying for selecting a candidate and simulating the attack."
         },
         {
           "statement": {
@@ -233,7 +233,7 @@
             "ec-compressed-v2-tier-49",
             "ec-compressed-v2-tier-50"
           ],
-          "use": "One fresh honest curve-compressed-v2 transcript, classical complete-key recovery or one-challenge key indistinguishability, no decapsulation/equality oracle; exact registered curves and symbolic resource-success bounds."
+          "use": "The shared point is encoded and hashed together with the public exchange to obtain the key. The proof first treats the hash as a consistent public random function. Without querying the actual point in the correct transcript, an attacker can only guess the complete 256-bit output.\n\nA successful attack therefore supplies a candidate shared-point query for the Diffie–Hellman argument. Unlike an RSA preimage, a candidate shared point has no cheap correctness test supplied by this proof, so selecting a query costs success probability; the technical bound records that loss. This separate assumption bounds any extra key-recovery success when the ideal hash is replaced by the actual SHA-256 implementation."
         }
       ]
     },

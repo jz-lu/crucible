@@ -27,12 +27,12 @@
     {
       "id": "core-hardness",
       "title": "Rounded-product inversion",
-      "body": "The public key and core ciphertext are\n\\[\nh=\\frac{g}{3f},\\qquad c=\\operatorname{Round}(hr).\n\\]\nThese are polynomial calculations modulo both \\(q\\) and \\(X^p-X-1\\). The secret \\(f,g\\) are small polynomials; \\(r\\) is the sender's fresh small polynomial of the specified weight. Rounding replaces each centered product coefficient by a nearby multiple of 3.\n\nThe attacker sees \\(h,c\\) and tries to recover **the complete polynomial \\(r\\)** within a stated computing budget. Recovering the secret key first would be one way to succeed. The assumption bounds this recovery probability for the exact key and input distributions; no small numerical bound is supplied here.\n\nIn particular, \\(h\\) is the ratio of sampled small polynomials, not an independently uniform polynomial. This is an NTRU-type inversion question; it is not the LWE distinguishing experiment used in the other two notes."
+      "body": "The public key is a polynomial ratio built from two small secret polynomials. The sender chooses another short polynomial \\(r\\), multiplies it by that public key, and rounds the coefficients. The attacker sees the ratio and the rounded product and must recover the actual \\(r\\).\n\nThe recipient can undo this operation using its private polynomials and the coefficient bounds. Without that information, an attacker might search directly for \\(r\\), use lattice methods to find short relations, or recover an equivalent private key. The assumption must cover all these routes for the exact ring and samplers. The key-recovery argument uses it because the confirmation and key hashes are derived from \\(r\\); exposing the correct hidden input yields a candidate solution to this rounded-product problem."
     },
     {
       "id": "hash-model",
       "title": "Hash-based key derivation",
-      "body": "The construction uses separate hash purposes for the hidden input, ciphertext confirmation and shared key. The proof first models these as random functions that answer repeated inputs consistently.\n\nIn that model, an attacker who learns the key must either reveal a useful hidden-input query or make an unlikely hash guess. The proof accounts for the work needed to check candidate inputs. Applying this idealized argument to the fixed SHA-512 implementation is an explicit additional assumption, with any extra recovery advantage kept visible."
+      "body": "NTRU Prime first hashes the sender's short polynomial into an intermediate value. Separate hash roles use it to form a confirmation value and the shared key. Different role bytes keep these uses distinct even though the implementation uses SHA-512 for each.\n\nThe proof models the relevant roles as independent random functions with consistent answers. That lets it account for attempts to guess the polynomial or intermediate value, and relate successful recovery to the underlying rounded-product problem. The confirmation value is visible to the attacker and is included in that argument. Transferring the resulting bound to the concrete truncated SHA-512 calls is a separate assumption; domain separation or collision resistance alone does not prove the transfer."
     },
     {
       "id": "evidence",
@@ -109,7 +109,7 @@
             "sntrup-v4-configuration-17",
             "sntrup-v4-configuration-18"
           ],
-          "use": "The core problem is to recover the actual short polynomial from the public quotient and rounded product. Its difficulty depends on the exact tuple and key distribution; no numerical bound is supplied."
+          "use": "The public key is a polynomial ratio built from two small secret polynomials. The sender chooses another short polynomial \\(r\\), multiplies it by that public key, and rounds the coefficients. The attacker sees the ratio and the rounded product and must recover the actual \\(r\\).\n\nThe recipient can undo this operation using its private polynomials and the coefficient bounds. Without that information, an attacker might search directly for \\(r\\), use lattice methods to find short relations, or recover an equivalent private key. The assumption must cover all these routes for the exact ring and samplers. The key-recovery argument uses it because the confirmation and key hashes are derived from \\(r\\); exposing the correct hidden input yields a candidate solution to this rounded-product problem."
         },
         {
           "statement": {
@@ -135,7 +135,7 @@
             "sntrup-v4-configuration-17",
             "sntrup-v4-configuration-18"
           ],
-          "use": "The key and confirmation hashes are first modeled as consistent random functions. Applying that result to SHA-512 needs the separate, explicit hash-transfer premise."
+          "use": "NTRU Prime first hashes the sender's short polynomial into an intermediate value. Separate hash roles use it to form a confirmation value and the shared key. Different role bytes keep these uses distinct even though the implementation uses SHA-512 for each.\n\nThe proof models the relevant roles as independent random functions with consistent answers. That lets it account for attempts to guess the polynomial or intermediate value, and relate successful recovery to the underlying rounded-product problem. The confirmation value is visible to the attacker and is included in that argument. Transferring the resulting bound to the concrete truncated SHA-512 calls is a separate assumption; domain separation or collision resistance alone does not prove the transfer."
         }
       ]
     },

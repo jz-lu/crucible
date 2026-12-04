@@ -1,0 +1,90 @@
+Assumption explanations: authored notes and scheme dialogs
+4 December 2026
+
+The user found that the scheme assumption descriptions and “How the assumptions
+are used” often recorded scope without explaining the problem or the argument.
+This change improves the authored note content, which is also what the scheme
+dialogs display. It adds no UI controls and changes no cryptographic claim.
+
+Scope
+
+31 dependency-use explanations were revised across ten authored files: the eight
+current scheme notes, plus the separate HQC and McEliece candidate notes. Relevant
+human-readable sections now carry the same explanation. The text introduces the
+public data, hidden target and assumption, then explains the proof step that needs
+it. Frodo and ML-KEM explain ordinary and module LWE with the noisy equations;
+McEliece explains a syndrome as parity checks on hidden error positions and why
+the private Goppa structure supplies a decoder. Small research sizes are not
+asserted to have small attack advantages merely because a premise is named.
+
+All technical bodies, statement identities, argument structure and configuration
+coverage are unchanged. No parameters, algorithms, formal guarantees, native
+identity, resource report, model estimate or participation policy changed.
+
+The package appends exactly eight revisions while retaining all 128 previous
+revisions unchanged. Exact pins and authored-file hashes are recorded in
+docs/evidence/assumption-exposition-20261204.json. Current revisions are:
+
+  RSA 7; finite-field DH 5; curve DH 5; ML-KEM 8; FrodoKEM 5;
+  Streamlined NTRU Prime 6; current HQC 2; current McEliece 2.
+
+The new 67-setting HQC and 63-setting McEliece notes remain separate candidate
+files. Do not attach them to the old 66/50-setting native releases, or reuse old
+graphs under their new construction descriptions. Their implementation/admission
+work is independent of this editorial update.
+
+Integration into the active UI checkout
+
+Preserve the integration checkout's newer note history, guide revisions, UI and
+resource state. Transfer the authored changes and the deliberate foundation input
+updates, then use scripts/package_scheme_foundations.py against that checkout's
+own package. Resolve any genuinely newer source adoption instead of overwriting
+web/map/notes.json or notes-data.js with this branch's whole older package.
+
+Refresh only justified exact overlay hashes after the semantic merge. This patch
+refreshes ten already-reviewed prose/package pins on its own source; preserve the
+integration checkout's newer dependency/native policy and other overlay pins.
+
+The old hardcoded OVERVIEW_ASSUMPTION_USES entries are exact-revision-specific.
+Their guard should remain strict. The new authored dependency-use fields provide
+the explanation for the new revisions without relying on those old guides. Both
+the individual security-assumption dialogs and “How the assumptions are used”
+must resolve the new ordinary-note revision through the binding API.
+
+Validation actually completed
+
+* All ten authored notes pass ordinary schema and content limits. A structural
+  comparison confirms only readable-section bodies and dependency-use prose
+  changed, with all technical text and other content preserved.
+* Maintained packaging is reproducible. Every historical revision is unchanged;
+  map references and release bindings agree with the eight appended revisions.
+* 12 final focused package, ordinary-note API and quota checks passed, including
+  real Frodo, ML-KEM and curve-DH publication/readback in disposable local state.
+* 32 existing scheme-assumption frontend checks passed.
+* A separate Frodo audit read its actual local API packet into the application:
+  seven checks cover authored use text in both category and individual dialogs,
+  with exact note links. No hardcoded guide fallback was substituted.
+* 24 real headless Chrome human-reader checks passed: eight schemes at desktop,
+  390px and 320px, with rendered math, working internal anchors, no horizontal
+  overflow and no console errors. Representative screenshots were inspected.
+
+Limits and retained failures
+
+The broader note test invocation had 28 passing checks and 68 fixture setup errors
+because this isolated checkout has no pinned all-family native runtime. It is not
+recorded as a passing full-runtime run. Final relevant API tests use the actual
+portable family implementations and passed without changing those guards.
+
+A full release of this research branch remains blocked by the same 15 unadmitted
+HQC/McEliece candidate script paths that preceded the prose edit. A before/after
+contract check confirmed an identical refusal. No allowlist was expanded to make
+that pass; the coherent editorial patch can be integrated separately.
+
+Preview and publication
+
+The standalone reader at http://127.0.0.1:8078/ has the new human text. Its six
+established scheme objects and two candidate objects are updated from authored
+files; the VM methodology object is preserved. The full UI preview and hosted
+site require the integration owner to adopt this patch and verify the new pins.
+This handoff itself does not push, deploy, change production data, collect VM
+measurements or activate either candidate family.

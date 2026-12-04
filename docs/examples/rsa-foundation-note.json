@@ -141,7 +141,7 @@
             "rsa-v5-stage-49",
             "rsa-v5-stage-50"
           ],
-          "use": "Use the explicit conditional bound on invalid generator outputs. The valid-key algebraic proof alone does not prove this premise."
+          "use": "RSA reverses the public exponentiation exactly when the hidden factors are distinct primes and the private exponent has the required inverse relation. A composite mistakenly accepted as a prime can invalidate that reasoning. This is a reliability premise about the key generator, not an assumption that factoring is difficult.\n\nThe correctness argument is exact on valid keys, then adds the probability of an invalid issued key. The premise must bound that probability after the generator's retries and completion rules; an error bound for one primality-test call is not automatically the same bound. The smallest settings have deterministic primality checks."
         }
       ]
     },
@@ -209,7 +209,7 @@
             "rsa-v5-stage-49",
             "rsa-v5-stage-50"
           ],
-          "use": "Specify the exact conditioned key distribution, adversary resources and finite success bound, including simulation and publicly checkable candidate inversions."
+          "use": "The sender chooses a random number \\(z\\) and publishes \\(c=z^e\\bmod N\\). The attacker knows \\(N\\), \\(e\\) and \\(c\\), but must recover \\(z\\). The **RSA inversion assumption** bounds its success at a specified computation budget for the keys actually generated here. Factoring \\(N\\) is one way to invert RSA; the assumption must also cover any route that avoids factoring.\n\nThe security argument watches an attacker's ideal-hash queries. A query containing \\(z\\) reveals an inversion solution, and a proposed value can be checked publicly by raising it to \\(e\\). This connects complete shared-key recovery to RSA inversion, while charging the work of checking those queries. Merely stating this assumption does not supply a numerical hardness bound for any parameter size."
         },
         {
           "statement": {
@@ -267,7 +267,7 @@
             "rsa-v5-stage-49",
             "rsa-v5-stage-50"
           ],
-          "use": "Justify a concrete transfer loss separately; an ideal-oracle reduction does not establish real SHA-256 behavior."
+          "use": "The shared key is obtained by applying SHA-256 to an encoding of the sender's hidden number. The proof first replaces SHA-256 by a public random function whose answers are consistent: repeated inputs receive the same output, and an unqueried input has an independent random 256-bit output.\n\nIn that model, an attacker who has not queried the actual hidden number can only guess the complete key. A query at that number exposes an RSA preimage, which the inversion argument can recognize. This assumption accounts for the additional step of using the real SHA-256 function instead of the ideal model. It bounds any extra recovery success from that substitution; collision resistance alone would not justify it."
         },
         {
           "statement": {
@@ -325,7 +325,7 @@
             "rsa-v5-stage-49",
             "rsa-v5-stage-50"
           ],
-          "use": "Bound invalid keys among issued challenges by alpha/(1-alpha), where alpha=2^-128 is the declared generator-output premise. Valid-key secrecy alone does not cover this branch."
+          "use": "RSA reverses the public exponentiation exactly when the hidden factors are distinct primes and the private exponent has the required inverse relation. A composite mistakenly accepted as a prime can invalidate that reasoning. This is a reliability premise about the key generator, not an assumption that factoring is difficult.\n\nThe security argument first analyzes valid RSA keys. It then counts the exceptional issued keys separately, allowing an attacker to succeed on that entire branch. This premise bounds the size of that branch, with the conditioning adjustment stated in the technical argument. Valid-key inversion hardness alone would not cover malformed keys."
         }
       ]
     },

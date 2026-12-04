@@ -22,7 +22,7 @@
     {
       "id": "security",
       "title": "What keeps the key hidden",
-      "body": "An attacker sees noisy equations and the public error-correcting code. The core security question is whether those equations reveal the random message without the secret key. Knowing how the legitimate recipient decodes does not answer that question.\n\nThe note connects complete shared-key recovery to message recovery for the exact seeded construction, together with the key-derivation hash model. It does not assume that the public key is an unrelated random matrix or assign an unsupported numerical hardness level."
+      "body": "HQC deliberately makes decoding easy for someone who knows the private masking vectors. The security question is whether the public noisy equations reveal the message to someone who does not. The public error-correcting code is not itself the secret.\n\nThe argument first assumes that recovering the message from the actual noisy construction is difficult at the stated budget. It then relates shared-key recovery to attempts to find that message at a hash input. The message-recovery and hash assumptions below justify those different steps. A small honest decoding-failure probability is a correctness result, not evidence for either security assumption."
     },
     {
       "id": "full-kem",
@@ -32,22 +32,22 @@
     {
       "id": "expansion",
       "title": "Seed expansion and decoding",
-      "body": "The implementation expands short seeds into the polynomials it needs. The correctness calculation first reasons about ideal expansion streams while retaining the actual sampling algorithms.\n\nTransferring that calculation to the fixed hash implementation is an explicit modeling premise. The retained claim is about the decoding-failure event, not equality of the full distributions. Any justified positive excess failure probability must be added to the bound; it cannot be hidden in the word “negligible.”"
+      "body": "The implementation expands short random seeds into the many bits used for its secret and error vectors. A failure calculation is easier when those streams are treated as ideal randomness, but a fixed hash expansion is not literally a source of arbitrarily many independent random bits.\n\nThis assumption connects the seed-generated distribution to the ideal sampling experiment used in the calculation. It must preserve the stated reliability bound, or any additional failure probability must be charged explicitly. It does not follow merely from the seeds being long or the hash being collision-resistant. Together with the separate model of correlated decoding errors, it is needed only for the settings whose correctness argument is probabilistic; deterministic support bounds stand on their own."
     },
     {
       "id": "tail-model",
       "title": "Correlated decoding noise",
-      "body": "The residual error is built from products of fixed-weight polynomials. Its bits are correlated. Treating them as independent is an analytical model, not an identity that follows from using good hashes.\n\nThe current argument assumes that its adjusted model conservatively bounds the particular decoder's failure event. Published HQC analyses motivate this approach, but transferring it to smaller research settings needs its own justification. This is the main unresolved scientific qualification in the current progression."
+      "body": "After the recipient cancels the main terms, an error pattern remains on the encoded message. The decoder succeeds when sufficiently few inner-code blocks fail for the outer code to repair them. The failure calculation replaces the actual pattern by a tractable probabilistic model.\n\nThe difficulty is that cyclic products create **correlated errors**: knowing the chance of one bad position does not determine the chance of many bad blocks together. This assumption says that the adjusted model bounds the probability of the complete decoding-failure event for this exact scheme. It is the bridge from the model's calculated tail probability to the claimed honest-agreement bound, not a consequence of the round-trip tests. Settings with a deterministic decoding guarantee do not need this premise."
     },
     {
       "id": "message-hardness",
       "title": "Recovering the noisy message",
-      "body": "The security premise uses the actual public-key distribution, seed expansion, fixed-weight samplers, code and ciphertext. It asks how well an attacker can recover the uniformly chosen message at a specified work budget.\n\nThe premise encompasses any attack that exploits these details. Neither a random-code analogy nor a historical attack estimate supplies a numerical answer automatically."
+      "body": "HQC hides a short message inside a public error-correcting codeword, then masks that codeword with sparse binary vectors. Here **sparse** means that only a prescribed small number of positions contain ones. Cyclic multiplication mixes their positions, so an observer sees noisy relations rather than the clean codeword.\n\nThe private key lets the recipient cancel the main masking terms and decode the remaining errors. The assumption says an attacker given only the public key and ciphertext cannot recover the hidden message more often than the stated bound at its computation budget. It concerns the actual cyclic structure and samplers; it is not a claim about an unrelated random code.\n\nThe key-derivation argument then connects learning the shared key to trying the correct message at the hash input. Extracting a candidate message from those queries gives an attack on this message-recovery problem, with the query-selection loss shown in the technical bound."
     },
     {
       "id": "hash-model",
       "title": "Deriving the key and encryption coins",
-      "body": "The passive security argument models one domain-separated hash role as a consistent random function. Its two output halves supply the shared key and encryption seed.\n\nApplying that theorem to the concrete SHA3 implementation requires the stated hash-transfer premise. Other expansion roles remain part of the underlying message-recovery problem. This security model and the correctness model have different purposes and should not be conflated."
+      "body": "A hash of the message, public-key digest and public salt produces two things: the shared key and the randomness used to encrypt that message. This connects the visible ciphertext to the otherwise hidden input of the hash. The salt is public; it is not an extra secret.\n\nThe proof models this hash role as a consistent random function. Until an attacker tries the actual message in the correct context, the key part is unknown, so recovering the key beyond a blind guess exposes a candidate message query. The message-recovery assumption bounds the success of that resulting attack. Applying this reasoning to the concrete hash needs an additional transfer assumption; the ideal-function proof does not itself prove that SHA3 behaves this way."
     },
     {
       "id": "attack",
@@ -256,7 +256,7 @@
             "hqc-modeled-research-v3-tier-65",
             "hqc-modeled-research-v3-tier-66"
           ],
-          "use": "All66 current tuples. The core uses the actual finite-seed expansions and biased sampler; no uniform-matrix or ideal-IID transfer is silently substituted."
+          "use": "HQC hides a short message inside a public error-correcting codeword, then masks that codeword with sparse binary vectors. Here **sparse** means that only a prescribed small number of positions contain ones. Cyclic multiplication mixes their positions, so an observer sees noisy relations rather than the clean codeword.\n\nThe private key lets the recipient cancel the main masking terms and decode the remaining errors. The assumption says an attacker given only the public key and ciphertext cannot recover the hidden message more often than the stated bound at its computation budget. It concerns the actual cyclic structure and samplers; it is not a claim about an unrelated random code.\n\nThe key-derivation argument then connects learning the shared key to trying the correct message at the hash input. Extracting a candidate message from those queries gives an attack on this message-recovery problem, with the query-selection loss shown in the technical bound."
         },
         {
           "statement": {
@@ -330,7 +330,7 @@
             "hqc-modeled-research-v3-tier-65",
             "hqc-modeled-research-v3-tier-66"
           ],
-          "use": "All exact registered profiles in this note. The oracle theorem is exact in its model; transferring it to the concrete hash roles is a separate unproved premise, not a claim that a fixed public function literally behaves randomly."
+          "use": "A hash of the message, public-key digest and public salt produces two things: the shared key and the randomness used to encrypt that message. This connects the visible ciphertext to the otherwise hidden input of the hash. The salt is public; it is not an extra secret.\n\nThe proof models this hash role as a consistent random function. Until an attacker tries the actual message in the correct context, the key part is unknown, so recovering the key beyond a blind guess exposes a candidate message query. The message-recovery assumption bounds the success of that resulting attack. Applying this reasoning to the concrete hash needs an additional transfer assumption; the ideal-function proof does not itself prove that SHA3 behaves this way."
         }
       ]
     },
@@ -412,7 +412,7 @@
             "hqc-modeled-research-v3-tier-65",
             "hqc-modeled-research-v3-tier-66"
           ],
-          "use": "Stages 5–66 along the conditional correctness route; no additive error is filled in."
+          "use": "The implementation expands short random seeds into the many bits used for its secret and error vectors. A failure calculation is easier when those streams are treated as ideal randomness, but a fixed hash expansion is not literally a source of arbitrarily many independent random bits.\n\nThis assumption connects the seed-generated distribution to the ideal sampling experiment used in the calculation. It must preserve the stated reliability bound, or any additional failure probability must be charged explicitly. It does not follow merely from the seeds being long or the hash being collision-resistant. Together with the separate model of correlated decoding errors, it is needed only for the settings whose correctness argument is probabilistic; deterministic support bounds stand on their own."
         },
         {
           "statement": {
@@ -482,7 +482,7 @@
             "hqc-modeled-research-v3-tier-65",
             "hqc-modeled-research-v3-tier-66"
           ],
-          "use": "Stages 5–66; exact ring, supports, truncation, codec and message experiment."
+          "use": "After the recipient cancels the main terms, an error pattern remains on the encoded message. The decoder succeeds when sufficiently few inner-code blocks fail for the outer code to repair them. The failure calculation replaces the actual pattern by a tractable probabilistic model.\n\nThe difficulty is that cyclic products create **correlated errors**: knowing the chance of one bad position does not determine the chance of many bad blocks together. This assumption says that the adjusted model bounds the probability of the complete decoding-failure event for this exact scheme. It is the bridge from the model's calculated tail probability to the claimed honest-agreement bound, not a consequence of the round-trip tests. Settings with a deterministic decoding guarantee do not need this premise."
         }
       ]
     },

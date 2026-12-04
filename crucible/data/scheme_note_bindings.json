@@ -6,8 +6,8 @@
       "version": "length-research-v1",
       "note": {
         "id": "curated:research-classic-mceliece",
-        "revision": 1,
-        "content_sha256": "3f761dc1104b77b49c5771a86e495dfb83dad60fac1a54a939622e716c5a3ec3"
+        "revision": 2,
+        "content_sha256": "f2572c6bcebf429c77f3cc55775d28fbba91baee8302417804d42453f9f1d0d4"
       },
       "sections": {
         "security": "security",
@@ -32,8 +32,8 @@
       "version": "curve-compressed-v2",
       "note": {
         "id": "curated:research-elliptic-curve-dh",
-        "revision": 4,
-        "content_sha256": "57c2b5dc7140108ce83309adb30ebed60fcd239c220abb4bb2205d5d3eda627f"
+        "revision": 5,
+        "content_sha256": "1f8fb0cab2dd40874de06620df81a29b4dbd71e2d2fab0693440a1a1296848bb"
       },
       "sections": {
         "security": "security",
@@ -72,8 +72,8 @@
       "version": "anchor-research-v3",
       "note": {
         "id": "curated:research-frodokem",
-        "revision": 4,
-        "content_sha256": "a2600553743d43ae8a694d04390576f542baff76ee749dfe174284f55ac0e475"
+        "revision": 5,
+        "content_sha256": "66aea56f9f163b4dfc08e78f378869dfa6cd4553c9ca708f9dd86544826fb3fd"
       },
       "sections": {
         "security": "security",
@@ -100,8 +100,8 @@
       "version": "modeled-research-v3",
       "note": {
         "id": "curated:research-hqc",
-        "revision": 1,
-        "content_sha256": "3b6e46c459a52fe00c3efad72ef21b01b52c4ffeec7c1fe973bf60edd51b5c7f"
+        "revision": 2,
+        "content_sha256": "1fa4a12c7e088c597db8be421b16669fe7688fe7fd1d48202a8241721dda9b47"
       },
       "sections": {
         "security": "security",
@@ -126,8 +126,8 @@
       "version": "compressed-research-v4",
       "note": {
         "id": "curated:research-ml-kem",
-        "revision": 7,
-        "content_sha256": "e057c29dcb35205eb04303e2ae52f4789b7e8539993742d60e1cf49e6ee278df"
+        "revision": 8,
+        "content_sha256": "900cc1c80e1296a2097a6da50882145bb2f0f4f9525fbfce99cfd5bec9ac0d3d"
       },
       "sections": {
         "security": "security",
@@ -237,8 +237,8 @@
       "version": "7",
       "note": {
         "id": "curated:research-finite-field-dh",
-        "revision": 4,
-        "content_sha256": "7411a996c71bbd2213fafe6c8067773f3193274154c6b5e9e4c59af56023e277"
+        "revision": 5,
+        "content_sha256": "b2ae5bf9a89254a492118729f9b17ada53657fb4f258df3ad1ef3d4beac66a00"
       },
       "sections": {
         "security": "security",
@@ -326,8 +326,8 @@
       },
       "note": {
         "id": "curated:research-rsa-kem",
-        "revision": 6,
-        "content_sha256": "87f358c3bba46d8d844eac58f01382335483a1a51526aedb6168a1b4b70d193d"
+        "revision": 7,
+        "content_sha256": "0310c77a98759793adc9fa23846143b44b9f543049e78f1772887229b898d56a"
       },
       "sections": {
         "security": "security",
@@ -343,8 +343,8 @@
       "version": "4",
       "note": {
         "id": "curated:research-streamlined-ntru-prime",
-        "revision": 5,
-        "content_sha256": "1dd55680729581871bfc3888c8d767c05b6c0e30c5542d5ca6cafac8bce157d2"
+        "revision": 6,
+        "content_sha256": "40fa6ef4f8f202a22fc689949f6e1fb57563444a952692a7a04fb8a6556ae112"
       },
       "sections": {
         "security": "security",

@@ -1,7 +1,7 @@
 {
   "format": "crucible-scheme-foundations-v1",
   "reviewed_on": "2026-12-04",
-  "created_at": 1796351217509,
+  "created_at": 1796365401000,
   "notes": [
     {
       "id": "research-frodokem",
@@ -112,13 +112,13 @@
       "version": "5",
       "source": {
         "id": "curated:research-rsa-kem",
-        "revision": 5,
-        "content_sha256": "b67330deb2d650a2f8b3f045e8db61a0a7b821e0aeacb071d7690946af8c2775"
+        "revision": 6,
+        "content_sha256": "87f358c3bba46d8d844eac58f01382335483a1a51526aedb6168a1b4b70d193d"
       },
       "map_replaces": {
         "note_id": "research-rsa-kem",
-        "revision": 5,
-        "content_sha256": "b67330deb2d650a2f8b3f045e8db61a0a7b821e0aeacb071d7690946af8c2775"
+        "revision": 6,
+        "content_sha256": "87f358c3bba46d8d844eac58f01382335483a1a51526aedb6168a1b4b70d193d"
       },
       "path": "docs/examples/rsa-foundation-note.json"
     },
@@ -127,13 +127,13 @@
       "version": "7",
       "source": {
         "id": "curated:research-finite-field-dh",
-        "revision": 3,
-        "content_sha256": "47796fcea10ae66a74c1b661e1fd34ca4e6dbc36ad06ee9a8b93a066e5fce156"
+        "revision": 4,
+        "content_sha256": "7411a996c71bbd2213fafe6c8067773f3193274154c6b5e9e4c59af56023e277"
       },
       "map_replaces": {
         "note_id": "research-finite-field-dh",
-        "revision": 3,
-        "content_sha256": "47796fcea10ae66a74c1b661e1fd34ca4e6dbc36ad06ee9a8b93a066e5fce156"
+        "revision": 4,
+        "content_sha256": "7411a996c71bbd2213fafe6c8067773f3193274154c6b5e9e4c59af56023e277"
       },
       "path": "docs/examples/finite-field-dh-foundation-note.json"
     }

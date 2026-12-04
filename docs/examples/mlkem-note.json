@@ -27,27 +27,27 @@
     {
       "id": "expansion",
       "title": "Hash expansion",
-      "body": "The code expands short random seeds into many small coefficients. The ideal model treats each distinct hash input as giving fresh random bits, while repeated inputs keep the same output. The note checks the actual purposes and nonces and accounts for the rare possibility that two noise seeds coincide.\n\nThis derives the sampling calculation inside a consistent ideal model. Applying it to fixed SHA3/SHAKE is the remaining assumption; a finite seed does not literally contain unlimited independent randomness. The two smallest settings need none of this for correctness."
+      "body": "Both sides agree when the total error left after cancellation and rounding stays inside the message's decoding interval. To calculate how often it leaves that interval, the analysis models the hash-expanded small secrets and errors as random samples from the declared distributions.\n\nDifferent ideal-hash inputs give independent outputs, but repeated inputs must give the same output; the analysis therefore includes the seed-collision allowance. This premise connects that ideal expansion calculation to the fixed hashes used by the implementation, with any extra failure probability stated separately. It is used at degrees 32 through 256. The two smallest degrees have a deterministic error bound and do not need it."
     },
     {
       "id": "rounding",
       "title": "Rounding errors",
-      "body": "Compression saves space by discarding some precision. For the two largest sizes, the calculation models the resulting first-component rounding errors using the residual distribution of a uniform coefficient, independently of the small noise.\n\nRelated models appear in Kyber's analysis, but their use here remains an assumption—especially for the smaller, nonstandard ring of length 128. The note states exactly which tail bound is needed. It does not pretend that the actual dependent rounding errors have become independent."
+      "body": "Sending fewer bits means rounding the ciphertext coefficients. When the recipient cancels the main algebraic terms, the discarded low bits contribute another error. Whether decoding succeeds depends on this rounding error together with the noise already present.\n\nAt degrees 128 and 256 the analysis uses a probabilistic model for part of that rounding error. The actual rounding is deterministic and depends on the ciphertext, so independence is not an automatic fact. This premise bounds the model's error in predicting a decoding failure, with any excess charged explicitly. The smaller settings use direct bounds instead; this heuristic is not needed throughout the whole family."
     },
     {
       "id": "security-key-premise",
       "title": "Noisy public equations",
-      "body": "The public equations have the form\n\\[\nt=As+e\\pmod{3329}.\n\\]\nHere \\(A\\) is a public matrix of polynomials, \\(s\\) is a secret vector of small polynomials, and \\(e\\) adds small errors. The observer knows \\(A\\) and \\(t\\). Polynomial products use the rule \\(X^n=-1\\); this is the structure in Module-LWE.\n\nThe assumption is that an attacker within a stated computing budget cannot reliably tell this \\(t\\) from a uniformly random polynomial vector. The proof uses this **distinguishing** assumption to replace the public equations by random values; an assumption solely about recovering the secret would not state what this proof needs.\n\nThe public matrix seed stays visible. The premise retains the implementation's actual seed expansion and coefficient correlations; it does not silently assume independent samples. No numerical advantage bound is proved for the six sizes."
+      "body": "The public key contains \\(t=As+e\\): a public matrix \\(A\\) is multiplied by small secret polynomials \\(s\\), then small error polynomials \\(e\\) are added. Without the errors, solving the equations would reveal much more. Polynomial coefficients are taken modulo 3329, with multiplication wrapped by the rule \\(X^n=-1\\). This extra algebraic structure is what makes the problem **Module-LWE**, rather than ordinary matrix LWE.\n\nThe assumption bounds how well an attacker, with a specified computation budget, can distinguish \\(t\\) from a uniformly random polynomial vector, even with \\(A\\) and its seed visible. Replacing the public-key equations by random values costs this distinguishing advantage in the final security bound. Small research degrees need not have a small bound. The actual seeded sampler is retained; a claim about a different sampling distribution would not automatically justify the replacement."
     },
     {
       "id": "security-ephemeral-premise",
       "title": "Noisy encapsulation equations",
-      "body": "Before adding the message or compressing, the sender forms\n\\[\nu=A^Ty+e_1,\\qquad v_0=t^Ty+e_2.\n\\]\nThe fresh small vector \\(y\\) is shared by both expressions; \\(e_1,e_2\\) are small errors. The superscript \\(T\\) transposes a matrix or vector so these products fit.\n\nAfter the first premise has replaced \\(t\\) by uniform values, this second assumption says a bounded attacker cannot reliably distinguish the **joint pair** \\((u,v_0)\\) from independent uniform values of the same shapes. Treating the pieces separately would discard a correlation the attacker can see. The actual shared expansion seed remains part of the experiment."
+      "body": "For each encapsulation the sender forms \\(u=A^Ty+e_1\\) and \\(v_0=t^Ty+e_2\\), before adding the message and compressing. Here \\(y\\) is a fresh small secret vector; \\(e_1,e_2\\) are small errors. Both expressions use the same \\(y\\), so an observer may exploit their relationship even if each looks random separately.\n\nAfter the first assumption has replaced the public-key vector \\(t\\) by random values, this assumption allows the proof to replace the **joint pair** \\((u,v_0)\\) by independent uniform values. Adding the encoded message to a uniform mask then hides the message. Compression is a public deterministic operation and cannot undo that hiding argument. The premise includes the implementation's shared expansion seed and correlations."
     },
     {
       "id": "security-hash-premise",
       "title": "Hash-based key derivation",
-      "body": "A hash of the hidden message and public-key context produces the shared key and encryption seed. In the ideal model, an attacker who has not queried that message has no information about the fresh key beyond a final guess.\n\nThe proof counts message queries explicitly and states the extra assumption needed to transfer this conclusion to the concrete hash. It makes no quantum-oracle claim."
+      "body": "The sender's hidden message and public-key context go into SHA3-512, which produces the shared key and the seed used to encrypt the message. This couples key derivation to the ciphertext.\n\nThe proof first models that hash role as a consistent random function. After the noisy-equation replacements have hidden the message, an attacker must try candidate messages at the hash input or guess the entire key. Those guesses are charged explicitly, which matters for the deliberately short messages at small research sizes. This assumption bounds any extra recovery success from using concrete SHA3-512 rather than the ideal function; it is separate from the two Module-LWE-type assumptions."
     },
     {
       "id": "security-bridge",
@@ -191,7 +191,7 @@
             "module-lwe-v4-tier-5",
             "module-lwe-v4-tier-6"
           ],
-          "use": "The public key contains noisy polynomial equations. This premise lets the proof replace their noisy vector by uniform values, retaining the actual public seed and its sampler correlations."
+          "use": "The public key contains \\(t=As+e\\): a public matrix \\(A\\) is multiplied by small secret polynomials \\(s\\), then small error polynomials \\(e\\) are added. Without the errors, solving the equations would reveal much more. Polynomial coefficients are taken modulo 3329, with multiplication wrapped by the rule \\(X^n=-1\\). This extra algebraic structure is what makes the problem **Module-LWE**, rather than ordinary matrix LWE.\n\nThe assumption bounds how well an attacker, with a specified computation budget, can distinguish \\(t\\) from a uniformly random polynomial vector, even with \\(A\\) and its seed visible. Replacing the public-key equations by random values costs this distinguishing advantage in the final security bound. Small research degrees need not have a small bound. The actual seeded sampler is retained; a claim about a different sampling distribution would not automatically justify the replacement."
         },
         {
           "statement": {
@@ -205,7 +205,7 @@
             "module-lwe-v4-tier-5",
             "module-lwe-v4-tier-6"
           ],
-          "use": "The two fresh encapsulation expressions share small secret values. This premise replaces them jointly by uniform values, before the message is added or the ciphertext is compressed."
+          "use": "For each encapsulation the sender forms \\(u=A^Ty+e_1\\) and \\(v_0=t^Ty+e_2\\), before adding the message and compressing. Here \\(y\\) is a fresh small secret vector; \\(e_1,e_2\\) are small errors. Both expressions use the same \\(y\\), so an observer may exploit their relationship even if each looks random separately.\n\nAfter the first assumption has replaced the public-key vector \\(t\\) by random values, this assumption allows the proof to replace the **joint pair** \\((u,v_0)\\) by independent uniform values. Adding the encoded message to a uniform mask then hides the message. Compression is a public deterministic operation and cannot undo that hiding argument. The premise includes the implementation's shared expansion seed and correlations."
         },
         {
           "statement": {
@@ -219,7 +219,7 @@
             "module-lwe-v4-tier-5",
             "module-lwe-v4-tier-6"
           ],
-          "use": "The hash turns the hidden message into both a shared key and encryption randomness. The argument first uses an ideal hash, then explicitly accounts for any extra recovery advantage from the concrete function."
+          "use": "The sender's hidden message and public-key context go into SHA3-512, which produces the shared key and the seed used to encrypt the message. This couples key derivation to the ciphertext.\n\nThe proof first models that hash role as a consistent random function. After the noisy-equation replacements have hidden the message, an attacker must try candidate messages at the hash input or guess the entire key. Those guesses are charged explicitly, which matters for the deliberately short messages at small research sizes. This assumption bounds any extra recovery success from using concrete SHA3-512 rather than the ideal function; it is separate from the two Module-LWE-type assumptions."
         }
       ]
     },
@@ -243,7 +243,7 @@
             "module-lwe-v4-tier-5",
             "module-lwe-v4-tier-6"
           ],
-          "use": "Degrees 32,64,128,256: consistent ideal hash expansion; the derived seed-collision allowance is included. Applying the model to fixed hashes uses explicit eta_exp."
+          "use": "Both sides agree when the total error left after cancellation and rounding stays inside the message's decoding interval. To calculate how often it leaves that interval, the analysis models the hash-expanded small secrets and errors as random samples from the declared distributions.\n\nDifferent ideal-hash inputs give independent outputs, but repeated inputs must give the same output; the analysis therefore includes the seed-collision allowance. This premise connects that ideal expansion calculation to the fixed hashes used by the implementation, with any extra failure probability stated separately. It is used at degrees 32 through 256. The two smallest degrees have a deterministic error bound and do not need it."
         },
         {
           "statement": {
@@ -253,7 +253,7 @@
             "module-lwe-v4-tier-5",
             "module-lwe-v4-tier-6"
           ],
-          "use": "Degrees 128/256 only: the stated rounding model with explicit eta_round; actual residuals are deterministic and dependent. The second component stays bounded."
+          "use": "Sending fewer bits means rounding the ciphertext coefficients. When the recipient cancels the main algebraic terms, the discarded low bits contribute another error. Whether decoding succeeds depends on this rounding error together with the noise already present.\n\nAt degrees 128 and 256 the analysis uses a probabilistic model for part of that rounding error. The actual rounding is deterministic and depends on the ciphertext, so independence is not an automatic fact. This premise bounds the model's error in predicting a decoding failure, with any excess charged explicitly. The smaller settings use direct bounds instead; this heuristic is not needed throughout the whole family."
         }
       ]
     },

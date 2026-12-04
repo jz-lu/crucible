@@ -138,7 +138,7 @@
             "dh-v7-tier-49",
             "dh-v7-tier-50"
           ],
-          "use": "Supply a stage-specific resource model, solver budget and success bound; account for simulation and any reusable preparation. This note supplies no numerical lower bound."
+          "use": "The observer sees \\(g^x\\) and \\(g^r\\), computed modulo the public prime, while the parties can each compute \\(g^{xr}\\) using their own secret exponent. **Computational Diffie–Hellman** asks the observer to find that shared value from the two public values. Recovering either exponent would suffice, but an attacker might find the shared value without recovering either.\n\nHere the exponents come from specified intervals, sometimes shorter than the whole group. The assumption must therefore cover those exact intervals. It bounds shared-value recovery at an explicit computation budget; it does not declare every small setting difficult. The security proof extracts candidate shared values from hash queries and uses this assumption to bound the resulting attack, including the query-selection and simulation costs."
         },
         {
           "statement": {
@@ -196,7 +196,7 @@
             "dh-v7-tier-49",
             "dh-v7-tier-50"
           ],
-          "use": "A concrete SHA-256 claim additionally needs a justified transfer loss. The random-oracle query argument alone does not establish this premise."
+          "use": "Both parties hash the shared value and public exchange into the final key. To analyze this step, the proof first uses an ideal public random function: an attacker learns its output at a particular input by querying that input.\n\nUnless the attacker tries the actual hidden Diffie–Hellman value in the correct transcript, the complete key remains an independent 256-bit guess in that model. Thus successful key recovery points to a candidate shared-value query. This assumption connects that model argument to the specified SHA-256 calculation, with any additional recovery success counted separately. A long hash output or ordinary collision resistance would not by itself establish this connection."
         }
       ]
     },

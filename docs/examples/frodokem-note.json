@@ -27,22 +27,22 @@
     {
       "id": "noise-model",
       "title": "SHAKE expansion",
-      "body": "The correctness calculation models each new SHAKE input as receiving an independent random bit stream. Asking again for the same input returns the same bits.\n\nThis is enough to derive the independent noise used in the proof: the key-generation and encapsulation noise inputs begin with different bytes, and the other SHAKE roles have different input lengths. The proof checks this for every registered dimension.\n\nThe assumption concerns the model of SHAKE. It is not an additional assertion that the desired failure bound happens to hold. Applying the numerical result to the concrete algorithm still requires accepting that idealization or bounding a transfer error."
+      "body": "During decoding, the large matrix products cancel. What remains is the encoded message plus products and sums of small errors. The recipient rounds to the right message when that remaining noise stays inside the decoding interval.\n\nFor dimensions 16 through 640 the failure calculation treats SHAKE expansion at distinct inputs as ideal randomness and then applies the specified finite-distribution sampler. This supplies the independence needed for the tail calculation. Repeated inputs must remain consistent, and applying the ideal result to concrete SHAKE requires the stated modeling premise. At dimension 8, a worst-case bound on the allowed errors already guarantees decoding, so that setting does not rely on this assumption."
     },
     {
       "id": "security-key-premise",
       "title": "Noisy public equations",
-      "body": "The public equations are\n\\[\nB=AS+E\\pmod q.\n\\]\nHere \\(q=32768\\), \\(A\\) is a public \\(n\\times n\\) matrix, and the secret \\(S\\) and error \\(E\\) are \\(n\\times8\\) matrices with small entries. The observer knows \\(A\\) and \\(B\\). These are ordinary matrix products over integers modulo \\(q\\), with no added polynomial structure.\n\nThe first assumption says an attacker within a stated computing budget cannot reliably tell this \\(B\\) from a matrix of uniformly random entries. The proof uses this **distinguishing** assumption to replace the noisy equations by random values; an assumption solely about recovering the secret would not state what this proof needs.\n\nThe public matrix seed stays visible in both cases, and the observer can still expand it. Its exact distribution and the real noise sampler are retained. The difficulty depends on the dimension, sampling laws and available resources; the note proves no numerical advantage bound."
+      "body": "The public key contains \\(B=AS+E\\pmod q\\). The matrix \\(A\\) is public; \\(S\\) is a small secret matrix, and \\(E\\) adds small errors. This is **Learning With Errors (LWE)**: an observer sees many noisy linear equations involving the same secret. Frodo uses ordinary matrices, without ML-KEM's polynomial structure.\n\nThe assumption bounds how well an attacker, with a specified computation budget, can distinguish \\(B\\) from a uniformly random matrix of the same shape, even with the public matrix seed. Replacing the public-key equations by random values costs this distinguishing advantage in the final security bound. Small research dimensions need not have a small bound. It retains the actual secret/error sampler and their shared seed. Merely assuming that recovering \\(S\\) is hard would not provide the distinguishing statement used by this proof."
     },
     {
       "id": "security-ephemeral-premise",
       "title": "Noisy encapsulation equations",
-      "body": "The sender's two noisy products, before adding the message, are\n\\[\nB'=S'A+E',\\qquad V=S'B+E''.\n\\]\nHere \\(S'\\) is a fresh small secret matrix, and \\(E',E''\\) are small error matrices. Both products share \\(S'\\), and all three small matrices come from one expansion seed.\n\nAfter the first premise has replaced \\(B\\) by a uniform matrix, the second asks whether a bounded attacker can distinguish the **joint pair** \\((B',V)\\) from independent uniform matrices of the same shapes. It keeps their shared-seed correlations. Justifying each component separately would not establish this joint assumption."
+      "body": "The sender forms two new noisy products, \\(B'=S'A+E'\\) and \\(V=S'B+E''\\), using a fresh small matrix \\(S'\\). The encoded message is added to \\(V\\). Because both products share \\(S'\\), their relationship matters; looking random one at a time would not be enough.\n\nAfter replacing the public-key matrix \\(B\\) by uniform data, this second assumption lets the proof replace the **pair** \\((B',V)\\) by independent uniform matrices. Then \\(V\\) is a random mask for the message, and the ciphertext reveals no message information in that comparison experiment. The assumption includes the shared seed used to generate \\(S'\\), \\(E'\\) and \\(E''\\)."
     },
     {
       "id": "security-bridge",
       "title": "Hash-based key derivation",
-      "body": "The key-recovery argument treats the two transform-hash roles as ideal random functions with consistent answers. This makes it possible to account for an attacker trying candidate messages and intermediate keys.\n\nThe actual construction uses SHAKE128. Moving from the ideal-hash argument to a numerical claim about that fixed implementation requires an additional justified transfer bound. This note does not supply such a number. The separate correctness analysis also states its idealization explicitly."
+      "body": "Frodo's transform has two hash steps. The first takes the hidden message and public context and produces encryption randomness plus an intermediate key. The second combines that intermediate key with the ciphertext to produce the final 16-byte shared key. The public salt contributes context, not secret entropy.\n\nThe proof treats these SHAKE roles as consistent random functions. Once the noisy-equation assumptions hide the message, recovering the final key requires finding the relevant hidden hash inputs or making a successful guess; the argument counts these possibilities. This modeling premise connects that argument to the concrete SHAKE128 calls. It does not replace the separate assumptions about the matrix and noise expanders."
     },
     {
       "id": "attack",
@@ -210,7 +210,7 @@
             "frodo-lwe-v3-tier-79",
             "frodo-lwe-v3-tier-80"
           ],
-          "use": "All80 exact dimensions; actual marginal seed_A and shared32-byte secret/error seed retained."
+          "use": "The public key contains \\(B=AS+E\\pmod q\\). The matrix \\(A\\) is public; \\(S\\) is a small secret matrix, and \\(E\\) adds small errors. This is **Learning With Errors (LWE)**: an observer sees many noisy linear equations involving the same secret. Frodo uses ordinary matrices, without ML-KEM's polynomial structure.\n\nThe assumption bounds how well an attacker, with a specified computation budget, can distinguish \\(B\\) from a uniformly random matrix of the same shape, even with the public matrix seed. Replacing the public-key equations by random values costs this distinguishing advantage in the final security bound. Small research dimensions need not have a small bound. It retains the actual secret/error sampler and their shared seed. Merely assuming that recovering \\(S\\) is hard would not provide the distinguishing statement used by this proof."
         },
         {
           "statement": {
@@ -298,7 +298,7 @@
             "frodo-lwe-v3-tier-79",
             "frodo-lwe-v3-tier-80"
           ],
-          "use": "All80 dimensions, before message addition; the exact finite-CDF sampler shares one32-byte ephemeral seed."
+          "use": "The sender forms two new noisy products, \\(B'=S'A+E'\\) and \\(V=S'B+E''\\), using a fresh small matrix \\(S'\\). The encoded message is added to \\(V\\). Because both products share \\(S'\\), their relationship matters; looking random one at a time would not be enough.\n\nAfter replacing the public-key matrix \\(B\\) by uniform data, this second assumption lets the proof replace the **pair** \\((B',V)\\) by independent uniform matrices. Then \\(V\\) is a random mask for the message, and the ciphertext reveals no message information in that comparison experiment. The assumption includes the shared seed used to generate \\(S'\\), \\(E'\\) and \\(E''\\)."
         },
         {
           "statement": {
@@ -386,7 +386,7 @@
             "frodo-lwe-v3-tier-79",
             "frodo-lwe-v3-tier-80"
           ],
-          "use": "All80 dimensions; G outputs32-byte seed plus16-byte intermediate key; F outputs16-byte final key. Concrete matrix/noise expanders remain inside the two seeded premises. No CCA or quantum claim."
+          "use": "Frodo's transform has two hash steps. The first takes the hidden message and public context and produces encryption randomness plus an intermediate key. The second combines that intermediate key with the ciphertext to produce the final 16-byte shared key. The public salt contributes context, not secret entropy.\n\nThe proof treats these SHAKE roles as consistent random functions. Once the noisy-equation assumptions hide the message, recovering the final key requires finding the relevant hidden hash inputs or making a successful guess; the argument counts these possibilities. This modeling premise connects that argument to the concrete SHAKE128 calls. It does not replace the separate assumptions about the matrix and noise expanders."
         }
       ]
     },
@@ -485,7 +485,7 @@
             "frodo-lwe-v3-tier-79",
             "frodo-lwe-v3-tier-80"
           ],
-          "use": "n=16..640: distinct fresh SHAKE input domains imply independent finite-CDF noise in the ideal model. n=8 uses a deterministic support bound and needs no model premise."
+          "use": "During decoding, the large matrix products cancel. What remains is the encoded message plus products and sums of small errors. The recipient rounds to the right message when that remaining noise stays inside the decoding interval.\n\nFor dimensions 16 through 640 the failure calculation treats SHAKE expansion at distinct inputs as ideal randomness and then applies the specified finite-distribution sampler. This supplies the independence needed for the tail calculation. Repeated inputs must remain consistent, and applying the ideal result to concrete SHAKE requires the stated modeling premise. At dimension 8, a worst-case bound on the allowed errors already guarantees decoding, so that setting does not rely on this assumption."
         }
       ]
     },

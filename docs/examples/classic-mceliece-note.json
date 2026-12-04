@@ -22,7 +22,7 @@
     {
       "id": "security",
       "title": "What keeps the error pattern hidden",
-      "body": "Correctness says the intended pattern is unique; security asks whether someone without the secret can find it efficiently.\n\nThe security premise is decoding one honest syndrome from the actual seeded Goppa-code distribution. It includes attacks that exploit the code's hidden structure. We do not assume that Goppa public keys are indistinguishable from unrelated random matrices or infer hardness from uniqueness."
+      "body": "Correctness says there is one allowed error pattern behind an honest syndrome. Security asks whether an observer can find it without the private decoder. The distinction matters: a problem can have a unique answer and still be easy to solve.\n\nThe argument has two steps. First, recovering the sparse error pattern from the actual Goppa public key and syndrome must be difficult at the claimed computation budget. Second, the hash that produces the shared key must not give the attacker a shortcut around that decoding problem. The following two assumptions state these steps explicitly. They do not themselves assign a numerical security level."
     },
     {
       "id": "structural",
@@ -37,12 +37,12 @@
     {
       "id": "syndrome-hardness",
       "title": "Decoding the actual Goppa syndrome",
-      "body": "The assumption specifies the real key-generation distribution, the uniformly sampled fixed-weight error and the work budget. It asks how successfully an algorithm can recover that error from the public matrix and syndrome.\n\nThis is a meaningful core problem, not a numerical hardness certificate. Any structural attack belongs in its assessment alongside ordinary information-set decoding."
+      "body": "A **syndrome** is a list of parity checks: each bit says whether a selected set of positions contains an odd or even number of ones. McEliece chooses a vector \\(e\\) with exactly \\(t\\) ones and publishes \\(C=He\\), where \\(H\\) is the public binary matrix. The attacker knows \\(H\\), \\(C\\) and \\(t\\), and must find those hidden positions.\n\nThe recipient can do this using a secret polynomial and support that reveal an efficient **Goppa-code decoder**. The assumption says that without this information, recovering \\(e\\) has at most the stated success probability within the allowed computation. It covers both direct decoding and attacks that uncover an equivalent secret decoder; hardness for unrelated random matrices would not suffice.\n\nThe security argument uses this because the shared-key hash contains \\(e\\). In the ideal-hash model, an attacker who learns the key must have queried that hidden error pattern, apart from a blind key guess. Checking its weight and \\(He=C\\) turns that query into a decoding solution."
     },
     {
       "id": "hash-model",
       "title": "Hashing the recovered pattern",
-      "body": "The argument first treats the domain-separated session hash as a consistent random function. An unqueried honest input then gives an unpredictable 256-bit output.\n\nApplying that statement to the fixed SHAKE implementation requires the explicit hash-transfer premise. This assumption concerns secrecy; honest agreement needs only that the two parties hash identical bytes."
+      "body": "Both parties hash the error pattern \\(e\\) together with its syndrome \\(C\\) to obtain the shared key. The proof first models this hash as a public random function: the same input always gives the same output, but the output for an unqueried input is an independent random 256-bit value.\n\nThat makes the connection to decoding explicit. Without querying the actual \\((e,C)\\), the attacker can only guess the complete key; a query containing a candidate \\(e\\) can be checked against the public syndrome. The implementation uses SHAKE256, so applying this idealized argument requires a separate assumption bounding any extra recovery success caused by using that concrete hash. Ordinary collision resistance is a different property and does not establish this step."
     },
     {
       "id": "attack",
@@ -190,7 +190,7 @@
             "classic-mceliece-length-research-v1-tier-49",
             "classic-mceliece-length-research-v1-tier-50"
           ],
-          "use": "All fifty exact code lengths; the bound includes structural attacks and is not inferred from hardness for random linear codes."
+          "use": "A **syndrome** is a list of parity checks: each bit says whether a selected set of positions contains an odd or even number of ones. McEliece chooses a vector \\(e\\) with exactly \\(t\\) ones and publishes \\(C=He\\), where \\(H\\) is the public binary matrix. The attacker knows \\(H\\), \\(C\\) and \\(t\\), and must find those hidden positions.\n\nThe recipient can do this using a secret polynomial and support that reveal an efficient **Goppa-code decoder**. The assumption says that without this information, recovering \\(e\\) has at most the stated success probability within the allowed computation. It covers both direct decoding and attacks that uncover an equivalent secret decoder; hardness for unrelated random matrices would not suffice.\n\nThe security argument uses this because the shared-key hash contains \\(e\\). In the ideal-hash model, an attacker who learns the key must have queried that hidden error pattern, apart from a blind key guess. Checking its weight and \\(He=C\\) turns that query into a decoding solution."
         },
         {
           "statement": {
@@ -248,7 +248,7 @@
             "classic-mceliece-length-research-v1-tier-49",
             "classic-mceliece-length-research-v1-tier-50"
           ],
-          "use": "All exact registered profiles in this note. The oracle theorem is exact in its model; transferring it to the concrete hash roles is a separate unproved premise, not a claim that a fixed public function literally behaves randomly."
+          "use": "Both parties hash the error pattern \\(e\\) together with its syndrome \\(C\\) to obtain the shared key. The proof first models this hash as a public random function: the same input always gives the same output, but the output for an unqueried input is an independent random 256-bit value.\n\nThat makes the connection to decoding explicit. Without querying the actual \\((e,C)\\), the attacker can only guess the complete key; a query containing a candidate \\(e\\) can be checked against the public syndrome. The implementation uses SHAKE256, so applying this idealized argument requires a separate assumption bounding any extra recovery success caused by using that concrete hash. Ordinary collision resistance is a different property and does not establish this step."
         }
       ]
     },
