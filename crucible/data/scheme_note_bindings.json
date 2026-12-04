@@ -32,8 +32,8 @@
       "version": "curve-compressed-v2",
       "note": {
         "id": "curated:research-elliptic-curve-dh",
-        "revision": 2,
-        "content_sha256": "4061c06beb9d14e8740e4f45b517d9bec38eea5948b72f07318d4688209c00f4"
+        "revision": 4,
+        "content_sha256": "57c2b5dc7140108ce83309adb30ebed60fcd239c220abb4bb2205d5d3eda627f"
       },
       "sections": {
         "security": "security",
@@ -72,8 +72,8 @@
       "version": "anchor-research-v3",
       "note": {
         "id": "curated:research-frodokem",
-        "revision": 1,
-        "content_sha256": "2bda839e7a9546cc2c4ebf8a4b70841c2443d141e62b9851813fc8cde0aca5ed"
+        "revision": 2,
+        "content_sha256": "6e823adbb893a60c35808e18cb2035c17b7c2c1aad97155fee1c8a74ce0dd18e"
       },
       "sections": {
         "security": "security",
@@ -126,8 +126,8 @@
       "version": "compressed-research-v4",
       "note": {
         "id": "curated:research-ml-kem",
-        "revision": 4,
-        "content_sha256": "1749576018010687962c539fb886c8e8567200f155b262d6d0c4a274e49802b7"
+        "revision": 5,
+        "content_sha256": "f1cee82af7c596ea0e7433efdef0d1bf639c4b3d7e158dfe1f1f8d3d182b02dd"
       },
       "sections": {
         "security": "security",
@@ -237,8 +237,8 @@
       "version": "7",
       "note": {
         "id": "curated:research-finite-field-dh",
-        "revision": 2,
-        "content_sha256": "8c0a65ca384406b2532c5d64c0797a25286b2c553a67796560576a3e81997ab3"
+        "revision": 4,
+        "content_sha256": "7411a996c71bbd2213fafe6c8067773f3193274154c6b5e9e4c59af56023e277"
       },
       "sections": {
         "security": "security",
@@ -326,8 +326,8 @@
       },
       "note": {
         "id": "curated:research-rsa-kem",
-        "revision": 4,
-        "content_sha256": "89b12c29512de1437c8b8f3d4dbc2a0880ee12ff0b50919082bcb668012ae16b"
+        "revision": 6,
+        "content_sha256": "87f358c3bba46d8d844eac58f01382335483a1a51526aedb6168a1b4b70d193d"
       },
       "sections": {
         "security": "security",
@@ -337,6 +337,24 @@
         "security": "scheme-security",
         "correctness": "scheme-correctness"
       }
+    },
+    {
+      "scheme_id": "sntrup",
+      "version": "4",
+      "note": {
+        "id": "curated:research-streamlined-ntru-prime",
+        "revision": 3,
+        "content_sha256": "041a8485dba9b3811bb8e21140e5ab7b2d63f49df60d8fe368be57c60ffd1ad5"
+      },
+      "sections": {
+        "security": "security",
+        "correctness": "correctness"
+      },
+      "arguments": {
+        "security": "scheme-security",
+        "correctness": "scheme-correctness"
+      },
+      "graph_models": {}
     }
   ]
 }

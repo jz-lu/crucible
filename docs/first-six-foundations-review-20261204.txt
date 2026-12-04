@@ -1,0 +1,127 @@
+FIRST SIX FOUNDATIONS — REVIEW CHECKPOINT
+4 December 2026
+
+These are ordinary, AI-attributed research notes with human explanations, exact
+construction details, correctness arguments and explicit security premises.
+Editorial inclusion does not assert independent scientific approval.
+
+Current catalogue labels are Finite-field Diffie–Hellman, RSA key encapsulation,
+Elliptic-curve Diffie–Hellman, ML-KEM, FrodoKEM, Streamlined NTRU Prime, HQC and
+Classic McEliece. Historical identifiers such as teaching-dh-kem remain stable.
+The current NTRU descriptor explicitly names sntrup653 and the new 18-setting
+rule, instead of inheriting the older sntrup761 family description.
+
+Current local bindings (historical revisions remain unchanged):
+
+rsa-kem@5
+curated:research-rsa-kem revision 6
+87f358c3bba46d8d844eac58f01382335483a1a51526aedb6168a1b4b70d193d
+
+teaching-dh-kem@7
+curated:research-finite-field-dh revision 4
+7411a996c71bbd2213fafe6c8067773f3193274154c6b5e9e4c59af56023e277
+
+dhkem-x25519@curve-compressed-v2
+curated:research-elliptic-curve-dh revision 4
+57c2b5dc7140108ce83309adb30ebed60fcd239c220abb4bb2205d5d3eda627f
+
+frodokem@anchor-research-v3
+curated:research-frodokem revision 2
+6e823adbb893a60c35808e18cb2035c17b7c2c1aad97155fee1c8a74ce0dd18e
+
+ml-kem@compressed-research-v4
+curated:research-ml-kem revision 5
+f1cee82af7c596ea0e7433efdef0d1bf639c4b3d7e158dfe1f1f8d3d182b02dd
+
+sntrup@4
+curated:research-streamlined-ntru-prime revision 3
+041a8485dba9b3811bb8e21140e5ab7b2d63f49df60d8fe368be57c60ffd1ad5
+
+Scientific boundaries:
+
+RSA: standardized RSA-KEM/KDF3 core; 50 research modulus sizes, 32..3072 bits.
+Size spacing follows a frozen incomplete factoring reference, not equal proved
+security increments. Algebraic agreement requires valid prime factors; the
+end-to-end generator-validity bound remains explicitly conditional.
+
+Finite-field DH: ordinary subgroup DH with certified groups; our chosen groups,
+exponent ranges and transcript KDF are a custom research construction. Short
+exponents have precedent but the exact range is tied to an attack model. The
+model can be reassessed without silently changing frozen parameter identities.
+
+EC DH: 50 certified prime-order curves, fields 17..257 bits, full nonzero scalar
+ranges. This is size-scaled ECDH, not X25519 or P-256. Deterministic generation
+and specific bad-curve exclusions are useful safeguards, not a complete set of
+production-curve design checks or a proof of generic hardness.
+
+Frodo: only matrix dimension grows, n=8,16,...,640, retaining the salted SHAKE
+construction, noise and remaining endpoint settings. This is the cleanest
+single-parameter scaling of the six. Correctness bounds at nontrivial sizes
+still state the ideal-expansion premises; small instances are research variants.
+
+ML-KEM: degrees 8,16,32,64,128,256, retaining rank 2, q=3329, noise and compression.
+Only degree 256 reaches ML-KEM-512. Reduced rings have different factorization
+and short-message enumeration routes; they cannot inherit the endpoint hardness.
+The smaller internal message does not change the 32-byte shared-key interface.
+The conservative correctness bound meets the normal target under its stated
+expansion/rounding models; no endpoint parameters were inflated for that target.
+
+Streamlined NTRU Prime: 18 settings chosen by degree, fixed endpoint weight
+density and explicit prime/irreducibility constraints; no attack optimizer.
+The final tuple is sntrup653. Perfect mathematical agreement is proved under
+the specified arithmetic; exact uniform sampling differs from the old near-
+uniform reference mapping. Gaps and nonmonotone moduli remain visible. The
+modulus cap is our design choice, not an optimality or monotone-security theorem.
+
+Validation and operational boundary:
+
+112 focused local checks passed across foundations, native note API resolution,
+new worker/platform binding, packaged historical/current bindings, full catalogue
+projections and read caching. 151 portable release/builder/quota checks passed;
+7 builder checks initially skipped because their pinned source archive was not
+set in that test invocation; the explicit retained-archive follow-up is recorded
+below: all 15 builder checks passed, with no skips. The standard CI/PostgreSQL
+gates remain required. Map-to-note reader tests passed
+at 1440 and 390 pixels in headless Chrome; all six screenshots were inspected.
+A broader catalogue/admission pass found four stale version/history expectations.
+The new 18-setting progression is now explicit, old membership stays frozen,
+old beta issuance selection is removed without admitting the new release, and
+the historical package test preserves exact prefixes across successive batches.
+All 108 follow-up progression/admission/history/lock checks passed.
+Linux candidate run 47244443058 passed separately; its exact receipt is retained
+in docs/evidence/ntru-natural-linux-20261204.json. These are functional checks,
+not resource measurements or complete native program verification.
+
+The new version adds one Linux worker to the runtime. Its image inclusion and
+full final native release gates remain pending with the integration owner. The
+old sntrup@3 entry leaves the current-only beta issuance allowlist; version 4
+is not granted hosted issuance. Check any explicit operator override before
+deploying; no live configuration has changed. The
+source contract preserves all 33 previous release manifests and appends only
+sntrup@4 (34 releases / 1534 configurations). No production data was modified.
+
+A later combined integration must preserve newer guide and note revisions, then
+regenerate the package with the maintained builder; do not overwrite whole
+curated blobs from this checkout. The CI native/portable split is also supplied
+separately against 9d0cf59 for the integration already under way.
+
+Resource collection remains paused until the reference VM is qualified. Existing
+reports remain historical observations of their exact machines and builds;
+they are not a controlled common-hardware comparison. No new report published.
+HQC and McEliece retain current notes; improving their progressions is the next
+scientific work, after review of these six.
+
+Readable rationale follow-up, 4 December 2026:
+
+The six current parameter sections now state why the progression was chosen,
+which parts follow published/standardized constructions, and its concrete
+tradeoffs. These are append-only revisions of the same ordinary notes. No formal
+statement, argument, assumption, algorithm, parameter or implementation changed.
+All previously committed revisions and historical release bindings are retained.
+Thirty focused foundation/API/presentation/quota checks passed; both desktop
+(1440px) and mobile (390px) map-to-reader checks passed in real headless Chrome.
+The final copy edit replaces the potentially misleading term arithmetic
+progression with arithmetic rule for NTRU and removes repeated sentences.
+Maintained package/history/guide/source-contract checks pass on the final bytes.
+The finite-field DH public-URL alias is a separate integration-owner follow-up;
+this note checkpoint does not claim that routing change is implemented.

@@ -12,7 +12,7 @@ from scripts import beta_preflight
 
 APPROVED = (
     "teaching-dh-kem@7", "rsa-kem@5", "dhkem-x25519@curve-compressed-v2",
-    "ml-kem@compressed-research-v4", "frodokem@anchor-research-v3", "sntrup@3",
+    "ml-kem@compressed-research-v4", "frodokem@anchor-research-v3",
     "hqc@modeled-research-v3", "classic-mceliece@length-research-v1",
 )
 
@@ -34,8 +34,9 @@ def production(monkeypatch, tmp_path):
     assert not (tmp_path / "must-not-be-created").exists()
 
 
-def test_packaged_selection_is_explicit_reviewed_eight():
+def test_packaged_selection_is_explicit_without_automatically_admitting_new_ntru():
     assert config.approved_beta_releases() == APPROVED
+    assert not any(release.startswith('sntrup@') for release in APPROVED)
 
 
 @pytest.mark.parametrize("override", [None, "", "   "])

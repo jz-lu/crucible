@@ -1,0 +1,196 @@
+{
+  "title": "Streamlined NTRU Prime",
+  "claim": "A natural progression from small polynomial rings to sntrup653, with exact agreement and a scoped hidden-input security argument.",
+  "conditions": "",
+  "body": "## Construction and parameter choices\n\nStreamlined NTRU Prime uses a public ratio of small polynomials. Rounding a product of that ratio with a fresh small polynomial conceals the input; the recipient's secret ratio reverses the operation. Hashes turn the recovered input into a **32-byte shared key**. This note describes the research construction `sntrup@4`, not NTRU LPRime or the older sntrup4591761 transform. Crucible retains this reference family for study without hosting recovery challenges for it.\n\n### The ring and the small polynomials\n\nLet \\(R=\\mathbb Z[X]/(X^p-X-1)\\). Products reduce using \\(X^p=X+1\\); this is not a cyclic or negacyclic convolution. The prime degree \\(p\\) grows the actual polynomial space. A polynomial is small if each of its \\(p\\) coefficients is -1, 0 or 1. A short polynomial has exactly \\(w\\) nonzero coefficients. The mathematical sampler chooses its support uniformly among all \\(\\binom pw\\) possibilities and chooses every sign independently. There are \\(2^w\\binom pw\\) possible inputs. No shortened seed or restricted subset is substituted for this support.\n\nThe modulus \\(q>3\\) is prime, \\(X^p-X-1\\) is irreducible modulo \\(q\\), \\(2p\\ge3w\\), and \\(q\\ge16w+1\\). Consequently \\(R/qR\\) is a field, and every nonzero short polynomial has an inverse there. This algebraic property does not establish cryptographic hardness. Modulo 3 the quotient need not be a field, so key generation explicitly rejects a small \\(g\\) that is not invertible there. This is the specified invertibility rejection, not a retry based on whether an honest encapsulation agrees.\n\n### Key generation, encapsulation and recovery\n\nChoose a uniform short \\(f\\), and a uniform small \\(g\\) conditioned on having a modulo-3 inverse. Publish \\(h=g/(3f)\\bmod q\\); retain \\(f\\) and \\(g^{-1}\\bmod3\\). In particular, the public key has a quotient distribution, not the uniform distribution on field elements.\n\nThe sender samples a fresh short \\(r\\) and computes \\(c_0=\\operatorname{Round}(hr)\\). To round, lift each coefficient to \\([-(q-1)/2,(q-1)/2]\\) and subtract its centered residue in \\(\\{-1,0,1\\}\\) modulo 3. The chosen \\(q\\equiv1\\pmod6\\) ensures that the centered endpoints themselves are multiples of 3. The core ciphertext therefore has a canonical compact encoding of those multiples.\n\nThe input polynomial is internal randomness, not an application message. Set \\(z=H_3(\\operatorname{SmallEncode}(r))\\), where \\(H_b(x)\\) is the first 32 bytes of SHA-512 on the byte \\(b\\) followed by \\(x\\). The confirmation is \\(d=H_2(z\\Vert H_4(pk))\\); the complete ciphertext is \\(C=\\operatorname{Encode}(c_0)\\Vert d\\); the key is \\(K=H_1(z\\Vert C)\\).\n\nThe recipient multiplies by \\(3f\\), lifts the result to centered integers, reduces modulo 3, and multiplies by \\(g^{-1}\\). It checks the recovered polynomial's weight and recomputes the complete ciphertext. A mismatch selects the prescribed rejection key using the private fallback value. On a correct honest input the original \\(r\\), confirmation and shared key are reproduced exactly. The details below prove that the integer lift cannot wrap for an admissible tuple.\n\n### What changes between the research settings\n\nThis construction fixes 18 tuples by a simple arithmetic rule. Take prime degrees \\(p\\equiv1\\pmod4\\) from 5 through 653. Fix the published endpoint's weight density, \\(w=\\max(1,\\lfloor288p/653\\rfloor)\\). Choose the first prime \\(q\\equiv1\\pmod6\\) with \\(16w+1\\le q\\le16p\\) such that \\(X^p-X-1\\) is irreducible modulo \\(q\\); omit a degree if none exists. No attack estimator or security-bit target participates in selection.\n\nThe upper bound on q is a linear-size design restriction, not a hardness or correctness theorem. It prevents an arbitrarily enlarged modulus at an inconvenient degree. The field constraints cause gaps. They do not imply that omitted degrees are insecure, or that security grows monotonically. The endpoint bounds this release rather than excluding a larger future family. The smallest tuple (5,79,2) has forty possible encapsulation inputs; the returned key is still 32 bytes.\n\nThe endpoint \\((p,q,w)=(653,4621,288)\\) has the published sntrup653 algebra and byte formats: a 994-byte public key, an 897-byte complete ciphertext, a 1518-byte private key and a 32-byte shared key. The local exact-uniform samplers replace the original reference C implementation's near-uniform fixed-width mappings. This distinction is explicit; matching published decapsulation vectors does not establish equality of key-generation distributions. The mathematical uniform samplers are the ones in the specification.\n\nNo endpoint attack estimate is interpolated over the smaller tuples. The exact input count is a candidate-enumeration count, not a lower bound or a gate count. No new numerical classical or quantum attack estimate is claimed for this construction. Published sntrup761, used in an OpenSSH hybrid, is a distinct parameter set, not another name for this endpoint. This note does not analyze the security of that composed protocol.\n\n### Native execution and what the proof covers\n\nThe pinned worker implements the 2020 encoding and transform with the documented sampler substitutions. Its parameter table, source, builder and native artifact identities are checked before and after operations. This is useful tamper and conformance evidence, not a constant-time audit or a formal refinement proof. The family remains a research implementation.\n\nAll agreement statements below hold for every allowed mathematical key/input, so resource-dependent completion cannot create an honest mathematical disagreement. For security, however, an absolute deadline may bias the distribution of completed outputs. A theorem using uniform mathematical generation does not automatically transfer that distribution to the timed worker. An application must use the actual completed distribution in its core-inversion premise, or charge an appropriate completion-probability/distribution bound. No negligible abort probability or absence of timing leakage is asserted here.\n\nThe security experiment has one fresh honest target and no decapsulation oracle, target-key checker or leakage channel. It should not be confused with proving the full CCA security of the implementation. Genuine cryptanalytic assumptions appear below as assumptions; deterministic agreement is derived from the construction.\n\n## Exact security and correctness argument\n\n### Statement and experiment\n\nFix one of the 18 configurations, not just an ordinal label. Key generation uses the exact research samplers: f and r have uniform size-w supports and independent uniform signs; g has ternary coefficients and is retried for the required mod-3 inverse. Use the specified mathematical generation experiment. For a time-bounded implementation, match the core-inversion premise to its completed-output distribution as explained above. No low-dimensional or short-seed substitution is made. The key-recovery adversary receives pk and one honest complete ciphertext, may perform classical public computations and oracle queries, and must output the entire 256-bit shared key. It receives neither decapsulation nor verification feedback. The probability is over honest draws, oracle tables and adversary randomness.\n\nDefine OW_core(T) as the maximum probability of recovering r from (pk,c0), where c0 is the canonical rounded-product ciphertext before confirmation, within budget T. This function is not evaluated here. The same definition includes algorithms that first recover equivalent private structure. The premise that OW_core(T) is small is parameter- and budget-specific; it is false at sufficiently large budgets and can already be false at small parameter settings.\n\n### Actual framing and reduction\n\nThe independent reference in crucible/ntru_reference.py defines, with H_b(x)=SHA512(byte(b)||x)[0:32],\n\n    u = SmallEncode(r)\n    z = H_3(u)\n    a = H_4(pk)\n    d = H_2(z || a)\n    C = c0 || d\n    K = H_1(z || C).\n\nThe idealized experiment replaces H_1,H_2,H_3 by independent random functions to 256 bits, independent of the key/core distribution and the public H_4 role. Distinct prefix bytes justify distinct domains, but idealization itself remains a visible premise. The claim does not replace the actual confirmation with direct hashing of r.\n\nGiven a core challenge (pk,c0), reduction B samples a uniform confirmation d, gives (pk,c0||d) to A, and implements the hash tables lazily. On every H_3 query u', B checks that u' is the canonical encoding of a valid weight-w ternary polynomial and that Round(h r') has exactly the observed canonical c0 encoding. If so B outputs r'. Honest correctness, proved below, makes core encryption injective for an honest pk, so this public check recognizes the unique r; it does not need the secret key or target shared secret. H_1/H_2 queries otherwise receive independent random answers. H_4(pk) is public and can be evaluated directly.\n\nHere Q counts the total number of H_1, H_2 and H_3 queries, including pre-challenge queries; it upper-bounds both prefix guesses and candidate checks.\n\nFor the coupling, imagine a fresh hidden uniform z=H_3(u). Until A queries the true u, the real confirmation can be programmed to d at H_2(z||a). The fake and real views agree unless A first guesses z as the prefix of an H_2 or H_1 query. In the hiding experiment z is independent of the view before this event; a union bound charges at most Q/2^256 for at most Q such classical queries. Hashing a different u and accidentally obtaining z is included when that value is subsequently used as such a prefix. A conservative two-game bound charges this bad event twice. Outside it, a first query for the true u is caught by B. Without either that query or a guessed H_1 target input, the target key is an unqueried uniform 256-bit value, so a final key guess succeeds with probability 2^-256. Consequently\n\n    Pr[A recovers K] <= min(1, OW_core(T_B) + (2Q+1)/2^256).\n\nT_B includes A, lazy-table bookkeeping and at most Q canonical decoding and public rounded-product checks. There is no claimed tight bit-RAM lower bound, numerical epsilon, quantum reduction or CCA theorem. The corresponding published CCA transform is a stronger literature result, not silently used to certify this research sampler/implementation. This elementary reduction is an independently authored, manually checked argument, not machine-verified proof.\n\n### Honest correctness without a cryptographic premise\n\nWork first in Z[x]/(x^p-x-1). A coefficient of a product of a weight-w ternary polynomial with any ternary polynomial receives at most two contributions from each of its w nonzero coefficients when x^p=x+1 folds the product of degree at most 2p-2. Thus its absolute value is at most 2w. This bounds 3fm by 6w and gr by 2w, giving 8w. For every frozen tuple q>=16w+1, so 8w<q/2. The field/ring parameter certificate supplies valid prime q and irreducibility; hence the nonzero f is invertible modulo q. Key generation separately obtains g inverse modulo 3.\n\nFor c=Round(hr)=hr+m modulo q, 3fc=gr+3fm modulo q. The coefficient bound makes centered lifting recover exactly the integer expression. Modulo 3 the 3fm term vanishes; multiplying by g inverse yields r. Its valid weight and canonical encoding pass re-encryption and confirmation, and both sides compute the same deterministic HashSession. No random-oracle behavior is needed for this equality. In particular, if two allowed inputs gave the same core ciphertext, the deterministic core decoder would recover both, impossible: this establishes the injectivity used above.\n\nThis is an algebraic guarantee for the specified algorithms, not functional verification of the C binary. Prime/irreducibility certificates, native/reference agreement and vectors are separate implementation evidence. Rejecting invalid keys and bounded generation aborts are outside the successful honest experiment; no agreement-conditioned resampling is permitted.\n\n### Attribution and reproduction\n\nConstruction and hash domains: NTRU Prime specification 2020-10-07, Sections 2 and 3; local exact sampler/tuple changes: docs/ntru-natural-implementation-20261204.txt and scripts/build_ntru_natural.py. The simple passive-key reduction above is authored here; it is not attributed as an upstream theorem. The coefficient argument expands the algebra used in docs/implementation-ntru-tiers.txt.\n\nRun `python -m pytest -q tests/test_ntru_natural.py` for all 18 native/reference checks. These finite checks can expose implementation errors; they do not establish the hardness or random-oracle premises. The reference `crucible/ntru_reference.py` makes the exact framing and candidate check reproducible.\n\n### Transfer to concrete hashing\n\nThe inequalities above are mathematical claims in the specified ideal experiment. For the concrete hash roles, the separate premise bounds the concrete key-recovery probability by that ideal probability plus delta_hash(T,Q), for the explicitly declared algorithm and resource class. Add this term to the right side and cap at one. No small numerical value of delta_hash is proved here. This is an operational, construction-specific transfer premise; it does not assert that an adversary cannot distinguish a publicly computable fixed SHA function from a freshly sampled oracle by directly comparing their outputs. A generic collision-resistance statement would not justify the transfer.\n\nReproduce the arithmetic selection with `sage -python scripts/ntru_natural_parameters.py --check`; the independent candidate certificates are retained in `docs/evidence/ntru-candidate-review-20261204.json`. The exact Linux worker passed the same independent arithmetic and published-vector checks in run 47244443058. The retained evidence identifies the source, binary and dependencies. Functional qualification does not grant independent scientific admission, establish constant-time execution or supply a resource measurement.\n\n\n\n## Statements\n\n### Rounded-product inversion\n\nLet \\(R=\\mathbb Z[X]/(X^p-X-1)\\), with \\(q>3\\) prime and \\(X^p-X-1\\) irreducible modulo \\(q\\). Draw \\(f,r\\) independently and uniformly from ternary polynomials of weight \\(1\\le w\\le p\\); draw \\(g\\) uniformly from ternary polynomials, conditioned on invertibility modulo \\(3\\). Publish \\(h=g/(3f)\\bmod q\\) and \\(c=\\operatorname{Round}_q(hr)\\), where each centered coefficient is rounded to a multiple of \\(3\\). The claim is that every classical algorithm \\(A\\) using at most \\(T\\) bit-RAM work satisfies \\(\\Pr[A(h,c)=r]\\leq\\epsilon_{\\rm core}(T)\\). Parameters include the claimed success bound \\(\\epsilon_{\\rm core}\\); no numerical bound is asserted here.\n\n### Hash-based key derivation\n\nLet \\((P,r,c_0)\\) have a declared core-challenge distribution, with public-key bytes \\(P\\), input encoding \\(U(r)\\), and ciphertext bytes \\(c_0\\). Set \\(h_b(x)=\\operatorname{SHA512}(b\\Vert x)[0{:}32]\\), \\(z=h_3(U(r))\\), \\(d=h_2(z\\Vert h_4(P))\\), \\(C=c_0\\Vert d\\), and \\(K=h_1(z\\Vert C)\\). Let \\(p_{\\rm real}(T,Q)\\) be the greatest probability of recovering \\(K\\) from \\((P,C)\\) among classical algorithms with work \\(T\\) and at most \\(Q\\) designated hash calls. Define \\(p_{\\rm ideal}\\) with \\(h_1,h_2,h_3\\) replaced by independent random functions to 256 bits. The claim is \\(p_{\\rm real}(T,Q)\\le p_{\\rm ideal}(T,Q)+\\delta_{\\rm hash}(T,Q)\\); no small bound on the slack is proved.\n\n### Passive shared-key recovery bound\n\nFor every candidate configuration of exact research release `sntrup@4`, generate one fresh honest public key and one encapsulation. Let R be the supremum probability, among classical adversaries using at most T total computation work and the stated query budgets, of returning the complete 256-bit shared key in one output. Probability includes honest generation, encapsulation and the adversary's coins; condition on valid successful generation. Pre-challenge computation and designated hash queries count toward the same budgets.\n\n\\[R\\le\\min\\{1,\\epsilon_{\\rm core}(T_B)+(2Q+1)2^{-256}+\\delta_{\\rm hash}(T,Q)\\}.\\]\n\n\\(\\epsilon_{\\rm core}(T_B)\\) bounds the greatest success, at total work \\(T_B\\), of recovering the full fixed-weight polynomial \\(r\\) from \\((h,\\operatorname{Round}(hr))\\) under this release's exact key/input samplers, conditioned on successful generation. \\(Q\\) bounds total \\(H_1,H_2,H_3\\) queries. \\(T_B\\) includes the adversary, lazy-table bookkeeping and at most \\(Q\\) canonical decoding and public rounded-product checks. \\(\\delta_{\\rm hash}(T,Q)\\) bounds excess recovery when the concrete domain-separated 256-bit SHA-512 roles \\(H_1,H_2,H_3\\) replace independent random functions; the public \\(H_4\\) role remains fixed.\n\nNo decapsulation, key-checking or leakage oracle is available. The bounds concern a single classical target; they do not assert CCA, quantum or multi-target security. The success/advantage bounds and hash-transfer slack are explicit parameters, not numerically certified small values.\n\n### Honest key agreement\n\nFor every candidate configuration of exact research release `sntrup@4`, run honest \\((pk,sk)\\leftarrow\\mathsf{KeyGen}\\), \\((C,K)\\leftarrow\\mathsf{Encaps}(pk)\\) and \\(K'=\\mathsf{Decaps}(sk,C)\\) using its specified samplers, mathematical algorithms, exact arithmetic and canonical encodings. Condition on valid successful key generation and completed operations, never on agreement.\n\nThe claim is \\(\\Pr[K'\\ne K]\\le d\\), averaged over the honest keys and encapsulation randomness, with \\(d=0\\) for every allowed honest input in all 18 candidate tuples.\n\nThese are mathematical statements about the specified algorithms. They exclude invalid inputs, entropy or implementation faults, runtime aborts and side channels; they do not certify native executable correctness.\n\n## Exact candidate configurations\n\n| Configuration | Degree p | Modulus q | Weight w | Public key bytes | Ciphertext bytes |\n|---|---:|---:|---:|---:|---:|\n| 1 | 5 | 79 | 2 | 4 | 35 |\n| 2 | 29 | 313 | 12 | 31 | 57 |\n| 3 | 73 | 691 | 32 | 87 | 104 |\n| 4 | 97 | 859 | 42 | 119 | 132 |\n| 5 | 101 | 1543 | 44 | 134 | 146 |\n| 6 | 109 | 1483 | 48 | 144 | 154 |\n| 7 | 137 | 1237 | 60 | 176 | 181 |\n| 8 | 149 | 1471 | 65 | 196 | 199 |\n| 9 | 193 | 1753 | 85 | 260 | 254 |\n| 10 | 229 | 3457 | 100 | 337 | 324 |\n| 11 | 233 | 3529 | 102 | 344 | 330 |\n| 12 | 293 | 3907 | 129 | 438 | 412 |\n| 13 | 353 | 2719 | 155 | 504 | 466 |\n| 14 | 433 | 3931 | 190 | 647 | 593 |\n| 15 | 457 | 6037 | 201 | 718 | 660 |\n| 16 | 557 | 4759 | 245 | 851 | 773 |\n| 17 | 613 | 4363 | 270 | 927 | 838 |\n| 18 | 653 | 4621 | 288 | 994 | 897 |\n",
+  "sections": [
+    {
+      "id": "construction",
+      "title": "A secret hidden by rounding",
+      "body": "The recipient publishes a ratio of two small polynomials and keeps the ingredients secret. The sender multiplies this public ratio by a fresh small polynomial, then rounds the result. Rounding hides information; the recipient's secret makes it possible to recover what was hidden.\n\nBoth sides hash the recovered polynomial into the same **32-byte shared key**. A short confirmation checks that the recipient recovered the intended value.\n\nThis is **Streamlined NTRU Prime**, the quotient-based member of the NTRU Prime family. This note describes Crucible's research implementation and its connection to the published construction. It remains available for study without recovery challenges."
+    },
+    {
+      "id": "parameters",
+      "title": "Degrees, moduli and weights",
+      "body": "Three numbers describe a setting. The **degree** controls the polynomial space. The **modulus** controls how coefficients wrap around. The **weight** counts the nonzero coefficients of a short polynomial.\n\nWe grow the degree and keep the published endpoint’s weight density. For each degree, a simple prime-and-polynomial test chooses a suitable modulus; if none fits within the fixed size limit, that degree is skipped. No attack optimizer chooses the parameters.\n\nThis gives **18 settings**, from a forty-input toy to the published **sntrup653** algebra and byte formats. The smaller settings and their selection rule are Crucible research choices. Their attraction is a reproducible arithmetic rule for growing towards a published construction, with perfect mathematical agreement throughout. The field tests create some gaps, and an increasing index does not promise increasing security.\n\nKeeping the weight density fixed and limiting the modulus are understandable design choices, not a claim to optimize key size or attack resistance. A different choice could give a different tradeoff. Here the rule stays fixed even if an attack estimate changes, so researchers can revisit the same instances.\n\nOur implementation uses exact uniform sampling, following the mathematical distributions. The older reference C implementation uses near-uniform mappings instead. Thus the endpoint agrees with the published algebra and encodings without claiming identical generation behavior for every implementation; the conformance evidence below states exactly what was compared."
+    },
+    {
+      "id": "correctness",
+      "title": "Why the two keys agree",
+      "body": "The recipient's secret turns the rounded ciphertext into the original short polynomial plus an error term. The construction places a strict bound on that error. At every listed tuple, it is too small to wrap around the modulus.\n\nReducing modulo 3 removes the rounding term, and a stored inverse recovers the original polynomial. The two sides then perform identical hash computations and obtain identical keys.\n\nThis gives **perfect honest agreement** for the mathematical construction. It needs no assumption that a rare error is unlikely, and no random-hash model. Tests check correspondence with the implementation; they do not turn native code into a formally verified program."
+    },
+    {
+      "id": "security",
+      "title": "What keeps the key hidden",
+      "body": "The central question is whether an attacker can recover the fresh short polynomial from the public ratio and its rounded product. Recovering the recipient's secret ingredients is one possible route, but an attack need not follow that route.\n\nThe note connects complete shared-key recovery to this underlying inversion problem, together with the hash model below. It supplies no numerical lower bound on attack cost. Small research settings can be easy, and exact decoding by the recipient is not evidence that decoding without the secret is hard.\n\nThe result concerns one honest encapsulation with public computation. A full chosen-ciphertext or quantum-security argument is a separate task."
+    },
+    {
+      "id": "core-hardness",
+      "title": "Rounded-product inversion",
+      "body": "The public polynomial has a particular structure: it is the ratio produced by the stated small-polynomial samplers. The hidden input is a uniformly chosen polynomial of the specified weight.\n\nThe assumption bounds the success of recovering that input from the public key and rounded product, at a stated work budget. The exact distribution matters: replacing the public ratio by an unrelated random polynomial would describe a different problem. No small numerical value is assumed silently."
+    },
+    {
+      "id": "hash-model",
+      "title": "Hash-based key derivation",
+      "body": "The construction uses separate hash purposes for the hidden input, ciphertext confirmation and shared key. The proof first models these as random functions that answer repeated inputs consistently.\n\nIn that model, an attacker who learns the key must either reveal a useful hidden-input query or make an unlikely hash guess. The proof accounts for the work needed to check candidate inputs. Applying this idealized argument to the fixed SHA-512 implementation is an explicit additional assumption, with any extra recovery advantage kept visible."
+    },
+    {
+      "id": "evidence",
+      "title": "What has been checked",
+      "body": "The 18 tuples have exact prime and irreducibility checks. Every setting has passed native exchanges and independent arithmetic checks on macOS and Linux, including rejection of modified ciphertexts. The endpoint also passes three published sntrup653 decapsulation vectors.\n\nThese checks support the implementation; they do not establish hardness or turn the code into a formally verified program. Comparative resource measurements will follow once the common reference environment is established."
+    }
+  ],
+  "statements": [
+    {
+      "id": "ntru-exact-core-one-wayness",
+      "label": "A-31",
+      "title": "Rounded-product inversion",
+      "location": {
+        "heading": "Rounded-product inversion"
+      }
+    },
+    {
+      "id": "ntru-domain-separated-hash-model",
+      "label": "A-32",
+      "title": "Hash-based key derivation",
+      "location": {
+        "heading": "Hash-based key derivation"
+      }
+    },
+    {
+      "id": "claim-scheme-security",
+      "label": "Security claim",
+      "title": "Passive shared-key recovery bound",
+      "location": {
+        "heading": "Passive shared-key recovery bound"
+      }
+    },
+    {
+      "id": "claim-scheme-correctness",
+      "label": "Correctness claim",
+      "title": "Honest key agreement",
+      "location": {
+        "heading": "Honest key agreement"
+      }
+    }
+  ],
+  "arguments": [
+    {
+      "id": "scheme-security",
+      "title": "What keeps the key hidden",
+      "conclusion_statement": {
+        "statement_id": "claim-scheme-security"
+      },
+      "scope": "Classical complete shared-key recovery for one fresh honestly generated encapsulation, without a decapsulation oracle. The exact-distribution core recovery bound epsilon_core(T) is left explicit; no per-configuration hardness value or CCA claim is supplied.",
+      "status": "conditional",
+      "section_id": "security",
+      "dependencies": [
+        {
+          "statement": {
+            "statement_id": "ntru-exact-core-one-wayness"
+          },
+          "configuration_ids": [
+            "sntrup-v4-configuration-1",
+            "sntrup-v4-configuration-2",
+            "sntrup-v4-configuration-3",
+            "sntrup-v4-configuration-4",
+            "sntrup-v4-configuration-5",
+            "sntrup-v4-configuration-6",
+            "sntrup-v4-configuration-7",
+            "sntrup-v4-configuration-8",
+            "sntrup-v4-configuration-9",
+            "sntrup-v4-configuration-10",
+            "sntrup-v4-configuration-11",
+            "sntrup-v4-configuration-12",
+            "sntrup-v4-configuration-13",
+            "sntrup-v4-configuration-14",
+            "sntrup-v4-configuration-15",
+            "sntrup-v4-configuration-16",
+            "sntrup-v4-configuration-17",
+            "sntrup-v4-configuration-18"
+          ],
+          "use": "The core problem is to recover the actual short polynomial from the public quotient and rounded product. Its difficulty depends on the exact tuple and key distribution; no numerical bound is supplied."
+        },
+        {
+          "statement": {
+            "statement_id": "ntru-domain-separated-hash-model"
+          },
+          "configuration_ids": [
+            "sntrup-v4-configuration-1",
+            "sntrup-v4-configuration-2",
+            "sntrup-v4-configuration-3",
+            "sntrup-v4-configuration-4",
+            "sntrup-v4-configuration-5",
+            "sntrup-v4-configuration-6",
+            "sntrup-v4-configuration-7",
+            "sntrup-v4-configuration-8",
+            "sntrup-v4-configuration-9",
+            "sntrup-v4-configuration-10",
+            "sntrup-v4-configuration-11",
+            "sntrup-v4-configuration-12",
+            "sntrup-v4-configuration-13",
+            "sntrup-v4-configuration-14",
+            "sntrup-v4-configuration-15",
+            "sntrup-v4-configuration-16",
+            "sntrup-v4-configuration-17",
+            "sntrup-v4-configuration-18"
+          ],
+          "use": "The key and confirmation hashes are first modeled as consistent random functions. Applying that result to SHA-512 needs the separate, explicit hash-transfer premise."
+        }
+      ]
+    },
+    {
+      "id": "scheme-correctness",
+      "title": "Why the two keys agree",
+      "conclusion_statement": {
+        "statement_id": "claim-scheme-correctness"
+      },
+      "scope": "Zero mathematical honest disagreement for all 18 specified candidate tuples, conditioned on successful key generation and execution of the specified algorithms. Runtime aborts, implementation faults and side channels are outside this experiment.",
+      "status": "unconditional",
+      "section_id": "correctness",
+      "dependencies": []
+    }
+  ],
+  "tags": [
+    "literature",
+    "ai-written",
+    "lattices",
+    "ntru",
+    "correctness",
+    "security"
+  ],
+  "kind": "research-note",
+  "references": [
+    {
+      "title": "NTRU Prime · specification (2020)",
+      "url": "https://ntruprime.cr.yp.to/nist/ntruprime-20201007.pdf",
+      "scope": "General parameter domain, rounded-product construction, exact coefficient argument and the published KEM transform."
+    }
+  ],
+  "extensions": {
+    "scheme_context": {
+      "scheme_id": "sntrup",
+      "version": "4"
+    },
+    "foundation": {
+      "generator": "crucible-scheme-foundations-v1",
+      "prepared_on": "2026-12-04",
+      "source_note": {
+        "id": "curated:research-streamlined-ntru-prime",
+        "revision": 1,
+        "content_sha256": "8855339581a6add889a2e6dd11bb3d45e277da98c302eb4c8e7bfe6d70acbb6d"
+      }
+    },
+    "research_note": {
+      "schema_version": 1,
+      "role": "scheme-description",
+      "origin": "crucible-compilation",
+      "scheme_ids": [
+        "sntrup"
+      ],
+      "prepared_by": "AI-written research prepared with Codex.",
+      "evidence_scope": "Authored construction and exact agreement argument, with scoped security premises; editorial inclusion is not independent scientific review."
+    }
+  },
+  "artifacts": []
+}

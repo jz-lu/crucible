@@ -77,3 +77,19 @@ The displayed classical bound is conditional on the explicitly linked premises.
 Its 3072-bit endpoint is 154.64976846450256 log2 bit-RAM work at success >= 1/2;
 the desired 5–10-bit agreement with a comparable best-known account is unfinished.
 No heuristic proxy has been relabelled as a proof or used to replace this bound.
+
+Natural NTRU research registration (2026-12-04)
+----------------------------------------------
+The current research catalogue moves to sntrup@4, with an independent worker and
+18 arithmetic-selected configurations. The now-historical sntrup@3 is removed
+from the current-only challenge allowlist. Version 4 is NOT added to that list:
+registration and ordinary foundation-note adoption do not authorize hosted
+challenge issuance. The family-wide participation lock independently blocks all
+NTRU Prime recoveries, for every version. Previous note, report and implementation
+identities are retained; production attack-data retirement remains a separate
+explicitly authorized and rehearsed operation.
+
+Before deploying, confirm any operator CRUCIBLE_BETA_RELEASES restriction is still
+a subset of the packaged selection. An old explicit sntrup@3 entry must be removed
+there if present; do not add sntrup@4 to get past the guard. No provider setting
+has been changed by this source checkpoint.

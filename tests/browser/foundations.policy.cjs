@@ -19,8 +19,11 @@ for (const width of [1440,390]) test('foundation map links open ordinary readabl
     await expect(reader.getByRole('button',{name:'Human Explanation',exact:true})).toHaveAttribute('aria-pressed','true');
     await expect(reader.locator('#nb-readable-view')).toBeVisible();
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
-    if (scheme==='hqc' || scheme==='classic-mceliece')
-      await page.screenshot({path:testInfo.outputPath(scheme+'-readable.png')});
+    if(scheme==='sntrup') {
+      await expect(reader.locator('#nb-readable-view')).toContainText('18 settings');
+      await expect(reader.locator('#nb-readable-view')).toContainText('macOS and Linux');
+    }
+    await page.screenshot({path:testInfo.outputPath(scheme+'-readable.png')});
   }
   await expect(reader.locator('#nb-readable-view')).toContainText('A progression to ML-KEM-512');
   await expect(reader.locator('#nb-readable-view')).toContainText('32-byte shared key');

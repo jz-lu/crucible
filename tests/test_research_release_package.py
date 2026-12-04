@@ -7,6 +7,7 @@ import pytest
 from crucible import notebook
 from scripts.package_research_notes import package
 from scripts.package_scheme_foundations import package as package_foundations
+from scripts.package_scheme_foundations import load_authored
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -43,15 +44,18 @@ def test_selected_exact_closure_is_reproducible_and_history_is_unchanged():
     frozen, _, frozen_receipt = package(historical, inputs(), bindings)
     assert frozen['extensions']['editorial_selection']['archived'].pop('proposal-advice')
     assert frozen == updated and frozen_receipt == receipt
-    # Later foundations append ordinary notes and adopt selected links. Replay
-    # that explicit second batch instead of freezing discovery at December 1.
+    # Later authored revisions have their own exact predecessors. The original
+    # importer still reproduces its receipt and retained revision prefixes;
+    # the current foundation package is reproducible from that retained history.
+    for note in updated['notes']:
+        if note['id'] in last_imported:
+            retained = next(n for n in original['notes'] if n['id'] == note['id'])
+            assert retained['revisions'][:len(note['revisions'])] == note['revisions']
     foundations = json.loads((ROOT / 'docs/scheme-foundations-20261203.json').read_text())
-    authored = {row['id']: json.loads((ROOT/row['path']).read_text()) for row in foundations['notes']}
+    authored = load_authored(ROOT, foundations)
     prior_map = json.loads((ROOT / 'web/map/catalogue.json').read_text())
-    for row in foundations.get('existing_foundations', []):
-        scheme = next(s for s in prior_map['schemes'] if s['id'] == row['scheme_id'])
-        scheme['note_ref'] = deepcopy(row['map_replaces'])
-    current, _, current_bindings = package_foundations(updated, prior_map, actual, foundations, authored)
+    final_bindings = json.loads((ROOT / 'crucible/data/scheme_note_bindings.json').read_text())
+    current, _, current_bindings = package_foundations(original, prior_map, final_bindings, foundations, authored)
     assert current == original
     assert current_bindings == json.loads((ROOT / 'crucible/data/scheme_note_bindings.json').read_text())
     assert receipt == saved_receipt

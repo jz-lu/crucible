@@ -1,0 +1,297 @@
+{
+  "admitted": false,
+  "build_manifest_sha256": "64f43172cf28b5b99e24cf23fe39342bc4511c1b9f6541ff5a6f97d59f5043e7",
+  "configurations": [
+    {
+      "checks": {
+        "chosen_inputs": 120,
+        "encapsulations": 9,
+        "generated_instances": 1,
+        "implicit_rejections": 9,
+        "keys": 3,
+        "malformed_requests": 18,
+        "short_samples": 10
+      },
+      "configuration": 1,
+      "p": 5,
+      "q": 79,
+      "w": 2
+    },
+    {
+      "checks": {
+        "chosen_inputs": 9,
+        "encapsulations": 9,
+        "generated_instances": 1,
+        "implicit_rejections": 9,
+        "keys": 3,
+        "malformed_requests": 18,
+        "short_samples": 10
+      },
+      "configuration": 2,
+      "p": 29,
+      "q": 313,
+      "w": 12
+    },
+    {
+      "checks": {
+        "chosen_inputs": 9,
+        "encapsulations": 9,
+        "generated_instances": 1,
+        "implicit_rejections": 9,
+        "keys": 3,
+        "malformed_requests": 18,
+        "short_samples": 10
+      },
+      "configuration": 3,
+      "p": 73,
+      "q": 691,
+      "w": 32
+    },
+    {
+      "checks": {
+        "chosen_inputs": 9,
+        "encapsulations": 9,
+        "generated_instances": 1,
+        "implicit_rejections": 9,
+        "keys": 3,
+        "malformed_requests": 18,
+        "short_samples": 10
+      },
+      "configuration": 4,
+      "p": 97,
+      "q": 859,
+      "w": 42
+    },
+    {
+      "checks": {
+        "chosen_inputs": 9,
+        "encapsulations": 9,
+        "generated_instances": 1,
+        "implicit_rejections": 9,
+        "keys": 3,
+        "malformed_requests": 18,
+        "short_samples": 10
+      },
+      "configuration": 5,
+      "p": 101,
+      "q": 1543,
+      "w": 44
+    },
+    {
+      "checks": {
+        "chosen_inputs": 9,
+        "encapsulations": 9,
+        "generated_instances": 1,
+        "implicit_rejections": 9,
+        "keys": 3,
+        "malformed_requests": 18,
+        "short_samples": 10
+      },
+      "configuration": 6,
+      "p": 109,
+      "q": 1483,
+      "w": 48
+    },
+    {
+      "checks": {
+        "chosen_inputs": 9,
+        "encapsulations": 9,
+        "generated_instances": 1,
+        "implicit_rejections": 9,
+        "keys": 3,
+        "malformed_requests": 18,
+        "short_samples": 10
+      },
+      "configuration": 7,
+      "p": 137,
+      "q": 1237,
+      "w": 60
+    },
+    {
+      "checks": {
+        "chosen_inputs": 9,
+        "encapsulations": 9,
+        "generated_instances": 1,
+        "implicit_rejections": 9,
+        "keys": 3,
+        "malformed_requests": 18,
+        "short_samples": 10
+      },
+      "configuration": 8,
+      "p": 149,
+      "q": 1471,
+      "w": 65
+    },
+    {
+      "checks": {
+        "chosen_inputs": 9,
+        "encapsulations": 9,
+        "generated_instances": 1,
+        "implicit_rejections": 9,
+        "keys": 3,
+        "malformed_requests": 18,
+        "short_samples": 10
+      },
+      "configuration": 9,
+      "p": 193,
+      "q": 1753,
+      "w": 85
+    },
+    {
+      "checks": {
+        "chosen_inputs": 9,
+        "encapsulations": 9,
+        "generated_instances": 1,
+        "implicit_rejections": 9,
+        "keys": 3,
+        "malformed_requests": 18,
+        "short_samples": 10
+      },
+      "configuration": 10,
+      "p": 229,
+      "q": 3457,
+      "w": 100
+    },
+    {
+      "checks": {
+        "chosen_inputs": 9,
+        "encapsulations": 9,
+        "generated_instances": 1,
+        "implicit_rejections": 9,
+        "keys": 3,
+        "malformed_requests": 18,
+        "short_samples": 10
+      },
+      "configuration": 11,
+      "p": 233,
+      "q": 3529,
+      "w": 102
+    },
+    {
+      "checks": {
+        "chosen_inputs": 9,
+        "encapsulations": 9,
+        "generated_instances": 1,
+        "implicit_rejections": 9,
+        "keys": 3,
+        "malformed_requests": 18,
+        "short_samples": 10
+      },
+      "configuration": 12,
+      "p": 293,
+      "q": 3907,
+      "w": 129
+    },
+    {
+      "checks": {
+        "chosen_inputs": 9,
+        "encapsulations": 9,
+        "generated_instances": 1,
+        "implicit_rejections": 9,
+        "keys": 3,
+        "malformed_requests": 18,
+        "short_samples": 10
+      },
+      "configuration": 13,
+      "p": 353,
+      "q": 2719,
+      "w": 155
+    },
+    {
+      "checks": {
+        "chosen_inputs": 9,
+        "encapsulations": 9,
+        "generated_instances": 1,
+        "implicit_rejections": 9,
+        "keys": 3,
+        "malformed_requests": 18,
+        "short_samples": 10
+      },
+      "configuration": 14,
+      "p": 433,
+      "q": 3931,
+      "w": 190
+    },
+    {
+      "checks": {
+        "chosen_inputs": 9,
+        "encapsulations": 9,
+        "generated_instances": 1,
+        "implicit_rejections": 9,
+        "keys": 3,
+        "malformed_requests": 18,
+        "short_samples": 10
+      },
+      "configuration": 15,
+      "p": 457,
+      "q": 6037,
+      "w": 201
+    },
+    {
+      "checks": {
+        "chosen_inputs": 9,
+        "encapsulations": 9,
+        "generated_instances": 1,
+        "implicit_rejections": 9,
+        "keys": 3,
+        "malformed_requests": 18,
+        "short_samples": 10
+      },
+      "configuration": 16,
+      "p": 557,
+      "q": 4759,
+      "w": 245
+    },
+    {
+      "checks": {
+        "chosen_inputs": 9,
+        "encapsulations": 9,
+        "generated_instances": 1,
+        "implicit_rejections": 9,
+        "keys": 3,
+        "malformed_requests": 18,
+        "short_samples": 10
+      },
+      "configuration": 17,
+      "p": 613,
+      "q": 4363,
+      "w": 270
+    },
+    {
+      "checks": {
+        "chosen_inputs": 9,
+        "encapsulations": 9,
+        "generated_instances": 1,
+        "implicit_rejections": 9,
+        "keys": 3,
+        "malformed_requests": 18,
+        "short_samples": 10
+      },
+      "configuration": 18,
+      "p": 653,
+      "q": 4621,
+      "w": 288
+    }
+  ],
+  "conformance": "passed",
+  "format": "crucible-ntru-natural-conformance-v1",
+  "invalid_configuration_rejections": 4,
+  "platform": {
+    "machine": "x86_64",
+    "system": "Linux"
+  },
+  "published_endpoint_vectors": 3,
+  "scheme_id": "sntrup",
+  "scope": "Exact candidate conformance with independent arithmetic and published vectors. Finite tests do not prove sampler distributions, all-input correctness, constant time, security, scientific admission or suitability of the build for deployment.",
+  "sources_sha256": {
+    "crucible/data/ntru_natural_profiles.json": "ed3a6f2179591ea6049a6bd1b33bceeec0f179c61ebe0e53c2e55649e27baf97",
+    "crucible/ntru_reference.py": "a18478c044a538221d6255f6211487e39ed872a8eeb713df44ca6d612b41d0ed",
+    "scripts/build_ntru_linux.py": "8d1d6ab04a81b5ed3b211c254fc22439eca125f2ab4be75c406a728e0370c612",
+    "scripts/build_ntru_natural.py": "e0cf9d0b49f16c7a992357eca4234dc788f1ad225ca172fffc4784510580f216",
+    "scripts/check_ntru_natural_worker.py": "56febd47af6dc9f9950dd84316d21e02c485a3b80aebb01ca3571dd848b93739",
+    "scripts/native/ntru_frontier_worker.c": "694142f2b2c227fee7563976337a49a6c8f13e39905964b733994e66e75f7d0b",
+    "tests/fixtures/sntrup653-kat.json": "10f336fe72301ec0e166f4faac233a015a03b43ffdeb46cf65d62f103eef7cc5"
+  },
+  "version": "4",
+  "worker_sha256": "ac888ea6b4e677935f807187f6365dcec17e7a3ad1058ceed4e97ad3e364df74"
+}

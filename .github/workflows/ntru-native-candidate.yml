@@ -1,0 +1,83 @@
+name: Qualify natural NTRU candidate
+on:
+  workflow_dispatch:
+  push:
+    branches: ['research/ntru-natural-*']
+    paths:
+      - .github/workflows/ntru-native-candidate.yml
+      - scripts/build_ntru_linux.py
+      - scripts/check_ntru_natural_worker.py
+      - crucible/data/ntru_natural_profiles.json
+permissions:
+  contents: read
+jobs:
+  conformance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Prepare an isolated native build environment
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y libssl-dev zlib1g-dev libzstd-dev
+          mkdir -p .candidate/evidence .candidate/cache .candidate/home
+          printf '%s\n' crucible-isolated-linux-build-v1 > .crucible-linux-build-worktree
+          uname -a > .candidate/evidence/platform.txt
+          dpkg-query -W > .candidate/evidence/packages.txt
+          cc --version > .candidate/evidence/compiler.txt
+          openssl version -a > .candidate/evidence/openssl.txt
+          python3 - <<'PY'
+          import json, os, pathlib
+          pathlib.Path('.candidate/evidence/runner.json').write_text(json.dumps({
+              'source_sha': os.environ['GITHUB_SHA'], 'run_id': os.environ['GITHUB_RUN_ID'],
+              'run_attempt': os.environ['GITHUB_RUN_ATTEMPT'],
+              'image_os': os.environ.get('ImageOS'), 'image_version': os.environ.get('ImageVersion'),
+              'admitted': False, 'publishes_resources': False}, indent=2) + '\n')
+          PY
+      - name: Fetch digest-pinned sources and build OS randomness
+        run: |
+          python3 - <<'PY'
+          import os, pathlib, sys, tarfile
+          from scripts.build_sntrup import SOURCES, REFERENCE, archive, run
+          root = pathlib.Path('.candidate').resolve()
+          item, = [item for item in SOURCES if item[0] == 'librandombytes-20240318']
+          source = archive(root / 'cache', item, True)
+          archive(root / 'cache', REFERENCE, True)
+          with tarfile.open(source) as bundle:
+              bundle.extractall(root / 'source', filter='data')
+          prefix = root / 'randombytes'
+          env = {'HOME': str(root / 'home'), 'PATH': os.environ['PATH'], 'LC_ALL': 'C.UTF-8'}
+          with (root / 'evidence/randombytes-build.log').open('w') as log:
+              run([sys.executable, 'configure', '--prefix=' + str(prefix)], root / 'source' / item[0], env, log)
+              run(['make', '-j2', 'install'], root / 'source' / item[0], env, log, timeout_seconds=300)
+          PY
+      - name: Build the exact unadmitted Linux worker
+        run: |
+          python3 scripts/build_ntru_linux.py --family natural \
+            --source-cache .candidate/cache --randombytes-prefix .candidate/randombytes \
+            --crypto-library /usr/lib/x86_64-linux-gnu/libcrypto.a \
+            --extra-static-library /usr/lib/x86_64-linux-gnu/libz.a \
+            --extra-static-library /usr/lib/x86_64-linux-gnu/libzstd.a \
+            --openssl-include /usr/include --output .candidate/native \
+            > .candidate/evidence/native-build.log 2>&1
+      - name: Check all configurations against the independent oracle and published vectors
+        run: |
+          python3 scripts/check_ntru_natural_worker.py \
+            --worker .candidate/native/crucible-ntru-natural-worker \
+            --manifest .candidate/native/build-manifest.json \
+            --receipt .candidate/evidence/conformance.json
+      - name: Preserve candidate and evidence, including failed builds
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ntru-natural-candidate-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            .candidate/evidence/
+            .candidate/native/crucible-ntru-natural-worker
+            .candidate/native/build-manifest.json
+            .candidate/native/build/dependencies/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30

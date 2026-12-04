@@ -1,0 +1,36 @@
+FIRST SIX — INTEGRATION CHECKPOINT
+4 December 2026
+
+Base: security/UI candidate c7ef653.
+Scientific source: 81285df, including 12e0bb4 and the earlier NTRU candidate.
+Isolated branch: integration/first-six-runtime-20261204.
+
+The merge retains the security dependency layer, installed-lock verification,
+main-only publishing controls, Christine's current UI, guide revision 15 and
+eight newer compiled correctness-policy snapshots. Note histories have identical
+shared prefixes; the longer exact history from each side is retained. No note
+revision is overwritten or renumbered. The maintained builder regenerates the
+ordinary note bindings and map projection from that combined history.
+
+The six current readable notes describe their construction, parameter choices,
+standardization boundaries, tradeoffs, correctness and security premises. See
+docs/first-six-foundations-review-20261204.txt for their exact revision hashes.
+The NTRU native note test covers both the historical version 3 and new version 4.
+
+The retained base image, Python identity and 33 previous release manifests are
+unchanged. The reviewed source contract adds NTRU version 4 and its 18 profiles,
+for 34 releases and 1,534 configurations. The extra Linux worker is NOT present
+in the retained base yet. Its inclusion and complete native image checks remain
+required before this combined source can be released. Source contract success
+alone does not establish a deployable image.
+
+Validation at this checkpoint: 245 focused foundation, native note API,
+NTRU platform, packaged-note, release, progression and admission checks passed.
+Foundation package, guide-only and exact source-contract checks passed. Local
+native tests reused exact retained macOS worker bytes; this is functional
+validation, not a resource measurement or a final Linux image test.
+
+Finite-field DH's readable public URL is a separate coordinated follow-up.
+Implementation/spec/resource identities and historical URLs remain stable.
+No production mutation, source push, image publication or deployment is claimed.
+Resource measurements await the separately qualified reference VM.

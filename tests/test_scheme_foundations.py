@@ -49,7 +49,7 @@ def ingredients():
     inputs = read('docs/scheme-foundations-20261203.json')
     return (read('web/map/notes.json'), read('web/map/catalogue.json'),
             read('crucible/data/scheme_note_bindings.json'), inputs,
-            {row['id']: read(row['path']) for row in inputs['notes']})
+            builder.load_authored(ROOT, inputs))
 
 
 def test_foundation_package_is_reproducible_and_preserves_every_revision():
@@ -72,12 +72,12 @@ def test_foundation_package_is_reproducible_and_preserves_every_revision():
 
 
 def test_established_foundations_reach_map_without_duplicating_or_rewriting_notes():
-    workspace, catalogue, bindings, inputs, _ = ingredients()
+    workspace, catalogue, bindings, inputs, authored = ingredients()
     for row in inputs['existing_foundations']:
         note = next(n for n in workspace['notes'] if 'curated:' + n['id'] == row['source']['id'])
         original = next(r for r in note['revisions'] if r['revision'] == row['source']['revision'])
         assert builder.pin(note, original) == row['source']
-        expected = deepcopy(builder.contents(original))
+        expected = deepcopy(authored[note['id']] if row.get('path') else builder.contents(original))
         expected['extensions']['research_note'].update(role='scheme-description', scheme_ids=[row['scheme_id']])
         assert builder.contents(note['revisions'][-1]) == expected
         adopted = builder.pin(note, note['revisions'][-1])
@@ -99,6 +99,28 @@ def test_existing_foundation_adoption_refuses_a_newer_authored_revision():
     with pytest.raises(ValueError, match='newer existing foundation'):
         builder.package(w, c, b, inputs, authored)
     assert (w, c, b) == before
+
+
+@pytest.mark.parametrize('change', ['source', 'context'])
+def test_existing_authored_revision_must_match_its_exact_source_and_release(change):
+    w, c, b, inputs, authored = ingredients()
+    row = inputs['existing_foundations'][0]
+    identifier = row['source']['id'].removeprefix('curated:')
+    if change == 'source':
+        row['source']['content_sha256'] = '0' * 64
+    else:
+        authored[identifier]['extensions']['scheme_context']['version'] = 'another-release'
+    before = deepcopy((w, c, b))
+    with pytest.raises(ValueError, match='source changed|different release'):
+        builder.package(w, c, b, inputs, authored)
+    assert (w, c, b) == before
+
+
+def test_existing_authored_input_cannot_escape_checkout(tmp_path):
+    inputs = {'notes': [], 'existing_foundations': [{
+        'source': {'id': 'curated:research-rsa-kem'}, 'path': '../outside.json'}]}
+    with pytest.raises(ValueError, match='stay in this checkout'):
+        builder.load_authored(tmp_path, inputs)
 
 
 @pytest.mark.parametrize('conflict', ['source', 'adoption', 'map', 'ownership'])

@@ -73,6 +73,7 @@ RELEASE_DETAILS = {
 
 RELEASE_DETAILS.update({
     ("ml-kem", "compressed-research-v4"): {
+        "name": "ML-KEM",
         "summary": "Six natural ring sizes ending at standard ML-KEM-512.",
         "construction": "Keep ML-KEM-512's modulus 3329, rank 2, noise settings and ciphertext compression. Vary the polynomial degree through 8, 16, 32, 64, 128 and 256. The final configuration uses the exact FIPS 203 algorithms and encodings; smaller degrees use explicit parameter/purpose-separated hashes and are research variants.",
         "strengths": ["The endpoint matches independent NIST test vectors for ML-KEM-512.", "A shared honest-failure target of at most 2^-128 replaces the unnecessary zero-failure constraint; each configuration has explicit evidence and assumptions."],
@@ -108,6 +109,18 @@ RELEASE_DETAILS[("frodokem", "anchor-research-v3")] = {
     "construction": "Eighty dimensions n=8,16,...,640 preserve the Frodo640 modulus, noise, native message and salted transform. The common honest-disagreement bound is 2^-133. The first 16 settings have no supported numerical estimate. The lattice reference is not capped by message entropy and is not a full-KEM security estimate.",
     "strengths": ["The published 640-dimensional reference remains the endpoint, with every natural intermediate dimension retained.", "All profiles meet the same correctness requirement; parameters are not changed to manufacture a security plotting plateau."],
     "limitations": ["A fixed-modulus/noise dimension path is not a joint optimization over all valid Frodo parameters.", "Reduced profiles are research instances. Lattice-estimator work and candidate-message encryptions have different units; neither tier labels nor the plotted curve establish comparable full-KEM security."],
+}
+
+
+RELEASE_DETAILS[("sntrup", "4")] = {
+    "summary": "A natural polynomial-degree progression through the published sntrup653 reference.",
+    "construction": "Eighteen configurations grow prime degree p while keeping the sntrup653 weight density. An explicit prime/irreducibility rule selects q under a linear size cap; attack estimates do not select parameters. Exact uniform samplers and the published quotient/rounding construction give a separate research release. The endpoint is sntrup653, not sntrup761.",
+    "strengths": ["The polynomial degree grows while the weight follows the published sntrup653 density.",
+                  "A fixed arithmetic rule selects the modulus; attack estimates do not choose the parameters.",
+                  "The endpoint retains the published sntrup653 algebra and byte formats."],
+    "limitations": ["Reduced configurations are research examples; increasing the configuration number does not establish increasing security.",
+                    "Exact uniform samplers differ from the old reference code's near-uniform mappings. No constant-time audit is claimed.",
+                    "Numerical attack estimates and common-environment resource measurements remain pending."],
 }
 
 
