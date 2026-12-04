@@ -502,7 +502,6 @@ function exactProfileRecords(scheme, profile = null) {
   return scheme?.record_inheritance === false || profile?.record_inheritance === false || namedParameters(scheme, profile);
 }
 function profileLabel(profile, scheme = null) {
-  if (scheme && participationLocked(scheme)) return overviewParameterLabel(scheme, profile) || 'Parameter setting';
   return namedParameters(scheme, profile) ? profile?.profile_label || profile?.name || profileId(profile) :
     (profile?.stage_label && profile.stage_label.replace(/^Stage(?=\s)/, 'Level')) || (instanceSize(profile) == null ? profile?.native_parameter_label || profileId(profile) : 'Level ' + instanceSize(profile));
 }
@@ -4751,10 +4750,7 @@ function renderCatalogue() {
     const name = node('td');
     const link = node('a', scheme.name, 'kem-name');
     if (locked) {
-      const icon = svgNode('svg', {viewBox:'0 0 16 16',class:'kem-lock',role:'img','aria-label':generationMessage(scheme)});
-      icon.append(svgNode('title', {}, generationMessage(scheme)),
-        svgNode('path', {d:'M5 7V4a3 3 0 0 1 6 0v3M3.5 7h9v7h-9z',fill:'none',stroke:'currentColor','stroke-width':'1.4','stroke-linejoin':'round'}));
-      link.prepend(icon);
+      link.prepend(participationLockIcon(scheme, 'kem-lock'));
     }
     link.href = overviewRoute(scheme);
     link.dataset.guideScheme = scheme.id; link.dataset.guideVersion = String(scheme.version);
@@ -5935,7 +5931,7 @@ function assumptionTitle(premise) {
   return /^assumption\b/i.test(premise.label || '') ? name.replace(/^assumption\s*[:·]\s*/i, '') : name;
 }
 function assumptionScope(premise) {
-  const singular = participationLocked() ? 'Setting ' : 'Level ', plural = participationLocked() ? 'Settings ' : 'Levels ';
+  const singular = 'Level ', plural = 'Levels ';
   const stages = Array.isArray(premise.stages) ? [...new Set(premise.stages)].filter(n => Number.isSafeInteger(n) && n > 0).sort((a,b) => a-b) : [];
   if (!stages.length) return '';
   if (stages.length === 1) return singular + stages[0];
@@ -6443,7 +6439,7 @@ function updateOverviewSelection(scheme, profile, {route = false} = {}) {
   const slider = $('#overview-stage-slider');
   slider.dataset.release = releaseKey(scheme.id, scheme.version); slider.dataset.profile = profileId(profile);
   slider.value = String(index);
-  const label = profileLabel(profile, scheme), native = participationLocked(scheme) ? '' : overviewParameterLabel(scheme, profile);
+  const label = profileLabel(profile, scheme), native = overviewParameterLabel(scheme, profile);
   setText('#overview-stage-label', label);
   setText('#overview-stage-native', native);
   slider.setAttribute('aria-valuetext', [label,native].filter(Boolean).join(' · '));
@@ -6464,7 +6460,7 @@ function renderOverviewStageControl(scheme, entry, contextProfile = null) {
   slider.min = '0'; slider.max = String(Math.max(0, profiles.length - 1)); slider.disabled = profiles.length < 2;
   setText('#overview-stage-first', profiles.length ? profileLabel(profiles[0], scheme) : '');
   setText('#overview-stage-last', profiles.length > 1 ? profileLabel(profiles.at(-1), scheme) : '');
-  setText('#overview-stage-help', participationLocked(scheme) ? 'Explore the scheme’s parameter settings. The same setting applies to every figure.' : namedParameters(scheme)
+  setText('#overview-stage-help', namedParameters(scheme)
     ? 'Each position selects a named parameter set. These are distinct choices, not a common security scale.'
     : 'Each level selects a set of scheme parameters. The same setting applies to every figure.');
   if (changedRelease) { $('#overview-resources').open = true; $('#overview-construction').open = false; }
@@ -6630,7 +6626,7 @@ function renderOverviewChart(scheme, cardId) {
   const card = target.closest('.overview-card');
   const profiles = overviewProfiles(scheme);
   const named = namedParameters(scheme);
-  const axisLabel = participationLocked(scheme) ? 'Parameter setting' : named ? 'Parameter set' : 'Challenge level';
+  const axisLabel = named ? 'Parameter set' : participationLocked(scheme) ? 'Level' : 'Challenge level';
   const security = ['classical', 'quantum', 'ram'].includes(metric);
   const evidence = security ? securityReferences(scheme, metric) : null;
   const quantumBound = metric === 'quantum' && evidence?.format === 'crucible-quantum-attack-comparison-v1';
@@ -7153,21 +7149,10 @@ function renderSchemeHeading() {
   setText('#scheme-title', scheme.name);
   setText('#scheme-summary', scheme.summary);
 }
-function appendSchemeDownload(target, url, label) {
-  if (!url) return;
-  let parsed;
-  try { parsed = new URL(url, window.location.href); } catch { return; }
-  if (!['http:', 'https:'].includes(parsed.protocol)) return;
-  const link = node('a', label, 'text-button'); link.href = url; target.append(link);
-}
 function renderChallengeRules(scheme, profile) {
   if (!scheme || !profile) return;
   setText('#protocol-record-rules', 'Method versions are immutable. Correct recoveries can appear publicly with the account handle, method, pseudocode, and compute declaration. ' + (exactProfileRecords(scheme, profile) ? `Records apply only to the exact ${namedParameters(scheme, profile) ? 'parameter set' : intermediateConfiguration(profile) ? 'configuration' : 'level'} recovered, across all rounds. Recoveries do not transfer to other profiles.${scheme.scoring_eligible === false ? ' These profiles do not award points.' : ''}` : 'Each level highlights the earliest accepted recovery at that level or higher, across all rounds.') + ' Other results remain on participant profiles. Different profiles are not ranked against one another.');
   setText('#protocol-size-caveat', 'An incorrect answer locks that instance. An expired instance without an accepted recovery is simply unsolved here; it is not evidence of a security bound. ' + (namedParameters(scheme, profile) ? 'A recovery of this parameter set does not establish a recovery of any other set.' : 'A level selects scheme parameters, not an estimate of security bits.'));
-  const solver = $('#challenge-solver-download'); solver.replaceChildren();
-  appendSchemeDownload(solver, scheme.protocol?.example_url, 'Example solver');
-  solver.hidden = !solver.childElementCount;
-  $('#protocol-solver-note').hidden = !scheme.educational || !solver.childElementCount;
 }
 function generationAdmission(scheme = selectedScheme()) {
   if (scheme?.generation_admission?.reason === 'deployed_scheme') return scheme.generation_admission;
@@ -7178,9 +7163,15 @@ function generationAdmission(scheme = selectedScheme()) {
 function participationLocked(scheme = selectedScheme()) {
   return generationAdmission(scheme)?.reason === 'deployed_scheme';
 }
+function participationLockIcon(scheme, className = 'participation-lock') {
+  const icon = svgNode('svg', {viewBox:'0 0 16 16',class:className,role:'img','aria-label':generationMessage(scheme)});
+  icon.append(svgNode('title', {}, generationMessage(scheme)),
+    svgNode('path', {d:'M5 7V4a3 3 0 0 1 6 0v3M3.5 7h9v7h-9z',fill:'none',stroke:'currentColor','stroke-width':'1.4','stroke-linejoin':'round'}));
+  return icon;
+}
 function renderParticipationNotice(target, scheme = selectedScheme()) {
   if (target.childElementCount) return;
-  const icon = node('span', '🔒'); icon.setAttribute('aria-hidden', 'true');
+  const icon = participationLockIcon(scheme); icon.removeAttribute('role'); icon.removeAttribute('aria-label'); icon.setAttribute('aria-hidden', 'true');
   target.append(icon, node('span', generationMessage(scheme)));
 }
 function generationUnavailable(scheme = selectedScheme()) {

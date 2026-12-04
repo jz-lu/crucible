@@ -138,6 +138,15 @@ async function test(name,run){await run();console.log('PASS '+name);count++;}
     assert.equal(app.$('#overview-challenges').hidden,true);
     assert.equal(app.$('#overview-safety').hidden,false);
     assert.equal(app.$('#overview-generation-status').hidden,true);
+    assert.equal(app.$('#overview-stage-label').textContent,'Level 1');
+    assert.equal(app.$('#overview-stage-first').textContent,'Level 1');
+    assert.equal(app.$('#overview-stage-last').textContent,'Level 2');
+    assert.match(app.$('#overview-stage-help').textContent,/Each level selects/);
+    assert.doesNotMatch(app.$('#overview-chart-security').textContent,/Parameter setting/);
+    assert.ok(app.$('#overview-safety').querySelector('svg'));
+    const slider=app.$('#overview-stage-slider');slider.value='1';slider.dispatchEvent({type:'input'});
+    assert.equal(app.$('#overview-stage-label').textContent,'Level 2');
+    assert.equal(postCount(app),0,'Browsing numbered levels must never enable a locked challenge');
     const ending=app.sandbox.orientationHelpSteps('#scheme/fixture/2').at(-1);
     assert.equal(ending.target,'#overview-safety');
     assert.doesNotMatch(ending.body,/Solve a challenge/);

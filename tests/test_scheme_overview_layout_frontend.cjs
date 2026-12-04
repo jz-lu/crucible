@@ -45,6 +45,9 @@ const evidence = {format:'crucible-note-justifications-v1',scheme_id:scheme.id,v
   assert.equal(app.document.querySelector('#panel-protocol'),null);
   assert.equal(app.document.querySelector('#tab-protocol'),null);
   assert.equal(app.$('#challenge-rules').tagName,'DIALOG');
+  app.sandbox.renderChallengeRules({...scheme,educational:true,protocol:{example_url:'/api/protocol/example.py'}},profiles[0]);
+  assert.doesNotMatch(app.$('#challenge-rules').textContent,/example solver/i);
+  assert.equal(app.$('#challenge-rules').querySelector('a'),null);
   assert.equal(app.document.querySelector('#overview-implementation'),null);
   assert.equal(app.document.querySelector('#parameter-json'),null);
   assert.equal(app.$('#overview-graphs').querySelectorAll('.overview-card').length,3);

@@ -108,7 +108,11 @@
         const locked = release.generation_admission?.reason === 'deployed_scheme';
         const challenge = el(locked ? 'p' : 'a', 'challenge-action' + (locked ? ' challenge-policy' : ''), locked ? undefined : 'Open challenge');
         if (locked) {
-          const icon = el('span', '', '🔒'); icon.setAttribute('aria-hidden', 'true');
+          const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+          icon.setAttribute('viewBox', '0 0 16 16'); icon.setAttribute('aria-hidden', 'true');
+          const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          for (const [name, value] of Object.entries({d:'M5 7V4a3 3 0 0 1 6 0v3M3.5 7h9v7h-9z',fill:'none',stroke:'currentColor','stroke-width':'1.4','stroke-linejoin':'round'})) path.setAttribute(name, value);
+          icon.append(path);
           challenge.append(icon, el('span', '', 'Crucible does not host challenges for this scheme because it protects widely deployed systems.'));
         } else challenge.href = '#challenge/' + encodeURIComponent(release.id) + '/' + encodeURIComponent(release.version) + '?view=challenge';
         const parameters = el('a', 'parameters-action', 'View parameters');

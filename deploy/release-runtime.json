@@ -1062,10 +1062,10 @@
     "scripts/study_hqc_correctness.py": "6be78ba74cea7ee9bff9e63479747afb61353be80ce709cb96d70a50d9b15bc1",
     "scripts/verify_tii254_key.py": "09d2230fd5c44a33935ef4d4d2e6698df35f53074b84f7e3817d76346baaa98f",
     "web/agent/pipeline.json": "4e3e2a1ddb3b28c8cd74a0538fcd766fd555e368e8ba3d79b81ba4903b18340e",
-    "web/app.js": "e535b63db342b0dbfea30958b5a78a256c91389c58d10c0adb1bbc5f581ce95a",
+    "web/app.js": "97fcd5d563f23d3348b00dd37b5e0ba2fb2b03290bc09734c9662928ed9471f6",
     "web/bootstrap.js": "bb0a2fde06fbe6acd13cf1fdab5169e5376c852ea16d8e68ffb45b69f9bc2c71",
-    "web/index.html": "bfb62a6235122a69d1847cc43e3790d37cee4d4901edb4c15e7006a71c75a31a",
-    "web/map/app.js": "e8b9b4b67451a7ae2ab3bd9c860a51c8318cef14a3b8e451b1e310642cc78c45",
+    "web/index.html": "53d009767caf1f38761382fe91383ec6781517cc120bf3c20d24a0b8577c27fe",
+    "web/map/app.js": "3aa73cbac6971f0b9f9143664b1774bbf1d5c54780ffbffa463074aacffde09f",
     "web/map/catalogue.js": "fd747f7c8f68b841efa982322d3f128a2b6003571b5405f577fbf3b28c47ebbf",
     "web/map/catalogue.json": "98b4ac0bf0c84c0fb1876ffdc13603020814c3c17806967344a88c40ce1b2042",
     "web/map/index.html": "c89d66b3274a4da11d335fcc33c590c75260856886705d42c3393f5c34d72e31",
@@ -1074,7 +1074,7 @@
     "web/map/notes.html": "75270af5c216f709eda3107fbf111eba0806975c5135c96556624fbc64615db8",
     "web/map/notes.js": "270ad7270621d86a84a621b9277832af433d80ceef1bcf748c8ced8be68e1e3b",
     "web/map/notes.json": "0a8dd64b307f9c78ae99d85270517e3a7d2cd368054b03f3612f0fd0209cf93d",
-    "web/map/styles.css": "a835de980943b9fb87c1db57f9d30bf687999b574e5a0ce8e1e1b2e5b7885848",
+    "web/map/styles.css": "6f472adf7d99b6dda3b3e72c3c1de2960c718e22f56e4ff95380aba6e2527595",
     "web/math.js": "9ea4b3eea6ef61f44aa10d44b073cd830ea6f8e12cb7a41a3266fc23e0ed48ff",
     "web/notebook/bounties-api.js": "56572eae8a21135cf09aeac0bd6c534476e50afc215d872a0c9c9e31f868050c",
     "web/notebook/bounties.css": "d1a4862256434587a1c313d9ac2bc9977b7ec139da8630972caebb2b6b8c03b8",
@@ -1084,7 +1084,7 @@
     "web/notebook/request-types.json": "c61618b5655b17aa004cc4a5a54678d188278bbbabb39cb533f1eed5d34da283",
     "web/notebook/store.js": "c7a0e3f41052c99d7df900e6f91a4b8e81851198b5f6e8e5f4edd6c491eb2041",
     "web/resource-metrics.js": "1fd731023fbbc9a90eb40a786403ed5a75c88b2a4df81506069ccb3c1682913d",
-    "web/styles.css": "af60bdebba9afe15359ec418da6e43aa622cabfb9e2644b1e2f1272976e23a92"
+    "web/styles.css": "6591ac7400df47989c375dc9bc240eb1477d8254ea8a45452646544072346dc4"
   },
   "dependency_layer": {
     "base_image": "registry.digitalocean.com/crucible-beta/app@sha256:9c3d4329d8e30c4459db3a4bfbace8fa91f6651a2266a1e43b28e35d1eef1e4d",
