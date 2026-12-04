@@ -1,10 +1,11 @@
-STREAMLINED NTRU PRIME — NATURAL PROGRESSION CANDIDATE
+STREAMLINED NTRU PRIME — NATURAL RESEARCH PROGRESSION
 4 December 2026
 
-This is a separate unactivated construction sntrup@4, not a change to sntrup@3.
-The current 27-setting release, native identities, notes, resource histories and
-participation lock remain unchanged. No registration, admission, publisher
-binding, measurement collection or production action has occurred.
+This local review checkpoint registers sntrup@4 as the current research release.
+The former 27-setting sntrup@3 release, its worker/source identities, exact note
+revision and all historical records remain available. The five-family recovery
+participation lock applies to the new release too. No production deployment,
+scientific approval, resource publication or database change is implied.
 
 Natural parameter rule
 
@@ -14,97 +15,92 @@ the published sntrup653 weight density. Select the first prime q=1 mod 6 in
 exists. All selected moduli are below the native arithmetic limit 16384.
 
 The rule gives 18 configurations, from (5,79,2) through (653,4621,288). The first
-has 40 possible encapsulation polynomials. There is no attack estimator, security
-bit target or communication optimizer in selection. q<=16p is a linear-size
-design restriction rather than a theorem; gaps follow field constraints. Neither
-monotone security nor optimal cost is claimed. The endpoint limits this release,
-not the possibility of extending the construction to larger fields.
+has 40 possible encapsulation polynomials. No attack estimate, security-bit
+target or communication optimizer selects the parameters. The bound q<=16p is
+a transparent linear-size design restriction, not a theorem. Field constraints
+create gaps. Neither monotone security nor optimal cost is claimed. The endpoint
+limits this version, not possible extensions to larger rings.
 
-scripts/ntru_natural_parameters.py is the retained Sage study. The independent
-integer-polynomial checker and post-selection attack diagnostics remain separate
-in docs/evidence/ntru-candidate-review-20261204.json. Those historical diagnostics
-are not the current best attacks or a common-model graph. The maintained export
-scripts/export_ntru_natural_profiles.py checks the study/evidence identity and
-writes the frozen native parameter table. No old parameter table is overwritten.
+scripts/ntru_natural_parameters.py retains the Sage study. The independent
+integer-polynomial checks and post-selection attack diagnostics are separate in
+docs/evidence/ntru-candidate-review-20261204.json. Those diagnostics are neither
+a claim about all best attacks nor a standardized security graph. The maintained
+export scripts/export_ntru_natural_profiles.py checks the study/evidence identity
+and writes the frozen table without altering the previous release's table.
 
-Implementation and evidence
+Implementation and ordinary note
 
-The new builder reuses the exact pinned 2020 core, the already reviewed bounded
-pipe worker and exact uniform rejection/partial-shuffle samplers. Its independent
-worker and source/table/dependency hashes are recorded in
+The new builder reuses the pinned 2020 core and bounded pipe worker. Exact
+rejection and partial-shuffle samplers replace the old reference's near-uniform
+32-bit mappings. The endpoint has the published algebra and byte formats; it is
+not an assertion of bit-for-bit generation equivalence with every upstream RNG.
+
+The same ordinary note identity, research-streamlined-ntru-prime, has a new
+revision for version 4. The version-3 binding still selects revision 1 and its
+original hash. The map selects the new revision. Construction, correctness and
+security dependencies resolve through ordinary notes, with AI authorship visible.
+No literature attack curve from version 3 is relabeled as version 4.
+
+The coefficient argument 8w<q/2 establishes perfect mathematical honest agreement.
+The security result is a scoped classical passive-recovery reduction using the
+exact rounded-product distribution and an explicit hash-model premise. No
+numerical hardness lower bound, full chosen-ciphertext or quantum-security proof
+is claimed. Finite conformance checks do not prove full program refinement,
+uniform physical randomness or constant-time execution.
+
+Retained Linux qualification
+
+Run: https://github.com/jz-lu/crucible/actions/runs/47244443058
+Attempt: 1
+Source: f83555948d3b3231cc820b637a74454b1ea49f54
+Artifact ID: 15793606086
+Artifact ZIP SHA256:
+  728048ad8b270093dd7504cd0e843789d57a757f5d0ffabe4a4e8ed206824322
+Linux AMD64 worker SHA256:
+  ac888ea6b4e677935f807187f6365dcec17e7a3ad1058ceed4e97ad3e364df74
+Build-manifest SHA256:
+  64f43172cf28b5b99e24cf23fe39342bc4511c1b9f6541ff5a6f97d59f5043e7
+Platform metadata:
+  crucible/data/platform_builds/d4659a4c1f440d570970e7f5670ace5b69aef72136763670ab405c6fb7915118.json
+Conformance receipt:
+  docs/evidence/ntru-natural-linux-20261204.json
+
+The native Ubuntu 24.04 run passed every configuration: 54 fresh keys, 162
+encapsulations, 273 independently constructed input cases, 162 implicit
+rejections, 324 malformed requests, 180 sampler-support observations and 18
+instance generations. It also checked three published sntrup653 vectors and four
+invalid configuration selectors. The smallest setting exhausts its 40 inputs
+for each of three keys. The same tests passed on the original macOS candidate.
+The earlier macOS checkpoint is retained unchanged in
   docs/evidence/ntru-natural-native-20261204.json.
-The standalone adapter is not in registry.ADAPTERS or registry.CURRENT. It has no
-fabricated numerical security curve. The classic 8w<q/2 coefficient argument
-continues to give perfect mathematical honest agreement; implementation and
-randomness assumptions are not silently eliminated by finite tests.
+Its source/note hashes describe that earlier candidate, not this later adoption.
 
-All 30 selected website native tests passed, covering every new configuration's
-full operation and independent Python decapsulation, modified ciphertexts,
-encoded lengths, published endpoint vectors, invalid inputs and artifact guards.
-All three published sntrup653 decapsulation vectors passed. The builder output
-retains the exact adapted core SHA-256 40fc66dcb74cf4aedc0c096e2da6e711cc7d2d6d3da3115a9a4c3a3b5567aa16.
+The build records GCC 13.3.0, exact sources, static libraries, resolved OpenSSL
+headers, package and runner-image inventories. The retained ELF requires only
+libc.so.6 dynamically. Archive paths, CRCs and all stated source/dependency hashes
+were checked before retention. The version-local binding adds no trust anchor to
+shared platform_pins.py and changes no older adapter's source or artifact hash.
 
-A fresh worktree of the public schemes repository, based only on its public
-history, adds construction 4 while preserving current_research=3 and all older
-construction files. Its common native interface passes independent ring/encoding
-checks for all 18 new configurations, using three fresh keys and six fixed-input
-encapsulations/rejection cases each. The same updated builder/checker also passed
-all 27 default version-3 configurations. Public source checks ran 245 tests with
-two Linux-only skips; the corrected 16-construction/463-configuration catalogue
-inventory and all 10 catalogue cases pass. Sage independently reproduced all
-18 tuples from 56 considered prime degrees. Initial source checking found only
-the old exact catalogue-count assertion; it was updated for the added candidate.
-No private source history or participant data was copied into that worktree.
+Deployment and measurement gates
 
-Readable note
+The source release contract contains 34 releases and 1,534 configurations,
+retaining the 33 old manifest hashes and adding only the 18-setting version 4.
+It requires native adapter/conformance and ordinary-note API checks. The source
+contract is not evidence that the current production image contains the worker.
+The release owner must include the exact Linux worker and build manifest at
+.native/ntru-natural/, then pass the normal full native image gates on the final
+combined source. Do not weaken a pin or borrow another release's worker.
 
-  docs/examples/ntru-natural-note.json
+The public implementation is isolated in draft PR5 at
+https://github.com/countableclouds/crucible-kems/pull/5, source
+673d06278c3992c538e1064c73eca7ffe5c73476. Its default remains construction 3;
+version 4 is separately registered. Its source CI and per-configuration native
+conformance passed. Default/publisher cutover must be coordinated explicitly.
 
-This is a complete ordinary-note payload, explicitly AI-written, with concise
-Human Explanation sections, the construction, exact parameter rule/table,
-algebraic correctness proof and a scoped passive-security reduction. It retains
-source provenance from the earlier ordinary NTRU note. Its four statement
-locations and two argument/section links resolve; its canonical content fits
-within 28 KB. It is not yet editorially adopted or published. Older attack curves
-and model values have not been copied to the new construction.
-
-Remaining adoption gates
-
-- Source review of the exact candidate and scientific claims; native conformance
-  is not independent scientific admission or a constant-time audit.
-- The maintained scripts/build_ntru_linux.py now explicitly accepts --family
-  natural. Its original two families retain their exact generated input bytes;
-  the new family's header/core match the separately built macOS candidate too.
-  The isolated build marker, compiler/dependency inventory and source guards
-  remain. Run Linux independent-oracle/KAT and malformed-input checks, then review its
-  exact worker/platform metadata. Do not reuse a macOS pin or relax a guard.
-- Register the reviewed construction and update exact note/binding/projection
-  identities only after qualification. Keep the five-family participation lock.
-- Create newly qualified resource bindings/reports for this construction if
-  measurements are adopted. Preserve every old report, source and note revision.
-
-The integration owner is keeping this candidate separate from the urgent security
-image refresh, which preserves all currently qualified native artifacts. The
-current-release notes/policy checkpoint can integrate independently. No new
-production deployment or resource run should be inferred from these local tests.
-
-Candidate qualification path
-
-scripts/check_ntru_natural_worker.py verifies an explicit candidate against its
-source, parameter, recipe and binary identities before running it. It never adds
-runtime pins. Its initial macOS pass checked 54 fresh keys, 162 encapsulations,
-273 independently constructed inputs (all 40 smallest inputs for each of three
-keys), 162 implicit rejections, 324 malformed requests, 180 sampler-support
-observations, 18 generated instances and the three published endpoint vectors.
-The receipt contains hashes and counts, no synthetic private keys. The source
-and negative-identity checks passed 142 tests, including retained old-family
-golden input hashes. These are finite conformance observations, not proofs of
-uniform sampling, constant-time execution, or complete program correctness.
-
-.github/workflows/ntru-native-candidate.yml builds and checks this same candidate
-on a fresh Ubuntu AMD64 runner. It has read-only repository permissions, no
-publication or deployment step, and uses no service/registry/database credentials.
-The pinned source archives, observed static dependencies, resolved headers,
-compiler/package/image records, binary and check receipt remain reviewable.
-The first Linux run is still pending at this checkpoint. Qualification does not
-by itself adopt the construction, publish measurements or change its note binding.
+Comparative measurement is deferred at the user's request until the reference VM
+has a qualified hardware/toolchain profile. The attempted measurement run
+47245202004 was cancelled; nothing was published. Earlier run 47244813329 failed
+at selector validation before collection and remains recorded as such. Existing
+reports are retained unchanged. The VM implementation owner will coordinate the
+new baseline and any new source/profile epoch; no measurement is a gate on reading
+or reviewing these foundation notes.

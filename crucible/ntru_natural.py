@@ -1,4 +1,4 @@
-"""Unactivated natural Streamlined NTRU Prime progression, immutable version 4.
+"""Natural Streamlined NTRU Prime progression, immutable version 4.
 
 Arithmetic selection keeps the published endpoint's weight density. No attack
 estimator chooses parameters or certifies a security level. Native qualification
@@ -25,6 +25,7 @@ PARAMETERS = ROOT / "crucible/data/ntru_natural_profiles.json"
 WORKER = ROOT / ".native/ntru-natural/crucible-ntru-natural-worker"
 PARAMETERS_SHA256 = "ed3a6f2179591ea6049a6bd1b33bceeec0f179c61ebe0e53c2e55649e27baf97"
 WORKER_SHA256 = "fee9401d72aa80e9911d9eeeab44978ee97120758d9651dd4ee7f759417273d5"
+LINUX_METADATA_SHA256 = "d4659a4c1f440d570970e7f5670ace5b69aef72136763670ab405c6fb7915118"
 IMPLEMENTATION_SHA256 = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
 GENERATION_TIMEOUT_SECONDS = 15.0
 FILE_PINS = {
@@ -86,6 +87,48 @@ def _sizes(row):
     return pk, 3 * ((p + 3) // 4) + pk + 32, encoded_length(p, (q + 2) // 3) + 32
 
 
+def _platform_binding():
+    # Version-local trust anchor: adding this construction must not change the
+    # frozen loader/source identities of older NTRU or elliptic-curve releases.
+    pins = platform_pins
+    system, machine = pins.platform.system(), pins.platform.machine()
+    if (system, machine) == pins.BASELINE_PLATFORM:
+        return pins.select(SCHEME_ID, SCHEME_VERSION,
+            files={"worker": (WORKER, 16 * 1024**2)}, legacy={"worker": WORKER_SHA256})
+    if (system, machine) != ("Linux", "x86_64"):
+        raise pins.Unavailable("No reviewed natural NTRU worker for this platform")
+    if hashlib.sha256(pins._read(Path(pins.__file__), 65536)).hexdigest() != pins._SOURCE_SHA256:
+        raise pins.Unavailable("Platform binding code changed after import")
+    raw = pins._read(pins.METADATA_ROOT / (LINUX_METADATA_SHA256 + ".json"), pins.MAX_METADATA_BYTES)
+    if hashlib.sha256(raw).hexdigest() != LINUX_METADATA_SHA256:
+        raise pins.Unavailable("Natural NTRU platform metadata differs from its reviewed digest")
+    try:
+        value = json.loads(raw, object_pairs_hook=pins._object, parse_constant=pins._nonfinite)
+    except (UnicodeError, json.JSONDecodeError, RecursionError):
+        raise pins.Unavailable("Invalid natural NTRU platform metadata") from None
+    pins._fields(value, {"format", "scheme_id", "scheme_version", "platform", "files", "build"})
+    if (value["format"] != pins.FORMAT or value["scheme_id"] != SCHEME_ID
+            or value["scheme_version"] != SCHEME_VERSION
+            or value["platform"] != {"system": system, "machine": machine}):
+        raise pins.Unavailable("Natural NTRU platform metadata identifies another construction")
+    pins._fields(value["files"], {"worker"})
+    expected = pins._digest(value["files"]["worker"])
+    if hashlib.sha256(pins._read(WORKER, 16 * 1024**2)).hexdigest() != expected:
+        raise pins.Unavailable("Natural NTRU worker differs from its reviewed pin")
+    build = value["build"]
+    pins._fields(build, {"recipe_sha256", "toolchain", "dependencies", "evidence"})
+    pins._digest(build["recipe_sha256"])
+    pins._text(build["toolchain"], 4096)
+    for field in ("dependencies", "evidence"):
+        if type(build[field]) is not dict or not 0 < len(build[field]) <= 32:
+            raise pins.Unavailable("Invalid natural NTRU build evidence")
+        for name, digest in build[field].items():
+            pins._text(name, 200)
+            pins._digest(digest)
+    return pins.Binding(MappingProxyType(dict(value["files"])), system, machine,
+                        LINUX_METADATA_SHA256, json.dumps(build, sort_keys=True, separators=(",", ":")))
+
+
 def _verify_artifact_files():
     try:
         if hashlib.sha256(Path(__file__).read_bytes()).hexdigest() != IMPLEMENTATION_SHA256:
@@ -94,8 +137,7 @@ def _verify_artifact_files():
             path = ROOT / name
             if path.stat().st_size > 2 * 1024 * 1024 or hashlib.sha256(path.read_bytes()).hexdigest() != expected:
                 raise NativeImplementationError("NTRU research source differs from its reviewed pin")
-        return platform_pins.select(SCHEME_ID, SCHEME_VERSION,
-            files={"worker": (WORKER, 16 * 1024 * 1024)}, legacy={"worker": WORKER_SHA256})
+        return _platform_binding()
     except platform_pins.Unavailable:
         raise NativeImplementationError("NTRU research worker differs from its reviewed pin or is unavailable") from None
     except OSError:
@@ -308,8 +350,8 @@ def get_manifest(profile_id):
             "assumptions": "Correct arithmetic, entropy, encodings and faithful implementation. Each tuple checks prime p,q, irreducibility, 2p>=3w and q>=16w+1 plus implementation-domain restrictions.",
             "evidence_status": "Parameter certificates and local conformance tests; not independent manual scientific admission or a constant-time audit.",
             "implementation_checks": "tests/test_ntru_natural.py; one independent honest decapsulation per issued instance."},
-        "admission": {"status": "unactivated-candidate", "official_ranked": False,
-            "reason": "Not registered or admitted. Local conformance is separate from Linux qualification, source review and resource publication. Participation remains locked."},
+        "admission": {"status": "local-beta", "official_ranked": False,
+            "reason": "Research availability and native qualification are separate from independent scientific admission. Participation remains locked; resource measurements await the common reference environment."},
         "implementation": {**_verify_artifact_files().implementation_fields(), "source": "crucible/ntru_natural.py", "source_sha256": IMPLEMENTATION_SHA256,
             "artifact_sha256": verify_artifact()["artifact_sha256"], "version": SCHEME_VERSION,
             "runtime": "Pinned static native process with 15-second wall deadline; reference samplers are not constant-time audited",

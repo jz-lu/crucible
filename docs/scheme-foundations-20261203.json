@@ -1,7 +1,7 @@
 {
   "format": "crucible-scheme-foundations-v1",
-  "reviewed_on": "2026-12-03",
-  "created_at": 1796330414540,
+  "reviewed_on": "2026-12-04",
+  "created_at": 1796349600000,
   "notes": [
     {
       "id": "research-frodokem",
@@ -59,18 +59,18 @@
     },
     {
       "id": "research-streamlined-ntru-prime",
-      "path": "docs/examples/ntru-note.json",
+      "path": "docs/examples/ntru-natural-note.json",
       "scheme_id": "sntrup",
-      "version": "3",
+      "version": "4",
       "replaces": {
-        "id": "curated:display-evidence-sntrup-3",
-        "revision": 3,
-        "content_sha256": "a433e3a4fd0c5eadbe83500f69481c294b7e1a281f2ecdfad64592be16b26f42"
+        "id": "curated:research-streamlined-ntru-prime",
+        "revision": 1,
+        "content_sha256": "8855339581a6add889a2e6dd11bb3d45e277da98c302eb4c8e7bfe6d70acbb6d"
       },
       "map_replaces": {
-        "note_id": "landscape-sntrup",
+        "note_id": "research-streamlined-ntru-prime",
         "revision": 1,
-        "content_sha256": "689d093781db8fcd52f1d7cec7123e7dadcb02a48f21355b00029b4f1ec07e14"
+        "content_sha256": "8855339581a6add889a2e6dd11bb3d45e277da98c302eb4c8e7bfe6d70acbb6d"
       }
     },
     {
@@ -112,28 +112,30 @@
       "version": "5",
       "source": {
         "id": "curated:research-rsa-kem",
-        "revision": 3,
-        "content_sha256": "2d1cedbe431f7cae27d0d238eb50cc92a5ace699cc7ddb078efbe2df305d3025"
+        "revision": 4,
+        "content_sha256": "89b12c29512de1437c8b8f3d4dbc2a0880ee12ff0b50919082bcb668012ae16b"
       },
       "map_replaces": {
-        "note_id": "landscape-rsa-kem",
-        "revision": 1,
-        "content_sha256": "b14f46893671c512ef7f79006cb0c0dd18b8d712784c178ce826528b98e6b045"
-      }
+        "note_id": "research-rsa-kem",
+        "revision": 4,
+        "content_sha256": "89b12c29512de1437c8b8f3d4dbc2a0880ee12ff0b50919082bcb668012ae16b"
+      },
+      "path": "docs/examples/rsa-foundation-note.json"
     },
     {
       "scheme_id": "teaching-dh-kem",
       "version": "7",
       "source": {
         "id": "curated:research-finite-field-dh",
-        "revision": 1,
-        "content_sha256": "5e6ff7d112164814eee42a14f7eb953ff148b4798af2f493926f2f86f912673f"
+        "revision": 2,
+        "content_sha256": "8c0a65ca384406b2532c5d64c0797a25286b2c553a67796560576a3e81997ab3"
       },
       "map_replaces": {
-        "note_id": "landscape-teaching-dh-kem",
-        "revision": 1,
-        "content_sha256": "49472a745ee18b501396b0d7902eb5379b7c4d9bf44385f10da96bcac7b73684"
-      }
+        "note_id": "research-finite-field-dh",
+        "revision": 2,
+        "content_sha256": "8c0a65ca384406b2532c5d64c0797a25286b2c553a67796560576a3e81997ab3"
+      },
+      "path": "docs/examples/finite-field-dh-foundation-note.json"
     }
   ]
 }

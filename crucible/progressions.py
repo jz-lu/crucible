@@ -108,6 +108,15 @@ _DEFAULTS = {
         "All 80 settings meet the common failure bound; their actual failure probabilities need not be equal. "
         "The first 16 settings are unestimated. The lattice reference is not full-KEM security and this fixed-parameter path is not a global optimum.",
     ),
+    ("sntrup", "4"): _Progression(
+        _ids("sntrup-v4-configuration-", 18),
+        "Increasing prime degrees p=1 mod4; w=max(1,floor(288p/653)); first prime q=1 mod6 in [16w+1,16p] making X^p-X-1 irreducible. Degrees without such q are omitted.",
+        "The published sntrup653 weight density, an explicit linear modulus cap, and certified prime/irreducible rings. No attack estimate selects the tuples.",
+        "The published sntrup653 tuple (653,4621,288).",
+        "Natural research parameter progression with exact mathematical agreement; native conformance checked separately.",
+        "The modulus cap is a design choice. Gaps and changing moduli do not imply monotone hardness, optimal communication or standardized smaller parameter sets. No numerical attack-cost curve is asserted.",
+        selection_basis="All 18 frozen configurations remain in the parameter study. This navigation metadata grants no recovery participation; the family is locked.",
+    ),
     ("sntrup", "3"): _Progression(
         _ids("sntrup-v3-tier-", 27),
         "Twenty-five default stages selected from the 27 existing certified tuples, which were selected from 103 candidates under the declared hybrid-inclusive planning reference. "

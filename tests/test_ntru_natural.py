@@ -1,4 +1,4 @@
-"""Unactivated v4 conformance; no security or independent admission claim."""
+"""Version-4 conformance; no security or independent admission claim."""
 import hashlib
 import json
 from pathlib import Path
@@ -50,10 +50,15 @@ def test_all_published_653_decapsulation_vectors():
         assert actual.hex() == row['ss'].lower()
 
 
-def test_new_release_does_not_change_registry_or_old_source_identity():
+def test_new_release_is_separate_and_preserves_old_source_identity():
     from crucible import registry, ntru_frontier as old
-    assert registry.CURRENT['sntrup'] == '3'
-    assert ('sntrup', '4') not in registry.ADAPTERS
+    assert registry.CURRENT['sntrup'] == '4'
+    assert registry.ADAPTERS[('sntrup', '4')] is kem
+    assert registry.ADAPTERS[('sntrup', '3')] is old
+    descriptor = registry.descriptor(kem)
+    assert 'sntrup653' in descriptor['summary']
+    assert descriptor['default_progression']['configuration_count'] == 18
+    assert descriptor['default_progression']['additional_configuration_ids'] == []
     assert {kem.profile_for_size(i) for i in range(1, 19)}.isdisjoint(
         old.profile_for_size(i) for i in range(1, 28))
     assert kem.WORKER != old.WORKER and kem.PARAMETERS != old.PARAMETERS

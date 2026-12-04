@@ -604,6 +604,13 @@
     "session-notebook": [
       "test_session_read_performance.py",
       "test_notebook_read_performance.py"
+    ],
+    "scheme-foundations": [
+      "test_scheme_foundation_runtime.py"
+    ],
+    "natural-ntru": [
+      "test_ntru_natural.py",
+      "test_ntru_natural_platform.py"
     ]
   },
   "python_version": "3.13.17",
@@ -805,6 +812,12 @@
       "profiles": 50,
       "scheme_id": "teaching-dh-kem",
       "version": "7"
+    },
+    {
+      "manifests_sha256": "5cfb07199ce207adb28532e0fc85ab54b7902b2233ecf45b9549cad43ca211b3",
+      "profiles": 18,
+      "scheme_id": "sntrup",
+      "version": "4"
     }
   ],
   "retained_backup_config": "sha256:5bbaba546a20bbcf8aae1e6efe000d6b22cad6cef9775b8092abfaa7afa8deee",
@@ -854,7 +867,7 @@
     "crucible/challenge_safety.py": "fff4dfe13df1f09c1248fe080885b4cba92974a35f0c7766ca160844befa7145",
     "crucible/config.py": "67f3d03e0dcbe957034674f913f58d5784047c858fb33060e1b2720ea542f6b8",
     "crucible/correctness_policy.py": "61803712e31a18d4bc20c41d013ba4f3f423f3ff95b53fd6c260c39cc24d3b15",
-    "crucible/data/approved_beta_releases.json": "d82d6edcea16eabd127f00f7ed967e477f2c1596597eedb7cdaeeef952dedb83",
+    "crucible/data/approved_beta_releases.json": "74cab947e8bb2287655f4085177552646d98a7919e6aa1f77a9152f9302ef48a",
     "crucible/data/display_evidence/1810c55c7d211c5cc364341589a5375903ee7de41f4d990d76326eac1ab19af7.json": "1810c55c7d211c5cc364341589a5375903ee7de41f4d990d76326eac1ab19af7",
     "crucible/data/display_evidence/1f19ab1aaee0214aabfe7a2b1be05af754abc7ec47180eb8aa19a45b8caf0e18.json": "1f19ab1aaee0214aabfe7a2b1be05af754abc7ec47180eb8aa19a45b8caf0e18",
     "crucible/data/display_evidence/5b1380606320755bbeb23577c7d3da58651b507d6668dfd489ec0decaf197736.json": "5b1380606320755bbeb23577c7d3da58651b507d6668dfd489ec0decaf197736",
@@ -869,7 +882,7 @@
     "crucible/data/reference_resources/rsa-v5.json": "58d850976641acbd7ca765456973b3f0c27b712efdfa153e373a1c8f648c2d67",
     "crucible/data/rsa_nfs_attack_curves.json": "a26d45cee364810451e549f64f07f92904f585af8abf1d9ada3fa0cbf2e5d42b",
     "crucible/data/rsa_v5_attack_curves.json": "ca0845e12fc4f124f3667870812a23aa0355b5738c203f02f921f8b2f2b50517",
-    "crucible/data/scheme_note_bindings.json": "2718e2a6a64fefa25667c69b84f6e24265bd6cebf309ff7fe168415ba1a28b16",
+    "crucible/data/scheme_note_bindings.json": "b7c5138e4c74f385be67d2e620114d29bdc40cb52164afc888d1167b66b276d6",
     "crucible/data/scheme_note_presentations.json": "f7f6ee98d8e2174ba3d7a32530696dda53e6ccb72b9afa00a81c3993f6b22be9",
     "crucible/display_notes.py": "bd73166e1edba116d488758801600b8860efcea13eed239370c0a857bbfdcbf0",
     "crucible/generation_policy.py": "6ed607486676e7c9efdcbc976e40df3809a822e2b455400a9097eef252e41124",
@@ -884,8 +897,8 @@
     "crucible/notebook_section_refs.py": "a93a046516d0bbeee9fd23532f7217cbe77e5b438b52b3bd91d54fb5a6df60bd",
     "crucible/notebook_trash.py": "c9d87eb79ae9d1e52324b7a84e87d301b1dc7cfe0e93748e6a00eed56c917d0e",
     "crucible/notebook_visibility.py": "cad39c58e6e988246c8e20c3f8f44c80488bbdc7a3c13eee5881d73382fb99a2",
-    "crucible/ntru_natural.py": "6be5c06a9ded2cd3556ddd51e7c3551251f1ef26fe13461364c939771830d6d8",
-    "crucible/progressions.py": "5822cfdc326cd8227e53a862ff2a2fe160b2bcdbbe06eb094b1337844c27fabd",
+    "crucible/ntru_natural.py": "9d9e141174c86ff8db664f33ef2958d6cf563f13ad065bc5f0c869188bc2f2d4",
+    "crucible/progressions.py": "6025986da11226c6d42dff2e1cc61cfc5a9790b41dd65d1422e2a99ff43b358f",
     "crucible/proposal_implementation.py": "7825c12aa600636e72a054d7a3091f310d5df2fa7dbdd23ed00dd90922099d50",
     "crucible/proposal_notes.py": "9575ad4dc056d437d16aa5fc3d7ccaf94e7301881bd5eb01a5f6e8427569ad12",
     "crucible/protocol_admission.py": "a4c1e37d0f6c21ae4ed1d32e0c17eaafd4ba610520bebbf5adaacd19568869c7",
@@ -917,7 +930,7 @@
     "crucible/statement_workflow.py": "0f0e24e39bfdd8ac15da4660b11ca87174c052686d006b1142febec90e50771a",
     "crucible/submission_records.py": "7584b453f52cb143701202d1b969e5fc19f6773ddef436b374e61ee6ba505f13",
     "docs/agent-workflow.txt": "e315d63803e76425eb8520de09a6e5591f35021b8998bbdc47f5cd3e73128440",
-    "docs/beta-release-policy.txt": "69a527c5c3befa0ca377968ce4a4534c633ee5872592bcdfb75ce82059310e58",
+    "docs/beta-release-policy.txt": "437f7f499ea1f3b966a5156a5b6c6c091e2f86c7d1dfe32c817e68ff815c5fe6",
     "docs/beta-workflow-audit-20261202.txt": "4aaca0b7b4e0a11a08fc8051ce27facac37e375a02390fe633f66cac04d4a8ba",
     "docs/bounties-backend.txt": "e354979a5f764d8fe667f0f8fb9abac07c77f7fef56a993dc383373d6080d273",
     "docs/bounties.txt": "41c49db23b4d95d9fb02472fbddd53a9f6e697986fa085089ac056ed3facc422",
@@ -926,12 +939,12 @@
     "docs/correctness-policy-v1.txt": "fdf98e63036927899e8d53c9aeab54064009fe7b0cf2a6d4109709e0ac0e35f8",
     "docs/current-work-queue.txt": "e9e78744de393091d045abddebb08e709df2d592b145becec90ee95bbf4521da",
     "docs/evidence/ntru-natural-native-20261204.json": "f1c4c2afe267670297dd3c00583d37d36da9f2dfac635bb8c8eebc29232c76a1",
-    "docs/examples/ntru-natural-note.json": "6d6f795f9654bb5a487912a27255997a550f83804f09725a6715ebf91a2b36f1",
+    "docs/examples/ntru-natural-note.json": "7da139df6b99282bdda78ccc7d91323d8cd9c942683f19f2fe4f5ff489a7365c",
     "docs/integration-review-20261203.txt": "a57302c63bab7e3c96fd1f5a90ad880cfbc30c88a21fd2ce28c4eabdc61e23a8",
     "docs/ladder-principles.txt": "27a9eade5b32c192291bc127c801384c3db51f89e44a87974089e13880a1a6d2",
     "docs/launch-note-candidates/proposal-acceptance.txt": "0b9a00e510774143b8483be8576962f868ea73d8044dc63568a0e87da71c3773",
     "docs/note-requests.txt": "16f89029945c906514d4f9f6b90e8d35fa0d7d782296029ddf4e3ac5d04bab56",
-    "docs/ntru-natural-implementation-20261204.txt": "d992593ee2caa516ad445bbdf922408f37bd046ffbf1b20b31c95f0304d9f8f0",
+    "docs/ntru-natural-implementation-20261204.txt": "ed9f880eca1533af4330b9917f5a135b1307a9fe27b9c4436699da86c22b13cd",
     "docs/operations.txt": "c57eb427557bbd8e4b85921a4b638a04d207ccfab7ffee51a68a51a7f622c986",
     "docs/periodic-maintenance.txt": "df62f9e339d911ad4a2e12a7c7ca3f2678b2cfe8920b68a1c8c4643fa0a801fa",
     "docs/proposal-guide-sections.json": "e2768483a4ec851e7f4fb89d98c220fcd114d2ae70a566ec96bb362c73fbe05e",
@@ -1021,7 +1034,7 @@
     "scripts/package_reference_resources.py": "156b3c221b1f77cc973fa527bc4ef882b5bdf766c8ceeb7d677acea69b5d03ef",
     "scripts/package_research_notes.py": "41c711d239c2f80b0ba1f8dffb9de2f8b80930524b5783da1c0f75ff844222ae",
     "scripts/package_scheme_dossiers.py": "059d47943db9311f51ffe8be829e47bc3aec296b2ba0c88a5ef40907948cfdd5",
-    "scripts/package_scheme_foundations.py": "08283039a414f20e43bd2ad13caa65786820ecd95b45b45d6a190fcf094b92c4",
+    "scripts/package_scheme_foundations.py": "281beac066f924921a2a463ea9b93ce4da030b64efe4d41dd0ba1131df2e897b",
     "scripts/plot_quantum_candidates.py": "b740a2dbf93f213aa5fd55e314cc4e7809534f3ea560e31395187db82c1f1854",
     "scripts/prepare_launch_collection.py": "3e928107f95a9df9eb6824b6a6a4df4dd1784433b6ee899bb8e675d2a21b1e81",
     "scripts/prepare_launch_guides.py": "1512317fe59380dbf3c2dc8aabca7295a00c90717d9b63e3c20a4c33735f7ef8",
@@ -1043,14 +1056,14 @@
     "web/bootstrap.js": "e5e79cc573c33bc453fe6a61caee33b8c900a1658deddb4c6f3e27a16b8b2669",
     "web/index.html": "ffe705146f806f2e3c9f8e76ae20c8d3f5f464df464c20731723cdbdee0d9615",
     "web/map/app.js": "e8b9b4b67451a7ae2ab3bd9c860a51c8318cef14a3b8e451b1e310642cc78c45",
-    "web/map/catalogue.js": "33098316a23a7b0bb7c25ef454985876a4339448fbcc427525e9e59f82e41ec1",
-    "web/map/catalogue.json": "98b4ac0bf0c84c0fb1876ffdc13603020814c3c17806967344a88c40ce1b2042",
+    "web/map/catalogue.js": "93637adfed65aec13aa4fc02336e0250c1a7a3c6671e7bc5c60ee439444f2026",
+    "web/map/catalogue.json": "7791c4db80181487ad9b6993e1180df58b0edffa460e863b42d0840565790472",
     "web/map/index.html": "c89d66b3274a4da11d335fcc33c590c75260856886705d42c3393f5c34d72e31",
     "web/map/map-views.js": "e92c03b03ba039a574f12aca5c50a11a464931158c9473cd5efcc5cf8bc26d46",
-    "web/map/notes-data.js": "a22fe116088061e18bfba30269663e509e6f58cee2a9df24fd2701fd4d9f3234",
+    "web/map/notes-data.js": "3acf8d6b353284757138acdef383bd42bcd720b16e5e4323952e384c8861aa7f",
     "web/map/notes.html": "75270af5c216f709eda3107fbf111eba0806975c5135c96556624fbc64615db8",
     "web/map/notes.js": "270ad7270621d86a84a621b9277832af433d80ceef1bcf748c8ced8be68e1e3b",
-    "web/map/notes.json": "0ff287c89f9ed14d76bba36adbc2d2f830cc8a61e85f281da2449a29eb4a8bf7",
+    "web/map/notes.json": "58f2b9ca3e47ad7d70f5dd42477102d93992a0783832d85154d51e389964061d",
     "web/map/styles.css": "257836c60c0b611c7eac937ea1adb0e405dba049b72064440599273d38d6def0",
     "web/notebook/bounties-api.js": "56572eae8a21135cf09aeac0bd6c534476e50afc215d872a0c9c9e31f868050c",
     "web/notebook/bounties.css": "1c6d013e3c54b0674023301041ec7370fcc51f27e678632207ed97dcfabcba48",
@@ -1062,6 +1075,15 @@
     "web/resource-metrics.js": "1fd731023fbbc9a90eb40a786403ed5a75c88b2a4df81506069ccb3c1682913d",
     "web/styles.css": "0ccfe8de12c707e0ec7ba4ede75fc724c80348b5deafdf3b63a1c748e7d88a54",
     "scripts/build_ntru_linux.py": "8d1d6ab04a81b5ed3b211c254fc22439eca125f2ab4be75c406a728e0370c612",
-    "scripts/check_ntru_natural_worker.py": "56febd47af6dc9f9950dd84316d21e02c485a3b80aebb01ca3571dd848b93739"
+    "scripts/check_ntru_natural_worker.py": "56febd47af6dc9f9950dd84316d21e02c485a3b80aebb01ca3571dd848b93739",
+    "crucible/registry.py": "18d3e0456900a0e1f94cc2bb8e33735fb632184be0f6591d5a1a2b374f55a7ad",
+    "docs/examples/elliptic-curve-dh-note.json": "c4274d5d4c036c8a995cea75dac4c9d992d0525df2661ba3fb9d12a3c472edb0",
+    "docs/scheme-foundations-20261203.json": "201bc402268f90c1f1bfbd411be609c62dd28e7959bddb67f1e1ee37638d083f",
+    "crucible/data/platform_builds/d4659a4c1f440d570970e7f5670ace5b69aef72136763670ab405c6fb7915118.json": "d4659a4c1f440d570970e7f5670ace5b69aef72136763670ab405c6fb7915118",
+    "docs/evidence/ntru-natural-linux-20261204.json": "f11b2f248ae604be234270f9b1c3bf13d73e4c9a48e95d9acaea0182838d0d20",
+    "docs/examples/finite-field-dh-foundation-note.json": "281eb3e160122bb6eb3100c56b6d5b6f78b2edcca0620aa44e5afd417e8984b9",
+    "docs/examples/rsa-foundation-note.json": "05fbf38730cb2987a5a5c833fc48d8b21186d6625236fda0687487d4ba4521ac",
+    "docs/first-six-foundations-review-20261204.txt": "958584bdcf3da83447d9528f21648067e8ef0b900f8892dc5e6b7945301f454f",
+    "crucible/research_schemes.py": "76b1382f35ebc82b232a20dcd5e5e77b39a8d91f9d3d1b36588cdf3f7216f7b2"
   }
 }
