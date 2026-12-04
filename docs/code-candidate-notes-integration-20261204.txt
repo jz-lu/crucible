@@ -1,0 +1,33 @@
+Code-family note integration — 4 December 2026
+
+Source: scientific handoff 0dab0b58bb519c9f1e268acced1cac7d2e78d5a7.
+The two authored notes are appended as revision 3 of research-hqc and
+research-classic-mceliece. All existing revisions, guide 15 and old release
+bindings are preserved. The map remains bound to the old admitted releases;
+these registered candidates have not silently become current.
+
+The candidate bindings resolve through the ordinary note/assumption API. HQC
+uses one combined correctness argument with explicit premise coverage: noise
+transfer at levels 11–66, finite-seed transfer at 11–67 and the published endpoint
+premise only at 67. Its three detailed arguments and deterministic first-ten
+proof remain separately referenceable. Both security arguments cover all their
+exact configurations. No old attack curve is copied to either new family.
+
+Review made the HQC event explicit: rejection, implicit fallback or unequal
+keys counts as failure. Recovering the original message also reproduces the
+hash input, coins and ciphertext, so the re-encryption check passes. Completion
+conditioning is stated in both views; a bound on Pr[A and F] is not silently
+asserted for Pr[F|A]. McEliece's introduction no longer implies that even tiny
+research instances can only be solved by their recipient.
+
+Every cited local artifact is copied byte-for-byte and checked against the
+scientific note's SHA256. Reproduction scripts and their portable dependencies
+are included. No source from either historical native construction is changed.
+The package builder now accepts an explicit adopt_map=false for a candidate;
+its default remains normal adoption, with exact source/map conflict checks.
+
+39 focused package/API and HQC arithmetic/model checks passed. The API tests
+verify exact premise coverage and readable reasoning links. The package test
+retains both old bindings and current map selection. Final image execution,
+HQC's exact-spec exception decision, adoption and full-site visual inspection
+remain separate gates; none is claimed by this note packaging step.

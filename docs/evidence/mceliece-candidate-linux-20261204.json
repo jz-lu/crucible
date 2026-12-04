@@ -1,0 +1,21 @@
+{
+  "abi_sha256": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+  "architecture": "x86_64",
+  "configurations": 63,
+  "conformance_receipt_sha256": "bc9db9fc5e085c8366cff1922b7b9bb947f76c367d264cc06fef75aa8ec875f6",
+  "endpoint_complete_byte_comparisons": 3,
+  "endpoint_receipt_sha256": "4d74a7edf545f1b63e0bc0c6ce4c4422cf654ca5a0a29a0d9e730f8090cb985a",
+  "format": "crucible-mceliece-native-linux-checkpoint-v1",
+  "generated_source_inventories_verified": 63,
+  "implementation_sha256": "be3d3a3c1f27d7668683080b3481a065be4001ac0769b9e2e389d44a6678fdea",
+  "measurements": null,
+  "platform": "Linux",
+  "qualified_source": "51ab0b138ebbe9f849f94f61980594c3ae0b27d0",
+  "ready_for_separate_uninstrumented_measurement": true,
+  "sanitizers": "address,undefined",
+  "scope": "One seeded key and three exact independent-reference transcripts per tuple, support serialization, padding and implicit rejection. Materialized common ABI, malformed/capacity/entropy failures and real-entropy linkage also checked. Not a program proof, exhaustive fuzz audit or constant-time certification.",
+  "source_ci_run": 47289232136,
+  "specification_sha256": "9f51ab2ab8acce82f9a0fc73da542d8c5c1455e4b7f1d7b9556dff77df31e06b",
+  "website_admission": false,
+  "workflow_run": 47289232320
+}

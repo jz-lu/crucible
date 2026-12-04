@@ -68,6 +68,9 @@ def package(workspace, catalogue, bindings, inputs, authored):
         if release['note'] not in [old_pin, *old_current_pins]:
             raise ValueError('A newer independent adoption needs review')
         scheme = next(s for s in mapped['schemes'] if s['id'] == row['scheme_id'])
+        adopt_map = row.get('adopt_map', True)
+        if type(adopt_map) is not bool:
+            raise ValueError('Map adoption must be explicit boolean policy')
         permitted_map = [row['map_replaces'], *[
             {'note_id': p['id'].removeprefix('curated:'), 'revision': p['revision'], 'content_sha256': p['content_sha256']}
             for p in old_current_pins]]
@@ -86,8 +89,9 @@ def package(workspace, catalogue, bindings, inputs, authored):
             release['graph_models'].pop(model, None)
         # An explicitly separate graph note keeps its source. Unqualified
         # sources now refer to the retained argument in the new foundation.
-        scheme['note_ref'] = {'note_id': identifier, 'revision': adopted['revision'],
-                              'content_sha256': adopted['content_sha256']}
+        if adopt_map:
+            scheme['note_ref'] = {'note_id': identifier, 'revision': adopted['revision'],
+                                  'content_sha256': adopted['content_sha256']}
         selection = updated['extensions']['editorial_selection']
         selection['archived'].pop(identifier, None)
     # Established foundations keep their identity. An optional authored input

@@ -1,7 +1,7 @@
 {
   "format": "crucible-scheme-foundations-v1",
   "reviewed_on": "2026-12-04",
-  "created_at": 1796365401000,
+  "created_at": 1796380200000,
   "notes": [
     {
       "id": "research-frodokem",
@@ -75,35 +75,37 @@
     },
     {
       "id": "research-hqc",
-      "path": "docs/examples/hqc-note.json",
+      "path": "docs/examples/hqc-natural-note.json",
       "scheme_id": "hqc",
-      "version": "modeled-research-v3",
+      "version": "staged-v51-research-v4",
       "replaces": {
-        "id": "curated:display-evidence-hqc-modeled-research-v3",
-        "revision": 3,
-        "content_sha256": "a561e86443f5c5078a07d63038a55922951db879f39bfba457c719eba3bcea9b"
+        "id": "curated:research-hqc",
+        "revision": 2,
+        "content_sha256": "1fa4a12c7e088c597db8be421b16669fe7688fe7fd1d48202a8241721dda9b47"
       },
       "map_replaces": {
-        "note_id": "landscape-hqc",
-        "revision": 1,
-        "content_sha256": "f606bd90e87430cd3e234a1c7353153c8ea70b79ca2ff2b0732b83fd59c40989"
-      }
+        "note_id": "research-hqc",
+        "revision": 2,
+        "content_sha256": "1fa4a12c7e088c597db8be421b16669fe7688fe7fd1d48202a8241721dda9b47"
+      },
+      "adopt_map": false
     },
     {
       "id": "research-classic-mceliece",
-      "path": "docs/examples/classic-mceliece-note.json",
+      "path": "docs/examples/classic-mceliece-rate-note.json",
       "scheme_id": "classic-mceliece",
-      "version": "length-research-v1",
+      "version": "rate-research-v2",
       "replaces": {
-        "id": "curated:display-evidence-classic-mceliece-length-research-v1",
-        "revision": 3,
-        "content_sha256": "982292b0a4e5790c481eccc3361e9ee04564ff1a7ee403b8b06641782fd82d58"
+        "id": "curated:research-classic-mceliece",
+        "revision": 2,
+        "content_sha256": "f2572c6bcebf429c77f3cc55775d28fbba91baee8302417804d42453f9f1d0d4"
       },
       "map_replaces": {
-        "note_id": "landscape-classic-mceliece",
-        "revision": 1,
-        "content_sha256": "cc2676930a4260d17e008f53afb341b7b1f3a38596cd20481ce73cdce6eb8d27"
-      }
+        "note_id": "research-classic-mceliece",
+        "revision": 2,
+        "content_sha256": "f2572c6bcebf429c77f3cc55775d28fbba91baee8302417804d42453f9f1d0d4"
+      },
+      "adopt_map": false
     }
   ],
   "existing_foundations": [

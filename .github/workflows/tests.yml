@@ -92,6 +92,8 @@ jobs:
           tests/test_release_native_addition.py
           tests/test_release_code_native.py
           tests/test_code_candidate_adapters.py
+          tests/test_code_candidate_notes.py
+          tests/test_hqc_linear_parameters.py tests/test_hqc_model2_reference.py
           tests/test_note_runtime_evidence.py
           tests/test_scheme_dossier_package.py tests/test_launch_guide_package.py
           tests/test_source_ci.py

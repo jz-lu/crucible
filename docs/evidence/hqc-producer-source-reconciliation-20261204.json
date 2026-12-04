@@ -1,0 +1,480 @@
+{
+  "endpoint": {
+    "kat_cases": 100,
+    "retained_official_kat_evidence_sha256": "a5cc3c3291a2c9d8036b726694471841045f6e3939e446d4259f65402ee73f46",
+    "upstream": "06567ccbad10580d78dd7863b15d23f41076d57f"
+  },
+  "format": "crucible-hqc-science-producer-reconciliation-v1",
+  "rows": [
+    {
+      "algorithm_and_parameter_source_identical": true,
+      "only_header_change": "research label",
+      "producer_build_sha256": "7f588450aa1fbf4438e62de0b6231de585e65e3ec8eb5936fa77edf9e786b4b3",
+      "scientific_build_sha256": "5a8dd760d155624daef38556485a6d2512a62a38375c872b9b05e5f400bcab61",
+      "weight": 1
+    },
+    {
+      "algorithm_and_parameter_source_identical": true,
+      "only_header_change": "research label",
+      "producer_build_sha256": "985d9b808631ab8b7c89e6ee7ffc347575ebf4666b1f711ad2f501b392d98e76",
+      "scientific_build_sha256": "d692c83d26242eedd759065ed01b4e70a670db11fb361db966343bded67b729f",
+      "weight": 2
+    },
+    {
+      "algorithm_and_parameter_source_identical": true,
+      "only_header_change": "research label",
+      "producer_build_sha256": "582210d85c71dda9ee12e0450fea7f045c8d6804570923c33fd3ff4456c5cfae",
+      "scientific_build_sha256": "4fdf1e41b9adfee0fb8c761b5cf4ae7818d9be4f6d42868e0a5beabbdb3856c5",
+      "weight": 3
+    },
+    {
+      "algorithm_and_parameter_source_identical": true,
+      "only_header_change": "research label",
+      "producer_build_sha256": "da06fcecf06b306e0b06295007376e386f61fab6daf0958f1309ed19e1105f7a",
+      "scientific_build_sha256": "8d87469ca1eed567098751e385eb62bdf3319fec89c6b7189ff851e66861cb15",
+      "weight": 4
+    },
+    {
+      "algorithm_and_parameter_source_identical": true,
+      "only_header_change": "research label",
+      "producer_build_sha256": "f4f74c727d4ebbf01abc43427a711978229d98ccff30cb61a2a9ee467608beb3",
+      "scientific_build_sha256": "171aa6aaccd861d380adaeb0678bb63a2fca3a437ad9ce708d91f8073bc2ed2b",
+      "weight": 5
+    },
+    {
+      "algorithm_and_parameter_source_identical": true,
+      "only_header_change": "research label",
+      "producer_build_sha256": "36b27942a7fe1f0ef940e9f1dee9e94c9e842e3bb5074b3141ab287822b53d6c",
+      "scientific_build_sha256": "3f89b2cf429ce8cbaff67d278db26eaf297311cae179fe13077d938d0a8f7bbd",
+      "weight": 6
+    },
+    {
+      "algorithm_and_parameter_source_identical": true,
+      "only_header_change": "research label",
+      "producer_build_sha256": "89e482c6ad9db125bb5fc6c273e56e5c9ca70b51c320943a6cbf1f3d47f77194",
+      "scientific_build_sha256": "e792e2f3c2c419d91afcf97b1d52e74c16cccb97c6b4484cd2438dc47d06024a",
+      "weight": 7
+    },
+    {
+      "algorithm_and_parameter_source_identical": true,
+      "only_header_change": "research label",
+      "producer_build_sha256": "3876ded8ab92194bd2f329b7ce392ba1ae65a3f08a8a83cc6c3601fadb938661",
+      "scientific_build_sha256": "7e4615ca688e37d96632d1c92e1724e95830b3a8add0b329276d598925f8843a",
+      "weight": 8
+    },
+    {
+      "algorithm_and_parameter_source_identical": true,
+      "only_header_change": "research label",
+      "producer_build_sha256": "31fe1aeff1fa40e60abcf0aa1835aff24690dd0bb0774f1f2bea6d8334f0fbe9",
+      "scientific_build_sha256": "6873575bc6153ea51a4efa3e326442f6052f235aaeceb6f27e83e68f740f10e9",
+      "weight": 9
+    },
+    {
+      "algorithm_and_parameter_source_identical": true,
+      "only_header_change": "research label",
+      "producer_build_sha256": "a5197d985778b5127364c7e1900ed152d3e42b60efef3a9a7e2a74924af9a331",
+      "scientific_build_sha256": "95d544bdadd6696faf57674cdb7c482db1f8f06132e4c353112d4d81f245d75c",
+      "weight": 10
+    },
+    {
+      "algorithm_and_parameter_source_identical": true,
+      "only_header_change": "research label",
+      "producer_build_sha256": "225553e51b263fa62639643039f194d9665e59187867779b76406919e5d3a6a5",
+      "scientific_build_sha256": "db1b6275e6a566832ae2f83c1dd08a2b701a084f637b6301400e0ce014a88bfd",
+      "weight": 11
+    },
+    {
+      "algorithm_and_parameter_source_identical": true,
+      "only_header_change": "research label",
+      "producer_build_sha256": "2455f057745b7c8cf5f2652d0c9186e7afcfdce97e18608a91efe334b3fb68d4",
+      "scientific_build_sha256": "9e9abd6bc7d92c67eb40ec562679b17d3f4add1151c584256f5f9e47ebf9aeff",
+      "weight": 12
+    },
+    {
+      "algorithm_and_parameter_source_identical": true,
+      "only_header_change": "research label",
+      "producer_build_sha256": "202f2b043f30ba0d877fce2c1c5b525dfa86719181cb667f1f56394c293943fa",
+      "scientific_build_sha256": "c9bb726a61c6086278094115ac807b7d8a279d719a25460d91fea0493ab70928",
+      "weight": 13
+    },
+    {
+      "algorithm_and_parameter_source_identical": true,
+      "only_header_change": "research label",
+      "producer_build_sha256": "759e599fae94b3c13d75c1f61ee92e13d28bee4e46eb4de3b6c021c89ac999f3",
+      "scientific_build_sha256": "e222d8d471cba1557b30d895b13ca9514936d6bdf4ecb1ae4d8f1d7bb07ec725",
+      "weight": 14
+    },
+    {
+      "algorithm_and_parameter_source_identical": true,
+      "only_header_change": "research label",
+      "producer_build_sha256": "07c0ab9cd5033b9fb58cec80019a23b69fc54c699a094eed0fb3c7bf4fd61c16",
+      "scientific_build_sha256": "e25b2bd77c9277c658fc7d9fa8692abd4f32e2ecd2551e35d6eba84226aa20f7",
+      "weight": 15
+    },
+    {
+      "algorithm_and_parameter_source_identical": true,
+      "only_header_change": "research label",
+      "producer_build_sha256": "4ff4fec35bd14e5f0f25fba2a36897728efb2350300cb10d6321cc6cdd6cbc9a",
+      "scientific_build_sha256": "252c98c3c5432657573c3732e3185535a9fbb5ef88b4cf5f0957ea0cc4041517",
+      "weight": 16
+    },
+    {
+      "algorithm_and_parameter_source_identical": true,
+      "only_header_change": "research label",
+      "producer_build_sha256": "765b3a720ab828edc44a54c0ffb402e598a5aac57ef508b318fca072c955bfa8",
+      "scientific_build_sha256": "166b389c0283eb938266a53f2a6a20c975b30cb189acb8fa4bc3ea9499bc69e4",
+      "weight": 17
+    },
+    {
+      "algorithm_and_parameter_source_identical": true,
+      "only_header_change": "research label",
+      "producer_build_sha256": "b4844b4738838ee7909391c93791b187a728df2a032dac8689a911bc03088de8",
+      "scientific_build_sha256": "0cf147b916ed0c46e83069c512d1ca0f5b6e800fb99f9c20200b1aa654232224",
+      "weight": 18
+    },
+    {
+      "algorithm_and_parameter_source_identical": true,
+      "only_header_change": "research label",
+      "producer_build_sha256": "42df1e71b571a130fb9e44861f6b8663dcaa70a6a86362f00919f98cc101e6de",
+      "scientific_build_sha256": "45f1d4421b33a8f0222a8adb593d5c23a706c11bf625e73a2434ba7f37193037",
+      "weight": 19
+    },
+    {
+      "algorithm_and_parameter_source_identical": true,
+      "only_header_change": "research label",
+      "producer_build_sha256": "b3f5ecc55356b52c94c2ab4810326b148a69ae91c10b20ce647ecf8cd8f99cb0",
+      "scientific_build_sha256": "7c01fb77883ec15cac1f333d0dc2daf1412bfff8776c263ef2337ca023b7306e",
+      "weight": 20
+    },
+    {
+      "algorithm_and_parameter_source_identical": true,
+      "only_header_change": "research label",
+      "producer_build_sha256": "233b68a81bdd6f79634091c9753d6ed29d4e1ced48eacc924dfd9b480a48a133",
+      "scientific_build_sha256": "5906f4f6a3f2c804a050dc3e9fff377ffebbc7ca871412042c4c580780593963",
+      "weight": 21
+    },
+    {
+      "algorithm_and_parameter_source_identical": true,
+      "only_header_change": "research label",
+      "producer_build_sha256": "3ba96d0943bc8c446ee6d2450d99fe8808c157d7031f3a968868764e3e215069",
+      "scientific_build_sha256": "686eef0204116a71868bd0e5421a01811cbd2d13155b33cda860f4fdf143f013",
+      "weight": 22
+    },
+    {
+      "algorithm_and_parameter_source_identical": true,
+      "only_header_change": "research label",
+      "producer_build_sha256": "6f9a6325c6d57a91a16c0a2b29b6d35df9514ad65a93d1012fb531fa66315fe4",
+      "scientific_build_sha256": "d8807199ba42092126d6e5177f6467cac1788def22728c47929346e9dc73fe72",
+      "weight": 23
+    },
+    {
+      "algorithm_and_parameter_source_identical": true,
+      "only_header_change": "research label",
+      "producer_build_sha256": "5a3709b63bb8d19a052694288d825bd788423c31b5263b08b3887c4346f1c0fa",
+      "scientific_build_sha256": "e2f3374cb5035963914e8a22c11ee0493c8468be9358c74e93841fa8bcee8d8a",
+      "weight": 24
+    },
+    {
+      "algorithm_and_parameter_source_identical": true,
+      "only_header_change": "research label",
+      "producer_build_sha256": "448a58e42c32fad9af76f37b8c4617e3f2043cb33c9219eceab97a96a6cb863e",
+      "scientific_build_sha256": "4468071b007a0173d96256a09daf93c824ec83ecd759c91fb7c23f63e32e03d9",
+      "weight": 25
+    },
+    {
+      "algorithm_and_parameter_source_identical": true,
+      "only_header_change": "research label",
+      "producer_build_sha256": "6b6a2bb5252d99704e5213a10aff86b4792969638993d5b30e2600dd5aede06a",
+      "scientific_build_sha256": "3b203f2d5f141ccdaef5395f4f31fd9e3d9891c6f5ee35c417e285f71342e0b9",
+      "weight": 26
+    },
+    {
+      "algorithm_and_parameter_source_identical": true,
+      "only_header_change": "research label",
+      "producer_build_sha256": "d7fddab67298a975ab0a827db9dd6d0a19f09068f427d0b4ae6a65ef538bfef5",
+      "scientific_build_sha256": "d26ba4cef0985ba5cb3ee040341c4bf3f4a1e312ba34c00fd7d126efe285feed",
+      "weight": 27
+    },
+    {
+      "algorithm_and_parameter_source_identical": true,
+      "only_header_change": "research label",
+      "producer_build_sha256": "5974317bd8116bfa27666734f0eff560e558e5cf3bff1c48bf5af43211a1443e",
+      "scientific_build_sha256": "71cf79e8b961abe3e39345c0f9284e2209fb61da1dc54cdcc5d71bf9bab54d80",
+      "weight": 28
+    },
+    {
+      "algorithm_and_parameter_source_identical": true,
+      "only_header_change": "research label",
+      "producer_build_sha256": "2d37c7d76fb106cbf37c7453903da811f2d0821c3ef9731448fa6fe687d53291",
+      "scientific_build_sha256": "3e8955e8273bfb8b4ac315f599ae0fa4d30e5eebdfc9bd6f7e8df95dfeb307c4",
+      "weight": 29
+    },
+    {
+      "algorithm_and_parameter_source_identical": true,
+      "only_header_change": "research label",
+      "producer_build_sha256": "dcf923b6996f0b5816ba0038076ad52911c117a26240afe77e41bc3be12274c0",
+      "scientific_build_sha256": "a920f4bbad1df30feb4963b9eef1017169dde7181b763aac4d442bf1309d7dfc",
+      "weight": 30
+    },
+    {
+      "algorithm_and_parameter_source_identical": true,
+      "only_header_change": "research label",
+      "producer_build_sha256": "932219858291ea08bb6df60f3a2ba87f7b5266c3c18df18923fdb666633e7c35",
+      "scientific_build_sha256": "9872ea612843ff6619c3a1dea9971d5c97f95d3bb3b5bcc30059924b52318ee7",
+      "weight": 31
+    },
+    {
+      "algorithm_and_parameter_source_identical": true,
+      "only_header_change": "research label",
+      "producer_build_sha256": "f1e829fdac3bb23b27bca2e78c0cef382f2dedbdb77e5e8e91285a995803e78a",
+      "scientific_build_sha256": "009583a4021074839d1791efdaadc79523e21f08532bf063e50334b1600fdf0a",
+      "weight": 32
+    },
+    {
+      "algorithm_and_parameter_source_identical": true,
+      "only_header_change": "research label",
+      "producer_build_sha256": "8e0d7f946d98cdae4dc60992e1ee442699458ef38fb7433940fdc167099faf47",
+      "scientific_build_sha256": "8d4fddbbea88a72d44aadc5c083b18be92bd441a005f23f7f55ef7a4ee7f1bb6",
+      "weight": 33
+    },
+    {
+      "algorithm_and_parameter_source_identical": true,
+      "only_header_change": "research label",
+      "producer_build_sha256": "1daec605e9af52c4f171db1808f78dab6285c7f4387689b9be3029202c37ff78",
+      "scientific_build_sha256": "2c21088dcf2499def14da40cb98da632897d97424aa76c253469ad41e78a24f2",
+      "weight": 34
+    },
+    {
+      "algorithm_and_parameter_source_identical": true,
+      "only_header_change": "research label",
+      "producer_build_sha256": "30df83d4fb6f973ef3882b5b692314ed2f1926cff63130e42ea2fd1c03ddf028",
+      "scientific_build_sha256": "c17603f8d24d1087a034639e70f6a9d21e01a258bee7c29b4364997a1c25872a",
+      "weight": 35
+    },
+    {
+      "algorithm_and_parameter_source_identical": true,
+      "only_header_change": "research label",
+      "producer_build_sha256": "bf20acc8df8bccf057d7dd7ec7d0c03fd933d9ae1c114e13c50def8a066fd5fd",
+      "scientific_build_sha256": "3a17d42bb3432131ad849f7607ea32ab8bd203dc4d22df9a297b8f7410ef6402",
+      "weight": 36
+    },
+    {
+      "algorithm_and_parameter_source_identical": true,
+      "only_header_change": "research label",
+      "producer_build_sha256": "6e5b01ebd1d1869c03fe605c03297154cde5f6bc04ffc36a3d132c3452536b7f",
+      "scientific_build_sha256": "2e041ef4eedb2fa48d84ed584ebff638d3b1dce6159e0f41bd344b652dbf049c",
+      "weight": 37
+    },
+    {
+      "algorithm_and_parameter_source_identical": true,
+      "only_header_change": "research label",
+      "producer_build_sha256": "cfbd2b145f7d5c6208e8d3fb327bfe70d9277adbca633ad6263a117985d9a33b",
+      "scientific_build_sha256": "ed2668a7d97cb8c9089889f1d15cfb6c95a1cc3fb84649356b60ca9717feadd5",
+      "weight": 38
+    },
+    {
+      "algorithm_and_parameter_source_identical": true,
+      "only_header_change": "research label",
+      "producer_build_sha256": "28fc4ae4db52bf36656e561aeb2d5eab7265a99974ab93da6324718f0cb8ce92",
+      "scientific_build_sha256": "bad166a14e4f9a8f599c4617558fab4c419684e1a1ba5329582f9f723156fc94",
+      "weight": 39
+    },
+    {
+      "algorithm_and_parameter_source_identical": true,
+      "only_header_change": "research label",
+      "producer_build_sha256": "31297d28391052c4a7db83f84f48cb53886f9e49bad73a656fc2b0fa18d535d3",
+      "scientific_build_sha256": "1c3ba4f10ce19a8fffdedae0ec13ebf96d443d1156f47b55221e5772fe739d50",
+      "weight": 40
+    },
+    {
+      "algorithm_and_parameter_source_identical": true,
+      "only_header_change": "research label",
+      "producer_build_sha256": "fad4bd482ebe5ae81140e4cf23a140ef310498318aa7de6e99b44f0b0ce4302f",
+      "scientific_build_sha256": "23e19daa61c423a259ba95bca2f4ff495f13e8017eb92b9c352ba1500fec6177",
+      "weight": 41
+    },
+    {
+      "algorithm_and_parameter_source_identical": true,
+      "only_header_change": "research label",
+      "producer_build_sha256": "8b8b41f87e9671ca711b1ec93e2ed9702101b709c22c38ce24fab16ab3ebe0ec",
+      "scientific_build_sha256": "b79879e6dddd828d2ea16ccfcbbe47113fc1d70a5324e03ca26eb138a353b4c4",
+      "weight": 42
+    },
+    {
+      "algorithm_and_parameter_source_identical": true,
+      "only_header_change": "research label",
+      "producer_build_sha256": "2a2be25560cb24f7cfb5aecebb0983773f7525f8cc941638487c47d2d7a97654",
+      "scientific_build_sha256": "a794573150dd9c5e58c8f134b478e3e121ae4322e817e32ca44d3597ed98c6df",
+      "weight": 43
+    },
+    {
+      "algorithm_and_parameter_source_identical": true,
+      "only_header_change": "research label",
+      "producer_build_sha256": "d21c088f735eb3a4f1178279356f9588a18f6017052189a7db90b9148e2b2a58",
+      "scientific_build_sha256": "9679ad1fd5f1a82a89e878cb57703722d5c5839ad6feac4b02945d2297784bbc",
+      "weight": 44
+    },
+    {
+      "algorithm_and_parameter_source_identical": true,
+      "only_header_change": "research label",
+      "producer_build_sha256": "b16ceff9dafbde0b4924beaacdf21140e0a86d371bad186adcb18e7c36eac48a",
+      "scientific_build_sha256": "b5ab2c9f88c06c8ddbd548a4dc800c26ecad7b7e433c56ec496fabc4767b0c4d",
+      "weight": 45
+    },
+    {
+      "algorithm_and_parameter_source_identical": true,
+      "only_header_change": "research label",
+      "producer_build_sha256": "35e55e54db17eabd04153e4f44e636758ddea4b1c6c5667904e4fcb6737ba4f8",
+      "scientific_build_sha256": "5b897f346baf61353fddc084f94ee72b3eaad508f12458d7a0d0d114951cc239",
+      "weight": 46
+    },
+    {
+      "algorithm_and_parameter_source_identical": true,
+      "only_header_change": "research label",
+      "producer_build_sha256": "2145caf47210ee0baab3a26977cc30bf5738597aa5e9f7d5523cbe9ccd0abab1",
+      "scientific_build_sha256": "f2593b22f972c662d83028f8fbcbbeb1caa2d4e00399d68f0273ea5709996490",
+      "weight": 47
+    },
+    {
+      "algorithm_and_parameter_source_identical": true,
+      "only_header_change": "research label",
+      "producer_build_sha256": "0312f5ab7cb61682a2809aab3db3b9f17d47d27173021ddc5a841bc219b84a32",
+      "scientific_build_sha256": "5fbb956cb475979fa51ebd1308d33ebbb15d351edd880bf02b9a473dbfba0763",
+      "weight": 48
+    },
+    {
+      "algorithm_and_parameter_source_identical": true,
+      "only_header_change": "research label",
+      "producer_build_sha256": "a2abceba9e6614a672862931aaa5b37c0e5848fdc6d5dc8a798dfec1f1b7a3e4",
+      "scientific_build_sha256": "30f0b7a6726867eb65d16ce853c5b551b0f4e71f7d83f4eb5e94d145574fbd6f",
+      "weight": 49
+    },
+    {
+      "algorithm_and_parameter_source_identical": true,
+      "only_header_change": "research label",
+      "producer_build_sha256": "a900b6781ee7cf99c246a779111223188457f180a753ff4a4cb2b87826e37f6f",
+      "scientific_build_sha256": "2268db272fa4a3bc0318c8210825a23e190b8f070f023e6181ef1bd8910c0350",
+      "weight": 50
+    },
+    {
+      "algorithm_and_parameter_source_identical": true,
+      "only_header_change": "research label",
+      "producer_build_sha256": "25cfe39a6151c4e2693c8b6570f027c4aa659c0456a839af91bbf563732f1013",
+      "scientific_build_sha256": "d935bd9dc80f63d417e3a59903d476ad1a49971ac57fd4837ee5bd657ceb860b",
+      "weight": 51
+    },
+    {
+      "algorithm_and_parameter_source_identical": true,
+      "only_header_change": "research label",
+      "producer_build_sha256": "df0b17919d64073c02b99082d3713d0ca14f09cb6a05e5624480ab6901b275fd",
+      "scientific_build_sha256": "f1eb18d54fcc7c5cf59436089433c8c9ba21ee622795d9530e421fc60378d239",
+      "weight": 52
+    },
+    {
+      "algorithm_and_parameter_source_identical": true,
+      "only_header_change": "research label",
+      "producer_build_sha256": "1f93d04cf600090cdd2024b5ace3412b0b48a74550234fb51a8ef98910eaf198",
+      "scientific_build_sha256": "5d1387f731b7e401e75911e4aea2081f64fcb1df292cf37d1047a20a2ba721a3",
+      "weight": 53
+    },
+    {
+      "algorithm_and_parameter_source_identical": true,
+      "only_header_change": "research label",
+      "producer_build_sha256": "1a27ad919d9ae53d558aa9b0d9dbd7e6de94af40a52ae3e5347c5af941d611a5",
+      "scientific_build_sha256": "efe48b6b7b5e66b55378b61cc2489bcc4cf1b0efd3d8fe7e17bba95f1ca2f2e4",
+      "weight": 54
+    },
+    {
+      "algorithm_and_parameter_source_identical": true,
+      "only_header_change": "research label",
+      "producer_build_sha256": "e015f3f4f1a9aff2c680858985e50c585dc83d43082794ea2692faef26d09605",
+      "scientific_build_sha256": "e3cbe3b3b42825921ddd5b63e4c6ad322c4c99cd16b96932f17403eddfd3efde",
+      "weight": 55
+    },
+    {
+      "algorithm_and_parameter_source_identical": true,
+      "only_header_change": "research label",
+      "producer_build_sha256": "a05ec777ba4e3ebb99bbbdcb371485b36d2805ec91ba8c167027007c5330e5bf",
+      "scientific_build_sha256": "97c54f6126e854fa7a2a195a850e7f75302d3b5d1709313cb6335d0554529b84",
+      "weight": 56
+    },
+    {
+      "algorithm_and_parameter_source_identical": true,
+      "only_header_change": "research label",
+      "producer_build_sha256": "3c001d10ac6012fa7f2be8ae3eb62fe6ad9e78bd2f2da6db91cc83caf5d8caf7",
+      "scientific_build_sha256": "f110cd4518dccd816e67f8e49d741db71e06112968ab397e54c11af0bdfde6b8",
+      "weight": 57
+    },
+    {
+      "algorithm_and_parameter_source_identical": true,
+      "only_header_change": "research label",
+      "producer_build_sha256": "c0128ab4f0ddce4fc959e8399554bb00aae32e2f6217d4536abecc0345c6c6e9",
+      "scientific_build_sha256": "c7a67095eb21477cabd8a1445377c8a82b2e5b69ebe0d95db38467db5777df78",
+      "weight": 58
+    },
+    {
+      "algorithm_and_parameter_source_identical": true,
+      "only_header_change": "research label",
+      "producer_build_sha256": "0fea72d6fa870bead0ccb23dead9090a5871282d81cd52b1c7cfcdf6362c199a",
+      "scientific_build_sha256": "002755479b7341b70c8d44cb9a21c182623fee3a097f4b22c3e99738f5c976ca",
+      "weight": 59
+    },
+    {
+      "algorithm_and_parameter_source_identical": true,
+      "only_header_change": "research label",
+      "producer_build_sha256": "8242388233bb39201b9b99d5bd09720283ca2cc222a60007e1a89821c3c5dd6a",
+      "scientific_build_sha256": "2f6ae01a2c2b24752e8f0d8c7994f098f25baa3ae1e51a5f12115a4eef24e2ad",
+      "weight": 60
+    },
+    {
+      "algorithm_and_parameter_source_identical": true,
+      "only_header_change": "research label",
+      "producer_build_sha256": "9d61ef8223ffa98ed6279f928785e1c2e0d22827084d2311effe918d81854adf",
+      "scientific_build_sha256": "ae34dd128318e265b597c1e313631a0284ced6d9347e231c124e4176e264d592",
+      "weight": 61
+    },
+    {
+      "algorithm_and_parameter_source_identical": true,
+      "only_header_change": "research label",
+      "producer_build_sha256": "274b1e7518f79bb27fe9392f542f19e046f9b6d6f832baff28ab31167f669f79",
+      "scientific_build_sha256": "e4492593a7f45917d89a6e82a5ef2344f301104be8056cc74e7bce400eda2049",
+      "weight": 62
+    },
+    {
+      "algorithm_and_parameter_source_identical": true,
+      "only_header_change": "research label",
+      "producer_build_sha256": "42760f4c0b776b4e7a5a2e96cd53ba7d31f1a01289ddc5a46741ef266052e99b",
+      "scientific_build_sha256": "356d5e165db6e0df3c468356b282e151d88196c37aef3e420407a411ad0b3b1b",
+      "weight": 63
+    },
+    {
+      "algorithm_and_parameter_source_identical": true,
+      "only_header_change": "research label",
+      "producer_build_sha256": "b09cf9928f01a6306035fd2e7de8696b023d44a67056b4cb13d06d45efb4fc41",
+      "scientific_build_sha256": "3112b88ce3f711d9df6be350a9572e5f6331465eaf577af0d647be8b4bfee893",
+      "weight": 64
+    },
+    {
+      "algorithm_and_parameter_source_identical": true,
+      "only_header_change": "research label",
+      "producer_build_sha256": "2a7937810cf9e401248c128553f27532eaa9f1ebd0c4c85cd2f0623da8fffc38",
+      "scientific_build_sha256": "c266efd4d1528e5f0132430c594e17fd960279077a4722d7d74e8b629a188446",
+      "weight": 65
+    },
+    {
+      "algorithm_and_parameter_source_identical": true,
+      "only_header_change": "research label",
+      "producer_build_sha256": "093558621f9ac5ddffc734d340b26bf5d19f7d6acfcd4db4d7463f01dbea43fd",
+      "scientific_build_sha256": "fb319590d2ccde811b11789020fb39a53d38eefd0793061b046fb5eff8ec3e75",
+      "weight": 66
+    },
+    {
+      "algorithm_and_parameter_source_identical": true,
+      "only_header_change": null,
+      "producer_build_sha256": "6b684f72e7d990e513b592076e4ffa7cfcf7b3f3ee2c4bda89354c39813432e1",
+      "scientific_build_sha256": "48beea9eb31a3de81c66e772d885f91ff08838e5575511090b4383153d6aa63c",
+      "weight": 67
+    }
+  ],
+  "scope": "All67 crypto source and exact parameter/table bytes equal prior independently checked scientific build. Nonendpoint API title changes only offline to research. No new DFR or constant-time assertion."
+}
