@@ -58,7 +58,13 @@ for (const width of [1440,390]) test('join request, reviewer approval, assignmen
   await recipientContext.route('**/*',route=>{if(new URL(route.request().url()).origin==='http://127.0.0.1:8029')return route.continue();external.push(route.request().url());return route.abort();});
   const recipient=await recipientContext.newPage();recipient.on('pageerror',error=>errors.push(error.message));
   try {
-    await recipient.goto(inviteURL);await expect(recipient.locator('#auth-title')).toHaveText('Create an account');
+    await recipient.goto('http://127.0.0.1:8029/#home');await recipient.locator('#access-request-join').click();
+    await recipient.locator('#join-request-name').fill('Returning applicant');await recipient.locator('#join-request-email').fill(email);
+    const before=new Set(readdirSync(outbox()));await recipient.locator('#join-request-submit').click();
+    const fresh=()=>readdirSync(outbox()).filter(name=>name.endsWith('.eml')&&!before.has(name)).map(name=>readFileSync(join(outbox(),name),'utf8')).find(text=>text.includes('To: '+email)&&text.includes('Subject: Verify your Crucible join request'));
+    await expect.poll(fresh).toBeTruthy();await recipient.locator('#join-request-code').fill(codeFrom(fresh()));await recipient.locator('#join-request-verify').click();
+    await expect(recipient.locator('#join-request-status')).toContainText('already been invited');
+    await recipient.getByRole('link',{name:'Continue with your invitation'}).click();await expect(recipient.locator('#auth-title')).toHaveText('Create an account');
     await recipient.locator('#auth-password-summary').click();await recipient.locator('#auth-handle').fill('applicant_'+width);
     await recipient.locator('#auth-password').fill('Synthetic applicant browser password');await recipient.locator('#auth-submit').click();
     await expect(recipient.locator('#auth-title')).toHaveText('Verify your email');

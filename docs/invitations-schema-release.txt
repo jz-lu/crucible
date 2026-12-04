@@ -2,7 +2,7 @@ INVITATIONS — SCHEMA CHANGE RECORD (CANDIDATE)
 =============================================
 Purpose: prepared, recipient-assigned single-use links; invitation email/renewal
 receipts; verified beta applications, reviewer decisions and mail outbox.
-Previous0038 ->0039 ->0040. No old migration, account, password, note or contribution
+Previous0038 ->0039 ->0040 ->0041. No old migration, account, password, note or contribution
 is rewritten. Existing shared links remain reusable with their original deadline.
 New/old/rollback image digests and hosted rollout receipts: not selected yet.
 
@@ -17,7 +17,9 @@ Database operation
  0039 makes beta_signup_links.expires_at nullable for new unassigned rows, adds
  assignment/redemption/batch metadata, constraints/FKs/index, and separate mail
  attempt/renewal records.0040 adds verified applications
- and notification rows, including one partial-unique verified-email index.
+ and notification rows, including one partial-unique verified-email index.0041
+ adds immutable reviewer-only moderation history; existing suspension state and
+ credential revocation are reused. No account is flagged/suspended by migration.
  No broad backfill, automatic batch, notification or grant runs in migration.
  Run Alembic once as the intended owner with bounded lock/statement timeouts.
  Verify runtime CRUD and backup SELECT grants. PostgreSQL DDL holds locks; actual
@@ -41,6 +43,9 @@ Verification
  The CI PostgreSQL job explicitly includes it. Local PG17 availability, CI run,
  exact-image startup/restore and hosted smoke remain evidence to record, not
  assumed results. Desktop/mobile browser tests cover the actual application path.
+ tests/test_account_moderation_migration.py covers0040->0041 preservation, metadata
+ parity and refusal to erase moderation history. Reciprocal reviewer flag races
+ and runtime/backup grants are included in the existing PostgreSQL CI suite.
 
 Contract/removal
  Exact new source/migration hashes belong in the runtime contract, without changing

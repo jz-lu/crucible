@@ -99,6 +99,7 @@ MEMBER_PATHS = {
     "/api/access/invitations/{invitation_id}/renew",
     "/api/access/join-requests", "/api/access/join-requests/{request_id}/decision",
     "/api/access/join-requests/{request_id}/retry-notifications",
+    "/api/access/accounts", "/api/access/accounts/{user_id}", "/api/access/accounts/{user_id}/moderation",
     "/api/access/members", "/api/access/members/{user_id}/revoke",
     "/api/access/members/{user_id}/suspend",
     "/api/access/members/{user_id}/restore",

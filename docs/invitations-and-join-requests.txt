@@ -6,12 +6,23 @@ invitation delivery or hosted batch registration is implied by this document.
 Reviewer portal
 ---------------
 My account -> Invitations & access, or the account menu -> Invitations.
-The three URL-backed sections are Join requests, Invitations and Prepared links.
+The URL-backed sections are Join requests, Invitations, Prepared links and Accounts.
 Ordinary participants and scoped agents have no invitation/reviewer authority.
 Reviewers can list/manage their own email invitations; access admins can manage
 all. Prepared links form an operator-issued shared reviewer pool. Assignments are
 visible to reviewers, and only one reviewer can assign a particular pool link.
 Reviewer permissions are assigned by the operator, never by invitation or approval.
+
+Accounts provides username search and flagged/suspended filters. Flags require a
+reviewer-only note; updating/clearing a flag preserves its history and never changes
+access. Suspension requires a reason, revokes browser sessions and agent tokens,
+and blocks access until restored. Restoration does not restore revoked beta
+membership or revive old credentials. These actions have exact idempotent receipts.
+Reviewers cannot moderate themselves or suspend/restore reviewer/admin accounts
+through this page. The operator's existing account controls remain separate.
+Profile and joined-invitation links lead to the matching account controls. Flag
+notes/history are absent from ordinary profiles and inaccessible to participants
+and scoped agents. Moderation sends no automatic email.
 
 Prepared single-use links
 -------------------------
@@ -67,6 +78,13 @@ verified requests enter the reviewer queue. A unique verified-email index preven
 duplicate queue entries and repeated reviewer notifications. Unverified forms do
 not create accounts or grant access. Request UUIDs freeze exact form retries.
 An existing reviewed request is preserved; resubmission does not overwrite it.
+After mailbox proof, repeat submissions explain the actual next step: wait for a
+pending decision, continue an existing invitation, ask for an expired invitation
+to be renewed, sign in to an existing member account, or contact support about a
+decline/inactive account. Before proof, the response stays generic. This avoids
+turning the public form into a private account/email lookup. Duplicate submissions
+do not create extra queue entries or reviewer notifications. A current invitation
+is offered directly only after mailbox ownership is verified.
 
 New verified requests notify active, unsuspended reviewers at their verified
 account emails and support@crucible.fail, deduplicated. Reviewers without a verified
@@ -110,5 +128,5 @@ receipts have separate states. Invite management does not load the KEM catalogue
 Schema release
 --------------
 See invitations-schema-release.txt. The ordinary release workflow cannot migrate
-the hosted database, and the exact-head startup gate is unchanged. Schema0039/0040
+the hosted database, and the exact-head startup gate is unchanged. Schema0039/0040/0041
 need the explicit migration/recovery process before this code can serve production.

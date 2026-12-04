@@ -13,6 +13,8 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from . import beta_access as beta
 from .db import Base, User
+from .invitations import invitation_data, invitation_token
+from .security import token_hash
 from .mail_delivery import DeliveryUnavailable, send_join_code, send_join_notification, send_join_decline, send_invitation
 
 
@@ -80,6 +82,53 @@ class DecisionInput(BaseModel):
 
 def code_mac(settings, identifier, code):
     return beta._code_mac(settings, identifier, 'join-request', code)
+
+
+def existing_email_result(session,settings,email,now):
+    """Only call after proving this mailbox; never disclose status on create."""
+    mailbox = session.scalar(select(beta.VerifiedMailbox).where(beta.VerifiedMailbox.email == email))
+    if mailbox:
+        user = session.get(User,mailbox.user_id)
+        access = beta.access_payload(session,settings,user)
+        if access['allowed']:
+            return {'status':'already_member','next_action':'sign_in',
+                'message':'This email already belongs to an account with beta access. Sign in to your existing account. Use Forgot your password? on the sign-in form if you need help.'}
+        return {'status':'access_unavailable','next_action':'contact_support',
+            'message':'This email already belongs to an account, but its beta access is not active. Contact support@crucible.fail for help; another join request will not restore access.'}
+    previous = session.scalar(select(JoinRequest).where(JoinRequest.email == email,JoinRequest.verified_at.is_not(None)))
+    # A direct invitation can arrive while the original request is still pending.
+    # Prefer any usable invitation over an older request/expired invitation.
+    invitations = session.scalars(select(beta.BetaInvitation).where(beta.BetaInvitation.email == email)
+        .order_by(beta.BetaInvitation.created_at.desc(),beta.BetaInvitation.id.desc()).limit(100)).all()
+    choices = [(invitation,invitation_data(session,invitation,None,now)['status']) for invitation in invitations]
+    for invitation,status in choices:
+        if status != 'available':
+            continue
+        raw = invitation_token(session,settings,invitation)
+        result = {'status':'already_invited','next_action':'check_invitation','expires_at':invitation.expires_at,
+            'message':'This email has already been invited to Crucible. Open the invitation email to finish joining; check your spam folder too. No duplicate request was created.'}
+        # New invitation formats are recoverable; legacy random tokens remain
+        # email-only. This is disclosed only to the verified mailbox owner.
+        if token_hash(raw) == invitation.token_hash:
+            result.update(next_action='open_invitation',invitation_url=settings.origins[0]+'/#join?token='+raw)
+        return result
+    if previous and previous.status == 'declined':
+        return {'status':'declined','next_action':'contact_support',
+            'message':'A request for this email has already been reviewed and declined. We cannot offer beta access at this time. Contact support@crucible.fail if you have a question; submitting again will not create another request.'}
+    if choices:
+        status = choices[0][1]
+        if status == 'expired':
+            return {'status':'invitation_expired','next_action':'contact_support',
+                'message':'This email was invited, but the invitation has expired. Ask your inviter or support@crucible.fail to renew it. You do not need to submit another join request.'}
+        return {'status':'invitation_unavailable','next_action':'contact_support',
+            'message':'This email already has an invitation or account that cannot currently be used. Contact your inviter or support@crucible.fail for help instead of submitting another request.'}
+    if previous:
+        if previous.status == 'approved':
+            return {'status':'already_invited','next_action':'contact_support',
+                'message':'Your request for this email was already approved. Contact support@crucible.fail to recover your invitation; another request is not needed.'}
+        return {'status':'already_pending','next_action':'wait',
+            'message':'A request for this email is already pending review. No duplicate request was created. We will email you when a reviewer makes a decision; you do not need to submit again.'}
+    return None
 
 
 def notification_recipients(session, settings):
@@ -256,7 +305,7 @@ def register_routes(app, db, settings, clock, identity, account_for, throttle):
     @app.post('/api/access/join-requests/{request_id}/verify')
     def verify(request_id: str, body: VerifyInput, request: Request):
         throttle(request, 'join-request-verify', 20, 3600)
-        failure = None
+        failure, result, verified_email = None, None, None
         try:
             with db.transaction(write=True) as session:
                 identity(request, session, mutation=True)
@@ -265,20 +314,29 @@ def register_routes(app, db, settings, clock, identity, account_for, throttle):
                 if not valid:
                     row.failed_attempts += 1
                     failure = HTTPException(403, 'The code is invalid or expired. Request another code if needed.')
-                elif row.verified_at is None and row.status == 'unverified':
-                    prior = session.scalar(select(JoinRequest).where(JoinRequest.email == row.email, JoinRequest.verified_at.is_not(None)))
-                    if prior:
-                        row.status = 'duplicate'
-                    else:
-                        row.status, row.verified_at = 'pending', clock()
-                        enqueue(session, row, 'reviewer', notification_recipients(session, settings), clock())
+                else:
+                    verified_email = row.email
+                    result = existing_email_result(session,settings,row.email,clock())
+                    if row.verified_at is None and row.status == 'unverified':
+                        if result:
+                            row.status = 'duplicate'
+                        else:
+                            row.status, row.verified_at = 'pending', clock()
+                            enqueue(session, row, 'reviewer', notification_recipients(session, settings), clock())
+                    if result is None:
+                        result = {'status':'received','next_action':'wait',
+                            'message':'Your request has been received. We will email you after a reviewer makes a decision.'}
             if failure:
                 raise failure
         except IntegrityError:
             # A concurrent verified request for this same mailbox won. No second
             # queue entry or notification exists; the original stays authoritative.
-            pass
-        return {'status':'received', 'message':'Your request has been received. We’ll email you after review. If you already requested access, your existing request remains with our reviewers.'}
+            if verified_email is None:
+                raise
+            with db.transaction() as session:
+                result = existing_email_result(session,settings,verified_email,clock())
+        return result or {'status':'already_pending','next_action':'wait',
+            'message':'A request for this email is already pending review. We will email you after review; no duplicate request was created.'}
 
     def data(session, row):
         actor = session.get(User, row.reviewed_by) if row.reviewed_by else None

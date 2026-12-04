@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 import pytest
 from sqlalchemy import func,select,text
 
-from crucible import beta_access as beta,invitations,join_requests as joins
+from crucible import beta_access as beta,invitations,join_requests as joins,account_moderation as moderation
 from crucible.db import Database,User
 from test_researcher_profiles_postgresql import postgres,assert_original_unchanged
 
@@ -35,6 +35,7 @@ def access_pg(postgres,tmp_path):
     beta.register_routes(app,db,settings,clock,account,throttle,identity=identity)
     invitations.register_routes(app,db,settings,clock,account,throttle)
     joins.register_routes(app,db,settings,clock,identity,account,throttle)
+    moderation.register_routes(app,db,settings,clock,account,throttle)
     client=TestClient(app)
     def post(path,body,who='reviewer'):
         return client.post(path,json=body,headers={'x-user':users[who],'x-csrf-token':'fixture'})
@@ -83,9 +84,22 @@ def test_pg_competing_decisions_preserve_one_outcome_and_runtime_mail_grants(acc
     with s.db.transaction() as session:
         row=session.get(joins.JoinRequest,identifier)
         assert session.scalar(select(func.count()).select_from(beta.BetaInvitation))==(1 if row.status=='approved' else 0)
-    for table in ('beta_invitation_deliveries','beta_invitation_renewals','beta_join_requests','beta_join_notifications'):
+    for table in ('beta_invitation_deliveries','beta_invitation_renewals','beta_join_requests','beta_join_notifications','account_moderation_events'):
         with s.fixture.runtime_engine.connect() as connection:
             for privilege in ('SELECT','INSERT','UPDATE','DELETE'):
                 assert connection.scalar(text('SELECT has_table_privilege(current_user,:table,:privilege)'),{'table':table,'privilege':privilege})
         with s.fixture.backup_engine.connect() as connection:
             assert connection.scalar(text('SELECT has_table_privilege(current_user,:table,\'SELECT\')'),{'table':table})
+
+
+def test_pg_reciprocal_reviewer_flags_use_consistent_user_locks(access_pg):
+    s=access_pg
+    def flag(pair):
+        who,target=pair
+        return s.post('/api/access/accounts/'+s.users[target]+'/moderation',
+            {'request_id':str(uuid4()),'action':'flag','note':'Private reviewer concern'},who)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results=list(pool.map(flag,[('reviewer','second'),('second','reviewer')]))
+    assert all(result.status_code==200 for result in results)
+    with s.db.transaction() as session:
+        assert session.scalar(select(func.count()).select_from(moderation.AccountModerationEvent))==2

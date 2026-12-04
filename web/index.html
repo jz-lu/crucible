@@ -427,7 +427,14 @@
       <section id="invitations-workspace" class="invitations-workspace" aria-labelledby="invitations-title" tabindex="-1" hidden>
         <a id="invitations-account-back" class="text-button scheme-back" href="#person">← My account</a>
         <div class="catalogue-heading"><h1 id="invitations-title">Invitations &amp; access</h1><button id="invitations-refresh" class="button button-small button-quiet" type="button">Refresh</button></div>
-        <nav class="access-portal-tabs" aria-label="Access management"><a id="join-requests-tab" href="#invitations?tab=requests">Join requests</a><a id="sent-invitations-tab" href="#invitations?tab=invitations">Invitations</a><a id="prepared-links-tab" href="#invitations?tab=links">Prepared links</a></nav>
+        <nav class="access-portal-tabs" aria-label="Access management"><a id="join-requests-tab" href="#invitations?tab=requests">Join requests</a><a id="sent-invitations-tab" href="#invitations?tab=invitations">Invitations</a><a id="prepared-links-tab" href="#invitations?tab=links">Prepared links</a><a id="moderation-accounts-tab" href="#invitations?tab=accounts" hidden>Accounts</a></nav>
+        <div id="moderation-accounts-panel" hidden>
+          <p>Flags and notes are visible only to reviewers. Flagging does not change access. Suspending an account signs it out and blocks access until restored.</p>
+          <form id="moderation-search-form" class="moderation-search"><div><label for="moderation-search">Find an account by username</label><input id="moderation-search" name="q" type="search" maxlength="80" placeholder="Username"></div><div><label for="moderation-filter">Show</label><select id="moderation-filter"><option value="all">All accounts</option><option value="flagged">Flagged</option><option value="suspended">Suspended</option></select></div><button class="button button-small button-quiet" type="submit">Search</button></form>
+          <p id="moderation-status" role="status" aria-live="polite"></p><p id="moderation-error" class="form-error" role="alert" hidden></p>
+          <div id="moderation-accounts-list" aria-live="polite"></div>
+          <div class="invitation-pagination"><button id="moderation-previous" class="button button-small button-quiet" type="button" hidden>Previous</button><button id="moderation-next" class="button button-small button-quiet" type="button" hidden>Next</button></div>
+        </div>
         <div id="prepared-links-panel" hidden><p>These links are created without an email. Assign a recipient to send their invitation and start its seven-day expiry. Unassigned links cannot be used. Manage resends and renewals in Invitations.</p><p id="prepared-links-status" role="status" aria-live="polite"></p><p id="prepared-links-error" class="form-error" role="alert" hidden></p><div id="prepared-links-list" aria-live="polite"></div><div class="invitation-pagination"><button id="prepared-links-previous" class="button button-small button-quiet" type="button" hidden>Previous</button><button id="prepared-links-next" class="button button-small button-quiet" type="button" hidden>Next</button></div></div>
         <div id="sent-invitations-panel">
         <p>Invite people to join Crucible as participants. Each invitation is tied to their email and works once. Reviewer permissions are assigned separately.</p>
@@ -452,7 +459,7 @@
       <section id="person-workspace" class="person-workspace" aria-labelledby="person-title" tabindex="-1" hidden>
         <div class="catalogue-heading profile-heading">
           <div class="profile-title-row"><h1 id="person-title">Profile</h1></div>
-          <div class="profile-heading-actions"><a id="profile-invitations-link" class="text-button" href="#invitations?tab=requests" hidden>Invitations &amp; access →</a><a id="profile-review-link" class="text-button" href="#reviews?section=flagged" hidden>Review center →</a><button id="edit-researcher-profile" class="button button-quiet profile-edit" type="button" aria-expanded="false" aria-controls="researcher-profile-editor" hidden>Edit profile</button></div>
+          <div class="profile-heading-actions"><a id="profile-moderation-link" class="text-button" href="#invitations?tab=accounts" hidden>Manage account →</a><a id="profile-invitations-link" class="text-button" href="#invitations?tab=requests" hidden>Invitations &amp; access →</a><a id="profile-review-link" class="text-button" href="#reviews?section=flagged" hidden>Review center →</a><button id="edit-researcher-profile" class="button button-quiet profile-edit" type="button" aria-expanded="false" aria-controls="researcher-profile-editor" hidden>Edit profile</button></div>
         </div>
         <div id="researcher-profile-summary" class="researcher-profile-summary" hidden></div>
         <section id="researcher-profile-editor" class="researcher-profile-editor" aria-labelledby="researcher-profile-title" hidden>
@@ -1076,7 +1083,7 @@
         <label for="join-request-code">Email verification code</label><input id="join-request-code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{8}" maxlength="8" required>
         <div class="invitation-actions"><button id="join-request-verify" class="button" type="submit">Verify &amp; send request</button><button id="join-request-resend" class="text-button" type="button">Resend code</button></div>
       </form>
-      <p id="join-request-status" role="status" aria-live="polite"></p><p id="join-request-error" class="form-error" role="alert" hidden></p>
+      <p id="join-request-status" role="status" aria-live="polite"></p><div id="join-request-next-actions" class="invitation-actions"></div><p id="join-request-error" class="form-error" role="alert" hidden></p>
     </dialog>
     <dialog id="auth-dialog" aria-labelledby="auth-title">
       <div class="dialog-top">

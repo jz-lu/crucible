@@ -36,7 +36,8 @@ def system(beta_system):
 
 
 def mail_texts(s):
-    return [BytesParser(policy=policy.default).parsebytes(path.read_bytes()) for path in Path(s.settings.mail_outbox_dir).glob('*.eml')]
+    paths=sorted(Path(s.settings.mail_outbox_dir).glob('*.eml'),key=lambda path:(path.stat().st_mtime_ns,path.name))
+    return [BytesParser(policy=policy.default).parsebytes(path.read_bytes()) for path in paths]
 
 
 def submit(s,email='bob@example.org',**extra):
@@ -193,3 +194,56 @@ def test_revoked_reviewer_does_not_receive_queued_private_applicant_details(syst
     drain(s)
     notifications=[mail for mail in mail_texts(s) if mail['Subject']=='New verified request to join Crucible']
     assert [mail['To'] for mail in notifications]==['support@crucible.fail']
+
+
+def test_duplicate_pending_explains_wait_without_overwriting_or_notifying_again(system):
+    s=system;first,code,_=submit(s);verify(s,first,code)
+    second,code,receipt=submit(s,name='Different draft')
+    assert receipt.json()['status']=='verification_requested'
+    assert 'pending' not in receipt.json()['message']
+    result=verify(s,second,code).json()
+    assert result['status']=='already_pending' and result['next_action']=='wait'
+    assert 'already pending' in result['message'] and 'No duplicate' in result['message']
+    assert queue(s).json()['requests'][0]['name']=='Bob Researcher'
+    with s.db.transaction() as session:assert session.scalar(select(func.count()).select_from(joins.JoinNotification))==2
+
+
+@pytest.mark.parametrize('state,expected',[('available','already_invited'),('expired','invitation_expired'),('revoked','invitation_unavailable')])
+def test_existing_invitation_gives_appropriate_next_step_only_after_verification(system,state,expected):
+    s=system
+    sent=s.post('/api/access/invitations/send',{'email':'bob@example.org','request_id':str(uuid4())}).json()['invitation']
+    with s.db.transaction(write=True) as session:
+        row=session.get(beta.BetaInvitation,sent['id'])
+        if state=='expired':row.expires_at=s.now[0]-1
+        if state=='revoked':row.revoked_at=s.now[0]
+    payload,code,response=submit(s)
+    assert response.json()['status']=='verification_requested' and 'invited' not in response.json()['message']
+    result=verify(s,payload,code).json()
+    assert result['status']==expected
+    if state=='available':assert result['next_action']=='open_invitation' and result['invitation_url'].startswith('http://testserver/#join?token=cri_')
+    else:assert result['next_action']=='contact_support' and 'invitation_url' not in result
+    assert queue(s).json()['requests']==[]
+    with s.db.transaction() as session:
+        assert session.scalar(select(func.count()).select_from(beta.BetaInvitation))==1
+        assert session.scalar(select(func.count()).select_from(joins.JoinNotification))==0
+
+
+@pytest.mark.parametrize('state,expected',[('active','already_member'),('suspended','access_unavailable'),('revoked','access_unavailable')])
+def test_existing_account_is_directed_to_signin_or_support(system,state,expected):
+    s=system
+    with s.db.transaction(write=True) as session:
+        beta.set_membership(session,s.users['bob'],'revoked' if state=='revoked' else 'active',s.now[0])
+        if state=='suspended':beta.set_suspension(session,s.users['bob'],True,s.now[0],reason='Internal reviewer-only detail')
+        session.add(beta.VerifiedMailbox(user_id=s.users['bob'],email='bob@example.org',verified_at=s.now[0]))
+    payload,code,_=submit(s);response=verify(s,payload,code)
+    assert response.json()['status']==expected
+    assert response.json()['next_action']==('sign_in' if state=='active' else 'contact_support')
+    assert 'Internal reviewer-only detail' not in response.text
+    assert queue(s).json()['requests']==[]
+
+
+def test_declined_request_is_not_silently_resubmitted(system):
+    s=system;payload,code,_=submit(s);verify(s,payload,code);decide(s,payload,'decline')
+    duplicate,code,_=submit(s);result=verify(s,duplicate,code).json()
+    assert result['status']=='declined' and result['next_action']=='contact_support'
+    assert queue(s).json()['requests']==[] and len(queue(s,'declined').json()['requests'])==1
