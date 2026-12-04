@@ -1132,5 +1132,38 @@
         "size": 375249
       }
     ]
+  },
+  "native_addition": {
+    "format": "crucible-native-addition-v1",
+    "base_image": "registry.digitalocean.com/crucible-beta/app@sha256:9c3d4329d8e30c4459db3a4bfbace8fa91f6651a2266a1e43b28e35d1eef1e4d",
+    "scheme_id": "sntrup",
+    "version": "4",
+    "directory": ".native/ntru-natural",
+    "archive": {
+      "size": 4950906,
+      "sha256": "728048ad8b270093dd7504cd0e843789d57a757f5d0ffabe4a4e8ed206824322",
+      "repository": "jz-lu/crucible",
+      "run_id": 47244443058,
+      "run_attempt": 1,
+      "artifact_id": 15793606086,
+      "source_revision": "f83555948d3b3231cc820b637a74454b1ea49f54",
+      "workflow": ".github/workflows/ntru-native-candidate.yml"
+    },
+    "files": [
+      {
+        "name": "crucible-ntru-natural-worker",
+        "member": "native/crucible-ntru-natural-worker",
+        "size": 5149864,
+        "sha256": "ac888ea6b4e677935f807187f6365dcec17e7a3ad1058ceed4e97ad3e364df74",
+        "mode": 365
+      },
+      {
+        "name": "build-manifest.json",
+        "member": "native/build-manifest.json",
+        "size": 5663,
+        "sha256": "64f43172cf28b5b99e24cf23fe39342bc4511c1b9f6541ff5a6f97d59f5043e7",
+        "mode": 292
+      }
+    ]
   }
 }

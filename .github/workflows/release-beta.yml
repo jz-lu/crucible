@@ -64,6 +64,29 @@ jobs:
         run: python3 -B deploy/release.py prepare --revision "$GITHUB_SHA" --output "$RELEASE_OUTPUT"
       - name: Fetch reviewed dependency wheels by exact hash
         run: python3 -B deploy/release.py fetch-dependencies --output "$RELEASE_OUTPUT"
+      - name: Stage the exact reviewed native addition
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          artifact_id=$(python3 - <<'PY'
+          from deploy import release
+          layer = release.native_addition(release.policy())
+          print(layer['archive']['artifact_id'] if layer else '')
+          PY
+          )
+          if [ -n "$artifact_id" ]; then
+            archive="$RUNNER_TEMP/crucible-native-addition.zip"
+            trap 'rm -f -- "$archive"' EXIT
+            # Bound file growth and elapsed time before the exact ZIP/member
+            # hashes are checked. Never extract paths or execute downloaded code.
+            (
+              ulimit -f 16384
+              timeout 90 gh api --hostname github.com --method GET \
+                "repos/jz-lu/crucible/actions/artifacts/$artifact_id/zip" > "$archive"
+            )
+            python3 -B deploy/release.py stage-native --output "$RELEASE_OUTPUT" --native-archive "$archive"
+          fi
       - name: Obtain one-hour private registry credential
         if: github.ref == 'refs/heads/main'
         env:
@@ -176,6 +199,7 @@ jobs:
             ${{ runner.temp }}/crucible-release/prepared.json
             ${{ runner.temp }}/crucible-release/build-metadata.json
             ${{ runner.temp }}/crucible-release/dependency-wheels.json
+            ${{ runner.temp }}/crucible-release/native-addition.json
             ${{ runner.temp }}/crucible-release/verified.json
             ${{ runner.temp }}/crucible-release/published.json
             ${{ runner.temp }}/crucible-release/promotion.json
