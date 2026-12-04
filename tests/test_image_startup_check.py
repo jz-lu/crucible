@@ -141,3 +141,37 @@ def test_early_certificate_failure_cleans_key_and_preserves_primary_error(tmp_pa
     assert observed == [True] and not (tmp_path / 'synthetic-startup/tls/server.key').exists()
     assert not (tmp_path / 'startup-verified.json').exists()
     assert json.loads((tmp_path / 'evidence/startup-cleanup.json').read_text())['status'] == 'failed'
+
+
+def test_synthetic_seed_creates_a_distinct_reviewed_baseline_for_marked_platform():
+    from sqlalchemy import create_engine, select
+    from sqlalchemy.orm import Session
+    from crucible import implementation_builds as builds
+    from crucible.db import AdapterVersion
+    engine = create_engine('sqlite:///:memory:')
+    AdapterVersion.__table__.create(engine)
+    builds.ImplementationBuild.__table__.create(engine)
+    pair = {'source_sha256': 'a' * 64, 'artifact_sha256': 'b' * 64}
+    marked = {**pair, 'admission': {'format': builds.ADMISSION_FORMAT,
+        'kind': 'reviewed-additional-platform',
+        'platform': {'system': 'Linux', 'machine': 'x86_64'}}}
+    adapters = {('plain-fixture', '1'): SimpleNamespace(manifests=lambda: [{'implementation': pair}]),
+                ('marked-fixture', '1'): SimpleNamespace(manifests=lambda: [{'implementation': marked}])}
+    try:
+        with Session(engine) as session, session.begin():
+            check._seed_implementations(session, adapters)
+            for scheme, implementation in (('plain-fixture', pair), ('marked-fixture', marked)):
+                baseline = session.get(AdapterVersion, (scheme, '1'))
+                original = (baseline.source_sha256, baseline.artifact_sha256)
+                if scheme == 'plain-fixture':
+                    assert original == tuple(pair.values())
+                else:
+                    assert original != tuple(pair.values())
+                assert builds.implementation_is_compatible(session, {
+                    'scheme_id': scheme, 'version': '1', 'implementation': implementation})
+            rows = list(session.scalars(select(builds.ImplementationBuild)))
+            assert len(rows) == 1 and rows[0].scheme_id == 'marked-fixture'
+            assert rows[0].reviewed_by == 'Synthetic fixture'
+            assert 'not admit any production build' in rows[0].review_basis
+    finally:
+        engine.dispose()

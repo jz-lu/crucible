@@ -96,6 +96,35 @@ def app_arguments(name, network, directory, image, env, *, seed=None):
     return args
 
 
+def _seed_implementations(session, adapters):
+    """Synthetic fixture rows only; this is not a production admission command."""
+    from crucible import implementation_builds
+    from crucible.db import AdapterVersion
+    for (scheme, version), adapter in adapters.items():
+        implementation = adapter.manifests()[0]['implementation']
+        pair = {key: implementation.get(key) for key in ('source_sha256', 'artifact_sha256')}
+        platform = implementation_builds.additional_platform_admission({'implementation': implementation})
+        baseline = pair if platform is None else {key: hashlib.sha256(
+            ('Synthetic original startup fixture:' + scheme + ':' + version + ':' + key).encode()).hexdigest()
+            for key in pair}
+        require(platform is None or baseline != pair, 'Synthetic baseline must differ from additional build')
+        session.add(AdapterVersion(scheme_id=scheme, version=version, created_at=1.0, **baseline))
+        if platform is not None:
+            session.flush()
+            # Explicitly synthetic platform-review rows are needed
+            # to exercise the unchanged real preflight. They are NOT
+            # release/admission evidence and never leave this DB.
+            value = {'format': implementation_builds.FORMAT, 'scheme_id': scheme,
+                     'scheme_version': version, 'baseline': baseline, 'implementation': pair,
+                     'platform': platform,
+                     'build': {'recipe_sha256': '1' * 64, 'toolchain': 'Synthetic startup fixture'},
+                     'evidence': [{'name': 'Synthetic startup fixture only', 'sha256': '2' * 64}]}
+            raw = json.dumps(value, sort_keys=True).encode()
+            implementation_builds.register_build(session, raw,
+                expected_sha256=hashlib.sha256(raw).hexdigest(), reviewed_by='Synthetic fixture',
+                review_basis='Only tests startup; does not admit any production build.', now=1.0)
+
+
 def seed(target):
     """Runs only inside the fixture, with a non-production fixed database URL."""
     require(os.environ.get('CRUCIBLE_IMAGE_STARTUP_FIXTURE') == 'synthetic-only' and
@@ -108,9 +137,9 @@ def seed(target):
     from alembic.config import Config
     from sqlalchemy import create_engine, text
     from sqlalchemy.orm import Session
-    from crucible import implementation_builds, registry
+    from crucible import registry
     from crucible.beta_access import BetaMembership
-    from crucible.db import AdapterVersion, User
+    from crucible.db import User
     command.upgrade(Config('/opt/crucible/alembic.ini'), target)
     engine = create_engine(OWNER_URL)
     try:
@@ -126,25 +155,7 @@ def seed(target):
                 session.flush()
                 session.add(BetaMembership(user_id=REVIEWER, status='active', updated_at=1.0))
             else:
-                for (scheme, version), adapter in registry.ADAPTERS.items():
-                    implementation = adapter.manifests()[0]['implementation']
-                    pair = {key: implementation.get(key) for key in ('source_sha256', 'artifact_sha256')}
-                    session.add(AdapterVersion(scheme_id=scheme, version=version, created_at=1.0, **pair))
-                    platform = implementation_builds.additional_platform_admission({'implementation': implementation})
-                    if platform is not None:
-                        session.flush()
-                        # Explicitly synthetic platform-review rows are needed
-                        # to exercise the unchanged real preflight. They are NOT
-                        # release/admission evidence and never leave this DB.
-                        value = {'format': implementation_builds.FORMAT, 'scheme_id': scheme,
-                                 'scheme_version': version, 'baseline': pair, 'implementation': pair,
-                                 'platform': platform,
-                                 'build': {'recipe_sha256': '1' * 64, 'toolchain': 'Synthetic startup fixture'},
-                                 'evidence': [{'name': 'Synthetic startup fixture only', 'sha256': '2' * 64}]}
-                        raw = json.dumps(value, sort_keys=True).encode()
-                        implementation_builds.register_build(session, raw,
-                            expected_sha256=hashlib.sha256(raw).hexdigest(), reviewed_by='Synthetic fixture',
-                            review_basis='Only tests startup; does not admit any production build.', now=1.0)
+                _seed_implementations(session, registry.ADAPTERS)
         with engine.connect() as connection:
             result = {'schema': connection.scalar(text('SELECT version_num FROM alembic_version')),
                       'users': connection.scalar(text('SELECT COUNT(*) FROM users'))}
