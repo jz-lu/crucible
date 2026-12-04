@@ -65,6 +65,8 @@ for(const width of [1440,390]) test(`scheme overview keeps its current ${width}p
     await page.goto('/#scheme/teaching-dh-kem/4');await session.arrived;
     await expect(initial).toBeVisible();await expect(initial).toHaveAttribute('inert','');
     await expect(initial.locator('.pending-chart-card')).toHaveCount(1);
+    await expect(initial.locator('.overview-disclosure').first()).toHaveJSProperty('open',true);
+    await expect(initial.locator('.overview-resource-charts .overview-card')).toHaveCount(2);
     const outline=await geometry(initial), back=await geometry(initial.locator('.scheme-back'));
     const question=await geometry(initial.locator('.overview-security-intro'));
     const labels=await initial.locator('.overview-disclosure summary').allTextContents();
@@ -81,7 +83,7 @@ for(const width of [1440,390]) test(`scheme overview keeps its current ${width}p
     const ready=page.locator('#overview-workspace');await expect(ready).toBeVisible();
     sameBox(await geometry(ready.locator('.scheme-back')),back,'ready scheme parent');
     expect(await ready.locator('#overview-resources>summary,#overview-construction>summary').allTextContents()).toEqual(labels);
-    await expect(ready.locator('#overview-resources')).not.toHaveAttribute('open','');
+    await expect(ready.locator('#overview-resources')).toHaveJSProperty('open',true);
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
     await page.screenshot({path:testInfo.outputPath('ready.png'),fullPage:true});
   }finally{for(const h of [session,catalogue,release])h.release();for(const h of [session,catalogue,release])await h.remove();}

@@ -23,7 +23,7 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
   app.$('#auth-form').dispatchEvent({type:'submit'});await flush();
   assert.equal(app.location.hash,'#home');assert.equal(app.$('#home-workspace').hidden,false);
   assert.equal(app.$('#account-button').hidden,false);
-  assert.deepEqual(app.$('#account-menu-panel').children.map(item=>item.textContent),['My activity','My account','Sign out']);
+  assert.deepEqual(app.$('#account-menu-panel').children.map(item=>item.textContent),['My activity','My account','Feedback','Sign out']);
   app.$('#account-button').click();await flush();assert.equal(app.location.hash,'#person/alice');
  });
  await test('anonymous background session interruptions stay quiet and recovered checks clear only their own error',async()=>{

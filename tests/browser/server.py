@@ -13,6 +13,7 @@ import secrets
 import sys
 import tempfile
 import time
+from urllib.parse import urlsplit
 from uuid import uuid4
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -30,6 +31,13 @@ ORIGIN = "http://127.0.0.1:8029"
 PASSWORD = "Synthetic browser fixture password"
 
 
+class PresentationPreviewSettings(Settings):
+    @property
+    def cookie_name(self):
+        # Independent manual previews must not overwrite each other's sessions.
+        return f"crucible_preview_{urlsplit(self.origins[0]).port}"
+
+
 def main(*, presentation_preview=False, port=8029, review_queue_fixtures=False):
     # Keep the current portable release and its declared record-comparison
     # sources together. Record pages must be able to resolve v2/v3 receipts.
@@ -42,7 +50,8 @@ def main(*, presentation_preview=False, port=8029, review_queue_fixtures=False):
         queue_reviewer_id = str(uuid4())
         outbox = Path(os.environ.get("CRUCIBLE_BROWSER_OUTBOX", tmp + "/outbox"))
         outbox.mkdir(parents=True, exist_ok=True, mode=0o700)
-        settings = Settings("sqlite:///" + tmp + "/fixture.db", secrets.token_bytes(32),
+        settings_type = PresentationPreviewSettings if presentation_preview else Settings
+        settings = settings_type("sqlite:///" + tmp + "/fixture.db", secrets.token_bytes(32),
                             origins=(f"http://127.0.0.1:{port}",), access_mode="beta", rate_limits=False,
                             note_presentation_bindings_path=str(HOSTED_NOTE_PRESENTATIONS) if presentation_preview else None,
                             reviewer_ids=(queue_reviewer_id,),

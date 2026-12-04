@@ -28,7 +28,7 @@ from .public_assets import Asset, CONTENT_SECURITY_POLICY, ProtectedAssets, Publ
 from .access_policy import AccessPolicy
 from . import benchmark_reports, assumption_sheets, agent_guidance
 from .reference_policy import METHOD as REFERENCE_METHOD
-from . import github_auth, password_recovery, researcher_profiles
+from . import feedback, github_auth, password_recovery, researcher_profiles
 from . import resource_publications
 from . import reproduction
 from .submission_records import record_query
@@ -1344,6 +1344,7 @@ def create_app(settings: Settings | None = None, *, clock=time.time, initialize=
     reproduction.register_routes(app, db, settings, user_for, clock, throttle)
     people.register_routes(app, db, envelope, settings)
     researcher_profiles.register_routes(app, db, clock, user_for, envelope, throttle)
+    feedback.register_routes(app, db, settings, user_for, throttle)
     research.register_routes(app, db, settings, clock, user_for, throttle)
     protocol_proposals.register_routes(app, db, settings, clock, user_for, throttle)
     notebook.register_routes(app, db, settings, clock, user_for, throttle)

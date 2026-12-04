@@ -2863,6 +2863,12 @@ a.activity-toggle,a.activity-toggle:hover { text-decoration:none; }
 .account-menu-panel { position:absolute; z-index:100; top:calc(100% + 8px); right:0; min-width:220px; padding:8px; border:1px solid var(--line); border-radius:10px; background:var(--surface); box-shadow:0 8px 28px var(--shadow-soft); }
 #account-menu-panel > .nav-button,#account-menu-panel > .account-handle,#account-menu-panel > .text-button { display:block; width:100%; min-width:0; max-width:none; margin:0; padding:12px 14px; border:0; border-radius:5px; color:var(--ink); font:400 16px/1.4 var(--sans); text-align:left; text-decoration:none; }
 .account-menu-panel > :hover { background:var(--light); }
+#feedback-dialog { width:min(560px,calc(100% - 32px)); }
+#feedback-dialog .dialog-heading { display:flex; align-items:center; justify-content:space-between; gap:20px; }
+#feedback-dialog .dialog-heading h2 { margin:0; }
+#feedback-dialog [data-close] { min-width:40px; min-height:40px; font-size:24px; }
+#feedback-dialog textarea { width:100%; resize:vertical; }
+#feedback-dialog .form-actions { justify-content:space-between; }
 #account-menu-panel > #logout-button { border-top:1px solid var(--line); border-radius:0; margin-top:4px; color:var(--muted); }
 .account-handle.selected { border-bottom-color: var(--primary); }
 
@@ -5402,7 +5408,7 @@ html[data-pending-page=chart] .access-workspace[aria-busy=true]>.access-heading{
 .overview-disclosure { margin-top:25px; padding:20px 0; border-top:1px solid var(--line); }
 .overview-disclosure>summary { color:var(--accent); font:500 19px/1.45 var(--sans); cursor:pointer; }
 .overview-disclosure>summary>span { display:block; margin:5px 0 0 20px; color:var(--muted); font:400 15px/1.5 var(--sans); }
-.overview-disclosure-intro { margin:20px 0 18px; color:var(--muted); font:400 15px/1.6 var(--sans); }
+.overview-workspace .overview-disclosure-intro { margin:20px 0 18px; color:var(--muted); font:400 15px/1.6 var(--sans); }
 .overview-resource-charts { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:24px; align-items:start; }
 .overview-graphs .overview-card { padding:20px; }
 .overview-graphs .overview-card-heading { align-content:start; margin-bottom:8px; }

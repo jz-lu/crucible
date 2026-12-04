@@ -810,7 +810,7 @@
   "retained_backup_config": "sha256:5bbaba546a20bbcf8aae1e6efe000d6b22cad6cef9775b8092abfaa7afa8deee",
   "retained_backup_image": "registry.digitalocean.com/crucible-beta/backup@sha256:491572468a1654fb241ab50d2c36f0b34bfb685df308104739dd8fd7ff1b9ac7",
   "reviewed_overlay_files": {
-    "crucible/access_policy.py": "24a50860203d2bf91ae7e0fc1e6da36d85d233aae5c6b3a45021dea135d72cb4",
+    "crucible/access_policy.py": "c40f35242bec22d529c58ac841906fdc10849584b5699708e240ac31f02605a6",
     "crucible/app_platform.py": "7599115606516508a61cb1402de69fcdcef5c9475212034d1b176eda32ded6f4",
     "crucible/attack_models/__init__.py": "d9099342262d5722c6ec57114f7153b88cbc73ee5ae089ad71beb29e83b1b6cd",
     "crucible/attack_models/bit_multiplication.py": "388ebbb87f0b7a8a97c6501a169c415e1d852053ea0000021e99717268ddf167",
@@ -1010,9 +1010,9 @@
     "scripts/solve_rsa_frontier.py": "9b1869b795c955cfd4ebd9239cd87dffc8442efc178320c02dfc2a358fddf8ed",
     "scripts/verify_tii254_key.py": "09d2230fd5c44a33935ef4d4d2e6698df35f53074b84f7e3817d76346baaa98f",
     "web/agent/pipeline.json": "922b35cf2a68cde3080f4cbe3a003bc87edb1d266a6240f062c0dbebc276d385",
-    "web/app.js": "4f9ec80e780a23bf45947047588794c6c361379a3310780497f9a57e49353882",
+    "web/app.js": "6e5861b47641a084819849bdede2a427f48fd24790338cbffeb1125b6579175a",
     "web/bootstrap.js": "bb0a2fde06fbe6acd13cf1fdab5169e5376c852ea16d8e68ffb45b69f9bc2c71",
-    "web/index.html": "a8041022479f1a7e0c6e78adc1b5a4715d283bf27a0ee8d64ef9e633a599dc3b",
+    "web/index.html": "aaac79913e39eaef77cc1bc30d0a7d15b93128b32b40d0e2a0fb84970531c0db",
     "web/map/app.js": "103964481ab148181cf9f3c9d652280e6870e0241912883b2aae2867d0201f80",
     "web/map/catalogue.js": "58c1646c3e0666fe2d18bcee675e7123221320fee1d81a86220f7b322020182a",
     "web/map/index.html": "c89d66b3274a4da11d335fcc33c590c75260856886705d42c3393f5c34d72e31",
@@ -1028,9 +1028,10 @@
     "web/notebook/request-types.json": "c61618b5655b17aa004cc4a5a54678d188278bbbabb39cb533f1eed5d34da283",
     "web/notebook/store.js": "c7a0e3f41052c99d7df900e6f91a4b8e81851198b5f6e8e5f4edd6c491eb2041",
     "web/resource-metrics.js": "1fd731023fbbc9a90eb40a786403ed5a75c88b2a4df81506069ccb3c1682913d",
-    "web/styles.css": "f2bf312ad263e898cf69084bd7483b2fb7af8da29352ec2aef6a210c9d2ab5a2",
-    "crucible/app.py": "d1aa65f3dbaf089394cc71ec20c3f2b6aab41655c05a9a042da75c25c3a3b34f",
+    "web/styles.css": "8e24ae2b60bec61a36ccaec9b45108abaea82815b770ecd080c0bc5d25667f7b",
+    "crucible/app.py": "f7f00c9c3599d1827b680decfc75281be255949cc4d37f53320db6ab782e9ed2",
     "crucible/public_json.py": "716dd87080059d8330eb371cd5b42818c9e119a3386b3a8baa2cec41f88f642e",
-    "crucible/note_ratings.py": "6ce32b8bd85846f19677561ad3de1338467a08c7ef6c80ae933145512b58c185"
+    "crucible/note_ratings.py": "6ce32b8bd85846f19677561ad3de1338467a08c7ef6c80ae933145512b58c185",
+    "crucible/feedback.py": "9c0370f63076f59b044671a36d9b44421c491789a1fe8ab8bbd30f735778d3c6"
   }
 }

@@ -125,6 +125,7 @@
             <div id="account-menu-panel" class="account-menu-panel" hidden>
               <button id="history-button" class="nav-button" type="button" hidden>My activity</button>
               <button id="account-button" class="nav-button" type="button" hidden>My account</button>
+              <button id="feedback-button" class="nav-button" type="button" hidden>Feedback</button>
               <button id="logout-button" class="text-button" type="button" hidden>Sign out</button>
             </div>
           </div>
@@ -306,7 +307,14 @@
             <div class="overview-graphs">
               <section class="overview-security-intro"><h2>Can an attacker recover the shared key from the public key and ciphertext?</h2></section>
               <div class="overview-security-analysis"><div class="pending-chart-card"><span class="catalogue-placeholder"></span><div class="pending-chart-axis"></div></div></div>
-              <details class="overview-disclosure"><summary>Resource estimates <span>How much data needs to be shared, and the computation time required</span></summary></details>
+              <details class="overview-disclosure" open>
+                <summary>Resource estimates <span>How much data needs to be shared, and the computation time required</span></summary>
+                <p class="overview-disclosure-intro">Compare communication size and computation time against the attack work shown above. Select a level to inspect its costs.</p>
+                <div class="overview-resource-charts">
+                  <article class="overview-card"><div class="overview-card-heading"><h2>Communication size</h2></div><div class="pending-chart-axis"></div></article>
+                  <article class="overview-card"><div class="overview-card-heading"><h2>Computation time</h2></div><div class="pending-chart-axis"></div></article>
+                </div>
+              </details>
               <details class="overview-disclosure"><summary>How it works <span>From a public exchange to a shared key</span></summary></details>
             </div>
           </div>
@@ -1639,6 +1647,25 @@
               →
             </span>
           </button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="feedback-dialog" aria-labelledby="feedback-title">
+      <form id="feedback-form">
+        <div class="dialog-heading">
+          <h2 id="feedback-title">Feedback</h2>
+          <button type="button" class="text-button" data-close aria-label="Close feedback">×</button>
+        </div>
+        <p class="field-hint">Report a bug or suggest an improvement. Sent to support@crucible.fail.</p>
+        <div class="form-field">
+          <label for="feedback-message">Message</label>
+          <textarea id="feedback-message" rows="7" maxlength="8000" required placeholder="What happened, or what could work better?"></textarea>
+        </div>
+        <p id="feedback-error" class="form-error" role="alert" hidden></p>
+        <p id="feedback-status" role="status" hidden></p>
+        <div class="form-actions">
+          <button id="feedback-cancel" class="text-button" type="button">Cancel</button>
+          <button id="feedback-send" class="button button-primary" type="submit">Send feedback</button>
         </div>
       </form>
     </dialog>

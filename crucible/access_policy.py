@@ -38,6 +38,7 @@ PUBLIC = {
 # Explicit paths from the existing application. This is deliberately not a
 # prefix exemption: adding a route requires choosing its audience here.
 MEMBER_PATHS = {
+    "/api/feedback",
     "/api/proposal-implementations", "/api/proposal-implementations/{kind}/{target_id}",
     "/api/proposal-implementations/{kind}/{target_id}/events",
     "/api/notebook/statement-workflow/context", "/api/notebook/statement-workflow/targets",

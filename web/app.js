@@ -32,6 +32,7 @@ const state = {
   importBusy: false, recoveryImportRequest: 0, submissionFormRevision: 0, submissionDraftBaseline: null,
 };
 let toastTimer;
+const feedbackDraft = {owner:null, request:0, busy:false, sent:false};
 let roundRetryAt = 0;
 let sessionSynchronization = null, sessionSynchronizationError = null;
 let documentEpoch = 0, documentRetired = false, initializationRequest = 0;
@@ -55,6 +56,7 @@ window.addEventListener('pagehide', () => {
   window.CrucibleResources?.invalidateReads?.();
   suspendResearcherEditor();
   resetSignupRequest();
+  if (feedbackDraft.busy) resetFeedback(true);
 });
 window.addEventListener('pageshow', event => {
   documentRetired = false;
@@ -860,6 +862,7 @@ $('#auth-signup-form').addEventListener('submit', async event => {
 });
 $('#auth-signup-signin').addEventListener('click', () => signInExistingAccount($('#auth-signup-signin')));
 function clearProtectedState() {
+  resetFeedback();
   newcomerOrientation?.cancel();
   clearAccountPoints();
   clearHomeHighlights();
@@ -3711,8 +3714,8 @@ async function api(path, body, {raw = false, method = body === undefined ? 'GET'
     }
     // This exact format check creates no proposal or note; other writes retain
     // conservative invalidation, including unknown paths and methods.
-    const readOnlyValidation = method === 'POST' && path === '/api/protocol/proposals/validate';
-    if (protectedRequest && !['GET', 'HEAD'].includes(method) && !readOnlyValidation) {
+    const leavesResearchUnchanged = method === 'POST' && ['/api/protocol/proposals/validate','/api/feedback'].includes(path);
+    if (protectedRequest && !['GET', 'HEAD'].includes(method) && !leavesResearchUnchanged) {
       const voteWrite = method === 'POST' && /^\/api\/notebook\/notes\/[^/?]+\/rating$/.test(path);
       // These exact actions change participant content/progress, never the
       // separately published measurement corpus. Unknown writes still clear it.
@@ -3928,6 +3931,8 @@ function setSession(data) {
   $('#logout-button').hidden = !state.user;
   $('#history-button').hidden = !state.user || !hasAccess();
   $('#account-button').hidden = !state.user || !hasAccess();
+  $('#feedback-button').hidden = !state.user || !hasAccess();
+  if (previousId !== state.user?.id || previousCsrf !== state.csrf || !hasAccess()) resetFeedback();
   renderPageHelp();
   $('#account-menu').hidden = !state.user || !hasAccess();
   if (previousId !== state.user?.id || previousCsrf !== state.csrf || !hasAccess()) closeAccountMenu();
@@ -7265,6 +7270,54 @@ function openDialog(dialog, trigger) {
   dialog.showModal();
   document.body.style.overflow = 'hidden';
 }
+function resetFeedback(keepDraft = false) {
+  const wasBusy = feedbackDraft.busy;
+  feedbackDraft.request++; feedbackDraft.busy = false; feedbackDraft.sent = false;
+  $('#feedback-message').disabled = false;
+  $('#feedback-send').disabled = false; $('#feedback-send').hidden = false;
+  setText('#feedback-send','Send feedback'); setText('#feedback-cancel','Cancel');
+  $('#feedback-status').hidden = true;
+  setError('#feedback-error',keepDraft && wasBusy ? "We couldn't confirm delivery. Your message is still here." : '');
+  if (!keepDraft) {
+    feedbackDraft.owner = null; $('#feedback-message').value = '';
+    const dialog = $('#feedback-dialog');
+    dialogTriggers.delete(dialog);
+    if (dialog.open) dialog.close();
+  }
+}
+$('#feedback-button').addEventListener('click', () => {
+  if (!hasAccess() || !state.user) return;
+  if (feedbackDraft.owner !== state.user.id || feedbackDraft.sent) resetFeedback();
+  feedbackDraft.owner = state.user.id;
+  openDialog($('#feedback-dialog'),$('#account-handle'));
+  $('#feedback-message').focus();
+});
+$('#feedback-cancel').addEventListener('click', () => $('#feedback-dialog').close());
+$('#feedback-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  if (feedbackDraft.busy || !hasAccess() || !state.user || feedbackDraft.owner !== state.user.id) return;
+  const message = $('#feedback-message').value.trim();
+  if (!message) { setError('#feedback-error','Write a message first.'); $('#feedback-message').focus(); return; }
+  const owner = state.user.id, csrf = state.csrf, epoch = documentEpoch, request = ++feedbackDraft.request;
+  const current = () => ownsDocument(epoch) && hasAccess() && state.user?.id === owner && state.csrf === csrf && request === feedbackDraft.request;
+  feedbackDraft.busy = true; setError('#feedback-error','');
+  $('#feedback-message').disabled = true; $('#feedback-send').disabled = true;
+  setText('#feedback-send','Sending…');
+  try {
+    const result = await api('/api/feedback',{message});
+    if (!current()) return;
+    if (result.status !== 'sent') throw new Error("We couldn't confirm delivery. Your message is still here.");
+    feedbackDraft.sent = true; $('#feedback-send').hidden = true;
+    setText('#feedback-status','Thank you—your feedback has been sent.'); $('#feedback-status').hidden = false;
+    setText('#feedback-cancel','Close');
+  } catch (error) { if (current()) setError('#feedback-error',error.status === 0 ? "We couldn't confirm delivery. Your message is still here; try again later or email support@crucible.fail." : error.message); }
+  finally {
+    if (current()) {
+      feedbackDraft.busy = false; $('#feedback-send').disabled = false;
+      $('#feedback-message').disabled = feedbackDraft.sent; setText('#feedback-send','Send feedback');
+    }
+  }
+});
 $('#open-challenge-rules').addEventListener('click', () => {
   if (state.screen !== 'scheme' || !selectedScheme() || !state.profile) return;
   renderChallengeRules(selectedScheme(), state.profile);

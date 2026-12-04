@@ -12,7 +12,7 @@ for (const width of [1440,390]) {
     });
     await page.goto('/#scheme/teaching-dh-kem/4');
     await signIn(page,'bob',{navigate:false});
-    await page.locator('#overview-resources > summary').click();
+    await expect(page.locator('#overview-resources')).toHaveJSProperty('open',true);
     const group=page.locator('#overview-chart-computation .resource-operation-options');
     const visibleHints=group.locator('[role=tooltip]:visible');
     for(const name of ['keygen','encapsulate','decapsulate']){

@@ -41,6 +41,17 @@ def send_password_reset(settings, recipient, url):
     _deliver(settings, message)
 
 
+def send_feedback(settings, handle, text, reply_to=None):
+    message = EmailMessage()
+    message["From"] = settings.mail_from
+    message["To"] = "support@crucible.fail"
+    message["Subject"] = "Crucible participant feedback"
+    if reply_to:
+        message["Reply-To"] = reply_to
+    message.set_content(f"From Crucible participant: {handle}\n\n{text}\n")
+    _deliver(settings, message)
+
+
 def _deliver(settings, message):
     backend = getattr(settings, "mail_backend", "disabled")
     try:
