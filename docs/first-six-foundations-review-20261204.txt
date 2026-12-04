@@ -14,28 +14,28 @@ rule, instead of inheriting the older sntrup761 family description.
 Current local bindings (historical revisions remain unchanged):
 
 rsa-kem@5
-curated:research-rsa-kem revision 5
-b67330deb2d650a2f8b3f045e8db61a0a7b821e0aeacb071d7690946af8c2775
+curated:research-rsa-kem revision 6
+87f358c3bba46d8d844eac58f01382335483a1a51526aedb6168a1b4b70d193d
 
 teaching-dh-kem@7
-curated:research-finite-field-dh revision 3
-47796fcea10ae66a74c1b661e1fd34ca4e6dbc36ad06ee9a8b93a066e5fce156
+curated:research-finite-field-dh revision 4
+7411a996c71bbd2213fafe6c8067773f3193274154c6b5e9e4c59af56023e277
 
 dhkem-x25519@curve-compressed-v2
-curated:research-elliptic-curve-dh revision 3
-05bab86b9eb293b7369712ee5f3ddf70027513cbe4d90fc7012c337957161a48
+curated:research-elliptic-curve-dh revision 4
+57c2b5dc7140108ce83309adb30ebed60fcd239c220abb4bb2205d5d3eda627f
 
 frodokem@anchor-research-v3
-curated:research-frodokem revision 1
-2bda839e7a9546cc2c4ebf8a4b70841c2443d141e62b9851813fc8cde0aca5ed
+curated:research-frodokem revision 2
+6e823adbb893a60c35808e18cb2035c17b7c2c1aad97155fee1c8a74ce0dd18e
 
 ml-kem@compressed-research-v4
-curated:research-ml-kem revision 4
-1749576018010687962c539fb886c8e8567200f155b262d6d0c4a274e49802b7
+curated:research-ml-kem revision 5
+f1cee82af7c596ea0e7433efdef0d1bf639c4b3d7e158dfe1f1f8d3d182b02dd
 
 sntrup@4
-curated:research-streamlined-ntru-prime revision 2
-d67750a94f87618fc626c6e1ba7e90d04a62b144b2ca32d6536185cec6c13426
+curated:research-streamlined-ntru-prime revision 3
+041a8485dba9b3811bb8e21140e5ab7b2d63f49df60d8fe368be57c60ffd1ad5
 
 Scientific boundaries:
 
@@ -110,3 +110,18 @@ reports remain historical observations of their exact machines and builds;
 they are not a controlled common-hardware comparison. No new report published.
 HQC and McEliece retain current notes; improving their progressions is the next
 scientific work, after review of these six.
+
+Readable rationale follow-up, 4 December 2026:
+
+The six current parameter sections now state why the progression was chosen,
+which parts follow published/standardized constructions, and its concrete
+tradeoffs. These are append-only revisions of the same ordinary notes. No formal
+statement, argument, assumption, algorithm, parameter or implementation changed.
+All previously committed revisions and historical release bindings are retained.
+Thirty focused foundation/API/presentation/quota checks passed; both desktop
+(1440px) and mobile (390px) map-to-reader checks passed in real headless Chrome.
+The final copy edit replaces the potentially misleading term arithmetic
+progression with arithmetic rule for NTRU and removes repeated sentences.
+Maintained package/history/guide/source-contract checks pass on the final bytes.
+The finite-field DH public-URL alias is a separate integration-owner follow-up;
+this note checkpoint does not claim that routing change is implemented.
