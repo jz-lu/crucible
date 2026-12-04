@@ -1,4 +1,5 @@
-const {test,expect,signIn}=require('./helpers.cjs');
+const {test,expect,signIn,notebookReady,gate}=require('./helpers.cjs');
+const {randomUUID}=require('node:crypto');
 
 for(const width of [1440,390,320])test('reviewer flags, suspends and restores a participant at '+width+'px',async({page},info)=>{
   await page.setViewportSize({width,height:1000});await signIn(page,'queuereviewer');
@@ -6,14 +7,27 @@ for(const width of [1440,390,320])test('reviewer flags, suspends and restores a 
   const context=await page.context().browser().newContext({baseURL:origin,viewport:{width,height:1000},serviceWorkers:'block'});
   const external=[],errors=[];await context.route('**/*',route=>{if(new URL(route.request().url()).origin===origin)return route.continue();external.push(route.request().url());return route.abort();});
   const member=await context.newPage();member.on('pageerror',error=>errors.push(error.message));
+  const sessionArrived=gate(),releaseSession=gate(),failures=[];
+  let memberId=null,modifiedAccount=false;
   try{
-    await signIn(member,'bob');expect((await member.request.get(origin+'/api/notebook/notes')).status()).toBe(200);
+    await signIn(member,'bob');await notebookReady(member,'bob');expect((await member.request.get(origin+'/api/notebook/notes')).status()).toBe(200);
+    memberId=(await (await member.request.get(origin+'/api/session')).json()).user.id;
+    // Reproduce an in-flight browser access check across suspension. Fetch its
+    // real response only after suspension, without racing the shell's reload.
+    let heldSession=false;
+    await member.route('**/api/session',async route=>{
+      if(heldSession)return route.continue();
+      heldSession=true;sessionArrived.resolve();await releaseSession.promise;await route.continue();
+    });
+    await member.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));await sessionArrived.promise;
     await page.goto('/#reviews?section=accounts&q=browser_bob');
     const card=page.locator('.moderation-account').filter({hasText:'@browser_bob'});
     await expect(card.locator('.moderation-username')).toHaveAttribute('href','#person/browser_bob');
     await expect(card.getByRole('link',{name:'View profile',exact:true})).toHaveCount(0);
     await expect(card.locator('.moderation-badges')).toContainText('Active');await expect(card.locator('.moderation-badges')).not.toContainText('Beta');
-    await card.getByRole('button',{name:'Flag account',exact:true}).click();
+    const beforeResponse=await page.request.get(origin+'/api/access/accounts/'+memberId);expect(beforeResponse.status()).toBe(200);
+    expect((await beforeResponse.json()).account).toMatchObject({id:memberId,handle:'browser_bob',suspended:false,flagged:false});
+    modifiedAccount=true;await card.getByRole('button',{name:'Flag account',exact:true}).click();
     await expect(card.getByRole('button',{name:'Clear flag',exact:true})).toHaveAttribute('aria-pressed','true');
     await expect(card.locator('textarea')).toHaveCount(0);
     const note='Synthetic test suspension';
@@ -21,6 +35,10 @@ for(const width of [1440,390,320])test('reviewer flags, suspends and restores a 
     await card.getByRole('button',{name:'Suspend account',exact:true}).click();await card.getByLabel('Reason for suspension (required)').fill('Synthetic test suspension');
     await card.getByRole('button',{name:'Confirm suspension',exact:true}).click();await expect(card).toContainText('Suspended');
     expect((await member.request.get(origin+'/api/notebook/notes')).status()).toBe(401);
+    // Access denial deliberately replaces the protected shell. Let that
+    // navigation finish before testing a separate participant-initiated reload.
+    const deniedShellLoaded=member.waitForEvent('load');releaseSession.resolve();await deniedShellLoaded;
+    await expect(member.locator('#access-workspace')).toBeVisible();await expect(member.locator('#account-handle')).toBeHidden();
     await member.reload();await expect(member.locator('#access-workspace')).toBeVisible();await expect(member.locator('#account-handle')).toBeHidden();
     await page.screenshot({path:info.outputPath('suspended-account.png'),fullPage:true});
     await card.getByRole('button',{name:'Restore access',exact:true}).click();await card.getByRole('button',{name:'Confirm restoration',exact:true}).click();
@@ -36,7 +54,28 @@ for(const width of [1440,390,320])test('reviewer flags, suspends and restores a 
     await page.screenshot({path:info.outputPath('account-history.png'),fullPage:true});
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
     expect(errors).toEqual([]);expect(external).toEqual([]);
-  }finally{await context.close();}
+  }catch(error){failures.push(error);}
+  finally{
+    releaseSession.resolve();
+    // A failed assertion must not leave this shared synthetic actor suspended
+    // or flagged for later journeys. Use the same authorized moderation API.
+    try{
+      if(modifiedAccount){
+        const session=await (await page.request.get(origin+'/api/session')).json();
+        const response=await page.request.get(origin+'/api/access/accounts/'+memberId);expect(response.status()).toBe(200);
+        const account=(await response.json()).account;expect(account.handle).toBe('browser_bob');
+        for(const action of [account.suspended?'restore':null,account.flagged?'clear_flag':null].filter(Boolean)){
+          const cleanup=await page.request.post(origin+'/api/access/accounts/'+memberId+'/moderation',{
+            headers:{Origin:origin,'x-csrf-token':session.csrf_token},data:{request_id:randomUUID(),action},
+          });
+          expect(cleanup.status(),'synthetic account cleanup: '+action).toBe(200);
+        }
+      }
+    }catch(error){failures.push(error);}
+    try{await context.close();}catch(error){failures.push(error);}
+  }
+  if(failures.length===1)throw failures[0];
+  if(failures.length>1)throw new AggregateError(failures,failures.map(error=>error.stack||String(error)).join('\n\n'));
 });
 
 

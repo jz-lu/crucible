@@ -202,10 +202,10 @@ def test_exact_hash_and_idempotent_submission(system):
     assert owner.post('/api/notebook/research-requests',duplicate).status_code==422
 
 
-def test_curated_literature_can_support_a_request_without_becoming_a_scheme(system):
+def test_curated_research_can_support_a_request_without_becoming_a_scheme(system):
     _, owner, *_=system
     collection=json.loads((Path(__file__).resolve().parents[1]/'web/map/notes.json').read_text())
-    source=next(n for n in collection['notes'] if n['id']=='literature-high-corruption-csp')
+    source=next(n for n in collection['notes'] if n['id']=='research-ram-multiplication')
     revision=source['revisions'][0]
     c={k:v for k,v in revision.items() if k in notebook.CONTENT_FIELDS}
     record=submit(owner,{'id':'curated:'+source['id'],'revision':1,'content_sha256':notebook._hash(c)},purpose='source_check')
@@ -374,7 +374,7 @@ def test_exact_primary_source_filter_preserves_privacy_and_excludes_supporting_n
 def test_curated_source_filter_is_exact_and_preserves_pagination(system):
     _, owner, reviewer, _, _ = system
     collection = json.loads((Path(__file__).resolve().parents[1] / 'web/map/notes.json').read_text())
-    source = next(n for n in collection['notes'] if n['id'] == 'literature-high-corruption-csp')
+    source = next(n for n in collection['notes'] if n['id'] == 'research-ram-multiplication')
     revision = source['revisions'][0]
     note = {'id': 'curated:' + source['id'], 'revision': 1,
             'content_sha256': notebook._hash({k: v for k, v in revision.items() if k in notebook.CONTENT_FIELDS})}

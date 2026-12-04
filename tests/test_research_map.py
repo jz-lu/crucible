@@ -1,12 +1,14 @@
 """The curated map follows beta admission and serves only reviewed assets."""
 from html.parser import HTMLParser
+from copy import deepcopy
 import importlib.util
 import json
 from pathlib import Path
 
 from fastapi.testclient import TestClient
+import pytest
 
-from crucible import notebook
+from crucible import notebook, notebook_graph
 from test_beta_boundary import private_app
 
 
@@ -69,3 +71,88 @@ def test_map_notes_and_projection_remain_consistent():
     scored = {entry['scheme'] for entry in catalogue['scoring_snapshot']['releases']}
     highlighted = {entry['scheme'] for entry in catalogue['highlights']}
     assert highlighted <= scored <= {entry['id'] for entry in catalogue['schemes']}
+
+
+def map_inputs():
+    root = Path(__file__).resolve().parents[1] / 'web' / 'map'
+    spec = importlib.util.spec_from_file_location('active_map_builder', root / 'build.py')
+    builder = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(builder)
+    return builder, json.loads((root / 'catalogue.json').read_text()), json.loads((root / 'notes.json').read_text())
+
+
+def test_active_map_cannot_link_to_an_archived_note():
+    builder, catalogue, workspace = map_inputs()
+    target = catalogue['schemes'][0]['note_ref']['note_id']
+    workspace['extensions']['editorial_selection']['archived'][target] = 'Superseded explanation.'
+    with pytest.raises(ValueError, match='archived note'):
+        builder.project(catalogue, workspace)
+
+
+def test_unused_seed_notes_are_removed_without_deleting_developed_history():
+    builder, catalogue, workspace = map_inputs()
+    held = {'saber', 'ntru', 'ntrulpr', 'bike', 'rqc'}
+    active = {row['id'] for row in catalogue['schemes']}
+    assert not active & held
+    archived = workspace['extensions']['editorial_selection']['archived']
+    assert not any(note['id'].startswith(('landscape-', 'literature-', 'starter-', 'launch-'))
+                   for note in workspace['notes'])
+    assert next(note for note in workspace['notes'] if note['id'] == 'research-frodokem')['revisions'][0]['revision'] == 1
+    assert next(note for note in workspace['notes'] if note['id'] == 'display-evidence-teaching-dh-kem-7')['revisions']
+    projected = builder.project(catalogue, workspace)
+    assert all(row['note_ref']['note_id'] not in archived for row in projected['schemes'])
+    assert not {row['id'] for row in projected['note_index']} & set(archived)
+    assert all({row['from'], row['to']} <= active for row in projected['relationships'])
+
+
+def test_removed_seed_notes_are_absent_from_served_corpus_and_metadata(private_app):
+    member = private_app.test_login('participant').client
+    workspace = member.get('/map/notes.json')
+    assert workspace.status_code == 200
+    assert not any(note['id'].startswith(('landscape-', 'literature-', 'starter-', 'launch-'))
+                   for note in workspace.json()['notes'])
+    metadata = member.get('/api/notebook/curated-note-numbers')
+    assert metadata.status_code == 200
+    for identifier in ('landscape-bike', 'landscape-ml-kem', 'literature-high-corruption-csp',
+                       'starter-01-purpose', 'launch-start-here'):
+        assert 'curated:' + identifier not in metadata.json()['numbers']
+        assert 'curated:' + identifier not in metadata.json()['metadata']
+    # Developed notes retain their actual historical revisions and hash pins.
+    retained = next(note for note in workspace.json()['notes'] if note['id'] == 'research-frodokem')
+    assert len(retained['revisions']) >= 5
+    assert 'curated:research-frodokem' in metadata.json()['numbers']
+
+
+def test_retained_note_citations_resolve_after_seed_removal():
+    builder, _, workspace = map_inputs()
+    revisions = {('curated:' + note['id'], revision['revision']): revision
+                 for note in workspace['notes'] for revision in note['revisions']}
+    checked = 0
+    for source, revision in revisions.items():
+        content = {key: value for key, value in revision.items() if key in notebook.CONTENT_FIELDS}
+        for reference in notebook_graph.references(content):
+            if not reference['target_note_id'].startswith('curated:'):
+                continue
+            target = revisions.get((reference['target_note_id'], reference['target_revision']))
+            assert target is not None, (source, reference)
+            assert builder.content_hash(target) == reference['target_sha256'], (source, reference)
+            checked += 1
+    assert checked > 0
+
+
+def test_descriptive_note_can_precede_map_admission_and_challenges():
+    builder, catalogue, workspace = map_inputs()
+    original = next(note for note in workspace['notes'] if note['id'] == catalogue['schemes'][0]['note_ref']['note_id'])
+    revision = deepcopy(original['revisions'][-1])
+    revision.update(revision=1, title='Synthetic proposed KEM')
+    revision['extensions']['research_note']['scheme_ids'] = ['synthetic-proposal']
+    workspace['notes'].append({'id': 'synthetic-proposal-note', 'revisions': [revision]})
+    # A note is not itself map admission; its subject may be a new construction.
+    assert 'synthetic-proposal' not in {row['id'] for row in builder.project(catalogue, workspace)['schemes']}
+    entry = deepcopy(catalogue['schemes'][0])
+    entry.update(id='synthetic-proposal', status='research', note_ref={
+        'note_id': 'synthetic-proposal-note', 'revision': 1, 'content_sha256': builder.content_hash(revision)})
+    catalogue['schemes'].append(entry)
+    projected = builder.project(catalogue, workspace)
+    assert 'synthetic-proposal' in {row['id'] for row in projected['schemes']}
+    assert 'synthetic-proposal' not in {row['scheme'] for row in projected['scoring_snapshot']['releases']}

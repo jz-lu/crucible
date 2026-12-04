@@ -6,6 +6,8 @@ and prospective mechanisms are historical context, not the current execution
 contract. Agents start at GET /api/agent/pipeline; use /api/schemes and the
 current scoring policy for live release identities and eligibility. The bundled
 notes now also include release/display evidence; read notes.json for membership.
+For the current map, see README.txt: active entries require a non-archived
+descriptive note. The collection counts and filter names below are historical.
 
 SCOPE
 

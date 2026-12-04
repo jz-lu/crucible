@@ -1,0 +1,336 @@
+{
+  "format": "crucible-unused-seed-retirement-v1",
+  "authorized_on": "2026-12-04",
+  "reason": "Owner requested removal of undeveloped seed notes from the website and every active link. This exception applies only to these exact generated seed revisions, not participant publications or developed research history.",
+  "source_commit": "83012c21b2a7b8c111c50eb0e4d02f4c44d377be",
+  "notes": [
+    {
+      "id": "landscape-ml-kem",
+      "revisions": [
+        {
+          "revision": 1,
+          "sha256": "a4d541a2a03f92032fa3b662a443c9a720a2551218d4a8a2e0a337044337bbdd"
+        }
+      ]
+    },
+    {
+      "id": "landscape-frodokem",
+      "revisions": [
+        {
+          "revision": 1,
+          "sha256": "8f52ef6b87038657c30ccceeedb2c6d1e24ec68307f8a24408f682749463a6cf"
+        }
+      ]
+    },
+    {
+      "id": "landscape-saber",
+      "revisions": [
+        {
+          "revision": 1,
+          "sha256": "e6dea445875e5a365b8876dc207e8c8bba6c43a910470a61d420303ebf9e89ae"
+        }
+      ]
+    },
+    {
+      "id": "landscape-sntrup",
+      "revisions": [
+        {
+          "revision": 1,
+          "sha256": "689d093781db8fcd52f1d7cec7123e7dadcb02a48f21355b00029b4f1ec07e14"
+        }
+      ]
+    },
+    {
+      "id": "landscape-ntru",
+      "revisions": [
+        {
+          "revision": 1,
+          "sha256": "fcbdb7e23aa2c98b89d66495d1b77776b19bb4f3e4d819066929acd3c3e42059"
+        }
+      ]
+    },
+    {
+      "id": "landscape-ntrulpr",
+      "revisions": [
+        {
+          "revision": 1,
+          "sha256": "2ea540183b854c1013cabecdbfd414d693eb8a1d991d435d254bff78bbdb60d5"
+        }
+      ]
+    },
+    {
+      "id": "landscape-classic-mceliece",
+      "revisions": [
+        {
+          "revision": 1,
+          "sha256": "cc2676930a4260d17e008f53afb341b7b1f3a38596cd20481ce73cdce6eb8d27"
+        }
+      ]
+    },
+    {
+      "id": "landscape-hqc",
+      "revisions": [
+        {
+          "revision": 1,
+          "sha256": "f606bd90e87430cd3e234a1c7353153c8ea70b79ca2ff2b0732b83fd59c40989"
+        }
+      ]
+    },
+    {
+      "id": "landscape-bike",
+      "revisions": [
+        {
+          "revision": 1,
+          "sha256": "88b4c4f0eb9938a1549aece177db640e8054c91537536383a3f39ae89868b089"
+        }
+      ]
+    },
+    {
+      "id": "landscape-rqc",
+      "revisions": [
+        {
+          "revision": 1,
+          "sha256": "748bbefc2070434e9f296619a119c82dccbb7d1300acac08f61e03597904a0ed"
+        }
+      ]
+    },
+    {
+      "id": "landscape-rsa-kem",
+      "revisions": [
+        {
+          "revision": 1,
+          "sha256": "b14f46893671c512ef7f79006cb0c0dd18b8d712784c178ce826528b98e6b045"
+        }
+      ]
+    },
+    {
+      "id": "landscape-teaching-dh-kem",
+      "revisions": [
+        {
+          "revision": 1,
+          "sha256": "49472a745ee18b501396b0d7902eb5379b7c4d9bf44385f10da96bcac7b73684"
+        }
+      ]
+    },
+    {
+      "id": "landscape-dhkem-x25519",
+      "revisions": [
+        {
+          "revision": 1,
+          "sha256": "f8d96472f5fc9b247f4a2b1cbf180901b99aa0bd5f8e7c56ceea17f64c233df0"
+        }
+      ]
+    },
+    {
+      "id": "landscape-lwe-structure",
+      "revisions": [
+        {
+          "revision": 1,
+          "sha256": "a277edbd8a3b951498c0d3501cedff7fdc08b14fe06e6b9b73b28a277940f303"
+        }
+      ]
+    },
+    {
+      "id": "landscape-selection-principles",
+      "revisions": [
+        {
+          "revision": 1,
+          "sha256": "9b36103dabd0bfff8145b01082306805f73b44484a807374c0072f27c91b0c47"
+        }
+      ]
+    },
+    {
+      "id": "literature-local-prg-pke",
+      "revisions": [
+        {
+          "revision": 1,
+          "sha256": "dadd77f860a941e9f6558dbcd163b3dbb4f772d19635a0bd475b318804f3ffa2"
+        }
+      ]
+    },
+    {
+      "id": "literature-planted-clique-pke",
+      "revisions": [
+        {
+          "revision": 1,
+          "sha256": "29ebfcfb00ca67009a188bdfdf687fe4036b42fc28ef504356a0c9c99df179d3"
+        }
+      ]
+    },
+    {
+      "id": "literature-high-corruption-csp",
+      "revisions": [
+        {
+          "revision": 1,
+          "sha256": "03c5b619d4177e65ca085f2065758000ebaa249e5fd341d2f3f1918f44432334"
+        }
+      ]
+    },
+    {
+      "id": "literature-hclwe-pke",
+      "revisions": [
+        {
+          "revision": 1,
+          "sha256": "61ed2e078b8406ecb839f170179789c5e3cc301d69de66a33c61258bd3b28687"
+        }
+      ]
+    },
+    {
+      "id": "literature-mixed-errors-pke",
+      "revisions": [
+        {
+          "revision": 1,
+          "sha256": "0046c22afd71e0a779756ee3eeed595f7dec03256acad0bc89c7b9e9bc0d0357"
+        }
+      ]
+    },
+    {
+      "id": "literature-uniform-minrank",
+      "revisions": [
+        {
+          "revision": 1,
+          "sha256": "5f0269ae1c5195f25fac7f489445d3baec93089de2693076826fa16dce6893f5"
+        }
+      ]
+    },
+    {
+      "id": "literature-stationary-minrank",
+      "revisions": [
+        {
+          "revision": 1,
+          "sha256": "f17cbb1413d081f611b68ada8e2806c654d0828f4212af658125eadb173358c6"
+        }
+      ]
+    },
+    {
+      "id": "literature-qfesta",
+      "revisions": [
+        {
+          "revision": 1,
+          "sha256": "3b476d63e03b0ac555a951b033896068aaefb5684cabb772a95a07b2a02500f6"
+        }
+      ]
+    },
+    {
+      "id": "literature-lowms",
+      "revisions": [
+        {
+          "revision": 1,
+          "sha256": "feba740c14ad8ea22dd16830f09503b865217e531ab64e6cc15d14ad1ed5ac8b"
+        }
+      ]
+    },
+    {
+      "id": "literature-expansion-counterexample",
+      "revisions": [
+        {
+          "revision": 1,
+          "sha256": "06936db6073d9d832d82e0287fd291df289175d8629d424ccbf56b2dc5f9ffa2"
+        }
+      ]
+    },
+    {
+      "id": "literature-semigroup-actions",
+      "revisions": [
+        {
+          "revision": 1,
+          "sha256": "18979823134265df0cbb511ffde7b4ea586fd02f6bf763e16437769cbf661442"
+        },
+        {
+          "revision": 2,
+          "sha256": "6cea81cb7d793441e3793e3b854e30e762194fafd32f9629ff6e8762b9e03630"
+        }
+      ]
+    },
+    {
+      "id": "starter-01-purpose",
+      "revisions": [
+        {
+          "revision": 1,
+          "sha256": "85f920ded292b382febb46681d36d6cfa2afbf3a962a50cfe66632429066b106"
+        }
+      ]
+    },
+    {
+      "id": "starter-02-constitution",
+      "revisions": [
+        {
+          "revision": 1,
+          "sha256": "c8ab746f4daaa0484675ce619988dabf695fefb32e7e4bc9202cf7f6d935d1ee"
+        }
+      ]
+    },
+    {
+      "id": "starter-03-workflow",
+      "revisions": [
+        {
+          "revision": 1,
+          "sha256": "59f5a6e98445386ef5f6d3381933a0ff146c7e69c45e644f8017048af06dc955"
+        }
+      ]
+    },
+    {
+      "id": "starter-04-evidence",
+      "revisions": [
+        {
+          "revision": 1,
+          "sha256": "54b293d95ef0113a6ac438d28b3a9fbd6ae8958a109ad061253f68482166b0ac"
+        }
+      ]
+    },
+    {
+      "id": "starter-05-repository",
+      "revisions": [
+        {
+          "revision": 1,
+          "sha256": "6bad6254e6b2214adbeaf9436d07ad8110f7b3c0eac266a1fc68b1b7d1f6c269"
+        }
+      ]
+    },
+    {
+      "id": "starter-06-automated-review",
+      "revisions": [
+        {
+          "revision": 1,
+          "sha256": "1f8c6f555cd898f812b13b55ef688d5d08a26604692705674cc90e9597f32512"
+        }
+      ]
+    },
+    {
+      "id": "launch-start-here",
+      "revisions": [
+        {
+          "revision": 1,
+          "sha256": "90b3cc7ab7e8d90d283d350dcf79d57096fda61fdd56a0c0a4ca0e220bd26d57"
+        }
+      ]
+    },
+    {
+      "id": "launch-resource-estimates",
+      "revisions": [
+        {
+          "revision": 1,
+          "sha256": "f52bfb57f0771f118fe524ac18481e50dc69574b971d6cccf5eac56a3bbee688"
+        }
+      ]
+    },
+    {
+      "id": "launch-new-assumptions",
+      "revisions": [
+        {
+          "revision": 1,
+          "sha256": "369e779482eb6c1c3479fa6c9e9ab929c7c01772b43df8fed44658e3ce7cac49"
+        }
+      ]
+    },
+    {
+      "id": "launch-proposal-acceptance",
+      "revisions": [
+        {
+          "revision": 1,
+          "sha256": "864fb49a998b4b6291c31a53b467e26935215e3d6c635502bf97ce8e0cd6b743"
+        }
+      ]
+    }
+  ]
+}

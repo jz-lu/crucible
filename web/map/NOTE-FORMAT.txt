@@ -381,19 +381,22 @@ actual review decisions remain separate, and unproved claims must be explicit.
 
 CURATED EXAMPLES
 
-The bundled catalogue includes KEM descriptions, comparisons, procedural notes,
-literature leads and exact-release display-evidence notes. Read notes.json for
+The bundled catalogue includes developed KEM descriptions, research notes,
+procedural guidance and exact-release display-evidence notes. Undeveloped seed
+notes are removed from the served collection. Read notes.json for
 the current collection and pinned revisions. It is a bounded collection, not a
 complete survey or a history of accepted community submissions. These compiled
 notes are visible through the curated notebook but are not account-owned notes
 or independent scientific approvals. Do not attribute the compiled summaries to
 the original paper authors.
 
-The descriptive notes support 13 KEM map entries. Comparison notes link to the
+The current descriptive notes support eight KEM map entries. Comparison notes link to the
 schemes they address. A procedural note can stand alone. The visualization adds
 family organization, relationships and the existing scoring/highlighting snapshot;
 it does not duplicate the editable descriptive prose or turn every note into a
-new scheme card. Map bindings pin exact note revisions and content hashes.
+new scheme card. Map bindings pin exact note revisions and content hashes and
+cannot target archived descriptions. Map admission is separate from providing
+numerical challenges; eight is the current count, not a permanent limit.
 
 FILES
 
@@ -403,7 +406,7 @@ explicit action; merely reading a curated note creates no account record.
 catalogue.json: map organization and exact note bindings, plus source registry
 and the existing dated scoring snapshot. No independent scheme prose.
 build.py: validates the bindings, generates catalogue.js and notes-data.js.
-notes.html: readable, searchable notebook view; index.html: map projection.
+notes.html: old-bookmark redirect to the ordinary notebook; index.html: map projection.
 
 Keep existing note revisions unchanged once used; append a revision and update
 its map binding deliberately. A local content hash detects accidental drift.

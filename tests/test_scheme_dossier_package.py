@@ -84,10 +84,13 @@ def test_package_is_deterministic_and_reuses_exact_revisions_with_stable_labels(
 
 def test_unrelated_records_and_editorial_selection_are_not_owned_by_the_packager(inputs):
     workspace = inputs[0]
-    workspace["extensions"] = {"editorial_selection": {"archived": {workspace["notes"][0]["id"]: "An editorial decision."}}}
+    owned = {row['source_note']['id'].removeprefix('curated:') for row in inputs[1]['releases'].values()}
+    unrelated = {note['id']: deepcopy(note) for note in workspace['notes'] if note['id'] not in owned}
+    assert unrelated
+    workspace["extensions"] = {"editorial_selection": {"archived": {next(iter(unrelated)): "An editorial decision."}}}
     updated, _ = build(inputs)
     assert updated["extensions"] == workspace["extensions"]
-    assert updated["notes"][0] == workspace["notes"][0]
+    assert {note['id']: note for note in updated['notes'] if note['id'] not in owned} == unrelated
 
 
 @pytest.mark.parametrize("mutation", ["source-hash", "independent-edit", "display-artifact"])

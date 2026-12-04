@@ -1,8 +1,8 @@
 {
   "schema_version": 2,
-  "revision": "landscape-kem-notes-views-v1",
+  "revision": "landscape-active-note-bindings-v2",
   "mode": "design_draft",
-  "scope": "KEM-only Scheme map backed by a broader notebook of literature, encryption/key-agreement leads and analysis. A research note does not create map, scoring or highlighting membership.",
+  "scope": "KEM-only map of admitted constructions with active descriptive notes. A note alone does not create map membership, and map admission does not require a numerical challenge.",
   "source_review_date": "2026-10-16",
   "domains": [
     {
@@ -32,22 +32,10 @@
       "boundary": "Module structure is a meaningful research distinction; it does not establish independent hardness from plain LWE."
     },
     {
-      "id": "module-lwr",
-      "domain": "lattices",
-      "name": "Module learning with rounding",
-      "boundary": "A rounding-based formulation, distinguished from explicit-noise MLWE. Precise distributions and transforms still belong to each release."
-    },
-    {
       "id": "ntru-quotient",
       "domain": "lattices",
       "name": "NTRU quotient constructions",
       "boundary": "A provisional comparative grouping: sntrup and NTRU use different rings and distributions. They are separate constructions, not interchangeable instances. Split this family if research or selection needs justify it."
-    },
-    {
-      "id": "ntru-product",
-      "domain": "lattices",
-      "name": "NTRU product constructions",
-      "boundary": "NTRU LPRime has a different construction and security discussion from Streamlined NTRU Prime, despite the shared project name."
     },
     {
       "id": "goppa",
@@ -60,12 +48,6 @@
       "domain": "codes",
       "name": "Quasi-cyclic Hamming decoding",
       "boundary": "A provisional comparison family for HQC and BIKE. Their secret structures, decoders, assumptions and failure behavior differ; common QC terminology is not an equivalence."
-    },
-    {
-      "id": "rank-decoding",
-      "domain": "codes",
-      "name": "Rank-metric decoding",
-      "boundary": "Error weight is rank over a base field. Exact structured and unstructured variants need their own assumptions; this is not synonymous with every MinRank problem."
     },
     {
       "id": "rsa-inversion",
@@ -106,37 +88,10 @@
       ]
     },
     {
-      "id": "mlwr",
-      "name": "Module LWR",
-      "scope": "overview",
-      "description": "Module-structured linear samples with rounding. Security and correctness depend on the precise rounding and parameter rules.",
-      "sources": [
-        "saber"
-      ]
-    },
-    {
       "id": "quotient-ntru-prime",
       "name": "Quotient NTRU over the NTRU Prime ring",
       "scope": "overview",
       "description": "The quotient construction and its particular small-polynomial distributions, as specified for sntrup.",
-      "sources": [
-        "ntruprime"
-      ]
-    },
-    {
-      "id": "ntru-hps-hrss",
-      "name": "NTRU relations in the HPS / HRSS constructions",
-      "scope": "overview",
-      "description": "Small-polynomial relations in the specified quotient ring. HPS and HRSS retain distinct algorithms and sampling rules.",
-      "sources": [
-        "ntru-spec"
-      ]
-    },
-    {
-      "id": "product-ntru-prime",
-      "name": "Product NTRU / NTRU LPRime",
-      "scope": "overview",
-      "description": "The product construction described separately from quotient NTRU in the NTRU Prime specification.",
       "sources": [
         "ntruprime"
       ]
@@ -158,25 +113,6 @@
       "sources": [
         "hqc",
         "bike-analysis"
-      ]
-    },
-    {
-      "id": "qccf",
-      "name": "Quasi-cyclic codeword finding",
-      "scope": "overview",
-      "description": "BIKE also relies on the difficulty of finding low-weight codewords. Decoder correctness is a separate admission requirement.",
-      "sources": [
-        "bike-analysis"
-      ]
-    },
-    {
-      "id": "rank",
-      "name": "Rank-metric decoding under a pinned RQC specification",
-      "scope": "overview",
-      "description": "Rank-based error recovery. Older RQC submissions and newer RQC-related proposals cannot be combined into one unspecified security claim.",
-      "sources": [
-        "rqc",
-        "rqc-revisited"
       ]
     },
     {
@@ -249,26 +185,6 @@
       }
     },
     {
-      "id": "saber",
-      "family": "module-lwr",
-      "kind": "kem",
-      "origin": "literature",
-      "status": "research",
-      "assumptions": [
-        "mlwr"
-      ],
-      "sources": [
-        "saber"
-      ],
-      "scoring_admission": null,
-      "form": "specified-kem",
-      "note_ref": {
-        "note_id": "landscape-saber",
-        "revision": 1,
-        "content_sha256": "e6dea445875e5a365b8876dc207e8c8bba6c43a910470a61d420303ebf9e89ae"
-      }
-    },
-    {
       "id": "sntrup",
       "family": "ntru-quotient",
       "kind": "kem",
@@ -286,47 +202,6 @@
         "note_id": "research-streamlined-ntru-prime",
         "revision": 6,
         "content_sha256": "40fa6ef4f8f202a22fc689949f6e1fb57563444a952692a7a04fb8a6556ae112"
-      }
-    },
-    {
-      "id": "ntru",
-      "family": "ntru-quotient",
-      "kind": "kem",
-      "origin": "literature",
-      "status": "research",
-      "assumptions": [
-        "ntru-hps-hrss"
-      ],
-      "sources": [
-        "ntru",
-        "ntru-spec"
-      ],
-      "scoring_admission": null,
-      "form": "specified-kem",
-      "note_ref": {
-        "note_id": "landscape-ntru",
-        "revision": 1,
-        "content_sha256": "fcbdb7e23aa2c98b89d66495d1b77776b19bb4f3e4d819066929acd3c3e42059"
-      }
-    },
-    {
-      "id": "ntrulpr",
-      "family": "ntru-product",
-      "kind": "kem",
-      "origin": "literature",
-      "status": "research",
-      "assumptions": [
-        "product-ntru-prime"
-      ],
-      "sources": [
-        "ntruprime"
-      ],
-      "scoring_admission": null,
-      "form": "specified-kem",
-      "note_ref": {
-        "note_id": "landscape-ntrulpr",
-        "revision": 1,
-        "content_sha256": "2ea540183b854c1013cabecdbfd414d693eb8a1d991d435d254bff78bbdb60d5"
       }
     },
     {
@@ -367,49 +242,6 @@
         "note_id": "research-hqc",
         "revision": 3,
         "content_sha256": "17a2c0b1992f2c78c85d33882d53fdd465a396229daa0f0fb0cf536a6ea929c3"
-      }
-    },
-    {
-      "id": "bike",
-      "family": "qc-hamming",
-      "kind": "kem",
-      "origin": "literature",
-      "status": "research",
-      "assumptions": [
-        "qcsd",
-        "qccf"
-      ],
-      "sources": [
-        "bike-analysis"
-      ],
-      "scoring_admission": null,
-      "form": "specified-kem",
-      "note_ref": {
-        "note_id": "landscape-bike",
-        "revision": 1,
-        "content_sha256": "88b4c4f0eb9938a1549aece177db640e8054c91537536383a3f39ae89868b089"
-      }
-    },
-    {
-      "id": "rqc",
-      "family": "rank-decoding",
-      "kind": "kem",
-      "origin": "literature",
-      "status": "research",
-      "assumptions": [
-        "rank"
-      ],
-      "sources": [
-        "rqc",
-        "rqc-revisited",
-        "rank-attacks"
-      ],
-      "scoring_admission": null,
-      "form": "specified-kem",
-      "note_ref": {
-        "note_id": "landscape-rqc",
-        "revision": 1,
-        "content_sha256": "748bbefc2070434e9f296619a119c82dccbb7d1300acac08f61e03597904a0ed"
       }
     },
     {
@@ -517,61 +349,6 @@
       "sources": [
         "frodo",
         "mlkem"
-      ]
-    },
-    {
-      "from": "ml-kem",
-      "to": "saber",
-      "type": "comparison",
-      "label": "Explicit noise versus rounding",
-      "explanation": "Compare the precise sample distributions and correctness envelopes. This link is not a reduction or automatic transfer of a break.",
-      "sources": [
-        "mlkem",
-        "saber"
-      ]
-    },
-    {
-      "from": "sntrup",
-      "to": "ntru",
-      "type": "comparison",
-      "label": "Ring and distribution choices",
-      "explanation": "A provisional same-family comparison, with exact mathematical targets kept separate.",
-      "sources": [
-        "ntruprime",
-        "ntru-spec"
-      ]
-    },
-    {
-      "from": "sntrup",
-      "to": "ntrulpr",
-      "type": "shared_project",
-      "label": "Same project, different construction",
-      "explanation": "The NTRU Prime specification describes quotient and product constructions separately; names do not imply interchangeable assumptions.",
-      "sources": [
-        "ntruprime"
-      ]
-    },
-    {
-      "from": "hqc",
-      "to": "bike",
-      "type": "comparison",
-      "label": "Different secret structure and decoder",
-      "explanation": "Both use quasi-cyclic code problems; BIKE adds its own low-weight-codeword and decoder requirements.",
-      "sources": [
-        "hqc",
-        "bike-analysis"
-      ]
-    },
-    {
-      "from": "hqc",
-      "to": "rqc",
-      "type": "comparison",
-      "label": "Hamming weight versus rank weight",
-      "explanation": "A change in error metric introduces different problems. RQC successor work needs its own exact formulation.",
-      "sources": [
-        "hqc",
-        "rqc",
-        "rqc-revisited"
       ]
     },
     {
@@ -1120,8 +897,9 @@
   "curation_notes": [
     "Active map entries are KEMs only. PKE-only and key-agreement-only entries are preserved separately in archive/.",
     "Scheme descriptions, related comparisons and procedural notes use the global notebook format.",
-    "Scored and Highlighted retain the existing eight enrolled entries. Map inclusion does not create a scored challenge.",
-    "A map family or relationship does not establish equivalent or independent security."
+    "Active entries require an exact, non-archived descriptive note. The dated scoring snapshot is retained as historical evidence; live challenge links use the registered catalogue.",
+    "A map family or relationship does not establish equivalent or independent security.",
+    "Undeveloped landscape, literature, starter and launch seed notes are removed from the served corpus. Saber, NTRU, NTRU LPRime, BIKE and RQC have no active entry; future admission requires an active descriptive note and an explicit map binding. Developed note revisions and bound display evidence remain intact."
   ],
   "notes_file": "notes.json",
   "entry_scope": "kem"
