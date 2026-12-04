@@ -759,12 +759,26 @@
         const row = el('article', 'bty-progress-item'); row.append(el('h3', '', item.claim === 'solution' ? 'Claimed solution' : 'Partial progress'));
         const author = el('a', 'bty-byline', item.author?.handle || 'Participant'); author.href = '#person/' + encodeURIComponent(item.author?.handle || '');
         row.append(author, el('p', 'bty-meta', ({pending:'Awaiting independent review', qualified:'Approved; awaiting settlement', declined:'Not accepted', awarded:'Awarded', partial:'Partial progress'})[item.status] || item.status || ''), reference(item.contribution_note), el('p', 'bty-progress-summary', item.explanation || ''));
-        const value = item.pipeline_decision; const status = typeof value === 'string' ? value : value?.decision;
+        const canReadFeedback = item.capabilities?.read_reviews === true;
+        const value = canReadFeedback ? item.pipeline_decision : null;
+        const status = typeof value === 'string' ? value : value?.decision;
         if (status) {
           const decisions = el('div', 'bty-approvals');
           decisions.append(el('span', status === 'approved' ? 'bty-approved' : '', 'Independent reviewer · ' + status));
           row.append(decisions);
-          if (value && typeof value === 'object' && value.reason) row.append(section('Reviewer feedback', value.reason));
+        }
+        if (canReadFeedback) {
+          const history = [...(item.review_history || [])];
+          // The bounded history may predate the latest decision. Keep that
+          // decision visible without repeating it when it is already included.
+          for (const decision of [item.poster_decision, item.pipeline_decision]) {
+            if (decision && typeof decision === 'object' && !history.some(entry => entry.id === decision.id)) history.push(decision);
+          }
+          for (const decision of history.reverse()) {
+            if (!decision.reason) continue;
+            const title = decision.kind === 'poster' ? 'Historical proposer feedback' : 'Reviewer feedback';
+            row.append(section(title + (history.length > 1 ? ' · ' + (statuses[decision.decision] || decision.decision.replaceAll('_', ' ')) : ''), decision.reason));
+          }
         }
         if (reviewOnly && item.capabilities?.qualify) row.append(decisionForm(task, item));
         else if (reviewOnly && ['open','frozen'].includes(task.status) && item.claim === 'solution' && item.status === 'pending') row.append(el('p', 'bty-form-hint', 'Another reviewer must assess this submission. The reviewer must be someone other than the bounty proposer and solver.'));
@@ -801,6 +815,8 @@
     }
     function paintDetail(result) {
       const task = result.bounty; selected = task; policy = result.policy || policy; reader.removeAttribute('aria-busy');
+      const canReadReviews = task.capabilities?.read_reviews === true;
+      const detail = state.detail === 'reviews' && !canReadReviews ? 'brief' : state.detail;
       reader.querySelectorAll('.bty-read-error').forEach(node => node.remove());
       const nextSignature = JSON.stringify([state.detail, task, policy, action]);
       if (signature === nextSignature && reader.childElementCount) { focusAfter(); return; }
@@ -818,22 +834,22 @@
       const latestAdmission = (task.decisions || []).filter(row => row.kind === 'admission').at(-1);
       const needsReviewAttention = ['changes_requested','declined'].includes(task.status) && Boolean(latestAdmission);
       const tabs = el('nav', 'bty-detail-tabs'); tabs.setAttribute('aria-label', 'Bounty information');
-      for (const [name, label] of [['brief', 'The task'], ['notes', 'Starting notes'], ['reviews','Reviews'], ...(reviewOnly || task.submissions?.length ? [['contributions', 'Submissions']] : [])]) {
+      for (const [name, label] of [['brief', 'The task'], ['notes', 'Starting notes'], ...(canReadReviews ? [['reviews','Reviews']] : []), ...(reviewOnly || task.submissions?.length ? [['contributions', 'Submissions']] : [])]) {
         const tab = button(label, () => change({detail: name}, name), 'nb-link'); tab.dataset.bountyFocus = name;
         if (name === 'reviews' && needsReviewAttention) {
           const hint = el('span', '', 'Review feedback needs attention.'); hint.hidden = true;
           hint.id = 'bounty-review-hint-' + ++fieldNumber; tabs.append(hint);
           tab.setAttribute('aria-describedby', hint.id); tab.title = 'Review feedback needs attention'; tab.append(reviewAlert());
         }
-        tab.setAttribute('aria-pressed', String(state.detail === name || name === 'contributions' && state.detail === 'contribute')); tabs.append(tab);
+        tab.setAttribute('aria-pressed', String(detail === name || name === 'contributions' && detail === 'contribute')); tabs.append(tab);
       }
       const body = el('div', 'bty-detail-body'); article.append(heading, tabs, body); reader.append(article);
-      if (state.detail === 'notes') {
+      if (detail === 'notes') {
         const pins = task.sources || task.terms.source_notes || [];
         pins.forEach(pin => body.append(reference(pin)));
         if (!pins.length) body.append(el('p', 'bty-empty-progress', 'No starting notes are linked.'));
       }
-      else if (state.detail === 'reviews') {
+      else if (detail === 'reviews') {
         body.append(bountyReviewFlow());
         const history = el('section','bty-review-history'); history.append(el('h3','','Review history'));
         for (const decision of [...(task.decisions || [])].reverse()) {
@@ -844,8 +860,8 @@
         body.append(history);
         if (!reviewOnly && task.status === 'changes_requested' && task.capabilities.edit) body.append(button('Revise proposal', () => change({compose:true},'bounty-title'),'nb-button nb-primary'));
       }
-      else if (!reviewOnly && state.detail === 'contribute' && task.capabilities.submit) body.append(contributionForm(task));
-      else if (state.detail === 'contributions') paintContributions(body, task);
+      else if (!reviewOnly && detail === 'contribute' && task.capabilities.submit) body.append(contributionForm(task));
+      else if (detail === 'contributions') paintContributions(body, task);
       else {
         const requirements = el('div'); requirements.setAttribute('data-bounty-requirements','');
         requirements.append(section('Completion criteria', task.terms.completion_criteria), section('How it is verified', task.terms.verification_plan));

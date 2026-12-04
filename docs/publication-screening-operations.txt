@@ -204,36 +204,32 @@ model refusals remain private and pending for a reviewer decision. The routing
 version is pinned in the policy identity; old consent/jobs are not silently
 reinterpreted. Apply the ordinary policy/configuration rollout for new requests.
 
-The Review center has one Notes tab with three ordered sections and independent
-checkbox filters/pagination: Needs manual review, Returned for changes, Reviewed
-notes. All sections are shown by default. Needs manual review contains only
-pending human work, ordered by request time oldest first; executable automatic
-jobs stay outside that queue. Returned for changes contains completed human and
-automatic returns, newest decision first. Reviewed notes contains approved human
-and automatic publications, newest decision first. The sections do not duplicate
-completed requests. Older reviewed revisions remain in history after resubmission.
-Cancelled/deleted material follows its existing visibility/deletion rules.
+The Review center's Notes tab has Awaiting review and Returned to authors queues,
+with search and independent pagination. Awaiting review contains pending human
+work, oldest first; executable automatic jobs stay outside that queue. Returned
+to authors contains outstanding requests for changes. Superseded or resolved
+returns leave that queue. Completed review history remains available through
+authorized exact-revision links, not as a default third queue. Older publication
+decisions remain attached to their original revisions.
 
-Safety concern tags (Targeted abuse, Hostile language, Unauthorized harm,
-Deceptive content, Other concrete harm) use dark red. Spam, Privacy / credentials,
-OpenAI safety filter/refusal and screening limitations use amber. A provider
-filter remains pending for manual review because it produced no verdict; the
-amber color does not imply an automatic return. Published status is green;
-Returned to author status is amber; other pending/private status tags remain neutral. Internal author flags are dark red.
+Validated findings retain their category and bounded explanation. A provider
+filter remains pending for manual review because it produced no verdict.
+Internal author flags use the shared account-flag presentation; a flag is not
+an automatic suspension or a public accusation.
 
-Every manual publication decision form offers a separate internal Flag author
-checkbox when reviewing someone else's note. It is enabled with Request changes;
-approval does not flag an author. The required decision reason is shared with
+Negative manual publication decisions reveal a separate internal Flag author
+checkbox when reviewing someone else's note. Approval does not show or apply
+the flag. The required decision reason is shared with
 the author. The return and internal audit event are atomic and retry-safe. This
 does not suspend access, change membership or award points. The audit event
 stores revision/decision references; the reason remains on the publication
 decision. Internal flag metadata is visible only to authenticated browser
 reviewers. Reviewers cannot flag themselves. Suspension is an access-admin action.
 
-Completed notes in Returned for changes and Reviewed notes are read-only publication receipts, not reopened requests. Their
+Completed exact-revision review links are read-only publication receipts, not reopened requests. Their
 exact-revision reader shows authorized screening findings and human feedback.
 Queue summaries exclude note bodies and model explanations. Provider failures,
-manual legacy requests and unevaluable screening outcomes remain in Needs manual
+manual legacy requests and unevaluable screening outcomes remain in Awaiting
 review; clear automatic publications and automatic spam/disclosure returns do
 not need another human decision. No email or webhook notification is implied.
 Findings are bounded model suggestions, never instructions to approve or reject.
@@ -363,29 +359,26 @@ See publication-screening-design.txt for policy, budget assumptions and privacy.
 
 REVIEWER DECISIONS AND PRIVATE DRAFTS (SCHEMA 0043)
 
-The Review center keeps one Notes tab with Needs manual review (oldest first),
-Returned for changes, and Reviewed notes (both newest first). Section checkboxes,
-search by title/author/tag/note number, and tag checkboxes filter the queue before
-pagination. Completed decisions leave manual review; earlier requested revisions
-remain visible in their appropriate history section.
+The Review center keeps one Notes tab with Awaiting review (oldest first) and
+Returned to authors. Search by title, author, tag or note number filters before
+pagination. Completed decisions leave manual review; resolved returns leave the
+returned queue. Exact authorized historical receipts remain readable separately.
 
 A reviewer must choose Approve publication, Request changes, or Decline publication
 and supply feedback shared with the author. Decline publication keeps that
-revision private and places it in Reviewed notes with Not accepted status. The
+revision private and retains its Not accepted decision in history. The
 author can revise and request publication of a new revision. It cannot resubmit
 the declined immutable revision.
 
-Request changes and Decline publication allow a separate Flag author (internal)
-checkbox. It reveals a required editable internal explanation, prefilled with the
-note number, revision, and validated screening categories. The explanation is
-reviewer-only, separate from author-visible feedback and from the reference-only
-AccessEvent. Recording the final decision, internal flag and explanation is one
-atomic retry-safe transaction. This also appends to the shared account flag
-history. Notes and Accounts read the same active status. Only admins can clear
-flags or suspend accounts; a clear preserves the review explanation and receipt.
-An old receipt retry cannot reactivate a cleared flag. Reviewers can flag during
-negative note decisions but cannot read private Accounts notes. Flags never
-suspend membership or account access.
+Request changes and Decline publication reveal the optional Flag author
+(internal) checkbox. Approval does not show it. No additional flag-note field is
+required. The author-visible decision feedback stays separate from internal flag
+metadata. Recording the decision and flag is atomic and retry-safe, and appends
+to the shared account flag history. Notes and Accounts read the same active
+status. Only administrators can clear flags or suspend accounts; clearing a flag
+preserves its history. An old receipt retry cannot reactivate a cleared flag.
+Reviewers can flag during negative decisions but cannot read private Accounts
+history. Flags never suspend membership or account access by themselves.
 
 Save review draft persists an unfinished decision privately to that reviewer's
 account. It does not publish, return a note, or flag its author. Each save is

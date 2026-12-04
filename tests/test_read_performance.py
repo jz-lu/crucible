@@ -52,8 +52,8 @@ def test_application_start_prepares_navigation_before_first_request(current_syst
 
 def test_record_profile_projection_preserves_all_registered_scalar_fields(monkeypatch):
     identity = registry.metadata_identity()
-    # Scalar identity/cache coverage includes the two registered candidates,
-    # even though ordinary catalogue navigation excludes them before admission.
+    # Scalar identity/cache coverage includes all immutable releases, including
+    # the newly adopted code families and their retained previous versions.
     assert len(identity) == 36
     expected = []
     for scheme_id, version, adapter, _, _ in identity:
@@ -65,7 +65,7 @@ def test_record_profile_projection_preserves_all_registered_scalar_fields(monkey
         assert all(all(value is None or type(value) in {str, int, bool} for value in row) for row in tuples)
         expected.extend((scheme_id, version, *row) for row in tuples)
     assert len(expected) == 1664
-    assert sum(row[:2] in registry.CANDIDATE_RELEASES for row in expected) == 130
+    assert sum(row[:2] in registry.CANDIDATE_RELEASES for row in expected) == 0
     monkeypatch.setattr(registry, 'presentation_manifests',
                         lambda *_: pytest.fail('Scalar record projection must not copy full manifests'))
     milestones._profile_rows.cache_clear()
@@ -272,8 +272,16 @@ def test_catalogue_cached_metadata_does_not_cache_dynamic_recoveries(current_sys
                     if row["version"] == registry.code_hqc_v2.SCHEME_VERSION)
     assert archived["participant_count"] == 1
     assert archived["first_recovery"]["submission_id"] == actual["submission_id"]
-    current = registered_receipt(app, user, registry.code_hqc_v3, 3, 1)
+    prior = registered_receipt(app, user, registry.code_hqc_v3, 3, 1)
+    retained = next(row for row in client.get("/api/schemes").json()["schemes"] if row["id"] == "hqc")
+    assert retained["participant_count"] == 0
+    previous = next(row for row in retained["previous_releases"]
+                    if row["version"] == registry.code_hqc_v3.SCHEME_VERSION)
+    assert previous["participant_count"] == 1
+    assert previous["first_recovery"]["submission_id"] == prior["submission_id"]
+    current = registered_receipt(app, user, registry.code_hqc_v4, 3, 2)
     latest = next(row for row in client.get("/api/schemes").json()["schemes"] if row["id"] == "hqc")
+    assert latest["version"] == registry.code_hqc_v4.SCHEME_VERSION
     assert latest["participant_count"] == 1
     assert latest["first_recovery"]["submission_id"] == current["submission_id"]
 

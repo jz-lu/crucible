@@ -11,7 +11,7 @@ const tokenURL = (text, pageURL) => {
   return match[0];
 };
 
-for (const width of [1440,390]) test('join request, reviewer approval, assignment, renewal and admission at '+width+'px',async({page},info)=>{
+for (const width of [1440,390,320]) test('join request, reviewer approval, assignment, renewal and admission at '+width+'px',async({page},info)=>{
   await page.setViewportSize({width,height:width===390?844:1000});
   const applicantWrites=[];page.on('request',request=>{if(request.method()==='POST'&&new URL(request.url()).pathname.startsWith('/api/access/join-requests'))applicantWrites.push(request.url());});
   const email='application-'+width+'@example.invalid';

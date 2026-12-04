@@ -143,6 +143,21 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     assert.equal(app.$('#scheme-title').textContent, 'Scheme A');
     assert.equal(reads(app, 'release').length, 2);
   });
+  await test('a cold release respects focus moved to navigation while keeping an untouched handoff', async () => {
+    for (const moved of [false, true]) {
+      const pending = deferred();
+      const app = await createApp({hash: '#challenge', responder: responder(url => {
+        if (url.pathname === '/api/schemes' && url.searchParams.get('projection') === 'release') return pending.promise;
+      })});
+      app.$('#nav-challenge').focus();
+      await app.navigate('#scheme/a/2');
+      assert.equal(app.$('#route-loading').hidden, false);
+      if (moved) app.$('#primary-nav-toggle').focus();
+      pending.resolve(app.envelope(detail(a))); await flush();
+      assert.equal(app.$('#overview-workspace').hidden, false);
+      assert.equal(app.document.activeElement?.id, moved ? 'primary-nav-toggle' : 'overview-workspace');
+    }
+  });
   await test('archived deep links retain their full description and never issue a new archived challenge', async () => {
     const app = await createApp({hash: route(old, 'challenge'), responder: responder()});
     assert.equal(app.$('#scheme-title').textContent, 'Archived A');

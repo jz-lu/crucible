@@ -49,7 +49,7 @@ test('reviewer can return an exact note and flag its author internally',async({p
   await expect(reader).toContainText('Synthetic browser check: remove the operative review-bypass request.');
 });
 
-for(const width of [1440,390])test(`Notes keeps two compact review queues without completed-history or tag filters at ${width}px`,async({page,browser,baseURL},testInfo)=>{
+for(const width of [1440,390,320])test(`Notes keeps two compact review queues without completed-history or tag filters at ${width}px`,async({page,browser,baseURL},testInfo)=>{
   const note=await pendingNote(browser,baseURL,'Synthetic returned queue example '+width);
   await page.setViewportSize({width,height:1000});await useDataSaver(page);
   await page.goto('/#home');await signIn(page,'queuereviewer',{navigate:false});
@@ -73,13 +73,13 @@ for(const width of [1440,390])test(`Notes keeps two compact review queues withou
   await expect(groups).toHaveCount(3);
   const manual=root.locator('[data-review-group="attention"]'),returned=root.locator('[data-review-group="returned"]'),reviewed=root.locator('[data-review-group="published"]');
   await expect(root.locator('[data-review-filter],[data-review-tag]')).toHaveCount(0);
-  await expect(root.locator('.nb-review-queues a')).toHaveText(['Needs review','Returned to authors']);
+  await expect(root.locator('.nb-review-queues a')).toHaveText(['Awaiting review','Returned to authors']);
   await expect(manual).toBeVisible();await expect(returned).toBeHidden();await expect(reviewed).toBeHidden();
   await root.getByRole('link',{name:'Returned to authors',exact:true}).click();
   await expect(returned).toBeVisible();await expect(manual).toBeHidden();await expect(reviewed).toBeHidden();
   await expect(returned.locator('.nb-review-tag-status').first()).toHaveClass(/nb-review-tag-amber/);
   await page.screenshot({path:testInfo.outputPath('notes-review-sections-'+width+'.png'),fullPage:true});
-  await root.getByRole('link',{name:'Needs review',exact:true}).click();await expect(returned).toBeHidden();await expect(manual).toBeVisible();await expect(reviewed).toBeHidden();
+  await root.getByRole('link',{name:'Awaiting review',exact:true}).click();await expect(returned).toBeHidden();await expect(manual).toBeVisible();await expect(reviewed).toBeHidden();
   await expect(root.getByText('Select a section to view notes.',{exact:true})).toHaveCount(0);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });

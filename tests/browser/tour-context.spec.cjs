@@ -15,8 +15,15 @@ for(const [width,height] of [[1440,1000],[1280,720],[390,844],[320,780]]) test('
   await expect.poll(()=>page.evaluate(()=>{
    const card=document.querySelector('.orientation-card'),body=card.querySelector('.orientation-body'),tabs=document.querySelector('#workspace > .workspace-tabs');
    const c=card.getBoundingClientRect(),t=tabs.getBoundingClientRect(),h=document.querySelector('.site-header').getBoundingClientRect();
+   const controls=[...tabs.querySelectorAll('button')];
+   const unobscured=controls.every(button=>{
+    const b=button.getBoundingClientRect(),hit=document.elementFromPoint((b.left+b.right)/2,(b.top+b.bottom)/2);
+    return (c.right<=b.left || c.left>=b.right || c.bottom<=b.top || c.top>=b.bottom) && button.contains(hit);
+   });
+   // Context is ordinary page flow. The guide may fit above or beside the
+   // tabs; both controls must remain visible and receive pointer events.
    return body.scrollHeight<=body.clientHeight+1 && card.scrollHeight<=card.clientHeight+1 &&
-    t.top>=h.bottom && t.bottom<=innerHeight && c.top>=t.bottom && c.bottom<=innerHeight &&
+    t.top>=h.bottom && t.bottom<=innerHeight && unobscured && c.top>=h.bottom && c.bottom<=innerHeight &&
     document.documentElement.scrollWidth<=innerWidth;
   })).toBe(true);
   // A scroll/layout notification must not collapse the prose or hide Next.

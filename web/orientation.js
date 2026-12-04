@@ -47,7 +47,7 @@
       if (deadline !== null) window.clearTimeout(deadline); deadline = null;
       target?.classList.remove('orientation-target'); target = null;
       contextTarget?.classList.remove('orientation-context');
-      contextTarget?.style.removeProperty('--guide-context-top'); contextTarget = null;
+      contextTarget = null;
     }
     function restoreFocus() {
       const destination = visible(launcher) ? launcher : Array.from(document.querySelectorAll('h1,h2')).find(visible);
@@ -58,7 +58,7 @@
     }
     function stop(restore = true, reason = 'close') {
       if (!active) return;
-      active = false; clearTargetWatch(); document.removeEventListener?.('click',outsideClick,true);
+      active = false; clearTargetWatch();
       window.removeEventListener('hashchange',checkContext); window.removeEventListener('popstate',checkContext);
       window.removeEventListener('resize',place); window.removeEventListener('scroll',place,true); window.removeEventListener('pagehide',pagehide);
       window.visualViewport?.removeEventListener('resize',place); window.visualViewport?.removeEventListener('scroll',place);
@@ -67,12 +67,6 @@
       if (dialog.open) dialog.close(); card.remove(); overlay.remove(); dialog.remove();
       identity = null; itinerary = []; expectedRoute = null; minimized = false;
       onStop(reason); if (restore) restoreFocus();
-    }
-    function outsideClick(event) {
-      const interaction = itinerary[index]?.interaction;
-      const openDialog = event.target.closest?.('dialog');
-      if (!active || minimized || event.target.closest?.('.orientation-card') === card || card.contains?.(event.target) || target?.contains?.(event.target) || interaction && event.target.closest?.(interaction) || openDialog?.open && openDialog !== dialog) return;
-      setMinimized(true);
     }
     function cancel() { stop(); }
     function pagehide() { stop(false,'pagehide'); }
@@ -138,8 +132,7 @@
       // during a scroll must not fight the reader's own movement.
       const selector = itinerary[index]?.extraTarget;
       const extraTarget = selector ? Array.from(document.querySelectorAll(selector)).find(visible) : null;
-      if (contextTarget) contextTarget.style.setProperty('--guide-context-top',Math.max(16,(document.querySelector('.site-header')?.getBoundingClientRect?.().bottom || 0)+16)+'px');
-      presentation.place({panel:card,overlay,target,extraTarget,contextTarget,minimized,adjusted:true,placementMemory:placement});
+      return presentation.place({panel:card,overlay,target,extraTarget,contextTarget,minimized,adjusted:true,placementMemory:placement});
     }
     function renderSections() {
       sectionSelect.replaceChildren();
@@ -165,6 +158,7 @@
       if (!Array.isArray(proposed) || !proposed.length || proposed.some(step => !allowedRoute(step?.route) || step.target !== null && (typeof step.target !== 'string' || !step.target) || typeof step.title !== 'string' || !['string','function'].includes(typeof step.body) ||
         ['fallback','root','reveal','extraTarget','contextTarget','watch','nextLabel','waitLabel','waitAction'].some(key => step[key] !== undefined && typeof step[key] !== 'string') ||
         step.scroll !== undefined && !['top','overview'].includes(step.scroll) ||
+        step.align !== undefined && !['right','bottom-right'].includes(step.align) ||
         step.wideWidth !== undefined && (!Number.isInteger(step.wideWidth) || step.wideWidth<280 || step.wideWidth>600) ||
         ['follow','nextSteps','ready'].some(key => step[key] !== undefined && typeof step[key] !== 'function'))) return false;
       try { for (const step of proposed) for (const key of ['target','fallback','root','reveal','interaction','extraTarget','contextTarget','watch','waitAction']) if (step[key]) document.querySelector(step[key]); } catch (_) { return false; }
@@ -254,6 +248,7 @@
     function watchTarget() {
       clearTargetWatch();
       const epoch = revealEpoch;
+      let discoveryExpired = false;
       const followSize = () => {
         if (!active || minimized || revealEpoch !== epoch) return;
         if (!revealing && !placement.preparing && !placement.manual) placement.fixed = false;
@@ -269,13 +264,14 @@
         const step = itinerary[index];
         const contextElement = step.contextTarget ? Array.from(document.querySelectorAll(step.contextTarget)).find(visible) : null;
         if (contextTarget !== contextElement) {
-          contextTarget?.classList.remove('orientation-context'); contextTarget?.style.removeProperty('--guide-context-top');
+          contextTarget?.classList.remove('orientation-context');
           contextTarget = contextElement || null; contextTarget?.classList.add('orientation-context');
         }
         // Encapsulated widgets can expose their open shadow host explicitly.
         // Keep ordinary tours scoped to the document, without global DOM walks.
         const scope = step.root ? Array.from(document.querySelectorAll(step.root)).find(host => host.shadowRoot && visible(host))?.shadowRoot : document;
-        const candidate = (step.target && Array.from(scope?.querySelectorAll(step.target) || []).find(visible)) || (step.fallback && Array.from(document.querySelectorAll(step.fallback)).find(visible)) || null;
+        const primary = step.target && Array.from(scope?.querySelectorAll(step.target) || []).find(visible);
+        const candidate = primary || (step.fallback && Array.from(document.querySelectorAll(step.fallback)).find(visible)) || null;
         if (target !== candidate) {
           target?.classList.remove('orientation-target'); target = candidate || null; target?.classList.add('orientation-target');
           const start = card.getBoundingClientRect?.() || {left:16,top:16};
@@ -295,30 +291,41 @@
             if (!active || minimized || revealEpoch !== epoch || context() !== owner || window.location.hash !== route || target !== candidate || !visible(candidate) || placement.manual) return;
             placement.stationary = false; scrollPosition = null; revealing = true;
             const anchor = presentation.anchor?.(candidate) || candidate, box = anchor.getBoundingClientRect?.();
-            let delta = ['top','overview'].includes(step.scroll) ? -(window.scrollY || 0) : 0;
-            if (box && step.scroll === 'overview' && window.innerWidth<=800) {
-              // Keep the page's heading/context in view. On a narrow screen,
-              // scroll only enough to fit the target above its explanation;
-              // do not drag the whole requirements section up to the header.
-              const scroll=window.scrollY || 0,prompt=card.getBoundingClientRect();
-              delta=Math.max(0,scroll+box.bottom-(window.innerHeight-prompt.height-40))-scroll;
-            }
-            if (box && !['top','overview'].includes(step.scroll)) {
-              const header = document.querySelector('.site-header')?.getBoundingClientRect?.();
-              const contextHeight = contextTarget && window.getComputedStyle?.(contextTarget).position === 'sticky' ? contextTarget.getBoundingClientRect().height+16 : 0;
-              const floor = Math.max(16,(header?.bottom || 0)+16)+contextHeight, prompt = card.getBoundingClientRect();
-              const short = box.height+prompt.height+60 <= window.innerHeight-floor;
-              const crowded = box.top-floor < prompt.height+44 && window.innerHeight-16-box.bottom < prompt.height+44;
-              if (pageChanged || contextHeight || box.top < floor || box.bottom > window.innerHeight-16 || !short || crowded) {
-                const scroll = window.scrollY || 0, total = document.documentElement?.scrollHeight;
-                const maximum = Number.isFinite(total) ? Math.max(0,total-window.innerHeight) : Math.max(0,scroll+box.top-floor);
-                delta = Math.max(0,Math.min(maximum,scroll+box.top-floor))-scroll;
+            const scroll = window.scrollY || 0, viewport = window.visualViewport;
+            const floor = Math.max(16,(document.querySelector('.site-header')?.getBoundingClientRect?.().bottom || 0)+16);
+            const ceiling = (viewport?.offsetTop || 0)+(viewport?.height || window.innerHeight)-16;
+            const total = document.documentElement?.scrollHeight;
+            const maximum = Number.isFinite(total) ? Math.max(0,total-window.innerHeight) : Math.max(0,scroll+(box?.top || 0)-floor);
+            const bounded = delta => Math.max(0,Math.min(maximum,scroll+delta))-scroll;
+            const topEntry = step.scroll === 'top' || step.scroll === 'overview' && window.innerWidth>800;
+            let delta = topEntry ? -scroll : 0;
+            placement.preparing = false; placement.fixed = false;
+            if (box && !topEntry) {
+              // First try the reader's existing viewport. Only move it when
+              // the target is clipped or the explanation cannot fit beside it.
+              // Background context never pulls a same-page reader back up.
+              const contextBox = contextTarget?.getBoundingClientRect?.();
+              const focus = contextBox && contextBox.top>=floor && contextBox.bottom<=ceiling && Math.max(box.bottom,contextBox.bottom)-Math.min(box.top,contextBox.top)<=ceiling-floor
+                ? {top:Math.min(box.top,contextBox.top),bottom:Math.max(box.bottom,contextBox.bottom)} : box;
+              const prompt = card.getBoundingClientRect(), gap = contextTarget ? 24 : 44;
+              const shifts = [...new Set([0,focus.top-floor,focus.bottom-ceiling,
+                focus.bottom-(ceiling-prompt.height-gap),focus.top-(floor+prompt.height+gap)].map(bounded))];
+              let best = null;
+              for (const shift of shifts) {
+                placement.scrollShift = shift;
+                const positioned = place();
+                const visibleHeight = Math.max(0,Math.min(ceiling,focus.bottom-shift)-Math.max(floor,focus.top-shift));
+                const clipped = Math.max(0,Math.min(focus.bottom-focus.top,ceiling-floor)-visibleHeight);
+                const overlap = positioned?.overlap || 0;
+                const score = [Math.round(clipped),Math.round(overlap),Math.abs(shift)];
+                if (!best || score.some((value,i) => value<best.score[i] && score.slice(0,i).every((prior,j)=>prior===best.score[j]))) best={shift,score};
+                if (shift===0 && clipped<1 && overlap<1) break;
               }
+              delta=best?.shift || 0;
             }
-            // Position against the final geometry before scrolling instantly.
-            // A slide change has no animated card, spotlight or page movement.
-            placement.preparing = false; placement.fixed = false; placement.scrollShift = delta;
-            place(); placement.fixed = true; placement.scrollShift = 0;
+            // One final layout and one instant scroll, never an animated
+            // reveal or an automatic response to the reader's later scrolling.
+            placement.scrollShift = delta; place(); placement.fixed = true; placement.scrollShift = 0;
             if (Math.abs(delta) > 2) window.scrollBy?.({top:delta,behavior:'instant'});
             place(); revealing = false;
           };
@@ -330,12 +337,16 @@
         }
         if (!candidate && step.target === null && placement.preparing) { placement.preparing = false; placement.fixed = false; place(); placement.fixed = true; }
         else place();
+        // A slow lazy page may still be showing its fallback after the initial
+        // discovery window. Keep watching until its real target arrives; the
+        // step, route, account and Hide/Close lifecycle still retire this watch.
+        if (discoveryExpired && (primary || step.target === null)) { observer?.disconnect(); observer = null; }
       };
       if (typeof MutationObserver === 'function') {
         observer = new MutationObserver(resolve);
         observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','class']});
       }
-      deadline = window.setTimeout(() => { observer?.disconnect(); observer = null; deadline = null; },8000);
+      deadline = window.setTimeout(() => { deadline = null; discoveryExpired = true; resolve(); },8000);
       resolve();
     }
     function setMinimized(value) {
@@ -430,7 +441,6 @@
       hide.addEventListener('click',() => setMinimized(!minimized)); close.addEventListener('click',event => { event.stopPropagation(); cancel(); });
       dialog.addEventListener('cancel',event => { event.preventDefault(); setMinimized(true); });
       dialog.addEventListener('close',() => { if (active && !minimized && !reopening && !dialog.open) stop(); });
-      dialog.addEventListener('click',event => { if (event.target === dialog) setMinimized(true); });
       const overviewActions = node('div','orientation-overview-actions'); overviewActions.append(begin);
       const interactiveControl = element => ['button','a','input','textarea','select','summary','[contenteditable="true"]'].some(selector => element?.closest?.(selector));
       card.addEventListener('pointerenter',holdControlPosition);
@@ -458,7 +468,9 @@
       });
       top.append(sectionMenu,hide,close); controls.append(back,next); card.append(top,title,body,controls,overviewActions); dialog.append(overlay,card); document.body.append(dialog);
       try { openPresentation(); } catch (_) { dialog.remove(); itinerary = []; identity = null; return false; }
-      active = true; minimized = false; document.addEventListener('click',outsideClick,true); onStart();
+      // This is a nonmodal guide: ordinary page clicks remain ordinary page
+      // clicks. Hide/Close/Escape are the consistent dismissal controls.
+      active = true; minimized = false; onStart();
       document.addEventListener('keydown',pageKeydown);
       document.addEventListener('change',place); document.addEventListener('click',refreshCopy);
       window.addEventListener('hashchange',checkContext); window.addEventListener('popstate',checkContext);

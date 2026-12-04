@@ -93,18 +93,28 @@ test('the cross, native close and explicit cancellation exit and clean up once',
  }
 });
 
-test('Hide guide, Escape and the backdrop minimize without ending progress',()=>{
- for(const action of ['button','escape','backdrop']){
+test('Hide guide and Escape minimize without ending progress',()=>{
+ for(const action of ['button','escape']){
   const app=harness();app.controller.start();app.button('Next').click();
   if(action==='button')app.button('Hide guide').click();
   if(action==='escape'){const event={type:'cancel'};app.dialog().dispatchEvent(event);assert.equal(event.defaultPrevented,true);}
-  if(action==='backdrop')app.dialog().dispatchEvent({type:'click'});
   assert.equal(app.dialog().open,false);assert.ok(app.document.querySelector('.orientation-card').classList.contains('is-minimized'));assert.deepEqual(app.stops,[]);
   assert.equal(app.observers.size,0);assert.equal(app.timers.size,0);assert.equal(app.layouts.at(-1).minimized,true);
   app.window.location.hash='#challenge';assert.ok(app.dialog());app.button('Continue guide').click();
   assert.equal(app.dialog().open,true);assert.equal(app.window.location.hash,'#notebook');assert.equal(app.document.querySelector('.orientation-progress').textContent,'2 / 4');
   app.button('Hide guide').click();app.button('Exit guide').click();closed(app);assert.equal(app.siteActions(),0);
  }
+});
+
+test('ordinary page and backdrop clicks leave the nonmodal guide open',()=>{
+ const app=harness();app.controller.start();app.button('Next').click();
+ app.dialog().dispatchEvent({type:'click'});
+ app.document.dispatchEvent({type:'click',target:app.document.body});
+ app.document.querySelector('#site-action').click();
+ assert.equal(app.siteActions(),1);assert.equal(app.dialog().open,true);
+ assert.equal(app.document.querySelector('.orientation-card').classList.contains('is-minimized'),false);
+ assert.equal(app.document.querySelector('.orientation-progress').textContent,'2 / 4');
+ app.controller.cancel();closed(app);
 });
 
 test('a minimized guide cannot open above a new editing dialog',()=>{
@@ -146,6 +156,27 @@ test('late targets use the shared presentation and the target watch is bounded',
  app.window.dispatch('scroll');assert.equal(app.layouts.at(-1).target,target);app.expire();assert.equal(app.observers.size,1);assert.equal(app.timers.size,0);
  const before=app.layouts.length;app.mutate();assert.equal(app.layouts.length,before+1);
  app.button('Next').click();assert.equal(target.classList.contains('orientation-target'),false);app.controller.cancel();closed(app);
+});
+
+test('discovery waits for a slow primary target and retires after it arrives',()=>{
+ for(const fallback of [undefined,'#site-action']){
+  const app=harness({targets:false,steps:[{...stages[0],fallback},stages[1]]});app.controller.start();
+  app.expire();assert.ok(app.observers.size>0);assert.equal(app.timers.size,0);
+  const target=app.addTarget('.catalogue-heading');app.mutate();
+  assert.equal(app.layouts.at(-1).target,target);assert.ok(target.classList.contains('orientation-target'));
+  assert.equal(app.observers.size,1,'Only the target observer remains after discovery');
+  app.controller.cancel();closed(app);
+ }
+ for(const retire of ['minimize','navigation','owner','close']){
+  const app=harness({targets:false});app.controller.start();app.expire();
+  if(retire==='minimize')app.controller.minimize();
+  else if(retire==='navigation')app.window.location.hash='#notebook?note=other';
+  else if(retire==='owner'){app.setIdentity('another-reader');app.controller.checkContext();}
+  else app.controller.cancel();
+  assert.equal(app.observers.size,0);assert.equal(app.timers.size,0);
+  const target=app.addTarget('.catalogue-heading');app.mutate();assert.equal(target.classList.contains('orientation-target'),false);
+  app.controller.cancel();closed(app);
+ }
 });
 
 test('a layout callback after scrolling keeps the card still before the scroll event arrives',()=>{
@@ -240,15 +271,15 @@ test('late target reveals retire with their step, minimized guide or account',()
   app.frame();app.frame();assert.equal(reveals,0);app.controller.cancel();closed(app);
  }
 });
-test('a phone reveal aligns the highlight below the header without centering it under the card',()=>{
+test('a phone reveal moves only enough to bring an offscreen target into view',()=>{
  const app=harness({features});app.window.innerWidth=320;app.window.innerHeight=850;app.controller.start();
  const target=app.document.querySelector('.catalogue-heading'),shifts=[];
  target.rect={top:572,bottom:904,width:263,height:332};
  app.window.scrollBy=options=>{shifts.push(options);target.rect={...target.rect,top:target.rect.top-options.top,bottom:target.rect.bottom-options.top};};
- app.document.querySelector('.orientation-feature').click();assert.equal(target.rect.top,16);assert.equal(shifts[0].behavior,'instant');
+ app.document.querySelector('.orientation-feature').click();assert.equal(target.rect.bottom,834);assert.equal(shifts[0].top,70);assert.equal(shifts[0].behavior,'instant');
  app.controller.cancel();closed(app);
 });
-test('an overview keeps the page context and scrolls only enough to fit the phone explanation',()=>{
+test('a visible overview keeps the phone viewport in place',()=>{
  const step={...stages[0],scroll:'overview',wideWidth:300};
  const app=harness({steps:[step]});app.window.innerWidth=390;app.window.innerHeight=900;app.window.scrollY=0;
  const target=app.document.querySelector('.catalogue-heading'),shifts=[];
@@ -258,17 +289,17 @@ test('an overview keeps the page context and scrolls only enough to fit the phon
  app.document.querySelector('.orientation-card').rect={left:16,top:16,right:374,bottom:289,width:358,height:273};
  app.window.scrollBy=({top})=>{shifts.push(top);app.window.scrollY+=top;target.rect={...target.rect,top:target.rect.top-top,bottom:target.rect.bottom-top};};
  target.hidden=false;app.mutate();
- assert.deepEqual(shifts,[54]);assert.equal(target.rect.top,432);
+ assert.deepEqual(shifts,[]);assert.equal(target.rect.top,486);
  assert.equal(app.document.querySelector('.orientation-card').dataset.guideWideWidth,'300');
  app.controller.cancel();closed(app);
 });
-test('an on-screen section is revealed higher when the guide would otherwise cover it',()=>{
+test('an on-screen section does not move merely because its card is tall',()=>{
  const app=harness({features});app.controller.start();
  app.document.querySelector('.orientation-card').rect={left:16,top:16,right:456,bottom:416,width:440,height:400};
  const target=app.document.querySelector('.catalogue-heading');target.rect={top:430,bottom:600,width:600,height:170};
  const shifts=[];app.window.scrollBy=options=>{shifts.push(options);target.rect={...target.rect,top:target.rect.top-options.top,bottom:target.rect.bottom-options.top};};
  app.document.querySelector('.orientation-feature').click();
- assert.equal(target.rect.top,16);assert.equal(shifts.length,1);assert.equal(shifts[0].behavior,'instant');
+ assert.equal(target.rect.top,430);assert.equal(shifts.length,0);
  app.controller.cancel();closed(app);
 });
 test('a section taller than the viewport starts below the header and stays freely scrollable',()=>{

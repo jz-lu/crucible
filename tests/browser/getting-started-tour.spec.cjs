@@ -52,6 +52,32 @@ test('the bounty introduction waits for its lazy board before spotlighting Boost
  }finally{held.release();await held.remove();}
 });
 
+test('visible bounty steps preserve a manually chosen viewport in both directions',async({page},testInfo)=>{
+ await tourBounty(page);await useDataSaver(page);await page.setViewportSize({width:1440,height:1000});
+ await page.goto('/#bounties?bounty=11111111-1111-4111-8111-111111111111');await signIn(page,'formsdesktop',{navigate:false});
+ await page.locator('#how-it-works').click();
+ const card=page.locator('.orientation-card'),title=card.locator('.orientation-title');
+ await expect(title).toHaveText('Bounty requirements');
+ // Leave realistic scroll room below the short synthetic task so an actual
+ // reader-chosen offset, rather than the browser's zero clamp, is tested.
+ await page.evaluate(()=>{document.querySelector('main').style.paddingBottom='400px';window.scrollTo({top:40,behavior:'instant'});});
+ await expect.poll(()=>page.evaluate(()=>scrollY)).toBe(40);
+ for(const button of ['.guide-next','.guide-back','.guide-next','.guide-back']){
+  const target=button==='.guide-next'?'[data-bounty-submit]':'[data-bounty-requirements]';
+  await expect(page.locator(target)).toBeInViewport({ratio:1});
+  await card.locator(button).click();
+  await expect(title).toHaveText(button==='.guide-next'?'Submit a solution':'Bounty requirements');
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+  expect(await page.evaluate(()=>scrollY)).toBe(40);
+ }
+ await page.mouse.click(5,120);await expect(card).not.toHaveClass(/is-minimized/);
+ await page.screenshot({path:testInfo.outputPath('Bounty-viewport-preserved.png')});
+ for(const width of [390,320,1440]){
+  await page.setViewportSize({width,height:width===1440?1000:844});
+  await expect.poll(()=>card.evaluate(el=>{const r=el.getBoundingClientRect();return r.left>=0&&r.top>=0&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1;})).toBe(true);
+ }
+});
+
 for(const width of [1440,390])test('guide sections can be skipped and revisited without issuing a challenge at '+width+'px',async({page},testInfo)=>{
  await tourBounty(page);await page.setViewportSize({width,height:900});await useDataSaver(page);
  await page.goto('/#home');await signIn(page,'formsdesktop',{navigate:false});
@@ -93,6 +119,11 @@ for(const [width,height] of [[1440,1000],[390,844],[320,780]])test('the introduc
  await next.click();await expect(title).toHaveText('Schemes');await expect(next).toBeEnabled();
  await next.click();await expect(title).toHaveText('Establishing a shared secret');
  expect(new URL(page.url()).hash).toMatch(/^#scheme\/frodokem\//);
+ if(width===1440){
+  await expect.poll(()=>page.evaluate(()=>scrollY)).toBe(0);
+  await expect(page.locator('#overview-title')).toBeInViewport({ratio:1});
+ }
+ await page.screenshot({path:testInfo.outputPath('Establishing-a-shared-secret.png')});
  await expect(card.locator('strong')).toHaveText(['public key','private key','shared secret','ciphertext']);
  await page.keyboard.press('Escape');await expect(card).toHaveClass(/is-minimized/);await card.getByRole('button',{name:'Continue guide',exact:true}).click();
  await expect(title).toHaveText('Establishing a shared secret');
@@ -178,6 +209,8 @@ for(const [width,height] of [[1440,1000],[390,844],[320,780]])test('the introduc
  }
  const overview=page.url(),profile=await page.evaluate(()=>new URLSearchParams(location.hash.split('?')[1]).get('profile'));
  await expect(next).toHaveText('View challenges');await next.click();await expect(title).toHaveText('The challenge page');
+ await expect.poll(()=>page.evaluate(()=>scrollY)).toBe(0);await expect(page.locator('#scheme-title')).toBeInViewport({ratio:1});
+ await page.screenshot({path:testInfo.outputPath('The-challenge-page.png')});
  await expect(card).toContainText('The goal is to break the highest level you can');
  expect(await page.evaluate(()=>new URLSearchParams(location.hash.split('?')[1]).get('profile'))).toBe(profile);
  expect(writes).toEqual([]);
@@ -209,13 +242,20 @@ for(const [width,height] of [[1440,1000],[390,844],[320,780]])test('the introduc
  const [download]=await Promise.all([page.waitForEvent('download'),page.locator('#download-button').click()]);expect(download.suggestedFilename()).toMatch(/\.json$/);
  await expect(card).toContainText('You can continue the tour while it works.');
  await expect(card).toContainText('Work and submit manually');
- await expect.poll(()=>page.locator('.orientation-tour .guide-ring').getAttribute('d').then(d=>(d.match(/M/g)||[]).length)).toBe(2);
+ await expect.poll(()=>page.locator('.orientation-tour .guide-ring').getAttribute('d').then(d=>(d.match(/M/g)||[]).length)).toBe(3);
  await page.locator('#open-submission').click();await expect(page.locator('#submission-dialog')).toBeVisible();
  await expect(page.locator('#candidate')).toHaveValue('');await page.locator('#submission-dialog [data-close]').click();await expect(card).not.toHaveClass(/is-minimized/);
  await next.click();await expect(title).toHaveText('Recovery records');await expect(page.locator('#panel-leaderboard')).toBeVisible();
  await expect(card.locator('.orientation-progress')).toHaveText('12 / 22');
  await expect(card).toContainText('100 points');await expect(page.locator('#account-points')).toBeVisible();
- await expect.poll(()=>page.locator('.orientation-tour .guide-ring').getAttribute('d').then(d=>(d.match(/M/g)||[]).length)).toBe(2);
+ await expect.poll(()=>page.locator('.orientation-tour .guide-ring').getAttribute('d').then(d=>(d.match(/M/g)||[]).length)).toBe(3);
+  // The points and profile form one pill. A ring around only its points span
+  // crosses the internal divider instead of following the actual control.
+  await expect.poll(()=>page.evaluate(()=>{
+   const ring=document.querySelector('.orientation-tour .guide-ring').getAttribute('d');
+   return ring.includes(roundedGuideRectangle(guideRectangle(document.querySelector('#account-handle')))) &&
+    !ring.includes(roundedGuideRectangle(guideRectangle(document.querySelector('#account-points'))));
+  })).toBe(true);
  await card.locator('.guide-back').click();await expect(page).toHaveURL(challengeRoute);await expect(title).toHaveText('Work on the challenge');await next.click();
  await page.screenshot({path:testInfo.outputPath('Recovery-records.png')});
  const records=page.url();let bountyRoute;
@@ -249,6 +289,9 @@ for(const [width,height] of [[1440,1000],[390,844],[320,780]])test('the introduc
    await page.locator('.bty-detail-tabs').getByRole('button',{name:'Starting notes'}).click();await expect(title).toHaveText(name);
   }
   if(name==='Submit a solution'){
+   await expect(page.locator('.bty-detail-tabs')).not.toHaveClass(/orientation-(context|target)/);
+   await expect(page.locator('[data-bounty-submit]')).toHaveClass(/orientation-target/);
+   await expect.poll(()=>page.locator('.orientation-tour .guide-ring').getAttribute('d').then(d=>(d.match(/M/g)||[]).length)).toBe(1);
    await expect(page).toHaveURL(bountyRoute);await page.locator('[data-bounty-submit]').click();await expect(page.locator('.bty-contribution-form')).toBeVisible();await expect(title).toHaveText(name);
   }
   if(name==='Leaderboard'){

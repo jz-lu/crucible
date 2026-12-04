@@ -1,5 +1,8 @@
 """Default correctness target; only exact recorded exceptions can depart from it."""
 from copy import deepcopy
+import hashlib
+import json
+from pathlib import Path
 
 import pytest
 from pydantic import ValidationError
@@ -33,13 +36,56 @@ def test_perfect_claim_needs_no_optional_target_or_invented_failure():
     assert correctness_review_gaps(spec) == []
 
 
-def test_no_real_exception_is_granted_and_historical_policy_ids_stay_readable():
-    assert correctness_policy.REVIEWED_EXCEPTIONS == ()
+def test_exact_hqc_exception_does_not_grant_a_general_margin_or_change_old_policy_ids():
+    decision, = correctness_policy.REVIEWED_EXCEPTIONS
+    assert decision.specification_sha256 == "72f60aad332be30ea6f5e87f8307265a4262aab794e7f59a833639467126c866"
     for policy_id in ("crucible-honest-agreement-128-v1", correctness_policy.POLICY_ID):
         spec = conjectural_correctness_spec(prepared(), 127)
         spec["correctness"]["policy_id"] = policy_id
         assert canonical_spec(ProtocolSpec.model_validate(spec)) == spec
         assert correctness_review_gaps(spec)
+
+
+def test_owner_hqc_decision_matches_the_exact_current_spec_without_rewriting_its_claim():
+    path = Path(__file__).parents[1] / "docs/evidence/hqc-v4-candidate-specification-20261204.json"
+    spec = json.loads(path.read_text())
+    assert canonical_spec(ProtocolSpec.model_validate(spec)) == spec
+    assert builtin_spec("hqc", "staged-v51-research-v4") == spec
+    digest = hashlib.sha256(json.dumps(spec, sort_keys=True, separators=(",", ":"),
+        ensure_ascii=False, allow_nan=False).encode()).hexdigest()
+    decision = correctness_policy.exception_for(spec)
+    assert decision is not None and decision["specification_sha256"] == digest
+    assert decision["decision_id"] == "hqc-v4-published-endpoint-20261204"
+    assert decision["reviewed_by"] == "Akshar (project owner)"
+    assert decision["reviewed_on"] == "2026-12-04"
+    assert decision["evidence"] == "docs/hqc-v4-correctness-decision-20261204.txt"
+    assert spec["correctness"]["failure_bound_exponent"] == 127
+    assert "2^-127.9" in spec["correctness"]["failure_bound"]
+    assert "Pr[A and F]" in spec["correctness"]["scope"]
+    assert correctness_policy.review_gaps(spec) == []
+    # Built-in beta selection is separate from formal proposal admission.
+    gaps = correctness_review_gaps(spec)
+    assert any("justification" in gap for gap in gaps)
+    assert any("private-key encoding" in gap for gap in gaps)
+
+
+@pytest.mark.parametrize("section,field,value", [
+    ("correctness", "failure_bound_exponent", 126),
+    ("correctness", "scope", "A different conditioning claim."),
+    ("parameters", "mapping", "A different parameter family."),
+    ("implementation", "sha256", "0" * 64),
+    ("implementation", "artifact_sha256", "1" * 64),
+    ("encoding", "private_key", "A later formal specification adds its internal key representation."),
+    (None, "version", "future-release"),
+])
+def test_real_hqc_exception_refuses_every_changed_whole_spec(section, field, value):
+    spec = builtin_spec("hqc", "staged-v51-research-v4")
+    assert correctness_policy.exception_for(spec) is not None
+    changed = deepcopy(spec)
+    (changed[section] if section else changed)[field] = value
+    changed = canonical_spec(ProtocolSpec.model_validate(changed))
+    assert correctness_policy.exception_for(changed) is None
+    assert correctness_policy.review_gaps(changed)
 
 
 @pytest.mark.parametrize("section,field,value", [

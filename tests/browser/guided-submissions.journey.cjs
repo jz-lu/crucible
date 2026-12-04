@@ -114,6 +114,32 @@ for(const width of [1440,390])test('the note guide follows a real private save t
   expect(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)).toBe(false);
 });
 
+for(const next of ['continue','close','leave'])test('a cold proposal guide waits for its own editor: '+next,async({page})=>{
+  await useDataSaver(page);
+  const metadata=await holdResponse(page,url=>url.pathname==='/api/schemes' && url.searchParams.get('projection')==='navigation');
+  try {
+    await page.goto('/#home');await signIn(page,'formsdesktop',{navigate:false});
+    const writes=[];page.on('request',request=>{if(request.method()==='POST')writes.push(new URL(request.url()).pathname);});
+    await page.goto('/#home?guide=tour');await page.locator('[data-contribution="scheme"]').click();await metadata.arrived;
+    const action=page.locator('#participation-guide .button-primary');
+    await expect(page).toHaveURL(/#propose$/);await expect(action).toHaveText('Open the editor');await expect(action).toBeDisabled();
+    await action.evaluate(button=>button.click());await expect(page).toHaveURL(/#propose$/);
+    await expect(page.locator('[data-nb="dialog"]:visible')).toHaveCount(0);
+    if(next==='close')await page.locator('#participation-guide .guide-close').click();
+    if(next==='leave')await page.locator('#nav-about').click();
+    metadata.release();await metadata.delivered;
+    if(next==='continue'){
+      await expect(page.locator('#proposal-workspace')).toBeVisible();await expect(action).toBeEnabled();await action.click();
+      await expect(page.locator('#proposal-note-editor [data-nb="dialog"]')).toBeVisible();await expect(page).toHaveURL(/#propose$/);
+    }else{
+      await expect(page.locator(next==='close'?'#proposal-workspace':'#about-workspace')).toBeVisible();
+      await expect(page.locator('[data-nb="dialog"]:visible')).toHaveCount(0);
+      if(next==='close')await expect(page.locator('#participation-guide')).toBeHidden();
+    }
+    expect(writes).toEqual([]);
+  }finally{metadata.release();await metadata.delivered;await metadata.remove();}
+});
+
 test('the scheme guide records one exact submission and waits for publication before review',async({page,browser,baseURL})=>{
   await startContribution(page,'scheme','formsdesktop');const dialog=page.locator('[data-nb="dialog"]:visible');
   const specification=execFileSync(process.env.CRUCIBLE_BROWSER_PYTHON||'python',['-B','-c',

@@ -99,6 +99,7 @@ let readViewEpoch = 0;
 // Page coordinates contain only cursors. Authorized summary rows use the same
 // bounded, expiring in-memory cache as other views, never browser storage.
 const activityPages = new Map();
+const reviewProposalPages = new Map();
 const activityRequests = new Map();
 let activityKind = 'schemes';
 let renderedReads = new WeakMap();
@@ -107,6 +108,7 @@ function invalidateReadViews({resourceReports = true, activityKinds = null} = {}
     key.startsWith('activity:') && !activityKinds.some(kind => key.startsWith('activity:' + kind + ':')));
   if (activityKinds === null) activityPages.clear();
   else for (const kind of activityKinds) activityPages.delete(kind);
+  reviewProposalPages.clear();
   readViews.clear();
   for (const [key, entry] of preservedActivity) readViews.set(key, entry);
   pendingReads.clear(); intendedReads.clear(); renderedReads = new WeakMap(); readViewEpoch++;
@@ -302,7 +304,7 @@ const PROPOSAL_FILE_MAX_BYTES = 48 * 1024;
 const proposals = {
   specification: null, digest: null, pending: null, receipt: null,
   validating: false, submitting: false, validationRequest: 0, submitRequest: 0,
-  listRequest: 0, detailRequest: 0, listUser: null, detailId: null,
+  listRequest: 0, detailRequest: 0, listUser: null, detailId: null, notePageCount: 1,
   reviewMode: false, revisingId: null, revisionBase: null, detailRecord: null,
   reviewRequest: 0, reviewBusy: false, reviewPending: null,
   agentRevision: null, agentRouteKey: null, agentKeys: {draft: null, revision: null}
@@ -604,7 +606,7 @@ function tierNote(scheme, profile) {
   if (estimate !== null) return `${attackReferenceModel(scheme) ? 'Initial classical attack reference' : 'Initial classical estimate'}: ≈${estimateBits(estimate)} bits.`;
   const published = securityReference(scheme, profile, 'classical');
   if (published) return `Published classical attack reference: ${estimateBits(published.bits)} (${published.model.unit}). See Protocol for its scope.`;
-  return researchTiers(scheme, profile) ? 'Levels follow this scheme’s default progression through reviewed configurations. Security estimates are not yet available.' : 'Levels follow this scheme’s default progression through reviewed configurations.';
+  return 'Levels follow this scheme’s default progression through reviewed configurations.';
 }
 function availableReleases() { return state.schemes.flatMap(scheme => [scheme, ...(scheme.previous_releases || [])]); }
 function releaseKey(id, version) { return JSON.stringify([id, String(version)]); }
@@ -1682,12 +1684,14 @@ function showReviewProposals() {
     scoring_nomination:'Challenge scoring', map_nomination:'Map inclusion', highlight_nomination:'Highlight a result', source_check:'Source check'};
   for (const kind of ['schemes', 'changes']) {
     const target = $('#review-' + kind + '-list'), pages = $('#review-' + kind + '-pages');
-    let cursors = [null], page = 0, request = 0;
+    let {cursors, page} = reviewProposalPages.get(kind) || {cursors:[null], page:0};
+    let request = 0;
     const load = async () => {
       const token = ++request, cursor = cursors[page], key = 'review-proposals:' + kind + ':' + (cursor || '');
       const present = () => current() && request === token;
       if (!current()) return;
       const paint = data => {
+        reviewProposalPages.set(kind, {cursors, page});
         paintRead(key, target, data, result => {
           target.replaceChildren();
           for (const record of result.records) {
@@ -1740,7 +1744,7 @@ function showReviewProposals() {
         }
         if (!present()) return;
         const expired = error.status === 422 && cursor;
-        if (expired) { readViews.delete(key); cursors = [null]; page = 0; }
+        if (expired) { readViews.delete(key); reviewProposalPages.delete(kind); cursors = [null]; page = 0; pages.replaceChildren(); }
         if (cached && !expired) {
           renderedReads.delete(target);
           const retry = node('button', 'Try again', 'text-button'); retry.type = 'button'; retry.addEventListener('click', load);
@@ -1753,12 +1757,14 @@ function showReviewProposals() {
 }
 function showImplementationQueue(current, owns) {
   const target = $('#review-implementations-list'), pages = $('#review-implementations-pages');
-  let cursors = [null], page = 0, request = 0;
+  let {cursors, page} = reviewProposalPages.get('implementations') || {cursors:[null], page:0};
+  let request = 0;
   const load = async () => {
     if (!current()) return;
     const token = ++request, cursor = cursors[page], key = 'review-implementations:' + (cursor || '');
     const present = () => current() && token === request;
     const paint = result => {
+      reviewProposalPages.set('implementations', {cursors, page});
       paintRead(key, target, result, data => {
         target.replaceChildren();
         for (const record of data.implementations) {
@@ -1786,7 +1792,7 @@ function showImplementationQueue(current, owns) {
       if (!Array.isArray(result.implementations) || result.implementations.length > 25 || result.implementations.some(record =>
           !['scheme','research'].includes(record?.kind) || typeof record.target_id !== 'string' || !record.target_id || typeof record.title !== 'string' ||
           !window.CrucibleImplementation.valid(record, record.kind, record.target_id, true)) ||
-          result.next_after != null && (typeof result.next_after !== 'string' || !result.next_after || cursors.includes(result.next_after))) throw Error('Implementation progress could not be loaded.');
+          result.next_after != null && (typeof result.next_after !== 'string' || !result.next_after || cursors.slice(0, page + 1).includes(result.next_after))) throw Error('Implementation progress could not be loaded.');
       rememberRead(key, result); paint(result);
     } catch (error) {
       if (owns() && forbiddenRead(error)) {
@@ -1797,7 +1803,7 @@ function showImplementationQueue(current, owns) {
         return;
       }
       if (!present()) return;
-      if (error.status === 422 && cursor) { readViews.delete(key); cursors = [null]; page = 0; }
+      if (error.status === 422 && cursor) { readViews.delete(key); reviewProposalPages.delete('implementations'); cursors = [null]; page = 0; pages.replaceChildren(); }
       if (cached && error.status !== 422) {
         renderedReads.delete(target); const retry = node('button', 'Try again', 'text-button'); retry.type = 'button'; retry.addEventListener('click', load);
         target.append(node('p', 'Progress could not be refreshed.', 'error-message'), retry);
@@ -2481,12 +2487,19 @@ function liveGuideNoteView(guide) {
     catch (error) { return {step:2, title:'Complete this citation.', copy:error.guideMessage || error.message, target:error.guideTarget, action:'Complete source details', run:() => guideFocus(error.guideTarget)}; }
     return {step:2, title:'Save your private draft.', copy:'Review your text and sources, then save this revision to your account.', target:editor, action:'Save private draft', run:() => guideActivate(editor), disabled:editor.disabled};
   }
-  if (!guide.note) return {step:1, title:guide.kind === 'scheme' ? 'Write your proposal note.' : guide.kind === 'bounty' ? 'Write your evidence note.' : 'Write your note.', copy:'Your draft stays private until you request publication.',
-    target:guideControl('#proposal-write-note') || guideControl('[data-nb="new"]') || guideControl('a[href="#notebook?compose=proposal"]'), action:guide.noteId ? 'Open your saved note' : 'Open the editor', run:() => {
-      if (guide.noteId) navigateTop('#notebook?' + new URLSearchParams({note:guide.noteId}));
-      else if (guide.kind === 'scheme' && state.screen === 'propose') void openProposalNote();
-      else navigateTop('#notebook?compose=' + (guide.kind === 'scheme' ? 'proposal' : 'note'));
-    }};
+  if (!guide.note) {
+    const proposalPage = guide.kind === 'scheme' && !guide.noteId && window.location.hash.split('?')[0] === '#propose';
+    const proposalEditor = guideControl('#proposal-write-note');
+    return {step:1, title:guide.kind === 'scheme' ? 'Write your proposal note.' : guide.kind === 'bounty' ? 'Write your evidence note.' : 'Write your note.', copy:'Your draft stays private until you request publication.',
+      target:proposalEditor || guideControl('[data-nb="new"]') || guideControl('a[href="#notebook?compose=proposal"]'), action:guide.noteId ? 'Open your saved note' : 'Open the editor',
+      disabled:proposalPage && (!proposalEditor || proposalEditor.disabled), run:() => {
+        if (guide.noteId) navigateTop('#notebook?' + new URLSearchParams({note:guide.noteId}));
+        // A cold proposal page still owns this action. Wait for its real
+        // control rather than switching to the separate Notes composer.
+        else if (proposalPage) guideActivate(guideControl('#proposal-write-note'));
+        else navigateTop('#notebook?compose=' + (guide.kind === 'scheme' ? 'proposal' : 'note'));
+      }};
+  }
   if (guide.kind === 'scheme') {
     const readingSavedNote = state.screen === 'notebook' && new URLSearchParams(window.location.hash.split('?')[1]).get('note') === guide.noteId;
     const openSaved = () => navigateTop('#notebook?' + new URLSearchParams({note:guide.noteId}));
@@ -2959,14 +2972,14 @@ function orientationChallengeSteps(route, includeRecords = false, continuation =
   if (!route?.startsWith('#challenge/')) return [];
   const [path,query = ''] = route.split('?'), params = new URLSearchParams(query);
   const recordRoute = () => { const record = new URLSearchParams(query); record.set('view','leaderboard'); return path+'?'+record; };
-  const record = {route:recordRoute(),section:'records',target:'#tier-record',extraTarget:'#account-points',contextTarget:'#workspace > .workspace-tabs',title:'Recovery records',interactive:true,interaction:'#panel-leaderboard,.scheme-controls,#account-points,.workspace-tabs',
+  const record = {route:recordRoute(),section:'records',target:'#tier-record',extraTarget:'#account-handle',contextTarget:'#workspace > .workspace-tabs',title:'Recovery records',interactive:true,interaction:'#panel-leaderboard,.scheme-controls,#account-handle,.workspace-tabs',
     body:'Compare successful recoveries and their methods. **A new highest level earns 100 points** on a scored release.'};
   if (params.get('view') !== 'challenge') return [record];
   const step = (target,title,body,options = {}) => ({route,section:'challenges',target,title,body,interactive:true,interaction:'#panel-challenge,.scheme-challenge-controls',watch:'#panel-challenge',...options});
   if (participationLocked()) return [{route:overviewRoute(selectedScheme()),section:'scheme',target:'#overview-safety',title:'Challenges restricted',body:generationMessage()}];
   const available = !generationUnavailable(selectedScheme()) || Boolean(state.challenge);
   const steps = [
-    step('#scheme-title','The challenge page',() => 'This is the **challenge page** for '+(selectedScheme()?.name || 'this scheme')+'. The goal is to break the highest level you can, helping us assess the scheme’s security in practice.\n\nEach challenge gives you a public key and a ciphertext. Your task is to recover the shared secret.'),
+    step('#scheme-title','The challenge page',() => 'This is the **challenge page** for '+(selectedScheme()?.name || 'this scheme')+'. The goal is to break the highest level you can, helping us assess the scheme’s security in practice.\n\nEach challenge gives you a public key and a ciphertext. Your task is to recover the shared secret.',{scroll:'top'}),
     ...(available ? [
       step('.scheme-controls','Choose a level','Start with a lower level to get familiar with the challenge. Use the slider or enter a level directly; you don’t need to solve earlier levels to try a higher one. **Go to next unsolved level** jumps to the next level beyond the current recovery record (it’s hidden if you’re already there).\n\n**Be first to recover a new highest level to earn 100 points** on a scored release. Matching an existing record earns no challenge points. Generate a challenge when ready; you have until the end of the current hour to submit the recovered shared secret.',{
         ready:() => Boolean(state.challenge && state.challenge.profile_id === profileId()) ||
@@ -3003,8 +3016,8 @@ function orientationBoostCopy() {
 function orientationBountySteps(route, fullJourney = false, continuation = []) {
   const params = new URLSearchParams(route.split('?')[1] || '');
   const step = (target,title,body,options = {}) => ({route,section:'bounties',target,title,body,interactive:true,interaction:'.bty-root',watch:'.bty-root',...options});
-  const requirements = step('[data-bounty-requirements]','Bounty requirements','Read **Completion criteria** and **How it is verified** before starting. **Starting notes** links to useful research.',{fallback:'.bty-detail-heading,.bty-heading',contextTarget:'.bty-detail-heading',scroll:'overview',wideWidth:300});
-  const solution = step('[data-bounty-submit],.bty-contribution-form','Submit a solution','Publish your solution as a note, then link it here. An independent reviewer checks whether it meets the bounty’s requirements before the bounty is awarded.',{fallback:'.bty-detail-tabs,.bty-heading',contextTarget:'.bty-detail-tabs'});
+  const requirements = step('[data-bounty-requirements]','Bounty requirements','Read **Completion criteria** and **How it is verified** before starting. **Starting notes** links to useful research.',{fallback:'.bty-detail-heading,.bty-heading',contextTarget:'.bty-detail-heading',wideWidth:300});
+  const solution = step('[data-bounty-submit],.bty-contribution-form','Submit a solution','Publish your solution as a note, then link it here. An independent reviewer checks whether it meets the bounty’s requirements before the bounty is awarded.',{fallback:'.bty-detail-heading,.bty-heading'});
   const propose = step('[data-bounty-propose]','Propose a bounty','Click **Propose a bounty** to describe the problem, completion criteria, and verification. Submit for approval when ready, or save a draft. **Your bounties** keeps your drafts, submissions, decisions, and feedback together.');
   if (params.get('compose')) return [step('.bty-composer','Propose a bounty','Describe the problem, completion criteria, and verification. Submit for approval when ready, or save a draft. Find it again in **Your bounties**.')];
   if (params.get('bounty')) return [requirements,solution];
@@ -3071,7 +3084,7 @@ function orientationPageSteps(route = window.location.hash || '#home') {
   if (path === '#propose') return orientationProposalSteps(route);
   if (path.startsWith('#challenge/')) return orientationChallengeSteps(route);
   if (path.startsWith('#scheme/')) return [
-    explainer('.overview-security-intro','Establishing a shared secret','In a KEM, one person creates a **public key** and a secret **private key** (key generation), then publishes the public key. The other uses the public key to create a **shared secret** and a **ciphertext** (encapsulation), then sends back the ciphertext. The first person uses their private key and the ciphertext to recover the same secret (decapsulation).\n\nAn attacker can see the public key and ciphertext, but shouldn’t be able to recover the shared secret.'),
+    {...explainer('.overview-security-intro','Establishing a shared secret','In a KEM, one person creates a **public key** and a secret **private key** (key generation), then publishes the public key. The other uses the public key to create a **shared secret** and a **ciphertext** (encapsulation), then sends back the ciphertext. The first person uses their private key and the ciphertext to recover the same secret (decapsulation).\n\nAn attacker can see the public key and ciphertext, but shouldn’t be able to recover the shared secret.'),scroll:'overview',align:'bottom-right'},
     explainer('#overview-stage-control',participationLocked(routeScheme) ? 'Parameters' : 'Parameters and levels',() => participationLocked() ? 'A scheme’s security depends on its parameters—for example, a modulus size or lattice dimension. Move the slider to explore the implemented parameter settings. The same setting applies to every figure.' : namedParameters(selectedScheme()) ? 'A scheme’s security depends on its parameters—for example, a modulus size or lattice dimension. This scheme has named **parameter sets**, each with different parameters.\n\nMove the slider to see how the parameters change.' : 'A scheme’s security depends on its parameters—for example, a modulus size or lattice dimension. Crucible organizes different parameters into **levels**, from lower to higher security.\n\nMove the slider to see how the parameters change.'),
     explainer('#overview-security-chart','Reading the security graph',orientationSecurityCopy),
     {...explainer('#overview-justifications','Security assumptions','A scheme’s **provable security** depends on assumptions about the underlying mathematics—for example, that a particular problem is hard to solve.\n\nClick an assumption for an explanation, or **How they’re used** to see how the scheme’s security follows from those assumptions.','#overview-assumptions'),links:{'How they’re used':'#overview-security-button,#overview-assumptions'}},
@@ -3190,6 +3203,7 @@ function positionGuide({panel,overlay,target,extraTarget,contextTarget,minimized
   const header = $('.site-header')?.getBoundingClientRect();
   const overPage = !panel.closest('dialog') || panel.closest('.orientation-tour');
   const headerBottom = overPage ? Math.max(vy,Math.min(vy+height,header?.bottom || vy)) : vy;
+  panel.style.setProperty('--guide-available-height',Math.max(110,height-edge*2-(headerBottom-vy))+'px');
   if (minimized) overlay.setAttribute('hidden',''); else overlay.removeAttribute('hidden');
   panel.classList.toggle('is-minimized',minimized);
   if (!contextTarget || minimized) panel.style.maxHeight = Math.max(110,height-edge*2-(headerBottom-vy)) + 'px';
@@ -3208,13 +3222,10 @@ function positionGuide({panel,overlay,target,extraTarget,contextTarget,minimized
   const clamp = (n,lo,hi) => Math.max(lo,Math.min(n,Math.max(lo,hi)));
   const bounds = {left:vx+edge,top:headerBottom+edge,right:vx+width-edge,bottom:vy+height-edge};
   const contextRect = guideVisible(contextTarget) ? guideRectangle(contextTarget) : null;
-  const pinnedContext = contextRect && window.getComputedStyle(contextTarget).position === 'sticky';
-  // Keep the actual view tabs visible, without a second attention-grabbing
-  // outline. The guide may scroll its prose, but must not cover navigation.
-  if (pinnedContext) {
-    const projectedTop = Math.max(headerBottom+edge-5,contextRect.top-(placementMemory?.scrollShift || 0));
-    bounds.top = Math.max(bounds.top,projectedTop+contextRect.height+11);
-  }
+  // A navigation strip can span the page while its tabs occupy just one end.
+  // Keep every tab operable before minimizing overlap with the strip's empty
+  // space. Its complete border remains part of the spotlight below.
+  const contextControls = contextRect ? Array.from(contextTarget.querySelectorAll('[role="tab"]')).filter(guideVisible).map(guideRectangle) : [];
   const overlap = (x,y,r) => Math.max(0,Math.min(x+pw+10,r.right)-Math.max(x-10,r.left)) * Math.max(0,Math.min(y+ph+10,r.bottom)-Math.max(y-10,r.top));
   const extra = guideVisible(extraTarget) ? guideRectangle(extraTarget) : null;
   const projected = (r,element) => {
@@ -3231,18 +3242,23 @@ function positionGuide({panel,overlay,target,extraTarget,contextTarget,minimized
     // the leftover space below a tall target. Those can clip short prose.
     panel.style.maxHeight = maximum+'px'; ph = panel.getBoundingClientRect().height;
   }
-  const candidates = placement ? [[placement.right+gap,placement.top],[placement.left-pw-gap,placement.top],[placement.left,placement.bottom+gap],[placement.left,placement.top-ph-gap],[bounds.right-pw,bounds.bottom-ph],[bounds.left,bounds.top]] : [[bounds.right-pw,bounds.bottom-ph]];
+  const bottomRight = [bounds.right-pw,bounds.bottom-ph];
+  const candidates = placement ? [[placement.right+gap,placement.top],[placement.left-pw-gap,placement.top],[placement.left,placement.bottom+gap],[placement.left,placement.top-ph-gap],bottomRight,[bounds.left,bounds.top]] : [bottomRight];
+  if (contextControls.length) candidates.push([bounds.right-pw,bounds.top]);
   if (panel.dataset.guideAlign === 'right') candidates.unshift([bounds.right-pw,bounds.top]);
+  if (panel.dataset.guideAlign === 'bottom-right' && width>800) candidates.unshift([bounds.right-pw,bounds.bottom-ph]);
+  const outlined = [...rects,...(contextRect ? [contextRect] : [])];
   // A full section can exceed a phone screen. Keep its heading visible above
   // the prompt while the reader scrolls through the highlighted content.
   const tallSection = placement && placement.bottom-placement.top > bounds.bottom-bounds.top && placement.left-bounds.left < pw+gap && bounds.right-placement.right < pw+gap;
-  const lockedCandidate = placement && placementMemory?.locked && Number.isInteger(placementMemory.candidate) && placementMemory.candidate < candidates.length ? placementMemory.candidate : tallSection ? candidates.length-2 : null;
+  const lockedCandidate = placement && placementMemory?.locked && Number.isInteger(placementMemory.candidate) && placementMemory.candidate < candidates.length ? placementMemory.candidate : tallSection ? candidates.indexOf(bottomRight) : null;
   let best;
   for (const [index,[rawX,rawY]] of candidates.entries()) {
     if (lockedCandidate !== null && index !== lockedCandidate) continue;
     const x = clamp(rawX,bounds.left,bounds.right-pw), y = clamp(rawY,bounds.top,bounds.bottom-ph);
-    const score = rects.reduce((sum,r) => sum+overlap(x,y,projected(r)),0)*1000 + Math.abs(x-rawX)+Math.abs(y-rawY)+index*60;
-    if (!best || score < best.score) best = {x,y,score,index};
+    const contextOcclusion = contextControls.reduce((sum,r) => sum+overlap(x,y,projected(r)),0);
+    const score = outlined.reduce((sum,r) => sum+overlap(x,y,projected(r)),0)*1000 + Math.abs(x-rawX)+Math.abs(y-rawY)+index*60;
+    if (!best || contextOcclusion < best.contextOcclusion || contextOcclusion === best.contextOcclusion && score < best.score) best = {x,y,score,index,contextOcclusion};
   }
   if (placementMemory && placement && !placementMemory.stationary && !placementMemory.fixed) placementMemory.candidate = best.index;
   if (placementMemory?.position && (placementMemory.fixed || placementMemory.manual || placementMemory.stationary && !rects.some(r => overlap(placementMemory.position.x,placementMemory.position.y,r) > 0))) {
@@ -3296,8 +3312,9 @@ function positionGuide({panel,overlay,target,extraTarget,contextTarget,minimized
   const mask = overlay.querySelector('mask'); mask.setAttribute('width',fullWidth); mask.setAttribute('height',fullHeight);
   overlay.querySelector('.guide-veil').setAttribute('d',`M0,0H${fullWidth}V${fullHeight}H0Z`);
   // A luminance mask unions overlapping holes without expanding their bounds.
-  overlay.querySelector('.guide-cutouts').setAttribute('d',[...rects,...(contextRect ? [contextRect] : [])].map(r => roundedGuideRectangle(r)).join(' '));
-  overlay.querySelector('.guide-ring').setAttribute('d',rects.map(r => roundedGuideRectangle(r)).join(' '));
+  const outlines = outlined.map(r => roundedGuideRectangle(r)).join(' ');
+  overlay.querySelector('.guide-cutouts').setAttribute('d',outlines);
+  overlay.querySelector('.guide-ring').setAttribute('d',outlines);
   const paintedBox = panel.getBoundingClientRect(), painted = {x:paintedBox.left,y:paintedBox.top};
   if (rect && extra) {
     const distance = r => Math.hypot(Math.max(r.left-painted.x-pw,painted.x-r.right,0),Math.max(r.top-painted.y-ph,painted.y-r.bottom,0));
@@ -3323,6 +3340,7 @@ function positionGuide({panel,overlay,target,extraTarget,contextTarget,minimized
     if (lead) arrow = dx ? `M${ex-dx*7},${ey-4}L${ex},${ey}L${ex-dx*7},${ey+4}` : `M${ex-4},${ey-dy*7}L${ex},${ey}L${ex+4},${ey-dy*7}`;
   }
   overlay.querySelector('.guide-lead').setAttribute('d',lead); overlay.querySelector('.guide-arrow').setAttribute('d',arrow);
+  return {overlap:outlined.reduce((sum,r) => sum+overlap(best.x,best.y,projected(r)),0)};
 }
 
 function renderLiveGuide() {
@@ -3954,8 +3972,12 @@ function applyRoute(focus = false) {
     showRouteLoading();
     primeRouteChallenge(targetRelease);
     primeRouteResources(targetRelease);
+    const pendingFocus = document.activeElement;
     void loadRelease(targetRelease.id, targetRelease.version).then(loaded => {
-      if (loaded && current()) applyRoute(focus);
+      // A reader may open navigation or another control while the description
+      // loads. Only complete the original focus handoff if they left it there;
+      // showWorkspace separately transfers focus from the loading frame.
+      if (loaded && current()) applyRoute(focus && document.activeElement === pendingFocus);
     }).catch(error => {
       if (current()) showInlineError(routeLoadingPanel, error.message, () => { state.catalogueLoaded = false; void loadAuthorizedWorkspace().catch(error => globalError(error.message)); });
     });
@@ -5377,37 +5399,10 @@ function personStats(person) {
     const value = node('dd', person ? peopleNumber(person[key], key === 'points' ? 'Pending' : '—') : undefined);
     if (!person) value.append(node('span', undefined, 'catalogue-placeholder'));
     const term = node('dt', label);
-    if (key === 'points' && person?.score_breakdown) term.append(personScoreBreakdown(person));
     const stat = node('div', undefined, key === 'points' ? 'person-points-stat' : 'person-proposals-stat'); stat.append(term, value); stats.append(stat);
   }
   return stats;
 }
-function personScoreBreakdown(person) {
-  const breakdown = node('details', undefined, 'person-score-breakdown');
-  const summary = node('summary', '?');
-  summary.setAttribute('aria-label', 'Points breakdown');
-  const panel = node('div', undefined, 'person-score-help-panel');
-  const values = node('dl', undefined, 'person-score-parts');
-  for (const [label, key] of [['Record breakthroughs', 'early_recovery'], ['Admitted schemes', 'scheme_contributions'], ['Research bounties', 'bounty_points'], ['Note upvotes', 'note_contributions']]) {
-    const part = node('div'); part.append(node('dt', label), node('dd', peopleNumber(person.score_breakdown[key]))); values.append(part);
-  }
-  panel.append(values);
-  panel.append(node('p', 'Each advance beyond an eligible scheme’s previous recovery frontier earns 100 points. Later advances by the same person count again; repeats and ordinary progress earn no points. This rule is provisional.'));
-  panel.append(node('p', 'A new admitted scheme earns 2,000 points plus 100 per completed active week. Withdrawal or retirement stops future accrual and preserves earned points. Bounties award their recorded reward after independent reviewer approval and final settlement.'));
-  panel.append(node('p', 'Archived releases retain their records and are labelled when they are not scored. Points recognize contributions; they do not compare attack difficulty. This policy is provisional.'));
-  panel.append(node('p', 'Research-note contributions earn 1 or 2 points per supporting account through agent ratings. Changed or removed ratings update that credit. These points do not certify a claim or admit a scheme.'));
-  breakdown.append(summary, panel);
-  breakdown.addEventListener('keydown', event => {
-    if (event.key !== 'Escape' || !breakdown.open) return;
-    event.preventDefault(); event.stopPropagation();
-    breakdown.open = false; summary.focus({preventScroll: true});
-  });
-  return breakdown;
-}
-document.addEventListener('pointerdown', event => {
-  const help = $('#person-content').querySelector('.person-score-breakdown[open]');
-  if (help && !help.contains(event.target)) help.open = false;
-});
 function personPreview() {
   // Only reserve quiet space: optional member metadata has unknown height.
   // Show metadata and scores together rather than moving provisional cards.
@@ -8830,6 +8825,7 @@ function paintActivityPages(busy = false, kind = activityKind) {
     select.replaceChildren(...paging.paths.map((path, index) => {const option = node('option', 'Page ' + (index + 1)); option.value = String(index); return option;}));
   }
   select.value = String(paging.index); select.disabled = busy || paging.paths.length < 2;
+  $(prefix + 'pagination').hidden = paging.paths.length < 2;
   $(prefix + 'previous').disabled = busy || paging.index === 0;
   $(prefix + 'next').disabled = busy || !paging.paths[paging.index + 1];
 }
@@ -9295,6 +9291,7 @@ function resetProposalAccount(previousId) {
   proposals.validating = false;
   proposals.submitting = false;
   proposals.listUser = null;
+  proposals.notePageCount = 1;
   proposals.detailId = null;
   proposals.revisingId = null;
   proposals.revisionBase = null;
@@ -9498,7 +9495,7 @@ async function loadProposals(cursor = null) {
   } catch (error) { if (current()) showInlineError(target, error.message, loadProposals); }
   finally { if (request === proposals.listRequest) $('#refresh-proposals').disabled = false; }
 }
-function appendProposalNotes(target, page, submitted, current) {
+function appendProposalNotes(target, page, submitted, current, pageNumber = 1) {
   for (const note of page.records) {
     if (submitted.has(note.id)) continue;
     submitted.add(note.id);
@@ -9514,18 +9511,22 @@ function appendProposalNotes(target, page, submitted, current) {
   if (page.next) {
     const more = node('button', 'Load more proposals', 'text-button'); more.type = 'button';
     const error = node('p', undefined, 'form-error'); error.setAttribute('role', 'alert');
-    more.addEventListener('click', async () => {
-      if (!current()) return;
+    const loadMore = async () => {
+      if (!current() || more.disabled) return;
       more.disabled = true; error.textContent = '';
       try {
         const data = await api(page.next);
         if (!current()) return;
         const next = activityCollectionPage('proposals', data, page.next);
-        more.remove(); error.remove(); appendProposalNotes(target, next, submitted, current);
+        proposals.notePageCount = Math.max(proposals.notePageCount, pageNumber + 1);
+        more.remove(); error.remove(); appendProposalNotes(target, next, submitted, current, pageNumber + 1);
       } catch (failure) { if (current()) { error.textContent = failure.message; more.disabled = false; } }
-    });
+    };
+    more.addEventListener('click', loadMore);
     target.append(more, error);
-  }
+    // Restore only pages this account already expanded, through fresh authorized reads.
+    if (pageNumber < proposals.notePageCount) void loadMore();
+  } else proposals.notePageCount = pageNumber;
 }
 async function loadProposalDetail(id) {
   const request = ++proposals.detailRequest;

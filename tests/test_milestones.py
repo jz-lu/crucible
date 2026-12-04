@@ -32,6 +32,7 @@ def test_exact_hqc_profiles_keep_independent_places_and_lower_tier_highlights(cu
     registered_receipt(app, alice, registry.code_hqc_v3, 1, 4)
     registered_receipt(app, bob, registry.code_hqc_v3, 66, 5)
     board = TestClient(app).get("/api/leaderboard", params={"scheme_id": "hqc",
+        "scheme_version": registry.code_hqc_v3.SCHEME_VERSION,
         "profile_id": "hqc-modeled-research-v3-tier-1"}).json()["entries"]
     assert [(row["handle"], row["rank"]) for row in board] == [("bob", 1), ("alice", 2)]
     for name, expected, identifiers in (

@@ -1,6 +1,6 @@
 const {test,expect,signIn}=require('./helpers.cjs');
 
-for(const width of [1440,390])test('reviewer flags, suspends and restores a participant at '+width+'px',async({page},info)=>{
+for(const width of [1440,390,320])test('reviewer flags, suspends and restores a participant at '+width+'px',async({page},info)=>{
   await page.setViewportSize({width,height:1000});await signIn(page,'queuereviewer');
   const origin=new URL(page.url()).origin;
   const context=await page.context().browser().newContext({baseURL:origin,viewport:{width,height:1000},serviceWorkers:'block'});
@@ -52,7 +52,7 @@ test('reviewer-only access has three tabs and no admin queue or moderation autho
   await expect(page.locator('#review-access-message')).toBeVisible();
 });
 
-for(const width of [1440,390])test('Review center title aligns with Schemes and Bounties at '+width+'px',async({page},info)=>{
+for(const width of [1440,390,320])test('Review center title aligns with Schemes and Bounties at '+width+'px',async({page},info)=>{
   await page.setViewportSize({width,height:1000});await signIn(page,'queuereviewer');
   await page.goto('/#reviews?section=accounts');await expect(page.locator('#review-title')).toBeVisible();
   const review=await page.locator('#review-title').boundingBox();
@@ -69,7 +69,7 @@ for(const width of [1440,390])test('Review center title aligns with Schemes and 
   const bounties=await heading.boundingBox();
   expect(Math.abs(review.x-bounties.x)).toBeLessThan(1);expect(Math.abs(review.y-bounties.y)).toBeLessThan(1);
 });
-for(const width of [1440,390])test('Accounts lists ten per page with Search next to username at '+width+'px',async({page},info)=>{
+for(const width of [1440,390,320])test('Accounts lists ten per page with Search next to username at '+width+'px',async({page},info)=>{
   await page.setViewportSize({width,height:1000});await signIn(page,'queuereviewer');await page.goto('/#reviews?section=accounts');
   await expect(page.locator('.moderation-account')).toHaveCount(10);await expect(page.locator('#moderation-page')).toContainText('Page 1 of');
   const input=await page.locator('#moderation-search').boundingBox(),button=await page.locator('#moderation-search-form').getByRole('button',{name:'Search',exact:true}).boundingBox();

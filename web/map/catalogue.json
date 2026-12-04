@@ -345,8 +345,8 @@
       "form": "specified-kem",
       "note_ref": {
         "note_id": "research-classic-mceliece",
-        "revision": 2,
-        "content_sha256": "f2572c6bcebf429c77f3cc55775d28fbba91baee8302417804d42453f9f1d0d4"
+        "revision": 3,
+        "content_sha256": "e00684a60b90e323d669851053075130d1201c600a49fe9a4f64b71f82a0c57e"
       }
     },
     {
@@ -365,8 +365,8 @@
       "form": "specified-kem",
       "note_ref": {
         "note_id": "research-hqc",
-        "revision": 2,
-        "content_sha256": "1fa4a12c7e088c597db8be421b16669fe7688fe7fd1d48202a8241721dda9b47"
+        "revision": 3,
+        "content_sha256": "17a2c0b1992f2c78c85d33882d53fdd465a396229daa0f0fb0cf536a6ea929c3"
       }
     },
     {

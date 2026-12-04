@@ -1,10 +1,13 @@
-CURRENT POLICY — 1 December 2026
+CURRENT POLICY — 4 December 2026
 
-Policy v13 provisionally awards 100 points for every genuine recovery-frontier
+Policy v14 provisionally awards 100 points for every genuine recovery-frontier
 advance, including later advances by the same account. Repeats and ordinary
 personal progress earn no points. A multi-stage jump earns one award.
 RSA5 is explicitly enrolled with its own frontier; RSA4 awards remain scored.
-See docs/scoring-v13.txt for exact enrollment, limitations and receipt rules.
+HQC v4 and McEliece v2 now have their own 67/63-configuration frontiers; HQC v3
+and McEliece v1 remain enrolled so old awards persist. No old tier or receipt
+transfers to the new parameters. See docs/scoring-v14.txt for exact enrollment;
+docs/scoring-v13.txt retains the prior decision and unchanged numerical rule.
 
 Reviewers are unscored and excluded from the participant leaderboard; historical
 evidence remains. Admitted-scheme component v2 remains 2,000 base plus 100 per
