@@ -89,6 +89,7 @@ def test_prepare_exact_commit_replaces_directories_including_removed_ui(tmp_path
     (root / 'web/index.html').write_text('<html>new</html>')
     (root / 'crucible/app.py').write_text('value = 1\n')
     contract = {**release.policy(), 'baseline_files': release.source_files(root), 'reviewed_overlay_files': {}}
+    contract.pop('dependency_layer', None)
     contract['baseline_files']['web/deleted.js'] = '0' * 64
     monkeypatch.setattr(release, 'policy', lambda: contract)
     for command in (['init'], ['add', '.'], ['-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', 'commit', '-m', 'fixture']):

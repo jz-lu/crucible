@@ -940,7 +940,7 @@
     "migrations/versions/0036_notebook_locs.py": "586557e4d04dc6809febcfffb0f9d35467fe43fba3e62b7f0d9d08e821fbb9e8",
     "migrations/versions/0037_section_reference_index.py": "2c00d7f86cea96ce47f492dfc1189ef6274b121a7d4f5792fce236feedf4a457",
     "migrations/versions/0038_notebook_storage.py": "9f0582242f68bc7555109839627c6f9a8d214d800934c94a0f2e3587625d03af",
-    "pyproject.toml": "3f245af6da286653995c8978ea442295d8db720938ff3e2a7e9e43f5532dc1b8",
+    "pyproject.toml": "2bfd5d00c62922112391813120173207c14ae1261583326b73dcc21dc04cd297",
     "scripts/beta_access.py": "3f52a5d897ed879bacf1cccb143fb5965897e83bd305fc315899a19cd271343d",
     "scripts/beta_preflight.py": "8511519397e79bbfc0e179b77a670507a19c4a558c46a75cd4de80880ed404d3",
     "scripts/beta_transfer.py": "fc4a208bb85d4f36fb191e39643863c07ff980decb730ef3b1e1c64b8e3cb735",
@@ -1036,6 +1036,37 @@
     "crucible/database_errors.py": "3e910d8d0dcf273840a7baddfc68dc0069979476cb2e4cfa6ae65ecad8839d57",
     "crucible/db.py": "fd1cfd494ae560a48d5c3f9d26e812864b7d56d47e2dc6f3234fedb033ff241c",
     "crucible/download_limits.py": "eac27f59b3a99f2fcda19d0ca8e3cdb8c344820aaa890587bfeda35fe0b52ae0",
-    "web/math.js": "9ea4b3eea6ef61f44aa10d44b073cd830ea6f8e12cb7a41a3266fc23e0ed48ff"
+    "web/math.js": "9ea4b3eea6ef61f44aa10d44b073cd830ea6f8e12cb7a41a3266fc23e0ed48ff",
+    "requirements.lock": "cbf944ec9c97f9cda5015ac73cfd767cdf45f15316ea33fbd5a3cafe2ffb3671"
+  },
+  "dependency_layer": {
+    "base_image": "registry.digitalocean.com/crucible-beta/app@sha256:9c3d4329d8e30c4459db3a4bfbace8fa91f6651a2266a1e43b28e35d1eef1e4d",
+    "requirements_sha256": "cbf944ec9c97f9cda5015ac73cfd767cdf45f15316ea33fbd5a3cafe2ffb3671",
+    "wheels": [
+      {
+        "name": "certifi",
+        "version": "2026.10.19",
+        "filename": "certifi-2026.10.19-py3-none-any.whl",
+        "url": "https://files.pythonhosted.org/packages/c4/51/29046e48f693c54e5b7412216d447a1d8362c9653148d98c02cdf65fa733/certifi-2026.10.19-py3-none-any.whl",
+        "sha256": "42d35340cc5b9ba78e818ddbff0c5b1c2b779de448a340fd1b989f5fa8670e1b",
+        "size": 136464
+      },
+      {
+        "name": "opentelemetry-api",
+        "version": "1.45.2",
+        "filename": "opentelemetry_api-1.45.2-py3-none-any.whl",
+        "url": "https://files.pythonhosted.org/packages/a9/2d/610db864d7513158cebb8f36cc88e67e73bd6c7aa1905ef18d89e1281c81/opentelemetry_api-1.45.2-py3-none-any.whl",
+        "sha256": "2cbd737377e710ee740d261c94e93fa0f08e6d037c18f17513cc0a2d94479a34",
+        "size": 60335
+      },
+      {
+        "name": "pytest",
+        "version": "9.0.3",
+        "filename": "pytest-9.0.3-py3-none-any.whl",
+        "url": "https://files.pythonhosted.org/packages/d4/24/a372aaf5c9b7208e7112038812994107bc65a84cd00e0354a88c2c77a617/pytest-9.0.3-py3-none-any.whl",
+        "sha256": "2c5efc453d45394fdd706ade797c0a81091eccd1d6e4bccfcd476e2b8e0ab5d9",
+        "size": 375249
+      }
+    ]
   }
 }

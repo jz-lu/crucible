@@ -17,6 +17,7 @@ import shutil
 import subprocess
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 import uuid
 
@@ -102,6 +103,68 @@ def git(root, *args):
     return subprocess.check_output(['git', '-C', str(root), *args], timeout=30).decode().strip()
 
 
+def dependency_layer(contract, lock_bytes):
+    """Validate the reviewed wheel-only change to the otherwise retained base."""
+    layer = contract.get('dependency_layer')
+    if layer is None:
+        return [], b''
+    require(layer.get('base_image') == contract['app_base'] and
+            layer.get('requirements_sha256') == digest(lock_bytes), 'Dependency layer/base/lock mismatch')
+    wheels = layer.get('wheels')
+    require(isinstance(wheels, list) and 0 < len(wheels) <= 64, 'Invalid dependency wheel inventory')
+    lines, names, filenames = [], set(), set()
+    for wheel in wheels:
+        name, version, filename = wheel['name'], wheel['version'], wheel['filename']
+        url = urllib.parse.urlsplit(wheel['url'])
+        require(re.fullmatch('[a-z0-9]+(?:-[a-z0-9]+)*', name) and name not in names and
+                re.fullmatch('[0-9]+(?:\\.[0-9]+)*', version), 'Invalid dependency identity')
+        require(filename == name.replace('-', '_') + '-' + version + '-py3-none-any.whl' and
+                filename not in filenames and url.scheme == 'https' and url.netloc == 'files.pythonhosted.org' and
+                not url.query and not url.fragment and url.path.startswith('/packages/') and
+                url.path.rsplit('/', 1)[-1] == filename, 'Unreviewed wheel source')
+        require(type(wheel['size']) is int and 0 < wheel['size'] <= 2097152 and
+                re.fullmatch('[0-9a-f]{64}', wheel['sha256']), 'Invalid wheel bounds or hash')
+        require((name + '==' + version) in lock_bytes.decode().splitlines(), 'Wheel differs from locked dependency')
+        names.add(name)
+        filenames.add(filename)
+        lines.append(name + '==' + version + ' --hash=sha256:' + wheel['sha256'])
+    return wheels, ('\n'.join(lines) + '\n').encode()
+
+
+def fetch_dependencies(output):
+    """Fetch only reviewed public wheels; Docker installation stays offline."""
+    contract = policy()
+    prepared = json.loads((output / 'prepared.json').read_text())
+    require(prepared['runtime_contract_sha256'] == digest(POLICY_PATH.read_bytes()), 'Prepared dependency contract changed')
+    context = output / 'context'
+    wheels, requirements = dependency_layer(contract, (context / 'source/requirements.lock').read_bytes())
+    if not wheels:
+        return {'status': 'not_required', 'wheels': []}
+    target = context / 'dependencies'
+    require(target.is_dir() and not target.is_symlink() and
+            (target / 'requirements.lock').read_bytes() == requirements, 'Dependency staging changed')
+    class NoRedirect(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, *args):
+            return None
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
+    verified = []
+    for wheel in wheels:
+        destination = target / wheel['filename']
+        require(not destination.exists() and not destination.is_symlink(), 'Use fresh dependency staging')
+        with opener.open(wheel['url'], timeout=30) as response:
+            require(response.status == 200, 'Dependency download failed')
+            raw = response.read(wheel['size'] + 1)
+        require(len(raw) == wheel['size'] and digest(raw) == wheel['sha256'], 'Dependency download identity mismatch')
+        with destination.open('xb') as handle:
+            handle.write(raw)
+        destination.chmod(0o444)
+        verified.append({key: wheel[key] for key in ('name', 'version', 'filename', 'sha256', 'size')})
+    result = {'status': 'passed', 'base_image': contract['app_base'], 'wheels': verified,
+              'runtime_contract_sha256': prepared['runtime_contract_sha256']}
+    write_json(output / 'dependency-wheels.json', result)
+    return result
+
+
 def prepare(root, output, revision):
     require(re.fullmatch('[0-9a-f]{40}', revision), 'Expected full Git commit')
     require(git(root, 'rev-parse', 'HEAD') == revision, 'Checkout differs from selected commit')
@@ -113,6 +176,7 @@ def prepare(root, output, revision):
     require({name for name in tracked if runtime_path(name)} == set(files), 'Runtime inventory differs from Git')
     contract = policy()
     changed = check_contract(files, contract)
+    wheels, dependency_requirements = dependency_layer(contract, (root / 'requirements.lock').read_bytes())
     output.mkdir(parents=True)
     context = output / 'context'
     context.mkdir()
@@ -138,10 +202,23 @@ def prepare(root, output, revision):
     (metadata / 'SOURCE_REVISION').write_text(revision + '\n')
     for path in metadata.iterdir():
         path.chmod(0o444)
-    # Replace complete source directories. COPY alone would leave deleted files
-    # from the base image in production. Native directories and venv are retained.
+    # Dependency maintenance is explicit, wheel-only, hashed and offline. The
+    # final installed versions are checked inside the exact image before native
+    # tests/publication; changing the source lock alone cannot claim an upgrade.
+    dependency_dockerfile = ''
+    if wheels:
+        dependencies = context / 'dependencies'
+        dependencies.mkdir()
+        (dependencies / 'requirements.lock').write_bytes(dependency_requirements)
+        dependency_dockerfile = (
+            'COPY --chown=0:0 dependencies/ /tmp/crucible-dependencies/\n'
+            'RUN /opt/venv/bin/python -I -B -m pip --isolated install --no-index --no-deps --no-compile --require-hashes '
+            '--find-links=/tmp/crucible-dependencies -r /tmp/crucible-dependencies/requirements.lock '
+            '&& /opt/venv/bin/python -I -B -m pip --isolated check && rm -rf /tmp/crucible-dependencies\n')
+    # Replace complete source directories; COPY alone would leave deleted files.
+    # Native directories are retained without rebuilding their artifacts.
     (context / 'Dockerfile').write_text(
-        'FROM ' + contract['app_base'] + '\nUSER 0:0\n'
+        'FROM ' + contract['app_base'] + '\nUSER 0:0\n' + dependency_dockerfile +
         'RUN rm -rf /opt/crucible/crucible /opt/crucible/scripts /opt/crucible/web /opt/crucible/docs /opt/crucible/migrations\n'
         'COPY --chown=0:0 source/ /opt/crucible/\n'
         'COPY --chown=0:0 metadata/ /opt/crucible/\nUSER 10001:10001\n'
@@ -171,6 +248,7 @@ def verify_runtime(root, contract):
     require(source_files(root) == inventory['files'], 'Image source differs from exact commit')
     require((root / 'SOURCE_REVISION').read_text().strip() == release['source_revision'] == inventory['source_revision'], 'Revision mismatch')
     check_contract(inventory['files'], contract)
+    dependencies = verify_dependencies(root)
     sys.path.insert(0, str(root))
     from crucible import registry
     require(Path(registry.__file__).resolve() == root / 'crucible/registry.py', 'Wrong registry import')
@@ -185,7 +263,44 @@ def verify_runtime(root, contract):
     require(len(expected) == 33 and profiles == 1516, 'Unexpected reviewed catalogue')
     require(not any(name in sys.modules for name in ('crucible.app', 'crucible.db', 'crucible.config')), 'Unexpected application initialization')
     return {'status': 'passed', 'releases': 33, 'profiles': profiles, 'database_access': False,
-            'source_revision': release['source_revision']}
+            'source_revision': release['source_revision'], 'dependencies': dependencies}
+
+
+def verify_dependencies(root, *, distributions=None, environment=None):
+    """Check the installed image, not merely the lock copied into its source.
+
+    No app imports, network or package installation. Extra tooling is inventoried
+    separately; every active locked dependency must have exactly one installation
+    at its reviewed version. Native artifact validation remains a separate gate.
+    """
+    from importlib import metadata
+    from packaging.requirements import Requirement
+    from packaging.utils import canonicalize_name
+
+    raw = (root / 'requirements.lock').read_bytes()
+    expected, seen = {}, set()
+    for line in raw.decode().splitlines():
+        if not line.strip() or line.lstrip().startswith('#'):
+            continue
+        req = Requirement(line)
+        name = canonicalize_name(req.name)
+        pins = list(req.specifier)
+        require(name not in seen and not req.url and not req.extras and
+                len(pins) == 1 and pins[0].operator == '==' and '*' not in pins[0].version,
+                'Expected unique, exact dependency pins')
+        seen.add(name)
+        if req.marker is None or req.marker.evaluate(environment):
+            expected[name] = pins[0].version
+    require(bool(expected), 'Empty dependency lock')
+    installed = {}
+    for distribution in metadata.distributions() if distributions is None else distributions:
+        name = canonicalize_name(distribution.metadata['Name'])
+        require(name not in installed, 'Duplicate installed distribution: ' + name)
+        installed[name] = distribution.version
+    mismatches = sorted(name for name, version in expected.items() if installed.get(name) != version)
+    require(not mismatches, 'Installed dependencies differ from lock; rebuild dependency base: ' + ', '.join(mismatches))
+    return {'requirements_sha256': digest(raw), 'locked_packages': expected,
+            'installed_packages': dict(sorted(installed.items()))}
 
 
 def docker(*args, timeout=120):
@@ -418,7 +533,7 @@ def promote(root, output, run_id, attempt):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('command', choices=['contract', 'prepare', 'verify-runtime', 'check-image', 'authenticate', 'publish', 'promote'])
+    parser.add_argument('command', choices=['contract', 'prepare', 'fetch-dependencies', 'verify-runtime', 'check-image', 'authenticate', 'publish', 'promote'])
     parser.add_argument('--source', type=Path, default=ROOT)
     parser.add_argument('--output', type=Path)
     parser.add_argument('--revision')
@@ -433,6 +548,8 @@ def main():
         result = verify_runtime(Path('/opt/crucible'), policy())
     elif args.command == 'prepare':
         result = prepare(args.source.resolve(), args.output.resolve(), args.revision)
+    elif args.command == 'fetch-dependencies':
+        result = fetch_dependencies(args.output.resolve())
     elif args.command == 'check-image':
         result = check_image(args.source.resolve(), args.output.resolve(), args.image)
     elif args.command == 'authenticate':

@@ -50,6 +50,8 @@ jobs:
         run: python3 -B deploy/source_ci.py --revision "$GITHUB_SHA" --output "$RUNNER_TEMP/crucible-source-ci.json"
       - name: Prepare exact committed source and reviewed runtime contract
         run: python3 -B deploy/release.py prepare --revision "$GITHUB_SHA" --output "$RELEASE_OUTPUT"
+      - name: Fetch reviewed dependency wheels by exact hash
+        run: python3 -B deploy/release.py fetch-dependencies --output "$RELEASE_OUTPUT"
       - name: Obtain one-hour private registry credential
         env:
           DIGITALOCEAN_REGISTRY_TOKEN: ${{ secrets.DIGITALOCEAN_REGISTRY_TOKEN }}
@@ -68,7 +70,7 @@ jobs:
           assert image['Os'] == 'linux' and image['Architecture'] == 'amd64'
           assert image['Config']['User'] == '10001:10001'
           PY
-      - name: Build application overlay without dependency installation
+      - name: Build application image offline
         run: >-
           docker --host unix:///var/run/docker.sock buildx build --platform linux/amd64 --network none --pull=false
           --provenance=false --load --tag "$IMAGE"
@@ -155,6 +157,7 @@ jobs:
             ${{ runner.temp }}/crucible-source-ci.json
             ${{ runner.temp }}/crucible-release/prepared.json
             ${{ runner.temp }}/crucible-release/build-metadata.json
+            ${{ runner.temp }}/crucible-release/dependency-wheels.json
             ${{ runner.temp }}/crucible-release/verified.json
             ${{ runner.temp }}/crucible-release/published.json
             ${{ runner.temp }}/crucible-release/promotion.json

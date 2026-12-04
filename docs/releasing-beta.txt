@@ -133,15 +133,25 @@ initial workflow does not depend on environment features or their plan availabil
 
 The workflow uses native Linux AMD64 GitHub runners and the exact reviewed app
 base recorded in deploy/release-runtime.json. The private base must be retained
-in the registry: do not delete it during image cleanup. Nothing is compiled or
-installed into the crypto runtime on an ordinary release. Python 3.13.17, native
-workers, their notices and the reviewed dependency closure come from that image.
+in the registry: do not delete it during image cleanup. Python 3.13.17 and native
+workers are retained without recompilation. A dependency change requires an
+explicit dependency_layer in the reviewed contract: its exact base, application
+lock hash, wheel versions, sizes, fixed PyPI URLs and SHA256 hashes. The runner
+fetches those bounded public files before Docker builds; redirects are refused.
+Installation inside the image is offline, wheel-only, without dependency
+resolution, and requires hashes. The installed packages must match the active
+application lock before native checks begin. Merely changing requirements.lock
+cannot claim that the retained environment has been updated. Extra installed
+tooling is included in the runtime evidence, not silently treated as locked.
+The initial layer updates only certifi, opentelemetry-api and pytest. It does
+not alter native library files, the Python interpreter or scheme identities.
 No self-hosted permanent build server is required by this workflow.
 
 What is checked
 ---------------
 deploy/release.py prepares only a clean, exact Git commit. Its context contains
-explicit source directories and three root configuration files. It never copies
+explicit source directories, three root configuration files and, when reviewed,
+the separate verified wheel staging directory. It never copies
 .git, .local, a virtual environment, environment files, credentials or databases.
 Complete source directories replace the base copies, so deleting a UI file does
 not silently leave the old file in the image. Image files are root-owned and
