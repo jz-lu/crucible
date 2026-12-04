@@ -208,9 +208,9 @@
       "scheme_id": "sntrup",
       "version": "3",
       "note": {
-        "id": "curated:display-evidence-sntrup-3",
-        "revision": 3,
-        "content_sha256": "a433e3a4fd0c5eadbe83500f69481c294b7e1a281f2ecdfad64592be16b26f42"
+        "id": "curated:research-streamlined-ntru-prime",
+        "revision": 1,
+        "content_sha256": "8855339581a6add889a2e6dd11bb3d45e277da98c302eb4c8e7bfe6d70acbb6d"
       },
       "sections": {
         "security": "security",

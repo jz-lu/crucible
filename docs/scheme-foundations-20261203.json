@@ -56,6 +56,22 @@
       "retired_graph_models": [
         "kyber2021-primal-core-svp-quantum"
       ]
+    },
+    {
+      "id": "research-streamlined-ntru-prime",
+      "path": "docs/examples/ntru-note.json",
+      "scheme_id": "sntrup",
+      "version": "3",
+      "replaces": {
+        "id": "curated:display-evidence-sntrup-3",
+        "revision": 3,
+        "content_sha256": "a433e3a4fd0c5eadbe83500f69481c294b7e1a281f2ecdfad64592be16b26f42"
+      },
+      "map_replaces": {
+        "note_id": "landscape-sntrup",
+        "revision": 1,
+        "content_sha256": "689d093781db8fcd52f1d7cec7123e7dadcb02a48f21355b00029b4f1ec07e14"
+      }
     }
   ],
   "existing_foundations": [

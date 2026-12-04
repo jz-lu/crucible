@@ -1,0 +1,504 @@
+{
+  "alternative": {
+    "assessment": "Narrower modulus ratios but no tiny degree; kept as a comparison, not the recommended candidate.",
+    "profiles": [
+      {
+        "p": 157,
+        "q": 1051,
+        "w": 65
+      },
+      {
+        "p": 241,
+        "q": 1447,
+        "w": 90
+      },
+      {
+        "p": 281,
+        "q": 1747,
+        "w": 109
+      },
+      {
+        "p": 349,
+        "q": 2437,
+        "w": 152
+      },
+      {
+        "p": 353,
+        "q": 2719,
+        "w": 169
+      },
+      {
+        "p": 409,
+        "q": 2833,
+        "w": 177
+      },
+      {
+        "p": 457,
+        "q": 3061,
+        "w": 191
+      },
+      {
+        "p": 613,
+        "q": 4363,
+        "w": 272
+      },
+      {
+        "p": 653,
+        "q": 4621,
+        "w": 288
+      }
+    ],
+    "rule": "Same prime-degree domain; first admissible q in[6p,8p], then maximum correctness weight floor((q-1)/16)."
+  },
+  "certificate": {
+    "irreducibility": "Exact finite-field polynomial test at every selected pair.",
+    "prime_proof": true,
+    "source_sha256": "fdd9213669f7987c4539f0681155d8035e9290b5fafacaaaf9fc8c229ef48826",
+    "tool": "SageMath version 10.1, Release Date: 2023-08-20"
+  },
+  "considered_degrees": [
+    {
+      "first_q": 79,
+      "moduli_tested": 6,
+      "p": 5,
+      "w": 2
+    },
+    {
+      "first_q": null,
+      "moduli_tested": 11,
+      "p": 13,
+      "w": 5
+    },
+    {
+      "first_q": null,
+      "moduli_tested": 13,
+      "p": 17,
+      "w": 7
+    },
+    {
+      "first_q": 313,
+      "moduli_tested": 11,
+      "p": 29,
+      "w": 12
+    },
+    {
+      "first_q": null,
+      "moduli_tested": 25,
+      "p": 37,
+      "w": 16
+    },
+    {
+      "first_q": null,
+      "moduli_tested": 28,
+      "p": 41,
+      "w": 18
+    },
+    {
+      "first_q": null,
+      "moduli_tested": 36,
+      "p": 53,
+      "w": 23
+    },
+    {
+      "first_q": null,
+      "moduli_tested": 40,
+      "p": 61,
+      "w": 26
+    },
+    {
+      "first_q": 691,
+      "moduli_tested": 14,
+      "p": 73,
+      "w": 32
+    },
+    {
+      "first_q": null,
+      "moduli_tested": 54,
+      "p": 89,
+      "w": 39
+    },
+    {
+      "first_q": 859,
+      "moduli_tested": 15,
+      "p": 97,
+      "w": 42
+    },
+    {
+      "first_q": 1543,
+      "moduli_tested": 58,
+      "p": 101,
+      "w": 44
+    },
+    {
+      "first_q": 1483,
+      "moduli_tested": 49,
+      "p": 109,
+      "w": 48
+    },
+    {
+      "first_q": null,
+      "moduli_tested": 72,
+      "p": 113,
+      "w": 49
+    },
+    {
+      "first_q": 1237,
+      "moduli_tested": 21,
+      "p": 137,
+      "w": 60
+    },
+    {
+      "first_q": 1471,
+      "moduli_tested": 29,
+      "p": 149,
+      "w": 65
+    },
+    {
+      "first_q": null,
+      "moduli_tested": 90,
+      "p": 157,
+      "w": 69
+    },
+    {
+      "first_q": null,
+      "moduli_tested": 101,
+      "p": 173,
+      "w": 76
+    },
+    {
+      "first_q": null,
+      "moduli_tested": 105,
+      "p": 181,
+      "w": 79
+    },
+    {
+      "first_q": 1753,
+      "moduli_tested": 28,
+      "p": 193,
+      "w": 85
+    },
+    {
+      "first_q": null,
+      "moduli_tested": 111,
+      "p": 197,
+      "w": 86
+    },
+    {
+      "first_q": 3457,
+      "moduli_tested": 115,
+      "p": 229,
+      "w": 100
+    },
+    {
+      "first_q": 3529,
+      "moduli_tested": 118,
+      "p": 233,
+      "w": 102
+    },
+    {
+      "first_q": null,
+      "moduli_tested": 136,
+      "p": 241,
+      "w": 106
+    },
+    {
+      "first_q": null,
+      "moduli_tested": 141,
+      "p": 257,
+      "w": 113
+    },
+    {
+      "first_q": null,
+      "moduli_tested": 147,
+      "p": 269,
+      "w": 118
+    },
+    {
+      "first_q": null,
+      "moduli_tested": 150,
+      "p": 277,
+      "w": 122
+    },
+    {
+      "first_q": null,
+      "moduli_tested": 153,
+      "p": 281,
+      "w": 123
+    },
+    {
+      "first_q": 3907,
+      "moduli_tested": 115,
+      "p": 293,
+      "w": 129
+    },
+    {
+      "first_q": null,
+      "moduli_tested": 169,
+      "p": 313,
+      "w": 138
+    },
+    {
+      "first_q": null,
+      "moduli_tested": 171,
+      "p": 317,
+      "w": 139
+    },
+    {
+      "first_q": null,
+      "moduli_tested": 176,
+      "p": 337,
+      "w": 148
+    },
+    {
+      "first_q": null,
+      "moduli_tested": 186,
+      "p": 349,
+      "w": 153
+    },
+    {
+      "first_q": 2719,
+      "moduli_tested": 16,
+      "p": 353,
+      "w": 155
+    },
+    {
+      "first_q": null,
+      "moduli_tested": 199,
+      "p": 373,
+      "w": 164
+    },
+    {
+      "first_q": null,
+      "moduli_tested": 203,
+      "p": 389,
+      "w": 171
+    },
+    {
+      "first_q": null,
+      "moduli_tested": 206,
+      "p": 397,
+      "w": 175
+    },
+    {
+      "first_q": null,
+      "moduli_tested": 210,
+      "p": 401,
+      "w": 176
+    },
+    {
+      "first_q": null,
+      "moduli_tested": 213,
+      "p": 409,
+      "w": 180
+    },
+    {
+      "first_q": null,
+      "moduli_tested": 224,
+      "p": 421,
+      "w": 185
+    },
+    {
+      "first_q": 3931,
+      "moduli_tested": 59,
+      "p": 433,
+      "w": 190
+    },
+    {
+      "first_q": null,
+      "moduli_tested": 234,
+      "p": 449,
+      "w": 198
+    },
+    {
+      "first_q": 6037,
+      "moduli_tested": 166,
+      "p": 457,
+      "w": 201
+    },
+    {
+      "first_q": null,
+      "moduli_tested": 240,
+      "p": 461,
+      "w": 203
+    },
+    {
+      "first_q": null,
+      "moduli_tested": 254,
+      "p": 509,
+      "w": 224
+    },
+    {
+      "first_q": null,
+      "moduli_tested": 263,
+      "p": 521,
+      "w": 229
+    },
+    {
+      "first_q": null,
+      "moduli_tested": 272,
+      "p": 541,
+      "w": 238
+    },
+    {
+      "first_q": 4759,
+      "moduli_tested": 47,
+      "p": 557,
+      "w": 245
+    },
+    {
+      "first_q": null,
+      "moduli_tested": 289,
+      "p": 569,
+      "w": 250
+    },
+    {
+      "first_q": null,
+      "moduli_tested": 292,
+      "p": 577,
+      "w": 254
+    },
+    {
+      "first_q": null,
+      "moduli_tested": 300,
+      "p": 593,
+      "w": 261
+    },
+    {
+      "first_q": null,
+      "moduli_tested": 300,
+      "p": 601,
+      "w": 265
+    },
+    {
+      "first_q": 4363,
+      "moduli_tested": 4,
+      "p": 613,
+      "w": 270
+    },
+    {
+      "first_q": null,
+      "moduli_tested": 312,
+      "p": 617,
+      "w": 272
+    },
+    {
+      "first_q": null,
+      "moduli_tested": 322,
+      "p": 641,
+      "w": 282
+    },
+    {
+      "first_q": 4621,
+      "moduli_tested": 1,
+      "p": 653,
+      "w": 288
+    }
+  ],
+  "format": "crucible-ntru-natural-parameter-study-v1",
+  "limitations": [
+    "Not a global cost optimum, monotone-security proof or hardness certificate.",
+    "Irregular spacing follows field constraints; excluded degrees are not declared insecure.",
+    "The 653 anchor limits this study, not a theorem that a larger family cannot be constructed.",
+    "Native implementation, exact release identities, independent conformance and resource publication remain separate before adoption."
+  ],
+  "profiles": [
+    {
+      "p": 5,
+      "q": 79,
+      "w": 2
+    },
+    {
+      "p": 29,
+      "q": 313,
+      "w": 12
+    },
+    {
+      "p": 73,
+      "q": 691,
+      "w": 32
+    },
+    {
+      "p": 97,
+      "q": 859,
+      "w": 42
+    },
+    {
+      "p": 101,
+      "q": 1543,
+      "w": 44
+    },
+    {
+      "p": 109,
+      "q": 1483,
+      "w": 48
+    },
+    {
+      "p": 137,
+      "q": 1237,
+      "w": 60
+    },
+    {
+      "p": 149,
+      "q": 1471,
+      "w": 65
+    },
+    {
+      "p": 193,
+      "q": 1753,
+      "w": 85
+    },
+    {
+      "p": 229,
+      "q": 3457,
+      "w": 100
+    },
+    {
+      "p": 233,
+      "q": 3529,
+      "w": 102
+    },
+    {
+      "p": 293,
+      "q": 3907,
+      "w": 129
+    },
+    {
+      "p": 353,
+      "q": 2719,
+      "w": 155
+    },
+    {
+      "p": 433,
+      "q": 3931,
+      "w": 190
+    },
+    {
+      "p": 457,
+      "q": 6037,
+      "w": 201
+    },
+    {
+      "p": 557,
+      "q": 4759,
+      "w": 245
+    },
+    {
+      "p": 613,
+      "q": 4363,
+      "w": 270
+    },
+    {
+      "p": 653,
+      "q": 4621,
+      "w": 288
+    }
+  ],
+  "rule": {
+    "degrees": "Prime p=1 mod4 from5 through653, increasing.",
+    "estimator": "No attack estimator, bit target or byte-cost optimizer participates in selection.",
+    "modulus": "First prime q=1 mod6 with16w+1<=q<=16p andq<16384 such thatx^p-x-1 is irreducible moduloq; omit a degree if none exists.",
+    "upper_bound": "q<=16p is an explicit linear-size design restriction, not a correctness or hardness theorem. It prevents arbitrarily enlarged moduli at inconvenient degrees.",
+    "weight": "max(1,floor(288*p/653)): fixed density anchored at sntrup653."
+  },
+  "status": "candidate-only; not implemented or activated as a native release"
+}

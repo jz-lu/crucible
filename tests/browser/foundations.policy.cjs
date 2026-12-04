@@ -7,7 +7,8 @@ for (const width of [1440,390]) test('foundation map links open ordinary readabl
   const writes=[];page.on('request',request=>{if(request.method()==='POST')writes.push(new URL(request.url()).pathname);});
   const map=page.locator('.nb-map-panel'),reader=page.locator('[data-nb="full"]');
   for(const [scheme,note] of [['rsa-kem','research-rsa-kem'],['teaching-dh-kem','research-finite-field-dh'],
-      ['dhkem-x25519','research-elliptic-curve-dh'],['frodokem','research-frodokem'],['ml-kem','research-ml-kem']]){
+      ['dhkem-x25519','research-elliptic-curve-dh'],['frodokem','research-frodokem'],
+      ['sntrup','research-streamlined-ntru-prime'],['ml-kem','research-ml-kem']]){
     await page.goto('/#challenge?view=map');
     await map.locator('[data-scheme="'+scheme+'"]').click();
     const link=map.getByRole('link',{name:'Read research note',exact:true});

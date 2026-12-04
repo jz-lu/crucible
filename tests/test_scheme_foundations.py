@@ -5,11 +5,12 @@ from pathlib import Path
 
 import pytest
 
-from crucible import ec_compressed as ec, lattice_frodo_v3 as frodo, lattice_module_v4 as mlkem, notebook, registry
+from crucible import ec_compressed as ec, lattice_frodo_v3 as frodo, lattice_module_v4 as mlkem, ntru_frontier as ntru, notebook, registry
 from scripts import package_scheme_foundations as builder
 from scripts.check_frodo_note import build as check_frodo, domains, require_disjoint_domains
 from scripts.check_ec_note import build as check_ec
 from scripts.check_mlkem_note import build as check_mlkem, require_separate_g_inputs
+from scripts.check_ntru_note import build as check_ntru, certify as certify_ntru
 from test_note_sections import local_system, publish, binding_url
 from test_notebook import create
 
@@ -40,6 +41,13 @@ def ec_system(tmp_path, monkeypatch):
 def mlkem_system(tmp_path, monkeypatch):
     monkeypatch.setattr(registry, 'ADAPTERS', {(mlkem.SCHEME_ID, mlkem.SCHEME_VERSION): mlkem})
     monkeypatch.setattr(registry, 'CURRENT', {mlkem.SCHEME_ID: mlkem.SCHEME_VERSION})
+    yield from local_system.__wrapped__(tmp_path)
+
+
+@pytest.fixture
+def ntru_system(tmp_path, monkeypatch):
+    monkeypatch.setattr(registry, 'ADAPTERS', {(ntru.SCHEME_ID, ntru.SCHEME_VERSION): ntru})
+    monkeypatch.setattr(registry, 'CURRENT', {ntru.SCHEME_ID: ntru.SCHEME_VERSION})
     yield from local_system.__wrapped__(tmp_path)
 
 
@@ -221,6 +229,47 @@ def test_mlkem_foundation_publishes_with_exact_model_coverage_and_readable_argum
         link = packet['scheme_arguments'][role]['reasoning_source']
         assert link['id'] == note['id'] and link['content_sha256'] == note['content_sha256']
         assert link['note_section'] == role
+    read_back = reader.client.get(f"/api/notebook/notes/{note['id']}?revision={note['revision']}&sha256={note['content_sha256']}")
+    assert read_back.status_code == 200
+    assert read_back.json()['note']['revisions'][0]['content'] == content
+
+
+def test_ntru_exact_certificates_reproduce_and_reject_a_reducible_ring():
+    evidence = check_ntru()
+    assert evidence == read('docs/evidence/ntru-note-20261203.json')
+    assert len(evidence['profiles']) == 27
+    assert evidence['tiny_ring_roundtrips']['count'] == 130
+    assert all(row['centered_lift_margin'] >= 0 for row in evidence['profiles'])
+    # X^5-X-1 has root 2 modulo 29, so this prime pair must not certify.
+    assert (2**5-2-1) % 29 == 0
+    with pytest.raises(AssertionError):
+        certify_ntru(5, 29)
+
+
+def test_ntru_foundation_has_unconditional_agreement_and_readable_security(ntru_system):
+    _, owner, reviewer, reader, path = ntru_system
+    content = read('docs/examples/ntru-note.json')
+    note = create(owner, content)
+    publish(owner, reviewer, note)
+    row = deepcopy(next(r for r in read('crucible/data/scheme_note_bindings.json')['releases']
+                        if (r['scheme_id'], r['version']) == (ntru.SCHEME_ID, ntru.SCHEME_VERSION)))
+    row['note'] = {key: note[key] for key in ('id', 'revision', 'content_sha256')}
+    path.write_text(json.dumps({'format': 'crucible-local-note-bindings-v1', 'releases': [row]}))
+    response = reader.client.get(binding_url(ntru.SCHEME_ID))
+    assert response.status_code == 200, response.text
+    packet = response.json()
+    assert packet['scheme_arguments']['correctness']['status'] == 'unconditional'
+    assert packet['scheme_arguments']['correctness']['dependencies'] == []
+    security = packet['scheme_arguments']['security']
+    assert security['status'] == 'conditional'
+    assert {use['statement']['id'] for use in security['dependencies']} == {
+        'ntru-exact-core-one-wayness', 'ntru-domain-separated-hash-model'}
+    assert all(use['configuration_ids'] == [f'sntrup-v3-tier-{i}' for i in range(1, 28)]
+               for use in security['dependencies'])
+    for role in ('security', 'correctness'):
+        link = packet['scheme_arguments'][role]['reasoning_source']
+        assert (link['id'], link['content_sha256'], link['note_section']) == (
+            note['id'], note['content_sha256'], role)
     read_back = reader.client.get(f"/api/notebook/notes/{note['id']}?revision={note['revision']}&sha256={note['content_sha256']}")
     assert read_back.status_code == 200
     assert read_back.json()['note']['revisions'][0]['content'] == content

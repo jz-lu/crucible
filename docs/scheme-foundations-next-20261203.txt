@@ -28,8 +28,9 @@ Current priority (user clarification)
 Finish the essential description/parameter/correctness/security notes for all
 five participation-locked families and FrodoKEM. RSA and finite-field DH have
 existing ordinary foundations; Frodo and EC foundations are committed locally.
-Finish ML-KEM next, then give Streamlined NTRU Prime a natural progression and
-complete foundation. Work hard to repair McEliece and HQC after that; difficulty
+ML-KEM and the current NTRU implementation now have complete authored
+foundations. NTRU also has an offline natural-progression candidate; qualify its
+new implementation separately before adopting different parameters. Work hard to repair McEliece and HQC after that; difficulty
 alone is not a reason to drop either. New candidates are useful only if an
 existing family proves a poor founding example. Attack-estimate notes follow
 these baseline foundations.
@@ -77,19 +78,20 @@ family as a whole. Preserving a 256-bit message in every reduced ring would
 change encoding/noise or add ciphertext components and should not be presumed
 the more natural design merely to keep the message length fixed.
 
-Streamlined NTRU Prime: exact arithmetic for all 27 current tuples and three
-published sntrup653 reference decapsulations passed an independent local check.
-The recorded evidence is .local/ntru-algebra-evidence.json; the standalone
-checker is .local/check_ntru_algebra.py. This is exploratory evidence, not an
-installed runtime component or native-worker qualification.
+Streamlined NTRU Prime: the current release now has an ordinary foundation,
+research-streamlined-ntru-prime, and all 37 native tests passed. The standalone
+checker independently certifies all 27 current fields, the coefficient bound
+at tiny sizes, 130 synthetic input roundtrips and three published endpoint
+vectors. See ntru-foundation-review-20261204.txt for exact scope and results.
 
-Current NTRU levels are a communication frontier under the pinned 2020 model.
-The user prefers a more natural rule. Do not simply restore the old degree
-ladder: its p=613,q=4363 and p=617,q=12829 examples show that a larger degree
-can demand a much larger modulus and fare worse under the same heuristic.
-The construction remains mathematically valid; compare degree/density/modulus
-rules before proposing a new release. A fixed-ring weight experiment is useful
-as a control, not automatically a replacement for a scalable main family.
+A new arithmetic-only candidate fixes weight density at 288/653, keeps q<=16p,
+and skips degrees without an admissible prime modulus. It yields 18 tuples
+from a forty-input toy to exact sntrup653 parameters. The attack estimator does
+not choose them. A narrower 6p..8p window gives nine tuples but starts at p=157.
+The 18-setting path is the preferred next implementation candidate. It is not
+activated: a new immutable native release, conformance, Linux qualification,
+public-repository source and new measurements are required. Existing identities
+and the model-dependent 27-tuple release are preserved, not relabeled.
 
 Elliptic curves: the existing current release already grows certified
 prime-order short-Weierstrass curves and samples full-range scalars. It is not
