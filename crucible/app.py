@@ -27,6 +27,7 @@ from .public_json import catalogue_progress, catalogue_response
 from .public_assets import Asset, CONTENT_SECURITY_POLICY, ProtectedAssets, PublicAssets, PublicMathFiles, is_public_ui
 from .access_policy import AccessPolicy
 from .database_errors import DatabaseErrorBoundary
+from .download_limits import LargeReadAdmission, is_large_read
 from . import benchmark_reports, assumption_sheets, agent_guidance
 from .reference_policy import METHOD as REFERENCE_METHOD
 from . import feedback, github_auth, password_recovery, researcher_profiles
@@ -144,9 +145,10 @@ class RequestBoundary:
     In production also configure proxy body limits/timeouts; do not log bodies.
     No forwarded IP is trusted here. The ASGI server must trust only its proxy.
     """
-    def __init__(self, app, settings, clock, db, policy=None):
+    def __init__(self, app, settings, clock, db, policy=None, large_reads=None):
         self.app, self.settings, self.clock, self.db = app, settings, clock, db
         self.policy = policy or AccessPolicy()
+        self.large_reads = large_reads
         # Large source snapshots must not exhaust memory or queue bodies while
         # ordinary browsing waits. This bound is per application worker process.
         self.source_upload_slots = BoundedSemaphore(2)
@@ -204,16 +206,17 @@ class RequestBoundary:
         headers = {key.lower(): value for key, value in scope["headers"]}
         authorization = [value for key, value in scope["headers"] if key.lower() == b"authorization"]
         machine = False
+        account_id = None
         if authorization:
             if len(authorization) != 1:
                 return await JSONResponse({"detail": "Invalid or expired agent credential."}, 401,
                                           headers={"Cache-Control": "no-store"})(scope, receive, send)
             def authenticate_machine():
                 with self.db.transaction() as session:
-                    machine_auth.authorize(authorization[0].decode("latin1"), scope["method"], scope["path"],
-                                           session, self.settings, self.clock)
+                    return machine_auth.authorize(authorization[0].decode("latin1"), scope["method"], scope["path"],
+                                           session, self.settings, self.clock).user_id
             try:
-                await run_in_threadpool(authenticate_machine)
+                account_id = await run_in_threadpool(authenticate_machine)
             except DatabasePoolTimeout:
                 return await database_busy_response()(scope, receive, send)
             except HTTPException as error:
@@ -228,9 +231,9 @@ class RequestBoundary:
                 def admit_browser():
                     raw = Request(scope).cookies.get(self.settings.cookie_name, "")
                     with self.db.transaction() as session:
-                        beta_access.browser_account(session, raw, self.clock, require_membership=True)
+                        return beta_access.browser_account(session, raw, self.clock, require_membership=True).id
                 try:
-                    await run_in_threadpool(admit_browser)
+                    account_id = await run_in_threadpool(admit_browser)
                 except DatabasePoolTimeout:
                     return await database_busy_response()(scope, receive, send)
                 except HTTPException as error:
@@ -284,6 +287,22 @@ class RequestBoundary:
                 return {"type": "http.request", "body": body, "more_body": False}
             return await receive()
 
+        if self.large_reads is not None and is_large_read(scope):
+            if account_id is None and self.settings.access_mode != 'beta':
+                # Public mode still permits published source reads anonymously.
+                # Recognize a valid browser session for account-wide limits;
+                # invalid optional cookies must not make public reads private.
+                def optional_identity():
+                    raw = Request(scope).cookies.get(self.settings.cookie_name, '')
+                    if not raw:
+                        return None
+                    with self.db.transaction() as session:
+                        try:
+                            return beta_access.browser_account(session, raw, self.clock).id
+                        except HTTPException:
+                            return None
+                account_id = await run_in_threadpool(optional_identity)
+            return await self.large_reads(self.app, scope, buffered_receive, send, account_id)
         await self.app(scope, buffered_receive, send)
 
 
@@ -308,10 +327,6 @@ def create_app(settings: Settings | None = None, *, clock=time.time, initialize=
     app.state.access_policy = policy
     public_assets = PublicAssets(ROOT / "web", frozen=settings.production)
     protected_assets = ProtectedAssets(ROOT / "web")
-    app.add_middleware(RequestBoundary, settings=settings, clock=clock, db=db, policy=policy)
-    app.add_middleware(resource_publications.ResourceIngestBoundary, db=db, settings=settings, clock=clock)
-    app.add_middleware(DatabaseErrorBoundary, production=settings.production)
-    app.add_middleware(TrustedHostMiddleware, allowed_hosts=settings.hosts)
 
     @app.exception_handler(DatabasePoolTimeout)
     async def database_busy(request, error):
@@ -428,6 +443,13 @@ def create_app(settings: Settings | None = None, *, clock=time.time, initialize=
                                      set_={"count": RateBucket.count + 1}).returning(RateBucket.count)).scalar_one()
         if count > limit:
             raise HTTPException(429, "Too many requests. Please try again later.", headers={"Retry-After": str(max(1, int((bucket + 1) * seconds - now)))})
+
+    app.state.large_reads = LargeReadAdmission(throttle)
+    app.add_middleware(RequestBoundary, settings=settings, clock=clock, db=db, policy=policy,
+                       large_reads=app.state.large_reads)
+    app.add_middleware(resource_publications.ResourceIngestBoundary, db=db, settings=settings, clock=clock)
+    app.add_middleware(DatabaseErrorBoundary, production=settings.production)
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=settings.hosts)
 
     def adapter_for(scheme_version=None, scheme_id=kem.SCHEME_ID):
         try:

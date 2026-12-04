@@ -1029,11 +1029,12 @@
     "web/notebook/store.js": "c7a0e3f41052c99d7df900e6f91a4b8e81851198b5f6e8e5f4edd6c491eb2041",
     "web/resource-metrics.js": "1fd731023fbbc9a90eb40a786403ed5a75c88b2a4df81506069ccb3c1682913d",
     "web/styles.css": "8e24ae2b60bec61a36ccaec9b45108abaea82815b770ecd080c0bc5d25667f7b",
-    "crucible/app.py": "166c711b7771afe66926eb9ffec9e4b206e1564133ce2355d111ac0d2599a68c",
+    "crucible/app.py": "9e924f28e1b70c5e3abb4790ffc454688224ba4bda0d56ed33f77af04121b161",
     "crucible/public_json.py": "716dd87080059d8330eb371cd5b42818c9e119a3386b3a8baa2cec41f88f642e",
     "crucible/note_ratings.py": "6ce32b8bd85846f19677561ad3de1338467a08c7ef6c80ae933145512b58c185",
     "crucible/feedback.py": "9c0370f63076f59b044671a36d9b44421c491789a1fe8ab8bbd30f735778d3c6",
     "crucible/database_errors.py": "3e910d8d0dcf273840a7baddfc68dc0069979476cb2e4cfa6ae65ecad8839d57",
-    "crucible/db.py": "fd1cfd494ae560a48d5c3f9d26e812864b7d56d47e2dc6f3234fedb033ff241c"
+    "crucible/db.py": "fd1cfd494ae560a48d5c3f9d26e812864b7d56d47e2dc6f3234fedb033ff241c",
+    "crucible/download_limits.py": "eac27f59b3a99f2fcda19d0ca8e3cdb8c344820aaa890587bfeda35fe0b52ae0"
   }
 }

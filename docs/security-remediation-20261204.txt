@@ -59,7 +59,18 @@ repositories; 237 release/source-CI checks pass. Main protection is prepared in
 docs/github-main-protection.txt. It has not been applied: the current login has
 write access but no repository administration. Moving production registry
 authority into a protected environment remains outstanding.
-A5: admission/rate limits for large JSON source, source ZIP and resource downloads.
+A5: retained source JSON, source ZIP and resource-report downloads now share
+non-queueing capacity: two transfers per process, one per account (anonymous
+public-mode reads use the peer). Capacity stays held until the response send
+finishes, and releases on error/cancellation. Shared database buckets permit
+20 attempts per account/peer per minute and 60 globally. Rejections return
+Retry-After; ordinary note/catalogue/chart reads use their existing path.
+Fresh membership/credential and object-visibility checks remain authoritative.
+No source allowances, artifact identities or retained reports have changed.
+Seven focused admission tests pass, including held response sends, concurrent
+saturation, restart-persistent rates and browser/agent shared limits. The related
+portable suites pass 75 checks; the real registry resource-publication suite
+passes 56. Hosted burst evidence remains A7, not implied by these local checks.
 A6: bounded malformed Markdown/LaTeX parsing, preserving legitimate research.
 A7: current unattended recovery/alerts and representative mixed-load evidence.
 These findings are not resolved by the database patches above.
@@ -75,7 +86,10 @@ Separate managed-DB diagnosis found approximately 100MB available and 750–800M
 occupied swap on the 1GB node, with six stable idle app connections. No application
 RAM leak or outage was established; occupied swap does not prove active thrashing.
 Timeouts and redaction are not a demonstrated memory fix. The user subsequently
-approved a 2GB/1vCPU/30GiB resize; its separate operator reported it in progress
-at approximately 00:49 UTC on 4 December. Deployments remain held until that
-operator verifies the new capacity and service. This work did not perform it.
+approved a 2GB/1vCPU/30GiB resize. Its separate operator reported completion at
+approximately 00:55 UTC on 4 December: unchanged source da48baa, six connections
+re-established, all 59 report rows preserved, approximately 39.9% memory and
+970MB available. One sampled readiness 500 at 00:54:38 was followed by 200 at
+00:55:09 and later samples. This work did not perform the resize. Its receipt is
+work/db-memory-20261204/resize-20261204.txt; root-cause uncertainty remains.
 The diagnosis owner retained details in work/db-memory-20261204/diagnosis.txt.
