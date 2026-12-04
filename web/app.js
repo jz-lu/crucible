@@ -1209,7 +1209,7 @@ function renderJoinApplication() {
   $('#join-request-dialog').classList.toggle('is-complete',joinApplication.complete);
   $('#join-request-intro').hidden = !first;
   $('#join-request-verification-copy').hidden = first || joinApplication.complete;
-  setText('#join-request-title', joinApplication.complete ? (joinApplication.result?.status === 'already_invited' ? 'You’re invited' : joinApplication.result?.next_action === 'wait' ? 'Access requested' : 'Your access status') : joinApplication.requestId ? 'Verify your email' : 'Request to join Crucible');
+  setText('#join-request-title', joinApplication.complete ? (joinApplication.result?.status === 'already_invited' ? 'You’re invited!' : joinApplication.result?.next_action === 'wait' ? 'Access requested' : 'Your access status') : joinApplication.requestId ? 'Verify your email' : 'Request to join Crucible');
   setText('#join-request-verification-copy', 'Enter the eight-digit code sent to ' + joinApplication.email + '. The code expires in 10 minutes. Check your spam folder if it hasn’t arrived.');
   setText('#access-request-join', joinApplication.complete ? (joinApplication.result?.next_action === 'wait' ? 'Access requested' : 'View access status') : joinApplication.requestId ? 'Continue request' : 'Request to join');
   if (joinApplication.complete) setText('#join-request-status', joinRequestMessage(joinApplication.result));
@@ -1267,7 +1267,7 @@ async function verifyJoinApplication(event) {
     } else if (result.next_action === 'open_invitation' && result.invitation_url) {
       const url=new URL(result.invitation_url,window.location.href);
       if (url.origin===new URL(window.location.href).origin && /^#join\?token=cri_[A-Za-z0-9_-]{43}$/.test(url.hash)) {
-        const link=node('a','Continue with your invitation','button button-primary');link.href=url.href;actions.append(link);
+        const link=node('a','Create an account','button button-primary');link.href=url.href;actions.append(link);
       }
     } else if (result.next_action === 'contact_support') {
       const link=node('a','Contact support','button button-quiet');link.href='mailto:support@crucible.fail';actions.append(link);

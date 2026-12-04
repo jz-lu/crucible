@@ -108,13 +108,13 @@ for (const width of [1440,390]) test('join request, reviewer approval, assignmen
     const fresh=()=>readdirSync(outbox()).filter(name=>name.endsWith('.eml')&&!before.has(name)).map(name=>readFileSync(join(outbox(),name),'utf8')).find(text=>text.includes('To: '+email)&&text.includes('Subject: Verify your Crucible join request'));
     await expect.poll(fresh).toBeTruthy();await recipient.locator('#join-request-code').fill(codeFrom(fresh()));await recipient.locator('#join-request-verify').click();
     await expect(recipient.locator('#join-request-status')).toContainText('already been invited');
-    await expect(recipient.locator('#join-request-title')).toHaveText('You’re invited');
-    const next=recipient.getByRole('link',{name:'Continue with your invitation'});await expect(next).toHaveClass(/button-primary/);
+    await expect(recipient.locator('#join-request-title')).toHaveText('You’re invited!');
+    const next=recipient.getByRole('link',{name:'Create an account',exact:true});await expect(next).toHaveClass(/button-primary/);
     await expect(recipient.locator('#join-request-expiry')).toContainText('Your invitation expires on');
     const statusBox=await recipient.locator('#join-request-status').boundingBox(),expiryBox=await recipient.locator('#join-request-expiry').boundingBox(),nextBox=await next.boundingBox();
     expect(Math.abs(statusBox.x-expiryBox.x)).toBeLessThan(1);expect(expiryBox.y+expiryBox.height).toBeLessThanOrEqual(nextBox.y);
     await recipient.screenshot({path:info.outputPath('already-invited.png'),fullPage:true});
-    await recipient.getByRole('link',{name:'Continue with your invitation'}).click();await expect(recipient.locator('#auth-title')).toHaveText('Create an account');
+    await next.click();await expect(recipient.locator('#auth-title')).toHaveText('Create an account');
     await recipient.locator('#auth-password-summary').click();await recipient.locator('#auth-handle').fill('applicant_'+width);
     await recipient.locator('#auth-password').fill('Synthetic applicant browser password');await recipient.locator('#auth-submit').click();
     await expect(recipient.locator('#auth-title')).toHaveText('Verify your email');
