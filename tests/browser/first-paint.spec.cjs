@@ -215,7 +215,7 @@ async function holdAboutStartup(page) {
 
 const aboutBounds = page => page.evaluate(() => Object.fromEntries([
   '.site-header', '#about-title', '#about-workspace .about-intro',
-  '#about-mission-title', '#about-community-title',
+  '#about-mission-title', '#about-people-title', '.about-people-list', '#about-community-title',
 ].map(selector => {
   const box = document.querySelector(selector).getBoundingClientRect();
   return [selector, {x:box.x, y:box.y, width:box.width, height:box.height}];

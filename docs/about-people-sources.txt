@@ -1,0 +1,91 @@
+About page: People
+Checked 3 December 2026
+
+Six people, ordered by surname. The page uses an institution and a short research
+description rather than a biography. Names link to public academic profiles.
+Affiliations should be checked when updating the page; Andrew's older MIT profile
+is not the source for his current Berkeley affiliation.
+
+Portraits are retained original JPEG bytes from the sources below. CSS frames
+them consistently; faces are not generated or retouched. Public availability is
+not a general reuse licence: these third-party photographs retain their original
+rights and are not covered by a repository code licence. No broader licence was
+established for the selected photographs. Team members can replace these local
+draft selections with their preferred originals before publication.
+
+Andrew Huang
+  Asset: web/assets/people/andrew-huang.jpg (1200 x 1200)
+  Photo page: https://simons.berkeley.edu/people/andrew-huang
+  Original: https://simons.berkeley.edu/sites/default/files/styles/post_card_lg_2x/public/profiles/IMG_4974_3.jpeg.jpg?h=f78f95b2&itok=uDY7EU9Q
+  Research: quantum cryptography and computational complexity, per the Simons bio.
+  Affiliation: UC Berkeley, per the 26 November 2026 Waterloo seminar listing:
+    https://uwaterloo.ca/institute-for-quantum-computing/events/iqc-math-and-cs-seminar-featuring-andrew-huang
+  Profile link: https://scholar.google.com/citations?user=2-HjK9IAAAAJ&hl=en
+
+Christine Li
+  Asset: web/assets/people/christine-li.jpg (300 x 400)
+  Photo page: https://www.churchillscholarship.org/the-scholars
+  Original: https://cdn.prod.website-files.com/627c68957398a59128dccaa3/6aa84dc722ef29a2b4f39cea_Li.jpg
+  Affiliation and current research: University of Cambridge; quantum error
+  correction and fault-tolerant computing. The 2 December 2026 Cambridge seminar
+  lists her department and quantum-code research:
+    https://www.cst.cam.ac.uk/seminars/list/274148
+  Profile link and background:
+    https://www.engineering.columbia.edu/about/news/churchill-scholar-christine-li-says-goodbye-morningside-heights
+
+Jonathan Lu
+  Asset: web/assets/people/jonathan-lu.jpg (200 x 200)
+  Photo page: https://www.linkedin.com/in/jonathanlu
+  Original: https://media.licdn.com/dms/image/v2/D4D03AQH-eIXejV4iAw/profile-displayphoto-shrink_200_200/profile-displayphoto-shrink_200_200/0/1695580705022?e=2147483647&v=beta&t=WqeQr8J8Zg044Lx7vhmW6_a5vyEiGgr47FWUCiVXtzg
+  This is the same portrait as his MIT directory photo, at a larger resolution.
+  A higher-resolution original would improve large/high-density displays.
+  Affiliation, research and linked profile: MIT; quantum coding theory and
+  algorithms. https://math.mit.edu/directory/profile.html?pid=2595
+
+Alex Poremba
+  Asset: web/assets/people/alex-poremba.jpg (600 x 600)
+  Photo page: https://www.bu.edu/physics/profile/alexander-poremba/
+  Original: https://www.bu.edu/physics/files/2026/02/Poremba-photo-600x600-1-600x600.jpg
+  Affiliation, research and linked profile: Boston University; quantum computing
+  and the foundations of cryptography. https://scc1.bu.edu/poremba/
+
+Yihui Quek
+  Asset: web/assets/people/yihui-quek.jpg (1200 x 1200)
+  Photo page: https://simons.berkeley.edu/people/yihui-quek-0
+  Original: https://simons.berkeley.edu/sites/default/files/styles/post_card_lg_2x/public/profiles/Oxfordpic_9.jpg?h=57014e5d&itok=it_rQDiU
+  Affiliation, research and linked profile: EPFL; quantum algorithms, complexity
+  and many-body physics. https://sites.google.com/view/yihui-quek/home
+
+Akshar Ramkumar
+  Asset: web/assets/people/akshar-ramkumar.jpg (809 x 833)
+  Photo, affiliation, research and linked profile:
+    https://countableclouds.github.io/
+  Original: https://countableclouds.github.io/pics/Akshar_Photo.jpg
+  University of Cambridge; quantum algorithms and post-quantum cryptography.
+  His announced Berkeley PhD starts in 2027, so it is not listed as current.
+
+Implementation and integration
+------------------------------
+The People section is static markup in web/index.html, after Our principles.
+It reuses the About typography and theme. Wide desktop screens use one row of
+six; tablets use three columns and narrow screens use one column with a portrait
+beside the text. Fixed square portrait
+frames reserve space before images arrive. The six files total 427,510 bytes;
+images load lazily and use the existing versioned public-asset/ETag machinery.
+No third-party photo request is made by a visitor's browser. Names open an
+external profile only when deliberately selected.
+
+The six exact public routes are listed in access_policy.py, public_assets.py
+and app.py. This does not mount a directory or expose participant uploads.
+No database migration, native runtime, resource-report or scheme change is needed.
+When integrating other branches, combine index/styles/app changes semantically
+and then regenerate the exact reviewed overlay hashes for the final source.
+
+Local validation
+----------------
+98 public-asset/access-boundary checks passed with the portable test catalogue.
+The existing desktop/mobile About first-paint tests include the People region
+in their strict before/after geometry checks. Isolated headless Chromium visual
+checks cover 1440, 1200, 1024, 760, 390 and 320 pixels, light and dark; all six images
+load, no horizontal overflow and no page errors. This is a local UI draft;
+full source CI and the native release gate remain part of any future deployment.

@@ -1197,6 +1197,16 @@ def create_app(settings: Settings | None = None, *, clock=time.time, initialize=
     def site_icon(request: Request):
         return public_assets.response(request)
 
+    @app.get("/assets/people/andrew-huang.jpg")
+    @app.get("/assets/people/christine-li.jpg")
+    @app.get("/assets/people/jonathan-lu.jpg")
+    @app.get("/assets/people/alex-poremba.jpg")
+    @app.get("/assets/people/yihui-quek.jpg")
+    @app.get("/assets/people/akshar-ramkumar.jpg")
+    def about_portrait(request: Request):
+        # Fixed, reviewed public portraits; never an upload/directory endpoint.
+        return public_assets.response(request)
+
     # Only the vendored math distribution is mounted, never the repository or
     # general web directory. Real-path containment also rejects escaping symlinks.
     app.mount("/vendor/katex", PublicMathFiles(public_assets), name="katex")
