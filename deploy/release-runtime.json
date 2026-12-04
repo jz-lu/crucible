@@ -1028,7 +1028,7 @@
     "web/notebook/request-types.json": "c61618b5655b17aa004cc4a5a54678d188278bbbabb39cb533f1eed5d34da283",
     "web/notebook/store.js": "c7a0e3f41052c99d7df900e6f91a4b8e81851198b5f6e8e5f4edd6c491eb2041",
     "web/resource-metrics.js": "1fd731023fbbc9a90eb40a786403ed5a75c88b2a4df81506069ccb3c1682913d",
-    "web/styles.css": "03d5be73b8d8e1ea66b6441f73999581ca1dd8b936101c465cd517b54e928dbd",
+    "web/styles.css": "84ee379c7333824859cb9f7499c05597cb48cbdc60f5f38acee49ff673a26cd0",
     "crucible/app.py": "06895a96d245e1181ecf4db171d310df534a3d9928f7ebbf91b0865de03dbbb2",
     "crucible/public_json.py": "716dd87080059d8330eb371cd5b42818c9e119a3386b3a8baa2cec41f88f642e",
     "crucible/note_ratings.py": "6ce32b8bd85846f19677561ad3de1338467a08c7ef6c80ae933145512b58c185"
