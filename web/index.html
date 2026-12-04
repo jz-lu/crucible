@@ -372,8 +372,8 @@
         <p id="review-access-message" class="empty-state">This section is available only to accounts with the required reviewer or admin access.</p>
         <div id="invitations-workspace" class="invitations-workspace" hidden>
         <div id="moderation-accounts-panel" hidden>
-          <p>Account controls and admin notes are visible only to admins. Reviewers can also flag authors during note review. Flagging does not change access. Suspending an account signs it out and blocks access until restored.</p>
-          <form id="moderation-search-form" class="moderation-search"><div class="moderation-search-username"><label for="moderation-search">Find an account by username</label><div class="moderation-search-controls"><input id="moderation-search" name="q" type="search" maxlength="80" placeholder="Username"><button class="button button-small button-quiet" type="submit">Search</button></div></div><div><label for="moderation-filter">Show</label><select id="moderation-filter"><option value="all">All accounts</option><option value="flagged">Flagged</option><option value="suspended">Suspended</option></select></div></form>
+          <p>Flags are internal. Suspending an account blocks access until restored.</p>
+          <form id="moderation-search-form" class="moderation-search"><div class="moderation-search-username"><label for="moderation-search">Username</label><div class="moderation-search-controls"><input id="moderation-search" name="q" type="search" maxlength="80" placeholder="Username"><button class="button button-small button-quiet" type="submit">Search</button></div></div><div><label for="moderation-filter">Show</label><select id="moderation-filter"><option value="current">Current accounts</option><option value="flagged">Flagged</option><option value="suspended">Suspended</option><option value="revoked">Revoked</option><option value="all">All accounts</option></select></div></form>
           <p id="moderation-status" role="status" aria-live="polite"></p><p id="moderation-error" class="form-error" role="alert" hidden></p>
           <div id="moderation-accounts-list" aria-live="polite"></div>
           <div id="moderation-pagination" class="invitation-pagination" hidden><button id="moderation-previous" class="button button-small button-quiet" type="button" hidden>Previous</button><span id="moderation-page" role="status" aria-live="polite"></span><button id="moderation-next" class="button button-small button-quiet" type="button" hidden>Next</button></div>
@@ -391,8 +391,8 @@
         <div class="invitation-pagination"><button id="invitations-previous" class="button button-small button-quiet" type="button" hidden>Previous</button><button id="invitations-next" class="button button-small button-quiet" type="button" hidden>Next</button></div>
         </div>
         <div id="join-requests-panel" hidden>
-          <p>These applicants have verified their email addresses. Approve to email a single-use invitation, or decline to email a short decision. Access begins only when they join.</p>
-          <label for="join-requests-filter">Request status</label><select id="join-requests-filter"><option value="pending">Pending</option><option value="approved">Approved</option><option value="declined">Declined</option></select>
+          <p class="join-requests-intro">Email-verified requests. Approval sends an invitation to join.</p>
+          <div class="join-requests-toolbar"><label for="join-requests-filter">Status</label><select id="join-requests-filter"><option value="pending">Pending</option><option value="approved">Approved</option><option value="declined">Declined</option></select></div>
           <p id="join-requests-status" role="status" aria-live="polite"></p><p id="join-requests-error" class="form-error" role="alert" hidden></p>
           <div id="join-requests-list" aria-live="polite"></div>
           <div class="invitation-pagination"><button id="join-requests-previous" class="button button-small button-quiet" type="button" hidden>Previous</button><button id="join-requests-next" class="button button-small button-quiet" type="button" hidden>Next</button></div>
@@ -1013,6 +1013,7 @@
                 <option value="changes_requested">Request changes</option>
                 <option value="approved">Approve for trusted integration</option>
               </select>
+              <label id="proposal-flag-option" class="proposal-check" hidden><input id="proposal-flag-author" type="checkbox"> Flag author (internal)</label>
             </fieldset>
             <p id="proposal-review-error" class="form-error" role="alert" hidden></p>
             <p id="proposal-review-status" class="proposal-status" role="status" hidden></p>
@@ -1151,7 +1152,7 @@
         <label for="join-request-institution">Institution or affiliation</label><input id="join-request-institution" name="institution" autocomplete="organization" required maxlength="200" placeholder="Institution, affiliation, or Independent">
         <label for="join-request-role">Role</label><input id="join-request-role" name="role" autocomplete="organization-title" required maxlength="120" placeholder="For example: researcher, student, engineer">
         <label for="join-request-about">Any additional information about why you’d like to join Crucible? <span class="field-hint">(optional)</span></label><textarea id="join-request-about" name="about" rows="3" maxlength="2000" placeholder="Anything else you’d like us to know."></textarea>
-        <button id="join-request-submit" class="button button-primary" type="submit">Verify email</button>
+        <button id="join-request-submit" class="button button-primary" type="submit">Submit</button>
       </form>
       <p id="join-request-verification-copy" hidden></p>
       <form id="join-request-verification" hidden>

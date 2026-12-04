@@ -248,6 +248,20 @@ test('a phone reveal aligns the highlight below the header without centering it 
  app.document.querySelector('.orientation-feature').click();assert.equal(target.rect.top,16);assert.equal(shifts[0].behavior,'instant');
  app.controller.cancel();closed(app);
 });
+test('an overview keeps the page context and scrolls only enough to fit the phone explanation',()=>{
+ const step={...stages[0],scroll:'overview',wideWidth:300};
+ const app=harness({steps:[step]});app.window.innerWidth=390;app.window.innerHeight=900;app.window.scrollY=0;
+ const target=app.document.querySelector('.catalogue-heading'),shifts=[];
+ target.rect={left:40,right:350,top:486,bottom:641,width:310,height:155};
+ target.hidden=true;
+ assert.equal(app.controller.start(),true);
+ app.document.querySelector('.orientation-card').rect={left:16,top:16,right:374,bottom:289,width:358,height:273};
+ app.window.scrollBy=({top})=>{shifts.push(top);app.window.scrollY+=top;target.rect={...target.rect,top:target.rect.top-top,bottom:target.rect.bottom-top};};
+ target.hidden=false;app.mutate();
+ assert.deepEqual(shifts,[54]);assert.equal(target.rect.top,432);
+ assert.equal(app.document.querySelector('.orientation-card').dataset.guideWideWidth,'300');
+ app.controller.cancel();closed(app);
+});
 test('an on-screen section is revealed higher when the guide would otherwise cover it',()=>{
  const app=harness({features});app.controller.start();
  app.document.querySelector('.orientation-card').rect={left:16,top:16,right:456,bottom:416,width:440,height:400};

@@ -164,7 +164,8 @@
     function validSteps(proposed) {
       if (!Array.isArray(proposed) || !proposed.length || proposed.some(step => !allowedRoute(step?.route) || step.target !== null && (typeof step.target !== 'string' || !step.target) || typeof step.title !== 'string' || !['string','function'].includes(typeof step.body) ||
         ['fallback','root','reveal','extraTarget','contextTarget','watch','nextLabel','waitLabel','waitAction'].some(key => step[key] !== undefined && typeof step[key] !== 'string') ||
-        step.scroll !== undefined && step.scroll !== 'top' ||
+        step.scroll !== undefined && !['top','overview'].includes(step.scroll) ||
+        step.wideWidth !== undefined && (!Number.isInteger(step.wideWidth) || step.wideWidth<280 || step.wideWidth>600) ||
         ['follow','nextSteps','ready'].some(key => step[key] !== undefined && typeof step[key] !== 'function'))) return false;
       try { for (const step of proposed) for (const key of ['target','fallback','root','reveal','interaction','extraTarget','contextTarget','watch','waitAction']) if (step[key]) document.querySelector(step[key]); } catch (_) { return false; }
       return true;
@@ -294,8 +295,15 @@
             if (!active || minimized || revealEpoch !== epoch || context() !== owner || window.location.hash !== route || target !== candidate || !visible(candidate) || placement.manual) return;
             placement.stationary = false; scrollPosition = null; revealing = true;
             const anchor = presentation.anchor?.(candidate) || candidate, box = anchor.getBoundingClientRect?.();
-            let delta = step.scroll === 'top' ? -(window.scrollY || 0) : 0;
-            if (box && step.scroll !== 'top') {
+            let delta = ['top','overview'].includes(step.scroll) ? -(window.scrollY || 0) : 0;
+            if (box && step.scroll === 'overview' && window.innerWidth<=800) {
+              // Keep the page's heading/context in view. On a narrow screen,
+              // scroll only enough to fit the target above its explanation;
+              // do not drag the whole requirements section up to the header.
+              const scroll=window.scrollY || 0,prompt=card.getBoundingClientRect();
+              delta=Math.max(0,scroll+box.bottom-(window.innerHeight-prompt.height-40))-scroll;
+            }
+            if (box && !['top','overview'].includes(step.scroll)) {
               const header = document.querySelector('.site-header')?.getBoundingClientRect?.();
               const contextHeight = contextTarget && window.getComputedStyle?.(contextTarget).position === 'sticky' ? contextTarget.getBoundingClientRect().height+16 : 0;
               const floor = Math.max(16,(header?.bottom || 0)+16)+contextHeight, prompt = card.getBoundingClientRect();
@@ -360,6 +368,7 @@
       placement = {position:{x:previousBox.left,y:previousBox.top},fixed:true,preparing:true}; viewportSize = null;
       const wasInteractive = interactive; interactive = step.interactive === true;
       card.classList.toggle('is-explainer',interactive); card.dataset.guideWidth = step.contextTarget ? '560' : interactive ? '440' : '380';
+      card.dataset.guideWideWidth=step.wideWidth ? String(step.wideWidth) : '';
       card.classList.toggle('has-context',Boolean(step.contextTarget));
       card.dataset.guideAlign = step.align || '';
       if (wasInteractive !== interactive) openPresentation();

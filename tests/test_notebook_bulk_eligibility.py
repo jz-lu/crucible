@@ -90,3 +90,29 @@ def test_candidate_hint_is_one_metadata_exists_read(system):
     assert len(selects) == 1 and 'exists' in selects[0]
     assert 'notebook_revisions.content' not in selects[0].replace('notebook_revisions.content_sha256', '')
     assert 'notebook_notes.source_metadata' not in selects[0]
+
+
+def test_closed_proposals_and_withdrawn_private_drafts_never_offer_bulk_publication(system):
+    from test_publish_and_submit import combined, proposal_content
+    from test_proposal_case_lifecycle import publish, read_request
+    from test_research_reviews import decision
+    from test_note_author_withdrawal import withdraw as author_withdraw
+    app, owner, reviewer, *_ = system
+    proposal = create(owner, proposal_content('general'))
+    record = combined(owner, proposal).json()['note']['revisions'][-1]['requests'][0]
+    publish(reviewer, proposal)
+    draft = revise(owner, proposal, {**proposal_content('general'), 'body':'Saved before acceptance.'})
+    packet = read_request(reviewer, record['id'])
+    assert reviewer.post('/api/notebook/research-requests/'+record['id']+'/assessments', decision(packet)).status_code == 200
+    assert availability(owner) is False
+    published = create(owner); request_publication(owner, published); approve(reviewer, published)
+    private = revise(owner, published)
+    assert author_withdraw(owner, private).status_code == 200
+    assert availability(owner) is False
+    for params in ({'scope':'mine'}, {'projection':'index','scope':'mine'}):
+        result = owner.client.get('/api/notebook/notes',params=params).json()
+        assert result['capabilities']['has_publishable_notes'] is False
+        assert all(not row['can_edit'] for row in result['notes'])
+    # A real editable draft still enables the action; closed records stay out.
+    ordinary = create(owner)
+    assert availability(owner) is True

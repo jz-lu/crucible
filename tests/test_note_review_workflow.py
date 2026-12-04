@@ -39,7 +39,7 @@ def test_author_flag_reason_is_internal_and_is_bound_to_the_decision(screened):
     assert response.json()['note']['revisions'][0]['publication']['internal_author_flag']['reason']==private
     owner=screened.owner.client.get(f'/api/notebook/notes/{saved["id"]}')
     assert private not in owner.text and 'internal_author_flag' not in owner.text
-    assert review(screened,manual(screened,title='Missing flag explanation'),decision='declined',flag_author=True).status_code==422
+    assert review(screened,manual(screened,title='Simple internal flag'),decision='declined',flag_author=True).status_code==200
 
 
 def test_private_review_draft_roundtrip_is_retry_safe_and_uses_revision_and_version_guards(screened):
@@ -83,7 +83,7 @@ def test_search_and_tag_filters_apply_before_pagination(screened):
     assert screened.reviewer.client.get(base+'&q=does-not-exist').json()['notes']==[]
 
 
-def test_old_flag_receipt_can_replay_without_allowing_new_unexplained_flags(screened):
+def test_old_flag_receipt_can_replay_without_duplicate_decisions(screened):
     configure(screened);saved=manual(screened)
     body=publication_body(saved,decision='changes_requested',reason='Historical feedback.',flag_author=True)
     path=f'/api/notebook/notes/{saved["id"]}/publication-reviews'
@@ -92,4 +92,33 @@ def test_old_flag_receipt_can_replay_without_allowing_new_unexplained_flags(scre
         row=session.scalar(select(notebook.NotebookPublication).where(notebook.NotebookPublication.review_key==body['idempotency_key']))
         row.review_sha256=notebook._hash({'note_id':saved['id'],**{key:value for key,value in body.items() if key!='idempotency_key'}})
     assert screened.reviewer.post(path,body).status_code==200
-    assert screened.reviewer.post(path,{**body,'idempotency_key':str(uuid4())}).status_code==422
+    assert screened.reviewer.post(path,{**body,'idempotency_key':str(uuid4())}).status_code==409
+
+
+def test_returned_queue_tracks_unresolved_submission_not_every_old_decision(screened):
+    configure(screened)
+    saved = manual(screened)
+    assert review(screened, saved, decision='changes_requested').status_code == 200
+    queue = '/api/notebook/review-queue?summary=true&screening=returned&limit=1'
+    assert [n['id'] for n in screened.reviewer.client.get(queue).json()['notes']] == [saved['id']]
+    # An author's private edit is not a resubmission and resolves nothing.
+    edited = revise(screened.owner, saved, content(body='A corrected research explanation.'))
+    assert screened.reviewer.client.get(queue).json()['notes'][0]['revision'] == 1
+    assert request(screened.owner, edited).status_code == 200
+    assert screened.reviewer.client.get(queue).json()['notes'] == []
+    assert run(screened, SafetyProvider())['status'] == 'human_review'
+    assert review(screened, edited, decision='changes_requested').status_code == 200
+    rows = screened.reviewer.client.get(queue).json()['notes']
+    assert len(rows) == 1 and rows[0]['revision'] == 2
+    assert screened.reviewer.client.get(queue).json()['next_after'] is None
+    latest = revise(screened.owner, edited, content(body='The final corrected research explanation.'))
+    assert request(screened.owner, latest).status_code == 200
+    assert run(screened, SyntheticProvider())['status'] == 'published'
+    assert screened.reviewer.client.get(queue).json()['notes'] == []
+    # The old exact decision is still available to its author and reviewers.
+    historical = screened.reviewer.client.get(f'/api/notebook/notes/{saved["id"]}?revision=1').json()['note']
+    assert historical['latest_publication_revision'] == 3
+    revision = next(r for r in historical['revisions'] if r['revision'] == 1)
+    assert revision['publication']['reason'] == 'Reviewer feedback.'
+    assert screened.reader.client.get(f'/api/notebook/notes/{saved["id"]}?revision=1').status_code == 404
+    assert 'latest_publication_revision' not in screened.reader.client.get(f'/api/notebook/notes/{saved["id"]}').json()['note']

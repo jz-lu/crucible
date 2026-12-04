@@ -1,11 +1,11 @@
 """Shared internal account flags and admin-only account controls."""
 import hashlib
 import json
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from fastapi import HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, Field, field_validator
-from sqlalchemy import CheckConstraint, Float, ForeignKey, Index, String, Text, func, select
+from sqlalchemy import CheckConstraint, Float, ForeignKey, Index, String, Text, func, or_, select
 from sqlalchemy.orm import Mapped, aliased, mapped_column
 
 from . import beta_access as beta
@@ -36,7 +36,7 @@ class ModerationInput(BaseModel):
     @field_validator('note')
     @classmethod
     def required_reason(cls, value, info):
-        if info.data.get('action') in {'flag','suspend'} and not value:
+        if info.data.get('action') == 'suspend' and not value:
             raise ValueError('Add a note explaining this action.')
         return value
 
@@ -88,6 +88,23 @@ def record_publication_flag(session,event,reason,commitment):
             separators=(',',':')).encode()).hexdigest()))
 
 
+def record_review_flag(session, user_id, reviewer, now, *, kind, record_id, decision_id):
+    """Internal flag, atomic with a negative decision; caller holds ordered User locks."""
+    if user_id == reviewer.id:
+        raise HTTPException(403, 'A reviewer cannot flag their own account.')
+    labels={'scheme_proposal':'scheme proposal','research_proposal':'proposal',
+            'bounty_proposal':'bounty proposal','bounty_solution':'bounty solution'}
+    label=labels[kind]
+    details={'kind':kind,'record_id':str(record_id),'decision_id':str(decision_id),'scope':'internal_review_moderation'}
+    event=beta.AccessEvent(id=str(uuid4()),user_id=user_id,actor_id=reviewer.id,
+        action='review_author_flagged',created_at=now,details=details)
+    session.add(event)
+    session.add(AccountModerationEvent(id=event.id,user_id=user_id,actor_id=reviewer.id,
+        action='flag',note='Flag recorded during '+label+' review.',
+        created_at=next_event_time(session,user_id,now),
+        request_sha256=hashlib.sha256(json.dumps(details,sort_keys=True,separators=(',',':')).encode()).hexdigest()))
+
+
 def account_data(row,settings,actor):
     user,state,membership,flag,flagger = row
     flagged = bool(flag and flag.action == 'flag')
@@ -120,14 +137,18 @@ def register_routes(app,db,settings,clock,account_for,throttle):
 
     @app.get('/api/access/accounts')
     def accounts(request: Request, q: str = Query('',max_length=80),
-                 status: str = Query('all',pattern=r'^(all|flagged|suspended)$'),
+                 status: str = Query('all',pattern=r'^(all|current|flagged|suspended|revoked)$'),
                  limit: int = Query(10,ge=1,le=100),offset: int = Query(0,ge=0)):
         with db.transaction() as session:
             actor = reviewer(session,request)
             query,flag = account_query()
             if q.strip():
                 query = query.where(User.handle.contains(q.strip().lower(),autoescape=True))
-            if status == 'flagged':
+            if status == 'current':
+                query = query.where(or_(beta.BetaMembership.status.is_(None),beta.BetaMembership.status != 'revoked'))
+            elif status == 'revoked':
+                query = query.where(beta.BetaMembership.status == 'revoked')
+            elif status == 'flagged':
                 query = query.where(flag.action == 'flag')
             elif status == 'suspended':
                 query = query.where(beta.AccountState.suspended_at.is_not(None))

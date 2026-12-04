@@ -158,7 +158,7 @@ def test_bearer_submits_only_after_consented_publication_without_screening_again
         assert response.json()['proposal']['status'] == 'submitted'
     assert counts(app) == [1, 1, 1, 1, 1, 1]
     assert count(app, ScreeningJob) == 1
-    assert owner.post(base + '/publication-retractions', publication_body(note)).status_code == 200
+    assert owner.post(base + '/author-withdrawals', publication_body(note)).status_code == 200
     assert client.post(base + '/proposal-submissions', json=body).status_code == 200
     assert screened.reviewer.client.get('/api/protocol/review-queue').json()['proposals'] == []
     assert count(app, ScreeningJob) == 1

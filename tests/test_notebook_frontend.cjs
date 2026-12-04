@@ -99,12 +99,12 @@ let passed=0;const selectedTests=process.env.CRUCIBLE_NOTE_TEST_PATTERN?new RegE
   const full=app.q('full');assert.ok(full.querySelector('.nb-proposal-open'));assert.match(full.textContent,/Proposal — Implemented/);
   assert.equal(full.querySelector('.nb-proposal-actions'),null);assert.equal(byText(full,'Retract proposal'),undefined);assert.equal(byText(full,'Mark implemented'),undefined);
  });
- await test('MVP only a published note exposes Submit proposal',async()=>{
+ await test('MVP publication already requested uses Submit proposal',async()=>{
   for(const state of ['private','submitted','cancelled','changes_requested','approved']){
    const stored=note({publication_status:state,content:{...content(),extensions:{note_type:'proposal'}}});
    const app=await boot({respond:url=>url.startsWith('/api/notebook/notes/note-one')?{note:stored}:undefined});await app.show('note-one');
-   assert.equal(Boolean(byText(app.q('full'),'Submit proposal')),state==='approved',state);
-   assert.equal(Boolean(byText(app.q('full'),'Publish and submit proposal')),['private','submitted','cancelled'].includes(state),state);
+   assert.equal(Boolean(byText(app.q('full'),'Submit proposal')),['approved','submitted'].includes(state),state);
+   assert.equal(Boolean(byText(app.q('full'),'Publish and submit proposal')),['private','cancelled'].includes(state),state);
   }
  });
  await test('note cards distinguish returned screening and proposal feedback from private drafts',async()=>{
@@ -145,7 +145,7 @@ let passed=0;const selectedTests=process.env.CRUCIBLE_NOTE_TEST_PATTERN?new RegE
   assert.equal(byText(full,'Reviews'),undefined);assert.equal(full.querySelector('.nb-note-reviews'),null);
   assert.ok(byText(full,'Human Explanation'));assert.ok(byText(full,'Research details'));
   if(state==='changes_requested') {
-   assert.match(full.textContent,/Publication feedback.*Please remove the accidentally included address/s);
+   assert.match(full.textContent,/Changes requested.*Please remove the accidentally included address/s);
    assert.ok(byText(full,'Edit'));
   }
  });
@@ -231,25 +231,25 @@ let passed=0;const selectedTests=process.env.CRUCIBLE_NOTE_TEST_PATTERN?new RegE
   assert.equal(app.q('list').querySelector('.nb-row-publication'),null);assert.equal(app.q('list').querySelector('.nb-note-time'),null);
   assert.deepEqual(entries.map(row=>row.querySelector('.nb-row-state')?.textContent||null),['Private','In review',null]);
  });
- await test('published-note retraction confirms scope and retries its exact saved request',async()=>{
+ await test('published-note withdrawal preserves public history and retries its exact saved request',async()=>{
   const saved=note({...revision(1,'Published work','approved')});let writes=0,first;
   const app=await boot({respond:(url,body)=>{
     if(url.startsWith('/api/notebook/notes?'))return{notes:[saved]};
     if(url==='/api/notebook/notes/note-one')return{note:saved};
-    if(url.endsWith('/publication-retractions')){writes++;if(!first)first=JSON.parse(JSON.stringify(body));else assert.deepEqual(JSON.parse(JSON.stringify(body)),first);if(writes===1)throw Object.assign(Error('Lost response'),{status:503});return{note_id:saved.id,retracted:true};}
+    if(url.endsWith('/author-withdrawals')){writes++;if(!first)first=JSON.parse(JSON.stringify(body));else assert.deepEqual(JSON.parse(JSON.stringify(body)),first);if(writes===1)throw Object.assign(Error('Lost response'),{status:503});return{note_id:saved.id,withdrawn:true};}
   }});
-  await app.show('note-one');byText(app.q('full'),'Retract').click();await flush();assert.equal(writes,0);
-  assert.match(app.q('dialog-body').textContent,/note will become private/);
-  byText(app.q('dialog-body'),'Retract').click();await flush();assert.equal(writes,1);
-  byText(app.q('dialog-body'),'Retry retraction').click();await flush();assert.equal(writes,2);
+  await app.show('note-one');byText(app.q('full'),'Withdraw').click();await flush();assert.equal(writes,0);
+  assert.match(app.q('dialog-body').textContent,/Published versions will remain readable/);
+  byText(app.q('dialog-body'),'Withdraw').click();await flush();assert.equal(writes,1);
+  byText(app.q('dialog-body'),'Retry withdrawal').click();await flush();assert.equal(writes,2);
   assert.equal(first.revision,1);assert.equal(first.content_sha256,'hash-1');
  });
  await test('pending request retraction confirms before changing visibility',async()=>{
   const saved=note({...revision(1,'Submitted work','submitted')});
   const app=await boot({respond:url=>url.startsWith('/api/notebook/notes?')?{notes:[saved]}:url==='/api/notebook/notes/note-one'?{note:saved}:undefined});
   await app.show('note-one');byText(app.q('full'),'Retract').click();await flush();
-  assert.equal(app.q('dialog-title').textContent,'Retract publication?');
-  assert.ok(byText(app.q('dialog-body'),'Retract'));assert.equal(app.requests.some(row=>row.body),false);
+  assert.equal(app.q('dialog-title').textContent,'Cancel publish request?');
+  assert.ok(byText(app.q('dialog-body'),'Cancel publish request'));assert.equal(app.requests.some(row=>row.body),false);
  });
  await test('warm votes use one write and undo remains immediate while the first receipt is held',async()=>{
   const hash='c'.repeat(64),first=deferred(),second=deferred();let value=0,version=0;const writes=[];
@@ -1067,7 +1067,7 @@ let passed=0;const selectedTests=process.env.CRUCIBLE_NOTE_TEST_PATTERN?new RegE
    ...['private','approved','cancelled','changes_requested','withdrawn'].map(status=>note({...revision(1,'Settled request',status)}))]){
    const app=await boot({reviewOnly:true,respond:url=>url.startsWith('/api/notebook/notes/note-one')?{note:stored}:undefined});
    await app.show('note-one');assert.equal(byText(app.q('full'),'Cancel publish request'),undefined);
-   if(stored.publication_status==='cancelled'){assert.match(app.q('full').textContent,/Publish request cancelled/);assert.equal(byText(app.q('full'),'Publish'),undefined);}
+   if(stored.publication_status==='cancelled'){assert.equal(app.q('full').querySelector('[data-publication-status="cancelled"]').textContent,'Private');assert.equal(byText(app.q('full'),'Publish'),undefined);}
   }
  });
  await test('cancellation pins the displayed older revision, retries a lost reply and invalidates reader and list caches',async()=>{
@@ -1084,9 +1084,9 @@ let passed=0;const selectedTests=process.env.CRUCIBLE_NOTE_TEST_PATTERN?new RegE
   assert.equal(first.body.revision,1);assert.equal(first.body.content_sha256,'hash-1');assert.ok(first.body.idempotency_key);
   byText(app.q('dialog-body'),'Retry the same cancellation').click();await flush();
   const sends=app.requests.filter(row=>row.url.endsWith('/publication-cancellations'));assert.equal(sends.length,2);assert.deepEqual(sends[1].body,first.body);
-  assert.equal(app.q('dialog').open,false);assert.ok(reads>=2);assert.match(app.q('full').textContent,/Submitted earlier.*Publish request cancelled/);
+  assert.equal(app.q('dialog').open,false);assert.ok(reads>=2);assert.match(app.q('full').textContent,/Submitted earlier/);assert.equal(app.q('full').querySelector('[data-publication-status="cancelled"]').textContent,'Private');
   assert.equal(byText(app.q('full'),'Cancel publish request'),undefined);
-  await app.show();await app.show('note-one',1);assert.match(app.q('full').textContent,/Publish request cancelled/);
+  await app.show();await app.show('note-one',1);assert.equal(app.q('full').querySelector('[data-publication-status="cancelled"]').textContent,'Private');
  });
  for(const reply of ['approval won','wrong receipt']) await test('cancellation does not claim success when '+reply,async()=>{
   const app=await boot({reviewOnly:true,respond:(url,body)=>{
@@ -1466,7 +1466,7 @@ let passed=0;const selectedTests=process.env.CRUCIBLE_NOTE_TEST_PATTERN?new RegE
  });
  await test('human-attention queue uses neutral manual review language and excludes curated research',async()=>{
   const app=await boot({reviewOnly:true,researchWorkspace:research,initialParams:new URLSearchParams('section=publication'),respond:url=>url.startsWith('/api/notebook/review-queue')?{notes:[note({...revision(1,'Review candidate','submitted')})],next_after:null,screening:'attention'}:undefined});
-  assert.match(app.q('list').textContent,/Review candidate.*Revision 1.*Publication request awaiting human review.*Awaiting manual review.*Review note/);assert.doesNotMatch(app.q('list').textContent,/Sharing review|Awaiting sharing approval/);assert.equal(app.q('list').querySelectorAll('.nb-literature').length,0);
+  assert.match(app.q('list').textContent,/Review candidate.*@alice.*Review note/);assert.doesNotMatch(app.q('list').textContent,/Sharing review|Awaiting sharing approval/);assert.equal(app.q('list').querySelectorAll('.nb-literature').length,0);
   assert.equal(listQuery(app.requests.find(row=>row.url.startsWith('/api/notebook/review-queue')).url).get('screening'),'attention');
   assert.equal(app.requests.some(r=>r.url==='/map/notes.json'),false);
   const title=app.q('list').querySelector('.nb-title');

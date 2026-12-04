@@ -33,7 +33,7 @@ for (const width of [1440,390]) test('join request, reviewer approval, assignmen
   const other=await page.context().newPage();await other.goto('/health');await other.bringToFront();await page.bringToFront();
   await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));await other.close();
   await expect(page.locator('#join-request-dialog')).toBeVisible();await expect(page.locator('#join-request-name')).toHaveValue('Applicant '+width);
-  await expect(page.locator('#join-request-submit')).toHaveText('Verify email');
+  await expect(page.locator('#join-request-submit')).toHaveText('Submit');
   await expect(page.locator('#join-request-submit')).toHaveClass(/button-primary/);
   await page.locator('#join-request-submit').click();
   await expect(page.locator('#join-request-verification')).toBeVisible();

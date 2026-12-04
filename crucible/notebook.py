@@ -3,7 +3,7 @@
 Authored text and imported metadata are evidence supplied by their author. They
 cannot grant review authority, publish a revision, or change a live challenge.
 """
-from . import notebook_visibility
+from . import notebook_visibility, notebook_author_withdrawal
 import base64
 import binascii
 import hashlib
@@ -692,11 +692,13 @@ def has_bulk_publication_candidates(session, user):
     Read indexed identities/status only. Archived/deleted history is never a
     bulk invitation. The write path still checks ownership and exact pins.
     """
+    from .note_mutation_policy import editable_clause
     candidate = (select(NotebookNote.id)
         .join(NotebookRevision, and_(NotebookRevision.note_id == NotebookNote.id,
                                     NotebookRevision.revision == NotebookNote.latest_revision))
         .outerjoin(NotebookPublication, NotebookPublication.revision_id == NotebookRevision.id)
         .where(NotebookNote.author_id == user.id,
+            editable_clause(NotebookNote.id),
             NotebookNote.id.not_in(notebook_trash.deleted_ids()),
             NotebookRevision.id.not_in(notebook_moderation.withdrawn_ids()),
             featured_revision_clause(),
@@ -821,7 +823,7 @@ def request_summaries(session, settings, user, revision_refs, *, own_only=False)
     visible only to its requester or configured reviewers. Other readers of a
     published proposal receive its status, without review or implementation details.
     """
-    from . import research_reviews
+    from . import research_reviews, research_proposal_cases
 
     refs = list(dict.fromkeys(revision_refs))
     if not refs:
@@ -868,7 +870,8 @@ def request_summaries(session, settings, user, revision_refs, *, own_only=False)
                request.sources[0]["content_sha256"].as_string())
     query = (select(*primary, request.id, request.purpose, assessment.outcome, assessment.test_only_self_review,
         withdrawal.created_at, request.author_id,
-        or_(request.purpose.not_in(research_reviews.PROPOSAL_PURPOSES), research_reviews.published_packet_clause(request.sources)))
+        or_(request.purpose.not_in(research_reviews.PROPOSAL_PURPOSES), research_reviews.published_packet_clause(request.sources)),
+        research_proposal_cases.current_clause(request))
         .select_from(request).outerjoin(assessment, assessment.request_id == request.id)
         .outerjoin(withdrawal, and_(withdrawal.target_kind == proposal_retractions.RESEARCH,
             withdrawal.target_id == request.id))
@@ -878,9 +881,10 @@ def request_summaries(session, settings, user, revision_refs, *, own_only=False)
     elif not protocol_proposals.is_reviewer(settings, user):
         query = query.where(or_(request.author_id == user.id, and_(request.purpose.in_(research_reviews.PROPOSAL_PURPOSES),
             research_reviews.published_source_clause(*primary))))
-    for note_id, number, digest, identifier, purpose, outcome, test_only, withdrawn_at, author_id, available in session.execute(query):
+    for note_id, number, digest, identifier, purpose, outcome, test_only, withdrawn_at, author_id, available, current_case in session.execute(query):
         item = {"id": identifier, "kind": purpose, "status": outcome or "submitted",
                 "review_available": bool(available),
+                **({'superseded': True} if outcome is None and not current_case else {}),
                 "_status_only": author_id != user.id and not protocol_proposals.is_reviewer(settings, user),
                 "url": f"/#notebook?research_request={identifier}", **proposal_retractions.compact(withdrawn_at)}
         if outcome:
@@ -1060,18 +1064,28 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                     records = request_summaries(session, settings, user, [pin], own_only=agent).get(pin, [])
                 proposal_revision = {"revision": proposed[0], "content_sha256": proposed[1],
                     "requests": proposal_records(records)}
+        from . import note_mutation_policy
+        edit_lock = note_mutation_policy.closed_reason(session, note.id) if user.id == owner.id else None
+        author_withdrawal = notebook_author_withdrawal.get(session, note.id)
         return {"id": note.id, "number": session.scalar(select(notebook_numbers.NotebookNumber.number)
                     .where(notebook_numbers.NotebookNumber.note_id == note.id)),
                 **(notebook_review_drafts.draft_data(session, publications.get(chosen.id), user.id, chosen.content_sha256) if screening_reviewer and not summary else {}),
-                "owner": {"id": owner.id, "handle": owner.handle}, "can_edit": user.id == owner.id and deletion is None,
+                "owner": {"id": owner.id, "handle": owner.handle}, "can_edit": user.id == owner.id and deletion is None and edit_lock is None and author_withdrawal is None,
+                "author_withdrawal": {'created_at': author_withdrawal.created_at} if author_withdrawal else None,
+                **({"edit_lock": edit_lock, "document_type_locked": note_mutation_policy.fixed_identity(session, note.id) is not None} if user.id == owner.id else {}),
                 **({"author_flagged":owner.id in publication_screening.flagged_authors(session, [owner.id])} if screening_reviewer else {}),
-                "can_delete": user.id == owner.id and not notebook_trash.has_shared_revision(session, note.id),
+                "can_delete": user.id == owner.id and author_withdrawal is None and not notebook_trash.has_shared_revision(session, note.id),
                 "can_restore": user.id == owner.id and deletion is not None,
                 "deletion": notebook_trash.data(deletion) if deletion else None,
                 "can_review": not agent and protocol_proposals.is_reviewer(settings, user) and (user.id != owner.id or protocol_proposals.can_self_review(settings, user)),
                 "can_self_review": not agent and protocol_proposals.can_self_review(settings, user),
                 "can_moderate": not agent and protocol_proposals.is_reviewer(settings, user),
                 "can_read_reviews": can_read_reviews,
+                **({"latest_publication_revision": session.scalar(select(func.max(NotebookRevision.revision))
+                    .join(NotebookPublication, NotebookPublication.revision_id == NotebookRevision.id)
+                    .where(NotebookRevision.note_id == note.id,
+                        or_(NotebookPublication.decision.is_(None), NotebookPublication.decision != "cancelled")))}
+                    if can_read_reviews else {}),
                 "created_at": note.created_at, "revision": chosen.revision, "content_sha256": chosen.content_sha256,
                 "publication_status": current["publication_status"], "revision_count": count, "revisions": serial,
                 **({"history": history} if history is not None else {}),
@@ -1403,6 +1417,11 @@ def register_routes(app, db, settings, clock, user_for, throttle):
             for identifier, item in shared.items():
                 item["requests"] = requests.get((identifier, item["revision"], item["content_sha256"]), [])
             author_private = notebook_visibility.hidden_set(session, [row[2] for row in selected_rows])
+            author_withdrawals = notebook_author_withdrawal.records(session, [row[0].id for row in selected_rows])
+            from .note_mutation_policy import editable_clause
+            closed_notes = set(session.scalars(select(NotebookNote.id).where(
+                NotebookNote.id.in_([row[0].id for row in selected_rows if row[0].author_id == user.id]),
+                ~editable_clause(NotebookNote.id)))) if any(row[0].author_id == user.id for row in selected_rows) else set()
             records = []
             for _, source_kind, row in page:
                 if source_kind == "curated":
@@ -1426,7 +1445,8 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                     content["kind"] = kind
                 records.append({"id": note.id, "number": note_number, "owner": {"id": note.author_id, "handle": handle},
                     "archive_reason": publication_archive_reason(note.id, number, digest),
-                    "can_edit": user.id == note.author_id and deleted is None,
+                    "can_edit": user.id == note.author_id and deleted is None and note.id not in closed_notes,
+                    "author_withdrawal": author_withdrawals.get(note.id),
                     "can_delete": user.id == note.author_id and deleted is not None,
                     "can_restore": user.id == note.author_id and deleted is not None,
                     "deletion": notebook_trash.data(deleted) if deleted is not None else None,
@@ -1602,6 +1622,8 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                 NotebookRevision.note_id == note.id, NotebookRevision.revision == note.latest_revision))
             if note.latest_revision != body.expected_revision or latest_hash != body.content_sha256:
                 raise HTTPException(409, "This note changed. Reload the latest revision before saving; your draft has not been overwritten.")
+            from .note_mutation_policy import ensure_revision
+            ensure_revision(session, note.id, content)
             if note.latest_revision >= MAX_REVISIONS:
                 raise HTTPException(409, "The revision number cannot be represented. Existing history remains saved; contact the operator.")
             revision = NotebookRevision(id=str(uuid4()), note_id=note.id, revision=note.latest_revision + 1,
@@ -1705,6 +1727,8 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                         raise HTTPException(409, "An import must preserve each existing note's exact revision history. Append new revisions instead of rewriting or removing old ones.")
                 for source in incoming["revisions"][existing_count:]:
                     content = _content({key: item for key, item in source.items() if key in CONTENT_FIELDS})
+                    from .note_mutation_policy import ensure_revision
+                    ensure_revision(session, note.id, content)
                     revision = NotebookRevision(id=str(uuid4()), note_id=note.id, revision=source["revision"],
                         created_at=clock(), content=content, content_sha256=_hash(content), source_revision=source,
                         idempotency_key=str(uuid4()), request_sha256=_hash(source))
@@ -1875,6 +1899,24 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                 if screening != "all":
                     flagged = publication_screening.flagged_clause()
                     query = query.where(flagged if screening == "flagged" else ~flagged)
+            if screening not in {"reviewed", "published"}:
+                query = query.where(NotebookNote.latest_revision > 0,
+                    NotebookNote.id.not_in(notebook_trash.deleted_ids()),
+                    NotebookNote.id.not_in(notebook_author_withdrawal.ids()),
+                    NotebookRevision.id.not_in(notebook_moderation.withdrawn_ids()))
+            if screening == "returned":
+                # A return is outstanding only until a later saved revision is
+                # actually submitted. Private edits alone do not resolve it.
+                # Keep this in SQL, before search/pagination, while preserving
+                # every old decision through its exact authorized history URL.
+                newer_revision, newer_publication = aliased(NotebookRevision), aliased(NotebookPublication)
+                superseded = select(newer_publication.id).join(newer_revision,
+                    newer_revision.id == newer_publication.revision_id).where(
+                    newer_revision.note_id == NotebookRevision.note_id,
+                    newer_revision.revision > NotebookRevision.revision,
+                    or_(newer_publication.decision.is_(None), newer_publication.decision != "cancelled"))\
+                    .correlate(NotebookRevision).exists()
+                query = query.where(~superseded)
             # Queue visibility includes the reviewer's own pending requests.
             # note_data and the decision endpoint independently enforce self-review policy.
             reviewed = screening in {"reviewed", "returned", "published"}
@@ -1941,7 +1983,7 @@ def register_routes(app, db, settings, clock, user_for, throttle):
             values.pop('flag_author')  # Preserve historical review retry commitments.
             values.pop('flag_reason')
         elif body.decision not in {'changes_requested', 'declined'}:
-            raise HTTPException(422, 'Flagging an author requires a reason and Request changes or Decline publication.')
+            raise HTTPException(422, 'Flagging an author requires Request changes or Decline publication.')
         if body.flag_author and 'flag_reason' not in body.model_fields_set:
             values.pop('flag_reason')  # Allow receipts for pre-explanation flags to replay.
         if body.requested_at is None:
@@ -1987,8 +2029,7 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                 if replay.review_sha256 != commitment:
                     raise HTTPException(409, "This review identifier was already used for another decision.")
             else:
-                if body.flag_author and not body.flag_reason.strip():
-                    raise HTTPException(422, "Explain the internal author flag.")
+                notebook_author_withdrawal.ensure_active(session, note.id)
                 if body.requested_at is not None and body.requested_at != publication.requested_at:
                     raise HTTPException(409, "This publication request changed. Refresh before recording a decision.")
                 saved_version = session.get(notebook_review_drafts.PublicationReviewDraft, (publication.id, user.id))

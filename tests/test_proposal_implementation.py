@@ -10,7 +10,7 @@ from crucible import notebook, proposal_implementation as progress, protocol_pro
 from crucible.proposal_notes import link_revision
 from test_notebook import system, create, content, revise, request_publication, approve, publication_body
 from test_research_reviews import submit, decision
-from published_note_fixtures import publish_fixture
+from published_note_fixtures import publish_fixture, legacy_private_retraction
 
 
 def recommended(owner, reviewer, *, purpose="procedure"):
@@ -24,6 +24,7 @@ def recommended(owner, reviewer, *, purpose="procedure"):
 def approved_scheme(app, owner, reviewer):
     from test_protocol_proposals import specification
     note = create(owner, content(title="Synthetic scheme source"))
+    publish_fixture(owner, note)
     spec = specification()
     spec["name"] = "Synthetic scheme: lifecycle demonstration"
     digest = notebook._hash(spec)
@@ -42,7 +43,6 @@ def approved_scheme(app, owner, reviewer):
         saved = session.get(notebook.NotebookNote, note['id'])
         saved_revision = session.scalar(select(notebook.NotebookRevision).where(notebook.NotebookRevision.note_id == saved.id))
         link_revision(session, record, revision, saved, saved_revision, 2, origin='notebook')
-    publish_fixture(owner, note)
     return identifier, review_id, note
 
 
@@ -85,7 +85,7 @@ def test_deleted_sources_leave_history_but_no_actionable_implementation(system, 
         _, other_record = recommended(owner, reviewer)
         other = other_record['id']
     state = read(reviewer, kind, identifier)
-    assert owner.post('/api/notebook/notes/' + note['id'] + '/publication-retractions', publication_body(note)).status_code == 200
+    assert legacy_private_retraction(owner, note).status_code == 200
     assert delete(owner, note).status_code == 200
     assert reviewer.post(endpoint(kind, identifier) + '/events', body(state)).status_code in (404, 409)
     for actor, scope in ((owner, 'mine'), (reviewer, 'review')):

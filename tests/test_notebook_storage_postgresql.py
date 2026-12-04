@@ -10,7 +10,7 @@ from crucible import notebook
 from test_notebook import Actor, content, create, publication_body
 from test_publication_screening_postgresql import pg_screened
 from test_researcher_profiles_postgresql import postgres
-from published_note_fixtures import publish_fixture
+from published_note_fixtures import publish_fixture, legacy_private_retraction
 
 
 @pytest.mark.parametrize('kind', ['scheme', 'research'])
@@ -21,7 +21,7 @@ def test_pg_private_note_erasure_preserves_review_fks_and_removes_active_work(pg
 
 
 @pytest.mark.parametrize('kind', ['scheme', 'research'])
-def test_pg_source_deletion_competes_safely_with_a_new_review(pg_screened, kind):
+def test_pg_legacy_private_source_deletion_competes_safely_with_a_new_review(pg_screened, kind):
     from test_notebook_trash import delete
     from test_proposal_notes import scheme_content, submit as scheme_submit
     from test_protocol_proposals import review_body
@@ -37,6 +37,9 @@ def test_pg_source_deletion_competes_safely_with_a_new_review(pg_screened, kind)
     else:
         record = research_submit(s.owner, note, purpose='procedure')
         path, payload = '/api/notebook/research-requests/' + record['id'] + '/assessments', decision(record)
+    # Existing private retractions remain private/deletable. New published
+    # records use terminal author withdrawal and are never physically erased.
+    legacy_private_retraction(s.owner, note)
     barrier = Barrier(2, timeout=10)
     def operation(identifier, action):
         actor = Actor(s.app, identifier)
@@ -45,12 +48,8 @@ def test_pg_source_deletion_competes_safely_with_a_new_review(pg_screened, kind)
             return action(actor).status_code
         finally:
             actor.client.close()
-    def retract_and_delete(actor):
-        result = actor.post('/api/notebook/notes/' + note['id'] + '/publication-retractions', publication_body(note))
-        assert result.status_code == 200, result.text
-        return delete(actor, note)
     with ThreadPoolExecutor(max_workers=2) as executor:
-        removing = executor.submit(operation, s.owner.identifier, retract_and_delete)
+        removing = executor.submit(operation, s.owner.identifier, lambda actor: delete(actor, note))
         reviewing = executor.submit(operation, s.reviewer.identifier, lambda actor: actor.post(path, payload))
         assert removing.result(timeout=20) == 200
         assert reviewing.result(timeout=20) in (200, 409)

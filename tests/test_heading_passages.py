@@ -167,10 +167,15 @@ def test_reader_can_cite_an_ordinary_note_without_modifying_it(trial):
     assert reader.client.get(url.replace('&sha256=' + first['content_sha256'], '')).status_code == 422
     assert reader.client.get(url + '&passage=p1-b-1-4').status_code == 422
     assert reader.client.get(context(first, 'passage', 'p1-b-1-3')).status_code == 422
-    # Withdrawn source authorization is rechecked for the downstream argument.
-    result = owner.post(f"/api/notebook/notes/{first['id']}/publication-retractions", {'revision':later['revision'],'content_sha256':later['content_sha256'],'idempotency_key':str(uuid4())})
+    # Author withdrawal keeps exact passages and downstream arguments citable.
+    result = owner.post(f"/api/notebook/notes/{first['id']}/author-withdrawals", {'revision':later['revision'],'content_sha256':later['content_sha256'],'idempotency_key':str(uuid4())})
     assert result.status_code == 200, result.text
-    assert reader.client.get(url).status_code == 404
+    assert reader.client.get(url).json()['note']['selected_passage'] == selected
+    assert reader.client.get(context(second, 'argument', 'attack-success')).status_code == 200
+    # A sensitive-information takedown is separate and still rechecks access.
+    result = reviewer.post(f"/api/notebook/notes/{first['id']}/publication-withdrawals", {'revision':first['revision'],'content_sha256':first['content_sha256'],'idempotency_key':str(uuid4()),'reason':'Synthetic sensitive-content takedown.'})
+    assert result.status_code == 200, result.text
+    assert reader.client.get(url).status_code == 410
     assert reader.client.get(context(second, 'argument', 'attack-success')).status_code == 404
 
 

@@ -1,4 +1,4 @@
-"""Author intent may change without changing content or scientific approval."""
+"""Retained pre-withdrawal privacy receipts keep their original promises."""
 from sqlalchemy import func, select
 from uuid import uuid4
 
@@ -8,10 +8,11 @@ from test_notebook import system, approve, create, publication_body, request_pub
 from test_notebook_moderation import endpoint, shared, withdraw
 from test_research_reviews import submit
 from test_publication_screening_integration import screened, configure, request, run, SyntheticProvider, counts
+from published_note_fixtures import legacy_private_retraction
 
 
 def retract(owner, saved, body=None):
-    return owner.post(endpoint(saved) + '/publication-retractions', body or publication_body(saved))
+    return legacy_private_retraction(owner, saved, body)
 
 
 def test_approved_visibility_toggles_keep_review_content_and_old_retry_intents(system):

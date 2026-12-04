@@ -13,7 +13,7 @@ from starlette.responses import JSONResponse
 
 
 def submit(session, settings, user, note, body, now):
-    from . import notebook as nb, proposal_notes, proposal_retractions, protocol_proposals, research_reviews as rr
+    from . import notebook as nb, proposal_notes, proposal_retractions, protocol_proposals, research_reviews as rr, research_proposal_cases
     from .notebook_publication_requests import request_revision
 
     revision = session.scalar(select(nb.NotebookRevision).where(
@@ -62,6 +62,7 @@ def submit(session, settings, user, note, body, now):
     if record:
         proposal_retractions.ensure_active(session, proposal_retractions.RESEARCH, record.id)
         return {'request_id': record.id}
+    research_proposal_cases.submission(session, user, note, revision, kind)
     count = session.scalar(select(func.count()).select_from(rr.ResearchRequest).where(rr.ResearchRequest.author_id == user.id))
     if count >= 200:
         raise HTTPException(409, 'Research request capacity reached; existing records are preserved.')

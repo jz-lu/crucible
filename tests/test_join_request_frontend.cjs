@@ -10,7 +10,7 @@ const submit={type:'submit',preventDefault(){}};
     if(url.pathname.endsWith('/verify'))return {status:'received',next_action:'wait',message:'Your request has been received.'};
   }});
   assert.equal(app.$('#join-request-dialog').open,true);
-  assert.equal(app.$('#join-request-submit').textContent,'Verify email');
+  assert.equal(app.$('#join-request-submit').textContent,'Submit');
   app.$('#join-request-name').value='Applicant';app.$('#join-request-email').value='researcher@example.org';
   app.$('#join-request-institution').value='Independent';app.$('#join-request-role').value='Researcher';app.$('#join-request-about').value='My background and reason to join.';
   csrf='rotated';await app.sandbox.synchronizeSession();await flush();

@@ -174,6 +174,10 @@ def _resolve(session, kind, identifier, user, settings, *, decision_id=None, loc
         raise HTTPException(404, "Proposal decision not found.")
     retracted = proposal_retractions.get(session, proposal_retractions.SCHEME if kind == "scheme" else proposal_retractions.RESEARCH, record.id) is not None
     from . import proposal_notes
+    from . import notebook_author_withdrawal
+    primary = proposal_notes.source_record(session, record.id, record.revision) if kind == 'scheme' else record.sources[0]
+    withdrawn_note = primary and notebook_author_withdrawal.get(session, primary.get('id') or primary.get('note_id'))
+    retracted = retracted or withdrawn_note is not None
     public_source = (proposal_notes.source_reviewable(session, record.id, record.revision) if kind == 'scheme'
                      else research.sources_published(session, record.sources))
     eligible = accepted and current and not retracted and public_source
@@ -370,10 +374,11 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                 r.request_sha256.label("digest"), literal(None).label("revision")).join(a, a.request_id == r.id).where(
                 r.purpose.in_(research.PROPOSAL_PURPOSES), a.outcome == "recommend", a.test_only_self_review.is_(False),
                 a.reviewer_id != r.author_id, r.id.not_in(proposal_retractions.target_ids(proposal_retractions.RESEARCH)))
-            from . import notebook_trash, proposal_notes
+            from . import notebook_trash, proposal_notes, notebook_author_withdrawal
             left = left.where(~proposal_notes.deleted_source_clause(p.id, p.revision),
                               proposal_notes.reviewable_source_clause(p.id, p.revision))
-            right = right.where(research.published_packet_clause(r.sources))
+            right = right.where(research.published_packet_clause(r.sources),
+                r.sources[0]['note_id'].as_string().not_in(notebook_author_withdrawal.ids()))
             deleted_source = notebook_trash.NotebookDeletion
             right = right.where(~or_(*[select(deleted_source.id).where(
                 deleted_source.note_id == r.sources[index]["note_id"].as_string(),

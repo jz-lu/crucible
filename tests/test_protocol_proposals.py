@@ -439,7 +439,7 @@ def test_reviewer_capability_is_explicit_stable_account_id_and_defaults_false(re
     expected = {"curated_notes": True, "ram_attack_comparison": False, "note_justifications": False,
                 "local_note_justifications": False, "statement_workflow_trial": False,
                 "review_protocol_proposals": False, "self_review_protocol_proposals": False,
-                "manage_beta_access": False}
+                "manage_beta_access": False, "invite_participants": False, "moderate_accounts": False}
     for actor, allowed in ((alice, False), (reviewer, True), (bob, False)):
         result = actor.client.get("/api/session").json()
         assert result["capabilities"] == {**expected, "review_protocol_proposals": allowed}
@@ -609,7 +609,9 @@ def test_changes_requested_are_private_visible_to_author_and_new_revision_is_sub
     assert count(app, ProtocolProposalRevision) == 2
 
 
-def test_revision_after_approval_resets_approval_and_old_review_cannot_approve_new_content(review_system):
+def test_approval_fixes_exact_target_and_followup_cannot_inherit_its_review(review_system):
+    from crucible.proposal_notes import content_from_spec
+    from test_notebook import revision_body as note_revision_body
     app, _, _, alice, reviewer, _ = review_system
     initial_key = str(uuid4())
     record = submit(alice, key=initial_key)
@@ -617,21 +619,28 @@ def test_revision_after_approval_resets_approval_and_old_review_cannot_approve_n
     approved = reviewer.post(f'{SUBMIT}/{record["id"]}/reviews', old_body).json()
     path = f'{SUBMIT}/{record["id"]}/revisions'
     body = revision_body(record)
-    result = revise_proposal(alice, record, body["specification"])
-    assert result.status_code == 200
-    latest = result.json()["proposal"]
-    assert latest["status"] == "submitted" and latest["revision"] == 2
-    # Safe retry returns the old decision, and the current unapproved revision.
+    note = alice.client.get('/api/notebook/notes/' + record['source_note']['id']).json()['note']
+    result = alice.post('/api/notebook/notes/' + note['id'] + '/revisions',
+        note_revision_body(note, content_from_spec(canonical(body['specification']))))
+    assert result.status_code == 409
+    assert alice.post(path, body).status_code == 409
+    # Safe retry returns the original decision and fixed approved target.
     replay = reviewer.post(f'{SUBMIT}/{record["id"]}/reviews', old_body)
     assert replay.status_code == 200
-    assert replay.json()["proposal"] == {**latest, "can_retract": False} and replay.json()["review"] == approved["review"]
+    assert replay.json()['proposal']['status'] == 'approved'
+    assert replay.json()['proposal']['revision'] == 1
+    assert replay.json()["review"] == approved["review"]
     stale = reviewer.post(f'{SUBMIT}/{record["id"]}/reviews', {**old_body, "idempotency_key": str(uuid4())})
     assert stale.status_code == 409
     # The initial intake retry still resolves its original frozen document.
     original_retry = submit(alice, record["specification"], initial_key)
     assert original_retry["revision"] == 1 and original_retry["specification"] == record["specification"]
     assert original_retry["status"] == "approved"
-    assert alice.client.get(f'{SUBMIT}/{record["id"]}').json()["proposal"] == latest
+    current = alice.client.get(f'{SUBMIT}/{record["id"]}').json()["proposal"]
+    assert current['revision'] == 1 and current['content_sha256'] == record['content_sha256']
+    followup = submit(alice, body['specification'])
+    assert followup['id'] != record['id'] and followup['status'] == 'submitted'
+    assert reviewer.post(f'{SUBMIT}/{followup["id"]}/reviews', old_body).status_code == 409
     assert count(app, ProtocolProposalReview) == 1
 
 
@@ -670,8 +679,9 @@ def test_review_retry_is_stable_and_only_one_concurrent_decision_wins(review_sys
     assert reviewer.post(path, {**body, "notes": "A different evaluation."}).status_code == 409
     assert reviewer.post(path, {**body, "idempotency_key": str(uuid4())}).status_code == 409
     assert count(app, ProtocolProposalReview) == 1
-    # Independent decisions against a fresh revision cannot both win either.
-    revised = revise_proposal(alice, record).json()["proposal"]
+    # Independent decisions against a fresh proposal cannot both win either.
+    revised = submit(alice, revision_body(record)['specification'])
+    path = f'{SUBMIT}/{revised["id"]}/reviews'
     with ThreadPoolExecutor(max_workers=2) as executor:
         responses = list(executor.map(run, [review_body(revised), review_body(revised, decision="changes_requested")]))
     assert sorted(response.status_code for response in responses) == [200, 409]
@@ -749,7 +759,7 @@ def test_development_self_review_requires_explicit_flag_and_remains_test_only(re
             assert client.get('/api/session').json()['capabilities'] == {
                 'curated_notes': True, 'ram_attack_comparison': False, 'note_justifications': False,
                 'local_note_justifications': False, 'statement_workflow_trial': False,
-                'review_protocol_proposals': True, 'self_review_protocol_proposals': True, 'manage_beta_access': False}
+                'review_protocol_proposals': True, 'self_review_protocol_proposals': True, 'manage_beta_access': False, 'invite_participants': False, 'moderate_accounts': False}
             own = submit(reviewer)
             assert own['id'] in {row['id'] for row in client.get('/api/protocol/review-queue').json()['proposals']}
             body = review_body(own)
@@ -896,3 +906,20 @@ def test_scoped_security_claim_is_a_substantive_manual_review_check(review_syste
     response = reviewer.post(f'{SUBMIT}/{record["id"]}/reviews', body)
     assert response.status_code == 422
     assert count(app, ProtocolProposalReview) == 0
+
+
+def test_scheme_rejection_flag_is_private_exact_and_not_an_approval_action(review_system):
+    from crucible.account_moderation import AccountModerationEvent
+    app,_,_,owner,reviewer,_=review_system
+    record=submit(owner)
+    path=SUBMIT+'/'+record['id']+'/reviews'
+    assert reviewer.post(path,review_body(record,flag_author=True)).status_code==422
+    payload=review_body(record,decision='changes_requested',flag_author=True)
+    assert owner.post(path,payload).status_code==403
+    response=reviewer.post(path,payload)
+    assert response.status_code==200,response.text
+    assert reviewer.post(path,payload).status_code==200
+    assert 'flag_author' not in owner.client.get(SUBMIT+'/'+record['id']).text
+    with app.state.db.transaction() as session:
+        flags=list(session.scalars(select(AccountModerationEvent)))
+        assert len(flags)==1 and flags[0].user_id==owner.user['id']

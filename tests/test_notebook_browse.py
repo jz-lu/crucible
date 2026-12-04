@@ -97,7 +97,7 @@ def test_activity_keeps_submitted_scheme_sources_after_tags_change(system):
     publish_fixture(owner, note)
     response = submit_scheme(owner, note)
     assert response.status_code == 200, response.text
-    revise(owner, note, content(title='Revised source', tags=[], extensions={}))
+    revise(owner, note, {**scheme_content(), 'title': 'Revised source', 'tags': []})
     assert [row['id'] for row in page(owner, scope='mine', activity='scheme_proposals')['notes']] == [note['id']]
     assert page(owner, scope='mine', activity='notes')['notes'] == []
 

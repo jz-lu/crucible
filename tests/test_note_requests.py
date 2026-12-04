@@ -39,6 +39,9 @@ def test_scheme_request_status_is_exact_revision_and_never_means_active(system):
     _, owner, reviewer, _, _ = system
     first = publish_fixture(owner, create(owner, scheme_content()))
     record = submit_scheme(owner, first).json()['proposal']
+    # A saved draft predates the decision; accepting revision 1 must neither
+    # publish it nor move the fixed implementation target to revision 2.
+    second = revise(owner, first, {**scheme_content(), 'body': 'A new unreviewed explanation.'})
     result = reviewer.post('/api/protocol/proposals/' + record['id'] + '/reviews', review_body(record))
     assert result.status_code == 200, result.text
     old = detail(owner, first)['revisions'][0]['requests']
@@ -52,19 +55,15 @@ def test_scheme_request_status_is_exact_revision_and_never_means_active(system):
                     'url': '/#propose?proposal=' + record['id'], 'proposal_revision': 1,
                     'test_only_self_review': False, 'effective': True, 'review_available': True,
                     'implementation': implementation}]
-    second = revise(owner, first, {**scheme_content(), 'body': 'A new unreviewed explanation.'})
     assert listed(owner, first['id'])['revisions'][0]['requests'] == []
     assert listed(owner, first['id'])['proposal_revision'] == {
         'revision': 1, 'content_sha256': first['content_sha256'], 'requests': old}
-    publish_fixture(owner, second)
-    next_record = submit_scheme(owner, second).json()['proposal']
-    assert next_record['revision'] == 2
+    assert submit_scheme(owner, second).status_code == 409
     revisions = detail(owner, first)['revisions']
     assert revisions[0]['requests'] == old
-    assert revisions[1]['requests'][0]['status'] == 'submitted'
-    assert revisions[1]['requests'][0]['proposal_revision'] == 2
-    assert listed(owner, first['id'])['proposal_revision']['revision'] == 2
-    assert listed(owner, first['id'])['proposal_revision']['content_sha256'] == second['content_sha256']
+    assert revisions[1]['requests'] == [] and revisions[1]['publication_status'] == 'private'
+    assert listed(owner, first['id'])['proposal_revision']['revision'] == 1
+    assert listed(owner, first['id'])['proposal_revision']['content_sha256'] == first['content_sha256']
     assert all(item['status'] not in ('active', 'admitted', 'scored') for r in revisions for item in r['requests'])
 
 
@@ -76,7 +75,7 @@ def test_research_requests_follow_exact_revision_and_hash(system):
     assert result.status_code == 200
     expected = {'id': record['id'], 'kind': 'scoring_nomination', 'status': 'recommend',
                 'url': '/#notebook?research_request=' + record['id'],
-                'test_only_self_review': False, 'effective': True,
+                'test_only_self_review': False, 'effective': True, 'review_available': True,
                 'implementation': {
                     'kind': 'research', 'target_id': record['id'], 'decision_id': record['id'],
                     'status': 'awaiting_implementation', 'head_event_id': None,
@@ -264,7 +263,7 @@ def test_proposals_filter_uses_visible_history_and_privacy_before_pagination(sys
 
 def test_private_later_proposal_does_not_label_shared_earlier_revision(system):
     _, owner, reviewer, reader, _ = system
-    first = create(owner)
+    first = create(owner, scheme_content())
     request_publication(owner, first); approve(reviewer, first)
     second = revise(owner, first, scheme_content())
     record = legacy_scheme_fixture(owner, second)

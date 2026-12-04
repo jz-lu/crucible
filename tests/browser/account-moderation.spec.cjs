@@ -14,9 +14,9 @@ for(const width of [1440,390])test('reviewer flags, suspends and restores a part
     await expect(card.getByRole('link',{name:'View profile',exact:true})).toHaveCount(0);
     await expect(card.locator('.moderation-badges')).toContainText('Active');await expect(card.locator('.moderation-badges')).not.toContainText('Beta');
     await card.getByRole('button',{name:'Flag account',exact:true}).click();
-    const note='Private concern '+width+' <script>shown as text</script>';
-    await card.getByLabel('Admin note (required)').fill(note);await card.getByRole('button',{name:'Save flag',exact:true}).click();
-    await expect(card).toContainText(note);expect(await (await member.request.get(origin+'/api/people/browser_bob')).text()).not.toContain(note);
+    await expect(card.getByRole('button',{name:'Clear flag',exact:true})).toHaveAttribute('aria-pressed','true');
+    await expect(card.locator('textarea')).toHaveCount(0);
+    const note='Synthetic test suspension';
     expect((await member.request.get(origin+'/api/access/accounts')).status()).toBe(403);
     await card.getByRole('button',{name:'Suspend account',exact:true}).click();await card.getByLabel('Reason for suspension (required)').fill('Synthetic test suspension');
     await card.getByRole('button',{name:'Confirm suspension',exact:true}).click();await expect(card).toContainText('Suspended');
@@ -27,7 +27,7 @@ for(const width of [1440,390])test('reviewer flags, suspends and restores a part
     await expect(page.locator('#moderation-status')).toContainText('Suspension removed');
     expect((await member.request.get(origin+'/api/notebook/notes')).status()).toBe(401);
     await signIn(member,'bob');expect((await member.request.get(origin+'/api/notebook/notes')).status()).toBe(200);
-    await card.getByRole('button',{name:'Clear flag',exact:true}).click();await card.locator('.moderation-action-form').getByRole('button',{name:'Clear flag',exact:true}).click();
+    await card.getByRole('button',{name:'Clear flag',exact:true}).click();
     await expect(page.locator('#moderation-status')).toContainText('Flag cleared');
     await card.getByRole('button',{name:'Show moderation history',exact:true}).click();await expect(card.locator('.moderation-history')).toContainText(note);
     await expect(card.getByRole('button',{name:'Hide moderation history',exact:true})).toHaveAttribute('aria-expanded','true');

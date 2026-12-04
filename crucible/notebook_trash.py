@@ -192,6 +192,8 @@ def register_routes(app, db, clock, account, throttle):
                 return receipt(session, replay)
             if note.latest_revision == 0:
                 raise HTTPException(410, PERMANENT_NOTICE)
+            from .notebook_author_withdrawal import ensure_active
+            ensure_active(session, note.id)
             target = session.scalar(select(notebook.NotebookRevision).where(
                 notebook.NotebookRevision.note_id == note.id,
                 notebook.NotebookRevision.revision == note.latest_revision))

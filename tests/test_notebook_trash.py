@@ -110,7 +110,7 @@ def test_only_owner_with_write_authority_can_permanently_delete(system):
 
 
 @pytest.mark.parametrize('history', ['approved', 'changes_requested', 'scheme', 'research'])
-def test_private_reviewed_notes_can_be_deleted_but_shared_revisions_must_be_retracted(system, history):
+def test_legacy_private_reviewed_notes_can_be_deleted_without_reviving_hidden_history(system, history):
     app, owner, reviewer, *_ = system
     note = create(owner, scheme_content() if history == 'scheme' else content())
     if history == 'scheme':
@@ -126,7 +126,7 @@ def test_private_reviewed_notes_can_be_deleted_but_shared_revisions_must_be_retr
         elif history == 'changes_requested':
             assert reviewer.post(f'/api/notebook/notes/{note["id"]}/publication-reviews',
                 publication_body(note, decision='changes_requested', reason='Needs clearer attribution.')).status_code == 200
-    revised = revise(owner, note)
+    revised = revise(owner, note, {**scheme_content(), 'body': 'Private scheme draft.'} if history == 'scheme' else None)
     if history in ('approved', 'scheme', 'research'):
         assert not revised['can_delete']
         response = delete(owner, revised)

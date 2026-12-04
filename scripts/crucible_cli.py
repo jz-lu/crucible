@@ -329,13 +329,13 @@ class Client:
                                  413: "The note or notebook exceeds the server's bounded workspace size.",
                                  422: "Check the note-format contract, required content fields and exact revision/hash."})
                 if parts.path.endswith("/delete"):
-                    messages[409] = "Deletion requires the exact latest revision of a fully private note. Retract any still-published revision first. Review history alone does not prevent deletion; preserve the original retry file."
+                    messages[409] = "Deletion requires the exact latest revision of an eligible fully private note. Published notes use terminal withdrawal and remain citable. Private review history alone does not prevent deletion; preserve the original retry file."
             if note_proposal_request:
                 messages.update({403: "Submitting a scheme note needs proposals:write and notebook:publish. Reconnect with login --notebook --no-browser using the note author's account.",
                                  409: "Publish this exact saved revision before submitting the proposal. Use notebook show to check publication and revision/hash; preserve the retry file if an earlier response was lost.",
                                  422: "Attach a valid KEM specification under extensions.kem_specification, and check the exact note revision/hash."})
             if parts.path == "/api/bounties" or parts.path.startswith("/api/bounties/") or parts.path == "/api/me/bounty-allowance":
-                messages.update({403: "Bounty actions need the explicit matching scope and task permission. Reviews remain human-only; proposers cannot win their own tasks.",
+                messages.update({403: "Bounty actions need the explicit matching scope and task permission. Awards require independent review; reviewers cannot approve their own contributions.",
                                  404: "This bounty or exact evidence is unavailable to this account.",
                                  409: "The bounty version, allowance or frozen request conflicts with recorded state. Preserve the retry file and inspect bounty status before preparing another operation.",
                                  422: "Check the exact task fields, note revision/hash, policy commitment and confirmed allowance amount."})
@@ -1837,6 +1837,7 @@ def notebook_command(client, args):
     else:
         notebook_pin(args.revision, args.sha256)
         endpoint += {"delete": "/delete", "cancel-publication": "/publication-cancellations",
+                     "withdraw": "/author-withdrawals",
                      "retract-publication": "/publication-retractions",
                      "request-publication": "/publication-requests"}[action]
         body = {"revision": args.revision, "content_sha256": args.sha256}
@@ -1861,6 +1862,10 @@ def notebook_command(client, args):
             raise ClientError("The server did not confirm permanent deletion. Preserve the retry file and update the server before retrying.")
         receipt = {**deletion, "deletion_id": deletion["id"], "deleted": response["deleted"],
                    "permanent": response.get("permanent", False)}
+    elif action == "withdraw":
+        if response.get("note_id") != identifier or response.get("withdrawn") is not True:
+            raise ClientError("The withdrawal receipt does not match the requested note. Preserve the retry file.")
+        receipt = response
     elif action == "retract-publication":
         if response.get("note_id") != identifier or response.get("retracted") is not True:
             raise ClientError("The retraction receipt does not match the requested note. Preserve the retry file.")
@@ -2349,12 +2354,12 @@ def parser():
     notebook = commands.add_parser("notebook", help="Read, save and submit your own research notes through the API")
     common(notebook, True)
     actions = notebook.add_subparsers(dest="notebook_action", required=True)
-    for name in ("list", "show", "history", "storage", "export", "import", "create", "revise", "publication-policy", "request-publication", "cancel-publication", "retract-publication", "delete", "restore"):
+    for name in ("list", "show", "history", "storage", "export", "import", "create", "revise", "publication-policy", "request-publication", "cancel-publication", "withdraw", "retract-publication", "delete", "restore"):
         item = actions.add_parser(name)
         common(item, True)
-        if name in {"show", "history", "revise", "request-publication", "cancel-publication", "retract-publication", "delete", "restore"}:
+        if name in {"show", "history", "revise", "request-publication", "cancel-publication", "withdraw", "retract-publication", "delete", "restore"}:
             item.add_argument("note_id", help="Full saved note UUID")
-        if name in {"show", "revise", "request-publication", "cancel-publication", "retract-publication", "delete"}:
+        if name in {"show", "revise", "request-publication", "cancel-publication", "withdraw", "retract-publication", "delete"}:
             item.add_argument("--revision", type=int, required=name != "show")
             item.add_argument("--sha256", required=name != "show")
         if name in {"show", "export"}:
@@ -2381,7 +2386,7 @@ def parser():
             item.add_argument("--before", type=int, help="Exclusive revision cursor from history.next_before")
         if name in {"import", "create", "revise"}:
             item.add_argument("--file", required=True, help="Workspace JSON for import, or note content JSON for create/revise")
-        if name in {"import", "create", "revise", "request-publication", "cancel-publication", "retract-publication", "delete", "restore"}:
+        if name in {"import", "create", "revise", "request-publication", "cancel-publication", "withdraw", "retract-publication", "delete", "restore"}:
             item.add_argument("--retry", help="Durable retry file; reuse unchanged after a lost response")
     bounty = commands.add_parser("bounty", help="Read research tasks, save drafts and explicitly allocate monthly allowance")
     common(bounty, True)

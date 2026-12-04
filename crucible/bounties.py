@@ -136,6 +136,7 @@ class AdmissionDecisionInput(ReasonInput):
     terms_sha256: str = Field(pattern=r'^[0-9a-f]{64}$')
     decision: Literal['approved', 'changes_requested', 'declined']
     checks: AdmissionChecks
+    flag_author: bool = Field(default=False, strict=True)
 
 
 class SubmissionInput(TermsVersionInput):
@@ -154,6 +155,7 @@ class SubmissionInput(TermsVersionInput):
 class DecisionInput(ReasonInput):
     kind: Literal['poster', 'pipeline']
     decision: Literal['approved', 'declined']
+    flag_author: bool = Field(default=False, strict=True)
 
 
 def source(session, user, ref, *, published=False, owned=False):
@@ -168,6 +170,9 @@ def source(session, user, ref, *, published=False, owned=False):
             raise HTTPException(404, 'Exact note revision is unavailable.')
         if owned and note.author_id != user.id:
             raise HTTPException(403, 'A contribution must cite a note you authored.')
+        if owned:
+            from .notebook_author_withdrawal import ensure_active
+            ensure_active(session, note.id)
         if published:
             publication = session.scalar(select(notebook.NotebookPublication).where(
                 notebook.NotebookPublication.revision_id == revision.id,
@@ -384,24 +389,34 @@ def register_routes(app, db, settings, clock, user_for, throttle):
 
     def mutation(request, body, identifier, action, apply, *, human=False):
         throttle(request, 'bounty-write', 120, 3600)
+        wants_flag=getattr(body,'flag_author',False)
+        if wants_flag and getattr(body,'decision',None) not in ('changes_requested','declined'):
+            raise HTTPException(422,'An author flag requires a negative review decision.')
         commitment = allowance.digest({'action': action, 'task_id': str(identifier) if identifier else None,
-                         'body': body.model_dump(mode='json', exclude={'idempotency_key'})})
+                         'body': body.model_dump(mode='json', exclude={'idempotency_key'} | ({'flag_author'} if not wants_flag else set()))})
         with db.transaction(write=True) as session:
-            if action.startswith('assess:'):
+            if action.startswith('assess:') or wants_flag:
                 # Settlement can involve a different winner than the claim being
                 # rejected. Lock all currently eligible participants in a stable
                 # order BEFORE the task and ordinary authenticated actor lock.
                 # Version checking after the task lock rejects changed snapshots.
                 observed = account(request, session, human=human)
+                if wants_flag: reviewer(observed)
                 observed_task = task_for(session, observed, identifier, private_review=human)
                 active = select(BountySubmission.id).where(BountySubmission.task_id == observed_task.id,
                     BountySubmission.claim == 'solution', BountySubmission.status.in_(('pending', 'qualified')))
                 participants = {observed.id, observed_task.owner_id}
+                if action.startswith('assess:'):
+                    target=session.get(BountySubmission,action.partition(':')[2])
+                    if target is not None and target.task_id==observed_task.id:
+                        participants.add(target.author_id)
                 participants.update(session.scalars(select(BountySubmission.author_id).where(BountySubmission.id.in_(active))))
                 participants.update(session.scalars(select(BountyDecision.actor_id).where(BountyDecision.submission_id.in_(active))))
                 list(session.scalars(select(User).where(User.id.in_(sorted(participants))).order_by(User.id)
                                      .with_for_update().execution_options(populate_existing=True)))
             user = account(request, session, True, human=human)
+            if (action.startswith('assess:') or wants_flag) and user.id != observed.id:
+                raise HTTPException(403,'Your session changed. Refresh and try again.')
             receipt = session.get(BountyWriteReceipt, (user.id, str(body.idempotency_key)))
             if receipt:
                 if receipt.request_sha256 != commitment:
@@ -447,7 +462,7 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                                'reward_points', 'task_id', 'original_event_id', 'created_at')} for e in events[:limit]],
                     'pagination': {'offset': offset, 'limit': limit, 'has_more': len(events) > limit}}
 
-    def listing(request, status, sort, offset, limit, review=False, phase='all'):
+    def listing(request, status, sort, offset, limit, review=False, phase='all', review_kind='all'):
         with db.transaction() as session:
             user = account(request, session, human=review)
             if review: reviewer(user)
@@ -455,7 +470,9 @@ def register_routes(app, db, settings, clock, user_for, throttle):
             if review:
                 pending = select(BountySubmission.task_id).where(BountySubmission.claim == 'solution',
                           BountySubmission.status.in_(('pending', 'qualified')))
-                query = query.where(or_(BountyTask.status == 'pending', BountyTask.id.in_(pending)))
+                proposals = BountyTask.status == 'pending'
+                solutions = and_(BountyTask.status.in_(('open', 'frozen')), BountyTask.id.in_(pending))
+                query = query.where(proposals if review_kind == 'proposals' else solutions if review_kind == 'solutions' else or_(proposals, solutions))
             elif status == 'mine':
                 contributions = select(BountySubmission.task_id).where(BountySubmission.author_id == user.id)
                 query = query.where(or_(BountyTask.owner_id == user.id,
@@ -491,8 +508,9 @@ def register_routes(app, db, settings, clock, user_for, throttle):
         return listing(request, status, sort, offset, limit, phase=phase)
 
     @app.get('/api/bounties/review-queue')
-    def review_queue(request: Request, offset: int = Query(default=0, ge=0, le=10000), limit: int = Query(default=25, ge=1, le=25)):
-        return listing(request, 'open', 'concrete', offset, limit, True)
+    def review_queue(request: Request, offset: int = Query(default=0, ge=0, le=10000), limit: int = Query(default=25, ge=1, le=25),
+                     kind: Literal['all', 'proposals', 'solutions'] = 'all'):
+        return listing(request, 'open', 'concrete', offset, limit, True, review_kind=kind)
 
     @app.get('/api/bounties/{task_id}')
     def read_task(task_id: UUID, request: Request):
@@ -614,6 +632,9 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                 allowance.refund(session, reservation, task, now, kind='release')
                 task.status = 'declined'
             else: task.status = 'changes_requested'
+            if body.flag_author:
+                from .account_moderation import record_review_flag
+                record_review_flag(session,task.owner_id,user,now,kind='bounty_proposal',record_id=task.id,decision_id=decision.id)
             return task, {'decision_id': decision.id}
         return mutation(request, body, task_id, 'admission_decision', apply, human=True)
 
@@ -692,6 +713,9 @@ def register_routes(app, db, settings, clock, user_for, throttle):
             session.add(decision)
             if body.decision == 'declined': record.status = 'declined'
             else: record.status = 'qualified'
+            if body.flag_author:
+                from .account_moderation import record_review_flag
+                record_review_flag(session,record.author_id,user,now,kind='bounty_solution',record_id=record.id,decision_id=decision.id)
             session.flush()
             refresh_outcome(session, task, settings, now)
             return task, {'decision_id': decision.id, 'submission_id': record.id}

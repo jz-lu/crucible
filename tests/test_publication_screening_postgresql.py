@@ -107,6 +107,84 @@ def locks_author(statement, parameters, author_id):
     return 'FROM users' in statement and 'FOR UPDATE' in statement and author_id in values
 
 
+def test_pg17_note_identity_projection_preserves_json_types(pg_screened):
+    from test_proposal_case_lifecycle import test_bounded_identity_projection_preserves_flexible_legacy_extensions as check
+    s = pg_screened
+    check((s.app, s.owner, s.reviewer, s.reader, s.now))
+
+
+def test_pg17_proposal_acceptance_and_new_submission_have_one_current_target(pg_screened):
+    from test_publish_and_submit import proposal_content, combined
+    from test_research_reviews import decision
+    from published_note_fixtures import publish_fixture
+    s = pg_screened
+    first = publish_fixture(s.owner, create(s.owner, proposal_content('general')))
+    response = combined(s.owner, first)
+    assert response.status_code == 200, response.text
+    record_id = response.json()['note']['revisions'][-1]['requests'][0]['id']
+    record_path = '/api/notebook/research-requests/' + record_id
+    packet = s.reviewer.client.get(record_path).json()['request']
+    draft = revise(s.owner, first, {**proposal_content('general'), 'title': 'Private next proposal'})
+    barrier = Barrier(2, timeout=10)
+    def accept():
+        actor = Actor(s.app, s.reviewer.identifier)
+        try:
+            barrier.wait()
+            return actor.post(record_path + '/assessments', decision(packet)).status_code
+        finally:
+            actor.client.close()
+    def submit():
+        actor = Actor(s.app, s.owner.identifier)
+        try:
+            barrier.wait()
+            return combined(actor, draft, publication_body(draft,
+                screening_consent=True, screening_policy_id=s.policy.id)).status_code
+        finally:
+            actor.client.close()
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        accepted, submitted = executor.submit(accept), executor.submit(submit)
+        statuses = (accepted.result(timeout=20), submitted.result(timeout=20))
+    assert statuses in ((200, 409), (409, 200)), statuses
+    stored = s.reviewer.client.get(record_path).json()['request']
+    assert stored['sources'] == packet['sources']
+    if statuses[0] == 200:
+        assert stored['proposal_case']['closed'] == 'accepted'
+        assert stored['proposal_case']['current_request_id'] == record_id
+    else:
+        assert not stored['can_review'] and not stored['proposal_case']['is_current']
+    assert s.reader.client.get('/api/notebook/notes/' + first['id'], params={'revision':1}).status_code == 200
+    assert s.reader.client.get('/api/notebook/notes/' + first['id'], params={'revision':2}).status_code == 404
+
+
+def test_pg17_terminal_withdrawal_and_publication_preserve_only_actual_public_revisions(pg_screened):
+    from published_note_fixtures import publish_fixture
+    s = pg_screened
+    first = publish_fixture(s.owner, create(s.owner))
+    second = revise(s.owner, first)
+    requested(s, second)
+    barrier = Barrier(2, timeout=10)
+    path = '/api/notebook/notes/' + first['id']
+    def write(identifier, action, payload):
+        actor = Actor(s.app, identifier)
+        try:
+            barrier.wait()
+            return actor.post(path + action, payload).status_code
+        finally:
+            actor.client.close()
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        withdrawn = executor.submit(write, s.owner.identifier, '/author-withdrawals', publication_body(second))
+        reviewed = executor.submit(write, s.reviewer.identifier, '/publication-reviews', {
+            **publication_body(second), 'decision':'approved', 'reason':'Synthetic concurrent review.'})
+        assert withdrawn.result(timeout=20) == 200
+        review_status = reviewed.result(timeout=20)
+    assert review_status in (200, 409)
+    owned = s.owner.client.get(path).json()['note']
+    assert owned['author_withdrawal'] and not owned['can_edit'] and not owned['can_delete']
+    assert s.reader.client.get(path, params={'revision':1}).status_code == 200
+    assert s.reader.client.get(path, params={'revision':2}).status_code == (200 if review_status == 200 else 404)
+    assert owned['publication_status'] == ('approved' if review_status == 200 else 'cancelled')
+
+
 def test_pg17_safety_review_flags_author_internally_without_suspending_access(pg_screened):
     from test_publication_screening_integration import SafetyProvider
     system = pg_screened

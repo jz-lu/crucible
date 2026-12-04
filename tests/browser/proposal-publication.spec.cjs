@@ -1,7 +1,7 @@
 const {test, expect, signIn} = require('./helpers.cjs');
 
 for (const width of [1440, 390]) {
-  test(`Published notes submit separately for review and remain deletable after retraction at ${width}px`, async ({page, browser, baseURL}, testInfo) => {
+  test(`Published proposals submit separately and remain citable after terminal withdrawal at ${width}px`, async ({page, browser, baseURL}, testInfo) => {
     await page.setViewportSize({width, height:1000});
     await signIn(page, 'alice');
     const saved = await page.evaluate(async () => {
@@ -36,11 +36,11 @@ for (const width of [1440, 390]) {
         decision:'approved', reason:'Synthetic publication precondition; no scientific approval.'
       }), saved);
       await page.reload();
-      await full.getByRole('button', {name:'Submit for scheme review', exact:true}).click();
-      await expect(dialog).toHaveAttribute('aria-label', 'Submit for scheme review?');
+      await full.getByRole('button', {name:'Submit proposal', exact:true}).click();
+      await expect(dialog).toHaveAttribute('aria-label', 'Submit proposal?');
       const submission = page.waitForResponse(result => result.request().method() === 'POST' &&
         new URL(result.url()).pathname === sourcePath + '/proposal-submissions');
-      await dialog.getByRole('button', {name:'Submit this revision', exact:true}).click();
+      await dialog.getByRole('button', {name:'Submit proposal', exact:true}).click();
       const submitted = await submission; expect(submitted.status()).toBe(200);
       const proposal = (await submitted.json()).proposal;
       expect(proposal.review_available).toBe(true);
@@ -60,20 +60,21 @@ for (const width of [1440, 390]) {
       await full.getByRole('link',{name:'Review & feedback →',exact:true}).click();
       await expect(page.locator('#proposal-detail')).toContainText('Synthetic proposal feedback: explain the configuration coverage.');
       await page.goto('/#notebook?note='+saved.id);
-      await page.evaluate(async note => api('/api/notebook/notes/' + note.id + '/publication-retractions', {
-        revision:note.revision, content_sha256:note.content_sha256, idempotency_key:crypto.randomUUID()
-      }), saved);
-      await page.reload();
-      await expect(full).toContainText('Proposal — Needs revision');
-      await full.getByRole('button', {name:'Delete', exact:true}).click();
-      await expect(dialog).toHaveAttribute('aria-label', 'Delete note?');
+      await full.getByRole('button', {name:'Withdraw', exact:true}).click();
+      await expect(dialog).toHaveAttribute('aria-label', 'Withdraw this note?');
+      await expect(dialog).toContainText('Published versions will remain readable');
       expect(await dialog.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
-      await page.screenshot({path:testInfo.outputPath('returned-note-delete.png'), fullPage:true});
-      const deletion = page.waitForResponse(result => result.request().method() === 'POST' &&
-        new URL(result.url()).pathname === sourcePath + '/delete');
-      await dialog.getByRole('button', {name:'Delete', exact:true}).click();
-      expect(await (await deletion).json()).toMatchObject({deleted:true, permanent:true});
-      expect(await sourceStatus()).toBe(404);
+      const withdrawal = page.waitForResponse(result => result.request().method() === 'POST' &&
+        new URL(result.url()).pathname === sourcePath + '/author-withdrawals');
+      await dialog.getByRole('button', {name:'Withdraw', exact:true}).click();
+      expect(await (await withdrawal).json()).toMatchObject({note_id:saved.id, withdrawn:true});
+      await expect(full.locator('[data-publication-status="author-withdrawn"]')).toHaveText('Withdrawn');
+      await expect(full.locator('.nb-request-label')).toHaveText('Proposal');
+      await expect(full.getByRole('button',{name:'Reviews',exact:true})).not.toHaveAttribute('title', 'Review feedback needs attention');
+      await expect(full.getByRole('button',{name:'Edit',exact:true})).toHaveCount(0);
+      await expect(full.getByRole('button',{name:'Delete',exact:true})).toHaveCount(0);
+      expect(await sourceStatus()).toBe(200);
+      await page.screenshot({path:testInfo.outputPath('withdrawn-published-proposal.png'), fullPage:true});
       const after = await reviewer.evaluate(async () => (await api('/api/protocol/review-queue')).proposals);
       expect(after.some(row => row.id === proposal.id)).toBe(false);
     } finally { await context.close(); }

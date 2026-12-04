@@ -1,0 +1,85 @@
+Note and proposal lifecycle — integration contract, 4 December 2026
+
+The unit of citation is an immutable note revision, including its content hash.
+The unit of proposal review is one proposal case, with an exact submitted
+revision. Publication screening and scientific acceptance are separate.
+
+Author experience
+
+1. Saving creates a private revision. Publication submits that exact revision
+   to screening. A private edit does not change an earlier published version.
+2. Ordinary notes can receive further private revisions and publish them. Each
+   published revision remains readable with its own content and tags. Unsubmitted
+   drafts and failed publication attempts remain private to their authorized
+   readers; history is not blanket permission to read everything.
+3. The document's Note/Proposal identity and proposal purpose are fixed at its
+   first publication submission. This also covers the time spent screening:
+   concurrent reviews cannot race to give one document different identities.
+   A new proposal can cite an existing ordinary note; it does not relabel that
+   note's already-submitted record. Cancelling a request does not unlock its type.
+4. A proposal can be revised while awaiting a decision or after changes are
+   requested. Submitting its new revision supersedes the old open submission.
+   An ordinary save alone does not move the review queue. Older packets and
+   decisions remain readable to their authorized readers.
+5. Acceptance fixes the implementation target. Further substantive changes use
+   a new linked proposal. An accepted decision cannot silently move to a later
+   note revision. Proposal progress stays attached to its original decision.
+6. Author withdrawal is terminal for the document: no further editing,
+   publication or proposal submission. Previously published revisions remain
+   readable, marked Withdrawn. This is distinct from an operator withholding
+   sensitive content and from cancelling an unpublished screening request.
+7. Ordinary publication-review feedback is author/reviewer-private. Proposal
+   status and recorded progress can be public; private reviewer feedback and
+   internal account flags do not acquire public visibility through history.
+
+Compatibility and release obligations
+
+- Old author retraction meant make private. Do not reinterpret those stored
+  visibility decisions as permission to disclose their content. Previously
+  deleted bodies cannot be reconstructed or promised readable.
+- Keep exact retry receipts and all recorded decisions. Reject stale writes
+  and stale review decisions; never repair them by silently changing targets.
+- Scheme proposals already have a stable proposal identity. General proposal
+  packets need the same effective one-case behavior, without grouping unrelated
+  requests by title or other guessed identity.
+- Cancellation while screening and deletion of never-published drafts must
+  still work. A worker finishing after withdrawal must not revive the document.
+- Enforce these rules in API, imports and worker paths, not just button labels.
+- Test mixed sequences, authorization, retries and stale reviewer tabs with
+  disposable data. Rehearse any schema change separately before deployment.
+
+Audit status at this checkpoint
+
+Implemented locally: exact revision visibility/citations, publication screening
+gates, pending cancellation, current returned-to-author queue, read-only history,
+private flags and compact review screens; terminal public author withdrawal;
+accepted proposal freeze across entry points; one current general-proposal
+submission; first-submission type lock. All mutation paths enforce these rules.
+
+0044 adds a withdrawal-receipt table without rewriting or backfilling visibility.
+The old privacy-retraction endpoint replays existing receipts only and rejects
+new operations with migration guidance. Agents use author-withdrawals with their
+existing notebook:publish scope. Fresh bounty solutions cannot use a withdrawn
+note, while existing citations and awards retain their exact historical targets.
+
+Validation is ongoing, not a release certificate. The prior UI pass passed 35
+desktop/mobile Chrome journeys. The latest lifecycle passed 14 existing Chrome
+journeys, two new mixed editing/publication/acceptance/history journeys, and two
+withdrawal-label checks. All 267 notebook frontend checks pass. The broad portable
+run executed 1,464 checks: 1,456 passed and eight older fixtures still expected
+post-acceptance editing or post-submission type conversion. Those fixtures now
+verify the new restrictions and preserved history; their full 133-check group
+passes. Another 84 focused lifecycle, eligibility, CLI and guidance checks pass.
+
+Actual SQLite Alembic 0044 upgrade/downgrade checks preserve all previous rows,
+leave historical private retractions private, and refuse dropping populated
+withdrawal receipts. New PostgreSQL concurrent acceptance/submission and
+withdrawal/publication checks are in the required private repository CI gate;
+they have not yet run on this checkpoint. The attempted extra source upload to
+the verification helper was rejected by automatic approval review and did not
+run. Use the established private CI path rather than bypassing that decision.
+
+The persistent preview is backed up and uses create_all; that is not production
+migration evidence. Its user-created accepted example has an actual completed
+implementation event, explaining why it is absent from both active queues.
+No production schema, visibility or release has been changed in this work.

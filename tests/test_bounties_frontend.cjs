@@ -676,6 +676,21 @@ process.once('beforeExit', () => {if (!complete && !process.exitCode) {console.e
     const f = fixture({responder: url => url.pathname === '/api/bounties/' + id ? Promise.reject(Object.assign(Error('Bounty unavailable'), {status: 404})) : undefined});
     try {await f.show('view=bounties&bounty=' + id); assert.match(f.host.textContent, /Bounty unavailable/); assert.ok(button(f.host, 'Try again')); assert.equal(f.host.querySelector('.bty-detail'), null);} finally {f.close();}
   });
+  await test('review queues are explicit and negative decisions alone offer a flag',async()=>{
+    let row=task(id,{status:'pending',capabilities:{review_admission:true,boost:true,submit:true}});
+    const f=fixture({reviewOnly:true,responder:(url,body)=>url.pathname==='/api/bounties/'+id?{bounty:row,policy}:undefined});
+    try{
+      await f.show('section=bounties');assert.equal(f.requests.find(r=>r.url.pathname==='/api/bounties/review-queue').url.searchParams.get('kind'),'proposals');
+      await f.show('section=bounties&phase=solutions');assert.equal(f.requests.filter(r=>r.url.pathname==='/api/bounties/review-queue').at(-1).url.searchParams.get('kind'),'solutions');
+      await f.show('section=bounties&bounty='+id);
+      assert.equal(button(f.host,'Boost this bounty'),undefined);assert.equal(button(f.host,'Submit solution'),undefined);
+      const flag=f.host.querySelector('[name="flag_author"]'),decision=f.host.querySelector('[name="admission-decision"]');
+      assert.equal(flag.closest('label').hidden,true);
+      decision.value='declined';decision.dispatchEvent({type:'input'});decision.dispatchEvent({type:'change'});assert.equal(flag.closest('label').hidden,false);
+      flag.checked=true;flag.dispatchEvent({type:'change'});
+      decision.value='approved';decision.dispatchEvent({type:'input'});decision.dispatchEvent({type:'change'});assert.equal(flag.checked,false);assert.equal(flag.closest('label').hidden,true);
+    }finally{f.close();}
+  });
   await test('review UI consumes separate server capabilities and never displays editable base awards', async () => {
     const f = fixture({reviewOnly: true, responder: url => url.pathname === '/api/bounties/' + id ? {bounty: task(id, {status: 'pending', capabilities: {review_admission: true}}), policy} : undefined});
     try {await f.show('section=bounties&bounty=' + id); assert.match(f.host.textContent, /Admission review/); assert.equal(f.host.querySelector('[name="admission-base"]'), null); assert.equal(button(f.host, 'Boost this bounty'), undefined);} finally {f.close();}

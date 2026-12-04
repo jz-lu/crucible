@@ -21,6 +21,7 @@ SUITES = (
     "test_protocol_proposals.py", "test_protocol_admission.py",
     "test_research_reviews.py", "test_proposal_retractions.py",
     "test_proposal_implementation.py",
+    "test_proposal_case_lifecycle.py", "test_note_author_withdrawal.py", "test_note_author_withdrawal_migration.py",
     "test_notebook.py", "test_notebook_capacity.py", "test_curated_notebook_limits.py", "test_notebook_storage_migration.py",
     "test_notebook_access.py", "test_notebook_moderation.py",
     "test_notebook_browse.py", "test_notebook_summary_index.py", "test_notebook_bulk_eligibility.py", "test_notebook_timeline.py",

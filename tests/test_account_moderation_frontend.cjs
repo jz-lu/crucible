@@ -9,7 +9,7 @@ async function boot(responder,allowed=true){return createApp({user,hash:'#invita
   return responder?.(url,options,envelope);
 }});}
 (async()=>{
-  const app=await boot();assert.match(app.$('#moderation-accounts-list').textContent,/Private reviewer concern/);
+  const app=await boot();assert.doesNotMatch(app.$('#moderation-accounts-list').textContent,/Private reviewer concern/);
   assert.equal(app.$('#moderation-accounts-tab').hidden,false);
   app.sandbox.setSession(app.envelope({user:null,csrf_token:'new',access:{mode:'beta',allowed:false,status:'anonymous'}}));
   assert.equal(app.$('#moderation-accounts-list').textContent,'');assert.equal(app.$('#moderation-accounts-tab').hidden,true);
@@ -23,17 +23,23 @@ async function boot(responder,allowed=true){return createApp({user,hash:'#invita
   const historyApp=await boot(url=>url.pathname==='/api/access/accounts/member'?historyResponse:undefined);
   const card=historyApp.$('#moderation-accounts-list').querySelector('.moderation-account');
   assert.equal(card.querySelector('.moderation-username').href,'#person/member');
-  assert.match(card.querySelector('.moderation-badges').textContent,/Active.*Flagged/);
+  assert.match(card.querySelector('.moderation-badges').textContent,/Active/);assert.equal(card.querySelector('.moderation-flag-button').getAttribute('aria-pressed'),'true');
   assert.doesNotMatch(card.textContent,/Beta membership|View profile|Beta/);
   const toggle=card.querySelector('.moderation-history-toggle'),history=card.querySelector('.moderation-history');
   assert.equal(history.hidden,true);toggle.click();assert.equal(toggle.getAttribute('aria-expanded'),'true');
-  toggle.click();assert.equal(history.hidden,true);assert.equal(toggle.textContent,'Show moderation history');
+  toggle.click();assert.equal(history.hidden,true);assert.equal(toggle.textContent,'History');
   resolveHistory({history:[{action:'flag',actor:'admin',created_at:1900000000,note:'Private history note'}],next_offset:null});await flush();
   assert.equal(history.hidden,true);assert.doesNotMatch(history.textContent,/Private history note/);
   toggle.click();await flush();assert.match(history.textContent,/Private history note/);assert.equal(history.hidden,false);
   const readCount=historyApp.requests.filter(r=>r.url.pathname==='/api/access/accounts/member').length;
   toggle.click();assert.equal(history.hidden,true);toggle.click();await flush();
   assert.equal(historyApp.requests.filter(r=>r.url.pathname==='/api/access/accounts/member').length,readCount);
+  const revoked=await createApp({schemes:[],user,hash:'#reviews?section=accounts&status=revoked',responder:(url,options,envelope)=>{
+    if(url.pathname==='/api/session')return envelope({user,csrf_token:'csrf',access,capabilities:{moderate_accounts:true}});
+    if(url.pathname==='/api/access/accounts')return{accounts:[{...row,membership:'revoked'}],next_offset:null};
+  }});
+  assert.equal(revoked.$('#moderation-accounts-list').querySelector('.moderation-suspend-button'),null);
+  assert.match(revoked.$('#moderation-accounts-list').textContent,/Access revoked/);
   const pages=await createApp({schemes:[],user,hash:'#reviews?section=accounts',responder:(url,options,envelope)=>{
     if(url.pathname==='/api/session')return envelope({user,csrf_token:'csrf',access,capabilities:{moderate_accounts:true,invite_participants:true}});
     if(url.pathname==='/api/access/accounts'){

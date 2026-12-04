@@ -219,7 +219,7 @@ for(const [width,height] of [[1440,1000],[390,844],[320,780]])test('the introduc
  await card.locator('.guide-back').click();await expect(page).toHaveURL(challengeRoute);await expect(title).toHaveText('Work on the challenge');await next.click();
  await page.screenshot({path:testInfo.outputPath('Recovery-records.png')});
  const records=page.url();let bountyRoute;
- for(const [index,name] of ['Notes','Add a note','Publish a note','Proposals','Leaderboard','Bounties','Boost a bounty','The bounty’s requirements','Submit a solution','Propose a bounty'].entries()){
+ for(const [index,name] of ['Notes','Add a note','Publish a note','Proposals','Leaderboard','Bounties','Boost a bounty','Bounty requirements','Submit a solution','Propose a bounty'].entries()){
   await next.click();await expect(title).toHaveText(name);await expect(card.locator('.orientation-progress')).toHaveText((13+index)+' / 22');
   await expect.poll(()=>card.evaluate((el,noTarget)=>{const r=el.getBoundingClientRect(),t=document.querySelector('.orientation-target')?.getBoundingClientRect();return (noTarget?!t:!!t&&t.width>0&&t.height>0)&&r.left>=0&&r.top>=0&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1&&document.documentElement.scrollWidth<=innerWidth;},name==='Proposals')).toBe(true);
   if(name==='Add a note'){
@@ -242,7 +242,7 @@ for(const [width,height] of [[1440,1000],[390,844],[320,780]])test('the introduc
    await expect.poll(()=>boost.evaluate(el=>{const r=el.getBoundingClientRect(),p=document.querySelector('.orientation-card').getBoundingClientRect(),h=document.querySelector('.site-header').getBoundingClientRect();return r.top>=h.bottom&&r.bottom<=innerHeight&&(r.right<=p.left||r.left>=p.right||r.bottom<=p.top||r.top>=p.bottom);})).toBe(true);
    await boost.click();const confirmation=page.getByRole('dialog',{name:'Boost bounty',exact:true});await expect(confirmation.getByRole('heading',{name:'Confirm bounty boost',exact:true})).toBeVisible();await confirmation.getByRole('button',{name:'Cancel',exact:true}).click();await expect(confirmation).toBeHidden();await expect(page).toHaveURL(/#bounties$/);
   }
-  if(name==='The bounty’s requirements'){
+  if(name==='Bounty requirements'){
    await expect(page.locator('.bty-detail-heading h1')).toHaveText('Compare a bounded result');bountyRoute=page.url();
    await expect(page.locator('[data-bounty-requirements]')).toHaveClass(/orientation-target/);await expect(page.locator('.bty-detail-tabs')).not.toHaveClass(/orientation-target/);
    await expect(page.locator('.bty-detail-tabs')).not.toHaveCSS('position','sticky');

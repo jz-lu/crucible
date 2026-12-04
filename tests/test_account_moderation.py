@@ -36,11 +36,8 @@ def act(s,action,note='',who='alice',target='bob',request_id=None):
         {'request_id':request_id or str(uuid4()),'action':action,'note':note},who)
 
 
-def test_flags_require_notes_are_private_and_keep_append_only_history(system):
+def test_flags_are_private_and_keep_append_only_history(system):
     s=system
-    assert act(s,'flag').status_code==422
-    assert act(s,'flag','   ').status_code==422
-    assert s.post('/api/access/accounts/'+s.users['bob']+'/moderation',{'request_id':str(uuid4()),'action':'flag'}).status_code==422
     identifier=str(uuid4());response=act(s,'flag','Review this account <script>literal</script>',request_id=identifier)
     assert response.status_code==200,response.text
     assert response.json()['account']['flagged'] is True
@@ -142,3 +139,15 @@ def test_account_list_defaults_to_ten_and_counts_the_current_filter(system):
     assert not {row['id'] for row in first['accounts']} & {row['id'] for row in second['accounts']}
     filtered=get(s,'/api/access/accounts?q=paged').json()
     assert filtered['total']==12 and len(filtered['accounts'])==10 and filtered['next_offset']==10
+
+
+def test_simple_flags_need_no_note_and_revoked_accounts_remain_searchable(system):
+    s=system
+    assert act(s,'flag').status_code==200
+    assert act(s,'suspend').status_code==422
+    with s.db.transaction(write=True) as session:beta.set_membership(session,s.users['bob'],'revoked',s.now[0])
+    assert 'bob' not in [r['handle'] for r in get(s,'/api/access/accounts?status=current').json()['accounts']]
+    assert [r['handle'] for r in get(s,'/api/access/accounts?status=revoked').json()['accounts']]==['bob']
+    retained=get(s,'/api/access/accounts/'+s.users['bob']).json()
+    assert retained['account']['membership']=='revoked' and retained['account']['flagged']
+    assert retained['history'][0]['action']=='flag'

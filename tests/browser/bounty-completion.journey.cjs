@@ -54,8 +54,28 @@ test('a reviewed bounty spends explicit allowance and awards one independently a
   await page.reload();
   await expect(proposal()).toContainText('Awaiting review');
 
-  await as('queuereviewer'); await visit(id, true);
-  for (const box of await panel().getByRole('checkbox').all()) await box.check();
+  await as('queuereviewer');
+  await page.goto('/#reviews?section=bounties');await expect(panel().locator('[data-bounty="'+id+'"]')).toBeVisible();
+  await visit(id, true);
+  await expect(panel().getByRole('button',{name:'Boost this bounty',exact:true})).toHaveCount(0);
+  await expect(panel().getByRole('button',{name:'Submit a solution',exact:true})).toHaveCount(0);
+  await expect(panel().getByLabel('Flag author (internal)',{exact:true})).toBeHidden();
+  await panel().getByLabel('Decision',{exact:true}).selectOption('changes_requested');
+  await expect(panel().getByLabel('Flag author (internal)',{exact:true})).toBeVisible();
+  // Ordinary revision feedback must not flag the author implicitly.
+  await expect(panel().getByLabel('Flag author (internal)',{exact:true})).not.toBeChecked();
+  await panel().getByLabel('Review findings',{exact:true}).fill('Please specify exactly what the synthetic note must document.');
+  const returned=await write(base+'/admission-decisions',()=>panel().getByRole('button',{name:'Record admission decision',exact:true}).click());
+  expect(returned.bounty.status).toBe('changes_requested');expect(returned.bounty.reward_points).toBe(0);
+  await as('queueauthor');await visit(id,false,'reviews');
+  await expect(panel()).toContainText('Please specify exactly what the synthetic note must document.');
+  await panel().getByRole('button',{name:'Revise proposal',exact:true}).click();
+  await panel().getByLabel('What counts as completion?',{exact:true}).fill('A published synthetic note documenting the author, reviewer and exact saved evidence used in this disposable workflow.');
+  const revised=await write(base+'/proposals',()=>panel().getByRole('button',{name:'Submit for approval',exact:true}).click());
+  expect(revised.bounty.status).toBe('pending');expect(revised.allowance.available_units).toBe(9);
+  await as('queuereviewer');await visit(id,true);
+  await expect(panel().getByLabel('Flag author (internal)',{exact:true})).toBeHidden();
+  for (const box of await panel().locator('.bty-review-checklist input').all()) await box.check();
   await panel().getByLabel('Review findings', {exact:true}).fill('Synthetic task has explicit completion and verification criteria; no scientific claim is made.');
   const admitted = await write(base + '/admission-decisions', () => panel().getByRole('button', {name:'Record admission decision',exact:true}).click());
   expect(admitted.bounty.status).toBe('open'); expect(admitted.bounty.reward_points).toBe(100);
@@ -91,7 +111,13 @@ test('a reviewed bounty spends explicit allowance and awards one independently a
 
   await as('queueauthor'); await visit(id, false, 'contributions');
   await expect(panel().getByRole('button', {name:/Record (?:poster|reviewer) decision/})).toHaveCount(0);
-  await as('queuereviewer'); await visit(id, true, 'contributions');
+  await as('queuereviewer');
+  await page.goto('/#reviews?section=bounties');await expect(panel().locator('[data-bounty="'+id+'"]')).toHaveCount(0);
+  await panel().getByRole('link',{name:'Solution submissions',exact:true}).click();await expect(panel().locator('[data-bounty="'+id+'"]')).toBeVisible();
+  await panel().locator('[data-bounty="'+id+'"]').click();
+  await expect(panel().getByLabel('Reason and evidence',{exact:true})).toBeVisible();
+  await expect(panel().getByRole('button',{name:'Boost this bounty',exact:true})).toHaveCount(0);
+  await expect(panel().getByRole('button',{name:'Submit a solution',exact:true})).toHaveCount(0);
   await panel().getByLabel('Reason and evidence', {exact:true}).fill('Independent inspection confirms the exact stated synthetic completion criteria.');
   const completed = await write(base + '/submissions/' + submissionId + '/decisions', () => panel().getByRole('button', {name:'Record reviewer decision',exact:true}).click());
   expect(completed.bounty.status).toBe('completed'); expect(completed.bounty.award.points).toBe(200);

@@ -1258,7 +1258,7 @@ function renderJoinApplication() {
   $('#join-request-verification').hidden = !joinApplication.requestId || joinApplication.complete;
   for (const key of ['name','email','institution','role','about']) $('#join-request-' + key).disabled = joinApplication.busy || Boolean(joinApplication.pending);
   for (const key of ['submit','verify','resend']) $('#join-request-' + key).disabled = joinApplication.busy;
-  setText('#join-request-submit', joinApplication.busy ? 'Sending…' : joinApplication.pending ? 'Retry same request' : 'Verify email');
+  setText('#join-request-submit', joinApplication.busy ? 'Sending…' : joinApplication.pending ? 'Retry same request' : 'Submit');
 }
 function openJoinRequest() {
   if (state.user || hasAccess()) return;
@@ -1350,32 +1350,39 @@ async function loadJoinRequests() {
     if (!result.requests.length) target.append(node('p',status === 'pending' ? 'No pending requests. New email-verified applications will appear here.' : 'No ' + status + ' requests.'));
     for (const row of result.requests) {
       const card = node('article',undefined,'join-request-card');
-      card.append(node('h2',row.name),node('p',row.email,'join-request-email'));
-      const details = node('dl',undefined,'join-request-details');
-      for (const [label,value] of [['Institution',row.institution || 'Not supplied'],['Role',row.role || 'Not supplied'],['Requested',signupExpiry(row.created_at)]]) details.append(node('dt',label),node('dd',value));
-      card.append(details);
-      if (row.about) { const about=node('section',undefined,'join-request-about');about.append(node('h3','About the applicant and why they’d like to join'),node('p',row.about));card.append(about); }
-      if (row.status !== 'pending') card.append(node('p',(row.status === 'approved' ? 'Approved' : 'Declined') + ' by ' + row.reviewed_by + ' · ' + signupExpiry(row.reviewed_at)));
-      if (row.invitation_status) card.append(node('p',row.joined_at ? 'Joined · ' + signupExpiry(row.joined_at) : 'Invitation: ' + ({available:'waiting for signup',expired:'expired',revoked:'revoked'}[row.invitation_status] || row.invitation_status)));
+      const identity=node('div',undefined,'join-request-identity'),heading=node('div',undefined,'join-request-heading');
+      heading.append(node('h2',row.name));
+      identity.append(heading,node('p',row.email,'join-request-email'));
+      const details=node('p',undefined,'join-request-details');
+      for(const value of [row.role,row.institution].filter(Boolean))details.append(node('span',value));
+      if(details.childElementCount)identity.append(details);
+      const requested=node('time','Requested '+signupExpiry(row.created_at),'join-request-date');
+      requested.dateTime=new Date(row.created_at*1000).toISOString();identity.append(requested);card.append(identity);
+      const actions = node('div',undefined,'invitation-actions join-request-actions');card.append(actions);
+      if (row.about) { const about=node('p',row.about,'join-request-about');card.append(about); }
+      const outcome=node('div',undefined,'join-request-outcome');
+      if (row.status !== 'pending') outcome.append(node('p',(row.status === 'approved' ? 'Approved' : 'Declined') + ' by @' + row.reviewed_by + ' · ' + signupExpiry(row.reviewed_at)));
+      if (row.invitation_status) outcome.append(node('p',row.joined_at ? 'Joined · ' + signupExpiry(row.joined_at) : 'Invitation: ' + ({available:'waiting for signup',expired:'expired',revoked:'revoked'}[row.invitation_status] || row.invitation_status)));
       const notifications = row.notifications || {};
-      card.append(node('p',notifications.failed ? 'Some notification emails failed. You can retry them below.' : notifications.pending ? 'Notification emails are queued.' : 'Notification emails sent.', 'field-hint'));
-      const actions = node('div',undefined,'invitation-actions');
+      if(notifications.failed || row.status!=='pending')outcome.append(node('p',notifications.failed ? 'Notification delivery failed.' : notifications.pending ? 'Notification emails queued.' : notifications.sent ? 'Notification emails sent.' : 'No email delivery recorded.','join-request-delivery'+(notifications.failed?' is-error':'')));
+      if(outcome.childElementCount)card.append(outcome);
       if (row.status === 'pending') for (const [decision,label] of [['approve','Approve & send invitation'],['decline','Decline']]) {
-        const button = node('button',label,decision === 'approve' ? 'button button-small' : 'button button-small button-quiet');
+        const button = node('button',label,'text-button'+(decision==='decline'?' join-request-decline':''));
         button.type = 'button'; button.disabled = joinRequestQueue.busy;
         button.addEventListener('click', () => {
-          actions.replaceChildren(node('span',decision === 'approve' ? 'Email this applicant an invitation?' : 'Decline this request and email the applicant?'));
-          const confirm = node('button',decision === 'approve' ? 'Confirm approval' : 'Confirm decline','button button-small'); confirm.type='button';
+          actions.classList.add('is-confirming');
+          actions.replaceChildren(node('p',decision === 'approve' ? 'Email this applicant an invitation?' : 'Decline this request and email the applicant?','join-request-confirmation'));
+          const confirm = node('button',decision === 'approve' ? 'Confirm approval' : 'Confirm decline','button button-small '+(decision==='approve'?'button-primary':'join-request-confirm-decline')); confirm.type='button';
           confirm.addEventListener('click',() => void decideJoinRequest(row.id,decision));
           const cancel = node('button','Cancel','text-button');cancel.type='button';cancel.addEventListener('click',loadJoinRequests);
           actions.append(confirm,cancel);confirm.focus();
         }); actions.append(button);
       }
       if (notifications.failed) {
-        const retry = node('button','Retry failed emails','button button-small button-quiet');retry.type='button';retry.disabled=joinRequestQueue.busy;
+        const retry = node('button','Retry failed emails','text-button');retry.type='button';retry.disabled=joinRequestQueue.busy;
         retry.addEventListener('click',() => void decideJoinRequest(row.id,'retry-notifications'));actions.append(retry);
       }
-      card.append(actions); target.append(card);
+      target.append(card);
     }
     $('#join-requests-previous').hidden = offset === 0; $('#join-requests-next').hidden = result.next_offset == null;
   } catch (error) { if (current()) showInlineError(target,error.message,loadJoinRequests); }
@@ -1412,7 +1419,7 @@ async function loadModerationAccounts() {
   renderInvitationControls();const target=$('#moderation-accounts-list');
   if (!hasAccess() || !state.canModerateAccounts) {target.replaceChildren(node('p','Admin permission is required to manage accounts.'));return;}
   const params=new URLSearchParams(window.location.hash.split('?')[1]),selected=params.get('account');
-  const q=params.get('q')||'',status=['flagged','suspended'].includes(params.get('status'))?params.get('status'):'all';
+  const q=params.get('q')||'',status=['all','flagged','suspended','revoked'].includes(params.get('status'))?params.get('status'):'current';
   const query=JSON.stringify([selected,q,status]);if(moderationAccounts.query!==query){moderationAccounts.query=query;moderationAccounts.offset=0;}
   $('#moderation-search').value=q;$('#moderation-filter').value=status;
   const owner=moderationAccountOwner(),request=++moderationAccounts.request,offset=moderationAccounts.offset;
@@ -1433,19 +1440,22 @@ async function loadModerationAccounts() {
       if(row.suspended)badge('Suspended','suspended');
       else if(row.membership==='active')badge('Active','active');
       else badge(row.membership==='revoked'?'Access revoked':'Pending','inactive');
-      if(row.flagged)badge('Flagged','flagged');
+      if(row.flagged&&!row.can_flag)badge('Flagged','flagged');
       if(row.admin)badge('Administrator','reviewer');
       else if(row.reviewer)badge('Reviewer','reviewer');
       heading.append(badges);card.append(heading);
-      if(row.flagged){const note=node('div',undefined,'moderation-note');note.append(node('p',row.flag_note),node('p','Flagged by '+row.flagged_by+' · '+signupExpiry(row.flagged_at),'field-hint'));card.append(note);}
-      if(row.suspended)card.append(node('p','Suspended '+signupExpiry(row.suspended_at)+(row.suspension_note?' · '+row.suspension_note:''),'moderation-note'));
-      const actions=node('div',undefined,'invitation-actions');
-      if(row.can_flag)for(const [action,label] of [['flag',row.flagged?'Update flag note':'Flag account'],...(row.flagged?[['clear_flag','Clear flag']]:[])]) {
-        const button=node('button',label,'button button-small button-quiet');button.type='button';button.disabled=moderationAccounts.busy;
-        button.addEventListener('click',()=>openAccountModeration(card,row,action));actions.append(button);
+      const actions=node('div',undefined,'invitation-actions moderation-actions');
+      if(row.can_flag) {
+        const button=node('button',row.flagged?'Flagged':'Flag','text-button moderation-flag-button');button.type='button';button.disabled=moderationAccounts.busy;
+        button.setAttribute('aria-label',row.flagged?'Clear flag':'Flag account');button.setAttribute('aria-pressed',String(row.flagged));
+        button.addEventListener('click',()=>void submitAccountModeration(row.id,row.flagged?'clear_flag':'flag',''));actions.append(button);
       }
-      if(row.can_suspend){const button=node('button',row.suspended?'Restore access':'Suspend account','button button-small button-quiet');button.type='button';button.disabled=moderationAccounts.busy;button.addEventListener('click',()=>openAccountModeration(card,row,row.suspended?'restore':'suspend'));actions.append(button);}
-      else card.append(node('p',row.protected?'Reviewer/admin accounts are protected from suspension on this page.':'You cannot moderate your own account here.','field-hint'));
+      if(row.can_suspend&&(row.suspended||row.membership==='active')){
+        const label=row.suspended?(row.membership==='active'?'Restore access':'Remove suspension'):'Suspend';
+        const button=node('button',label,'text-button '+(row.suspended?'moderation-restore-button':'moderation-suspend-button'));
+        button.setAttribute('aria-label',row.suspended?label:'Suspend account');button.type='button';button.disabled=moderationAccounts.busy;
+        button.addEventListener('click',()=>openAccountModeration(card,row,row.suspended?'restore':'suspend'));actions.append(button);
+      }
       const historyButton=node('button','Show moderation history','text-button moderation-history-toggle'),history=node('div',undefined,'moderation-history');historyButton.type='button';
       history.id='moderation-history-'+row.id;history.hidden=true;history.setAttribute('role','region');history.setAttribute('aria-label','Moderation history for @'+row.handle);
       historyButton.setAttribute('aria-controls',history.id);historyButton.setAttribute('aria-expanded','false');historyButton.setAttribute('aria-label','Show moderation history');
@@ -1464,10 +1474,10 @@ async function loadModerationAccounts() {
       };
       historyButton.addEventListener('click',()=>{
         const expanded=history.hidden;history.hidden=!expanded;
-        historyButton.setAttribute('aria-expanded',String(expanded));historyButton.textContent=expanded?'Hide moderation history':'Show moderation history';historyButton.setAttribute('aria-label',historyButton.textContent);
+        historyButton.setAttribute('aria-expanded',String(expanded));historyButton.textContent=expanded?'Hide history':'History';historyButton.setAttribute('aria-label',expanded?'Hide moderation history':'Show moderation history');
         if(!expanded){historyRequest++;history.removeAttribute('aria-busy');return;}
         if(!historyLoaded)void loadHistory();
-      });actions.append(historyButton);card.append(actions,history);target.append(card);
+      });historyButton.textContent='History';actions.append(historyButton);card.append(actions,history);target.append(card);
       const pending=moderationAccounts.pending.get(row.id);if(pending)openAccountModeration(card,row,pending.action);
     }
     $('#moderation-previous').hidden=offset===0;$('#moderation-next').hidden=moderationAccounts.next==null;
@@ -1485,14 +1495,15 @@ function openAccountModeration(card,row,action) {
   form.append(node('h3',({flag:'Flag account',clear_flag:'Clear flag',suspend:'Suspend account',restore:'Restore access'}[action])+' · @'+row.handle));
   if(action==='suspend')form.append(node('p','This signs the account out, revokes its agent tokens and blocks access until restored.'));
   if(action==='restore')form.append(node('p','This removes the suspension. Revoked access stays revoked, and the person must sign in again.'));
-  const label=node('label',action==='flag'?'Admin note (required)':action==='suspend'?'Reason for suspension (required)':'Admin note (optional)');
-  const note=node('textarea');note.id='moderation-note-'+row.id;label.setAttribute('for',note.id);note.maxLength=4000;note.rows=3;note.required=['flag','suspend'].includes(action);
+  const flagAction=['flag','clear_flag'].includes(action);
+  const label=node('label',action==='suspend'?'Reason for suspension (required)':'Admin note (optional)');
+  const note=node('textarea');note.id='moderation-note-'+row.id;label.setAttribute('for',note.id);note.maxLength=4000;note.rows=3;note.required=action==='suspend';
   note.value=pending?.note || (draft?.action===action?draft.note:action==='flag'?row.flag_note||'':'');note.disabled=Boolean(pending)||moderationAccounts.busy;
-  note.addEventListener('input',()=>moderationAccounts.drafts.set(row.id,{action,note:note.value}));form.append(label,note);
-  const controls=node('div',undefined,'invitation-actions'),confirm=node('button',pending?'Retry same action':labels[action],'button button-small');confirm.type='submit';confirm.disabled=moderationAccounts.busy;
+  note.addEventListener('input',()=>moderationAccounts.drafts.set(row.id,{action,note:note.value}));if(!flagAction)form.append(label,note);
+  const controls=node('div',undefined,'invitation-actions'),confirm=node('button',pending?'Retry same action':labels[action],'button button-small '+(action==='suspend'?'moderation-confirm-suspension':action==='restore'?'button-primary':'button-quiet'));confirm.type='submit';confirm.disabled=moderationAccounts.busy;
   const cancel=node('button','Cancel','text-button');cancel.type='button';cancel.disabled=Boolean(pending)||moderationAccounts.busy;cancel.addEventListener('click',()=>{moderationAccounts.drafts.delete(row.id);form.remove();});
   controls.append(confirm,cancel);form.append(controls);form.addEventListener('submit',event=>{event.preventDefault();void submitAccountModeration(row.id,action,note.value);});card.append(form);
-  if(!pending)note.focus();
+  if(!pending)(flagAction?confirm:note).focus();
 }
 async function submitAccountModeration(id,action,note) {
   if(moderationAccounts.busy||!state.canModerateAccounts||!hasAccess())return;
@@ -1501,7 +1512,7 @@ async function submitAccountModeration(id,action,note) {
   for(const control of $('#moderation-accounts-list').querySelectorAll('button,textarea'))control.disabled=true;
   try {const receipt=await api('/api/access/accounts/'+encodeURIComponent(id)+'/moderation',payload);if(!owner())return;
     moderationAccounts.pending.delete(id);moderationAccounts.drafts.delete(id);
-    if(moderationAccounts.query===query)setText('#moderation-status','@'+receipt.account.handle+': '+({flag:'Flag and admin note saved.',clear_flag:'Flag cleared; its history is preserved.',suspend:'Account suspended. Existing sessions and agent tokens have been revoked.',restore:'Suspension removed. Account access is '+receipt.account.membership+'.'}[payload.action]));
+    if(moderationAccounts.query===query)setText('#moderation-status','@'+receipt.account.handle+': '+({flag:'Flagged.',clear_flag:'Flag cleared.',suspend:'Account suspended. Existing sessions and agent tokens have been revoked.',restore:'Suspension removed. Account access is '+receipt.account.membership+'.'}[payload.action]));
   }catch(error){if(owner()){if([400,403,404,409,422].includes(error.status))moderationAccounts.pending.delete(id);setError('#moderation-error',error.message+(moderationAccounts.pending.has(id)?' Retry the same action to recover its receipt.':''));}}
   finally{if(owner()){moderationAccounts.busy=false;if(accessPortalActive())await loadAccessPortal();}}
 }
@@ -1534,7 +1545,7 @@ function renderInvitationControls() {
 }
 function invitationDeliveryLabel(row) {
   const labels = {sent: 'Email sent', failed: 'Email send failed or unconfirmed', sending: 'Email sending; outcome pending', unknown: 'Email outcome unknown'};
-  return labels[row.delivery?.status] || 'Link created; no invitation email sent';
+  return labels[row.delivery?.status] || 'No email delivery recorded';
 }
 async function loadParticipantInvitations() {
   renderInvitationControls();
@@ -1552,27 +1563,29 @@ async function loadParticipantInvitations() {
     if (!result.invitations.length) target.append(node('p', 'No invitations yet. Send your first invitation above.'));
     for (const row of result.invitations) {
       const card = node('article', undefined, 'participant-invitation');
-      card.append(node('h2', row.email));
       const joined = row.status === 'redeemed';
-      card.append(node('p', joined ? 'Joined' + (row.joined_handle ? ' · ' + row.joined_handle : '') + ' · ' + signupExpiry(row.joined_at) :
-        ({available:'Pending', expired:'Expired', revoked:'Revoked', locked:'Verification locked'}[row.status] || 'Unavailable')));
-      card.append(node('p', invitationDeliveryLabel(row) + ' · Expires ' + signupExpiry(row.expires_at), 'field-hint'));
-      if (row.joined_handle && state.canModerateAccounts) { const link=node('a','Manage account →','text-button');link.href='#reviews?section=accounts&q='+encodeURIComponent(row.joined_handle);card.append(link); }
+      const content=node('div',undefined,'participant-invitation-content'),heading=node('div',undefined,'participant-invitation-heading');
+      heading.append(node('h2',row.email),node('span',joined?'Joined':({available:'Pending',expired:'Expired',revoked:'Revoked',locked:'Verification locked'}[row.status]||'Unavailable'),'moderation-badge '+(joined?'is-active':row.status==='available'?'is-pending':'is-inactive')));
+      content.append(heading);
+      const metadata=joined?'Joined '+signupExpiry(row.joined_at):row.status==='expired'?'Expired '+signupExpiry(row.expires_at):['available','locked'].includes(row.status)?'Expires '+signupExpiry(row.expires_at):'';
+      if(metadata)content.append(node('p',metadata,'field-hint'));
+      if(!joined)content.append(node('p',invitationDeliveryLabel(row),'field-hint invitation-delivery'+(['failed','unknown'].includes(row.delivery?.status)?' is-error':'')));
+      card.append(content);
+      const actions = node('div', undefined, 'invitation-actions');
+      if (row.joined_handle && state.canModerateAccounts) { const link=node('a','@'+row.joined_handle,'text-button');link.setAttribute('aria-label','Manage @'+row.joined_handle);link.href='#reviews?section=accounts&q='+encodeURIComponent(row.joined_handle)+'&status=all';actions.append(link); }
       if (['available','expired'].includes(row.status)) {
-        const actions = node('div', undefined, 'invitation-actions');
         if (row.delivery && row.status === 'available') {
-          const resend = node('button', participantInvitations.resends.has('resend:'+row.id) ? 'Retry same resend' : 'Resend email', 'button button-small button-quiet');
+          const resend = node('button', participantInvitations.resends.has('resend:'+row.id) ? 'Retry same resend' : 'Resend email', 'text-button');
           resend.type = 'button'; resend.disabled = participantInvitations.busy;
           resend.addEventListener('click', () => void participantInvitationAction(row.id, 'resend', resend)); actions.append(resend);
         }
         if (row.delivery) {
-          const renew = node('button',participantInvitations.resends.has('renew:'+row.id) ? 'Retry same renewal' : 'Renew for 7 days','button button-small button-quiet');
+          const renew = node('button',participantInvitations.resends.has('renew:'+row.id) ? 'Retry same renewal' : 'Renew for 7 days','text-button');
           renew.type='button';renew.disabled=participantInvitations.busy;renew.title='Keep this recipient and link, set expiry to seven days from now, and email the new deadline.';
           renew.addEventListener('click',()=>void participantInvitationAction(row.id,'renew',renew));actions.append(renew);
         }
-        const revoke = node('button', 'Revoke invitation', 'text-button'); revoke.type = 'button'; revoke.disabled = participantInvitations.busy;
-        revoke.addEventListener('click', () => void participantInvitationAction(row.id, 'revoke', revoke)); actions.append(revoke); card.append(actions);
       }
+      if(actions.childElementCount)card.append(actions);
       target.append(card);
     }
     $('#invitations-previous').hidden = offset === 0; $('#invitations-next').hidden = result.next_offset == null;
@@ -1602,17 +1615,17 @@ async function sendParticipantInvitation(event) {
   }
 }
 async function participantInvitationAction(id, action, trigger) {
-  if (participantInvitations.busy || !state.canInviteParticipants || !hasAccess()) return;
+  if (!['resend','renew'].includes(action) || participantInvitations.busy || !state.canInviteParticipants || !hasAccess()) return;
   const owner = invitationAccountOwner();
   const key=action+':'+id;
-  if (action !== 'revoke' && !participantInvitations.resends.has(key)) participantInvitations.resends.set(key, {request_id: crypto.randomUUID()});
-  const payload = action !== 'revoke' ? participantInvitations.resends.get(key) : {reason: 'Withdrawn by inviter'};
+  if (!participantInvitations.resends.has(key)) participantInvitations.resends.set(key, {request_id: crypto.randomUUID()});
+  const payload = participantInvitations.resends.get(key);
   participantInvitations.busy = true; trigger.disabled = true; renderInvitationControls(); setError('#participant-invitation-error', '');
   try {
     const receipt = await api('/api/access/invitations/' + encodeURIComponent(id) + '/' + action, payload);
     if (!owner()) return;
     participantInvitations.resends.delete(key);
-    setText('#participant-invitation-status', action === 'revoke' ? 'Invitation revoked. Existing participants keep their access.' : action === 'renew' ? 'Invitation renewed. Expires '+signupExpiry(receipt.invitation.expires_at)+'. '+invitationDeliveryLabel(receipt.invitation)+'.' : invitationDeliveryLabel(receipt.invitation) + '.');
+    setText('#participant-invitation-status', action === 'renew' ? 'Invitation renewed. Expires '+signupExpiry(receipt.invitation.expires_at)+'. '+invitationDeliveryLabel(receipt.invitation)+'.' : invitationDeliveryLabel(receipt.invitation) + '.');
   } catch (error) { if (owner()) setError('#participant-invitation-error', error.message); }
   finally { if (owner()) { participantInvitations.busy = false; renderInvitationControls(); if (accessPortalActive('invitations')) await loadParticipantInvitations(); } }
 }
@@ -2972,7 +2985,7 @@ function orientationBoostCopy() {
 function orientationBountySteps(route, fullJourney = false, continuation = []) {
   const params = new URLSearchParams(route.split('?')[1] || '');
   const step = (target,title,body,options = {}) => ({route,section:'bounties',target,title,body,interactive:true,interaction:'.bty-root',watch:'.bty-root',...options});
-  const requirements = step('[data-bounty-requirements]','The bounty’s requirements','Each bounty describes the problem, what counts as a solution, and how the result will be checked. The **Starting notes** tab points you to relevant research.',{fallback:'.bty-detail-heading,.bty-heading',contextTarget:'.bty-detail-tabs'});
+  const requirements = step('[data-bounty-requirements]','Bounty requirements','Read **Completion criteria** and **How it is verified** before starting. **Starting notes** links to useful research.',{fallback:'.bty-detail-heading,.bty-heading',contextTarget:'.bty-detail-heading',scroll:'overview',wideWidth:300});
   const solution = step('[data-bounty-submit],.bty-contribution-form','Submit a solution','Publish your solution as a note, then link it here. An independent reviewer checks whether it meets the bounty’s requirements before the bounty is awarded.',{fallback:'.bty-detail-tabs,.bty-heading',contextTarget:'.bty-detail-tabs'});
   const propose = step('[data-bounty-propose]','Propose a bounty','Click **Propose a bounty** to describe the problem, completion criteria, and verification. Submit for approval when ready, or save a draft. **Your bounties** keeps your drafts, submissions, decisions, and feedback together.');
   if (params.get('compose')) return [step('.bty-composer','Propose a bounty','Describe the problem, completion criteria, and verification. Submit for approval when ready, or save a draft. Find it again in **Your bounties**.')];
@@ -3166,7 +3179,7 @@ function positionGuide({panel,overlay,target,extraTarget,contextTarget,minimized
     panel.style.width = 'auto'; const small = panel.getBoundingClientRect();
     panel.style.left = Math.max(vx+edge,vx+width-small.width-edge) + 'px'; panel.style.top = vy+height-small.height-edge + 'px'; return;
   }
-  panel.style.width = Math.min(Number(panel.dataset.guideWidth) || 380,width-edge*2) + 'px';
+  panel.style.width = Math.min((width>800 && Number(panel.dataset.guideWideWidth)) || Number(panel.dataset.guideWidth) || 380,width-edge*2) + 'px';
   const box = panel.getBoundingClientRect(), pw = box.width;
   let ph = box.height;
   const prose = panel.querySelector('.orientation-body');
@@ -8959,7 +8972,7 @@ $('#join-request-dialog').addEventListener('close', () => { if (window.location.
 $('#join-requests-filter').addEventListener('change', () => { joinRequestQueue.offset=0; void loadJoinRequests(); });
 $('#join-requests-previous').addEventListener('click', () => { joinRequestQueue.offset=Math.max(0,joinRequestQueue.offset-20); void loadJoinRequests(); });
 $('#join-requests-next').addEventListener('click', () => { if (joinRequestQueue.next != null) { joinRequestQueue.offset=joinRequestQueue.next; void loadJoinRequests(); } });
-function searchModerationAccounts() { const params=new URLSearchParams({section:'accounts',q:$('#moderation-search').value.trim(),status:$('#moderation-filter').value||'all'});navigateTop('#reviews?'+params); }
+function searchModerationAccounts() { const params=new URLSearchParams({section:'accounts',q:$('#moderation-search').value.trim(),status:$('#moderation-filter').value||'current'});navigateTop('#reviews?'+params); }
 $('#moderation-search-form').addEventListener('submit',event=>{event.preventDefault();searchModerationAccounts();});
 $('#moderation-filter').addEventListener('change',searchModerationAccounts);
 $('#moderation-previous').addEventListener('click',()=>{moderationAccounts.offset=Math.max(0,moderationAccounts.offset-10);void loadModerationAccounts();});
@@ -9631,6 +9644,8 @@ function clearProposalReview() {
   $('#revise-proposal').hidden = true;
   $('#proposal-review-form').hidden = true;
   $('#proposal-review-form').reset();
+  $('#proposal-flag-option').hidden = true;
+  $('#proposal-flag-author').checked = false;
   for (const input of document.querySelectorAll('[data-proposal-check]')) input.checked = false;
   setError('#proposal-review-error', '');
   setText('#proposal-review-artifact', '');
@@ -9645,12 +9660,13 @@ function showProposalReview(record, initialize = false) {
   if (approvalOption) approvalOption.textContent = proposals.detailOwn ? 'Approve for testing only' : 'Approve for trusted integration';
   const artifact = record.specification.implementation?.sha256;
   setText('#proposal-review-artifact', artifact ? 'Implementation SHA-256 · ' + artifact : 'Approval requires an implementation artifact with a SHA-256 identifier.');
-  if (initialize) $('#proposal-decision').value = 'changes_requested';
+  if (initialize) { $('#proposal-decision').value = 'changes_requested'; $('#proposal-flag-author').checked = false; }
   const pending = proposals.reviewPending;
   if (pending && pending.id === record.id) {
     $('#proposal-decision').value = pending.payload.decision;
     $('#proposal-review-notes').value = pending.payload.notes;
     $('#proposal-review-evidence').value = pending.payload.evidence;
+    $('#proposal-flag-author').checked = pending.payload.flag_author === true;
     for (const input of document.querySelectorAll('[data-proposal-check]')) input.checked = pending.payload.checks[input.dataset.proposalCheck] === true;
     if (initialize) {
       setText('#proposal-review-status', `Retry the pending decision for revision ${pending.payload.expected_revision} to confirm its receipt. The displayed specification is revision ${record.revision}.`);
@@ -9658,6 +9674,7 @@ function showProposalReview(record, initialize = false) {
     }
   }
   $('#proposal-review-fields').disabled = Boolean(pending) || proposals.reviewBusy;
+  $('#proposal-flag-option').hidden = proposals.detailOwn || $('#proposal-decision').value !== 'changes_requested';
   $('#submit-proposal-review').disabled = proposals.reviewBusy || Boolean(pending && pending.id !== record.id);
   setText('#submit-proposal-review', proposals.reviewBusy ? 'Recording review…' : pending?.id === record.id ? 'Retry review' : 'Record review');
   if (pending && pending.id !== record.id) {
@@ -9694,6 +9711,7 @@ async function submitProposalReview(event) {
     if (decision === 'approved' && (!checks.parameter_selection || !checks.tier_design || !Object.values(checks).every(Boolean) || !/^[a-f0-9]{64}$/.test(implementation || '') || [...evidence].length < 20 || record.specification.correctness.kind === 'unknown')) return setError('#proposal-review-error', 'Approval requires all review checks, an explicit correctness claim, an identified implementation artifact, and a documented reproduction record.');
     proposals.reviewPending = {id: record.id, payload: {
       expected_revision: record.revision, content_sha256: record.content_sha256, decision,
+      ...(decision === 'changes_requested' && !proposals.detailOwn && $('#proposal-flag-author').checked ? {flag_author:true} : {}),
       ...(decision === 'approved' && !proposals.detailOwn ? {start_implementation:true} : {}),
       implementation_sha256: implementation, checks, notes, evidence, idempotency_key: crypto.randomUUID()
     }};
@@ -9737,6 +9755,11 @@ $('#proposal-publication-retry').addEventListener('click', () => { proposals.pub
 $('#refresh-proposals').addEventListener('click', loadProposals);
 $('#proposal-sign-in').addEventListener('click', () => openAuth($('#proposal-sign-in')));
 $('#proposal-review-form').addEventListener('submit', submitProposalReview);
+$('#proposal-decision').addEventListener('change',()=>{
+  const negative=$('#proposal-decision').value==='changes_requested';
+  $('#proposal-flag-option').hidden=proposals.detailOwn||!negative;
+  if(!negative)$('#proposal-flag-author').checked=false;
+});
 for (const [kind, ui] of Object.entries(PROPOSAL_AGENT_UI)) {
   $(ui.button).addEventListener('click', () => {
     if ($(ui.panel).hidden) showProposalAgentInstructions(kind);

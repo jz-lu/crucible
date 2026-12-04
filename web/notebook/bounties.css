@@ -86,7 +86,7 @@
 .bty-actions{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin-top:25px}
 .bty-actions .nb-link,.bty-actions .nb-button{font-size:14px}
 /* Align the expanded bounty's action label with its text, retaining the padded hit area. */
-.bty-detail-body>.bty-actions>[data-guide-boost]:first-child{margin-inline-start:-15px}
+.bty-detail-body>.bty-actions>[data-guide-boost]:first-child{margin-inline-start:0}
 .bty-note{margin:14px 0 0;padding:18px var(--nb-card-inset)}
 .bty-checks{margin:20px 0 0;padding:17px 0 0}
 .bty-note summary{font:var(--nb-card-title);color:var(--ink)}

@@ -95,7 +95,7 @@ class _Unavailable(Exception):
 
 def _target(session, identity):
     """Lock account → note → publication, as in normal notebook mutations."""
-    from . import beta_access, notebook_moderation, notebook_trash
+    from . import beta_access, notebook_moderation, notebook_trash, notebook_author_withdrawal
     user = beta_access.lock_user(session, identity.author_id)
     if user is None:
         raise _Unavailable()
@@ -118,6 +118,7 @@ def _target(session, identity):
             or publication.review_key is not None or publication.review_sha256 is not None
             or publication.test_only_self_review
             or notebook_trash.active(session, note.id) is not None
+            or notebook_author_withdrawal.get(session, note.id) is not None
             or session.get(notebook_moderation.PublicationWithdrawal, revision.id) is not None):
         raise _Unavailable()
     try:

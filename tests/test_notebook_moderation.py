@@ -27,7 +27,8 @@ def shared(owner, reviewer):
     return note
 
 
-def test_author_retraction_hides_all_published_revisions_without_changing_content(system):
+def test_legacy_private_retraction_retains_exact_visibility_and_retry_history(system):
+    from published_note_fixtures import legacy_private_retraction
     app, owner, reviewer, reader, _ = system
     first = shared(owner, reviewer)
     second = revise(owner, first, content(title='Second published revision'))
@@ -39,7 +40,7 @@ def test_author_retraction_hides_all_published_revisions_without_changing_conten
     assert reader.post(route, body).status_code == 404
     assert owner.client.post(route, json=body).status_code == 403
     assert owner.post(route, publication_body(first)).status_code == 409
-    response = owner.post(route, body)
+    response = legacy_private_retraction(owner, third, body)
     assert response.status_code == 200, response.text
     assert response.json() == {'note_id': first['id'], 'retracted': True}
     assert owner.post(route, body).json() == response.json()

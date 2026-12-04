@@ -150,7 +150,7 @@ def required_scope(method, path):
         if path in {"/api/notebook/notes", "/api/notebook/import", "/api/notebook/locs"} or re.fullmatch(
                 rf"/api/notebook/notes/{_UUID}/(?:revisions|delete|restore)", path):
             return "notebook:write"
-        if re.fullmatch(rf"/api/notebook/notes/{_UUID}/publication-(?:requests|cancellations|retractions)", path):
+        if re.fullmatch(rf"/api/notebook/notes/{_UUID}/(?:publication-(?:requests|cancellations|retractions)|author-withdrawals)", path):
             return "notebook:publish"
         if re.fullmatch(r"/api/agent/notes/[^/]{1,108}/rating", path):
             return "notes:rate"

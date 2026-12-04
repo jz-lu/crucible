@@ -313,16 +313,19 @@ def test_cli_rejects_invalid_screening_pins_before_any_request(connected_cli, ca
     assert count(app, notebook.NotebookPublication) == 0
 
 
-def test_cli_retract_and_restore_without_editing_content(connected_cli, capsys):
+def test_cli_terminal_withdrawal_retries_without_hiding_published_content(connected_cli, capsys):
+    from published_note_fixtures import publish_fixture
     app, owner, invoke, state, config, root = connected_cli
-    saved = create(owner); request_publication(owner, saved)
-    args = ('retract-publication', saved['id'], '--revision', 1, '--sha256', saved['content_sha256'], '--retry', root / 'hide.json')
+    saved = publish_fixture(owner, create(owner))
+    args = ('withdraw', saved['id'], '--revision', 1, '--sha256', saved['content_sha256'], '--retry', root / 'withdraw.json')
     state['lose_once'] = True
     assert invoke(*args) == 1
     assert output(capsys)['error']['code'] == 'network_error'
     assert invoke(*args) == 0
-    assert output(capsys)['receipt']['retracted'] is True
+    assert output(capsys)['receipt']['withdrawn'] is True
     assert state['requests'][0] == state['requests'][1]
-    assert invoke('request-publication',saved['id'],'--revision',1,'--sha256',saved['content_sha256'],'--retry',root/'restore.json') == 0
-    assert output(capsys)['receipt']['publication_status'] == 'submitted'
+    assert invoke('request-publication',saved['id'],'--revision',1,'--sha256',saved['content_sha256'],'--retry',root/'restore.json') == 1
+    assert output(capsys)['error']['code'] == 'http_409'
+    read = owner.client.get('/api/notebook/notes/' + saved['id']).json()['note']
+    assert read['publication_status'] == 'approved' and read['author_withdrawal'] and not read['can_edit']
     assert count(app,notebook.NotebookRevision) == 1

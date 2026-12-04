@@ -228,6 +228,7 @@ GET /api/notebook/publication-status; POST /api/notebook/notes,
 POST /api/notebook/import, POST /api/notebook/notes/{note_id}/revisions,
 POST /api/notebook/notes/{note_id}/delete, POST /api/notebook/notes/{note_id}/restore,
 POST /api/notebook/notes/{note_id}/publication-cancellations,
+POST /api/notebook/notes/{note_id}/author-withdrawals,
 POST /api/notebook/notes/{note_id}/publication-retractions,
 POST /api/notebook/notes/{note_id}/publication-requests. The optional ?summary=true
 returns a crucible-publication-request-v1 receipt containing publication_request
@@ -239,6 +240,21 @@ When screening is enabled, a new publication request also needs
 screening_consent=true and screening_policy_id equal to the current notice's
 policy_id. The server validates these before enqueueing any work. No new scope
 or reviewer authority is granted by the consent fields.
+
+Use `notebook withdraw NOTE_UUID --revision N --sha256 SHA [--retry FILE]` for
+terminal author withdrawal. Published revisions stay readable with their exact
+content and tags; private drafts stay private. No later editing, publication or
+proposal submission is allowed. Pending-only cancellation is reversible and does
+not create a content revision. `retract-publication` only replays historical
+make-private receipts; new calls are rejected, and old privacy remains intact.
+
+The first publication submission fixes Note/Proposal type and proposal purpose.
+General proposals have one active submitted revision per authored note; a new
+submission supersedes its earlier pending case, while saving alone does not.
+Acceptance freezes the exact reviewed target. Use a new linked proposal for
+further changes. Public history contains only published revisions, never private
+drafts or private review feedback. Ordinary publication decisions remain private
+to the author/reviewers; proposal status does not expose internal flags.
 
 For bounded progress checks, publication-status accepts 1–25 distinct repeated
 publication_id query parameters from owned publication receipts. It returns exact

@@ -29,7 +29,7 @@ for (const width of [1440, 390]) {
     await expect(reader.getByRole('button', {name:'Reviews',exact:true})).toHaveCount(0);
     await expect(reader.locator('.nb-note-reviews')).toHaveCount(0);
     await expect(reader.locator('.nb-author-feedback, .nb-record, .nb-related')).toHaveCount(0);
-    await expect(reader.getByRole('heading',{name:'Publication feedback',exact:true})).toBeVisible();
+    await expect(reader.getByRole('heading',{name:'Feedback',exact:true})).toBeVisible();
     await expect(reader).toContainText('Clarify which examples are intentionally public.');
     await expect(reader.getByRole('button',{name:'Edit',exact:true})).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -54,8 +54,8 @@ for (const [width, actor, reviewReader] of [[1440, 'alice', false], [390, 'queue
     await row.locator('.nb-title').click();
     const dialog = page.locator('#notebook-workspace dialog[data-nb="dialog"]');
     await page.locator('#notebook-workspace [data-nb="full"]').getByRole('button',{name:'Retract',exact:true}).click();
-    await expect(dialog).toContainText('This note will become private');
-    await dialog.getByRole('button',{name:'Cancel',exact:true}).click();
+    await expect(dialog).toContainText('This revision will stay private');
+    await dialog.getByRole('button',{name:'Keep request',exact:true}).click();
     const prefix = reviewReader ? '/#reviews?section=flagged&note=' : '/#notebook?note=';
     await page.goto(prefix + saved.id + '&revision=1');
     const workspace = page.locator(reviewReader ? '#review-notebook-workspace [data-review-group="attention"]' : '#notebook-workspace');
@@ -67,14 +67,13 @@ for (const [width, actor, reviewReader] of [[1440, 'alice', false], [390, 'queue
     await readerCancel.click();
     const confirmation = workspace.locator('dialog[data-nb="dialog"]');
     const response = page.waitForResponse(value => value.request().method() === 'POST' &&
-      new URL(value.url()).pathname === `/api/notebook/notes/${saved.id}/${reviewReader ? 'publication-cancellations' : 'publication-retractions'}`);
-    await confirmation.getByRole('button', {name:action, exact:true}).click();
+      new URL(value.url()).pathname === `/api/notebook/notes/${saved.id}/publication-cancellations`);
+    await confirmation.getByRole('button', {name:'Cancel publish request', exact:true}).click();
     const receipt=await (await response).json();
-    if(reviewReader)expect(receipt.publication).toMatchObject({note_id:saved.id, revision:1,content_sha256:saved.content_sha256,status:'cancelled'});
-    else expect(receipt).toMatchObject({note_id:saved.id,retracted:true});
+    expect(receipt.publication).toMatchObject({note_id:saved.id, revision:1,content_sha256:saved.content_sha256,status:'cancelled'});
     await expect(confirmation).not.toBeVisible();
-    if(reviewReader)await expect(reader).toContainText('Publish request cancelled');
-    else await expect(reader.getByRole('button',{name:'Publish',exact:true})).toBeVisible();
+    await expect(reader.locator('[data-publication-status="cancelled"]')).toContainText('Private');
+    if(!reviewReader)await expect(reader.getByRole('button',{name:'Publish',exact:true})).toBeVisible();
     await expect(reader.getByRole('button', {name:'Cancel publish request', exact:true})).toHaveCount(0);
     await page.screenshot({path:testInfo.outputPath('cancelled-publication.png'), fullPage:true});
     await page.goto('/#notebook?note=' + saved.id);
