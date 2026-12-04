@@ -2487,12 +2487,19 @@ function liveGuideNoteView(guide) {
     catch (error) { return {step:2, title:'Complete this citation.', copy:error.guideMessage || error.message, target:error.guideTarget, action:'Complete source details', run:() => guideFocus(error.guideTarget)}; }
     return {step:2, title:'Save your private draft.', copy:'Review your text and sources, then save this revision to your account.', target:editor, action:'Save private draft', run:() => guideActivate(editor), disabled:editor.disabled};
   }
-  if (!guide.note) return {step:1, title:guide.kind === 'scheme' ? 'Write your proposal note.' : guide.kind === 'bounty' ? 'Write your evidence note.' : 'Write your note.', copy:'Your draft stays private until you request publication.',
-    target:guideControl('#proposal-write-note') || guideControl('[data-nb="new"]') || guideControl('a[href="#notebook?compose=proposal"]'), action:guide.noteId ? 'Open your saved note' : 'Open the editor', run:() => {
-      if (guide.noteId) navigateTop('#notebook?' + new URLSearchParams({note:guide.noteId}));
-      else if (guide.kind === 'scheme' && state.screen === 'propose') void openProposalNote();
-      else navigateTop('#notebook?compose=' + (guide.kind === 'scheme' ? 'proposal' : 'note'));
-    }};
+  if (!guide.note) {
+    const proposalPage = guide.kind === 'scheme' && !guide.noteId && window.location.hash.split('?')[0] === '#propose';
+    const proposalEditor = guideControl('#proposal-write-note');
+    return {step:1, title:guide.kind === 'scheme' ? 'Write your proposal note.' : guide.kind === 'bounty' ? 'Write your evidence note.' : 'Write your note.', copy:'Your draft stays private until you request publication.',
+      target:proposalEditor || guideControl('[data-nb="new"]') || guideControl('a[href="#notebook?compose=proposal"]'), action:guide.noteId ? 'Open your saved note' : 'Open the editor',
+      disabled:proposalPage && (!proposalEditor || proposalEditor.disabled), run:() => {
+        if (guide.noteId) navigateTop('#notebook?' + new URLSearchParams({note:guide.noteId}));
+        // A cold proposal page still owns this action. Wait for its real
+        // control rather than switching to the separate Notes composer.
+        else if (proposalPage) guideActivate(guideControl('#proposal-write-note'));
+        else navigateTop('#notebook?compose=' + (guide.kind === 'scheme' ? 'proposal' : 'note'));
+      }};
+  }
   if (guide.kind === 'scheme') {
     const readingSavedNote = state.screen === 'notebook' && new URLSearchParams(window.location.hash.split('?')[1]).get('note') === guide.noteId;
     const openSaved = () => navigateTop('#notebook?' + new URLSearchParams({note:guide.noteId}));

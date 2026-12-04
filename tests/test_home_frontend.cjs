@@ -476,6 +476,20 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
   note.revisions[0].publication_status='approved';app.sandbox.observeLiveGuide('/api/notebook/notes/owned-note','GET',{note},guide);app.sandbox.renderLiveGuide();
   assert.equal(app.$('#live-guide-title').textContent,'Submit your scheme for review.');
  });
+ await test('a scheme guide cannot replace its proposal destination while catalogue metadata is pending',async()=>{
+  const pending=deferred();
+  const app=await boot({actor:user,hash:'#home?guide=tour',hook:url=>url.pathname==='/api/schemes'?pending.promise:undefined});
+  app.$('[data-contribution="scheme"]').click();await flush();
+  assert.equal(app.location.hash,'#propose');
+  assert.equal(app.$('#live-guide-title').textContent,'Write your proposal note.');
+  assert.equal(app.$('#participation-guide').querySelector('.button-primary').disabled,true);
+  vm.runInContext('liveGuideCurrentView.run()',app.sandbox);await flush();
+  assert.equal(app.location.hash,'#propose','A stale action cannot choose the separate Notes composer');
+  pending.resolve(app.envelope({schemes}));await flush();app.sandbox.renderLiveGuide();
+  assert.equal(app.$('#proposal-workspace').hidden,false);
+  assert.equal(app.$('#participation-guide').querySelector('.button-primary').disabled,false);
+  assert.equal(app.requests.some(r=>r.options.method==='POST'),false);
+ });
  await test('a private note save is distinct from a confirmed publication submission',async()=>{
   const app=await boot({actor:user,hash:'#notebook'});app.sandbox.startLiveGuide('note');
   const guide=vm.runInContext('liveGuide',app.sandbox),note={id:'owned-note',owner:user,revision:1,revisions:[{revision:1,content_sha256:'a'.repeat(64),publication_status:'private',content:{}}]};
