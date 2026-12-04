@@ -4273,10 +4273,11 @@ function renderCatalogue() {
     headings.append(th);
   }
   head.append(headings);
-  const groups = ['number-theory', null, 'lattices', 'codes'];
+  const groups = ['lattices', 'codes', 'number-theory', null];
   const groupLabels = {'number-theory': 'Number-theoretic', lattices: 'Lattice-based', codes: 'Code-based'};
   const catalogue = [...state.schemes].sort((a, b) =>
     groups.indexOf(catalogueGroup(a)) - groups.indexOf(catalogueGroup(b)) ||
+    Number(b.id === 'frodokem') - Number(a.id === 'frodokem') ||
     (participantCount(b) ?? -1) - (participantCount(a) ?? -1) ||
     a.name.localeCompare(b.name, 'en', {sensitivity: 'base'}) || a.id.localeCompare(b.id));
   table.append(head);

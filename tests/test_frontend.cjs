@@ -233,14 +233,14 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
   await test('mixed catalogues label every group and preserve exact named recovery links', async () => {
     const named = (id, group) => ({...namedScheme, id, name: id, display_group: group});
     const input = [named('codes-b', 'codes'), schemes[1], named('lattice-b', 'lattices'),
-      named('curve', null), named('lattice-a', 'lattices'), schemes[0], named('codes-a', 'codes'), named('lattice-c', 'lattices'),
+      named('curve', null), named('lattice-a', 'lattices'), schemes[0], named('codes-a', 'codes'), named('frodokem', 'lattices'),
       named('teaching-dh-kem', null), named('rsa-kem', null), named('dhkem-x25519', null)];
     const app = await createApp({schemes: input});
     const table = app.$('#kem-catalogue');
     assert.equal(table.querySelectorAll('.kem-name').length, 11);
-    assert.deepEqual(table.querySelectorAll('.kem-group-row').map(row => row.textContent), ['Number-theoretic3', 'Miscellaneous3', 'Lattice-based3', 'Code-based2']);
+    assert.deepEqual(table.querySelectorAll('.kem-group-row').map(row => row.textContent), ['Lattice-based3', 'Code-based2', 'Number-theoretic3', 'Miscellaneous3']);
     assert.deepEqual(table.querySelectorAll('.kem-name').map(link => link.href.split('/')[1]),
-      ['dhkem-x25519', 'rsa-kem', 'teaching-dh-kem', 'fixture-alpha', 'fixture-beta', 'curve', 'lattice-a', 'lattice-b', 'lattice-c', 'codes-a', 'codes-b']);
+      ['frodokem', 'lattice-a', 'lattice-b', 'codes-a', 'codes-b', 'dhkem-x25519', 'rsa-kem', 'teaching-dh-kem', 'fixture-alpha', 'fixture-beta', 'curve']);
     const link = table.querySelectorAll('.kem-name').find(link => link.textContent === 'curve');
     const progress = link.closest('tr').querySelector('.kem-progress');
     assert.equal(progress.textContent, 'ML-KEM-768');
