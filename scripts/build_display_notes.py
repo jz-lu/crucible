@@ -231,7 +231,7 @@ def note_content(snapshot, references, *, guide=False):
         "conditions": (snapshot["scope"] if guide else "Applies only to this exact registered release and the configurations in the snapshot. Preserves model assumptions, missing points, conditional correctness, implementation-specific timings and outstanding proof obligations. Curated compilation is not independent scientific review. Live user records are separately evidenced by accepted receipts."),
         "body": snapshot["text"] if guide else release_body(snapshot),
         **({"sections": deepcopy(snapshot["readable_companion"]["sections"])} if guide else {}),
-        "tags": ["proposal-guidance", "procedure"] if guide else ["display-evidence", "scheme-evidence", "kem", sid],
+        "tags": ["proposal-guidance", "procedure", "ai-written"] if guide else ["display-evidence", "scheme-evidence", "kem", sid],
         "kind": "Procedural guidance" if guide else "Release evidence compilation",
         "references": references,
         "artifacts": [{"path": "crucible/data/display_evidence/" + checksum + ".json", "sha256": checksum,
