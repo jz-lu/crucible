@@ -21,11 +21,18 @@ INHERITED = ("teaching-dh-kem", "rsa-kem", "dhkem-x25519")
 def test_all_eight_frozen_enrollments_match_registered_profiles_and_limits():
     assert set(scoring.FAMILY_RELEASES) == set(registry.CURRENT)
     for scheme_id, release in scoring.FAMILY_RELEASES.items():
-        assert release["version"] == registry.CURRENT[scheme_id]
-        profiles = registry.adapter_for(scheme_id).manifests()
+        if scheme_id == "sntrup":
+            assert release["version"] == "3"
+            assert registry.CURRENT[scheme_id] == "4"
+        else:
+            assert release["version"] == registry.CURRENT[scheme_id]
+        profiles = registry.adapter_for(scheme_id, release["version"]).manifests()
         assert len(profiles) == release["max_tier"]
         for profile in profiles:
-            assert scoring.manifest_eligible(profile)
+            # Enrollment is retained; the separate participation policy retires
+            # recovery credit for five families across every release.
+            assert scoring.manifest_eligible(profile) == (
+                scheme_id in {"frodokem", "hqc", "classic-mceliece"})
             assert profile.get("record_inheritance", True) == release["record_inheritance"]
         assert not scoring.eligible_record(scheme_id, release["version"],
             f'{release["profile_prefix"]}{release["max_tier"]+1}', release["max_tier"]+1)
@@ -36,7 +43,8 @@ def test_all_eight_frozen_enrollments_match_registered_profiles_and_limits():
 def test_existing_receipts_gain_points_derivationally_without_rewriting_history(current_system, monkeypatch):
     app, _, _ = current_system
     user = add_user(app, "alice")
-    rows = [registered_receipt(app, user, registry.adapter_for(scheme), 1, tick)
+    rows = [registered_receipt(app, user, registry.adapter_for(
+                scheme, scoring.FAMILY_RELEASES[scheme]["version"]), 1, tick)
             for tick, scheme in enumerate(scoring.FAMILY_RELEASES)]
     with app.state.db.transaction() as session:
         before = {row.id: (row.received_at, row.payload_mac, row.challenge_id) for row in session.scalars(select(Submission))}
@@ -58,7 +66,7 @@ def test_existing_receipts_gain_points_derivationally_without_rewriting_history(
 @pytest.mark.parametrize("scheme_id", EXACT)
 def test_exact_profiles_rank_separately_but_have_only_one_family_total(current_system, scheme_id):
     app, _, _ = current_system
-    adapter = registry.adapter_for(scheme_id)
+    adapter = registry.adapter_for(scheme_id, scoring.FAMILY_RELEASES[scheme_id]["version"])
     alice, bob = (add_user(app, name) for name in ("alice", "bob"))
     high = registered_receipt(app, alice, adapter, 3, 0)
     low = registered_receipt(app, bob, adapter, 1, 1)
@@ -82,7 +90,10 @@ def test_exact_profiles_rank_separately_but_have_only_one_family_total(current_s
         for entries in (data["first_ten"]["history"], history(app, name)["milestones"]):
             assert [row["submission_id"] for row in entries if row["counts_toward_bonus"]] == ([winner["submission_id"]] if winner else [])
     low_profile = adapter.manifests()[0]["id"]
-    board = TestClient(app).get("/api/leaderboard", params={"scheme_id": scheme_id, "profile_id": low_profile}).json()["entries"]
+    response = TestClient(app).get("/api/leaderboard", params={
+        "scheme_id": scheme_id, "scheme_version": adapter.SCHEME_VERSION, "profile_id": low_profile})
+    assert response.status_code == 200, response.text
+    board = response.json()["entries"]
     assert [(row["handle"], row["rank"]) for row in board] == [("bob", 1), ("alice", 2)]
 
 
@@ -211,21 +222,49 @@ def test_archived_named_sets_choose_latest_recovered_set_without_invented_rank(c
 
 def test_catalogue_and_challenge_presentation_follow_policy_without_editing_frozen_artifacts(current_system):
     app, _, _ = current_system
-    adapter = registry.adapter_for("sntrup")
+    adapter = registry.adapter_for("sntrup", "3")
     frozen = deepcopy(adapter.manifests()[0])
     assert frozen["scoring_eligible"] is False  # Original immutable release metadata.
     live = standard_schemes.profile_presentation(frozen)
     assert live["scoring_eligible"] and live["scoring_policy_id"] == scoring.POLICY_ID
     catalogue = TestClient(app).get("/api/schemes").json()["schemes"]
-    assert len(catalogue) == 8 and all(row["scoring_eligible"] for row in catalogue)
+    assert len(catalogue) == 8
     for scheme in catalogue:
+        # This synthetic fixture permits historical participation, but it must
+        # not enroll the new natural NTRU release by changing default navigation.
+        eligible = scheme["id"] != "sntrup"
+        assert scheme["scoring_eligible"] == eligible
         assert scheme["scoring_policy_id"] == scoring.POLICY_ID
-        assert all(profile.get("scoring_eligible", True) for profile in scheme["profiles"])
+        assert all(standard_schemes.profile_presentation(profile)["scoring_eligible"] == eligible
+                   for profile in scheme["profiles"])
         for archived in scheme["previous_releases"]:
-            assert archived["scoring_eligible"] == (scheme["id"] == "rsa-kem" and archived["version"] == "4")
+            assert archived["scoring_eligible"] == ((scheme["id"], archived["version"]) in {
+                ("rsa-kem", "4"), ("sntrup", "3")})
         assert "scoring enrollment remain pending" not in scheme.get("review_note", "")
     assert adapter.manifests()[0] == frozen
     assert standard_schemes.profile_presentation(registry.sntrup.manifests()[0])["scoring_eligible"] is False
+
+
+def test_natural_ntru_registration_does_not_inherit_enrollment_or_receipt_credit(current_system):
+    app, _, _ = current_system
+    user = add_user(app, "alice")
+    natural = registry.adapter_for("sntrup", "4")
+    historical = registry.adapter_for("sntrup", "3")
+    assert registry.CURRENT["sntrup"] == natural.SCHEME_VERSION
+    assert scoring.FAMILY_RELEASES["sntrup"]["version"] == historical.SCHEME_VERSION
+    assert len(natural.manifests()) == 18
+    assert all(not scoring.manifest_eligible(profile) for profile in natural.manifests())
+    registered_receipt(app, user, natural, 18, 0)
+    assert person(app, "alice")["points"] == 0
+    enrolled = registered_receipt(app, user, historical, 27, 1)
+    registered_receipt(app, user, natural, 1, 2)
+    data = person(app, "alice")
+    assert data["points"] == 100
+    assert data["score_breakdown"]["early_recovery"] == 100
+    assert [row["submission_id"] for row in data["first_records"]] == [enrolled["submission_id"]]
+    current_record, = data["records"]
+    assert current_record["scheme_version"] == "4"
+    assert current_record["score"] is None
 
 
 def test_later_natural_frontier_above_fifty_earns_a_second_award(current_system):
