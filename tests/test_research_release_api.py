@@ -33,7 +33,8 @@ def test_selected_research_and_native_measurements_are_served_privately(tmp_path
         research = json.loads((root / 'docs/release-notes-20261201/receipt.json').read_text())['featured']
         foundations = [row['id'] for row in json.loads((root / 'docs/scheme-foundations-20261203.json').read_text())['notes']]
         assert {note['id'] for note in notebook.curated_collection(include_archived=False)} == {
-            'curated:' + identifier for identifier in [*research, *foundations, 'proposal-advice']}
+            'curated:' + identifier for identifier in [
+                *research, *foundations, 'proposal-advice', 'research-resource-measurement']}
         bindings = json.loads((root / 'crucible/data/scheme_note_bindings.json').read_text())['releases']
         for scheme, version in registry.CURRENT.items():
             response = reader.client.get('/api/protocol/note-justifications', params={'scheme_id':scheme, 'version':version})
