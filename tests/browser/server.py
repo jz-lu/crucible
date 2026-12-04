@@ -21,7 +21,7 @@ sys.path.insert(0, str(ROOT))
 
 from crucible import beta_access, bounty_allowance, dh_v3, dh_v4, github_auth, kem, notebook, registry
 from crucible.bounty_models import BountyPolicy
-from crucible.app import create_app
+from crucible.app import create_app, current_round
 from crucible.config import HOSTED_NOTE_PRESENTATIONS, Settings
 from crucible.db import LoginSession, User
 from crucible.security import passwords, token_hash
@@ -38,7 +38,23 @@ class PresentationPreviewSettings(Settings):
         return f"crucible_preview_{urlsplit(self.origins[0]).port}"
 
 
-def main(*, presentation_preview=False, port=8029, review_queue_fixtures=False, participation_policy_fixtures=False):
+def stable_round_clock(*, wall_time=None, monotonic=time.monotonic):
+    """Start automated journeys one minute into a round; keep time advancing.
+
+    Browser shards are capped at 18 minutes, well before the remaining 59-minute
+    deadline. Frontend time still comes from the real API's server_time offset.
+    This avoids a journey expiring solely because CI started near the hour.
+    """
+    start = monotonic()
+    base = current_round(time.time() if wall_time is None else wall_time)["starts_at"] + 60
+    return lambda: base + monotonic() - start
+
+
+def main(*, presentation_preview=False, port=8029, review_queue_fixtures=False, participation_policy_fixtures=False,
+         stable_round=False):
+    if presentation_preview and stable_round:
+        raise ValueError("Manual previews retain the real clock.")
+    clock = stable_round_clock() if stable_round else time.time
     # Keep the current portable release and its declared record-comparison
     # sources together. Record pages must be able to resolve v2/v3 receipts.
     # Native pin checks are not bypassed or altered in application code.
@@ -70,7 +86,7 @@ def main(*, presentation_preview=False, port=8029, review_queue_fixtures=False, 
                             mail_from="Crucible preview <preview@example.invalid>",
                             github_login_enabled=True, github_client_id="synthetic-browser-client",
                             github_client_secret="synthetic-browser-provider-secret")
-        app = create_app(settings, initialize=True)
+        app = create_app(settings, clock=clock, initialize=True)
         # Browser tests intercept the provider navigation. The application still
         # performs its real state/binding/session checks; no external token call.
         def fixture_identity(_settings, code, _verifier):
@@ -79,7 +95,7 @@ def main(*, presentation_preview=False, port=8029, review_queue_fixtures=False, 
                 return "9000" + suffix, "new-" + suffix
             return "123456", "browser-alice"
         github_auth.fetch_identity = fixture_identity
-        now = time.time()
+        now = clock()
         encoded = passwords.hash(PASSWORD)
         with app.state.db.transaction(write=True) as session:
             # create_all is test-only and does not execute migration policy seeds.
@@ -193,8 +209,11 @@ if __name__ == "__main__":
                         help="Seed synthetic publication requests for automated pagination checks.")
     parser.add_argument("--participation-policy-fixtures", action="store_true",
                         help="Use current portable adapters and the real participation locks.")
+    parser.add_argument("--stable-round-clock", action="store_true",
+                        help="Start automated journeys inside a round with a progressing synthetic clock.")
     args = parser.parse_args()
     if not 1024 <= args.port <= 65535:
         parser.error("Choose an unprivileged loopback port.")
     main(presentation_preview=args.presentation_preview, port=args.port,
-         review_queue_fixtures=args.review_queue_fixtures, participation_policy_fixtures=args.participation_policy_fixtures)
+         review_queue_fixtures=args.review_queue_fixtures, participation_policy_fixtures=args.participation_policy_fixtures,
+         stable_round=args.stable_round_clock)
