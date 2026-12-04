@@ -6,6 +6,12 @@ or deployment environments. The current CLI identity has write access but not
 repository administration, so it cannot apply these settings. Main remains
 da48baa; no repository settings have been changed by this integration.
 
+Owner decision on 4 December: defer these administrative changes until Jonathan
+is available. The other fixes may be released through the existing tested-main
+workflow and repository credential. The collaborator/account-compromise exposure
+therefore remains open; it is not a blocker for that authorized release. This
+document is the remaining-work procedure, not a claim of active protection.
+
 The concrete proposed main policy is .github/main-protection.json:
 - Use a pull request with one approval from another collaborator.
 - Require the current branch to be up to date and pass CI passed, supplied by
@@ -37,11 +43,23 @@ test this by trying to merge intentionally broken production code.
 
 Production registry authority — one-time owner setup
 -----------------------------------------------------
-The revised workflows are prepared locally. They require beta-release for main
-publication/promotion and beta-candidate for pull-only branch/evidence checks.
-No environments or secrets have been changed yet. A name in YAML is insufficient:
-GitHub can create an unprotected environment automatically. Do not dispatch these
-workflows until the owner has configured and verified the real environments.
+Environment binding is deferred in the active workflows. Main currently uses
+the existing repository writer secret; candidate/evidence checks require an
+optional pull-only config and fail closed if it is absent. They never fall back
+to the writer. No environments or secrets have been changed. A name in YAML is
+insufficient: GitHub can create an unprotected environment automatically.
+
+After the owner provisions and verifies the environments below, make the small
+reviewed workflow follow-up: add environment beta-release to promote-beta's
+promote job; add environment beta-candidate to note-runtime-evidence's prepare
+job; and add this expression to release-beta's native-release job:
+
+  environment: ${{ github.ref == 'refs/heads/main' && 'beta-release' || 'beta-candidate' }}
+
+Coordinate that source change, credential relocation and revocation. Update the
+workflow regression expectations at the same time. Do not remove the active
+repository credential ahead of the agreed cutover; doing so stops releases but
+does not stop the running website. Ordinary releases remain available meanwhile.
 
 1. Create beta-release in repository Settings > Environments. Allow deployment
    only from the exact branch main; no tag policy or wildcard. For a NEW, absent

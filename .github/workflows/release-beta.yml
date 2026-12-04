@@ -33,9 +33,8 @@ jobs:
     permissions:
       contents: read
       actions: read
-    # GitHub must restrict beta-release to main, with its writer secret stored
-    # only there. beta-candidate contains an actual pull-only Docker credential.
-    environment: ${{ github.ref == 'refs/heads/main' && 'beta-release' || 'beta-candidate' }}
+    # Owner setup is deferred: main uses the existing repository credential.
+    # See docs/github-main-protection.txt before adding environment bindings.
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:

@@ -144,8 +144,10 @@ jobs:
   critical-workflows:
     name: Critical research and account workflows
     runs-on: ubuntu-latest
-    # The full suite can exceed ten minutes on a shared runner while progressing.
-    timeout-minutes: 15
+    # Run 47253707868 passed all 1,412 cases in 14m15s, then reached the old
+    # job cap during retained-history cleanup. Keep those checks and a bounded
+    # allowance for setup, shared-runner variation, and cleanup.
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:

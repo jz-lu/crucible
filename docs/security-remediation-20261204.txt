@@ -89,16 +89,16 @@ A2: all external Actions now use full commit pins verified against the official
 repositories; 237 release/source-CI checks pass. Main protection is prepared in
 .github/main-protection.json, with the owner procedure in
 docs/github-main-protection.txt. It has not been applied: the current login has
-write access but no repository administration. The prepared workflows now use a
-main-only beta-release writer environment; candidate branches and note-evidence
-jobs use an actual pull-only Docker config in beta-candidate. Branch runs cannot
-publish. Main still supports build-once publication and later promotion. The old
-evidence workflow's branch push trigger is removed. The related release/evidence
-tests pass 306 checks. Actual environment creation, writer-secret relocation and
-revocation, and branch-policy readback require repository administration and
-remain unapplied. Candidate verification can remain disabled until reader
-credentials exist. YAML alone does not enforce this boundary; the checked owner
-procedure must precede dispatch of the revised workflows.
+write access but no repository administration. The owner explicitly deferred the
+environment bindings, main protection and writer-secret relocation until Jonathan
+is available. Main retains its existing repository credential and build-once
+publication/promotion path. Candidate/evidence jobs require an optional pull-only
+Docker config and never fall back to the writer; branch publication is refused.
+The old evidence workflow's branch push trigger is removed. The deferred settings
+and residual collaborator/account-compromise risk remain documented below and in
+the owner procedure. They are not a blocker for the other authorized fixes.
+The release preflight after this deferral passes 313 checks; the source contract
+also passes. No repository settings or credentials were changed.
 A5: retained source JSON, source ZIP and resource-report downloads now share
 non-queueing capacity: two transfers per process, one per account (anonymous
 public-mode reads use the peer). Capacity stays held until the response send
@@ -258,3 +258,34 @@ restore or failure-alert test was verified. A read-only helper schedule inventor
 found no Crucible backup timer/root cron/container there; its dpkg-db-backup timer
 backs up package metadata, not the application. This does not establish absence
 of provider backups. Representative mixed-load testing is also still outstanding.
+
+Owner-approved deferral of A2
+----------------------------
+On 4 December the owner explicitly asked to table Jonathan-dependent repository
+settings and release the other fixes using the current setup. Main protection,
+restricted release/candidate environments, writer-secret relocation/revocation
+and optional candidate-reader provisioning remain documented follow-up work.
+The active workflows omit environment bindings so they do not create implicitly
+unprotected environments or depend on tomorrow's settings. Main uses the existing
+repository credential. Candidate/evidence checks remain pull-only, with no writer
+fallback; lack of the optional reader secret stops only those checks.
+The source CI, native tests, exact image/provenance, main-only publication/promotion
+and hosted rollout guards remain. A2 remains open with its residual collaborator
+and account-compromise risk; it is not a release blocker under this owner decision.
+
+Integrated CI timing follow-up
+-----------------------------
+Run 47253707868 at 799c8dc passed all Chromium shards, PostgreSQL, three isolated
+journeys, all portable Python versions, frontend regressions and the source
+contract. Its 1,412 critical cases passed in 14m15s; both retained-history checks
+also printed passing receipts before the job's 15-minute cap cancelled cleanup.
+The overall run is cancelled, not green. The critical job now has a 20-minute
+cap; the assertions, historical checks and cleanup remain unchanged. This allows
+measured work to finish without treating a retry as verification.
+
+Access-request form integration
+-------------------------------
+Christine's PR79 head e0c39f2 is integrated. It does not yet contain the beta
+access-request form; the owner confirmed that feature will be pushed separately.
+Recheck the PR before final integration. The existing member feedback form is a
+different feature and must not be counted as beta enrollment.

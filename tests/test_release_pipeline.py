@@ -165,9 +165,11 @@ def test_pull_credentials_are_staged_without_api_exchange_or_secret_output(tmp_p
     assert json.loads(capsys.readouterr().out) == {'credentials_written': True}
 
 
-def test_writer_environment_is_main_only_and_candidates_are_pull_only():
+def test_main_uses_existing_authority_while_candidates_remain_pull_only():
     workflow = (ROOT / '.github/workflows/release-beta.yml').read_text()
-    assert "environment: ${{ github.ref == 'refs/heads/main' && 'beta-release' || 'beta-candidate' }}" in workflow
+    # Explicitly deferred by the owner until repository administration is
+    # available. Do not silently create unprotected environments in the meantime.
+    assert '\n    environment:' not in workflow
     writer = workflow.split('      - name: Obtain one-hour private registry credential\n', 1)[1].split('      - name:', 1)[0]
     assert "if: github.ref == 'refs/heads/main'" in writer
     assert 'secrets.DIGITALOCEAN_REGISTRY_TOKEN' in writer
@@ -182,10 +184,14 @@ def test_writer_environment_is_main_only_and_candidates_are_pull_only():
         assert result.returncode == expected
     assert workflow.index('Require verification-only') < workflow.index('Obtain one-hour')
     promotion = (ROOT / '.github/workflows/promote-beta.yml').read_text()
-    assert "if: github.ref == 'refs/heads/main'\n    environment: beta-release" in promotion
+    assert "if: github.ref == 'refs/heads/main'" in promotion
+    assert '\n    environment:' not in promotion
     evidence = (ROOT / '.github/workflows/note-runtime-evidence.yml').read_text()
-    assert 'environment: beta-candidate' in evidence and 'stage-pull-credentials' in evidence
+    assert '\n    environment:' not in evidence and 'stage-pull-credentials' in evidence
     assert 'DIGITALOCEAN_REGISTRY_TOKEN' not in evidence and '\n  push:' not in evidence
+
+
+def test_prepared_environment_policy_allows_exact_main_branch_only():
     environment = json.loads((ROOT / '.github/beta-release-environment.json').read_text())
     assert environment['deployment_branch_policy'] == {'protected_branches': False, 'custom_branch_policies': True}
     assert json.loads((ROOT / '.github/beta-release-main-policy.json').read_text()) == {'name': 'main', 'type': 'branch'}

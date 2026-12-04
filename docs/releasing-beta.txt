@@ -37,7 +37,12 @@ both Publish and Promote. Candidate runs perform source/native verification with
 a separately provisioned pull-only registry credential; they cannot publish an
 image or update beta. Candidate publication requests fail before registry access.
 Non-main runs with Promote enabled, and all tag-ref runs, are blocked. Publication
-and promotion use reviewed main in its branch-restricted beta-release environment.
+and promotion use reviewed main with the existing repository registry credential.
+The owner explicitly deferred main protection and the beta-release environment
+cutover until repository administration is available. Track that remaining work
+in docs/github-main-protection.txt; it does not block the other authorized fixes.
+Candidate/evidence checks require the optional reader secret and fail closed if
+it has not been provisioned. No environment binding is active before setup.
 No app/database credentials or provider-update permissions are added.
 Pushes and merges never trigger this workflow. Moving beta can trigger an existing
 App Platform Autodeploy subscription; the workflow itself never edits an app,
