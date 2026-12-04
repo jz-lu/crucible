@@ -21,9 +21,7 @@ const fetches = app => app.requests.filter(r => r.url.pathname === '/api/protoco
       assert.equal(chart.querySelectorAll('.chart-point').length,0,'old profile metadata never fills missing measurements');
       assert.equal(card.querySelector('.reference-timing-caption'),null);
       const modelOptions = card.querySelectorAll('.overview-metric-options').filter(options=>!options.classList.contains('resource-size-options'));
-      assert.equal(modelOptions.length,1,'the only additional options select the shared attack model');
-      assert.equal(modelOptions[0].getAttribute('aria-label'),'Attack model for '+(id === 'computation' ? 'computation' : 'communication')+' chart');
-      assert.deepEqual(modelOptions[0].querySelectorAll('button').map(button=>button.dataset.overviewMetric),['ram','quantum'],'retired timing buttons are not merely hidden');
+      assert.equal(modelOptions.length,0,'resource cards do not duplicate attack-model selector groups');
       assert.equal(chart.querySelector('select[aria-label="Report"]'),null);
       assert.equal(chart.querySelector('select[aria-label="Measurement profile"]'),null);
       assert.doesNotMatch(chart.textContent,/Earlier site reference|Local pilot|Reference implementation timings/);
@@ -38,9 +36,10 @@ const fetches = app => app.requests.filter(r => r.url.pathname === '/api/protoco
   }
   const security = app.$('#overview-chart-security');
   const quantum = security.closest('.overview-card').querySelector('[data-overview-metric="quantum"]');
-  assert.equal(quantum.hidden,true,'A release without Toffoli estimates has no visible Quantum option');
+  assert.equal(quantum.hidden,false,'An unavailable model remains selectable and must show its missing estimate');
   quantum.click(); await flush();
-  assert.equal(app.$('#overview-title-security').textContent,'Classical attack work');
+  assert.equal(app.$('#overview-title-security').textContent,'Quantum attack work');
+  assert.equal(security.querySelectorAll('.chart-point').length,0);
   await app.sandbox.synchronizeSession(); await flush(); checkCards();
   await app.navigate('#challenge'); await app.navigate('#scheme/beta/1'); checkCards();
   assert.equal(fetches(app).length,0,'navigation and session polling cannot revive retired reference timings');

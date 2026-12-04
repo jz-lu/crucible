@@ -57,7 +57,7 @@ for(const width of [1440,390])test('page tours keep real targets and usable cont
      await expect.poll(()=>card.locator('.orientation-body').evaluate(body=>scrollY+body.scrollTop)).toBeGreaterThan(0);
     }
    }
-   if(name==='bounties'&&title==='Boost a bounty')await expect(card).toContainText('The counter shows how much you have left.');
+   if(name==='bounties'&&title==='Boost a bounty')await expect(card).toContainText('Boosts and new bounty proposals share an allowance of 10 per month.');
    await page.screenshot({path:testInfo.outputPath(name+'-'+index+'.png')});
    const last=await card.locator('.guide-next').textContent()==='Finish';
    if(index>0){await card.locator('.guide-back').click();await card.locator('.guide-next').click();await expect(card.locator('h2')).toHaveText(title);}

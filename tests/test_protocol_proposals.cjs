@@ -279,7 +279,7 @@ async function test(name,run){await run();console.log('PASS '+name);passed++;}
     const ordinary=await boot({hash:'#propose?review=1'});
     assert.equal(ordinary.document.querySelector('#proposal-review-link'),null);
     assert.equal(ordinary.requests.some(r=>r.url.pathname==='/api/protocol/review-queue'),false);
-    assert.match(ordinary.$('#review-access-message').textContent,/configured reviewers/);
+    assert.match(ordinary.$('#review-access-message').textContent,/required reviewer or admin access/);
     assert.equal(ordinary.$('#proposal-workspace').hidden,true);
     const own=await boot({canReview:true,hash:'#propose?review=1&proposal=proposal-one'});
     assert.equal(own.document.querySelector('#proposal-review-link'),null);

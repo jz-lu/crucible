@@ -75,7 +75,10 @@ Actual SQLite Alembic 0044 upgrade/downgrade checks preserve all previous rows,
 leave historical private retractions private, and refuse dropping populated
 withdrawal receipts. New PostgreSQL concurrent acceptance/submission and
 withdrawal/publication checks are in the required private repository CI gate;
-they have not yet run on this checkpoint. The attempted extra source upload to
+they passed in CI 47300797575 at exact source 2be3575, together with the required
+PostgreSQL metadata/query and migration checks. That candidate still had other
+frontend/browser and fixture failures, so this is not an overall release pass.
+The attempted extra source upload to
 the verification helper was rejected by automatic approval review and did not
 run. Use the established private CI path rather than bypassing that decision.
 

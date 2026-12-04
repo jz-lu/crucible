@@ -343,7 +343,7 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
    next().click();await flush();assert.equal(next().disabled,false);
    next().click();await flush();assert.equal(app.$('.orientation-title').textContent,'Recovery records');
    assert.equal(app.$('.orientation-progress').textContent,'11 / 21');
-   for(const title of ['Notes','Add a note','Publish a note','Proposals','Leaderboard','Bounties','Boost a bounty','The bounty’s requirements','Submit a solution','Propose a bounty']){
+   for(const title of ['Notes','Add a note','Publish a note','Proposals','Leaderboard','Bounties','Boost a bounty','Bounty requirements','Submit a solution','Propose a bounty']){
     next().click();await flush();assert.equal(app.$('.orientation-title').textContent,title);
     if(title==='Bounties'){
      // This source-only harness does not load the external bounty module.

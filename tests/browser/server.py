@@ -63,7 +63,8 @@ def main(*, presentation_preview=False, port=8029, review_queue_fixtures=False, 
         settings_type = PresentationPreviewSettings if presentation_preview else Settings
         settings = settings_type("sqlite:///" + tmp + "/fixture.db", secrets.token_bytes(32),
                             origins=(f"http://127.0.0.1:{port}",), access_mode="beta", rate_limits=False,
-                            note_presentation_bindings_path=str(HOSTED_NOTE_PRESENTATIONS) if presentation_preview else None,
+                            note_presentation_bindings_path=str(HOSTED_NOTE_PRESENTATIONS)
+                                if presentation_preview or participation_policy_fixtures else None,
                             reviewer_ids=(review_only_id,), access_admin_ids=(queue_reviewer_id,),
                             mail_backend="local", mail_outbox_dir=str(outbox),
                             mail_from="Crucible preview <preview@example.invalid>",

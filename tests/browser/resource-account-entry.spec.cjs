@@ -12,9 +12,10 @@ for(const width of [1440,390])test('account sign-in lands on Home and the hover 
  await page.keyboard.press('Enter');await expect(page).toHaveURL(/#person\/browser_alice$/);await expect(menu).toBeHidden();
  await page.goto('/#scheme/teaching-dh-kem/4');await expect(page.locator('#overview-resources')).toHaveAttribute('open','');
  const resources=page.locator('#overview-resource-charts');
- await expect(resources.locator('[data-overview-metric="ram"]')).toHaveCount(2);
- for(const button of await resources.locator('[data-overview-metric="ram"]').all())await expect(button).toBeVisible();
- for(const button of await resources.locator('[data-overview-metric="quantum"]').all())await expect(button).toBeHidden();
+ await expect(resources.locator('[data-overview-metric]')).toHaveCount(0);
+ // One shared model choice drives the resource axes; the cards keep only
+ // their operation/size controls rather than repeated selector groups.
+ await expect(page.locator('#overview-security-chart [data-overview-metric]')).toHaveCount(2);
  await resources.scrollIntoViewIfNeeded();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  await page.screenshot({path:testInfo.outputPath('resource-model-controls.png'),fullPage:true});
  await page.locator('#overview-resources > summary').click();await expect(page.locator('#overview-resources')).not.toHaveAttribute('open','');

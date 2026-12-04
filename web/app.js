@@ -1234,7 +1234,9 @@ function proposalPageActive() {
   return state.screen === 'propose' || (state.screen === 'reviews' && reviewSurface() === 'scheme-detail' && state.canReviewProposals);
 }
 function renderReviewAccountLink() {
-  $('#profile-review-link').hidden = !ownsViewedProfile() || !canUseReviewCenter();
+  // Publish the profile heading and its optional actions together. The account
+  // menu remains available immediately after the session is verified.
+  $('#profile-review-link').hidden = !ownsViewedProfile() || !canUseReviewCenter() || !state.personDataKey;
   $('#review-center-button').hidden = !canUseReviewCenter();
   renderAccountSignIn();
 }
@@ -2449,7 +2451,7 @@ function observeLiveGuide(path, method, data, owner) {
         status:revision.publication_status || note.publication_status, hasSpec:Boolean(revision.content?.extensions?.kem_specification),
         publication:revision.publication?.id, proposal:revision.scheme_review?.id};
       if (guide.kind === 'note' && guide.note.publication) guide.receipt = {id:guide.note.publication, label:'Publication request recorded.', route:'#notebook?' + new URLSearchParams({note:note.id, revision:String(revision.revision)})};
-      if (guide.kind === 'scheme' && guide.note.proposal) guide.receipt = {id:guide.note.proposal, label:'Scheme review submission recorded.', route:'#propose?' + new URLSearchParams({proposal:guide.note.proposal})};
+      if (guide.kind === 'scheme' && guide.note.proposal) guide.receipt = {id:guide.note.proposal, label:guide.note.status === 'approved' ? 'Scheme review submission recorded.' : 'Publication and submission requested.', route:'#propose?' + new URLSearchParams({proposal:guide.note.proposal})};
     }
   }
   if (guide.kind === 'scheme' && pathname === '/api/protocol/proposals/validate' && data?.specification && data?.note_content) guide.specificationReady = true;
@@ -3371,7 +3373,7 @@ function renderLiveGuide() {
   panel.setAttribute('aria-busy','false');
   if (!liveGuideMinimized || state.screen !== 'home') setHomeFeatureLink(null);
   let view;
-  if (guide.receipt) view = {step:4, done:true, title:guide.receipt.label, copy:guide.kind === 'note' ? 'Publication was requested for this revision. Check its status on the note.' : guide.kind === 'scheme' ? 'This revision was submitted for review. The decision comes separately.' : 'Your contribution was received. This receipt does not imply an award.', action:'View submission', run:() => { const route = guide.receipt.route; endLiveGuide(); navigateTop(route); }};
+    if (guide.receipt) view = {step:4, done:true, title:guide.receipt.label, copy:guide.kind === 'note' ? 'Publication was requested for this revision. Check its status on the note.' : guide.kind === 'scheme' ? guide.note?.status === 'approved' ? 'This revision was submitted for review. The decision comes separately.' : 'Publication screening comes first. If it passes, this exact revision enters scheme review.' : 'Your contribution was received. This receipt does not imply an award.', action:'View submission', run:() => { const route = guide.receipt.route; endLiveGuide(); navigateTop(route); }};
   else if (guide.kind === 'contribution') view = {step:0, title:'Follow an idea.', copy:'Choose a contribution to follow through to submission.', target:guideControl('[data-contribution="note"]'), action:'Write a note', run:() => { const target = guideControl('[data-contribution="note"]'); if (target) guideActivate(target); else navigateTop(guideRoute()); }};
   else if (guide.kind === 'challenge') view = liveChallengeView(guide);
   else if (guide.kind === 'bounty') view = liveBountyView(guide);
@@ -5659,6 +5661,7 @@ async function loadPerson(handle, {preserve = false} = {}) {
   if (!preserve) {
     renderResearcherProfile(null);
     state.personDataKey = null;
+    renderReviewAccountLink();
     setText('#person-title', handle);
     quietReadStatus(target, 'Loading profile…'); target.append(personPreview());
   }
@@ -10394,10 +10397,20 @@ for (const id of ['#profile-review-link','#review-center-button']) $(id).addEven
 $('#scheme-map-button').addEventListener('click', () => navigateTop('#challenge?view=map'));
 const schemeMapEntry = $('#scheme-map-button').parentElement;
 schemeMapEntry.addEventListener('pointerenter', () => schemeMapEntry.classList.remove('is-hint-dismissed'));
-schemeMapEntry.addEventListener('pointerleave', () => schemeMapEntry.classList.remove('is-hint-dismissed'));
+const withinSchemeMapHint = event => {
+  const box = $('#scheme-map-hint').getBoundingClientRect();
+  return event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top - 7 && event.clientY <= box.bottom;
+};
+schemeMapEntry.addEventListener('pointerleave', event => {
+  schemeMapEntry.classList.toggle('is-hint-hover', withinSchemeMapHint(event));
+  schemeMapEntry.classList.remove('is-hint-dismissed');
+});
+document.addEventListener('pointermove', event => {
+  if (schemeMapEntry.classList.contains('is-hint-hover') && !withinSchemeMapHint(event)) schemeMapEntry.classList.remove('is-hint-hover');
+});
 $('#scheme-map-button').addEventListener('blur', () => schemeMapEntry.classList.remove('is-hint-dismissed'));
 document.addEventListener('keydown', event => {
-  if (event.key === 'Escape' && (document.activeElement === $('#scheme-map-button') || schemeMapEntry.matches(':hover'))) schemeMapEntry.classList.add('is-hint-dismissed');
+  if (event.key === 'Escape' && (document.activeElement === $('#scheme-map-button') || schemeMapEntry.matches(':hover') || schemeMapEntry.classList.contains('is-hint-hover'))) schemeMapEntry.classList.add('is-hint-dismissed');
 });
 $('#propose-scheme-button').addEventListener('click', () => navigateTop('#propose'));
 $('#nav-people').addEventListener('click', () => navigateTop('#people'));

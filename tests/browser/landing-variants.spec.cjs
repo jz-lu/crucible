@@ -19,7 +19,7 @@ for (const layout of ['centered', 'left']) for (const width of [1440, 390]) for 
       const buttons = ['#access-create-account','#access-sign-in'].map(selector => document.querySelector(selector).getBoundingClientRect());
       const start = Math.min(...buttons.map(box=>box.left)),end = Math.max(...buttons.map(box=>box.right));
       return {brand:{left:brand.left,center:brand.left+brand.width/2},
-        tagline:textBox('#access-branding .scrutiny-wording'),title:textBox('#access-title'),description:textBox('#access-description'),
+        tagline:textBox('#access-branding .scrutiny-wording'),title:textBox('#access-title'),description:textBox('.access-description-line'),
         actions:{left:start,center:(start+end)/2},
         headerBorder:getComputedStyle(document.querySelector('.site-header')).borderBottomWidth,
         cardBorder:getComputedStyle(document.querySelector('#access-workspace')).borderTopWidth,

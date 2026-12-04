@@ -98,7 +98,10 @@ for (const width of [1440, 390, 320]) test('All schemes map entry explains its s
   await expect(entry).toHaveAccessibleDescription('Includes schemes without numerical challenges.');
   const box=await hint.boundingBox();
   expect(box.x).toBeGreaterThanOrEqual(0); expect(box.x+box.width).toBeLessThanOrEqual(width);
-  await hint.hover(); await expect(hint).toBeVisible();
+  // The passive tooltip must stay readable under the pointer without
+  // intercepting clicks on another action beneath it.
+  await page.mouse.move(box.x+box.width/2,box.y+box.height/2); await expect(hint).toBeVisible();
+  expect(await hint.evaluate(element=>getComputedStyle(element).pointerEvents)).toBe('none');
   await page.keyboard.press('Escape'); await expect(hint).toBeHidden();
   await page.mouse.move(0,0);
   await entry.focus(); await page.keyboard.press('Tab'); await page.keyboard.press('Shift+Tab');

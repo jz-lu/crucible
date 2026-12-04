@@ -240,7 +240,7 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     assert.equal(table.querySelectorAll('.kem-name').length, 11);
     assert.deepEqual(table.querySelectorAll('.kem-group-row').map(row => row.textContent), ['Lattice-based3', 'Code-based2', 'Number-theoretic3', 'Miscellaneous3']);
     assert.deepEqual(table.querySelectorAll('.kem-name').map(link => link.href.split('/')[1]),
-      ['frodokem', 'lattice-a', 'lattice-b', 'codes-a', 'codes-b', 'dhkem-x25519', 'rsa-kem', 'teaching-dh-kem', 'fixture-alpha', 'fixture-beta', 'curve']);
+      ['frodokem', 'lattice-a', 'lattice-b', 'codes-a', 'codes-b', 'dhkem-x25519', 'rsa-kem', 'finite-field-dh', 'fixture-alpha', 'fixture-beta', 'curve']);
     const link = table.querySelectorAll('.kem-name').find(link => link.textContent === 'curve');
     const progress = link.closest('tr').querySelector('.kem-progress');
     assert.equal(progress.textContent, 'ML-KEM-768');
@@ -412,9 +412,9 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     assert.equal(app.$('#overview-strengths').querySelectorAll('script').length, 0);
     assert.match(app.$('#overview-strengths').textContent, /<script>not HTML<\/script>/);
     const requestCount = app.requests.length, originalHash = app.location.hash;
-    assert.equal(chart('public').closest('.overview-card').querySelectorAll('[data-overview-metric]').length, 2);
-    assert.equal(chart('cipher').closest('.overview-card').querySelectorAll('[data-overview-metric]').length, 2);
-    assert.equal(app.$('#overview-graphs').querySelectorAll('[data-overview-metric]').length, 6);
+    assert.equal(chart('public').closest('.overview-card').querySelectorAll('[data-overview-metric]').length, 0);
+    assert.equal(chart('cipher').closest('.overview-card').querySelectorAll('[data-overview-metric]').length, 0);
+    assert.equal(app.$('#overview-graphs').querySelectorAll('[data-overview-metric]').length, 2);
     assert.deepEqual(app.$('#overview-graphs').querySelectorAll('.overview-card').map(e=>e.querySelector('h2').textContent), ['Classical attack work', 'Communication size', 'Computation']);
     assert.deepEqual(points('cipher').map(point => point.dataset.value), ['8', '9', '10', '12']);
     for (const id of ['computation', 'security']) {
@@ -433,10 +433,10 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
       assert.match(chart('computation').textContent, /No comparable measurements/);
     }
     const quantum = chart('security').closest('.overview-card').querySelector('[data-overview-metric="quantum"]');
-    assert.equal(quantum.hidden,true);assert.equal(quantum.disabled,true);quantum.click();await flush();
+    assert.equal(quantum.hidden,false);assert.equal(quantum.disabled,false);quantum.click();await flush();
     assert.equal(points('security').length, 0);
-    assert.equal(quantum.getAttribute('aria-pressed'), 'false');
-    assert.match(chart('security').textContent, /No values published/);
+    assert.equal(quantum.getAttribute('aria-pressed'), 'true');
+    assert.match(chart('security').textContent, /No estimates published/);
     assert.equal(app.requests.length, requestCount);
     assert.equal(app.location.hash, originalHash);
     assert.equal(app.requests.some(request => request.url.pathname === '/api/challenges' || request.url.pathname === '/api/leaderboard'), false);
@@ -518,7 +518,8 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     assert.equal(chart.querySelectorAll('.chart-recovery-line').length, 0);
     assert.equal(chart.closest('.overview-card').querySelectorAll('button').length, 2);
     chart.closest('.overview-card').querySelector('[data-overview-metric="quantum"]').click(); await flush();
-    assert.equal(chart.querySelectorAll('.chart-point').length, 3,'The hidden Quantum control cannot replace the current classical reference');
+    assert.equal(chart.querySelectorAll('.chart-point').length, 0, 'Selecting Quantum must not relabel the classical reference as a quantum estimate');
+    assert.equal(app.$('#overview-title-security').textContent, 'Quantum attack work');
     vm.runInContext("state.overviewMetrics.security = 'classical'; renderOverviewChart(selectedScheme(), 'security')", app.sandbox); await flush();
     assert.equal(chart.querySelectorAll('.chart-point').length, 3);
     await app.navigate(route(calibrated, 'calibrated-1', 'leaderboard'));

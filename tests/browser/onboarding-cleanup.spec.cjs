@@ -51,7 +51,7 @@ test('a submitted agent handoff opens its Record tab while the user is on Notes'
   },{challengeId,candidate});
   expect(result.status).toBe(200);expect(result.body.submission.status).toBe('correct');
   await expect(page.locator('#challenge-celebration')).toBeVisible();await expect(page.locator('#challenge-celebration')).toContainText('Congratulations');
-  await expect(page).toHaveURL(/#challenge\/teaching-dh-kem\/4\?profile=dh-20&view=leaderboard$/);await expect(page.locator('#panel-leaderboard')).toBeVisible();await expect(page.locator('#tier-record')).toHaveAttribute('data-state','solved');
+  await expect(page).toHaveURL(/#challenge\/finite-field-dh\/4\?profile=dh-20&view=leaderboard$/);await expect(page.locator('#panel-leaderboard')).toBeVisible();await expect(page.locator('#tier-record')).toHaveAttribute('data-state','solved');
   // The portable old DH release is unscored. A correct answer alone cannot animate points.
   await expect(page.locator('#account-points-value')).toHaveText('0');await expect(page.locator('.points-increase')).toHaveCount(0);
 });
@@ -68,7 +68,7 @@ for(const [width,actor,level,correct] of [[1440,'alice',22,true],[390,'bob',23,f
   await page.locator('#candidate').fill(candidate);await page.locator('#method-select').selectOption('new');
   for(const [field,value] of Object.entries({'method-name':'Synthetic manual recovery '+width,'method-pseudocode':'Use the local public-input teaching BSGS solver. UI integration test only.',hardware:'Disposable local browser fixture',workers:'1','wall-seconds':'1',precomputation:'None','peak-memory':'Not measured','ai-model':'None'}))await page.locator('#'+field).fill(value);
   await page.locator('#submit-answer').click();await expect(dialog).toBeHidden();
-  await expect(page).toHaveURL(new RegExp('#challenge/teaching-dh-kem/4\\?profile=dh-'+level+'&view=leaderboard$'));
+  await expect(page).toHaveURL(new RegExp('#challenge/finite-field-dh/4\\?profile=dh-'+level+'&view=leaderboard$'));
   await expect(page.locator('#tab-leaderboard')).toHaveAttribute('aria-selected','true');
   await expect(page.locator('#tier-record')).toHaveAttribute('data-state',correct?'solved':'unsolved');
 });

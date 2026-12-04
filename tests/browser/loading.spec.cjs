@@ -30,7 +30,7 @@ for (const [name, width] of [['desktop', 1440], ['mobile', 390]]) {
       await expect(page.locator('body')).not.toContainText('ALICE_PRIVATE_BROWSER_BODY');
       accessHeading = await geometry(page.locator('#access-title'));
       accessTable = await geometry(page.locator('#access-loading-preview [data-pending-layout="catalogue"]'));
-      expect(await page.locator('#access-description').evaluate(element => getComputedStyle(element).clipPath)).toBe('inset(50%)');
+      expect(await page.locator('#access-description').evaluate(element => getComputedStyle(element.parentElement).clipPath)).toBe('inset(50%)');
       await page.screenshot({path: testInfo.outputPath('pending-access.png')});
       session.release(); await session.delivered; await catalogue.arrived;
       await expect(page.locator('#catalogue-workspace')).toBeVisible();

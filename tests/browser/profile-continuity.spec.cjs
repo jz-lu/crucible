@@ -95,7 +95,7 @@ for(const {width,actor,label,handle:requestedHandle,reviewer=false} of profiles)
         await expect(page.locator('#account-sign-in')).toBeVisible();
         await expect(page.locator('#agent-connections')).toBeVisible();
       }
-      if(reviewer)await expect(page.locator('#profile-review-link')).toBeVisible();
+      if(reviewer)await expect(page.locator('#profile-review-link')).toBeHidden();
       await navigationAction(page, '#nav-about', {focus:true});
       await page.screenshot({path:testInfo.outputPath('profile-pending-'+width+'-'+label+'.png')});
       // While the foreground profile is pending, only its required reads run.
@@ -103,6 +103,7 @@ for(const {width,actor,label,handle:requestedHandle,reviewer=false} of profiles)
       expect(reads.filter(value=>value.startsWith('/api/')&&!['/api/session','/api/me/points','/api/schemes','/api/people/'+handle].includes(value))).toEqual([]);
       profile.release();await profile.delivered;
       await expect(target.locator('.person-preview')).toHaveCount(0);
+      if(reviewer)await expect(page.locator('#profile-review-link')).toBeVisible();
       await expect(target.locator('.person-points-stat > dd')).toHaveText('0');
       await expect(target.locator('.person-proposals-stat > dd')).toHaveText('0');
       await expect(target.locator('.person-disclosure')).toHaveCount(3);

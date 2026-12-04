@@ -13,7 +13,9 @@ for (const width of [1440,390]) test('real locks retain research and the tour se
   await expect(page).toHaveURL(/#scheme\/rsa-kem\/5/);
   await expect(page.locator('#overview-safety')).toBeVisible();
   await expect(page.locator('#workspace')).toBeHidden();
-  await expect(page.locator('#overview-stage-label')).not.toContainText(/Level|Stage|Tier/);
+  // The user retained the familiar Level label for parameter navigation. It
+  // does not restore challenge issuance, progress or attack-record controls.
+  await expect(page.locator('#overview-stage-label')).toHaveText('Level 1');
   await expect(page.locator('#issue-button')).toBeHidden();
   await expect(page.locator('#use-agent')).toBeHidden();
   await page.screenshot({path:testInfo.outputPath('Locked-challenge.png')});
