@@ -278,6 +278,132 @@ def verify_native_addition(root, contract):
     return {'status': 'passed', 'files': {item['name']: item['sha256'] for item in layer['files']}}
 
 
+def code_native_addition(contract):
+    """Only the two qualified new code families, in an unused directory."""
+    layer = contract.get('code_native_addition')
+    if layer is None:
+        return None
+    require(type(layer) is dict and layer.get('format') == 'crucible-code-native-addition-v1'
+            and layer.get('base_image') == contract['app_base']
+            and layer.get('directory') == '.native/code-generators', 'Unreviewed code-native destination or base')
+    require(layer.get('repository') == 'jz-lu/crucible'
+            and layer.get('workflow') == '.github/workflows/code-native-candidates.yml'
+            and layer.get('source_revision') == '33cc2d40083412dec786b8ad03c4562c96e21e6d'
+            and layer.get('run_id') == 47307382688 and layer.get('run_attempt') == 1,
+            'Unreviewed code-native qualification')
+    families = [('hqc', 'staged-v51-research-v4', 67), ('classic-mceliece', 'rate-research-v2', 63)]
+    require(all(any((r['scheme_id'], r['version']) == (scheme, version) for r in contract['releases'])
+                for scheme, version, _ in families), 'Code-native release missing from contract')
+    expected = {scheme + '/' + scheme + '-' + version + '-tier-' + str(n)
+                for scheme, version, count in families for n in range(1, count + 1)}
+    archives = layer.get('archives')
+    require(type(archives) is list and len(archives) == 8, 'Invalid code-native archive set')
+    paths, ids = set(), set()
+    for archive in archives:
+        require(type(archive) is dict and type(archive.get('artifact_id')) is int
+                and 0 < archive['artifact_id'] < 10**20 and archive['artifact_id'] not in ids
+                and type(archive.get('size')) is int and 0 < archive['size'] <= 64*1024*1024
+                and isinstance(archive.get('sha256'), str) and re.fullmatch('[0-9a-f]{64}', archive['sha256']),
+                'Invalid code-native archive identity or bounds')
+        ids.add(archive['artifact_id'])
+        require(type(archive.get('files')) is list and 1 <= len(archive['files']) <= 17,
+                'Invalid code-native batch inventory')
+        for item in archive['files']:
+            require(type(item) is dict and item.get('path') in expected and item['path'] not in paths
+                    and item.get('member') == 'build/export/' + item['path'].split('/')[1] + '/worker'
+                    and type(item.get('size')) is int and 0 < item['size'] <= 16*1024*1024
+                    and isinstance(item.get('sha256'), str) and re.fullmatch('[0-9a-f]{64}', item['sha256'])
+                    and item.get('mode') == 0o555, 'Invalid code-native worker identity or path')
+            paths.add(item['path'])
+    require(paths == expected, 'Incomplete code-native worker inventory')
+    return layer
+
+
+def code_native_payload(raw, archive_pin):
+    """Select exact ELF bytes, never extract paths or execute archive content."""
+    require(len(raw) == archive_pin['size'] and digest(raw) == archive_pin['sha256'],
+            'Code-native archive differs from reviewed bytes')
+    payload = {}
+    with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+        members = archive.infolist()
+        require(0 < len(members) <= 512 and len({m.filename for m in members}) == len(members)
+                and sum(m.file_size for m in members) <= 256*1024*1024,
+                'Invalid code-native archive inventory or expanded size')
+        for member in members:
+            path = Path(member.filename)
+            require(not path.is_absolute() and '..' not in path.parts and '\\' not in member.filename
+                    and stat.S_IFMT(member.external_attr >> 16) in (0, stat.S_IFREG, stat.S_IFDIR),
+                    'Invalid code-native archive path or file type')
+        for item in archive_pin['files']:
+            member = archive.getinfo(item['member'])
+            require(not member.is_dir() and member.file_size == item['size'], 'Code-native member size mismatch')
+            raw_worker = archive.read(member)
+            require(len(raw_worker) == item['size'] and digest(raw_worker) == item['sha256'],
+                    'Code-native worker differs from reviewed bytes')
+            require(raw_worker[:7] == b'\x7fELF\x02\x01\x01' and raw_worker[18:20] == b'\x3e\x00',
+                    'Code-native worker must be Linux ELF64 AMD64')
+            payload[item['path']] = raw_worker
+    return payload
+
+
+def stage_code_native(output, archive_directory):
+    contract = policy()
+    layer = code_native_addition(contract)
+    require(layer is not None, 'No reviewed code-native addition is selected')
+    prepared = json.loads((output / 'prepared.json').read_text())
+    require(prepared['runtime_contract_sha256'] == digest(POLICY_PATH.read_bytes()),
+            'Prepared code-native contract changed')
+    require(archive_directory.is_dir() and not archive_directory.is_symlink(), 'Invalid code-native archive directory')
+    context = output / 'context'
+    require(context.is_dir() and not context.is_symlink(), 'Invalid prepared context')
+    target = context / 'code-native-addition'
+    require(not target.exists() and not target.is_symlink(), 'Use fresh code-native staging')
+    target.mkdir(mode=0o755)
+    target.chmod(0o755)
+    for archive_pin in layer['archives']:
+        path = archive_directory / (str(archive_pin['artifact_id']) + '.zip')
+        require(path.is_file() and not path.is_symlink() and path.stat().st_size == archive_pin['size'],
+                'Missing or oversized code-native archive')
+        with path.open('rb') as stream:
+            payload = code_native_payload(stream.read(archive_pin['size'] + 1), archive_pin)
+        for item in archive_pin['files']:
+            path = target / item['path']
+            path.parent.mkdir(mode=0o755, exist_ok=True)
+            path.parent.chmod(0o755)
+            with path.open('xb') as destination:
+                destination.write(payload[item['path']])
+            path.chmod(item['mode'])
+    receipt = {'status': 'passed', 'executed': False, 'published': False,
+               'runtime_contract_sha256': prepared['runtime_contract_sha256'],
+               'files': {i['path']: i['sha256'] for a in layer['archives'] for i in a['files']}}
+    write_json(output / 'code-native-addition.json', receipt)
+    return receipt
+
+
+def verify_code_native_addition(root, contract):
+    layer = code_native_addition(contract)
+    if layer is None:
+        return {'status': 'not_required'}
+    directory = root / layer['directory']
+    require(directory.is_dir() and not directory.is_symlink() and not directory.parent.is_symlink()
+            and directory.stat().st_uid == 0 and stat.S_IMODE(directory.stat().st_mode) == 0o755,
+            'Invalid installed code-native directory')
+    require({p.name for p in directory.iterdir()} == {'hqc', 'classic-mceliece'}, 'Code-native family inventory changed')
+    files = {i['path']: i for a in layer['archives'] for i in a['files']}
+    for family in ('hqc', 'classic-mceliece'):
+        sub = directory / family
+        require(sub.is_dir() and not sub.is_symlink() and sub.stat().st_uid == 0
+                and stat.S_IMODE(sub.stat().st_mode) == 0o755
+                and {family + '/' + p.name for p in sub.iterdir()} == {p for p in files if p.startswith(family + '/')},
+                'Code-native profile inventory changed')
+    for name, item in files.items():
+        path = directory / name
+        require(path.is_file() and not path.is_symlink() and path.stat().st_size == item['size']
+                and stat.S_IMODE(path.stat().st_mode) == 0o555 and path.stat().st_uid == 0
+                and digest(path.read_bytes()) == item['sha256'], 'Installed code-native worker changed')
+    return {'status': 'passed', 'files': {name: item['sha256'] for name, item in files.items()}}
+
+
 def prepare(root, output, revision):
     require(re.fullmatch('[0-9a-f]{40}', revision), 'Expected full Git commit')
     require(git(root, 'rev-parse', 'HEAD') == revision, 'Checkout differs from selected commit')
@@ -291,6 +417,7 @@ def prepare(root, output, revision):
     changed = check_contract(files, contract)
     wheels, dependency_requirements = dependency_layer(contract, (root / 'requirements.lock').read_bytes())
     addition = native_addition(contract)
+    code_addition = code_native_addition(contract)
     output.mkdir(parents=True)
     context = output / 'context'
     context.mkdir()
@@ -336,6 +463,10 @@ def prepare(root, output, revision):
         destination = '/opt/crucible/' + addition['directory']
         native_dockerfile = ('RUN test ! -e ' + destination + ' && test ! -L ' + destination + '\n'
                              'COPY --chown=0:0 native-addition/ ' + destination + '/\n')
+    if code_addition:
+        destination = '/opt/crucible/' + code_addition['directory']
+        native_dockerfile += ('RUN test ! -e ' + destination + ' && test ! -L ' + destination + '\n'
+                             'COPY --chown=0:0 code-native-addition/ ' + destination + '/\n')
     # Replace complete source directories; COPY alone would leave deleted files.
     (context / 'Dockerfile').write_text(
         'FROM ' + contract['app_base'] + '\nUSER 0:0\n' + dependency_dockerfile + native_dockerfile +
@@ -370,6 +501,7 @@ def verify_runtime(root, contract):
     check_contract(inventory['files'], contract)
     dependencies = verify_dependencies(root)
     addition = verify_native_addition(root, contract)
+    code_addition = verify_code_native_addition(root, contract)
     sys.path.insert(0, str(root))
     from crucible import registry
     require(Path(registry.__file__).resolve() == root / 'crucible/registry.py', 'Wrong registry import')
@@ -381,11 +513,11 @@ def verify_runtime(root, contract):
         manifests = registry.adapter_for(*identity).manifests()
         require(len(manifests) == row['profiles'] and digest(canonical(manifests)) == row['manifests_sha256'], 'Reviewed scheme manifest changed: ' + repr(identity))
         profiles += len(manifests)
-    require(len(expected) == 34 and profiles == 1534, 'Unexpected reviewed catalogue')
+    require(len(expected) == 36 and profiles == 1664, 'Unexpected reviewed catalogue')
     require(not any(name in sys.modules for name in ('crucible.app', 'crucible.db', 'crucible.config')), 'Unexpected application initialization')
-    return {'status': 'passed', 'releases': 34, 'profiles': profiles, 'database_access': False,
+    return {'status': 'passed', 'releases': 36, 'profiles': profiles, 'database_access': False,
             'source_revision': release['source_revision'], 'dependencies': dependencies,
-            'native_addition': addition}
+            'native_addition': addition, 'code_native_addition': code_addition}
 
 
 def verify_dependencies(root, *, distributions=None, environment=None):
@@ -698,7 +830,7 @@ def promote(root, output, run_id, attempt):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('command', choices=['contract', 'prepare', 'fetch-dependencies', 'stage-native', 'verify-runtime', 'check-image', 'authenticate', 'stage-pull-credentials', 'publish', 'promote'])
+    parser.add_argument('command', choices=['contract', 'prepare', 'fetch-dependencies', 'stage-native', 'stage-code-native', 'verify-runtime', 'check-image', 'authenticate', 'stage-pull-credentials', 'publish', 'promote'])
     parser.add_argument('--source', type=Path, default=ROOT)
     parser.add_argument('--output', type=Path)
     parser.add_argument('--revision')
@@ -706,10 +838,12 @@ def main():
     parser.add_argument('--run-id')
     parser.add_argument('--attempt')
     parser.add_argument('--native-archive', type=Path)
+    parser.add_argument('--native-archives', type=Path)
     args = parser.parse_args()
     if args.command == 'contract':
         contract = policy()
         native_addition(contract)
+        code_native_addition(contract)
         result = {'status': 'passed', 'changed_paths': check_contract(source_files(args.source), contract),
                   'scope': 'Source contract only; native verification not run'}
     elif args.command == 'verify-runtime':
@@ -722,6 +856,10 @@ def main():
         require(args.output is not None and args.native_archive is not None,
                 'Native staging requires --output and --native-archive')
         result = stage_native(args.output.resolve(), args.native_archive)
+    elif args.command == 'stage-code-native':
+        require(args.output is not None and args.native_archives is not None,
+                'Code-native staging requires --output and --native-archives')
+        result = stage_code_native(args.output.resolve(), args.native_archives)
     elif args.command == 'check-image':
         result = check_image(args.source.resolve(), args.output.resolve(), args.image)
     elif args.command == 'authenticate':

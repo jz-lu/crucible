@@ -451,6 +451,984 @@
     "web/vendor/katex/katex.min.js": "103a53763cc033bba8d175bf3f0ba597c3505c9b6747dd3f2c7bc2a6bfcc8ae7"
   },
   "baseline_source": "383112109ba26913e15911024c8f48b800d09929",
+  "code_native_addition": {
+    "archives": [
+      {
+        "artifact_id": 15826029136,
+        "files": [
+          {
+            "member": "build/export/hqc-staged-v51-research-v4-tier-1/worker",
+            "mode": 365,
+            "path": "hqc/hqc-staged-v51-research-v4-tier-1",
+            "sha256": "f4210b85c8e745513ce6bcfa372bbe9468a65b1edd45857f39e68b38d502f44b",
+            "size": 6070184
+          },
+          {
+            "member": "build/export/hqc-staged-v51-research-v4-tier-10/worker",
+            "mode": 365,
+            "path": "hqc/hqc-staged-v51-research-v4-tier-10",
+            "sha256": "c6d8890f1f16304780bbfe9ac271253a5c902445dbe9e5a5b8a787f47dfae3f7",
+            "size": 6074360
+          },
+          {
+            "member": "build/export/hqc-staged-v51-research-v4-tier-11/worker",
+            "mode": 365,
+            "path": "hqc/hqc-staged-v51-research-v4-tier-11",
+            "sha256": "ec4181dbf3cefa7b7c735ae4ad59899ffbd1642b4567136929d7da1bd5d4af56",
+            "size": 6074360
+          },
+          {
+            "member": "build/export/hqc-staged-v51-research-v4-tier-12/worker",
+            "mode": 365,
+            "path": "hqc/hqc-staged-v51-research-v4-tier-12",
+            "sha256": "2a93126272e71975f3b1821e6f0800b3338c50c1fa33e18a8981d1cfaf0c08e4",
+            "size": 6074360
+          },
+          {
+            "member": "build/export/hqc-staged-v51-research-v4-tier-13/worker",
+            "mode": 365,
+            "path": "hqc/hqc-staged-v51-research-v4-tier-13",
+            "sha256": "294f0b3a39aee850dbc8ee688fdc8ad39f52c513d76209d104f76173df8c6ad0",
+            "size": 6074360
+          },
+          {
+            "member": "build/export/hqc-staged-v51-research-v4-tier-14/worker",
+            "mode": 365,
+            "path": "hqc/hqc-staged-v51-research-v4-tier-14",
+            "sha256": "ea57a881b1265eb75dfe2745b353de3226664923a1f756d848c0461ec1fa18be",
+            "size": 6074360
+          },
+          {
+            "member": "build/export/hqc-staged-v51-research-v4-tier-15/worker",
+            "mode": 365,
+            "path": "hqc/hqc-staged-v51-research-v4-tier-15",
+            "sha256": "35c5ba5f82f86bc2a0865e5c120b23596612a7a94a4f5054ba65b02e6a65540e",
+            "size": 6074360
+          },
+          {
+            "member": "build/export/hqc-staged-v51-research-v4-tier-16/worker",
+            "mode": 365,
+            "path": "hqc/hqc-staged-v51-research-v4-tier-16",
+            "sha256": "9237543252400b7b8d9a9ebb34a1e6b5c3520f75f30cae00aacd1ffb94c4b334",
+            "size": 6074360
+          },
+          {
+            "member": "build/export/hqc-staged-v51-research-v4-tier-17/worker",
+            "mode": 365,
+            "path": "hqc/hqc-staged-v51-research-v4-tier-17",
+            "sha256": "5b09a4d8bcd8dfd706dfafd1aa0f9235a84b8dc96c83c905b10e63d867da94d9",
+            "size": 6074360
+          },
+          {
+            "member": "build/export/hqc-staged-v51-research-v4-tier-2/worker",
+            "mode": 365,
+            "path": "hqc/hqc-staged-v51-research-v4-tier-2",
+            "sha256": "ed755af7e3c54a84d5c97c9be28a22271a32a20737a7fb189e26efb4175c6fe8",
+            "size": 6070184
+          },
+          {
+            "member": "build/export/hqc-staged-v51-research-v4-tier-3/worker",
+            "mode": 365,
+            "path": "hqc/hqc-staged-v51-research-v4-tier-3",
+            "sha256": "6755fe718e80a43ce6c3222fee72f156d32f071a105192c93357212b1f31e1d7",
+            "size": 6070184
+          },
+          {
+            "member": "build/export/hqc-staged-v51-research-v4-tier-4/worker",
+            "mode": 365,
+            "path": "hqc/hqc-staged-v51-research-v4-tier-4",
+            "sha256": "297e16102f4cab15427cde708209c2e742221143cb7051576a3ef0225df2e8f4",
+            "size": 6070184
+          },
+          {
+            "member": "build/export/hqc-staged-v51-research-v4-tier-5/worker",
+            "mode": 365,
+            "path": "hqc/hqc-staged-v51-research-v4-tier-5",
+            "sha256": "45ebaf18fc533b03454169adba6563a693b3afe191de290e0b0b87b5ffdd9a57",
+            "size": 6074280
+          },
+          {
+            "member": "build/export/hqc-staged-v51-research-v4-tier-6/worker",
+            "mode": 365,
+            "path": "hqc/hqc-staged-v51-research-v4-tier-6",
+            "sha256": "bbd1cb71c20be36384576cadb5be44adf7c33419b3ced0be8d86fe5a2c61092a",
+            "size": 6074280
+          },
+          {
+            "member": "build/export/hqc-staged-v51-research-v4-tier-7/worker",
+            "mode": 365,
+            "path": "hqc/hqc-staged-v51-research-v4-tier-7",
+            "sha256": "45ea81f9790777f1b3a7ade63b92a8790ff0372b2b0daec685ee6563ce3f9489",
+            "size": 6074320
+          },
+          {
+            "member": "build/export/hqc-staged-v51-research-v4-tier-8/worker",
+            "mode": 365,
+            "path": "hqc/hqc-staged-v51-research-v4-tier-8",
+            "sha256": "3d3d98cfa887b2ffa1d91b86ec25f63832d5765de1d3f6f25aaf524154535cfb",
+            "size": 6074320
+          },
+          {
+            "member": "build/export/hqc-staged-v51-research-v4-tier-9/worker",
+            "mode": 365,
+            "path": "hqc/hqc-staged-v51-research-v4-tier-9",
+            "sha256": "ae8fb0476a70318fb7b8cd25c366a27d77b32937a045c0edb4362b6ef789b455",
+            "size": 6074360
+          }
+        ],
+        "sha256": "7546f83bdfb56a2e75540b40b405460ff8713c64bbee37331a0a1214dc55fcd3",
+        "size": 36615110
+      },
+      {
+        "artifact_id": 15826478266,
+        "files": [
+          {
+            "member": "build/export/classic-mceliece-rate-research-v2-tier-17/worker",
+            "mode": 365,
+            "path": "classic-mceliece/classic-mceliece-rate-research-v2-tier-17",
+            "sha256": "f855967bf8b341efba9e0aa42d8395f0c79b94a23de74163b4550e2872ace4fd",
+            "size": 6071816
+          },
+          {
+            "member": "build/export/classic-mceliece-rate-research-v2-tier-18/worker",
+            "mode": 365,
+            "path": "classic-mceliece/classic-mceliece-rate-research-v2-tier-18",
+            "sha256": "89bb7b2ed02a5ae5cf9bc1428101302eb8904e95619c2c06d1e0251212175841",
+            "size": 6071816
+          },
+          {
+            "member": "build/export/classic-mceliece-rate-research-v2-tier-19/worker",
+            "mode": 365,
+            "path": "classic-mceliece/classic-mceliece-rate-research-v2-tier-19",
+            "sha256": "3e8e3edaebe878efce825270b16168706c2c19f8ec8a16b60d9659015e878285",
+            "size": 6071816
+          },
+          {
+            "member": "build/export/classic-mceliece-rate-research-v2-tier-20/worker",
+            "mode": 365,
+            "path": "classic-mceliece/classic-mceliece-rate-research-v2-tier-20",
+            "sha256": "5c8795eb90821f7ef00f21880a39132f3b94eb340d99f11b23f773ce3b8e06d4",
+            "size": 6075912
+          },
+          {
+            "member": "build/export/classic-mceliece-rate-research-v2-tier-21/worker",
+            "mode": 365,
+            "path": "classic-mceliece/classic-mceliece-rate-research-v2-tier-21",
+            "sha256": "c9b3430122f1eafaeca7b6c874de1993cb27912a0ce41754057820f9966d0ea1",
+            "size": 6075912
+          },
+          {
+            "member": "build/export/classic-mceliece-rate-research-v2-tier-22/worker",
+            "mode": 365,
+            "path": "classic-mceliece/classic-mceliece-rate-research-v2-tier-22",
+            "sha256": "fd4ed119cc168cfbf55d815f7bd4a3a9873c273f51f3be7e1feb48b8edee3cea",
+            "size": 6059528
+          },
+          {
+            "member": "build/export/classic-mceliece-rate-research-v2-tier-23/worker",
+            "mode": 365,
+            "path": "classic-mceliece/classic-mceliece-rate-research-v2-tier-23",
+            "sha256": "93daabb3a55e12eb9c94755b056c354a035bec6414b9e60e40754da1f9ca616f",
+            "size": 6059528
+          },
+          {
+            "member": "build/export/classic-mceliece-rate-research-v2-tier-24/worker",
+            "mode": 365,
+            "path": "classic-mceliece/classic-mceliece-rate-research-v2-tier-24",
+            "sha256": "5a63c0188028335534db8b2a7fc2da890cd1af55ee294e495d06e7dd5afd17f7",
+            "size": 6067720
+          },
+          {
+            "member": "build/export/classic-mceliece-rate-research-v2-tier-25/worker",
+            "mode": 365,
+            "path": "classic-mceliece/classic-mceliece-rate-research-v2-tier-25",
+            "sha256": "f986000932d7ddf2500425a583d4f730f04853255ab08fd3c99209d45d4bde14",
+            "size": 6063624
+          },
+          {
+            "member": "build/export/classic-mceliece-rate-research-v2-tier-26/worker",
+            "mode": 365,
+            "path": "classic-mceliece/classic-mceliece-rate-research-v2-tier-26",
+            "sha256": "75e736bef40598b9c87f56a6fe3d23a9be935896eaef678973846b3d6f202036",
+            "size": 6067720
+          },
+          {
+            "member": "build/export/classic-mceliece-rate-research-v2-tier-27/worker",
+            "mode": 365,
+            "path": "classic-mceliece/classic-mceliece-rate-research-v2-tier-27",
+            "sha256": "aa75295e5fdec8f1e6b8c101905bb858fbd24a6af52e07cec334d327385ac5f5",
+            "size": 6067720
+          },
+          {
+            "member": "build/export/classic-mceliece-rate-research-v2-tier-28/worker",
+            "mode": 365,
+            "path": "classic-mceliece/classic-mceliece-rate-research-v2-tier-28",
+            "sha256": "206ad2ab623fffdaf7c667bc48fc5a55225e69d5c1cbeac4b23b143ea4ce69a5",
+            "size": 6063624
+          },
+          {
+            "member": "build/export/classic-mceliece-rate-research-v2-tier-29/worker",
+            "mode": 365,
+            "path": "classic-mceliece/classic-mceliece-rate-research-v2-tier-29",
+            "sha256": "51b4c72ab98a675fa803daae6de211eaf22b471a739e0cfc3141700656af29b9",
+            "size": 6067720
+          },
+          {
+            "member": "build/export/classic-mceliece-rate-research-v2-tier-30/worker",
+            "mode": 365,
+            "path": "classic-mceliece/classic-mceliece-rate-research-v2-tier-30",
+            "sha256": "f2026930e06a5e580319a07a52c92d8a5800c56ea0a480fbe4d7a1c402fe9389",
+            "size": 6063624
+          },
+          {
+            "member": "build/export/classic-mceliece-rate-research-v2-tier-31/worker",
+            "mode": 365,
+            "path": "classic-mceliece/classic-mceliece-rate-research-v2-tier-31",
+            "sha256": "8fa082a82e6a4453092f8e837d8093cab65482370b9dfd8996c9b9f4208a5d2b",
+            "size": 6071816
+          },
+          {
+            "member": "build/export/classic-mceliece-rate-research-v2-tier-32/worker",
+            "mode": 365,
+            "path": "classic-mceliece/classic-mceliece-rate-research-v2-tier-32",
+            "sha256": "7976af5bc6037f76e063fb7d502682be280723b5c310a5b61d61c241729463ac",
+            "size": 6071816
+          }
+        ],
+        "sha256": "120978af8f49861005e646ffd9a8bfe93d450048d4726cd53d5402bbb5afd5e7",
+        "size": 34493405
+      },
+      {
+        "artifact_id": 15826739946,
+        "files": [
+          {
+            "member": "build/export/hqc-staged-v51-research-v4-tier-52/worker",
+            "mode": 365,
+            "path": "hqc/hqc-staged-v51-research-v4-tier-52",
+            "sha256": "078cf537efde0122d31f85c851e3d1b2e3536a63dbef0bf7e23e18bdd1cfb7d1",
+            "size": 6082696
+          },
+          {
+            "member": "build/export/hqc-staged-v51-research-v4-tier-53/worker",
+            "mode": 365,
+            "path": "hqc/hqc-staged-v51-research-v4-tier-53",
+            "sha256": "720fb031f9da0b789dcea66ee54a91b94405af79dd6aea024a1642f5d4a11f90",
+            "size": 6082696
+          },
+          {
+            "member": "build/export/hqc-staged-v51-research-v4-tier-54/worker",
+            "mode": 365,
+            "path": "hqc/hqc-staged-v51-research-v4-tier-54",
+            "sha256": "a251c0a479ab464a19d2eef225017410e33f7dd26d51fd3f9a0f663a4d0890ca",
+            "size": 6082696
+          },
+          {
+            "member": "build/export/hqc-staged-v51-research-v4-tier-55/worker",
+            "mode": 365,
+            "path": "hqc/hqc-staged-v51-research-v4-tier-55",
+            "sha256": "0a3433efeb10a4cb739fe9d2f898ea9530be66a304835bb6b890da263db6ac58",
+            "size": 6082696
+          },
+          {
+            "member": "build/export/hqc-staged-v51-research-v4-tier-56/worker",
+            "mode": 365,
+            "path": "hqc/hqc-staged-v51-research-v4-tier-56",
+            "sha256": "1d1bd924d7e0c42764b576d8dc71ef544734e7d4f07d7e5f9109b3cee8f42b4d",
+            "size": 6082696
+          },
+          {
+            "member": "build/export/hqc-staged-v51-research-v4-tier-57/worker",
+            "mode": 365,
+            "path": "hqc/hqc-staged-v51-research-v4-tier-57",
+            "sha256": "5e7c2849d1627bef83fa200b8409953690bf27dc92679c3445ee61c50c693cfe",
+            "size": 6078600
+          },
+          {
+            "member": "build/export/hqc-staged-v51-research-v4-tier-58/worker",
+            "mode": 365,
+            "path": "hqc/hqc-staged-v51-research-v4-tier-58",
+            "sha256": "8fc3381b36e893fecd7785ec51a4c6e6ad36a3c8a67848fc4395272d40ffabfd",
+            "size": 6078600
+          },
+          {
+            "member": "build/export/hqc-staged-v51-research-v4-tier-59/worker",
+            "mode": 365,
+            "path": "hqc/hqc-staged-v51-research-v4-tier-59",
+            "sha256": "6bf0a343d349679bf09ee8345c111b6efe851f2b8ea372e22203a0cf150d0a8d",
+            "size": 6082696
+          },
+          {
+            "member": "build/export/hqc-staged-v51-research-v4-tier-60/worker",
+            "mode": 365,
+            "path": "hqc/hqc-staged-v51-research-v4-tier-60",
+            "sha256": "62fdbea3aca6caec3c02aa5a82b1cbb7440aa3e9b51bcaf51c03ba7ce7133a36",
+            "size": 6082696
+          },
+          {
+            "member": "build/export/hqc-staged-v51-research-v4-tier-61/worker",
+            "mode": 365,
+            "path": "hqc/hqc-staged-v51-research-v4-tier-61",
+            "sha256": "de24537b62658cf9a2ef0e039d2a262d5ff6e5f5513030ae27ee248c970a1071",
+            "size": 6082696
+          },
+          {
+            "member": "build/export/hqc-staged-v51-research-v4-tier-62/worker",
+            "mode": 365,
+            "path": "hqc/hqc-staged-v51-research-v4-tier-62",
+            "sha256": "782776f3e96f4717c9f05300d3a6d2d02f34479652185ed34ca88a164f5e2484",
+            "size": 6082696
+          },
+          {
+            "member": "build/export/hqc-staged-v51-research-v4-tier-63/worker",
+            "mode": 365,
+            "path": "hqc/hqc-staged-v51-research-v4-tier-63",
+            "sha256": "6c9aa2f81a898672955b4b90a2a3e8cb7c7dcf7a3215d6acd74cdfbcd3d738e1",
+            "size": 6082696
+          },
+          {
+            "member": "build/export/hqc-staged-v51-research-v4-tier-64/worker",
+            "mode": 365,
+            "path": "hqc/hqc-staged-v51-research-v4-tier-64",
+            "sha256": "dd73dae5cb15ee8729fd103590e5599779f73830956aa1d31401b793d6aa3470",
+            "size": 6082696
+          },
+          {
+            "member": "build/export/hqc-staged-v51-research-v4-tier-65/worker",
+            "mode": 365,
+            "path": "hqc/hqc-staged-v51-research-v4-tier-65",
+            "sha256": "966cea112b0c215ae7ae101baac8f370bd67a70031793a4924c16198fb6eb5fe",
+            "size": 6082696
+          },
+          {
+            "member": "build/export/hqc-staged-v51-research-v4-tier-66/worker",
+            "mode": 365,
+            "path": "hqc/hqc-staged-v51-research-v4-tier-66",
+            "sha256": "2df1fbafa80a870e7b1c2ee4d7b0ab9269736947c4ac30b62a33c21c9716aa20",
+            "size": 6082696
+          },
+          {
+            "member": "build/export/hqc-staged-v51-research-v4-tier-67/worker",
+            "mode": 365,
+            "path": "hqc/hqc-staged-v51-research-v4-tier-67",
+            "sha256": "9a384fc85599319570c3412ca66ef85d788e575c4c8ee24d2b4ecb70851ad825",
+            "size": 6082696
+          }
+        ],
+        "sha256": "600c122bc3978508c897e83b0ca2818174a178465038ee7c19b58771672e0402",
+        "size": 34558109
+      },
+      {
+        "artifact_id": 15827186531,
+        "files": [
+          {
+            "member": "build/export/classic-mceliece-rate-research-v2-tier-1/worker",
+            "mode": 365,
+            "path": "classic-mceliece/classic-mceliece-rate-research-v2-tier-1",
+            "sha256": "378fb2235838a6673b21aa48f8737ef0e941ede7cd42c2e01e2729a4fc04c178",
+            "size": 6051272
+          },
+          {
+            "member": "build/export/classic-mceliece-rate-research-v2-tier-10/worker",
+            "mode": 365,
+            "path": "classic-mceliece/classic-mceliece-rate-research-v2-tier-10",
+            "sha256": "59347436216cd0ff3ad3cc559cbf137c1273e4827fa6d4f129bc283698fc60ba",
+            "size": 6071816
+          },
+          {
+            "member": "build/export/classic-mceliece-rate-research-v2-tier-11/worker",
+            "mode": 365,
+            "path": "classic-mceliece/classic-mceliece-rate-research-v2-tier-11",
+            "sha256": "1213d837a3b90c20c3982e6a7d6eb89f503f29dfc8b729867f14ca3d19548477",
+            "size": 6071816
+          },
+          {
+            "member": "build/export/classic-mceliece-rate-research-v2-tier-12/worker",
+            "mode": 365,
+            "path": "classic-mceliece/classic-mceliece-rate-research-v2-tier-12",
+            "sha256": "d220c145caa236fcc0cb045d0b9fb8c3162ee8d297c5671b64de74ceaed2cfc6",
+            "size": 6067720
+          },
+          {
+            "member": "build/export/classic-mceliece-rate-research-v2-tier-13/worker",
+            "mode": 365,
+            "path": "classic-mceliece/classic-mceliece-rate-research-v2-tier-13",
+            "sha256": "267a4b44c57b3ad87f7644db46036fb565807530e8e6f9062830415b9172762b",
+            "size": 6063624
+          },
+          {
+            "member": "build/export/classic-mceliece-rate-research-v2-tier-14/worker",
+            "mode": 365,
+            "path": "classic-mceliece/classic-mceliece-rate-research-v2-tier-14",
+            "sha256": "2c92ec1f7ffcdf2a272199f8d9aac15b93db3ad62959d67350463c2814a78862",
+            "size": 6067720
+          },
+          {
+            "member": "build/export/classic-mceliece-rate-research-v2-tier-15/worker",
+            "mode": 365,
+            "path": "classic-mceliece/classic-mceliece-rate-research-v2-tier-15",
+            "sha256": "ca01421e3268c1c0bc4c1847f2b5b6c0a4b0d497b0cdaee3fb9546303d3a7638",
+            "size": 6067720
+          },
+          {
+            "member": "build/export/classic-mceliece-rate-research-v2-tier-16/worker",
+            "mode": 365,
+            "path": "classic-mceliece/classic-mceliece-rate-research-v2-tier-16",
+            "sha256": "894d6f59e18db2a4ad58bf1bf47509cdbcaf010d19409599f1c281741e90059e",
+            "size": 6067720
+          },
+          {
+            "member": "build/export/classic-mceliece-rate-research-v2-tier-2/worker",
+            "mode": 365,
+            "path": "classic-mceliece/classic-mceliece-rate-research-v2-tier-2",
+            "sha256": "3c6a0ec1566486de638b75e0a623c76248e1929930460db122f3634171f23a13",
+            "size": 6051272
+          },
+          {
+            "member": "build/export/classic-mceliece-rate-research-v2-tier-3/worker",
+            "mode": 365,
+            "path": "classic-mceliece/classic-mceliece-rate-research-v2-tier-3",
+            "sha256": "483bdb8f5f79866f1ab016c05781bf7aa7e0e2a47ac885059e952198ebde0ac6",
+            "size": 6055368
+          },
+          {
+            "member": "build/export/classic-mceliece-rate-research-v2-tier-4/worker",
+            "mode": 365,
+            "path": "classic-mceliece/classic-mceliece-rate-research-v2-tier-4",
+            "sha256": "b22bfeda9de496535061294f17b481bbbce03078c6a06dbfe20d31f5517fcc74",
+            "size": 6063560
+          },
+          {
+            "member": "build/export/classic-mceliece-rate-research-v2-tier-5/worker",
+            "mode": 365,
+            "path": "classic-mceliece/classic-mceliece-rate-research-v2-tier-5",
+            "sha256": "d81cc374623ea44c8a4702f8de0dd2af3bbab4f6210c32989b15dde5cc9fd388",
+            "size": 6059464
+          },
+          {
+            "member": "build/export/classic-mceliece-rate-research-v2-tier-6/worker",
+            "mode": 365,
+            "path": "classic-mceliece/classic-mceliece-rate-research-v2-tier-6",
+            "sha256": "5c16dab5e17e5e33145ac12794270f10a22fefbe26d05cfa2fb8482ead29e361",
+            "size": 6059464
+          },
+          {
+            "member": "build/export/classic-mceliece-rate-research-v2-tier-7/worker",
+            "mode": 365,
+            "path": "classic-mceliece/classic-mceliece-rate-research-v2-tier-7",
+            "sha256": "2a511ddfea2ed6dabf2b398306b6b33db290e59d21dfaeafaea43d1d942656a8",
+            "size": 6067656
+          },
+          {
+            "member": "build/export/classic-mceliece-rate-research-v2-tier-8/worker",
+            "mode": 365,
+            "path": "classic-mceliece/classic-mceliece-rate-research-v2-tier-8",
+            "sha256": "535b19185979291d6876fefa96b10b605540508c65e5b5d39764fef199f7826e",
+            "size": 6071752
+          },
+          {
+            "member": "build/export/classic-mceliece-rate-research-v2-tier-9/worker",
+            "mode": 365,
+            "path": "classic-mceliece/classic-mceliece-rate-research-v2-tier-9",
+            "sha256": "5b563ffae613f41a8556ed0969be5f9e13110c79405ffd0747cd579a04455633",
+            "size": 6071752
+          }
+        ],
+        "sha256": "ae2c070f5c33608873bcecc17f974e049873dae4d94fcc9c45ae7e46acd1ebd2",
+        "size": 34462632
+      },
+      {
+        "artifact_id": 15827495946,
+        "files": [
+          {
+            "member": "build/export/hqc-staged-v51-research-v4-tier-18/worker",
+            "mode": 365,
+            "path": "hqc/hqc-staged-v51-research-v4-tier-18",
+            "sha256": "fcf60d6837ff703ec11cbdb7b09b7495f4f8ddc00c6f2ce57a4fc72cc7d1ebec",
+            "size": 6074416
+          },
+          {
+            "member": "build/export/hqc-staged-v51-research-v4-tier-19/worker",
+            "mode": 365,
+            "path": "hqc/hqc-staged-v51-research-v4-tier-19",
+            "sha256": "1a9aea8cc52f65b08576839faf9a06a1079e9a3b3dce4c067783c95157448e0a",
+            "size": 6074416
+          },
+          {
+            "member": "build/export/hqc-staged-v51-research-v4-tier-20/worker",
+            "mode": 365,
+            "path": "hqc/hqc-staged-v51-research-v4-tier-20",
+            "sha256": "b50d12742d46dd5374d7af47bcfb729f5ce8d44eb7de7c576cc7eb3941db6386",
+            "size": 6074416
+          },
+          {
+            "member": "build/export/hqc-staged-v51-research-v4-tier-21/worker",
+            "mode": 365,
+            "path": "hqc/hqc-staged-v51-research-v4-tier-21",
+            "sha256": "6e0f2a9ba56711c8bbb845735e617717248f68cfc4f6e7a71db0d3c31557ba2b",
+            "size": 6074456
+          },
+          {
+            "member": "build/export/hqc-staged-v51-research-v4-tier-22/worker",
+            "mode": 365,
+            "path": "hqc/hqc-staged-v51-research-v4-tier-22",
+            "sha256": "34a7647d0611d1e5f38436e8a8b88446c677249747be3ba9eb6c4885e38176d7",
+            "size": 6074456
+          },
+          {
+            "member": "build/export/hqc-staged-v51-research-v4-tier-23/worker",
+            "mode": 365,
+            "path": "hqc/hqc-staged-v51-research-v4-tier-23",
+            "sha256": "77e9816d3754999e80cca04ab133a18490bbd8cc21b8eb54494160992252e8d3",
+            "size": 6074456
+          },
+          {
+            "member": "build/export/hqc-staged-v51-research-v4-tier-24/worker",
+            "mode": 365,
+            "path": "hqc/hqc-staged-v51-research-v4-tier-24",
+            "sha256": "9b648d8dae7dbfac7bd426d1b6dec4fb12d5bc8d6bb7341e99fc4b4974390500",
+            "size": 6074456
+          },
+          {
+            "member": "build/export/hqc-staged-v51-research-v4-tier-25/worker",
+            "mode": 365,
+            "path": "hqc/hqc-staged-v51-research-v4-tier-25",
+            "sha256": "3a2d143614afd79a45bb964ce5f94f34cc82861ba67ae7c3ddbdc34d85e8ec8e",
+            "size": 6074456
+          },
+          {
+            "member": "build/export/hqc-staged-v51-research-v4-tier-26/worker",
+            "mode": 365,
+            "path": "hqc/hqc-staged-v51-research-v4-tier-26",
+            "sha256": "4761d8089ffa338d40c3beba5bbfc1111357000c05b5971028643948ada2f6f6",
+            "size": 6074456
+          },
+          {
+            "member": "build/export/hqc-staged-v51-research-v4-tier-27/worker",
+            "mode": 365,
+            "path": "hqc/hqc-staged-v51-research-v4-tier-27",
+            "sha256": "2708b42b79b7b5d91097454056f1bf089b970364dae6a2c14e5b9566c0eb201c",
+            "size": 6074456
+          },
+          {
+            "member": "build/export/hqc-staged-v51-research-v4-tier-28/worker",
+            "mode": 365,
+            "path": "hqc/hqc-staged-v51-research-v4-tier-28",
+            "sha256": "fe6d9f1929fa9b70902bf42f176e12a9bc3a29a6c13de600a54016dcb0c4a966",
+            "size": 6074456
+          },
+          {
+            "member": "build/export/hqc-staged-v51-research-v4-tier-29/worker",
+            "mode": 365,
+            "path": "hqc/hqc-staged-v51-research-v4-tier-29",
+            "sha256": "c6bd1bffaea6d20cdcc1584ca421088081907abeb61ed874083f2ee36d3d7fc3",
+            "size": 6074456
+          },
+          {
+            "member": "build/export/hqc-staged-v51-research-v4-tier-30/worker",
+            "mode": 365,
+            "path": "hqc/hqc-staged-v51-research-v4-tier-30",
+            "sha256": "68d6e91974fa055d11c2e7a50e3004919dae9fbe8b58026c0e05fe9d609c6245",
+            "size": 6074456
+          },
+          {
+            "member": "build/export/hqc-staged-v51-research-v4-tier-31/worker",
+            "mode": 365,
+            "path": "hqc/hqc-staged-v51-research-v4-tier-31",
+            "sha256": "ddfaaadddf680dbfa382b30ccef15057d1ac9da961772f8b118f91cb5a7a1564",
+            "size": 6074456
+          },
+          {
+            "member": "build/export/hqc-staged-v51-research-v4-tier-32/worker",
+            "mode": 365,
+            "path": "hqc/hqc-staged-v51-research-v4-tier-32",
+            "sha256": "b5c1166ba21f979b63141fae1db8c315e56dcda62e781f5044ac4a037fec4743",
+            "size": 6078552
+          },
+          {
+            "member": "build/export/hqc-staged-v51-research-v4-tier-33/worker",
+            "mode": 365,
+            "path": "hqc/hqc-staged-v51-research-v4-tier-33",
+            "sha256": "850953586a72f2b1530c25c40eaa0f1f59bad0221b3dfde2ba47798bd735845f",
+            "size": 6078552
+          },
+          {
+            "member": "build/export/hqc-staged-v51-research-v4-tier-34/worker",
+            "mode": 365,
+            "path": "hqc/hqc-staged-v51-research-v4-tier-34",
+            "sha256": "bb49e4e43afa76155d0297bbabf7b9a7376addd1f5a340048b4ad7027e2bd4aa",
+            "size": 6078552
+          }
+        ],
+        "sha256": "9bae0942149e4f794025b392b99ae790787e1f15f86d21ed96e88a60d0a0b8da",
+        "size": 36683483
+      },
+      {
+        "artifact_id": 15827610633,
+        "files": [
+          {
+            "member": "build/export/hqc-staged-v51-research-v4-tier-35/worker",
+            "mode": 365,
+            "path": "hqc/hqc-staged-v51-research-v4-tier-35",
+            "sha256": "fd8673fd41adb427fe0028c6226437868503557509b9499ab40207eaf98eda2f",
+            "size": 6078552
+          },
+          {
+            "member": "build/export/hqc-staged-v51-research-v4-tier-36/worker",
+            "mode": 365,
+            "path": "hqc/hqc-staged-v51-research-v4-tier-36",
+            "sha256": "410f5ba7025dc387994f784c8cd9535304143256b6d88d7dbf9bc6935b34e2fb",
+            "size": 6082648
+          },
+          {
+            "member": "build/export/hqc-staged-v51-research-v4-tier-37/worker",
+            "mode": 365,
+            "path": "hqc/hqc-staged-v51-research-v4-tier-37",
+            "sha256": "1900bfb10d002cf7f6724cf765edfa0bbe92804ce08b073aaa2a11c47dad4294",
+            "size": 6082648
+          },
+          {
+            "member": "build/export/hqc-staged-v51-research-v4-tier-38/worker",
+            "mode": 365,
+            "path": "hqc/hqc-staged-v51-research-v4-tier-38",
+            "sha256": "1e6ff1a961d4f9be443861911fc1136f02aadee40815f118c6dac507ba3067d6",
+            "size": 6082648
+          },
+          {
+            "member": "build/export/hqc-staged-v51-research-v4-tier-39/worker",
+            "mode": 365,
+            "path": "hqc/hqc-staged-v51-research-v4-tier-39",
+            "sha256": "70e8607ab6546bd57066e21f73940dd9d97f3b9973f3eb35a383ea95d0b0455b",
+            "size": 6082648
+          },
+          {
+            "member": "build/export/hqc-staged-v51-research-v4-tier-40/worker",
+            "mode": 365,
+            "path": "hqc/hqc-staged-v51-research-v4-tier-40",
+            "sha256": "52db8689b58a16acfe0f39a4d9dd1e25ba52478ebb54d6ed56290eabefff8b0b",
+            "size": 6082648
+          },
+          {
+            "member": "build/export/hqc-staged-v51-research-v4-tier-41/worker",
+            "mode": 365,
+            "path": "hqc/hqc-staged-v51-research-v4-tier-41",
+            "sha256": "16ce54baad65c7040c40aa890772074847eb80d5973d1a1403f8311cf2228c51",
+            "size": 6082648
+          },
+          {
+            "member": "build/export/hqc-staged-v51-research-v4-tier-42/worker",
+            "mode": 365,
+            "path": "hqc/hqc-staged-v51-research-v4-tier-42",
+            "sha256": "a8cf1e9ab2033d91fc68f6b62935ba34ba13c6246870b6e8f01c6f5d706798e1",
+            "size": 6082648
+          },
+          {
+            "member": "build/export/hqc-staged-v51-research-v4-tier-43/worker",
+            "mode": 365,
+            "path": "hqc/hqc-staged-v51-research-v4-tier-43",
+            "sha256": "722a9ec5e79103500731408a5befa80ffc23ef3dcb9406976ad235479d407f0d",
+            "size": 6082648
+          },
+          {
+            "member": "build/export/hqc-staged-v51-research-v4-tier-44/worker",
+            "mode": 365,
+            "path": "hqc/hqc-staged-v51-research-v4-tier-44",
+            "sha256": "d96391c21ec4d73223baf7dce7c89dc4dfcc1aa4074ff04b56073d9a4a9d8220",
+            "size": 6082648
+          },
+          {
+            "member": "build/export/hqc-staged-v51-research-v4-tier-45/worker",
+            "mode": 365,
+            "path": "hqc/hqc-staged-v51-research-v4-tier-45",
+            "sha256": "cc4d8a24d85d1f35694132db6c1a797ee176c185e066ce757f0a1fcab3b2dc91",
+            "size": 6082696
+          },
+          {
+            "member": "build/export/hqc-staged-v51-research-v4-tier-46/worker",
+            "mode": 365,
+            "path": "hqc/hqc-staged-v51-research-v4-tier-46",
+            "sha256": "3ad49eb2da35d1e5b4ea5e584ddb5f576105a9916462fca8a72fcf06f166a298",
+            "size": 6082696
+          },
+          {
+            "member": "build/export/hqc-staged-v51-research-v4-tier-47/worker",
+            "mode": 365,
+            "path": "hqc/hqc-staged-v51-research-v4-tier-47",
+            "sha256": "d4fe6908bc3eb2ea5207cd83e147a08d84ff295f47a1b4e9269e190743e67ef7",
+            "size": 6082696
+          },
+          {
+            "member": "build/export/hqc-staged-v51-research-v4-tier-48/worker",
+            "mode": 365,
+            "path": "hqc/hqc-staged-v51-research-v4-tier-48",
+            "sha256": "715979a99bcef9873c7de989aecd20ac11d262adca29a10059fc57d7a99e1796",
+            "size": 6082696
+          },
+          {
+            "member": "build/export/hqc-staged-v51-research-v4-tier-49/worker",
+            "mode": 365,
+            "path": "hqc/hqc-staged-v51-research-v4-tier-49",
+            "sha256": "2c794d50766e4b508aeebc529b843914ec27564d11be6996609fdc62701cf94e",
+            "size": 6082696
+          },
+          {
+            "member": "build/export/hqc-staged-v51-research-v4-tier-50/worker",
+            "mode": 365,
+            "path": "hqc/hqc-staged-v51-research-v4-tier-50",
+            "sha256": "3eb3f7967eacf0ceeee170e5a1fc0e48b3bcf428be83cde1b9705bd5a59b0b43",
+            "size": 6082696
+          },
+          {
+            "member": "build/export/hqc-staged-v51-research-v4-tier-51/worker",
+            "mode": 365,
+            "path": "hqc/hqc-staged-v51-research-v4-tier-51",
+            "sha256": "47ee10e6d893eafaa0dd742095d6071aeb8a252019f5a4f2d0662fd55cbbf3bc",
+            "size": 6082696
+          }
+        ],
+        "sha256": "dbd448f28743b9eab9e4b642dcf116cae23ed3daea250e8bd1fe7c0c489df01a",
+        "size": 36711916
+      },
+      {
+        "artifact_id": 15827855291,
+        "files": [
+          {
+            "member": "build/export/classic-mceliece-rate-research-v2-tier-33/worker",
+            "mode": 365,
+            "path": "classic-mceliece/classic-mceliece-rate-research-v2-tier-33",
+            "sha256": "e4da28cd2e035e104a1ca0a29b43ea86b2c8268d30e0d68f95673deaa65507df",
+            "size": 6059528
+          },
+          {
+            "member": "build/export/classic-mceliece-rate-research-v2-tier-34/worker",
+            "mode": 365,
+            "path": "classic-mceliece/classic-mceliece-rate-research-v2-tier-34",
+            "sha256": "42b0136743fc84b5a947f97e9c72bfa7503674da9d250b163e7fc32c29e5c737",
+            "size": 6059528
+          },
+          {
+            "member": "build/export/classic-mceliece-rate-research-v2-tier-35/worker",
+            "mode": 365,
+            "path": "classic-mceliece/classic-mceliece-rate-research-v2-tier-35",
+            "sha256": "f63d70735ece05a89efd9efedeb8972db6375a751686d6cbb30a48b7574e2bdb",
+            "size": 6055432
+          },
+          {
+            "member": "build/export/classic-mceliece-rate-research-v2-tier-36/worker",
+            "mode": 365,
+            "path": "classic-mceliece/classic-mceliece-rate-research-v2-tier-36",
+            "sha256": "945bdeaea4f68a2b0f8e965ded075a23e6f11284388c47af4ee4a03bcad3d36c",
+            "size": 6059528
+          },
+          {
+            "member": "build/export/classic-mceliece-rate-research-v2-tier-37/worker",
+            "mode": 365,
+            "path": "classic-mceliece/classic-mceliece-rate-research-v2-tier-37",
+            "sha256": "160643f811911e39899f60f7e8bb2f17293bd7c1a9b8f199ab4f461db263d28a",
+            "size": 6059528
+          },
+          {
+            "member": "build/export/classic-mceliece-rate-research-v2-tier-38/worker",
+            "mode": 365,
+            "path": "classic-mceliece/classic-mceliece-rate-research-v2-tier-38",
+            "sha256": "2c62ee7e17d8d231f084d47b57397de79b3615cca427e7e0860f25482eacbb22",
+            "size": 6055432
+          },
+          {
+            "member": "build/export/classic-mceliece-rate-research-v2-tier-39/worker",
+            "mode": 365,
+            "path": "classic-mceliece/classic-mceliece-rate-research-v2-tier-39",
+            "sha256": "a46d9cf48a83c808105a44412c186f537985715d7952acc320ff4920f99ab039",
+            "size": 6055432
+          },
+          {
+            "member": "build/export/classic-mceliece-rate-research-v2-tier-40/worker",
+            "mode": 365,
+            "path": "classic-mceliece/classic-mceliece-rate-research-v2-tier-40",
+            "sha256": "e0332fb04b7370ee4274533ea616a0b22b62203f5de2c60352212a89b63ae805",
+            "size": 6055432
+          },
+          {
+            "member": "build/export/classic-mceliece-rate-research-v2-tier-41/worker",
+            "mode": 365,
+            "path": "classic-mceliece/classic-mceliece-rate-research-v2-tier-41",
+            "sha256": "058042b3ec85598ba935f58ddd049ed893056917d31c6cb453af5de9ac1eb547",
+            "size": 6055432
+          },
+          {
+            "member": "build/export/classic-mceliece-rate-research-v2-tier-42/worker",
+            "mode": 365,
+            "path": "classic-mceliece/classic-mceliece-rate-research-v2-tier-42",
+            "sha256": "c0a0fa33cbb7afa5533eb713a322030d4bf194b68c16cf160e53985ebb8dc5d8",
+            "size": 6055432
+          },
+          {
+            "member": "build/export/classic-mceliece-rate-research-v2-tier-43/worker",
+            "mode": 365,
+            "path": "classic-mceliece/classic-mceliece-rate-research-v2-tier-43",
+            "sha256": "a09a951785d39b8d68f0311b2310d470aa9e41f968c8799db696499b53f8ac2e",
+            "size": 6055432
+          },
+          {
+            "member": "build/export/classic-mceliece-rate-research-v2-tier-44/worker",
+            "mode": 365,
+            "path": "classic-mceliece/classic-mceliece-rate-research-v2-tier-44",
+            "sha256": "c51976c650e8b14491461f601ccce6c2686efbc80d4f19ffa5b3e35707360204",
+            "size": 6055432
+          },
+          {
+            "member": "build/export/classic-mceliece-rate-research-v2-tier-45/worker",
+            "mode": 365,
+            "path": "classic-mceliece/classic-mceliece-rate-research-v2-tier-45",
+            "sha256": "6edb6e373a483865892bceb1618c064956a63112a8f2cb800f2019b859b9e3cb",
+            "size": 6055432
+          },
+          {
+            "member": "build/export/classic-mceliece-rate-research-v2-tier-46/worker",
+            "mode": 365,
+            "path": "classic-mceliece/classic-mceliece-rate-research-v2-tier-46",
+            "sha256": "8d9580871439accac19cb38db497e72a5549cde6fe529014242798b6b69afc87",
+            "size": 6055432
+          },
+          {
+            "member": "build/export/classic-mceliece-rate-research-v2-tier-47/worker",
+            "mode": 365,
+            "path": "classic-mceliece/classic-mceliece-rate-research-v2-tier-47",
+            "sha256": "b3a0e27f92f0d80e21b50d0284c32bc432b109ba065532290731226fd8566819",
+            "size": 6055432
+          },
+          {
+            "member": "build/export/classic-mceliece-rate-research-v2-tier-48/worker",
+            "mode": 365,
+            "path": "classic-mceliece/classic-mceliece-rate-research-v2-tier-48",
+            "sha256": "078c1bfd447704ab5bebe6c1dc67dacb56f7dc00f9a37fd81fc355e0c989c25c",
+            "size": 6055432
+          }
+        ],
+        "sha256": "b79c07157a96a515ee7846d4f57a72a931b39b97a9261ff55ac845ed2601bc6d",
+        "size": 34443960
+      },
+      {
+        "artifact_id": 15827935192,
+        "files": [
+          {
+            "member": "build/export/classic-mceliece-rate-research-v2-tier-49/worker",
+            "mode": 365,
+            "path": "classic-mceliece/classic-mceliece-rate-research-v2-tier-49",
+            "sha256": "c2563bcb5126a9b276245eeb100a1724c742011fde8c5fe2c22dc42fd4db6d74",
+            "size": 6055432
+          },
+          {
+            "member": "build/export/classic-mceliece-rate-research-v2-tier-50/worker",
+            "mode": 365,
+            "path": "classic-mceliece/classic-mceliece-rate-research-v2-tier-50",
+            "sha256": "a49639d01329cb9b7d3f990b5fbe46ed61d4bc8ffea3eb9304c3dd989b458ce5",
+            "size": 6055432
+          },
+          {
+            "member": "build/export/classic-mceliece-rate-research-v2-tier-51/worker",
+            "mode": 365,
+            "path": "classic-mceliece/classic-mceliece-rate-research-v2-tier-51",
+            "sha256": "0058b65a4f9dad86f5fb64b7e152d7c01ad7758f6a73fdcb903097b4e8ddebf3",
+            "size": 6055432
+          },
+          {
+            "member": "build/export/classic-mceliece-rate-research-v2-tier-52/worker",
+            "mode": 365,
+            "path": "classic-mceliece/classic-mceliece-rate-research-v2-tier-52",
+            "sha256": "125a6fad976bae7177ead9dcbf346e050dd1fb45125e589e7cd0337ca8bfbade",
+            "size": 6055432
+          },
+          {
+            "member": "build/export/classic-mceliece-rate-research-v2-tier-53/worker",
+            "mode": 365,
+            "path": "classic-mceliece/classic-mceliece-rate-research-v2-tier-53",
+            "sha256": "1e45df1e97dd2e126eb9c86a59b3c83db6d9e767f421b9e2ae91d1bb324ff6aa",
+            "size": 6055432
+          },
+          {
+            "member": "build/export/classic-mceliece-rate-research-v2-tier-54/worker",
+            "mode": 365,
+            "path": "classic-mceliece/classic-mceliece-rate-research-v2-tier-54",
+            "sha256": "fbaab4720627955e32103b300fe9fba2eb03c0fd55e732478ff2a8e75225696c",
+            "size": 6055432
+          },
+          {
+            "member": "build/export/classic-mceliece-rate-research-v2-tier-55/worker",
+            "mode": 365,
+            "path": "classic-mceliece/classic-mceliece-rate-research-v2-tier-55",
+            "sha256": "eab3d869ebbfcc73c52d4a267f9c3747d075a15572a868174ccf97034082c716",
+            "size": 6051336
+          },
+          {
+            "member": "build/export/classic-mceliece-rate-research-v2-tier-56/worker",
+            "mode": 365,
+            "path": "classic-mceliece/classic-mceliece-rate-research-v2-tier-56",
+            "sha256": "0dabe659872af4643d18ef88cf094ae025a06a82321bb211b7eb4494fc98fb3e",
+            "size": 6055432
+          },
+          {
+            "member": "build/export/classic-mceliece-rate-research-v2-tier-57/worker",
+            "mode": 365,
+            "path": "classic-mceliece/classic-mceliece-rate-research-v2-tier-57",
+            "sha256": "1227cf5a241d8df89838913f11049872dee6b1a42fd75d5704c57435a6fd875c",
+            "size": 6055432
+          },
+          {
+            "member": "build/export/classic-mceliece-rate-research-v2-tier-58/worker",
+            "mode": 365,
+            "path": "classic-mceliece/classic-mceliece-rate-research-v2-tier-58",
+            "sha256": "94e5c19c519361b9fe14d355b0457c2215f4745aaf47b81fcbb899f5cf788c47",
+            "size": 6055432
+          },
+          {
+            "member": "build/export/classic-mceliece-rate-research-v2-tier-59/worker",
+            "mode": 365,
+            "path": "classic-mceliece/classic-mceliece-rate-research-v2-tier-59",
+            "sha256": "7ed2f788b85b3275f56113e2921abab8d68205feb4815a24bb48694cc6c4ff04",
+            "size": 6051336
+          },
+          {
+            "member": "build/export/classic-mceliece-rate-research-v2-tier-60/worker",
+            "mode": 365,
+            "path": "classic-mceliece/classic-mceliece-rate-research-v2-tier-60",
+            "sha256": "65c1a2711d2bb931ad7459e1e09571231e2886f8e18cd8d8f2bb93558be496bc",
+            "size": 6051336
+          },
+          {
+            "member": "build/export/classic-mceliece-rate-research-v2-tier-61/worker",
+            "mode": 365,
+            "path": "classic-mceliece/classic-mceliece-rate-research-v2-tier-61",
+            "sha256": "64f031fbd2d5df76ea4003cf53b6ac5c5fc9850ccf07bf36b15707645b721bb0",
+            "size": 6051336
+          },
+          {
+            "member": "build/export/classic-mceliece-rate-research-v2-tier-62/worker",
+            "mode": 365,
+            "path": "classic-mceliece/classic-mceliece-rate-research-v2-tier-62",
+            "sha256": "350bbba6875ca9dc24152efabe22d0fdae806b8f19b64794b6d058ac0f471623",
+            "size": 6051336
+          },
+          {
+            "member": "build/export/classic-mceliece-rate-research-v2-tier-63/worker",
+            "mode": 365,
+            "path": "classic-mceliece/classic-mceliece-rate-research-v2-tier-63",
+            "sha256": "510a76ebb36adbe514775c04adeaf9554404d9095a6a3fe908ad19219d020e23",
+            "size": 6051336
+          }
+        ],
+        "sha256": "937b929da292318edc621d7ef9a865ba46e48a1c66cca93d0ed7d921dfea0aab",
+        "size": 32278008
+      }
+    ],
+    "base_image": "registry.digitalocean.com/crucible-beta/app@sha256:9c3d4329d8e30c4459db3a4bfbace8fa91f6651a2266a1e43b28e35d1eef1e4d",
+    "directory": ".native/code-generators",
+    "format": "crucible-code-native-addition-v1",
+    "repository": "jz-lu/crucible",
+    "run_attempt": 1,
+    "run_id": 47307382688,
+    "source_revision": "33cc2d40083412dec786b8ad03c4562c96e21e6d",
+    "workflow": ".github/workflows/code-native-candidates.yml"
+  },
   "dependency_layer": {
     "base_image": "registry.digitalocean.com/crucible-beta/app@sha256:9c3d4329d8e30c4459db3a4bfbace8fa91f6651a2266a1e43b28e35d1eef1e4d",
     "requirements_sha256": "cbf944ec9c97f9cda5015ac73cfd767cdf45f15316ea33fbd5a3cafe2ffb3671",
@@ -583,6 +1561,12 @@
     "catalogue-2": [
       "test_busy_http.py",
       "test_submission_history.py"
+    ],
+    "code-candidate-adapters": [
+      "test_code_candidate_adapters.py"
+    ],
+    "code-candidate-native": [
+      "test_code_candidate_runtime.py"
     ],
     "generation-lifecycle": [
       "test_generation_concurrency.py"
@@ -881,6 +1865,18 @@
       "profiles": 18,
       "scheme_id": "sntrup",
       "version": "4"
+    },
+    {
+      "manifests_sha256": "17270c939f0e725361fcecd04f86673db7d9f186ae1833b5c6618d1bce79b3fc",
+      "profiles": 67,
+      "scheme_id": "hqc",
+      "version": "staged-v51-research-v4"
+    },
+    {
+      "manifests_sha256": "b0e489d19a0e5aa505dfe191cb06298b01e3f317e8b43de1489c99a829874651",
+      "profiles": 63,
+      "scheme_id": "classic-mceliece",
+      "version": "rate-research-v2"
     }
   ],
   "retained_backup_config": "sha256:5bbaba546a20bbcf8aae1e6efe000d6b22cad6cef9775b8092abfaa7afa8deee",
@@ -930,9 +1926,15 @@
     "crucible/bounty_allowance.py": "854d9edd06704daed73233868913232f68556c0f4163da0e601be0a261675d0b",
     "crucible/bounty_models.py": "78af4ef87fcef3644435c38fcef583af55bc937e89f6d61652327e6ba3d30fc0",
     "crucible/challenge_safety.py": "a031a360cf0e5c7829810d83ca58d5af15ef256a42a1f696eff653ad7d91ba70",
+    "crucible/code_generators.py": "f7f21207c15145b15173dd574b3b9e1fc41705a7bc759b7721399abd81d86b43",
+    "crucible/code_hqc_v4.py": "15491d7ec21b13bef28ff75fba4a64f75da1cb2ff9cfaf86c353326a4908a197",
+    "crucible/code_mceliece_v2.py": "7a12741d08bcd522c5630d015fbe35d50f06357624a02737edd10a3f29743b17",
     "crucible/config.py": "e38437725b3fbacba316bc7a3fc9288b4a5525a9c07c167048f346f9cb6b2a6b",
     "crucible/correctness_policy.py": "61803712e31a18d4bc20c41d013ba4f3f423f3ff95b53fd6c260c39cc24d3b15",
     "crucible/data/approved_beta_releases.json": "74cab947e8bb2287655f4085177552646d98a7919e6aa1f77a9152f9302ef48a",
+    "crucible/data/code_native_builds/classic-mceliece-rate-research-v2.json": "e81f67419029f6dc37e9993b0f3ed869940a44efec1103e7a763695089298658",
+    "crucible/data/code_native_builds/hqc-staged-v51-research-v4.json": "1bad562632c76f3e9d6278ead2754c21d7a6661f4e786da65cd5e50e003f2aa2",
+    "crucible/data/code_native_profiles.json": "a0121fdb6afe6ca4aee52c99c9f0fcc3bcbb2a8339f4d4017c334574417c5fcd",
     "crucible/data/display_evidence/1810c55c7d211c5cc364341589a5375903ee7de41f4d990d76326eac1ab19af7.json": "1810c55c7d211c5cc364341589a5375903ee7de41f4d990d76326eac1ab19af7",
     "crucible/data/display_evidence/1f19ab1aaee0214aabfe7a2b1be05af754abc7ec47180eb8aa19a45b8caf0e18.json": "1f19ab1aaee0214aabfe7a2b1be05af754abc7ec47180eb8aa19a45b8caf0e18",
     "crucible/data/display_evidence/4bb1db0baec9512b87e3d6c17b1996b68e0c3f1e7f2632cbf7075b11ae512755.json": "4bb1db0baec9512b87e3d6c17b1996b68e0c3f1e7f2632cbf7075b11ae512755",
@@ -986,7 +1988,7 @@
     "crucible/notebook_visibility.py": "cad39c58e6e988246c8e20c3f8f44c80488bbdc7a3c13eee5881d73382fb99a2",
     "crucible/ntru_natural.py": "9d9e141174c86ff8db664f33ef2958d6cf563f13ad065bc5f0c869188bc2f2d4",
     "crucible/people.py": "f755c4701b92f1597a5609ac5a0c85f46ed7a73bc482d32142d56dbff917dfe8",
-    "crucible/progressions.py": "6025986da11226c6d42dff2e1cc61cfc5a9790b41dd65d1422e2a99ff43b358f",
+    "crucible/progressions.py": "0bc5cb85641048f61aaf0941b7ef211fa2a6e6ca710deda07782f6aa0791b8b2",
     "crucible/proposal_implementation.py": "c8a3d6258fe4ca89091c8b203268db600da3208b2a708a5c34f8115525bafaaf",
     "crucible/proposal_notes.py": "f503547dde10234686efbb0af12c29d4497f4ecea694b15a53f215a970c8f92c",
     "crucible/protocol_admission.py": "a4c1e37d0f6c21ae4ed1d32e0c17eaafd4ba610520bebbf5adaacd19568869c7",
@@ -1004,12 +2006,12 @@
     "crucible/publication_screening_worker.py": "b5f08b48904a2d20f56db16e1f2d10d14de36bd89b5a4b6f7870e9dd5e780cd4",
     "crucible/reference_policy.py": "d628ace7b884632c4bcacd829ce97ee1d35ae14df01f6abb4a6378e33c8c1cfd",
     "crucible/reference_resources.py": "62661e5831a3497305ffd59e98a9f8ebca794948107985fa7b02ed780d014899",
-    "crucible/registry.py": "18d3e0456900a0e1f94cc2bb8e33735fb632184be0f6591d5a1a2b374f55a7ad",
+    "crucible/registry.py": "56a0ab17db3276cba72383e85662175a3ddfb9fce6bff773ef2fed12edbc7364",
     "crucible/reproduction.py": "97849b18f8190b33c32f93c4b8bfab2da2dae6c30c0bf0601a6a38f644b2efed",
     "crucible/research.py": "c7b9c96d3183cbc4c42803ed74459b22fbbfc96c09baf1a6af1b3f7d2341fec1",
     "crucible/research_proposal_cases.py": "84a207788b114ba86a78e8722c4997b00b4d6c9bb18fc03abf6180a0046e1213",
     "crucible/research_reviews.py": "37d7146d3a15d1438173ec794ff7098e85c31fe6e26d26e75094998387854425",
-    "crucible/research_schemes.py": "76b1382f35ebc82b232a20dcd5e5e77b39a8d91f9d3d1b36588cdf3f7216f7b2",
+    "crucible/research_schemes.py": "bda897f832779f0dbea42ba5df77c3a86e0ea9732e5edcef50be4266824ddc00",
     "crucible/researcher_profiles.py": "18e50b6ee29c0931346ba794f10e52530e461b2ba0f646d9832c28eb02d715cb",
     "crucible/resource_identity.py": "3a0108f9ff7f6e1c09a740c3a3b78a31ac563684494ebb0529cef22a8abdbcec",
     "crucible/resource_publications.py": "8a76780d7b71627caf91684001f6ffe4446722e6a10228b43c94cf5e4ca08aa3",
@@ -1081,6 +2083,7 @@
     "scripts/beta_access.py": "3f52a5d897ed879bacf1cccb143fb5965897e83bd305fc315899a19cd271343d",
     "scripts/beta_preflight.py": "8511519397e79bbfc0e179b77a670507a19c4a558c46a75cd4de80880ed404d3",
     "scripts/beta_transfer.py": "fc4a208bb85d4f36fb191e39643863c07ff980decb730ef3b1e1c64b8e3cb735",
+    "scripts/build_code_candidates.py": "773ba26adad8c348d5004c407b260d4df622a588bc34e001443789bcd55bf749",
     "scripts/build_display_notes.py": "055c03934fb2a6caadaf19e0a4d9eaf619714670fc66ed1c641f41e27b7a77d9",
     "scripts/build_ntru_linux.py": "8d1d6ab04a81b5ed3b211c254fc22439eca125f2ab4be75c406a728e0370c612",
     "scripts/build_ntru_natural.py": "e0cf9d0b49f16c7a992357eca4234dc788f1ad225ca172fffc4784510580f216",

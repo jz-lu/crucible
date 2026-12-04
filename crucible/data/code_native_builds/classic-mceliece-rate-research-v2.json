@@ -1,0 +1,1657 @@
+{
+  "compiler": "Ubuntu clang version 18.1.3 (1ubuntu1)\nTarget: x86_64-pc-linux-gnu\nThread model: posix\nInstalledDir: /usr/lib/llvm-18/bin\n",
+  "format": "crucible-code-generators-linux-v1",
+  "platform": {
+    "machine": "x86_64",
+    "system": "Linux"
+  },
+  "producer_implementation_sha256": "be3d3a3c1f27d7668683080b3481a065be4001ac0769b9e2e389d44a6678fdea",
+  "producer_repository": "countableclouds/crucible-kems",
+  "producer_revision": "d479d6630d6b63009bd455bd70274d212c03b739",
+  "producer_specification_sha256": "9f51ab2ab8acce82f9a0fc73da542d8c5c1455e4b7f1d7b9556dff77df31e06b",
+  "run_attempt": 1,
+  "run_id": "47307382688",
+  "scheme_id": "classic-mceliece",
+  "version": "rate-research-v2",
+  "website_build_revision": "33cc2d40083412dec786b8ad03c4562c96e21e6d",
+  "workers": {
+    "classic-mceliece-rate-research-v2-tier-1": {
+      "archive_sha256": "ae2c070f5c33608873bcecc17f974e049873dae4d94fcc9c45ae7e46acd1ebd2",
+      "artifact_id": 15827186531,
+      "build_receipt_sha256": "d5b845f24ff92d2e74fd07d54005907b8134511db8c7dcbde8d5aa8419d9e2d5",
+      "configuration": "ec3f791978c8eb3ebec1af34ade98413c251e69621a7e88bd5f515e6cf32a49a",
+      "core_library_sha256": "6d78b936e4a350c5f5beb471da06425b7149c43015b858b5a1409ff620d0a8e8",
+      "core_receipt_sha256": "82282dc18c886629e9854600acce37afc3bd83436377c7c84b1e51e77a41f415",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 123,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "dd69503a85cb79b8513e7d0e672d3e17da4cfa24ac2a79b70de297b960ee9f9e",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/classic-mceliece-rate-research-v2-tier-1/worker",
+      "openssl_library_sha256": "8dd6066c05424bebfd4e8468a0b60009ccdadec060f66452ca88f5c91ec5879a",
+      "package_id": "01bbb0d742b86191f8ad6ec8a0c3eb5b4c11dde2867ecda79b4e355840a28f18",
+      "source_commit": "5a1a854b0dc9f2141bdc771c555ee60c37950183",
+      "source_inventory_sha256": "9b9a951a9a1d8a852621040b05cfe6e58126646e6ba0f4103eb6b3f15dd2529c",
+      "worker_bytes": 6051272,
+      "worker_sha256": "378fb2235838a6673b21aa48f8737ef0e941ede7cd42c2e01e2729a4fc04c178"
+    },
+    "classic-mceliece-rate-research-v2-tier-10": {
+      "archive_sha256": "ae2c070f5c33608873bcecc17f974e049873dae4d94fcc9c45ae7e46acd1ebd2",
+      "artifact_id": 15827186531,
+      "build_receipt_sha256": "6e3e0d49301d5fa4be04daa1fb70c390d3ad218cef182df3a901b2efb6ea27c9",
+      "configuration": "61dd5585ef68b5f6fc1ec6620813e35b8b950d1756ae90558fe626a6c6db058a",
+      "core_library_sha256": "26367d5f16be22cbf9581366377d5523295b16f4f065ac839627880b0cfda409",
+      "core_receipt_sha256": "b7cd6da46cc97e3cc45e5685b346deec5b43d154351620c20d32463eb4af2f1e",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 4517,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "b7b0be70985cbfb4cffeb0a28468b7db94631218e5fcc9f16c15f8ef95c9ecb8",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/classic-mceliece-rate-research-v2-tier-10/worker",
+      "openssl_library_sha256": "8dd6066c05424bebfd4e8468a0b60009ccdadec060f66452ca88f5c91ec5879a",
+      "package_id": "8a7dfc6b200c75cb0234f2ccc137d3e43d4f35c68937ddc28f92d6e557799ab1",
+      "source_commit": "5a1a854b0dc9f2141bdc771c555ee60c37950183",
+      "source_inventory_sha256": "9b9a951a9a1d8a852621040b05cfe6e58126646e6ba0f4103eb6b3f15dd2529c",
+      "worker_bytes": 6071816,
+      "worker_sha256": "59347436216cd0ff3ad3cc559cbf137c1273e4827fa6d4f129bc283698fc60ba"
+    },
+    "classic-mceliece-rate-research-v2-tier-11": {
+      "archive_sha256": "ae2c070f5c33608873bcecc17f974e049873dae4d94fcc9c45ae7e46acd1ebd2",
+      "artifact_id": 15827186531,
+      "build_receipt_sha256": "decd420fe662f1014e993ef552b1fc7a568d806b1250b4a955f2b2231453258c",
+      "configuration": "c8834a04875e9eee8ccc8e60861767cc23f6d7b7cb174d8fc635bdefb0e574a8",
+      "core_library_sha256": "1107d62bfc9c3978eb7725fdc2aa761d2bfba2df88fd9b38d9427fa2bf4a6b54",
+      "core_receipt_sha256": "2bdc5879ede4db5f28155d5d2b9703a8e884344aa5f5f94acd71ddf78db03ec2",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 5355,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "04acccbcb3a7a91df35f6bf7ec93abaef81f9204f9e24a52bda0842cddca382a",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/classic-mceliece-rate-research-v2-tier-11/worker",
+      "openssl_library_sha256": "8dd6066c05424bebfd4e8468a0b60009ccdadec060f66452ca88f5c91ec5879a",
+      "package_id": "1bd90be360b8c3cc4c9988b9c80384da3fdea937c6b8f8f91c96935f6e814371",
+      "source_commit": "5a1a854b0dc9f2141bdc771c555ee60c37950183",
+      "source_inventory_sha256": "9b9a951a9a1d8a852621040b05cfe6e58126646e6ba0f4103eb6b3f15dd2529c",
+      "worker_bytes": 6071816,
+      "worker_sha256": "1213d837a3b90c20c3982e6a7d6eb89f503f29dfc8b729867f14ca3d19548477"
+    },
+    "classic-mceliece-rate-research-v2-tier-12": {
+      "archive_sha256": "ae2c070f5c33608873bcecc17f974e049873dae4d94fcc9c45ae7e46acd1ebd2",
+      "artifact_id": 15827186531,
+      "build_receipt_sha256": "394845520baf41b3f9c65ce06e03fb3e919cca1ebbb7d7dde951a680d1839a89",
+      "configuration": "df643b0dccdab422203c3fd38b84230c2fb76ad3eeb7fa351e3fb3707ff5ef67",
+      "core_library_sha256": "f1a413c04241d113ed146a75a766b0fa89a97f404d731ddf11818b3ac0c26a59",
+      "core_receipt_sha256": "279a79de4f90acd1843bef617c8db389302892a416e790a797071e801415b9c9",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 7606,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "27349ff054c778be9b213f69f6c1cb6c713a6b7802eb1a1f8f2c122580058c3f",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/classic-mceliece-rate-research-v2-tier-12/worker",
+      "openssl_library_sha256": "8dd6066c05424bebfd4e8468a0b60009ccdadec060f66452ca88f5c91ec5879a",
+      "package_id": "470475e2fda056093dc7c1a02b5fcc52f0c5abca43b6622b94074e4019db358e",
+      "source_commit": "5a1a854b0dc9f2141bdc771c555ee60c37950183",
+      "source_inventory_sha256": "9b9a951a9a1d8a852621040b05cfe6e58126646e6ba0f4103eb6b3f15dd2529c",
+      "worker_bytes": 6067720,
+      "worker_sha256": "d220c145caa236fcc0cb045d0b9fb8c3162ee8d297c5671b64de74ceaed2cfc6"
+    },
+    "classic-mceliece-rate-research-v2-tier-13": {
+      "archive_sha256": "ae2c070f5c33608873bcecc17f974e049873dae4d94fcc9c45ae7e46acd1ebd2",
+      "artifact_id": 15827186531,
+      "build_receipt_sha256": "b71235106d65424df25901d29841065dfbbc7dc39d4f0ec27e8924363f52a3d7",
+      "configuration": "e8eae944823e5b8ceefe139ef46f431896bbe6dc85eedeeeb4d6a6b658603c5e",
+      "core_library_sha256": "a5696c9fdb897f0d7f3afdeec019db71214e84970c488ee620becb64084998d4",
+      "core_receipt_sha256": "e5293568ee1e532785137457a417b7855ade5a2581306921f2ee4a13edffe6b4",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 8887,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "de586b4d236eb0b75be19414dd0d8037fb8f43ad4618319b180547c9e2ac42e3",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/classic-mceliece-rate-research-v2-tier-13/worker",
+      "openssl_library_sha256": "8dd6066c05424bebfd4e8468a0b60009ccdadec060f66452ca88f5c91ec5879a",
+      "package_id": "9b6e6160e9eef2e879760aa9aaa54fb4032e90813e1a4bf02f455e397ea5a643",
+      "source_commit": "5a1a854b0dc9f2141bdc771c555ee60c37950183",
+      "source_inventory_sha256": "9b9a951a9a1d8a852621040b05cfe6e58126646e6ba0f4103eb6b3f15dd2529c",
+      "worker_bytes": 6063624,
+      "worker_sha256": "267a4b44c57b3ad87f7644db46036fb565807530e8e6f9062830415b9172762b"
+    },
+    "classic-mceliece-rate-research-v2-tier-14": {
+      "archive_sha256": "ae2c070f5c33608873bcecc17f974e049873dae4d94fcc9c45ae7e46acd1ebd2",
+      "artifact_id": 15827186531,
+      "build_receipt_sha256": "744242099b589c4dc688dc0de4dfaf4b2ac9147447fb592b3529c9607c620972",
+      "configuration": "d35f5f09413b96a36a4c1e45f06fdcec62c1a5c9af1609bebbf2fd98a2e49ebd",
+      "core_library_sha256": "f3ce99b8adf10db02288ecc2243001f3bc308682d49c2df79b48bd044682db37",
+      "core_receipt_sha256": "adf53d480e305c3384ed346ecf59c3dc2905dfc0bbc28ebd049b23db74ca416b",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 10268,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "0d5d4dd87fd9977dcdfe77fdfe364233d7aa02a1e4e9935901070adc50b6926c",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/classic-mceliece-rate-research-v2-tier-14/worker",
+      "openssl_library_sha256": "8dd6066c05424bebfd4e8468a0b60009ccdadec060f66452ca88f5c91ec5879a",
+      "package_id": "15b3e4c90f941dd1cb3602f5f9c53d3257e828c3f7ddf3011ddc1ba928c9c926",
+      "source_commit": "5a1a854b0dc9f2141bdc771c555ee60c37950183",
+      "source_inventory_sha256": "9b9a951a9a1d8a852621040b05cfe6e58126646e6ba0f4103eb6b3f15dd2529c",
+      "worker_bytes": 6067720,
+      "worker_sha256": "2c92ec1f7ffcdf2a272199f8d9aac15b93db3ad62959d67350463c2814a78862"
+    },
+    "classic-mceliece-rate-research-v2-tier-15": {
+      "archive_sha256": "ae2c070f5c33608873bcecc17f974e049873dae4d94fcc9c45ae7e46acd1ebd2",
+      "artifact_id": 15827186531,
+      "build_receipt_sha256": "cdafe2ce4f3ba82722214fdc2072239b81c919cd01e50995e51f36028ae17ceb",
+      "configuration": "478d5e18b0d221926e75667d22224e614e0e1b71db2252fcdd5b4d768a544aa6",
+      "core_library_sha256": "363b4f501fcd67c532a3859856b68e6473b5dbcfa8153ec9f0c3e2797bfc81f3",
+      "core_receipt_sha256": "eee288165f7d661da42665baac0f32bc2d23e8a0b8b8ef146698417f37c75516",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 11429,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "423063e754aa89ba91b6fb553e812cab6b7883c186f4af9cf562f3e81aed951a",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/classic-mceliece-rate-research-v2-tier-15/worker",
+      "openssl_library_sha256": "8dd6066c05424bebfd4e8468a0b60009ccdadec060f66452ca88f5c91ec5879a",
+      "package_id": "bd6228c4f8e7ddf03419bbe523a05d5e2c05e7b1e49bff57bdb11aedc91396e9",
+      "source_commit": "5a1a854b0dc9f2141bdc771c555ee60c37950183",
+      "source_inventory_sha256": "9b9a951a9a1d8a852621040b05cfe6e58126646e6ba0f4103eb6b3f15dd2529c",
+      "worker_bytes": 6067720,
+      "worker_sha256": "ca01421e3268c1c0bc4c1847f2b5b6c0a4b0d497b0cdaee3fb9546303d3a7638"
+    },
+    "classic-mceliece-rate-research-v2-tier-16": {
+      "archive_sha256": "ae2c070f5c33608873bcecc17f974e049873dae4d94fcc9c45ae7e46acd1ebd2",
+      "artifact_id": 15827186531,
+      "build_receipt_sha256": "d1f1ec210dace8cab98bd348bc08f55d2d4373d667de63a190db86af6dbede2f",
+      "configuration": "3b6a8f2d55e3dd9f1f856f0ce0f06717f16d078a0ab96bb4071e7379927aa078",
+      "core_library_sha256": "4e368984ef2f0bd6d103deb6ba9b7a004ffc8fe7390c46bfb3c20afbf7665dca",
+      "core_receipt_sha256": "e3c59b76da952c641b58a9809ec970c617610626b3a550a276418358bfd8bf9f",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 12991,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "5bb521505ff2ea867f0d0dfd85d30368bb0b9694dcd032a947960b42d410c233",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/classic-mceliece-rate-research-v2-tier-16/worker",
+      "openssl_library_sha256": "8dd6066c05424bebfd4e8468a0b60009ccdadec060f66452ca88f5c91ec5879a",
+      "package_id": "d492d582ae9eddd09f3d27c5e3684b8eb587973d5b7eed9794775b14334f33cf",
+      "source_commit": "5a1a854b0dc9f2141bdc771c555ee60c37950183",
+      "source_inventory_sha256": "9b9a951a9a1d8a852621040b05cfe6e58126646e6ba0f4103eb6b3f15dd2529c",
+      "worker_bytes": 6067720,
+      "worker_sha256": "894d6f59e18db2a4ad58bf1bf47509cdbcaf010d19409599f1c281741e90059e"
+    },
+    "classic-mceliece-rate-research-v2-tier-17": {
+      "archive_sha256": "120978af8f49861005e646ffd9a8bfe93d450048d4726cd53d5402bbb5afd5e7",
+      "artifact_id": 15826478266,
+      "build_receipt_sha256": "646ce406a6bf3ab41bf2afe01dc98526db1862bdfc19243b99f30166dba4a083",
+      "configuration": "db441e3c5b77a46f676a9ca3f9325e5f7ac393cff32a4e6cb41440cb09443682",
+      "core_library_sha256": "71850aa816e00a12ff058feb70fe199cca48ff233332f8ea290741518ac39a86",
+      "core_receipt_sha256": "fc5d9264ee0ce91d66dc363fe2b1729eb6b6d1d2cac80da69bb4296ba3646f13",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 14652,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "af518a32440aba405d1e486c3d73317c1440f1ea7dd35484ff724656b44e994b",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/classic-mceliece-rate-research-v2-tier-17/worker",
+      "openssl_library_sha256": "3d5c53cdaf472492e55f54b8779f873d216b27911a3eb9226f15d7125ffa69d8",
+      "package_id": "71729df2da0c5e9836ade38b0ffaa022471b83c83e163c91e279f6be00935a56",
+      "source_commit": "5a1a854b0dc9f2141bdc771c555ee60c37950183",
+      "source_inventory_sha256": "9b9a951a9a1d8a852621040b05cfe6e58126646e6ba0f4103eb6b3f15dd2529c",
+      "worker_bytes": 6071816,
+      "worker_sha256": "f855967bf8b341efba9e0aa42d8395f0c79b94a23de74163b4550e2872ace4fd"
+    },
+    "classic-mceliece-rate-research-v2-tier-18": {
+      "archive_sha256": "120978af8f49861005e646ffd9a8bfe93d450048d4726cd53d5402bbb5afd5e7",
+      "artifact_id": 15826478266,
+      "build_receipt_sha256": "c0870a4a57c58db24009d917d38b6f28a5453a399e253b95fabe279096ddd0fe",
+      "configuration": "d201dddac83f7da7117e5460fa915102199f6e6b226e07d0194122ce3116feae",
+      "core_library_sha256": "00bc9d8f9763d195f491f94b34a784c47dd35c25812f7c2371aa249a2883eec3",
+      "core_receipt_sha256": "c3d38ffde35f1951f251ee856d490489cb11bb6ed6a0f3182ce5270afde3ae1c",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 16223,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "121770cc36a9f63fd110999a1bcb0c94fd422bf53b8a8093567ced711e1ce029",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/classic-mceliece-rate-research-v2-tier-18/worker",
+      "openssl_library_sha256": "3d5c53cdaf472492e55f54b8779f873d216b27911a3eb9226f15d7125ffa69d8",
+      "package_id": "73fe7b63b75b3ff320e5067bf0333a04a967e733ad929a9c75f2d6e2d3cc36c2",
+      "source_commit": "5a1a854b0dc9f2141bdc771c555ee60c37950183",
+      "source_inventory_sha256": "9b9a951a9a1d8a852621040b05cfe6e58126646e6ba0f4103eb6b3f15dd2529c",
+      "worker_bytes": 6071816,
+      "worker_sha256": "89bb7b2ed02a5ae5cf9bc1428101302eb8904e95619c2c06d1e0251212175841"
+    },
+    "classic-mceliece-rate-research-v2-tier-19": {
+      "archive_sha256": "120978af8f49861005e646ffd9a8bfe93d450048d4726cd53d5402bbb5afd5e7",
+      "artifact_id": 15826478266,
+      "build_receipt_sha256": "ddf8d1871458ffdf30f8da71a075cc4a65004b2d5ecc9dbd74f65ef627aaa1b5",
+      "configuration": "9764741d2ceb0f4ecad4b57731cbf4f3bf2c5d498be69bd540ebd8de8eb3c130",
+      "core_library_sha256": "92efa93a5857a10f3f151eb5123a103bd05576dd2c53c2942ed464427e73c711",
+      "core_receipt_sha256": "72b1010e4fb88b41a98d3060efce66bd5c715b8ee7f54aa4ca180c55c77b7c54",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 17874,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "fdd269a113b7a757f7aef9962f26ce4b066dcc39ca672ced2eb32e90de081fee",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/classic-mceliece-rate-research-v2-tier-19/worker",
+      "openssl_library_sha256": "3d5c53cdaf472492e55f54b8779f873d216b27911a3eb9226f15d7125ffa69d8",
+      "package_id": "2e742b38240e08501f27e18562c322b2fc1ea3e27e6311dded72a5e05d9386a0",
+      "source_commit": "5a1a854b0dc9f2141bdc771c555ee60c37950183",
+      "source_inventory_sha256": "9b9a951a9a1d8a852621040b05cfe6e58126646e6ba0f4103eb6b3f15dd2529c",
+      "worker_bytes": 6071816,
+      "worker_sha256": "3e8e3edaebe878efce825270b16168706c2c19f8ec8a16b60d9659015e878285"
+    },
+    "classic-mceliece-rate-research-v2-tier-2": {
+      "archive_sha256": "ae2c070f5c33608873bcecc17f974e049873dae4d94fcc9c45ae7e46acd1ebd2",
+      "artifact_id": 15827186531,
+      "build_receipt_sha256": "fc1a955854db610f96d363bf4d70573a8c6b76d22531c1134747e5329b0fd224",
+      "configuration": "42474055ee0baebafdc294275716c8611dc2a1e5bfc8e178de11927c4a52a85c",
+      "core_library_sha256": "e0a8f28c4b844a996649df32139c99157c0ab81356b63c204ecdbda55bfe29f2",
+      "core_receipt_sha256": "3e0a8516fe1c0a96cfa157e768f7db808d9164b0660f6da31d42ef3529ac8a08",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 262,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "34afb15967a8c434e18a7dfcba33a7f2ef59b417f0bcb314d04a42beb0538efe",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/classic-mceliece-rate-research-v2-tier-2/worker",
+      "openssl_library_sha256": "8dd6066c05424bebfd4e8468a0b60009ccdadec060f66452ca88f5c91ec5879a",
+      "package_id": "55995f78a015a4e5f2b3aafbd42966ee33e0a46cb3d0b606948d8242b292108b",
+      "source_commit": "5a1a854b0dc9f2141bdc771c555ee60c37950183",
+      "source_inventory_sha256": "9b9a951a9a1d8a852621040b05cfe6e58126646e6ba0f4103eb6b3f15dd2529c",
+      "worker_bytes": 6051272,
+      "worker_sha256": "3c6a0ec1566486de638b75e0a623c76248e1929930460db122f3634171f23a13"
+    },
+    "classic-mceliece-rate-research-v2-tier-20": {
+      "archive_sha256": "120978af8f49861005e646ffd9a8bfe93d450048d4726cd53d5402bbb5afd5e7",
+      "artifact_id": 15826478266,
+      "build_receipt_sha256": "84d878b9d99c257766a0d32d951f48c6796d0020679b1b0babafcbdafcd39e24",
+      "configuration": "5d0db16b7ad562f8d250dd193db2ff89f7e08e1fe123e167f5cbe59fab3afdb6",
+      "core_library_sha256": "2ee3ca27cdd129c4d95e3c7b66a0793133adfc64da1a70a9bf08d97d5ce91905",
+      "core_receipt_sha256": "09a53601e89dd4175c4df30ea1b5e27cd2d3429164ce179fd11b434ceb83ade0",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 19816,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "ad2fb1d32d339035ca6bb10d1b7049453729f2e85479d43548d35e87aa431492",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/classic-mceliece-rate-research-v2-tier-20/worker",
+      "openssl_library_sha256": "3d5c53cdaf472492e55f54b8779f873d216b27911a3eb9226f15d7125ffa69d8",
+      "package_id": "e63e811d3614ecf0d885dcdf3966c9683e0b24f2bee399f930623deacc1d36d1",
+      "source_commit": "5a1a854b0dc9f2141bdc771c555ee60c37950183",
+      "source_inventory_sha256": "9b9a951a9a1d8a852621040b05cfe6e58126646e6ba0f4103eb6b3f15dd2529c",
+      "worker_bytes": 6075912,
+      "worker_sha256": "5c8795eb90821f7ef00f21880a39132f3b94eb340d99f11b23f773ce3b8e06d4"
+    },
+    "classic-mceliece-rate-research-v2-tier-21": {
+      "archive_sha256": "120978af8f49861005e646ffd9a8bfe93d450048d4726cd53d5402bbb5afd5e7",
+      "artifact_id": 15826478266,
+      "build_receipt_sha256": "89f6991b48fa82982d37b14894c6fb846d1c8ffdb165ed06f611c67f0ecf3f81",
+      "configuration": "178104ff2d380e86c2cc25f10ef243800a21ac99741e5bfc6ca91e5c01581aa5",
+      "core_library_sha256": "bdd3e3e24b6d55fab556b4c80f5692eec68e419cb77d15c7ade383a623d6ac57",
+      "core_receipt_sha256": "44506f3880af76d7b85b191528b57abbd7d54ce394b84588533d98d588a054ec",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 21637,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "cfd5ec0c89fde2354f680b204780242be67edff45a6294634f2ec88c87e8ec77",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/classic-mceliece-rate-research-v2-tier-21/worker",
+      "openssl_library_sha256": "3d5c53cdaf472492e55f54b8779f873d216b27911a3eb9226f15d7125ffa69d8",
+      "package_id": "47b5c5c46249ba8ffe43c8736f4da0759da7b5bd8271b33b32a49f9dce570973",
+      "source_commit": "5a1a854b0dc9f2141bdc771c555ee60c37950183",
+      "source_inventory_sha256": "9b9a951a9a1d8a852621040b05cfe6e58126646e6ba0f4103eb6b3f15dd2529c",
+      "worker_bytes": 6075912,
+      "worker_sha256": "c9b3430122f1eafaeca7b6c874de1993cb27912a0ce41754057820f9966d0ea1"
+    },
+    "classic-mceliece-rate-research-v2-tier-22": {
+      "archive_sha256": "120978af8f49861005e646ffd9a8bfe93d450048d4726cd53d5402bbb5afd5e7",
+      "artifact_id": 15826478266,
+      "build_receipt_sha256": "ed4ede2143b450ea3b3e928d9119dc69b44a92b6d736c7954db0fc4e4c185ef2",
+      "configuration": "8711435470ba1710ab3865fdacff40575ffae7ded67fbc375d9a9f1faa81e7bb",
+      "core_library_sha256": "d9ce4d385a6793ea9cc4e37d49bd65a98dd4e516bcdb46587bd6e4aa06d6e9bc",
+      "core_receipt_sha256": "5fc3b1de20b901b2421c3082469145fee007a6bdfb47e7a4b71a50a59c9c1973",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 28670,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "2d9151a96e7e75c10e8eb662f22174bf7d7bd9a9b208ed9e9544cfeb555c7942",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/classic-mceliece-rate-research-v2-tier-22/worker",
+      "openssl_library_sha256": "3d5c53cdaf472492e55f54b8779f873d216b27911a3eb9226f15d7125ffa69d8",
+      "package_id": "dbec79e49123b6667e12846ccde48bf972a83c6a0edefd4b5439f74d2e7e7a3a",
+      "source_commit": "5a1a854b0dc9f2141bdc771c555ee60c37950183",
+      "source_inventory_sha256": "9b9a951a9a1d8a852621040b05cfe6e58126646e6ba0f4103eb6b3f15dd2529c",
+      "worker_bytes": 6059528,
+      "worker_sha256": "fd4ed119cc168cfbf55d815f7bd4a3a9873c273f51f3be7e1feb48b8edee3cea"
+    },
+    "classic-mceliece-rate-research-v2-tier-23": {
+      "archive_sha256": "120978af8f49861005e646ffd9a8bfe93d450048d4726cd53d5402bbb5afd5e7",
+      "artifact_id": 15826478266,
+      "build_receipt_sha256": "5ba45d7acae6f5b4342461a9b6ab9eadb46afa23bc371a40fd53f6809a2de7c7",
+      "configuration": "5367ab922f8150ff39358cbb3458516028624cd30c1379b945e35811e4990e81",
+      "core_library_sha256": "14273ccf79ecf962d9e20d694e0997b0a25f49c521f084b9e67a1e02a915ba42",
+      "core_receipt_sha256": "75c0436a94dceb52b8278fe0dbe2f6c670589abbfbc1728ffe67bf9b6ad127e7",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 30970,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "2b8c11e324c2851b88c099ad4b4c3042528756795b3055b75b8f1d9588e034a9",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/classic-mceliece-rate-research-v2-tier-23/worker",
+      "openssl_library_sha256": "3d5c53cdaf472492e55f54b8779f873d216b27911a3eb9226f15d7125ffa69d8",
+      "package_id": "69daa9e96554a6506e4cdbb2469dff92acad8ccd555ada6874ef3092da40bf89",
+      "source_commit": "5a1a854b0dc9f2141bdc771c555ee60c37950183",
+      "source_inventory_sha256": "9b9a951a9a1d8a852621040b05cfe6e58126646e6ba0f4103eb6b3f15dd2529c",
+      "worker_bytes": 6059528,
+      "worker_sha256": "93daabb3a55e12eb9c94755b056c354a035bec6414b9e60e40754da1f9ca616f"
+    },
+    "classic-mceliece-rate-research-v2-tier-24": {
+      "archive_sha256": "120978af8f49861005e646ffd9a8bfe93d450048d4726cd53d5402bbb5afd5e7",
+      "artifact_id": 15826478266,
+      "build_receipt_sha256": "9e96e773235430be73948b6dde4e469bf684eb02cb0de4eee031acf94221996b",
+      "configuration": "4500810c2c902f646b5ec0962202bcbcd87d54a193690ac61e7ff912111a4d2e",
+      "core_library_sha256": "15a3158d01197bb8e08f9b585165d3af4418a5dc49c1d952a4d7ad98f336aa7a",
+      "core_receipt_sha256": "c8bc33b68cba9be7d16fa2def4a84f05b05b01443b29686905ec1b46201dea91",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 33909,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "755f1ddaf92cd40517d5754646aaefe5a4f91862aaa79364d4cb2fc9078c69f9",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/classic-mceliece-rate-research-v2-tier-24/worker",
+      "openssl_library_sha256": "3d5c53cdaf472492e55f54b8779f873d216b27911a3eb9226f15d7125ffa69d8",
+      "package_id": "0b1271663618dbdcdff82e6db84afc93ef8ff2cd7c669e2b1459f65ccd237193",
+      "source_commit": "5a1a854b0dc9f2141bdc771c555ee60c37950183",
+      "source_inventory_sha256": "9b9a951a9a1d8a852621040b05cfe6e58126646e6ba0f4103eb6b3f15dd2529c",
+      "worker_bytes": 6067720,
+      "worker_sha256": "5a63c0188028335534db8b2a7fc2da890cd1af55ee294e495d06e7dd5afd17f7"
+    },
+    "classic-mceliece-rate-research-v2-tier-25": {
+      "archive_sha256": "120978af8f49861005e646ffd9a8bfe93d450048d4726cd53d5402bbb5afd5e7",
+      "artifact_id": 15826478266,
+      "build_receipt_sha256": "32af454520acf7e0ba74c07a44a2c1bbf2417407402ce20ddf7b90a4a9c48e6c",
+      "configuration": "5a9e929c3315cac151273db6d3ce0edf87a120125d630d8f080024cb07ab797d",
+      "core_library_sha256": "bfc1780e6c0baaa82651cb719b0b68a2a2fc858f43f0f57c0d260b5fe003fe6e",
+      "core_receipt_sha256": "2751e17cb559a1605edc2f5ffc5716246bb57e21174d6c1f43769a7110ae2885",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 36693,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "563e4d690fbac1be21b95cf512e7a96ae23ae709b08c18785a28dc84949d3ceb",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/classic-mceliece-rate-research-v2-tier-25/worker",
+      "openssl_library_sha256": "3d5c53cdaf472492e55f54b8779f873d216b27911a3eb9226f15d7125ffa69d8",
+      "package_id": "69ffa3b5151bf933e68b4adb4abdb7ba62dafcea333d010696fb624cda937929",
+      "source_commit": "5a1a854b0dc9f2141bdc771c555ee60c37950183",
+      "source_inventory_sha256": "9b9a951a9a1d8a852621040b05cfe6e58126646e6ba0f4103eb6b3f15dd2529c",
+      "worker_bytes": 6063624,
+      "worker_sha256": "f986000932d7ddf2500425a583d4f730f04853255ab08fd3c99209d45d4bde14"
+    },
+    "classic-mceliece-rate-research-v2-tier-26": {
+      "archive_sha256": "120978af8f49861005e646ffd9a8bfe93d450048d4726cd53d5402bbb5afd5e7",
+      "artifact_id": 15826478266,
+      "build_receipt_sha256": "7205083e3dd99e3ebf21290371c8ef994ff8f78d654fae08a6129a15db47f3f2",
+      "configuration": "b6287dc93b05d4efa2a72517c8c64cba7ad17ba0244890458ffc95e79bafa238",
+      "core_library_sha256": "345ea5075603a8f0d92b4129fe5e58dfa9779ce117f5d070168739a6dd22b764",
+      "core_receipt_sha256": "aa60bd553168ff27877b01f759802bf9b70e471c71bf317406bf857c4cd8f34f",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 39291,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "fa713b364ca7e453bc7839001828dd3f793124354015ee9491f25d4a594dd43d",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/classic-mceliece-rate-research-v2-tier-26/worker",
+      "openssl_library_sha256": "3d5c53cdaf472492e55f54b8779f873d216b27911a3eb9226f15d7125ffa69d8",
+      "package_id": "a2f93f6cf59fd9334128b43c7e671987a4d40c668f85037ac7095164c5253e52",
+      "source_commit": "5a1a854b0dc9f2141bdc771c555ee60c37950183",
+      "source_inventory_sha256": "9b9a951a9a1d8a852621040b05cfe6e58126646e6ba0f4103eb6b3f15dd2529c",
+      "worker_bytes": 6067720,
+      "worker_sha256": "75e736bef40598b9c87f56a6fe3d23a9be935896eaef678973846b3d6f202036"
+    },
+    "classic-mceliece-rate-research-v2-tier-27": {
+      "archive_sha256": "120978af8f49861005e646ffd9a8bfe93d450048d4726cd53d5402bbb5afd5e7",
+      "artifact_id": 15826478266,
+      "build_receipt_sha256": "356e005e3e850315424bdff9ebac0d6f60317571c6aeaa5e5cc31f9a6da377ad",
+      "configuration": "3b6494629254eb62dac63213722a6580d7e24e26d4afbe59ca73d023a625d72a",
+      "core_library_sha256": "1b7baffba58c74c41f52b2c90e099d118b9e2143f9735a099f9d4cedaa98184a",
+      "core_receipt_sha256": "0167540f07cabbfe7f6bdffdf8b9d5ead14b0c59f3943123e43db5ddcdce25fb",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 42284,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "1cd9a53956aff003cfd4781d37c2e53a5a9b7884d61df6eb0a68a024d405e76d",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/classic-mceliece-rate-research-v2-tier-27/worker",
+      "openssl_library_sha256": "3d5c53cdaf472492e55f54b8779f873d216b27911a3eb9226f15d7125ffa69d8",
+      "package_id": "6294d0576a38d2d7f8fdbdea69b0f0f9541ac96ec33d967947c34a70840e0dca",
+      "source_commit": "5a1a854b0dc9f2141bdc771c555ee60c37950183",
+      "source_inventory_sha256": "9b9a951a9a1d8a852621040b05cfe6e58126646e6ba0f4103eb6b3f15dd2529c",
+      "worker_bytes": 6067720,
+      "worker_sha256": "aa75295e5fdec8f1e6b8c101905bb858fbd24a6af52e07cec334d327385ac5f5"
+    },
+    "classic-mceliece-rate-research-v2-tier-28": {
+      "archive_sha256": "120978af8f49861005e646ffd9a8bfe93d450048d4726cd53d5402bbb5afd5e7",
+      "artifact_id": 15826478266,
+      "build_receipt_sha256": "9a1767f961afb6c5b9d89eac955fd5b3f193e98720b828d97346b9e5fb187e2a",
+      "configuration": "9119c6fc975ea13bc9dd516dadb7b9ba9ab1653485150932fbf0329b42fa823a",
+      "core_library_sha256": "a3d7703b06faa6762ce9143db5cf9e9117205220ea2fef593e119628be58ded6",
+      "core_receipt_sha256": "3092088134b6f5ba3810f6cad84b570fba6c4254209cf8ad986870cb49f5d705",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 45706,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "c368dcab02dd444c3f6b3402c4b541428f2e3f9f957b1913e5fc9ad10a5bca63",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/classic-mceliece-rate-research-v2-tier-28/worker",
+      "openssl_library_sha256": "3d5c53cdaf472492e55f54b8779f873d216b27911a3eb9226f15d7125ffa69d8",
+      "package_id": "8c8a16a7b4b89abc9b4de16a5d4873fe44a27e25e712fee7e758d38392118815",
+      "source_commit": "5a1a854b0dc9f2141bdc771c555ee60c37950183",
+      "source_inventory_sha256": "9b9a951a9a1d8a852621040b05cfe6e58126646e6ba0f4103eb6b3f15dd2529c",
+      "worker_bytes": 6063624,
+      "worker_sha256": "206ad2ab623fffdaf7c667bc48fc5a55225e69d5c1cbeac4b23b143ea4ce69a5"
+    },
+    "classic-mceliece-rate-research-v2-tier-29": {
+      "archive_sha256": "120978af8f49861005e646ffd9a8bfe93d450048d4726cd53d5402bbb5afd5e7",
+      "artifact_id": 15826478266,
+      "build_receipt_sha256": "445ec112d7c5251da41f222c55f91f05c25a6a65fb152f63a17c6aab636aeac8",
+      "configuration": "48c4c5acb7a962f2e07697aa29bcd5e9c29aa282303f45a90775e6a41974d81f",
+      "core_library_sha256": "cd8d6b43a9321e1daca30b312e8eafa80ab15fda376288dfcd920a6c6b8b373f",
+      "core_receipt_sha256": "720c6fb8a15a417cc35c04e08bd81762e80f0241dc1c2682ac96be85c7e8e827",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 48601,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "e47b9095ffc0946d291fb1be050f06f8c369079912990ea9f65a0e24ed2d1ff3",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/classic-mceliece-rate-research-v2-tier-29/worker",
+      "openssl_library_sha256": "3d5c53cdaf472492e55f54b8779f873d216b27911a3eb9226f15d7125ffa69d8",
+      "package_id": "0c81a95480a442ae0a2f54491211da37f9a99c7b4505029255b3e541d31bcc45",
+      "source_commit": "5a1a854b0dc9f2141bdc771c555ee60c37950183",
+      "source_inventory_sha256": "9b9a951a9a1d8a852621040b05cfe6e58126646e6ba0f4103eb6b3f15dd2529c",
+      "worker_bytes": 6067720,
+      "worker_sha256": "51b4c72ab98a675fa803daae6de211eaf22b471a739e0cfc3141700656af29b9"
+    },
+    "classic-mceliece-rate-research-v2-tier-3": {
+      "archive_sha256": "ae2c070f5c33608873bcecc17f974e049873dae4d94fcc9c45ae7e46acd1ebd2",
+      "artifact_id": 15827186531,
+      "build_receipt_sha256": "de0959667a9af7e58e4ff6a8f683864a2c130cb39a398fa5957a453e11260326",
+      "configuration": "7b75922e4ee837ae70701e1619e05d83750ce935db3acff99d747a1a2ac379f4",
+      "core_library_sha256": "4dfa14f57f3743b19bebc0e29fdf9755a9cbfa2afb459fd690aa460f6389ded3",
+      "core_receipt_sha256": "3e250e7079489264f600db05a056a09f4c7fc523d2ac3a500023c91015438143",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 417,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "816b1b0d19fd75342670673a22877bd97e2e83fd810f3378d1f554162a96fb51",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/classic-mceliece-rate-research-v2-tier-3/worker",
+      "openssl_library_sha256": "8dd6066c05424bebfd4e8468a0b60009ccdadec060f66452ca88f5c91ec5879a",
+      "package_id": "d6c0021fa465987eac1c844124021c4ffb8c27f3c189686ec7fdbacbaccf1f04",
+      "source_commit": "5a1a854b0dc9f2141bdc771c555ee60c37950183",
+      "source_inventory_sha256": "9b9a951a9a1d8a852621040b05cfe6e58126646e6ba0f4103eb6b3f15dd2529c",
+      "worker_bytes": 6055368,
+      "worker_sha256": "483bdb8f5f79866f1ab016c05781bf7aa7e0e2a47ac885059e952198ebde0ac6"
+    },
+    "classic-mceliece-rate-research-v2-tier-30": {
+      "archive_sha256": "120978af8f49861005e646ffd9a8bfe93d450048d4726cd53d5402bbb5afd5e7",
+      "artifact_id": 15826478266,
+      "build_receipt_sha256": "8d8ff112502161f2c859d4fb2db28370e79e022d4ae10bd9475847fe19978cbf",
+      "configuration": "c7ef9d2ea089eaff3a62dbeca7eb13b8eccf4456cbe3d4446756152627f2ef73",
+      "core_library_sha256": "83cbefcbd76ad949255ca520934734d6400adcb151b322ab611d039c095c404f",
+      "core_receipt_sha256": "1d1d655bd6129b8db8ffe4fdde19c1e6b41ebb33412aa679e83e1d02a9805a76",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 51924,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "aa760de64d5691234c5d2aea3d1a30bff698f5c4ed1e4ce4cc6968a5acf48a6e",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/classic-mceliece-rate-research-v2-tier-30/worker",
+      "openssl_library_sha256": "3d5c53cdaf472492e55f54b8779f873d216b27911a3eb9226f15d7125ffa69d8",
+      "package_id": "fd61c5d716c8c621d6b154c1384e0bffa6f41db5435d7a01393e2f934599cb3b",
+      "source_commit": "5a1a854b0dc9f2141bdc771c555ee60c37950183",
+      "source_inventory_sha256": "9b9a951a9a1d8a852621040b05cfe6e58126646e6ba0f4103eb6b3f15dd2529c",
+      "worker_bytes": 6063624,
+      "worker_sha256": "f2026930e06a5e580319a07a52c92d8a5800c56ea0a480fbe4d7a1c402fe9389"
+    },
+    "classic-mceliece-rate-research-v2-tier-31": {
+      "archive_sha256": "120978af8f49861005e646ffd9a8bfe93d450048d4726cd53d5402bbb5afd5e7",
+      "artifact_id": 15826478266,
+      "build_receipt_sha256": "f43c61f5ebeb318bb4b6de170c5647b72f3935d5a97d4ccd7c848088a6692e3b",
+      "configuration": "8e2ce3c2bc185fc141a2e7daf4ca9cb049fdc6615f55a4445e6034509b7f948f",
+      "core_library_sha256": "4cdc54b26e15992cbdceaf7aa6a02e9c18d4ac48b1f48914d6f3a4d1b1e439a1",
+      "core_receipt_sha256": "81a178ba79eb12e811f20d1340851a5dfb414ee0c7374aef1b0f9eed507e4524",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 55005,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "e163ce11f09d6d873a63330c566466902f374d8a9d71a6ecff2359013871e47f",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/classic-mceliece-rate-research-v2-tier-31/worker",
+      "openssl_library_sha256": "3d5c53cdaf472492e55f54b8779f873d216b27911a3eb9226f15d7125ffa69d8",
+      "package_id": "dd173f08f870e1132d7cf154cf2ae9f04738532b37d67a25350f98681b9aa992",
+      "source_commit": "5a1a854b0dc9f2141bdc771c555ee60c37950183",
+      "source_inventory_sha256": "9b9a951a9a1d8a852621040b05cfe6e58126646e6ba0f4103eb6b3f15dd2529c",
+      "worker_bytes": 6071816,
+      "worker_sha256": "8fa082a82e6a4453092f8e837d8093cab65482370b9dfd8996c9b9f4208a5d2b"
+    },
+    "classic-mceliece-rate-research-v2-tier-32": {
+      "archive_sha256": "120978af8f49861005e646ffd9a8bfe93d450048d4726cd53d5402bbb5afd5e7",
+      "artifact_id": 15826478266,
+      "build_receipt_sha256": "ea7455ad15f82030e030b761d6b323581f5cceb8ac4901fb3b7da83824086344",
+      "configuration": "97c2585dc473dd36c6a9fdfecb2c95520cf5f1cee7c6c2e7c509863ec9edc9b4",
+      "core_library_sha256": "0e49fdfc6941cde7d36b27727d5c34c98fc2ff35667ca90b0ed0b0122c4f1746",
+      "core_receipt_sha256": "a70cab637894cfc3c268be8a83048853d2b0dcd5acc402869bcf9fa90d6db818",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 58901,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "dff1eb0828016a3f3e9640f349f0003086b3c8c50f93ccc743b3b2bf1fa533ef",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/classic-mceliece-rate-research-v2-tier-32/worker",
+      "openssl_library_sha256": "3d5c53cdaf472492e55f54b8779f873d216b27911a3eb9226f15d7125ffa69d8",
+      "package_id": "84fbc6ee48157d4b79eaba252d0138e3af674c9a088918a9891fa336437176fe",
+      "source_commit": "5a1a854b0dc9f2141bdc771c555ee60c37950183",
+      "source_inventory_sha256": "9b9a951a9a1d8a852621040b05cfe6e58126646e6ba0f4103eb6b3f15dd2529c",
+      "worker_bytes": 6071816,
+      "worker_sha256": "7976af5bc6037f76e063fb7d502682be280723b5c310a5b61d61c241729463ac"
+    },
+    "classic-mceliece-rate-research-v2-tier-33": {
+      "archive_sha256": "b79c07157a96a515ee7846d4f57a72a931b39b97a9261ff55ac845ed2601bc6d",
+      "artifact_id": 15827855291,
+      "build_receipt_sha256": "a6765439c8a641ca8f4f1a0cefe24f847ec3c8139f9eceab9c2dd0adda105e6e",
+      "configuration": "b1b71c5358733c3702372ece2aa13c62f15a4bd32015c3d82fe49ccbe0fb6905",
+      "core_library_sha256": "11ef8989b27350ed7f976930f12982c97b65c571cd7a82a471a5c4b5fa6af248",
+      "core_receipt_sha256": "09867bf60e9379e9d5f8c57e075247d422175386dbf729297279d59294f2a677",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 62554,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "c20a637c3af6e88609fd8cc7b640be09a41df5b1ee03203d99e5ac76fa5241fc",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/classic-mceliece-rate-research-v2-tier-33/worker",
+      "openssl_library_sha256": "f584d41ab23cdf5c37c0f77b8fd52a3f84933fc67221cbb3557d82dcf4f5ebcd",
+      "package_id": "c353af42d13057fa026be35320de4113dc2726443c7259859597418bc8fffd38",
+      "source_commit": "5a1a854b0dc9f2141bdc771c555ee60c37950183",
+      "source_inventory_sha256": "9b9a951a9a1d8a852621040b05cfe6e58126646e6ba0f4103eb6b3f15dd2529c",
+      "worker_bytes": 6059528,
+      "worker_sha256": "e4da28cd2e035e104a1ca0a29b43ea86b2c8268d30e0d68f95673deaa65507df"
+    },
+    "classic-mceliece-rate-research-v2-tier-34": {
+      "archive_sha256": "b79c07157a96a515ee7846d4f57a72a931b39b97a9261ff55ac845ed2601bc6d",
+      "artifact_id": 15827855291,
+      "build_receipt_sha256": "565214026aad8f69d4c43bc3664b9da532d8453c51454cbbfd2057dadb385a89",
+      "configuration": "7acd02a7d48f269aaabbf51cec24a98b218a3a1c45db7fff191daf45ca181e62",
+      "core_library_sha256": "5ba35c0d5beca6ecd03c043768366516908fd8212c1610346c7e2ae43b15c842",
+      "core_receipt_sha256": "4d12ee75238254eb1d226d51cdfa1fbd260d0a7b31f075cc40ec256f662faa0c",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 65933,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "b5d897af0ef52d1873e90d8f21eac2415ccd58b71a6a6923cd09a58c77bcc666",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/classic-mceliece-rate-research-v2-tier-34/worker",
+      "openssl_library_sha256": "f584d41ab23cdf5c37c0f77b8fd52a3f84933fc67221cbb3557d82dcf4f5ebcd",
+      "package_id": "55fb110ee85add7c9d9421d38c2c7067142965094935f8436922dfff003fb956",
+      "source_commit": "5a1a854b0dc9f2141bdc771c555ee60c37950183",
+      "source_inventory_sha256": "9b9a951a9a1d8a852621040b05cfe6e58126646e6ba0f4103eb6b3f15dd2529c",
+      "worker_bytes": 6059528,
+      "worker_sha256": "42b0136743fc84b5a947f97e9c72bfa7503674da9d250b163e7fc32c29e5c737"
+    },
+    "classic-mceliece-rate-research-v2-tier-35": {
+      "archive_sha256": "b79c07157a96a515ee7846d4f57a72a931b39b97a9261ff55ac845ed2601bc6d",
+      "artifact_id": 15827855291,
+      "build_receipt_sha256": "f6efb999cfdd7e5a8754e290f1f9389799c3569ea3dc4032e57d2ac76b254bae",
+      "configuration": "7f16343406a9b0502f6a0942378845674f02201e11a0e138944d04a7964f5497",
+      "core_library_sha256": "2f80f975317ea2c3a49dbf851809fc66b2c44bfc638e8ef9079195e246745d6c",
+      "core_receipt_sha256": "91bbd4dde5feeb1ed0c1e066b7419da7df9fa5c3f730215d13aa58212df03070",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 69795,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "dc36b05df7cca40a8fd8934cfb21d271953e08c3254f3353e6a1c23d1e3eb0a7",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/classic-mceliece-rate-research-v2-tier-35/worker",
+      "openssl_library_sha256": "f584d41ab23cdf5c37c0f77b8fd52a3f84933fc67221cbb3557d82dcf4f5ebcd",
+      "package_id": "958daf8c15b1f4c99519a23165cb7ad51b92eb0845b73ad903394e4dedffdb82",
+      "source_commit": "5a1a854b0dc9f2141bdc771c555ee60c37950183",
+      "source_inventory_sha256": "9b9a951a9a1d8a852621040b05cfe6e58126646e6ba0f4103eb6b3f15dd2529c",
+      "worker_bytes": 6055432,
+      "worker_sha256": "f63d70735ece05a89efd9efedeb8972db6375a751686d6cbb30a48b7574e2bdb"
+    },
+    "classic-mceliece-rate-research-v2-tier-36": {
+      "archive_sha256": "b79c07157a96a515ee7846d4f57a72a931b39b97a9261ff55ac845ed2601bc6d",
+      "artifact_id": 15827855291,
+      "build_receipt_sha256": "961f291c6e31dce06084d6ea285e57a8fdada5e2dc5d76c178ac6799337fe319",
+      "configuration": "7da8d14e6867595dd3fe2db1538f3d5c938ad755d8b6e594050a7f5e3ae9e1ea",
+      "core_library_sha256": "154f6c4cb838db8209c56d8d8a676fd3f13291412813aa4ce454679ba408a7e6",
+      "core_receipt_sha256": "1372ae466a8dbd6f3eb398f5145bdbef6411991ff8d28e9dd1c23c2a9dfc4e08",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 74174,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "282b6c1f93a5dfb134718c587448a2f55bc65ab56f1df12a280ff3579a80c78e",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/classic-mceliece-rate-research-v2-tier-36/worker",
+      "openssl_library_sha256": "f584d41ab23cdf5c37c0f77b8fd52a3f84933fc67221cbb3557d82dcf4f5ebcd",
+      "package_id": "6808312a2e12eda909c82d4cd004fe10c384e7960b52c2534d8f8ee263456cad",
+      "source_commit": "5a1a854b0dc9f2141bdc771c555ee60c37950183",
+      "source_inventory_sha256": "9b9a951a9a1d8a852621040b05cfe6e58126646e6ba0f4103eb6b3f15dd2529c",
+      "worker_bytes": 6059528,
+      "worker_sha256": "945bdeaea4f68a2b0f8e965ded075a23e6f11284388c47af4ee4a03bcad3d36c"
+    },
+    "classic-mceliece-rate-research-v2-tier-37": {
+      "archive_sha256": "b79c07157a96a515ee7846d4f57a72a931b39b97a9261ff55ac845ed2601bc6d",
+      "artifact_id": 15827855291,
+      "build_receipt_sha256": "fb5da8228c04dde1a0cf5adc0131fe60d55134ae319184b13f3ea46a19ff36b9",
+      "configuration": "70897e2116f05eb85d318a82d5b25bb71482b8dffadab6a16979c69a94417ed1",
+      "core_library_sha256": "64825e2d37a189b523e9a4c31d6a354ae7b68a557fa5fdf3462133fd376495f4",
+      "core_receipt_sha256": "e17f25648ace4efa9de3d6fd5b6ebfe704d3101653c7a5819fa1683cf786cfa9",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 77850,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "f5381e1064943d99a9fbe49e599c24ee0cea83ff539cb6b1c384783e55c60c44",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/classic-mceliece-rate-research-v2-tier-37/worker",
+      "openssl_library_sha256": "f584d41ab23cdf5c37c0f77b8fd52a3f84933fc67221cbb3557d82dcf4f5ebcd",
+      "package_id": "fc3e6bc849d921b4e3152638d732e5745bb55525456cd3ee4a8b0a6b09ce1b58",
+      "source_commit": "5a1a854b0dc9f2141bdc771c555ee60c37950183",
+      "source_inventory_sha256": "9b9a951a9a1d8a852621040b05cfe6e58126646e6ba0f4103eb6b3f15dd2529c",
+      "worker_bytes": 6059528,
+      "worker_sha256": "160643f811911e39899f60f7e8bb2f17293bd7c1a9b8f199ab4f461db263d28a"
+    },
+    "classic-mceliece-rate-research-v2-tier-38": {
+      "archive_sha256": "b79c07157a96a515ee7846d4f57a72a931b39b97a9261ff55ac845ed2601bc6d",
+      "artifact_id": 15827855291,
+      "build_receipt_sha256": "1d7c9286e4f6ff7d31601a3b862ee53622f7aa152c8d74701a477a237f779ebf",
+      "configuration": "249a56480eed58023c8ad06c13fbe859aaf684f19114a6f4d1201acaba413f60",
+      "core_library_sha256": "a3fd659fde4e3888cd389c6a084e95f225eb8b57c9623da6ecc79f8af44a4e5d",
+      "core_receipt_sha256": "28e0aa56a0d0540f29450e15070439b7063e08378942463e5e870a7f7020f68c",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 82042,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "430ec27b62d18b293effc9dcd954dd50b4a2dbabf77068c48c2e74ee21435418",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/classic-mceliece-rate-research-v2-tier-38/worker",
+      "openssl_library_sha256": "f584d41ab23cdf5c37c0f77b8fd52a3f84933fc67221cbb3557d82dcf4f5ebcd",
+      "package_id": "9cea57242915f04b87574bedbc7a9d7e9964b81a0788269637a72a353da21138",
+      "source_commit": "5a1a854b0dc9f2141bdc771c555ee60c37950183",
+      "source_inventory_sha256": "9b9a951a9a1d8a852621040b05cfe6e58126646e6ba0f4103eb6b3f15dd2529c",
+      "worker_bytes": 6055432,
+      "worker_sha256": "2c62ee7e17d8d231f084d47b57397de79b3615cca427e7e0860f25482eacbb22"
+    },
+    "classic-mceliece-rate-research-v2-tier-39": {
+      "archive_sha256": "b79c07157a96a515ee7846d4f57a72a931b39b97a9261ff55ac845ed2601bc6d",
+      "artifact_id": 15827855291,
+      "build_receipt_sha256": "c4ffc07a70857511178f56851af33a28ceca399157f40e83fd1528afe79d83f5",
+      "configuration": "822aedaedbbc9ff14e40911fba0f80a2803299bfc73b5d98adef2eb6490cbc7a",
+      "core_library_sha256": "099accbecacd34a4ba0c61fcbcd66777d719149aba9940c8851decd29b23046c",
+      "core_receipt_sha256": "d40399ac88849bbd440b7318617c2042016bb282c819f5862cef53367f4d1dfc",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 85904,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "fa33d14ec8effe25212160d880fb0b9f7c6eac45d70da9c144b77a6a0e409c34",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/classic-mceliece-rate-research-v2-tier-39/worker",
+      "openssl_library_sha256": "f584d41ab23cdf5c37c0f77b8fd52a3f84933fc67221cbb3557d82dcf4f5ebcd",
+      "package_id": "a6b4ea6c380ecfa900445ce9059c6065388d24dc5116c73a4e4b68841eaa1acf",
+      "source_commit": "5a1a854b0dc9f2141bdc771c555ee60c37950183",
+      "source_inventory_sha256": "9b9a951a9a1d8a852621040b05cfe6e58126646e6ba0f4103eb6b3f15dd2529c",
+      "worker_bytes": 6055432,
+      "worker_sha256": "a46d9cf48a83c808105a44412c186f537985715d7952acc320ff4920f99ab039"
+    },
+    "classic-mceliece-rate-research-v2-tier-4": {
+      "archive_sha256": "ae2c070f5c33608873bcecc17f974e049873dae4d94fcc9c45ae7e46acd1ebd2",
+      "artifact_id": 15827186531,
+      "build_receipt_sha256": "7dfb2393694acde0de39b2bf54e5f8a7da7ded70c67b2811c67635f8dbb0b723",
+      "configuration": "8bb3ee14ad821b47b8d7cc3e7eb642add88abebb32f29cebbd5a3c9c76d44e2c",
+      "core_library_sha256": "c1ba6fe9d82bb2261784ceac4970d6306a0e178201aba4335f7d49be1533ba7f",
+      "core_receipt_sha256": "441865b6359ef3c904011dc39286e46e280143aee006c3d1487a35086a188a77",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 774,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "c942cb4adcc25eb3abe3a54e27f59601c92175c9a1d389544399f39ed34e24ce",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/classic-mceliece-rate-research-v2-tier-4/worker",
+      "openssl_library_sha256": "8dd6066c05424bebfd4e8468a0b60009ccdadec060f66452ca88f5c91ec5879a",
+      "package_id": "3a98596c50df1a333558058b53a1f30df2c30e0a2ddc6d5e71f87399f160933a",
+      "source_commit": "5a1a854b0dc9f2141bdc771c555ee60c37950183",
+      "source_inventory_sha256": "9b9a951a9a1d8a852621040b05cfe6e58126646e6ba0f4103eb6b3f15dd2529c",
+      "worker_bytes": 6063560,
+      "worker_sha256": "b22bfeda9de496535061294f17b481bbbce03078c6a06dbfe20d31f5517fcc74"
+    },
+    "classic-mceliece-rate-research-v2-tier-40": {
+      "archive_sha256": "b79c07157a96a515ee7846d4f57a72a931b39b97a9261ff55ac845ed2601bc6d",
+      "artifact_id": 15827855291,
+      "build_receipt_sha256": "68750bc1e8826bd5df4e35b82a6682cda23fc23cf6145846002377d269dd97e0",
+      "configuration": "50a88ab0b5c0a80803262ddd978b765f00dd9f55906b87d8a187eb49da459bcf",
+      "core_library_sha256": "6c611540bb67edd1773d98aef86f8410bc56bbc114b0b756078620eb552a14fd",
+      "core_receipt_sha256": "68abcb19b2721f1f94a3a14496187af6942db3ed7c39fb10987892bfad44cc0a",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 107859,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "7f6c2d42d2966a5f136e787fa1adef078098ddac6aff5cc4c019118e37e0558d",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/classic-mceliece-rate-research-v2-tier-40/worker",
+      "openssl_library_sha256": "f584d41ab23cdf5c37c0f77b8fd52a3f84933fc67221cbb3557d82dcf4f5ebcd",
+      "package_id": "c6c0dd63fef892bca0128656f923e3f9bd8631f19e4a79eeb0b2a9a6abf8e00b",
+      "source_commit": "5a1a854b0dc9f2141bdc771c555ee60c37950183",
+      "source_inventory_sha256": "9b9a951a9a1d8a852621040b05cfe6e58126646e6ba0f4103eb6b3f15dd2529c",
+      "worker_bytes": 6055432,
+      "worker_sha256": "e0332fb04b7370ee4274533ea616a0b22b62203f5de2c60352212a89b63ae805"
+    },
+    "classic-mceliece-rate-research-v2-tier-41": {
+      "archive_sha256": "b79c07157a96a515ee7846d4f57a72a931b39b97a9261ff55ac845ed2601bc6d",
+      "artifact_id": 15827855291,
+      "build_receipt_sha256": "7aaa945f6d723214bf91859990aa5a13b4a70c3f3235ca6a530b4e529fe44197",
+      "configuration": "9bc3a2953c578100a023b79a16b87bc20f27d6519a7e01625d059eb674f15f14",
+      "core_library_sha256": "65cdb6b8d9111b33084ff1adb0ec224bd4ff889ca15acf9dc5e3a69744680ec0",
+      "core_receipt_sha256": "64ddfcb2ae0ff178bf59296f25c7fd4fd422adeb5859d347d03d11d7d53d38d8",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 113008,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "0a779ae30bd5d1cb3e2b9b4b07e3d62b44532c917b631db61fb7749bffe14873",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/classic-mceliece-rate-research-v2-tier-41/worker",
+      "openssl_library_sha256": "f584d41ab23cdf5c37c0f77b8fd52a3f84933fc67221cbb3557d82dcf4f5ebcd",
+      "package_id": "8417dee1d239ba209bc6188a9f75f10e8e0593e0f074ba291092029b1f8851fa",
+      "source_commit": "5a1a854b0dc9f2141bdc771c555ee60c37950183",
+      "source_inventory_sha256": "9b9a951a9a1d8a852621040b05cfe6e58126646e6ba0f4103eb6b3f15dd2529c",
+      "worker_bytes": 6055432,
+      "worker_sha256": "058042b3ec85598ba935f58ddd049ed893056917d31c6cb453af5de9ac1eb547"
+    },
+    "classic-mceliece-rate-research-v2-tier-42": {
+      "archive_sha256": "b79c07157a96a515ee7846d4f57a72a931b39b97a9261ff55ac845ed2601bc6d",
+      "artifact_id": 15827855291,
+      "build_receipt_sha256": "c9bb6db9639322f012d44c479ce2aa864568ac029f8a52654c9a00b6747bfe3f",
+      "configuration": "7ed871a3a4bf87d5a7eecf8b7b559e5cf48a9dc94596573e2d9f812eb02700ef",
+      "core_library_sha256": "6e87836846b2728947857bf81f8b87d824c5c7b0ca9684397505f102ebeea83c",
+      "core_receipt_sha256": "fec1dc9af8d9d341ebadcb8a43de1f9ac6353a45879b586c4b06b7f53e243eec",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 118278,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "b69006231a4ec24479d26b7c4afa8b9f35f1e8ca884ce698f7deedd34ce38cc2",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/classic-mceliece-rate-research-v2-tier-42/worker",
+      "openssl_library_sha256": "f584d41ab23cdf5c37c0f77b8fd52a3f84933fc67221cbb3557d82dcf4f5ebcd",
+      "package_id": "93055b8652e8fe8ecfe35c19b6ef3045f007e4bdfac7248ea4a20dc1b522397a",
+      "source_commit": "5a1a854b0dc9f2141bdc771c555ee60c37950183",
+      "source_inventory_sha256": "9b9a951a9a1d8a852621040b05cfe6e58126646e6ba0f4103eb6b3f15dd2529c",
+      "worker_bytes": 6055432,
+      "worker_sha256": "c0a0fa33cbb7afa5533eb713a322030d4bf194b68c16cf160e53985ebb8dc5d8"
+    },
+    "classic-mceliece-rate-research-v2-tier-43": {
+      "archive_sha256": "b79c07157a96a515ee7846d4f57a72a931b39b97a9261ff55ac845ed2601bc6d",
+      "artifact_id": 15827855291,
+      "build_receipt_sha256": "3351f3ba9b4e1515e8d36caa73154f9282b1c96ef43fb0fcbbbf0205d4cd2e20",
+      "configuration": "a0fab7f6847f7d847ca130e7cda1c746b017c305a5b8aaf56b5aeb1e2212839c",
+      "core_library_sha256": "5a5ee0da3013656f09976c83efdeaffe478ff56893ee1318aa7507bc2ba728c4",
+      "core_receipt_sha256": "36a1833dfc26475f599a0b269c9d68aacd7278f34adbbc0569d50075f907b65f",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 123667,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "4f1085ca5ef3d1e5a22c6034fd968b63b44c04615e7b620803452582f2f452e7",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/classic-mceliece-rate-research-v2-tier-43/worker",
+      "openssl_library_sha256": "f584d41ab23cdf5c37c0f77b8fd52a3f84933fc67221cbb3557d82dcf4f5ebcd",
+      "package_id": "8edcaa26af074fcc5ca23923cf31a893d0f4a105640de1aa161b730c5214a73e",
+      "source_commit": "5a1a854b0dc9f2141bdc771c555ee60c37950183",
+      "source_inventory_sha256": "9b9a951a9a1d8a852621040b05cfe6e58126646e6ba0f4103eb6b3f15dd2529c",
+      "worker_bytes": 6055432,
+      "worker_sha256": "a09a951785d39b8d68f0311b2310d470aa9e41f968c8799db696499b53f8ac2e"
+    },
+    "classic-mceliece-rate-research-v2-tier-44": {
+      "archive_sha256": "b79c07157a96a515ee7846d4f57a72a931b39b97a9261ff55ac845ed2601bc6d",
+      "artifact_id": 15827855291,
+      "build_receipt_sha256": "144d2822ec874684836ee61e74e34a8a6bdb345b44a6c8b812cb0f9c126fc545",
+      "configuration": "e315d162b912066f0e2d2c12362649d2b0f2cf9f432bbba8a394cc9e7336f73f",
+      "core_library_sha256": "a8b3621145809eff8b3b5bc825471f16bc2d52022737a84f30312cab95750fea",
+      "core_receipt_sha256": "b9d267f62b03c968a7d682880fe8bcd654e8b23f2c69323f6d7d3e7e5e45eacd",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 129717,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "bbef2d117d9514f6e414a9c2f480739e6e398c9c2bd7d49cb4c075464755bafa",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/classic-mceliece-rate-research-v2-tier-44/worker",
+      "openssl_library_sha256": "f584d41ab23cdf5c37c0f77b8fd52a3f84933fc67221cbb3557d82dcf4f5ebcd",
+      "package_id": "dc15bf1738ccb85155a3650f78cba553f726b4b344cd8085356a989be31c831c",
+      "source_commit": "5a1a854b0dc9f2141bdc771c555ee60c37950183",
+      "source_inventory_sha256": "9b9a951a9a1d8a852621040b05cfe6e58126646e6ba0f4103eb6b3f15dd2529c",
+      "worker_bytes": 6055432,
+      "worker_sha256": "c51976c650e8b14491461f601ccce6c2686efbc80d4f19ffa5b3e35707360204"
+    },
+    "classic-mceliece-rate-research-v2-tier-45": {
+      "archive_sha256": "b79c07157a96a515ee7846d4f57a72a931b39b97a9261ff55ac845ed2601bc6d",
+      "artifact_id": 15827855291,
+      "build_receipt_sha256": "4afcfc111fe9d24f811be35901cad9b0cce21f70ade054ef61e16e35f1af844b",
+      "configuration": "340dd64eb0a25cfdadd3cc23b91e60c6678b7eba1fcc7cb8e51ed8129fecb378",
+      "core_library_sha256": "35b7ffd7e8117b78a5d0af2e89dd424582831468ccd7d298d5f8626f77b12668",
+      "core_receipt_sha256": "851631dbe2e92302487cbdc65d52abd7e136aef9f9993e92b5a395a46c80976b",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 135358,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "a5f2ec943d6f5220f63deb05eba5ebb46c5696cb26d9799096b9c82f2b019d69",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/classic-mceliece-rate-research-v2-tier-45/worker",
+      "openssl_library_sha256": "f584d41ab23cdf5c37c0f77b8fd52a3f84933fc67221cbb3557d82dcf4f5ebcd",
+      "package_id": "7a53c2ef66984a38c3730bee11440fd687b5373ce8426011f79991ecf757b322",
+      "source_commit": "5a1a854b0dc9f2141bdc771c555ee60c37950183",
+      "source_inventory_sha256": "9b9a951a9a1d8a852621040b05cfe6e58126646e6ba0f4103eb6b3f15dd2529c",
+      "worker_bytes": 6055432,
+      "worker_sha256": "6edb6e373a483865892bceb1618c064956a63112a8f2cb800f2019b859b9e3cb"
+    },
+    "classic-mceliece-rate-research-v2-tier-46": {
+      "archive_sha256": "b79c07157a96a515ee7846d4f57a72a931b39b97a9261ff55ac845ed2601bc6d",
+      "artifact_id": 15827855291,
+      "build_receipt_sha256": "b509a697c55296bf6327c068683fb17b620fb46e907cb94f953d139577e27be7",
+      "configuration": "570994f937f2c182bd09a4cf03be0d31b61edfb82db45038574f2704c5051af6",
+      "core_library_sha256": "f764dca330a644d0e72d944d247e335cbeb0cee205627f806fed3da45904915f",
+      "core_receipt_sha256": "8b19c3ef3420fce2977f83d35df3567e660913d351ab66f9ff5d5c0cdbdc0e61",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 141684,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "88d3e2d1f954145023fbaa4c3db5eaf3889ec6467805f72d1ca6e8e19df5fb42",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/classic-mceliece-rate-research-v2-tier-46/worker",
+      "openssl_library_sha256": "f584d41ab23cdf5c37c0f77b8fd52a3f84933fc67221cbb3557d82dcf4f5ebcd",
+      "package_id": "9a164a2168555cfc8bc7d162311486aeb48cd2e97d855eba0f1873b979654cac",
+      "source_commit": "5a1a854b0dc9f2141bdc771c555ee60c37950183",
+      "source_inventory_sha256": "9b9a951a9a1d8a852621040b05cfe6e58126646e6ba0f4103eb6b3f15dd2529c",
+      "worker_bytes": 6055432,
+      "worker_sha256": "8d9580871439accac19cb38db497e72a5549cde6fe529014242798b6b69afc87"
+    },
+    "classic-mceliece-rate-research-v2-tier-47": {
+      "archive_sha256": "b79c07157a96a515ee7846d4f57a72a931b39b97a9261ff55ac845ed2601bc6d",
+      "artifact_id": 15827855291,
+      "build_receipt_sha256": "91ec50581e168799a2047a39bac163481c30f6ce0e5c860d08f5148780e731b6",
+      "configuration": "d7e8420b663f36a3da5055a5189d7a1da89dd9984aada4301a3af61a606163ec",
+      "core_library_sha256": "62977789ac8bee33a43298ff2d84090698944974485fa2658914c0bd01b7f0fa",
+      "core_receipt_sha256": "bac0cf6f0e2e392c95c62a81790092fa91bc77a9bb51a076e3f4582f3e333c98",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 147001,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "e4082b9350f57ae91873db8c91c7f8645ba1b943f127648e287ed39a5dc92375",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/classic-mceliece-rate-research-v2-tier-47/worker",
+      "openssl_library_sha256": "f584d41ab23cdf5c37c0f77b8fd52a3f84933fc67221cbb3557d82dcf4f5ebcd",
+      "package_id": "b5e87225931a25f3a5659913ec205f015b67c1494f1e3d9233eba615b4bd89da",
+      "source_commit": "5a1a854b0dc9f2141bdc771c555ee60c37950183",
+      "source_inventory_sha256": "9b9a951a9a1d8a852621040b05cfe6e58126646e6ba0f4103eb6b3f15dd2529c",
+      "worker_bytes": 6055432,
+      "worker_sha256": "b3a0e27f92f0d80e21b50d0284c32bc432b109ba065532290731226fd8566819"
+    },
+    "classic-mceliece-rate-research-v2-tier-48": {
+      "archive_sha256": "b79c07157a96a515ee7846d4f57a72a931b39b97a9261ff55ac845ed2601bc6d",
+      "artifact_id": 15827855291,
+      "build_receipt_sha256": "a03d940ca20d64928cf97208d7d3d57776d3df1860562079ee956ef299947846",
+      "configuration": "de2e2111b1631a7ad18f6ccfa2939f122256a0ab6e1f2fe6569369e1fa8ac4cf",
+      "core_library_sha256": "20ad9a2ee628f78b32f712bb99ae31b4c63f8a4d829c19a499f51b72a953e277",
+      "core_receipt_sha256": "d484e637a81e98dcab789ac3ec72de7e5645c85e3237f49502135a62bc70e5a8",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 153591,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "b0207a45c9c256a6670e3e0c1aa88307a478dc7483a980884802364867e7384e",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/classic-mceliece-rate-research-v2-tier-48/worker",
+      "openssl_library_sha256": "f584d41ab23cdf5c37c0f77b8fd52a3f84933fc67221cbb3557d82dcf4f5ebcd",
+      "package_id": "d421f548a97832aba390e2c94db8b684abef26334b9e3a9ecb90dd8c37275c3b",
+      "source_commit": "5a1a854b0dc9f2141bdc771c555ee60c37950183",
+      "source_inventory_sha256": "9b9a951a9a1d8a852621040b05cfe6e58126646e6ba0f4103eb6b3f15dd2529c",
+      "worker_bytes": 6055432,
+      "worker_sha256": "078c1bfd447704ab5bebe6c1dc67dacb56f7dc00f9a37fd81fc355e0c989c25c"
+    },
+    "classic-mceliece-rate-research-v2-tier-49": {
+      "archive_sha256": "937b929da292318edc621d7ef9a865ba46e48a1c66cca93d0ed7d921dfea0aab",
+      "artifact_id": 15827935192,
+      "build_receipt_sha256": "55fa728c304b868d93378abad090fbf41f7959d760f57a73d42f967e76d54324",
+      "configuration": "c7eedce51b54a0f7ea2be5eef816be2bea8dffc9c40acab818b3f9157b7e259b",
+      "core_library_sha256": "3fcd006ccb44700574ee779b9a1bb02c93452754a07c71eac0b22903582660a0",
+      "core_receipt_sha256": "41834f289d6319d0753522e75d459f988cf7e810d4141ee52355183666f28424",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 159724,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "fd1a3aea7ba62b9bb3dfb522fecfb7445f5de47cea3090b9434611c3dbec0a2b",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/classic-mceliece-rate-research-v2-tier-49/worker",
+      "openssl_library_sha256": "32a4187ac5f83b01e7cc7092426b3fe89fdd5c61317e0e85a7d17b4086354d1c",
+      "package_id": "ed19b55f8faba45265a0b76c39c33712b8de65a264e2963b9dfeb3d01e05a9b4",
+      "source_commit": "5a1a854b0dc9f2141bdc771c555ee60c37950183",
+      "source_inventory_sha256": "9b9a951a9a1d8a852621040b05cfe6e58126646e6ba0f4103eb6b3f15dd2529c",
+      "worker_bytes": 6055432,
+      "worker_sha256": "c2563bcb5126a9b276245eeb100a1724c742011fde8c5fe2c22dc42fd4db6d74"
+    },
+    "classic-mceliece-rate-research-v2-tier-5": {
+      "archive_sha256": "ae2c070f5c33608873bcecc17f974e049873dae4d94fcc9c45ae7e46acd1ebd2",
+      "artifact_id": 15827186531,
+      "build_receipt_sha256": "7ee66dbf3a1c27686151a663183f6fbc0f52870fda9433c577ff91e837b98898",
+      "configuration": "c18faae5602bd0406de250f97cfa777732971eb2a92c2f7346dd93c02c925920",
+      "core_library_sha256": "9f9931a132c55d233e55e26383631c769c62d45e77e3faf233b223d1635c4937",
+      "core_receipt_sha256": "91dba412aa6f5693ce350ad4e039095d0da0594cfb0863d1a73398da8e46277c",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 1111,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "3026d411a6cee7cd8228b303a08df390697df6128ff8f8b46e67bd43ca4ca65b",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/classic-mceliece-rate-research-v2-tier-5/worker",
+      "openssl_library_sha256": "8dd6066c05424bebfd4e8468a0b60009ccdadec060f66452ca88f5c91ec5879a",
+      "package_id": "910e91a741862910fd4b245d272e1430b1fe3065d39b97ed434e70104e17e44e",
+      "source_commit": "5a1a854b0dc9f2141bdc771c555ee60c37950183",
+      "source_inventory_sha256": "9b9a951a9a1d8a852621040b05cfe6e58126646e6ba0f4103eb6b3f15dd2529c",
+      "worker_bytes": 6059464,
+      "worker_sha256": "d81cc374623ea44c8a4702f8de0dd2af3bbab4f6210c32989b15dde5cc9fd388"
+    },
+    "classic-mceliece-rate-research-v2-tier-50": {
+      "archive_sha256": "937b929da292318edc621d7ef9a865ba46e48a1c66cca93d0ed7d921dfea0aab",
+      "artifact_id": 15827935192,
+      "build_receipt_sha256": "ede540b293478d40b7e44f04cd49576ac7d5587826b7996de7530802baa20c17",
+      "configuration": "7e54ce7057592aa4d0b71d1310fc46e7de3be4a12a2933092a778d1cb991bef8",
+      "core_library_sha256": "dbf2fdcfe5b68cf0ff5d13d94c09b1b027a90146887f6cc06ec9eb686b866744",
+      "core_receipt_sha256": "b28a4a82c7180e4b23313c39fe337fcd9cf2b7a09e35a57739a83d26d552eaf5",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 166590,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "2cc22d7c99df9134ac773dc836206b12090f8aa022e00f0c33f2d77e91c68832",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/classic-mceliece-rate-research-v2-tier-50/worker",
+      "openssl_library_sha256": "32a4187ac5f83b01e7cc7092426b3fe89fdd5c61317e0e85a7d17b4086354d1c",
+      "package_id": "f180fa444cc03b8a94b4d3d9b776fe0dd33b783162b7f5ce4b89bf0b225d6133",
+      "source_commit": "5a1a854b0dc9f2141bdc771c555ee60c37950183",
+      "source_inventory_sha256": "9b9a951a9a1d8a852621040b05cfe6e58126646e6ba0f4103eb6b3f15dd2529c",
+      "worker_bytes": 6055432,
+      "worker_sha256": "a49639d01329cb9b7d3f990b5fbe46ed61d4bc8ffea3eb9304c3dd989b458ce5"
+    },
+    "classic-mceliece-rate-research-v2-tier-51": {
+      "archive_sha256": "937b929da292318edc621d7ef9a865ba46e48a1c66cca93d0ed7d921dfea0aab",
+      "artifact_id": 15827935192,
+      "build_receipt_sha256": "63697bbbf2940eb1166f1642591f068a701abb0c83604e4a141817f9cf20bc8b",
+      "configuration": "199c8162c4267d141c81b9977b07d843393472af5da26431102aaad3690386bc",
+      "core_library_sha256": "36e06a6fefc1aa09008e44682815588983c225c6981b1997df50906697a31437",
+      "core_receipt_sha256": "f7c0fe3b9f3ba9d98fa0d8879630972019b5df610364ea7bc84aeb7abdc67254",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 172975,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "08540c305f2975877af7f30355d3b6def3e5368e137722b58907da446eb1c9e1",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/classic-mceliece-rate-research-v2-tier-51/worker",
+      "openssl_library_sha256": "32a4187ac5f83b01e7cc7092426b3fe89fdd5c61317e0e85a7d17b4086354d1c",
+      "package_id": "781142c5c335f5a0f89b287eb43bed13403b3c5470407689d13f3b5378d8f82b",
+      "source_commit": "5a1a854b0dc9f2141bdc771c555ee60c37950183",
+      "source_inventory_sha256": "9b9a951a9a1d8a852621040b05cfe6e58126646e6ba0f4103eb6b3f15dd2529c",
+      "worker_bytes": 6055432,
+      "worker_sha256": "0058b65a4f9dad86f5fb64b7e152d7c01ad7758f6a73fdcb903097b4e8ddebf3"
+    },
+    "classic-mceliece-rate-research-v2-tier-52": {
+      "archive_sha256": "937b929da292318edc621d7ef9a865ba46e48a1c66cca93d0ed7d921dfea0aab",
+      "artifact_id": 15827935192,
+      "build_receipt_sha256": "af3c84f514ef145c6bed2fbaeabb5cac567bddec883571f8055a9c0bf73709c1",
+      "configuration": "7c4335f5bd7aedc2c85d107d553c91c3083482507834510d0d276ffd12440a94",
+      "core_library_sha256": "e63dbe7489c65ab420317871aca5979b728fdea36fb60d210f9d387e0d69e5f7",
+      "core_receipt_sha256": "7e46b9f26334749ae2e7e64bb5de9ed68707295eaa1c6b7a605ca594b690edfa",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 180117,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "63d1b420f578db4c0e2ef2f1162c122a17cb081045df739d5f7a05ee279149a0",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/classic-mceliece-rate-research-v2-tier-52/worker",
+      "openssl_library_sha256": "32a4187ac5f83b01e7cc7092426b3fe89fdd5c61317e0e85a7d17b4086354d1c",
+      "package_id": "c8b232ede4cd39b2160d134e2569b9f39d2f993682de58ce19c5e44e57abe2b0",
+      "source_commit": "5a1a854b0dc9f2141bdc771c555ee60c37950183",
+      "source_inventory_sha256": "9b9a951a9a1d8a852621040b05cfe6e58126646e6ba0f4103eb6b3f15dd2529c",
+      "worker_bytes": 6055432,
+      "worker_sha256": "125a6fad976bae7177ead9dcbf346e050dd1fb45125e589e7cd0337ca8bfbade"
+    },
+    "classic-mceliece-rate-research-v2-tier-53": {
+      "archive_sha256": "937b929da292318edc621d7ef9a865ba46e48a1c66cca93d0ed7d921dfea0aab",
+      "artifact_id": 15827935192,
+      "build_receipt_sha256": "76bfab3614010a285c63bccb5103ce1477be4575039fadc0b4fa0a2d4cab9732",
+      "configuration": "46bd00d541b851bebfa302dd20890752c08411227464c0c0268cd1d23c519891",
+      "core_library_sha256": "a0044df2ebd6c5fa6c78d5a29d8de9f7334c44b11d9f439830dce71f28507099",
+      "core_receipt_sha256": "ee6fc5cc2e1da58d7ab6e131102eac6d14d80e4765aa8b9bff2d213125a4a090",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 186106,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "6c3892c1a7b5feb51d753518afe2d8c6dcd1063267cedc66a4066cc48fce52ee",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/classic-mceliece-rate-research-v2-tier-53/worker",
+      "openssl_library_sha256": "32a4187ac5f83b01e7cc7092426b3fe89fdd5c61317e0e85a7d17b4086354d1c",
+      "package_id": "c5d15042d2f6b91f78975a2a90d2ea575e558ea51863431346324941324fecbe",
+      "source_commit": "5a1a854b0dc9f2141bdc771c555ee60c37950183",
+      "source_inventory_sha256": "9b9a951a9a1d8a852621040b05cfe6e58126646e6ba0f4103eb6b3f15dd2529c",
+      "worker_bytes": 6055432,
+      "worker_sha256": "1e45df1e97dd2e126eb9c86a59b3c83db6d9e767f421b9e2ae91d1bb324ff6aa"
+    },
+    "classic-mceliece-rate-research-v2-tier-54": {
+      "archive_sha256": "937b929da292318edc621d7ef9a865ba46e48a1c66cca93d0ed7d921dfea0aab",
+      "artifact_id": 15827935192,
+      "build_receipt_sha256": "585df0ce1f54c6e0011b306c2b39a31f9250eaf0cf1b6ef8a1968c9f070330d4",
+      "configuration": "4abd49fb9904e47ef020f8f3e46460001c84f5203d285d70e8e41a67a43dfb89",
+      "core_library_sha256": "1014f8bb85b7522781d60a5991f318205f703149b6787d8f8bb9e21bfdb16548",
+      "core_receipt_sha256": "53b22460be142efee644f0b56da8cf7f25b5d476ba2feb4f3fc47418e30f9331",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 193512,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "f4318d011bfd94b1f558532af137b003ee442782debc6f30a5f053f77c6cec8a",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/classic-mceliece-rate-research-v2-tier-54/worker",
+      "openssl_library_sha256": "32a4187ac5f83b01e7cc7092426b3fe89fdd5c61317e0e85a7d17b4086354d1c",
+      "package_id": "43e03dcd2b103611f253b1bd33d739fd0656a5bdbf51fe6d342a492704ccbd15",
+      "source_commit": "5a1a854b0dc9f2141bdc771c555ee60c37950183",
+      "source_inventory_sha256": "9b9a951a9a1d8a852621040b05cfe6e58126646e6ba0f4103eb6b3f15dd2529c",
+      "worker_bytes": 6055432,
+      "worker_sha256": "fbaab4720627955e32103b300fe9fba2eb03c0fd55e732478ff2a8e75225696c"
+    },
+    "classic-mceliece-rate-research-v2-tier-55": {
+      "archive_sha256": "937b929da292318edc621d7ef9a865ba46e48a1c66cca93d0ed7d921dfea0aab",
+      "artifact_id": 15827935192,
+      "build_receipt_sha256": "815977e4f0bb8997cf57295cba4cdf3ee725f6599d17dfc99d1d3ba56add8738",
+      "configuration": "e9994f955109cd630e90bd7a9a5eec4c4fc60b455047a0cb246b254205ca2dba",
+      "core_library_sha256": "65d60d2f014cab3281b8754f866c17b52a2388ba7331aa93cb9688be667bcd90",
+      "core_receipt_sha256": "facbbb4e49d6023e0b972add7ca60aef10dc89100ac288bc36c38c7c6edeaa34",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 200389,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "65a1de920f02736fba0f5c75bcee1667e9c79f51babfb5fb4155def040478bd7",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/classic-mceliece-rate-research-v2-tier-55/worker",
+      "openssl_library_sha256": "32a4187ac5f83b01e7cc7092426b3fe89fdd5c61317e0e85a7d17b4086354d1c",
+      "package_id": "cb23181dd704babfba2122f4dd3d99fb59dcf6b08874ea5441d5543904ee2638",
+      "source_commit": "5a1a854b0dc9f2141bdc771c555ee60c37950183",
+      "source_inventory_sha256": "9b9a951a9a1d8a852621040b05cfe6e58126646e6ba0f4103eb6b3f15dd2529c",
+      "worker_bytes": 6051336,
+      "worker_sha256": "eab3d869ebbfcc73c52d4a267f9c3747d075a15572a868174ccf97034082c716"
+    },
+    "classic-mceliece-rate-research-v2-tier-56": {
+      "archive_sha256": "937b929da292318edc621d7ef9a865ba46e48a1c66cca93d0ed7d921dfea0aab",
+      "artifact_id": 15827935192,
+      "build_receipt_sha256": "92acbb5498145a288f63dfd4ecead8edd86c4fe80915834a32d661efa0615ae4",
+      "configuration": "507e4513e2a4ae9625e9dada45bab021b3aa90c302759667e06fecba86be5ba1",
+      "core_library_sha256": "e83d5a4ab987332a95f4549e715a7ca05a092de7b73147d095fe35fc73748d47",
+      "core_receipt_sha256": "7b04872af5f8da40699d2dc662b8fdb000868fe8440178fc84bd98760df0250a",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 208071,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "ff8d0bf5a48e7f9612529d9f13ed76cfe16834edcdf2303fa2d9bd2ff10637c0",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/classic-mceliece-rate-research-v2-tier-56/worker",
+      "openssl_library_sha256": "32a4187ac5f83b01e7cc7092426b3fe89fdd5c61317e0e85a7d17b4086354d1c",
+      "package_id": "ee140628ff1324b6b1fec45ab293d0a4428a053f4d3bcf1b74621fd7c2e9924d",
+      "source_commit": "5a1a854b0dc9f2141bdc771c555ee60c37950183",
+      "source_inventory_sha256": "9b9a951a9a1d8a852621040b05cfe6e58126646e6ba0f4103eb6b3f15dd2529c",
+      "worker_bytes": 6055432,
+      "worker_sha256": "0dabe659872af4643d18ef88cf094ae025a06a82321bb211b7eb4494fc98fb3e"
+    },
+    "classic-mceliece-rate-research-v2-tier-57": {
+      "archive_sha256": "937b929da292318edc621d7ef9a865ba46e48a1c66cca93d0ed7d921dfea0aab",
+      "artifact_id": 15827935192,
+      "build_receipt_sha256": "f81c5310b3b2839e7a80996781361dcdc1789eb644280f2c30dc3764ee64eb4a",
+      "configuration": "f4cb7a52e570e0f0db16f800afaae6329b522b966a738efcb343e83f9d31cb70",
+      "core_library_sha256": "8175816c26951ab3014f672a2e948d16dec7e3261b32298fc36fc69de9165fae",
+      "core_receipt_sha256": "c4f4b4c638838fd137409372f76ba5d61592d68acc45ce4c4145accaec45ae95",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 215200,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "c1126ac3334d304439d96c9bf2dadc6235eb7144157320fdca75a906863f118f",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/classic-mceliece-rate-research-v2-tier-57/worker",
+      "openssl_library_sha256": "32a4187ac5f83b01e7cc7092426b3fe89fdd5c61317e0e85a7d17b4086354d1c",
+      "package_id": "7ac549b25595dc6d86c1c178f085c3ee164ab98fa72e8caf3aa050a9267a0856",
+      "source_commit": "5a1a854b0dc9f2141bdc771c555ee60c37950183",
+      "source_inventory_sha256": "9b9a951a9a1d8a852621040b05cfe6e58126646e6ba0f4103eb6b3f15dd2529c",
+      "worker_bytes": 6055432,
+      "worker_sha256": "1227cf5a241d8df89838913f11049872dee6b1a42fd75d5704c57435a6fd875c"
+    },
+    "classic-mceliece-rate-research-v2-tier-58": {
+      "archive_sha256": "937b929da292318edc621d7ef9a865ba46e48a1c66cca93d0ed7d921dfea0aab",
+      "artifact_id": 15827935192,
+      "build_receipt_sha256": "df8c7f562f1031e10649a7bc5223221cbf28fa39e492b93d279b295b3a2fcdd1",
+      "configuration": "0b38058921f6bd8d925430ee59007c4e61da4f57a752336efd71037537b37bb1",
+      "core_library_sha256": "e3883dbdcb07977703cd1c77f0049af529a7d00941fb455b2375e42aaeebbb8b",
+      "core_receipt_sha256": "7a32ad49bab49f693e24037389d7017402ebada7301c5fc8843a7d4c44a5be40",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 222450,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "49446eff6d9d212fc86d6de65859b02c33913e48b2ecde1f906b7f00da0f3262",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/classic-mceliece-rate-research-v2-tier-58/worker",
+      "openssl_library_sha256": "32a4187ac5f83b01e7cc7092426b3fe89fdd5c61317e0e85a7d17b4086354d1c",
+      "package_id": "69460c643b4a7c6125b286c45b8d768fa38182c6ad1997dc2b03d417e1fa4832",
+      "source_commit": "5a1a854b0dc9f2141bdc771c555ee60c37950183",
+      "source_inventory_sha256": "9b9a951a9a1d8a852621040b05cfe6e58126646e6ba0f4103eb6b3f15dd2529c",
+      "worker_bytes": 6055432,
+      "worker_sha256": "94e5c19c519361b9fe14d355b0457c2215f4745aaf47b81fcbb899f5cf788c47"
+    },
+    "classic-mceliece-rate-research-v2-tier-59": {
+      "archive_sha256": "937b929da292318edc621d7ef9a865ba46e48a1c66cca93d0ed7d921dfea0aab",
+      "artifact_id": 15827935192,
+      "build_receipt_sha256": "904e5fc6852bd7d2ea6d1564496fdeb68f3f76d63fae5411576ec5107dd2c087",
+      "configuration": "1574416bb117c44396dbd63c2d51bbf7b3bbe7a390a34ed0e801b50b0cb70962",
+      "core_library_sha256": "27e5185ceada437adcd513fdf5a328c66692180ea5dae86fdc771a3ee4a5dc7e",
+      "core_receipt_sha256": "974a2799d747049fc2b5ecad0afb03a62da618539c339406d7a805b349647eb8",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 229819,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "1e0ef0e59129f8b04497bf37be6a2c58527064fc6d69fd76acee01b5fb5142d6",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/classic-mceliece-rate-research-v2-tier-59/worker",
+      "openssl_library_sha256": "32a4187ac5f83b01e7cc7092426b3fe89fdd5c61317e0e85a7d17b4086354d1c",
+      "package_id": "acf81179a4514cd9a4c69713a71fa5d4b40be988a3237c5edf533840c673e1cf",
+      "source_commit": "5a1a854b0dc9f2141bdc771c555ee60c37950183",
+      "source_inventory_sha256": "9b9a951a9a1d8a852621040b05cfe6e58126646e6ba0f4103eb6b3f15dd2529c",
+      "worker_bytes": 6051336,
+      "worker_sha256": "7ed2f788b85b3275f56113e2921abab8d68205feb4815a24bb48694cc6c4ff04"
+    },
+    "classic-mceliece-rate-research-v2-tier-6": {
+      "archive_sha256": "ae2c070f5c33608873bcecc17f974e049873dae4d94fcc9c45ae7e46acd1ebd2",
+      "artifact_id": 15827186531,
+      "build_receipt_sha256": "e941bb5a5361cc3b8e41482fe51fc75a10277c3eb10b7f9b1734084230fb6c99",
+      "configuration": "974e084b8caef157b47812fd76641b31a4843e4041d45f99d7ec7c3cd9dddc20",
+      "core_library_sha256": "bc9d9c6d326348046514fe44f61c2db12483ad4efeebdeeb0e7100cfcdb79dc2",
+      "core_receipt_sha256": "e1fda1d1b2fc688d85a80efeb04731a6b7eb369aec50834234a697bd0021b0e5",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 1456,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "72fbcadca1a5a998f38b789566f50dc95f3489efef92822b98d40fff5500111f",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/classic-mceliece-rate-research-v2-tier-6/worker",
+      "openssl_library_sha256": "8dd6066c05424bebfd4e8468a0b60009ccdadec060f66452ca88f5c91ec5879a",
+      "package_id": "41f39e1698321015953dcd8432525c0d390acc83034ed62c4798745ed16ba8f3",
+      "source_commit": "5a1a854b0dc9f2141bdc771c555ee60c37950183",
+      "source_inventory_sha256": "9b9a951a9a1d8a852621040b05cfe6e58126646e6ba0f4103eb6b3f15dd2529c",
+      "worker_bytes": 6059464,
+      "worker_sha256": "5c16dab5e17e5e33145ac12794270f10a22fefbe26d05cfa2fb8482ead29e361"
+    },
+    "classic-mceliece-rate-research-v2-tier-60": {
+      "archive_sha256": "937b929da292318edc621d7ef9a865ba46e48a1c66cca93d0ed7d921dfea0aab",
+      "artifact_id": 15827935192,
+      "build_receipt_sha256": "a63143c568b108d9870d4d116904700c2873014e310072c86ca8264e4892ab1d",
+      "configuration": "baa388b2a252d6506a9d3bee7f48f72e3e591ee1bf37489128d98b493397ad31",
+      "core_library_sha256": "b7902c8876ff5c4538351f582754a436f291b334c109f2a9ff397fa8d28cc40f",
+      "core_receipt_sha256": "154eeeb20973840e4f02c6f84b35c2fafd1c75fc66c750f43f92c6e1f251261c",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 238041,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "0e9115b2b5f8fb6f21f21acc90c5fe988725c4ea54d14b38c7c94fa7a7fd976a",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/classic-mceliece-rate-research-v2-tier-60/worker",
+      "openssl_library_sha256": "32a4187ac5f83b01e7cc7092426b3fe89fdd5c61317e0e85a7d17b4086354d1c",
+      "package_id": "e4b00bdca636bea6b3f2e43f08e43eef019d828a206399357f5a7da82c212ff4",
+      "source_commit": "5a1a854b0dc9f2141bdc771c555ee60c37950183",
+      "source_inventory_sha256": "9b9a951a9a1d8a852621040b05cfe6e58126646e6ba0f4103eb6b3f15dd2529c",
+      "worker_bytes": 6051336,
+      "worker_sha256": "65c1a2711d2bb931ad7459e1e09571231e2886f8e18cd8d8f2bb93558be496bc"
+    },
+    "classic-mceliece-rate-research-v2-tier-61": {
+      "archive_sha256": "937b929da292318edc621d7ef9a865ba46e48a1c66cca93d0ed7d921dfea0aab",
+      "artifact_id": 15827935192,
+      "build_receipt_sha256": "6fbb71e9ddac6a08aa4a0a253bc3a151ecedf33bdbf906b7acd0b6c30c1b8e14",
+      "configuration": "4c41a9ecb65f5921e7a18c1a7fd3bbd0e7eeaa9c136817cf47378ba6401c05d7",
+      "core_library_sha256": "22970c86d81651db5f463008f52577442f1810dd7ca6988e5f63dbf7eb7ec79c",
+      "core_receipt_sha256": "3c2b04e0e74c7765a9eb10390e9661b11ade06cb4761ead08e6125451872041b",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 245662,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "ab034e2c1b445ca9d5481589ee86566d6face6266b177d40a403a2675711ee9d",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/classic-mceliece-rate-research-v2-tier-61/worker",
+      "openssl_library_sha256": "32a4187ac5f83b01e7cc7092426b3fe89fdd5c61317e0e85a7d17b4086354d1c",
+      "package_id": "0f6070a1ce9c4bd302a9eee3f43c715d2cc0f9a3fa2efca1c685ee5797888a88",
+      "source_commit": "5a1a854b0dc9f2141bdc771c555ee60c37950183",
+      "source_inventory_sha256": "9b9a951a9a1d8a852621040b05cfe6e58126646e6ba0f4103eb6b3f15dd2529c",
+      "worker_bytes": 6051336,
+      "worker_sha256": "64f031fbd2d5df76ea4003cf53b6ac5c5fc9850ccf07bf36b15707645b721bb0"
+    },
+    "classic-mceliece-rate-research-v2-tier-62": {
+      "archive_sha256": "937b929da292318edc621d7ef9a865ba46e48a1c66cca93d0ed7d921dfea0aab",
+      "artifact_id": 15827935192,
+      "build_receipt_sha256": "02e38eaae19884f0611de5cfff31ab951a949e0086b591dc3835a564ebed8d4c",
+      "configuration": "334968da0b505f46d6095d5b4dfb1539fba351a1db19abe24acf828bd1cb7c69",
+      "core_library_sha256": "07d3e65c361ecb22bef01fab9d5202df299c39fa697a1c05bb61b2541abd25ac",
+      "core_receipt_sha256": "bc604f1b78a9423bf4f5134b5ad592b87069237479dec27628a2d66471b24e0b",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 254160,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "c1cabdb15f659e34f0f880ba9d01cb8a43380d09d5f8acb232bc8497c8fb1187",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/classic-mceliece-rate-research-v2-tier-62/worker",
+      "openssl_library_sha256": "32a4187ac5f83b01e7cc7092426b3fe89fdd5c61317e0e85a7d17b4086354d1c",
+      "package_id": "d704b0e9b83a5d5bd23d72d307924a57450f232010a120baf9d8a550db5c397e",
+      "source_commit": "5a1a854b0dc9f2141bdc771c555ee60c37950183",
+      "source_inventory_sha256": "9b9a951a9a1d8a852621040b05cfe6e58126646e6ba0f4103eb6b3f15dd2529c",
+      "worker_bytes": 6051336,
+      "worker_sha256": "350bbba6875ca9dc24152efabe22d0fdae806b8f19b64794b6d058ac0f471623"
+    },
+    "classic-mceliece-rate-research-v2-tier-63": {
+      "archive_sha256": "937b929da292318edc621d7ef9a865ba46e48a1c66cca93d0ed7d921dfea0aab",
+      "artifact_id": 15827935192,
+      "build_receipt_sha256": "dc0db167327b3a6cf02adce7fc4a04a473beac69c4bd1207832485ec6e6a7518",
+      "configuration": "51603fe2b523fdafb66e1f19f85dd3e2b6dc1f4f655b98f3fe30a7e51042b2b6",
+      "core_library_sha256": "35e2e7b7951783a8e0191eca9c99addf2f02c7f46aa200bf81d8d78027ec24b3",
+      "core_receipt_sha256": "d5df3d6e9092f874396e8db82a3b80ef42f8774bbc0c1ff7920e0075dc8b6860",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 261265,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "331b3a1fdea1f839693985ed827b6eb11028695a333c3f8a3fdbc16657ff96ce",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/classic-mceliece-rate-research-v2-tier-63/worker",
+      "openssl_library_sha256": "32a4187ac5f83b01e7cc7092426b3fe89fdd5c61317e0e85a7d17b4086354d1c",
+      "package_id": "e1251da5d5787b262e705c7ebd69cb57c0051c3520bb6a89f1fab1e2b83a177b",
+      "source_commit": "5a1a854b0dc9f2141bdc771c555ee60c37950183",
+      "source_inventory_sha256": "9b9a951a9a1d8a852621040b05cfe6e58126646e6ba0f4103eb6b3f15dd2529c",
+      "worker_bytes": 6051336,
+      "worker_sha256": "510a76ebb36adbe514775c04adeaf9554404d9095a6a3fe908ad19219d020e23"
+    },
+    "classic-mceliece-rate-research-v2-tier-7": {
+      "archive_sha256": "ae2c070f5c33608873bcecc17f974e049873dae4d94fcc9c45ae7e46acd1ebd2",
+      "artifact_id": 15827186531,
+      "build_receipt_sha256": "e7cfaa89caa394a770af46086acfa949ba96b000190e662a577545f6869976fa",
+      "configuration": "52e09855b3ca520c8930f084d417337f7a2310a37e099bdf3f876aed24a774ed",
+      "core_library_sha256": "1aac685c3b0b6540f93838f7de5a4bcb9f4fe8c1d4667ac7fad745653f74b719",
+      "core_receipt_sha256": "a659e385988e02b1cd1001e3dfccca47853b0020562a5c129baf97bac20c5327",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 2362,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "2631918aac854018f4b9487f39fabc443dc400132c6c6c20f59f4fdb35d89b5c",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/classic-mceliece-rate-research-v2-tier-7/worker",
+      "openssl_library_sha256": "8dd6066c05424bebfd4e8468a0b60009ccdadec060f66452ca88f5c91ec5879a",
+      "package_id": "ac3817616ef00a5cac26167638dc7643cbf62aba14c28968229367858a533e8c",
+      "source_commit": "5a1a854b0dc9f2141bdc771c555ee60c37950183",
+      "source_inventory_sha256": "9b9a951a9a1d8a852621040b05cfe6e58126646e6ba0f4103eb6b3f15dd2529c",
+      "worker_bytes": 6067656,
+      "worker_sha256": "2a511ddfea2ed6dabf2b398306b6b33db290e59d21dfaeafaea43d1d942656a8"
+    },
+    "classic-mceliece-rate-research-v2-tier-8": {
+      "archive_sha256": "ae2c070f5c33608873bcecc17f974e049873dae4d94fcc9c45ae7e46acd1ebd2",
+      "artifact_id": 15827186531,
+      "build_receipt_sha256": "7ccb345f2e5eb87c29ad4571b6136f088d2a44ba3f9c8a053d7799dde8fc7711",
+      "configuration": "3984a60d3f4b24efb2229fd0080b3a6d3c873f9f122535de1631c6dd9c1cc9d2",
+      "core_library_sha256": "2655d3ceb3db97f5ac3a2fa300143765e207a6ecf0bba907c49700c48738f9ce",
+      "core_receipt_sha256": "91103d71fe8ab415db1542026fa8e980a35ca835ffa9cb20984d6270c9e4f077",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 2976,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "17ce230eab44052f972c5a546df3f814eff7c126aae69dc7415658e280d0c65e",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/classic-mceliece-rate-research-v2-tier-8/worker",
+      "openssl_library_sha256": "8dd6066c05424bebfd4e8468a0b60009ccdadec060f66452ca88f5c91ec5879a",
+      "package_id": "735ef54ff4c8a748c601c0a5bfdda52c03e51cebc8c3c9a3ee549d3f996659ba",
+      "source_commit": "5a1a854b0dc9f2141bdc771c555ee60c37950183",
+      "source_inventory_sha256": "9b9a951a9a1d8a852621040b05cfe6e58126646e6ba0f4103eb6b3f15dd2529c",
+      "worker_bytes": 6071752,
+      "worker_sha256": "535b19185979291d6876fefa96b10b605540508c65e5b5d39764fef199f7826e"
+    },
+    "classic-mceliece-rate-research-v2-tier-9": {
+      "archive_sha256": "ae2c070f5c33608873bcecc17f974e049873dae4d94fcc9c45ae7e46acd1ebd2",
+      "artifact_id": 15827186531,
+      "build_receipt_sha256": "cf9770b16b68a4d1f32a3f5a7ee104178e4cceeb6c83cff96636a868af7b2c83",
+      "configuration": "214cf87d371c1db6b0a8f586c0c8ad9148e1063ca4063b71d66af3048abf6324",
+      "core_library_sha256": "21a66dead69447c07d3b91e6c44429cdd55f7f9442bbba11557afc929059853e",
+      "core_receipt_sha256": "be791e2ba8a0266eddb829ef60dc25c2365feafb65c536c5ffd2f9c0ca2bc276",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 3751,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "8764d0b0765416d010ffbf17d277ffbe6199aba9e3f9e1e8be2871efb4d61175",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/classic-mceliece-rate-research-v2-tier-9/worker",
+      "openssl_library_sha256": "8dd6066c05424bebfd4e8468a0b60009ccdadec060f66452ca88f5c91ec5879a",
+      "package_id": "15bfe1aff1c7ffde84591999e2d4126318058857ec05e98a443be64f87edc776",
+      "source_commit": "5a1a854b0dc9f2141bdc771c555ee60c37950183",
+      "source_inventory_sha256": "9b9a951a9a1d8a852621040b05cfe6e58126646e6ba0f4103eb6b3f15dd2529c",
+      "worker_bytes": 6071752,
+      "worker_sha256": "5b563ffae613f41a8556ed0969be5f9e13110c79405ffd0747cd579a04455633"
+    }
+  }
+}

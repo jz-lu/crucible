@@ -124,6 +124,22 @@ RELEASE_DETAILS[("sntrup", "4")] = {
 }
 
 
+RELEASE_DETAILS[("hqc", "staged-v51-research-v4")] = {
+    "name": "HQC",
+    "summary": "A natural sequence of quasi-cyclic code parameters ending at HQC-1 v5.1.",
+    "construction": "Vary secret weight from 1 through 67, scale encryption/error weights with the v5.1 ratio, and use the explicitly reviewed ring and RS/RM code progression. Native message dimensions vary; the endpoint preserves the published v5.1 construction. Exact source, encodings and probability premises belong to this new version.",
+    "strengths": ["Natural small instances and a recognizable published endpoint.", "Separate deterministic, model-qualified and published-endpoint correctness arguments."],
+    "limitations": ["The endpoint's external Model-2 estimate is approximately 2^-127.9, below the usual 2^-128 correctness target; exact-specification exception review is required.", "No new numerical attack-work estimate or complete chosen-ciphertext security theorem is asserted. Model transfer and finite-seed assumptions remain explicit."],
+}
+RELEASE_DETAILS[("classic-mceliece", "rate-research-v2")] = {
+    "name": "Classic McEliece",
+    "summary": "A binary Goppa-code sequence that preserves the published endpoint's approximate rate.",
+    "construction": "For t=2..64, jointly grow the smallest supported binary field and byte-aligned code length while preserving the mceliece348864 parity fraction. Exact field polynomials, seeded sampling and canonical private/public formats are pinned, ending at (12,3488,64).",
+    "strengths": ["Smaller field, code and error weights vary together under an explicit arithmetic rule.", "Mathematical honest agreement and independent native/endpoint conformance evidence are kept distinct."],
+    "limitations": ["Small configurations are research instances, not standardized security levels.", "No new numerical attack-work estimate or global efficiency optimum is claimed. Sampling/resource exhaustion remains an explicit abort."],
+}
+
+
 def details_for(adapter, fallback, *, first_manifest=None):
     first = first_manifest if first_manifest is not None else adapter.manifests()[0]
     if first.get("profile_kind") != "research-tier":

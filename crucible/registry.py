@@ -21,6 +21,7 @@ from . import dh_v7, rsa_v4, rsa_v5, ec_compressed, lattice_module_v3, lattice_f
 from . import progressions
 from . import lattice_module_v4, code_hqc_v3
 from . import ntru_natural
+from . import code_hqc_v4, code_mceliece_v2
 from . import security_references, display_notes
 
 ADAPTERS = {
@@ -49,7 +50,9 @@ for _adapter in (dh_v7, rsa_v4, ec_compressed, lattice_module_v3, lattice_frodo_
     CURRENT[_adapter.SCHEME_ID] = _adapter.SCHEME_VERSION
 # Release 5 replaces the structured-prime research construction for new work.
 # Release 4 and its original challenges/receipts remain separately identified.
-CANDIDATE_RELEASES = frozenset()
+CANDIDATE_RELEASES = frozenset({('hqc', 'staged-v51-research-v4'), ('classic-mceliece', 'rate-research-v2')})
+for _adapter in (code_hqc_v4, code_mceliece_v2):
+    ADAPTERS[(_adapter.SCHEME_ID, _adapter.SCHEME_VERSION)] = _adapter
 ADAPTERS[(rsa_v5.SCHEME_ID, rsa_v5.SCHEME_VERSION)] = rsa_v5
 CURRENT[rsa_v5.SCHEME_ID] = rsa_v5.SCHEME_VERSION
 ADAPTERS[(lattice_frodo_v3.SCHEME_ID, lattice_frodo_v3.SCHEME_VERSION)] = lattice_frodo_v3
