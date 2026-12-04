@@ -7,23 +7,50 @@ const codeFrom = text => text.match(/verification code is:\s*(\d{8})/)[1];
 const tokenURL = text => text.replace(/=\r?\n/g,'').replace(/=3D/g,'=').match(/http:\/\/127\.0\.0\.1:8029\/#join\?token=cri_[A-Za-z0-9_-]{43}/)[0];
 
 for (const width of [1440,390]) test('join request, reviewer approval, assignment, renewal and admission at '+width+'px',async({page},info)=>{
-  await page.setViewportSize({width,height:1000});
+  await page.setViewportSize({width,height:width===390?844:1000});
+  const applicantWrites=[];page.on('request',request=>{if(request.method()==='POST'&&new URL(request.url()).pathname.startsWith('/api/access/join-requests'))applicantWrites.push(request.url());});
   const email='application-'+width+'@example.invalid';
   await page.goto('/#home');await page.locator('#access-request-join').click();
   await expect(page.locator('#join-request-dialog')).toBeVisible();
+  await expect(page.locator('#access-request-join')).toHaveJSProperty('tagName','A');
+  await expect(page.locator('#join-request-institution')).toHaveAttribute('required','');
+  await expect(page.locator('#join-request-role')).toHaveAttribute('required','');
   await page.locator('#join-request-name').fill('Applicant '+width);
   await page.locator('#join-request-email').fill(email);
   await page.locator('#join-request-institution').fill('Synthetic University');
   await page.locator('#join-request-role').fill('Researcher');
   await page.screenshot({path:info.outputPath('join-request-form.png'),fullPage:true});
+  // Returning to this browser tab must preserve the open form and draft.
+  const other=await page.context().newPage();await other.goto('/health');await other.bringToFront();await page.bringToFront();
+  await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));await other.close();
+  await expect(page.locator('#join-request-dialog')).toBeVisible();await expect(page.locator('#join-request-name')).toHaveValue('Applicant '+width);
   await page.locator('#join-request-submit').click();
   await expect(page.locator('#join-request-verification')).toBeVisible();
+  await expect(page.locator('#join-request-intro')).toBeHidden();
+  await expect(page.locator('#join-request-verification-copy')).toContainText(email);
+  await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+  await expect(page.locator('#join-request-dialog')).toBeVisible();
+  await page.screenshot({path:info.outputPath('join-request-verification.png'),fullPage:true});
   await expect.poll(()=>messages(email).find(text=>text.includes('Subject: Verify your Crucible join request'))).toBeTruthy();
   const verification=messages(email).find(text=>text.includes('Subject: Verify your Crucible join request'));
   await page.locator('#join-request-code').fill(codeFrom(verification));await page.locator('#join-request-verify').click();
   await expect(page.locator('#join-request-status')).toContainText('received');
+  await expect(page.locator('#join-request-status')).toContainText(email);
+  await expect(page.locator('#join-request-intro')).toBeHidden();
+  await page.screenshot({path:info.outputPath('join-request-confirmation.png'),fullPage:true});
+  const completedWrites=applicantWrites.length;
   await page.locator('#join-request-close').click();
-  await signIn(page,'queuereviewer');await page.goto('/#invitations?tab=requests');
+  await expect(page.locator('#access-request-join')).toHaveText('Access requested');
+  await page.locator('#access-request-join').click();await expect(page.locator('#join-request-status')).toContainText(email);
+  await expect(page.locator('#join-request-form')).toBeHidden();await page.locator('#join-request-close').click();
+  await page.reload();await expect(page.locator('#access-request-join')).toHaveText('Access requested');
+  await page.locator('#access-request-join').click();await expect(page.locator('#join-request-status')).toContainText(email);
+  expect(applicantWrites.length).toBe(completedWrites);await page.locator('#join-request-close').click();
+  await signIn(page,'queuereviewer');await page.goto('/#reviews?section=requests');
+  await expect(page.locator('#review-title')).toHaveText('Review center');
+  await expect(page.locator('#review-navigation a:visible')).toHaveText(['Notes','Proposals','Bounties','Join requests','Invitations','Accounts']);
+  expect(await page.locator('#join-requests-tab').evaluate(el=>getComputedStyle(el).textDecorationLine)).toBe('none');
+  await expect(page.locator('#prepared-links-tab')).toHaveCount(0);
   const requestCard=page.locator('.join-request-card').filter({hasText:email});
   await expect(requestCard).toContainText('Synthetic University');
   await page.screenshot({path:info.outputPath('reviewer-request-queue.png'),fullPage:true});
@@ -34,15 +61,15 @@ for (const width of [1440,390]) test('join request, reviewer approval, assignmen
   await expect(requestCard).toContainText('waiting for signup');
   await expect.poll(()=>messages(email).find(text=>text.includes("Subject: You're invited to Crucible")),{timeout:20000}).toBeTruthy();
   const invitation=messages(email).find(text=>text.includes("Subject: You're invited to Crucible"));
+  expect(invitation).toContain('You have been invited to join Crucible');expect(invitation).not.toContain('browser_queuereviewer');
   expect(invitation).toContain('seven days');expect(invitation).toMatch(/expires on .*UTC/);
   const inviteURL=tokenURL(invitation);
-  await page.goto('/#invitations?tab=invitations');
+  await page.locator('#sent-invitations-tab').click();
   const invited=page.locator('.participant-invitation').filter({hasText:email});
   await expect(invited).toContainText('Pending');
   await invited.getByRole('button',{name:'Renew for 7 days'}).click();
   await expect(page.locator('#participant-invitation-status')).toContainText('renewed');
   expect(messages(email).filter(text=>text.includes("Subject: You're invited to Crucible")).map(tokenURL)).toEqual([inviteURL,inviteURL]);
-  await page.goto('/#invitations?tab=links');
   const prepared=page.locator('.participant-invitation').filter({hasText:'Browser prepared link '+width});
   await expect(prepared).toContainText('expiry has not started');
   const assignedEmail='assigned-'+width+'@example.invalid';
@@ -60,6 +87,7 @@ for (const width of [1440,390]) test('join request, reviewer approval, assignmen
   try {
     await recipient.goto('http://127.0.0.1:8029/#home');await recipient.locator('#access-request-join').click();
     await recipient.locator('#join-request-name').fill('Returning applicant');await recipient.locator('#join-request-email').fill(email);
+    await recipient.locator('#join-request-institution').fill('Independent');await recipient.locator('#join-request-role').fill('Researcher');
     const before=new Set(readdirSync(outbox()));await recipient.locator('#join-request-submit').click();
     const fresh=()=>readdirSync(outbox()).filter(name=>name.endsWith('.eml')&&!before.has(name)).map(name=>readFileSync(join(outbox(),name),'utf8')).find(text=>text.includes('To: '+email)&&text.includes('Subject: Verify your Crucible join request'));
     await expect.poll(fresh).toBeTruthy();await recipient.locator('#join-request-code').fill(codeFrom(fresh()));await recipient.locator('#join-request-verify').click();
@@ -71,7 +99,7 @@ for (const width of [1440,390]) test('join request, reviewer approval, assignmen
     await expect.poll(()=>messages(email).find(text=>text.includes('Subject: Your Crucible invitation verification code'))).toBeTruthy();
     await recipient.locator('#access-code').fill(codeFrom(messages(email).find(text=>text.includes('Subject: Your Crucible invitation verification code'))));
     await recipient.locator('#access-code-form button[type=submit]').click();await recipient.locator('#auth-enter').click();
-    await expect(recipient.locator('#home-workspace')).toBeVisible();await expect(recipient.locator('#invitations-button')).toBeHidden();
+    await expect(recipient.locator('#home-workspace')).toBeVisible();await expect(recipient.locator('#review-center-button')).toBeHidden();
     expect(external).toEqual([]);expect(errors).toEqual([]);
   } finally { await recipientContext.close(); }
 });

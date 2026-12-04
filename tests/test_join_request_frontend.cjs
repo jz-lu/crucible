@@ -1,0 +1,33 @@
+const assert=require('node:assert/strict');
+const {createApp,flush}=require('./frontend-dom.cjs');
+const access={mode:'beta',allowed:false,status:'anonymous'};
+const submit={type:'submit',preventDefault(){}};
+(async()=>{
+  let csrf='first';
+  const app=await createApp({hash:'#request-to-join',responder:(url,options,envelope)=>{
+    if(url.pathname==='/api/session')return envelope({user:null,csrf_token:csrf,access});
+    if(url.pathname==='/api/access/join-requests')return {request_id:'application',message:'Check your email.'};
+    if(url.pathname.endsWith('/verify'))return {status:'received',next_action:'wait',message:'Your request has been received.'};
+  }});
+  assert.equal(app.$('#join-request-dialog').open,true);
+  app.$('#join-request-name').value='Applicant';app.$('#join-request-email').value='researcher@example.org';
+  app.$('#join-request-institution').value='Independent';app.$('#join-request-role').value='Researcher';
+  csrf='rotated';await app.sandbox.synchronizeSession();await flush();
+  assert.equal(app.$('#join-request-dialog').open,true);assert.equal(app.$('#join-request-name').value,'Applicant');
+  app.$('#join-request-form').dispatchEvent(submit);await flush();
+  assert.equal(app.$('#join-request-intro').hidden,true);assert.equal(app.$('#join-request-verification').hidden,false);
+  assert.match(app.$('#join-request-verification-copy').textContent,/researcher@example.org/);
+  app.$('#join-request-code').value='12345678';await app.sandbox.synchronizeSession();await flush();
+  assert.equal(app.$('#join-request-dialog').open,true);assert.equal(app.$('#join-request-code').value,'12345678');
+  app.$('#join-request-verification').dispatchEvent(submit);await flush();
+  assert.match(app.$('#join-request-status').textContent,/researcher@example.org.*after review/);
+  assert.equal(app.$('#access-request-join').textContent,'Access requested');
+  const requests=app.requests.length;
+  app.$('#join-request-close').click();await app.navigate('#request-to-join');
+  assert.equal(app.$('#join-request-dialog').open,true);assert.equal(app.$('#join-request-form').hidden,true);
+  app.$('#join-request-form').dispatchEvent(submit);app.$('#join-request-verification').dispatchEvent(submit);app.$('#join-request-resend').click();await flush();
+  assert.equal(app.requests.length,requests);
+  app.sandbox.setSession(app.envelope({user:{id:'signed-in',handle:'member'},csrf_token:'new',access:{mode:'beta',allowed:true,status:'active'}}));
+  assert.equal(app.$('#join-request-dialog').open,false);assert.equal(app.$('#join-request-email').value,'');
+  console.log('PASS anonymous refresh preserves every request step; completed receipts reopen without duplicate requests and clear on account change');
+})().catch(error=>{console.error(error);process.exitCode=1;});

@@ -895,7 +895,10 @@ function clearProtectedState() {
   research.request++; research.recoveriesRequest++; research.targets = []; research.target = null; research.findings = []; research.recoveries = [];
   for (const selector of ['#kem-catalogue', '#people-content', '#person-content', '#leaderboard-content', '#history-content', '#activity-bounties', '#activity-notes', '#activity-proposals', '#recovery-content', '#connect-content', '#target-catalogue', '#home-guide-content']) $(selector).replaceChildren();
   clearOverviewCharts();
-  for (const dialog of document.querySelectorAll('dialog')) if (dialog.open && dialog !== authDialog) dialog.close();
+  for (const dialog of document.querySelectorAll('dialog')) {
+    if (dialog.id === 'join-request-dialog' && !state.user && !['revoked','suspended'].includes(state.access?.status)) continue;
+    if (dialog.open && dialog !== authDialog) dialog.close();
+  }
   resetSubmissionForm();
   // A fresh shell also releases notebook closures and private data held by the
   // previous page. The next bootstrap stays on the access screen, without a loop.
@@ -1177,16 +1180,32 @@ function proposalPageActive() {
   return state.screen === 'propose' || (state.screen === 'reviews' && reviewSurface() === 'scheme-detail' && state.canReviewProposals);
 }
 function renderReviewAccountLink() {
-  $('#profile-review-link').hidden = !ownsViewedProfile() || !state.canReviewProposals || !hasAccess();
-  $('#profile-invitations-link').hidden = !ownsViewedProfile() || !state.canInviteParticipants || !hasAccess();
-  $('#review-access-link').hidden = !state.canInviteParticipants || !hasAccess();
+  $('#profile-review-link').hidden = !ownsViewedProfile() || !canUseReviewCenter();
+  $('#review-center-button').hidden = !canUseReviewCenter();
   $('#profile-moderation-link').hidden = !state.canModerateAccounts || !hasAccess() || !state.personHandle;
-  $('#profile-moderation-link').href = '#invitations?tab=accounts&q='+encodeURIComponent(state.personHandle || '');
+  $('#profile-moderation-link').href = '#reviews?section=accounts&q='+encodeURIComponent(state.personHandle || '');
   renderAccountSignIn();
 }
-const joinApplication = {pending:null, requestId:null, busy:false, complete:false, resendKey:null};
+const joinApplication = {pending:null, requestId:null, busy:false, complete:false, resendKey:null, email:'', result:null, generation:0};
+// A completed application is presentation state in this tab, never an access grant.
+try {
+  const saved = JSON.parse(window.sessionStorage.getItem('crucible.join-request') || 'null');
+  if (saved?.version === 1 && typeof saved.email === 'string' && saved.email.length <= 254 && ['received','already_pending'].includes(saved.result?.status)) {
+    joinApplication.email = saved.email; joinApplication.result = saved.result; joinApplication.complete = true;
+  }
+} catch { /* Browser storage can be unavailable. The server still deduplicates. */ }
+function joinRequestMessage(result) {
+  if (['received','already_pending'].includes(result?.status)) return (result.status === 'received' ? 'Your request has been received.' : 'Your request is already pending review.') + ' We’ll email you at ' + joinApplication.email + ' after review.';
+  return result?.message || '';
+}
+function canUseReviewCenter() { return hasAccess() && Boolean(state.user) && (state.canReviewProposals || state.canInviteParticipants || state.canModerateAccounts); }
+function accessReviewSection() { return ['requests','invitations','accounts'].includes(state.reviewSection) ? state.reviewSection : null; }
+function accessPortalActive(section) { return state.screen === 'reviews' && accessReviewSection() && (!section || state.reviewSection === section); }
+
 function resetJoinApplication() {
-  joinApplication.pending = null; joinApplication.requestId = null; joinApplication.busy = false; joinApplication.complete = false; joinApplication.resendKey = null;
+  joinApplication.generation++;
+  joinApplication.pending = null; joinApplication.requestId = null; joinApplication.busy = false; joinApplication.complete = false; joinApplication.resendKey = null; joinApplication.email = ''; joinApplication.result = null;
+  try { window.sessionStorage.removeItem('crucible.join-request'); } catch {}
   for (const key of ['name','email','institution','role','code']) $('#join-request-' + key).value = '';
   setText('#join-request-status', ''); setError('#join-request-error', '');
   $('#join-request-next-actions').replaceChildren();
@@ -1194,6 +1213,16 @@ function resetJoinApplication() {
   renderJoinApplication();
 }
 function renderJoinApplication() {
+  const first = !joinApplication.requestId && !joinApplication.complete;
+  $('#join-request-intro').hidden = !first;
+  $('#join-request-verification-copy').hidden = first || joinApplication.complete;
+  setText('#join-request-title', joinApplication.complete ? (joinApplication.result?.next_action === 'wait' ? 'Access requested' : 'Your access status') : joinApplication.requestId ? 'Verify your email' : 'Request to join Crucible');
+  setText('#join-request-verification-copy', 'Enter the eight-digit code sent to ' + joinApplication.email + '.');
+  setText('#access-request-join', joinApplication.complete ? (joinApplication.result?.next_action === 'wait' ? 'Access requested' : 'View access status') : joinApplication.requestId ? 'Continue request' : 'Request to join');
+  if (joinApplication.complete) setText('#join-request-status', joinRequestMessage(joinApplication.result));
+  $('#join-request-status').hidden = !$('#join-request-status').textContent;
+  $('#join-request-next-actions').hidden = !$('#join-request-next-actions').children.length;
+
   $('#join-request-form').hidden = Boolean(joinApplication.requestId) || joinApplication.complete;
   $('#join-request-verification').hidden = !joinApplication.requestId || joinApplication.complete;
   for (const key of ['name','email','institution','role']) $('#join-request-' + key).disabled = joinApplication.busy || Boolean(joinApplication.pending);
@@ -1205,22 +1234,23 @@ function openJoinRequest() {
   if (authDialog.open) authDialog.close();
   renderJoinApplication();
   if (!$('#join-request-dialog').open) openDialog($('#join-request-dialog'), $('#access-request-join'));
-  (joinApplication.requestId ? $('#join-request-code') : $('#join-request-name')).focus();
+  (joinApplication.complete ? $('#join-request-close') : joinApplication.requestId ? $('#join-request-code') : $('#join-request-name')).focus();
 }
 function joinApplicationOwner() {
-  const account = state.user?.id, csrf = state.csrf, lifecycle = documentEpoch;
-  return () => ownsDocument(lifecycle) && state.user?.id === account && state.csrf === csrf;
+  const account = state.user?.id, lifecycle = documentEpoch, generation = joinApplication.generation;
+  return () => ownsDocument(lifecycle) && state.user?.id === account && generation === joinApplication.generation;
 }
 async function submitJoinApplication(event) {
-  event.preventDefault(); if (joinApplication.busy) return;
+  event.preventDefault(); if (joinApplication.busy || joinApplication.complete || joinApplication.requestId) return;
   const owner = joinApplicationOwner();
   if (!joinApplication.pending) joinApplication.pending = {request_id:crypto.randomUUID(), ...Object.fromEntries(['name','email','institution','role'].map(key => [key,$('#join-request-' + key).value.trim()]))};
+  joinApplication.email = joinApplication.pending.email;
   joinApplication.busy = true; renderJoinApplication(); setError('#join-request-error','');
   try {
     const result = await api('/api/access/join-requests', joinApplication.pending);
     if (!owner()) return;
     joinApplication.requestId = result.request_id; joinApplication.pending = null;
-    setText('#join-request-status', result.message);
+    setText('#join-request-status', 'The code expires in 10 minutes. Check your spam folder if it hasn’t arrived.');
     if ($('#join-request-dialog').open) $('#join-request-code').focus();
   } catch (error) {
     if (!owner()) return;
@@ -1229,12 +1259,15 @@ async function submitJoinApplication(event) {
   } finally { if (owner()) { joinApplication.busy = false; renderJoinApplication(); } }
 }
 async function verifyJoinApplication(event) {
-  event.preventDefault(); if (joinApplication.busy || !joinApplication.requestId) return;
+  event.preventDefault(); if (joinApplication.busy || joinApplication.complete || !joinApplication.requestId) return;
   const owner = joinApplicationOwner(); joinApplication.busy = true; renderJoinApplication(); setError('#join-request-error','');
   try {
     const result = await api('/api/access/join-requests/' + encodeURIComponent(joinApplication.requestId) + '/verify', {code:$('#join-request-code').value});
     if (!owner()) return;
-    joinApplication.complete = true; $('#join-request-code').value = ''; setText('#join-request-status',result.message);
+    joinApplication.complete = true; joinApplication.result = result; $('#join-request-code').value = ''; setText('#join-request-status',joinRequestMessage(result));
+    if (result.next_action === 'wait') {
+      try { window.sessionStorage.setItem('crucible.join-request', JSON.stringify({version:1,email:joinApplication.email,result:{status:result.status,next_action:'wait'}})); } catch {}
+    }
     const actions = $('#join-request-next-actions'); actions.replaceChildren();
     if (result.expires_at) actions.append(node('p','Invitation expires '+signupExpiry(result.expires_at)+'.','field-hint'));
     if (result.next_action === 'sign_in') {
@@ -1252,13 +1285,13 @@ async function verifyJoinApplication(event) {
   finally { if (owner()) { joinApplication.busy = false; renderJoinApplication(); } }
 }
 async function resendJoinApplication() {
-  if (joinApplication.busy || !joinApplication.requestId) return;
+  if (joinApplication.busy || joinApplication.complete || !joinApplication.requestId) return;
   const owner = joinApplicationOwner(); joinApplication.busy = true; renderJoinApplication(); setError('#join-request-error','');
   if (!joinApplication.resendKey) joinApplication.resendKey = crypto.randomUUID();
   try {
     const result = await api('/api/access/join-requests/' + encodeURIComponent(joinApplication.requestId) + '/resend', {request_id:joinApplication.resendKey});
     if (!owner()) return;
-    joinApplication.resendKey = null; setText('#join-request-status',result.message);
+    joinApplication.resendKey = null; setText('#join-request-status','A new code has been sent. It expires in 10 minutes.');
   } catch (error) { if (owner()) { if (error.status) joinApplication.resendKey = null; setError('#join-request-error',error.message); } }
   finally { if (owner()) { joinApplication.busy = false; renderJoinApplication(); } }
 }
@@ -1270,15 +1303,15 @@ function resetJoinRequestQueue() {
 }
 function loadAccessPortal() {
   renderInvitationControls();
-  const tab = new URLSearchParams(window.location.hash.split('?')[1]).get('tab');
-  return tab === 'accounts' ? loadModerationAccounts() : tab === 'requests' ? loadJoinRequests() : tab === 'links' ? loadPreparedLinks() : loadParticipantInvitations();
+  const section = accessReviewSection();
+  return section === 'accounts' ? loadModerationAccounts() : section === 'requests' ? loadJoinRequests() : section === 'invitations' ? Promise.all([loadParticipantInvitations(),loadPreparedLinks()]) : Promise.resolve();
 }
 async function loadJoinRequests() {
   renderInvitationControls();
   const target = $('#join-requests-list');
   if (!hasAccess() || !state.canInviteParticipants) { target.replaceChildren(node('p','Reviewer permission is required to view join requests.')); return; }
   const owner = invitationAccountOwner(), request = ++joinRequestQueue.request, offset = joinRequestQueue.offset, status = $('#join-requests-filter').value || 'pending';
-  const current = () => owner() && state.screen === 'invitations' && new URLSearchParams(window.location.hash.split('?')[1]).get('tab') === 'requests' && request === joinRequestQueue.request;
+  const current = () => owner() && accessPortalActive('requests') && request === joinRequestQueue.request;
   target.setAttribute('aria-busy','true'); target.replaceChildren(node('p','Loading join requests…'));
   $('#join-requests-previous').hidden = true; $('#join-requests-next').hidden = true;
   try {
@@ -1328,7 +1361,7 @@ async function decideJoinRequest(id, decision) {
     if (!owner()) return;
     setText('#join-requests-status',retry ? 'Failed emails have been queued for retry.' : decision === 'approve' ? 'Approved. The invitation email is queued; access begins when the applicant joins.' : 'Declined. The decision email is queued.');
   } catch (error) { if (owner()) setError('#join-requests-error',error.message + ' Refresh to check the recorded decision before retrying.'); }
-  finally { if (owner()) { joinRequestQueue.busy=false; if (state.screen === 'invitations') await loadJoinRequests(); } }
+  finally { if (owner()) { joinRequestQueue.busy=false; if (accessPortalActive('requests')) await loadJoinRequests(); } }
 }
 const moderationAccounts = {request:0,offset:0,next:null,query:null,busy:false,drafts:new Map(),pending:new Map()};
 function resetModerationAccounts() {
@@ -1339,8 +1372,7 @@ function resetModerationAccounts() {
   $('#moderation-accounts-tab').hidden=!hasAccess() || !state.canModerateAccounts;
 }
 function ownsModerationView(owner,request) {
-  return owner() && state.canModerateAccounts && state.screen==='invitations' &&
-    new URLSearchParams(window.location.hash.split('?')[1]).get('tab')==='accounts' && request===moderationAccounts.request;
+  return owner() && state.canModerateAccounts && accessPortalActive('accounts') && request===moderationAccounts.request;
 }
 function moderationAccountOwner() {
   const account=state.user?.id,csrf=state.csrf,lifecycle=documentEpoch;
@@ -1420,7 +1452,7 @@ async function submitAccountModeration(id,action,note) {
     moderationAccounts.pending.delete(id);moderationAccounts.drafts.delete(id);
     if(moderationAccounts.query===query)setText('#moderation-status','@'+receipt.account.handle+': '+({flag:'Flag and reviewer note saved.',clear_flag:'Flag cleared; its history is preserved.',suspend:'Account suspended. Existing sessions and agent tokens have been revoked.',restore:'Suspension removed. Beta membership remains '+receipt.account.membership+'.'}[payload.action]));
   }catch(error){if(owner()){if([400,403,404,409,422].includes(error.status))moderationAccounts.pending.delete(id);setError('#moderation-error',error.message+(moderationAccounts.pending.has(id)?' Retry the same action to recover its receipt.':''));}}
-  finally{if(owner()){moderationAccounts.busy=false;if(state.screen==='invitations')await loadAccessPortal();}}
+  finally{if(owner()){moderationAccounts.busy=false;if(accessPortalActive())await loadAccessPortal();}}
 }
 const preparedLinks = {request:0,offset:0,next:null,busy:false,drafts:new Map()};
 function resetPreparedLinks() {
@@ -1431,7 +1463,7 @@ async function loadPreparedLinks() {
   renderInvitationControls();const target=$('#prepared-links-list');
   if (!state.canInviteParticipants || !hasAccess()) { target.replaceChildren(node('p','Reviewer permission is required.'));return; }
   const owner=invitationAccountOwner(),request=++preparedLinks.request,offset=preparedLinks.offset;
-  const current=() => owner() && state.screen==='invitations' && new URLSearchParams(window.location.hash.split('?')[1]).get('tab')==='links' && request===preparedLinks.request;
+  const current=() => owner() && accessPortalActive('invitations') && request===preparedLinks.request;
   target.setAttribute('aria-busy','true');target.replaceChildren(node('p','Loading prepared links…'));
   $('#prepared-links-previous').hidden=true;$('#prepared-links-next').hidden=true;
   try {
@@ -1464,7 +1496,7 @@ async function assignPreparedLink(id,email) {
     const receipt=await api('/api/access/invitation-links/'+encodeURIComponent(id)+'/assign',payload);if (!owner()) return;
     preparedLinks.drafts.delete(id);setText('#prepared-links-status','Assigned to '+receipt.invitation.email+'. Expires '+signupExpiry(receipt.invitation.expires_at)+'. '+invitationDeliveryLabel(receipt.invitation)+'.');
   } catch(error) { if (owner()) { if ([400,422].includes(error.status)) preparedLinks.drafts.set(id,{...payload,pending:false});setError('#prepared-links-error',error.message+' Retry the same assignment to check its receipt.'); } }
-  finally { if (owner()) { preparedLinks.busy=false;if (state.screen==='invitations') await loadAccessPortal(); } }
+  finally { if (owner()) { preparedLinks.busy=false;if (accessPortalActive()) await loadAccessPortal(); } }
 }
 const participantInvitations = {request: 0, offset: 0, next: null, pending: null, resends: new Map(), busy: false};
 function resetParticipantInvitations() {
@@ -1480,19 +1512,19 @@ function invitationAccountOwner() {
   return () => ownsDocument(lifecycle) && account === state.user?.id && csrf === state.csrf && hasAccess() && state.canInviteParticipants;
 }
 function renderInvitationControls() {
-  $('#invitations-button').hidden = !hasAccess() || !state.canInviteParticipants;
+  $('#review-center-button').hidden = !canUseReviewCenter();
   $('#participant-invitation-form').hidden = !hasAccess() || !state.canInviteParticipants;
   $('#participant-invitation-email').disabled = participantInvitations.busy || Boolean(participantInvitations.pending);
   $('#participant-invitation-send').disabled = participantInvitations.busy;
   setText('#participant-invitation-send', participantInvitations.busy ? 'Sending…' : participantInvitations.pending ? 'Retry same request' : 'Send invitation');
-  $('#invitations-account-back').href = state.user ? personRoute(state.user.handle) : '#home';
-  const tab = new URLSearchParams(window.location.hash.split('?')[1]).get('tab'), requests = tab === 'requests', links = tab === 'links', accounts = tab === 'accounts';
-  $('#sent-invitations-panel').hidden = requests || links || accounts; $('#join-requests-panel').hidden = !requests; $('#prepared-links-panel').hidden = !links;
-  $('#moderation-accounts-panel').hidden = !accounts; $('#moderation-accounts-tab').hidden = !state.canModerateAccounts || !hasAccess();
-  $('#moderation-accounts-tab').setAttribute('aria-current',accounts ? 'page' : 'false');
-  $('#join-requests-tab').setAttribute('aria-current', requests ? 'page' : 'false');
-  $('#sent-invitations-tab').setAttribute('aria-current', requests || links || accounts ? 'false' : 'page');
-  $('#prepared-links-tab').setAttribute('aria-current', links ? 'page' : 'false');
+  const section = accessReviewSection();
+  $('#sent-invitations-panel').hidden = section !== 'invitations' || !state.canInviteParticipants;
+  $('#join-requests-panel').hidden = section !== 'requests' || !state.canInviteParticipants;
+  $('#moderation-accounts-panel').hidden = section !== 'accounts' || !state.canModerateAccounts;
+  for (const [id,value,allowed] of [['join-requests-tab','requests',state.canInviteParticipants],['sent-invitations-tab','invitations',state.canInviteParticipants],['moderation-accounts-tab','accounts',state.canModerateAccounts]]) {
+    const link=$('#'+id); link.hidden=!hasAccess() || !allowed;
+    if (section === value) link.setAttribute('aria-current','page'); else link.removeAttribute('aria-current');
+  }
 }
 function invitationDeliveryLabel(row) {
   const labels = {sent: 'Email sent', failed: 'Email send failed or unconfirmed', sending: 'Email sending; outcome pending', unknown: 'Email outcome unknown'};
@@ -1503,7 +1535,7 @@ async function loadParticipantInvitations() {
   const target = $('#participant-invitations-list');
   if (!state.canInviteParticipants) { target.replaceChildren(node('p', 'Reviewer or beta administration permission is required to invite participants.')); return; }
   const request = ++participantInvitations.request, owner = invitationAccountOwner(), offset = participantInvitations.offset;
-  const current = () => owner() && state.screen === 'invitations' && request === participantInvitations.request;
+  const current = () => owner() && accessPortalActive('invitations') && request === participantInvitations.request;
   target.setAttribute('aria-busy', 'true'); target.replaceChildren(node('p', 'Loading invitations…'));
   $('#invitations-previous').hidden = true; $('#invitations-next').hidden = true;
   try {
@@ -1519,7 +1551,7 @@ async function loadParticipantInvitations() {
       card.append(node('p', joined ? 'Joined' + (row.joined_handle ? ' · ' + row.joined_handle : '') + ' · ' + signupExpiry(row.joined_at) :
         ({available:'Pending', expired:'Expired', revoked:'Revoked', locked:'Verification locked'}[row.status] || 'Unavailable')));
       card.append(node('p', invitationDeliveryLabel(row) + ' · Expires ' + signupExpiry(row.expires_at), 'field-hint'));
-      if (row.joined_handle && state.canModerateAccounts) { const link=node('a','Manage account →','text-button');link.href='#invitations?tab=accounts&q='+encodeURIComponent(row.joined_handle);card.append(link); }
+      if (row.joined_handle && state.canModerateAccounts) { const link=node('a','Manage account →','text-button');link.href='#reviews?section=accounts&q='+encodeURIComponent(row.joined_handle);card.append(link); }
       if (['available','expired'].includes(row.status)) {
         const actions = node('div', undefined, 'invitation-actions');
         if (row.delivery && row.status === 'available') {
@@ -1560,7 +1592,7 @@ async function sendParticipantInvitation(event) {
     if ([400, 422].includes(error.status)) participantInvitations.pending = null;
     setError('#participant-invitation-error', error.message + (participantInvitations.pending ? ' Retry the same request to check its receipt without sending a duplicate invitation.' : ' Check the email address and try again.'));
   } finally {
-    if (owner()) { participantInvitations.busy = false; renderInvitationControls(); if (state.screen === 'invitations') await loadParticipantInvitations(); }
+    if (owner()) { participantInvitations.busy = false; renderInvitationControls(); if (accessPortalActive('invitations')) await loadParticipantInvitations(); }
   }
 }
 async function participantInvitationAction(id, action, trigger) {
@@ -1576,7 +1608,7 @@ async function participantInvitationAction(id, action, trigger) {
     participantInvitations.resends.delete(key);
     setText('#participant-invitation-status', action === 'revoke' ? 'Invitation revoked. Existing participants keep their access.' : action === 'renew' ? 'Invitation renewed. Expires '+signupExpiry(receipt.invitation.expires_at)+'. '+invitationDeliveryLabel(receipt.invitation)+'.' : invitationDeliveryLabel(receipt.invitation) + '.');
   } catch (error) { if (owner()) setError('#participant-invitation-error', error.message); }
-  finally { if (owner()) { participantInvitations.busy = false; renderInvitationControls(); if (state.screen === 'invitations') await loadParticipantInvitations(); } }
+  finally { if (owner()) { participantInvitations.busy = false; renderInvitationControls(); if (accessPortalActive('invitations')) await loadParticipantInvitations(); } }
 }
 let reviewProposalsGeneration = 0;
 function clearReviewProposals() {
@@ -1739,24 +1771,30 @@ function showImplementationQueue(current, owns) {
 }
 function renderReviewPage(query) {
   const params = new URLSearchParams(query), surface = reviewSurface();
-  const allowed = hasAccess() && Boolean(state.user) && state.canReviewProposals;
+  const allowed = canUseReviewCenter(), accessSection = accessReviewSection();
+  const sectionAllowed = allowed && (accessSection === 'accounts' ? state.canModerateAccounts : accessSection ? state.canInviteParticipants : state.canReviewProposals);
   clearReviewProposals();
   $('#review-account-back').href = state.user ? personRoute(state.user.handle) : '#people';
   $('#review-navigation').hidden = !allowed;
-  $('#review-access-message').hidden = allowed;
+  $('#review-access-message').hidden = sectionAllowed;
   const context = $('#review-context');
-  context.hidden = !allowed || Boolean(params.get('note') || params.get('bounty') || ['scheme-detail','change-detail'].includes(surface));
+  context.hidden = !sectionAllowed || Boolean(accessSection) || Boolean(params.get('note') || params.get('bounty') || ['scheme-detail','change-detail'].includes(surface));
   context.textContent = state.reviewSection === 'flagged' ? 'Publication requests that need attention. Routine notes publish automatically.' :
     state.reviewSection === 'bounties' ? 'Review proposed tasks and submitted solutions.' :
     'Assess proposals and follow approved work through integration.';
   for (const section of ['flagged', 'proposals', 'bounties']) {
     const link = $('#review-nav-' + section), selected = state.reviewSection === section;
+    link.hidden = !state.canReviewProposals;
     if (selected) link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current');
   }
-  $('#review-proposals-workspace').hidden = !allowed || surface !== 'proposals';
-  $('#review-notebook-workspace').hidden = !allowed || ['scheme-detail', 'proposals'].includes(surface);
-  $('#proposal-workspace').hidden = !allowed || surface !== 'scheme-detail';
-  if (!allowed) {
+  $('#review-proposals-workspace').hidden = !sectionAllowed || surface !== 'proposals';
+  $('#review-notebook-workspace').hidden = Boolean(accessSection) || !sectionAllowed || ['scheme-detail', 'proposals'].includes(surface);
+  $('#proposal-workspace').hidden = !sectionAllowed || surface !== 'scheme-detail';
+  $('#invitations-workspace').hidden = !sectionAllowed || !accessSection;
+  $('#invitations-refresh').hidden = !sectionAllowed || !accessSection;
+  renderInvitationControls();
+  if (accessSection || !sectionAllowed) {
+    if (accessSection && sectionAllowed) void loadAccessPortal();
     reviewNotebookWorkspace?.setAccount(null); reviewNotebookWorkspace?.hide(); return;
   }
   if (surface === 'proposals') { showReviewProposals(); return; }
@@ -3790,7 +3828,7 @@ function showHome(focus = false) {
   scheduleBrowseWarmup();
 }
 function workspaceSelector(screen) {
-  return {home: '#home-workspace', loading: '#route-loading', access: '#access-workspace', scheme: '#workspace', overview: '#overview-workspace', assumptions: '#assumptions-workspace', notebook: '#notebook-workspace', bounties: '#notebook-workspace', 'scheme-map': '#notebook-workspace', reviews: '#review-workspace', research: '#research-workspace', about: '#about-workspace', propose: '#proposal-workspace', people: '#people-workspace', activity: '#activity-workspace', person: '#person-workspace', connect: '#connect-workspace', invitations: '#invitations-workspace'}[screen] || '#catalogue-workspace';
+  return {home: '#home-workspace', loading: '#route-loading', access: '#access-workspace', scheme: '#workspace', overview: '#overview-workspace', assumptions: '#assumptions-workspace', notebook: '#notebook-workspace', bounties: '#notebook-workspace', 'scheme-map': '#notebook-workspace', reviews: '#review-workspace', research: '#research-workspace', about: '#about-workspace', propose: '#proposal-workspace', people: '#people-workspace', activity: '#activity-workspace', person: '#person-workspace', connect: '#connect-workspace', invitations: '#review-workspace'}[screen] || '#catalogue-workspace';
 }
 function applyRoute(focus = false) {
   if (documentRetired) return;
@@ -3867,14 +3905,19 @@ function applyRoute(focus = false) {
     path = '#challenge'; query = legacyParams.toString();
     window.history.replaceState(null, '', path + '?' + query);
   }
+  if (path === '#invitations') {
+    const legacy = new URLSearchParams(query), tab = legacy.get('tab');
+    legacy.delete('tab'); legacy.set('section', tab === 'requests' ? 'requests' : tab === 'accounts' ? 'accounts' : 'invitations');
+    path = '#reviews'; query = legacy.toString(); window.history.replaceState(null, '', path + '?' + query);
+  }
   const reviewParams = new URLSearchParams(query);
   if (path === '#reviews') {
     const section = reviewParams.get('section');
-    state.reviewSection = ['schemes', 'research'].includes(section) ? 'proposals' : ['flagged', 'proposals', 'bounties'].includes(section) ? section : 'flagged';
+    state.reviewSection = ['schemes', 'research'].includes(section) ? 'proposals' : ['flagged', 'proposals', 'bounties', 'requests', 'invitations', 'accounts'].includes(section) ? section : 'flagged';
     if (section !== state.reviewSection) { reviewParams.set('section', state.reviewSection); query = reviewParams.toString(); window.history.replaceState(null, '', '#reviews?' + query); }
   }
   let scheme, profile, handle, view = 'leaderboard';
-  let screen = path === '#invitations' ? 'invitations' : path === '#connect' ? 'connect' : path === '#people' ? 'people' : path === '#activity' ? 'activity' : path === '#propose' ? 'propose' : path === '#reviews' ? 'reviews' : path === '#about' ? 'about' : path === '#bounties' ? 'bounties' : path === '#notebook' ? 'notebook' : path === '#research' ? 'research' : 'catalogue';
+  let screen = path === '#connect' ? 'connect' : path === '#people' ? 'people' : path === '#activity' ? 'activity' : path === '#propose' ? 'propose' : path === '#reviews' ? 'reviews' : path === '#about' ? 'about' : path === '#bounties' ? 'bounties' : path === '#notebook' ? 'notebook' : path === '#research' ? 'research' : 'catalogue';
   if (path === '#challenge' && new URLSearchParams(query).get('view') === 'map') screen = 'scheme-map';
   let invalid = !['#challenge', '#notebook', '#bounties', '#research', '#about', '#propose', '#reviews', '#people', '#activity', '#connect', '#invitations'].includes(path);
   const personMatch = path.match(/^#person\/([^/]+)$/);
@@ -3971,7 +4014,6 @@ function applyRoute(focus = false) {
   if (screen === 'assumptions') renderAssumptions(scheme, profile, new URLSearchParams(query));
   if (screen === 'people') loadPeople();
   if (screen === 'activity') showActivity();
-  if (screen === 'invitations') void loadAccessPortal();
   if (screen === 'person') loadPerson(handle);
   if (screen === 'connect') loadConnection();
   if (screen === 'notebook') {
@@ -3987,7 +4029,6 @@ function applyRoute(focus = false) {
   if (screen === 'scheme-map') document.title = 'Scheme map — Crucible';
   if (screen === 'bounties') document.title = 'Bounties — Crucible';
   if (screen === 'reviews') document.title = 'Review center — Crucible';
-  if (screen === 'invitations') document.title = 'Invitations — Crucible';
   renderReviewAccountLink();
   const destination = $(workspaceSelector(screen));
   // A cached exact-note reader can focus its statement synchronously. Keep that
@@ -4207,6 +4248,7 @@ function setSession(data) {
   const previousId = state.user?.id;
   const previousCsrf = state.csrf;
   const previousReview = state.canReviewProposals;
+  const previousInvite = state.canInviteParticipants, previousModerate = state.canModerateAccounts;
   const previousSelfReview = state.canSelfReviewProposals;
   const followOwnProfile = state.user?.id !== data.user?.id && profileRouteBelongsTo(state.user);
   state.user = data.user || null;
@@ -4242,7 +4284,8 @@ function setSession(data) {
   state.canModerateAccounts = Boolean(state.user && data.capabilities?.moderate_accounts);
   if (previousId !== state.user?.id || previousCsrf !== state.csrf || !hasAccess() || !state.canModerateAccounts) resetModerationAccounts();
   if (previousId !== state.user?.id || previousCsrf !== state.csrf || !hasAccess() || !state.canInviteParticipants) resetJoinRequestQueue();
-  if (previousId !== state.user?.id || previousCsrf !== state.csrf) resetJoinApplication();
+  if (previousId !== state.user?.id) resetJoinApplication();
+  renderJoinApplication();
   if (previousId !== state.user?.id || previousCsrf !== state.csrf || !hasAccess() || !state.canInviteParticipants) resetParticipantInvitations();
   renderInvitationControls();
   state.curatedNotesAvailable = data.capabilities?.curated_notes !== false;
@@ -4347,7 +4390,7 @@ function setSession(data) {
   renderAccountPoints(); void loadAccountPoints();
   absorbClock(data);
   renderReviewAccountLink();
-  if (state.screen === 'reviews' && state.ready && (previousId !== state.user?.id || previousCsrf !== state.csrf || previousReview !== state.canReviewProposals || previousSelfReview !== state.canSelfReviewProposals)) renderReviewPage(window.location.hash.split('?')[1] || '');
+  if (state.screen === 'reviews' && state.ready && (previousId !== state.user?.id || previousCsrf !== state.csrf || previousReview !== state.canReviewProposals || previousSelfReview !== state.canSelfReviewProposals || previousInvite !== state.canInviteParticipants || previousModerate !== state.canModerateAccounts)) renderReviewPage(window.location.hash.split('?')[1] || '');
   if (previousId !== state.user?.id && state.ready) {
     if (followOwnProfile || ownProfileResolved) applyRoute();
     if (state.screen === 'connect') loadConnection();
@@ -8727,12 +8770,12 @@ $('#login-mode').addEventListener('click', () => setAuthMode('login'));
 $('#register-mode').addEventListener('click', () => setAuthMode('register'));
 $('#logout-button').addEventListener('click', logout);
 $('#account-button').addEventListener('click', () => { if (hasAccess() && state.user) navigateTop(personRoute(state.user.handle)); });
-$('#invitations-button').addEventListener('click', () => { if (hasAccess() && state.canInviteParticipants) navigateTop('#invitations?tab=requests'); });
+$('#review-center-button').addEventListener('click', () => { if (canUseReviewCenter()) navigateTop(reviewerRoute(state.canReviewProposals ? 'flagged' : state.canInviteParticipants ? 'requests' : 'accounts')); });
 $('#participant-invitation-form').addEventListener('submit', sendParticipantInvitation);
 $('#invitations-refresh').addEventListener('click', loadAccessPortal);
 $('#invitations-previous').addEventListener('click', () => { participantInvitations.offset = Math.max(0, participantInvitations.offset - 20); void loadParticipantInvitations(); });
 $('#invitations-next').addEventListener('click', () => { if (participantInvitations.next != null) { participantInvitations.offset = participantInvitations.next; void loadParticipantInvitations(); } });
-$('#access-request-join').addEventListener('click', () => { navigateTop('#request-to-join'); openJoinRequest(); });
+$('#access-request-join').addEventListener('click', event => { event.preventDefault(); navigateTop('#request-to-join'); openJoinRequest(); });
 $('#join-request-form').addEventListener('submit', submitJoinApplication);
 $('#join-request-verification').addEventListener('submit', verifyJoinApplication);
 $('#join-request-resend').addEventListener('click', resendJoinApplication);
@@ -8744,7 +8787,7 @@ $('#join-requests-previous').addEventListener('click', () => { joinRequestQueue.
 $('#join-requests-next').addEventListener('click', () => { if (joinRequestQueue.next != null) { joinRequestQueue.offset=joinRequestQueue.next; void loadJoinRequests(); } });
 $('#prepared-links-previous').addEventListener('click',()=>{preparedLinks.offset=Math.max(0,preparedLinks.offset-20);void loadPreparedLinks();});
 $('#prepared-links-next').addEventListener('click',()=>{if (preparedLinks.next!=null) {preparedLinks.offset=preparedLinks.next;void loadPreparedLinks();}});
-function searchModerationAccounts() { const params=new URLSearchParams({tab:'accounts',q:$('#moderation-search').value.trim(),status:$('#moderation-filter').value||'all'});navigateTop('#invitations?'+params); }
+function searchModerationAccounts() { const params=new URLSearchParams({section:'accounts',q:$('#moderation-search').value.trim(),status:$('#moderation-filter').value||'all'});navigateTop('#reviews?'+params); }
 $('#moderation-search-form').addEventListener('submit',event=>{event.preventDefault();searchModerationAccounts();});
 $('#moderation-filter').addEventListener('change',searchModerationAccounts);
 $('#moderation-previous').addEventListener('click',()=>{moderationAccounts.offset=Math.max(0,moderationAccounts.offset-20);void loadModerationAccounts();});
@@ -9567,7 +9610,7 @@ function showWorkspace(name) {
   // Catalogue arrival must not detach the connected map being prepared for
   // this same destination. Other routes and access loss still cancel it.
   if (!['notebook', 'bounties', 'scheme-map'].includes(name) && !preparingMap) notebookWorkspace?.hide();
-  if (name !== 'reviews' || ['scheme-detail', 'proposals'].includes(reviewSurface())) reviewNotebookWorkspace?.hide();
+  if (name !== 'reviews' || ['scheme-detail', 'proposals','requests','invitations','accounts'].includes(reviewSurface())) reviewNotebookWorkspace?.hide();
   if (name !== 'assumptions') assumptionsWorkspace?.clear();
   const enteringResearch = !research.visible && name === 'research';
   research.visible = name === 'research';
@@ -9594,8 +9637,8 @@ function showWorkspace(name) {
   $('#notebook-workspace').setAttribute('aria-label', name === 'bounties' ? 'Bounties' : name === 'scheme-map' ? 'Scheme map' : 'Notes');
   $('#nav-bounties').hidden = !bountyFeatureAvailable();
   $('#review-workspace').hidden = name !== 'reviews';
-  $('#invitations-workspace').hidden = name !== 'invitations';
-  $('#review-notebook-workspace').hidden = name !== 'reviews' || ['scheme-detail', 'proposals'].includes(reviewSurface()) || !state.canReviewProposals;
+  $('#invitations-workspace').hidden = name !== 'reviews' || !accessReviewSection();
+  $('#review-notebook-workspace').hidden = name !== 'reviews' || ['scheme-detail', 'proposals','requests','invitations','accounts'].includes(reviewSurface()) || !state.canReviewProposals;
   $('#review-proposals-workspace').hidden = name !== 'reviews' || reviewSurface() !== 'proposals' || !state.canReviewProposals;
   $('#research-workspace').hidden = !research.visible;
   $('#about-workspace').hidden = name !== 'about';

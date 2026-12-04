@@ -8,7 +8,7 @@ for(const width of [1440,390])test('reviewer flags, suspends and restores a part
   const member=await context.newPage();member.on('pageerror',error=>errors.push(error.message));
   try{
     await signIn(member,'bob');expect((await member.request.get(origin+'/api/notebook/notes')).status()).toBe(200);
-    await page.goto('/#invitations?tab=accounts&q=browser_bob');
+    await page.goto('/#reviews?section=accounts&q=browser_bob');
     const card=page.locator('.moderation-account').filter({hasText:'@browser_bob'});
     await card.getByRole('button',{name:'Flag account',exact:true}).click();
     const note='Private concern '+width+' <script>shown as text</script>';

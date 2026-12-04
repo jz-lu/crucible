@@ -68,8 +68,9 @@ Keep that output private. Revocation never removes an existing member's access.
 
 Request to join
 ---------------
-The logged-out landing page offers Request to join. Name/email are required;
-institution/affiliation and role are optional, including independent researchers.
+The logged-out landing page offers Request to join. Name, email,
+institution/affiliation and role are required; independent researchers can enter
+Independent as their affiliation.
 The form explains that reviewers and support receive these details. Same-origin,
 CSRF, field bounds, IP/email throttles, code expiry and guess budgets apply.
 
@@ -118,11 +119,19 @@ Unverified/declined request retention is currently durable; no cleanup is invent
 
 Interaction model
 -----------------
+The Review center contains Notes, Proposals, Bounties, Join requests, Invitations
+and Accounts. Unassigned prepared links live within Invitations. Old #invitations
+bookmarks redirect to the corresponding review section. Invitation emails do not
+name the inviting reviewer.
+
 Tabs and the landing form use URL destinations; drafts/pending writes stay with
 their account/session. Exact request IDs recover uncertain sends/assignments/
 renewals without replaying mail. Late responses cannot paint another account or
 tab. Account changes clear applicant details, private queues and pending payloads.
-Only the server grants access. Errors, empty queues, queued mail and confirmed
+Anonymous session refresh preserves the open request dialog and its draft/code
+step. Completed pending-request receipts persist in tab session storage, show the
+verified email and reopen without sending another request; account changes clear
+them. This presentation state never grants access. Only the server grants access. Errors, empty queues, queued mail and confirmed
 receipts have separate states. Invite management does not load the KEM catalogue.
 
 Schema release

@@ -84,8 +84,8 @@ async function test(name, run) {await run(); passed++; console.log('PASS '+name)
     const app=await boot({hash:'#reviews?section=publication&note=note-one&revision=3&research=1'});
     assert.match(app.location.hash,/section=flagged/);
     assert.equal(app.$('#review-nav-flagged').getAttribute('aria-current'),'page');
-    assert.equal(app.$('#review-navigation').querySelectorAll('a').length,3);
-    assert.deepEqual(app.$('#review-navigation').querySelectorAll('a').map(node=>node.textContent),['Notes','Proposals','Bounties']);
+    assert.equal(app.$('#review-navigation').querySelectorAll('a').length,6);
+    assert.deepEqual(app.$('#review-navigation').querySelectorAll('a').map(node=>node.textContent),['Notes','Proposals','Bounties','Join requests','Invitations','Accounts']);
     const controller=app.notebook.mounts[0],params=controller.shows.at(-1);
     assert.equal(params.get('note'),'note-one');assert.equal(params.get('revision'),'3');
     assert.equal(params.get('review'),'1');assert.equal(params.has('research'),false);

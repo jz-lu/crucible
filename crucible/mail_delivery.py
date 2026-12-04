@@ -18,7 +18,7 @@ def send_invitation(settings, recipient, inviter, url, expires_at):
     message["Subject"] = "You're invited to Crucible"
     deadline = datetime.fromtimestamp(expires_at, timezone.utc).strftime("%d %B %Y at %H:%M UTC")
     message.set_content(
-        f"{inviter} has invited you to join Crucible, an invitation-only cryptography research beta.\n\n"
+        "You have been invited to join Crucible, an invitation-only cryptography research beta.\n\n"
         f"Create an account or sign in, then verify this email address:\n{url}\n\n"
         f"This invitation works once and expires on {deadline}. "
         "Invitations are valid for seven days from issue or renewal; resending does not extend the deadline. "
@@ -46,7 +46,7 @@ def send_join_notification(settings, recipient, application):
     message.set_content('A new applicant has verified their email address and requested beta access.\n\n'
         f"Name: {application['name']}\nEmail: {application['email']}\n"
         f"Institution: {application['institution'] or 'Not supplied'}\nRole: {application['role'] or 'Not supplied'}\n\n"
-        'Review requests while signed in to your reviewer account:\n' + settings.origins[0] + '/#invitations?tab=requests\n\n'
+        'Review requests while signed in to your reviewer account:\n' + settings.origins[0] + '/#reviews?section=requests\n\n'
         'An approval issues an invitation; it does not grant access before signup and verification.\n')
     _deliver(settings, message)
 

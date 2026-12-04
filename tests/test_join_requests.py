@@ -92,7 +92,7 @@ def test_verified_request_notifies_support_and_active_verified_reviewers_once(sy
     drain(s)
     notifications=[mail for mail in mail_texts(s) if mail['Subject']=='New verified request to join Crucible']
     assert {mail['To'] for mail in notifications}=={'support@crucible.fail','reviewer@example.org'}
-    assert all('#invitations?tab=requests' in mail.get_content() for mail in notifications)
+    assert all('#reviews?section=requests' in mail.get_content() for mail in notifications)
     assert queue(s).json()['requests'][0]['notifications']['sent']==2
 
 
@@ -247,3 +247,16 @@ def test_declined_request_is_not_silently_resubmitted(system):
     duplicate,code,_=submit(s);result=verify(s,duplicate,code).json()
     assert result['status']=='declined' and result['next_action']=='contact_support'
     assert queue(s).json()['requests']==[] and len(queue(s,'declined').json()['requests'])==1
+
+
+@pytest.mark.parametrize('field', ['institution', 'role'])
+@pytest.mark.parametrize('value', [None, '', '   '])
+def test_institution_and_role_are_required_before_sending_a_code(system, field, value):
+    payload={'request_id':str(uuid4()),'name':'Researcher','email':'new@example.org',
+             'institution':'Independent','role':'Researcher'}
+    if value is None:
+        del payload[field]
+    else:
+        payload[field]=value
+    assert system.post('/api/access/join-requests',payload).status_code==422
+    assert not mail_texts(system)

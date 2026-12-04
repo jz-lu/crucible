@@ -60,8 +60,8 @@ class ApplicationInput(BaseModel):
     request_id: UUID
     name: str = Field(min_length=1, max_length=100)
     email: str = Field(min_length=3, max_length=254)
-    institution: str = Field(default='', max_length=200)
-    role: str = Field(default='', max_length=120)
+    institution: str = Field(min_length=1, max_length=200)
+    role: str = Field(min_length=1, max_length=120)
     _email = field_validator('email')(beta.normalize_email)
 
 
@@ -325,7 +325,7 @@ def register_routes(app, db, settings, clock, identity, account_for, throttle):
                             enqueue(session, row, 'reviewer', notification_recipients(session, settings), clock())
                     if result is None:
                         result = {'status':'received','next_action':'wait',
-                            'message':'Your request has been received. We will email you after a reviewer makes a decision.'}
+                            'message':f'Your request has been received. We will email you at {row.email} after review.'}
             if failure:
                 raise failure
         except IntegrityError:

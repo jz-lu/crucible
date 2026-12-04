@@ -127,7 +127,9 @@ def test_reviewer_email_is_idempotent_and_listing_has_no_token(reviewer):
     assert send(s, request_id=request_id).json() == sent.json()
     assert len(mails(s)) == 1
     mail = mails(s)[0]
-    assert mail['To'] == 'recipient@example.org' and 'alice' in mail.get_content()
+    assert mail['To'] == 'recipient@example.org'
+    assert mail.get_content().startswith('You have been invited to join Crucible')
+    assert 'alice' not in mail.get_content()
     assert '#join?token=cri_' in mail.get_content()
     listed = listing(s)
     assert listed.status_code == 200 and len(listed.json()['invitations']) == 1

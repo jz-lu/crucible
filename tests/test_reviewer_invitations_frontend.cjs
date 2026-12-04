@@ -8,6 +8,7 @@ async function test(name, run) { await run(); console.log('PASS '+name); passed+
 async function appFor(responder, allowed=true) {
   return createApp({user, hash:'#invitations', responder:(url, options, envelope) => {
     if (url.pathname === '/api/session') return envelope({user,csrf_token:'csrf',access,capabilities:{invite_participants:allowed}});
+    if (url.pathname === '/api/access/invitation-links') return {links:[],next_offset:null};
     if (url.pathname === '/api/access/invitations') return {invitations:[row],next_offset:null};
     return responder?.(url, options, envelope);
   }});
@@ -16,10 +17,10 @@ async function appFor(responder, allowed=true) {
   await test('reviewers see invitations and participants cannot fetch the queue', async () => {
     const app = await appFor();
     assert.equal(app.$('#invitations-workspace').hidden,false);
-    assert.equal(app.$('#invitations-button').hidden,false);
+    assert.equal(app.$('#review-center-button').hidden,false);
     assert.match(app.$('#participant-invitations-list').textContent,/person@example.org/);
     const denied = await appFor(null,false);
-    assert.equal(denied.$('#invitations-button').hidden,true);
+    assert.equal(denied.$('#review-center-button').hidden,true);
     assert.equal(denied.$('#participant-invitation-form').hidden,true);
     assert.equal(denied.requests.some(r => r.url.pathname === '/api/access/invitations'),false);
   });
@@ -54,7 +55,7 @@ async function appFor(responder, allowed=true) {
     app.sandbox.setSession(app.envelope({user:null,csrf_token:'new',access:{mode:'beta',allowed:false,status:'anonymous'}}));
     assert.equal(app.$('#participant-invitation-email').value,'');
     assert.equal(app.$('#participant-invitations-list').textContent,'');
-    assert.equal(app.$('#invitations-button').hidden,true);
+    assert.equal(app.$('#review-center-button').hidden,true);
   });
   console.log(`\n${passed} reviewer invitation frontend checks passed.`);
 })().catch(error => {console.error(error);process.exitCode=1;});
