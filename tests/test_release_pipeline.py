@@ -165,11 +165,9 @@ def test_pull_credentials_are_staged_without_api_exchange_or_secret_output(tmp_p
     assert json.loads(capsys.readouterr().out) == {'credentials_written': True}
 
 
-def test_main_uses_existing_authority_while_candidates_remain_pull_only():
+def test_main_uses_restricted_environment_while_candidates_remain_pull_only():
     workflow = (ROOT / '.github/workflows/release-beta.yml').read_text()
-    # Explicitly deferred by the owner until repository administration is
-    # available. Do not silently create unprotected environments in the meantime.
-    assert '\n    environment:' not in workflow
+    assert "\n    environment: ${{ github.ref == 'refs/heads/main' && 'beta-release' || 'beta-candidate' }}\n" in workflow
     writer = workflow.split('      - name: Obtain one-hour private registry credential\n', 1)[1].split('      - name:', 1)[0]
     assert "if: github.ref == 'refs/heads/main'" in writer
     assert 'secrets.DIGITALOCEAN_REGISTRY_TOKEN' in writer
@@ -185,9 +183,9 @@ def test_main_uses_existing_authority_while_candidates_remain_pull_only():
     assert workflow.index('Require verification-only') < workflow.index('Obtain one-hour')
     promotion = (ROOT / '.github/workflows/promote-beta.yml').read_text()
     assert "if: github.ref == 'refs/heads/main'" in promotion
-    assert '\n    environment:' not in promotion
+    assert '\n    environment: beta-release\n' in promotion
     evidence = (ROOT / '.github/workflows/note-runtime-evidence.yml').read_text()
-    assert '\n    environment:' not in evidence and 'stage-pull-credentials' in evidence
+    assert '\n    environment: beta-candidate\n' in evidence and 'stage-pull-credentials' in evidence
     assert 'DIGITALOCEAN_REGISTRY_TOKEN' not in evidence and '\n  push:' not in evidence
 
 

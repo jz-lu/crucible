@@ -33,8 +33,9 @@ jobs:
     permissions:
       contents: read
       actions: read
-    # Owner setup is deferred: main uses the existing repository credential.
-    # See docs/github-main-protection.txt before adding environment bindings.
+    # The writer is scoped to the owner-provisioned, main-only environment.
+    # Candidate jobs receive only their separate optional pull configuration.
+    environment: ${{ github.ref == 'refs/heads/main' && 'beta-release' || 'beta-candidate' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:

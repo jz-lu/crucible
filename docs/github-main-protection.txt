@@ -1,117 +1,79 @@
-One-time repository protection — prepared, not applied
-=====================================================
+Repository and deployment protection — 4 December 2026
+======================================================
 
-On 4 December the API reported jz-lu/crucible main unprotected, with no rulesets
-or deployment environments. The current CLI identity has write access but not
-repository administration, so it cannot apply these settings. Main remains
-da48baa; no repository settings have been changed by this integration.
+Verified owner setup
+--------------------
 
-Owner decision on 4 December: defer these administrative changes until Jonathan
-is available. The other fixes may be released through the existing tested-main
-workflow and repository credential. The collaborator/account-compromise exposure
-therefore remains open; it is not a blocker for that authorized release. This
-document is the remaining-work procedure, not a claim of active protection.
+The active GitHub ruleset protect-main (28766266) targets refs/heads/main,
+with no bypass actors. It prevents deletion and non-fast-forward pushes,
+requires a pull request with one approval, dismisses stale approvals, and
+requires an up-to-date CI passed check from GitHub Actions app15368.
+Required conversation resolution and the separate last-push approval setting
+are not enabled; the more restrictive prepared .github/main-protection.json
+remains a possible owner follow-up. Do not describe those two settings as active.
 
-The concrete proposed main policy is .github/main-protection.json:
-- Use a pull request with one approval from another collaborator.
-- Require the current branch to be up to date and pass CI passed, supplied by
-  the verified GitHub Actions app (ID 15368).
-- Dismiss stale approvals; require approval of the latest push by someone else.
-- Resolve review conversations before merging.
-- Apply the rules to administrators too; prohibit force pushes and deletion.
-- Keep merge commits available for the existing integration workflow.
+The beta-release environment exists with custom deployment branches and exactly
+one branch policy: main (type branch, no tag/wildcard). Its environment secret
+DIGITALOCEAN_REGISTRY_TOKEN was added on4December2026 at17:07:07UTC. Only secret
+names/timestamps were read; no secret value was retrieved or printed.
 
-The CI app identity was read from the successful main check on da48baa, not
-inferred from a caller-supplied workflow. This policy depends on maintaining the
-aggregate CI job and reviewing changes to its own workflow.
+Source behavior
+---------------
 
-Repository owner/admin action, after reviewing the JSON
-------------------------------------------------------
-Run from a checkout containing the reviewed file, using your own GitHub login:
+release-beta's native-release job selects beta-release for main and the separate
+beta-candidate environment for non-main verification. Existing source-CI and
+candidate guards remain: only exact tested main can publish/promote; candidates
+must disable both Publish and Promote and use only CRUCIBLE_REGISTRY_PULL_CONFIG.
+The provider environment policy additionally prevents a non-main ref from
+obtaining beta-release credentials, even if a branch changes workflow YAML.
 
-  gh api --method PUT repos/jz-lu/crucible/branches/main/protection \
-    --input .github/main-protection.json
+promote-beta's promote job explicitly requires refs/heads/main and beta-release.
+The evidence-only workflow uses beta-candidate and references no writer secret.
+Candidate verification remains optional and fails closed without its separate
+provider-generated read-only Docker configuration. There is no writer fallback.
 
-Then inspect the actual result (a local file alone does not enforce anything):
+Credential transition still needs completion
+--------------------------------------------
 
-  gh api repos/jz-lu/crucible/branches/main/protection
+1. Verify the replacement DigitalOcean token's permission summary: only
+   registry:read and registry:update, with the recorded expiry/renewal owner.
+   Database/app/admin permissions are unnecessary. Never put its value in chat,
+   commands, issues, logs or committed files.
+2. Merge the reviewed workflow changes through the protected main PR. Complete
+   exact-main CI and the maintained publish-only native/startup image checks.
+   Verify that the main release obtained its environment credential and succeeded.
+   Branch restriction evidence comes from actual GitHub policy plus the workflow
+   guards; do not attempt a write to the production beta tag from a candidate.
+3. After that verified replacement, remove the old repository Actions secret
+   DIGITALOCEAN_REGISTRY_TOKEN and check for any organization-level writer secret
+   granted to this repository. Do not remove the replacement environment secret.
+4. Revoke the superseded DigitalOcean token itself. Deleting a GitHub secret does
+   not revoke a copy an earlier job could have retained. Do not revoke unrelated
+   tokens or guess which token is old; confirm its identity with the owner.
+5. Record final secret-name inventories, provider token scope/revocation evidence,
+   image/CI receipts and the90-day replacement expiry. Expiration affects later
+   releases, not the already-running application.
 
-Confirm the check name/app, strict checking, approval rules, administrator
-enforcement and disabled force pushes/deletion. The next ordinary PR should
-remain blocked until its checks and independent approval are complete. Do not
-test this by trying to merge intentionally broken production code.
+Until steps3/4 complete, the old repository-scoped writer exposure remains open.
+The owner previously authorized releasing other fixes while these administrative
+steps were deferred. The current source integrates the now-provisioned main-only
+credential boundary; this document does not claim completed token revocation.
 
-Production registry authority — one-time owner setup
------------------------------------------------------
-Environment binding is deferred in the active workflows. Main currently uses
-the existing repository writer secret; candidate/evidence checks require an
-optional pull-only config and fail closed if it is absent. They never fall back
-to the writer. No environments or secrets have been changed. A name in YAML is
-insufficient: GitHub can create an unprotected environment automatically.
+Read-only verification commands
+-------------------------------
 
-After the owner provisions and verifies the environments below, make the small
-reviewed workflow follow-up: add environment beta-release to promote-beta's
-promote job; add environment beta-candidate to note-runtime-evidence's prepare
-job; and add this expression to release-beta's native-release job:
+  gh api repos/jz-lu/crucible/rulesets/28766266
+  gh api repos/jz-lu/crucible/environments/beta-release
+  gh api repos/jz-lu/crucible/environments/beta-release/deployment-branch-policies
+  gh secret list --repo jz-lu/crucible --env beta-release
+  gh secret list --repo jz-lu/crucible
 
-  environment: ${{ github.ref == 'refs/heads/main' && 'beta-release' || 'beta-candidate' }}
+The traditional branch-protection endpoint can return404 because main is
+protected by a ruleset. Inspect the active ruleset rather than interpreting that
+response as an absence of protection.
 
-Coordinate that source change, credential relocation and revocation. Update the
-workflow regression expectations at the same time. Do not remove the active
-repository credential ahead of the agreed cutover; doing so stops releases but
-does not stop the running website. Ordinary releases remain available meanwhile.
-
-1. Create beta-release in repository Settings > Environments. Allow deployment
-   only from the exact branch main; no tag policy or wildcard. For a NEW, absent
-   environment the checked API inputs are:
-
-     gh api --method PUT repos/jz-lu/crucible/environments/beta-release \
-       --input .github/beta-release-environment.json
-     gh api --method POST repos/jz-lu/crucible/environments/beta-release/deployment-branch-policies \
-       --input .github/beta-release-main-policy.json
-
-   If it already exists, preserve any existing required reviewers or stricter
-   protections. Inspect before changing it; these creation commands are not an
-   instruction to erase existing rules or create duplicate branch policies.
-2. Store a registry-only writer token as DIGITALOCEAN_REGISTRY_TOKEN in that
-   environment using GitHub's secret field. Do not put its value in a command,
-   issue, chat, log or committed file. It needs Registry Read and Update, not
-   database/app/admin permissions. Prefer a replacement token so the former
-   repository-level credential can be revoked at DigitalOcean after replacement.
-3. Remove DIGITALOCEAN_REGISTRY_TOKEN from repository Actions secrets and remove
-   any other repository/organization writer credential accessible to candidate
-   workflows. Revoke the superseded token; deleting a GitHub secret does not
-   revoke copies previously obtained by a job. This does not change the running
-   website's image or settings. A bad replacement fails the next release closed.
-4. Optional before candidate verification: create beta-candidate, storing only
-   CRUCIBLE_REGISTRY_PULL_CONFIG containing a provider-generated READ-ONLY Docker
-   configuration with recorded expiry/renewal owner. A writer PAT used with a
-   read-only download request is not equivalent: the PAT could request write
-   access later. No writer API token belongs in beta-candidate. Additional manual
-   environment approval is appropriate if candidate access needs tighter control.
-   With no reader secret, candidate verification remains unavailable; main
-   publication is independent. Candidate runs must disable Publish and Promote.
-5. Verify the actual main protection, environment policy and secret NAME lists.
-   Never retrieve or print secret values:
-
-     gh api repos/jz-lu/crucible/environments/beta-release
-     gh api repos/jz-lu/crucible/environments/beta-release/deployment-branch-policies
-     gh secret list --repo jz-lu/crucible --env beta-release
-     gh secret list --repo jz-lu/crucible
-
-   The writer must appear only in the branch-restricted environment. Check any
-   organization Actions secrets granted to this repo too. A verification-only
-   candidate must have no writer authority; prove that using the configured scope
-   and workflow context, never by trying to overwrite the production beta tag.
-6. Use the normal tested-main release. Preserve its image/CI/rollout receipts.
-   The first candidate check, if enabled, separately confirms read-only pulling;
-   document the reader's expiry. It must not publish any registry tag.
-
-This is a deliberately narrower candidate workflow: branches can receive native
-test feedback, while only reviewed main produces registry images. Main's build-once
-publish-only then later Promote published beta workflow remains available.
-No database credentials or extra hosting services are introduced.
-
-GitHub reference:
-https://docs.github.com/en/rest/branches/branch-protection
+References
+----------
+https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets
 https://docs.github.com/en/actions/concepts/workflows-and-actions/deployment-environments
+https://docs.digitalocean.com/reference/api/create-personal-access-token/
