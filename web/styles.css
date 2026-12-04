@@ -5533,6 +5533,8 @@ a:is(.text-button,.nb-link,.scheme-back,.person-place-link) { text-decoration:no
 .participant-invitation-form label { display:block; margin-bottom:8px; }
 .participant-invitation-form input { width:100%; min-height:44px; }
 .participant-invitation-form .field-hint { grid-column:1/-1; margin:0; }
+#sent-invitations-panel:has(#participant-invitation-status:not(:empty)) .participant-invitation-form { margin-bottom:12px; }
+#participant-invitation-status:not(:empty) { margin:0 0 16px; }
 .participant-invitations-list { min-height:140px; }
 .participant-invitation { padding:20px 0; border-top:1px solid var(--line); }
 .participant-invitation h2 { font-size:18px; overflow-wrap:anywhere; margin:0 0 8px; }
