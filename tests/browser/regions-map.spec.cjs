@@ -2,13 +2,19 @@ const {test, expect, signIn, useDataSaver} = require('./helpers.cjs');
 
 // A current-release index, separate from the map's historical scoring snapshot.
 // Versions are synthetic: these tests never issue a challenge or submit work.
-const current = ['ml-kem','frodokem','sntrup','ntru','classic-mceliece','hqc','rsa-kem','teaching-dh-kem','dhkem-x25519'];
-for (const width of [1440,1000,700,390]) test('Regions map labels, categories and stable search at '+width+'px', async ({page},testInfo) => {
+const current = ['ml-kem','frodokem','hqc'];
+for (const width of [1440,1000,700,390,320]) test('Regions map labels, categories and stable search at '+width+'px', async ({page},testInfo) => {
   await page.setViewportSize({width,height:900}); await useDataSaver(page);
   await page.route(url => url.pathname==='/api/schemes' && url.searchParams.get('projection')==='map', route =>
     route.fulfill({json:{projection:'map',schemes:current.map(id=>({id,version:'synthetic-current'}))}}));
   await page.goto('/#challenge?view=map'); await signIn(page,'alice',{navigate:false});
+  // The synthetic sign-in button may occupy a point's eventual position at
+  // narrow widths. Start the hover assertions with the pointer off the map.
+  await page.mouse.move(0,0);
   const board=page.locator('.region-board'); await expect(board).toBeVisible();
+  await expect(board.locator('[data-scheme]')).toHaveCount(8);
+  for (const id of ['saber','ntru','ntrulpr','bike','rqc'])
+    await expect(board.locator('[data-scheme="'+id+'"]')).toHaveCount(0);
   await expect(page.locator('[data-nb="notes-title"]')).toHaveText('All schemes (map)');
   await expect(page.locator('#challenges-only')).toHaveAttribute('aria-pressed','false');
   await expect(board.locator('.has-challenge')).toHaveCount(current.length);
@@ -45,6 +51,10 @@ for (const width of [1440,1000,700,390]) test('Regions map labels, categories an
     await expect(page.locator('#map-count')).toHaveText('1 KEM');
   }
   await page.locator('#search').fill('Saber');
+  await expect(page.locator('#map-count')).toHaveText('0 KEMs');
+  await expect(board.locator('.show-label')).toHaveCount(0);
+  expect(await geometry()).toEqual(before);
+  await page.locator('#search').fill('FrodoKEM');
   await expect(page.locator('#map-count')).toHaveText('1 KEM');
   await expect(board.locator('.show-label')).toHaveCount(1);
   expect(await geometry()).toEqual(before);

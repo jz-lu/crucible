@@ -96,7 +96,7 @@ jobs:
           tests/test_code_candidate_notes.py
           tests/test_hqc_linear_parameters.py tests/test_hqc_model2_reference.py
           tests/test_note_runtime_evidence.py
-          tests/test_scheme_dossier_package.py tests/test_launch_guide_package.py
+          tests/test_scheme_dossier_package.py tests/test_launch_guide_package.py tests/test_retained_note_history.py
           tests/test_source_ci.py
           tests/test_reuse_release.py
           tests/test_verify_deployment.py
@@ -155,10 +155,10 @@ jobs:
   critical-workflows:
     name: Critical research and account workflows
     runs-on: ubuntu-latest
-    # Run 47253707868 passed all 1,412 cases in 14m15s, then reached the old
-    # job cap during retained-history cleanup. Keep those checks and a bounded
-    # allowance for setup, shared-runner variation, and cleanup.
-    timeout-minutes: 20
+    # Run 47396161478 was still advancing without failures at 87% when the
+    # 20-minute job cap expired. Keep every check and retained-history cleanup;
+    # allow bounded headroom for the expanded suite and shared-runner variation.
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:

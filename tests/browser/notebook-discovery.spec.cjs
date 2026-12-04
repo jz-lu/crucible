@@ -1,21 +1,30 @@
 const {test,expect,signIn,useDataSaver, navigationAction} = require('./helpers.cjs');
 
-for (const width of [1440,390]) test(`archived guides stay out of discovery and exact citations remain readable at ${width}px`,async({page},testInfo)=>{
+for (const width of [1440,390]) test(`retired seeds stay unavailable while developed notes and historical evidence remain readable at ${width}px`,async({page},testInfo)=>{
   await page.setViewportSize({width,height:1000}); await useDataSaver(page); await signIn(page);
   await page.goto('/#notebook?tag=guide');
   await expect(page.locator('#nb-note-list .nb-entry')).toHaveCount(0);
-  await page.goto('/#notebook?note=curated:launch-start-here');
+  await page.goto('/#notebook?note=curated:research-ml-kem');
   const reader=page.locator('[data-nb="full"]');
-  await expect(reader.getByRole('heading',{name:'Start here',exact:true})).toBeVisible();
-  await expect(reader.locator('.nb-body')).not.toContainText('](#');
-  await expect(reader.getByRole('link',{name:'Current Crucible agent contract',exact:true})).toHaveAttribute('href','/api/agent/pipeline');
+  await expect(reader.getByRole('heading',{name:'ML-KEM',exact:true})).toBeVisible();
+  await expect(reader.locator('#nb-readable-view')).not.toContainText('](#');
+  await expect(reader.getByRole('link',{name:'[mlkem] NIST FIPS 203 · ML-KEM',exact:true})).toHaveAttribute('href','https://csrc.nist.gov/pubs/fips/203/final');
   await expect(reader.locator('.nb-research-sources')).not.toContainText('{"title":');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
-  await page.screenshot({path:testInfo.outputPath('starter-guide-'+width+'.png'),fullPage:true});
-  await page.goto('/#notebook?note=curated:landscape-hqc');
+  await page.screenshot({path:testInfo.outputPath('developed-note-'+width+'.png'),fullPage:true});
+  // This archived display record is still an exact graph-evidence source. It
+  // is distinct from the unused starter and landscape descriptions retired below.
+  await page.goto('/#notebook?note=curated:display-evidence-teaching-dh-kem-7&revision=3&sha256=cec22ec5c6dc184c6899dcc488e3133c616c528aafc3101bdcbffcfc6b0abe2f');
+  await expect(reader.getByRole('heading',{name:'Finite-field DH: agreement and the recovery problem',exact:true})).toBeVisible();
   await expect(reader).toContainText('Archived from the featured collection');
   await expect(reader.getByRole('button',{name:'Human Explanation',exact:true})).toHaveAttribute('aria-pressed','true');
-  await expect(reader.locator('.nb-body').first()).toBeVisible();
+  await expect(reader.locator('#nb-readable-view')).toBeVisible();
+  for(const id of ['launch-start-here','landscape-hqc']){
+    await page.goto('/#notebook?note=curated:'+id+'&revision=1');
+    await expect(reader.locator('.nb-error')).toHaveText('The note could not be loaded.');
+    await expect(reader.locator('.nb-full-title')).toHaveCount(0);
+    await expect(reader).not.toContainText('Archived from the featured collection');
+  }
 });
 
 for (const width of [1440,390]) test(`note votes fit beside titles and publication age remains in the reader at ${width}px`,async({page},testInfo)=>{

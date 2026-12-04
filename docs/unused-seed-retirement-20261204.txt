@@ -1,0 +1,55 @@
+Unused seed-note retirement — 2026-12-04
+
+The owner requested removal of the undeveloped seed notes from the website,
+including scheme entries and other clickable references. Hiding map points
+alone was not the requested outcome.
+
+Removed from the served corpus: 36 landscape, literature, starter and launch
+seed identities (37 exact revisions). Their approved identities and content
+hashes are recorded in retired-seed-notes-20261204.json. Historical generator
+tests retain ten launch/starter records only under tests/fixtures, which the
+website does not serve.
+
+The active map removes Saber, NTRU, NTRU LPRime, BIKE and RQC, their relationship
+edges and unused grouping/assumption records. Eight developed constructions
+remain. The builder refuses an active binding to an archived note. A descriptive
+note may precede map admission, and an admitted map entry need not have numerical
+challenges; there is no permanent eight-scheme limit.
+
+All 29 remaining notes and every one of their revisions are unchanged as content.
+The 21 active notes include the eight current scheme foundations. Eight archived
+display-evidence identities remain because exact scientific and historical
+graph bindings still use them. Participant publications, drafts, number
+reservations, reviews, database rows, native identities, parameters and measured
+resources are unaffected.
+
+The retained-history gate continues to replay both original packages at their
+exact historical source commits. Only the exact, hash-pinned seed retirement is
+excluded from the current served corpus; changing or removing any other old
+revision still fails. Reintroducing a retired seed also fails. No broad history
+preservation check was disabled.
+
+Link audit
+----------
+All eight current map and primary scheme-note pins match their current ordinary
+notes. Actual Chrome at desktop and phone widths followed all security and
+correctness actions to the intended readable section. All 182 unique exact
+targets found in current justification packets and reader links rendered their
+intended section, statement, argument or passage. No remaining note revision
+cites a retired seed. Current graph controls expose no obsolete seed link.
+Historical DH initial-model metadata remains exact historical evidence, not a
+current visible plot. No historical graph citation was rebound by index.
+
+Regression scope
+----------------
+Map/browser checks cover search, connections, filtering, keyboard/focus,
+expansion, no overflow and label geometry at 1440/1000/700/390/320 pixels.
+Reader checks cover direct retired links failing without leaving stale content,
+developed-note reading and exact retained graph evidence. API checks cover the
+served corpus, metadata, permanent note numbers, exact citations and proposal
+source handling. Package/history/source-contract checks retain their assertions.
+
+CI run 47396161478 for the pre-cleanup main source reached 87% of the critical
+suite without failures before its 20-minute job limit expired. The job now has
+a bounded 30-minute allowance; all tests and historical replay remain required.
+This change does not alter application deadlines or production performance.

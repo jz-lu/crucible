@@ -35,7 +35,9 @@ for (const width of [280,360,800]) {
   }
 }
 controller.show();
-assert.equal($('#map-count').textContent, '13 KEMs');
+assert.equal($('#map-count').textContent, '8 KEMs');
+for (const id of ['saber','ntru','ntrulpr','bike','rqc'])
+  assert.equal($('[data-scheme="'+id+'"]'),null,'An archived description cannot leave an active map point');
 assert.equal(document.querySelectorAll('button[data-view]').length, 0);
 assert.ok($('.region-board'));
 $('#challenges-only').click();
@@ -62,12 +64,12 @@ assert.equal($('#mobile-details').open, true);
 controller.hide(); controller.show();
 assert.equal($('#map-count').textContent, '1 KEM', 'Collection survives hiding the map');
 $('#challenges-only').click();
-$('#search').value = 'Saber'; $('#search').dispatchEvent({type:'input'});
+$('#search').value = 'FrodoKEM'; $('#search').dispatchEvent({type:'input'});
 assert.equal($('#map-count').textContent, '1 KEM');
-$('[data-scheme="saber"]').click();
+$('[data-scheme="frodokem"]').click();
 assert.deepEqual(Array.from($('#mobile-inspector').querySelector('.detail-actions').querySelectorAll('a'), n => n.textContent), ['Read research note']);
 controller.hide(); controller.show();
-assert.equal($('#search').value, 'Saber');
+assert.equal($('#search').value, 'FrodoKEM');
 assert.equal($('#map-count').textContent, '1 KEM');
 controller.destroy();
 assert.equal(listeners.size, 0);

@@ -1450,19 +1450,31 @@ let passed=0;const selectedTests=process.env.CRUCIBLE_NOTE_TEST_PATTERN?new RegE
    assert.equal(byText(app.q('full'),'Edit'),undefined);
    assert.equal(byText(app.q('full'),'Submit for community sharing'),undefined);
   }
-  await app.show('curated:landscape-ml-kem',1);
+  await app.show('curated:research-ml-kem',1);
   assert.ok(app.q('full').querySelector('.nb-research-sources').querySelector('a').href.startsWith('https://'));
   assert.equal(app.requests.filter(r=>r.url.startsWith('/api/notebook/notes/')).length,0);
-  await app.show('curated:landscape-ml-kem',99);assert.match(app.q('full').textContent,/Revision not available/);
+  await app.show('curated:research-ml-kem',99);assert.match(app.q('full').textContent,/Revision not available/);
  });
  await test('curated list summaries stay bounded and full content loads only on explicit opening',async()=>{
-  const app=await boot({researchWorkspace:research});
+  const workspace={...emptyResearch,notes:Array.from({length:31},(_,index)=>curatedFixture('paging-'+index,'Synthetic paged note '+index))};
+  const app=await boot({researchWorkspace:workspace});
   assert.equal(app.q('list').querySelectorAll('.nb-entry').length,25);assert.equal(app.requests.some(r=>r.url==='/map/notes.json'),false);
-  let remaining=research.notes.length-25;
+  let remaining=workspace.notes.length-25;
   while(remaining){app.q('more').click();await flush();const count=Math.min(remaining,25);assert.equal(app.q('list').querySelectorAll('.nb-entry').length,count);remaining-=count;}
   assert.equal(app.requests.some(r=>r.url==='/map/notes.json'),false);
-  await app.show('curated:landscape-ml-kem',1);assert.equal(app.requests.filter(r=>r.url==='/map/notes.json').length,1);
-  assert.match(app.q('full').textContent,/ML-KEM/);
+  await app.show('curated:paging-0',1);assert.equal(app.requests.filter(r=>r.url==='/map/notes.json').length,1);
+  assert.match(app.q('full').textContent,/Synthetic paged note 0/);
+ });
+ await test('retired seed links cannot reopen removed text or leave a previous note visible',async()=>{
+  const app=await boot({researchWorkspace:research});
+  for(const id of ['launch-start-here','landscape-hqc']){
+   assert.equal(research.notes.some(source=>source.id===id),false);
+   await app.show('note-one');assert.match(app.q('full').textContent,/Private claim/);
+   await app.show('curated:'+id,1);
+   assert.match(app.q('full').textContent,/The note could not be loaded/);
+   assert.equal(app.q('full').querySelector('.nb-full-title'),null);
+   assert.doesNotMatch(app.q('full').textContent,/Private claim|Archived from the featured collection/);
+  }
  });
  await test('human-attention queue uses neutral manual review language and excludes curated research',async()=>{
   const app=await boot({reviewOnly:true,researchWorkspace:research,initialParams:new URLSearchParams('section=publication'),respond:url=>url.startsWith('/api/notebook/review-queue')?{notes:[note({...revision(1,'Review candidate','submitted')})],next_after:null,screening:'attention'}:undefined});
@@ -1485,8 +1497,9 @@ let passed=0;const selectedTests=process.env.CRUCIBLE_NOTE_TEST_PATTERN?new RegE
   failing=false;byText(app.q('list'),'Try again').click();await flush();assert.match(app.q('list').textContent,/Private claim/);assert.doesNotMatch(app.q('list').textContent,/Notebook temporarily unavailable/);
  });
  await test('account change discards delayed full curated content and reloads the next account summary page',async()=>{
-  const late=deferred();let delaying=true;const app=await boot({researchWorkspace:research,respond:url=>url==='/map/notes.json'&&delaying?late.promise:undefined});
-  const pending=app.show('curated:landscape-ml-kem',1);await flush();app.setAccount({id:3,handle:'carol'});late.resolve(research);await pending;
+  const workspace={...emptyResearch,notes:Array.from({length:31},(_,index)=>curatedFixture('delayed-'+index,'Synthetic delayed note '+index))};
+  const late=deferred();let delaying=true;const app=await boot({researchWorkspace:workspace,respond:url=>url==='/map/notes.json'&&delaying?late.promise:undefined});
+  const pending=app.show('curated:delayed-0',1);await flush();app.setAccount({id:3,handle:'carol'});late.resolve(workspace);await pending;
   assert.equal(app.q('list').textContent,'');assert.equal(app.q('full').textContent,'');delaying=false;await app.show();assert.equal(app.q('list').querySelectorAll('.nb-entry').length,25);
  });
  await test('new proposal composer attaches a checked specification but only saves a private note',async()=>{
@@ -1954,12 +1967,16 @@ let passed=0;const selectedTests=process.env.CRUCIBLE_NOTE_TEST_PATTERN?new RegE
   late.resolve({request:{id:'r',title:'PRIVATE PACKET',sources:[],question:'PRIVATE CONTENT'}});await reading;assert.doesNotMatch(app.root.textContent,/PRIVATE PACKET|PRIVATE CONTENT/);
  });
  await test('a research-lead link filters the notebook and source IDs connect prose to citations',async()=>{
-  const app=await boot({researchWorkspace:research,initialParams:new URLSearchParams('tag=research-lead')});
-  const expected=research.notes.filter(n=>n.revisions.at(-1).tags.includes('research-lead')).length;
-  assert.equal(app.q('count').textContent,`${expected} notes`);
+  const source=curatedFixture('lead-citation','Synthetic research lead');
+  Object.assign(source.revisions[0],{tags:['research-lead','literature','ai-written'],body:'A synthetic citation example [fixture-paper].',
+   references:[{id:'fixture-paper',title:'Synthetic source for citation rendering',url:'https://example.invalid/research-lead',scope:'Inert test fixture; no research claim.'}]});
+  const other=curatedFixture('other-lead','Another synthetic lead');other.revisions[0].tags.push('research-lead');
+  const workspace={...emptyResearch,notes:[source,other,curatedFixture('unrelated','ML-KEM filter fixture')]};
+  const app=await boot({researchWorkspace:workspace,initialParams:new URLSearchParams('tag=research-lead')});
+  assert.equal(app.q('count').textContent,'2 notes');
   assert.ok(app.q('list').querySelectorAll('.nb-title').every(n=>!n.textContent.includes('ML-KEM')));
-  await app.show('curated:literature-uniform-minrank',1);
-  assert.ok(app.q('full').querySelectorAll('a').some(a=>a.textContent.startsWith('[uniform-minrank] Chatterjee')));
+  await app.show('curated:lead-citation',1);
+  assert.ok(app.q('full').querySelectorAll('a').some(a=>a.textContent==='[fixture-paper] Synthetic source for citation rendering'&&a.href==='https://example.invalid/research-lead'));
  });
  await test('request labels come from exact server records rather than authored tags and metadata',async()=>{
   const forged={...content(),tags:['visualization_nomination','approved'],extensions:{requests:[{kind:'visualization_nomination',status:'approved'}]}};

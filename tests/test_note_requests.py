@@ -277,7 +277,7 @@ def test_private_later_proposal_does_not_label_shared_earlier_revision(system):
 
 def curated_ref():
     collection = json.loads((Path(__file__).resolve().parents[1] / 'web/map/notes.json').read_text())
-    source = next(note for note in collection['notes'] if note['id'] == 'literature-high-corruption-csp')
+    source = next(note for note in collection['notes'] if note['id'] == 'research-ram-multiplication')
     revision = source['revisions'][0]
     value = {key: item for key, item in revision.items() if key in notebook.CONTENT_FIELDS}
     return {'id': 'curated:' + source['id'], 'revision': revision['revision'], 'content_sha256': notebook._hash(value)}

@@ -15,6 +15,9 @@ def inputs():
     # no longer features these guides or regenerates them from current prose.
     # CI separately reruns their historical source checks in the retained tree.
     workspace["notes"] = [n for n in workspace["notes"] if not n["id"].startswith("research-")]
+    # Removed seed guides are offline regression inputs, not website content.
+    fixture = package.ROOT / 'tests/fixtures/retired-launch-guides.json'
+    workspace['notes'].extend(json.loads(fixture.read_text())['notes'])
     rows = json.loads((package.ROOT / "crucible/data/scheme_note_presentations.json").read_text())["releases"]
     bindings = {"releases": [{"note": row["source_note"]} for row in rows.values()]}
     guides = [{"id": name, "content": contents(next(n for n in workspace["notes"]
