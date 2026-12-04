@@ -72,10 +72,11 @@ Remaining adoption gates
 
 - Source review of the exact candidate and scientific claims; native conformance
   is not independent scientific admission or a constant-time audit.
-- Extend the maintained Linux build path explicitly for this worker. Start with
-  docs/linux-runtime-build.txt and deploy/build-linux-runtime.sh, retaining the
-  isolated build marker, compiler/dependency inventory and native source guards.
-  Run Linux independent-oracle/KAT and malformed-input checks, then review its
+- The maintained scripts/build_ntru_linux.py now explicitly accepts --family
+  natural. Its original two families retain their exact generated input bytes;
+  the new family's header/core match the separately built macOS candidate too.
+  The isolated build marker, compiler/dependency inventory and source guards
+  remain. Run Linux independent-oracle/KAT and malformed-input checks, then review its
   exact worker/platform metadata. Do not reuse a macOS pin or relax a guard.
 - Register the reviewed construction and update exact note/binding/projection
   identities only after qualification. Keep the five-family participation lock.
@@ -86,3 +87,24 @@ The integration owner is keeping this candidate separate from the urgent securit
 image refresh, which preserves all currently qualified native artifacts. The
 current-release notes/policy checkpoint can integrate independently. No new
 production deployment or resource run should be inferred from these local tests.
+
+Candidate qualification path
+
+scripts/check_ntru_natural_worker.py verifies an explicit candidate against its
+source, parameter, recipe and binary identities before running it. It never adds
+runtime pins. Its initial macOS pass checked 54 fresh keys, 162 encapsulations,
+273 independently constructed inputs (all 40 smallest inputs for each of three
+keys), 162 implicit rejections, 324 malformed requests, 180 sampler-support
+observations, 18 generated instances and the three published endpoint vectors.
+The receipt contains hashes and counts, no synthetic private keys. The source
+and negative-identity checks passed 142 tests, including retained old-family
+golden input hashes. These are finite conformance observations, not proofs of
+uniform sampling, constant-time execution, or complete program correctness.
+
+.github/workflows/ntru-native-candidate.yml builds and checks this same candidate
+on a fresh Ubuntu AMD64 runner. It has read-only repository permissions, no
+publication or deployment step, and uses no service/registry/database credentials.
+The pinned source archives, observed static dependencies, resolved headers,
+compiler/package/image records, binary and check receipt remain reviewable.
+The first Linux run is still pending at this checkpoint. Qualification does not
+by itself adopt the construction, publish measurements or change its note binding.

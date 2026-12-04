@@ -924,7 +924,7 @@
     "docs/examples/ntru-natural-note.json": "6d6f795f9654bb5a487912a27255997a550f83804f09725a6715ebf91a2b36f1",
     "docs/integration-review-20261203.txt": "a57302c63bab7e3c96fd1f5a90ad880cfbc30c88a21fd2ce28c4eabdc61e23a8",
     "docs/note-requests.txt": "16f89029945c906514d4f9f6b90e8d35fa0d7d782296029ddf4e3ac5d04bab56",
-    "docs/ntru-natural-implementation-20261204.txt": "f12bf323f3dfd1e7034143eca98dc3fd7611ff945ee0a1b340e7cbc4907255ed",
+    "docs/ntru-natural-implementation-20261204.txt": "d992593ee2caa516ad445bbdf922408f37bd046ffbf1b20b31c95f0304d9f8f0",
     "docs/operations.txt": "c57eb427557bbd8e4b85921a4b638a04d207ccfab7ffee51a68a51a7f622c986",
     "docs/periodic-maintenance.txt": "df62f9e339d911ad4a2e12a7c7ca3f2678b2cfe8920b68a1c8c4643fa0a801fa",
     "docs/proposal-guide-sections.json": "e2768483a4ec851e7f4fb89d98c220fcd114d2ae70a566ec96bb362c73fbe05e",
@@ -1049,6 +1049,8 @@
     "web/notebook/request-types.json": "c61618b5655b17aa004cc4a5a54678d188278bbbabb39cb533f1eed5d34da283",
     "web/notebook/store.js": "c7a0e3f41052c99d7df900e6f91a4b8e81851198b5f6e8e5f4edd6c491eb2041",
     "web/resource-metrics.js": "1fd731023fbbc9a90eb40a786403ed5a75c88b2a4df81506069ccb3c1682913d",
-    "web/styles.css": "0ccfe8de12c707e0ec7ba4ede75fc724c80348b5deafdf3b63a1c748e7d88a54"
+    "web/styles.css": "0ccfe8de12c707e0ec7ba4ede75fc724c80348b5deafdf3b63a1c748e7d88a54",
+    "scripts/build_ntru_linux.py": "8d1d6ab04a81b5ed3b211c254fc22439eca125f2ab4be75c406a728e0370c612",
+    "scripts/check_ntru_natural_worker.py": "56febd47af6dc9f9950dd84316d21e02c485a3b80aebb01ca3571dd848b93739"
   }
 }
