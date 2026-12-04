@@ -9,17 +9,19 @@ import json
 import pytest
 
 from crucible import code_hqc_v3 as hqc, code_mceliece as mceliece
-from crucible import ntru_frontier as ntru, registry
+from crucible import ntru_frontier as ntru, ntru_natural, registry
 from test_note_sections import local_system, publish, binding_url
 from test_notebook import create
 from test_scheme_foundations import read
 
 
-@pytest.fixture
-def ntru_system(tmp_path, monkeypatch):
-    monkeypatch.setattr(registry, 'ADAPTERS', {(ntru.SCHEME_ID, ntru.SCHEME_VERSION): ntru})
-    monkeypatch.setattr(registry, 'CURRENT', {ntru.SCHEME_ID: ntru.SCHEME_VERSION})
-    yield from local_system.__wrapped__(tmp_path)
+@pytest.fixture(params=[ntru, ntru_natural], ids=['historical-ntru', 'natural-ntru'])
+def ntru_system(request, tmp_path, monkeypatch):
+    adapter = request.param
+    monkeypatch.setattr(registry, 'ADAPTERS', {(adapter.SCHEME_ID, adapter.SCHEME_VERSION): adapter})
+    monkeypatch.setattr(registry, 'CURRENT', {adapter.SCHEME_ID: adapter.SCHEME_VERSION})
+    for system in local_system.__wrapped__(tmp_path):
+        yield adapter, system
 
 
 @pytest.fixture(params=[hqc, mceliece], ids=['hqc', 'mceliece'])
@@ -32,15 +34,15 @@ def code_system(request, tmp_path, monkeypatch):
 
 
 def test_ntru_foundation_has_unconditional_agreement_and_readable_security(ntru_system):
-    _, owner, reviewer, reader, path = ntru_system
-    content = read('docs/examples/ntru-note.json')
+    adapter, (_, owner, reviewer, reader, path) = ntru_system
+    content = read('docs/examples/' + ('ntru-natural-note.json' if adapter is ntru_natural else 'ntru-note.json'))
     note = create(owner, content)
     publish(owner, reviewer, note)
     row = deepcopy(next(r for r in read('crucible/data/scheme_note_bindings.json')['releases']
-                        if (r['scheme_id'], r['version']) == (ntru.SCHEME_ID, ntru.SCHEME_VERSION)))
+                        if (r['scheme_id'], r['version']) == (adapter.SCHEME_ID, adapter.SCHEME_VERSION)))
     row['note'] = {key: note[key] for key in ('id', 'revision', 'content_sha256')}
     path.write_text(json.dumps({'format': 'crucible-local-note-bindings-v1', 'releases': [row]}))
-    response = reader.client.get(binding_url(ntru.SCHEME_ID))
+    response = reader.client.get(binding_url(adapter.SCHEME_ID))
     assert response.status_code == 200, response.text
     packet = response.json()
     assert packet['scheme_arguments']['correctness']['status'] == 'unconditional'
@@ -49,7 +51,7 @@ def test_ntru_foundation_has_unconditional_agreement_and_readable_security(ntru_
     assert security['status'] == 'conditional'
     assert {use['statement']['id'] for use in security['dependencies']} == {
         'ntru-exact-core-one-wayness', 'ntru-domain-separated-hash-model'}
-    assert all(use['configuration_ids'] == [f'sntrup-v3-tier-{i}' for i in range(1, 28)]
+    assert all(use['configuration_ids'] == [adapter.profile_for_size(i) for i in range(1, len(adapter.PROFILES)+1)]
                for use in security['dependencies'])
     for role in ('security', 'correctness'):
         link = packet['scheme_arguments'][role]['reasoning_source']

@@ -163,11 +163,39 @@ The initial layer updates only certifi, opentelemetry-api and pytest. It does
 not alter native library files, the Python interpreter or scheme identities.
 No self-hosted permanent build server is required by this workflow.
 
+The first-six integration also has a separately reviewed native_addition for
+sntrup version 4. It selects one exact qualification archive and two files: the
+Linux AMD64 worker and its build manifest. The normal workflow downloads only
+that fixed GitHub artifact, with Actions read permission and bounded time/file
+growth. stage-native verifies the complete archive and selected member hashes
+before writing the two files; it never extracts archive paths or executes code.
+The image build refuses to replace an existing native worker directory. Its
+final runtime check verifies the installed inventory, hashes, modes and root
+ownership, followed by the complete registry and native regression gates.
+
+The qualification artifact is retained by GitHub for 30 days. This is an explicit
+bootstrap input, not permanent artifact storage. Before depending on it for
+later releases, retain the exact verified image in the registry and review a
+base transition to that immutable image/configuration, preserving all old native
+file hashes and adding only these two. Retire native_addition when that reviewed
+base already contains the worker; its no-replacement guard deliberately refuses
+to overwrite it. Promotion alone does not change the reviewed base. An expired
+artifact must fail closed; never substitute a fresh build or relax a digest.
+The exact retained ZIP can also be staged offline using:
+
+  python3 -B deploy/release.py stage-native --output /absolute/prepared-release \
+    --native-archive /absolute/retained-qualification.zip
+
+This performs no registry write, implementation admission, challenge activation,
+measurement or production change. The original 33 release manifests and native
+files remain unchanged; the additional worker's admission and conformance
+evidence are recorded in docs/ntru-natural-implementation-20261204.txt.
+
 What is checked
 ---------------
 deploy/release.py prepares only a clean, exact Git commit. Its context contains
 explicit source directories, three root configuration files and, when reviewed,
-the separate verified wheel staging directory. It never copies
+the separate verified wheel and native-addition staging directories. It never copies
 .git, .local, a virtual environment, environment files, credentials or databases.
 Complete source directories replace the base copies, so deleting a UI file does
 not silently leave the old file in the image. Image files are root-owned and
@@ -187,7 +215,7 @@ application changes or a security boundary against someone authorized to rewrite
 the workflow and its contract.
 
 The resulting image must validate the whole registry and match the exact raw
-manifest hashes for all 32 releases and 1,466 profiles, including archived ones.
+manifest hashes for all 34 releases and 1,534 profiles, including archived ones.
 It runs the named access/UI, catalogue, projection, math-asset, milestone, scoring
 and generation-concurrency regression
 batches from the selected commit. These are bounded tests with synthetic local
@@ -366,6 +394,7 @@ deploy/reuse_release.py              GitHub provenance and receipt staging
 deploy/verify_deployment.py          anonymous rollout verification
 deploy/release-runtime.json          reviewed base, frozen files and manifests
 tests/test_release_pipeline.py       offline tests; no credentials or Docker
+tests/test_release_native_addition.py bounded additive-native staging guards
 
 The initial native runtime was reviewed outside CI and retained by digest. Verify
 setup with a successful GitHub release run after the secret and committed main

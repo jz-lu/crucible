@@ -1,0 +1,106 @@
+STREAMLINED NTRU PRIME — NATURAL RESEARCH PROGRESSION
+4 December 2026
+
+This local review checkpoint registers sntrup@4 as the current research release.
+The former 27-setting sntrup@3 release, its worker/source identities, exact note
+revision and all historical records remain available. The five-family recovery
+participation lock applies to the new release too. No production deployment,
+scientific approval, resource publication or database change is implied.
+
+Natural parameter rule
+
+Take prime p=1 mod 4 from 5 through 653. Set w=max(1,floor(288p/653)), retaining
+the published sntrup653 weight density. Select the first prime q=1 mod 6 in
+[16w+1,16p] for which X^p-X-1 is irreducible modulo q; omit a degree when none
+exists. All selected moduli are below the native arithmetic limit 16384.
+
+The rule gives 18 configurations, from (5,79,2) through (653,4621,288). The first
+has 40 possible encapsulation polynomials. No attack estimate, security-bit
+target or communication optimizer selects the parameters. The bound q<=16p is
+a transparent linear-size design restriction, not a theorem. Field constraints
+create gaps. Neither monotone security nor optimal cost is claimed. The endpoint
+limits this version, not possible extensions to larger rings.
+
+scripts/ntru_natural_parameters.py retains the Sage study. The independent
+integer-polynomial checks and post-selection attack diagnostics are separate in
+docs/evidence/ntru-candidate-review-20261204.json. Those diagnostics are neither
+a claim about all best attacks nor a standardized security graph. The maintained
+export scripts/export_ntru_natural_profiles.py checks the study/evidence identity
+and writes the frozen table without altering the previous release's table.
+
+Implementation and ordinary note
+
+The new builder reuses the pinned 2020 core and bounded pipe worker. Exact
+rejection and partial-shuffle samplers replace the old reference's near-uniform
+32-bit mappings. The endpoint has the published algebra and byte formats; it is
+not an assertion of bit-for-bit generation equivalence with every upstream RNG.
+
+The same ordinary note identity, research-streamlined-ntru-prime, has a new
+revision for version 4. The version-3 binding still selects revision 1 and its
+original hash. The map selects the new revision. Construction, correctness and
+security dependencies resolve through ordinary notes, with AI authorship visible.
+No literature attack curve from version 3 is relabeled as version 4.
+
+The coefficient argument 8w<q/2 establishes perfect mathematical honest agreement.
+The security result is a scoped classical passive-recovery reduction using the
+exact rounded-product distribution and an explicit hash-model premise. No
+numerical hardness lower bound, full chosen-ciphertext or quantum-security proof
+is claimed. Finite conformance checks do not prove full program refinement,
+uniform physical randomness or constant-time execution.
+
+Retained Linux qualification
+
+Run: https://github.com/jz-lu/crucible/actions/runs/47244443058
+Attempt: 1
+Source: f83555948d3b3231cc820b637a74454b1ea49f54
+Artifact ID: 15793606086
+Artifact ZIP SHA256:
+  728048ad8b270093dd7504cd0e843789d57a757f5d0ffabe4a4e8ed206824322
+Linux AMD64 worker SHA256:
+  ac888ea6b4e677935f807187f6365dcec17e7a3ad1058ceed4e97ad3e364df74
+Build-manifest SHA256:
+  64f43172cf28b5b99e24cf23fe39342bc4511c1b9f6541ff5a6f97d59f5043e7
+Platform metadata:
+  crucible/data/platform_builds/d4659a4c1f440d570970e7f5670ace5b69aef72136763670ab405c6fb7915118.json
+Conformance receipt:
+  docs/evidence/ntru-natural-linux-20261204.json
+
+The native Ubuntu 24.04 run passed every configuration: 54 fresh keys, 162
+encapsulations, 273 independently constructed input cases, 162 implicit
+rejections, 324 malformed requests, 180 sampler-support observations and 18
+instance generations. It also checked three published sntrup653 vectors and four
+invalid configuration selectors. The smallest setting exhausts its 40 inputs
+for each of three keys. The same tests passed on the original macOS candidate.
+The earlier macOS checkpoint is retained unchanged in
+  docs/evidence/ntru-natural-native-20261204.json.
+Its source/note hashes describe that earlier candidate, not this later adoption.
+
+The build records GCC 13.3.0, exact sources, static libraries, resolved OpenSSL
+headers, package and runner-image inventories. The retained ELF requires only
+libc.so.6 dynamically. Archive paths, CRCs and all stated source/dependency hashes
+were checked before retention. The version-local binding adds no trust anchor to
+shared platform_pins.py and changes no older adapter's source or artifact hash.
+
+Deployment and measurement gates
+
+The source release contract contains 34 releases and 1,534 configurations,
+retaining the 33 old manifest hashes and adding only the 18-setting version 4.
+It requires native adapter/conformance and ordinary-note API checks. The source
+contract is not evidence that the current production image contains the worker.
+The release owner must include the exact Linux worker and build manifest at
+.native/ntru-natural/, then pass the normal full native image gates on the final
+combined source. Do not weaken a pin or borrow another release's worker.
+
+The public implementation is isolated in draft PR5 at
+https://github.com/countableclouds/crucible-kems/pull/5, source
+673d06278c3992c538e1064c73eca7ffe5c73476. Its default remains construction 3;
+version 4 is separately registered. Its source CI and per-configuration native
+conformance passed. Default/publisher cutover must be coordinated explicitly.
+
+Comparative measurement is deferred at the user's request until the reference VM
+has a qualified hardware/toolchain profile. The attempted measurement run
+47245202004 was cancelled; nothing was published. Earlier run 47244813329 failed
+at selector validation before collection and remains recorded as such. Existing
+reports are retained unchanged. The VM implementation owner will coordinate the
+new baseline and any new source/profile epoch; no measurement is a gate on reading
+or reviewing these foundation notes.

@@ -52,7 +52,7 @@ def test_application_start_prepares_navigation_before_first_request(current_syst
 
 def test_record_profile_projection_preserves_all_registered_scalar_fields(monkeypatch):
     identity = registry.metadata_identity()
-    assert len(identity) == 33
+    assert len(identity) == 34
     expected = []
     for scheme_id, version, adapter, _, _ in identity:
         profiles = registry.presentation_manifests(adapter)
@@ -62,7 +62,7 @@ def test_record_profile_projection_preserves_all_registered_scalar_fields(monkey
                                 profile.get('record_inheritance', True) is not False) for profile in profiles)
         assert all(all(value is None or type(value) in {str, int, bool} for value in row) for row in tuples)
         expected.extend((scheme_id, version, *row) for row in tuples)
-    assert len(expected) == 1516
+    assert len(expected) == 1534
     monkeypatch.setattr(registry, 'presentation_manifests',
                         lambda *_: pytest.fail('Scalar record projection must not copy full manifests'))
     milestones._profile_rows.cache_clear()

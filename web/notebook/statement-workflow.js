@@ -450,7 +450,9 @@
       const scheme = data.scheme_context;
       if (scheme && typeof scheme.scheme_id === 'string' && /^[a-z][a-z0-9-]{0,159}$/.test(scheme.scheme_id) &&
           typeof scheme.version === 'string' && /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,159}$/.test(scheme.version)) {
-        host.append(link('← Scheme overview', '#scheme/' + encodeURIComponent(scheme.scheme_id) + '/' + encodeURIComponent(scheme.version), ctx, 'nb-link nb-back nb-scheme-back'));
+        const href = ctx.schemePath ? ctx.schemePath({id:scheme.scheme_id,version:scheme.version}) :
+          '#scheme/' + encodeURIComponent(scheme.scheme_id) + '/' + encodeURIComponent(scheme.version);
+        host.append(link('← Scheme overview', href, ctx, 'nb-link nb-back nb-scheme-back'));
       }
       const targetScope = prose(target.scope); targetScope.classList.add('nb-target-scope');
       host.append(el('h1', 'nb-full-title', target.title), el('p', 'nb-trial-marker', 'Local workflow trial'), targetScope);

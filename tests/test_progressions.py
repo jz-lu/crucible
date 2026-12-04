@@ -14,14 +14,14 @@ CURRENT_PATHS = [
     ("dhkem-x25519", "curve-compressed-v2", 50, 50),
     ("ml-kem", "compressed-research-v4", 6, 6),
     ("frodokem", "anchor-research-v3", 80, 80),
-    ("sntrup", "3", 25, 27),
+    ("sntrup", "4", 18, 18),
     ("hqc", "modeled-research-v3", 66, 66),
     ("classic-mceliece", "length-research-v1", 50, 50),
 ]
 
 CANDIDATE_PATHS = []
 
-HISTORICAL_PATHS = [("rsa-kem", "4", 50, 50), ("ml-kem", "packed-research-v3", 10, 11), ("hqc", "growth-research-v2", 25, 27)]
+HISTORICAL_PATHS = [("rsa-kem", "4", 50, 50), ("ml-kem", "packed-research-v3", 10, 11), ("hqc", "growth-research-v2", 25, 27), ("sntrup", "3", 25, 27)]
 
 # Reviewed revision-1 membership: changing an order or selection is an explicit
 # progression revision, not an incidental consequence of a presentation edit.
@@ -35,6 +35,7 @@ REVISION_ONE_MEMBERSHIP = {
     ("ml-kem", "packed-research-v3"): "bd28020da8b46edc963dec673dfea8ca91b83b432b3b635042983a4f99026df4",
     ("frodokem", "anchor-research-v3"): "07930512a2d709f2669e8320068de171536cc732725fe4ec70a24008edf14e1a",
     ("sntrup", "3"): "33db85f8af7966afb74c07bf1b412b6b2d204b14f6cd792dbdba94ddb0a33c98",
+    ("sntrup", "4"): "7ba41d9d1359bccd390fdee7b2a94b70e9751b3d28706bc1a55a489772f6cce9",
     ("hqc", "growth-research-v2"): "fff1c98cb1dd1efe69d54ea38e146827b4f2a3fa50a520263576ead07cb6b7e5",
     ("classic-mceliece", "length-research-v1"): "b035507363430c014bd1cfdf31e123cc71ff765b6f2901d6578994d2627ef2b7",
 }
@@ -75,8 +76,8 @@ def test_every_current_release_has_one_declared_path_without_a_global_stage_quot
     assert {(s, v) for s, v, _, _ in CURRENT_PATHS} == set(registry.CURRENT.items())
     counts = {progressions.for_release(s, v, registry.presentation_manifests(registry.adapter_for(s, v)))["stage_count"]
               for s, v, _, _ in CURRENT_PATHS}
-    assert counts == {6, 25, 50, 66, 80}
-    assert sum(c for _, _, _, c in CURRENT_PATHS) == 379
+    assert counts == {6, 18, 50, 66, 80}
+    assert sum(c for _, _, _, c in CURRENT_PATHS) == 370
 
 
 @pytest.mark.parametrize("scheme_id,version,omitted", [

@@ -90,26 +90,29 @@ def package(workspace, catalogue, bindings, inputs, authored):
                               'content_sha256': adopted['content_sha256']}
         selection = updated['extensions']['editorial_selection']
         selection['archived'].pop(identifier, None)
-    # Existing authored RSA/DH foundations already have their scientific text.
-    # Append only the explicit descriptive metadata needed by the map, retaining
-    # their identities and every old citation instead of making duplicate notes.
+    # Established foundations keep their identity. An optional authored input
+    # appends a reviewed revision from an exact source; it never rewrites it or
+    # silently supersedes an independent newer revision.
     adopted_ids = set()
     for row in inputs.get('existing_foundations', []):
         source = row['source']
         identifier = source['id'].removeprefix('curated:')
-        if identifier in adopted_ids or identifier in authored:
+        if identifier in adopted_ids or identifier in {r['id'] for r in inputs['notes']}:
             raise ValueError('Duplicate existing foundation adoption')
         adopted_ids.add(identifier)
         current = by_id[identifier]
         original = next(r for r in current['revisions'] if r['revision'] == source['revision'])
         if pin(current, original) != source:
             raise ValueError('Existing foundation source changed')
-        content = deepcopy(contents(original))
+        content = deepcopy(authored[identifier] if row.get('path') else contents(original))
         context = {'scheme_id': row['scheme_id'], 'version': row['version']}
-        if content.get('extensions', {}).get('scheme_context') != context:
+        if any(value.get('extensions', {}).get('scheme_context') != context
+               for value in (original, content)):
             raise ValueError('Existing foundation describes a different release')
         content['extensions']['research_note'].update(role='scheme-description', scheme_ids=[row['scheme_id']])
         notebook.NoteContent.model_validate(content)
+        if len(notebook._bytes(content)) > notebook.MAX_CONTENT_BYTES:
+            raise ValueError('Foundation exceeds ordinary note content limit')
         latest = current['revisions'][-1]
         if pin(current, latest) != source and contents(latest) != content:
             raise ValueError('A newer existing foundation needs review')
@@ -137,14 +140,24 @@ def package(workspace, catalogue, bindings, inputs, authored):
     return updated, mapped, selected
 
 
-def plan(root=ROOT):
-    inputs = json.loads((root / INPUT.relative_to(ROOT)).read_text())
+def load_authored(root, inputs):
     authored = {}
-    for row in inputs['notes']:
+    rows = [*inputs['notes'], *[
+        {**row, 'id': row['source']['id'].removeprefix('curated:')}
+        for row in inputs.get('existing_foundations', []) if row.get('path')]]
+    for row in rows:
+        if row['id'] in authored:
+            raise ValueError('Duplicate authored foundation identity')
         path = root / row['path']
         if path.is_symlink() or not path.resolve().is_relative_to(root.resolve()):
             raise ValueError('Authored input must stay in this checkout')
         authored[row['id']] = json.loads(path.read_text())
+    return authored
+
+
+def plan(root=ROOT):
+    inputs = json.loads((root / INPUT.relative_to(ROOT)).read_text())
+    authored = load_authored(root, inputs)
     read = lambda name: json.loads((root/name).read_text())
     workspace, catalogue, bindings = package(read('web/map/notes.json'), read('web/map/catalogue.json'),
         read('crucible/data/scheme_note_bindings.json'), inputs, authored)

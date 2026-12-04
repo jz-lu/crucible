@@ -112,6 +112,18 @@ RELEASE_DETAILS[("frodokem", "anchor-research-v3")] = {
 }
 
 
+RELEASE_DETAILS[("sntrup", "4")] = {
+    "summary": "A natural polynomial-degree progression through the published sntrup653 reference.",
+    "construction": "Eighteen configurations grow prime degree p while keeping the sntrup653 weight density. An explicit prime/irreducibility rule selects q under a linear size cap; attack estimates do not select parameters. Exact uniform samplers and the published quotient/rounding construction give a separate research release. The endpoint is sntrup653, not sntrup761.",
+    "strengths": ["The polynomial degree grows while the weight follows the published sntrup653 density.",
+                  "A fixed arithmetic rule selects the modulus; attack estimates do not choose the parameters.",
+                  "The endpoint retains the published sntrup653 algebra and byte formats."],
+    "limitations": ["Reduced configurations are research examples; increasing the configuration number does not establish increasing security.",
+                    "Exact uniform samplers differ from the old reference code's near-uniform mappings. No constant-time audit is claimed.",
+                    "Numerical attack estimates and common-environment resource measurements remain pending."],
+}
+
+
 def details_for(adapter, fallback, *, first_manifest=None):
     first = first_manifest if first_manifest is not None else adapter.manifests()[0]
     if first.get("profile_kind") != "research-tier":

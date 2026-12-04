@@ -215,7 +215,7 @@
     })().catch(error => { researchMapTemplate = null; throw error; });
     return researchMapTemplate;
   }
-  async function mountResearchMap(host, current, {currentReleases, loadReleases, canRead = current} = {}) {
+  async function mountResearchMap(host, current, {currentReleases, loadReleases, schemePath, canRead = current} = {}) {
     if (!current()) return null;
     // Start the stylesheet, template and independent scripts together. The surface
     // must be connected for its shadow stylesheet to load, but stays hidden
@@ -250,7 +250,7 @@
       }
       if (!current()) { surface.remove(); return null; }
       shadow.append(document.importNode(main, true), document.importNode(dialog, true));
-      const controller = window.CrucibleResearchMap.mount(shadow, {currentReleases, loadReleases});
+      const controller = window.CrucibleResearchMap.mount(shadow, {currentReleases, loadReleases, schemePath});
       // Moving a connected shadow root restarts its no-store stylesheet fetch.
       // Keep the prepared surface in place and remove only the loading content.
       for (const child of [...host.childNodes]) if (child !== surface) child.remove();
@@ -338,7 +338,7 @@
   function mount(root, options) {
     if (root.notebookController) return root.notebookController;
     if (options.reviewOnly && options.reviewGroups) return mountReviewGroups(root, options);
-    const {navigate, agentHandoff, api: requestAPI, account, session = () => null, currentReleases = () => [], mapFactory = mountResearchMap, prepareMapCatalogue = () => {}, prepareBounties = async () => {}, canWarm = () => true, curatedNotesAvailable = () => true, noteOrigin = () => null, statementWorkflowAvailable = () => false, reviewOnly = false, reviewScope = null, reviewFilters = () => null, readerTools = false, composerOnly = false, onSaved = () => {}} = options;
+    const {navigate, schemePath, agentHandoff, api: requestAPI, account, session = () => null, currentReleases = () => [], mapFactory = mountResearchMap, prepareMapCatalogue = () => {}, prepareBounties = async () => {}, canWarm = () => true, curatedNotesAvailable = () => true, noteOrigin = () => null, statementWorkflowAvailable = () => false, reviewOnly = false, reviewScope = null, reviewFilters = () => null, readerTools = false, composerOnly = false, onSaved = () => {}} = options;
     let currentAccount = typeof account === 'function' ? account() : account;
     let accountId = currentAccount?.id == null ? null : String(currentAccount.id);
     let active = false, epoch = 0, request = 0, dialogEpoch = 0, notes = [], nextAfter = null;
@@ -867,7 +867,7 @@
       // graph assets. No profile catalogue is needed to paint the visualization.
       void Promise.resolve(prepareMapCatalogue()).catch(() => {});
       const task = (async () => {
-        const controller = await mapFactory(q('map'), current, {currentReleases,
+        const controller = await mapFactory(q('map'), current, {currentReleases, schemePath,
           loadReleases: prepareMapCatalogue,
           canRead: () => active && accountId === owner && identity() === owner && epoch === generation});
         if (!current()) { controller?.destroy(); return null; }
@@ -2071,7 +2071,7 @@
       }
       contents.append(el('h2', '', 'Contents'), list); return contents;
     }
-    function statementContext() { return {params,api,navigate,openDialog,closeDialog,dialogGuard,field,current:pageGuard(),enabled:statementWorkflowAvailable,reviewOnly,
+    function statementContext() { return {params,api,navigate,schemePath,openDialog,closeDialog,dialogGuard,field,current:pageGuard(),enabled:statementWorkflowAvailable,reviewOnly,
       composeRelated:reviewOnly ? null : reference => editNote(null, false, reference),
       protectDraft:(dirty,message) => { hasUnsavedDraft = dirty; discardMessage = message; }}; }
     function reviewAlert() {

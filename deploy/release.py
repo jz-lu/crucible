@@ -8,18 +8,21 @@ deployment. Runtime changes require a new reviewed contract.
 import argparse
 import base64
 import hashlib
+import io
 import json
 import os
 from pathlib import Path
 import platform
 import re
 import shutil
+import stat
 import subprocess
 import sys
 import urllib.error
 import urllib.parse
 import urllib.request
 import uuid
+import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 POLICY_PATH = Path(__file__).with_name('release-runtime.json')
@@ -165,6 +168,116 @@ def fetch_dependencies(output):
     return result
 
 
+def native_addition(contract):
+    """Validate the separately reviewed, additive NTRU-4 runtime payload."""
+    layer = contract.get('native_addition')
+    if layer is None:
+        return None
+    require(type(layer) is dict and layer.get('format') == 'crucible-native-addition-v1' and
+            layer.get('base_image') == contract['app_base'], 'Native addition/base mismatch')
+    require(layer.get('scheme_id') == 'sntrup' and layer.get('version') == '4' and
+            layer.get('directory') == '.native/ntru-natural' and
+            any((r['scheme_id'], r['version']) == ('sntrup', '4') for r in contract['releases']),
+            'Unreviewed native addition destination or release')
+    archive = layer['archive']
+    require(type(archive) is dict and type(archive.get('size')) is int and
+            0 < archive['size'] <= 8 * 1024 * 1024 and
+            isinstance(archive.get('sha256'), str) and re.fullmatch('[0-9a-f]{64}', archive['sha256']),
+            'Invalid native archive bounds or identity')
+    require(archive.get('repository') == 'jz-lu/crucible' and
+            archive.get('workflow') == '.github/workflows/ntru-native-candidate.yml' and
+            all(type(archive.get(key)) is int and 0 < archive[key] < 10**20
+                for key in ('artifact_id', 'run_id', 'run_attempt')) and
+            isinstance(archive.get('source_revision'), str) and
+            re.fullmatch('[0-9a-f]{40}', archive['source_revision']), 'Invalid native archive provenance')
+    files = layer['files']
+    require(type(files) is list and len(files) == 2 and
+            {f.get('name') for f in files if type(f) is dict} ==
+            {'crucible-ntru-natural-worker', 'build-manifest.json'}, 'Invalid native payload inventory')
+    for item in files:
+        executable = item['name'] == 'crucible-ntru-natural-worker'
+        require(item.get('member') == 'native/' + item['name'] and
+                type(item.get('size')) is int and 0 < item['size'] <= (6 * 1024 * 1024 if executable else 65536) and
+                isinstance(item.get('sha256'), str) and re.fullmatch('[0-9a-f]{64}', item['sha256']) and
+                item.get('mode') == (0o555 if executable else 0o444), 'Invalid native payload identity or mode')
+    return layer
+
+
+def native_payload(raw, layer):
+    """Read two pinned files in memory; never extract archive paths or run code."""
+    require(len(raw) == layer['archive']['size'] and digest(raw) == layer['archive']['sha256'],
+            'Native archive differs from reviewed bytes')
+    result = {}
+    with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+        members = archive.infolist()
+        require(0 < len(members) <= 64 and len({m.filename for m in members}) == len(members) and
+                sum(m.file_size for m in members) <= 32 * 1024 * 1024,
+                'Invalid native archive inventory or expanded size')
+        for member in members:
+            path = Path(member.filename)
+            require(not path.is_absolute() and '..' not in path.parts and '\\' not in member.filename and
+                    stat.S_IFMT(member.external_attr >> 16) in (0, stat.S_IFREG, stat.S_IFDIR),
+                    'Invalid native archive path or file type')
+        for item in layer['files']:
+            member = archive.getinfo(item['member'])
+            require(not member.is_dir() and member.file_size == item['size'], 'Native member size mismatch')
+            value = archive.read(member)
+            require(len(value) == item['size'] and digest(value) == item['sha256'], 'Native member identity mismatch')
+            result[item['name']] = value
+    worker = result['crucible-ntru-natural-worker']
+    require(worker[:7] == b'\x7fELF\x02\x01\x01' and worker[18:20] == b'\x3e\x00',
+            'Native worker must be Linux ELF64 AMD64')
+    return result
+
+
+def stage_native(output, archive_path):
+    """Stage a retained, digest-pinned candidate for the offline image build."""
+    contract = policy()
+    layer = native_addition(contract)
+    require(layer is not None, 'No reviewed native addition is selected')
+    prepared = json.loads((output / 'prepared.json').read_text())
+    require(prepared['runtime_contract_sha256'] == digest(POLICY_PATH.read_bytes()),
+            'Prepared native addition contract changed')
+    require(archive_path.is_file() and not archive_path.is_symlink() and
+            archive_path.stat().st_size == layer['archive']['size'], 'Missing or oversized native archive')
+    with archive_path.open('rb') as source:
+        raw = source.read(layer['archive']['size'] + 1)
+    payload = native_payload(raw, layer)
+    context = output / 'context'
+    require(context.is_dir() and not context.is_symlink(), 'Invalid prepared context')
+    target = context / 'native-addition'
+    require(not target.exists() and not target.is_symlink(), 'Use fresh native staging')
+    target.mkdir(mode=0o755)
+    for item in layer['files']:
+        path = target / item['name']
+        with path.open('xb') as destination:
+            destination.write(payload[item['name']])
+        path.chmod(item['mode'])
+    receipt = {'status': 'passed', 'base_image': contract['app_base'],
+               'archive_sha256': layer['archive']['sha256'], 'directory': layer['directory'],
+               'files': {item['name']: item['sha256'] for item in layer['files']},
+               'runtime_contract_sha256': prepared['runtime_contract_sha256'],
+               'executed': False, 'published': False}
+    write_json(output / 'native-addition.json', receipt)
+    return receipt
+
+
+def verify_native_addition(root, contract):
+    layer = native_addition(contract)
+    if layer is None:
+        return {'status': 'not_required'}
+    directory = root / layer['directory']
+    require(directory.is_dir() and not directory.is_symlink() and not directory.parent.is_symlink() and
+            {p.name for p in directory.iterdir()} == {item['name'] for item in layer['files']},
+            'Native addition directory differs from reviewed inventory')
+    for item in layer['files']:
+        path = directory / item['name']
+        require(path.is_file() and not path.is_symlink() and path.stat().st_size == item['size'] and
+                stat.S_IMODE(path.stat().st_mode) == item['mode'] and path.stat().st_uid == 0 and
+                digest(path.read_bytes()) == item['sha256'], 'Installed native addition differs from reviewed bytes')
+    return {'status': 'passed', 'files': {item['name']: item['sha256'] for item in layer['files']}}
+
+
 def prepare(root, output, revision):
     require(re.fullmatch('[0-9a-f]{40}', revision), 'Expected full Git commit')
     require(git(root, 'rev-parse', 'HEAD') == revision, 'Checkout differs from selected commit')
@@ -177,6 +290,7 @@ def prepare(root, output, revision):
     contract = policy()
     changed = check_contract(files, contract)
     wheels, dependency_requirements = dependency_layer(contract, (root / 'requirements.lock').read_bytes())
+    addition = native_addition(contract)
     output.mkdir(parents=True)
     context = output / 'context'
     context.mkdir()
@@ -215,10 +329,16 @@ def prepare(root, output, revision):
             'RUN /opt/venv/bin/python -I -B -m pip --isolated install --no-index --no-deps --no-compile --require-hashes '
             '--find-links=/tmp/crucible-dependencies -r /tmp/crucible-dependencies/requirements.lock '
             '&& /opt/venv/bin/python -I -B -m pip --isolated check && rm -rf /tmp/crucible-dependencies\n')
+    native_dockerfile = ''
+    if addition:
+        # Refuse replacement of an existing worker directory. The original native
+        # runtime is retained; stage-native adds only the two reviewed new files.
+        destination = '/opt/crucible/' + addition['directory']
+        native_dockerfile = ('RUN test ! -e ' + destination + ' && test ! -L ' + destination + '\n'
+                             'COPY --chown=0:0 native-addition/ ' + destination + '/\n')
     # Replace complete source directories; COPY alone would leave deleted files.
-    # Native directories are retained without rebuilding their artifacts.
     (context / 'Dockerfile').write_text(
-        'FROM ' + contract['app_base'] + '\nUSER 0:0\n' + dependency_dockerfile +
+        'FROM ' + contract['app_base'] + '\nUSER 0:0\n' + dependency_dockerfile + native_dockerfile +
         'RUN rm -rf /opt/crucible/crucible /opt/crucible/scripts /opt/crucible/web /opt/crucible/docs /opt/crucible/migrations\n'
         'COPY --chown=0:0 source/ /opt/crucible/\n'
         'COPY --chown=0:0 metadata/ /opt/crucible/\nUSER 10001:10001\n'
@@ -249,6 +369,7 @@ def verify_runtime(root, contract):
     require((root / 'SOURCE_REVISION').read_text().strip() == release['source_revision'] == inventory['source_revision'], 'Revision mismatch')
     check_contract(inventory['files'], contract)
     dependencies = verify_dependencies(root)
+    addition = verify_native_addition(root, contract)
     sys.path.insert(0, str(root))
     from crucible import registry
     require(Path(registry.__file__).resolve() == root / 'crucible/registry.py', 'Wrong registry import')
@@ -260,10 +381,11 @@ def verify_runtime(root, contract):
         manifests = registry.adapter_for(*identity).manifests()
         require(len(manifests) == row['profiles'] and digest(canonical(manifests)) == row['manifests_sha256'], 'Reviewed scheme manifest changed: ' + repr(identity))
         profiles += len(manifests)
-    require(len(expected) == 33 and profiles == 1516, 'Unexpected reviewed catalogue')
+    require(len(expected) == 34 and profiles == 1534, 'Unexpected reviewed catalogue')
     require(not any(name in sys.modules for name in ('crucible.app', 'crucible.db', 'crucible.config')), 'Unexpected application initialization')
-    return {'status': 'passed', 'releases': 33, 'profiles': profiles, 'database_access': False,
-            'source_revision': release['source_revision'], 'dependencies': dependencies}
+    return {'status': 'passed', 'releases': 34, 'profiles': profiles, 'database_access': False,
+            'source_revision': release['source_revision'], 'dependencies': dependencies,
+            'native_addition': addition}
 
 
 def verify_dependencies(root, *, distributions=None, environment=None):
@@ -576,16 +698,19 @@ def promote(root, output, run_id, attempt):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('command', choices=['contract', 'prepare', 'fetch-dependencies', 'verify-runtime', 'check-image', 'authenticate', 'stage-pull-credentials', 'publish', 'promote'])
+    parser.add_argument('command', choices=['contract', 'prepare', 'fetch-dependencies', 'stage-native', 'verify-runtime', 'check-image', 'authenticate', 'stage-pull-credentials', 'publish', 'promote'])
     parser.add_argument('--source', type=Path, default=ROOT)
     parser.add_argument('--output', type=Path)
     parser.add_argument('--revision')
     parser.add_argument('--image')
     parser.add_argument('--run-id')
     parser.add_argument('--attempt')
+    parser.add_argument('--native-archive', type=Path)
     args = parser.parse_args()
     if args.command == 'contract':
-        result = {'status': 'passed', 'changed_paths': check_contract(source_files(args.source), policy()),
+        contract = policy()
+        native_addition(contract)
+        result = {'status': 'passed', 'changed_paths': check_contract(source_files(args.source), contract),
                   'scope': 'Source contract only; native verification not run'}
     elif args.command == 'verify-runtime':
         result = verify_runtime(Path('/opt/crucible'), policy())
@@ -593,6 +718,10 @@ def main():
         result = prepare(args.source.resolve(), args.output.resolve(), args.revision)
     elif args.command == 'fetch-dependencies':
         result = fetch_dependencies(args.output.resolve())
+    elif args.command == 'stage-native':
+        require(args.output is not None and args.native_archive is not None,
+                'Native staging requires --output and --native-archive')
+        result = stage_native(args.output.resolve(), args.native_archive)
     elif args.command == 'check-image':
         result = check_image(args.source.resolve(), args.output.resolve(), args.image)
     elif args.command == 'authenticate':
@@ -611,7 +740,7 @@ def main():
 if __name__ == '__main__':
     try:
         main()
-    except (ValueError, TypeError, KeyError, OSError, subprocess.SubprocessError) as error:
+    except (ValueError, TypeError, KeyError, OSError, zipfile.BadZipFile, subprocess.SubprocessError) as error:
         # Never print authentication input or raw Docker command errors.
         result = {'status': 'failed', 'failure_class': type(error).__name__}
         if isinstance(error, ReleaseError):

@@ -21,9 +21,9 @@ spec.loader.exec_module(release)
 def test_reviewed_contract_covers_current_source_and_all_historical_releases():
     contract = release.policy()
     release.check_contract(release.source_files(ROOT), contract)
-    assert len(contract['releases']) == 33
-    assert sum(row['profiles'] for row in contract['releases']) == 1516
-    assert len({(r['scheme_id'], r['version']) for r in contract['releases']}) == 33
+    assert len(contract['releases']) == 34
+    assert sum(row['profiles'] for row in contract['releases']) == 1534
+    assert len({(r['scheme_id'], r['version']) for r in contract['releases']}) == 34
     for name in ('crucible/config.py', 'crucible/generation.py', 'crucible/generation_policy.py',
                  'crucible/scoring.py', 'crucible/platform_pins.py', 'requirements.lock',
                  'migrations/versions/0023_notebook_trash.py'):

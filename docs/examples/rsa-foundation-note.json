@@ -1,0 +1,527 @@
+{
+  "title": "RSA key encapsulation",
+  "claim": "Standardized RSA key encapsulation: how the shared key is hidden, why honest parties agree, and what the security assumptions establish.",
+  "conditions": "",
+  "body": "## Scope and source identity\n\nThis note specifies RSA release 5, implemented in `crucible/rsa_v5.py`. It is a literature-based construction and implementation description, not a new cryptosystem or a claim of new cryptanalysis. The artifact hashes attached to this revision identify the source and reproducible evidence precisely. Crucible retains this reference implementation and its parameterized recovery experiment for study, but does not host RSA recovery challenges.\n\nThe KEM operations follow [RFC 9690 Appendix A](https://www.rfc-editor.org/rfc/rfc9690.html#appendix-A), with KDF3/SHA-256 from Appendix B.1. The exponent, key length, research parameter progression, small-size key generator and JSON/binary transport are specified here. This is not a CMS implementation, a DER-size benchmark, a FIPS validation, or a production side-channel-hardened encryption library.\n\nArchived releases 1–4 remain available under their original identities. Their transcript-bound hash and structured prime sampler are not used in release 5. No break of that old hash is asserted: the reason to remove it is the lack of a demonstrated advantage over the standard construction. Neither old recoveries nor old timing measurements automatically become release-5 evidence.\n\n## Exact construction\n\nWrite $L$ for the declared modulus bit length and $w=\\lceil L/8\\rceil$. `I2OSP(x,w)` is the unique $w$-byte, unsigned, big-endian encoding of a nonnegative integer $x<256^w$. Leading zero bytes are retained. These definitions specify binary values; hexadecimal is only their JSON representation.\n\n### Key generation and its distribution\n\nThe exponent is $e=65537$. A valid two-prime key has distinct odd primes $p,q$, $N=pq$ of exactly $L$ bits, and $\\gcd(e,\\operatorname{lcm}(p-1,q-1))=1$. Choose a positive private exponent $d$ with\n\n$$\ned\\equiv1\\pmod{\\operatorname{lcm}(p-1,q-1)}.\n$$\n\nThe factors have $\\lceil L/2\\rceil$ and $\\lfloor L/2\\rfloor$ bits. The public key is $(N,e)$; the private key internally retains $(p,q,d)$. RSA's key equations and allowed representations are specified in [RFC 8017 §3](https://www.rfc-editor.org/rfc/rfc8017.html#section-3).\n\nFor $L\\ge1024$, `keygen` delegates to the pinned `cryptography` RSA generator with exponent 65537. This uses its OpenSSL backend. The exact native library distribution is part of the implementation; uniform sampling over all balanced prime pairs is not claimed. The implementation verifies the returned product length, factor lengths, distinctness and inverse relation. All registered native sizes are even: the installed backend rounded several requested odd sizes downward, which would violate an exact-size contract. Rounding those requested lengths **up** by one bit avoids silently weakening them. [cryptography RSA documentation](https://cryptography.io/en/50.0.0/hazmat/primitives/asymmetric/rsa/)\n\nFor $L<1024$, the same library rejects generation. The research implementation instead samples ordinary exact-bit odd candidates uniformly: fix the top and bottom bits and sample every middle bit independently. Reject candidates incompatible with $e$ or failing the primality checks. Generate both factors afresh for each pair attempt; reject equal factors or a product of the wrong length. There is no prescribed large factor of $p-1$ or $q-1$.\n\nThe small generator permits at most 131072 candidate draws shared across both factors and all attempts, and at most 64 pairs. A five-second deadline is checked between Python operations. The native generator is checked after it returns; this deadline does not interrupt a running native call. Failure raises an error rather than producing a substitute parameter set. These bounds condition the distribution on successful generation. No retry is performed in response to a failed honest-agreement check.\n\nSmall-candidate primality first uses trial division by odd primes below 1000. Below $2^{32}$, Miller–Rabin bases 2, 7 and 61 give a deterministic result; the finite-range theorem is stated in [Forišek and Jančina, Theorem 3](https://ceur-ws.org/Vol-1326/020-Forisek.pdf). Above that range, every candidate that reaches Miller–Rabin is tested against 96 fresh independent uniformly sampled bases in $[2,p-2]$. The standard per-composite error bound is $4^{-96}$, assuming correct randomness and arithmetic. The candidate cap gives an unconditional union bound of at most $2^{17}4^{-96}=2^{-175}$ on accepting any composite during a bounded small-generator invocation. Conditioning on successful generation would require division by its success probability; this is not silently substituted for the unconditional bound. See [Handbook of Applied Cryptography, Chapter 4](https://cacr.uwaterloo.ca/hac/about/chap4.pdf).\n\nThat explicit bound concerns the small generator only. The native generator uses its own primality procedures; this note does not invent a common exact failure bound for all native platforms. Neither mode supplies the archived Pocklington certificate trees. The algebraic correctness proposition below is conditional on valid prime keys; tests and generator assurances support its implementation prerequisites without proving software infallibility.\n\n### Why the selected generator uses probable primes\n\nThis candidate keeps the maintained RSA generation procedure at supported sizes, with the explicitly specified sampler for smaller research sizes. It does not insert an expensive exact-primality gate into every challenge. The purpose is fidelity to ordinary implementation practice and efficient generation; it is not a claim that probabilistic testing is itself a proof of primality.\n\n[OpenSSL 4.0 documents](https://docs.openssl.org/4.0/man3/BN_generate_prime/#description) both a generated-prime assurance and a different, per-test Miller–Rabin false-positive bound. For example, its generated-prime statement gives substantially smaller errors at 512 and 1024 bits than the generic $2^{-128}$ test bound. These are useful supporting assurances. They are not automatically the conditional error of our complete two-factor generator, which also applies exponent, size, distinctness and time constraints. The exact native backend in the local evidence is OpenSSL 4.0.3 via cryptography 50.0.2; the full binding of its generation path and conditioning to the declared all-stage target remains an explicit premise below. A different runtime needs its own assurance review.\n\n### Alternative: exact primality verification\n\nA concrete alternative keeps the same candidate sampler but adds a gate before returning a key: run a proved-primality predicate on both factors, accept only a positive proof result, and abort on a negative/unknown result, verifier error or exceeded allowance. Keep the existing size, distinctness and inverse checks. There must be no fallback that accepts an unverified factor.\n\nFor example, python-flint 0.9.0 exposes the FLINT 3.6.0 proved predicate through fmpz(p).is_prime(). The [versioned implementation](https://github.com/flintlib/flint/blob/v3.6.0/src/fmpz/is_prime.c) uses finite-range and $n\\pm1$ proof tests with an APRCL fallback; this is different from the probable-prime entry point. See the [APRCL documentation](https://flintlib.org/doc/aprcl/index.html). This checks naturally sampled candidates rather than requiring the specially structured primes used by the archived construction.\n\nIf this gate is adopted and the specified verifier executes correctly, every returned factor is prime. The structural checks and the algebraic proof below then give zero honest agreement failure after successful generation, without the residual generator-validity premise. This does not prove the software infallible, make key generation always finish, or establish secrecy.\n\nThe alternative has a real cost. The accompanying local comparison checks both factors of the same published test key three times at each of four stages. Median added verification time was about 0.15 seconds at Stage 30, 1.37 seconds at Stage 40, and 6.23 seconds at Stage 50. These are observations on one Mac and a few fixed test keys, not standardized resource curves, averages over fresh key generation, or latency guarantees. The exact samples, machine identity and source hashes are in docs/evidence/rsa-primality-alternative-20261130.json.\n\n**This alternative is not selected for release 5.** The chosen generator, its conditional correctness claim and its resource measurements must all describe the same procedure. Adopting the extra gate later would require a distinct implementation identity, updated correctness evidence and fresh key-generation timings, not silently replacing this release. Encapsulation and decapsulation algorithms would be unchanged.\n\nTo repeat the audit on public test inputs only:\n\n~~~\npython -m pip install '.[research-audit]'\npython scripts/check_rsa_v5.py --prove-primes --replay docs/evidence/rsa-v5-20261130.json\npython scripts/check_rsa_primality_alternative.py --samples 3 --output /tmp/rsa-primality-comparison.json\n~~~\n\n### Encapsulation and derivation\n\nSample $z$ uniformly from $\\{0,\\ldots,N-1\\}$ using `secrets.randbelow(N)`. Compute $c=z^e\\bmod N$, and set $Z=\\operatorname{I2OSP}(z,w)$ and $C=\\operatorname{I2OSP}(c,w)$.\n\nThe registered output is 32 bytes. KDF3/SHA-256 with empty `otherInfo` therefore needs one block:\n\n$$\nK=\\operatorname{SHA256}(\\mathtt{00000001}\\;\\|\\;Z).\n$$\n\nThe prefix is four **binary** bytes, not eight ASCII characters. For a general requested length, KDF3 concatenates blocks with a four-byte big-endian counter starting at 1 and truncates to that length. The helper supports bounded multi-block tests, but challenge profiles always request 32 bytes. It does not hash the public key, ciphertext, profile name or an additional domain string. The profile already fixes the KDF and output length. [RFC 9690 Appendices A and B.1](https://www.rfc-editor.org/rfc/rfc9690.html#appendix-B.1)\n\nReturn the ciphertext $C$ and secret $K$; only $C$ becomes public. This is not RSA-OAEP and is not a general plaintext-encryption interface. If a protocol needs to protect application data, that is a separate composition using the resulting key.\n\n### Decapsulation and validation\n\nThe private-key object comes from internal generation, not an uploaded participant format. Check its factor sizes, product size, distinctness, parity and exponent consistency. These structural checks do not constitute an independent primality proof for arbitrary hand-built private objects.\n\nRequire exactly $w$ ciphertext bytes and an integer $0\\le c<N$. Compute $z=c^d\\bmod N$ and derive $K$ from its fixed-width encoding as above. Zero is accepted because the encapsulator samples the entire interval. Invalid encodings raise `ValueError`; there is no silent modular reduction of an out-of-range ciphertext or alternate-width acceptance. The transport's exact-width rule is stricter than the generic mathematical decapsulation interface.\n\nPublic-key validation requires the declared width, an odd modulus of exactly $L$ bits and the fixed exponent. It does not certify that an arbitrary supplied modulus has the required factorization. The challenge issuer generates the keys itself. Exponentiation uses Python `pow`, without a constant-time or blinding claim. An exposed decryption service would need additional implementation protections; the benchmark exposes only honest public instances and accepts candidate shared keys.\n\n### Wire representation and challenge target\n\nThe public-key container is `I2OSP(N,w) || 010001`, $w+3$ bytes. Ciphertexts occupy $w$ bytes and shared secrets 32 bytes. This compact research container is **not** the ASN.1/DER public-key or CMS envelope size. Transport, source hashes and descriptive JSON fields do not enter the KDF.\n\n`serialize` returns the release/profile identity, modulus and exponent, public key, ciphertext, exact encoding/KDF description, initial reference estimate and implementation hash. It emits no private factors, exponent or target key. `generate` runs one honest agreement check and passes the target through the existing private challenge machinery. A candidate submission must equal the full 32-byte shared key. Such a recovery is a concrete success in this task, not by itself a measurement of a general distinguishing advantage or an exhaustive security break.\n\n## Correctness\n\n### Proposition: every honest encapsulation agrees\n\nFor distinct primes $p,q$, a private exponent satisfying $ed\\equiv1\\pmod{\\operatorname{lcm}(p-1,q-1)}$, and any $z\\in[0,N-1]$, decapsulation of an honest ciphertext returns the encapsulated shared key, assuming exact arithmetic and the stated encodings.\n\n**Proof.** Modulo $p$, either $z=0$, when $z^{ed}=z$, or $z$ is invertible and Fermat's theorem gives the same equality because $p-1$ divides $ed-1$. Apply the identical argument modulo $q$. The Chinese remainder theorem gives $z^{ed}=z\\pmod{pq}$. Both computations choose the representative in $[0,N-1]$, so their integers and fixed-width byte encodings are equal. The deterministic KDF gives equal outputs. No hardness or collision-resistance premise is needed. This includes zero and nonunits. $\\square$\n\nThis proves zero mathematical agreement failure **for valid keys**. It does not prove every generated factor prime, every machine execution correct, or key generation always available. Those are separate claims with the explicit qualifications above. The proof is standard RSA arithmetic, not a new result.\n\n### Assumption: issued key-generation outputs are valid\n\nLet $G_s$ be successful completion of key generation at stage $s$, **before** choosing an encapsulation or checking agreement. Let $V_s$ mean its factors are distinct primes with the declared sizes and valid inverse relation. The proposed end-to-end reliability premise is\n\n$$\n\\Pr[\\neg V_s\\mid G_s]\\le2^{-128}\n$$\n\nfor every registered stage, under faithful randomness and arithmetic. It is a premise about a specific generator and conditioning event, not a cryptographic hardness assumption. It is explicitly **not fully established by the evidence in this note**.\n\nFor stages 1–4 the factors are below $2^{32}$, so the deterministic checks establish primality under the stated implementation prerequisites. For the other small-sampler stages, the unconditional $2^{-175}$ composite-acceptance bound above would establish this premise if $\\Pr[G_s]\\ge2^{-47}$. That availability lower bound is a separate sufficient assumption: tests showing fast key generation do not prove it for every operating environment. For native stages, the output-validity premise requires a pinned backend primality analysis or an independently justified equivalent assurance. The package name alone is not its proof. No live deployment admission is inferred from these declarations.\n\n### Proposition: the conditional honest-failure bound\n\nUnder the key-generation validity premise, exact arithmetic and faithful encodings, a fresh honest encapsulation after successful key generation disagrees on the shared key with probability at most $2^{-128}$ at every stage.\n\n**Proof.** Condition on $G_s$, but never on passing an agreement check. On $V_s$, the preceding algebraic proposition proves agreement for every honest $z$. On $\\neg V_s$, bound the failure probability by one. The law of total probability gives\n\n$$\n\\Pr[K'\\ne K\\mid G_s]\\le\\Pr[\\neg V_s\\mid G_s]\\le2^{-128}.\n$$\n\nThe failure theorem is rigorous **conditional on that explicit premise**. The bound is not being established merely by running sample tests. Generation abort rates, computation errors and side channels are separate quantities. $\\square$\n\n## Security for the numerical challenge\n\n### Assumption: RSA inversion for this key distribution\n\nFix a stage, a successfully generated valid key from its declared distribution, fresh uniform $z\\in[0,N-1]$ and $c=z^{65537}\\bmod N$. Let $\\epsilon_{\\mathrm{inv}}(B)$ be a claimed upper bound on a classical algorithm recovering $z$ from $(N,e,c)$ within total budget $B$, including preparation. The inversion premise asserts such a bound for the stated resource model and distribution.\n\nThis note supplies **no numerical value** for that function. A bound on the cost of a particular known attack is not a lower bound on every inverter. Factoring permits inversion, but no equivalence between factoring and RSA inversion is asserted. Even if an attack is defined per valid key, a claim for actual issuance must also account for key-generation defects. [Handbook of Applied Cryptography, Chapter 8 §8.2](https://cacr.uwaterloo.ca/hac/about/chap8.pdf)\n\n### Lemma: the ideal-hash recovery argument\n\nReplace SHA-256 with a public random oracle $H$ returning 256 bits. Consider one honest public instance and an adversary that makes at most $Q$ classical oracle queries in total, including preparation, and outputs one candidate shared key. There is an inverter which simulates the oracle, examines candidate inputs of the form `00000001 || I2OSP(z',w)`, and checks $0\\le z'<N$ and $(z')^e\\bmod N=c$. A matching candidate yields the unique RSA preimage.\n\nIf the adversary ever queries the actual hidden input, the inverter finds it. Otherwise the target oracle value remains uniform and independent of its view, so a single key guess succeeds with probability at most $2^{-256}$. Consequently\n\n$$\n\\Pr[\\text{complete-key recovery}]\\le\\epsilon_{\\mathrm{inv}}(B')+2^{-256},\n$$\n\nwhere $B'$ includes the adversary's budget, simulation, storage/replay of preparation queries and up to $Q$ public RSA exponentiations. There is no query-index guessing loss, but there is real computational and memory overhead. One cannot evaluate $\\epsilon_{\\mathrm{inv}}$ at the smaller original budget and call the result tight in running time.\n\nThe argument concerns classical random-oracle queries, a valid RSA permutation and one complete-key guess. It does not establish a quantum-query reduction, a multi-user bound, interactive guess-verification security, or full chosen-ciphertext security. RSA-KEM's standard literature treats stronger games; this elementary argument addresses the narrower benchmark directly. Random-oracle methodology originates in work including [Bellare and Rogaway](https://cseweb.ucsd.edu/~mihir/papers/ro.pdf).\n\n#### A finite oracle-simulation budget\n\nThis is a symbolic reduction, not a plotted numerical security claim. Its resource conversion can nevertheless be made finite. Bound the attacker by $B$ bit operations outside oracle answers, $M_A$ bits of storage, $Q$ queries in total (including preparation), and at most $\\ell$ bits in a query. Include input/output and preparation in $B$. For this probabilistic reduction only, drawing one fresh independent fair bit costs one operation; the deterministic plotted attacks need no such extension.\n\nHere is a simple simulator. Keep $Q$ fixed-register slots, each containing an occupied bit, a length, a zero-padded query, and a 256-bit answer. Scan every slot on each query; compare lengths and query bits, select a stored answer if present, otherwise draw 256 fair bits and store the new pair in the next free slot. Equal queries always receive equal answers. Unoccupied slots are never matches. The next-slot counter is bounded by the public query allowance. This gives exactly the lazy-sampled random-oracle distribution, without a hash-table or expected-time assumption.\n\nSet $u=\\max(1,\\lceil\\log_2(\\ell+1)\\rceil)$, $v=\\max(1,\\lceil\\log_2(Q+1)\\rceil)$, and $R=\\ell+u+257$. A conservative overhead is\n\n$$\nU(Q,\\ell)=64(Q+1)^2(R+v+1)+16Q(\\ell+1)(u+1)\n$$\n\nbit operations, with at most $(Q+4)R+8(u+v+1)$ extra stored bits. These bounds also cover initialization and fixed-size answer transfers. To see the account: use unrolled fixed-register slots; their addresses are fixed wiring in the declared model. Per slot, length/payload comparison costs at most $8(\\ell+u)$, occupied/match flags fewer than 8 Boolean operations, and conditional replacement of the record plus answer selection at most $3R+768$. Thus $32R$ covers a slot visit. The $64(Q+1)^2(R+v+1)$ envelope covers all $Q^2$ visits, counters, initialization, and at most $256Q$ fresh bits. Zero-padding one query can compare each bit index with its length and select data or zero using at most $16(\\ell+1)(u+1)$ operations. Four spare records and the stated counters suffice for current input, output and selection scratch. This intentionally loose implementation avoids relying on uncharged dynamic address arithmetic or word-size operations.\n\nRegisters are counted in memory even though their fixed wiring is free. The compiled layout depends only on the public resource limits, never on the target secret. The attacker's memory and original operations are kept separate; no speedup for the original adversary is assumed.\n\nFor RSA, let $D=8(w+4)$ be the target KDF input length and take $\\ell\\ge D$ (increase the query-length allowance to $D$ if necessary). In addition to simulation, inspect every query's length, four-byte prefix and candidate integer, then check $z'<N$ and $(z')^e\\bmod N=c$. A conservative per-query allowance is\n\n$$\nV=\\operatorname{MODPOW}(L,17)+2\\operatorname{CMP}(L)+16(\\ell+u+v+1).\n$$\n\nThe linear term covers input/framing comparison, extraction and loop bookkeeping; the two length-$L$ comparisons cover the range and ciphertext equality tests. Exponent 65537 has 17 bits. Set $B'=B+U(Q,\\ell)+QV$ and bound inverter memory by $M_A+(Q+4)R+8(u+v+1)+256(L+18)+16384$. The last term is conservative workspace for the same schoolbook modular arithmetic used in the constructive attack. The inversion premise must hold at these enlarged budgets. If $Q=0$, the key guess succeeds with probability at most $2^{-256}$ without an inversion reduction.\n\n### Assumption: transfer from the ideal hash to SHA-256\n\nTo use the preceding model for this concrete KDF, assume the replacement of $H$ by SHA-256 changes success by at most a separately justified loss $\\delta(B,Q)$ for the specified attack class and inputs. Then the corresponding conditional valid-key bound is $\\epsilon_{\\mathrm{inv}}(B')+2^{-256}+\\delta(B,Q)$. No bound on $\\delta$ is proved here. Collision resistance alone is insufficient. The assumption is deliberately visible and linkable rather than being hidden in a claim that a standardized hash proves security.\n\n#### From valid keys to actually issued challenges\n\nThe preceding inversion bound is conditional on a valid key. Let $\\alpha=2^{-128}$ be the explicitly assumed bound on invalid output given successful key generation $G$. The challenge constructor also checks one honest encapsulation before issuance; write $I$ for passing that check. All valid keys pass under exact execution, so $\\Pr[I\\mid G]\\ge1-\\alpha$ and\n\n$$\n\\Pr[\\text{invalid key}\\mid G,I]\\le\\frac{\\alpha}{1-\\alpha}.\n$$\n\nConditioned on validity, this check does not change the generated-key or encapsulation distribution. Bounding attacker success on the invalid-key branch by one therefore gives an issued-instance bound of at most $\\alpha/(1-\\alpha)+\\epsilon_{\\mathrm{inv}}(B')+2^{-256}+\\delta(B,Q)$, capped at one. This is why the actual scheme's security argument also records the key-validity premise, rather than silently restricting attention to valid keys. The correctness guarantee for fresh honest use remains the separately defined experiment after successful key generation, not a test conditioned on having already agreed.\n\nStandardization is a reason to prefer a scrutinized construction, not a proof that every parameter choice or implementation is safe. This note makes no IND-CCA certification claim for the Python reference or its tiny configurations. Quantum factoring additionally defeats the underlying long-term premise in the appropriate quantum model. [Shor](https://arxiv.org/abs/quant-ph/9508027v2)\n\n## Stages, curves and what their numbers mean\n\nThe fifty modulus lengths are the explicit tuple in `rsa_v5.py`. They increase from 32 to 3072 bits. The starting grid came from the restricted reference $\\min(L/4,G(L))$, where\n\n$$\nG(L)=128\\frac{F(L)}{F(3072)},\\qquad F(L)=(L\\ln2)^{1/3}[\\ln(L\\ln2)]^{2/3}.\n$$\n\nThe first term is a balanced-factor Pollard-rho exponent; the second is a normalized asymptotic NFS shape. Native key sizes are rounded upward to even lengths. This is a **parameter-selection heuristic**, not a proved security lower bound or a validated attack runtime. It omits ECM, quadratic sieve, finite-size constants, distribution-sensitive attacks and routes that bypass factoring. The 3072-bit/128-bit association is conventional historical context from [NIST SP 800-57 Part 1 Revision 5, Table 2](https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-57pt1r5.pdf), not a new certificate for the full KEM.\n\nPublic-key and ciphertext sizes follow exactly from $w+3$ and $w$. They exclude JSON/hex wrappers and are not minimum possible encodings. Larger settings increase communication and typical arithmetic work; equal stage increments do not promise equal security gains. Keygen stages 1–30 use the small sampler; stages 31–50 use the native backend. This boundary is part of any timing interpretation. Decapsulation no longer walks archived prime-certificate trees. Release-4 timing curves therefore cannot be relabelled as release 5, even when modulus widths agree.\n\nThis revision introduces no new runtime measurements, quantum gate estimates or numerical security theorem. Resource reports must pin this source and the native runtime before their curves appear. Missing measurements should remain missing rather than being filled from an incompatible release.\n\n## Complete attack work and memory\n\nThe theorem below gives a **constructive upper bound** for complete shared-key recovery in the common bit-RAM model. The original rho/NFS stage-selection numbers are a different, heuristic object. Neither should be passed off as a lower bound against all attacks.\n\n### Theorem: a complete RAM recovery bound\n\nFix any registered release-5 profile and a valid honest public key/ciphertext. Set $L=\\operatorname{bitlength}(N)$, $k=\\lfloor L/2\\rfloor$, $w=\\lceil L/8\\rceil$ and $T=2^{k-2}$. The algorithm below returns the exact 32-byte shared key with probability one, within the work account $W(L)$ and peak storage $M(L)$ defined below. This is a deterministic valid-input guarantee; it also satisfies the graph's common at-least-one-half success target.\n\nEnumerate the odd integers $a=2^{k-1}+1,2^{k-1}+3,\\ldots,2^k-1$, stopping when $N\\bmod a=0$. There are exactly $T$ candidates. A valid factor of $N$ has exactly $k$ bits, so it is on this list. No nontrivial composite divisor smaller than $N$ can precede the two prime factors for a valid two-prime modulus. Thus the search returns a prime factor $q$; put $p=N/q$ and $\\phi=(p-1)(q-1)$.\n\nThe fixed exponent $e=65537$ is prime and coprime to $\\phi$. Compute\n\n$$\nu=(\\phi\\bmod e)^{e-2}\\bmod e,\\quad t=(-u)\\bmod e,\\quad d=(1+t\\phi)/e.\n$$\n\nFermat gives $u\\phi\\equiv1\\pmod e$, so $1+t\\phi$ is divisible by $e$. Also $1\\le t<e$ and $0<d<\\phi<N$. Hence $ed\\equiv1\\pmod\\phi$. This construction avoids hiding an unaccounted arbitrary-width extended-GCD operation inside the attack.\n\nRecover $z=c^d\\bmod N$, verify $z^e\\bmod N=c$, and compute the concrete KDF3 output. The correctness proposition proves this for every honest $z$, including zero and nonunits. Computing SHA-256 at the recovered input requires no random-oracle or collision-resistance assumption. This attack is independent of whether the prime distribution is uniform, provided the declared valid-key sizes hold.\n\nLet $A(b),D(b),P(b,h),U(b),H(m)$ and $C(h)$ denote respectively the addition/comparison, division, modular exponentiation, multiplication, SHA-256 and loop upper bounds defined in the shared machine description below. The exact account is:\n\n| Component | Bit-operation upper bound | Reason |\n|---|---|---|\n| Factor search | $T[D(L)+A(L)+C(k)]$ | Restoring division, zero-remainder test and counter/control for every odd candidate |\n| Reconstruct exponent | $3D(L+17)+2U(L+17)+P(17,17)+8A(L+17)$ | Divide out the factor; form $\\phi$; reduce it modulo $e$; compute $u$; form $t\\phi+1$ and divide by $e$, with subtractions and flags |\n| Invert and verify | $P(L,L)+P(L,17)$ | $d<N$ has at most $L$ bits; $e$ has 17 |\n| Derive key | $H(w+4)$ | Four-byte counter plus fixed-width $z$; all padding, schedule and rounds included |\n| Read, write and setup | $8(3w+39)+64(L+18)^2$ | Public input/output, hash-message transfer and a conservative fixed-register/control allowance |\n\n$W(L)$ is the sum of these five rows, not just the factor-search exponent. These formulas are implemented in `crucible/attack_models/rsa_standard.py`; every integer component is in the attached analytic receipt.\n\nPeak working storage is bounded by\n\n$$\nM(L)=256(L+18)+16384\\quad\\text{bits}.\n$$\n\nThere is no factor table: keep only the current candidate, input and arithmetic state. The factor loop and exponent reconstruction can reuse a fixed register bank. Each schoolbook multiplication, restoring division and modular-power routine uses linear workspace and reuses its temporaries; 256 registers of width $L+18$ cover inputs, products represented by pairs of registers, accumulator/carry/quotient/remainder buffers, and loop counters. The additional 16384 bits cover the SHA-256 schedule (64 words), hash state, blocks and scratch bits. No recursion, retained history or unspecified large-integer inverse is required. Fixed-address scratch layouts are chosen from public $L$, not from a secret answer.\n\nThis is a mathematical account of an identified elementary implementation. The Python witness verifies the algebra and macro-operation census at small sizes; it is not a compiler-generated bit trace or a machine-checked proof of every primitive expansion. The model and primitive constructions are explicit below so they can be independently checked and challenged.\n\n**This baseline is intentionally much slower than known factoring attacks.** In particular, the large numbers at the top do not suggest that 3072-bit RSA has thousands of bits of security. They say only that this inefficient, fully accounted algorithm fits within that work budget. A sharper curve needs a better attack with a complete account in the same model.\n\n## Shared computation model: crucible-bit-ram-v1\n\nThe program is uniform in public configuration inputs; no answer-dependent\nadvice is permitted. Its fixed-address bit registers support arbitrary Boolean\nfunctions of one or two bits at unit cost. Constants, fixed wiring and fixed bit\npermutations are free. A dynamically addressed bit read or write costs one;\ncomputing that address is additional charged arithmetic. This is a bit-RAM\nabstraction inspired by NIST's classical gate-count discussions, not the CAT\npure circuit metric and not a NIST-approved scheme classification.\n\nThe baseline has no memory-cap constraint. It measures neither physical latency\nnor energy. A pointer of b bits must be manipulated with the b-bit arithmetic\naccount. Loops use a public counter width and charge increment/comparison.\nInput generation for the honest challenger is outside the attack budget; all\nattacker initialization, candidate generation, verification and key derivation\nare inside. Randomness and any rejection sampling need explicit budgets or\ntheir own success-loss treatment. A counter on high-level Python operations is\nvalidation of the operation census, not a trace of exact elementary gates.\n\nPrimitive upper bounds, for width w: ADD/SUB/CMP=8w; MUX=3w;\nMODADD=24(w+1); MUL=16(w+1)^2; DIVMOD=64(w+1)^2;\nMODMUL=80(w+1)^2; LOOP(b)=16(b+1).\nMODPOW(w,e)=e(2 MODMUL(w)+MUX(w)+LOOP(e))+2w.\nAll bounds refer to schoolbook/ripple, restoring-division and double-and-add\nalgorithms. They deliberately upper-bound a particular implementation.\n\nSHA-256/SHA-512 follow FIPS180-4. The schedule uses two small sigmas and three\nword additions per expanded word. Each round uses two large sigmas, Ch, Maj,\nand seven additions. Eight final additions update the chaining value. Padding\nand block input/output are charged. SHA3/SHAKE follow FIPS202: Keccak-f[1600]\nuses at most193536 Boolean operations (24 rounds of8064), padded to200000\nfor control. Absorption and output transfers are additional. These are\nalgorithmic upper bounds, not claims about optimized hardware.\n\nEvery profile's complete attack is stopped within its reported budget. Its\nsuccess statement names the probability space and any unproved premises.\nThe resulting curve is a documented attack upper bound, not a proven security\nlevel and not necessarily the cheapest known attack. No 50%-success result is\ninferred simply by dividing cost by average success probability.\n\nPrimary specifications:\n- https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.180-4.pdf\n- https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.202.pdf\n\n### Elementary derivations and audit trail\n\nThe accompanying, hash-pinned artifact docs/attack-cost-accounting.txt is the technical appendix to this account. It supplies the missing level between a call such as MODMUL and a concrete Boolean-operation budget. It is shared by the DH and RSA drafts so those elementary derivations have one maintained source. It is not an additional cryptographic premise.\n\nIn that appendix, sections 1–2 define register, carry, comparison, selection and counter semantics; sections 3–5 give complete multiplication, restoring division, modular multiplication and exponentiation algorithms with invariants and all-width inequalities. Section 6 expands SHA-256, including padding, block control and storage. Sections 7–9 allocate the scheme-specific calls and table/configuration control. Section 10 supplies a named register allocation through the deepest nested call, including the framed hash input. Thus “linear scratch space” or “conservative control” is not left for the reviewer to invent.\n\nThe primitive checker implements bit-vector algorithms and increments a counter for each actual XOR, AND, OR, NOT and fixed-address bit transfer. It does not charge a multiplication by asking the multiplication-budget formula. Its answer oracle uses ordinary Python integers separately. In the saved run, all 5,538 cases across nine primitive families fit their stated budgets and produced the expected answers. The tests include small exhaustive inputs, fixed-seed wider cases, zero/nonunit bases, and SHA-256 padding boundaries. The all-width proofs, rather than finite samples alone, justify use at larger sizes.\n\nThe second checker substitutes every one of the 50 DH and 50 RSA configurations into the setup and storage inequalities. It checks message lengths, counter/address widths, component sums and arithmetic envelopes. It does not execute an astronomical table or factor search, measure peak Python memory, or mechanically verify the complete attack's control flow. The table-control and storage claims rest on the written ledger and live-register allocation, available for independent review.\n\nReproduce this additional evidence from the repository root:\n\n~~~\npython scripts/check_bit_ram_primitives.py --check docs/evidence/bit-ram-primitives-20261130.json\npython scripts/check_attack_account_profiles.py --check docs/evidence/attack-account-profiles-20261130.json\n~~~\n\nThe note's artifact list pins the appendix, both checkers and both receipts by SHA-256. The receipts pin their own source files too. These are mathematical accounts with executable evidence, not a machine-checked end-to-end proof or evidence that the attack is optimal. A defect in the accounting must be repaired with revised evidence; it cannot be hidden in an assumption whose content is simply that the desired cost bound holds.\n\n### Reproduce the attack account\n\n```\npython scripts/check_rsa_v5_attack.py --check docs/evidence/rsa-v5-attack-bounds-20261130.json\npython scripts/check_rsa_v5_attack.py --catalogue --check crucible/data/rsa_v5_attack_curves.json\n```\n\nThe source-pinned receipts contain all 50 exact integer work and memory budgets and their component sums. Only the final graph display takes logarithms. The bounded executable witness is `crucible.attack_models.rsa_standard.recover`; it accepts public inputs only and refuses moduli above 40 bits. Large attack costs are derived, not experimentally executed. Native key generation cost belongs to the honest challenger, not this attack account.\n\n## Reproducible evidence and remaining review\n\nFrom the repository root:\n\n```\npython scripts/check_rsa_v5.py --replay docs/evidence/rsa-v5-20261130.json\npython scripts/check_rsa_v5.py --output /tmp/rsa-v5-new-run.json\npython -m pytest -q tests/test_rsa_v5.py\n```\n\nThe first command replays saved **public test keys**, never live secrets. It independently computes ciphertexts, KDF messages and integer inversions for six inputs per stage: zero, one, each factor, $N-1$ and $\\lfloor N/2\\rfloor$. The receipt covers all 50 stages, 300 agreement cases and 350 malformed-input rejections. Every test key is included so the arithmetic/encoding evidence can be reproduced exactly. The generator's original entropy is intentionally not replayed; a fresh run produces different native keys. Ordinary replay does not verify primality or measure resources. With --prove-primes, the optional verifier also proves each of the 100 published test factors prime. This checks those test keys only; it does not establish the future generator-output premise.\n\nThe implementation also matches the independently published 3072-bit example in RFC 9690 Appendix D, including its ciphertext and 16-byte KDF output. The registered 32-byte output has that same prefix. Multi-block derivation and zero-padding behavior have separate tests. The fixture is public standard test data and carries its source/license.\n\nThese checks share Python arithmetic/hash primitives with the implementation; they are not independent software certification. Native generation uses the pinned cryptography package and the runtime identified in the receipt. Remaining work before hosted activation includes independent review, release admission and an explicit scoring transition; historical recoveries must not be presented as solutions of this new distribution. The old implementation, explanatory revisions and evidence remain intact. The local preview is a place to inspect and test the candidate, not evidence that it has been deployed.\n",
+  "sections": [
+    {
+      "id": "construction",
+      "title": "A key hidden by exponentiation",
+      "body": "RSA key encapsulation lets a sender establish a shared secret with a recipient using the recipient's **public key**.\n\nThe recipient generates two secret primes, $p$ and $q$, and publishes their product $N=pq$ together with a public exponent $e$. The pair $(N,e)$ is the public key. Knowing the factors lets the recipient calculate a **private exponent** $d$, which is used to decrypt.\n\nThe sender chooses a fresh random number $z$ between 0 and $N-1$ and encrypts it by modular exponentiation:\n\n$$\nc=z^e\\pmod N.\n$$\n\nThis means raising $z$ to the power $e$ and taking the remainder after division by $N$. The result $c$ is the **ciphertext**. The recipient uses the private exponent to recover $z$. Both parties then apply the same key-derivation function to its byte encoding, producing a shared key.\n\nThis note specifies **RSA-KEM with KDF3/SHA-256**, following [RFC 9690](https://www.rfc-editor.org/rfc/rfc9690.html#appendix-A). The implementation uses $e=65537$ and a 32-byte output. An observer knows the public key, ciphertext and derivation procedure, but does not know $z$ or the private key.\n\nThe security question is whether an observer can **recover the complete shared key from the public key and ciphertext**. Recovering the recipient's private key is one way to do so, but is not required. Crucible keeps RSA available for study without hosting recovery challenges for it.\n\nRSA itself comes from [Rivest, Shamir and Adleman](https://people.csail.mit.edu/rivest/Rsapaper.pdf). The small research configurations and transport format specified in this note are separate choices; they should not be mistaken for recommended deployment settings.\n\n[(Technical details)](#exact-construction)"
+    },
+    {
+      "id": "correctness",
+      "title": "Why the two keys agree",
+      "body": "Knowing $p$ and $q$ lets the recipient calculate a private exponent $d$ that reverses the sender's operation. Raising the ciphertext to this exponent recovers the original number:\n\n$$\nc^d=z\\pmod N.\n$$\n\nBoth sides now have the same $z$. Encoding it the same way and applying the same key-derivation procedure gives them identical key bytes. This also works for $z=0$, or a $z$ divisible by one of the secret primes: the sender samples from all numbers below $N$.\n\n**Agreement has an algebraic proof; it does not depend on assuming that an attack is hard.** The proof requires a valid RSA key, including genuinely prime factors. Key generation checks that requirement using exact tests at the smallest sizes and probabilistic or library-backed tests at larger sizes. Research details separates those checks from the mathematical proof, rather than calling the whole software error-free.\n\nLarger parameters do not deliberately trade away decryption reliability. Key generation can fail to finish within its allowance; then no instance is returned. That is different from two parties disagreeing after a successful exchange. The accompanying checks exercise the encodings, boundary cases and a published standard test vector.\n\nThe stated reliability bound is at most one disagreement in $2^{128}$ honest exchanges, conditional on the following key-generation premise.\n\n[[statement:key-generation-validity]]\n\n[(Technical details)](#correctness)\n\nAn alternative can prove both factors prime before issuing a key. That removes the remaining prime-validity premise but adds generation time; it is not the selected procedure. [The alternative and its cost](#alternative-exact-primality-verification)"
+    },
+    {
+      "id": "security",
+      "title": "What an attacker would need to defeat",
+      "body": "For a valid RSA key, the secrecy argument rests on two assumptions. The key-generation assurance discussed under correctness is also needed when applying it to all issued challenges.\n\n### Assumption: RSA inversion is difficult\n\nGiven the public key $(N,e)$ and ciphertext $c$, an attacker should not be able to recover the sender's $z$ with substantial success at the stated computing budget. This is **RSA inversion**. Factoring $N$ would let an attacker compute a private exponent and recover $z$, but an assumption about factoring alone does not rule out other ways to invert RSA.\n\nThe premise must refer to the actual distribution of keys. The implementation uses ordinary RSA key generation, with a separate random-prime sampler for sizes too small for the maintained library. It no longer uses the specially structured primes of the archived construction. That removes an unnecessary deviation; it does not prove the remaining distribution is hard to attack.\n\n### Assumption: SHA-256 supports the ideal-hash security argument\n\nA standard way to analyze key derivation replaces the hash function with an ideal public random function, called a **random oracle**. In the passive recovery task considered here, an attacker who obtains the complete key beyond a random guess must query that function at the hidden input. Such a query contains a candidate $z$ that can be checked against the ciphertext.\n\nThe implementation uses SHA-256. Applying the ideal-hash argument to that concrete function requires a further assumption about its behavior here. Collision resistance alone does not establish it.\n\nNeither premise receives a proved numerical bound in this note. Research details states a conditional relationship between inversion and complete-key recovery, with its limitations. It does not claim a new security proof for every possible interaction with a recipient.\n\nRSA is not quantum-resistant: [Shor's algorithm](https://arxiv.org/abs/quant-ph/9508027v2) gives a polynomial-time quantum factoring method. These challenges provide a classical reference, not a candidate for post-quantum deployment.\n\n[(Technical details)](#security-for-the-numerical-challenge)"
+    },
+    {
+      "id": "progression",
+      "title": "What grows with the modulus",
+      "body": "Larger configurations use a larger modulus $N$. The public key and ciphertext become longer, and arithmetic on larger numbers generally costs more. The public exponent remains 65537, the shared key remains 32 bytes, and the algebraic agreement argument is unchanged.\n\nModulus size is the familiar way to scale RSA. It lets us keep the standard RSA-KEM construction while studying genuinely smaller arithmetic problems. The research choice is the sequence of sizes: small configurations are deliberately easy, and are not deployment recommendations.\n\nThe progression has 50 selected modulus sizes, from 32 to 3072 bits. Their spacing comes from an incomplete classical factoring reference; it does not establish equal difficulty increments, an optimal choice of parameters, or security equivalence across schemes. A better attack would change our assessment of these fixed sizes, rather than silently changing the instances themselves.\n\nThe size curves follow exactly from the encoding. Runtime curves need measurements of **this release**, on an identified machine. In particular, key generation switches to a maintained RSA library at configuration 31, which can produce a visible change in timing. It would be misleading to smooth that away or reuse measurements from the archived implementation.\n\nA recovery result is evidence about a particular instance, method and computing effort. The absence of a known recovery does not establish a security lower bound.\n\n[(Technical details)](#stages-curves-and-what-their-numbers-mean)"
+    },
+    {
+      "id": "attack",
+      "title": "An explicit attack: factor, decrypt, derive",
+      "body": "The attacker receives the public modulus $N$, exponent $e$, and ciphertext $c$. A complete attack must return the same 32-byte key as the two honest parties.\n\nOne guaranteed method is **trial division**:\n\n1. Try each odd number of the smaller factor's prescribed length. Divide $N$ by it and check whether the remainder is zero.\n2. Once a factor is found, divide $N$ by it to obtain the other factor. Together they determine a private exponent $d$.\n3. Compute $z=c^d\\bmod N$, encode $z$ exactly as the sender did, and apply KDF3/SHA-256. The result is the recovered key.\n\nOne of the candidates must be the secret factor. The agreement argument then guarantees that the final key is correct. This attack needs no assumption that the hash behaves randomly: it computes the actual hash on the recovered input.\n\n**The curve counts the resources sufficient for this specific algorithm.** Trying factors dominates its work; only a few large integers need to be kept in memory. The account also includes division, constructing $d$, exponentiation, encoding and hashing. Work is measured in elementary bit operations, not seconds on a particular computer.\n\n**Trial division is a deliberately slow baseline; known factoring methods are much faster.** A large value on this curve is therefore not evidence of high security. Its useful property is that every displayed value has a complete derivation. Better attacks should replace or improve this baseline with equally explicit accounts.\n\n[(Technical details)](#theorem-a-complete-ram-recovery-bound) · [Computation model](#shared-computation-model-crucible-bit-ram-v1)"
+    }
+  ],
+  "statements": [
+    {
+      "id": "honest-agreement",
+      "location": {
+        "heading": "Proposition: every honest encapsulation agrees"
+      }
+    },
+    {
+      "id": "rsa-inversion",
+      "location": {
+        "heading": "Assumption: RSA inversion for this key distribution"
+      }
+    },
+    {
+      "id": "ideal-key-recovery",
+      "location": {
+        "heading": "Lemma: the ideal-hash recovery argument"
+      }
+    },
+    {
+      "id": "hash-transfer",
+      "location": {
+        "heading": "Assumption: transfer from the ideal hash to SHA-256"
+      }
+    },
+    {
+      "id": "key-generation-validity",
+      "label": "A-K",
+      "title": "Issued RSA keys have valid prime factors",
+      "definition": "An RSA attack starts with a public modulus that is supposed to be the product of two secret primes. The assumption is that **almost every key the generator actually issues has this promised form**. A valid key has two distinct primes of the declared sizes and a private exponent that correctly reverses the public exponent.\n\nPrecisely, at each stage, assume that the probability of an invalid key, **conditional on key generation finishing successfully**, is at most $2^{-128}$: no more than one in $2^{128}$ issued keys. Successful generation is decided before encapsulation or any agreement check; we do not discard keys because an attack or honest exchange fails. Randomness and arithmetic must behave as specified.\n\nThis is a premise about the key generator, not an assumption that RSA is hard to break. The quantum attack uses valid primes to turn order-finding into factoring and then recover the shared key. The complete cost and success account is stated under this premise.\n\nAt the first four stages, deterministic primality checks establish validity under the implementation prerequisites. At larger stages, the remaining probability and issuance-conditioning assurance is explicit and is **not established by successful test runs or the library name alone**. [The precise generator analysis and remaining conditions](#assumption-issued-key-generation-outputs-are-valid) are retained in Research details."
+    },
+    {
+      "id": "honest-reliability",
+      "location": {
+        "heading": "Proposition: the conditional honest-failure bound"
+      }
+    },
+    {
+      "id": "ram-recovery-bound",
+      "location": {
+        "heading": "Theorem: a complete RAM recovery bound"
+      }
+    }
+  ],
+  "arguments": [
+    {
+      "id": "scheme-correctness",
+      "title": "Why the two keys agree",
+      "conclusion_statement": {
+        "statement_id": "honest-reliability"
+      },
+      "scope": "All registered stages; honest encapsulation conditional on successful key generation, never on agreement. Exact arithmetic/encoding and the explicit output-validity premise.",
+      "status": "conditional",
+      "section_id": "correctness",
+      "dependencies": [
+        {
+          "statement": {
+            "statement_id": "key-generation-validity"
+          },
+          "configuration_ids": [
+            "rsa-v5-stage-1",
+            "rsa-v5-stage-2",
+            "rsa-v5-stage-3",
+            "rsa-v5-stage-4",
+            "rsa-v5-stage-5",
+            "rsa-v5-stage-6",
+            "rsa-v5-stage-7",
+            "rsa-v5-stage-8",
+            "rsa-v5-stage-9",
+            "rsa-v5-stage-10",
+            "rsa-v5-stage-11",
+            "rsa-v5-stage-12",
+            "rsa-v5-stage-13",
+            "rsa-v5-stage-14",
+            "rsa-v5-stage-15",
+            "rsa-v5-stage-16",
+            "rsa-v5-stage-17",
+            "rsa-v5-stage-18",
+            "rsa-v5-stage-19",
+            "rsa-v5-stage-20",
+            "rsa-v5-stage-21",
+            "rsa-v5-stage-22",
+            "rsa-v5-stage-23",
+            "rsa-v5-stage-24",
+            "rsa-v5-stage-25",
+            "rsa-v5-stage-26",
+            "rsa-v5-stage-27",
+            "rsa-v5-stage-28",
+            "rsa-v5-stage-29",
+            "rsa-v5-stage-30",
+            "rsa-v5-stage-31",
+            "rsa-v5-stage-32",
+            "rsa-v5-stage-33",
+            "rsa-v5-stage-34",
+            "rsa-v5-stage-35",
+            "rsa-v5-stage-36",
+            "rsa-v5-stage-37",
+            "rsa-v5-stage-38",
+            "rsa-v5-stage-39",
+            "rsa-v5-stage-40",
+            "rsa-v5-stage-41",
+            "rsa-v5-stage-42",
+            "rsa-v5-stage-43",
+            "rsa-v5-stage-44",
+            "rsa-v5-stage-45",
+            "rsa-v5-stage-46",
+            "rsa-v5-stage-47",
+            "rsa-v5-stage-48",
+            "rsa-v5-stage-49",
+            "rsa-v5-stage-50"
+          ],
+          "use": "Use the explicit conditional bound on invalid generator outputs. The valid-key algebraic proof alone does not prove this premise."
+        }
+      ]
+    },
+    {
+      "id": "scheme-security",
+      "title": "What the secrecy argument depends on",
+      "conclusion": "An issued-instance recovery bound follows from the key-validity, RSA-inversion and concrete-hash transfer premises, including the explicit conditioning and reduction losses. No numerical security level or chosen-ciphertext certification is established.",
+      "scope": "One fresh issued release-5 instance, classical oracle queries and one complete-key guess; includes generation validity, issuance conditioning, all preparation and the explicit enlarged simulation budgets.",
+      "status": "conditional",
+      "section_id": "security",
+      "dependencies": [
+        {
+          "statement": {
+            "statement_id": "rsa-inversion"
+          },
+          "configuration_ids": [
+            "rsa-v5-stage-1",
+            "rsa-v5-stage-2",
+            "rsa-v5-stage-3",
+            "rsa-v5-stage-4",
+            "rsa-v5-stage-5",
+            "rsa-v5-stage-6",
+            "rsa-v5-stage-7",
+            "rsa-v5-stage-8",
+            "rsa-v5-stage-9",
+            "rsa-v5-stage-10",
+            "rsa-v5-stage-11",
+            "rsa-v5-stage-12",
+            "rsa-v5-stage-13",
+            "rsa-v5-stage-14",
+            "rsa-v5-stage-15",
+            "rsa-v5-stage-16",
+            "rsa-v5-stage-17",
+            "rsa-v5-stage-18",
+            "rsa-v5-stage-19",
+            "rsa-v5-stage-20",
+            "rsa-v5-stage-21",
+            "rsa-v5-stage-22",
+            "rsa-v5-stage-23",
+            "rsa-v5-stage-24",
+            "rsa-v5-stage-25",
+            "rsa-v5-stage-26",
+            "rsa-v5-stage-27",
+            "rsa-v5-stage-28",
+            "rsa-v5-stage-29",
+            "rsa-v5-stage-30",
+            "rsa-v5-stage-31",
+            "rsa-v5-stage-32",
+            "rsa-v5-stage-33",
+            "rsa-v5-stage-34",
+            "rsa-v5-stage-35",
+            "rsa-v5-stage-36",
+            "rsa-v5-stage-37",
+            "rsa-v5-stage-38",
+            "rsa-v5-stage-39",
+            "rsa-v5-stage-40",
+            "rsa-v5-stage-41",
+            "rsa-v5-stage-42",
+            "rsa-v5-stage-43",
+            "rsa-v5-stage-44",
+            "rsa-v5-stage-45",
+            "rsa-v5-stage-46",
+            "rsa-v5-stage-47",
+            "rsa-v5-stage-48",
+            "rsa-v5-stage-49",
+            "rsa-v5-stage-50"
+          ],
+          "use": "Specify the exact conditioned key distribution, adversary resources and finite success bound, including simulation and publicly checkable candidate inversions."
+        },
+        {
+          "statement": {
+            "statement_id": "hash-transfer"
+          },
+          "configuration_ids": [
+            "rsa-v5-stage-1",
+            "rsa-v5-stage-2",
+            "rsa-v5-stage-3",
+            "rsa-v5-stage-4",
+            "rsa-v5-stage-5",
+            "rsa-v5-stage-6",
+            "rsa-v5-stage-7",
+            "rsa-v5-stage-8",
+            "rsa-v5-stage-9",
+            "rsa-v5-stage-10",
+            "rsa-v5-stage-11",
+            "rsa-v5-stage-12",
+            "rsa-v5-stage-13",
+            "rsa-v5-stage-14",
+            "rsa-v5-stage-15",
+            "rsa-v5-stage-16",
+            "rsa-v5-stage-17",
+            "rsa-v5-stage-18",
+            "rsa-v5-stage-19",
+            "rsa-v5-stage-20",
+            "rsa-v5-stage-21",
+            "rsa-v5-stage-22",
+            "rsa-v5-stage-23",
+            "rsa-v5-stage-24",
+            "rsa-v5-stage-25",
+            "rsa-v5-stage-26",
+            "rsa-v5-stage-27",
+            "rsa-v5-stage-28",
+            "rsa-v5-stage-29",
+            "rsa-v5-stage-30",
+            "rsa-v5-stage-31",
+            "rsa-v5-stage-32",
+            "rsa-v5-stage-33",
+            "rsa-v5-stage-34",
+            "rsa-v5-stage-35",
+            "rsa-v5-stage-36",
+            "rsa-v5-stage-37",
+            "rsa-v5-stage-38",
+            "rsa-v5-stage-39",
+            "rsa-v5-stage-40",
+            "rsa-v5-stage-41",
+            "rsa-v5-stage-42",
+            "rsa-v5-stage-43",
+            "rsa-v5-stage-44",
+            "rsa-v5-stage-45",
+            "rsa-v5-stage-46",
+            "rsa-v5-stage-47",
+            "rsa-v5-stage-48",
+            "rsa-v5-stage-49",
+            "rsa-v5-stage-50"
+          ],
+          "use": "Justify a concrete transfer loss separately; an ideal-oracle reduction does not establish real SHA-256 behavior."
+        },
+        {
+          "statement": {
+            "statement_id": "key-generation-validity"
+          },
+          "configuration_ids": [
+            "rsa-v5-stage-1",
+            "rsa-v5-stage-2",
+            "rsa-v5-stage-3",
+            "rsa-v5-stage-4",
+            "rsa-v5-stage-5",
+            "rsa-v5-stage-6",
+            "rsa-v5-stage-7",
+            "rsa-v5-stage-8",
+            "rsa-v5-stage-9",
+            "rsa-v5-stage-10",
+            "rsa-v5-stage-11",
+            "rsa-v5-stage-12",
+            "rsa-v5-stage-13",
+            "rsa-v5-stage-14",
+            "rsa-v5-stage-15",
+            "rsa-v5-stage-16",
+            "rsa-v5-stage-17",
+            "rsa-v5-stage-18",
+            "rsa-v5-stage-19",
+            "rsa-v5-stage-20",
+            "rsa-v5-stage-21",
+            "rsa-v5-stage-22",
+            "rsa-v5-stage-23",
+            "rsa-v5-stage-24",
+            "rsa-v5-stage-25",
+            "rsa-v5-stage-26",
+            "rsa-v5-stage-27",
+            "rsa-v5-stage-28",
+            "rsa-v5-stage-29",
+            "rsa-v5-stage-30",
+            "rsa-v5-stage-31",
+            "rsa-v5-stage-32",
+            "rsa-v5-stage-33",
+            "rsa-v5-stage-34",
+            "rsa-v5-stage-35",
+            "rsa-v5-stage-36",
+            "rsa-v5-stage-37",
+            "rsa-v5-stage-38",
+            "rsa-v5-stage-39",
+            "rsa-v5-stage-40",
+            "rsa-v5-stage-41",
+            "rsa-v5-stage-42",
+            "rsa-v5-stage-43",
+            "rsa-v5-stage-44",
+            "rsa-v5-stage-45",
+            "rsa-v5-stage-46",
+            "rsa-v5-stage-47",
+            "rsa-v5-stage-48",
+            "rsa-v5-stage-49",
+            "rsa-v5-stage-50"
+          ],
+          "use": "Bound invalid keys among issued challenges by alpha/(1-alpha), where alpha=2^-128 is the declared generator-output premise. Valid-key secrecy alone does not cover this branch."
+        }
+      ]
+    },
+    {
+      "id": "ram-recovery",
+      "title": "Complete bit-RAM trial-division recovery",
+      "conclusion_statement": {
+        "statement_id": "ram-recovery-bound"
+      },
+      "scope": "Every valid honest release-5 profile/input, in the explicitly defined classical bit-RAM model and elementary implementation; success one. Not a physical-time or all-attacks lower-bound claim.",
+      "status": "unconditional",
+      "section_id": "attack",
+      "dependencies": []
+    }
+  ],
+  "tags": [
+    "literature",
+    "ai-written",
+    "rsa",
+    "correctness",
+    "security"
+  ],
+  "kind": "research-note",
+  "references": [
+    {
+      "title": "Rivest, Shamir and Adleman, A Method for Obtaining Digital Signatures and Public-Key Cryptosystems",
+      "url": "https://people.csail.mit.edu/rivest/Rsapaper.pdf",
+      "relation": "cites",
+      "scope": "Historical RSA operation and correctness reasoning; not this KEM implementation."
+    },
+    {
+      "title": "Housley and Turner, RFC 9690 (2025)",
+      "url": "https://www.rfc-editor.org/rfc/rfc9690.html",
+      "relation": "cites",
+      "scope": "Standard KEM algorithm, KDF3/SHA-256 and published Appendix D known-answer vector; CMS transport is not implemented."
+    },
+    {
+      "title": "Menezes, van Oorschot and Vanstone, Handbook of Applied Cryptography, Chapter 4",
+      "url": "https://cacr.uwaterloo.ca/hac/about/chap4.pdf",
+      "relation": "cites",
+      "scope": "Miller-Rabin primality testing and its conditional per-composite error bound."
+    },
+    {
+      "title": "Menezes, van Oorschot and Vanstone, Handbook of Applied Cryptography, Chapter 8",
+      "url": "https://cacr.uwaterloo.ca/hac/about/chap8.pdf",
+      "relation": "cites",
+      "scope": "Section 8.2 distinguishes private-exponent recovery, factoring, and ciphertext inversion."
+    },
+    {
+      "title": "Bellare and Rogaway, Random Oracles are Practical (1993)",
+      "url": "https://cseweb.ucsd.edu/~mihir/papers/ro.pdf",
+      "relation": "cites",
+      "scope": "Ideal-hash methodology; not a validation of concrete SHA-256 or this exact adapter."
+    },
+    {
+      "title": "Barker, NIST SP 800-57 Part 1 Revision 5 (2020)",
+      "url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-57pt1r5.pdf",
+      "relation": "cites",
+      "scope": "Table 2 historical 3072-bit RSA strength comparison; no validation of this progression."
+    },
+    {
+      "title": "Shor, Polynomial-Time Algorithms for Prime Factorization and Discrete Logarithms",
+      "url": "https://arxiv.org/abs/quant-ph/9508027v2",
+      "relation": "cites",
+      "scope": "Quantum factoring result; no concrete stage-specific resource estimates."
+    },
+    {
+      "title": "RFC 8017: RSA Cryptography Specifications, Section 3",
+      "url": "https://www.rfc-editor.org/rfc/rfc8017.html#section-3",
+      "relation": "cites",
+      "scope": "Valid two-prime RSA keys and private exponent relation."
+    },
+    {
+      "title": "Forišek and Jančina, Fast Primality Testing for Integers That Fit into a Machine Word",
+      "url": "https://ceur-ws.org/Vol-1326/020-Forisek.pdf",
+      "relation": "cites",
+      "scope": "Theorem 3: deterministic 32-bit Miller-Rabin bases 2,7,61."
+    },
+    {
+      "title": "cryptography RSA key generation documentation",
+      "url": "https://cryptography.io/en/50.0.0/hazmat/primitives/asymmetric/rsa/",
+      "relation": "cites",
+      "scope": "Maintained RSA key generation API; this release pins cryptography 50.0.2."
+    },
+    {
+      "title": "NIST IR 8413-upd1, Appendix B: bit-operation RAM discussion",
+      "url": "https://nvlpubs.nist.gov/nistpubs/ir/2022/NIST.IR.8413-upd1.pdf",
+      "relation": "cites",
+      "scope": "Context for the declared computation model, not NIST approval of these counts or the scheme."
+    },
+    {
+      "title": "OpenSSL 4.0 prime generation and testing",
+      "url": "https://docs.openssl.org/4.0/man3/BN_generate_prime/",
+      "scope": "Documented generated-prime and per-test assurances; not an automatic proof of this complete generator and conditioning.",
+      "relation": "cites"
+    },
+    {
+      "title": "FLINT 3.6.0 proved-primality implementation",
+      "url": "https://github.com/flintlib/flint/blob/v3.6.0/src/fmpz/is_prime.c",
+      "scope": "Unselected exact-verification alternative; n±1 tests and APRCL fallback.",
+      "relation": "cites"
+    },
+    {
+      "title": "FLINT APRCL documentation",
+      "url": "https://flintlib.org/doc/aprcl/index.html",
+      "scope": "Algorithmic basis of the optional proved-primality audit.",
+      "relation": "cites"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "crucible/rsa_v5.py",
+      "sha256": "264b079e27920fe385c0faece71aa1c6aed47ca836bfe6c212e7ccaa07d561a2"
+    },
+    {
+      "path": "crucible/rsa_v5_spec.py",
+      "sha256": "3c37acfba83b796698b8821034d22a1cd04904413bc06541188d365b080b4e1a"
+    },
+    {
+      "path": "scripts/check_rsa_v5.py",
+      "sha256": "d0c8c6bcd5c8c61eaeddbf8099ae58a1f2ab1fc43cc5bafe9e1aab64850d8557"
+    },
+    {
+      "path": "tests/fixtures/rfc9690-rsa-kem.json",
+      "sha256": "95a32a29eb74ddf9e3a8cdeafc4f2b4d311dcba7ea8f9beb09e808e96b22bfb8"
+    },
+    {
+      "path": "docs/evidence/rsa-v5-20261130.json",
+      "sha256": "495a3aa4f50b704420fdf969138b2c78527c392b339f39aeeca09273def4e8fa"
+    },
+    {
+      "path": "crucible/attack_models/common.py",
+      "sha256": "0c1cefa286eaa540931c989ab1a6b6b3a1d9ba86d61dc2f6303d0f3925ef1393"
+    },
+    {
+      "path": "crucible/attack_models/rsa_standard.py",
+      "sha256": "819ee16e2bbf2d30981f4c03f3612d1ca76bc82658e818cac3429ed03f203b6c"
+    },
+    {
+      "path": "scripts/check_rsa_v5_attack.py",
+      "sha256": "423d3ff9ca1dc8760ba9c6a96f644c3ed887f5683c810e18ddfbbd076e7f6004"
+    },
+    {
+      "path": "docs/evidence/rsa-v5-attack-bounds-20261130.json",
+      "sha256": "32471a9f2686be095ca0a4ffe973c28c6449192cee4882c570417c409b8e792b"
+    },
+    {
+      "path": "crucible/data/rsa_v5_attack_curves.json",
+      "sha256": "ca0845e12fc4f124f3667870812a23aa0355b5738c203f02f921f8b2f2b50517"
+    },
+    {
+      "path": "scripts/check_rsa_primality_alternative.py",
+      "sha256": "c176ddd43bf3e8438db2622cfdee4260be7e2a5198e083f5d90cf2999081c3a8"
+    },
+    {
+      "path": "docs/evidence/rsa-primality-alternative-20261130.json",
+      "sha256": "da127ace9d9d95d8635facf90a1d9c5da6881f24a16162c57a4a404a8730b89f"
+    },
+    {
+      "path": "docs/attack-cost-accounting.txt",
+      "sha256": "435555cc0e5d75f7691ef8096a44a69e989f15208cf8cc5416ab70c3961b27cb"
+    },
+    {
+      "path": "scripts/check_bit_ram_primitives.py",
+      "sha256": "0c813600309bb3b242fe17afc0e2bbd0f81cc5094a10f187a2b0e30d8c2a1ce0"
+    },
+    {
+      "path": "scripts/check_attack_account_profiles.py",
+      "sha256": "c3d69ea61b2109a7f7273ac781a7bf38d9584f13749ea69222b00747f1c33497"
+    },
+    {
+      "path": "docs/evidence/bit-ram-primitives-20261130.json",
+      "sha256": "616b23f5f0e5d2d73ef08746e4f8280cb0789387c8e83c1a2d3a74056ecd5319"
+    },
+    {
+      "path": "docs/evidence/attack-account-profiles-20261130.json",
+      "sha256": "34498eac527a89d2f03961379e298a93e2243b8806a6d31348da6ff8472830ad"
+    }
+  ],
+  "extensions": {
+    "scheme_context": {
+      "scheme_id": "rsa-kem",
+      "version": "5"
+    },
+    "draft": "rsa-standard-kem-v5-20261130",
+    "authoring": "AI-written; prepared for local author review. No independent scientific approval.",
+    "ram_analysis_sha256": "192b317fb6a28767a442d1d3cc85379336a9d61103c359cf8a65d3ec5ac17ed2",
+    "research_note": {
+      "schema_version": 1,
+      "role": "scheme-description",
+      "origin": "crucible-compilation",
+      "scheme_ids": [
+        "rsa-kem"
+      ],
+      "prepared_by": "AI-written research prepared with Codex.",
+      "evidence_scope": "Conditional results and explicit premises in the note; editorial inclusion is not independent scientific review."
+    }
+  }
+}

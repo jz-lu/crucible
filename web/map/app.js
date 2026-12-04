@@ -1,7 +1,8 @@
 /* Read-only Regions map, mounted inside the research notebook. */
 (() => {
   'use strict';
-  function mount(root, {currentReleases = () => [], loadReleases = async () => {}} = {}) {
+  function mount(root, {currentReleases = () => [], loadReleases = async () => {},
+    schemePath = (release, section = 'scheme') => '#' + section + '/' + encodeURIComponent(release.id) + '/' + encodeURIComponent(release.version)} = {}) {
     const data = window.CRUCIBLE_LANDSCAPE;
     const {el} = window.NoteUI;
     const $ = selector => root.querySelector(selector);
@@ -104,7 +105,7 @@
         if (actions.dataset.release === key) return;
         actions.dataset.release = key;
         for (const action of actions.querySelectorAll('.challenge-action,.parameters-action')) action.remove();
-        const href = '#scheme/' + encodeURIComponent(release.id) + '/' + encodeURIComponent(release.version);
+        const href = schemePath(release);
         const locked = release.generation_admission?.reason === 'deployed_scheme';
         const challenge = el(locked ? 'p' : 'a', 'challenge-action' + (locked ? ' challenge-policy' : ''), locked ? undefined : 'Open challenge');
         if (locked) {
@@ -114,7 +115,7 @@
           for (const [name, value] of Object.entries({d:'M5 7V4a3 3 0 0 1 6 0v3M3.5 7h9v7h-9z',fill:'none',stroke:'currentColor','stroke-width':'1.4','stroke-linejoin':'round'})) path.setAttribute(name, value);
           icon.append(path);
           challenge.append(icon, el('span', '', 'Crucible does not host challenges for this scheme because it protects widely deployed systems.'));
-        } else challenge.href = '#challenge/' + encodeURIComponent(release.id) + '/' + encodeURIComponent(release.version) + '?view=challenge';
+        } else challenge.href = schemePath(release, 'challenge') + '?view=challenge';
         const parameters = el('a', 'parameters-action', 'View parameters');
         parameters.href = href;
         actions.prepend(challenge); actions.append(parameters);
