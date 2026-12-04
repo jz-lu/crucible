@@ -72,6 +72,7 @@ class Settings:
     allow_self_review: bool = False
     access_mode: str = "open"
     access_admin_ids: tuple[str, ...] = ()
+    join_request_notify_emails: tuple[str, ...] = ('support@crucible.fail',)
     generation_concurrency: int = 2
     generation_per_account: int = 1
     auth_concurrency: int = 2
@@ -286,6 +287,7 @@ def load_settings() -> Settings:
                     reviewer_ids=reviewers, allow_self_review=self_review == "true",
                     access_mode=os.getenv("CRUCIBLE_ACCESS_MODE", "beta" if production else "open"),
                     access_admin_ids=admins,
+                    join_request_notify_emails=tuple(value.strip() for value in os.getenv('CRUCIBLE_JOIN_REQUEST_NOTIFY_EMAILS', 'support@crucible.fail').split(',') if value.strip()),
                     generation_concurrency=number("CRUCIBLE_GENERATION_CONCURRENCY", 2),
                     generation_per_account=number("CRUCIBLE_GENERATION_PER_ACCOUNT", 1),
                     auth_concurrency=number("CRUCIBLE_AUTH_CONCURRENCY", 2),

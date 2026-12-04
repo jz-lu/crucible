@@ -1,5 +1,6 @@
 """Signup-link tables preserve existing accounts, research and admission evidence."""
 from types import SimpleNamespace
+from uuid import uuid4
 
 from alembic import command
 import pytest
@@ -34,12 +35,20 @@ def test_signup_migration_is_additive_and_downgrade_preserves_admission_provenan
         command.downgrade(config, '0032')
         command.downgrade(config, '0031')  # Empty additive tables are safely reversible.
         command.upgrade(config, '0032')
-        settings = SimpleNamespace(secret=b's' * 32, origins=('http://testserver',))
-        with db.transaction(write=True) as session:
-            link = beta.create_signup_link(session, settings, 'Trial', 4_000_000, actor_id=ids['user'])
-            session.flush()
-            token = beta.signup_link_data(settings, link, 4_000_000)['url'].split('token=')[1]
-            beta.signup_invitation(session, settings, token, 'synthetic@example.org', 4_000_001)
+        # Seed the historical0032 shape through its own reflected tables. The
+        # current ORM intentionally requires the expanded application schema.
+        historical = MetaData()
+        historical.reflect(bind=db.engine)
+        with db.engine.begin() as connection:
+            link_id, invitation_id = str(uuid4()), str(uuid4())
+            connection.execute(historical.tables['beta_signup_links'].insert().values(
+                id=link_id, token_hash='a' * 64, label='Trial', created_by=ids['user'],
+                created_at=4_000_000, expires_at=4_001_000))
+            connection.execute(historical.tables['beta_invitations'].insert().values(
+                id=invitation_id, token_hash='b' * 64, email='synthetic@example.org', created_at=4_000_001,
+                expires_at=4_001_000, send_count=0, failed_attempts=0))
+            connection.execute(historical.tables['beta_signup_invitations'].insert().values(
+                invitation_id=invitation_id, signup_link_id=link_id, email='synthetic@example.org'))
         current = MetaData()
         current.reflect(bind=db.engine)
         with db.engine.connect() as connection:

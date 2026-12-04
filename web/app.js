@@ -13,7 +13,7 @@ const state = {
   invitationPresented: null, invitationInspection: 0, invitationRequest: 0, invitationResendAt: 0,
   signupToken: null, signupPresented: null, signupRequest: 0, signupBusy: false,
   access: null, sessionResolved: false, invitationToken: null, invitationBusy: false, invitationDelivery: null, invitationIssue: null,
-  returnRoute: null, protectedLoaded: false, canManageBetaAccess: false,
+  returnRoute: null, protectedLoaded: false, canManageBetaAccess: false, canInviteParticipants: false, canModerateAccounts: false,
   user: null, csrf: '', canReviewProposals: false, canSelfReviewProposals: false, schemes: [], profile: null, challenge: null,
   generationAdmission: null, methods: [], view: 'leaderboard', authMode: 'login', round: null,
   timeOffset: 0, ready: false, catalogueLoaded: false, challengeLoading: false, issueBusy: false,
@@ -806,6 +806,8 @@ function renderAccessGate() {
   $('#access-pending-signout').hidden = !state.user;
   $('#access-continue').hidden = true;
   renderAuthMethods(); renderVerificationControls();
+  $('#access-request-join').hidden = Boolean(state.user) || blocked;
+  if (window.location.hash.split('?')[0] === '#request-to-join' && !state.user && !blocked && !$('#join-request-dialog').open) openJoinRequest();
   document.title = 'Private beta — Crucible';
   if (state.signupToken && !blocked && state.signupPresented !== state.signupToken) void presentSignup();
   else if (state.invitationToken && !blocked && state.invitationPresented !== state.invitationToken) void presentInvitation();
@@ -829,7 +831,7 @@ async function presentSignup(force = false) {
     const link = await api('/api/access/signup-links/inspect', {token});
     if (!current()) return;
     setText('#auth-title', 'Join Crucible');
-    setText('#auth-description', 'Enter your email, then create an account or sign in. We’ll verify your email before you enter.');
+    setText('#auth-description', (link.single_use ? 'This invitation admits one person. ' : '') + 'Enter your email, then create an account or sign in. We’ll verify your email before you enter.');
     setText('#auth-signup-expiry', 'Join by ' + signupExpiry(link.expires_at) + '. Your account keeps access after the link expires.');
     showAuthPanel('signup');$('#auth-signup-email').focus();
   } catch (error) {
@@ -885,12 +887,18 @@ function clearProtectedState() {
   state.schemeId = null; state.schemeVersion = null; state.personHandle = null; state.personDataKey = null;
   state.pendingAttempt = null; state.submissionChallenge = null; state.connection = null; state.round = null;
   state.challengeStartIntent = null; state.challengeLoading = false;
-  state.canReviewProposals = false; state.canSelfReviewProposals = false; state.canManageBetaAccess = false;
+  state.canReviewProposals = false; state.canSelfReviewProposals = false; state.canManageBetaAccess = false; state.canInviteParticipants = false;
+  resetParticipantInvitations();
+  resetJoinRequestQueue();
+  state.canModerateAccounts = false; resetModerationAccounts();
   resetAgentSettings(); resetAgentInstructions(); resetProposalAccount(state.user?.id);
   research.request++; research.recoveriesRequest++; research.targets = []; research.target = null; research.findings = []; research.recoveries = [];
   for (const selector of ['#kem-catalogue', '#people-content', '#person-content', '#leaderboard-content', '#history-content', '#activity-bounties', '#activity-notes', '#activity-proposals', '#recovery-content', '#connect-content', '#target-catalogue', '#home-guide-content']) $(selector).replaceChildren();
   clearOverviewCharts();
-  for (const dialog of document.querySelectorAll('dialog')) if (dialog.open && dialog !== authDialog) dialog.close();
+  for (const dialog of document.querySelectorAll('dialog')) {
+    if (dialog.id === 'join-request-dialog' && !state.user && !['revoked','suspended'].includes(state.access?.status)) continue;
+    if (dialog.open && dialog !== authDialog) dialog.close();
+  }
   resetSubmissionForm();
   // A fresh shell also releases notebook closures and private data held by the
   // previous page. The next bootstrap stays on the access screen, without a loop.
@@ -1126,7 +1134,7 @@ function showRouteLoading() {
 function routeNeedsCatalogue() {
   const [path, query = ''] = window.location.hash.split('?');
   if (path === '#challenge' && new URLSearchParams(query).get('view') === 'map') return false;
-  if (isHomeRoute() || ['#about', '#people', '#activity', '#connect'].includes(path)) return false;
+  if (isHomeRoute() || ['#about', '#people', '#activity', '#connect', '#invitations'].includes(path)) return false;
   // Profile records still need the catalogue's mapping from native parameters
   // to human stage labels. Keep that dependency until the record API supplies it.
   // Notebook visualizations load their small release-link index independently.
@@ -1172,8 +1180,403 @@ function proposalPageActive() {
   return state.screen === 'propose' || (state.screen === 'reviews' && reviewSurface() === 'scheme-detail' && state.canReviewProposals);
 }
 function renderReviewAccountLink() {
-  $('#profile-review-link').hidden = !ownsViewedProfile() || !state.canReviewProposals || !hasAccess();
+  $('#profile-review-link').hidden = !ownsViewedProfile() || !canUseReviewCenter();
+  $('#review-center-button').hidden = !canUseReviewCenter();
   renderAccountSignIn();
+}
+const joinApplication = {pending:null, requestId:null, busy:false, complete:false, resendKey:null, email:'', result:null, generation:0};
+// Request progress lasts for this document; a page refresh starts blank.
+try { window.sessionStorage.removeItem('crucible.join-request'); } catch {}
+function joinRequestMessage(result) {
+  if (['received','already_pending'].includes(result?.status)) return (result.status === 'received' ? 'Your request has been received.' : 'Your request is already pending review.') + ' We’ll email you at ' + joinApplication.email + ' after review.';
+  return result?.message || '';
+}
+function canUseReviewCenter() { return hasAccess() && Boolean(state.user) && (state.canReviewProposals || state.canInviteParticipants || state.canModerateAccounts); }
+function accessReviewSection() { return ['requests','invitations','accounts'].includes(state.reviewSection) ? state.reviewSection : null; }
+function accessPortalActive(section) { return state.screen === 'reviews' && accessReviewSection() && (!section || state.reviewSection === section); }
+
+function resetJoinApplication() {
+  joinApplication.generation++;
+  joinApplication.pending = null; joinApplication.requestId = null; joinApplication.busy = false; joinApplication.complete = false; joinApplication.resendKey = null; joinApplication.email = ''; joinApplication.result = null;
+  for (const key of ['name','email','institution','role','about','code']) $('#join-request-' + key).value = '';
+  setText('#join-request-status', ''); setError('#join-request-error', '');
+  $('#join-request-next-actions').replaceChildren();setText('#join-request-expiry','');$('#join-request-expiry').hidden=true;
+  if ($('#join-request-dialog').open) $('#join-request-dialog').close();
+  renderJoinApplication();
+}
+function renderJoinApplication() {
+  const first = !joinApplication.requestId && !joinApplication.complete;
+  $('#join-request-dialog').classList.toggle('is-complete',joinApplication.complete);
+  $('#join-request-intro').hidden = !first;
+  $('#join-request-verification-copy').hidden = first || joinApplication.complete;
+  setText('#join-request-title', joinApplication.complete ? (joinApplication.result?.status === 'already_invited' ? 'You’re invited!' : joinApplication.result?.next_action === 'wait' ? 'Access requested' : 'Your access status') : joinApplication.requestId ? 'Verify your email' : 'Request to join Crucible');
+  setText('#join-request-verification-copy', 'Enter the eight-digit code sent to ' + joinApplication.email + '. The code expires in 10 minutes. Check your spam folder if it hasn’t arrived.');
+  setText('#access-request-join', joinApplication.complete ? (joinApplication.result?.next_action === 'wait' ? 'Access requested' : 'View access status') : joinApplication.requestId ? 'Continue request' : 'Request to join');
+  if (joinApplication.complete) setText('#join-request-status', joinRequestMessage(joinApplication.result));
+  $('#join-request-status').hidden = !$('#join-request-status').textContent;
+  $('#join-request-next-actions').hidden = !$('#join-request-next-actions').children.length;
+
+  $('#join-request-form').hidden = Boolean(joinApplication.requestId) || joinApplication.complete;
+  $('#join-request-verification').hidden = !joinApplication.requestId || joinApplication.complete;
+  for (const key of ['name','email','institution','role','about']) $('#join-request-' + key).disabled = joinApplication.busy || Boolean(joinApplication.pending);
+  for (const key of ['submit','verify','resend']) $('#join-request-' + key).disabled = joinApplication.busy;
+  setText('#join-request-submit', joinApplication.busy ? 'Sending…' : joinApplication.pending ? 'Retry same request' : 'Verify email');
+}
+function openJoinRequest() {
+  if (state.user || hasAccess()) return;
+  if (authDialog.open) authDialog.close();
+  renderJoinApplication();
+  if (!$('#join-request-dialog').open) openDialog($('#join-request-dialog'), $('#access-request-join'));
+  (joinApplication.complete ? $('#join-request-close') : joinApplication.requestId ? $('#join-request-code') : $('#join-request-name')).focus();
+}
+function joinApplicationOwner() {
+  const account = state.user?.id, lifecycle = documentEpoch, generation = joinApplication.generation;
+  return () => ownsDocument(lifecycle) && state.user?.id === account && generation === joinApplication.generation;
+}
+async function submitJoinApplication(event) {
+  event.preventDefault(); if (joinApplication.busy || joinApplication.complete || joinApplication.requestId) return;
+  const owner = joinApplicationOwner();
+  if (!joinApplication.pending) joinApplication.pending = {request_id:crypto.randomUUID(), ...Object.fromEntries(['name','email','institution','role','about'].map(key => [key,$('#join-request-' + key).value.trim()]))};
+  joinApplication.email = joinApplication.pending.email;
+  joinApplication.busy = true; renderJoinApplication(); setError('#join-request-error','');
+  try {
+    const result = await api('/api/access/join-requests', joinApplication.pending);
+    if (!owner()) return;
+    joinApplication.requestId = result.request_id; joinApplication.pending = null;
+    setText('#join-request-status', '');
+    if ($('#join-request-dialog').open) $('#join-request-code').focus();
+  } catch (error) {
+    if (!owner()) return;
+    if ([400,422].includes(error.status)) joinApplication.pending = null;
+    setError('#join-request-error',error.message);
+  } finally { if (owner()) { joinApplication.busy = false; renderJoinApplication(); } }
+}
+async function verifyJoinApplication(event) {
+  event.preventDefault(); if (joinApplication.busy || joinApplication.complete || !joinApplication.requestId) return;
+  const owner = joinApplicationOwner(); joinApplication.busy = true; renderJoinApplication(); setError('#join-request-error','');
+  try {
+    const result = await api('/api/access/join-requests/' + encodeURIComponent(joinApplication.requestId) + '/verify', {code:$('#join-request-code').value});
+    if (!owner()) return;
+    joinApplication.complete = true; joinApplication.result = result; $('#join-request-code').value = ''; setText('#join-request-status',joinRequestMessage(result));
+    const actions = $('#join-request-next-actions'); actions.replaceChildren();
+    $('#join-request-expiry').hidden=!result.expires_at;
+    setText('#join-request-expiry',result.expires_at?'Your invitation expires on '+signupExpiry(result.expires_at)+'.':'');
+    if (result.next_action === 'sign_in') {
+      const button=node('button','Continue to sign in','button button-primary');button.type='button';
+      button.addEventListener('click',()=>{$('#join-request-dialog').close();setAuthMode('login');openAuth($('#access-sign-in'));});actions.append(button);
+    } else if (result.next_action === 'open_invitation' && result.invitation_url) {
+      const url=new URL(result.invitation_url,window.location.href);
+      if (url.origin===new URL(window.location.href).origin && /^#join\?token=cri_[A-Za-z0-9_-]{43}$/.test(url.hash)) {
+        const link=node('a','Create an account','button button-primary');link.href=url.href;actions.append(link);
+      }
+    } else if (result.next_action === 'contact_support') {
+      const link=node('a','Contact support','button button-quiet');link.href='mailto:support@crucible.fail';actions.append(link);
+    }
+  } catch (error) { if (owner()) setError('#join-request-error',error.message); }
+  finally { if (owner()) { joinApplication.busy = false; renderJoinApplication(); } }
+}
+async function resendJoinApplication() {
+  if (joinApplication.busy || joinApplication.complete || !joinApplication.requestId) return;
+  const owner = joinApplicationOwner(); joinApplication.busy = true; renderJoinApplication(); setError('#join-request-error','');
+  if (!joinApplication.resendKey) joinApplication.resendKey = crypto.randomUUID();
+  try {
+    const result = await api('/api/access/join-requests/' + encodeURIComponent(joinApplication.requestId) + '/resend', {request_id:joinApplication.resendKey});
+    if (!owner()) return;
+    joinApplication.resendKey = null; setText('#join-request-status','A new code has been sent.');
+  } catch (error) { if (owner()) { if (error.status) joinApplication.resendKey = null; setError('#join-request-error',error.message); } }
+  finally { if (owner()) { joinApplication.busy = false; renderJoinApplication(); } }
+}
+const joinRequestQueue = {request:0,offset:0,next:null,busy:false};
+function resetJoinRequestQueue() {
+  joinRequestQueue.request++; joinRequestQueue.offset = 0; joinRequestQueue.next = null; joinRequestQueue.busy = false;
+  $('#join-requests-list').replaceChildren(); setText('#join-requests-status',''); setError('#join-requests-error','');
+  $('#join-requests-previous').hidden = true; $('#join-requests-next').hidden = true;
+}
+function loadAccessPortal() {
+  renderInvitationControls();
+  const section = accessReviewSection();
+  return section === 'accounts' ? loadModerationAccounts() : section === 'requests' ? loadJoinRequests() : section === 'invitations' ? loadParticipantInvitations() : Promise.resolve();
+}
+async function loadJoinRequests() {
+  renderInvitationControls();
+  const target = $('#join-requests-list');
+  if (!hasAccess() || !state.canInviteParticipants) { target.replaceChildren(node('p','Admin permission is required to view join requests.')); return; }
+  const owner = invitationAccountOwner(), request = ++joinRequestQueue.request, offset = joinRequestQueue.offset, status = $('#join-requests-filter').value || 'pending';
+  const current = () => owner() && accessPortalActive('requests') && request === joinRequestQueue.request;
+  target.setAttribute('aria-busy','true'); target.replaceChildren(node('p','Loading join requests…'));
+  $('#join-requests-previous').hidden = true; $('#join-requests-next').hidden = true;
+  try {
+    const result = await api('/api/access/join-requests?status=' + encodeURIComponent(status) + '&limit=20&offset=' + offset);
+    if (!current()) return;
+    joinRequestQueue.next = result.next_offset; target.replaceChildren();
+    if (!result.requests.length) target.append(node('p',status === 'pending' ? 'No pending requests. New email-verified applications will appear here.' : 'No ' + status + ' requests.'));
+    for (const row of result.requests) {
+      const card = node('article',undefined,'join-request-card');
+      card.append(node('h2',row.name),node('p',row.email,'join-request-email'));
+      const details = node('dl',undefined,'join-request-details');
+      for (const [label,value] of [['Institution',row.institution || 'Not supplied'],['Role',row.role || 'Not supplied'],['Requested',signupExpiry(row.created_at)]]) details.append(node('dt',label),node('dd',value));
+      card.append(details);
+      if (row.about) { const about=node('section',undefined,'join-request-about');about.append(node('h3','About the applicant and why they’d like to join'),node('p',row.about));card.append(about); }
+      if (row.status !== 'pending') card.append(node('p',(row.status === 'approved' ? 'Approved' : 'Declined') + ' by ' + row.reviewed_by + ' · ' + signupExpiry(row.reviewed_at)));
+      if (row.invitation_status) card.append(node('p',row.joined_at ? 'Joined · ' + signupExpiry(row.joined_at) : 'Invitation: ' + ({available:'waiting for signup',expired:'expired',revoked:'revoked'}[row.invitation_status] || row.invitation_status)));
+      const notifications = row.notifications || {};
+      card.append(node('p',notifications.failed ? 'Some notification emails failed. You can retry them below.' : notifications.pending ? 'Notification emails are queued.' : 'Notification emails sent.', 'field-hint'));
+      const actions = node('div',undefined,'invitation-actions');
+      if (row.status === 'pending') for (const [decision,label] of [['approve','Approve & send invitation'],['decline','Decline']]) {
+        const button = node('button',label,decision === 'approve' ? 'button button-small' : 'button button-small button-quiet');
+        button.type = 'button'; button.disabled = joinRequestQueue.busy;
+        button.addEventListener('click', () => {
+          actions.replaceChildren(node('span',decision === 'approve' ? 'Email this applicant an invitation?' : 'Decline this request and email the applicant?'));
+          const confirm = node('button',decision === 'approve' ? 'Confirm approval' : 'Confirm decline','button button-small'); confirm.type='button';
+          confirm.addEventListener('click',() => void decideJoinRequest(row.id,decision));
+          const cancel = node('button','Cancel','text-button');cancel.type='button';cancel.addEventListener('click',loadJoinRequests);
+          actions.append(confirm,cancel);confirm.focus();
+        }); actions.append(button);
+      }
+      if (notifications.failed) {
+        const retry = node('button','Retry failed emails','button button-small button-quiet');retry.type='button';retry.disabled=joinRequestQueue.busy;
+        retry.addEventListener('click',() => void decideJoinRequest(row.id,'retry-notifications'));actions.append(retry);
+      }
+      card.append(actions); target.append(card);
+    }
+    $('#join-requests-previous').hidden = offset === 0; $('#join-requests-next').hidden = result.next_offset == null;
+  } catch (error) { if (current()) showInlineError(target,error.message,loadJoinRequests); }
+  finally { if (current()) target.setAttribute('aria-busy','false'); }
+}
+async function decideJoinRequest(id, decision) {
+  if (joinRequestQueue.busy || !state.canInviteParticipants || !hasAccess()) return;
+  const owner = invitationAccountOwner(); joinRequestQueue.busy = true; setError('#join-requests-error','');
+  const target = $('#join-requests-list'); for (const button of target.querySelectorAll('button')) button.disabled = true;
+  try {
+    const retry = decision === 'retry-notifications';
+    await api('/api/access/join-requests/' + encodeURIComponent(id) + '/' + (retry ? 'retry-notifications' : 'decision'), retry ? {} : {decision});
+    if (!owner()) return;
+    setText('#join-requests-status',retry ? 'Failed emails have been queued for retry.' : decision === 'approve' ? 'Approved. The invitation email is queued; access begins when the applicant joins.' : 'Declined. The decision email is queued.');
+  } catch (error) { if (owner()) setError('#join-requests-error',error.message + ' Refresh to check the recorded decision before retrying.'); }
+  finally { if (owner()) { joinRequestQueue.busy=false; if (accessPortalActive('requests')) await loadJoinRequests(); } }
+}
+const moderationAccounts = {request:0,offset:0,next:null,query:null,busy:false,drafts:new Map(),pending:new Map()};
+function resetModerationAccounts() {
+  moderationAccounts.request++; moderationAccounts.offset=0;moderationAccounts.next=null;moderationAccounts.query=null;
+  moderationAccounts.busy=false;moderationAccounts.drafts.clear();moderationAccounts.pending.clear();
+  $('#moderation-accounts-list').replaceChildren();setText('#moderation-status','');setError('#moderation-error','');
+  $('#moderation-search').value='';$('#moderation-previous').hidden=true;$('#moderation-next').hidden=true;$('#moderation-pagination').hidden=true;setText('#moderation-page','');
+  $('#moderation-accounts-tab').hidden=!hasAccess() || !state.canModerateAccounts;
+}
+function ownsModerationView(owner,request) {
+  return owner() && state.canModerateAccounts && accessPortalActive('accounts') && request===moderationAccounts.request;
+}
+function moderationAccountOwner() {
+  const account=state.user?.id,csrf=state.csrf,lifecycle=documentEpoch;
+  return ()=>ownsDocument(lifecycle)&&account===state.user?.id&&csrf===state.csrf&&hasAccess()&&state.canModerateAccounts;
+}
+async function loadModerationAccounts() {
+  renderInvitationControls();const target=$('#moderation-accounts-list');
+  if (!hasAccess() || !state.canModerateAccounts) {target.replaceChildren(node('p','Admin permission is required to manage accounts.'));return;}
+  const params=new URLSearchParams(window.location.hash.split('?')[1]),selected=params.get('account');
+  const q=params.get('q')||'',status=['flagged','suspended'].includes(params.get('status'))?params.get('status'):'all';
+  const query=JSON.stringify([selected,q,status]);if(moderationAccounts.query!==query){moderationAccounts.query=query;moderationAccounts.offset=0;}
+  $('#moderation-search').value=q;$('#moderation-filter').value=status;
+  const owner=moderationAccountOwner(),request=++moderationAccounts.request,offset=moderationAccounts.offset;
+  target.setAttribute('aria-busy','true');target.replaceChildren(node('p','Loading accounts…'));
+  $('#moderation-previous').hidden=true;$('#moderation-next').hidden=true;$('#moderation-pagination').hidden=true;
+  try {
+    const result=await api(selected?'/api/access/accounts/'+encodeURIComponent(selected):'/api/access/accounts?q='+encodeURIComponent(q)+'&status='+status+'&limit=10&offset='+offset);
+    if(!ownsModerationView(owner,request))return;
+    if(!selected&&Number.isInteger(result.total)&&offset>0&&offset>=result.total){moderationAccounts.offset=Math.max(0,Math.ceil(result.total/10)-1)*10;return loadModerationAccounts();}
+    const rows=selected?[result.account]:result.accounts;moderationAccounts.next=selected?null:result.next_offset;
+    target.replaceChildren();if(!rows.length)target.append(node('p','No accounts match this search. Try another username or filter.'));
+    for(const row of rows) {
+      const card=node('article',undefined,'moderation-account');card.dataset.accountId=row.id;
+      const heading=node('div',undefined,'moderation-heading'),title=node('h2');
+      const profile=node('a','@'+row.handle,'moderation-username');profile.href=personRoute(row.handle);title.append(profile);heading.append(title);
+      const badges=node('div',undefined,'moderation-badges');
+      const badge=(label,kind)=>badges.append(node('span',label,'moderation-badge is-'+kind));
+      if(row.suspended)badge('Suspended','suspended');
+      else if(row.membership==='active')badge('Active','active');
+      else badge(row.membership==='revoked'?'Access revoked':'Pending','inactive');
+      if(row.flagged)badge('Flagged','flagged');
+      if(row.admin)badge('Admin + reviewer','reviewer');
+      else if(row.reviewer)badge('Reviewer','reviewer');
+      heading.append(badges);card.append(heading);
+      if(row.flagged){const note=node('div',undefined,'moderation-note');note.append(node('p',row.flag_note),node('p','Flagged by '+row.flagged_by+' · '+signupExpiry(row.flagged_at),'field-hint'));card.append(note);}
+      if(row.suspended)card.append(node('p','Suspended '+signupExpiry(row.suspended_at)+(row.suspension_note?' · '+row.suspension_note:''),'moderation-note'));
+      const actions=node('div',undefined,'invitation-actions');
+      if(row.can_flag)for(const [action,label] of [['flag',row.flagged?'Update flag note':'Flag account'],...(row.flagged?[['clear_flag','Clear flag']]:[])]) {
+        const button=node('button',label,'button button-small button-quiet');button.type='button';button.disabled=moderationAccounts.busy;
+        button.addEventListener('click',()=>openAccountModeration(card,row,action));actions.append(button);
+      }
+      if(row.can_suspend){const button=node('button',row.suspended?'Restore access':'Suspend account','button button-small button-quiet');button.type='button';button.disabled=moderationAccounts.busy;button.addEventListener('click',()=>openAccountModeration(card,row,row.suspended?'restore':'suspend'));actions.append(button);}
+      else card.append(node('p',row.protected?'Reviewer/admin accounts are protected from suspension on this page.':'You cannot moderate your own account here.','field-hint'));
+      const historyButton=node('button','Show moderation history','text-button moderation-history-toggle'),history=node('div',undefined,'moderation-history');historyButton.type='button';
+      history.id='moderation-history-'+row.id;history.hidden=true;history.setAttribute('role','region');history.setAttribute('aria-label','Moderation history for @'+row.handle);
+      historyButton.setAttribute('aria-controls',history.id);historyButton.setAttribute('aria-expanded','false');historyButton.setAttribute('aria-label','Show moderation history');
+      let historyLoaded=false,historyRequest=0;
+      const loadHistory=async()=>{
+        const attempt=++historyRequest;
+        const present=()=>ownsModerationView(owner,request)&&card.isConnected&&!history.hidden&&attempt===historyRequest;
+        history.setAttribute('aria-busy','true');history.replaceChildren(node('p','Loading history…'));
+        try {const value=await api('/api/access/accounts/'+encodeURIComponent(row.id));if(!present())return;
+          history.replaceChildren();if(!value.history.length)history.append(node('p','No moderation history.'));
+          for(const event of value.history){const entry=node('article');entry.append(node('p',({flag:'Flagged',clear_flag:'Flag cleared',suspend:'Suspended',restore:'Restored'}[event.action]||event.action)+' by '+event.actor+' · '+signupExpiry(event.created_at),'field-hint'));if(event.note)entry.append(node('p',event.note));history.append(entry);}
+          if(value.next_offset!=null)history.append(node('p','Showing the 20 most recent entries.','field-hint'));
+          historyLoaded=true;
+        }catch(error){if(present())showInlineError(history,error.message,loadHistory);}
+        finally{if(present())history.removeAttribute('aria-busy');}
+      };
+      historyButton.addEventListener('click',()=>{
+        const expanded=history.hidden;history.hidden=!expanded;
+        historyButton.setAttribute('aria-expanded',String(expanded));historyButton.textContent=expanded?'Hide moderation history':'Show moderation history';historyButton.setAttribute('aria-label',historyButton.textContent);
+        if(!expanded){historyRequest++;history.removeAttribute('aria-busy');return;}
+        if(!historyLoaded)void loadHistory();
+      });actions.append(historyButton);card.append(actions,history);target.append(card);
+      const pending=moderationAccounts.pending.get(row.id);if(pending)openAccountModeration(card,row,pending.action);
+    }
+    $('#moderation-previous').hidden=offset===0;$('#moderation-next').hidden=moderationAccounts.next==null;
+    $('#moderation-pagination').hidden=Boolean(selected)||(offset===0&&moderationAccounts.next==null);
+    setText('#moderation-page','Page '+(Math.floor(offset/10)+1)+(Number.isInteger(result.total)?' of '+Math.max(1,Math.ceil(result.total/10)):''));
+  } catch(error){if(ownsModerationView(owner,request))showInlineError(target,error.message,loadModerationAccounts);}
+  finally{if(ownsModerationView(owner,request))target.setAttribute('aria-busy','false');}
+}
+function openAccountModeration(card,row,action) {
+  card.querySelector('.moderation-action-form')?.remove();
+  const labels={flag:'Save flag',clear_flag:'Clear flag',suspend:'Confirm suspension',restore:'Confirm restoration'};
+  const pending=moderationAccounts.pending.get(row.id),draft=moderationAccounts.drafts.get(row.id);
+  if(pending)action=pending.action;
+  const form=node('form',undefined,'moderation-action-form');
+  form.append(node('h3',({flag:'Flag account',clear_flag:'Clear flag',suspend:'Suspend account',restore:'Restore access'}[action])+' · @'+row.handle));
+  if(action==='suspend')form.append(node('p','This signs the account out, revokes its agent tokens and blocks access until restored.'));
+  if(action==='restore')form.append(node('p','This removes the suspension. Revoked access stays revoked, and the person must sign in again.'));
+  const label=node('label',action==='flag'?'Admin note (required)':action==='suspend'?'Reason for suspension (required)':'Admin note (optional)');
+  const note=node('textarea');note.id='moderation-note-'+row.id;label.setAttribute('for',note.id);note.maxLength=4000;note.rows=3;note.required=['flag','suspend'].includes(action);
+  note.value=pending?.note || (draft?.action===action?draft.note:action==='flag'?row.flag_note||'':'');note.disabled=Boolean(pending)||moderationAccounts.busy;
+  note.addEventListener('input',()=>moderationAccounts.drafts.set(row.id,{action,note:note.value}));form.append(label,note);
+  const controls=node('div',undefined,'invitation-actions'),confirm=node('button',pending?'Retry same action':labels[action],'button button-small');confirm.type='submit';confirm.disabled=moderationAccounts.busy;
+  const cancel=node('button','Cancel','text-button');cancel.type='button';cancel.disabled=Boolean(pending)||moderationAccounts.busy;cancel.addEventListener('click',()=>{moderationAccounts.drafts.delete(row.id);form.remove();});
+  controls.append(confirm,cancel);form.append(controls);form.addEventListener('submit',event=>{event.preventDefault();void submitAccountModeration(row.id,action,note.value);});card.append(form);
+  if(!pending)note.focus();
+}
+async function submitAccountModeration(id,action,note) {
+  if(moderationAccounts.busy||!state.canModerateAccounts||!hasAccess())return;
+  const owner=moderationAccountOwner(),query=moderationAccounts.query;if(!moderationAccounts.pending.has(id))moderationAccounts.pending.set(id,{request_id:crypto.randomUUID(),action,note:note.trim()});
+  const payload=moderationAccounts.pending.get(id);moderationAccounts.busy=true;setError('#moderation-error','');
+  for(const control of $('#moderation-accounts-list').querySelectorAll('button,textarea'))control.disabled=true;
+  try {const receipt=await api('/api/access/accounts/'+encodeURIComponent(id)+'/moderation',payload);if(!owner())return;
+    moderationAccounts.pending.delete(id);moderationAccounts.drafts.delete(id);
+    if(moderationAccounts.query===query)setText('#moderation-status','@'+receipt.account.handle+': '+({flag:'Flag and admin note saved.',clear_flag:'Flag cleared; its history is preserved.',suspend:'Account suspended. Existing sessions and agent tokens have been revoked.',restore:'Suspension removed. Account access is '+receipt.account.membership+'.'}[payload.action]));
+  }catch(error){if(owner()){if([400,403,404,409,422].includes(error.status))moderationAccounts.pending.delete(id);setError('#moderation-error',error.message+(moderationAccounts.pending.has(id)?' Retry the same action to recover its receipt.':''));}}
+  finally{if(owner()){moderationAccounts.busy=false;if(accessPortalActive())await loadAccessPortal();}}
+}
+const participantInvitations = {request: 0, offset: 0, next: null, pending: null, resends: new Map(), busy: false};
+function resetParticipantInvitations() {
+  participantInvitations.request++; participantInvitations.offset = 0; participantInvitations.next = null;
+  participantInvitations.pending = null; participantInvitations.resends.clear(); participantInvitations.busy = false;
+  $('#participant-invitations-list').replaceChildren(); $('#participant-invitation-email').value = '';
+  setText('#participant-invitation-status', ''); setError('#participant-invitation-error', '');
+  renderInvitationControls();
+}
+function invitationAccountOwner() {
+  const account = state.user?.id, csrf = state.csrf, lifecycle = documentEpoch;
+  return () => ownsDocument(lifecycle) && account === state.user?.id && csrf === state.csrf && hasAccess() && state.canInviteParticipants;
+}
+function renderInvitationControls() {
+  $('#review-center-button').hidden = !canUseReviewCenter();
+  $('#participant-invitation-form').hidden = !hasAccess() || !state.canInviteParticipants;
+  $('#participant-invitation-email').disabled = participantInvitations.busy || Boolean(participantInvitations.pending);
+  $('#participant-invitation-send').disabled = participantInvitations.busy;
+  setText('#participant-invitation-send', participantInvitations.busy ? 'Sending…' : participantInvitations.pending ? 'Retry same request' : 'Send invitation');
+  const section = accessReviewSection();
+  $('#sent-invitations-panel').hidden = section !== 'invitations' || !state.canInviteParticipants;
+  $('#join-requests-panel').hidden = section !== 'requests' || !state.canInviteParticipants;
+  $('#moderation-accounts-panel').hidden = section !== 'accounts' || !state.canModerateAccounts;
+  for (const [id,value,allowed] of [['join-requests-tab','requests',state.canInviteParticipants],['sent-invitations-tab','invitations',state.canInviteParticipants],['moderation-accounts-tab','accounts',state.canModerateAccounts]]) {
+    const link=$('#'+id); link.hidden=!hasAccess() || !allowed;
+    if (section === value) link.setAttribute('aria-current','page'); else link.removeAttribute('aria-current');
+  }
+}
+function invitationDeliveryLabel(row) {
+  const labels = {sent: 'Email sent', failed: 'Email send failed or unconfirmed', sending: 'Email sending; outcome pending', unknown: 'Email outcome unknown'};
+  return labels[row.delivery?.status] || 'Link created; no invitation email sent';
+}
+async function loadParticipantInvitations() {
+  renderInvitationControls();
+  const target = $('#participant-invitations-list');
+  if (!state.canInviteParticipants) { target.replaceChildren(node('p', 'Admin permission is required to invite participants.')); return; }
+  const request = ++participantInvitations.request, owner = invitationAccountOwner(), offset = participantInvitations.offset;
+  const current = () => owner() && accessPortalActive('invitations') && request === participantInvitations.request;
+  target.setAttribute('aria-busy', 'true'); target.replaceChildren(node('p', 'Loading invitations…'));
+  $('#invitations-previous').hidden = true; $('#invitations-next').hidden = true;
+  try {
+    const result = await api('/api/access/invitations?limit=20&offset=' + offset);
+    if (!current()) return;
+    participantInvitations.next = result.next_offset;
+    target.replaceChildren();
+    if (!result.invitations.length) target.append(node('p', 'No invitations yet. Send your first invitation above.'));
+    for (const row of result.invitations) {
+      const card = node('article', undefined, 'participant-invitation');
+      card.append(node('h2', row.email));
+      const joined = row.status === 'redeemed';
+      card.append(node('p', joined ? 'Joined' + (row.joined_handle ? ' · ' + row.joined_handle : '') + ' · ' + signupExpiry(row.joined_at) :
+        ({available:'Pending', expired:'Expired', revoked:'Revoked', locked:'Verification locked'}[row.status] || 'Unavailable')));
+      card.append(node('p', invitationDeliveryLabel(row) + ' · Expires ' + signupExpiry(row.expires_at), 'field-hint'));
+      if (row.joined_handle && state.canModerateAccounts) { const link=node('a','Manage account →','text-button');link.href='#reviews?section=accounts&q='+encodeURIComponent(row.joined_handle);card.append(link); }
+      if (['available','expired'].includes(row.status)) {
+        const actions = node('div', undefined, 'invitation-actions');
+        if (row.delivery && row.status === 'available') {
+          const resend = node('button', participantInvitations.resends.has('resend:'+row.id) ? 'Retry same resend' : 'Resend email', 'button button-small button-quiet');
+          resend.type = 'button'; resend.disabled = participantInvitations.busy;
+          resend.addEventListener('click', () => void participantInvitationAction(row.id, 'resend', resend)); actions.append(resend);
+        }
+        if (row.delivery) {
+          const renew = node('button',participantInvitations.resends.has('renew:'+row.id) ? 'Retry same renewal' : 'Renew for 7 days','button button-small button-quiet');
+          renew.type='button';renew.disabled=participantInvitations.busy;renew.title='Keep this recipient and link, set expiry to seven days from now, and email the new deadline.';
+          renew.addEventListener('click',()=>void participantInvitationAction(row.id,'renew',renew));actions.append(renew);
+        }
+        const revoke = node('button', 'Revoke invitation', 'text-button'); revoke.type = 'button'; revoke.disabled = participantInvitations.busy;
+        revoke.addEventListener('click', () => void participantInvitationAction(row.id, 'revoke', revoke)); actions.append(revoke); card.append(actions);
+      }
+      target.append(card);
+    }
+    $('#invitations-previous').hidden = offset === 0; $('#invitations-next').hidden = result.next_offset == null;
+  } catch (error) {
+    if (current()) showInlineError(target, error.message, loadParticipantInvitations);
+  } finally { if (current()) target.setAttribute('aria-busy', 'false'); }
+}
+async function sendParticipantInvitation(event) {
+  event.preventDefault();
+  if (participantInvitations.busy || !state.canInviteParticipants || !hasAccess()) return;
+  const owner = invitationAccountOwner();
+  if (!participantInvitations.pending) participantInvitations.pending = {email: $('#participant-invitation-email').value.trim(), expires_in_days: 7, request_id: crypto.randomUUID()};
+  const payload = participantInvitations.pending;
+  participantInvitations.busy = true; renderInvitationControls(); setError('#participant-invitation-error', '');
+  try {
+    const receipt = await api('/api/access/invitations/send', payload);
+    if (!owner()) return;
+    participantInvitations.pending = null; $('#participant-invitation-email').value = '';
+    setText('#participant-invitation-status', invitationDeliveryLabel(receipt.invitation) + ' to ' + receipt.invitation.email + '.');
+    participantInvitations.offset = 0;
+  } catch (error) {
+    if (!owner()) return;
+    if ([400, 422].includes(error.status)) participantInvitations.pending = null;
+    setError('#participant-invitation-error', error.message + (participantInvitations.pending ? ' Retry the same request to check its receipt without sending a duplicate invitation.' : ' Check the email address and try again.'));
+  } finally {
+    if (owner()) { participantInvitations.busy = false; renderInvitationControls(); if (accessPortalActive('invitations')) await loadParticipantInvitations(); }
+  }
+}
+async function participantInvitationAction(id, action, trigger) {
+  if (participantInvitations.busy || !state.canInviteParticipants || !hasAccess()) return;
+  const owner = invitationAccountOwner();
+  const key=action+':'+id;
+  if (action !== 'revoke' && !participantInvitations.resends.has(key)) participantInvitations.resends.set(key, {request_id: crypto.randomUUID()});
+  const payload = action !== 'revoke' ? participantInvitations.resends.get(key) : {reason: 'Withdrawn by inviter'};
+  participantInvitations.busy = true; trigger.disabled = true; renderInvitationControls(); setError('#participant-invitation-error', '');
+  try {
+    const receipt = await api('/api/access/invitations/' + encodeURIComponent(id) + '/' + action, payload);
+    if (!owner()) return;
+    participantInvitations.resends.delete(key);
+    setText('#participant-invitation-status', action === 'revoke' ? 'Invitation revoked. Existing participants keep their access.' : action === 'renew' ? 'Invitation renewed. Expires '+signupExpiry(receipt.invitation.expires_at)+'. '+invitationDeliveryLabel(receipt.invitation)+'.' : invitationDeliveryLabel(receipt.invitation) + '.');
+  } catch (error) { if (owner()) setError('#participant-invitation-error', error.message); }
+  finally { if (owner()) { participantInvitations.busy = false; renderInvitationControls(); if (accessPortalActive('invitations')) await loadParticipantInvitations(); } }
 }
 let reviewProposalsGeneration = 0;
 function clearReviewProposals() {
@@ -1336,29 +1739,34 @@ function showImplementationQueue(current, owns) {
 }
 function renderReviewPage(query) {
   const params = new URLSearchParams(query), surface = reviewSurface();
-  const allowed = hasAccess() && Boolean(state.user) && state.canReviewProposals;
+  const allowed = canUseReviewCenter(), accessSection = accessReviewSection();
+  const sectionAllowed = allowed && (accessSection === 'accounts' ? state.canModerateAccounts : accessSection ? state.canInviteParticipants : state.canReviewProposals);
   clearReviewProposals();
-  $('#review-account-back').href = state.user ? personRoute(state.user.handle) : '#people';
   $('#review-navigation').hidden = !allowed;
-  $('#review-access-message').hidden = allowed;
+  $('#review-access-message').hidden = sectionAllowed;
   const context = $('#review-context');
-  context.hidden = !allowed || Boolean(params.get('note') || params.get('bounty') || ['scheme-detail','change-detail'].includes(surface));
-  context.textContent = state.reviewSection === 'flagged' ? 'Publication requests that need attention. Routine notes publish automatically.' :
+  context.hidden = !sectionAllowed || Boolean(accessSection) || state.reviewSection === 'flagged' || Boolean(params.get('note') || params.get('bounty') || ['scheme-detail','change-detail'].includes(surface));
+  context.textContent = state.reviewSection === 'flagged' ? '' :
     state.reviewSection === 'bounties' ? 'Review proposed tasks and submitted solutions.' :
     'Assess proposals and follow approved work through integration.';
   for (const section of ['flagged', 'proposals', 'bounties']) {
     const link = $('#review-nav-' + section), selected = state.reviewSection === section;
+    link.hidden = !state.canReviewProposals;
     if (selected) link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current');
   }
-  $('#review-proposals-workspace').hidden = !allowed || surface !== 'proposals';
-  $('#review-notebook-workspace').hidden = !allowed || ['scheme-detail', 'proposals'].includes(surface);
-  $('#proposal-workspace').hidden = !allowed || surface !== 'scheme-detail';
-  if (!allowed) {
+  $('#review-proposals-workspace').hidden = !sectionAllowed || surface !== 'proposals';
+  $('#review-notebook-workspace').hidden = Boolean(accessSection) || !sectionAllowed || ['scheme-detail', 'proposals'].includes(surface);
+  $('#proposal-workspace').hidden = !sectionAllowed || surface !== 'scheme-detail';
+  $('#invitations-workspace').hidden = !sectionAllowed || !accessSection;
+  $('#invitations-refresh').hidden = !sectionAllowed || !accessSection;
+  renderInvitationControls();
+  if (accessSection || !sectionAllowed) {
+    if (accessSection && sectionAllowed) void loadAccessPortal();
     reviewNotebookWorkspace?.setAccount(null); reviewNotebookWorkspace?.hide(); return;
   }
   if (surface === 'proposals') { showReviewProposals(); return; }
   if (surface === 'scheme-detail') { params.set('review', '1'); enterProposalPage(params, true); return; }
-  if (surface === 'flagged') {
+  if (['flagged', 'reviewed'].includes(surface)) {
     params.set('review', '1');
     for (const key of ['research', 'research_review', 'research_request']) params.delete(key);
   } else if (surface === 'change-detail') {
@@ -1506,7 +1914,7 @@ function getNotebookWorkspace(reviewing = false) {
     currentReleases: () => hasAccess() ? (state.catalogueLoaded ? state.schemes : mapReleases || []) : [],
     canWarm: () => browseWarmAllowed() && !protectedRequests.size &&
       !browseWarmDialogOpen() && !state.issueBusy && !state.submitBusy,
-    session: () => state.csrf, reviewOnly: reviewing};
+    session: () => state.csrf, reviewOnly: reviewing, reviewGroups: reviewing};
   // mount creates static controls only. Background jobs never call .show(),
   // render private lists, draw a hidden graph or load individual note bodies.
   if (reviewing) return reviewNotebookWorkspace ||= window.CrucibleNotebook.mount(target, options);
@@ -3387,7 +3795,7 @@ function showHome(focus = false) {
   scheduleBrowseWarmup();
 }
 function workspaceSelector(screen) {
-  return {home: '#home-workspace', loading: '#route-loading', access: '#access-workspace', scheme: '#workspace', overview: '#overview-workspace', assumptions: '#assumptions-workspace', notebook: '#notebook-workspace', bounties: '#notebook-workspace', 'scheme-map': '#notebook-workspace', reviews: '#review-workspace', research: '#research-workspace', about: '#about-workspace', propose: '#proposal-workspace', people: '#people-workspace', activity: '#activity-workspace', person: '#person-workspace', connect: '#connect-workspace'}[screen] || '#catalogue-workspace';
+  return {home: '#home-workspace', loading: '#route-loading', access: '#access-workspace', scheme: '#workspace', overview: '#overview-workspace', assumptions: '#assumptions-workspace', notebook: '#notebook-workspace', bounties: '#notebook-workspace', 'scheme-map': '#notebook-workspace', reviews: '#review-workspace', research: '#research-workspace', about: '#about-workspace', propose: '#proposal-workspace', people: '#people-workspace', activity: '#activity-workspace', person: '#person-workspace', connect: '#connect-workspace', invitations: '#review-workspace'}[screen] || '#catalogue-workspace';
 }
 function applyRoute(focus = false) {
   if (documentRetired) return;
@@ -3395,6 +3803,8 @@ function applyRoute(focus = false) {
   if (authenticationRoute() && state.sessionResolved) { void handleAuthenticationRoute().catch(error => globalError(error.message)); return; }
   captureInvitation();
   clearAcceptedInvitation();
+  if (hasAccess() && window.location.hash.split('?')[0] === '#request-to-join') window.history.replaceState(null, '', '#home');
+  if (window.location.hash.split('?')[0] !== '#request-to-join' && $('#join-request-dialog').open) $('#join-request-dialog').close();
   resolveOwnProfileRoute();
   if (state.sessionResolved && (!hasAccess() || window.location.hash.split('?')[0] === '#join')) {
     renderAccessGate();
@@ -3462,16 +3872,21 @@ function applyRoute(focus = false) {
     path = '#challenge'; query = legacyParams.toString();
     window.history.replaceState(null, '', path + '?' + query);
   }
+  if (path === '#invitations') {
+    const legacy = new URLSearchParams(query), tab = legacy.get('tab');
+    legacy.delete('tab'); legacy.set('section', tab === 'requests' ? 'requests' : tab === 'accounts' ? 'accounts' : 'invitations');
+    path = '#reviews'; query = legacy.toString(); window.history.replaceState(null, '', path + '?' + query);
+  }
   const reviewParams = new URLSearchParams(query);
   if (path === '#reviews') {
     const section = reviewParams.get('section');
-    state.reviewSection = ['schemes', 'research'].includes(section) ? 'proposals' : ['flagged', 'proposals', 'bounties'].includes(section) ? section : 'flagged';
+    state.reviewSection = ['schemes', 'research'].includes(section) ? 'proposals' : ['flagged', 'proposals', 'bounties', 'requests', 'invitations', 'accounts'].includes(section) ? section : 'flagged';
     if (section !== state.reviewSection) { reviewParams.set('section', state.reviewSection); query = reviewParams.toString(); window.history.replaceState(null, '', '#reviews?' + query); }
   }
   let scheme, profile, handle, view = 'leaderboard';
   let screen = path === '#connect' ? 'connect' : path === '#people' ? 'people' : path === '#activity' ? 'activity' : path === '#propose' ? 'propose' : path === '#reviews' ? 'reviews' : path === '#about' ? 'about' : path === '#bounties' ? 'bounties' : path === '#notebook' ? 'notebook' : path === '#research' ? 'research' : 'catalogue';
   if (path === '#challenge' && new URLSearchParams(query).get('view') === 'map') screen = 'scheme-map';
-  let invalid = !['#challenge', '#notebook', '#bounties', '#research', '#about', '#propose', '#reviews', '#people', '#activity', '#connect'].includes(path);
+  let invalid = !['#challenge', '#notebook', '#bounties', '#research', '#about', '#propose', '#reviews', '#people', '#activity', '#connect', '#invitations'].includes(path);
   const personMatch = path.match(/^#person\/([^/]+)$/);
   if (personMatch) {
     try {
@@ -3800,6 +4215,7 @@ function setSession(data) {
   const previousId = state.user?.id;
   const previousCsrf = state.csrf;
   const previousReview = state.canReviewProposals;
+  const previousInvite = state.canInviteParticipants, previousModerate = state.canModerateAccounts;
   const previousSelfReview = state.canSelfReviewProposals;
   const followOwnProfile = state.user?.id !== data.user?.id && profileRouteBelongsTo(state.user);
   state.user = data.user || null;
@@ -3831,6 +4247,14 @@ function setSession(data) {
   document.body.setAttribute('data-access-view', hasAccess() ? 'workspace' : 'gate');
   window.CruciblePendingPage?.remember(hasAccess());
   state.canManageBetaAccess = Boolean(state.user && data.capabilities?.manage_beta_access);
+  state.canInviteParticipants = Boolean(state.user && data.capabilities?.invite_participants);
+  state.canModerateAccounts = Boolean(state.user && data.capabilities?.moderate_accounts);
+  if (previousId !== state.user?.id || previousCsrf !== state.csrf || !hasAccess() || !state.canModerateAccounts) resetModerationAccounts();
+  if (previousId !== state.user?.id || previousCsrf !== state.csrf || !hasAccess() || !state.canInviteParticipants) resetJoinRequestQueue();
+  if (previousId !== state.user?.id) resetJoinApplication();
+  renderJoinApplication();
+  if (previousId !== state.user?.id || previousCsrf !== state.csrf || !hasAccess() || !state.canInviteParticipants) resetParticipantInvitations();
+  renderInvitationControls();
   state.curatedNotesAvailable = data.capabilities?.curated_notes !== false;
   const hadNoteJustifications = state.noteJustificationsAvailable === true;
   state.noteJustificationsAvailable = data.capabilities?.note_justifications === true;
@@ -3918,6 +4342,7 @@ function setSession(data) {
   $('#logout-button').hidden = !state.user;
   $('#history-button').hidden = !state.user || !hasAccess();
   $('#account-button').hidden = !state.user || !hasAccess();
+  $('#review-center-button').hidden = !canUseReviewCenter();
   renderPageHelp();
   $('#account-menu').hidden = !state.user || !hasAccess();
   if (previousId !== state.user?.id || previousCsrf !== state.csrf || !hasAccess()) closeAccountMenu();
@@ -3933,7 +4358,7 @@ function setSession(data) {
   renderAccountPoints(); void loadAccountPoints();
   absorbClock(data);
   renderReviewAccountLink();
-  if (state.screen === 'reviews' && state.ready && (previousId !== state.user?.id || previousCsrf !== state.csrf || previousReview !== state.canReviewProposals || previousSelfReview !== state.canSelfReviewProposals)) renderReviewPage(window.location.hash.split('?')[1] || '');
+  if (state.screen === 'reviews' && state.ready && (previousId !== state.user?.id || previousCsrf !== state.csrf || previousReview !== state.canReviewProposals || previousSelfReview !== state.canSelfReviewProposals || previousInvite !== state.canInviteParticipants || previousModerate !== state.canModerateAccounts)) renderReviewPage(window.location.hash.split('?')[1] || '');
   if (previousId !== state.user?.id && state.ready) {
     if (followOwnProfile || ownProfileResolved) applyRoute();
     if (state.screen === 'connect') loadConnection();
@@ -4797,7 +5222,7 @@ function personStats(person) {
   if (reviewer) {
     stats.classList.add('person-reviewer-stats');
     const role = node('div', undefined, 'person-role-stat');
-    role.append(node('dt', 'Role'), node('dd', 'Reviewer'));
+    role.append(node('dt', 'Role'), node('dd', person.role === 'admin_reviewer' ? 'Admin + reviewer' : 'Reviewer'));
     stats.append(role);
     return stats;
   } else {
@@ -8313,6 +8738,26 @@ $('#login-mode').addEventListener('click', () => setAuthMode('login'));
 $('#register-mode').addEventListener('click', () => setAuthMode('register'));
 $('#logout-button').addEventListener('click', logout);
 $('#account-button').addEventListener('click', () => { if (hasAccess() && state.user) navigateTop(personRoute(state.user.handle)); });
+$('#review-center-button').addEventListener('click', () => { if (canUseReviewCenter()) navigateTop(reviewerRoute(state.canReviewProposals ? 'flagged' : state.canInviteParticipants ? 'requests' : 'accounts')); });
+$('#participant-invitation-form').addEventListener('submit', sendParticipantInvitation);
+$('#invitations-refresh').addEventListener('click', loadAccessPortal);
+$('#invitations-previous').addEventListener('click', () => { participantInvitations.offset = Math.max(0, participantInvitations.offset - 20); void loadParticipantInvitations(); });
+$('#invitations-next').addEventListener('click', () => { if (participantInvitations.next != null) { participantInvitations.offset = participantInvitations.next; void loadParticipantInvitations(); } });
+$('#access-request-join').addEventListener('click', event => { event.preventDefault(); navigateTop('#request-to-join'); openJoinRequest(); });
+$('#join-request-form').addEventListener('submit', submitJoinApplication);
+$('#join-request-verification').addEventListener('submit', verifyJoinApplication);
+$('#join-request-resend').addEventListener('click', resendJoinApplication);
+$('#join-request-close').addEventListener('click', () => { $('#join-request-dialog').close(); if (window.location.hash.split('?')[0] === '#request-to-join') { window.history.replaceState(null, '', '#home'); renderAccessGate(); } });
+$('#join-request-dialog').addEventListener('cancel', () => { if (window.location.hash.split('?')[0] === '#request-to-join') window.history.replaceState(null, '', '#home'); });
+$('#join-request-dialog').addEventListener('close', () => { if (window.location.hash.split('?')[0] === '#request-to-join') { window.history.replaceState(null, '', '#home'); if (!hasAccess()) renderAccessGate(); } });
+$('#join-requests-filter').addEventListener('change', () => { joinRequestQueue.offset=0; void loadJoinRequests(); });
+$('#join-requests-previous').addEventListener('click', () => { joinRequestQueue.offset=Math.max(0,joinRequestQueue.offset-20); void loadJoinRequests(); });
+$('#join-requests-next').addEventListener('click', () => { if (joinRequestQueue.next != null) { joinRequestQueue.offset=joinRequestQueue.next; void loadJoinRequests(); } });
+function searchModerationAccounts() { const params=new URLSearchParams({section:'accounts',q:$('#moderation-search').value.trim(),status:$('#moderation-filter').value||'all'});navigateTop('#reviews?'+params); }
+$('#moderation-search-form').addEventListener('submit',event=>{event.preventDefault();searchModerationAccounts();});
+$('#moderation-filter').addEventListener('change',searchModerationAccounts);
+$('#moderation-previous').addEventListener('click',()=>{moderationAccounts.offset=Math.max(0,moderationAccounts.offset-10);void loadModerationAccounts();});
+$('#moderation-next').addEventListener('click',()=>{if(moderationAccounts.next!=null){moderationAccounts.offset=moderationAccounts.next;void loadModerationAccounts();}});
 $('#open-submission').addEventListener('click', openSubmission);
 $('#upload-recovery').addEventListener('click', () => $('#recovery-file').click());
 $('#download-recovery-template').addEventListener('click', downloadRecoveryTemplate);
@@ -9131,7 +9576,7 @@ function showWorkspace(name) {
   // Catalogue arrival must not detach the connected map being prepared for
   // this same destination. Other routes and access loss still cancel it.
   if (!['notebook', 'bounties', 'scheme-map'].includes(name) && !preparingMap) notebookWorkspace?.hide();
-  if (name !== 'reviews' || ['scheme-detail', 'proposals'].includes(reviewSurface())) reviewNotebookWorkspace?.hide();
+  if (name !== 'reviews' || ['scheme-detail', 'proposals','requests','invitations','accounts'].includes(reviewSurface())) reviewNotebookWorkspace?.hide();
   if (name !== 'assumptions') assumptionsWorkspace?.clear();
   const enteringResearch = !research.visible && name === 'research';
   research.visible = name === 'research';
@@ -9158,7 +9603,8 @@ function showWorkspace(name) {
   $('#notebook-workspace').setAttribute('aria-label', name === 'bounties' ? 'Bounties' : name === 'scheme-map' ? 'Scheme map' : 'Notes');
   $('#nav-bounties').hidden = !bountyFeatureAvailable();
   $('#review-workspace').hidden = name !== 'reviews';
-  $('#review-notebook-workspace').hidden = name !== 'reviews' || ['scheme-detail', 'proposals'].includes(reviewSurface()) || !state.canReviewProposals;
+  $('#invitations-workspace').hidden = name !== 'reviews' || !accessReviewSection();
+  $('#review-notebook-workspace').hidden = name !== 'reviews' || ['scheme-detail', 'proposals','requests','invitations','accounts'].includes(reviewSurface()) || !state.canReviewProposals;
   $('#review-proposals-workspace').hidden = name !== 'reviews' || reviewSurface() !== 'proposals' || !state.canReviewProposals;
   $('#research-workspace').hidden = !research.visible;
   $('#about-workspace').hidden = name !== 'about';

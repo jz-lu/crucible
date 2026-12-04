@@ -88,6 +88,9 @@ def test_policy_pins_cost_model_schema_and_publication_consent(screened, model, 
     configuration = policy.configuration['model_configuration']
     assert configuration['reasoning_effort'] == reasoning
     assert configuration['publication_mode'] == 'automatic'
+    assert configuration['review_routing'] == 'spam-disclosure-return-safety-human-v1'
+    prior = replace(policy, model_configuration={key:value for key,value in policy.model_configuration.items() if key != 'review_routing'})
+    assert prior.id != policy.id
     assert configuration['store'] is False and configuration['tools'] == []
     assert configuration['output_schema_sha256'] == worker.OUTPUT_SCHEMA_SHA256
     assert configuration['timeout_seconds'] < worker.LEASE_SECONDS

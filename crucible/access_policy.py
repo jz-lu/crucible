@@ -30,6 +30,9 @@ PUBLIC = {
     ("POST", "/api/access/invitations/redeem"),
     ("POST", "/api/access/signup-links/inspect"),
     ("POST", "/api/access/signup-links/invitations"),
+    ("POST", "/api/access/join-requests"),
+    ("POST", "/api/access/join-requests/{request_id}/verify"),
+    ("POST", "/api/access/join-requests/{request_id}/resend"),
 }
 
 # Explicit paths from the existing application. This is deliberately not a
@@ -77,7 +80,8 @@ MEMBER_PATHS = {
     "/api/notebook/notes/{note_id}/publication-retractions",
     "/api/notebook/notes/{note_id}/delete", "/api/notebook/notes/{note_id}/restore",
     "/api/notebook/notes/{note_id}/publication-withdrawals",
-    "/api/notebook/notes/{note_id}/publication-reviews", "/api/notebook/review-queue",
+    "/api/notebook/notes/{note_id}/publication-reviews",
+    "/api/notebook/notes/{note_id}/publication-review-draft", "/api/notebook/review-queue",
     "/api/protocol/correctness", "/api/protocol/artifact-source", "/api/protocol/example",
     "/api/protocol/reference-method", "/api/protocol/benchmarks", "/api/protocol/assumptions", "/api/protocol/evidence-note",
     "/api/agent/connect/{code}", "/api/agent/connect/{code}/approve", "/api/agent/connect/{code}/deny",
@@ -91,6 +95,12 @@ MEMBER_PATHS = {
     "/api/protocol/proposals/{proposal_id}/retraction",
     "/api/protocol/proposals/{proposal_id}",
     "/api/access/invitations", "/api/access/invitations/{invitation_id}/revoke",
+    "/api/access/invitations/send", "/api/access/invitations/{invitation_id}/resend",
+    "/api/access/invitation-links", "/api/access/invitation-links/{link_id}/assign",
+    "/api/access/invitations/{invitation_id}/renew",
+    "/api/access/join-requests", "/api/access/join-requests/{request_id}/decision",
+    "/api/access/join-requests/{request_id}/retry-notifications",
+    "/api/access/accounts", "/api/access/accounts/{user_id}", "/api/access/accounts/{user_id}/moderation",
     "/api/access/members", "/api/access/members/{user_id}/revoke",
     "/api/access/members/{user_id}/suspend",
     "/api/access/members/{user_id}/restore",

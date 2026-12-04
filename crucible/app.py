@@ -31,6 +31,9 @@ from .reference_policy import METHOD as REFERENCE_METHOD
 from . import github_auth, password_recovery, researcher_profiles
 from . import resource_publications
 from . import reproduction
+from . import invitations
+from . import account_moderation
+from . import join_requests
 from .submission_records import record_query
 
 
@@ -393,6 +396,8 @@ def create_app(settings: Settings | None = None, *, clock=time.time, initialize=
                                       "local_note_justifications": access["allowed"] and settings.local_note_corpus_only,
                                       "statement_workflow_trial": access["allowed"] and settings.local_note_corpus_only,
                                       "manage_beta_access": beta_access.is_admin(settings, user) and access["allowed"],
+                                      "invite_participants": beta_access.can_invite(settings, user) and access["allowed"],
+                                      "moderate_accounts": account_moderation.can_moderate(settings,user) and access["allowed"],
                                       "review_protocol_proposals": protocol_proposals.is_reviewer(settings, user) and access["allowed"],
                                       "self_review_protocol_proposals": protocol_proposals.can_self_review(settings, user) and access["allowed"]},
                         csrf_token=mac(settings.secret, "csrf-v1", raw.encode("ascii")))
@@ -769,7 +774,7 @@ def create_app(settings: Settings | None = None, *, clock=time.time, initialize=
         with db.transaction() as session:
             user = user_for(request, session)
             participants, _ = scoring.score_relations(session.get_bind().dialect.name,
-                                                       reviewer_ids=settings.reviewer_ids)
+                                                       reviewer_ids=beta_access.reviewer_ids(settings))
             row = session.execute(select(participants.c.points, participants.c.is_reviewer)
                                   .where(participants.c.id == user.id)).one()
             return envelope(account_points={"user_id": user.id, "points": row.points,
@@ -1341,6 +1346,10 @@ def create_app(settings: Settings | None = None, *, clock=time.time, initialize=
     research_reviews.register_routes(app, db, settings, clock, user_for, throttle)
     proposal_implementation.register_routes(app, db, settings, clock, user_for, throttle)
     beta_access.register_routes(app, db, settings, clock, account_for, throttle, identity=identity)
+    invitations.register_routes(app, db, settings, clock, account_for, throttle)
+    account_moderation.register_routes(app,db,settings,clock,account_for,throttle)
+    join_requests.register_routes(app, db, settings, clock, identity, account_for, throttle)
+    join_requests.install_worker(app, db, settings, clock)
     github_auth.register_routes(app, db, settings, clock, identity, issue_session, session_payload, password_operation, throttle)
     password_recovery.register_routes(app, db, settings, clock, identity, issue_session,
                                       session_payload, password_operation, throttle)

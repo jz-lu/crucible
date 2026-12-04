@@ -2,6 +2,7 @@
 (() => {
   'use strict';
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
+  const REVIEW_CATEGORIES={privacy_or_credentials:'Privacy / credentials',targeted_abuse:'Targeted abuse',gratuitous_hostility:'Hostile language',unauthorized_harm:'Unauthorized harm',deceptive_content:'Deceptive content',spam:'Spam',other_concrete_harm:'Other concrete harm'};
   function reading(text, compact = false) {
     const region = el('div', 'nb-reading' + (compact ? ' nb-reading-compact' : ''));
     region.setAttribute('aria-busy', 'true');
@@ -266,8 +267,133 @@
     } catch (error) { surface.remove(); throw error; }
   }
 
-  function mount(root, {navigate, agentHandoff, api: requestAPI, account, session = () => null, currentReleases = () => [], mapFactory = mountResearchMap, prepareMapCatalogue = () => {}, prepareBounties = async () => {}, canWarm = () => true, curatedNotesAvailable = () => true, noteOrigin = () => null, statementWorkflowAvailable = () => false, reviewOnly = false, readerTools = false, composerOnly = false, onSaved = () => {}}) {
+  function mountReviewGroups(root, options) {
+    const sections = [
+      ['attention', 'Needs manual review'], ['returned', 'Returned for changes'], ['published', 'Reviewed notes']
+    ];
+    const controls = el('div', 'nb-review-controls'), searchLabel = el('label', 'nb-review-search'), searchInput = el('input');
+    searchInput.type = 'search'; searchInput.maxLength = 200; searchInput.placeholder = 'Search titles, authors, tags or #number';
+    searchLabel.append(el('span', '', 'Search notes'), searchInput);
+    const tagPanel = el('details', 'nb-review-tag-filters'), tagSummary = el('summary', '', 'Filter tags'), tagChoices = el('div', 'nb-review-tag-choices');
+    const clearTags = el('button', 'nb-button', 'Clear tags'); clearTags.type = 'button';
+    tagPanel.append(tagSummary, el('p', 'nb-hint', 'Match any selected tag.'), tagChoices, clearTags);
+    const selectedTags = new Set(), contentTags = new Set(); let filterTimer = null;
+    const filters = el('fieldset', 'nb-review-view-filters'); filters.append(el('legend', '', 'Show notes'));
+    const empty = el('p', 'nb-empty', 'Select a section to view notes.'); empty.hidden = true;
+    const failure = el('div', 'nb-error'), failureText = el('p'), retry = el('button', 'nb-button', 'Try again');
+    failure.setAttribute('role', 'alert'); failure.hidden = true; retry.type = 'button'; failure.append(failureText, retry);
+    const groups = [];
+    const initialAccount = typeof options.account === 'function' ? options.account() : options.account;
+    let active = false, params = new URLSearchParams(), owner = initialAccount?.id == null ? null : String(initialAccount.id), sessionKey = options.session?.() ?? null;
+    controls.append(searchLabel, filters, tagPanel);
+    root.classList.add('nb-review-groups'); root.replaceChildren(controls, failure, empty);
+    const reviewFilters = () => ({q:searchInput.value.trim(), tags:[...selectedTags]});
+    function refreshFilters() {
+      clearTimeout(filterTimer); filterTimer = null;
+      groups.forEach(group => group.controller.resetReviewFilters());
+      if (active && !controls.hidden) void show(params);
+    }
+    function renderTagChoices() {
+      const focused = document.activeElement?.getAttribute('data-review-tag');
+      const labels = new Map([...Object.entries(REVIEW_CATEGORIES).map(([key,label])=>['concern:'+key,label]),
+        ['process:provider_safety_filter','OpenAI safety filter'],['process:provider_refusal','OpenAI model refusal'],
+        ['process:screening_limitation','Screening limitation'],['author:flagged','Author flagged'],['status:declined','Not accepted'],
+        ['content:ai-written','AI-written'],['content:human-written','Human-written'],['content:human-ai-hybrid','Human–AI hybrid']]);
+      for(const value of [...contentTags].sort())if(!labels.has('content:'+value))labels.set('content:'+value,value);
+      tagChoices.replaceChildren();
+      for(const [value,label] of labels){
+        const row=el('label'), input=el('input');input.type='checkbox';input.checked=selectedTags.has(value);input.setAttribute('data-review-tag',value);
+        row.append(input,el('span','',label));tagChoices.append(row);
+        input.addEventListener('change',()=>{if(input.checked)selectedTags.add(value);else selectedTags.delete(value);tagSummary.textContent='Filter tags'+(selectedTags.size?' ('+selectedTags.size+')':'');clearTags.disabled=!selectedTags.size;refreshFilters();});
+        if(focused===value)input.focus({preventScroll:true});
+      }
+      tagSummary.textContent='Filter tags'+(selectedTags.size?' ('+selectedTags.size+')':'');clearTags.disabled=!selectedTags.size;
+    }
+    renderTagChoices();
+    searchInput.addEventListener('input',()=>{clearTimeout(filterTimer);filterTimer=setTimeout(refreshFilters,250);});
+    searchInput.addEventListener('search',refreshFilters);
+    clearTags.addEventListener('click',()=>{selectedTags.clear();renderTagChoices();refreshFilters();});
+    const invalidateReads = () => groups.forEach(group => group.controller.invalidateReads());
+    const api = async (path, body, requestOptions) => {
+      const requestOwner = owner, credential = options.session?.() ?? null;
+      const method = requestOptions?.method || (body === undefined ? 'GET' : 'POST');
+      const mutation = !['GET', 'HEAD'].includes(method) && !(method === 'POST' && path === '/api/protocol/proposals/validate');
+      try {
+        const result = await options.api(path, body, requestOptions);
+        if(owner===requestOwner && (options.session?.() ?? null)===credential && path.startsWith('/api/notebook/review-queue?')){
+          let changed=false;for(const note of result?.notes || [])for(const value of note.revisions?.[0]?.content?.tags || [])if(typeof value==='string'&&!contentTags.has(value)){contentTags.add(value);changed=true;}
+          if(changed)renderTagChoices();
+        }
+        return result;
+      }
+      catch (error) {
+        const identity = typeof options.account === 'function' ? options.account()?.id ?? null : owner;
+        if (owner === requestOwner && (identity == null ? null : String(identity)) === requestOwner &&
+            (options.session?.() ?? null) === credential && method === 'GET' &&
+            path.startsWith('/api/notebook/review-queue?') && [401, 403].includes(error.status)) {
+          setAccount(null); failureText.textContent = error.message; failure.hidden = false;
+        }
+        throw error;
+      }
+      finally { if (mutation) invalidateReads(); }
+    };
+    for (const [scope, label] of sections) {
+      const toggle = el('label'), input = el('input'); input.type = 'checkbox'; input.checked = true;
+      input.setAttribute('data-review-filter', scope); toggle.append(input, el('span', '', label)); filters.append(toggle);
+      const surface = el('section', 'nb-root nb-review-group'); surface.dataset.reviewGroup = scope;
+      surface.id = (root.id || 'nb-review') + '-section-' + scope; input.setAttribute('aria-controls', surface.id);
+      surface.setAttribute('aria-label', label); root.append(surface);
+      const controller = mount(surface, {...options, api, reviewGroups:false, reviewScope:scope, reviewFilters});
+      groups.push({scope, label, input, surface, controller});
+      input.addEventListener('change', () => {
+        if (!active || filters.hidden) return;
+        if (typeof options.account === 'function') setAccount(options.account());
+        surface.hidden = !input.checked;
+        if (input.checked) void controller.show(params); else controller.hide();
+        empty.hidden = groups.some(group => group.input.checked);
+      });
+    }
+    async function show(next) {
+      if (typeof options.account === 'function') setAccount(options.account());
+      clearTimeout(filterTimer);filterTimer=null;
+      params = new URLSearchParams(next); active = true;
+      const noteView = Boolean(params.get('note') || params.has('loc') || params.has('statement_update') || params.has('statement_target'));
+      const notesView = !params.get('section') || ['flagged', 'publication', 'reviewed'].includes(params.get('section'));
+      const chosen = ['attention', 'returned', 'published'].includes(params.get('note_queue')) ? params.get('note_queue') : 'attention';
+      filters.hidden = !notesView || noteView;
+      controls.hidden = filters.hidden;
+      root.classList.toggle('nb-review-groups-reading', noteView || !notesView);
+      const selected = groups.filter(group => notesView ? noteView ? group.scope === chosen : group.input.checked : group.scope === 'attention');
+      empty.hidden = !notesView || noteView || selected.length > 0;
+      for (const group of groups) {
+        const visible = selected.includes(group); group.surface.hidden = !visible;
+        group.surface.setAttribute('aria-label', notesView ? group.label : 'Review workspace');
+        if (!visible) group.controller.hide();
+      }
+      await Promise.all(selected.map(group => group.controller.show(params)));
+    }
+    function hide() { active = false; clearTimeout(filterTimer); groups.forEach(group => group.controller.hide()); }
+    function setAccount(value) {
+      const next = value?.id == null ? null : String(value.id);
+      const nextSession = options.session?.() ?? null;
+      if (next !== owner || nextSession !== sessionKey) {
+        owner = next; sessionKey=nextSession; failure.hidden = true; empty.hidden = true; groups.forEach(group => { group.input.checked = true; });
+        clearTimeout(filterTimer);searchInput.value='';selectedTags.clear();contentTags.clear();renderTagChoices();
+      }
+      groups.forEach(group => { group.input.disabled = next === null; });
+      groups.forEach(group => group.controller.setAccount(value));
+    }
+    retry.addEventListener('click', () => { if (active) void show(params); });
+    const controller = {show, hide, setAccount, invalidateReads,
+      warm:(kind, section) => { if (typeof options.account === 'function') setAccount(options.account()); return groups[0].controller.warm(kind, section); },
+      bountyRoute:() => groups[0].controller.bountyRoute(), composeProposal:() => {}};
+    root.notebookController = controller; return controller;
+  }
+
+  function mount(root, options) {
     if (root.notebookController) return root.notebookController;
+    if (options.reviewOnly && options.reviewGroups) return mountReviewGroups(root, options);
+    const {navigate, agentHandoff, api: requestAPI, account, session = () => null, currentReleases = () => [], mapFactory = mountResearchMap, prepareMapCatalogue = () => {}, prepareBounties = async () => {}, canWarm = () => true, curatedNotesAvailable = () => true, noteOrigin = () => null, statementWorkflowAvailable = () => false, reviewOnly = false, reviewScope = null, reviewFilters = () => null, readerTools = false, composerOnly = false, onSaved = () => {}} = options;
     let currentAccount = typeof account === 'function' ? account() : account;
     let accountId = currentAccount?.id == null ? null : String(currentAccount.id);
     let active = false, epoch = 0, request = 0, dialogEpoch = 0, notes = [], nextAfter = null;
@@ -281,8 +407,10 @@
     let curatedNotes = [], curatedLoaded = false, curatedMetadataEpoch = -1, curatedPromise = null, timelinePreparation = null, indexPreparation = null;
     let curatedAllowed = true;
     let pageCursors = [null], pageIndex = 0, knownPageCount = null, searchTimer = null;
-    const reviewSection = 'flagged';
-    const reviewLabel = () => 'Notes';
+    let reviewSection = 'flagged';
+    const reviewLabel = () => ({attention:'Needs manual review', returned:'Returned for changes', published:'Reviewed notes'})[reviewScope] || (reviewSection === 'reviewed' ? 'Reviewed notes' : 'Needs manual review');
+    const reviewScreening = section => reviewScope || (section === 'reviewed' ? 'reviewed' : 'attention');
+    function applyReviewFilters(query) { const values=reviewFilters();if(values?.q)query.set('q',values.q);for(const tag of values?.tags || [])query.append('tag',tag);return query; }
     let reviewDraft = null, captureReviewDraft = () => {};
     let assessmentDraft = null, captureAssessmentDraft = () => {};
     let currentSession = session(), readEpoch = 0, listStamp = null, timelineStamp = null, listRefreshing = false, warmEnabled = false;
@@ -342,7 +470,7 @@
           if (document.visibilityState === 'hidden' || q('dialog').open) { schedulePublicationCheck(); return; }
           if (!Array.isArray(result?.publications) || result.publications.length !== selected.length || result.publications.some((row, index) =>
             Object.keys(selected[index]).some(key => row[key] !== selected[index][key]) ||
-            !['private', 'submitted', 'approved', 'changes_requested', 'withdrawn', 'cancelled'].includes(row.status))) throw Error('Invalid publication status.');
+            !['private', 'submitted', 'approved', 'changes_requested', 'declined', 'withdrawn', 'cancelled'].includes(row.status))) throw Error('Invalid publication status.');
           let changed = false;
           for (const row of result.publications) {
             publicationWindows.get(row.id).screeningStatus = row.screening_status ?? null;
@@ -474,7 +602,7 @@
       if (reviewOnly) {
         // Two separately budgeted idle jobs prepare only the first two summary
         // pages. Later pages are prepared one ahead of the page being read.
-        const query = new URLSearchParams({limit:'25', summary:'true', screening:'attention'});
+        const query = applyReviewFilters(new URLSearchParams({limit:'25', summary:'true', screening:reviewScreening(section)}));
         if (kind === 'next') {
           const first = cachedRead('list:review:' + query);
           if (!first?.next_after) return {bytes:0};
@@ -538,12 +666,12 @@
     sortNotes.input.addEventListener('change', () => { noteOrder = sortNotes.input.value; changeQuery(); });
     const noteCount = mark('count', el('span', 'nb-count'));
     toolbar.append(searchLabel, filter.wrap, sortNotes.wrap, mark('filter', el('span')));
-    if (reviewOnly) { toolbar.classList.add('nb-review-toolbar'); toolbar.append(el('h2','','Needs attention'), noteCount); }
+    if (reviewOnly) { toolbar.classList.add('nb-review-toolbar'); toolbar.append(el('h2','','Needs manual review'), noteCount); }
     else {
       const summary = el('div', 'nb-toolbar-summary'); summary.append(noteCount, timelineView); toolbar.append(summary);
     }
-    const list = mark('list', el('div', 'nb-list')); list.id = reviewOnly ? 'nb-review-note-list' : 'nb-note-list';
-    list.tabIndex = -1; list.setAttribute('aria-label', reviewOnly ? 'Flagged requests' : 'Research notes');
+    const list = mark('list', el('div', 'nb-list')); list.id = reviewOnly ? 'nb-review-note-list' + (reviewScope && reviewScope !== 'attention' ? '-' + reviewScope : '') : 'nb-note-list';
+    list.tabIndex = -1; list.setAttribute('aria-label', reviewOnly ? 'Needs manual review' : 'Research notes');
     const pagination = mark('pagination', el('nav', 'nb-pagination')); pagination.setAttribute('aria-label', 'Note pages');
     pagination.tabIndex = -1;
     const pageJump = mark('page-jump', el('label', 'nb-page-jump'));
@@ -612,11 +740,11 @@
       closeDialog(true); q('dialog-body').replaceChildren(); q('list').replaceChildren(); q('full').replaceChildren(); q('count').textContent = ''; q('pagination').hidden = true; notice('');
     }
     function hide() { readerPresentation = null; activeReaderView = null; stopPublicationWatch(); captureReviewDraft(); captureReviewDraft = () => {}; captureAssessmentDraft(); captureAssessmentDraft = () => {}; bountyController?.hide(); cancelReviewPagePreparation(); clearPageSpace(); clearViewSpace(); timelinePreparation = null; cancelMapPreparation(); clearTimeout(searchTimer); searchTimer = null; active = false; request++; mapRequest++; timelineRequest++; q('list').removeAttribute('aria-busy'); q('timeline').removeAttribute('aria-busy'); q('timeline').replaceChildren(); mapController?.hide(); if (q('dialog').open) { suspendedDialog = true; q('dialog').close(); } }
-    const reviewUrl = (section, extra = {}) => '#reviews?' + new URLSearchParams({section:['schemes', 'research'].includes(section) ? 'proposals' : section === 'publication' ? 'flagged' : section, ...extra});
+    const reviewUrl = (section, extra = {}) => '#reviews?' + new URLSearchParams({section:['schemes', 'research'].includes(section) ? 'proposals' : section === 'publication' ? 'flagged' : section, ...(reviewScope && extra.note ? {note_queue:reviewScope} : {}), ...extra});
     function pageGuard() { const current = guard(), token = request; return () => current() && token === request; }
     function backToNotes(note = null) {
       let href = reviewOnly ? reviewUrl(reviewSection) : '#notebook';
-      let label = reviewOnly ? '← ' + reviewLabel() : '← Notes';
+      let label = reviewOnly && reviewSection === 'reviewed' ? '← Reviewed notes' : '← Notes';
       if (!reviewOnly && params.get('from') === 'propose') { href = '#propose'; label = '← Propose a scheme'; }
       if (reviewOnly && (params.has('statement_update') || params.has('statement_target'))) {
         href = reviewUrl('proposals'); label = '← Proposals';
@@ -647,7 +775,9 @@
       if (typeof account === 'function') setAccount(account());
       if (params.toString() !== new URLSearchParams(nextParams).toString()) { readerPresentation = null; activeReaderView = null; }
       const next = new URLSearchParams(nextParams);
+      const previousReviewSection = reviewSection;
       active = true; params = next;
+      if (reviewOnly) reviewSection = params.get('section') === 'reviewed' ? 'reviewed' : 'flagged';
       if (reviewOnly && ['publication', 'schemes', 'research'].includes(params.get('section'))) params.set('section', params.get('section') === 'publication' ? 'flagged' : 'proposals');
       if (reviewOnly && params.get('section') !== 'bounties') {
         params.delete('view');
@@ -676,9 +806,9 @@
       if (!inTimeline) q('timeline').replaceChildren();
       if (!inMap) mapController?.hide();
       const nextReviewMode = reviewOnly && params.get('review') === '1';
-      if (nextReviewMode !== reviewMode) { resetPages(); previewId = null; }
+      if (nextReviewMode !== reviewMode || previousReviewSection !== reviewSection) { resetPages(); previewId = null; }
       root.classList.toggle('nb-flagged-queue', nextReviewMode && !inNote);
-      if (reviewOnly) list.setAttribute('aria-label', reviewLabel());
+      if (reviewOnly) { list.setAttribute('aria-label', reviewLabel()); toolbar.querySelector('h2').textContent = reviewLabel(); }
       if (nextReviewMode && !reviewMode) { visibility = 'all'; filter.input.value = 'all'; search = ''; tag = ''; }
       reviewMode = nextReviewMode; filter.wrap.hidden = reviewMode; searchLabel.hidden = reviewMode; notice('');
       sortNotes.wrap.hidden = reviewOnly || reviewMode;
@@ -1147,6 +1277,10 @@
           result.next_after != null && (typeof result.next_after !== 'string' || !result.next_after || result.next_after === cursor)) {
         throw Error('The publish requests could not be loaded.');
       }
+      if (['returned', 'published'].includes(screening) && result.notes.some(note =>
+          !(screening === 'returned' ? ['changes_requested'] : ['approved', 'declined', 'withdrawn']).includes(selectedRevision(note)?.publication_status))) {
+        throw Error('This review section contains an unexpected note status. Reload the list.');
+      }
       return {notes:result.notes, next_after:result.next_after || null, screening};
     }
     function prepareReviewPage(query) {
@@ -1208,7 +1342,7 @@
       if (!indexed && String(pageCursors[pageIndex] || '').startsWith('index:')) resetPages();
       const current = guard(), token = ++request, cursor = pageCursors[pageIndex], generation = readEpoch;
       const query = new URLSearchParams({limit:'25'});
-      if (reviewMode) { query.set('summary', 'true'); query.set('screening', 'attention'); }
+      if (reviewMode) { query.set('summary', 'true'); query.set('screening', reviewScreening(reviewSection)); applyReviewFilters(query); }
       if (!reviewMode) {
         query.set('include_curated', 'true');
         if (noteOrder !== 'newest') query.set('order', noteOrder);
@@ -1287,7 +1421,7 @@
       }
     }
 
-    function statusLabel(status) { return ({curated:'Curated note', private:'Private', submitted:'Publish request pending', cancelled:'Publish request cancelled', approved:'Published', withdrawn:'Withdrawn by moderator', changes_requested:'Private · changes requested before publication'})[status] || 'Private'; }
+    function statusLabel(status) { return ({curated:'Curated note', private:'Private', submitted:'Publish request pending', cancelled:'Publish request cancelled', approved:'Published', withdrawn:'Withdrawn by moderator', changes_requested:'Private · changes requested before publication', declined:'Not accepted'})[status] || 'Private'; }
     function noteNumber(note) { return Number.isSafeInteger(note.number) && note.number > 0 ? '#' + String(note.number).padStart(4, '0') : ''; }
     const ownsNote = note => accountId !== null && String(note.owner?.id) === accountId && note.can_edit === true;
     const canPublish = (note, revision) => ownsNote(note) && ['private', 'cancelled'].includes(revision?.publication_status) && revision.revision === latestRevision(note)?.revision;
@@ -1301,6 +1435,7 @@
         revision.publication_status === 'cancelled' ? 'Private' : revisionStatusLabel(note, revision);
       const state = el('span', 'nb-publication-state nb-row-state', (revision.publication_status === 'submitted' ? 'In review' : label) + (testReview ? ' · test review' : ''));
       state.classList.toggle('nb-in-review', revision.publication_status === 'submitted');
+      state.classList.toggle('nb-returned', revision.publication_status === 'changes_requested');
       state.dataset.publicationStatus = revision.publication_status; return state;
     }
     function status(note, revision = note, proposal = null) {
@@ -1309,9 +1444,11 @@
         const testReview = revision.publication?.test_only_self_review || (note.shared_revision?.revision === revision.revision && note.shared_revision.publication?.test_only_self_review);
         if (reviewOnly || reviewMode || note.deletion || revision.publication_status !== 'approved' || testReview) {
           const badge = el('span', 'nb-visibility ' + (revision.publication_status === 'approved' ? 'nb-shared' : 'nb-private'), revisionStatusLabel(note, revision) + (testReview ? ' · test review' : ''));
-          badge.dataset.publicationStatus = revision.publication_status; group.append(badge);
+          badge.dataset.publicationStatus = revision.publication_status; if(revision.publication_status === 'changes_requested')badge.classList.add('nb-returned'); group.append(badge);
         }
-        if (reviewOnly || reviewMode) group.append(el('span', 'nb-owner', note.owner?.handle || ''));
+        if (reviewOnly || reviewMode) {
+          if (note.author_flagged) group.append(el('span','nb-visibility nb-author-flag','Author flagged · internal'));
+        }
       }
       for (const tag of authorshipTags) if (revision.content?.tags.includes(tag)) { const badge = el('span', 'nb-visibility nb-authorship nb-' + tag, tagLabel(tag)); badge.setAttribute('title', 'Self-reported by the author; not verified.'); group.append(badge); }
       if (revision.content?.tags.includes('literature')) group.append(el('span', 'nb-visibility nb-literature', 'Literature'));
@@ -1523,7 +1660,7 @@
       const item = el('section','nb-entry nb-review-entry'); item.dataset.noteId = note.id;
       const content = el('div','nb-review-entry-content'), heading = el('h2','nb-entry-title');
       const title = el('a','nb-title',revision.content.title);
-      const read = el('a','nb-link nb-review-open','Review note →');
+      const read = el('a','nb-link nb-review-open',revision.publication_status !== 'submitted' ? 'View reviewed note →' : 'Review note →');
       const destination = reviewUrl(reviewSection,{note:note.id,revision:String(revision.revision)});
       for (const link of [title,read]) {
         link.href=destination;
@@ -1536,8 +1673,11 @@
       const meta=el('div','nb-review-entry-meta');
       if(note.owner?.handle)meta.append(el('span','','@'+note.owner.handle));
       meta.append(el('span','','Revision '+revision.revision));
+      const stamp = revision.publication_status !== 'submitted' ? revision.publication?.reviewed_at : revision.publication?.requested_at;
+      if(Number.isFinite(stamp)){const time=el('time','',new Date(stamp*1000).toLocaleString());time.setAttribute('datetime',new Date(stamp*1000).toISOString());meta.append(time);}
       const number=noteNumber(note);if(number)meta.append(el('span','nb-review-note-number',number));
-      content.append(heading,meta,screeningSummary(revision.publication?.screening));
+      const summary = revision.publication_status === 'declined' ? el('p','nb-screening-summary','Publication not accepted by reviewer') : revision.publication_status === 'approved' ? el('p','nb-screening-summary', revision.publication?.decision_source === 'automated' ? 'Published after automatic screening' : 'Approved by reviewer') : screeningSummary(revision.publication?.screening);
+      content.append(heading,meta,summary,reviewTags(note,revision));
       item.append(content,read);return item;
     }
     function renderList() {
@@ -1549,7 +1689,7 @@
       q('count').textContent = reviewMode ? `${filtered.length} on this page` : `${filtered.length} ${filtered.length === 1 ? 'note' : 'notes'}`; q('list').replaceChildren();
       q('list').classList.toggle('nb-reading-list', !reviewOnly && !reviewMode);
       renderPagination();
-      if (!filtered.length) q('list').append(el('p', 'nb-empty', reviewMode ? 'No notes need your attention.' : search.trim() || tag || visibility !== 'all' ? 'No matching notes.' : 'No notes yet. Start with New note.'));
+      if (!filtered.length) q('list').append(el('p', 'nb-empty', reviewMode ? (reviewFilters()?.q || reviewFilters()?.tags?.length) ? 'No notes match this search or tag filter.' : reviewScope === 'returned' ? 'No notes returned for changes.' : reviewScope === 'published' || reviewSection === 'reviewed' ? 'No reviewed notes yet.' : 'No notes need manual review.' : search.trim() || tag || visibility !== 'all' ? 'No matching notes.' : 'No notes yet. Start with New note.'));
       filtered.forEach((note, index) => {
         const shown = selectedRevision(note), proposal = reviewMode ? null : proposalRevision(note), r = shown.content, expanded = previewId === note.id + ':' + shown.revision, item = el('section', 'nb-entry'), heading = el('h2', 'nb-entry-title');
         if (reviewOnly && reviewMode) { q('list').append(reviewListRow(note,shown)); return; }
@@ -2040,7 +2180,7 @@
         reviewPanel.append(el('h2', '', 'Review history'));
         for (const reviewed of reviewHistory) {
           const publication = reviewed.publication, entry = el('article', 'nb-review-entry-history');
-          const label = {approved:'Published',changes_requested:'Changes requested',submitted:'Awaiting screening',cancelled:'Request cancelled',withdrawn:'Access withdrawn'}[reviewed.publication_status] || 'Publication review';
+          const label = {approved:'Published',changes_requested:'Changes requested',declined:'Not accepted',submitted:'Awaiting screening',cancelled:'Request cancelled',withdrawn:'Access withdrawn'}[reviewed.publication_status] || 'Publication review';
           entry.append(el('h3', '', label));
           const by = publication.decision_source === 'automated' ? 'Automatic screening' : publication.reviewer?.handle ? 'Reviewed by ' + publication.reviewer.handle : 'Publication screening';
           entry.append(el('p', 'nb-hint', by));
@@ -2053,7 +2193,7 @@
           if (publication.test_only_self_review) entry.append(el('p', 'nb-hint', 'Development-only self-review.'));
           reviewPanel.append(entry);
         }
-        if (ownsNote(note) && revision.revision === latestRevision(note).revision && reviewHistory[0]?.publication_status === 'changes_requested') {
+        if (ownsNote(note) && revision.revision === latestRevision(note).revision && ['changes_requested','declined'].includes(reviewHistory[0]?.publication_status)) {
           reviewPanel.append(button('Revise note', () => editNote(note), 'nb-button nb-primary'));
         }
       }
@@ -2144,7 +2284,7 @@
           const reviewsButton = reviewPanel ? button('Reviews', () => selectMode('reviews'), 'nb-link nb-reader-view') : null;
           if (reviewsButton) {
             reviewsButton.setAttribute('aria-controls', reviewPanel.id);
-            const needsAttention = reviewHistory[0]?.publication_status === 'changes_requested' || requestRecords(proposal || revision).some(record =>
+            const needsAttention = ['changes_requested','declined'].includes(reviewHistory[0]?.publication_status) || requestRecords(proposal || revision).some(record =>
               proposalKinds.has(record.kind) && !record.retracted && record.status === 'changes_requested');
             if (needsAttention) {
               reviewsButton.title = 'Review feedback needs attention';
@@ -2249,6 +2389,9 @@
         const publication = el('section', 'nb-publication');
         publication.append(el('p', 'nb-hint', revision.moderation ? 'Historical publication decision. Access was subsequently withdrawn; the original decision remains in the audit record.' : revision.publication.scope || 'Publication applies only to this revision and makes it readable by all approved participants. It does not publish it to the internet, certify the mathematics or activate a scheme.'));
         if (revision.publication.reason) publication.append(el('p', '', revision.publication.reason));
+        if (reviewOnly && revision.publication_status === 'changes_requested' && revision.publication.decision_source === 'automated') {
+          publication.append(el('p', 'nb-screening-status', 'Returned to the author by automated screening. This reviewer alert does not reopen the publication decision. A corrected revision can be submitted by the author.'));
+        }
         if (revision.publication.decision_source === 'automated') publication.append(el('p', 'nb-hint',
           revision.publication_status === 'approved' ? 'Published after automated screening. This is not a scientific review.' : 'Automatic publication screening. This is not a scientific review.'));
         else if (revision.publication.reviewer?.handle) publication.append(el('p', 'nb-hint', 'Reviewed by ' + revision.publication.reviewer.handle));
@@ -2263,11 +2406,12 @@
         if (ordinaryReader && !revision.moderation) {
           // Routine publication history is audit information, not note content.
           // Keep only feedback the author needs to act on in the ordinary reader.
-          if (!reviewPanel && revision.publication_status === 'changes_requested' && revision.publication.reason) full.append(section('Publication feedback', revision.publication.reason));
+          if (!reviewPanel && ['changes_requested','declined'].includes(revision.publication_status) && revision.publication.reason) full.append(section('Publication feedback', revision.publication.reason));
           else if (!reviewPanel && revision.publication_status === 'submitted' && ownsNote(note) && screening?.message) full.append(el('p', 'nb-screening-status', screening.message));
           if (showReaderTools) details?.append(publication);
         } else full.append(publication);
       }
+      if(reviewOnly&&revision.publication?.internal_author_flag?.reason)full.append(section('Internal author flag',revision.publication.internal_author_flag.reason));
       if (revision.moderation) full.append(section('Moderation withdrawal', revision.moderation.reason), el('p', 'nb-hint', 'Restricted audit copy. This revision is no longer shared with the community; its original content and review history are preserved.'));
       if (reviewOnly && note.can_review && revision.publication_status === 'submitted') publicationForm(note, revision, full, pageGuard());
       if (reviewOnly && note.can_moderate && revision.publication_status === 'approved') full.append(button('Withdraw community access', () => withdrawalDialog(note, revision)));
@@ -2284,10 +2428,26 @@
     function screeningSummary(screening) {
       // Queue reasons are fixed labels. Model explanations belong only to the
       // freshly authorized, exact-revision reader.
+      if (screening?.attention_reason === 'provider_safety_filter') return el('p', 'nb-screening-summary', 'OpenAI automated screening safety filter · Reviewer decision required');
+      if (screening?.attention_reason === 'provider_refusal') return el('p', 'nb-screening-summary', 'OpenAI automated screening model refusal · Reviewer decision required');
+      const returned = ['returned_to_author','returned_by_reviewer'].includes(screening?.attention_reason),
+        prefix = screening?.attention_reason==='returned_by_reviewer'?'Returned by reviewer · ':returned?'Returned to author · ':'';
       if (screening?.attention_reason === 'screening_unavailable' || screening?.reason_code === 'findings_unavailable') {
-        return el('p', 'nb-screening-summary', 'Screening unavailable · Manual review needed');
+        const reasons={provider_timeout:'OpenAI automated screening timed out',provider_unavailable:'OpenAI screening service unavailable',
+          provider_unconfigured:'OpenAI screening is not configured',provider_authentication_failed:'OpenAI screening credentials need attention',
+          provider_access_denied:'OpenAI screening access denied',provider_quota_exhausted:'OpenAI screening quota exhausted',
+          provider_configuration_error:'OpenAI screening configuration error',budget_exhausted:'Automated screening budget exhausted',
+          disabled:'Automated screening is disabled',policy_changed:'Screening policy changed after submission',
+          input_token_limit:'Note exceeds the screening token limit',input_content_size_limit:'Note exceeds the screening size limit',
+          input_structure_limit:'Note exceeds the screening structure limit',provider_count_unavailable:'Screening input size could not be checked',
+          coverage_incomplete:'Automated screening could not cover the full note',invalid_response:'OpenAI screening returned an unusable verdict',
+          input_too_large:'Note exceeds the automated screening size limit',unsupported_input:'Note could not be prepared for automated screening',
+          publication_unavailable:'This request is no longer eligible for automatic publication',usage_invalid:'Screening service returned invalid completion data',
+          usage_exceeded_reservation:'Automated screening exceeded its reserved budget',internal_error:'Automated screening encountered an internal error',
+          lease_expired:'Automated screening did not finish in time',findings_unavailable:'Stored screening findings could not be verified'};
+        return el('p', 'nb-screening-summary', prefix + (returned ? 'Screening findings unavailable' : (reasons[screening?.reason_code] || 'Automated screening could not complete')+' · Reviewer decision required'));
       }
-      if (screening?.attention_reason !== 'content_findings') return el('p', 'nb-screening-summary', 'Manual review needed');
+      if (screening?.attention_reason !== 'content_findings' && !returned) return el('p', 'nb-screening-summary', screening?.status==='completed'?'Evaluation screening completed · Human publication review required':'Publication request awaiting human review');
       const labels = [];
       if (screening?.verification === 'summary_only') {
         for (const [code, label] of Object.entries(screeningCategories)) {
@@ -2296,7 +2456,22 @@
         }
         if (Number.isSafeInteger(screening.limitation_count) && screening.limitation_count > 0 && screening.limitation_count <= 2) labels.push('Screening limitation' + (screening.limitation_count > 1 ? ' (' + screening.limitation_count + ')' : ''));
       }
-      return el('p', 'nb-screening-summary', labels.length ? labels.join(' · ') : 'Screening requested review');
+      return el('p', 'nb-screening-summary', prefix + (labels.length ? labels.join(' · ') : returned ? 'View screening findings' : 'Screening requested review'));
+    }
+    const reviewCategoryLabels=REVIEW_CATEGORIES;
+    function reviewTags(note,revision) {
+      const tags=el('div','nb-review-tags'),screening=revision.publication?.screening;
+      const processCode=screening?.reason_code || screening?.attention_reason;
+      const add=(text,kind,tone='')=>tags.append(el('span','nb-review-tag nb-review-tag-'+kind+(tone?' nb-review-tag-'+tone:''),text));
+      add(({submitted:'Awaiting manual review',changes_requested:'Returned to author',approved:'Published',declined:'Not accepted',private:'Private',cancelled:'Cancelled',withdrawn:'Withdrawn'})[revision.publication_status]||'Status unavailable','status',revision.publication_status==='approved'?'published':revision.publication_status==='changes_requested'?'amber':'');
+      if(screening?.verification==='summary_only')for(const [code,label]of Object.entries(reviewCategoryLabels)){
+        if(screening.categories?.some(item=>item.code===code && Number.isSafeInteger(item.count) && item.count>0 && item.count<=4))add(label,'category',['spam','privacy_or_credentials'].includes(code)?'amber':'safety');
+      }
+      if(processCode==='provider_safety_filter')add('OpenAI safety filter','process','amber');
+      if(processCode==='provider_refusal')add('OpenAI model refusal','process','amber');
+      if(screening?.limitation_count>0 && screening.limitation_count<=2)add('Screening limitation','process','amber');
+      if(note.author_flagged)add('Author flagged · internal','author');
+      return tags;
     }
     function screeningPanel(screening) {
       const panel = el('details', 'nb-screening'), finding = screening.reviewer;
@@ -2932,7 +3107,7 @@
               const receipt = result?.publication_request;
               if (result?.format !== 'crucible-publication-request-v1' || typeof receipt?.id !== 'string' || !receipt.id ||
                   receipt.note_id !== item.id || receipt.revision !== item.payload.revision || receipt.content_sha256 !== item.payload.content_sha256 ||
-                  !Number.isFinite(receipt.requested_at) || !['submitted', 'approved', 'changes_requested', 'withdrawn'].includes(receipt.status)) throw Error('The publication receipt could not be confirmed.');
+                  !Number.isFinite(receipt.requested_at) || !['submitted', 'approved', 'changes_requested', 'declined', 'withdrawn'].includes(receipt.status)) throw Error('The publication receipt could not be confirmed.');
               item.state = 'confirmed';
             } catch (err) {
               if (!owned()) return;
@@ -2983,9 +3158,15 @@
       return policy ? {screening_consent:true, screening_policy_id:policy.policy_id} : {};
     }
     function publicationNotice(container, policy, plural = false) {
+      if (policy?.mode === 'automatic') {
+        const intro=el('p','nb-publication-intro',(plural ? policy.notice.replace(/^This note\b/,'These notes') : policy.notice)+' ');
+        const privacy=el('a','',policy.processor+' data policy');
+        privacy.href=policy.privacy_url;privacy.target='_blank';privacy.rel='noopener noreferrer';intro.append(privacy);
+        container.append(intro,el('p','nb-hint','Publication applies to '+(plural?'the selected saved revisions':'this saved revision')+'. Later edits stay private.'));
+        return;
+      }
       const subject = policy ? (plural ? 'These exact revisions' : 'This exact revision') : (plural ? 'These notes' : 'This revision');
-      const action = policy?.mode === 'automatic' ? subject + ' will be visible to participants after automated screening.' :
-        subject + ' will be visible to participants after publication review.';
+      const action = subject + ' will be visible to participants after publication review.';
       container.append(el('p', 'nb-publication-intro', action + ' Later edits stay private.'));
       if (policy) {
         const processing = el('p', 'nb-hint', policy.notice + ' ');
@@ -3020,77 +3201,99 @@
       } catch (err) { container.append(el('p', 'nb-error', err.message)); }
     }
     function clearReviewDraft() { reviewDraft?.clear?.(); reviewDraft = null; captureReviewDraft = () => {}; }
+    const reviewDraftSnapshot = draft => JSON.stringify({decision:draft.decision,reason:draft.reason,flagAuthor:Boolean(draft.flagAuthor),flagReason:draft.flagReason || ''});
     function reviewDraftDirty() {
-      return Boolean(reviewDraft && (reviewDraft.pending || reviewDraft.busy || reviewDraft.reason || reviewDraft.decision !== 'approved'));
+      return Boolean(reviewDraft && (reviewDraft.pending || reviewDraft.busy || reviewDraft.savePending || reviewDraft.saveBusy || reviewDraftSnapshot(reviewDraft) !== reviewDraft.savedSnapshot));
     }
     function publicationReviewForm(note, revision, container, present) {
-      const panel = el('section', 'nb-publication-review'); container.append(panel);
-      panel.append(el('h3', '', 'Publication decision'),el('p','nb-hint','Decide on this exact revision. Your reason will be shared with the author.'));
+      const panel=el('section','nb-publication-review');container.append(panel);
+      panel.append(el('h3','','Publication decision'),el('p','nb-hint','Choose a decision for this exact revision. Your review feedback will be shared with the author.'));
       const criteria=el('details','nb-review-criteria');criteria.append(el('summary','','Publication criteria'),el('p','nb-hint','Review concrete abuse, unwanted disclosure of private information, harmful misuse, obvious spam and gratuitously hostile language. Terse questions, unproved ideas, negative results and blunt technical criticism can be published. This is not a research-quality check. Approval lets all approved participants read this exact revision; it does not certify its mathematics or activate a scheme.'));panel.append(criteria);
-      if (note.can_edit) panel.append(el('p', 'nb-hint', 'This is a development-only self-review, and the saved decision will be labeled as such.'));
-      const requestedAt = revision.publication?.requested_at;
-      if (!Number.isFinite(requestedAt) || typeof revision.content_sha256 !== 'string' || !revision.content_sha256) {
-        panel.append(el('p', 'nb-error', 'The exact publication request could not be confirmed. Reload the note before reviewing.'));
+      if(note.can_edit)panel.append(el('p','nb-hint','This is a development-only self-review, labeled as such.'));
+      const requestedAt=revision.publication?.requested_at;
+      if(!Number.isFinite(requestedAt)||typeof revision.content_sha256!=='string'||!revision.content_sha256){panel.append(el('p','nb-error','The exact publication request could not be confirmed. Reload the note before reviewing.'));return;}
+      const key=JSON.stringify([accountId,currentSession,note.id,revision.revision,revision.content_sha256,requestedAt]);
+      if(reviewDraft&&reviewDraft.key!==key&&reviewDraftDirty()){
+        const retained=reviewDraft;
+        panel.append(el('p','nb-hint','Your review draft for another request is kept in this tab.'),button('Return to review draft',()=>{if(present()&&reviewDraft===retained)openNote(retained.noteId,retained.revision);},'nb-button'));
+        if(reviewDraft.pending||reviewDraft.busy||reviewDraft.savePending||reviewDraft.saveBusy)panel.append(el('p','nb-hint','Check the original request’s receipt before starting another decision.'));
+        else panel.append(button('Discard draft and review this request',()=>{if(!present()||reviewDraft!==retained||!window.confirm('Discard the unsent publication decision and reason? This cannot be undone.'))return;clearReviewDraft();openNote(note.id,revision.revision);},'nb-button'));
         return;
       }
-      const key = JSON.stringify([accountId, currentSession, note.id, revision.revision, revision.content_sha256, requestedAt]);
-      if (reviewDraft && reviewDraft.key !== key && reviewDraftDirty()) {
-        const retained = reviewDraft;
-        panel.append(el('p', 'nb-hint', 'Your review draft for another request is kept in this tab.'),
-          button('Return to review draft', () => { if (present() && reviewDraft === retained) openNote(retained.noteId, retained.revision); }, 'nb-button'));
-        if (reviewDraft.pending || reviewDraft.busy) panel.append(el('p', 'nb-hint', 'Check the original request’s receipt before starting another decision.'));
-        else panel.append(button('Discard draft and review this request', () => {
-          if (!present() || reviewDraft !== retained || !window.confirm('Discard the unsent publication decision and reason? This cannot be undone.')) return;
-          clearReviewDraft(); openNote(note.id, revision.revision);
-        }, 'nb-button'));
-        return;
+      if(!reviewDraft||reviewDraft.key!==key){
+        const saved=note.review_draft;
+        reviewDraft={key,account:accountId,credential:currentSession,noteId:note.id,revision:revision.revision,hash:revision.content_sha256,requestedAt,
+          decision:saved?.decision||'',reason:saved?.reason||'',flagAuthor:Boolean(saved?.flag_author),flagReason:saved?.flag_reason||'',
+          version:Number.isSafeInteger(note.review_draft_version)?note.review_draft_version:0,pending:null,busy:false,savePending:null,saveBusy:false,error:'',message:saved?'Saved review draft restored.':''};
+        reviewDraft.savedSnapshot=reviewDraftSnapshot(reviewDraft);
       }
-      if (!reviewDraft || reviewDraft.key !== key) reviewDraft = {key, account:accountId, credential:currentSession,
-        noteId:note.id, revision:revision.revision, hash:revision.content_sha256, requestedAt,
-        decision:'approved', reason:'', pending:null, busy:false, error:''};
-      const draft = reviewDraft;
-      const owns = () => reviewDraft === draft && identity() === draft.account && accountId === draft.account &&
-        session() === draft.credential && currentSession === draft.credential;
-      const visible = () => owns() && present();
-      const form = el('form', 'nb-form'), error = el('p', 'nb-error'); error.setAttribute('role', 'alert');
-      const decision = field('Decision', 'decision', draft.decision, {options:[{value:'approved',label:'Approve publication'}, {value:'changes_requested',label:'Request changes'}]});
-      const reason = field('Reason', 'reason', draft.reason, {required:true,rows:3,max:10000});
-      const actions = el('div', 'nb-form-actions'), save = el('button', 'nb-button nb-primary'); save.type = 'submit';
-      actions.append(save); form.append(decision.wrap, reason.wrap, error, actions); panel.append(form);
-      const capture = () => { if (visible() && !draft.pending && !draft.busy) { draft.decision = decision.input.value; draft.reason = reason.input.value; } };
-      captureReviewDraft = capture;
-      draft.clear = () => { decision.input.value = 'approved'; reason.input.value = ''; decision.input.disabled = reason.input.disabled = save.disabled = true; error.textContent = ''; };
-      for (const control of [decision.input, reason.input]) for (const event of ['input', 'change']) control.addEventListener(event, capture);
-      draft.render = () => {
-        if (!visible()) return;
-        decision.input.disabled = reason.input.disabled = Boolean(draft.pending || draft.busy);
-        save.disabled = draft.busy;
-        save.textContent = draft.pending ? 'Retry the same request' : 'Record publication decision';
-        error.textContent = draft.error;
+      const draft=reviewDraft,owns=()=>reviewDraft===draft&&identity()===draft.account&&accountId===draft.account&&session()===draft.credential&&currentSession===draft.credential;
+      const visible=()=>owns()&&present();
+      const form=el('form','nb-form'),error=el('p','nb-error'),message=el('p','nb-review-draft-status');error.setAttribute('role','alert');message.setAttribute('role','status');
+      const decision=field('Decision','decision',draft.decision,{required:true,options:[{value:'',label:'Choose a decision…'},{value:'approved',label:'Approve publication'},{value:'changes_requested',label:'Request changes'},{value:'declined',label:'Decline publication'}]});
+      const reason=field('Review feedback','reason',draft.reason,{required:true,rows:3,max:10000});
+      const canFlag=String(note.owner?.id)!==accountId,flagRow=el('label','nb-review-flag-option'),flagAuthor=el('input');flagAuthor.type='checkbox';flagAuthor.setAttribute('name','flag_author');flagAuthor.checked=draft.flagAuthor;
+      flagRow.append(flagAuthor,el('span','','Flag author (internal)'));flagRow.hidden=!canFlag;
+      const flagHint=el('p','nb-hint','Available with Request changes or Decline publication. An internal flag does not suspend account access.');flagHint.hidden=!canFlag;
+      const flagReason=field('Reason for flagging author (internal)','flag_reason',draft.flagReason,{rows:3,max:4000});flagReason.wrap.classList.add('nb-review-flag-reason');
+      const actions=el('div','nb-form-actions'),saveDraft=el('button','nb-button','Save review draft'),save=el('button','nb-button nb-primary','Record publication decision');saveDraft.type='button';save.type='submit';actions.append(saveDraft,save);
+      form.append(decision.wrap,reason.wrap,flagRow,flagHint,flagReason.wrap,error,actions,message);panel.append(form);
+      const negative=()=>['changes_requested','declined'].includes(draft.decision);
+      function defaultFlagReason(){
+        const screening=revision.publication?.screening,labels=[];
+        for(const item of screening?.reviewer?.concerns||[])if(REVIEW_CATEGORIES[item.category]&&!labels.includes(REVIEW_CATEGORIES[item.category]))labels.push(REVIEW_CATEGORIES[item.category]);
+        if((screening?.reason_code||screening?.reviewer?.reason_code)==='provider_safety_filter')labels.push('OpenAI safety filter');
+        if((screening?.reason_code||screening?.reviewer?.reason_code)==='provider_refusal')labels.push('OpenAI model refusal');
+        return 'Note '+(noteNumber(note)||note.id)+' (revision '+revision.revision+'): '+(labels.length?labels.join(', '):'manual publication review')+'.';
+      }
+      const capture=()=>{
+        if(!visible()||draft.pending||draft.busy||draft.savePending||draft.saveBusy)return;
+        draft.decision=decision.input.value;draft.reason=reason.input.value;
+        const wasFlagged=draft.flagAuthor;draft.flagAuthor=canFlag&&negative()&&flagAuthor.checked;flagAuthor.checked=draft.flagAuthor;
+        if(draft.flagAuthor&&!wasFlagged&&!flagReason.input.value.trim())flagReason.input.value=defaultFlagReason();
+        draft.flagReason=flagReason.input.value;draft.message='';draft.render?.();
       };
+      captureReviewDraft=capture;
+      draft.clear=()=>{decision.input.value='';reason.input.value='';flagAuthor.checked=false;flagReason.input.value='';for(const input of [decision.input,reason.input,flagAuthor,flagReason.input,save,saveDraft])input.disabled=true;error.textContent='';};
+      for(const control of [decision.input,reason.input,flagAuthor,flagReason.input])for(const event of ['input','change'])control.addEventListener(event,capture);
+      draft.render=()=>{
+        if(!visible())return;
+        const frozen=Boolean(draft.pending||draft.busy||draft.savePending||draft.saveBusy);
+        decision.input.disabled=reason.input.disabled=flagReason.input.disabled=frozen;
+        flagAuthor.disabled=frozen||!canFlag||!negative();flagReason.wrap.hidden=!draft.flagAuthor;flagReason.input.required=draft.flagAuthor;
+        save.disabled=Boolean(draft.busy||draft.saveBusy||draft.savePending);saveDraft.disabled=Boolean(draft.busy||draft.pending||draft.saveBusy);
+        save.textContent=draft.pending?'Retry the same request':'Record publication decision';saveDraft.textContent=draft.savePending?'Retry saving review draft':'Save review draft';
+        error.textContent=draft.error;message.textContent=draft.message;
+      };
+      saveDraft.addEventListener('click',async()=>{
+        if(!visible()||draft.busy||draft.pending||draft.saveBusy)return;capture();
+        draft.savePending||={revision:draft.revision,content_sha256:draft.hash,requested_at:draft.requestedAt,expected_version:draft.version,idempotency_key:crypto.randomUUID(),decision:draft.decision||null,reason:draft.reason,flag_author:draft.flagAuthor,flag_reason:draft.flagReason};
+        const payload=draft.savePending;draft.saveBusy=true;draft.error='';draft.render();
+        try{
+          const receipt=await api('/api/notebook/notes/'+encodeURIComponent(draft.noteId)+'/publication-review-draft',payload,{method:'PUT'});
+          if(!owns())return;
+          if(!Number.isSafeInteger(receipt.review_draft_version))throw Object.assign(Error('The saved draft receipt could not be confirmed.'),{status:0});
+          draft.version=receipt.review_draft_version;draft.savedSnapshot=reviewDraftSnapshot(draft);draft.savePending=null;draft.message='Review draft saved.';
+        }catch(err){if(!owns())return;if(!uncertain(err))draft.savePending=null;draft.error=err.message+(draft.savePending?' Retry saving the same draft to confirm its outcome.':'');}
+        finally{if(owns()){draft.saveBusy=false;draft.render();}}
+      });
       draft.render();
-      form.addEventListener('submit', async event => {
-        event.preventDefault(); if (!visible() || draft.busy) return;
-        capture();
-        if (!draft.reason.trim()) { draft.error = 'Explain the publication decision.'; draft.render(); return; }
-        draft.pending ||= {revision:draft.revision, content_sha256:draft.hash, idempotency_key:crypto.randomUUID(), decision:draft.decision, reason:draft.reason.trim()};
-        draft.busy = true; draft.error = ''; draft.render();
-        try {
-          await api('/api/notebook/notes/' + encodeURIComponent(draft.noteId) + '/publication-reviews', draft.pending);
-          if (!owns()) return;
-          clearReviewDraft();
-          // A confirmed receipt finishes the draft even if evidence navigation
-          // detached its original form. Never pull the reviewer off that evidence.
-          if (active && params.get('note') === draft.noteId && (!params.get('revision') || params.get('revision') === String(draft.revision))) {
-            openNote(draft.noteId, draft.revision); notice('Publication decision recorded.');
+      form.addEventListener('submit',async event=>{
+        event.preventDefault();if(!visible()||draft.busy||draft.saveBusy||draft.savePending)return;capture();
+        if(!['approved','changes_requested','declined'].includes(draft.decision)){draft.error='Choose a publication decision.';draft.render();decision.input.focus();return;}
+        if(!draft.reason.trim()){draft.error='Explain the publication decision.';draft.render();return;}
+        if(draft.flagAuthor&&!draft.flagReason.trim()){draft.error='Explain the internal author flag.';draft.render();return;}
+        draft.pending||={revision:draft.revision,content_sha256:draft.hash,idempotency_key:crypto.randomUUID(),requested_at:draft.requestedAt,expected_draft_version:draft.version,decision:draft.decision,reason:draft.reason.trim(),...(draft.flagAuthor?{flag_author:true,flag_reason:draft.flagReason.trim()}:{})};
+        draft.busy=true;draft.error='';draft.render();
+        try{
+          await api('/api/notebook/notes/'+encodeURIComponent(draft.noteId)+'/publication-reviews',draft.pending);
+          if(!owns())return;clearReviewDraft();panel.remove();
+          if(active&&params.get('note')===draft.noteId&&(!params.get('revision')||params.get('revision')===String(draft.revision))){
+            if(reviewOnly)navigate(reviewUrl(reviewScope?'flagged':'reviewed',{note:draft.noteId,revision:String(draft.revision),...(reviewScope?{note_queue:draft.decision==='changes_requested'?'returned':'published'}:{})}));
+            else openNote(draft.noteId,draft.revision);notice('Publication decision recorded.');
           }
-        } catch (err) {
-          if (!owns()) return;
-          if (!uncertain(err)) draft.pending = null;
-          draft.error = err.message + (draft.pending ? ' Retry the same request to confirm its outcome.' : '');
-        } finally {
-          if (owns()) { draft.busy = false; draft.render(); }
-        }
+        }catch(err){if(!owns())return;if(!uncertain(err))draft.pending=null;draft.error=err.message+(draft.pending?' Retry the same request to confirm its outcome.':'');}
+        finally{if(owns()){draft.busy=false;draft.render();}}
       });
     }
     function publicationForm(note, revision, container, present, reviewing = true, policy = null, requestLabel = 'Send publish request') {
@@ -3638,6 +3841,7 @@
       else if (!q('dialog').open) editNote(null, true);
     }
     const controller = {show, hide, setAccount, invalidateReads, warm, composeProposal,
+      resetReviewFilters: () => { request++;cancelReviewPagePreparation();resetPages();listStamp=null; },
       bountyRoute: () => bountyController?.route() || '#bounties'};
     root.notebookController = controller; return controller;
   }
