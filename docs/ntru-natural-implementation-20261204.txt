@@ -1,0 +1,88 @@
+STREAMLINED NTRU PRIME — NATURAL PROGRESSION CANDIDATE
+4 December 2026
+
+This is a separate unactivated construction sntrup@4, not a change to sntrup@3.
+The current 27-setting release, native identities, notes, resource histories and
+participation lock remain unchanged. No registration, admission, publisher
+binding, measurement collection or production action has occurred.
+
+Natural parameter rule
+
+Take prime p=1 mod 4 from 5 through 653. Set w=max(1,floor(288p/653)), retaining
+the published sntrup653 weight density. Select the first prime q=1 mod 6 in
+[16w+1,16p] for which X^p-X-1 is irreducible modulo q; omit a degree when none
+exists. All selected moduli are below the native arithmetic limit 16384.
+
+The rule gives 18 configurations, from (5,79,2) through (653,4621,288). The first
+has 40 possible encapsulation polynomials. There is no attack estimator, security
+bit target or communication optimizer in selection. q<=16p is a linear-size
+design restriction rather than a theorem; gaps follow field constraints. Neither
+monotone security nor optimal cost is claimed. The endpoint limits this release,
+not the possibility of extending the construction to larger fields.
+
+scripts/ntru_natural_parameters.py is the retained Sage study. The independent
+integer-polynomial checker and post-selection attack diagnostics remain separate
+in docs/evidence/ntru-candidate-review-20261204.json. Those historical diagnostics
+are not the current best attacks or a common-model graph. The maintained export
+scripts/export_ntru_natural_profiles.py checks the study/evidence identity and
+writes the frozen native parameter table. No old parameter table is overwritten.
+
+Implementation and evidence
+
+The new builder reuses the exact pinned 2020 core, the already reviewed bounded
+pipe worker and exact uniform rejection/partial-shuffle samplers. Its independent
+worker and source/table/dependency hashes are recorded in
+  docs/evidence/ntru-natural-native-20261204.json.
+The standalone adapter is not in registry.ADAPTERS or registry.CURRENT. It has no
+fabricated numerical security curve. The classic 8w<q/2 coefficient argument
+continues to give perfect mathematical honest agreement; implementation and
+randomness assumptions are not silently eliminated by finite tests.
+
+All 30 selected website native tests passed, covering every new configuration's
+full operation and independent Python decapsulation, modified ciphertexts,
+encoded lengths, published endpoint vectors, invalid inputs and artifact guards.
+All three published sntrup653 decapsulation vectors passed. The builder output
+retains the exact adapted core SHA-256 40fc66dcb74cf4aedc0c096e2da6e711cc7d2d6d3da3115a9a4c3a3b5567aa16.
+
+A fresh worktree of the public schemes repository, based only on its public
+history, adds construction 4 while preserving current_research=3 and all older
+construction files. Its common native interface passes independent ring/encoding
+checks for all 18 new configurations, using three fresh keys and six fixed-input
+encapsulations/rejection cases each. The same updated builder/checker also passed
+all 27 default version-3 configurations. Public source checks ran 245 tests with
+two Linux-only skips; the corrected 16-construction/463-configuration catalogue
+inventory and all 10 catalogue cases pass. Sage independently reproduced all
+18 tuples from 56 considered prime degrees. Initial source checking found only
+the old exact catalogue-count assertion; it was updated for the added candidate.
+No private source history or participant data was copied into that worktree.
+
+Readable note
+
+  docs/examples/ntru-natural-note.json
+
+This is a complete ordinary-note payload, explicitly AI-written, with concise
+Human Explanation sections, the construction, exact parameter rule/table,
+algebraic correctness proof and a scoped passive-security reduction. It retains
+source provenance from the earlier ordinary NTRU note. Its four statement
+locations and two argument/section links resolve; its canonical content fits
+within 28 KB. It is not yet editorially adopted or published. Older attack curves
+and model values have not been copied to the new construction.
+
+Remaining adoption gates
+
+- Source review of the exact candidate and scientific claims; native conformance
+  is not independent scientific admission or a constant-time audit.
+- Extend the maintained Linux build path explicitly for this worker. Start with
+  docs/linux-runtime-build.txt and deploy/build-linux-runtime.sh, retaining the
+  isolated build marker, compiler/dependency inventory and native source guards.
+  Run Linux independent-oracle/KAT and malformed-input checks, then review its
+  exact worker/platform metadata. Do not reuse a macOS pin or relax a guard.
+- Register the reviewed construction and update exact note/binding/projection
+  identities only after qualification. Keep the five-family participation lock.
+- Create newly qualified resource bindings/reports for this construction if
+  measurements are adopted. Preserve every old report, source and note revision.
+
+The integration owner is keeping this candidate separate from the urgent security
+image refresh, which preserves all currently qualified native artifacts. The
+current-release notes/policy checkpoint can integrate independently. No new
+production deployment or resource run should be inferred from these local tests.
