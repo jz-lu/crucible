@@ -224,8 +224,8 @@
       "form": "specified-kem",
       "note_ref": {
         "note_id": "research-ml-kem",
-        "revision": 6,
-        "content_sha256": "77c4cea7ccb5096df55e9d2b5220aacfbaa8e0d7c741c99e06e229a9fd9f725c"
+        "revision": 7,
+        "content_sha256": "e057c29dcb35205eb04303e2ae52f4789b7e8539993742d60e1cf49e6ee278df"
       }
     },
     {
@@ -244,8 +244,8 @@
       "form": "specified-kem",
       "note_ref": {
         "note_id": "research-frodokem",
-        "revision": 3,
-        "content_sha256": "bb3191818ead5fea91be7a61c2f722e099ffe38ca8eb7e96856c90d517a24574"
+        "revision": 4,
+        "content_sha256": "a2600553743d43ae8a694d04390576f542baff76ee749dfe174284f55ac0e475"
       }
     },
     {
@@ -284,8 +284,8 @@
       "form": "specified-kem",
       "note_ref": {
         "note_id": "research-streamlined-ntru-prime",
-        "revision": 4,
-        "content_sha256": "1f9691694821c051b06a7f837aa90efe59bc0f1a0b7746934f9cf11a2a391928"
+        "revision": 5,
+        "content_sha256": "1dd55680729581871bfc3888c8d767c05b6c0e30c5542d5ca6cafac8bce157d2"
       }
     },
     {

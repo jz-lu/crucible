@@ -37,12 +37,12 @@
     {
       "id": "security-key-premise",
       "title": "Noisy public equations",
-      "body": "The public key contains a reproducible matrix seed and a vector of noisy equations. This assumption says a bounded attacker cannot reliably distinguish that vector from uniform values, with the seed and its matrix still available.\n\nThe premise retains the implementation's actual shared seed and coefficient correlations. No numerical advantage bound is proved for the six sizes."
+      "body": "The public equations have the form\n\\[\nt=As+e\\pmod{3329}.\n\\]\nHere \\(A\\) is a public matrix of polynomials, \\(s\\) is a secret vector of small polynomials, and \\(e\\) adds small errors. The observer knows \\(A\\) and \\(t\\). Polynomial products use the rule \\(X^n=-1\\); this is the structure in Module-LWE.\n\nThe assumption is that an attacker within a stated computing budget cannot reliably tell this \\(t\\) from a uniformly random polynomial vector. The proof uses this **distinguishing** assumption to replace the public equations by random values; an assumption solely about recovering the secret would not state what this proof needs.\n\nThe public matrix seed stays visible. The premise retains the implementation's actual seed expansion and coefficient correlations; it does not silently assume independent samples. No numerical advantage bound is proved for the six sizes."
     },
     {
       "id": "security-ephemeral-premise",
       "title": "Noisy encapsulation equations",
-      "body": "The sender creates two linked noisy expressions using the same fresh small values. This assumption treats those expressions jointly, before adding the hidden message or compressing the ciphertext.\n\nIt lets the argument replace that joint pair with uniform values. Treating the pieces separately would discard a correlation the attacker can see."
+      "body": "Before adding the message or compressing, the sender forms\n\\[\nu=A^Ty+e_1,\\qquad v_0=t^Ty+e_2.\n\\]\nThe fresh small vector \\(y\\) is shared by both expressions; \\(e_1,e_2\\) are small errors. The superscript \\(T\\) transposes a matrix or vector so these products fit.\n\nAfter the first premise has replaced \\(t\\) by uniform values, this second assumption says a bounded attacker cannot reliably distinguish the **joint pair** \\((u,v_0)\\) from independent uniform values of the same shapes. Treating the pieces separately would discard a correlation the attacker can see. The actual shared expansion seed remains part of the experiment."
     },
     {
       "id": "security-hash-premise",

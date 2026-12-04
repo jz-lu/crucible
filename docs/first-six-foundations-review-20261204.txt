@@ -26,16 +26,16 @@ curated:research-elliptic-curve-dh revision 4
 57c2b5dc7140108ce83309adb30ebed60fcd239c220abb4bb2205d5d3eda627f
 
 frodokem@anchor-research-v3
-curated:research-frodokem revision 3
-bb3191818ead5fea91be7a61c2f722e099ffe38ca8eb7e96856c90d517a24574
+curated:research-frodokem revision 4
+a2600553743d43ae8a694d04390576f542baff76ee749dfe174284f55ac0e475
 
 ml-kem@compressed-research-v4
-curated:research-ml-kem revision 6
-77c4cea7ccb5096df55e9d2b5220aacfbaa8e0d7c741c99e06e229a9fd9f725c
+curated:research-ml-kem revision 7
+e057c29dcb35205eb04303e2ae52f4789b7e8539993742d60e1cf49e6ee278df
 
 sntrup@4
-curated:research-streamlined-ntru-prime revision 4
-1f9691694821c051b06a7f837aa90efe59bc0f1a0b7746934f9cf11a2a391928
+curated:research-streamlined-ntru-prime revision 5
+1dd55680729581871bfc3888c8d767c05b6c0e30c5542d5ca6cafac8bce157d2
 
 Scientific boundaries:
 
@@ -150,3 +150,19 @@ security comparison. No measurements, code execution policy or deployment
 changed in this follow-up.
 The 25 existing foundation/API/quota checks passed. Package reproducibility,
 prior-revision preservation and the exact source contract also passed.
+
+Readable assumption follow-up, 4 December 2026:
+
+Five existing explanation sections now show the public equations and explain
+the observer's information, hidden values and budget-dependent claim. Frodo's
+ordinary matrix products and ML-KEM's polynomial products distinguish the real
+noisy view from uniform values; their second premises retain the joint
+encapsulation distribution. NTRU's section defines the rounded-product input
+recovery problem and keeps the actual small-polynomial ratio distribution.
+
+Formal bodies, statements, arguments, parameter tables and native identities
+remain identical. All old note revisions are preserved. The 39 inline/display
+formulas render using the site's packaged KaTeX. No numerical security claim
+or new assumption was introduced.
+All 25 foundation/API/quota checks passed again for these new revisions.
+Package/history and exact source-contract checks passed on the final bytes.

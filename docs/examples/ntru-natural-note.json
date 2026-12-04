@@ -27,7 +27,7 @@
     {
       "id": "core-hardness",
       "title": "Rounded-product inversion",
-      "body": "The public polynomial has a particular structure: it is the ratio produced by the stated small-polynomial samplers. The hidden input is a uniformly chosen polynomial of the specified weight.\n\nThe assumption bounds the success of recovering that input from the public key and rounded product, at a stated work budget. The exact distribution matters: replacing the public ratio by an unrelated random polynomial would describe a different problem. No small numerical value is assumed silently."
+      "body": "The public key and core ciphertext are\n\\[\nh=\\frac{g}{3f},\\qquad c=\\operatorname{Round}(hr).\n\\]\nThese are polynomial calculations modulo both \\(q\\) and \\(X^p-X-1\\). The secret \\(f,g\\) are small polynomials; \\(r\\) is the sender's fresh small polynomial of the specified weight. Rounding replaces each centered product coefficient by a nearby multiple of 3.\n\nThe attacker sees \\(h,c\\) and tries to recover **the complete polynomial \\(r\\)** within a stated computing budget. Recovering the secret key first would be one way to succeed. The assumption bounds this recovery probability for the exact key and input distributions; no small numerical bound is supplied here.\n\nIn particular, \\(h\\) is the ratio of sampled small polynomials, not an independently uniform polynomial. This is an NTRU-type inversion question; it is not the LWE distinguishing experiment used in the other two notes."
     },
     {
       "id": "hash-model",

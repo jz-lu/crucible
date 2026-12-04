@@ -32,12 +32,12 @@
     {
       "id": "security-key-premise",
       "title": "Noisy public equations",
-      "body": "The first premise compares the real public key with one whose noisy matrix is replaced by uniformly random entries. The public matrix seed stays visible in both cases, and the observer can still expand it.\n\nIts difficulty depends on the exact dimension, small-secret distribution and available resources. Keeping the seed in the experiment matters: replacing the expanded matrix while leaving an inconsistent seed would describe a different problem."
+      "body": "The public equations are\n\\[\nB=AS+E\\pmod q.\n\\]\nHere \\(q=32768\\), \\(A\\) is a public \\(n\\times n\\) matrix, and the secret \\(S\\) and error \\(E\\) are \\(n\\times8\\) matrices with small entries. The observer knows \\(A\\) and \\(B\\). These are ordinary matrix products over integers modulo \\(q\\), with no added polynomial structure.\n\nThe first assumption says an attacker within a stated computing budget cannot reliably tell this \\(B\\) from a matrix of uniformly random entries. The proof uses this **distinguishing** assumption to replace the noisy equations by random values; an assumption solely about recovering the secret would not state what this proof needs.\n\nThe public matrix seed stays visible in both cases, and the observer can still expand it. Its exact distribution and the real noise sampler are retained. The difficulty depends on the dimension, sampling laws and available resources; the note proves no numerical advantage bound."
     },
     {
       "id": "security-ephemeral-premise",
       "title": "Noisy encapsulation equations",
-      "body": "The second premise concerns the sender's two matrix products together, before the hidden message is added. They share secret values and one expansion seed, so the argument keeps them as a joint distribution.\n\nThe question is whether an observer can distinguish those noisy products from independent uniform matrices at the stated resource budget. It is not enough to justify each displayed component separately while ignoring their correlation."
+      "body": "The sender's two noisy products, before adding the message, are\n\\[\nB'=S'A+E',\\qquad V=S'B+E''.\n\\]\nHere \\(S'\\) is a fresh small secret matrix, and \\(E',E''\\) are small error matrices. Both products share \\(S'\\), and all three small matrices come from one expansion seed.\n\nAfter the first premise has replaced \\(B\\) by a uniform matrix, the second asks whether a bounded attacker can distinguish the **joint pair** \\((B',V)\\) from independent uniform matrices of the same shapes. It keeps their shared-seed correlations. Justifying each component separately would not establish this joint assumption."
     },
     {
       "id": "security-bridge",
