@@ -5,7 +5,7 @@ test('reviewer can return an exact note and flag its author internally',async({p
   const response=await page.request.get('/api/notebook/review-queue?summary=true');
   expect(response.ok()).toBe(true);const note=(await response.json()).notes.at(-1);
   await page.goto('/#reviews?section=flagged&note='+note.id+'&revision='+note.revision);
-  const reader=page.locator('#review-notebook-workspace [data-nb="full"]');
+  const reader=page.locator('#review-notebook-workspace [data-nb="full"]:visible');
   await reader.locator('[name="decision"]').selectOption('changes_requested');
   await reader.locator('[name="flag_author"]').check();
   await expect(reader).toContainText('It does not suspend account access.');
@@ -18,6 +18,25 @@ test('reviewer can return an exact note and flag its author internally',async({p
   await expect(reader).toContainText('Author flagged · internal');
   await expect(reader.locator('.nb-publication-review')).toHaveCount(0);
   await page.screenshot({path:testInfo.outputPath('reviewer-internal-flag.png'),fullPage:true});
+});
+
+for(const width of [1440,390])test(`Notes keeps ordered review sections and checkbox filters at ${width}px`,async({page},testInfo)=>{
+  await page.setViewportSize({width,height:1000});await useDataSaver(page);
+  await page.goto('/#home');await signIn(page,'queuereviewer',{navigate:false});await page.goto('/#reviews?section=flagged');
+  await expect(page.locator('#review-navigation > a')).toHaveText(['Notes','Proposals','Bounties']);
+  await expect(page.locator('#review-context')).toBeHidden();
+  const root=page.locator('#review-notebook-workspace'),groups=root.locator('[data-review-group]');
+  await expect(groups).toHaveCount(3);
+  expect(await groups.evaluateAll(nodes=>nodes.map(node=>node.getAttribute('aria-label')))).toEqual(['Needs manual review','Returned for changes','Reviewed notes']);
+  const manual=root.locator('[data-review-group="attention"]'),returned=root.locator('[data-review-group="returned"]'),reviewed=root.locator('[data-review-group="published"]');
+  for(const control of await root.locator('[data-review-filter]').all())await expect(control).toBeChecked();
+  await expect(returned.locator('.nb-review-tag-status').first()).toHaveClass(/nb-review-tag-amber/);
+  await page.screenshot({path:testInfo.outputPath('notes-review-sections-'+width+'.png'),fullPage:true});
+  await root.locator('[data-review-filter="returned"]').uncheck();await expect(returned).toBeHidden();await expect(manual).toBeVisible();await expect(reviewed).toBeVisible();
+  await root.locator('[data-review-filter="attention"]').uncheck();await root.locator('[data-review-filter="published"]').uncheck();
+  await expect(root.getByText('Select a section to view notes.',{exact:true})).toBeVisible();
+  await root.locator('[data-review-filter="returned"]').check();await expect(returned).toBeVisible();await expect(manual).toBeHidden();await expect(reviewed).toBeHidden();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
 
 for (const [width,category,label] of [[1440,'spam','Possible spam or off-topic content'],[390,'privacy_or_credentials','Possible private information or credentials']]) {
@@ -40,18 +59,18 @@ for (const [width,category,label] of [[1440,'spam','Possible spam or off-topic c
     // delivery and exact-revision privacy are checked by the API suite.
     await page.route('**/api/notebook/review-queue?*',async route=>{
       const response=await route.fetch();expect(response.ok()).toBe(true);const data=await response.json();
-      if(new URL(route.request().url()).searchParams.get('screening')==='reviewed'){const note=structuredClone(saved);decorate(note,false);data.notes=[note];data.next_after=null;}
+      if(new URL(route.request().url()).searchParams.get('screening')==='returned'){const note=structuredClone(saved);decorate(note,false);data.notes=[note];data.next_after=null;}
       await route.fulfill({response,json:data});
     });
     await page.route('**/api/notebook/notes/'+saved.id+'*',async route=>{
       const response=await route.fetch();expect(response.ok()).toBe(true);const data=await response.json();decorate(data.note,true);
       await route.fulfill({response,json:data});
     });
-    await page.goto('/#reviews?section=reviewed');
-    const row=page.locator('#review-notebook-workspace .nb-review-entry').filter({hasText:saved.revisions[0].content.title});
+    await page.goto('/#reviews?section=flagged');
+    const row=page.locator('#review-notebook-workspace [data-review-group="returned"] .nb-review-entry').filter({hasText:saved.revisions[0].content.title});
     await expect(row.locator('.nb-screening-summary')).toHaveText('Returned to author · '+label);
     await row.getByRole('link',{name:'View reviewed note →',exact:true}).click();
-    const reader=page.locator('#review-notebook-workspace [data-nb="full"]');
+    const reader=page.locator('#review-notebook-workspace [data-nb="full"]:visible');
     await expect(reader).toContainText('does not reopen the publication decision');
     await expect(reader.locator('.nb-publication-review')).toHaveCount(0);
     await reader.locator('.nb-screening > summary').click();
@@ -81,7 +100,7 @@ for (const width of [1440,390]) test(`human-attention requests prepare two pages
   }
   for(const data of [firstData,secondData])expect(data.screening).toBe('attention');
   for(const note of [...firstData.notes,...secondData.notes])expect(note.revisions[0].content.body).toBeUndefined();
-  const root=page.locator('#review-notebook-workspace'),list=root.locator('[data-nb="list"]');
+  const root=page.locator('#review-notebook-workspace [data-review-group="attention"]'),list=root.locator('[data-nb="list"]');
   await expect(root).not.toBeVisible();await expect(list.locator('.nb-entry')).toHaveCount(0);
   const third=await holdResponse(page,url=>url.pathname===queuePath&&url.searchParams.get('after')===secondData.next_after);
   try{
@@ -89,7 +108,7 @@ for (const width of [1440,390]) test(`human-attention requests prepare two pages
     await expect(list.locator('.nb-entry')).toHaveCount(25);
     await expect(list).toContainText(firstData.notes[0].revisions[0].content.title);
     await expect(list).not.toHaveAttribute('aria-busy','true');
-    expect(requests.filter(request=>request.url.pathname===queuePath)).toHaveLength(2);
+    expect(requests.filter(request=>request.url.pathname===queuePath&&request.url.searchParams.get('screening')==='attention')).toHaveLength(2);
     await root.getByRole('button',{name:'Next page',exact:true}).click();
     await expect(list).toContainText(secondData.notes[0].revisions[0].content.title);
     await expect(list.locator('.nb-entry')).toHaveCount(25);
@@ -97,7 +116,7 @@ for (const width of [1440,390]) test(`human-attention requests prepare two pages
     const thirdResponse=await third.arrived,thirdData=await thirdResponse.json();
     expect(thirdData.notes.length).toBeGreaterThan(0);expect(thirdData.notes.length).toBeLessThan(25);
     expect(thirdData.next_after).toBeNull();
-    expect(requests.filter(request=>request.url.pathname===queuePath)).toHaveLength(3);
+    expect(requests.filter(request=>request.url.pathname===queuePath&&request.url.searchParams.get('screening')==='attention')).toHaveLength(3);
     expect(requests.filter(request=>request.url.pathname.startsWith('/api/notebook/notes/'))).toHaveLength(0);
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
     await page.screenshot({path:testInfo.outputPath('publication-queue-prepared-page.png'),fullPage:true});
@@ -110,7 +129,7 @@ for (const width of [1440,390]) test(`human-attention requests prepare two pages
     await expect(list.locator('.nb-entry')).toHaveCount(thirdData.notes.length);
     for(const note of thirdData.notes)await expect(list).toContainText(note.revisions[0].content.title);
     await expect(list).not.toHaveAttribute('aria-busy','true');
-    expect(requests.filter(request=>request.url.pathname===queuePath)).toHaveLength(3);
+    expect(requests.filter(request=>request.url.pathname===queuePath&&request.url.searchParams.get('screening')==='attention')).toHaveLength(3);
     expect(requests.filter(request=>request.method!=='GET').map(request=>request.url.pathname)).toEqual(['/api/auth/login']);
   }finally{third.release();await third.remove();}
 });
@@ -121,7 +140,7 @@ for (const width of [1440,390]) test(`human-attention requests retain cached sum
   const requests=[];
   page.on('request',request=>requests.push({url:new URL(request.url()),method:request.method()}));
   await signIn(page,'queuereviewer');
-  const firstResponse=page.waitForResponse(response=>new URL(response.url()).pathname==='/api/notebook/review-queue');
+  const firstResponse=page.waitForResponse(response=>new URL(response.url()).pathname==='/api/notebook/review-queue'&&new URL(response.url()).searchParams.get('screening')==='attention');
   await page.evaluate(()=>{location.hash='#reviews?section=publication';});
   const response=await firstResponse, data=await response.json();
   expect(response.status()).toBe(200);
@@ -131,7 +150,7 @@ for (const width of [1440,390]) test(`human-attention requests retain cached sum
   const candidate=data.notes.find(note=>note.revisions[0].content.title==='Queueauthor browser-only private note');
   expect(candidate).toBeTruthy();expect(candidate.revisions[0].summary).toBe(true);
   expect(candidate.revisions[0].content.body).toBeUndefined();
-  const root=page.locator('#review-notebook-workspace'),list=root.locator('[data-nb="list"]');
+  const root=page.locator('#review-notebook-workspace [data-review-group="attention"]'),list=root.locator('[data-nb="list"]');
   const row=list.locator('.nb-entry').filter({hasText:'Queueauthor browser-only private note'});
   await expect(row).toBeVisible();
   await expect(row.getByRole('link',{name:'Review note →',exact:true})).toBeVisible();
@@ -139,7 +158,7 @@ for (const width of [1440,390]) test(`human-attention requests retain cached sum
   expect(requests.filter(request=>request.url.pathname==='/api/notebook/notes/'+candidate.id)).toHaveLength(0);
   const holds=[];
   const holdQueue=async()=>{
-    const hold=await holdResponse(page,url=>url.pathname==='/api/notebook/review-queue'&&url.searchParams.get('summary')==='true');
+    const hold=await holdResponse(page,url=>url.pathname==='/api/notebook/review-queue'&&url.searchParams.get('summary')==='true'&&url.searchParams.get('screening')==='attention');
     holds.push(hold);return hold;
   };
   const holdReader=async()=>{

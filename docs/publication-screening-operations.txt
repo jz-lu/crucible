@@ -204,20 +204,22 @@ model refusals remain private and pending for a reviewer decision. The routing
 version is pinned in the policy identity; old consent/jobs are not silently
 reinterpreted. Apply the ordinary policy/configuration rollout for new requests.
 
-The Review center has two note tabs. Needs manual review contains only private
-pending requests requiring a human decision, ordered by request time oldest
-first. Active executable automatic jobs stay outside that queue. Completed
-human decisions and automatic publications/returns move to Reviewed notes,
-ordered by decision time newest first. A later publication request does not
-hide earlier completed review history. Cancelled or deleted private material
-continues to follow its existing visibility/deletion rules.
+The Review center has one Notes tab with three ordered sections and independent
+checkbox filters/pagination: Needs manual review, Returned for changes, Reviewed
+notes. All sections are shown by default. Needs manual review contains only
+pending human work, ordered by request time oldest first; executable automatic
+jobs stay outside that queue. Returned for changes contains completed human and
+automatic returns, newest decision first. Reviewed notes contains approved human
+and automatic publications, newest decision first. The sections do not duplicate
+completed requests. Older reviewed revisions remain in history after resubmission.
+Cancelled/deleted material follows its existing visibility/deletion rules.
 
 Safety concern tags (Targeted abuse, Hostile language, Unauthorized harm,
 Deceptive content, Other concrete harm) use dark red. Spam, Privacy / credentials,
 OpenAI safety filter/refusal and screening limitations use amber. A provider
 filter remains pending for manual review because it produced no verdict; the
 amber color does not imply an automatic return. Published status is green;
-other note-status tags remain neutral. Internal author flags are dark red.
+Returned to author status is amber; other pending/private status tags remain neutral. Internal author flags are dark red.
 
 Every manual publication decision form offers a separate internal Flag author
 checkbox when reviewing someone else's note. It is enabled with Request changes;
@@ -228,7 +230,7 @@ stores revision/decision references; the reason remains on the publication
 decision. Internal flag metadata is visible only to authenticated browser
 reviewers. Reviewers cannot flag themselves. Suspension is an access-admin action.
 
-Reviewed notes are read-only publication receipts, not reopened requests. Their
+Completed notes in Returned for changes and Reviewed notes are read-only publication receipts, not reopened requests. Their
 exact-revision reader shows authorized screening findings and human feedback.
 Queue summaries exclude note bodies and model explanations. Provider failures,
 manual legacy requests and unevaluable screening outcomes remain in Needs manual

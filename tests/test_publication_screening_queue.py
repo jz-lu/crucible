@@ -610,6 +610,8 @@ def test_manual_queue_is_oldest_first_and_completed_decisions_move_to_history(sc
     assert pages(screened, 'attention', 1) == []
     history = pages(screened, 'reviewed', 1)
     assert [row['id'] for row in history] == [second['id'], first['id'], published['id'], returned['id']]
+    assert [row['id'] for row in pages(screened, 'returned', 1)] == [second['id'], returned['id']]
+    assert [row['id'] for row in pages(screened, 'published', 1)] == [first['id'], published['id']]
     assert all(not row['can_review'] for row in history)
     assert all('body' not in row['revisions'][0]['content'] for row in history)
     assert history[1]['revisions'][0]['publication']['screening']['attention_reason'] == 'published'
@@ -617,4 +619,5 @@ def test_manual_queue_is_oldest_first_and_completed_decisions_move_to_history(sc
     assert [(row['id'], row['revision'], row['content_sha256'], row['publication_status']) for row in full] == [
         (row['id'], row['revision'], row['content_sha256'], row['publication_status']) for row in history]
     for actor in [screened.owner, screened.reader]:
-        assert actor.client.get('/api/notebook/review-queue?screening=reviewed').status_code == 403
+        for mode in ['reviewed', 'returned', 'published']:
+            assert actor.client.get('/api/notebook/review-queue?screening='+mode).status_code == 403

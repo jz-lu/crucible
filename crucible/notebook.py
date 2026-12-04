@@ -1803,7 +1803,7 @@ def register_routes(app, db, settings, clock, user_for, throttle):
     @app.get("/api/notebook/review-queue")
     def publication_queue(request: Request, after: str | None = Query(default=None, max_length=36),
                           limit: int = Query(default=50, ge=1, le=100), summary: bool = False,
-                          screening: Literal["all", "flagged", "unflagged", "attention", "reviewed"] = "all"):
+                          screening: Literal["all", "flagged", "unflagged", "attention", "reviewed", "returned", "published"] = "all"):
         with db.transaction() as session:
             user = account(request, session)
             if not protocol_proposals.is_reviewer(settings, user):
@@ -1813,9 +1813,10 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                 NotebookNote, NotebookNote.id == NotebookRevision.note_id).where(
                     NotebookPublication.revision_id.not_in(notebook_visibility.hidden_ids()))
             attention = None
-            if screening in {"attention", "reviewed"}:
+            if screening in {"attention", "reviewed", "returned", "published"}:
                 attention = publication_screening.attention_context(session, settings, clock())
-                query = query.where(NotebookPublication.decision.in_(["approved", "changes_requested"]) if screening == "reviewed" else
+                completed = {"reviewed": ["approved", "changes_requested"], "returned": ["changes_requested"], "published": ["approved"]}
+                query = query.where(NotebookPublication.decision.in_(completed[screening]) if screening in completed else
                     and_(NotebookPublication.decision.is_(None), publication_screening.attention_clause(attention)))
             else:
                 query = query.where(NotebookPublication.decision.is_(None))
@@ -1838,7 +1839,7 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                                   NotebookNote.source_id, raiseload=True))
             # Queue visibility includes the reviewer's own pending requests.
             # note_data and the decision endpoint independently enforce self-review policy.
-            reviewed = screening == "reviewed"
+            reviewed = screening in {"reviewed", "returned", "published"}
             order_time = func.coalesce(NotebookPublication.reviewed_at, NotebookPublication.requested_at) if reviewed else NotebookPublication.requested_at
             if after:
                 anchor = session.get(NotebookPublication, after, options=[
