@@ -3215,6 +3215,10 @@ function positionGuide({panel,overlay,target,extraTarget,contextTarget,minimized
   const clamp = (n,lo,hi) => Math.max(lo,Math.min(n,Math.max(lo,hi)));
   const bounds = {left:vx+edge,top:headerBottom+edge,right:vx+width-edge,bottom:vy+height-edge};
   const contextRect = guideVisible(contextTarget) ? guideRectangle(contextTarget) : null;
+  // A navigation strip can span the page while its tabs occupy just one end.
+  // Keep every tab operable before minimizing overlap with the strip's empty
+  // space. Its complete border remains part of the spotlight below.
+  const contextControls = contextRect ? Array.from(contextTarget.querySelectorAll('[role="tab"]')).filter(guideVisible).map(guideRectangle) : [];
   const overlap = (x,y,r) => Math.max(0,Math.min(x+pw+10,r.right)-Math.max(x-10,r.left)) * Math.max(0,Math.min(y+ph+10,r.bottom)-Math.max(y-10,r.top));
   const extra = guideVisible(extraTarget) ? guideRectangle(extraTarget) : null;
   const projected = (r,element) => {
@@ -3231,20 +3235,23 @@ function positionGuide({panel,overlay,target,extraTarget,contextTarget,minimized
     // the leftover space below a tall target. Those can clip short prose.
     panel.style.maxHeight = maximum+'px'; ph = panel.getBoundingClientRect().height;
   }
-  const candidates = placement ? [[placement.right+gap,placement.top],[placement.left-pw-gap,placement.top],[placement.left,placement.bottom+gap],[placement.left,placement.top-ph-gap],[bounds.right-pw,bounds.bottom-ph],[bounds.left,bounds.top]] : [[bounds.right-pw,bounds.bottom-ph]];
+  const bottomRight = [bounds.right-pw,bounds.bottom-ph];
+  const candidates = placement ? [[placement.right+gap,placement.top],[placement.left-pw-gap,placement.top],[placement.left,placement.bottom+gap],[placement.left,placement.top-ph-gap],bottomRight,[bounds.left,bounds.top]] : [bottomRight];
+  if (contextControls.length) candidates.push([bounds.right-pw,bounds.top]);
   if (panel.dataset.guideAlign === 'right') candidates.unshift([bounds.right-pw,bounds.top]);
   if (panel.dataset.guideAlign === 'bottom-right' && width>800) candidates.unshift([bounds.right-pw,bounds.bottom-ph]);
   const outlined = [...rects,...(contextRect ? [contextRect] : [])];
   // A full section can exceed a phone screen. Keep its heading visible above
   // the prompt while the reader scrolls through the highlighted content.
   const tallSection = placement && placement.bottom-placement.top > bounds.bottom-bounds.top && placement.left-bounds.left < pw+gap && bounds.right-placement.right < pw+gap;
-  const lockedCandidate = placement && placementMemory?.locked && Number.isInteger(placementMemory.candidate) && placementMemory.candidate < candidates.length ? placementMemory.candidate : tallSection ? candidates.length-2 : null;
+  const lockedCandidate = placement && placementMemory?.locked && Number.isInteger(placementMemory.candidate) && placementMemory.candidate < candidates.length ? placementMemory.candidate : tallSection ? candidates.indexOf(bottomRight) : null;
   let best;
   for (const [index,[rawX,rawY]] of candidates.entries()) {
     if (lockedCandidate !== null && index !== lockedCandidate) continue;
     const x = clamp(rawX,bounds.left,bounds.right-pw), y = clamp(rawY,bounds.top,bounds.bottom-ph);
+    const contextOcclusion = contextControls.reduce((sum,r) => sum+overlap(x,y,projected(r)),0);
     const score = outlined.reduce((sum,r) => sum+overlap(x,y,projected(r)),0)*1000 + Math.abs(x-rawX)+Math.abs(y-rawY)+index*60;
-    if (!best || score < best.score) best = {x,y,score,index};
+    if (!best || contextOcclusion < best.contextOcclusion || contextOcclusion === best.contextOcclusion && score < best.score) best = {x,y,score,index,contextOcclusion};
   }
   if (placementMemory && placement && !placementMemory.stationary && !placementMemory.fixed) placementMemory.candidate = best.index;
   if (placementMemory?.position && (placementMemory.fixed || placementMemory.manual || placementMemory.stationary && !rects.some(r => overlap(placementMemory.position.x,placementMemory.position.y,r) > 0))) {
@@ -3958,8 +3965,12 @@ function applyRoute(focus = false) {
     showRouteLoading();
     primeRouteChallenge(targetRelease);
     primeRouteResources(targetRelease);
+    const pendingFocus = document.activeElement;
     void loadRelease(targetRelease.id, targetRelease.version).then(loaded => {
-      if (loaded && current()) applyRoute(focus);
+      // A reader may open navigation or another control while the description
+      // loads. Only complete the original focus handoff if they left it there;
+      // showWorkspace separately transfers focus from the loading frame.
+      if (loaded && current()) applyRoute(focus && document.activeElement === pendingFocus);
     }).catch(error => {
       if (current()) showInlineError(routeLoadingPanel, error.message, () => { state.catalogueLoaded = false; void loadAuthorizedWorkspace().catch(error => globalError(error.message)); });
     });

@@ -1,7 +1,27 @@
 const {readFileSync} = require('node:fs');
 const {resolve} = require('node:path');
 const {execFileSync} = require('node:child_process');
-const {test,expect,signIn,navigationAction} = require('./helpers.cjs');
+const {test,expect,signIn,navigationAction,holdResponse,useDataSaver} = require('./helpers.cjs');
+
+test('finishing a cold scheme overview preserves an opened mobile navigation menu',async({page})=>{
+  await page.setViewportSize({width:390,height:900});await useDataSaver(page);
+  await page.goto('/#home');await signIn(page,'bulkdesktop',{navigate:false});
+  const release=await holdResponse(page,url=>url.pathname==='/api/schemes' && url.searchParams.get('projection')==='release' && url.searchParams.get('scheme_id')==='frodokem');
+  try {
+    await page.locator('#home-get-started').click();
+    const card=page.locator('.orientation-card');
+    await card.locator('.orientation-sections').selectOption('scheme');await release.arrived;
+    await card.getByRole('button',{name:'Hide guide',exact:true}).click();
+    await page.locator('#primary-nav-toggle').click();
+    await expect(page.locator('#primary-nav-toggle')).toHaveAttribute('aria-expanded','true');
+    await page.locator('#nav-notebook').focus();
+    release.release();await release.delivered;
+    await expect(page.locator('#overview-title')).toHaveText('FrodoKEM');
+    await expect(page.locator('#primary-nav-toggle')).toHaveAttribute('aria-expanded','true');
+    await expect(page.locator('#nav-notebook')).toBeFocused();
+    await page.keyboard.press('Enter');await expect(page).toHaveURL(/#notebook$/);
+  } finally { release.release();await release.remove(); }
+});
 
 for (const width of [1440,390]) test('page help restarts locally, supports keys and lets its box move at '+width+'px',async({page})=>{
   await page.setViewportSize({width,height:900});await page.emulateMedia({reducedMotion:'reduce'});
