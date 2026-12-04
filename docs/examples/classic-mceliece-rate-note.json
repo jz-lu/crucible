@@ -1,0 +1,346 @@
+{
+  "title": "Classic McEliece",
+  "claim": "A short syndrome hides a sparse error pattern; a secret Goppa code makes that pattern recoverable.",
+  "sections": [
+    {
+      "id": "construction",
+      "title": "A syndrome decoded with secret structure",
+      "body": "The sender chooses a long bit vector $e$ containing exactly $t$ ones. The positions of those ones are the secret to be shared. Multiplying by the recipient's public binary matrix $H$ produces a shorter vector,\n\n$$\nC=He,\n$$\n\ncalled a **syndrome**. Each bit of $C$ records the parity of a particular selection of positions in $e$. Computing these parities is easy; reconstructing the sparse pattern from them is the decoding problem.\n\nThe recipient's private key reveals a **binary Goppa code**, a family with an efficient algebraic decoder. That decoder recovers $e$ from the syndrome. Both parties hash the exact error vector and ciphertext to obtain a **32-byte shared key**. An observer sees $H$ and $C$, but does not know the hidden decoding structure.\n\nThis is the modern Classic McEliece KEM construction. It does not directly encrypt an arbitrary message: it turns a fresh random error pattern into a shared key. The output key's length is fixed even when the research instance is intentionally small and easy to solve.\n\nThis note describes a **candidate family of 63 configurations**, ending at the published `mceliece348864` parameters. Both the independent reference and a native implementation cover every configuration, including canonical private-key encodings. It has not replaced Crucible's current McEliece release.\n\n[(Technical details)](#exact-construction)"
+    },
+    {
+      "id": "correctness",
+      "title": "Why honest decoding has an exact guarantee",
+      "body": "An error-correcting code is a set of valid bit strings. Its **minimum distance** is the smallest number of positions in which two different codewords can differ. If the distance is at least $2t+1$, then no two error patterns of weight at most $t$ can have the same syndrome: their difference would be a nonzero codeword of weight at most $2t$.\n\nBinary Goppa codes built as specified here have that distance guarantee. The secret polynomial and field elements also provide an efficient way to find the error pattern, rather than merely proving that it is unique.\n\nThe sender always chooses exactly $t$ errors. The decoder checks both the recovered weight and the original syndrome. Thus, for a valid key and correctly implemented algorithms, **every honest exchange agrees**. This is a mathematical correctness result, independent of any claim that an attack is hard.\n\nKey generation can need retries before its matrix has the required form. An explicit attempt limit may therefore abort generation without issuing a key. That affects availability; it is not an honest decryption failure, and we do not hide it by regenerating instances after seeing whether an exchange succeeds.\n\n[(Technical details)](#correctness-from-the-goppa-distance)"
+    },
+    {
+      "id": "parameters",
+      "title": "Keeping a recognizable coding tradeoff",
+      "body": "Three parameters describe the main problem: the field has $2^m$ elements, the error vector has length $n$, and the sender puts $t$ ones in it. The public matrix contributes $mt$ independent parity checks. Its **code rate** is therefore $(n-mt)/n$: the fraction of dimensions left after those checks.\n\nOur progression keeps this rate close to the published endpoint's **78%**, while growing the error weight from 2 to 64. At each weight we choose the smallest field that can hold the corresponding byte-aligned vector length.\n\n| Field degree $m$ | Length $n$ | Error weight $t$ |\n| --- | --- | --- |\n| 6 | 56 | 2 |\n| 8 | 184 | 5 |\n| 10 | 728 | 16 |\n| 11 | 1600 | 32 |\n| 12 | 3488 | 64 |\n\nThis shrinks the field, code and decoder together. It avoids keeping almost all of the endpoint's algebraic machinery while changing only a short message or a small part of the public instance.\n\nThere is precedent for genuinely smaller Goppa instances: the project's [readable reference](https://classic.mceliece.org/mceliece-sage-20221023/parameters.sage.html) includes smaller testing parameters. Our exact 63-point progression is nevertheless **a research choice**, not a published standard. Keeping the rate approximately fixed is an understandable design rule, not a proof of security.\n\nThe tradeoffs are deliberate. Field changes cause discrete jumps, and byte alignment slightly perturbs the rate. Successive configurations need not be equally hard, or even perfectly ordered under every attack. Better cryptanalysis should change our assessment of the fixed instances, not silently redefine them.\n\n[(Technical details)](#the-rate-anchored-parameter-rule)"
+    },
+    {
+      "id": "security",
+      "title": "Decoding hardness must include the hidden structure",
+      "body": "The attacker knows the public matrix $H$, the syndrome $C$ and the error weight $t$. The task is to recover the positions of the $t$ ones in $e$, where $C=He$.\n\nOrdinary linear algebra can find many vectors satisfying $He=C$. **The hard part is finding the sparse one.** The recipient's secret polynomial and support provide a Goppa-code decoder that does this efficiently. Our assumption concerns the exact public keys generated here: it must cover direct decoding and attacks that reconstruct an equivalent secret decoder. Hardness for unrelated random matrices would not suffice.\n\nThis assumption connects to shared-key recovery through the hash of $(e,C)$. In the ideal-hash model, an attacker who has not queried the true error pattern can only guess the complete key. A queried candidate can be checked using its weight and the public equation. Thus a successful key attack supplies a decoding solution, apart from the blind-guess term.\n\nApplying that argument to the actual SHAKE256 implementation needs a separate transfer assumption. Collision resistance alone does not establish it. The argument is for one honest ciphertext and classical hash queries, without a decapsulation oracle; it supplies no automatic quantum or chosen-ciphertext guarantee.\n\nCorrectness establishes that the allowed error pattern is unique, not that it is hard to find. The small instances are deliberately solvable. Recent [structural cryptanalysis](https://eprint.iacr.org/2026/1630) is relevant alongside generic decoding: these assumptions specify what an eventual security bound must cover, rather than certify a number of bits.\n\n[(Technical details)](#passive-recovery-for-goppa-keys)"
+    },
+    {
+      "id": "tradeoffs",
+      "title": "What makes this a useful example",
+      "body": "The strongest feature is its clean separation between **exact correctness** and **computational secrecy**. The same distance argument works throughout the progression. Its engineering cost is also visible: the public matrix is large. At the endpoint, the canonical public key occupies 261120 bytes while the ciphertext occupies only 96 bytes.\n\nHQC makes a different tradeoff: it publishes a code and uses sparse cyclic noise, accepting a modeled possibility of decoding failure. McEliece keeps the useful decoding structure secret and guarantees honest decoding, but pays for its large public matrix. Neither comparison establishes which implementation is faster on a particular machine.\n\nThe native implementation now performs seeded key generation, public-key-only encapsulation, exact decoding and implicit rejection at all **63 configurations**. It serializes the secret support as a Benes permutation network: a compact description of how to reorder the field elements. Decapsulation reconstructs that support each time, with no hidden preparation reused between keys or operations.\n\nAll configurations passed Linux checks with address and undefined-behavior instrumentation. At the published endpoint, complete public keys, private keys, ciphertexts and shared secrets match a separately compiled original implementation. The independent Python reference provides a second check of the mathematics and transcripts.\n\nThis is a portable reference implementation, not a claim of optimal speed or certified side-channel resistance. Its costs must be reported under its own identity. Final website/runtime integration remains separate from these functional checks.\n\n[(Technical details)](#implementation-and-reproduction)"
+    }
+  ],
+  "body": "## Scope and identity\n\nThis AI-written note specifies the research candidate `classic-mceliece/rate-research-v2`, implementation `reference-v1`, in the public implementation repository. Its scientific working name is `mceliece-rate-proposal-20261204`. It does not replace the website's `length-research-v1` release, activate a worker or assign security bits. The exact specification SHA-256 is `9f51ab2ab8acce82f9a0fc73da542d8c5c1455e4b7f1d7b9556dff77df31e06b`; the implementation manifest is `be3d3a3c1f27d7668683080b3481a065be4001ac0769b9e2e389d44a6678fdea`. Source/evidence hashes identify what has actually been implemented. The mathematical construction follows the general non-`f`, non-`pc` algorithms of the [2022 specification](https://classic.mceliece.org/mceliece-spec-20221023.pdf); the smaller parameter rule is our proposal. The endpoint is a historical published parameter set, not a blanket current deployment recommendation.\n\n## Exact construction\n\nLet $q=2^m$, $r=mt$, and $k=n-r$, with $mt<n\\le q$. Work over a fixed representation of $\\mathbb F_q$. The private algebraic key contains a monic irreducible polynomial $g$ of degree $t\\ge2$ and distinct support elements $\\alpha_0,\\ldots,\\alpha_{n-1}$ in $\\mathbb F_q$. Irreducibility ensures $g(\\alpha_i)\\ne0$.\n\nExpand the $t\\times n$ field matrix with entries $\\alpha_i^j/g(\\alpha_i)$, $0\\le j<t$, in the specified binary basis to obtain $r$ binary rows. The non-`f` MatGen choice is $(\\mu,\\nu)=(0,0)$. If the leading $r$ columns are singular, reject this generation attempt; do not repair it by silently changing the support. Otherwise row reduction gives $H=[I_r\\mid T]$. The serialized public key contains only $T$, with each row padded separately to a whole number of bytes.\n\nEncapsulation samples an error $e\\in\\mathbb F_2^n$ of exactly weight $t$ using the specified FixedWeight batch/restart procedure. It computes $C=He$ and the 32-byte key\n\n$$\nK=\\operatorname{SHAKE256}(\\mathtt{01}\\parallel\\operatorname{encode}(e)\\parallel\\operatorname{encode}(C),32).\n$$\n\nDecapsulation recovers an exact-weight error with the original syndrome or declares decoding failure. On success it derives the same key. For a canonical ciphertext that cannot be decoded, it returns the published fallback $\\operatorname{SHAKE256}(\\mathtt{00}\\parallel s\\parallel\\operatorname{encode}(C),32)$, where $s$ is the private fallback string. This candidate uses the specification's narrow-decoding convention: wrong lengths and nonzero padding are explicitly rejected rather than silently canonicalized.\n\n### Seeded generation and its distribution\n\nThe complete reference expands $\\operatorname{SHAKE256}(\\mathtt{40}\\parallel\\mathrm{seed})$ into the fallback string, $q$ 32-bit field-ordering tickets, an auxiliary extension element $\\beta$, and the next seed. Repeated tickets, a $\\beta$ of degree below $t$, or a singular MatGen block cause the next full generation attempt. Ticket sorting and the specified bit reversal determine the support ordering. This preserves the algorithm's rejection distribution; it does not force successful generation by altering bad candidates.\n\nA public irreducible polynomial $F$ of degree $t$ represents $\\mathbb F_{q^t}$. It is **not the secret Goppa polynomial**. The latter is the minimal polynomial of the sampled $\\beta$. For ideal uniform $\\beta$, conditioned on degree $t$, this produces a uniform monic irreducible polynomial of degree $t$: every such polynomial has exactly $t$ conjugate roots. Later matrix rejection still conditions the joint distribution of polynomial and support. We do not claim uniformity over all algebraic private keys or information-theoretic uniformity of SHAKE output.\n\nThe first irreducible binary modulus in integer order defines each base field. The endpoint uses the published $Z^{12}+Z^3+1$ and auxiliary $Y^{64}+Y^3+Y+Z$. Elsewhere a fixed domain-separated search proposes $F$, checked by exact irreducibility tests. Its coefficients and search counter are retained. These representation choices require fixed parameter identities before adoption; changing their encodings can change finite-seed transcripts even where abstract fields are isomorphic.\n\nThe default reference bounds key generation and FixedWeight sampling at 256 attempts; an explicit parameter permits at most 4096. Exhaustion aborts without issuing the corresponding output. These are availability limits, not retries conditioned on whether a later honest exchange agrees.\n\n## The rate-anchored parameter rule\n\nFor each integer $t=2,\\ldots,64$, choose the smallest $m\\ge2$ such that\n\n$$\nn=8\\left\\lceil\\frac{3488mt}{768\\cdot8}\\right\\rceil\\le2^m.\n$$\n\nThis keeps the parity fraction $mt/n$ near the `mceliece348864` value $768/3488$, with less than eight positions of upward rounding. Actual rates lie between 0.7798165 and 0.7857143. The first point is $(6,56,2)$ and the last $(12,3488,64)$. Field-degree changes occur at $t=3,5,8,13,23,41$. All 63 tuples satisfy the general dimension constraints.\n\nByte alignment is an encoding convenience, not a mathematical requirement for Goppa codes. Choosing the smallest field keeps the underlying arithmetic problem small as well as the vector. The public extension polynomial changes with $(m,t)$ to represent the required field, not to tune a security estimator.\n\nThe official readable reference's testing sets include $(9,512,20)$ and $(10,1024,50)$, supporting the use of genuinely smaller fields and weights. A separate rate-oriented decoding challenge provides another design precedent but uses random matrices, not actual Goppa keys. Neither source endorses this exact progression or its hardness. Low-degree structural attacks, field-transition effects and generic decoding must all be considered. There is no assertion of equal or monotone security spacing.\n\nThe canonical public-key size is $r\\lceil k/8\\rceil$ bytes and ciphertext size is $\\lceil r/8\\rceil$ bytes. Row padding matters: $\\lceil rk/8\\rceil$ is generally a different public-key format. At the endpoint these sizes are 261120 and 96 bytes. The native private key uses the published non-`f` layout: a 32-byte successful seed, an 8-byte little-endian pivot marker with value $2^{32}-1$, $t$ field coefficients of $\\lceil m/8\\rceil$ bytes, the canonical Benes control bits, and an $n/8$-byte fallback string. Its size is\n\n$$\n40+t\\lceil m/8\\rceil+\\frac{2^m(2m-1)}{16}+\\frac n8\n$$\n\nbytes: 93 at the smallest configuration and 6492 at the endpoint. Coefficient encoding uses one byte when $m\\le8$, but the specified seed expansion still consumes two bytes per sampled coefficient. Decapsulation reconstructs the ordered support from the control bits on every call; the representation contains no hidden cached decoder state.\n\n## Correctness from the Goppa distance\n\n### Proposition: honest errors are uniquely decodable\n\nFor a valid key in this construction, the binary Goppa code has minimum distance at least $2t+1$. Consequently, for each honest weight-$t$ error $e$, there is exactly one weight-at-most-$t$ vector with syndrome $He$. The specified algebraic decoder recovers it, so the mathematical KEM agrees perfectly after successful generation and encapsulation.\n\nHere is the distance argument in the form used by the reference. For a binary codeword $c$, write\n\n$$\nS(X)=\\sum_i\\frac{c_i}{X-\\alpha_i}=\\frac{N(X)}{D(X)},\n$$\n\nusing the distinct support positions where $c_i=1$ in $D$. The Goppa parity condition is $g\\mid N$, and $g$ is coprime to $D$. In characteristic two, $S'=S^2$, because the coefficients $c_i$ are binary. Reducing the resulting identity $N'D+ND'=N^2$ modulo $g$ gives $g\\mid N'$. Since $g$ is square-free, $g\\mid N$ and $g\\mid N'$ imply $g^2\\mid N$. If $c$ had weight at most $2t$, then $\\deg N<2t$, so $N$ would have to be zero. The distinct simple fractions make that impossible for nonzero $c$. Thus every nonzero codeword has weight at least $2t+1$.\n\nThis is the binary square-free identity $\\Gamma(g)=\\Gamma(g^2)$ behind the stronger distance. If two errors of weight at most $t$ shared a syndrome, their difference would violate it.\n\n### How the reference recovers the unique error\n\nLift the public syndrome to the length-$n$ vector $(C,0,\\ldots,0)$. Its difference from the unknown honest error is a codeword, so its $2t$ expanded power syndromes with multipliers $1/g(\\alpha_i)^2$ equal those of the error. The Berlekamp–Massey recurrence recovers the locator, and root search over the support gives the error positions. The implementation keeps the recurrence's logical degree before reversing coefficients: trimming too early would lose an error at support value zero. It finally checks exact weight $t$ and the original syndrome.\n\nThe finite-field and irreducibility tests are exact. These facts and the decoder argument establish mathematical correctness; tests support the implementation correspondence without constituting a formal proof of the entire program. No decoding-noise heuristic or $2^{-128}$ exception is needed for this valid-key mathematical construction.\n\n## Passive recovery for Goppa keys\n\n### Premise: exact-distribution syndrome decoding\n\nLet $\\epsilon_{\\rm SD}(T)$ bound the probability that an algorithm within budget $T$ recovers the honest weight-$t$ error from $(H,C)$ for this exact seeded key-generation and FixedWeight experiment, conditioned on successful issuance. It includes structural attacks, equivalent-key recovery and generic decoding. No replacement by a uniformly random matrix, numerical lower bound or monotone parameter hardness is assumed implicitly.\n\nThe [2026 structural-cryptanalysis literature](https://eprint.iacr.org/2026/1630) is directly relevant to this premise. Proved distinguishing statements and heuristic recovery estimates must be separated from actual recovered instances and their complete cost accounts. This note does not assign an inherited “128-bit” guarantee to the historical 3488/64 endpoint or turn a generic decoding estimator into a certificate.\n\n### Premise: ideal session-key derivation\n\nReplace the domain-separated session-key hash by an independent random function with 256-bit outputs. The seeded key-generation distribution stays the declared experiment. Transferring the following theorem to concrete SHAKE256 requires an assumption about its use here; ordinary collision resistance alone does not imply it.\n\n### Proposition: passive complete-key recovery reduces to decoding\n\nFor a classical attacker with one fresh honest $(H,C)$, no decapsulation oracle and at most $q_H$ session-hash queries, complete-key recovery in the ideal model has probability at most\n\n$$\n\\epsilon_{\\rm SD}(T')+2^{-256}.\n$$\n\nHere $T'$ includes simulating the oracle and checking all candidate query inputs. Without querying $\\mathtt{01}\\parallel e\\parallel C$, the target key is an independent uniform 256-bit value. A decoder can examine every well-formed query, extract the proposed $e'$, and test its exact weight and $He'=C$. Uniqueness means every passing candidate is the honest error. The simulator can therefore capture the target query without guessing which of the $q_H$ positions it occupies. This is why this bound does not lose a factor $q_H$ in success, although query-processing work is still charged.\n\nThe theorem is passive and classical. Crucible’s attack-work comparison target is at least one-half complete-key recovery probability; the statement here is a success bound, not a supplied resource estimate at that target. It does not claim a new chosen-ciphertext or quantum-query proof, nor a numerical value for $\\epsilon_{\\rm SD}$. Exhaustive support enumeration supplies a deliberately loose upper bound on attack work: there are $\\binom nt$ possible errors, and each can be checked against the syndrome and hashed. At $n=56,t=2$ there are only 1540 such candidates, despite the shared key having 32 bytes. Better generic and structural methods must be evaluated separately.\n\n## Implementation and reproduction\n\n`mceliece_goppa_reference.py` supplies exact field checks, MatGen and decoding; `mceliece_seeded_reference.py` supplies the full seeded non-`f`, non-`pc` KEM using algebraic private keys. Encapsulation reads only serialized public bytes. The qualification sweep validates public extension representations and performs a deterministic key generation plus three independent encapsulations at every one of the 63 points: 189 honest exchanges and 63 exact canonical-failure fallback checks.\n\nSeparate evidence includes exhaustive tiny syndrome/error comparisons, support-zero cases, malformed encodings, singular-matrix rejection and field-order/sampler checks. Three comparisons against retained native code reproduce public matrices, secret polynomials, used support and fallback material at the old construction's smallest, middle and endpoint lengths. Those earlier comparisons support shared machinery; the complete new native qualification below is separate evidence. The published TII-254 equivalent-key fixture is used only to cross-check correctness, not to claim reproduction of its attack or validate its historical security label.\n\nThe new native core covers all 63 tuples with canonical Benes serialization and fixed public/private/ciphertext sizes. Its polynomial-basis field arithmetic and permutation-network application replace parameter-specific code; the pinned upstream decoding and systematic-matrix algorithms are retained. All generated algorithm source files agree with the separately checked scientific prototype. The maintained producer reads parameter identities from its exact specification, not from a test fixture.\n\nLinux AddressSanitizer and UndefinedBehaviorSanitizer qualification passed every tuple at source `51ab0b138ebbe9f849f94f61980594c3ae0b27d0`, workflow run `47289232320`. Checks include exact independent-reference transcripts, canonical support reconstruction, implicit rejection, malformed encodings, buffer capacities, failed entropy requests, sampling exhaustion and real-entropy exchanges. Three additional complete endpoint transcripts match a separately compiled original algorithm byte for byte, including private keys. These are synthetic equivalence fixtures, not official NIST known-answer files. Downloaded receipts and all 63 generated source inventories were independently checked.\n\nThe Python reference uses secret-dependent tables and variable-time arithmetic. The portable C implementation is not certified constant-time, maximally optimized or formally verified. Website runtime admission remains separate. Native costs of the old fixed-field worker cannot be attached to this family.\n\nRun `python scripts/qualify_mceliece_rate_reference.py --output FRESH_FILE` for the complete offline reference sweep. The retained JSON records exact tuples, representation polynomials, seed/retry evidence, transcript digests and source hashes. Its largest observed key-generation attempt count is 18; that finite observation is not an availability bound. A reference-VM measurement run belongs after implementation adoption and machine qualification, not in this functional command.\n\n## Exact website candidate\n\nThis revision is bound to the separately identified website release `classic-mceliece@rate-research-v2`. Its adapter uses the qualified public operation implementation through one bounded CPQ1 generator. All 63 application workers passed one honest Linux draw in run `47307382688` at website source `33cc2d40083412dec786b8ad03c4562c96e21e6d`. That finite evidence does not replace the final application-image gate, scientific admission or the correctness premises above. Older website versions keep their original notes and records.\n",
+  "statements": [
+    {
+      "id": "honest-agreement",
+      "location": {
+        "heading": "Proposition: honest errors are uniquely decodable"
+      }
+    },
+    {
+      "id": "syndrome-decoding",
+      "location": {
+        "heading": "Premise: exact-distribution syndrome decoding"
+      }
+    },
+    {
+      "id": "session-hash-model",
+      "location": {
+        "heading": "Premise: ideal session-key derivation"
+      }
+    },
+    {
+      "id": "passive-recovery",
+      "location": {
+        "heading": "Proposition: passive complete-key recovery reduces to decoding"
+      }
+    }
+  ],
+  "arguments": [
+    {
+      "id": "scheme-correctness",
+      "title": "Why honest exchanges agree",
+      "conclusion_statement": {
+        "statement_id": "honest-agreement"
+      },
+      "scope": "All 63 mathematical configurations, valid keys and correctly executed algorithms, conditional on successful issuance.",
+      "status": "unconditional",
+      "section_id": "correctness",
+      "dependencies": []
+    },
+    {
+      "id": "scheme-security",
+      "title": "Passive key recovery reduces to exact decoding",
+      "conclusion_statement": {
+        "statement_id": "passive-recovery"
+      },
+      "scope": "One fresh honest ciphertext, classical hash queries, no decapsulation oracle. No instantiated security-bit or quantum claim.",
+      "status": "conditional",
+      "section_id": "security",
+      "dependencies": [
+        {
+          "statement": {
+            "statement_id": "syndrome-decoding"
+          },
+          "use": "The public syndrome $C$ records parity checks on the hidden error vector $e$. An attacker knows $H$, $C$ and the exact weight $t$, and must find the $t$ selected positions. Linear algebra alone finds many solutions of $He=C$; the additional sparsity requirement is the decoding problem.\n\nThe recipient's secret polynomial and support reveal an efficient Goppa-code decoder. The assumption covers this exact distribution of public keys, including attacks that recover an equivalent secret decoder. A hardness result for unrelated random matrices would not cover the hidden algebraic structure.\n\nThe key-derivation argument needs this because the hash input contains $e$. In the ideal-hash model, a successful complete-key recovery beyond a blind guess exposes a query containing the true error pattern. Checking its weight and syndrome turns that query into a decoding solution.",
+          "configuration_ids": [
+            "classic-mceliece-rate-research-v2-tier-1",
+            "classic-mceliece-rate-research-v2-tier-2",
+            "classic-mceliece-rate-research-v2-tier-3",
+            "classic-mceliece-rate-research-v2-tier-4",
+            "classic-mceliece-rate-research-v2-tier-5",
+            "classic-mceliece-rate-research-v2-tier-6",
+            "classic-mceliece-rate-research-v2-tier-7",
+            "classic-mceliece-rate-research-v2-tier-8",
+            "classic-mceliece-rate-research-v2-tier-9",
+            "classic-mceliece-rate-research-v2-tier-10",
+            "classic-mceliece-rate-research-v2-tier-11",
+            "classic-mceliece-rate-research-v2-tier-12",
+            "classic-mceliece-rate-research-v2-tier-13",
+            "classic-mceliece-rate-research-v2-tier-14",
+            "classic-mceliece-rate-research-v2-tier-15",
+            "classic-mceliece-rate-research-v2-tier-16",
+            "classic-mceliece-rate-research-v2-tier-17",
+            "classic-mceliece-rate-research-v2-tier-18",
+            "classic-mceliece-rate-research-v2-tier-19",
+            "classic-mceliece-rate-research-v2-tier-20",
+            "classic-mceliece-rate-research-v2-tier-21",
+            "classic-mceliece-rate-research-v2-tier-22",
+            "classic-mceliece-rate-research-v2-tier-23",
+            "classic-mceliece-rate-research-v2-tier-24",
+            "classic-mceliece-rate-research-v2-tier-25",
+            "classic-mceliece-rate-research-v2-tier-26",
+            "classic-mceliece-rate-research-v2-tier-27",
+            "classic-mceliece-rate-research-v2-tier-28",
+            "classic-mceliece-rate-research-v2-tier-29",
+            "classic-mceliece-rate-research-v2-tier-30",
+            "classic-mceliece-rate-research-v2-tier-31",
+            "classic-mceliece-rate-research-v2-tier-32",
+            "classic-mceliece-rate-research-v2-tier-33",
+            "classic-mceliece-rate-research-v2-tier-34",
+            "classic-mceliece-rate-research-v2-tier-35",
+            "classic-mceliece-rate-research-v2-tier-36",
+            "classic-mceliece-rate-research-v2-tier-37",
+            "classic-mceliece-rate-research-v2-tier-38",
+            "classic-mceliece-rate-research-v2-tier-39",
+            "classic-mceliece-rate-research-v2-tier-40",
+            "classic-mceliece-rate-research-v2-tier-41",
+            "classic-mceliece-rate-research-v2-tier-42",
+            "classic-mceliece-rate-research-v2-tier-43",
+            "classic-mceliece-rate-research-v2-tier-44",
+            "classic-mceliece-rate-research-v2-tier-45",
+            "classic-mceliece-rate-research-v2-tier-46",
+            "classic-mceliece-rate-research-v2-tier-47",
+            "classic-mceliece-rate-research-v2-tier-48",
+            "classic-mceliece-rate-research-v2-tier-49",
+            "classic-mceliece-rate-research-v2-tier-50",
+            "classic-mceliece-rate-research-v2-tier-51",
+            "classic-mceliece-rate-research-v2-tier-52",
+            "classic-mceliece-rate-research-v2-tier-53",
+            "classic-mceliece-rate-research-v2-tier-54",
+            "classic-mceliece-rate-research-v2-tier-55",
+            "classic-mceliece-rate-research-v2-tier-56",
+            "classic-mceliece-rate-research-v2-tier-57",
+            "classic-mceliece-rate-research-v2-tier-58",
+            "classic-mceliece-rate-research-v2-tier-59",
+            "classic-mceliece-rate-research-v2-tier-60",
+            "classic-mceliece-rate-research-v2-tier-61",
+            "classic-mceliece-rate-research-v2-tier-62",
+            "classic-mceliece-rate-research-v2-tier-63"
+          ]
+        },
+        {
+          "statement": {
+            "statement_id": "session-hash-model"
+          },
+          "use": "Both parties hash the error pattern \\(e\\) together with its syndrome \\(C\\) to obtain the shared key. The proof first models this hash as a public random function: the same input always gives the same output, but the output for an unqueried input is an independent random 256-bit value.\n\nThat makes the connection to decoding explicit. Without querying the actual \\((e,C)\\), the attacker can only guess the complete key; a query containing a candidate \\(e\\) can be checked against the public syndrome. The implementation uses SHAKE256, so applying this idealized argument requires a separate assumption bounding any extra recovery success caused by using that concrete hash. Ordinary collision resistance is a different property and does not establish this step.",
+          "configuration_ids": [
+            "classic-mceliece-rate-research-v2-tier-1",
+            "classic-mceliece-rate-research-v2-tier-2",
+            "classic-mceliece-rate-research-v2-tier-3",
+            "classic-mceliece-rate-research-v2-tier-4",
+            "classic-mceliece-rate-research-v2-tier-5",
+            "classic-mceliece-rate-research-v2-tier-6",
+            "classic-mceliece-rate-research-v2-tier-7",
+            "classic-mceliece-rate-research-v2-tier-8",
+            "classic-mceliece-rate-research-v2-tier-9",
+            "classic-mceliece-rate-research-v2-tier-10",
+            "classic-mceliece-rate-research-v2-tier-11",
+            "classic-mceliece-rate-research-v2-tier-12",
+            "classic-mceliece-rate-research-v2-tier-13",
+            "classic-mceliece-rate-research-v2-tier-14",
+            "classic-mceliece-rate-research-v2-tier-15",
+            "classic-mceliece-rate-research-v2-tier-16",
+            "classic-mceliece-rate-research-v2-tier-17",
+            "classic-mceliece-rate-research-v2-tier-18",
+            "classic-mceliece-rate-research-v2-tier-19",
+            "classic-mceliece-rate-research-v2-tier-20",
+            "classic-mceliece-rate-research-v2-tier-21",
+            "classic-mceliece-rate-research-v2-tier-22",
+            "classic-mceliece-rate-research-v2-tier-23",
+            "classic-mceliece-rate-research-v2-tier-24",
+            "classic-mceliece-rate-research-v2-tier-25",
+            "classic-mceliece-rate-research-v2-tier-26",
+            "classic-mceliece-rate-research-v2-tier-27",
+            "classic-mceliece-rate-research-v2-tier-28",
+            "classic-mceliece-rate-research-v2-tier-29",
+            "classic-mceliece-rate-research-v2-tier-30",
+            "classic-mceliece-rate-research-v2-tier-31",
+            "classic-mceliece-rate-research-v2-tier-32",
+            "classic-mceliece-rate-research-v2-tier-33",
+            "classic-mceliece-rate-research-v2-tier-34",
+            "classic-mceliece-rate-research-v2-tier-35",
+            "classic-mceliece-rate-research-v2-tier-36",
+            "classic-mceliece-rate-research-v2-tier-37",
+            "classic-mceliece-rate-research-v2-tier-38",
+            "classic-mceliece-rate-research-v2-tier-39",
+            "classic-mceliece-rate-research-v2-tier-40",
+            "classic-mceliece-rate-research-v2-tier-41",
+            "classic-mceliece-rate-research-v2-tier-42",
+            "classic-mceliece-rate-research-v2-tier-43",
+            "classic-mceliece-rate-research-v2-tier-44",
+            "classic-mceliece-rate-research-v2-tier-45",
+            "classic-mceliece-rate-research-v2-tier-46",
+            "classic-mceliece-rate-research-v2-tier-47",
+            "classic-mceliece-rate-research-v2-tier-48",
+            "classic-mceliece-rate-research-v2-tier-49",
+            "classic-mceliece-rate-research-v2-tier-50",
+            "classic-mceliece-rate-research-v2-tier-51",
+            "classic-mceliece-rate-research-v2-tier-52",
+            "classic-mceliece-rate-research-v2-tier-53",
+            "classic-mceliece-rate-research-v2-tier-54",
+            "classic-mceliece-rate-research-v2-tier-55",
+            "classic-mceliece-rate-research-v2-tier-56",
+            "classic-mceliece-rate-research-v2-tier-57",
+            "classic-mceliece-rate-research-v2-tier-58",
+            "classic-mceliece-rate-research-v2-tier-59",
+            "classic-mceliece-rate-research-v2-tier-60",
+            "classic-mceliece-rate-research-v2-tier-61",
+            "classic-mceliece-rate-research-v2-tier-62",
+            "classic-mceliece-rate-research-v2-tier-63"
+          ]
+        }
+      ]
+    }
+  ],
+  "conditions": "",
+  "kind": "research-note",
+  "tags": [
+    "literature",
+    "scheme-description",
+    "code-based",
+    "research-parameters",
+    "AI-written"
+  ],
+  "references": [
+    {
+      "title": "Classic McEliece 2022 cryptosystem specification",
+      "url": "https://classic.mceliece.org/mceliece-spec-20221023.pdf",
+      "relation": "cites",
+      "scope": "General construction, exact-weight decoding, seeded generation and byte encodings. The project-specific 63-point rule is not a published standard."
+    },
+    {
+      "title": "Classic McEliece readable reference and testing parameters",
+      "url": "https://classic.mceliece.org/mceliece-sage-20221023/parameters.sage.html",
+      "relation": "cites",
+      "scope": "Precedent for smaller fields and error weights; source inspection, not a claimed Sage execution."
+    },
+    {
+      "title": "Decoding Challenge",
+      "url": "https://decodingchallenge.org/",
+      "relation": "cites",
+      "scope": "Rate-oriented design context only; its random-matrix instances do not establish Goppa-key hardness."
+    },
+    {
+      "title": "Structural analysis of binary Goppa codes, ePrint 2026/1630",
+      "url": "https://eprint.iacr.org/2026/1630",
+      "relation": "cites",
+      "scope": "Relevant structural cryptanalysis; distinguish proved public-code statements from heuristic recovery costs."
+    },
+    {
+      "title": "TII-254 recovery report, ePrint 2026/1986",
+      "url": "https://eprint.iacr.org/2026/1986",
+      "relation": "cites",
+      "scope": "Source of the independent equivalent-key correctness fixture; the attack and its cost are not reproduced here."
+    },
+    {
+      "title": "Qualified rate-scaled McEliece implementation and reproducible checks",
+      "url": "https://github.com/countableclouds/crucible-kems/blob/207fd8b/docs/MCELIECE-CANDIDATE.md",
+      "relation": "cites",
+      "scope": "Exact native implementation, all-configuration Linux evidence and complete endpoint equivalence; distinct from website admission or a security estimate."
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "scripts/mceliece_goppa_reference.py",
+      "sha256": "116f93409c40edf0f912b73d538478b6a1b11cb71243d6fa1145eda39b71cb39"
+    },
+    {
+      "path": "scripts/mceliece_seeded_reference.py",
+      "sha256": "24d58a6b8da7207afddb873d029e745f10df716ee8d30fcd1fa2981fcc532194"
+    },
+    {
+      "path": "scripts/mceliece_rate_path.py",
+      "sha256": "760c7b720947487a2fa032a96155d6262f45152ddf3f8b1120d59c3a93d035fd"
+    },
+    {
+      "path": "scripts/mceliece_candidate_screen.py",
+      "sha256": "0e9807043cd1a677bbf4f99838bc43c3db3a289f8a8c37be3b51072beb0b2082"
+    },
+    {
+      "path": "scripts/qualify_mceliece_rate_reference.py",
+      "sha256": "1781c1ab12625b80f7d5ee6e3eb252cd16dc314e218750875240e1c2edff7e11"
+    },
+    {
+      "path": "docs/evidence/mceliece-rate-path-reference-20261204.json",
+      "sha256": "823b1b141396b8f42a49e3c94b4458a19f991fa20edaef8833365aebb14a86e4"
+    },
+    {
+      "path": "docs/mceliece-scaling-precedents-20261204.txt",
+      "sha256": "677d10826401815a81ef79aeff32968e27e9f89608b6f7b015d9efd9faaef3e6"
+    },
+    {
+      "path": "docs/evidence/mceliece-candidate-linux-20261204.json",
+      "sha256": "22cbcdade19aac23465e0e76654ae416aaa15f68cc7313360f807e874d0fa5da"
+    },
+    {
+      "path": "docs/evidence/mceliece-producer-source-reconciliation-20261204.json",
+      "sha256": "86cc8d15c6fd9bd0b5dd60d2040b63a2d881b30688e276e99a1c8ebe19a6f678"
+    }
+  ],
+  "extensions": {
+    "draft": "mceliece-rate-proposal-20261204",
+    "authoring": "AI-written; prepared for author and scientific review.",
+    "candidate": {
+      "scheme_id": "classic-mceliece",
+      "identity": "mceliece-rate-proposal-20261204",
+      "status": "registered-candidate-awaiting-admission",
+      "registered_release": "rate-research-v2",
+      "resource_measurements": null,
+      "producer_release": "rate-research-v2",
+      "implementation": "reference-v1",
+      "qualified_producer_source": "51ab0b138ebbe9f849f94f61980594c3ae0b27d0"
+    },
+    "research_note": {
+      "schema_version": 1,
+      "role": "scheme-description",
+      "origin": "crucible-compilation",
+      "scheme_ids": [
+        "classic-mceliece"
+      ],
+      "prepared_by": "AI-written research prepared with Codex.",
+      "evidence_scope": "Candidate construction and explicitly scoped arguments. No publication, catalogue admission or independent scientific approval."
+    },
+    "scheme_context": {
+      "scheme_id": "classic-mceliece",
+      "version": "rate-research-v2"
+    },
+    "foundation": {
+      "generator": "crucible-scheme-foundations-v1",
+      "source_note": {
+        "id": "curated:research-classic-mceliece",
+        "revision": 2,
+        "content_sha256": "f2572c6bcebf429c77f3cc55775d28fbba91baee8302417804d42453f9f1d0d4"
+      }
+    }
+  }
+}

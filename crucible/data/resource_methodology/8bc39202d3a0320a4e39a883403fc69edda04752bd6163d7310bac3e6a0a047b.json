@@ -1,0 +1,481 @@
+{
+  "archived_publication_flags": "Frozen publication_authorized=false fields describe the original non-publishing collection, not a veto on the later user-authorized combined release. Preserve original receipts and attach actual release provenance separately.",
+  "automatic_updates": "timers active at closeout",
+  "closeout": {
+    "bytes": 2949,
+    "path": "resource-collection-closeout-20261204.json",
+    "sha256": "390dc64140feb00e4e8766ab1a3d5a669c83d75782cfd908e033919f20f1b628"
+  },
+  "configuration_implementation_pairs": 450,
+  "daily_scheduler_enabled": false,
+  "deferred_followups": [
+    "daily scheduler hosted pilot, unchanged-input no-op and activation",
+    "main repository branch protection",
+    "restricted beta-release credential/environment",
+    "ongoing VM evidence backup and monitoring policy"
+  ],
+  "deployment_owner": "01a1ac25-3c74-79c1-9848-5a187a33c053",
+  "evidence_path_base": "Paths in evidence references are relative to the operator evidence directory reference-vm-operator-20261204, not this document location.",
+  "format": "crucible-release-resource-handoff-v1",
+  "github_daily_flag": "false at read-only closeout check",
+  "graph_values_unchanged": true,
+  "groups": [
+    {
+      "configuration_implementation_pairs": 320,
+      "name": "original",
+      "offline_audit": {
+        "bytes": 33281,
+        "path": "full-graphs-20261204-v3/reader/audit.json",
+        "sha256": "fc062ccebc590f4200fffcd332a2142447f9b2a94e841ec7240c2b4c872bcbc0"
+      },
+      "plan_sha256": "9e12fe752352b4ffa58cf8a70020b967ddcbfd1da66d059f304fafb0c961ed80",
+      "portable_evidence": {
+        "bytes": 49566952,
+        "path": "full-graphs-20261204-v3/portable-evidence.tar.gz",
+        "sha256": "e389fa48ffd19aa35d350b6470f5853c6706e1cdd09413249b0be0904b7f394a"
+      },
+      "process_rss_observations": 4800,
+      "profile_sha256": "83e84f957d543794354751a8c2fb6f8329669efc0abee0e9e574bd97ef773ab8",
+      "quality_review": {
+        "bytes": 9387,
+        "path": "full-graphs-20261204-v3/site-handoff-v2/quality-review.json",
+        "sha256": "3811d15d6f0db20851e97b9e6eb8d3659774819e5810af2805b673e6bc4ad98b"
+      },
+      "reports": 13,
+      "site_handoff": {
+        "bytes": 264774,
+        "path": "full-graphs-20261204-v3/site-handoff-v2/handoff.json",
+        "sha256": "0d8e8187305b1153777d44d42544f3bd7b8a085c5716da9af4b8642098b8e7dc"
+      },
+      "source_commit": "28a768fe920ab8f53e887488d97ad479dc817552",
+      "targets": [
+        {
+          "controls": {
+            "before_after_median_change_percent": {
+              "integer-mix": 0.00953750675605779,
+              "memory-sweep": 3.549735747613958
+            },
+            "interval": {
+              "reported_cpu_steal_percent": 0.008863990923273295,
+              "same_boot": true,
+              "swap_in_pages": 0,
+              "swap_out_pages": 0
+            }
+          },
+          "graph_sha256": "cac3e41b9f02cdd7b5a5553d0af6c94e81bae6ff93a55cf2f38c9ac25f5058fe",
+          "implementation": "native-reference-v1",
+          "planned": 50,
+          "release": "5",
+          "role": "current-research",
+          "scheme": "rsa-kem",
+          "website_binding_validation": "passed"
+        },
+        {
+          "controls": {
+            "before_after_median_change_percent": {
+              "integer-mix": 0.03463507737364129,
+              "memory-sweep": 4.824229619025753
+            },
+            "interval": {
+              "reported_cpu_steal_percent": 0.005113520147269381,
+              "same_boot": true,
+              "swap_in_pages": 0,
+              "swap_out_pages": 0
+            }
+          },
+          "graph_sha256": "a66f2c0426da9f0f3744701e6f4e969f5f0f7a5ae8ee97c15faa10d069d048b1",
+          "implementation": "reference-v1",
+          "planned": 50,
+          "release": "7",
+          "role": "current-research",
+          "scheme": "teaching-dh-kem",
+          "website_binding_validation": "passed"
+        },
+        {
+          "controls": {
+            "before_after_median_change_percent": {
+              "integer-mix": 0.047022919075743665,
+              "memory-sweep": 5.223866507790243
+            },
+            "interval": {
+              "reported_cpu_steal_percent": 0.01072788714262726,
+              "same_boot": true,
+              "swap_in_pages": 0,
+              "swap_out_pages": 0
+            }
+          },
+          "graph_sha256": "5b85a5fdd0dac5c88f75d715482014f7d73e7ce633330d4dfa4694f3f12044f5",
+          "implementation": "reference-v1",
+          "planned": 50,
+          "release": "curve-compressed-v2",
+          "role": "current-research",
+          "scheme": "dhkem-x25519",
+          "website_binding_validation": "passed"
+        },
+        {
+          "controls": {
+            "before_after_median_change_percent": {
+              "integer-mix": 7.6149287044342415,
+              "memory-sweep": 19.952755469027526
+            },
+            "interval": {
+              "reported_cpu_steal_percent": 0.022439637375460012,
+              "same_boot": true,
+              "swap_in_pages": 0,
+              "swap_out_pages": 0
+            }
+          },
+          "graph_sha256": "358a5cdc3ab35b53fb1a5252753eaf41726e3a6d382f27af30382da8d7039fc6",
+          "implementation": "reference-v1",
+          "planned": 80,
+          "release": "anchor-research-v3",
+          "role": "current-research",
+          "scheme": "frodokem",
+          "website_binding_validation": "passed"
+        },
+        {
+          "controls": {
+            "before_after_median_change_percent": {
+              "integer-mix": 0.020971239452554816,
+              "memory-sweep": 5.234526472213677
+            },
+            "interval": {
+              "reported_cpu_steal_percent": 0.0,
+              "same_boot": true,
+              "swap_in_pages": 0,
+              "swap_out_pages": 0
+            }
+          },
+          "graph_sha256": "d85f5b6b651b2e914610fb9c03d908e2a7b5d0274a69b95a029cf2e5250df9c7",
+          "implementation": "reference-v1",
+          "planned": 6,
+          "release": "compressed-research-v4",
+          "role": "current-research",
+          "scheme": "ml-kem",
+          "website_binding_validation": "passed"
+        },
+        {
+          "controls": {
+            "before_after_median_change_percent": {
+              "integer-mix": 0.019811881719735285,
+              "memory-sweep": 0.007932935014559961
+            },
+            "interval": {
+              "reported_cpu_steal_percent": 0.0,
+              "same_boot": true,
+              "swap_in_pages": 0,
+              "swap_out_pages": 0
+            }
+          },
+          "graph_sha256": "371248a5acc46557382a64528104499d1b2a1c38d7410c9a256e1f5293825352",
+          "implementation": "reference-v1",
+          "planned": 18,
+          "release": "4",
+          "role": "current-research",
+          "scheme": "sntrup",
+          "website_binding_validation": "passed"
+        },
+        {
+          "controls": {
+            "before_after_median_change_percent": {
+              "integer-mix": 0.02724806196258354,
+              "memory-sweep": 1.1678155934870527
+            },
+            "interval": {
+              "reported_cpu_steal_percent": 0.015368065160596281,
+              "same_boot": true,
+              "swap_in_pages": 0,
+              "swap_out_pages": 0
+            }
+          },
+          "graph_sha256": "a63d5e2628127399afd67dd90a1041664e9564650aff44306348d71c1ec2daa2",
+          "implementation": "montgomery-context-v1",
+          "planned": 50,
+          "release": "7",
+          "role": "separate-alternative",
+          "scheme": "teaching-dh-kem",
+          "website_binding_validation": "passed"
+        },
+        {
+          "controls": {
+            "before_after_median_change_percent": {
+              "integer-mix": 0.5994722073541451,
+              "memory-sweep": 4.13393938277969
+            },
+            "interval": {
+              "reported_cpu_steal_percent": 0.0,
+              "same_boot": true,
+              "swap_in_pages": 0,
+              "swap_out_pages": 0
+            }
+          },
+          "graph_sha256": "cbffe64fa496ccf054e8b71744ecbf8f7f973d253649fe1122a9a3e951e575e4",
+          "implementation": "reference-v1",
+          "planned": 1,
+          "release": "1",
+          "role": "published-anchor",
+          "scheme": "dhkem-x25519",
+          "website_binding_validation": "passed"
+        },
+        {
+          "controls": {
+            "before_after_median_change_percent": {
+              "integer-mix": 1.148352846096248,
+              "memory-sweep": 14.574077097948393
+            },
+            "interval": {
+              "reported_cpu_steal_percent": 0.0,
+              "same_boot": true,
+              "swap_in_pages": 0,
+              "swap_out_pages": 0
+            }
+          },
+          "graph_sha256": "690d212e9e5a74367683caa29f27b617b72dcf10349f182825b8e3d900dcc1d1",
+          "implementation": "reference-v1",
+          "planned": 3,
+          "release": "fips203-oqs016-v1",
+          "role": "published-anchor",
+          "scheme": "ml-kem",
+          "website_binding_validation": "pending-final-website-native-runtime"
+        },
+        {
+          "controls": {
+            "before_after_median_change_percent": {
+              "integer-mix": 0.06270818758063519,
+              "memory-sweep": 3.7482018356155016
+            },
+            "interval": {
+              "reported_cpu_steal_percent": 0.0,
+              "same_boot": true,
+              "swap_in_pages": 0,
+              "swap_out_pages": 0
+            }
+          },
+          "graph_sha256": "329034cbbb43d29a4bd3ad2d140e2c283fe63fa2110f2ab1dfcf543a07ba4e9c",
+          "implementation": "reference-v1",
+          "planned": 3,
+          "release": "salted-oqs016-v1",
+          "role": "published-anchor",
+          "scheme": "frodokem",
+          "website_binding_validation": "pending-final-website-native-runtime"
+        },
+        {
+          "controls": {
+            "before_after_median_change_percent": {
+              "integer-mix": 0.041221333635495114,
+              "memory-sweep": 1.155412797545184
+            },
+            "interval": {
+              "reported_cpu_steal_percent": 0.0,
+              "same_boot": true,
+              "swap_in_pages": 0,
+              "swap_out_pages": 0
+            }
+          },
+          "graph_sha256": "42290b5833a19ea21fa2fea1913b462a487ab6ea0eff738eded404569b10dfe4",
+          "implementation": "reference-v1",
+          "planned": 1,
+          "release": "1",
+          "role": "published-anchor",
+          "scheme": "sntrup",
+          "website_binding_validation": "passed"
+        },
+        {
+          "controls": {
+            "before_after_median_change_percent": {
+              "integer-mix": 0.07908469555932537,
+              "memory-sweep": 0.6838016361450733
+            },
+            "interval": {
+              "reported_cpu_steal_percent": 0.03449465332873405,
+              "same_boot": true,
+              "swap_in_pages": 0,
+              "swap_out_pages": 0
+            }
+          },
+          "graph_sha256": "07392fc91d38b48ff7f72c665525b8c154e172b344263015ec0d0a416a02e164",
+          "implementation": "reference-v1",
+          "planned": 3,
+          "release": "20250822-oqs016-v1",
+          "role": "published-anchor",
+          "scheme": "hqc",
+          "website_binding_validation": "pending-final-website-native-runtime"
+        },
+        {
+          "controls": {
+            "before_after_median_change_percent": {
+              "integer-mix": 0.02841792217555372,
+              "memory-sweep": 1.4167568424733956
+            },
+            "interval": {
+              "reported_cpu_steal_percent": 0.01648315421639085,
+              "same_boot": true,
+              "swap_in_pages": 0,
+              "swap_out_pages": 0
+            }
+          },
+          "graph_sha256": "806acc33712d42011a23409c3f8e9a44dff9947cb2769a55bc60370a2861e55e",
+          "implementation": "reference-v1",
+          "planned": 5,
+          "release": "20221023-oqs016-v1",
+          "role": "published-anchor",
+          "scheme": "classic-mceliece",
+          "website_binding_validation": "pending-final-website-native-runtime"
+        }
+      ],
+      "timed_operation_observations": 96000
+    },
+    {
+      "archive_integrity_check": {
+        "bytes": 224,
+        "path": "hqc-candidate-v2-20261204/site-handoff-archive-check.json",
+        "sha256": "de89067149f00dd591dc79259cc024213698b31fc13d335b1d667027c0a6f1da"
+      },
+      "configuration_implementation_pairs": 67,
+      "name": "hqc",
+      "offline_audit": {
+        "bytes": 3121,
+        "path": "hqc-candidate-v2-20261204/reader/audit.json",
+        "sha256": "ddba315359c278087381168290818fbd6e8a4fb0eade8c500b872f8c59138429"
+      },
+      "plan_sha256": "84b2155654d68632d26504e988e4c2159b8ce93579202ebbafc650b5adaca3c3",
+      "portable_evidence": {
+        "bytes": 18685953,
+        "path": "hqc-candidate-v2-20261204/portable-evidence.tar.gz",
+        "sha256": "6ba8447021618ed7bcc1a3ca92622e1c5d12d9ee438029f6b18db00acc1dbc4c"
+      },
+      "process_rss_observations": 1005,
+      "profile_sha256": "83e84f957d543794354751a8c2fb6f8329669efc0abee0e9e574bd97ef773ab8",
+      "quality_review": {
+        "bytes": 1349,
+        "path": "hqc-candidate-v2-20261204/quality-review.json",
+        "sha256": "144e070c0a728be7ecdd3cd83fee6115ecb906bd04eec585fa3331a41968705e"
+      },
+      "reports": 1,
+      "site_handoff": {
+        "bytes": 2231,
+        "path": "hqc-candidate-v2-20261204/candidate-site-handoff/handoff.json",
+        "sha256": "c9d17cb9814224d864e5f65dffa56f38a2b771678f738401b555d16f14cd76bd"
+      },
+      "source_commit": "8f4df46afe58c56bb57d0b071e845b55de0ca41e",
+      "targets": [
+        {
+          "controls": {
+            "before_after_median_change_percent": {
+              "integer-mix": 0.1151597698674898,
+              "memory-sweep": 5.131417363051176
+            },
+            "interval": {
+              "reported_cpu_steal_percent": 0.022121446742616967,
+              "same_boot": true,
+              "swap_in_pages": 0,
+              "swap_out_pages": 0
+            }
+          },
+          "graph_sha256": "1d9daf8f50c85fd6e207bce012d110c3760a2daa8cf9e2ef9a509f4765f10929",
+          "implementation": "reference-v1",
+          "planned": 67,
+          "release": "staged-v51-research-v4",
+          "role": "research-candidate",
+          "scheme": "hqc",
+          "website_binding_validation": "pending-final-website-adapter-runtime-and-protocol-hashes"
+        }
+      ],
+      "timed_operation_observations": 20100
+    },
+    {
+      "archive_integrity_check": {
+        "bytes": 224,
+        "path": "mceliece-candidate-v1-20261204/site-handoff-archive-check.json",
+        "sha256": "60818ac810d10f810ed286cd86215861f306f379381a571b715e7e7aedc5a669"
+      },
+      "configuration_implementation_pairs": 63,
+      "name": "mceliece",
+      "offline_audit": {
+        "bytes": 3133,
+        "path": "mceliece-candidate-v1-20261204/reader/audit.json",
+        "sha256": "79b165380519df4a669f78666f6fd3f0e68867703778a667722de3debe7a4c86"
+      },
+      "plan_sha256": "547f73162e03d20b8b837298dc9e5a630b69069e307be8addd106b253396bdff",
+      "portable_evidence": {
+        "bytes": 25265413,
+        "path": "mceliece-candidate-v1-20261204/portable-evidence.tar.gz",
+        "sha256": "bfe543868b025848f11f6e2285ce4b0fad5dfdadac83efbeda0cc49356580790"
+      },
+      "process_rss_observations": 945,
+      "profile_sha256": "83e84f957d543794354751a8c2fb6f8329669efc0abee0e9e574bd97ef773ab8",
+      "quality_review": {
+        "bytes": 1356,
+        "path": "mceliece-candidate-v1-20261204/quality-review.json",
+        "sha256": "74284ca19905914fced77bb9b5e927cb79746456a45a496302a41aafc3e55006"
+      },
+      "reports": 1,
+      "site_handoff": {
+        "bytes": 2232,
+        "path": "mceliece-candidate-v1-20261204/candidate-site-handoff/handoff.json",
+        "sha256": "46e35881619dba4e3378d50ae8650c941b08d13c9a9fd2a0220f3054124a91a6"
+      },
+      "source_commit": "92187b5e07ba6881bc2f8e173fbc0ed92d106fb7",
+      "targets": [
+        {
+          "controls": {
+            "before_after_median_change_percent": {
+              "integer-mix": 0.0286732000897337,
+              "memory-sweep": 1.994581088812658
+            },
+            "interval": {
+              "reported_cpu_steal_percent": 0.015066113651671452,
+              "same_boot": true,
+              "swap_in_pages": 0,
+              "swap_out_pages": 0
+            }
+          },
+          "graph_sha256": "0bd31329e32cdea8b5a1cf0210620756f2ff0ad529ead0c89bff216eb713e997",
+          "implementation": "reference-v1",
+          "planned": 63,
+          "release": "rate-research-v2",
+          "role": "research-candidate",
+          "scheme": "classic-mceliece",
+          "website_binding_validation": "pending-final-website-adapter-runtime-and-protocol-hashes"
+        }
+      ],
+      "timed_operation_observations": 18900
+    }
+  ],
+  "heap_stack_instrumentation": "not collected; unavailable remains explicit",
+  "intended_candidate_mapping": {
+    "bytes": 245601,
+    "path": "code-candidate-website-mapping-0dab0b5.json",
+    "sha256": "a0121fdb6afe6ca4aee52c99c9f0fcc3bcbb2a8339f4d4017c334574417c5fcd"
+  },
+  "intended_mapping_source_commit": "0dab0b58bb519c9f1e268acced1cac7d2e78d5a7",
+  "machine_epoch_qualified": false,
+  "measurements_executed_during_offline_audit": 0,
+  "missing_required_operation_evidence": 0,
+  "operations": [
+    "keygen",
+    "encapsulate",
+    "decapsulate"
+  ],
+  "original_fixed_work_screen": "failed; evidence retained",
+  "process_rss_observations": 6750,
+  "production_changes_from_this_work": false,
+  "profile_sha256": "83e84f957d543794354751a8c2fb6f8329669efc0abee0e9e574bd97ef773ab8",
+  "recorded_utc": "2026-12-04T08:44:23.832742+00:00",
+  "remaining_website_checks": [
+    "validate actual final protocol/runtime bindings for both new candidates and four published PQ baselines; rerun already matched bindings against final source",
+    "admit exact specifications and correctness premises separately from resource collection",
+    "derive security axes from reviewed attacks on exact parameters; unknown stays unknown",
+    "wrap candidate data with truthful reference provenance; preserve old records and downloads",
+    "integrate methodology note with visible provisional scope and control evidence",
+    "complete exact combined website/native/security/backup/migration checks and coordinated deployment"
+  ],
+  "reports": 15,
+  "rss_observations_per_operation_per_configuration": 5,
+  "scope": "Provisional costs for scale/application-budget assessment. No timing accuracy guarantee, tight ranking, constant-time claim, optimal implementation claim or deployment capacity promise. Receipt integrity is separate from machine qualification.",
+  "status": "collection-and-independent-evidence-audit-complete",
+  "timed_operation_observations": 135000,
+  "timings_per_operation_per_configuration": 100,
+  "vm_measurement_services": "inactive; successful completion",
+  "website_publication_status": "not asserted by this receipt; final receiver/binding/admission checks and rollout owned by website release agent"
+}

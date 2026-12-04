@@ -17,7 +17,7 @@ from test_machine_auth import connected
 
 
 @pytest.fixture
-def replay_system(tmp_path, monkeypatch):
+def replay_system(tmp_path, monkeypatch, allow_synthetic_challenges):
     # Portable integration coverage; no claim about native PQ conformance.
     monkeypatch.setattr(registry, "ADAPTERS", {key: adapter for key, adapter in registry.ADAPTERS.items()
                                              if key[0] in {"teaching-dh-kem", "rsa-kem"}})

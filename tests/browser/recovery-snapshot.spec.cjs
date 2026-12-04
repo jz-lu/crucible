@@ -5,7 +5,9 @@ for (const width of [1440,390]) test('complete recovery snapshot browses stages 
   await page.setViewportSize({width,height:1000});
   const reads = [];
   page.on('request', request => {const url=new URL(request.url()); if(url.pathname.startsWith('/api/')) reads.push({path:url.pathname,query:url.search,method:request.method()});});
-  await page.goto('/' + recordRoute(20));
+  // Submission journeys solve levels 20–22 in this shared shard. Browse an
+  // untouched higher range so inherited records cannot change this contract.
+  await page.goto('/' + recordRoute(40));
   await expect(page.locator('#access-sign-in')).toBeVisible();
   expect(reads.some(row=>row.path==='/api/schemes'||row.path==='/api/leaderboard')).toBe(false);
   await signIn(page,'bob',{navigate:false});
@@ -13,7 +15,7 @@ for (const width of [1440,390]) test('complete recovery snapshot browses stages 
   const initial=reads.length;
   // Check the first animation frame after actual keyboard navigation. There is
   // no fulfilled/held per-stage response that could hide a rendering wait.
-  for (const stage of [21,22,23]) {
+  for (const stage of [41,42,43]) {
     await page.locator('#next-size').focus();
     await page.locator('#next-size').press('Enter');
     const frame=await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>resolve({

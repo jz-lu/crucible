@@ -9,6 +9,8 @@ for (const width of [1440,1000,700,390]) test('Regions map labels, categories an
     route.fulfill({json:{projection:'map',schemes:current.map(id=>({id,version:'synthetic-current'}))}}));
   await page.goto('/#challenge?view=map'); await signIn(page,'alice',{navigate:false});
   const board=page.locator('.region-board'); await expect(board).toBeVisible();
+  await expect(page.locator('[data-nb="notes-title"]')).toHaveText('All schemes (map)');
+  await expect(page.locator('#challenges-only')).toHaveAttribute('aria-pressed','false');
   await expect(board.locator('.has-challenge')).toHaveCount(current.length);
   await expect(board.locator('.has-challenge:not(.show-label)')).toHaveCount(0);
   expect(await board.locator('.show-label').count()).toBeGreaterThan(current.length);
@@ -84,4 +86,29 @@ for (const width of [1440,1000,700,390]) test('Regions map labels, categories an
   await expect(page.locator('#mobile-details')).toBeVisible();
   await expect(page.locator('#mobile-details .challenge-action')).toHaveAttribute('href','#challenge/ml-kem/synthetic-current?view=challenge');
   await page.keyboard.press('Escape');await expect(point).toBeFocused();
+});
+
+for (const width of [1440, 390, 320]) test('All schemes map entry explains its scope at '+width+'px', async ({page}) => {
+  await page.setViewportSize({width,height:900}); await useDataSaver(page); await signIn(page);
+  await page.goto('/#challenge');
+  const entry=page.getByRole('button',{name:'All schemes (map)',exact:true});
+  const hint=page.locator('#scheme-map-hint');
+  await expect(entry).toBeVisible(); await expect(hint).toBeHidden();
+  await entry.hover(); await expect(hint).toBeVisible();
+  await expect(entry).toHaveAccessibleDescription('Includes schemes without numerical challenges.');
+  const box=await hint.boundingBox();
+  expect(box.x).toBeGreaterThanOrEqual(0); expect(box.x+box.width).toBeLessThanOrEqual(width);
+  // The passive tooltip must stay readable under the pointer without
+  // intercepting clicks on another action beneath it.
+  await page.mouse.move(box.x+box.width/2,box.y+box.height/2); await expect(hint).toBeVisible();
+  expect(await hint.evaluate(element=>getComputedStyle(element).pointerEvents)).toBe('none');
+  await page.keyboard.press('Escape'); await expect(hint).toBeHidden();
+  await page.mouse.move(0,0);
+  await entry.focus(); await page.keyboard.press('Tab'); await page.keyboard.press('Shift+Tab');
+  await expect(entry).toBeFocused(); await expect(hint).toBeVisible();
+  await page.keyboard.press('Escape'); await expect(hint).toBeHidden();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('[data-nb="notes-title"]')).toHaveText('All schemes (map)');
+  await expect(page.locator('#challenges-only')).toHaveAttribute('aria-pressed','false');
+  await expect(page.locator('#show-connections')).toHaveAttribute('aria-pressed','true');
 });

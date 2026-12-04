@@ -14,7 +14,7 @@ from sqlalchemy import Boolean, Float, ForeignKey, JSON, String, UniqueConstrain
 from sqlalchemy.orm import Mapped, aliased, mapped_column
 
 from .notebook_limits import REVISION_MAX
-from . import notebook, protocol_proposals, proposal_retractions, notebook_moderation
+from . import notebook, protocol_proposals, proposal_retractions, notebook_moderation, research_proposal_cases
 from .db import Base, User
 
 PURPOSES = ('general_proposal', 'source_check', 'map_nomination', 'scoring_nomination', 'visualization_nomination', 'highlight_nomination', 'procedure')
@@ -92,6 +92,7 @@ class AssessmentInput(BaseModel):
     limitations: str = Field(min_length=1, max_length=10000)
     idempotency_key: UUID
     start_implementation: bool = Field(default=False, strict=True)
+    flag_author: bool = Field(default=False, strict=True)
 
     @field_validator('findings', 'limitations')
     @classmethod
@@ -187,6 +188,9 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                 'scope': 'A source note is deleted or no longer available. The frozen packet is retained for restricted audit.'}
         assessment = session.get(ResearchAssessment, record.id)
         retired = record.purpose in RETIRED_PURPOSES
+        case = research_proposal_cases.state(session, record) if detail else None
+        from . import notebook_author_withdrawal
+        source_withdrawn = record.purpose in PROPOSAL_PURPOSES and notebook_author_withdrawal.get(session, record.sources[0]['note_id']) is not None
         if review_available is None:
             review_available = record.purpose not in PROPOSAL_PURPOSES or sources_published(session, record.sources)
         withdrawal = proposal_retractions.get(session, proposal_retractions.RESEARCH, record.id)
@@ -198,16 +202,20 @@ def register_routes(app, db, settings, clock, user_for, throttle):
             decision['reviewer'] = {'handle': reviewer.handle}
             decision['effective'] = not assessment.test_only_self_review or (not settings.production and settings.allow_self_review)
         return {'id': record.id, 'purpose': record.purpose, 'title': record.title, 'retired': retired,
+                **({'proposal_case': case} if case else {}),
+                **({'source_withdrawn_by_author': True} if source_withdrawn else {}),
                 **(proposal_retractions.detail(session, withdrawal, user) if detail else
                     proposal_retractions.compact(withdrawal.created_at if withdrawal else None)),
-                'can_retract': record.author_id == user.id and record.purpose in PROPOSAL_PURPOSES and withdrawal is None,
+                'can_retract': record.author_id == user.id and record.purpose in PROPOSAL_PURPOSES and withdrawal is None and
+                    (case is None or case['is_current'] and case['closed'] != 'withdrawn'),
                 'created_at': record.created_at, 'question': record.question if detail else None,
                 'sources': record.sources if detail else None, 'packet_sha256': packet_hash(record),
                 'assessment': decision if detail else ({'outcome': decision['outcome'], 'effective': decision['effective'],
                     'test_only_self_review': decision['test_only_self_review']} if decision else None),
                 **({'primary_source': {key: record.sources[0][key] for key in ('note_id', 'revision', 'content_sha256')}} if not detail else {}),
                 'review_available': review_available,
-                'can_review': review_available and not retired and not assessment and withdrawal is None and protocol_proposals.is_reviewer(settings, user) and
+                'can_review': review_available and not source_withdrawn and not retired and not assessment and withdrawal is None and
+                    (case is None or case['is_current'] and case['closed'] is None) and protocol_proposals.is_reviewer(settings, user) and
                     (not self_review or protocol_proposals.can_self_review(settings, user)),
                 'self_review': self_review, 'scope': SCOPE,
                 'implementation': ((proposal_implementation.for_record(session, 'research', record, user, settings)
@@ -234,6 +242,17 @@ def register_routes(app, db, settings, clock, user_for, throttle):
             if count >= 200:
                 raise HTTPException(409, 'Research request capacity reached; existing records are preserved.')
             sources = [source_snapshot(session, user, ref) for ref in body.sources]
+            if body.purpose in PROPOSAL_PURPOSES and sources[0]['author_id'] == user.id:
+                primary_note = session.scalar(select(notebook.NotebookNote).where(
+                    notebook.NotebookNote.id == sources[0]['note_id']).with_for_update())
+                primary_revision = session.scalar(select(notebook.NotebookRevision).where(
+                    notebook.NotebookRevision.note_id == primary_note.id,
+                    notebook.NotebookRevision.revision == sources[0]['revision']))
+                existing = research_proposal_cases.submission(session, user, primary_note, primary_revision, body.purpose)
+                if existing:
+                    # A new click/key cannot create another decision slot for
+                    # an already submitted exact proposal revision.
+                    return {'request': serialize(session, existing, user)}
             if body.purpose in PROPOSAL_PURPOSES and not sources_published(session, sources):
                 raise HTTPException(409, 'Publish the exact note revision before submitting a proposal. All supporting note revisions must also be published.')
             if len(notebook._bytes(sources)) > 256 * 1024:
@@ -297,6 +316,7 @@ def register_routes(app, db, settings, clock, user_for, throttle):
             query = select(ResearchRequest, available.label('review_available'))
             if review:
                 query = query.where(~ResearchRequest.id.in_(select(ResearchAssessment.request_id)),
+                    research_proposal_cases.current_clause(ResearchRequest),
                     ResearchRequest.purpose.not_in(RETIRED_PURPOSES),
                     available,
                     ~ResearchRequest.id.in_(proposal_retractions.target_ids(proposal_retractions.RESEARCH)))
@@ -333,6 +353,9 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                 raise HTTPException(404, 'Proposal not found.')
             if record.purpose not in PROPOSAL_PURPOSES:
                 raise HTTPException(422, 'Retraction applies to concrete proposals, not source checks or technical reviews.')
+            case = research_proposal_cases.state(session, record)
+            if case and not case['is_current']:
+                raise HTTPException(409, 'This submission is historical. Withdraw the current proposal case instead.')
             proposal_retractions.withdraw(session, proposal_retractions.RESEARCH, record, user, clock(), body,
                 revision=None, digest=packet_hash(record))
             return {'request': serialize(session, record, user)}
@@ -340,8 +363,20 @@ def register_routes(app, db, settings, clock, user_for, throttle):
     @app.post('/api/notebook/research-requests/{request_id}/assessments')
     def assess(request_id: UUID, body: AssessmentInput, request: Request):
         throttle(request, 'research-assessment', 60, 3600)
+        if body.flag_author and body.outcome not in ('changes_requested','decline'):
+            raise HTTPException(422,'An author flag requires a negative review decision.')
         with db.transaction(write=True) as session:
+            observed=account(request,session)
+            if not protocol_proposals.is_reviewer(settings,observed):
+                raise HTTPException(403,'A configured reviewer is required.')
+            proposal=get_record(session,observed,request_id)
+            # Serialize acceptance with edits/new submissions by this author,
+            # also when the reviewer does not flag the account.
+            for identifier in sorted({observed.id,proposal.author_id}):
+                session.execute(select(User.id).where(User.id==identifier).with_for_update())
             user = account(request, session, True)
+            if user.id != observed.id:
+                raise HTTPException(403,'Your session changed. Refresh and try again.')
             if not protocol_proposals.is_reviewer(settings, user):
                 raise HTTPException(403, 'A configured reviewer is required.')
             record = get_record(session, user, request_id, True)
@@ -351,7 +386,8 @@ def register_routes(app, db, settings, clock, user_for, throttle):
             if self_review and not protocol_proposals.can_self_review(settings, user):
                 raise HTTPException(403, 'Ask an independent reviewer to assess this request.')
             commit = notebook._hash({'request_id':str(request_id), **body.model_dump(mode='json',
-                exclude={'idempotency_key'} | ({'start_implementation'} if not body.start_implementation else set()))})
+                exclude={'idempotency_key'} | ({'start_implementation'} if not body.start_implementation else set()) |
+                ({'flag_author'} if not body.flag_author else set()))})
             replay = session.scalar(select(ResearchAssessment).where(ResearchAssessment.reviewer_id == user.id,
                 ResearchAssessment.idempotency_key == str(body.idempotency_key)))
             if replay:
@@ -359,6 +395,10 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                     raise HTTPException(409, 'This identifier was used for a different assessment.')
                 return {'request': serialize(session, record, user)}
             proposal_retractions.ensure_active(session, proposal_retractions.RESEARCH, record.id)
+            research_proposal_cases.ensure_current(session, record)
+            if record.purpose in PROPOSAL_PURPOSES:
+                from .notebook_author_withdrawal import ensure_active
+                ensure_active(session, record.sources[0]['note_id'])
             if notebook.notebook_trash.sources_deleted(session, [source['note_id'] for source in record.sources], lock=True):
                 raise HTTPException(409, 'A source note was deleted. This request remains historical and cannot receive a new assessment.')
             if body.packet_sha256 != packet_hash(record):
@@ -375,6 +415,9 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                 outcome=body.outcome, checks=body.checks.model_dump(), findings=body.findings,
                 limitations=body.limitations, test_only_self_review=self_review,
                 idempotency_key=str(body.idempotency_key), request_sha256=commit))
+            if body.flag_author:
+                from .account_moderation import record_review_flag
+                record_review_flag(session,record.author_id,user,clock(),kind='research_proposal',record_id=record.id,decision_id=str(body.idempotency_key))
             session.flush()
             if body.start_implementation:
                 from .proposal_implementation import start_accepted

@@ -1,0 +1,725 @@
+{
+  "title": "Hamming Quasi-Cyclic",
+  "claim": "A secret that cancels noise, a public code that repairs what remains, and smaller instances anchored at the published HQC construction.",
+  "sections": [
+    {
+      "id": "construction",
+      "title": "Noise that a secret can remove",
+      "body": "HQC establishes a shared key using noisy equations. The recipient's secret cancels a large public term, leaving a much smaller error that an error-correcting code can repair.\n\nThe vectors contain bits. Adding them means exclusive-or, and multiplication means a **cyclic convolution**: multiply their polynomials and wrap positions beyond the vector length back to the beginning. The recipient chooses two sparse secret vectors, $x$ and $y$, and publishes a random-looking vector $h$ together with\n\n$$\ns=x+h y.\n$$\n\nThe sender chooses a random message $m$ and fresh sparse vectors $r_1,r_2,e$. Ignoring a short truncation for the moment, the two ciphertext components are\n\n$$\nu=r_1+h r_2,\\qquad v=\\operatorname{Encode}(m)+s r_2+e.\n$$\n\nThe recipient knows $y$. Adding $uy$ to $v$ cancels the term containing $h$, because a bit added to itself is zero:\n\n$$\nv+uy=\\operatorname{Encode}(m)+x r_2+y r_1+e.\n$$\n\nThe remaining error is usually small enough to decode. Once the recipient recovers $m$, both parties derive the same **32-byte shared key**, binding it to the public key and a public random salt. The actual KEM also re-encrypts the recovered message and checks the ciphertext; it does not simply hash any decoder output.\n\nThis note describes a **research candidate based on HQC v5.1**, with 67 smaller-to-larger configurations. Its native implementation has been tested, but it has not replaced Crucible's currently registered HQC release.\n\n[(Technical details)](#exact-construction)"
+    },
+    {
+      "id": "codes",
+      "title": "Why the error-correcting code can be public",
+      "body": "The code adds redundancy in two layers. A **Reed–Solomon code** first expands the message into a longer sequence of bytes. Each byte is then encoded by a **Reed–Muller code**, which spreads its eight bits over 128 bits. Repeating that inner block gives extra protection when needed.\n\nThe recipient first decodes the inner blocks, then uses Reed–Solomon to repair the remaining incorrect bytes. A few failed inner blocks need not spoil the message.\n\nNeither code is secret. An observer knows the decoder but cannot directly apply it to the useful low-noise expression: producing that expression requires the recipient's secret. This is the main contrast with **Classic McEliece**, where the secret reveals the structure of the efficient decoder itself.\n\nThis distinction matters for security. HQC does not require its public Reed–Solomon and Reed–Muller codes to look like random codes. It relies on the difficulty of the noisy cyclic equations surrounding them.\n\n[(Technical details)](#the-two-code-layers)"
+    },
+    {
+      "id": "parameters",
+      "title": "Growing the problem without changing its character",
+      "body": "The main parameter $w$ is the number of nonzero positions in each secret vector. As $w$ grows, we increase the fresh encryption noise, the message length and the error-correction capacity in roughly the same proportions as the published HQC-1 endpoint.\n\nWe keep the same byte field and the same two code families. The inner repetition count grows in three bands:\n\n| Secret weight $w$ | Repetitions per inner block |\n| --- | --- |\n| 1–6 | 1 |\n| 7–30 | 2 |\n| 31–67 | 3 |\n\nThese are **three bands within 67 configurations**, not three challenge levels. The breakpoints come from correctness calculations. Small configurations need less redundancy; using three repetitions everywhere would more than double some of their encodings without improving their already perfect agreement.\n\nThe ring is the smallest suitable prime length that holds the encoded message. The endpoint has length 17669, secret weight 67 and a 16-byte message: the published HQC-1 v5.1 parameters. The intermediate points and the rounding rule are **our research choices**, not standardized HQC parameters.\n\nThis gives a simple explanation for what changes and why. Its tradeoffs are visible: sizes jump when a code parameter increases, and the correctness analysis influences the repetition bands. We freeze those choices rather than silently moving existing levels when a better analysis appears. Equal difficulty between successive levels is not claimed.\n\n[(Technical details)](#the-67-parameter-choices)"
+    },
+    {
+      "id": "correctness",
+      "title": "When the two parties agree",
+      "body": "Cancellation is an algebraic identity. Whether the residual error can be repaired is a separate question.\n\nAt the first ten configurations, even the worst allowed error is within the concatenated code's guaranteed correction capacity. This gives **perfect mathematical agreement**, assuming the specified arithmetic and decoder are implemented correctly.\n\nAt larger configurations, rare unfavorable error patterns can defeat decoding. We calculate a failure bound using an explicit noise model, including deterministic decoding ties and the sampler's small bias. The exact calculation meets Crucible's default $2^{-128}$ target at all 66 configurations below the endpoint, using the perfect-correctness argument where it applies.\n\nThat statement is **conditional**: the calculation does not prove that the model bounds the real, correlated polynomial noise, or that finite seed expansion behaves like ideal randomness. Those premises are stated in Technical details. Passing many software tests cannot establish a failure probability this small.\n\nThe published endpoint uses a newer analysis reporting about $2^{-127.9}$. This is an upper-bound estimate, not evidence that actual failures occur at precisely that rate. It is slightly above our default target and therefore needs the agreed **manual review of the exact construction**. An exception has not been granted in this draft. We keep the published parameters and the actual estimate visible, rather than rounding the claim to $2^{-128}$.\n\nA bounded software attempt can also stop before producing an exchange. That is separate from a completed exchange rejecting or returning a different key. The probability claim covers the honest mathematical experiment; it does not automatically give the same rate after conditioning on successful completion. No disagreement is hidden by trying again.\n\n[(Technical details)](#correctness-and-its-premises)"
+    },
+    {
+      "id": "security",
+      "title": "What would have to be hard",
+      "body": "The security question is whether an observer can recover the hidden message from the public key and ciphertext. The public Reed–Solomon and Reed–Muller codes do not need to be mysterious: they are deliberately easy to decode when their input is sufficiently clean. What hides the message is the **sparse cyclic noise** surrounding the codeword.\n\nThe recipient's secret permits the cancellation described above. The attacker sees the noisy equations but lacks that secret. Our message-recovery assumption concerns these exact equations, their cyclic structure and their sampling rules. Hardness for an unrelated random code would not establish it. At the smallest configurations, enumerating the short messages is already a relevant attack.\n\nThe shared-key argument adds one step. A hash of the message, public-key digest and public salt produces both the key and the encryption randomness. In the ideal-hash model, the key remains unknown until an attacker tries the actual message in the correct context, except for a blind key guess. Recovering a message candidate from those queries connects key recovery to the assumed hard problem; the technical bound includes the cost of choosing the right query.\n\nThe implementation uses concrete SHA3/SHAKE functions. Transferring the idealized argument to them is an additional stated assumption, not a consequence of collision resistance alone. The salt is public, and the 32-byte output does not turn a short message into 256 bits of secrecy.\n\nThis argument covers one honest ciphertext and classical hash queries. It does not assert a chosen-ciphertext theorem, a quantum bound or a numerical security level for the reduced parameters.\n\n[(Technical details)](#passive-recovery-and-the-hash-model)"
+    },
+    {
+      "id": "implementation",
+      "title": "What has actually been built",
+      "body": "The native implementation uses the pinned HQC v5.1 reference algorithms with generated parameters and code tables. All **67 configurations** passed key-generation, encapsulation and decapsulation checks. Independent encoders and polynomial arithmetic also agree with the native code, so the evidence goes beyond checking that two functions return the same result.\n\nThe published endpoint reproduces the upstream known-answer files exactly. Separate Linux checks cover the operation interface, buffer boundaries, malformed inputs, failed entropy requests and real random generation, with address and undefined-behavior instrumentation enabled.\n\nThese are substantial functional checks, not a proof of the C program or a side-channel certification. The implementation is a portable reference, and measurements must include its actual work: the 32-byte private key regenerates key material during decapsulation. A faster implementation with different caching would need its own identity.\n\nThe remaining adoption decisions are website/runtime integration and the endpoint's explicitly reviewed correctness exception. Resource measurements and scientific approval are separate from passing the software checks.\n\n[(Technical details)](#implementation-evidence-and-open-work)"
+    }
+  ],
+  "body": "## Scope and identity\n\nThis AI-written note describes the research candidate `hqc/staged-v51-research-v4`, implementation `reference-v1`, in the public implementation repository. Its scientific working name is `hqc-v51-staged-proposal-20261204`. Registration in that repository does not admit a website version or replace `modeled-research-v3`. The exact specification is pinned by SHA-256 `8e9d605be03ef6b3a8c2caa60a25cd994ad6d65b7a3d0f9cdc486f5b7a2969ea`; the implementation manifest is `02b41ca50c9626f61d65b142f4a9388123db26d02e11dd9593ca9969aeb1fb8e`. Website adoption still requires its own exact runtime/specification binding and the endpoint correctness decision. Old challenge or resource records cannot be relabeled as evidence for this construction.\n\nThe anchor is the [HQC v5.1 specification](https://pqc-hqc.org/doc/hqc_specifications_v5.1.pdf) and official source commit `06567ccbad10580d78dd7863b15d23f41076d57f`. The 66 smaller points are project proposals. Their role is to provide reproducible, genuinely smaller instances of the construction, not recommended deployment parameters.\n\n## Exact construction\n\nWork in $R=\\mathbb F_2[X]/(X^n-1)$. Let $\\operatorname{Tr}$ retain the first $L=128\\rho n_1$ coefficients, with $L<n$. Secret vectors $x,y$ have weight $w$; encryption vectors $r_1,r_2,e$ have weight $w_r=w_e$. The ideal fixed-support experiment and the actual finite-seed samplers are distinguished below.\n\nThe public key is a 32-byte seed for $h$ together with the packed vector $s=x+hy$. A KEM master seed of 32 bytes is the private key. Its SHAKE expansion, domain-separated by the one-byte message dimension $k$, supplies the PKE seed and rejection material. The PKE seed derives the two key-generation streams using the published hash $I$. The candidate uses fresh independent master seeds for different instances; several configurations share $k$, so this separator is not claimed to separate all configurations under seed reuse.\n\nFor a uniform $k$-byte message $m$ and independent 16-byte salt, compute $(K,\\theta)=G(H(ek),m,\\mathrm{salt})$, where the two outputs have 32 bytes each. With encryption randomness expanded from $\\theta$, transmit\n\n$$\nu=r_1+hr_2,\\qquad v=\\operatorname{Encode}(m)+\\operatorname{Tr}(sr_2+e),\\qquad C=(u,v,\\mathrm{salt}).\n$$\n\nDecapsulation regenerates the key material, decodes $v+\\operatorname{Tr}(uy)$ to $m'$, recomputes $(K',\\theta')$, and re-encrypts. Matching ciphertexts return $K'$; otherwise the published $J(H(ek),\\sigma,C)$ fallback supplies the output. The domain bytes, byte ordering, hash inputs and rejection logic are retained from the pinned source, not replaced by a new KEM transform. The native builder changes parameter-dependent dimensions, code tables and sampler constants, and removes three unused architecture-specific header includes.\n\nExact lengths are $32+\\lceil n/8\\rceil$ public-key bytes, $\\lceil n/8\\rceil+L/8+16$ ciphertext bytes, 32 private-key bytes and 32 shared-key bytes. The native operation API enforces these fixed sizes and the exact configuration identity. Its all-configuration checks cover capacity, length, entropy and malformed-input boundaries. Website installation of that qualified implementation remains a separate operation.\n\n## The two code layers\n\nThe outer systematic RS code has length $n_1=k+2\\delta$, dimension $k$ and distance $2\\delta+1$. Its byte field uses modulus $Z^8+Z^4+Z^3+Z+1$ and primitive element 3. The generator has roots $3^1,\\ldots,3^{2\\delta}$, and parity bytes precede message bytes. The independent encoder uses polynomial division.\n\nThe inner first-order RM code evaluates affine Boolean functions of seven variables. It has length 128, dimension 8 and distance 64. Repeating each complete block $\\rho$ times gives distance $64\\rho$. The independent encoder evaluates those functions directly, using the pinned coefficient/bit convention. These choices reproduce the published endpoint's generator and decoder tables exactly.\n\n## The 67 parameter choices\n\nFor integer $w=1,\\ldots,67$, set\n\n$$\nw_r=w_e=\\left\\lceil\\frac{76w}{67}\\right\\rceil,\\quad k=\\left\\lceil\\frac{16w}{67}\\right\\rceil,\\quad \\delta=\\left\\lceil\\frac{15w}{67}\\right\\rceil,\\quad n_1=k+2\\delta.\n$$\n\nSet $\\rho=1$ at $w\\le6$, $\\rho=2$ at $7\\le w\\le30$, and $\\rho=3$ thereafter. Choose the first prime $n>L=128\\rho n_1$ for which 2 has multiplicative order $n-1$. The primitive-prime requirement limits the factorization of $X^n-1$ to the unavoidable linear factor and one irreducible factor over $\\mathbb F_2$; it is not a hardness proof. The public parity information remains relevant.\n\n| $w$ | $k$ (bytes) | $\\rho$ | $n$ | Public key / ciphertext (bytes) |\n| --- | --- | --- | --- | --- |\n| 1 | 1 | 1 | 389 | 81 / 113 |\n| 6 | 2 | 1 | 773 | 129 / 209 |\n| 7 | 2 | 2 | 1549 | 226 / 402 |\n| 30 | 8 | 2 | 5651 | 739 / 1427 |\n| 31 | 8 | 3 | 8467 | 1091 / 2131 |\n| 66 | 16 | 3 | 17669 | 2241 / 4433 |\n| 67 | 16 | 3 | 17669 | 2241 / 4433 |\n\nThe endpoint is HQC-1 v5.1: $(n,w,w_r,k,\\delta,\\rho)=(17669,67,76,16,15,3)$. The rate/proportion choices are transparent design decisions, not an optimizer over attack estimates. We compared one, two and three repetitions with the same other scaling rules. One repetition passes the stated correctness test through weight 6; two through 30 and also at 32. Keeping three from 31 avoids a backward switch at 32. Thus these breakpoints are correctness-guided and must be versioned if changed. Fixed threefold repetition is retained as comparison evidence, not a second default.\n\n## Correctness and its premises\n\nLet $A$ be completion of the bounded honest generation attempt, and $F$ be honest decapsulation rejection (including the implicit-rejection fallback) or unequal shared keys. The mathematical bound is $\\Pr(A\\cap F)\\le B$; among completed attempts it implies only $\\Pr(F\\mid A)\\le B/\\Pr(A)$ without a separate completion argument. Operational time, memory and entropy-source failures are excluded from the mathematical completion event. The current native transport does not distinguish every underlying abort cause: any nonzero worker exit fails closed as an implementation incident and quarantines that profile. A rejection or disagreement is never retried to obtain a successful exchange. Served challenges are additionally conditioned on agreement.\n\n### Proposition: perfect agreement at the first ten configurations\n\nFor the exact mathematical codecs, every honest exchange agrees whenever\n\n$$\n2ww_r+w_e < (\\delta+1)32\\rho.\n$$\n\nIndeed, cancellation leaves $\\operatorname{Encode}(m)+\\operatorname{Tr}(xr_2+yr_1+e)$. Its error weight is at most $2ww_r+w_e$: multiplication creates at most the product of the two support sizes, cancellation only reduces weight, and truncation cannot increase it. A wrongly decoded RM block, including an unfavorable tie, requires at least $32\\rho$ erroneous bits. More than $\\delta$ such blocks therefore requires at least $(\\delta+1)32\\rho$ errors. Below that threshold, RS repairs every incorrect byte. Recovering the original message also reproduces the same message/public-key/salt hash input, the same encapsulation coins and the same ciphertext. Re-encryption therefore passes and returns the sender's key; correctness does not stop at successful decoding. The inequality holds exactly at weights 1 through 10 in the three-band family. It needs no randomness or hardness assumption. Software correctness and successful operation of the specified routines are separate prerequisites.\n\n### Premise: the modeled noise bounds actual decoder failure\n\nFor each remaining smaller configuration, the actual correlated fixed-support experiment's average decoder-failure probability is assumed to be no larger than the explicitly computed Model-1 bound, with the declared sampler correction. The average includes uniform messages. This is a premise about the complete decoder event, not just equality of the one-coordinate error probability. Cyclic products do not have independent coordinates. The note does not prove this transfer for the proposed smaller configurations.\n\n### Premise: finite seed expansion preserves the reliability bound\n\nApplying the ideal-expansion calculation to the specified finite master and encapsulation seeds requires that their actual induced distribution satisfies the claimed reliability bound. Pseudorandomness used informally for this purpose is an explicit modeling premise, not an information-theoretic property proved for SHAKE. No unquantified additive approximation error is silently absorbed into a $2^{-128}$ claim.\n\n### Proposition: the conditional calculation meets the default below the endpoint\n\nThe exact one-coordinate marginal under independent uniform fixed supports is computed by `marginal` in the attached helper. `inner_bounds` rounds upward and accounts for RM ties. If $P$ is its inner-error upper bound and $T$ its tie bound, the implemented calculation is\n\n$$\nB=\\min\\!\\left(1,\\left[\\Pr\\{\\operatorname{Bin}(n_1,P)\\ge\\delta+1\\}+\\min\\!\\left(1,\\binom{n_1}{k+1}T^{k+1}\\right)\\right]\\left(1+\\frac{n}{2^{32}}\\right)^{3w_r}\\right).\n$$\n\nThe tie term uses $k+1$, not the published endpoint's fixed value 17: any $k$ distinct RS coordinates of a uniform message are independent, while further simultaneous ties need separate treatment. The factor outside the brackets accounts for the three fixed-work encryption samplers. Key-generation support sampling uses rejection sampling in the ideal expansion experiment.\n\nAll comparisons use rational arithmetic. For weights 11 through 66 the computed $B$ is at most $2^{-128}$; the largest is approximately $2^{-128.636}$ at weight 30. Weights 1 through 10 instead have the unconditional algebraic result above, even where this loose surrogate gives a worse value. Conditional on the two transfer premises and correct implementation, all 66 smaller configurations satisfy the default. This is not an independent validation of those premises.\n\n### Endpoint: a published model and a pending exception\n\nAt weight 67, this older Model-1 calculation gives about $2^{-117.36}$. The v5.1 specification reports about $2^{-127.9}$ using its newer Model 2. The latter is a different analysis, not a rounded version of the former. The old weight-66/75 value, about $2^{-132.89}$, must not be assigned to the new weight-67/76 endpoint.\n\nModel 2 conditions independent integer-valued product coefficients on their total, then takes parity and combines the resulting radial distributions. It better represents some dependencies but is still a model. Our independent exact implementation checks its small-domain arithmetic, XOR convolution and truncation. It deliberately rejects full-size requests. It also demonstrates a tiny cyclic instance whose real distribution differs from the model; that observation alone does not refute a conservative endpoint failure bound.\n\nThe authors' full-size calculation has not been independently reproduced or given a numerical-rounding certificate here. The agreed default remains $2^{-128}$, with exceptional admission only after manual review of an exact specification and its actual bound, assumptions and rationale. There is no endpoint exception grant in this draft. Functional testing cannot resolve this probability claim.\n\n### Premise: the published Model-2 endpoint analysis applies\n\nFor the exact weight-67 endpoint, assume that the joint-decoder model in the cited v5.1 analysis conservatively bounds the ideal-expansion experiment's honest disagreement probability by $B_2$. Also assume that the authors' full-size numerical evaluation, including its numerical error, establishes $B_2\\le2^{-127}$; its reported value is approximately $2^{-127.9}$. These are explicit model-transfer and external-calculation premises. Our small-model tests establish neither the conservativity claim nor the full-size numerical result. The finite-seed expansion premise above is separately needed for the concrete samplers.\n\n### Proposition: a conditional endpoint correctness envelope\n\nUnder those endpoint premises, the finite-seed expansion premise and faithful implementation, the mathematical honest disagreement probability is at most $B_2\\le2^{-127}$. This follows by applying the model bound and then transferring the sampling experiment as stated. The tighter reported approximation remains visible; 127 is only the conservative integer envelope used by machine-readable policy. Neither value meets the usual $2^{-128}$ target. The operational-abort and conditioning distinction above still applies, and an admission exception supplies no missing mathematical premise.\n\n## Passive recovery and the hash model\n\n### Premise: message recovery for the exact noisy construction\n\nLet $\\epsilon_{\\rm msg}(T)$ bound recovery of a uniform $k$-byte message from the exact seeded public-key distribution and a PKE ciphertext using an independent uniform 32-byte $\\theta$, within budget $T$. Expansion and sparse samplers are the specified algorithms. This premise includes structural and decoding attacks on these precise parameters; it does not replace their keys by uniform random matrices. No numerical value is proved here.\n\nPublished HQC arguments relate suitable message-hiding games to quasi-cyclic syndrome-decoding assumptions, including their parity and truncation qualifications. A per-configuration instantiation of those reductions and hardness estimates remains further work. The small-message exhaustive attack is included in, and constrains, any proposed value of $\\epsilon_{\\rm msg}$.\n\n### Premise: ideal key-and-coins derivation\n\nFor the following passive classical argument, replace the domain-separated $G$ by an independent public random function returning $(K,\\theta)$, with two 256-bit outputs. The seed-expansion algorithm and public-key hash remain those of the declared experiment. Applying this result to the concrete SHA3-512 construction requires a separate ideal-hash transfer assumption; collision resistance alone is insufficient.\n\n### Proposition: a passive complete-key recovery bound\n\nFor an attacker making at most $q_G\\ge1$ classical $G$ queries and receiving one fresh honest $(ek,C)$, but no decapsulation oracle, the ideal-model success probability is at most\n\n$$\nq_G\\,\\epsilon_{\\rm msg}(T')+2^{-256}.\n$$\n\nHere $T'$ includes simulation and parsing of at most $q_G$ queries. Before the first query at $(H(ek),m,\\mathrm{salt})$, its key half is fresh uniform randomness, so outputting it has probability at most $2^{-256}$. A message-recovery simulator uses the given PKE target and a fresh salt, simulates the other oracle answers, and guesses one of the first $q_G$ query positions. If it guesses the first target query, it returns that query's message before needing to provide the target answer. Until then, the transcript has the required distribution. The resulting success is at least the target-query probability divided by $q_G$. This deliberately conservative reduction does not assert that an arbitrary candidate message is efficiently recognizable without its hidden encryption coins.\n\nThis is a conditional passive-recovery statement, not a chosen-ciphertext or quantum-random-oracle theorem for the candidate. Crucible’s attack-work comparison target is at least one-half complete-key recovery probability; the statement here is a success bound, not a supplied resource estimate at that target. It does not establish numerical hardness. An exhaustive sender-side search can evaluate every message's $G$ output and re-encrypt; ciphertext collisions must be handled if turning that enumeration into an exact complete-key success bound. The 32-byte output by itself supplies no entropy beyond the hidden input.\n\n## Implementation evidence and open work\n\nThe pinned official endpoint reproduces 100 known-answer responses and the corresponding request/intermediate files byte for byte. Its available unit/API checks passed. Our builder reads exact upstream Git objects into a fresh directory and records original and generated source hashes. It does not download, install or register a platform worker.\n\nThe complete staged sweep passed all 67 configurations: 670 key fixtures, 2010 honest exchanges, 2010 exact rejection-fallback checks, 17152 independent RS/RM encodings and 425728 bounded-distance RS fixtures. A separate independent polynomial multiplication check covers all 28 ring lengths and 112 exact products. These finite checks support implementation conformance, not a proof of the program or a statistical estimate of a $2^{-128}$ event.\n\nThe materialized native operation API subsequently passed all 67 configurations on Linux with AddressSanitizer and UndefinedBehaviorSanitizer, including exact configuration identities, output capacities, input lengths, malformed inputs, entropy failures, implicit rejection and real-entropy exchanges. The qualified source is `bbb9e39d0a408427c5724a62922cfbd2646d1f4d`, workflow run `47285892931`. Downloaded receipts and all generated source inventories were checked. The old macOS AddressSanitizer initialization failure remains recorded separately; it is not presented as a passing check.\n\nThe candidate uses a portable reference implementation. Constant-time certification, optimal performance and a proof of the C program are not claimed. The endpoint still relies on the authors' reported Model-2 result; a full-size independent reproduction has not been completed. Its exact correctness exception and website runtime admission require separate review. Reference-VM measurements must identify this exact implementation and include seed-only decapsulation's regeneration cost unless a separately identified caching variant is used.\n\nReproduce the portable checks with `python -m pytest -q tests/test_hqc_model2_reference.py tests/test_hqc_linear_parameters.py`. With an isolated checkout of the pinned upstream commit, run `scripts/qualify_hqc_linear_reference.py --source PATH --output FRESH_PATH --shape staged`, then `scripts/qualify_hqc_ring_reference.py --qualification FRESH_PATH`. These are functional experiments, not resource collection or admission commands.\n\n## Exact website candidate\n\nThis revision is bound to the separately identified website release `hqc@staged-v51-research-v4`. Its adapter uses the qualified public operation implementation through one bounded CPQ1 generator. All 67 application workers passed one honest Linux draw in run `47307382688` at website source `33cc2d40083412dec786b8ad03c4562c96e21e6d`. That finite evidence does not replace the final application-image gate, scientific admission or the correctness premises above. Older website versions keep their original notes and records.\n",
+  "statements": [
+    {
+      "id": "perfect-agreement",
+      "location": {
+        "heading": "Proposition: perfect agreement at the first ten configurations"
+      }
+    },
+    {
+      "id": "noise-model-transfer",
+      "location": {
+        "heading": "Premise: the modeled noise bounds actual decoder failure"
+      }
+    },
+    {
+      "id": "seed-expansion-transfer",
+      "location": {
+        "heading": "Premise: finite seed expansion preserves the reliability bound"
+      }
+    },
+    {
+      "id": "conditional-agreement",
+      "location": {
+        "heading": "Proposition: the conditional calculation meets the default below the endpoint"
+      }
+    },
+    {
+      "id": "endpoint-model2-transfer",
+      "location": {
+        "heading": "Premise: the published Model-2 endpoint analysis applies"
+      }
+    },
+    {
+      "id": "endpoint-conditional-agreement",
+      "location": {
+        "heading": "Proposition: a conditional endpoint correctness envelope"
+      }
+    },
+    {
+      "id": "message-recovery",
+      "location": {
+        "heading": "Premise: message recovery for the exact noisy construction"
+      }
+    },
+    {
+      "id": "key-derivation-model",
+      "location": {
+        "heading": "Premise: ideal key-and-coins derivation"
+      }
+    },
+    {
+      "id": "passive-recovery",
+      "location": {
+        "heading": "Proposition: a passive complete-key recovery bound"
+      }
+    }
+  ],
+  "arguments": [
+    {
+      "id": "perfect-correctness",
+      "title": "Why the smallest instances always agree",
+      "conclusion_statement": {
+        "statement_id": "perfect-agreement"
+      },
+      "scope": "Weights 1–10 of this exact mathematical candidate; implementation and successful operation are prerequisites.",
+      "status": "unconditional",
+      "section_id": "correctness",
+      "dependencies": []
+    },
+    {
+      "id": "modeled-correctness",
+      "title": "The conditional bound below the endpoint",
+      "conclusion_statement": {
+        "statement_id": "conditional-agreement"
+      },
+      "scope": "Weights 11–66 of this exact construction. The first ten have a separate deterministic proof; weight 67 has its own endpoint premises and admission decision.",
+      "status": "conditional",
+      "section_id": "correctness",
+      "dependencies": [
+        {
+          "statement": {
+            "statement_id": "noise-model-transfer"
+          },
+          "use": "After the recipient cancels the main terms, an error pattern remains on the encoded message. The decoder succeeds when sufficiently few inner-code blocks fail for the outer code to repair them. The failure calculation replaces the actual pattern by a tractable probabilistic model.\n\nThe difficulty is that cyclic products create **correlated errors**: knowing the chance of one bad position does not determine the chance of many bad blocks together. This assumption says that the adjusted model bounds the probability of the complete decoding-failure event for this exact scheme. It is the bridge from the model's calculated tail probability to the claimed honest-agreement bound, not a consequence of the round-trip tests. Settings with a deterministic decoding guarantee do not need this premise.",
+          "configuration_ids": [
+            "hqc-staged-v51-research-v4-tier-11",
+            "hqc-staged-v51-research-v4-tier-12",
+            "hqc-staged-v51-research-v4-tier-13",
+            "hqc-staged-v51-research-v4-tier-14",
+            "hqc-staged-v51-research-v4-tier-15",
+            "hqc-staged-v51-research-v4-tier-16",
+            "hqc-staged-v51-research-v4-tier-17",
+            "hqc-staged-v51-research-v4-tier-18",
+            "hqc-staged-v51-research-v4-tier-19",
+            "hqc-staged-v51-research-v4-tier-20",
+            "hqc-staged-v51-research-v4-tier-21",
+            "hqc-staged-v51-research-v4-tier-22",
+            "hqc-staged-v51-research-v4-tier-23",
+            "hqc-staged-v51-research-v4-tier-24",
+            "hqc-staged-v51-research-v4-tier-25",
+            "hqc-staged-v51-research-v4-tier-26",
+            "hqc-staged-v51-research-v4-tier-27",
+            "hqc-staged-v51-research-v4-tier-28",
+            "hqc-staged-v51-research-v4-tier-29",
+            "hqc-staged-v51-research-v4-tier-30",
+            "hqc-staged-v51-research-v4-tier-31",
+            "hqc-staged-v51-research-v4-tier-32",
+            "hqc-staged-v51-research-v4-tier-33",
+            "hqc-staged-v51-research-v4-tier-34",
+            "hqc-staged-v51-research-v4-tier-35",
+            "hqc-staged-v51-research-v4-tier-36",
+            "hqc-staged-v51-research-v4-tier-37",
+            "hqc-staged-v51-research-v4-tier-38",
+            "hqc-staged-v51-research-v4-tier-39",
+            "hqc-staged-v51-research-v4-tier-40",
+            "hqc-staged-v51-research-v4-tier-41",
+            "hqc-staged-v51-research-v4-tier-42",
+            "hqc-staged-v51-research-v4-tier-43",
+            "hqc-staged-v51-research-v4-tier-44",
+            "hqc-staged-v51-research-v4-tier-45",
+            "hqc-staged-v51-research-v4-tier-46",
+            "hqc-staged-v51-research-v4-tier-47",
+            "hqc-staged-v51-research-v4-tier-48",
+            "hqc-staged-v51-research-v4-tier-49",
+            "hqc-staged-v51-research-v4-tier-50",
+            "hqc-staged-v51-research-v4-tier-51",
+            "hqc-staged-v51-research-v4-tier-52",
+            "hqc-staged-v51-research-v4-tier-53",
+            "hqc-staged-v51-research-v4-tier-54",
+            "hqc-staged-v51-research-v4-tier-55",
+            "hqc-staged-v51-research-v4-tier-56",
+            "hqc-staged-v51-research-v4-tier-57",
+            "hqc-staged-v51-research-v4-tier-58",
+            "hqc-staged-v51-research-v4-tier-59",
+            "hqc-staged-v51-research-v4-tier-60",
+            "hqc-staged-v51-research-v4-tier-61",
+            "hqc-staged-v51-research-v4-tier-62",
+            "hqc-staged-v51-research-v4-tier-63",
+            "hqc-staged-v51-research-v4-tier-64",
+            "hqc-staged-v51-research-v4-tier-65",
+            "hqc-staged-v51-research-v4-tier-66"
+          ]
+        },
+        {
+          "statement": {
+            "statement_id": "seed-expansion-transfer"
+          },
+          "use": "The implementation expands short random seeds into the many bits used for its secret and error vectors. A failure calculation is easier when those streams are treated as ideal randomness, but a fixed hash expansion is not literally a source of arbitrarily many independent random bits.\n\nThis assumption connects the seed-generated distribution to the ideal sampling experiment used in the calculation. It must preserve the stated reliability bound, or any additional failure probability must be charged explicitly. It does not follow merely from the seeds being long or the hash being collision-resistant. Together with the separate model of correlated decoding errors, it is needed only for the settings whose correctness argument is probabilistic; deterministic support bounds stand on their own.",
+          "configuration_ids": [
+            "hqc-staged-v51-research-v4-tier-11",
+            "hqc-staged-v51-research-v4-tier-12",
+            "hqc-staged-v51-research-v4-tier-13",
+            "hqc-staged-v51-research-v4-tier-14",
+            "hqc-staged-v51-research-v4-tier-15",
+            "hqc-staged-v51-research-v4-tier-16",
+            "hqc-staged-v51-research-v4-tier-17",
+            "hqc-staged-v51-research-v4-tier-18",
+            "hqc-staged-v51-research-v4-tier-19",
+            "hqc-staged-v51-research-v4-tier-20",
+            "hqc-staged-v51-research-v4-tier-21",
+            "hqc-staged-v51-research-v4-tier-22",
+            "hqc-staged-v51-research-v4-tier-23",
+            "hqc-staged-v51-research-v4-tier-24",
+            "hqc-staged-v51-research-v4-tier-25",
+            "hqc-staged-v51-research-v4-tier-26",
+            "hqc-staged-v51-research-v4-tier-27",
+            "hqc-staged-v51-research-v4-tier-28",
+            "hqc-staged-v51-research-v4-tier-29",
+            "hqc-staged-v51-research-v4-tier-30",
+            "hqc-staged-v51-research-v4-tier-31",
+            "hqc-staged-v51-research-v4-tier-32",
+            "hqc-staged-v51-research-v4-tier-33",
+            "hqc-staged-v51-research-v4-tier-34",
+            "hqc-staged-v51-research-v4-tier-35",
+            "hqc-staged-v51-research-v4-tier-36",
+            "hqc-staged-v51-research-v4-tier-37",
+            "hqc-staged-v51-research-v4-tier-38",
+            "hqc-staged-v51-research-v4-tier-39",
+            "hqc-staged-v51-research-v4-tier-40",
+            "hqc-staged-v51-research-v4-tier-41",
+            "hqc-staged-v51-research-v4-tier-42",
+            "hqc-staged-v51-research-v4-tier-43",
+            "hqc-staged-v51-research-v4-tier-44",
+            "hqc-staged-v51-research-v4-tier-45",
+            "hqc-staged-v51-research-v4-tier-46",
+            "hqc-staged-v51-research-v4-tier-47",
+            "hqc-staged-v51-research-v4-tier-48",
+            "hqc-staged-v51-research-v4-tier-49",
+            "hqc-staged-v51-research-v4-tier-50",
+            "hqc-staged-v51-research-v4-tier-51",
+            "hqc-staged-v51-research-v4-tier-52",
+            "hqc-staged-v51-research-v4-tier-53",
+            "hqc-staged-v51-research-v4-tier-54",
+            "hqc-staged-v51-research-v4-tier-55",
+            "hqc-staged-v51-research-v4-tier-56",
+            "hqc-staged-v51-research-v4-tier-57",
+            "hqc-staged-v51-research-v4-tier-58",
+            "hqc-staged-v51-research-v4-tier-59",
+            "hqc-staged-v51-research-v4-tier-60",
+            "hqc-staged-v51-research-v4-tier-61",
+            "hqc-staged-v51-research-v4-tier-62",
+            "hqc-staged-v51-research-v4-tier-63",
+            "hqc-staged-v51-research-v4-tier-64",
+            "hqc-staged-v51-research-v4-tier-65",
+            "hqc-staged-v51-research-v4-tier-66"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "endpoint-correctness",
+      "title": "The published endpoint under its stated model",
+      "conclusion_statement": {
+        "statement_id": "endpoint-conditional-agreement"
+      },
+      "scope": "Weight 67 only, the exact v5.1 endpoint. Conditional mathematical experiment; completion conditioning is separate. No correctness exception is granted by this argument.",
+      "status": "conditional",
+      "section_id": "correctness",
+      "dependencies": [
+        {
+          "statement": {
+            "statement_id": "endpoint-model2-transfer"
+          },
+          "use": "The larger endpoint has enough noise that the worst-case decoding guarantee no longer applies. Model 2 estimates the probability of too many incorrectly decoded blocks while representing more of the relationships between errors than the older independent-coordinate model.\n\nThis premise does two jobs: it assumes that the model is conservative for the real decoding event, and that the cited full-size calculation gives the reported small tail with sufficient numerical accuracy. Those steps connect the authors' approximately $2^{-127.9}$ result to the conservative $2^{-127}$ envelope used here. Our software round trips and small-model calculations do not establish either step. The separate admission decision determines whether to accept this below-target claim; it does not prove it.",
+          "configuration_ids": [
+            "hqc-staged-v51-research-v4-tier-67"
+          ]
+        },
+        {
+          "statement": {
+            "statement_id": "seed-expansion-transfer"
+          },
+          "use": "The reliability calculation treats the expanded sampling streams as ideal randomness. The implementation instead derives them from finite seeds. This premise transfers the model's claim to those concrete samplers without silently adding an unbounded error term. It is required for the endpoint's probabilistic argument just as for the larger reduced configurations; the deterministic small-configuration proof does not need it.",
+          "configuration_ids": [
+            "hqc-staged-v51-research-v4-tier-67"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scheme-security",
+      "title": "A passive complete-key recovery bound",
+      "conclusion_statement": {
+        "statement_id": "passive-recovery"
+      },
+      "scope": "One fresh honest ciphertext, classical oracle queries, no decapsulation oracle. No numerical hardness or quantum bound.",
+      "status": "conditional",
+      "section_id": "security",
+      "dependencies": [
+        {
+          "statement": {
+            "statement_id": "message-recovery"
+          },
+          "use": "HQC hides a short message inside a public error-correcting codeword, then masks that codeword with sparse binary vectors. Here **sparse** means that only a prescribed small number of positions contain ones. Cyclic multiplication mixes their positions, so an observer sees noisy relations rather than the clean codeword.\n\nThe private key lets the recipient cancel the main masking terms and decode the remaining errors. The assumption says an attacker given only the public key and ciphertext cannot recover the hidden message more often than the stated bound at its computation budget. It concerns the actual cyclic structure and samplers; it is not a claim about an unrelated random code.\n\nThe key-derivation argument then connects learning the shared key to trying the correct message at the hash input. Extracting a candidate message from those queries gives an attack on this message-recovery problem, with the query-selection loss shown in the technical bound.",
+          "configuration_ids": [
+            "hqc-staged-v51-research-v4-tier-1",
+            "hqc-staged-v51-research-v4-tier-2",
+            "hqc-staged-v51-research-v4-tier-3",
+            "hqc-staged-v51-research-v4-tier-4",
+            "hqc-staged-v51-research-v4-tier-5",
+            "hqc-staged-v51-research-v4-tier-6",
+            "hqc-staged-v51-research-v4-tier-7",
+            "hqc-staged-v51-research-v4-tier-8",
+            "hqc-staged-v51-research-v4-tier-9",
+            "hqc-staged-v51-research-v4-tier-10",
+            "hqc-staged-v51-research-v4-tier-11",
+            "hqc-staged-v51-research-v4-tier-12",
+            "hqc-staged-v51-research-v4-tier-13",
+            "hqc-staged-v51-research-v4-tier-14",
+            "hqc-staged-v51-research-v4-tier-15",
+            "hqc-staged-v51-research-v4-tier-16",
+            "hqc-staged-v51-research-v4-tier-17",
+            "hqc-staged-v51-research-v4-tier-18",
+            "hqc-staged-v51-research-v4-tier-19",
+            "hqc-staged-v51-research-v4-tier-20",
+            "hqc-staged-v51-research-v4-tier-21",
+            "hqc-staged-v51-research-v4-tier-22",
+            "hqc-staged-v51-research-v4-tier-23",
+            "hqc-staged-v51-research-v4-tier-24",
+            "hqc-staged-v51-research-v4-tier-25",
+            "hqc-staged-v51-research-v4-tier-26",
+            "hqc-staged-v51-research-v4-tier-27",
+            "hqc-staged-v51-research-v4-tier-28",
+            "hqc-staged-v51-research-v4-tier-29",
+            "hqc-staged-v51-research-v4-tier-30",
+            "hqc-staged-v51-research-v4-tier-31",
+            "hqc-staged-v51-research-v4-tier-32",
+            "hqc-staged-v51-research-v4-tier-33",
+            "hqc-staged-v51-research-v4-tier-34",
+            "hqc-staged-v51-research-v4-tier-35",
+            "hqc-staged-v51-research-v4-tier-36",
+            "hqc-staged-v51-research-v4-tier-37",
+            "hqc-staged-v51-research-v4-tier-38",
+            "hqc-staged-v51-research-v4-tier-39",
+            "hqc-staged-v51-research-v4-tier-40",
+            "hqc-staged-v51-research-v4-tier-41",
+            "hqc-staged-v51-research-v4-tier-42",
+            "hqc-staged-v51-research-v4-tier-43",
+            "hqc-staged-v51-research-v4-tier-44",
+            "hqc-staged-v51-research-v4-tier-45",
+            "hqc-staged-v51-research-v4-tier-46",
+            "hqc-staged-v51-research-v4-tier-47",
+            "hqc-staged-v51-research-v4-tier-48",
+            "hqc-staged-v51-research-v4-tier-49",
+            "hqc-staged-v51-research-v4-tier-50",
+            "hqc-staged-v51-research-v4-tier-51",
+            "hqc-staged-v51-research-v4-tier-52",
+            "hqc-staged-v51-research-v4-tier-53",
+            "hqc-staged-v51-research-v4-tier-54",
+            "hqc-staged-v51-research-v4-tier-55",
+            "hqc-staged-v51-research-v4-tier-56",
+            "hqc-staged-v51-research-v4-tier-57",
+            "hqc-staged-v51-research-v4-tier-58",
+            "hqc-staged-v51-research-v4-tier-59",
+            "hqc-staged-v51-research-v4-tier-60",
+            "hqc-staged-v51-research-v4-tier-61",
+            "hqc-staged-v51-research-v4-tier-62",
+            "hqc-staged-v51-research-v4-tier-63",
+            "hqc-staged-v51-research-v4-tier-64",
+            "hqc-staged-v51-research-v4-tier-65",
+            "hqc-staged-v51-research-v4-tier-66",
+            "hqc-staged-v51-research-v4-tier-67"
+          ]
+        },
+        {
+          "statement": {
+            "statement_id": "key-derivation-model"
+          },
+          "use": "A hash of the message, public-key digest and public salt produces two things: the shared key and the randomness used to encrypt that message. This connects the visible ciphertext to the otherwise hidden input of the hash. The salt is public; it is not an extra secret.\n\nThe proof models this hash role as a consistent random function. Until an attacker tries the actual message in the correct context, the key part is unknown, so recovering the key beyond a blind guess exposes a candidate message query. The message-recovery assumption bounds the success of that resulting attack. Applying this reasoning to the concrete hash needs an additional transfer assumption; the ideal-function proof does not itself prove that SHA3 behaves this way.",
+          "configuration_ids": [
+            "hqc-staged-v51-research-v4-tier-1",
+            "hqc-staged-v51-research-v4-tier-2",
+            "hqc-staged-v51-research-v4-tier-3",
+            "hqc-staged-v51-research-v4-tier-4",
+            "hqc-staged-v51-research-v4-tier-5",
+            "hqc-staged-v51-research-v4-tier-6",
+            "hqc-staged-v51-research-v4-tier-7",
+            "hqc-staged-v51-research-v4-tier-8",
+            "hqc-staged-v51-research-v4-tier-9",
+            "hqc-staged-v51-research-v4-tier-10",
+            "hqc-staged-v51-research-v4-tier-11",
+            "hqc-staged-v51-research-v4-tier-12",
+            "hqc-staged-v51-research-v4-tier-13",
+            "hqc-staged-v51-research-v4-tier-14",
+            "hqc-staged-v51-research-v4-tier-15",
+            "hqc-staged-v51-research-v4-tier-16",
+            "hqc-staged-v51-research-v4-tier-17",
+            "hqc-staged-v51-research-v4-tier-18",
+            "hqc-staged-v51-research-v4-tier-19",
+            "hqc-staged-v51-research-v4-tier-20",
+            "hqc-staged-v51-research-v4-tier-21",
+            "hqc-staged-v51-research-v4-tier-22",
+            "hqc-staged-v51-research-v4-tier-23",
+            "hqc-staged-v51-research-v4-tier-24",
+            "hqc-staged-v51-research-v4-tier-25",
+            "hqc-staged-v51-research-v4-tier-26",
+            "hqc-staged-v51-research-v4-tier-27",
+            "hqc-staged-v51-research-v4-tier-28",
+            "hqc-staged-v51-research-v4-tier-29",
+            "hqc-staged-v51-research-v4-tier-30",
+            "hqc-staged-v51-research-v4-tier-31",
+            "hqc-staged-v51-research-v4-tier-32",
+            "hqc-staged-v51-research-v4-tier-33",
+            "hqc-staged-v51-research-v4-tier-34",
+            "hqc-staged-v51-research-v4-tier-35",
+            "hqc-staged-v51-research-v4-tier-36",
+            "hqc-staged-v51-research-v4-tier-37",
+            "hqc-staged-v51-research-v4-tier-38",
+            "hqc-staged-v51-research-v4-tier-39",
+            "hqc-staged-v51-research-v4-tier-40",
+            "hqc-staged-v51-research-v4-tier-41",
+            "hqc-staged-v51-research-v4-tier-42",
+            "hqc-staged-v51-research-v4-tier-43",
+            "hqc-staged-v51-research-v4-tier-44",
+            "hqc-staged-v51-research-v4-tier-45",
+            "hqc-staged-v51-research-v4-tier-46",
+            "hqc-staged-v51-research-v4-tier-47",
+            "hqc-staged-v51-research-v4-tier-48",
+            "hqc-staged-v51-research-v4-tier-49",
+            "hqc-staged-v51-research-v4-tier-50",
+            "hqc-staged-v51-research-v4-tier-51",
+            "hqc-staged-v51-research-v4-tier-52",
+            "hqc-staged-v51-research-v4-tier-53",
+            "hqc-staged-v51-research-v4-tier-54",
+            "hqc-staged-v51-research-v4-tier-55",
+            "hqc-staged-v51-research-v4-tier-56",
+            "hqc-staged-v51-research-v4-tier-57",
+            "hqc-staged-v51-research-v4-tier-58",
+            "hqc-staged-v51-research-v4-tier-59",
+            "hqc-staged-v51-research-v4-tier-60",
+            "hqc-staged-v51-research-v4-tier-61",
+            "hqc-staged-v51-research-v4-tier-62",
+            "hqc-staged-v51-research-v4-tier-63",
+            "hqc-staged-v51-research-v4-tier-64",
+            "hqc-staged-v51-research-v4-tier-65",
+            "hqc-staged-v51-research-v4-tier-66",
+            "hqc-staged-v51-research-v4-tier-67"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scheme-correctness",
+      "title": "Honest agreement across the exact 67 configurations",
+      "status": "conditional",
+      "section_id": "correctness",
+      "conclusion": "Weights 1–10 have perfect mathematical agreement; weights 11–66 have the conditional 2^-128 bound; weight 67 has the separately premised published approximately 2^-127.9 report, conservatively enveloped by 2^-127. No endpoint correctness exception is granted by this note.",
+      "scope": "For completion event A and honest rejection, implicit-rejection fallback or unequal keys F, the bound is Pr[A and F] <= B. Conditioning only on completion gives at most B/Pr[A]. The deterministic first ten settings need no probabilistic premises; premise coverage is explicit below.",
+      "dependencies": [
+        {
+          "statement": {
+            "statement_id": "noise-model-transfer"
+          },
+          "use": "After the recipient cancels the main terms, an error pattern remains on the encoded message. The decoder succeeds when sufficiently few inner-code blocks fail for the outer code to repair them. The failure calculation replaces the actual pattern by a tractable probabilistic model.\n\nThe difficulty is that cyclic products create **correlated errors**: knowing the chance of one bad position does not determine the chance of many bad blocks together. This assumption says that the adjusted model bounds the probability of the complete decoding-failure event for this exact scheme. It is the bridge from the model's calculated tail probability to the claimed honest-agreement bound, not a consequence of the round-trip tests. Settings with a deterministic decoding guarantee do not need this premise.",
+          "configuration_ids": [
+            "hqc-staged-v51-research-v4-tier-11",
+            "hqc-staged-v51-research-v4-tier-12",
+            "hqc-staged-v51-research-v4-tier-13",
+            "hqc-staged-v51-research-v4-tier-14",
+            "hqc-staged-v51-research-v4-tier-15",
+            "hqc-staged-v51-research-v4-tier-16",
+            "hqc-staged-v51-research-v4-tier-17",
+            "hqc-staged-v51-research-v4-tier-18",
+            "hqc-staged-v51-research-v4-tier-19",
+            "hqc-staged-v51-research-v4-tier-20",
+            "hqc-staged-v51-research-v4-tier-21",
+            "hqc-staged-v51-research-v4-tier-22",
+            "hqc-staged-v51-research-v4-tier-23",
+            "hqc-staged-v51-research-v4-tier-24",
+            "hqc-staged-v51-research-v4-tier-25",
+            "hqc-staged-v51-research-v4-tier-26",
+            "hqc-staged-v51-research-v4-tier-27",
+            "hqc-staged-v51-research-v4-tier-28",
+            "hqc-staged-v51-research-v4-tier-29",
+            "hqc-staged-v51-research-v4-tier-30",
+            "hqc-staged-v51-research-v4-tier-31",
+            "hqc-staged-v51-research-v4-tier-32",
+            "hqc-staged-v51-research-v4-tier-33",
+            "hqc-staged-v51-research-v4-tier-34",
+            "hqc-staged-v51-research-v4-tier-35",
+            "hqc-staged-v51-research-v4-tier-36",
+            "hqc-staged-v51-research-v4-tier-37",
+            "hqc-staged-v51-research-v4-tier-38",
+            "hqc-staged-v51-research-v4-tier-39",
+            "hqc-staged-v51-research-v4-tier-40",
+            "hqc-staged-v51-research-v4-tier-41",
+            "hqc-staged-v51-research-v4-tier-42",
+            "hqc-staged-v51-research-v4-tier-43",
+            "hqc-staged-v51-research-v4-tier-44",
+            "hqc-staged-v51-research-v4-tier-45",
+            "hqc-staged-v51-research-v4-tier-46",
+            "hqc-staged-v51-research-v4-tier-47",
+            "hqc-staged-v51-research-v4-tier-48",
+            "hqc-staged-v51-research-v4-tier-49",
+            "hqc-staged-v51-research-v4-tier-50",
+            "hqc-staged-v51-research-v4-tier-51",
+            "hqc-staged-v51-research-v4-tier-52",
+            "hqc-staged-v51-research-v4-tier-53",
+            "hqc-staged-v51-research-v4-tier-54",
+            "hqc-staged-v51-research-v4-tier-55",
+            "hqc-staged-v51-research-v4-tier-56",
+            "hqc-staged-v51-research-v4-tier-57",
+            "hqc-staged-v51-research-v4-tier-58",
+            "hqc-staged-v51-research-v4-tier-59",
+            "hqc-staged-v51-research-v4-tier-60",
+            "hqc-staged-v51-research-v4-tier-61",
+            "hqc-staged-v51-research-v4-tier-62",
+            "hqc-staged-v51-research-v4-tier-63",
+            "hqc-staged-v51-research-v4-tier-64",
+            "hqc-staged-v51-research-v4-tier-65",
+            "hqc-staged-v51-research-v4-tier-66"
+          ]
+        },
+        {
+          "statement": {
+            "statement_id": "seed-expansion-transfer"
+          },
+          "use": "The implementation expands short random seeds into the many bits used for its secret and error vectors. A failure calculation is easier when those streams are treated as ideal randomness, but a fixed hash expansion is not literally a source of arbitrarily many independent random bits.\n\nThis assumption connects the seed-generated distribution to the ideal sampling experiment used in the calculation. It must preserve the stated reliability bound, or any additional failure probability must be charged explicitly. It does not follow merely from the seeds being long or the hash being collision-resistant. Together with the separate model of correlated decoding errors, it is needed only for the settings whose correctness argument is probabilistic; deterministic support bounds stand on their own.",
+          "configuration_ids": [
+            "hqc-staged-v51-research-v4-tier-11",
+            "hqc-staged-v51-research-v4-tier-12",
+            "hqc-staged-v51-research-v4-tier-13",
+            "hqc-staged-v51-research-v4-tier-14",
+            "hqc-staged-v51-research-v4-tier-15",
+            "hqc-staged-v51-research-v4-tier-16",
+            "hqc-staged-v51-research-v4-tier-17",
+            "hqc-staged-v51-research-v4-tier-18",
+            "hqc-staged-v51-research-v4-tier-19",
+            "hqc-staged-v51-research-v4-tier-20",
+            "hqc-staged-v51-research-v4-tier-21",
+            "hqc-staged-v51-research-v4-tier-22",
+            "hqc-staged-v51-research-v4-tier-23",
+            "hqc-staged-v51-research-v4-tier-24",
+            "hqc-staged-v51-research-v4-tier-25",
+            "hqc-staged-v51-research-v4-tier-26",
+            "hqc-staged-v51-research-v4-tier-27",
+            "hqc-staged-v51-research-v4-tier-28",
+            "hqc-staged-v51-research-v4-tier-29",
+            "hqc-staged-v51-research-v4-tier-30",
+            "hqc-staged-v51-research-v4-tier-31",
+            "hqc-staged-v51-research-v4-tier-32",
+            "hqc-staged-v51-research-v4-tier-33",
+            "hqc-staged-v51-research-v4-tier-34",
+            "hqc-staged-v51-research-v4-tier-35",
+            "hqc-staged-v51-research-v4-tier-36",
+            "hqc-staged-v51-research-v4-tier-37",
+            "hqc-staged-v51-research-v4-tier-38",
+            "hqc-staged-v51-research-v4-tier-39",
+            "hqc-staged-v51-research-v4-tier-40",
+            "hqc-staged-v51-research-v4-tier-41",
+            "hqc-staged-v51-research-v4-tier-42",
+            "hqc-staged-v51-research-v4-tier-43",
+            "hqc-staged-v51-research-v4-tier-44",
+            "hqc-staged-v51-research-v4-tier-45",
+            "hqc-staged-v51-research-v4-tier-46",
+            "hqc-staged-v51-research-v4-tier-47",
+            "hqc-staged-v51-research-v4-tier-48",
+            "hqc-staged-v51-research-v4-tier-49",
+            "hqc-staged-v51-research-v4-tier-50",
+            "hqc-staged-v51-research-v4-tier-51",
+            "hqc-staged-v51-research-v4-tier-52",
+            "hqc-staged-v51-research-v4-tier-53",
+            "hqc-staged-v51-research-v4-tier-54",
+            "hqc-staged-v51-research-v4-tier-55",
+            "hqc-staged-v51-research-v4-tier-56",
+            "hqc-staged-v51-research-v4-tier-57",
+            "hqc-staged-v51-research-v4-tier-58",
+            "hqc-staged-v51-research-v4-tier-59",
+            "hqc-staged-v51-research-v4-tier-60",
+            "hqc-staged-v51-research-v4-tier-61",
+            "hqc-staged-v51-research-v4-tier-62",
+            "hqc-staged-v51-research-v4-tier-63",
+            "hqc-staged-v51-research-v4-tier-64",
+            "hqc-staged-v51-research-v4-tier-65",
+            "hqc-staged-v51-research-v4-tier-66",
+            "hqc-staged-v51-research-v4-tier-67"
+          ]
+        },
+        {
+          "statement": {
+            "statement_id": "endpoint-model2-transfer"
+          },
+          "use": "The larger endpoint has enough noise that the worst-case decoding guarantee no longer applies. Model 2 estimates the probability of too many incorrectly decoded blocks while representing more of the relationships between errors than the older independent-coordinate model.\n\nThis premise does two jobs: it assumes that the model is conservative for the real decoding event, and that the cited full-size calculation gives the reported small tail with sufficient numerical accuracy. Those steps connect the authors' approximately $2^{-127.9}$ result to the conservative $2^{-127}$ envelope used here. Our software round trips and small-model calculations do not establish either step. The separate admission decision determines whether to accept this below-target claim; it does not prove it.",
+          "configuration_ids": [
+            "hqc-staged-v51-research-v4-tier-67"
+          ]
+        }
+      ]
+    }
+  ],
+  "conditions": "",
+  "kind": "research-note",
+  "tags": [
+    "literature",
+    "scheme-description",
+    "code-based",
+    "research-parameters",
+    "AI-written"
+  ],
+  "references": [
+    {
+      "title": "HQC v5.1 specification",
+      "url": "https://pqc-hqc.org/doc/hqc_specifications_v5.1.pdf",
+      "relation": "cites",
+      "scope": "Published construction, code definitions, parity/truncation security assumptions and reported endpoint DFR; not an endorsement of our smaller parameters."
+    },
+    {
+      "title": "Official HQC v5.1 reference source",
+      "url": "https://gitlab.com/pqc-hqc/hqc/-/tree/06567ccbad10580d78dd7863b15d23f41076d57f",
+      "relation": "cites",
+      "scope": "Exact upstream algorithm source used by the candidate builder."
+    },
+    {
+      "title": "HQC Beyond the Standard",
+      "url": "https://eprint.iacr.org/2025/2259",
+      "relation": "cites",
+      "scope": "Source context for the newer error model; full-size DFR was not independently reproduced here."
+    },
+    {
+      "title": "Authors’ HQC model artifact",
+      "url": "https://gitlab.com/HQCCiphertextCompression/hqc-with-ciphertext-compression/-/tree/a668dc2a216c0a5b4047b4b632a3d302aa4b5535",
+      "relation": "cites",
+      "scope": "Inspected arithmetic/precision choices; cached Sage objects were not loaded or executed."
+    },
+    {
+      "title": "Qualified HQC native candidate and reproducible checks",
+      "url": "https://github.com/countableclouds/crucible-kems/blob/6c440bd/docs/HQC-CANDIDATE.md",
+      "relation": "cites",
+      "scope": "Exact candidate source, all-configuration Linux qualification and retained limitations; no website admission or numerical security claim."
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "scripts/hqc_linear_parameters.py",
+      "sha256": "4f529c5787ca876bf7d81e16ad4bb5d2344a4b79ab27d01e3eebb6d6c6d054cb"
+    },
+    {
+      "path": "crucible/hqc_model_correctness.py",
+      "sha256": "5cca352647c324c68b08dc50a608c902a6c8403a6da11df2d90ecc90694c9bcf"
+    },
+    {
+      "path": "scripts/hqc_model_parameters.py",
+      "sha256": "c200d4f6c6369bd817b3a7a4b9a0979bd3f32b8756d6b3cdb69705f031246b53"
+    },
+    {
+      "path": "scripts/hqc_model2_reference.py",
+      "sha256": "ee9e47a962a4e305f3be754208377d2752240246e9f5b6db8fc878e41be92b41"
+    },
+    {
+      "path": "scripts/build_hqc_linear_reference.py",
+      "sha256": "d4f9d3b7900dc5e08169ccfa47ba486045d0ce504345ed30749f8bbaab5261d8"
+    },
+    {
+      "path": "scripts/hqc_linear_oracle.c",
+      "sha256": "fe21665852baccaf3fd6c709647f8a2aa7601db9b1cb3b9aaf57f07dc6aad1b2"
+    },
+    {
+      "path": "scripts/qualify_hqc_linear_reference.py",
+      "sha256": "4569a5325ea3daf4972ab456a9034cd009fdfffdcaedda6ee70a91e54f8303c0"
+    },
+    {
+      "path": "scripts/hqc_ring_probe.c",
+      "sha256": "f4a3a7c28411b9a185f3ece8fbc866ca10b31764de539dee538d05a16dfb27d2"
+    },
+    {
+      "path": "scripts/qualify_hqc_ring_reference.py",
+      "sha256": "1f86250209a34d5a22b071045a9810a86df4be1ce98e15d28ed7ba7aa857d3bf"
+    },
+    {
+      "path": "docs/evidence/hqc-staged-native-functional-20261204.json",
+      "sha256": "0d75426c25f6f22c2521f06d83930ee202456a76ed06f47b56a3f773900dc2ad"
+    },
+    {
+      "path": "docs/evidence/hqc-staged-native-rings-20261204.json",
+      "sha256": "cc6d4e77a0f7ef61b0808b4e9d084632aa72edfa9f2873c6bd142d2722763341"
+    },
+    {
+      "path": "docs/evidence/hqc-v51-reference-20261204.json",
+      "sha256": "a5cc3c3291a2c9d8036b726694471841045f6e3939e446d4259f65402ee73f46"
+    },
+    {
+      "path": "docs/evidence/hqc-linear-path-study-20261204.json",
+      "sha256": "40f3e7e32d909d8aba2f08c006a2ba20fe057608e0be4447fb8a048888b61ae3"
+    },
+    {
+      "path": "docs/evidence/hqc-candidate-linux-20261204.json",
+      "sha256": "5b6c7ac8da4c4a117ed8836d6107d4ce25ee88e0de5332c152413f1b874ceb78"
+    },
+    {
+      "path": "docs/evidence/hqc-producer-source-reconciliation-20261204.json",
+      "sha256": "8137d86b02716a8cedae4b89b5cc3fcaa11aebe19ccbebbd7f59db1473568002"
+    }
+  ],
+  "extensions": {
+    "draft": "hqc-v51-staged-proposal-20261204",
+    "authoring": "AI-written; prepared for author and scientific review.",
+    "candidate": {
+      "scheme_id": "hqc",
+      "identity": "hqc-v51-staged-proposal-20261204",
+      "status": "registered-candidate-awaiting-admission",
+      "registered_release": "staged-v51-research-v4",
+      "resource_measurements": null,
+      "producer_release": "staged-v51-research-v4",
+      "implementation": "reference-v1",
+      "qualified_producer_source": "bbb9e39d0a408427c5724a62922cfbd2646d1f4d"
+    },
+    "research_note": {
+      "schema_version": 1,
+      "role": "scheme-description",
+      "origin": "crucible-compilation",
+      "scheme_ids": [
+        "hqc"
+      ],
+      "prepared_by": "AI-written research prepared with Codex.",
+      "evidence_scope": "Candidate construction and explicitly scoped arguments. No publication, catalogue admission or independent scientific approval."
+    },
+    "scheme_context": {
+      "scheme_id": "hqc",
+      "version": "staged-v51-research-v4"
+    },
+    "foundation": {
+      "generator": "crucible-scheme-foundations-v1",
+      "source_note": {
+        "id": "curated:research-hqc",
+        "revision": 2,
+        "content_sha256": "1fa4a12c7e088c597db8be421b16669fe7688fe7fd1d48202a8241721dda9b47"
+      }
+    }
+  }
+}

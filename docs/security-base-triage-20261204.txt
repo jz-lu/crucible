@@ -1,0 +1,101 @@
+Retained Linux base: advisory triage and remaining maintenance
+4 December 2026
+
+Decision
+--------
+The security candidate fixes the three identified Python dependency versions and
+verifies the installed lock inside the image. It does not update Debian system
+packages. Do not describe this as a vulnerability-free or fully patched image.
+The remaining system-package matches warrant a separately qualified base refresh.
+No remotely exploitable application path for the matches below has been established
+by this review; that is a bounded negative finding, not proof of unreachability.
+
+The existing native workers and all historical resource evidence must be retained.
+An OS refresh should pin the resulting immutable image, record the changed library
+inventory, run the same native/API tests, and preserve old measured runtime IDs.
+Do not silently relabel historical measurements as measurements of new libraries.
+
+What was inspected
+------------------
+The exact retained base manifest ends 9c3d4329d8e30c4459db3a4bfbace8fa91f6651a2266a1e43b28e35d1eef1e4d.
+Its package inventory was obtained from a disposable network-disabled container;
+the current candidate retains those system packages and 559 observed native hashes.
+Local evidence in work/ui-security-integration-20261203/.local includes:
+base-package-inventory-extended-20261204.json,
+base-package-advisory-triage-20261204.json, and
+base-package-advisory-details-20261204.json.
+These are package/source-package matches. Multiple records can describe one issue;
+an advisory count is neither a count of exploitable website bugs nor a severity score.
+
+Priorities and exposure
+----------------------
+1. Outbound Python TLS trust: certifi's affected emSign root was actually present.
+   The candidate installs certifi 2026.10.19 from its pinned wheel and verifies
+   removal. This has a direct potential path through outbound provider requests.
+   opentelemetry-api and pytest are also advanced to the reviewed fixed versions;
+   the latter is release tooling, not an exposed application endpoint.
+
+2. OpenSSL: installed Debian 3.5.7-1~deb13u3; the tracker lists 3.5.9-1~deb13u1
+   in trixie. Matched reports concern QUIC/DTLS, DANE, CMS/PKCS#7, unusual PEM-stack
+   error handling, Suite B TLS-server flags, and AES-SIV/GCM-SIV edge cases.
+   Ordinary TLS use alone does not establish use of these interfaces. The examined
+   web routes use HTTP behind the hosting TLS boundary and ordinary outbound TLS;
+   they do not expose arbitrary CMS verification, QUIC, DTLS or certificate upload.
+   Native/transitive-library reachability is not proven exhaustively. Refresh the
+   library through the normal reviewed base process; do not disable TLS validation.
+
+3. glibc: installed 2.41-12+deb13u4; trixie lists 2.41-12+deb13u5. Matches include
+   specialized iconv encodings, word expansion, wide formatted I/O, regex/glob
+   allocation failures, resolver/configuration edge cases and privileged loaders.
+   The service accepts structured UTF-8 data and invokes fixed qualified workers;
+   participant attack code is stored as inert source. An uploaded note is not a
+   shell program, libc regular expression or caller-controlled environment.
+   These facts narrow the ordinary remote path; they do not make libc irrelevant
+   after another compromise. Retain this as base maintenance and defense in depth.
+
+4. zlib: installed 1:1.3.dfsg+really1.3.1-1; Debian provides +deb13u1. The matched
+   reports involve crc32_combine* length handling and the gz* file-write error
+   path. The reviewed archive code uses Python ZIP/deflate interfaces with size
+   bounds; that is not itself evidence of either vulnerable call. libzstd is
+   installed at 1.5.7+dfsg-1; Debian provides +deb13u1 for crafted decompression
+   disclosure. No participant-facing zstd decoder was identified in the web routes.
+   Keep these libraries in the base-update inventory instead of declaring them safe.
+
+5. Package and local utilities: apt, shadow, tar, util-linux, shell and related
+   matches principally concern package acquisition, local execution, privileged
+   operations or unusual utility input. The release installs reviewed wheels
+   offline; the running website does not install submitted packages or execute
+   uploaded attack code. The service image runs as UID 10001. A future minimal
+   runtime can remove unnecessary tools, but must verify actual production process
+   controls rather than infer them from the stricter disposable test container.
+
+6. SQLite/compiler packages: production uses managed PostgreSQL, while SQLite is
+   used in local fixtures and some isolated tools. Compiler advisories are not
+   evidence that web users can compile or run arbitrary code. Keep development,
+   build, test and serving exposure distinct; all still need maintained updates.
+
+Next base refresh
+-----------------
+Create a separate candidate from the retained exact base, use authenticated Debian
+metadata and reviewed package versions, record before/after inventories, and test
+actual native execution, TLS/provider paths, archive operations and database access.
+Avoid installing packages through the old apt over an unauthenticated HTTP path.
+Retain a rollback image and all old research identities. Security-only dependency
+patching does not qualify the new reference measurement machine or regenerate graphs.
+The qualification work here is not a reason to expose a package-upgrade command
+inside the application or give users access to the serving host.
+
+Primary references (rechecked 4 December)
+---------------------------------------
+https://security-tracker.debian.org/tracker/source-package/openssl
+https://security-tracker.debian.org/tracker/source-package/glibc
+https://security-tracker.debian.org/tracker/source-package/zlib
+https://security-tracker.debian.org/tracker/source-package/libzstd
+Individual advisory details and upstream links are retained in the JSON evidence.
+
+Limits
+------
+This is source/inventory triage, not a penetration test or a proof of absence of
+native-library vulnerabilities. No exploit was attempted against the live site.
+Managed PostgreSQL, the hosting kernel/edge and the reference VM have distinct
+operators and update policies; this application-image inventory does not assess them.

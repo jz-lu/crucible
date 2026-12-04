@@ -1,0 +1,38 @@
+Participant feedback
+====================
+
+Approved participants can open Feedback from the account menu. A single plain
+text message goes to support@crucible.fail through the existing invitation-mail
+transport. This is separate from research notes and publication review.
+
+No new database table, hosting setting, provider key or mail service is needed.
+The recipient is fixed by the server. If the participant has a verified mailbox,
+it becomes Reply-To; otherwise the message identifies their Crucible handle.
+Messages are not retained in the application database or operational logs.
+The mailbox's own access and retention policies still apply.
+
+Delivery is synchronous but outside the database transaction. The existing SMTP
+transport has a ten-second socket timeout. Each app process admits at most two
+deliveries and one per account. Shared database rate buckets allow at most five
+attempts/account/hour, 30/IP/hour and 100/service/hour when rate limits are enabled.
+These are attempt limits, including failures; a fixed shared bucket bounds mail
+spend across processes. Busy requests fail promptly with Retry-After.
+
+This is not a durable mail queue or an exactly-once guarantee. Success means the
+mail transport accepted the message. An interrupted request may have delivered;
+the browser preserves its draft and reports uncertainty without automatic retry.
+A deliberate retry can therefore send a duplicate. Do not log the message to
+resolve that ambiguity. Account/session changes clear drafts. Closing a dialog
+keeps an unsent draft in memory for that same account, never in localStorage.
+
+The route requires an admitted browser account, same origin and CSRF validation.
+Agent credentials, arbitrary recipients, attachments and messages over 8,000
+characters are rejected. Authorization is rechecked immediately before sending.
+Ordinary note/proposal caches are not invalidated by feedback delivery.
+
+Verification: tests/test_feedback.py exercises permissions, fixed recipients,
+header isolation, limits, sanitized failures and independent database work during
+slow mail. tests/browser/feedback.spec.cjs checks desktop/mobile dismissal,
+single submission, ambiguous failure and clearing on sign-out. Local preview
+mail is written only to its temporary outbox. A hosted delivery exercise remains
+a release check; do not claim inbox receipt from a local fixture.

@@ -39,7 +39,7 @@ function summaryPage(url,records){
 }
 async function filterNotes(app,value){const select=app.root.querySelector('[name="visibility"]');select.value=value;select.dispatchEvent({type:'change'});await flush();}
 async function searchNotes(app,value){app.q('search').value=value;app.q('search').dispatchEvent({type:'input'});await app.advanceTimers(250);}
-async function boot({account=user,respond,stored=null,mapFactory,currentReleases,noteOrigin,session,digest,reviewOnly=false,readerTools=false,researchWorkspace=emptyResearch,initialParams=new URLSearchParams(),onMount}={}) {
+async function boot({account=user,respond,stored=null,mapFactory,currentReleases,noteOrigin,session,digest,reviewOnly=false,readerTools=false,composerOnly=false,onSaved,researchWorkspace=emptyResearch,initialParams=new URLSearchParams(),onMount}={}) {
   const app=await createApp({schemes:[],hash:'#about'});let current=account;const requests=[],storage=[];
   const timers=new Map();let timerId=0;
   app.sandbox.setTimeout=(fn,delay=0)=>{const id=++timerId;timers.set(id,{fn,delay});return id;};
@@ -53,10 +53,10 @@ async function boot({account=user,respond,stored=null,mapFactory,currentReleases
   const api=async(url,body,options)=>{requests.push({url,body,options});if(respond){const result=await respond(url,body,options);if(result!==undefined)return url==='/map/notes.json'?vm.runInContext('('+JSON.stringify(result)+')',app.sandbox):result;}if(url==='/notebook/request-types.json')return requestTypes;if(url==='/api/notebook/curated-note-numbers')return{numbers:Object.fromEntries(researchWorkspace.notes.map((source,index)=>['curated:'+source.id,index+1]))};if(url.startsWith('/api/notebook/research-requests?source_note_id='))return{requests:[],next_after:null};if(url==='/map/notes.json')return vm.runInContext('('+JSON.stringify(researchWorkspace)+')',app.sandbox);if(url.startsWith('/api/notebook/notes?'))return summaryPage(url,researchWorkspace.notes.map(curatedSummary));if(url.startsWith('/api/notebook/notes/note-one'))return{note:note()};throw Error('Unexpected '+url);};
   let controller,navigationTask=Promise.resolve();
   const navigate=route=>{app.history.pushState(null,'',route);navigationTask=controller.show(new URLSearchParams(route.split('?')[1]||''));return navigationTask;};
-  controller=app.sandbox.window.CrucibleNotebook.mount(root,{api,account:()=>current,navigate,mapFactory,currentReleases,noteOrigin,session,reviewOnly,readerTools});
+  controller=app.sandbox.window.CrucibleNotebook.mount(root,{api,account:()=>current,navigate,mapFactory,currentReleases,noteOrigin,session,reviewOnly,readerTools,composerOnly,onSaved});
   const q=name=>root.querySelector(`[data-nb="${name}"]`);
   onMount?.({root,q});
-  await controller.show(initialParams);
+  if(composerOnly)controller.composeProposal();else await controller.show(initialParams);
   return{...app,root,controller,q,requests,storage,advanceTimers,whenNavigated:()=>navigationTask,setAccount:value=>{current=value;controller.setAccount(value);},show:async(id,rev)=>controller.show(new URLSearchParams(id?{note:id,...(rev?{revision:String(rev)}:{})}:{}))};
 }
 // Retained auxiliary workflow coverage opts in explicitly; production mounts omit this option.
@@ -99,11 +99,12 @@ let passed=0;const selectedTests=process.env.CRUCIBLE_NOTE_TEST_PATTERN?new RegE
   const full=app.q('full');assert.ok(full.querySelector('.nb-proposal-open'));assert.match(full.textContent,/Proposal — Implemented/);
   assert.equal(full.querySelector('.nb-proposal-actions'),null);assert.equal(byText(full,'Retract proposal'),undefined);assert.equal(byText(full,'Mark implemented'),undefined);
  });
- await test('MVP only a published note exposes Submit proposal',async()=>{
+ await test('MVP publication already requested uses Submit proposal',async()=>{
   for(const state of ['private','submitted','cancelled','changes_requested','approved']){
    const stored=note({publication_status:state,content:{...content(),extensions:{note_type:'proposal'}}});
    const app=await boot({respond:url=>url.startsWith('/api/notebook/notes/note-one')?{note:stored}:undefined});await app.show('note-one');
-   assert.equal(Boolean(byText(app.q('full'),'Submit proposal')),state==='approved',state);
+   assert.equal(Boolean(byText(app.q('full'),'Submit proposal')),['approved','submitted'].includes(state),state);
+   assert.equal(Boolean(byText(app.q('full'),'Publish and submit proposal')),['private','cancelled'].includes(state),state);
   }
  });
  await test('note cards distinguish returned screening and proposal feedback from private drafts',async()=>{
@@ -119,8 +120,9 @@ let passed=0;const selectedTests=process.env.CRUCIBLE_NOTE_TEST_PATTERN?new RegE
   }
   assert.match(app.q('list').querySelector('[data-note-id="proposal"]').textContent,/Proposal — Needs revision/);
  });
- await test('publication feedback has its own Reviews tab with an attention marker and exact source history',async()=>{
+ await test('proposal feedback retains its Reviews tab with an attention marker and exact source history',async()=>{
   const returned={...revision(1,'A returned note','changes_requested'),publication:{reason:'First detailed finding.\n\nSecond detailed finding.',decision_source:'automated'}};
+  returned.content.extensions={note_type:'proposal'};
   returned.content.references=[{title:'A cited source',url:'https://example.com/research'}];
   const saved=note({...returned,revisions:[returned]});
   const app=await boot({respond:url=>url.startsWith('/api/notebook/notes/note-one')?{note:saved}:undefined});
@@ -134,6 +136,18 @@ let passed=0;const selectedTests=process.env.CRUCIBLE_NOTE_TEST_PATTERN?new RegE
   assert.ok(byText(reviews,'Revise note'));
   byText(full,'Human Explanation').click();assert.equal(reviews.hidden,true);assert.equal(full.querySelector('.nb-citations').hidden,false);
   assert.equal(saved.revisions[0].publication.reason,returned.publication.reason);
+ });
+ for(const state of ['approved','submitted','changes_requested']) await test('ordinary '+state+' notes omit Reviews while preserving actionable publication feedback',async()=>{
+  const returned={...revision(1,'An ordinary note',state),publication:{reason:state==='changes_requested'?'Please remove the accidentally included address.':'',decision_source:'automated'}};
+  const saved=note({...returned,revisions:[returned]});
+  const app=await boot({respond:url=>url.startsWith('/api/notebook/notes/note-one')?{note:saved}:undefined});
+  await app.show('note-one');const full=app.q('full');
+  assert.equal(byText(full,'Reviews'),undefined);assert.equal(full.querySelector('.nb-note-reviews'),null);
+  assert.ok(byText(full,'Human Explanation'));assert.ok(byText(full,'Research details'));
+  if(state==='changes_requested') {
+   assert.match(full.textContent,/Changes requested.*Please remove the accidentally included address/s);
+   assert.ok(byText(full,'Edit'));
+  }
  });
  const exactLoc = (alias='P.3',noteId='source-note') => '/#notebook?loc='+alias+'&note='+noteId+'&revision=2&sha256='+'a'.repeat(64)+'&passage=p1-b-1-3';
  await test('editing shortens guarded links and saves the exact original pins without resolving again',async()=>{
@@ -217,25 +231,140 @@ let passed=0;const selectedTests=process.env.CRUCIBLE_NOTE_TEST_PATTERN?new RegE
   assert.equal(app.q('list').querySelector('.nb-row-publication'),null);assert.equal(app.q('list').querySelector('.nb-note-time'),null);
   assert.deepEqual(entries.map(row=>row.querySelector('.nb-row-state')?.textContent||null),['Private','In review',null]);
  });
- await test('published-note retraction confirms scope and retries its exact saved request',async()=>{
+ await test('published-note withdrawal preserves public history and retries its exact saved request',async()=>{
   const saved=note({...revision(1,'Published work','approved')});let writes=0,first;
   const app=await boot({respond:(url,body)=>{
     if(url.startsWith('/api/notebook/notes?'))return{notes:[saved]};
     if(url==='/api/notebook/notes/note-one')return{note:saved};
-    if(url.endsWith('/publication-retractions')){writes++;if(!first)first=JSON.parse(JSON.stringify(body));else assert.deepEqual(JSON.parse(JSON.stringify(body)),first);if(writes===1)throw Object.assign(Error('Lost response'),{status:503});return{note_id:saved.id,retracted:true};}
+    if(url.endsWith('/author-withdrawals')){writes++;if(!first)first=JSON.parse(JSON.stringify(body));else assert.deepEqual(JSON.parse(JSON.stringify(body)),first);if(writes===1)throw Object.assign(Error('Lost response'),{status:503});return{note_id:saved.id,withdrawn:true};}
   }});
-  await app.show('note-one');byText(app.q('full'),'Retract').click();await flush();assert.equal(writes,0);
-  assert.match(app.q('dialog-body').textContent,/note will become private/);
-  byText(app.q('dialog-body'),'Retract').click();await flush();assert.equal(writes,1);
-  byText(app.q('dialog-body'),'Retry retraction').click();await flush();assert.equal(writes,2);
+  await app.show('note-one');byText(app.q('full'),'Withdraw').click();await flush();assert.equal(writes,0);
+  assert.match(app.q('dialog-body').textContent,/Published versions will remain readable/);
+  byText(app.q('dialog-body'),'Withdraw').click();await flush();assert.equal(writes,1);
+  byText(app.q('dialog-body'),'Retry withdrawal').click();await flush();assert.equal(writes,2);
   assert.equal(first.revision,1);assert.equal(first.content_sha256,'hash-1');
  });
  await test('pending request retraction confirms before changing visibility',async()=>{
   const saved=note({...revision(1,'Submitted work','submitted')});
   const app=await boot({respond:url=>url.startsWith('/api/notebook/notes?')?{notes:[saved]}:url==='/api/notebook/notes/note-one'?{note:saved}:undefined});
   await app.show('note-one');byText(app.q('full'),'Retract').click();await flush();
-  assert.equal(app.q('dialog-title').textContent,'Retract publication?');
-  assert.ok(byText(app.q('dialog-body'),'Retract'));assert.equal(app.requests.some(row=>row.body),false);
+  assert.equal(app.q('dialog-title').textContent,'Cancel publish request?');
+  assert.ok(byText(app.q('dialog-body'),'Cancel publish request'));assert.equal(app.requests.some(row=>row.body),false);
+ });
+ await test('warm votes use one write and undo remains immediate while the first receipt is held',async()=>{
+  const hash='c'.repeat(64),first=deferred(),second=deferred();let value=0,version=0;const writes=[];
+  const rating=()=>({raters:value,can_rate:true,your_rating:{value,version,revision:1,content_sha256:hash}});
+  const saved=()=>note({...revision(1,'Published research','approved'),content_sha256:hash,owner:{id:2,handle:'bob'},can_edit:false,published_at:100,rating:{raters:value},my_vote:rating().your_rating});
+  const app=await boot({respond:async(url,body)=>{
+   if(url.includes('/rating')){
+    assert.ok(body,'ordinary voting must not wait for a preliminary GET');writes.push({...body});
+    await (writes.length===1?first:second).promise;value=body.value;version++;
+    return{note_id:'note-one',rating:rating()};
+   }
+   if(url.startsWith('/api/notebook/notes?'))return{notes:[saved()],next_after:null};
+   if(url==='/api/notebook/notes/note-one')return{note:saved()};
+  }});
+  const control=app.q('list').querySelector('.nb-vote-control');control.click();
+  assert.equal(control.querySelector('.nb-vote-total').textContent,'1');assert.equal(control.disabled,false);
+  assert.equal(writes.length,1);control.click();
+  assert.equal(control.getAttribute('aria-pressed'),'false');assert.equal(control.querySelector('.nb-vote-total').textContent,'0');
+  assert.equal(writes.length,1,'one write at a time');
+  await app.show('note-one');const reader=app.q('full').querySelector('.nb-vote-control');
+  assert.equal(reader.getAttribute('aria-pressed'),'false');assert.equal(reader.disabled,false);
+  first.resolve();await flush();
+  assert.deepEqual(writes.map(({value,expected_version})=>[value,expected_version]),[[1,0],[0,1]]);
+  assert.equal(reader.querySelector('.nb-vote-total').textContent,'0','the first receipt must not flash the superseded selection');
+  second.resolve();await flush();await app.show();
+  assert.equal(value,0);assert.equal(app.q('list').querySelector('.nb-vote-total').textContent,'0');
+  assert.equal(app.requests.filter(row=>row.url.includes('/rating')&&!row.body).length,0);
+  assert.equal(app.q('notice').textContent,'');
+ });
+ await test('rapid vote undo vote coalesces to one write and keeps the exact clicked revision',async()=>{
+  const hash='c'.repeat(64),gate=deferred();let writes=0;
+  const saved=note({...revision(3,'Published research','approved'),content_sha256:hash,owner:{id:2,handle:'bob'},published_at:100,rating:{raters:7},my_vote:{value:0,version:4,revision:2,content_sha256:'d'.repeat(64)}});
+  const app=await boot({respond:async(url,body)=>{
+   if(url.includes('/rating')){assert.ok(body);writes++;assert.deepEqual(JSON.parse(JSON.stringify(body)),{value:1,expected_version:4,revision:3,content_sha256:hash});await gate.promise;
+    return{note_id:saved.id,rating:{raters:8,can_rate:true,your_rating:{value:1,version:5,revision:3,content_sha256:hash}}};}
+   if(url.startsWith('/api/notebook/notes?'))return{notes:[saved],next_after:null};
+  }});
+  const control=app.q('list').querySelector('.nb-vote-control');control.click();control.click();control.click();
+  assert.equal(control.querySelector('.nb-vote-total').textContent,'8');gate.resolve();await flush();
+  assert.equal(writes,1);assert.equal(control.getAttribute('aria-pressed'),'true');
+ });
+ await test('a legacy cold vote can be undone before its read returns without sending a write',async()=>{
+  const hash='c'.repeat(64),gate=deferred();let writes=0;
+  const saved=note({...revision(1,'Published research','approved'),content_sha256:hash,owner:{id:2,handle:'bob'},published_at:100});
+  const app=await boot({respond:async(url,body)=>{
+   if(url.includes('/rating')){if(body)writes++;await gate.promise;return{note_id:saved.id,revision:1,content_sha256:hash,rating:{raters:0,can_rate:true,your_rating:{value:0,version:0}}};}
+   if(url.startsWith('/api/notebook/notes?'))return{notes:[saved],next_after:null};
+  }});
+  const control=app.q('list').querySelector('.nb-vote-control');control.click();control.click();
+  assert.equal(control.getAttribute('aria-pressed'),'false');gate.resolve();await flush();
+  assert.equal(writes,0);assert.equal(control.querySelector('.nb-vote-total').textContent,'0');
+ });
+ await test('a lost vote receipt is retried identically before applying an already requested undo',async()=>{
+  const hash='c'.repeat(64),gate=deferred(),writes=[];
+  const saved=note({...revision(1,'Published research','approved'),content_sha256:hash,owner:{id:2,handle:'bob'},published_at:100,rating:{raters:3},my_vote:{value:0,version:0}});
+  const app=await boot({respond:async(url,body)=>{
+   if(url.includes('/rating')){
+    assert.ok(body);writes.push({...body});
+    if(writes.length===1){await gate.promise;throw Object.assign(Error('Response lost'),{status:0});}
+    return{note_id:saved.id,rating:{raters:3+body.value,can_rate:true,your_rating:{...body,version:body.expected_version+1}}};
+   }
+   if(url.startsWith('/api/notebook/notes?'))return{notes:[saved],next_after:null};
+  }});
+  const control=app.q('list').querySelector('.nb-vote-control');control.click();control.click();
+  gate.resolve();await flush();assert.equal(writes.length,1);assert.equal(control.querySelector('.nb-vote-total').textContent,'3');
+  assert.match(app.q('notice').textContent,/could not be confirmed/);
+  control.click();await flush();assert.deepEqual(writes[1],writes[0]);
+  assert.deepEqual(writes.map(({value,expected_version})=>[value,expected_version]),[[1,0],[1,0],[0,1]]);
+  assert.equal(control.getAttribute('aria-pressed'),'false');assert.equal(control.querySelector('.nb-vote-total').textContent,'3');
+  assert.equal(app.q('notice').textContent,'');
+ });
+ await test('a definite undo rejection restores the confirmed count and selection',async()=>{
+  const hash='c'.repeat(64),gate=deferred();let writes=0;
+  const saved=note({...revision(1,'Published research','approved'),content_sha256:hash,owner:{id:2,handle:'bob'},published_at:100,rating:{raters:9},my_vote:{value:1,version:3,revision:1,content_sha256:hash}});
+  const app=await boot({respond:async(url,body)=>{
+   if(url.includes('/rating')){assert.ok(body);writes++;await gate.promise;throw Object.assign(Error('Access changed.'),{status:403});}
+   if(url.startsWith('/api/notebook/notes?'))return{notes:[saved],next_after:null};
+  }});
+  const control=app.q('list').querySelector('.nb-vote-control');control.click();
+  assert.equal(control.querySelector('.nb-vote-total').textContent,'8');gate.resolve();await flush();
+  assert.equal(writes,1);assert.equal(control.querySelector('.nb-vote-total').textContent,'9');
+  assert.equal(control.getAttribute('aria-pressed'),'true');assert.equal(control.disabled,false);
+  assert.match(app.q('notice').textContent,/not saved.*Access changed/);
+ });
+ for(const outcome of ['success','another conflict','undo during refresh']) await test('vote conflicts use one bounded refresh: '+outcome,async()=>{
+  const hash='c'.repeat(64),gate=deferred(),writes=[];let reads=0;
+  const saved=note({...revision(1,'Published research','approved'),content_sha256:hash,owner:{id:2,handle:'bob'},published_at:100,rating:{raters:2},my_vote:{value:0,version:0}});
+  const app=await boot({respond:async(url,body)=>{
+   if(url.includes('/rating')){
+    if(!body){reads++;await gate.promise;return{note_id:saved.id,revision:1,content_sha256:hash,rating:{raters:2,can_rate:true,your_rating:{value:0,version:2,revision:1,content_sha256:hash}}};}
+    writes.push({...body});if(writes.length===1||outcome==='another conflict')throw Object.assign(Error('Rating changed elsewhere.'),{status:409});
+    return{note_id:saved.id,rating:{raters:3,can_rate:true,your_rating:{value:1,version:3,revision:1,content_sha256:hash}}};
+   }
+   if(url.startsWith('/api/notebook/notes?'))return{notes:[saved],next_after:null};
+  }});
+  const control=app.q('list').querySelector('.nb-vote-control');control.click();await flush();
+  if(outcome==='undo during refresh')control.click();
+  gate.resolve();await flush();assert.equal(reads,1);
+  assert.equal(writes.length,outcome==='undo during refresh'?1:2);
+  if(writes[1])assert.equal(writes[1].expected_version,2);
+  assert.equal(control.getAttribute('aria-pressed'),String(outcome==='success'));
+  if(outcome==='another conflict')assert.match(app.q('notice').textContent,/changed elsewhere/);
+ });
+ await test('a mismatched exact vote receipt cannot confirm a write or release queued undo',async()=>{
+  const hash='c'.repeat(64),gate=deferred(),writes=[];
+  const saved=note({...revision(1,'Published research','approved'),content_sha256:hash,owner:{id:2,handle:'bob'},published_at:100,rating:{raters:0},my_vote:{value:0,version:0}});
+  const app=await boot({respond:async(url,body)=>{
+   if(url.includes('/rating')){assert.ok(body);writes.push({...body});await gate.promise;
+    return{note_id:saved.id,rating:{raters:1,can_rate:true,your_rating:{value:1,version:1,revision:2,content_sha256:'d'.repeat(64)}}};}
+   if(url.startsWith('/api/notebook/notes?'))return{notes:[saved],next_after:null};
+  }});
+  const control=app.q('list').querySelector('.nb-vote-control');control.click();control.click();gate.resolve();await flush();
+  assert.equal(writes.length,1);assert.equal(control.querySelector('.nb-vote-total').textContent,'0');
+  assert.match(app.q('notice').textContent,/could not be confirmed/);
+  control.click();await flush();assert.equal(writes.length,2);assert.deepEqual(writes[1],writes[0]);
  });
  await test('human votes read the exact pin, share the account version and retry the identical uncertain write',async()=>{
   const digest='a'.repeat(64),saved=note({...revision(1,'Published research','approved'),content_sha256:digest,
@@ -258,7 +387,7 @@ let passed=0;const selectedTests=process.env.CRUCIBLE_NOTE_TEST_PATTERN?new RegE
  });
  await test('an older-revision vote can be removed without silently moving its endorsement to the displayed revision',async()=>{
   const digest='a'.repeat(64),old='b'.repeat(64),saved=note({...revision(2,'New explanation','approved'),content_sha256:digest,
-   owner:{id:2,handle:'bob'},can_edit:false,published_at:100});let written;
+   owner:{id:2,handle:'bob'},can_edit:false,published_at:100,my_vote:{value:1,revision:1,content_sha256:old}});let written;
   const app=await boot({respond:(url,body)=>{
    if(url.includes('/rating')){
     const rating={score:body?0:1,raters:body?0:1,can_rate:true,your_rating:{value:body?0:1,version:body?4:3,revision:1,content_sha256:old}};
@@ -309,12 +438,12 @@ let passed=0;const selectedTests=process.env.CRUCIBLE_NOTE_TEST_PATTERN?new RegE
     if(body){writes++;value=body.value;}
     return{note_id:'note-one',revision:1,content_sha256:hash,rating:rating()};
    }
-   if(url.startsWith('/api/notebook/notes?'))return{notes:[saved()],next_after:null};
+   if(url.startsWith('/api/notebook/notes?')){const record=saved();if(phase==='read'){delete record.my_vote.version;delete record.rating.your_rating.version;}return{notes:[record],next_after:null};}
    if(url==='/api/notebook/notes/note-one')return{note:saved()};
   }});
   app.q('list').querySelector('.nb-vote-control').click();await flush();await app.show('note-one');
   const pending=app.q('full').querySelector('.nb-vote-control');
-  assert.equal(pending.getAttribute('aria-pressed'),'true');assert.equal(pending.disabled,true);
+  assert.equal(pending.getAttribute('aria-pressed'),'true');assert.equal(pending.disabled,false);
   gate.resolve();await flush();
   const settled=app.q('full').querySelector('.nb-vote-control');
   assert.equal(writes,1);assert.equal(settled.disabled,false);assert.equal(settled.getAttribute('aria-pressed'),'true');assert.equal(settled.querySelector('.nb-vote-total').textContent,'1');
@@ -335,27 +464,28 @@ let passed=0;const selectedTests=process.env.CRUCIBLE_NOTE_TEST_PATTERN?new RegE
   assert.equal(app.q('full').querySelector('.nb-vote-control')?.getAttribute('aria-pressed'),'true');
  });
  await test('a pending vote receipt cannot affect another account after navigation',async()=>{
-  const hash='a'.repeat(64),gate=deferred();let value=0;
+  const hash='a'.repeat(64),gate=deferred();let value=0,writes=0;
   const rating=()=>({raters:value,can_rate:true,your_rating:{value,version:value,revision:1,content_sha256:hash}});
   const saved=()=>note({...revision(1,'Published research','approved'),content_sha256:hash,owner:{id:2,handle:'bob'},can_edit:false,published_at:100,rating:rating(),my_vote:rating().your_rating});
   const app=await boot({respond:async(url,body)=>{
-   if(url.includes('/rating')){if(body){await gate.promise;value=1;}return{note_id:'note-one',revision:1,content_sha256:hash,rating:rating()};}
+   if(url.includes('/rating')){if(body){writes++;await gate.promise;value=1;}return{note_id:'note-one',revision:1,content_sha256:hash,rating:rating()};}
    if(url.startsWith('/api/notebook/notes?'))return{notes:[saved()],next_after:null};
    if(url==='/api/notebook/notes/note-one')return{note:saved()};
   }});
-  app.q('list').querySelector('.nb-vote-control').click();await flush();app.setAccount({id:3,handle:'carol'});await app.show('note-one');
+  const control=app.q('list').querySelector('.nb-vote-control');control.click();control.click();await flush();app.setAccount({id:3,handle:'carol'});await app.show('note-one');
   gate.resolve();await flush();
+  assert.equal(writes,1,'an old account must not send its queued undo after switching');
   assert.equal(app.q('full').querySelector('.nb-vote-total').textContent,'0');
   assert.equal(app.q('full').querySelector('.nb-vote-control').getAttribute('aria-pressed'),'false');
  });
  const screeningPolicy = mode => ({mode,screening_required:true,policy_id:'a'.repeat(64),processor:'OpenAI',model:'gpt-6-luna',
-  notice:'This exact revision is sent to OpenAI. Private drafts are not sent. Monitoring retention may be up to30days.',privacy_url:'https://developers.openai.com/api/docs/guides/your-data'});
+  notice:'This note will be visible to participants after automatic screening by an OpenAI model. This exact revision is sent to OpenAI. Private drafts are not sent. Monitoring retention may be up to30days.',privacy_url:'https://developers.openai.com/api/docs/guides/your-data'});
  for(const mode of ['automatic','shadow']) await test(mode+' publication confirmation shows processing before pinned consent',async()=>{
   const policy=screeningPolicy(mode),stored=note({publication_policy:policy});let sent;
   const app=await boot({respond:(url,body)=>{if(url.endsWith('/publication-requests')&&body){sent=JSON.parse(JSON.stringify(body));return{note:stored};}if(url.startsWith('/api/notebook/notes/note-one'))return{note:stored};}});
   await app.show('note-one');byText(app.q('full'),'Publish').click();
   assert.equal(sent,undefined);assert.match(app.q('dialog-body').textContent,/sent to OpenAI.*Private drafts.*retention/);
-  assert.match(app.q('dialog-body').textContent,mode==='automatic'?/after automated screening/:/evaluation only.*will not publish/);
+  assert.match(app.q('dialog-body').textContent,mode==='automatic'?/after automatic screening by an OpenAI model/:/evaluation only.*will not publish/);
   app.root.querySelector('.nb-form').dispatchEvent({type:'submit'});await flush();
   assert.equal(sent.screening_consent,true);assert.equal(sent.screening_policy_id,policy.policy_id);
   assert.equal(sent.revision,1);assert.equal(sent.content_sha256,'hash-1');
@@ -767,6 +897,9 @@ let passed=0;const selectedTests=process.env.CRUCIBLE_NOTE_TEST_PATTERN?new RegE
   await app.show('note-one');const second=app.q('full').querySelector('.nb-back');
   assert.notEqual(second,first);assert.equal(second.textContent,'← Second scheme');
   second.click();await app.whenNavigated();assert.equal(app.location.hash,origin.href);
+  await app.controller.show(new URLSearchParams({note:'note-one',from:'propose'}));
+  assert.equal(app.q('full').querySelector('.nb-back').textContent,'← Propose a scheme');
+  byText(app.q('full'),'Back to Propose a scheme').click();await app.whenNavigated();assert.equal(app.location.hash,'#propose');
   app.setAccount({id:2,handle:'bob'});assert.equal(app.q('full').childElementCount,0);
   origin=null;await app.show('note-one');const nextAccount=app.q('full').querySelector('.nb-back');
   assert.notEqual(nextAccount,second);assert.equal(nextAccount.textContent,'← Notes');
@@ -934,7 +1067,7 @@ let passed=0;const selectedTests=process.env.CRUCIBLE_NOTE_TEST_PATTERN?new RegE
    ...['private','approved','cancelled','changes_requested','withdrawn'].map(status=>note({...revision(1,'Settled request',status)}))]){
    const app=await boot({reviewOnly:true,respond:url=>url.startsWith('/api/notebook/notes/note-one')?{note:stored}:undefined});
    await app.show('note-one');assert.equal(byText(app.q('full'),'Cancel publish request'),undefined);
-   if(stored.publication_status==='cancelled'){assert.match(app.q('full').textContent,/Publish request cancelled/);assert.equal(byText(app.q('full'),'Publish'),undefined);}
+   if(stored.publication_status==='cancelled'){assert.equal(app.q('full').querySelector('[data-publication-status="cancelled"]').textContent,'Private');assert.equal(byText(app.q('full'),'Publish'),undefined);}
   }
  });
  await test('cancellation pins the displayed older revision, retries a lost reply and invalidates reader and list caches',async()=>{
@@ -951,9 +1084,9 @@ let passed=0;const selectedTests=process.env.CRUCIBLE_NOTE_TEST_PATTERN?new RegE
   assert.equal(first.body.revision,1);assert.equal(first.body.content_sha256,'hash-1');assert.ok(first.body.idempotency_key);
   byText(app.q('dialog-body'),'Retry the same cancellation').click();await flush();
   const sends=app.requests.filter(row=>row.url.endsWith('/publication-cancellations'));assert.equal(sends.length,2);assert.deepEqual(sends[1].body,first.body);
-  assert.equal(app.q('dialog').open,false);assert.ok(reads>=2);assert.match(app.q('full').textContent,/Submitted earlier.*Publish request cancelled/);
+  assert.equal(app.q('dialog').open,false);assert.ok(reads>=2);assert.match(app.q('full').textContent,/Submitted earlier/);assert.equal(app.q('full').querySelector('[data-publication-status="cancelled"]').textContent,'Private');
   assert.equal(byText(app.q('full'),'Cancel publish request'),undefined);
-  await app.show();await app.show('note-one',1);assert.match(app.q('full').textContent,/Publish request cancelled/);
+  await app.show();await app.show('note-one',1);assert.equal(app.q('full').querySelector('[data-publication-status="cancelled"]').textContent,'Private');
  });
  for(const reply of ['approval won','wrong receipt']) await test('cancellation does not claim success when '+reply,async()=>{
   const app=await boot({reviewOnly:true,respond:(url,body)=>{
@@ -1186,7 +1319,7 @@ let passed=0;const selectedTests=process.env.CRUCIBLE_NOTE_TEST_PATTERN?new RegE
   for(const selector of ['.nb-related','.nb-record'])assert.equal(app.q('full').querySelector(selector),null);
   for(const label of ['Cite this note','Download agent research task'])assert.equal(byText(app.q('full'),label),undefined);
   assert.equal(app.requests.some(row=>row.url.startsWith('/api/notebook/graph')),false);
-  assert.match(app.q('full').textContent,/Publication decision.*certify its mathematics/);app.root.querySelector('[name="reason"]').value='Unproved claim clearly marked.';app.root.querySelector('.nb-form').dispatchEvent({type:'submit'});await flush();const write=app.requests.find(r=>r.body);assert.equal(write.url,'/api/notebook/notes/note-one/publication-reviews');assert.equal(write.body.decision,'approved');assert.equal(write.body.revision,2);
+  assert.match(app.q('full').textContent,/Publication decision.*certify its mathematics/);app.root.querySelector('[name="decision"]').value='approved';app.root.querySelector('[name="reason"]').value='Unproved claim clearly marked.';app.root.querySelector('.nb-form').dispatchEvent({type:'submit'});await flush();const write=app.requests.find(r=>r.body);assert.equal(write.url,'/api/notebook/notes/note-one/publication-reviews');assert.equal(write.body.decision,'approved');assert.equal(write.body.revision,2);
  });
  await test('own pending publish requests explain missing review permission without exposing decision controls',async()=>{
   for(const [reviewOnly,owner,canReview,status,shown] of [
@@ -1207,7 +1340,7 @@ let passed=0;const selectedTests=process.env.CRUCIBLE_NOTE_TEST_PATTERN?new RegE
  await test('inline publication retries preserve the exact decision and ignore an account switch',async()=>{
   const queued=note({can_edit:false,can_review:true,owner:{id:2,handle:'bob'},...revision(2,'Candidate','submitted')}),late=deferred(),writes=[];
   const app=await boot({reviewOnly:true,initialParams:new URLSearchParams('section=publication&note=note-one&revision=2'),respond:(url,body)=>{if(url.endsWith('/publication-reviews')){writes.push(JSON.parse(JSON.stringify(body)));if(writes.length===1)throw Object.assign(Error('Lost response'),{status:0});return late.promise;}if(url.startsWith('/api/notebook/notes/note-one'))return{note:queued};}});
-  const form=app.root.querySelector('.nb-form'),reason=app.root.querySelector('[name="reason"]');reason.value='Exact saved reason';form.dispatchEvent({type:'submit'});await flush();assert.equal(reason.disabled,true);reason.value='Mutated after send';form.dispatchEvent({type:'submit'});await flush();assert.deepEqual(writes[0],writes[1]);const route=app.location.hash;app.setAccount({id:3,handle:'carol'});late.resolve({});await flush();assert.equal(app.location.hash,route);assert.equal(app.q('full').textContent,'');assert.equal(app.q('notice').textContent,'');
+  const form=app.root.querySelector('.nb-form'),reason=app.root.querySelector('[name="reason"]');app.root.querySelector('[name="decision"]').value='approved';reason.value='Exact saved reason';form.dispatchEvent({type:'submit'});await flush();assert.equal(reason.disabled,true);reason.value='Mutated after send';form.dispatchEvent({type:'submit'});await flush();assert.deepEqual(writes[0],writes[1]);const route=app.location.hash;app.setAccount({id:3,handle:'carol'});late.resolve({});await flush();assert.equal(app.location.hash,route);assert.equal(app.q('full').textContent,'');assert.equal(app.q('notice').textContent,'');
  });
  await test('inline research assessment retries preserve the frozen packet and ignore late account responses',async()=>{
   const record={id:'r',title:'A source check',purpose:'source_check',question:'Check the theorem',sources:[],packet_sha256:'a'.repeat(64),assessment:null,scope:'Recommendation only',can_review:true},late=deferred(),writes=[];
@@ -1239,7 +1372,7 @@ let passed=0;const selectedTests=process.env.CRUCIBLE_NOTE_TEST_PATTERN?new RegE
   await app.advanceTimers(300);assert.equal(mounts,0);
   assert.equal(app.q('map-view'),null);assert.equal(app.root.querySelector('.nb-views'),null);
   await app.controller.show(new URLSearchParams('view=map'));
-  assert.equal(mounts,1);assert.equal(app.q('notes-title').textContent,'Scheme map');
+  assert.equal(mounts,1);assert.equal(app.q('notes-title').textContent,'All schemes (map)');
   assert.equal(app.q('visualization-back').textContent,'← Schemes');
   await app.show();await app.controller.show(new URLSearchParams('view=map'));assert.equal(mounts,1);
  });
@@ -1333,7 +1466,7 @@ let passed=0;const selectedTests=process.env.CRUCIBLE_NOTE_TEST_PATTERN?new RegE
  });
  await test('human-attention queue uses neutral manual review language and excludes curated research',async()=>{
   const app=await boot({reviewOnly:true,researchWorkspace:research,initialParams:new URLSearchParams('section=publication'),respond:url=>url.startsWith('/api/notebook/review-queue')?{notes:[note({...revision(1,'Review candidate','submitted')})],next_after:null,screening:'attention'}:undefined});
-  assert.match(app.q('list').textContent,/Review candidate.*Revision 1.*Manual review needed.*Review note/);assert.doesNotMatch(app.q('list').textContent,/Sharing review|Awaiting sharing approval/);assert.equal(app.q('list').querySelectorAll('.nb-literature').length,0);
+  assert.match(app.q('list').textContent,/Review candidate.*@alice.*Review note/);assert.doesNotMatch(app.q('list').textContent,/Sharing review|Awaiting sharing approval/);assert.equal(app.q('list').querySelectorAll('.nb-literature').length,0);
   assert.equal(listQuery(app.requests.find(row=>row.url.startsWith('/api/notebook/review-queue')).url).get('screening'),'attention');
   assert.equal(app.requests.some(r=>r.url==='/map/notes.json'),false);
   const title=app.q('list').querySelector('.nb-title');
@@ -1374,6 +1507,53 @@ let passed=0;const selectedTests=process.env.CRUCIBLE_NOTE_TEST_PATTERN?new RegE
   assert.equal(saved.content.extensions.kem_specification.name,'Candidate KEM');
   assert.ok(saved.content.tags.includes('scheme-description'));
   assert.equal(app.requests.some(r=>r.url.includes('proposal-submissions')),false);
+ });
+ await test('Publish in a new proposal saves its exact draft before opening the publication confirmation',async()=>{
+  const saved=note({content:{...content('New proposal'),extensions:{note_type:'proposal'}}});
+  const app=await boot({initialParams:new URLSearchParams('compose=proposal'),respond:(url,body)=>{
+   if(url==='/api/notebook/notes'&&body)return{note:saved};
+   if(url==='/api/notebook/notes/note-one')return{note:saved};
+   if(url.endsWith('/publish-and-submit'))return{note:saved};
+  }});
+  app.root.querySelector('[name="proposal-scheme"]').checked=false;app.root.querySelector('[name="proposal-scheme"]').dispatchEvent({type:'change'});fill(app,'New proposal');const publish=app.root.querySelector('.nb-editor-publish');
+  assert.equal(publish.hidden,false);assert.equal(publish.textContent,'Publish and submit proposal');
+  app.root.querySelector('.nb-form').dispatchEvent({type:'submit',submitter:publish});await flush();
+  assert.equal(app.q('dialog-title').textContent,'Publish and submit proposal');
+  assert.equal(app.requests.filter(r=>r.body).length,1);assert.equal(app.requests.find(r=>r.body).url,'/api/notebook/notes');
+  assert.equal(app.requests.some(r=>r.url.includes('proposal-submissions')),false);
+  app.root.querySelector('.nb-form').dispatchEvent({type:'submit'});await flush();
+  const publication=app.requests.find(r=>r.url.endsWith('/publish-and-submit'));
+  assert.equal(publication.body.revision,1);assert.equal(publication.body.content_sha256,'hash-1');
+ });
+ await test('the proposal page composer saves and publishes without navigating away',async()=>{
+  const saved=note(),receipts=[];
+  const app=await boot({composerOnly:true,onSaved:record=>receipts.push(record.id),respond:(url,body)=>{
+   if(url==='/api/notebook/notes'&&body)return{note:saved};
+   if(url.endsWith('/publish-and-submit'))return{note:saved};
+  }});
+  app.root.querySelector('[name="proposal-scheme"]').checked=false;app.root.querySelector('[name="proposal-scheme"]').dispatchEvent({type:'change'});const route=app.location.hash;fill(app,'Proposal on its page');
+  app.root.querySelector('.nb-form').dispatchEvent({type:'submit',submitter:app.root.querySelector('.nb-editor-publish')});await flush();
+  assert.equal(app.location.hash,route);assert.deepEqual(receipts,['note-one']);
+  assert.equal(app.q('dialog-title').textContent,'Publish and submit proposal');
+  app.root.querySelector('.nb-form').dispatchEvent({type:'submit'});await flush();
+  assert.equal(app.location.hash,route);assert.deepEqual(receipts,['note-one','note-one']);
+  assert.equal(app.q('dialog').open,false);assert.equal(app.requests.filter(r=>r.body).length,2);
+ });
+ await test('a late proposal page save cannot refresh or expose another account work',async()=>{
+  const pending=deferred(),receipts=[];
+  const app=await boot({composerOnly:true,onSaved:record=>receipts.push(record.id),respond:(url,body)=>url==='/api/notebook/notes'&&body?pending.promise:undefined});
+  fill(app);app.root.querySelector('.nb-form').dispatchEvent({type:'submit'});await flush();
+  app.setAccount({id:3,handle:'carol'});pending.resolve({note:note()});await flush();
+  assert.deepEqual(receipts,[]);assert.equal(app.q('dialog').open,false);assert.equal(app.q('dialog-body').textContent,'');
+ });
+ await test('an uncertain publish draft save retries the same payload before requesting publication',async()=>{
+  const writes=[];const app=await boot({initialParams:new URLSearchParams('compose=proposal'),respond:(url,body)=>{
+   if(url==='/api/notebook/notes'&&body){writes.push(JSON.parse(JSON.stringify(body)));if(writes.length===1)throw Object.assign(Error('Lost response'),{status:0});return{note:note()};}
+  }});
+  app.root.querySelector('[name="proposal-scheme"]').checked=false;app.root.querySelector('[name="proposal-scheme"]').dispatchEvent({type:'change'});fill(app);const form=app.root.querySelector('.nb-form'),publish=app.root.querySelector('.nb-editor-publish');
+  form.dispatchEvent({type:'submit',submitter:publish});await flush();assert.equal(publish.textContent,'Retry publish and submit proposal');
+  form.dispatchEvent({type:'submit',submitter:publish});await flush();assert.deepEqual(writes[0],writes[1]);
+  assert.equal(app.q('dialog-title').textContent,'Publish and submit proposal');assert.equal(app.requests.some(r=>r.url.endsWith('/publication-requests')),false);
  });
  await test('scheme publication retries exactly without automatically submitting for review',async()=>{
   const rev={...revision(),content:{...content(),extensions:{kem_specification:{name:'Candidate'}}}};
@@ -2312,6 +2492,13 @@ let passed=0;const selectedTests=process.env.CRUCIBLE_NOTE_TEST_PATTERN?new RegE
   assert.equal(byText(app.q('list'),'Human-written'),undefined);assert.equal(app.q('list').querySelectorAll('.nb-entry').length,2);assert.equal(app.requests.some(row=>row.url.includes('tag=human-written')),false);
   await app.show('note-one');assert.equal(app.q('full').querySelectorAll('.nb-human-written').length,1);assert.equal(byText(app.q('full'),'Edit'),undefined);
   app.setAccount({id:3,handle:'carol'});assert.equal(app.q('full').textContent,'');await app.show('note-one');assert.equal(app.q('full').querySelectorAll('.nb-human-written').length,1);
+ });
+ await test('AI-written authorship is visible on the note list without tagging unspecified notes',async()=>{
+  const tagged=note(),untagged=note({id:'unspecified',content:{...content('Unspecified'),tags:['algebra']},revisions:[{...revision(1,'Unspecified'),content:{...content('Unspecified'),tags:['algebra']}}]});
+  const app=await boot({respond:url=>url.startsWith('/api/notebook/notes?')?summaryPage(url,[tagged,untagged]):undefined});
+  assert.equal(app.q('list').querySelectorAll('.nb-ai-written').length,1);
+  assert.match(app.q('list').querySelector('.nb-ai-written').textContent,/AI-written/);
+  assert.equal(app.requests.filter(r=>r.body).length,0);
  });
  await test('historical Human-written labels never infer authorship of a later untagged revision',async()=>{
   const older=revision(1,'Earlier human draft','approved');older.content.tags=['algebra','human-written'];const latest=revision(2,'Later agent draft');latest.content.tags=['algebra'];const stored=note({revision:2,revisions:[older,latest]});const app=await boot({respond:url=>url.startsWith('/api/notebook/notes/note-one')?{note:stored}:undefined});await app.show('note-one',1);assert.equal(app.q('full').querySelectorAll('.nb-human-written').length,1);byText(app.q('full'),'Edit').click();assert.equal(app.root.querySelector('[name="authorship"]').value,'');app.q('close').click();await app.show('note-one',2);assert.equal(app.q('full').querySelectorAll('.nb-human-written').length,0);

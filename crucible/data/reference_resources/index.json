@@ -1,0 +1,789 @@
+{
+  "entries": [
+    {
+      "archive": "cfc6b5965e7a5a587a014b72c39332bac9afb3bb02d5515d75f61989a9f1a3cb.zip",
+      "archive_bytes": 6259039,
+      "default": true,
+      "document": "cfc6b5965e7a5a587a014b72c39332bac9afb3bb02d5515d75f61989a9f1a3cb.json",
+      "document_bytes": 968187,
+      "document_sha256": "357bc41608c201db3c49eed91cdbaa99e7135c68833e6f0816a1f46e583f34f7",
+      "id": "cfc6b5965e7a5a587a014b72c39332bac9afb3bb02d5515d75f61989a9f1a3cb",
+      "implementation": {
+        "id": "native-reference-v1",
+        "sha256": "ca8b37dca2ee74046ed10797859041b75920ad58f7d7ef5a29b8814e34e6ee4c"
+      },
+      "metadata": {
+        "binding": {
+          "implementation": {
+            "id": "native-reference-v1",
+            "sha256": "ca8b37dca2ee74046ed10797859041b75920ad58f7d7ef5a29b8814e34e6ee4c"
+          },
+          "scheme_id": "rsa-kem",
+          "version": "5"
+        },
+        "completeness": "complete",
+        "evidence_url": "/api/resource-publications/cfc6b5965e7a5a587a014b72c39332bac9afb3bb02d5515d75f61989a9f1a3cb/download",
+        "id": "cfc6b5965e7a5a587a014b72c39332bac9afb3bb02d5515d75f61989a9f1a3cb",
+        "measurement_status": "provisional",
+        "outcome": "complete",
+        "source": {
+          "collection_plan_sha256": "9e12fe752352b4ffa58cf8a70020b967ddcbfd1da66d059f304fafb0c961ed80",
+          "commit": "28a768fe920ab8f53e887488d97ad479dc817552",
+          "kind": "packaged-reference",
+          "machine_profile_sha256": "83e84f957d543794354751a8c2fb6f8329669efc0abee0e9e574bd97ef773ab8",
+          "measured_at": "2026-12-04T06:35:56.422917+00:00",
+          "raw_sha256": "cac3e41b9f02cdd7b5a5553d0af6c94e81bae6ff93a55cf2f38c9ac25f5058fe",
+          "repository": "countableclouds/crucible-kems"
+        }
+      },
+      "scheme_id": "rsa-kem",
+      "version": "5"
+    },
+    {
+      "archive": "b4ff8637b9354fb0f3916a3632d066609c90945a05211c398f665b2a03f299cb.zip",
+      "archive_bytes": 8655414,
+      "default": true,
+      "document": "b4ff8637b9354fb0f3916a3632d066609c90945a05211c398f665b2a03f299cb.json",
+      "document_bytes": 1012350,
+      "document_sha256": "2d978b2951b7cc873624e5f41f33b7173349f938de7789115c1ec364213c7134",
+      "id": "b4ff8637b9354fb0f3916a3632d066609c90945a05211c398f665b2a03f299cb",
+      "implementation": {
+        "id": "reference-v1",
+        "sha256": "be42e92d4bc2b70e7822f06c473bc621553aba9a23cf0c466877a1ac0ea03eed"
+      },
+      "metadata": {
+        "binding": {
+          "implementation": {
+            "id": "reference-v1",
+            "sha256": "be42e92d4bc2b70e7822f06c473bc621553aba9a23cf0c466877a1ac0ea03eed"
+          },
+          "scheme_id": "teaching-dh-kem",
+          "version": "7"
+        },
+        "completeness": "complete",
+        "evidence_url": "/api/resource-publications/b4ff8637b9354fb0f3916a3632d066609c90945a05211c398f665b2a03f299cb/download",
+        "id": "b4ff8637b9354fb0f3916a3632d066609c90945a05211c398f665b2a03f299cb",
+        "measurement_status": "provisional",
+        "outcome": "complete",
+        "source": {
+          "collection_plan_sha256": "9e12fe752352b4ffa58cf8a70020b967ddcbfd1da66d059f304fafb0c961ed80",
+          "commit": "28a768fe920ab8f53e887488d97ad479dc817552",
+          "kind": "packaged-reference",
+          "machine_profile_sha256": "83e84f957d543794354751a8c2fb6f8329669efc0abee0e9e574bd97ef773ab8",
+          "measured_at": "2026-12-04T06:39:18.426847+00:00",
+          "raw_sha256": "a66f2c0426da9f0f3744701e6f4e969f5f0f7a5ae8ee97c15faa10d069d048b1",
+          "repository": "countableclouds/crucible-kems"
+        }
+      },
+      "scheme_id": "teaching-dh-kem",
+      "version": "7"
+    },
+    {
+      "archive": "e87b4f78bbf2da7b63a48942b8bb031093cb47e9d931db3ee86035d0ba218a5a.zip",
+      "archive_bytes": 7002944,
+      "default": true,
+      "document": "e87b4f78bbf2da7b63a48942b8bb031093cb47e9d931db3ee86035d0ba218a5a.json",
+      "document_bytes": 990811,
+      "document_sha256": "4d7bc913c40bfc49a33a1ac0a8700341075668031dabcb48f44df3c60b7d33f1",
+      "id": "e87b4f78bbf2da7b63a48942b8bb031093cb47e9d931db3ee86035d0ba218a5a",
+      "implementation": {
+        "id": "reference-v1",
+        "sha256": "ac1fd8791a6721512c7fb71d201c0b57504bcfb9f2142ae3739b1a1d5be8465f"
+      },
+      "metadata": {
+        "binding": {
+          "implementation": {
+            "id": "reference-v1",
+            "sha256": "ac1fd8791a6721512c7fb71d201c0b57504bcfb9f2142ae3739b1a1d5be8465f"
+          },
+          "scheme_id": "dhkem-x25519",
+          "version": "curve-compressed-v2"
+        },
+        "completeness": "complete",
+        "evidence_url": "/api/resource-publications/e87b4f78bbf2da7b63a48942b8bb031093cb47e9d931db3ee86035d0ba218a5a/download",
+        "id": "e87b4f78bbf2da7b63a48942b8bb031093cb47e9d931db3ee86035d0ba218a5a",
+        "measurement_status": "provisional",
+        "outcome": "complete",
+        "source": {
+          "collection_plan_sha256": "9e12fe752352b4ffa58cf8a70020b967ddcbfd1da66d059f304fafb0c961ed80",
+          "commit": "28a768fe920ab8f53e887488d97ad479dc817552",
+          "kind": "packaged-reference",
+          "machine_profile_sha256": "83e84f957d543794354751a8c2fb6f8329669efc0abee0e9e574bd97ef773ab8",
+          "measured_at": "2026-12-04T06:42:30.844021+00:00",
+          "raw_sha256": "5b85a5fdd0dac5c88f75d715482014f7d73e7ce633330d4dfa4694f3f12044f5",
+          "repository": "countableclouds/crucible-kems"
+        }
+      },
+      "scheme_id": "dhkem-x25519",
+      "version": "curve-compressed-v2"
+    },
+    {
+      "archive": "f1c254269a11c184a5481f54a270c7b63d6875bb6ae076562e9b9a2b094e64c3.zip",
+      "archive_bytes": 7595782,
+      "default": true,
+      "document": "f1c254269a11c184a5481f54a270c7b63d6875bb6ae076562e9b9a2b094e64c3.json",
+      "document_bytes": 1567140,
+      "document_sha256": "2271feeb48c56bb7e51e2ac1541638b52bec582804e043a34790afca4bd25aaf",
+      "id": "f1c254269a11c184a5481f54a270c7b63d6875bb6ae076562e9b9a2b094e64c3",
+      "implementation": {
+        "id": "reference-v1",
+        "sha256": "7de47de78c9d144505d50989415be546466a87242afb7bc252d0315dd7ba8bab"
+      },
+      "metadata": {
+        "binding": {
+          "implementation": {
+            "id": "reference-v1",
+            "sha256": "7de47de78c9d144505d50989415be546466a87242afb7bc252d0315dd7ba8bab"
+          },
+          "scheme_id": "frodokem",
+          "version": "anchor-research-v3"
+        },
+        "completeness": "complete",
+        "evidence_url": "/api/resource-publications/f1c254269a11c184a5481f54a270c7b63d6875bb6ae076562e9b9a2b094e64c3/download",
+        "id": "f1c254269a11c184a5481f54a270c7b63d6875bb6ae076562e9b9a2b094e64c3",
+        "measurement_status": "provisional",
+        "outcome": "complete",
+        "source": {
+          "collection_plan_sha256": "9e12fe752352b4ffa58cf8a70020b967ddcbfd1da66d059f304fafb0c961ed80",
+          "commit": "28a768fe920ab8f53e887488d97ad479dc817552",
+          "kind": "packaged-reference",
+          "machine_profile_sha256": "83e84f957d543794354751a8c2fb6f8329669efc0abee0e9e574bd97ef773ab8",
+          "measured_at": "2026-12-04T06:46:14.572781+00:00",
+          "raw_sha256": "358a5cdc3ab35b53fb1a5252753eaf41726e3a6d382f27af30382da8d7039fc6",
+          "repository": "countableclouds/crucible-kems"
+        }
+      },
+      "scheme_id": "frodokem",
+      "version": "anchor-research-v3"
+    },
+    {
+      "archive": "52d33c462724d30e0cc26bf7cabe24854651c10b92d0da3568017c2432cef180.zip",
+      "archive_bytes": 802268,
+      "default": true,
+      "document": "52d33c462724d30e0cc26bf7cabe24854651c10b92d0da3568017c2432cef180.json",
+      "document_bytes": 124884,
+      "document_sha256": "b2772eea30e80e0264acc2d6cdc9c5e55e31c57edafebc8fdce02c57f5ae950e",
+      "id": "52d33c462724d30e0cc26bf7cabe24854651c10b92d0da3568017c2432cef180",
+      "implementation": {
+        "id": "reference-v1",
+        "sha256": "c1dbc2de55d46b6a6f8caf7d6f3b5a67a3dc9e4742ab568532bf27b543917543"
+      },
+      "metadata": {
+        "binding": {
+          "implementation": {
+            "id": "reference-v1",
+            "sha256": "c1dbc2de55d46b6a6f8caf7d6f3b5a67a3dc9e4742ab568532bf27b543917543"
+          },
+          "scheme_id": "ml-kem",
+          "version": "compressed-research-v4"
+        },
+        "completeness": "complete",
+        "evidence_url": "/api/resource-publications/52d33c462724d30e0cc26bf7cabe24854651c10b92d0da3568017c2432cef180/download",
+        "id": "52d33c462724d30e0cc26bf7cabe24854651c10b92d0da3568017c2432cef180",
+        "measurement_status": "provisional",
+        "outcome": "complete",
+        "source": {
+          "collection_plan_sha256": "9e12fe752352b4ffa58cf8a70020b967ddcbfd1da66d059f304fafb0c961ed80",
+          "commit": "28a768fe920ab8f53e887488d97ad479dc817552",
+          "kind": "packaged-reference",
+          "machine_profile_sha256": "83e84f957d543794354751a8c2fb6f8329669efc0abee0e9e574bd97ef773ab8",
+          "measured_at": "2026-12-04T06:46:43.967009+00:00",
+          "raw_sha256": "d85f5b6b651b2e914610fb9c03d908e2a7b5d0274a69b95a029cf2e5250df9c7",
+          "repository": "countableclouds/crucible-kems"
+        }
+      },
+      "scheme_id": "ml-kem",
+      "version": "compressed-research-v4"
+    },
+    {
+      "archive": "ecb0514b60bd12f645d898694f9f20256f84cfb1b3563870c7401c84e5a7065e.zip",
+      "archive_bytes": 2244364,
+      "default": true,
+      "document": "ecb0514b60bd12f645d898694f9f20256f84cfb1b3563870c7401c84e5a7065e.json",
+      "document_bytes": 354548,
+      "document_sha256": "cbbb42de92a658873e378ce20947d51c97d7dd345fe85df4e4608f739528c88d",
+      "id": "ecb0514b60bd12f645d898694f9f20256f84cfb1b3563870c7401c84e5a7065e",
+      "implementation": {
+        "id": "reference-v1",
+        "sha256": "c2bec2a0a3bf9ad09af6283505b6d80c8536fdc1af77e60a5a475531bf215fa1"
+      },
+      "metadata": {
+        "binding": {
+          "implementation": {
+            "id": "reference-v1",
+            "sha256": "c2bec2a0a3bf9ad09af6283505b6d80c8536fdc1af77e60a5a475531bf215fa1"
+          },
+          "scheme_id": "sntrup",
+          "version": "4"
+        },
+        "completeness": "complete",
+        "evidence_url": "/api/resource-publications/ecb0514b60bd12f645d898694f9f20256f84cfb1b3563870c7401c84e5a7065e/download",
+        "id": "ecb0514b60bd12f645d898694f9f20256f84cfb1b3563870c7401c84e5a7065e",
+        "measurement_status": "provisional",
+        "outcome": "complete",
+        "source": {
+          "collection_plan_sha256": "9e12fe752352b4ffa58cf8a70020b967ddcbfd1da66d059f304fafb0c961ed80",
+          "commit": "28a768fe920ab8f53e887488d97ad479dc817552",
+          "kind": "packaged-reference",
+          "machine_profile_sha256": "83e84f957d543794354751a8c2fb6f8329669efc0abee0e9e574bd97ef773ab8",
+          "measured_at": "2026-12-04T06:48:36.473683+00:00",
+          "raw_sha256": "371248a5acc46557382a64528104499d1b2a1c38d7410c9a256e1f5293825352",
+          "repository": "countableclouds/crucible-kems"
+        }
+      },
+      "scheme_id": "sntrup",
+      "version": "4"
+    },
+    {
+      "archive": "52a361813348ab382cdd73cca58beb40f5f81078ad7913e798a70526bf0ceeba.zip",
+      "archive_bytes": 8667855,
+      "default": false,
+      "document": "52a361813348ab382cdd73cca58beb40f5f81078ad7913e798a70526bf0ceeba.json",
+      "document_bytes": 1013049,
+      "document_sha256": "70df26f9aee70718aa041a006b7345d23b0f0634ec2e8c8020af6a417883e765",
+      "id": "52a361813348ab382cdd73cca58beb40f5f81078ad7913e798a70526bf0ceeba",
+      "implementation": {
+        "id": "montgomery-context-v1",
+        "sha256": "924b7fdc657a4895ab446a6f12d178a23206b0bdf61bc97ea6c0c51a7e4ec559"
+      },
+      "metadata": {
+        "binding": {
+          "implementation": {
+            "id": "montgomery-context-v1",
+            "sha256": "924b7fdc657a4895ab446a6f12d178a23206b0bdf61bc97ea6c0c51a7e4ec559"
+          },
+          "scheme_id": "teaching-dh-kem",
+          "version": "7"
+        },
+        "completeness": "complete",
+        "evidence_url": "/api/resource-publications/52a361813348ab382cdd73cca58beb40f5f81078ad7913e798a70526bf0ceeba/download",
+        "id": "52a361813348ab382cdd73cca58beb40f5f81078ad7913e798a70526bf0ceeba",
+        "measurement_status": "provisional",
+        "outcome": "complete",
+        "source": {
+          "collection_plan_sha256": "9e12fe752352b4ffa58cf8a70020b967ddcbfd1da66d059f304fafb0c961ed80",
+          "commit": "28a768fe920ab8f53e887488d97ad479dc817552",
+          "kind": "packaged-reference",
+          "machine_profile_sha256": "83e84f957d543794354751a8c2fb6f8329669efc0abee0e9e574bd97ef773ab8",
+          "measured_at": "2026-12-04T06:51:56.252078+00:00",
+          "raw_sha256": "a63d5e2628127399afd67dd90a1041664e9564650aff44306348d71c1ec2daa2",
+          "repository": "countableclouds/crucible-kems"
+        }
+      },
+      "scheme_id": "teaching-dh-kem",
+      "version": "7"
+    },
+    {
+      "archive": "ac28d02ab863f4f339da7cf7479e37ebdd9f2a6e5614b7a331ba8bbf39238f28.zip",
+      "archive_bytes": 165410,
+      "default": true,
+      "document": "ac28d02ab863f4f339da7cf7479e37ebdd9f2a6e5614b7a331ba8bbf39238f28.json",
+      "document_bytes": 26906,
+      "document_sha256": "0749eb19728391808c470d2ce09bdda65ceca3162c134f6c87698c8a47d5fd9b",
+      "id": "ac28d02ab863f4f339da7cf7479e37ebdd9f2a6e5614b7a331ba8bbf39238f28",
+      "implementation": {
+        "id": "reference-v1",
+        "sha256": "9023e10c8c87434b9cc6a0fdfa38bffeb251145fc7f8d77e77d1f00a9b58313a"
+      },
+      "metadata": {
+        "binding": {
+          "implementation": {
+            "id": "reference-v1",
+            "sha256": "9023e10c8c87434b9cc6a0fdfa38bffeb251145fc7f8d77e77d1f00a9b58313a"
+          },
+          "scheme_id": "dhkem-x25519",
+          "version": "1"
+        },
+        "completeness": "complete",
+        "evidence_url": "/api/resource-publications/ac28d02ab863f4f339da7cf7479e37ebdd9f2a6e5614b7a331ba8bbf39238f28/download",
+        "id": "ac28d02ab863f4f339da7cf7479e37ebdd9f2a6e5614b7a331ba8bbf39238f28",
+        "measurement_status": "provisional",
+        "outcome": "complete",
+        "source": {
+          "collection_plan_sha256": "9e12fe752352b4ffa58cf8a70020b967ddcbfd1da66d059f304fafb0c961ed80",
+          "commit": "28a768fe920ab8f53e887488d97ad479dc817552",
+          "kind": "packaged-reference",
+          "machine_profile_sha256": "83e84f957d543794354751a8c2fb6f8329669efc0abee0e9e574bd97ef773ab8",
+          "measured_at": "2026-12-04T06:52:05.394401+00:00",
+          "raw_sha256": "cbffe64fa496ccf054e8b71744ecbf8f7f973d253649fe1122a9a3e951e575e4",
+          "repository": "countableclouds/crucible-kems"
+        }
+      },
+      "scheme_id": "dhkem-x25519",
+      "version": "1"
+    },
+    {
+      "archive": "7585b1b4acb5afe9b1b8acd2ac1151118aee4030a2aae8b6a236d7a64753daf6.zip",
+      "archive_bytes": 1186457,
+      "default": true,
+      "document": "7585b1b4acb5afe9b1b8acd2ac1151118aee4030a2aae8b6a236d7a64753daf6.json",
+      "document_bytes": 65527,
+      "document_sha256": "dfe40fecc3c336d3fb0e8dbdb870c3d7a6913e6926f46148a5930ea839505509",
+      "id": "7585b1b4acb5afe9b1b8acd2ac1151118aee4030a2aae8b6a236d7a64753daf6",
+      "implementation": {
+        "id": "reference-v1",
+        "sha256": "d266ea55fc51155a908ebbe69a3e656ba7f3f4207dfa0e2696c302599696b0fd"
+      },
+      "metadata": {
+        "binding": {
+          "implementation": {
+            "id": "reference-v1",
+            "sha256": "d266ea55fc51155a908ebbe69a3e656ba7f3f4207dfa0e2696c302599696b0fd"
+          },
+          "scheme_id": "ml-kem",
+          "version": "fips203-oqs016-v1"
+        },
+        "completeness": "complete",
+        "evidence_url": "/api/resource-publications/7585b1b4acb5afe9b1b8acd2ac1151118aee4030a2aae8b6a236d7a64753daf6/download",
+        "id": "7585b1b4acb5afe9b1b8acd2ac1151118aee4030a2aae8b6a236d7a64753daf6",
+        "measurement_status": "provisional",
+        "outcome": "complete",
+        "source": {
+          "collection_plan_sha256": "9e12fe752352b4ffa58cf8a70020b967ddcbfd1da66d059f304fafb0c961ed80",
+          "commit": "28a768fe920ab8f53e887488d97ad479dc817552",
+          "kind": "packaged-reference",
+          "machine_profile_sha256": "83e84f957d543794354751a8c2fb6f8329669efc0abee0e9e574bd97ef773ab8",
+          "measured_at": "2026-12-04T06:52:16.887540+00:00",
+          "raw_sha256": "690d212e9e5a74367683caa29f27b617b72dcf10349f182825b8e3d900dcc1d1",
+          "repository": "countableclouds/crucible-kems"
+        }
+      },
+      "scheme_id": "ml-kem",
+      "version": "fips203-oqs016-v1"
+    },
+    {
+      "archive": "34c1e1a8667b18e8633f059a1d076f874e83ebb1ff7bd7fdd745c7559003d3ff.zip",
+      "archive_bytes": 1190725,
+      "default": true,
+      "document": "34c1e1a8667b18e8633f059a1d076f874e83ebb1ff7bd7fdd745c7559003d3ff.json",
+      "document_bytes": 65977,
+      "document_sha256": "7c4693de3875ba6141f9ce943b955dd12db718bc38627c678d161382c7bfc138",
+      "id": "34c1e1a8667b18e8633f059a1d076f874e83ebb1ff7bd7fdd745c7559003d3ff",
+      "implementation": {
+        "id": "reference-v1",
+        "sha256": "bb6ec12eb6a3bd30a6a436d7c311a8624dcba325d41754e0210834fb8ec69aba"
+      },
+      "metadata": {
+        "binding": {
+          "implementation": {
+            "id": "reference-v1",
+            "sha256": "bb6ec12eb6a3bd30a6a436d7c311a8624dcba325d41754e0210834fb8ec69aba"
+          },
+          "scheme_id": "frodokem",
+          "version": "salted-oqs016-v1"
+        },
+        "completeness": "complete",
+        "evidence_url": "/api/resource-publications/34c1e1a8667b18e8633f059a1d076f874e83ebb1ff7bd7fdd745c7559003d3ff/download",
+        "id": "34c1e1a8667b18e8633f059a1d076f874e83ebb1ff7bd7fdd745c7559003d3ff",
+        "measurement_status": "provisional",
+        "outcome": "complete",
+        "source": {
+          "collection_plan_sha256": "9e12fe752352b4ffa58cf8a70020b967ddcbfd1da66d059f304fafb0c961ed80",
+          "commit": "28a768fe920ab8f53e887488d97ad479dc817552",
+          "kind": "packaged-reference",
+          "machine_profile_sha256": "83e84f957d543794354751a8c2fb6f8329669efc0abee0e9e574bd97ef773ab8",
+          "measured_at": "2026-12-04T06:52:37.920851+00:00",
+          "raw_sha256": "329034cbbb43d29a4bd3ad2d140e2c283fe63fa2110f2ab1dfcf543a07ba4e9c",
+          "repository": "countableclouds/crucible-kems"
+        }
+      },
+      "scheme_id": "frodokem",
+      "version": "salted-oqs016-v1"
+    },
+    {
+      "archive": "c1059eac3927677aa3783fba7ee1b1667a1404b157c4940eb7905912bf6c2667.zip",
+      "archive_bytes": 431934,
+      "default": true,
+      "document": "c1059eac3927677aa3783fba7ee1b1667a1404b157c4940eb7905912bf6c2667.json",
+      "document_bytes": 26979,
+      "document_sha256": "a7570bf7f88e5c8d7247f95d861bfe54d2c3436338140fd285870260cf0dd4ea",
+      "id": "c1059eac3927677aa3783fba7ee1b1667a1404b157c4940eb7905912bf6c2667",
+      "implementation": {
+        "id": "reference-v1",
+        "sha256": "c63f40c0177274c36dde7476d8ed6699cd65a40950128c53c34143cca59ac91c"
+      },
+      "metadata": {
+        "binding": {
+          "implementation": {
+            "id": "reference-v1",
+            "sha256": "c63f40c0177274c36dde7476d8ed6699cd65a40950128c53c34143cca59ac91c"
+          },
+          "scheme_id": "sntrup",
+          "version": "1"
+        },
+        "completeness": "complete",
+        "evidence_url": "/api/resource-publications/c1059eac3927677aa3783fba7ee1b1667a1404b157c4940eb7905912bf6c2667/download",
+        "id": "c1059eac3927677aa3783fba7ee1b1667a1404b157c4940eb7905912bf6c2667",
+        "measurement_status": "provisional",
+        "outcome": "complete",
+        "source": {
+          "collection_plan_sha256": "9e12fe752352b4ffa58cf8a70020b967ddcbfd1da66d059f304fafb0c961ed80",
+          "commit": "28a768fe920ab8f53e887488d97ad479dc817552",
+          "kind": "packaged-reference",
+          "machine_profile_sha256": "83e84f957d543794354751a8c2fb6f8329669efc0abee0e9e574bd97ef773ab8",
+          "measured_at": "2026-12-04T06:52:45.497630+00:00",
+          "raw_sha256": "42290b5833a19ea21fa2fea1913b462a487ab6ea0eff738eded404569b10dfe4",
+          "repository": "countableclouds/crucible-kems"
+        }
+      },
+      "scheme_id": "sntrup",
+      "version": "1"
+    },
+    {
+      "archive": "b7b2b6f21b5c97c803dd1a92422664d0f39dd7c33de8847591fc3c3d45e846c4.zip",
+      "archive_bytes": 1190889,
+      "default": true,
+      "document": "b7b2b6f21b5c97c803dd1a92422664d0f39dd7c33de8847591fc3c3d45e846c4.json",
+      "document_bytes": 65919,
+      "document_sha256": "8f371a5ff0c48da6e37b57e9f34bda42a925c7911651411d182d7268e7213f43",
+      "id": "b7b2b6f21b5c97c803dd1a92422664d0f39dd7c33de8847591fc3c3d45e846c4",
+      "implementation": {
+        "id": "reference-v1",
+        "sha256": "2d30fbb43e482f50649ac5a077e1d701c1e9d4b1caf10942271201d32955a673"
+      },
+      "metadata": {
+        "binding": {
+          "implementation": {
+            "id": "reference-v1",
+            "sha256": "2d30fbb43e482f50649ac5a077e1d701c1e9d4b1caf10942271201d32955a673"
+          },
+          "scheme_id": "hqc",
+          "version": "20250822-oqs016-v1"
+        },
+        "completeness": "complete",
+        "evidence_url": "/api/resource-publications/b7b2b6f21b5c97c803dd1a92422664d0f39dd7c33de8847591fc3c3d45e846c4/download",
+        "id": "b7b2b6f21b5c97c803dd1a92422664d0f39dd7c33de8847591fc3c3d45e846c4",
+        "measurement_status": "provisional",
+        "outcome": "complete",
+        "source": {
+          "collection_plan_sha256": "9e12fe752352b4ffa58cf8a70020b967ddcbfd1da66d059f304fafb0c961ed80",
+          "commit": "28a768fe920ab8f53e887488d97ad479dc817552",
+          "kind": "packaged-reference",
+          "machine_profile_sha256": "83e84f957d543794354751a8c2fb6f8329669efc0abee0e9e574bd97ef773ab8",
+          "measured_at": "2026-12-04T06:53:14.793058+00:00",
+          "raw_sha256": "07392fc91d38b48ff7f72c665525b8c154e172b344263015ec0d0a416a02e164",
+          "repository": "countableclouds/crucible-kems"
+        }
+      },
+      "scheme_id": "hqc",
+      "version": "20250822-oqs016-v1"
+    },
+    {
+      "archive": "aee1a8ce18f6745372cab85f5fad3c80c6c82b2ecc0e675b6d3d103586fbae82.zip",
+      "archive_bytes": 1952695,
+      "default": true,
+      "document": "aee1a8ce18f6745372cab85f5fad3c80c6c82b2ecc0e675b6d3d103586fbae82.json",
+      "document_bytes": 104879,
+      "document_sha256": "d891e49e88fe5d103ec5ee209e96adaaa6848159d33f0461bef4a29c9167cb2e",
+      "id": "aee1a8ce18f6745372cab85f5fad3c80c6c82b2ecc0e675b6d3d103586fbae82",
+      "implementation": {
+        "id": "reference-v1",
+        "sha256": "a063c4848d65d89a1f265d633d4656584805a6faf4e24fde88e5335b300840d5"
+      },
+      "metadata": {
+        "binding": {
+          "implementation": {
+            "id": "reference-v1",
+            "sha256": "a063c4848d65d89a1f265d633d4656584805a6faf4e24fde88e5335b300840d5"
+          },
+          "scheme_id": "classic-mceliece",
+          "version": "20221023-oqs016-v1"
+        },
+        "completeness": "complete",
+        "evidence_url": "/api/resource-publications/aee1a8ce18f6745372cab85f5fad3c80c6c82b2ecc0e675b6d3d103586fbae82/download",
+        "id": "aee1a8ce18f6745372cab85f5fad3c80c6c82b2ecc0e675b6d3d103586fbae82",
+        "measurement_status": "provisional",
+        "outcome": "complete",
+        "source": {
+          "collection_plan_sha256": "9e12fe752352b4ffa58cf8a70020b967ddcbfd1da66d059f304fafb0c961ed80",
+          "commit": "28a768fe920ab8f53e887488d97ad479dc817552",
+          "kind": "packaged-reference",
+          "machine_profile_sha256": "83e84f957d543794354751a8c2fb6f8329669efc0abee0e9e574bd97ef773ab8",
+          "measured_at": "2026-12-04T07:13:28.569153+00:00",
+          "raw_sha256": "806acc33712d42011a23409c3f8e9a44dff9947cb2769a55bc60370a2861e55e",
+          "repository": "countableclouds/crucible-kems"
+        }
+      },
+      "scheme_id": "classic-mceliece",
+      "version": "20221023-oqs016-v1"
+    },
+    {
+      "archive": "207104c5a2ff82005d64a29c2627154b89d543c7110390b13ebcc46ce069e835.zip",
+      "archive_bytes": 8814488,
+      "default": true,
+      "document": "207104c5a2ff82005d64a29c2627154b89d543c7110390b13ebcc46ce069e835.json",
+      "document_bytes": 1311901,
+      "document_sha256": "da740d3a80889d7df69216cec01d36bc2ffbb5363730e10c56159ed2470a4ec6",
+      "id": "207104c5a2ff82005d64a29c2627154b89d543c7110390b13ebcc46ce069e835",
+      "implementation": {
+        "id": "reference-v1",
+        "sha256": "02b41ca50c9626f61d65b142f4a9388123db26d02e11dd9593ca9969aeb1fb8e"
+      },
+      "metadata": {
+        "binding": {
+          "implementation": {
+            "id": "reference-v1",
+            "sha256": "02b41ca50c9626f61d65b142f4a9388123db26d02e11dd9593ca9969aeb1fb8e"
+          },
+          "scheme_id": "hqc",
+          "version": "staged-v51-research-v4"
+        },
+        "completeness": "complete",
+        "evidence_url": "/api/resource-publications/207104c5a2ff82005d64a29c2627154b89d543c7110390b13ebcc46ce069e835/download",
+        "id": "207104c5a2ff82005d64a29c2627154b89d543c7110390b13ebcc46ce069e835",
+        "measurement_status": "provisional",
+        "outcome": "complete",
+        "source": {
+          "collection_plan_sha256": "84b2155654d68632d26504e988e4c2159b8ce93579202ebbafc650b5adaca3c3",
+          "commit": "8f4df46afe58c56bb57d0b071e845b55de0ca41e",
+          "kind": "packaged-reference",
+          "machine_profile_sha256": "83e84f957d543794354751a8c2fb6f8329669efc0abee0e9e574bd97ef773ab8",
+          "measured_at": "2026-12-04T07:52:22.814521+00:00",
+          "raw_sha256": "1d9daf8f50c85fd6e207bce012d110c3760a2daa8cf9e2ef9a509f4765f10929",
+          "repository": "countableclouds/crucible-kems"
+        }
+      },
+      "scheme_id": "hqc",
+      "version": "staged-v51-research-v4"
+    },
+    {
+      "archive": "71454c1d301ed013fa1ff8ff76cee10b8fa59a51c8db6fc894e2d6d20ee04ad7.zip",
+      "archive_bytes": 9169805,
+      "default": true,
+      "document": "71454c1d301ed013fa1ff8ff76cee10b8fa59a51c8db6fc894e2d6d20ee04ad7.json",
+      "document_bytes": 1240640,
+      "document_sha256": "eabbbafe8710c5e013e56601e78322886cf9ed0783fc680f8e9d281501ea5e66",
+      "id": "71454c1d301ed013fa1ff8ff76cee10b8fa59a51c8db6fc894e2d6d20ee04ad7",
+      "implementation": {
+        "id": "reference-v1",
+        "sha256": "be3d3a3c1f27d7668683080b3481a065be4001ac0769b9e2e389d44a6678fdea"
+      },
+      "metadata": {
+        "binding": {
+          "implementation": {
+            "id": "reference-v1",
+            "sha256": "be3d3a3c1f27d7668683080b3481a065be4001ac0769b9e2e389d44a6678fdea"
+          },
+          "scheme_id": "classic-mceliece",
+          "version": "rate-research-v2"
+        },
+        "completeness": "complete",
+        "evidence_url": "/api/resource-publications/71454c1d301ed013fa1ff8ff76cee10b8fa59a51c8db6fc894e2d6d20ee04ad7/download",
+        "id": "71454c1d301ed013fa1ff8ff76cee10b8fa59a51c8db6fc894e2d6d20ee04ad7",
+        "measurement_status": "provisional",
+        "outcome": "complete",
+        "source": {
+          "collection_plan_sha256": "547f73162e03d20b8b837298dc9e5a630b69069e307be8addd106b253396bdff",
+          "commit": "92187b5e07ba6881bc2f8e173fbc0ed92d106fb7",
+          "kind": "packaged-reference",
+          "machine_profile_sha256": "83e84f957d543794354751a8c2fb6f8329669efc0abee0e9e574bd97ef773ab8",
+          "measured_at": "2026-12-04T08:29:52.704002+00:00",
+          "raw_sha256": "0bd31329e32cdea8b5a1cf0210620756f2ff0ad529ead0c89bff216eb713e997",
+          "repository": "countableclouds/crucible-kems"
+        }
+      },
+      "scheme_id": "classic-mceliece",
+      "version": "rate-research-v2"
+    },
+    {
+      "archive": "35675cc05d0af204305a4b634e13772edd1f118eb796bb94e68a9189cdeac94e.zip",
+      "archive_bytes": 5224163,
+      "default": false,
+      "document": "rsa-v5.json",
+      "document_bytes": 912560,
+      "document_sha256": "58d850976641acbd7ca765456973b3f0c27b712efdfa153e373a1c8f648c2d67",
+      "id": "35675cc05d0af204305a4b634e13772edd1f118eb796bb94e68a9189cdeac94e",
+      "implementation": {
+        "id": "native-reference-v1",
+        "sha256": "ca8b37dca2ee74046ed10797859041b75920ad58f7d7ef5a29b8814e34e6ee4c"
+      },
+      "metadata": {
+        "binding": {
+          "implementation": {
+            "id": "native-reference-v1",
+            "sha256": "ca8b37dca2ee74046ed10797859041b75920ad58f7d7ef5a29b8814e34e6ee4c"
+          },
+          "scheme_id": "rsa-kem",
+          "version": "5"
+        },
+        "completeness": "complete",
+        "evidence_url": "/api/resource-publications/35675cc05d0af204305a4b634e13772edd1f118eb796bb94e68a9189cdeac94e/download",
+        "id": "35675cc05d0af204305a4b634e13772edd1f118eb796bb94e68a9189cdeac94e",
+        "outcome": "complete",
+        "source": {
+          "kind": "packaged-reference",
+          "measured_at": "2026-12-01T16:19:43.500115+00:00",
+          "provenance_sha256": "1d934e0003238447c842728721823bd95748a513bfe79fd944edb1c4e48fc1cc",
+          "raw_sha256": "1ff55d1d12a061fa2c7dd7f734d317cc8d74e3df57c635ac4b98ee39c88f2cf8",
+          "run_id": "rsa-v5-native-reference-1"
+        }
+      },
+      "scheme_id": "rsa-kem",
+      "version": "5"
+    }
+  ],
+  "format": "crucible-packaged-references-v1",
+  "source_handoff_sha256": "8bc39202d3a0320a4e39a883403fc69edda04752bd6163d7310bac3e6a0a047b",
+  "superseded_workflows": [
+    {
+      "activation_id": "8fb7c7ded540b47f398bfe66e09174fb6e885fa6073bd7d0e0aa158c23f97646",
+      "fingerprint": "c4ad19a2e714f97d88e88651ed262b436692386e67e2c08a3fe3bdd775959690",
+      "producer_sha256": "887536f6491cf71ae94ad99d6e179433739e61ae5a39dc47ec6e105e1f72a722",
+      "publication_id": "6f4fb87b9970ff8653b91af264728e7a56edf38115ff82378f6176ff155434c2",
+      "scheme_id": "classic-mceliece",
+      "source_archive_sha256": "6f4fb87b9970ff8653b91af264728e7a56edf38115ff82378f6176ff155434c2",
+      "source_run": {
+        "commit": "d1c1c9cd40a66d25048cde6cf64d37938956a2d5",
+        "repository": "countableclouds/crucible-kems",
+        "repository_id": "1481562442",
+        "run_attempt": "1",
+        "run_id": "47054658723"
+      },
+      "version": "20221023-oqs016-v1"
+    },
+    {
+      "activation_id": "46bad6960a5d90af785717e78320fc99df4bcc9fcf4f6d0d5edbd70d027fb162",
+      "fingerprint": "bd1c27b465f485464c6e0346f516d99ff5e7d47f3d8506f0e6bd0bb196377ecb",
+      "producer_sha256": "887536f6491cf71ae94ad99d6e179433739e61ae5a39dc47ec6e105e1f72a722",
+      "publication_id": "f04879b99b01d92c662fcba6b841646f6456ce5a12e46bc9eeae1c5697366f0c",
+      "scheme_id": "dhkem-x25519",
+      "source_archive_sha256": "f04879b99b01d92c662fcba6b841646f6456ce5a12e46bc9eeae1c5697366f0c",
+      "source_run": {
+        "commit": "d1c1c9cd40a66d25048cde6cf64d37938956a2d5",
+        "repository": "countableclouds/crucible-kems",
+        "repository_id": "1481562442",
+        "run_attempt": "1",
+        "run_id": "47054658723"
+      },
+      "version": "1"
+    },
+    {
+      "activation_id": "2778130430e452847f9e05a22fab82fb5f54d647610aae1cf328d0a2c34f72df",
+      "fingerprint": "db8897d32a33364d216461eab1d3539fd3882e42661a65f42d76868454d5a5d3",
+      "producer_sha256": "887536f6491cf71ae94ad99d6e179433739e61ae5a39dc47ec6e105e1f72a722",
+      "publication_id": "df0c62dd8cd8223db0675a385458a9020701314a0da56ea4f863cac55699f094",
+      "scheme_id": "dhkem-x25519",
+      "source_archive_sha256": "df0c62dd8cd8223db0675a385458a9020701314a0da56ea4f863cac55699f094",
+      "source_run": {
+        "commit": "d1c1c9cd40a66d25048cde6cf64d37938956a2d5",
+        "repository": "countableclouds/crucible-kems",
+        "repository_id": "1481562442",
+        "run_attempt": "1",
+        "run_id": "47054658723"
+      },
+      "version": "curve-compressed-v2"
+    },
+    {
+      "activation_id": "6ec47c244ebc911083059e7c37bb7332b4567b22fb665e2b47f8843ab4e7ce22",
+      "fingerprint": "d612ec560491ece01a70aa9a27f245b2f9d2df0a229be6ffae175f173a914caa",
+      "producer_sha256": "887536f6491cf71ae94ad99d6e179433739e61ae5a39dc47ec6e105e1f72a722",
+      "publication_id": "2a45f85e0586b02bf4e4ba34da289b4bd85e8746e8a954edd2492863315f29fa",
+      "scheme_id": "frodokem",
+      "source_archive_sha256": "2a45f85e0586b02bf4e4ba34da289b4bd85e8746e8a954edd2492863315f29fa",
+      "source_run": {
+        "commit": "d1c1c9cd40a66d25048cde6cf64d37938956a2d5",
+        "repository": "countableclouds/crucible-kems",
+        "repository_id": "1481562442",
+        "run_attempt": "1",
+        "run_id": "47054658723"
+      },
+      "version": "anchor-research-v3"
+    },
+    {
+      "activation_id": "d0bbefa4c1fb2f0b225ffd543a258873d9ad60523f123d9198206662e296e4f6",
+      "fingerprint": "4be04c5fa30bf1625d308b140af6f7496c71ee059279c2458565cfeeba3feb6c",
+      "producer_sha256": "887536f6491cf71ae94ad99d6e179433739e61ae5a39dc47ec6e105e1f72a722",
+      "publication_id": "5f750faf52950a7256af3a73055f195d52a26c1d8e5edcbc8e5756dd83c8db2c",
+      "scheme_id": "frodokem",
+      "source_archive_sha256": "5f750faf52950a7256af3a73055f195d52a26c1d8e5edcbc8e5756dd83c8db2c",
+      "source_run": {
+        "commit": "d1c1c9cd40a66d25048cde6cf64d37938956a2d5",
+        "repository": "countableclouds/crucible-kems",
+        "repository_id": "1481562442",
+        "run_attempt": "1",
+        "run_id": "47054658723"
+      },
+      "version": "salted-oqs016-v1"
+    },
+    {
+      "activation_id": "9609c93fdc4ccaaef85b3d66f6ec7d11ed61e39d352ea69472018cfb6bcdd88b",
+      "fingerprint": "3a47fbf6cb937e6db5430ea52f414023fff5a317bc54e81628eaf4273065ee89",
+      "producer_sha256": "887536f6491cf71ae94ad99d6e179433739e61ae5a39dc47ec6e105e1f72a722",
+      "publication_id": "edf2f50b7b65ea90ffabd33df216b39a0201cb80f7ba75fe1f7fdc8b18875dce",
+      "scheme_id": "hqc",
+      "source_archive_sha256": "edf2f50b7b65ea90ffabd33df216b39a0201cb80f7ba75fe1f7fdc8b18875dce",
+      "source_run": {
+        "commit": "d1c1c9cd40a66d25048cde6cf64d37938956a2d5",
+        "repository": "countableclouds/crucible-kems",
+        "repository_id": "1481562442",
+        "run_attempt": "1",
+        "run_id": "47054658723"
+      },
+      "version": "20250822-oqs016-v1"
+    },
+    {
+      "activation_id": "06cb566be5475163bfafc72577269ed068ff515e3c7135bd5c8480f4dfc831f8",
+      "fingerprint": "7c7d4e8c9cd8f343b83e14afc8e46da220093340727c8deb619af39259db34ae",
+      "producer_sha256": "887536f6491cf71ae94ad99d6e179433739e61ae5a39dc47ec6e105e1f72a722",
+      "publication_id": "62c3b67ca512a9a6779475a2bce21bab315c218446491c04522b3ba466c2b0b0",
+      "scheme_id": "ml-kem",
+      "source_archive_sha256": "62c3b67ca512a9a6779475a2bce21bab315c218446491c04522b3ba466c2b0b0",
+      "source_run": {
+        "commit": "d1c1c9cd40a66d25048cde6cf64d37938956a2d5",
+        "repository": "countableclouds/crucible-kems",
+        "repository_id": "1481562442",
+        "run_attempt": "1",
+        "run_id": "47054658723"
+      },
+      "version": "compressed-research-v4"
+    },
+    {
+      "activation_id": "44440f2e80400ff23485e6812491ee2a3b911fbf48f3e227066587035e6d4c88",
+      "fingerprint": "70a8c9935237721e04f5660b10e7ba6d0162d195b0894b91b776d4f65de1073a",
+      "producer_sha256": "887536f6491cf71ae94ad99d6e179433739e61ae5a39dc47ec6e105e1f72a722",
+      "publication_id": "e74262edfff627835bd7c4a1076a1dfaf0d5f20f71a11c6f617fbe8067d28f0d",
+      "scheme_id": "ml-kem",
+      "source_archive_sha256": "e74262edfff627835bd7c4a1076a1dfaf0d5f20f71a11c6f617fbe8067d28f0d",
+      "source_run": {
+        "commit": "d1c1c9cd40a66d25048cde6cf64d37938956a2d5",
+        "repository": "countableclouds/crucible-kems",
+        "repository_id": "1481562442",
+        "run_attempt": "1",
+        "run_id": "47054658723"
+      },
+      "version": "fips203-oqs016-v1"
+    },
+    {
+      "activation_id": "678b6dde7f26c5494cbc82687f4f4d3c289621f8731e447518fdd4cbb443ad86",
+      "fingerprint": "e441ec0a66541bdb10e98adc23f6337371769d4f8da99bc6d285036b74ad5ffa",
+      "producer_sha256": "887536f6491cf71ae94ad99d6e179433739e61ae5a39dc47ec6e105e1f72a722",
+      "publication_id": "a4081b3a65582a672bba8b41f752c6bdf656870a290b214f006958e038d36a4d",
+      "scheme_id": "sntrup",
+      "source_archive_sha256": "a4081b3a65582a672bba8b41f752c6bdf656870a290b214f006958e038d36a4d",
+      "source_run": {
+        "commit": "d1c1c9cd40a66d25048cde6cf64d37938956a2d5",
+        "repository": "countableclouds/crucible-kems",
+        "repository_id": "1481562442",
+        "run_attempt": "1",
+        "run_id": "47054658723"
+      },
+      "version": "1"
+    },
+    {
+      "activation_id": "433f66a969e4cc10b48bb0a61b903780e054118021300448700c318d76f3d317",
+      "fingerprint": "659a3da1fba0754f4fd301fb09a8914831bf2022f851438ec7ecb8b743810064",
+      "producer_sha256": "887536f6491cf71ae94ad99d6e179433739e61ae5a39dc47ec6e105e1f72a722",
+      "publication_id": "657df4cd7fb51affe23b3074deedcef3cf8e3d81cd2c5d753d82d1bba63692cb",
+      "scheme_id": "teaching-dh-kem",
+      "source_archive_sha256": "657df4cd7fb51affe23b3074deedcef3cf8e3d81cd2c5d753d82d1bba63692cb",
+      "source_run": {
+        "commit": "d1c1c9cd40a66d25048cde6cf64d37938956a2d5",
+        "repository": "countableclouds/crucible-kems",
+        "repository_id": "1481562442",
+        "run_attempt": "1",
+        "run_id": "47054658723"
+      },
+      "version": "7"
+    }
+  ]
+}

@@ -41,7 +41,7 @@ def test_proposal_waits_for_published_exact_revision(system, kind):
     result = submission(owner, note, kind)
     assert result.status_code == 200, result.text
     assert reader.client.get(path).status_code == 200
-    changed = revise(owner, note, scheme_content() if kind == 'scheme' else content(title='Private changed proposal'))
+    changed = revise(owner, note, scheme_content() if kind == 'scheme' else content(title='Private changed proposal', extensions={'note_type':'proposal'}))
     assert submission(owner, changed, kind).status_code == 409
 
 
@@ -86,12 +86,13 @@ def test_general_review_accepts_and_starts_once_then_marks_implemented(system):
         assert session.scalar(select(func.count()).select_from(proposal_implementation.ImplementationEvent)) == 2
 
 
-def test_retraction_of_publication_pauses_review_and_republication_resumes_it(system):
+def test_legacy_private_retraction_pauses_review_and_republication_resumes_it(system):
+    from published_note_fixtures import legacy_private_retraction
     _, owner, reviewer, _, _ = system
     note = create(owner, content(extensions={'note_type':'proposal'})); publish(owner, reviewer, note)
     record = submission(owner, note, 'general').json()['request']
     path = '/api/notebook/research-requests/' + record['id']
-    assert owner.post('/api/notebook/notes/' + note['id'] + '/publication-retractions', publication_body(note)).status_code == 200
+    assert legacy_private_retraction(owner, note).status_code == 200
     queued = reviewer.client.get('/api/notebook/research-requests?review=true').json()['requests']
     assert record['id'] not in {item['id'] for item in queued}
     assert reviewer.client.get(path).json()['request']['can_review'] is False
@@ -175,6 +176,7 @@ def test_public_proposal_status_and_completed_queue_preserve_private_feedback(sy
     assert owner.client.get('/api/proposal-implementations?scope=mine').json()['implementations'][0]['status'] == 'completed'
     assert owner.client.get(record_path).status_code == 200
     assert 'PRIVATE_REVIEW_FEEDBACK' in owner.client.get(record_path).text
-    assert owner.post(note_path + '/publication-retractions', publication_body(note)).status_code == 200
+    from published_note_fixtures import legacy_private_retraction
+    assert legacy_private_retraction(owner, note).status_code == 200
     assert reader.client.get(note_path).status_code == 404
     assert reader.client.get('/api/notebook/notes?summary=true&proposals_only=true').json()['notes'] == []

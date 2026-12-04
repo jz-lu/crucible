@@ -11,7 +11,7 @@ test('scheme record to ready challenge and manual tools is one complete usable j
   await signIn(page, 'bob');
   await navigationAction(page, '#nav-challenge');
   await expect(page.locator('#kem-catalogue')).toContainText('Diffie');
-  await page.locator('#kem-catalogue a').first().click();
+  await page.locator('#kem-catalogue .kem-name[href*="frodokem"]').click();
   await expect(page.locator('#overview-workspace')).toBeVisible();
   await page.locator('#overview-challenges').click();
   if(await page.locator('#issue-button').isVisible())await page.locator('#issue-button').click();
@@ -20,7 +20,8 @@ test('scheme record to ready challenge and manual tools is one complete usable j
   await page.locator('#use-agent').click();
   await expect(page.locator('#agent-instructions')).toBeVisible();
   await expect(page.locator('#agent-instructions-text')).not.toBeEmpty();
-  await page.locator('#manual-tools > summary').click();
+  await page.locator('#close-agent-instructions').click();
+  await expect(page.locator('#manual-tools')).toBeVisible();
   const download = page.waitForEvent('download');
   await page.locator('#download-button').click();
   expect((await download).suggestedFilename()).toMatch(/\.json$/);
@@ -29,13 +30,15 @@ test('scheme record to ready challenge and manual tools is one complete usable j
   await page.locator('#open-submission').click();
   await expect(page.locator('#submission-dialog')).toBeVisible();
   await expect(page.locator('#candidate')).toBeEnabled();
-  await page.locator('#candidate').fill('00'.repeat(32));
+  const candidate = '00'.repeat(Number(await page.locator('#candidate').getAttribute('maxlength')) / 2);
+  expect(candidate.length).toBeGreaterThan(0);
+  await page.locator('#candidate').fill(candidate);
   await page.locator('#method-name').fill('Unsent fixture method');
   await page.keyboard.press('Escape');
   await expect(page.locator('#submission-dialog')).toBeHidden();
   await page.locator('#open-submission').click();
   await expect(page.locator('#submission-dialog')).toBeVisible();
-  await expect(page.locator('#candidate')).toHaveValue('00'.repeat(32));
+  await expect(page.locator('#candidate')).toHaveValue(candidate);
   await expect(page.locator('#method-name')).toHaveValue('Unsent fixture method');
   await page.keyboard.press('Escape');
   await expect(page.locator('#submission-dialog')).toBeHidden();

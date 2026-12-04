@@ -329,13 +329,13 @@ class Client:
                                  413: "The note or notebook exceeds the server's bounded workspace size.",
                                  422: "Check the note-format contract, required content fields and exact revision/hash."})
                 if parts.path.endswith("/delete"):
-                    messages[409] = "Deletion requires the exact latest revision of a fully private note. Retract any still-published revision first. Review history alone does not prevent deletion; preserve the original retry file."
+                    messages[409] = "Deletion requires the exact latest revision of an eligible fully private note. Published notes use terminal withdrawal and remain citable. Private review history alone does not prevent deletion; preserve the original retry file."
             if note_proposal_request:
                 messages.update({403: "Submitting a scheme note needs proposals:write and notebook:publish. Reconnect with login --notebook --no-browser using the note author's account.",
                                  409: "Publish this exact saved revision before submitting the proposal. Use notebook show to check publication and revision/hash; preserve the retry file if an earlier response was lost.",
                                  422: "Attach a valid KEM specification under extensions.kem_specification, and check the exact note revision/hash."})
             if parts.path == "/api/bounties" or parts.path.startswith("/api/bounties/") or parts.path == "/api/me/bounty-allowance":
-                messages.update({403: "Bounty actions need the explicit matching scope and task permission. Reviews remain human-only; proposers cannot win their own tasks.",
+                messages.update({403: "Bounty actions need the explicit matching scope and task permission. Awards require independent review; reviewers cannot approve their own contributions.",
                                  404: "This bounty or exact evidence is unavailable to this account.",
                                  409: "The bounty version, allowance or frozen request conflicts with recorded state. Preserve the retry file and inspect bounty status before preparing another operation.",
                                  422: "Check the exact task fields, note revision/hash, policy commitment and confirmed allowance amount."})
@@ -577,6 +577,7 @@ def init_workspace(client, args):
     scheme = next((item for item in schemes if item.get("id") == args.scheme), None)
     if scheme is None:
         raise ClientError("Unknown scheme; use schemes to list available identifiers.")
+    require_challenge_participation(scheme)
     stage = getattr(args, "stage", None)
     if (args.tier is not None or stage is not None) and (scheme.get("selection_kind") == "parameter-set"
             or any(item.get("profile_kind") == "standard-parameter-set" for item in scheme.get("profiles", []))):
@@ -606,7 +607,11 @@ def init_workspace(client, args):
     # contract read must not silently issue an instance or create local files.
     pipeline = agent_pipeline(client, allow_legacy=True)
     query = urlencode({"scheme_id": scheme["id"], "scheme_version": scheme["version"], "profile_id": selected_id})
-    current = client.request("/api/challenges?" + query).get("challenge")
+    observation = client.request("/api/challenges?" + query)
+    require_challenge_participation(observation)
+    current = observation.get("challenge")
+    if current:
+        require_challenge_participation(current)
     if current is None:
         current = client.request("/api/challenges", {"scheme_id": scheme["id"], "scheme_version": scheme["version"],
                                                      "profile_id": selected_id})["challenge"]
@@ -1152,6 +1157,12 @@ def verify_reproduction(client, args):
     return result
 
 
+def require_challenge_participation(record):
+    if record.get("participation_locked") or (record.get("generation_admission") or {}).get("reason") == "deployed_scheme":
+        raise ClientError("Crucible does not host challenges for this scheme because it protects widely deployed systems.",
+                          "participation_locked")
+
+
 def submit(client, args):
     root, metadata = workspace_metadata(args.path)
     result_path = Path(args.result)
@@ -1174,6 +1185,7 @@ def submit(client, args):
             raise ClientError("method.md differs from the result's method. Update the result explicitly or run the solver again before submitting.")
         fresh = download_challenge(client, result["challenge_id"])
         validate_result(result, fresh)
+        require_challenge_participation(fresh["challenge"])
         if fresh["challenge"].get("status") != "open":
             raise ClientError("This challenge is no longer open; no new submission was sent.", "challenge_closed")
         pending = {"format": "crucible-pending-submission-v1", "server": client.server,
@@ -1825,6 +1837,7 @@ def notebook_command(client, args):
     else:
         notebook_pin(args.revision, args.sha256)
         endpoint += {"delete": "/delete", "cancel-publication": "/publication-cancellations",
+                     "withdraw": "/author-withdrawals",
                      "retract-publication": "/publication-retractions",
                      "request-publication": "/publication-requests"}[action]
         body = {"revision": args.revision, "content_sha256": args.sha256}
@@ -1849,6 +1862,10 @@ def notebook_command(client, args):
             raise ClientError("The server did not confirm permanent deletion. Preserve the retry file and update the server before retrying.")
         receipt = {**deletion, "deletion_id": deletion["id"], "deleted": response["deleted"],
                    "permanent": response.get("permanent", False)}
+    elif action == "withdraw":
+        if response.get("note_id") != identifier or response.get("withdrawn") is not True:
+            raise ClientError("The withdrawal receipt does not match the requested note. Preserve the retry file.")
+        receipt = response
     elif action == "retract-publication":
         if response.get("note_id") != identifier or response.get("retracted") is not True:
             raise ClientError("The retraction receipt does not match the requested note. Preserve the retry file.")
@@ -2337,12 +2354,12 @@ def parser():
     notebook = commands.add_parser("notebook", help="Read, save and submit your own research notes through the API")
     common(notebook, True)
     actions = notebook.add_subparsers(dest="notebook_action", required=True)
-    for name in ("list", "show", "history", "storage", "export", "import", "create", "revise", "publication-policy", "request-publication", "cancel-publication", "retract-publication", "delete", "restore"):
+    for name in ("list", "show", "history", "storage", "export", "import", "create", "revise", "publication-policy", "request-publication", "cancel-publication", "withdraw", "retract-publication", "delete", "restore"):
         item = actions.add_parser(name)
         common(item, True)
-        if name in {"show", "history", "revise", "request-publication", "cancel-publication", "retract-publication", "delete", "restore"}:
+        if name in {"show", "history", "revise", "request-publication", "cancel-publication", "withdraw", "retract-publication", "delete", "restore"}:
             item.add_argument("note_id", help="Full saved note UUID")
-        if name in {"show", "revise", "request-publication", "cancel-publication", "retract-publication", "delete"}:
+        if name in {"show", "revise", "request-publication", "cancel-publication", "withdraw", "retract-publication", "delete"}:
             item.add_argument("--revision", type=int, required=name != "show")
             item.add_argument("--sha256", required=name != "show")
         if name in {"show", "export"}:
@@ -2369,7 +2386,7 @@ def parser():
             item.add_argument("--before", type=int, help="Exclusive revision cursor from history.next_before")
         if name in {"import", "create", "revise"}:
             item.add_argument("--file", required=True, help="Workspace JSON for import, or note content JSON for create/revise")
-        if name in {"import", "create", "revise", "request-publication", "cancel-publication", "retract-publication", "delete", "restore"}:
+        if name in {"import", "create", "revise", "request-publication", "cancel-publication", "withdraw", "retract-publication", "delete", "restore"}:
             item.add_argument("--retry", help="Durable retry file; reuse unchanged after a lost response")
     bounty = commands.add_parser("bounty", help="Read research tasks, save drafts and explicitly allocate monthly allowance")
     common(bounty, True)

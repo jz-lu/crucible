@@ -53,8 +53,8 @@ def test_navigation_has_all_authoritative_labels_and_only_compact_metadata(curre
     assert [row['id'] for row in result['schemes']] == list(registry.CURRENT)
     originals, navigation = flattened(expected['schemes']), flattened(result['schemes'])
     assert set(navigation) == set(originals) == set(registry.ADAPTERS)
-    assert len(navigation) == 33 and len(result['schemes']) == 8
-    assert sum(len(row['profiles']) for row in navigation.values()) == 1516
+    assert len(navigation) == 34 and len(result['schemes']) == 8
+    assert sum(len(row['profiles']) for row in navigation.values()) == 1534
     for identity, row in navigation.items():
         original = originals[identity]
         assert set(row) <= {'id', 'version', 'name', 'display_group', 'selection_kind', 'record_inheritance',
@@ -102,7 +102,7 @@ def test_navigation_uses_cached_spine_and_keeps_two_live_queries(current_system,
         monkeypatch.setattr(registry, name, lambda *a: pytest.fail('Warm navigation must use the compact cached spine'))
     with selects(app) as queries:
         after = client.get('/api/schemes?projection=navigation').json()
-    assert len(queries) == 2
+    assert len(queries) == 3
     assert catalogue_progress(after['schemes']) == expected
     assert after['catalogue_revision'] == before['catalogue_revision']
     assert flattened(after['schemes'])[('sntrup', '3')]['first_recovery']['submission_id'] == result['submission_id']
@@ -121,7 +121,7 @@ def test_exact_release_builds_only_requested_descriptor_and_progress_stays_live(
     identity = ('hqc', registry.code_hqc_v3.SCHEME_VERSION)
     with selects(app) as queries:
         before = detail(client, identity).json()
-    assert calls == [identity] and len(queries) == 2
+    assert calls == [identity] and len(queries) == 3
     user = add_user(app, 'detail_progress')
     result = registered_receipt(app, user, registry.code_hqc_v3, 3)
     after = detail(client, identity).json()

@@ -25,7 +25,7 @@ const points = app => chart(app).querySelectorAll('.chart-point');
 const switchMetric = async(app,name) => {chart(app).closest('.overview-card').querySelector('[data-overview-metric="'+name+'"]').click();await flush();};
 let passed=0;async function test(name,run){await run();console.log('PASS '+name);passed++;}
 (async()=>{
-  await test('endpoint references stay isolated and classical/quantum models remain distinct',async()=>{
+  await test('classical references remain isolated and historical quantum work is not plotted',async()=>{
     const app=await boot(scheme());
     assert.deepEqual(points(app).map(p=>[p.dataset.profileId,p.dataset.value]),[['p6','118']]);
     assert.deepEqual(chart(app).querySelector('.chart-series').getAttribute('d').match(/[ML]/g),['M']);
@@ -37,9 +37,11 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
     assert.equal(chart(app).querySelector('tbody').querySelectorAll('tr').filter(r=>r.textContent.includes('Not reported')).length,5);
     chart(app).querySelector('details').open=true;
     await switchMetric(app,'quantum');
-    assert.deepEqual(points(app).map(p=>[p.dataset.profileId,p.dataset.value]),[['p6','107']]);
-    assert.equal(app.$('#overview-title-security').textContent,'Quantum attack reference');
-    assert.match(chart(app).textContent,/Published model reference-quantum/);
+    assert.equal(app.$('[data-overview-metric="quantum"]').hidden,false);
+    assert.deepEqual(points(app),[]);
+    assert.equal(app.$('#overview-title-security').textContent,'Quantum attack work');
+    assert.match(chart(app).textContent,/No quantum estimate in the logical-circuit model is available/);
+    assert.equal(app.sandbox.securityReference(scheme(),scheme().profiles[5],'quantum'),null,'Historical Core-SVP figures cannot become logical-circuit work');
     assert.equal(chart(app).querySelector('details').open,true);
     assert.doesNotMatch(chart(app).querySelector('svg').textContent,/Estimated security \(bits\)/);
   });
@@ -49,7 +51,8 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
     const app=await boot(s);
     assert.deepEqual(points(app).map(p=>p.dataset.value),['141.912']);
     assert.equal(app.sandbox.securityReference(s,s.profiles[5],'classical').model.id,'frozen');
-    await switchMetric(app,'quantum');assert.deepEqual(points(app).map(p=>p.dataset.value),['107']);
+    await switchMetric(app,'quantum');assert.deepEqual(points(app),[]);
+    assert.equal(app.sandbox.securityReference(s,s.profiles[5],'quantum'),null);
     s.profiles[5].initial_security_estimate.model_id='wrong-frozen-model';
     assert.equal(app.sandbox.securityReference(s,s.profiles[5],'classical').bits,118);
   });
@@ -94,16 +97,18 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
     assert.match(chart(app).textContent,/5 of 6 configurations have a reference/);
     assert.match(chart(app).textContent,/Published model one/);assert.match(chart(app).textContent,/Published model two/);
   });
-  await test('qualitative quantum assessments show sourced explanations without zero-value points',async()=>{
+  await test('qualitative quantum assessments remain readable without fabricated numerical work',async()=>{
     const s=scheme();s.security_references.metrics.quantum={
       explanation:'Shor provides a polynomial-time route; no configuration-specific resource estimate is published.',
       models:[{...model('shor'),label:'Polynomial-time recovery route',unit:'Qualitative; no numerical work estimate',
         sources:[{title:'Shor primary paper',url:'https://arxiv.org/abs/quant-ph/9508027v2'}]}],estimates:[]};
     const app=await boot(s);await switchMetric(app,'quantum');
-    assert.equal(points(app).length,0);assert.equal(chart(app).querySelector('.chart-series'),null);
-    assert.match(chart(app).textContent,/polynomial-time route/);
-    assert.match(chart(app).textContent,/no configuration-specific resource estimate/);
-    assert.equal(chart(app).querySelectorAll('a').find(a=>a.textContent==='Shor primary paper').href,'https://arxiv.org/abs/quant-ph/9508027v2');
+    assert.equal(app.$('[data-overview-metric="quantum"]').hidden,false);
+    assert.deepEqual(points(app),[]);
+    assert.equal(app.$('#overview-title-security').textContent,'Quantum attack work');
+    const evidence=app.sandbox.securityReferences(s,'quantum');
+    assert.match(evidence.explanation,/no configuration-specific resource estimate/);
+    assert.equal(evidence.models[0].sources[0].url,'https://arxiv.org/abs/quant-ph/9508027v2');
     assert.match(chart(app).querySelector('summary').textContent,/Model and values/);
   });
   await test('model text stays text, unsafe source URLs are discarded, and assumptions remain reachable',async()=>{

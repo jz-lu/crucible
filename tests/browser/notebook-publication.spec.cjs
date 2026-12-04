@@ -1,13 +1,13 @@
 const {test, expect, signIn, navigationAction} = require('./helpers.cjs');
 
 for (const width of [1440, 390]) {
-  test(`Returned note feedback uses the Reviews tab at ${width}px`, async ({page}, testInfo) => {
+  test(`Returned ordinary note keeps feedback without a Reviews tab at ${width}px`, async ({page}, testInfo) => {
     await page.setViewportSize({width, height:1000});
     await signIn(page, 'alice');
     const saved = await page.evaluate(async width => {
       const note = (await api('/api/notebook/notes', {idempotency_key:crypto.randomUUID(),
         content:{title:'Synthetic returned-note review ' + width, claim:'', conditions:'',
-          body:'A readable research note whose publication feedback has its own tab.', tags:['fixture']}})).note;
+          body:'A readable research note with actionable publication feedback.', tags:['fixture']}})).note;
       await api('/api/notebook/notes/' + note.id + '/publication-requests', {
         revision:note.revision, content_sha256:note.content_sha256, idempotency_key:crypto.randomUUID()});
       await api('/api/auth/logout', {}); return note;
@@ -24,22 +24,16 @@ for (const width of [1440, 390]) {
     const row = page.locator('#notebook-workspace .nb-entry').filter({hasText:'Synthetic returned-note review ' + width});
     await expect(row.locator('.nb-row-state')).toHaveText('Changes requested');
     await row.locator('.nb-title').click();
-    const reader = page.locator('#notebook-workspace [data-nb="full"]'), reviews = reader.locator('.nb-note-reviews');
+    const reader = page.locator('#notebook-workspace [data-nb="full"]');
     await expect(reader.locator('.nb-readable-view')).toBeVisible();
-    await expect(reviews).toBeHidden();
-    const tab = reader.getByRole('button', {name:'Reviews',exact:true});
-    await expect(tab.locator('.nb-review-alert')).toBeVisible();
+    await expect(reader.getByRole('button', {name:'Reviews',exact:true})).toHaveCount(0);
+    await expect(reader.locator('.nb-note-reviews')).toHaveCount(0);
     await expect(reader.locator('.nb-author-feedback, .nb-record, .nb-related')).toHaveCount(0);
-    await tab.click();
-    await expect(reviews).toBeVisible();
-    await expect(reviews).toContainText('Clarify which examples are intentionally public.');
-    await expect(reviews.getByRole('button',{name:'Revise note',exact:true})).toBeVisible();
-    await expect(reader.locator('.nb-readable-view')).toBeHidden();
+    await expect(reader.getByRole('heading',{name:'Feedback',exact:true})).toBeVisible();
+    await expect(reader).toContainText('Clarify which examples are intentionally public.');
+    await expect(reader.getByRole('button',{name:'Edit',exact:true})).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    await page.screenshot({path:testInfo.outputPath('returned-note-reviews.png'),fullPage:true});
-    await reader.getByRole('button',{name:'Human Explanation',exact:true}).click();
-    await expect(reviews).toBeHidden();
-    await expect(reader.locator('.nb-readable-view')).toBeVisible();
+    await page.screenshot({path:testInfo.outputPath('returned-note-feedback.png'),fullPage:true});
   });
 }
 
@@ -60,11 +54,11 @@ for (const [width, actor, reviewReader] of [[1440, 'alice', false], [390, 'queue
     await row.locator('.nb-title').click();
     const dialog = page.locator('#notebook-workspace dialog[data-nb="dialog"]');
     await page.locator('#notebook-workspace [data-nb="full"]').getByRole('button',{name:'Retract',exact:true}).click();
-    await expect(dialog).toContainText('This note will become private');
-    await dialog.getByRole('button',{name:'Cancel',exact:true}).click();
+    await expect(dialog).toContainText('This revision will stay private');
+    await dialog.getByRole('button',{name:'Keep request',exact:true}).click();
     const prefix = reviewReader ? '/#reviews?section=flagged&note=' : '/#notebook?note=';
     await page.goto(prefix + saved.id + '&revision=1');
-    const workspace = page.locator(reviewReader ? '#review-notebook-workspace' : '#notebook-workspace');
+    const workspace = page.locator(reviewReader ? '#review-notebook-workspace [data-review-group="attention"]' : '#notebook-workspace');
     const reader = workspace.locator('[data-nb="full"]');
     const action = reviewReader ? 'Cancel publish request' : 'Retract';
     const readerCancel = reader.getByRole('button', {name:action, exact:true});
@@ -73,14 +67,13 @@ for (const [width, actor, reviewReader] of [[1440, 'alice', false], [390, 'queue
     await readerCancel.click();
     const confirmation = workspace.locator('dialog[data-nb="dialog"]');
     const response = page.waitForResponse(value => value.request().method() === 'POST' &&
-      new URL(value.url()).pathname === `/api/notebook/notes/${saved.id}/${reviewReader ? 'publication-cancellations' : 'publication-retractions'}`);
-    await confirmation.getByRole('button', {name:action, exact:true}).click();
+      new URL(value.url()).pathname === `/api/notebook/notes/${saved.id}/publication-cancellations`);
+    await confirmation.getByRole('button', {name:'Cancel publish request', exact:true}).click();
     const receipt=await (await response).json();
-    if(reviewReader)expect(receipt.publication).toMatchObject({note_id:saved.id, revision:1,content_sha256:saved.content_sha256,status:'cancelled'});
-    else expect(receipt).toMatchObject({note_id:saved.id,retracted:true});
+    expect(receipt.publication).toMatchObject({note_id:saved.id, revision:1,content_sha256:saved.content_sha256,status:'cancelled'});
     await expect(confirmation).not.toBeVisible();
-    if(reviewReader)await expect(reader).toContainText('Publish request cancelled');
-    else await expect(reader.getByRole('button',{name:'Publish',exact:true})).toBeVisible();
+    await expect(reader.locator('[data-publication-status="cancelled"]')).toContainText('Private');
+    if(!reviewReader)await expect(reader.getByRole('button',{name:'Publish',exact:true})).toBeVisible();
     await expect(reader.getByRole('button', {name:'Cancel publish request', exact:true})).toHaveCount(0);
     await page.screenshot({path:testInfo.outputPath('cancelled-publication.png'), fullPage:true});
     await page.goto('/#notebook?note=' + saved.id);
@@ -143,7 +136,7 @@ for (const [width, actor, mode] of [[1440, 'alice', 'automatic'], [390, 'bob', '
       idempotency_key:crypto.randomUUID(), content:{title:'Synthetic screening consent fixture',
         claim:'Browser confirmation only.', conditions:'Disposable local data.', body:'No model call occurs.', tags:['fixture']}})).note);
     const policy = {mode, screening_required:true, policy_id:'a'.repeat(64), processor:'OpenAI', model:'gpt-6-luna',
-      notice:'This exact revision will be sent to OpenAI to check for abuse, privacy exposure, harmful misuse, spam and gratuitously hostile language.',
+      notice:mode==='automatic'?'This note will be visible to participants after automatic screening by an OpenAI model to check for abuse, privacy exposure, harmful misuse, spam and gratuitously hostile language.':'This exact revision will be sent to OpenAI to check for abuse, privacy exposure, harmful misuse, spam and gratuitously hostile language.',
       privacy_url:'https://developers.openai.com/api/docs/guides/your-data'};
     // The server remains disabled and never runs a provider. Overlay only the
     // synthetic notice to exercise the real browser form; backend worker tests
@@ -157,11 +150,11 @@ for (const [width, actor, mode] of [[1440, 'alice', 'automatic'], [390, 'bob', '
     await page.goto('/#notebook?note=' + saved.id);
     await page.locator('[data-nb="full"]').getByRole('button', {name:'Publish', exact:true}).click();
     const dialog = page.locator('#notebook-workspace dialog[data-nb="dialog"]');
-    await expect(dialog).toContainText('sent to OpenAI');
+    await expect(dialog).toContainText(mode==='automatic'?'by an OpenAI model':'sent to OpenAI');
     await expect(dialog).not.toContainText('up to 30 days');
     await expect(dialog.getByRole('link', {name:'OpenAI data policy'})).toBeVisible();
     await expect(dialog.getByRole('button',{name:'Send publish request',exact:true})).toBeEnabled();
-    await expect(dialog).toContainText(mode === 'automatic' ? 'after automated screening' : 'evaluation only');
+    await expect(dialog).toContainText(mode === 'automatic' ? 'after automatic screening' : 'evaluation only');
     expect(await dialog.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
     await page.screenshot({path:testInfo.outputPath('screening-consent.png'), fullPage:true});
     const received = page.waitForRequest(request => request.method() === 'POST' && new URL(request.url()).pathname === `/api/notebook/notes/${saved.id}/publication-requests`);
@@ -204,6 +197,10 @@ for (const [width, actor] of [[1440, 'bulkdesktop'], [390, 'bulkmobile']]) {
         claim:'Synthetic bulk-publication summary.', conditions:'Disposable browser test only.',
         body:'This body should not be fetched by bulk publication.', tags:['fixture']}});
     }, title);
+    // This out-of-band fixture write invalidates the old invitation. Re-enter
+    // the list as the real editor does after saving, before asserting actions.
+    await navigationAction(page, '#nav-notebook');
+    await expect(page.locator('[data-nb="publish-all"]')).toBeEnabled();
     const posts = [], bodies = [], receipts = [];
     page.on('request', request => {
       const url = new URL(request.url());
@@ -246,8 +243,8 @@ for (const [width, actor] of [[1440, 'bulkdesktop'], [390, 'bulkmobile']]) {
       expect(data.publication_request.status).toBe('submitted');
     }
     await page.screenshot({path:testInfo.outputPath('publish-all-confirmed.png'), fullPage:true});
-    await publish.click();
-    await expect(dialog.locator('.nb-batch-status')).toHaveText('No eligible private notes to publish.');
+    await expect(publish).toBeDisabled();
+    await expect(dialog).not.toBeVisible();
     expect(posts).toHaveLength(2);
   });
 }

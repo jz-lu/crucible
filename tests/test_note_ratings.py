@@ -185,19 +185,28 @@ def test_browser_votes_share_agent_ledger_and_keep_csrf_and_revision_guards(syst
     assert TestClient(app).get(url, params=pin).status_code == 401
 
 
-def test_viewer_vote_indication_is_account_scoped_in_list_index_and_reader(system):
+def test_viewer_vote_versions_are_account_scoped_and_survive_removal(system):
     _, owner, reviewer, reader, _ = system
     saved = publish(owner, reviewer, create(owner))
-    assert vote(agent(reader), saved, 2).status_code == 200
-    for actor, expected in ((reader, 2), (reviewer, 0), (owner, 0)):
-        for query in ({"summary": "true"}, {"summary": "true", "projection": "index"}):
-            response = actor.client.get('/api/notebook/notes', params=query)
+    url = f'/api/notebook/notes/{saved["id"]}/rating'
+    for version, value in enumerate((0, 1, 0, 1)):
+        if version:
+            # The previous ordinary note read supplies the next write version.
+            response = reader.post(url, vote_body(saved, value, own["version"]))
             assert response.status_code == 200, response.text
-            row = next(row for row in response.json()["notes"] if row["id"] == saved["id"])
-            assert (row.get("my_vote") or {}).get("value", 0) == expected
-            assert "version" not in (row.get("my_vote") or {})
-        full = actor.client.get('/api/notebook/notes/' + saved["id"]).json()["note"]
-        assert (full.get("my_vote") or {}).get("value", 0) == expected
+        for actor in (reader, reviewer, owner):
+            expected = {"value": value, "version": version} if actor is reader else {"value": 0, "version": 0}
+            if actor is reader and version:
+                expected.update(revision=saved["revision"], content_sha256=saved["content_sha256"])
+            for query in ({"summary": "true"}, {"summary": "true", "projection": "index"}):
+                response = actor.client.get('/api/notebook/notes', params=query)
+                assert response.status_code == 200, response.text
+                row = next(row for row in response.json()["notes"] if row["id"] == saved["id"])
+                assert row["my_vote"] == expected
+            full = actor.client.get('/api/notebook/notes/' + saved["id"]).json()["note"]
+            assert full["my_vote"] == expected
+            if actor is reader:
+                own = full["my_vote"]
 
 
 def test_suspended_voters_lose_influence_and_write_access(system):

@@ -23,7 +23,7 @@ for (const [width, actor] of [[1440,'formsdesktop'],[390,'formsmobile']]) test(`
   await page.mouse.click(3,3); await expect(dialog).toBeHidden(); await expect(reader.getByRole('button',{name:'Publish',exact:true})).toBeVisible();
   await reader.getByRole('button',{name:'Publish',exact:true}).click(); await dialog.getByRole('button',{name:'Send publish request',exact:true}).click();
   await expect(dialog).toBeHidden(); await expect(reader.getByRole('button',{name:'Retract',exact:true})).toBeVisible();
-  await reader.getByRole('button',{name:'Retract',exact:true}).click(); await dialog.getByRole('button',{name:'Retract',exact:true}).click();
+  await reader.getByRole('button',{name:'Retract',exact:true}).click(); await dialog.getByRole('button',{name:'Cancel publish request',exact:true}).click();
   await expect(dialog).toBeHidden(); await expect(reader.getByRole('button',{name:'Publish',exact:true})).toBeVisible();
   const after=await page.evaluate(async id=>(await api('/api/notebook/notes/'+id)).note,saved.id);
   expect(after.revisions).toHaveLength(1); expect(after.revisions[0].content.body).toBe(body);

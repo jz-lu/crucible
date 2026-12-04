@@ -1,0 +1,127 @@
+SCHEME FOUNDATIONS — CURRENT DESIGN DIRECTION
+3 December 2026; local research checkpoint based on da48baa
+
+User decisions
+
+Every current scheme's description, correctness and security should live in
+ordinary, readable notes. Preserve historical citations. Clear scientific
+foundations come before detailed attack-work notes. State genuine heuristics,
+but do not substitute a tailored desired conclusion for a useful explanation.
+
+Prefer natural parameter progressions, with recognizable published reference
+settings. Attack heuristics may help choose range and sampling density; a
+particular attack optimizer should not define the entire construction. New
+attacks should update the assessment without making the parameter rule arbitrary.
+
+Choose the natural construction before optimizing the form of its proofs.
+Proof convenience is not a reason to distort a good parameter progression.
+Correctness/security arguments must then explain that family honestly; a serious
+failure or a particularly artificial premise can still warrant reconsideration.
+
+For elliptic curves, increasing the actual field/group size is preferred to
+restricting private keys on one fixed 256-bit curve. Use full-range scalars.
+Smaller research curves are acceptable if the selection rule is defensible;
+study the literature before deciding whether existing curves should change.
+
+Current priority (user clarification)
+
+Finish the essential description/parameter/correctness/security notes for all
+five participation-locked families and FrodoKEM. RSA and finite-field DH have
+existing ordinary foundations; Frodo and EC foundations are committed locally.
+ML-KEM and the current NTRU implementation now have complete authored
+foundations. NTRU also has an offline natural-progression candidate; qualify its
+new implementation separately before adopting different parameters. Work hard to repair McEliece and HQC after that; difficulty
+alone is not a reason to drop either. New candidates are useful only if an
+existing family proves a poor founding example. Attack-estimate notes follow
+these baseline foundations.
+
+Participation policy (latest user decision)
+
+RSA, finite-field DH, elliptic-curve DH, ML-KEM and Streamlined NTRU Prime are
+reference-only families across every version. Keep implementations, parameter
+progressions, ordinary research notes and resource/graph histories. They retain
+their map membership, including the Challenges-only filter, but have no live
+challenge page, best solved level, attack records or recovery points. Old links
+resolve to the parameter overview. Theoretical security curves remain.
+
+The separately approved deletion is limited to these five families' challenges,
+submissions and exclusive method/source records. Preserve shared methods and
+all notes; detach obsolete checked-recovery links from authored contributions.
+See participation-retirement-20261203.txt for the exact plan, rehearsal evidence
+and unperformed production steps. No production cleanup has occurred.
+
+Frodo is the fixed featured challenge and the preferred eligible tour example.
+Map default remains Challenges only OFF, connections ON. The requested rename
+to All schemes (map), with a short tooltip about schemes without challenges,
+is queued at low priority; coordinate real and loading-frame headings together.
+
+Status and order
+
+RSA and finite-field DH: existing foundations retained, not re-audited in this
+pass. Their map links now select their existing ordinary foundations, preserving
+exact history (local commit b06784f).
+FrodoKEM: first authored foundation and ordinary-reader integration committed
+locally at 87ac8e7; see frodo-foundation-review-20261203.txt.
+
+ML-KEM: authored and checked locally; see mlkem-foundation-review-20261203.txt.
+Six power-of-two degrees end at ML-KEM-512 while other parameters stay fixed.
+Reduced rings remain nonstandard. The note derives ideal-expansion independence
+with an explicit 2^-256 seed-collision allowance and retains a stated rounding
+heuristic only where the conservative proof is insufficient (n=128,256).
+Smaller-ring applicability of that heuristic remains a scientific review point.
+Do not assert inherited endpoint security or unconditional fixed-hash correctness.
+The full native message has n bits, while the returned key stays 32 bytes.
+That message is internal encapsulation randomness, not application payload.
+Its exhaustive search is a legitimate attack, not a reason by itself to reject
+the progression. Lattice attacks need not win at every tiny level; assess the
+family as a whole. Preserving a 256-bit message in every reduced ring would
+change encoding/noise or add ciphertext components and should not be presumed
+the more natural design merely to keep the message length fixed.
+
+Streamlined NTRU Prime: the current release now has an ordinary foundation,
+research-streamlined-ntru-prime, and all 37 native tests passed. The standalone
+checker independently certifies all 27 current fields, the coefficient bound
+at tiny sizes, 130 synthetic input roundtrips and three published endpoint
+vectors. See ntru-foundation-review-20261204.txt for exact scope and results.
+
+A new arithmetic-only candidate fixes weight density at 288/653, keeps q<=16p,
+and skips degrees without an admissible prime modulus. It yields 18 tuples
+from a forty-input toy to exact sntrup653 parameters. The attack estimator does
+not choose them. A narrower 6p..8p window gives nine tuples but starts at p=157.
+The 18-setting path is the preferred next implementation candidate. It is not
+activated: a new immutable native release, conformance, Linux qualification,
+public-repository source and new measurements are required. Existing identities
+and the model-dependent 27-tuple release are preserved, not relabeled.
+
+Elliptic curves: the existing current release already grows certified
+prime-order short-Weierstrass curves and samples full-range scalars. It is not
+X25519 despite its historical scheme identifier. Literature supports using
+separate curves across field sizes: Certicom ECC Challenge, sections 3.2–3.3.
+The new ordinary note retains the construction and has passed all-curve exact
+certificate and independent Sage order/arithmetic checks. See the detailed
+decision and remaining selection qualifications in ec-foundation-review-20261203.txt.
+Do not conclude that changing curves by itself makes this family invalid.
+Named P-256/X25519 references must retain their actual identities and transforms.
+
+HQC: current-release ordinary foundation drafted and all 122 native/model tests
+passed. Its dated 2025 endpoint is separate from the current 2026 specification.
+The correlated-tail premise remains substantive. Retain the exact cost-sensitivity
+study and two unactivated candidates; see code-foundation-review-20261204.txt.
+Further design follows first-six finalization, as requested by the user.
+
+Classic McEliece: the ordinary current-release foundation is drafted and all
+56 selected native/source/conformance tests passed. Exact decoding correctness
+is strong; fixed-m/t shortening remains bulky for tiny instances. Preserve the
+existing joint-parameter study and assess structural attacks before a new family.
+No generalized native decoder or alternative progression has been qualified.
+
+Map-only families still need coherent background notes after the playable
+families; a background note must not imply an admitted challenge implementation.
+
+Collaboration boundary
+
+Christine owns the wider UI revamp. This branch owns scientific foundations, their ordinary-reader links,
+suppression of unpriced quantum values and the explicitly requested family
+participation policy. Keep wider styling and feedback/voting changes separate. The security audit and invitation/GitHub-branding follow-ups are
+owned separately. This research pass has performed no deployment, credential
+use, invitation, data reset, fresh resource collection or publisher action.

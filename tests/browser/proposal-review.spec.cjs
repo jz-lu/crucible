@@ -18,6 +18,10 @@ for (const width of [1440, 390]) test(`proposal review preserves reader navigati
       decision:'approved', reason:'Synthetic publication precondition.'}), note);
     await page.goto('/#notebook?note=' + note.id);
     const reader = page.locator('#notebook-workspace [data-nb="full"]');
+    await reader.getByRole('button', {name:'Edit',exact:true}).click();
+    const editor = page.locator('#notebook-workspace dialog');
+    await expect(editor.getByRole('checkbox', {name:'Proposal',exact:true})).toHaveCount(0);
+    await editor.getByRole('button', {name:'Cancel',exact:true}).click();
     await reader.getByRole('button', {name:'Submit proposal',exact:true}).click();
     const submission = page.waitForResponse(r => r.request().method() === 'POST' && new URL(r.url()).pathname === '/api/notebook/research-requests');
     await page.getByRole('dialog', {name:'Submit proposal?',exact:true}).getByRole('button', {name:'Submit proposal',exact:true}).click();
@@ -46,6 +50,8 @@ for (const width of [1440, 390]) test(`proposal review preserves reader navigati
     await page.reload();
     await expect(reader).toContainText('Proposal — Implemented');
     await expect(reader.getByRole('button', {name:'Submit proposal',exact:true})).toHaveCount(0);
+    await expect(reader.getByRole('button', {name:'Edit',exact:true})).toHaveCount(0);
+    await expect(reader.getByRole('button', {name:'Withdraw',exact:true})).toBeVisible();
     const queue = await reviewer.evaluate(async () => (await api('/api/proposal-implementations?scope=review')).implementations);
     expect(queue.some(row => row.target_id === record.id)).toBe(false);
   } finally { await context.close(); }

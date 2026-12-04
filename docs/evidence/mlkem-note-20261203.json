@@ -1,0 +1,143 @@
+{
+  "format": "crucible-mlkem-foundation-evidence-v1",
+  "profiles": [
+    {
+      "ciphertext_bytes": 24,
+      "correctness_bound": "0",
+      "degree": 8,
+      "first_level_exhaustive_messages": {
+        "distinct_ciphertexts": 256,
+        "keys": 1,
+        "messages": 256,
+        "scope": "All native messages for one deterministic synthetic key; not all keys."
+      },
+      "g_input_lengths": [
+        77,
+        84
+      ],
+      "independent_noise_bound": "0",
+      "mode": "conservative-compression",
+      "native_message_bits": 8,
+      "profile_id": "module-lwe-v4-tier-1",
+      "public_key_bytes": 56,
+      "quadratic_factors_are_irreducible": false,
+      "roundtrip_fixtures": 12,
+      "seed_collision_allowance": "0",
+      "shared_key_bytes": 32,
+      "support_bound": 442
+    },
+    {
+      "ciphertext_bytes": 48,
+      "correctness_bound": "0",
+      "degree": 16,
+      "first_level_exhaustive_messages": null,
+      "g_input_lengths": [
+        77,
+        85
+      ],
+      "independent_noise_bound": "0",
+      "mode": "conservative-compression",
+      "native_message_bits": 16,
+      "profile_id": "module-lwe-v4-tier-2",
+      "public_key_bytes": 80,
+      "quadratic_factors_are_irreducible": false,
+      "roundtrip_fixtures": 12,
+      "seed_collision_allowance": "0",
+      "shared_key_bytes": 32,
+      "support_bound": 778
+    },
+    {
+      "ciphertext_bytes": 96,
+      "corrected_rational_sha256": "b02b362ef7a28926e2005e939d10da83d6d4f8f6851883af02f2afaf94613963",
+      "correctness_bound": "2^-255",
+      "degree": 32,
+      "first_level_exhaustive_messages": null,
+      "g_input_lengths": [
+        77,
+        87
+      ],
+      "independent_noise_bound": "2^-367",
+      "independent_noise_rational_sha256": "59aee9aa2717e086be3bd2f233083370109161945bb38f1acf32aae6ac98532e",
+      "mode": "conservative-compression",
+      "native_message_bits": 32,
+      "profile_id": "module-lwe-v4-tier-3",
+      "public_key_bytes": 128,
+      "quadratic_factors_are_irreducible": false,
+      "roundtrip_fixtures": 12,
+      "seed_collision_allowance": "2^-256",
+      "shared_key_bytes": 32
+    },
+    {
+      "ciphertext_bytes": 192,
+      "corrected_rational_sha256": "cf23fdadab62fb8c8b4b58011257a3cb1d7cd8f805f786c617a6a7c5e04b9201",
+      "correctness_bound": "2^-193",
+      "degree": 64,
+      "first_level_exhaustive_messages": null,
+      "g_input_lengths": [
+        77,
+        91
+      ],
+      "independent_noise_bound": "2^-193",
+      "independent_noise_rational_sha256": "38aa97ceb4f55018cf6f555ddf456c5eabe8d870c5254d16f92fb03ef1e1de00",
+      "mode": "conservative-compression",
+      "native_message_bits": 64,
+      "profile_id": "module-lwe-v4-tier-4",
+      "public_key_bytes": 224,
+      "quadratic_factors_are_irreducible": false,
+      "roundtrip_fixtures": 12,
+      "seed_collision_allowance": "2^-256",
+      "shared_key_bytes": 32
+    },
+    {
+      "ciphertext_bytes": 384,
+      "corrected_rational_sha256": "f62916d83ed06c4f7e326edfa89d9e2b6350d0aedcf8aecb9fd67f2354dd6fa1",
+      "correctness_bound": "2^-236",
+      "degree": 128,
+      "first_level_exhaustive_messages": null,
+      "g_input_lengths": [
+        77,
+        99
+      ],
+      "independent_noise_bound": "2^-236",
+      "independent_noise_rational_sha256": "01e77a3a8256d42d9098a726aa780621a5925d752f129d73d66d3fde27fe3437",
+      "mode": "independent-uniform-u-compression",
+      "native_message_bits": 128,
+      "profile_id": "module-lwe-v4-tier-5",
+      "public_key_bytes": 416,
+      "quadratic_factors_are_irreducible": false,
+      "roundtrip_fixtures": 12,
+      "seed_collision_allowance": "2^-256",
+      "shared_key_bytes": 32
+    },
+    {
+      "ciphertext_bytes": 768,
+      "corrected_rational_sha256": "571695244944f23a13679286fd1a8aa5d11dcd84494a42cdbefc15cd39130e2b",
+      "correctness_bound": "2^-128",
+      "degree": 256,
+      "first_level_exhaustive_messages": null,
+      "g_input_lengths": [
+        33,
+        64
+      ],
+      "independent_noise_bound": "2^-128",
+      "independent_noise_rational_sha256": "a73397f3b27873ad70119003b4d2df0821d91299e5af24bc417ce8085206555c",
+      "mode": "independent-uniform-u-compression",
+      "native_message_bits": 256,
+      "profile_id": "module-lwe-v4-tier-6",
+      "public_key_bytes": 800,
+      "quadratic_factors_are_irreducible": true,
+      "roundtrip_fixtures": 12,
+      "seed_collision_allowance": "2^-256",
+      "shared_key_bytes": 32
+    }
+  ],
+  "scope": "Finite source/arithmetic checks and exact conditional-model accounting; no hardness or model-applicability proof.",
+  "source_sha256": {
+    "crucible/lattice_module_v4.py": "b3bd1e34b22a93e1e049868dfcd29b7e4f134793b411b1619029c8ad0dca452c",
+    "crucible/module_compressed_v4_core.py": "5dbada3df32060952556c48bd5d1ec6a7ab8862f18de5a7513d2590dcc42d982",
+    "docs/mlkem-correctness-candidates.json": "89a088b38782b7b476cb5cfc6df5fb9c5de1631024fa2efa94cf27d9b4414e14",
+    "scripts/check_mlkem_note.py": "2d883a419b7df5fe84398ba118e860e4461fa191af506adf6a9348684c9760aa",
+    "scripts/mlkem_correctness_certificate.py": "97cf0a4a18337d328ec70d5da83ced73258b60d9cc26a98f741c69fa2266d77c",
+    "tests/fixtures/module-compressed-v4-acvp.json": "f1b945939be98228d5f7a6258030b7cfc0a6de1681e4732baf0f58b6805c3cd3"
+  }
+}

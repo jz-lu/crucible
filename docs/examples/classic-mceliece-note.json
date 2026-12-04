@@ -1,0 +1,576 @@
+{
+  "title": "Classic McEliece",
+  "claim": "A shared key from a hidden error pattern: binary Goppa codes, exact decoding and the scope of their security.",
+  "conditions": "",
+  "body": "## Construction and parameter choices\n\nClassic McEliece uses an error-correcting code whose efficient decoding structure is secret. Its public matrix computes a short syndrome of a random sparse error vector. The recipient reconstructs that vector; both parties hash it and the ciphertext into a 32-byte shared key. This note describes `classic-mceliece@length-research-v1`, an exact shortening experiment anchored at the published mceliece348864 parameters.\n\n### The public code and the hidden decoder\n\nChoose an irreducible degree-\\(t\\) Goppa polynomial over \\(\\mathbb F_{2^m}\\) and an ordered support of \\(n\\) distinct field elements. The actual seeded generator, irreducibility tests, support ordering, systematic-matrix construction and rejection behavior define the key distribution. A seed-expanded structured key is not replaced by an unrelated uniform binary matrix.\n\nThe public parity-check matrix has systematic form \\(H=[I_{mt}\\mid T]\\). Only \\(T\\) is stored. Sample an \\(n\\)-bit error vector \\(e\\) uniformly from the vectors of weight \\(t\\), and publish the syndrome \\(C=He\\). The shared key is the 32-byte SHAKE256 output on the byte 1, canonical little-endian error bits, and \\(C\\). The secret decoder recovers \\(e\\) and repeats that hash. On an invalid syndrome, decapsulation selects the prescribed fallback value and changes the hash's role byte.\n\nThe sparse vector is internal encapsulation randomness. Its bit length is not an application message length or a shared-key length. The full candidate support is retained; a short restricted secret seed is not substituted to make the research instances easier.\n\n### Shortening is a real construction, with a cost\n\nThe current experiment fixes \\(m=12,t=64\\), so there are 768 parity rows and a 96-byte ciphertext. It varies the support length from 840 through 3488. Public keys range from 6912 to 261120 bytes. The endpoint reproduces the published mceliece348864 encoding and conformance transcript. Every smaller length is a research configuration, not a separately standardized parameter set.\n\nKeeping fewer distinct support elements preserves the same binary-Goppa distance argument. This is a legitimate mathematical operation. It does not imply that the smaller codes inherit the endpoint's hardness, or that holding the field size and error weight fixed is an efficient way to build very small examples.\n\nThe 50 displayed lengths were sampled on a frozen logarithmic Prange support-hit scale and rounded to byte-aligned lengths. That sampling grid is a historical convenience, not the defining principle of binary Goppa codes, a complete attack model, or a promise of equal security increments. The underlying family can be described without that estimator: vary the support subset size while retaining field and error degree. A new selection would need a new immutable parameter release.\n\nThe general FixedWeight algorithm adjusts its random-position batch size when the support crosses a fraction of the field size. This is a prescribed sampling rule, not extra hardness. At small lengths repeated positions cause more restarts, so encapsulation timing can decrease as length increases. Such a reversal need not be a graph bug or evidence that a larger instance is easier.\n\n### A natural smaller family remains possible\n\nAn offline study jointly varies field degree, support size and error weight while approximately preserving the endpoint's support fraction and parity rate. It gives a six-point diagnostic path from \\((m,n,t)=(7,112,4)\\) to \\((12,3488,64)\\). The smallest candidate has a 308-byte public key and four-byte syndrome, showing that the present bulk is not imposed by perfect correctness alone.\n\nThose candidates are not implemented or admitted. A general decoder must specify and verify field and extension representations, support permutations, systematic generation, canonical padding, fallback behavior and resource limits. Low-degree and structural attacks may change their usefulness as examples. The current clean C source has fixed-field and fixed-degree assumptions; changing three macros is insufficient.\n\n### Security evidence and probability scope\n\nRecent structural cryptanalysis matters because these public codes are Goppa codes. GIJS gives a proved asymptotic distinguisher and heuristic extensions to decryption and equivalent-key recovery. Subsequent work improves concrete conditional estimates. These are not practical full-size breaks, and a distinguisher alone is not the shared-key recovery event used here. They nevertheless rule out treating a generic-decoding estimate as a complete assessment. The one-way premise below therefore includes every attack on the actual structured distribution.\n\nThe mathematical experiment uses the stated seeded key generator and uniform FixedWeight error sampler. Wall-clock completion can condition that distribution; uniformity of the mathematical sampler alone does not prove the same law for timed service outputs. A security application must match its premise to the actual distribution or justify a completion adjustment. Perfect honest agreement holds for every supported error, so its mathematical conclusion is unaffected by such conditioning. No constant-time, side-channel or availability guarantee is inferred from that fact.\n\n## Exact security and correctness argument: Classic McEliece length research v1\n\n### Distribution, game and conditional theorem\n\nFix an exact registered length n (840 through 3488), field degree m=12 and Goppa degree t=64. Generate the seeded irreducible-Goppa/support key using the pinned research process; condition on successful systematic key generation, not on passing a later agreement test. The public parity-check matrix is H=[I_768|T]. Draw e uniformly among the weight-64 n-bit vectors by the specified general-parameter FixedWeight algorithm. Publish C=He. The honest key is SHAKE256(byte(1)||LEbits(e)||C,32).\n\nDefine OW_SD(T) as the best classical success probability at work T of recovering e from (H,C) under exactly that distribution. This incorporates arbitrary use of Goppa structure, not just generic information-set decoding. No assertion is made that the selected parameters have a particular value of OW_SD(T). The plotted Prange curve is an upper bound for an attack and cannot establish a small value of this success function.\n\nReplace only the domain-1 session hash by an independent random oracle to 256 bits, with other public expansion roles treated separately. For an adversary A receiving (H,C) and returning the full key, construct B with the same input. B lazily answers A's hash queries. For every query of the exact form byte(1)||e'||C, check length/canonical encoding, wt(e')=64, and He'=C. If the checks pass, output e'. The distance proof below makes this the actual honest error. This uses no secret key, no stored target and no correctness oracle.\n\nIf A queries the target hash input, B succeeds. If it never does, the actual target key is an unqueried independent uniform 256-bit string; A's single final output equals it with probability at most 2^-256. Thus\n\n    Pr[A recovers K] <= min(1, OW_SD(T_B) + 2^-256).\n\nT_B includes A, oracle simulation, parsing/weight checks and at most q_H public matrix-vector products for q_H relevant queries. The theorem has no hidden factoring/random-code or code-indistinguishability premise. It has two visible dependencies: exact-distribution decoding hardness at a specified budget, and the oracle model for the session hash. A fixed SHAKE implementation is not proved equivalent to that model.\n\nThe same query-hiding argument gives a passive key-indistinguishability statement under a chosen convention for distinguishing advantage; the displayed theorem intentionally uses the site's concrete whole-key recovery event. This is not a complete CCA, quantum-query, multi-target or side-channel argument. Published stronger transforms have their own hypotheses and loss accounting. This elementary passive reduction is authored here and manually checked.\n\n### Why the honest target is unique\n\nLet L=(alpha_i) be distinct field elements and let g be the monic irreducible Goppa polynomial of degree t, with no support root. For a nonzero binary Goppa codeword c with support S, set f(X)=product_{i in S}(X-alpha_i). The Goppa relation says g divides f'(X)/f(X) modulo g. Since gcd(f,g)=1, g divides f'. In characteristic two, every exponent in f' is even, so f' is a square polynomial over the finite field. As g is square-free, g^2 divides f'. But f is a product of distinct factors, so f' is nonzero. Therefore deg(f')>=2t, while deg(f')<=|S|-1. Hence |S|>=2t+1.\n\nIf e,e' both have weight at most t and He=He', their difference is a codeword of weight at most 2t. The distance result forces e=e'. Shortening to any registered subset L of n distinct support points preserves this proof; it does not require n to remain at the published endpoint.\n\nThe specified Decode algorithm in the 2022 specification, Section 4.4, first embeds C into v=(C,0,...,0). Since H=[I|T], Hv=C. For an honest e, c=v+e satisfies Hc=0 and d(c,v)=wt(e)=t. The Decode algorithm is the specified bounded-distance operation of the 2022 specification, Section 4.4, with its Goppa decoding subroutine (the authors' Sage reference is decode.sage/goppa.sage); by this algorithm contract it returns this unique c, and hence e=v+c; its weight and syndrome checks pass. Both parties then hash the same bytes. Honest agreement is therefore exact for the mathematical algorithms. SHAKE can even have collisions without changing this equality.\n\nThis theorem does not prove an arbitrary program realizes the specified decoder. The retained PQClean native decoder and research parameter specialization are separately checked through native agreement, reviewed patches and endpoint vectors where their source/KAT fixtures are available. No new native functional-correctness proof is asserted.\n\n### Reproduction and sources\n\nConstruction, decoding and hash framing: Classic McEliece specification 2022-10-23, Sections 4.3–4.4, 5.4–5.6 and 6. The elementary logarithmic-derivative distance argument above is written out here. The security guide's Section 5 distinguishes generic CCA-transform results from the underlying one-way decoding premise.\n\nCurrent code-length and FixedWeight batch formulas are in crucible/code_parameters.py; actual wrapper/patch scope is in crucible/code_native.py and scripts/code_build_backend.py. `python -m pytest -q tests/test_code_research.py -k every_research_profile` exercises native honest agreement for the retained code workers. `tests/test_code_research.py` also has sampler-source and endpoint KAT checks; those require the original extracted build/KAT fixtures, not only installed executables. None of these tests verifies the computational-hardness or oracle premise.\n\n### Transfer to concrete hashing\n\nThe inequalities above are mathematical claims in the specified ideal experiment. For the concrete hash roles, the separate premise bounds the concrete key-recovery probability by that ideal probability plus delta_hash(T,Q), for the explicitly declared algorithm and resource class. Add this term to the right side and cap at one. No small numerical value of delta_hash is proved here. This is an operational, construction-specific transfer premise; it does not assert that an adversary cannot distinguish a publicly computable fixed SHA function from a freshly sampled oracle by directly comparing their outputs. A generic collision-resistance statement would not justify the transfer.\n\nReproduce the finite parameter/coefficient/code checks with `python scripts/check_scheme_code_arguments.py`. The historical receipt `docs/evidence/scheme-code-arguments-20261105.json` retains the limitations of that earlier run. The new foundation review records the later source-fixture reconstruction and completed endpoint/codec checks separately; it does not rewrite the old receipt.\n\n\n## Reproducible bit-RAM attack analysis\n\n## Shared computation model: crucible-bit-ram-v1\n\nThe program is uniform in public configuration inputs; no answer-dependent\nadvice is permitted. Its fixed-address bit registers support arbitrary Boolean\nfunctions of one or two bits at unit cost. Constants, fixed wiring and fixed bit\npermutations are free. A dynamically addressed bit read or write costs one;\ncomputing that address is additional charged arithmetic. This is a bit-RAM\nabstraction inspired by NIST's classical gate-count discussions, not the CAT\npure circuit metric and not a NIST-approved scheme classification.\n\nThe baseline has no memory-cap constraint. It measures neither physical latency\nnor energy. A pointer of b bits must be manipulated with the b-bit arithmetic\naccount. Loops use a public counter width and charge increment/comparison.\nInput generation for the honest challenger is outside the attack budget; all\nattacker initialization, candidate generation, verification and key derivation\nare inside. Randomness and any rejection sampling need explicit budgets or\ntheir own success-loss treatment. A counter on high-level Python operations is\nvalidation of the operation census, not a trace of exact elementary gates.\n\nPrimitive upper bounds, for width w: ADD/SUB/CMP=8w; MUX=3w;\nMODADD=24(w+1); MUL=16(w+1)^2; DIVMOD=64(w+1)^2;\nMODMUL=80(w+1)^2; LOOP(b)=16(b+1).\nMODPOW(w,e)=e(2 MODMUL(w)+MUX(w)+LOOP(e))+2w.\nAll bounds refer to schoolbook/ripple, restoring-division and double-and-add\nalgorithms. They deliberately upper-bound a particular implementation.\n\nSHA-256/SHA-512 follow FIPS180-4. The schedule uses two small sigmas and three\nword additions per expanded word. Each round uses two large sigmas, Ch, Maj,\nand seven additions. Eight final additions update the chaining value. Padding\nand block input/output are charged. SHA3/SHAKE follow FIPS202: Keccak-f[1600]\nuses at most193536 Boolean operations (24 rounds of8064), padded to200000\nfor control. Absorption and output transfers are additional. These are\nalgorithmic upper bounds, not claims about optimized hardware.\n\nEvery profile's complete attack is stopped within its reported budget. Its\nsuccess statement names the probability space and any unproved premises.\nThe resulting curve is a documented attack upper bound, not a proven security\nlevel and not necessarily the cheapest known attack. No 50%-success result is\ninferred simply by dividing cost by average success probability.\n\nPrimary specifications:\n- https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.180-4.pdf\n- https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.202.pdf\n\n\n## Reproduction\n\nFrom this source checkout:\n```text\npython scripts/build_ram_attack_notes.py --check\npython -m pytest tests/test_ram_common.py tests/test_ram_classical_attacks.py tests/test_ram_lattice_attacks.py tests/test_ram_code_attacks.py tests/test_ram_catalogue.py\n```\nThe generated `crucible/data/ram_attack_curves.json` retains integer cost components, parameters, assumptions and source-file hashes. No cryptographic-size attack is executed. Small examples check implementation paths; they do not verify heuristic premises at large sizes. No external model service or paid API is used.\n\n## An information-set decoding attack\n\nWorked configuration: classic-mceliece-length-research-v1-tier-50. The same algorithm and parameterized formulas generate the other rows below.\n\n## Attack specification: explicit Prange baseline\n\nFor the actual binary Goppa public matrix H=[I_(mt)|T], N=n, r=mt=768,\nt=64. The ciphertext is s=He. Select an r-column set J uniformly, solve\nH_J z=s, extend z by zeros, and accept only a weight-t vector with syndrome s.\nThe code distance is at least2t+1, so two accepted weight-t vectors cannot\ndiffer: their difference would be a nonzero codeword of weight<=2t. Thus an\naccepted vector is the honest error. Derive the full secret by\nSHAKE256(0x01 || little_endian_bits(e) || ciphertext,32).\n\nFor any fixed support, hit=binom(r,t)/binom(N,t). Rank is NOT independent of\nthe support hit and is NOT inferred from a uniform-matrix constant. The visible\nrank-density hypothesis supplies rho>=1/8 on a target set of measure>=7/8.\nBounded partial Fisher-Yates uses up to64 rejection draws per index, each with\nceil(log2(N-i)) random bits when N-i elements remain. Thus each draw is accepted\nwith probability>=1/2. Its abort probability is <=r*2^-64<1/2.\nConditioned on not aborting, the resulting r-subset remains uniform. Therefore\neach independent trial on a good target succeeds with probability>=hit/16.\nR=ceil(32/hit) gives failure<exp(-2)<1/4. Overall success is >=21/32>1/2.\n\nThe bit-RAM budget includes the index-array initialization and bounded sampler,\nmatrix extraction, pivot search, row swaps/XOR elimination, support weight and\nsyndrome verification, and the KDF. Addresses use the declared bit width.\nStore contiguous rows and maintain their base pointers by additions; do not\nrecompute row*stride with an uncharged integer multiply on every access. The\nmemory account includes the row-base pointer arrays. Extraction has r(r+1)\ncell slots; elimination is bounded by\nr^3+4r^2+4r slots; verification uses rN+4N slots. Each slot pays\n8+4 LOOP(a)+4 ADD(a), covering bit transfers, Boolean work, address changes\nand nested-loop control. A separate R.bit_length()-wide trial counter is charged\nper trial, rather than truncating that counter to an address width. No\nhigh-level Gaussian elimination is counted as one\noperation. The matrix and scratch storage are also reported. Exact integer\nbudgets are preserved before taking logarithms.\n\nThis is a conservative upper bound for the specified Prange implementation.\nIt excludes faster ISD, structural Goppa attacks and quantum attacks; it cannot\nbe used as a lower bound on security. The tests exhaust tiny information sets,\nverify the exact hit/rank product, and execute recovery; they do not validate\nthe structured-rank hypothesis for the current cryptographic profiles.\n\n\nSuccess statement for this worked configuration: 21/32 > 1/2, conditional on the stated rank-density hypothesis\n\n## A-3 · Enough information sets remain invertible\n\nWrite H as an r-by-N binary matrix and e for the actual weight-t target. With probability at least7/8 over the honest target draw, Pr_J[rank(H_J)=r | supp(e) subset J] >=1/8, where J is uniform among r-subsets. This is a per-instance density condition on a 7/8-measure good set, not an average success probability that can be amplified without justification. Fresh trials are independent conditional on H,e. Neither random-matrix heuristics nor toy checks prove this claim for binary Goppa or quasi-cyclic matrices.\n\n## Configuration results\n\nThese are upper bounds for the named baseline, not lower bounds on security. Exact integer accounts are in the generated artifact.\n\n| Configuration | log₂ work | log₂ stored bits |\n|---|---:|---:|\n| classic-mceliece-length-research-v1-tier-1 | 53.411 | 20.311 |\n| classic-mceliece-length-research-v1-tier-2 | 56.114 | 20.332 |\n| classic-mceliece-length-research-v1-tier-3 | 58.739 | 20.353 |\n| classic-mceliece-length-research-v1-tier-4 | 61.292 | 20.373 |\n| classic-mceliece-length-research-v1-tier-5 | 64.590 | 20.400 |\n| classic-mceliece-length-research-v1-tier-6 | 66.988 | 20.419 |\n| classic-mceliece-length-research-v1-tier-7 | 69.325 | 20.439 |\n| classic-mceliece-length-research-v1-tier-8 | 72.352 | 20.464 |\n| classic-mceliece-length-research-v1-tier-9 | 75.283 | 20.489 |\n| classic-mceliece-length-research-v1-tier-10 | 78.124 | 20.514 |\n| classic-mceliece-length-research-v1-tier-11 | 80.880 | 20.538 |\n| classic-mceliece-length-research-v1-tier-12 | 83.556 | 20.562 |\n| classic-mceliece-length-research-v1-tier-13 | 86.157 | 20.586 |\n| classic-mceliece-length-research-v1-tier-14 | 88.686 | 20.609 |\n| classic-mceliece-length-research-v1-tier-15 | 91.754 | 20.637 |\n| classic-mceliece-length-research-v1-tier-16 | 94.136 | 20.659 |\n| classic-mceliece-length-research-v1-tier-17 | 97.030 | 20.687 |\n| classic-mceliece-length-research-v1-tier-18 | 99.837 | 20.714 |\n| classic-mceliece-length-research-v1-tier-19 | 102.560 | 20.740 |\n| classic-mceliece-length-research-v1-tier-20 | 105.206 | 20.766 |\n| classic-mceliece-length-research-v1-tier-21 | 108.283 | 20.796 |\n| classic-mceliece-length-research-v1-tier-22 | 110.772 | 20.821 |\n| classic-mceliece-length-research-v1-tier-23 | 113.672 | 20.851 |\n| classic-mceliece-length-research-v1-tier-24 | 116.484 | 20.879 |\n| classic-mceliece-length-research-v1-tier-25 | 119.213 | 20.908 |\n| classic-mceliece-length-research-v1-tier-26 | 121.863 | 20.935 |\n| classic-mceliece-length-research-v1-tier-27 | 124.440 | 20.962 |\n| classic-mceliece-length-research-v1-tier-28 | 127.358 | 20.993 |\n| classic-mceliece-length-research-v1-tier-29 | 130.251 | 21.026 |\n| classic-mceliece-length-research-v1-tier-30 | 132.996 | 21.056 |\n| classic-mceliece-length-research-v1-tier-31 | 135.661 | 21.085 |\n| classic-mceliece-length-research-v1-tier-32 | 138.251 | 21.113 |\n| classic-mceliece-length-research-v1-tier-33 | 141.125 | 21.145 |\n| classic-mceliece-length-research-v1-tier-34 | 143.912 | 21.177 |\n| classic-mceliece-length-research-v1-tier-35 | 146.618 | 21.207 |\n| classic-mceliece-length-research-v1-tier-36 | 149.247 | 21.237 |\n| classic-mceliece-length-research-v1-tier-37 | 152.117 | 21.270 |\n| classic-mceliece-length-research-v1-tier-38 | 154.901 | 21.303 |\n| classic-mceliece-length-research-v1-tier-39 | 157.603 | 21.334 |\n| classic-mceliece-length-research-v1-tier-40 | 160.229 | 21.365 |\n| classic-mceliece-length-research-v1-tier-41 | 163.061 | 21.398 |\n| classic-mceliece-length-research-v1-tier-42 | 165.809 | 21.431 |\n| classic-mceliece-length-research-v1-tier-43 | 168.478 | 21.463 |\n| classic-mceliece-length-research-v1-tier-44 | 171.327 | 21.498 |\n| classic-mceliece-length-research-v1-tier-45 | 174.091 | 21.531 |\n| classic-mceliece-length-research-v1-tier-46 | 176.774 | 21.564 |\n| classic-mceliece-length-research-v1-tier-47 | 179.615 | 21.599 |\n| classic-mceliece-length-research-v1-tier-48 | 182.371 | 21.634 |\n| classic-mceliece-length-research-v1-tier-49 | 185.048 | 21.667 |\n| classic-mceliece-length-research-v1-tier-50 | 187.649 | 21.700 |\n\n## Earlier source and provenance\n\nThese current derivations are locally authored research arguments, not independent scientific admission. They supersede the older narrative only within their stated scope. Earlier immutable curated revisions retain the older discussion; no history has been deleted. The original bundled evidence is also pinned below and remains reproducible from this source checkout.\n\nSource note: `curated:display-evidence-classic-mceliece-length-research-v1`, revision `2`, content SHA256 `31ed3ca1bdd5cc56400ec913241cdf61874f58467d0a6c45adc71d8e8b689d9a`.\n\n```python\nfrom crucible import display_notes\nrecord = display_notes.document(display_notes.for_release('classic-mceliece', 'length-research-v1'))\nassert record['content_sha256'] == '31ed3ca1bdd5cc56400ec913241cdf61874f58467d0a6c45adc71d8e8b689d9a'\nprint(record['content']['body'])\n```\n\n\n### Statement: Goppa syndrome decoding\n\nFix \\((m,n,t)\\) and a declared seeded sampler \\(\\mathcal S\\) for a monic irreducible degree-\\(t\\) polynomial \\(g\\) over \\(\\mathbb F_{2^m}\\) and an ordered distinct support \\(L\\) avoiding its roots. Publish the systematic binary parity-check matrix \\(H\\) of \\(\\Gamma(L,g)=\\{c\\in\\mathbb F_2^n:\\sum_i c_i/(X-\\alpha_i)=0\\bmod g\\}\\), conditioned on successful generation. Independently choose a uniform weight-\\(t\\) vector \\(e\\in\\mathbb F_2^n\\), and publish \\(He\\). The claim is \\(\\Pr[A(H,He)=e]\\le\\epsilon_{\\rm SD}(T)\\) for every classical algorithm of bit-RAM work at most \\(T\\). The bound must cover structural attacks on this sampler, not only generic decoding.\n\n### Statement: Session-key derivation\n\nLet \\(H\\) follow a declared Goppa parity-check distribution and choose an independent uniform weight-\\(t\\) error \\(e\\in\\mathbb F_2^n\\). Set \\(c=He\\) and \\(K=\\operatorname{SHAKE256}(1\\Vert\\operatorname{enc}(e)\\Vert\\operatorname{enc}(c),32)\\). Let \\(p_{\\rm real}(T,Q)\\) be the greatest probability of recovering \\(K\\) from \\((H,c)\\) among classical algorithms of work at most \\(T\\) and \\(Q\\) designated hash calls. Define \\(p_{\\rm ideal}\\) with only the domain-1 session-key hash replaced by an independent random function to 256 bits. The claim is \\(p_{\\rm real}(T,Q)\\le p_{\\rm ideal}(T,Q)+\\delta_{\\rm hash}(T,Q)\\). No small upper bound on the transfer slack is proved.\n\n### Statement: Enough information sets remain invertible\n\nFor at least seven eighths of honest targets, at least one eighth of the selected column sets that contain the true error support give an invertible matrix. This is a working hypothesis about the actual structured public matrices; it has not been established for every stage. The curve is conditional on it.\n\nApplies to Stages 1–50.\n\n### Statement: Passive shared-key recovery\n\nFor every registered native configuration of exact research release `classic-mceliece@length-research-v1`, generate one fresh honest public key and one encapsulation. Let R be the supremum probability, among classical adversaries using at most T total computation work and the stated query budgets, of returning the complete 256-bit shared key in one output. Probability includes honest generation, encapsulation and the adversary's coins; condition on valid successful generation. Pre-challenge computation and designated hash queries count toward the same budgets.\n\n\\[R\\le\\min\\{1,\\epsilon_{\\rm SD}(T_B)+2^{-256}+\\delta_{\\rm hash}(T,Q)\\}.\\]\n\n\\(\\epsilon_{\\rm SD}(T_B)\\) bounds the greatest success, at work \\(T_B\\), of recovering the uniform weight-64 honest error \\(e\\) from \\((H,He)\\) for the exact seeded binary-Goppa/support distribution at the registered length, conditioned on successful systematic key generation. This success function includes structural attacks. \\(Q\\) bounds designated session-hash queries, and \\(T_B\\) includes the adversary, oracle simulation, canonical parsing, weight checks and at most \\(Q\\) public matrix-vector products. \\(\\delta_{\\rm hash}(T,Q)\\) bounds excess recovery when the concrete domain-1 SHAKE session hash replaces an independent random function to 256 bits; all other expansion roles remain fixed.\n\nNo decapsulation, key-checking or leakage oracle is available. The bounds concern a single classical target; they do not assert CCA, quantum or multi-target security. The success/advantage bounds and hash-transfer slack are explicit parameters, not numerically certified small values.\n\n### Statement: Honest key agreement\n\nFor every registered native configuration of exact research release `classic-mceliece@length-research-v1`, run honest \\((pk,sk)\\leftarrow\\mathsf{KeyGen}\\), \\((C,K)\\leftarrow\\mathsf{Encaps}(pk)\\) and \\(K'=\\mathsf{Decaps}(sk,C)\\) using its specified samplers, mathematical algorithms, exact arithmetic and canonical encodings. Use the declared mathematical generation experiment after its specified key-generation rejections; do not condition on successful agreement. Resource-conditioned execution needs the separate completion treatment explained above.\n\nThe claim is \\(\\Pr[K'\\ne K]\\le d\\), averaged over the honest keys and encapsulation randomness, with \\(d=0\\) for every allowed weight-64 honest error at each registered length.\n\nThese are mathematical statements about the specified algorithms. They exclude invalid inputs, entropy or implementation faults, runtime aborts and side channels; they do not certify native executable correctness.\n\n### Statement: Why no current security curve is supplied — stated conclusion\n\n**Unquantified reference.** The historical Prange proxy is\n\\[\n\\log_2\\!\\left[\\binom n{64}/\\binom{768}{64}\\right].\n\\]\nIt counts inverse support-hit probability for a selected 768-coordinate set. Singular-submatrix rejection, elimination, verification, improved decoding and structural attacks are omitted. It is not plotted as calibrated security.\n\nThe October 29 study adds source-pinned partial ISD estimates for nine diagnostic tuples under three resource models. Those are offline comparisons, not a new progression or complete best-attack assessment. Their numbers are not silently assigned to the existing fifty stages.\n\n**Scope.** Exact research release classic-mceliece@length-research-v1; classical model mceliece-structural-reassessment-20261017 (qualitative). Retain the source's qualifications; this is not converted into a current comparable bit-RAM estimate. This entry does not supply a complete quantified attack guarantee in the common computation model.\n\n### Statement: An information-set decoding attack — stated conclusion\n\nFor exact research release `classic-mceliece@length-research-v1`, use computation model `crucible-bit-ram-v1` and algorithm `ram-prange-syndrome-decoding-with-bounded-sampling`. For each configuration j listed below, let W_j and M_j be the exact `work_bound` and `memory_bits` integers of its row in `crucible/data/ram_attack_curves.json`, release analysis SHA-256 `b6e7ef4c2ef8ac2ed693595a893ab25ddbad20568477620524162c0fa3d97b65`. That account also pins the native parameter manifest and source implementations.\n\nThe stated attack, with all setup charged to one fresh honest challenge, uses at most \\(W_j\\) bit-RAM work and \\(M_j\\) bits of storage, and has \\(\\Pr[\\text{recover the complete shared key}]\\ge1/2\\). Probability is over that configuration's honest challenge and the attack's randomness. The argument records any premises separately with their exact configuration coverage.\n\n**Exact configurations.** `classic-mceliece-length-research-v1-tier-1`, `classic-mceliece-length-research-v1-tier-2`, `classic-mceliece-length-research-v1-tier-3`, `classic-mceliece-length-research-v1-tier-4`, `classic-mceliece-length-research-v1-tier-5`, `classic-mceliece-length-research-v1-tier-6`, `classic-mceliece-length-research-v1-tier-7`, `classic-mceliece-length-research-v1-tier-8`, `classic-mceliece-length-research-v1-tier-9`, `classic-mceliece-length-research-v1-tier-10`, `classic-mceliece-length-research-v1-tier-11`, `classic-mceliece-length-research-v1-tier-12`, `classic-mceliece-length-research-v1-tier-13`, `classic-mceliece-length-research-v1-tier-14`, `classic-mceliece-length-research-v1-tier-15`, `classic-mceliece-length-research-v1-tier-16`, `classic-mceliece-length-research-v1-tier-17`, `classic-mceliece-length-research-v1-tier-18`, `classic-mceliece-length-research-v1-tier-19`, `classic-mceliece-length-research-v1-tier-20`, `classic-mceliece-length-research-v1-tier-21`, `classic-mceliece-length-research-v1-tier-22`, `classic-mceliece-length-research-v1-tier-23`, `classic-mceliece-length-research-v1-tier-24`, `classic-mceliece-length-research-v1-tier-25`, `classic-mceliece-length-research-v1-tier-26`, `classic-mceliece-length-research-v1-tier-27`, `classic-mceliece-length-research-v1-tier-28`, `classic-mceliece-length-research-v1-tier-29`, `classic-mceliece-length-research-v1-tier-30`, `classic-mceliece-length-research-v1-tier-31`, `classic-mceliece-length-research-v1-tier-32`, `classic-mceliece-length-research-v1-tier-33`, `classic-mceliece-length-research-v1-tier-34`, `classic-mceliece-length-research-v1-tier-35`, `classic-mceliece-length-research-v1-tier-36`, `classic-mceliece-length-research-v1-tier-37`, `classic-mceliece-length-research-v1-tier-38`, `classic-mceliece-length-research-v1-tier-39`, `classic-mceliece-length-research-v1-tier-40`, `classic-mceliece-length-research-v1-tier-41`, `classic-mceliece-length-research-v1-tier-42`, `classic-mceliece-length-research-v1-tier-43`, `classic-mceliece-length-research-v1-tier-44`, `classic-mceliece-length-research-v1-tier-45`, `classic-mceliece-length-research-v1-tier-46`, `classic-mceliece-length-research-v1-tier-47`, `classic-mceliece-length-research-v1-tier-48`, `classic-mceliece-length-research-v1-tier-49`, `classic-mceliece-length-research-v1-tier-50`.\n\nThis is an upper bound for this named attack in the stated model. It is neither a lower bound against all attacks nor a claim that this is the best known attack. Full text contains the model, method and reproduction instructions.",
+  "sections": [
+    {
+      "id": "construction",
+      "title": "A syndrome only the recipient can decode",
+      "body": "The sender chooses a sparse random pattern of errors and applies a public matrix to it. The result is a short **syndrome**: a summary of that pattern.\n\nThe recipient's secret reveals an efficient decoder for the underlying code. It reconstructs the entire error pattern, and both sides hash the pattern and syndrome into the same **32-byte shared key**. The challenge for an attacker is to reconstruct that information without the secret decoder."
+    },
+    {
+      "id": "parameters",
+      "title": "Shorter codes and the published endpoint",
+      "body": "The current research family keeps the binary field and the number of errors fixed, while increasing the code's length. This is genuine shortening of a binary Goppa construction, and its exact decoding argument survives the change.\n\nThe endpoint is **mceliece348864**. The smaller lengths are research instances. They keep a 96-byte ciphertext but can still have substantial public keys and decoder overhead. This is a useful controlled experiment, though not the most economical way to make tiny examples.\n\nA future progression could grow the field and error degree together. The existing offline study gives concrete candidates; a generalized implementation and structural-attack assessment are still needed."
+    },
+    {
+      "id": "correctness",
+      "title": "Why the two keys agree",
+      "body": "A binary irreducible Goppa code with error degree t has minimum distance at least 2t+1. Consequently, two different error patterns of weight at most t cannot have the same syndrome.\n\nThe specified secret decoder recovers that unique pattern. Both parties then hash identical bytes, so honest agreement is **perfect** for the mathematical construction. This remains true at every retained shortened length. It needs no random-hash or rare-failure assumption.\n\nThe distance theorem and a correct decoding algorithm are mathematical ingredients. Native conformance tests supply separate evidence that the implementation follows them."
+    },
+    {
+      "id": "security",
+      "title": "What keeps the error pattern hidden",
+      "body": "Correctness says there is one allowed error pattern behind an honest syndrome. Security asks whether an observer can find it without the private decoder. The distinction matters: a problem can have a unique answer and still be easy to solve.\n\nThe argument has two steps. First, recovering the sparse error pattern from the actual Goppa public key and syndrome must be difficult at the claimed computation budget. Second, the hash that produces the shared key must not give the attacker a shortcut around that decoding problem. The following two assumptions state these steps explicitly. They do not themselves assign a numerical security level."
+    },
+    {
+      "id": "structural",
+      "title": "Why structural attacks matter",
+      "body": "Recent work can recognize Goppa structure more efficiently than a generic decoding picture suggests, and develops heuristic routes to decryption and equivalent keys. Improved estimates remain far from a demonstrated practical break of full-size published instances.\n\nThis still changes what a responsible assessment must include. A generic decoding estimate is incomplete, especially when considering smaller fields and error degrees. The note's security premise leaves that work visible rather than assigning an outdated numerical security level."
+    },
+    {
+      "id": "full-kem",
+      "title": "From decoding to shared-key recovery",
+      "body": "In the ideal session-hash model, an attacker that learns the key must either query the hidden error pattern or guess an unseen 256-bit value.\n\nCandidate patterns can be checked publicly: verify their weight and syndrome. Uniqueness makes any passing pattern the honest one. The reduction charges all those checks, without adding a query-count loss to its success probability. This is a passive classical argument; chosen-ciphertext and quantum claims need their own treatment."
+    },
+    {
+      "id": "syndrome-hardness",
+      "title": "Decoding the actual Goppa syndrome",
+      "body": "A **syndrome** is a list of parity checks: each bit says whether a selected set of positions contains an odd or even number of ones. McEliece chooses a vector \\(e\\) with exactly \\(t\\) ones and publishes \\(C=He\\), where \\(H\\) is the public binary matrix. The attacker knows \\(H\\), \\(C\\) and \\(t\\), and must find those hidden positions.\n\nThe recipient can do this using a secret polynomial and support that reveal an efficient **Goppa-code decoder**. The assumption says that without this information, recovering \\(e\\) has at most the stated success probability within the allowed computation. It covers both direct decoding and attacks that uncover an equivalent secret decoder; hardness for unrelated random matrices would not suffice.\n\nThe security argument uses this because the shared-key hash contains \\(e\\). In the ideal-hash model, an attacker who learns the key must have queried that hidden error pattern, apart from a blind key guess. Checking its weight and \\(He=C\\) turns that query into a decoding solution."
+    },
+    {
+      "id": "hash-model",
+      "title": "Hashing the recovered pattern",
+      "body": "Both parties hash the error pattern \\(e\\) together with its syndrome \\(C\\) to obtain the shared key. The proof first models this hash as a public random function: the same input always gives the same output, but the output for an unqueried input is an independent random 256-bit value.\n\nThat makes the connection to decoding explicit. Without querying the actual \\((e,C)\\), the attacker can only guess the complete key; a query containing a candidate \\(e\\) can be checked against the public syndrome. The implementation uses SHAKE256, so applying this idealized argument requires a separate assumption bounding any extra recovery success caused by using that concrete hash. Ordinary collision resistance is a different property and does not establish this step."
+    },
+    {
+      "id": "attack",
+      "title": "What the current attack bound covers",
+      "body": "The retained Prange account prices a specific information-set decoding attack, including candidate sampling, linear algebra, verification and final key derivation.\n\nIts bound uses a stated rank-density hypothesis for the structured public matrices. It is an attack upper bound, not a lower bound on security and not a complete best-attack assessment. Newer decoding and structural methods may improve it substantially."
+    },
+    {
+      "id": "ram-model",
+      "title": "One measure of attack work",
+      "body": "Crucible's detailed account charges elementary bit operations and addressed-memory access. It specifies a bounded attack with at least one-half success under its stated premises.\n\nA raw count of expected information sets omits too much work to serve as the same measure. Neither number should be mistaken for measured wall-clock time or an unconditional security level."
+    },
+    {
+      "id": "ram-prange-syndrome-decoding-with-bounded-sampling",
+      "title": "Trying information sets",
+      "body": "Select a set of coordinates, solve the resulting linear system, and check whether its solution gives an error pattern of the required weight and syndrome. Repeat within a fixed budget, then derive the key from a successful result.\n\nThe account keeps both support-hit probability and matrix-rank behavior explicit. It does not assume that rank is independent of the hidden support. The distance argument ensures that a verified answer is the intended pattern."
+    },
+    {
+      "id": "evidence",
+      "title": "What has been checked",
+      "body": "All 50 current native lengths have passed honest exchanges and exact-size checks. Their sampler patches match the published general-parameter rule, and the endpoint matches the pinned upstream known-answer transcript byte for byte.\n\nA separate tiny Goppa-code calculation exhausts error patterns and checks distance and syndrome uniqueness. These checks support the implementation and written argument. They do not prove hardness, constant-time behavior or functional correctness of the entire native program."
+    }
+  ],
+  "statements": [
+    {
+      "id": "mceliece-exact-goppa-syndrome-one-wayness",
+      "label": "A-1",
+      "title": "Goppa syndrome decoding",
+      "location": {
+        "heading": "Statement: Goppa syndrome decoding"
+      }
+    },
+    {
+      "id": "mceliece-session-hash-oracle",
+      "label": "A-2",
+      "title": "Session-key derivation",
+      "location": {
+        "heading": "Statement: Session-key derivation"
+      }
+    },
+    {
+      "id": "ram-prange-structured-rank-density-v1",
+      "label": "A-3",
+      "title": "Enough information sets remain invertible",
+      "location": {
+        "heading": "Statement: Enough information sets remain invertible"
+      }
+    },
+    {
+      "id": "claim-scheme-security",
+      "label": "Security claim",
+      "title": "Passive shared-key recovery",
+      "location": {
+        "heading": "Statement: Passive shared-key recovery"
+      }
+    },
+    {
+      "id": "claim-scheme-correctness",
+      "label": "Correctness claim",
+      "title": "Honest key agreement",
+      "location": {
+        "heading": "Statement: Honest key agreement"
+      }
+    },
+    {
+      "id": "claim-mceliece-structural-reassessment-20261017",
+      "label": "Reference claim",
+      "title": "Why no current security curve is supplied — stated conclusion",
+      "location": {
+        "heading": "Statement: Why no current security curve is supplied — stated conclusion"
+      }
+    },
+    {
+      "id": "claim-ram-prange-syndrome-decoding-with-bounded-sampling",
+      "label": "Attack claim",
+      "title": "An information-set decoding attack — stated conclusion",
+      "location": {
+        "heading": "Statement: An information-set decoding attack — stated conclusion"
+      }
+    }
+  ],
+  "arguments": [
+    {
+      "id": "scheme-security",
+      "title": "What keeps the key hidden",
+      "conclusion_statement": {
+        "statement_id": "claim-scheme-security"
+      },
+      "scope": "Classical complete shared-key recovery for one fresh honest ciphertext, without a decapsulation oracle. Bound epsilon_SD(T) refers to the exact seeded binary-Goppa/error distribution and includes structural attacks; no numerical hardness level is instantiated.",
+      "status": "conditional",
+      "section_id": "security",
+      "dependencies": [
+        {
+          "statement": {
+            "statement_id": "mceliece-exact-goppa-syndrome-one-wayness"
+          },
+          "configuration_ids": [
+            "classic-mceliece-length-research-v1-tier-1",
+            "classic-mceliece-length-research-v1-tier-2",
+            "classic-mceliece-length-research-v1-tier-3",
+            "classic-mceliece-length-research-v1-tier-4",
+            "classic-mceliece-length-research-v1-tier-5",
+            "classic-mceliece-length-research-v1-tier-6",
+            "classic-mceliece-length-research-v1-tier-7",
+            "classic-mceliece-length-research-v1-tier-8",
+            "classic-mceliece-length-research-v1-tier-9",
+            "classic-mceliece-length-research-v1-tier-10",
+            "classic-mceliece-length-research-v1-tier-11",
+            "classic-mceliece-length-research-v1-tier-12",
+            "classic-mceliece-length-research-v1-tier-13",
+            "classic-mceliece-length-research-v1-tier-14",
+            "classic-mceliece-length-research-v1-tier-15",
+            "classic-mceliece-length-research-v1-tier-16",
+            "classic-mceliece-length-research-v1-tier-17",
+            "classic-mceliece-length-research-v1-tier-18",
+            "classic-mceliece-length-research-v1-tier-19",
+            "classic-mceliece-length-research-v1-tier-20",
+            "classic-mceliece-length-research-v1-tier-21",
+            "classic-mceliece-length-research-v1-tier-22",
+            "classic-mceliece-length-research-v1-tier-23",
+            "classic-mceliece-length-research-v1-tier-24",
+            "classic-mceliece-length-research-v1-tier-25",
+            "classic-mceliece-length-research-v1-tier-26",
+            "classic-mceliece-length-research-v1-tier-27",
+            "classic-mceliece-length-research-v1-tier-28",
+            "classic-mceliece-length-research-v1-tier-29",
+            "classic-mceliece-length-research-v1-tier-30",
+            "classic-mceliece-length-research-v1-tier-31",
+            "classic-mceliece-length-research-v1-tier-32",
+            "classic-mceliece-length-research-v1-tier-33",
+            "classic-mceliece-length-research-v1-tier-34",
+            "classic-mceliece-length-research-v1-tier-35",
+            "classic-mceliece-length-research-v1-tier-36",
+            "classic-mceliece-length-research-v1-tier-37",
+            "classic-mceliece-length-research-v1-tier-38",
+            "classic-mceliece-length-research-v1-tier-39",
+            "classic-mceliece-length-research-v1-tier-40",
+            "classic-mceliece-length-research-v1-tier-41",
+            "classic-mceliece-length-research-v1-tier-42",
+            "classic-mceliece-length-research-v1-tier-43",
+            "classic-mceliece-length-research-v1-tier-44",
+            "classic-mceliece-length-research-v1-tier-45",
+            "classic-mceliece-length-research-v1-tier-46",
+            "classic-mceliece-length-research-v1-tier-47",
+            "classic-mceliece-length-research-v1-tier-48",
+            "classic-mceliece-length-research-v1-tier-49",
+            "classic-mceliece-length-research-v1-tier-50"
+          ],
+          "use": "A **syndrome** is a list of parity checks: each bit says whether a selected set of positions contains an odd or even number of ones. McEliece chooses a vector \\(e\\) with exactly \\(t\\) ones and publishes \\(C=He\\), where \\(H\\) is the public binary matrix. The attacker knows \\(H\\), \\(C\\) and \\(t\\), and must find those hidden positions.\n\nThe recipient can do this using a secret polynomial and support that reveal an efficient **Goppa-code decoder**. The assumption says that without this information, recovering \\(e\\) has at most the stated success probability within the allowed computation. It covers both direct decoding and attacks that uncover an equivalent secret decoder; hardness for unrelated random matrices would not suffice.\n\nThe security argument uses this because the shared-key hash contains \\(e\\). In the ideal-hash model, an attacker who learns the key must have queried that hidden error pattern, apart from a blind key guess. Checking its weight and \\(He=C\\) turns that query into a decoding solution."
+        },
+        {
+          "statement": {
+            "statement_id": "mceliece-session-hash-oracle"
+          },
+          "configuration_ids": [
+            "classic-mceliece-length-research-v1-tier-1",
+            "classic-mceliece-length-research-v1-tier-2",
+            "classic-mceliece-length-research-v1-tier-3",
+            "classic-mceliece-length-research-v1-tier-4",
+            "classic-mceliece-length-research-v1-tier-5",
+            "classic-mceliece-length-research-v1-tier-6",
+            "classic-mceliece-length-research-v1-tier-7",
+            "classic-mceliece-length-research-v1-tier-8",
+            "classic-mceliece-length-research-v1-tier-9",
+            "classic-mceliece-length-research-v1-tier-10",
+            "classic-mceliece-length-research-v1-tier-11",
+            "classic-mceliece-length-research-v1-tier-12",
+            "classic-mceliece-length-research-v1-tier-13",
+            "classic-mceliece-length-research-v1-tier-14",
+            "classic-mceliece-length-research-v1-tier-15",
+            "classic-mceliece-length-research-v1-tier-16",
+            "classic-mceliece-length-research-v1-tier-17",
+            "classic-mceliece-length-research-v1-tier-18",
+            "classic-mceliece-length-research-v1-tier-19",
+            "classic-mceliece-length-research-v1-tier-20",
+            "classic-mceliece-length-research-v1-tier-21",
+            "classic-mceliece-length-research-v1-tier-22",
+            "classic-mceliece-length-research-v1-tier-23",
+            "classic-mceliece-length-research-v1-tier-24",
+            "classic-mceliece-length-research-v1-tier-25",
+            "classic-mceliece-length-research-v1-tier-26",
+            "classic-mceliece-length-research-v1-tier-27",
+            "classic-mceliece-length-research-v1-tier-28",
+            "classic-mceliece-length-research-v1-tier-29",
+            "classic-mceliece-length-research-v1-tier-30",
+            "classic-mceliece-length-research-v1-tier-31",
+            "classic-mceliece-length-research-v1-tier-32",
+            "classic-mceliece-length-research-v1-tier-33",
+            "classic-mceliece-length-research-v1-tier-34",
+            "classic-mceliece-length-research-v1-tier-35",
+            "classic-mceliece-length-research-v1-tier-36",
+            "classic-mceliece-length-research-v1-tier-37",
+            "classic-mceliece-length-research-v1-tier-38",
+            "classic-mceliece-length-research-v1-tier-39",
+            "classic-mceliece-length-research-v1-tier-40",
+            "classic-mceliece-length-research-v1-tier-41",
+            "classic-mceliece-length-research-v1-tier-42",
+            "classic-mceliece-length-research-v1-tier-43",
+            "classic-mceliece-length-research-v1-tier-44",
+            "classic-mceliece-length-research-v1-tier-45",
+            "classic-mceliece-length-research-v1-tier-46",
+            "classic-mceliece-length-research-v1-tier-47",
+            "classic-mceliece-length-research-v1-tier-48",
+            "classic-mceliece-length-research-v1-tier-49",
+            "classic-mceliece-length-research-v1-tier-50"
+          ],
+          "use": "Both parties hash the error pattern \\(e\\) together with its syndrome \\(C\\) to obtain the shared key. The proof first models this hash as a public random function: the same input always gives the same output, but the output for an unqueried input is an independent random 256-bit value.\n\nThat makes the connection to decoding explicit. Without querying the actual \\((e,C)\\), the attacker can only guess the complete key; a query containing a candidate \\(e\\) can be checked against the public syndrome. The implementation uses SHAKE256, so applying this idealized argument requires a separate assumption bounding any extra recovery success caused by using that concrete hash. Ordinary collision resistance is a different property and does not establish this step."
+        }
+      ]
+    },
+    {
+      "id": "scheme-correctness",
+      "title": "Why the two keys agree",
+      "conclusion_statement": {
+        "statement_id": "claim-scheme-correctness"
+      },
+      "scope": "Zero mathematical honest disagreement for all fifty lengths under the specified decoder and valid successful key generation. Functional correctness of native binaries, entropy faults, runtime aborts and side channels are separate evidence.",
+      "status": "unconditional",
+      "section_id": "correctness",
+      "dependencies": []
+    },
+    {
+      "id": "mceliece-structural-reassessment-20261017",
+      "title": "Why no current security curve is supplied",
+      "conclusion_statement": {
+        "statement_id": "claim-mceliece-structural-reassessment-20261017"
+      },
+      "scope": "Exact research release classic-mceliece@length-research-v1; classical model mceliece-structural-reassessment-20261017 (qualitative). Retain the source's qualifications; this is not converted into a current comparable bit-RAM estimate.",
+      "status": "incomplete",
+      "section_id": "attack",
+      "dependencies": []
+    },
+    {
+      "id": "ram-prange-syndrome-decoding-with-bounded-sampling",
+      "title": "An information-set decoding attack",
+      "conclusion_statement": {
+        "statement_id": "claim-ram-prange-syndrome-decoding-with-bounded-sampling"
+      },
+      "scope": "Exact research release classic-mceliece@length-research-v1, under crucible-bit-ram-v1. The generated account specifies the registered configurations, work budget and complete-key success event. This is an upper bound for this attack, not a security lower bound or a best-known-attack claim.",
+      "status": "conditional",
+      "section_id": "ram-prange-syndrome-decoding-with-bounded-sampling",
+      "dependencies": [
+        {
+          "statement": {
+            "statement_id": "ram-prange-structured-rank-density-v1"
+          },
+          "configuration_ids": [
+            "classic-mceliece-length-research-v1-tier-1",
+            "classic-mceliece-length-research-v1-tier-2",
+            "classic-mceliece-length-research-v1-tier-3",
+            "classic-mceliece-length-research-v1-tier-4",
+            "classic-mceliece-length-research-v1-tier-5",
+            "classic-mceliece-length-research-v1-tier-6",
+            "classic-mceliece-length-research-v1-tier-7",
+            "classic-mceliece-length-research-v1-tier-8",
+            "classic-mceliece-length-research-v1-tier-9",
+            "classic-mceliece-length-research-v1-tier-10",
+            "classic-mceliece-length-research-v1-tier-11",
+            "classic-mceliece-length-research-v1-tier-12",
+            "classic-mceliece-length-research-v1-tier-13",
+            "classic-mceliece-length-research-v1-tier-14",
+            "classic-mceliece-length-research-v1-tier-15",
+            "classic-mceliece-length-research-v1-tier-16",
+            "classic-mceliece-length-research-v1-tier-17",
+            "classic-mceliece-length-research-v1-tier-18",
+            "classic-mceliece-length-research-v1-tier-19",
+            "classic-mceliece-length-research-v1-tier-20",
+            "classic-mceliece-length-research-v1-tier-21",
+            "classic-mceliece-length-research-v1-tier-22",
+            "classic-mceliece-length-research-v1-tier-23",
+            "classic-mceliece-length-research-v1-tier-24",
+            "classic-mceliece-length-research-v1-tier-25",
+            "classic-mceliece-length-research-v1-tier-26",
+            "classic-mceliece-length-research-v1-tier-27",
+            "classic-mceliece-length-research-v1-tier-28",
+            "classic-mceliece-length-research-v1-tier-29",
+            "classic-mceliece-length-research-v1-tier-30",
+            "classic-mceliece-length-research-v1-tier-31",
+            "classic-mceliece-length-research-v1-tier-32",
+            "classic-mceliece-length-research-v1-tier-33",
+            "classic-mceliece-length-research-v1-tier-34",
+            "classic-mceliece-length-research-v1-tier-35",
+            "classic-mceliece-length-research-v1-tier-36",
+            "classic-mceliece-length-research-v1-tier-37",
+            "classic-mceliece-length-research-v1-tier-38",
+            "classic-mceliece-length-research-v1-tier-39",
+            "classic-mceliece-length-research-v1-tier-40",
+            "classic-mceliece-length-research-v1-tier-41",
+            "classic-mceliece-length-research-v1-tier-42",
+            "classic-mceliece-length-research-v1-tier-43",
+            "classic-mceliece-length-research-v1-tier-44",
+            "classic-mceliece-length-research-v1-tier-45",
+            "classic-mceliece-length-research-v1-tier-46",
+            "classic-mceliece-length-research-v1-tier-47",
+            "classic-mceliece-length-research-v1-tier-48",
+            "classic-mceliece-length-research-v1-tier-49",
+            "classic-mceliece-length-research-v1-tier-50"
+          ]
+        }
+      ]
+    }
+  ],
+  "tags": [
+    "literature",
+    "ai-written",
+    "codes",
+    "correctness",
+    "security"
+  ],
+  "kind": "research-note",
+  "references": [
+    {
+      "id": "display-source-1fb0b387a6f0c874",
+      "title": "Pinned liboqs source release",
+      "url": "https://github.com/open-quantum-safe/liboqs/tree/5a1a854b0dc9f2141bdc771c555ee60c37950183",
+      "scope": "Primary source context for the exact release's named model or argument. Applicability, numerical evidence and limitations are stated in the pinned evidence note; citation is not certification."
+    },
+    {
+      "id": "display-source-3e57b2a57d7212d4",
+      "title": "Classic McEliece2022-10-23 specification",
+      "url": "https://classic.mceliece.org/mceliece-spec-20221023.pdf",
+      "scope": "Primary source context for the exact release's named model or argument. Applicability, numerical evidence and limitations are stated in the pinned evidence note; citation is not certification."
+    },
+    {
+      "id": "display-source-bd24f4977b68cb95",
+      "title": "Ghoshal–Ishai–Jain–Sun: public-code distinction and heuristic key-recovery extensions",
+      "url": "https://eprint.iacr.org/2026/1630",
+      "scope": "Primary source context for the exact release's named model or argument. Applicability, numerical evidence and limitations are stated in the pinned evidence note; citation is not certification."
+    },
+    {
+      "id": "display-source-2179406dcf9b3f6d",
+      "title": "Progressive sieving ISD and its heuristic scope",
+      "url": "https://eprint.iacr.org/2026/633",
+      "scope": "Primary source context for the exact release's named model or argument. Applicability, numerical evidence and limitations are stated in the pinned evidence note; citation is not certification."
+    },
+    {
+      "id": "display-source-67f742af9f97748d",
+      "title": "Improved structural key recovery with explicitly conditional estimates",
+      "url": "https://eprint.iacr.org/2026/1984",
+      "scope": "Primary source context for the exact release's named model or argument. Applicability, numerical evidence and limitations are stated in the pinned evidence note; citation is not certification."
+    },
+    {
+      "id": "display-source-869bd8c7b92b8c58",
+      "title": "NIST SP 800-227: KEM recommendations",
+      "url": "https://csrc.nist.gov/pubs/sp/800/227/final",
+      "scope": "Primary source context for the exact release's named model or argument. Applicability, numerical evidence and limitations are stated in the pinned evidence note; citation is not certification."
+    },
+    {
+      "id": "display-source-e03f868acd576a84",
+      "title": "SUPERCOP: separate KEM operation benchmarks",
+      "url": "https://bench.cr.yp.to/call-kem.html",
+      "scope": "Primary source context for the exact release's named model or argument. Applicability, numerical evidence and limitations are stated in the pinned evidence note; citation is not certification."
+    },
+    {
+      "title": "Authors’ Classic McEliece 2022 decode.sage reference",
+      "url": "https://classic.mceliece.org/mceliece-sage-20221023/decode.sage.html"
+    },
+    {
+      "title": "NIST IR 8413-upd1, Appendix B: bit-operation RAM",
+      "url": "https://nvlpubs.nist.gov/nistpubs/ir/2022/NIST.IR.8413-upd1.pdf#page=90"
+    },
+    {
+      "title": "NIST Kyber512 FAQ (December 2023): gate-count and RAM conventions",
+      "url": "https://csrc.nist.gov/csrc/media/Projects/post-quantum-cryptography/documents/faq/Kyber-512-FAQ.pdf"
+    },
+    {
+      "title": "Bernstein–Chou: executable attacks, cost and success predictors",
+      "url": "https://iacr.org/submit/files/slides/2024/crypto/crypto2024/407/slides.pdf"
+    },
+    {
+      "title": "Classic McEliece security analysis: Prange and improved decoding",
+      "url": "https://classic.mceliece.org/mceliece-security-20221023.pdf"
+    }
+  ],
+  "extensions": {
+    "scheme_context": {
+      "scheme_id": "classic-mceliece",
+      "version": "length-research-v1"
+    },
+    "ram_analysis_sha256": "b6e7ef4c2ef8ac2ed693595a893ab25ddbad20568477620524162c0fa3d97b65",
+    "source_refs": [
+      {
+        "id": "reading-draft",
+        "title": "Exact-release mathematical reading draft",
+        "path": "crucible/assumption_sheets.py",
+        "sha256": "b6a607483187da1b8dc8932afaf8abe29f7fface7fef08ba5088b186386071cf",
+        "scope": "Use this exact release entry. Editorial reading drafts are not independently accepted arguments."
+      },
+      {
+        "id": "graph-references",
+        "title": "Exact-release graph models",
+        "path": "crucible/security_references.py",
+        "sha256": "4714afbf86165b872a8b1704c07caad27296a5f8127009fca519f9f2a705d22c",
+        "scope": "Only exact graph_models IDs apply; missing values remain missing."
+      },
+      {
+        "id": "implementation",
+        "title": "Code-based research construction",
+        "path": "docs/code-research.txt",
+        "sha256": "351d38f3718e3247590250b07ad9e0a1ffac27ea44d5e26085ee17c60b9f5abe",
+        "scope": "Classic McEliece length-research-v 1 section only; older HQC sections describe different releases."
+      },
+      {
+        "id": "joint-review",
+        "title": "October 29 joint-parameter review",
+        "path": "docs/mceliece-joint-parameter-review-20261029.txt",
+        "sha256": "b7e4d6d1b66a826a4ae7f23a7c54f1cc5500b198ccadc94313aec02cb1851fc8",
+        "scope": "Offline candidate study, partial ISD estimates and public-artifact verification."
+      },
+      {
+        "id": "specification",
+        "title": "Classic McEliece specification,2022-10-23",
+        "url": "https://classic.mceliece.org/mceliece-spec-20221023.pdf",
+        "scope": "Binary Goppa construction, transform and error distribution."
+      },
+      {
+        "id": "gijs",
+        "title": "Ghoshal et al.: Quasipolynomial Cryptanalysis of McEliece",
+        "url": "https://eprint.iacr.org/2026/1630",
+        "scope": "Distinguisher and heuristic recovery extensions, not an unconditional full-KEM cost curve."
+      },
+      {
+        "id": "weis",
+        "title": "Weis: Improving GIJS Key Recovery",
+        "url": "https://eprint.iacr.org/2026/1984",
+        "scope": "Model-dependent recovery costs with explicit heuristic assumptions."
+      },
+      {
+        "id": "argument-check",
+        "path": "scripts/check_scheme_code_arguments.py",
+        "title": "Finite checks for the authored scheme arguments",
+        "sha256": "6dcff30557310b3ad57b09f99751238ed35c795ec80a490b56f39c2ab2b41563",
+        "scope": "Finite supporting evidence; no hardness or oracle-model proof."
+      },
+      {
+        "id": "argument-evidence",
+        "path": "docs/evidence/scheme-code-arguments-20261105.json",
+        "title": "Code-family argument validation receipt",
+        "sha256": "7301660d4d58a2882727384f6d738270abcf9f1aff7e42053b55735aecfc257e",
+        "scope": "Finite supporting evidence; no hardness or oracle-model proof."
+      },
+      {
+        "id": "decode-reference",
+        "title": "Authors’ Classic McEliece 2022 decode.sage reference",
+        "url": "https://classic.mceliece.org/mceliece-sage-20221023/decode.sage.html",
+        "scope": "Mathematical Decode algorithm; not a verified refinement of the retained native binary."
+      },
+      {
+        "id": "ram-source-common",
+        "title": "Reproducible bit-RAM account: crucible/attack_models/common.py",
+        "path": "crucible/attack_models/common.py",
+        "sha256": "0c1cefa286eaa540931c989ab1a6b6b3a1d9ba86d61dc2f6303d0f3925ef1393"
+      },
+      {
+        "id": "ram-source-classical",
+        "title": "Reproducible bit-RAM account: crucible/attack_models/classical.py",
+        "path": "crucible/attack_models/classical.py",
+        "sha256": "98f709c3caa103ae552ae4cb2f7484b8469690b0603ec9b252fddf7d8103fad6"
+      },
+      {
+        "id": "ram-source-lattice",
+        "title": "Reproducible bit-RAM account: crucible/attack_models/lattice.py",
+        "path": "crucible/attack_models/lattice.py",
+        "sha256": "f4ee01db4ed4d6b221d3226974e668713588a827e869db4fe4b10db470eba3a6"
+      },
+      {
+        "id": "ram-source-codes",
+        "title": "Reproducible bit-RAM account: crucible/attack_models/codes.py",
+        "path": "crucible/attack_models/codes.py",
+        "sha256": "7bc23052a4e1f619a66fff7945e436d739921bed8563da79d9fb1d446a294744"
+      },
+      {
+        "id": "ram-source-build_ram_attack_notes",
+        "title": "Reproducible bit-RAM account: scripts/build_ram_attack_notes.py",
+        "path": "scripts/build_ram_attack_notes.py",
+        "sha256": "86890c524f7ead22ba0df44e09e8cdf8a0e63d6863472624571e8ddd132a1e54"
+      },
+      {
+        "id": "ram-model-source-0",
+        "title": "NIST IR 8413-upd1, Appendix B: bit-operation RAM",
+        "url": "https://nvlpubs.nist.gov/nistpubs/ir/2022/NIST.IR.8413-upd1.pdf#page=90"
+      },
+      {
+        "id": "ram-model-source-1",
+        "title": "NIST Kyber512 FAQ (December 2023): gate-count and RAM conventions",
+        "url": "https://csrc.nist.gov/csrc/media/Projects/post-quantum-cryptography/documents/faq/Kyber-512-FAQ.pdf"
+      },
+      {
+        "id": "ram-model-source-2",
+        "title": "Bernstein–Chou: executable attacks, cost and success predictors",
+        "url": "https://iacr.org/submit/files/slides/2024/crypto/crypto2024/407/slides.pdf"
+      },
+      {
+        "id": "ram-attack-source-0",
+        "title": "Classic McEliece specification (2022-10-23)",
+        "url": "https://classic.mceliece.org/mceliece-spec-20221023.pdf"
+      },
+      {
+        "id": "ram-attack-source-1",
+        "title": "Classic McEliece security analysis: Prange and improved decoding",
+        "url": "https://classic.mceliece.org/mceliece-security-20221023.pdf"
+      }
+    ],
+    "foundation": {
+      "generator": "crucible-scheme-foundations-v1",
+      "prepared_on": "2026-12-04",
+      "source_note": {
+        "id": "curated:display-evidence-classic-mceliece-length-research-v1",
+        "revision": 3,
+        "content_sha256": "982292b0a4e5790c481eccc3361e9ee04564ff1a7ee403b8b06641782fd82d58"
+      }
+    },
+    "research_note": {
+      "schema_version": 1,
+      "role": "scheme-description",
+      "origin": "crucible-compilation",
+      "scheme_ids": [
+        "classic-mceliece"
+      ],
+      "prepared_by": "AI-written research prepared with Codex.",
+      "evidence_scope": "Authored construction and scoped correctness/security arguments; editorial inclusion is not independent scientific review."
+    }
+  },
+  "artifacts": [
+    {
+      "path": "crucible/data/display_evidence/adbe60efd8b2e9fc0665674bd3dd7fe49daa036aee303de5cae00dd3c8929a86.json",
+      "sha256": "adbe60efd8b2e9fc0665674bd3dd7fe49daa036aee303de5cae00dd3c8929a86",
+      "url": "/api/protocol/evidence-note?scheme_id=classic-mceliece&version=length-research-v1&evidence_sha256=adbe60efd8b2e9fc0665674bd3dd7fe49daa036aee303de5cae00dd3c8929a86&data=true",
+      "scope": "Immutable canonical JSON source snapshot; exact parameters, graph rows, claims and provenance."
+    }
+  ]
+}

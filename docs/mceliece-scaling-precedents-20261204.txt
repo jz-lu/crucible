@@ -1,0 +1,154 @@
+MCELIECE SCALING: PUBLISHED PRECEDENTS AND AN OFFLINE DECODER
+4 December 2026
+
+Decision and scope
+
+There is useful precedent for smaller binary Goppa instances. We should use the
+published general construction and learn from existing challenge parameters,
+rather than inventing a different code just to obtain a smooth graph. This
+checkpoint supplies a generalized algebraic decoder and independent checks. It
+does not admit a new parameter ladder or replace length-research-v1.
+
+The existing joint study remains relevant:
+docs/mceliece-joint-parameter-review-20261029.txt. Its constant support/parity
+fraction sample is a transparent diagnostic rule, not a standard or a statement
+that its points have the security predicted by generic decoding estimators.
+
+What the literature actually supplies
+
+The Classic McEliece specification defines the construction for general m,n,t
+with mt<n<=2^m and t>=2, together with explicit field, extension-polynomial,
+systematic-matrix and serialization choices. Its selected deployment parameter
+sets are narrower than that definition. Section 4.4 requires recovery of exactly
+t errors, not acceptance of an arbitrary nearby vector. Section 6.2 pads each
+public-matrix row separately. Those details are preserved here. [1]
+
+The project's readable Sage reference includes TESTING parameter sets named
+mceliece51220 (m=9,n=512,t=20) and mceliece102450 (m=10,n=1024,t=50). These are
+particularly direct precedent for genuinely smaller fields and error weights.
+They are not standardized deployment choices or a published continuous ladder.
+We inspected the source but did not run Sage. [2]
+
+The Goppa category at decodingchallenge.org uses a rate of about 0.8 and an
+error-weight rule tied to n and ceil(log2 n). However, it generates random
+matrices rather than actual Goppa public keys. This supports looking at a
+simple rate-based progression; it does not justify substituting its key
+distribution for McEliece's or ignoring structural attacks. [3]
+
+A 2023 NIST PQC forum discussion of the TII challenges explicitly questions
+unusual high-rate/low-degree instances and treating estimator outputs as
+security certifications. It discusses rates near those of the published
+McEliece choices. This is a useful expert argument, not a proof that every
+constant-rate family is safe or a consensus endorsement of our tuples. [4]
+
+The Bochum challenge page warns that message encoding in private keys created
+artificial structure exploited by several solves. We do not use that shortcut.
+The retained public TII-254 equivalent key is instead a useful independent
+correctness fixture, with its attribution and license preserved. Verifying
+it does not reproduce the attack or validate its historical security label. [5]
+
+Provisional design direction
+
+Jointly scale field size, code length and error degree, with an understandable
+rate/support rule anchored at a published instance. Preserve the seeded Goppa
+experiment, exact-weight errors and exact decoding. Assess structural attacks
+as well as generic decoding before selecting the actual points. It is fine for
+small research instances to be breakable; it is not fine to suggest a security
+guarantee from a deliberately incomplete estimator.
+
+No claim is made that all points on this ray have monotone attack cost, that
+the ray is optimal, or that its exact rounding rule appears in the literature.
+The available evidence supports investigating it, not silently activating it.
+
+Reference construction and correctness boundary
+
+scripts/mceliece_goppa_reference.py accepts an explicit private algebraic key:
+an irreducible binary field, a monic irreducible Goppa polynomial g of degree t,
+and n distinct support elements alpha_i. It validates those inputs and forms
+the binary parity-check matrix from alpha_i^j/g(alpha_i), 0<=j<t. MatGen uses
+(mu,nu)=(0,0): a singular leading mt-column block is rejected, never repaired
+by silently permuting the support. The output matrix is [I|T].
+
+For binary square-free Goppa codes, Gamma(g)=Gamma(g^2). One way to see the
+nontrivial inclusion is to write the parity condition as the rational function
+S(X)=sum c_i/(X-alpha_i)=N(X)/D(X), where D has distinct roots disjoint from g.
+In characteristic two, S'=S^2 because c_i is binary. If g divides N, reducing
+the derivative identity modulo g gives g dividing N'. Square-freeness then
+implies g^2 divides N. Thus codewords also satisfy the 2t power checks with
+multipliers 1/g(alpha_i)^2. This gives the familiar distance bound >=2t+1.
+
+For a systematic syndrome C, v=(C,0,...,0) is a lift. Its expanded 2t syndrome
+equals that of any error e with the same public syndrome, since v+e is a
+codeword. Those power sums identify an honest error of weight t by the usual
+Berlekamp--Massey recurrence and root search. The implementation retains the
+recurrence's logical degree before reversing its coefficients: dropping a
+trailing zero would lose a root at support value zero. It finally checks both
+exact weight t and equality with the original public syndrome.
+
+The distance bound makes an accepted weight-t error unique; an invalid input
+cannot succeed merely because a locator happened to have some roots. This is
+an algebraic argument and tested implementation, not a mechanized refinement
+proof of this program, a proof of hardness, or an availability guarantee.
+
+The reference uses secret-dependent logarithm-table accesses and Python big
+integers. It makes no constant-time or production performance claim. Test-only
+deterministic searches are not the production key sampler. There is no new
+private-key wire format, FO wrapper, admission binding or live worker here.
+
+Checks actually run
+
+21 portable tests passed. They include independent GF(16) arithmetic, exhaustive
+GF(8) quadratic irreducibility, all 256 syndromes of an 8-by-12 fixture against
+the complete weight-two lookup, all tiny codewords, support-zero cases, exact
+weight rejection, bad material and singular systematic blocks.
+
+Diagnostic decoding also passed at (m,n,t)=(6,56,2), (7,112,4), (8,216,6),
+(9,440,11), (10,872,19), (11,1744,35), and (12,3488,64), with independently
+sampled errors and errors restricted to each side of the systematic split.
+The two official Sage TESTING dimensions were checked using their specified
+extension polynomials as fixed valid Goppa-polynomial inputs; this does not
+reproduce the reference key-generation distribution. The published TII-254
+equivalent key reconstructs its entire public matrix and decodes 20 new
+synthetic errors. No key-recovery attack was performed.
+
+Three opt-in native cross-checks passed at current length-research-v1 levels
+1,25,50. A fresh test-only C oracle is compiled against the retained pinned
+source and static liboqs. For each deterministic key/encapsulation, the Python
+reference independently matches the complete public matrix, public syndrome,
+recovered exact-weight error and SHAKE256(1||error||ciphertext) shared key.
+This connects the general algebra to actual current wire bytes, but does not
+qualify a new native implementation or every field/degree pair.
+
+The first oracle compilation lacked params.h and failed on undeclared dimension
+macros. Adding the header fixed the test harness; no decoder failure was hidden.
+Installed workers and their manifests were unchanged. Native tests skip unless
+the operator explicitly supplies the retained source-fixture directories.
+
+Next implementation gates
+
+Choose and review a finite progression; pin all field/extension polynomials and
+the exact key/support/error distributions; implement bounded generation and
+canonical serialization/rejection; review the KEM transform; add independent
+known-answer and malformed-input checks; qualify a native build before any
+admission. Attack-cost claims need their own model and structural coverage.
+Timing collection belongs only on the qualified reference VM after adoption.
+
+Sources
+
+[1] Classic McEliece specification, 23 October 2022, sections 2,4,5,6:
+https://classic.mceliece.org/mceliece-spec-20221023.pdf
+Retained PDF SHA256:
+dcc6878852ef8a00a7bedd859da661770cf85d2c3d9239e06d25e4a0d365fd12
+[2] Official reference implementation and TESTING parameters:
+https://classic.mceliece.org/spec.html
+https://classic.mceliece.org/mceliece-sage-20221023/parameters.sage.html
+https://classic.mceliece.org/mceliece-sage-20221023/goppa.sage.html
+https://classic.mceliece.org/mceliece-sage-20221023/decode.sage.html
+[3] Goppa-code decoding challenges: https://decodingchallenge.org/goppa
+[4] May 2023 NIST PQC forum discussion:
+https://groups.google.com/a/list.nist.gov/g/pqc-forum/c/KzmgtZ3qBME/m/aUrTEIshAgAJ
+[5] Challenge-design caveat: https://bochum-challeng.es/challenges/mceliece
+Public-key fixture provenance: tests/fixtures/tii254/README.txt.
+
+No live data, graph, resource report, default implementation or parameter
+registration changed. No push, deployment or scheme measurement in this work.

@@ -13,6 +13,7 @@ import secrets
 import sys
 import tempfile
 import time
+from urllib.parse import urlsplit
 from uuid import uuid4
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -30,22 +31,41 @@ ORIGIN = "http://127.0.0.1:8029"
 PASSWORD = "Synthetic browser fixture password"
 
 
-def main(*, presentation_preview=False, port=8029, review_queue_fixtures=False):
+class PresentationPreviewSettings(Settings):
+    @property
+    def cookie_name(self):
+        # Independent manual previews must not overwrite each other's sessions.
+        return f"crucible_preview_{urlsplit(self.origins[0]).port}"
+
+
+def main(*, presentation_preview=False, port=8029, review_queue_fixtures=False, participation_policy_fixtures=False):
     # Keep the current portable release and its declared record-comparison
     # sources together. Record pages must be able to resolve v2/v3 receipts.
     # Native pin checks are not bypassed or altered in application code.
-    if not presentation_preview:
+    if participation_policy_fixtures:
+        families = {'rsa-kem', 'teaching-dh-kem', 'dhkem-x25519', 'ml-kem', 'frodokem'}
+        registry.CURRENT = {key: value for key, value in registry.CURRENT.items() if key in families}
+        registry.ADAPTERS = {key: value for key, value in registry.ADAPTERS.items()
+                            if key[0] in {'rsa-kem', 'teaching-dh-kem'} or registry.CURRENT.get(key[0]) == key[1]}
+    elif not presentation_preview:
         registry.ADAPTERS = {(adapter.SCHEME_ID, adapter.SCHEME_VERSION): adapter
-                             for adapter in (kem, dh_v3, dh_v4)}
-        registry.CURRENT = {dh_v4.SCHEME_ID: dh_v4.SCHEME_VERSION}
+                             for adapter in (kem, dh_v3, dh_v4, registry.lattice_frodo_v3)}
+        registry.CURRENT = {adapter.SCHEME_ID: adapter.SCHEME_VERSION for adapter in (dh_v4, registry.lattice_frodo_v3)}
+        # Historical synthetic browser journeys still exercise issuance. This
+        # fixture-only override is not used by previews or participation tests.
+        from crucible import challenge_safety
+        challenge_safety.LOCKED_SCHEMES = frozenset()
     with tempfile.TemporaryDirectory(prefix="crucible-browser-checks-") as tmp:
         queue_reviewer_id = str(uuid4())
+        review_only_id = str(uuid4())
         outbox = Path(os.environ.get("CRUCIBLE_BROWSER_OUTBOX", tmp + "/outbox"))
         outbox.mkdir(parents=True, exist_ok=True, mode=0o700)
-        settings = Settings("sqlite:///" + tmp + "/fixture.db", secrets.token_bytes(32),
+        settings_type = PresentationPreviewSettings if presentation_preview else Settings
+        settings = settings_type("sqlite:///" + tmp + "/fixture.db", secrets.token_bytes(32),
                             origins=(f"http://127.0.0.1:{port}",), access_mode="beta", rate_limits=False,
-                            note_presentation_bindings_path=str(HOSTED_NOTE_PRESENTATIONS) if presentation_preview else None,
-                            reviewer_ids=(queue_reviewer_id,),
+                            note_presentation_bindings_path=str(HOSTED_NOTE_PRESENTATIONS)
+                                if presentation_preview or participation_policy_fixtures else None,
+                            reviewer_ids=(review_only_id,), access_admin_ids=(queue_reviewer_id,),
                             mail_backend="local", mail_outbox_dir=str(outbox),
                             mail_from="Crucible preview <preview@example.invalid>",
                             github_login_enabled=True, github_client_id="synthetic-browser-client",
@@ -67,9 +87,9 @@ def main(*, presentation_preview=False, port=8029, review_queue_fixtures=False):
             session.add(BountyPolicy(id=bounty_allowance.INITIAL_ID,
                 effective_month=bounty_allowance.INITIAL_MONTH,
                 configuration=dict(bounty_allowance.INITIAL_CONFIGURATION), created_at=now))
-            for actor in ("alice", "bob", "revoked", "bulkdesktop", "bulkmobile", "queueauthor", "queuereviewer", "numbers",
+            for actor in ("alice", "bob", "revoked", "bulkdesktop", "bulkmobile", "queueauthor", "queuereviewer", "reviewonly", "numbers",
                           "discoverydesktop", "discoverymobile", "formsdesktop", "formsmobile", "pagingwarm", "pagingserver"):
-                user = User(id=queue_reviewer_id if actor == "queuereviewer" else str(uuid4()), handle="browser_" + actor,
+                user = User(id=queue_reviewer_id if actor == "queuereviewer" else review_only_id if actor == "reviewonly" else str(uuid4()), handle="browser_" + actor,
                             password_hash=encoded, created_at=now)
                 session.add(user)
                 session.flush()
@@ -146,10 +166,18 @@ def main(*, presentation_preview=False, port=8029, review_queue_fixtures=False):
             signup = beta_access.create_signup_link(session, settings, "Browser signup fixture", now)
             session.flush()
             signup_url = beta_access.signup_link_data(settings, signup, now)["url"]
+            prepared_links = []
+            for width in (1440,390):
+                prepared = beta_access.create_signup_link(session,settings,f'Browser prepared link {width}',now,single_use=True)
+                session.flush()
+                prepared_links.append({'width':width,'url':beta_access.signup_link_data(settings,prepared,now)['url']})
         (outbox / "invitation.json").write_text(json.dumps({"invitation_url": preview_link,
             "email": preview_invitation.email, "expires_at": preview_invitation.expires_at}))
         (outbox / "signup.json").write_text(json.dumps({"url": signup_url}))
-        print("Disposable browser fixture ready; " + ("full current catalogue and hosted note presentation." if presentation_preview else "portable DH catalogue only."), flush=True)
+        (outbox / 'prepared-links.json').write_text(json.dumps(prepared_links))
+        print("Disposable browser fixture ready; " + ("full current catalogue and hosted note presentation." if presentation_preview else
+              "current portable catalogue with real participation policy." if participation_policy_fixtures else
+              "synthetic DH/Frodo lifecycle catalogue."), flush=True)
         print("Local test invitation and verification emails: " + str(outbox), flush=True)
         try:
             uvicorn.run(app, host="127.0.0.1", port=port, access_log=False, log_level="warning", proxy_headers=False)
@@ -163,8 +191,10 @@ if __name__ == "__main__":
     parser.add_argument("--port", type=int, default=8029)
     parser.add_argument("--review-queue-fixtures", action="store_true",
                         help="Seed synthetic publication requests for automated pagination checks.")
+    parser.add_argument("--participation-policy-fixtures", action="store_true",
+                        help="Use current portable adapters and the real participation locks.")
     args = parser.parse_args()
     if not 1024 <= args.port <= 65535:
         parser.error("Choose an unprivileged loopback port.")
     main(presentation_preview=args.presentation_preview, port=args.port,
-         review_queue_fixtures=args.review_queue_fixtures)
+         review_queue_fixtures=args.review_queue_fixtures, participation_policy_fixtures=args.participation_policy_fixtures)

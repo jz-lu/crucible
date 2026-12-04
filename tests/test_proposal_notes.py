@@ -7,7 +7,7 @@ from sqlalchemy import func, select
 from crucible import notebook, proposal_notes, protocol_proposals as proposals
 from test_notebook import system, create, revise, content, publication_body
 from test_protocol_proposals import specification
-from published_note_fixtures import publish_fixture
+from published_note_fixtures import publish_fixture, legacy_private_retraction
 
 
 def scheme_content():
@@ -73,14 +73,16 @@ def test_invalid_or_stale_note_cannot_enter_review_and_metadata_grants_no_author
     note = create(owner, content(extensions={'scheme_review': {'status': 'approved'}}))
     publish_fixture(owner, note)
     assert submit(owner, note).status_code == 422
-    bad = revise(owner, note, content(extensions={'kem_specification': {'name': 'incomplete'}}))
+    # A submitted ordinary note cannot later become a proposal. Keep malformed
+    # specification validation on a separate scheme-proposal record.
+    bad = create(owner, content(extensions={'kem_specification': {'name': 'incomplete'}}))
     publish_fixture(owner, bad)
     assert submit(owner, bad).status_code == 422
     revised = revise(owner, bad, scheme_content())
     assert submit(owner, bad).status_code == 409
     assert submit(owner, revised, {**publication_body(revised), 'content_sha256': '0'*64}).status_code == 409
-    assert reviewer.client.get('/api/notebook/notes/' + note['id'] + '?revision=3').status_code == 404
-    assert counts(app) == [1, 3, 0, 0, 0, 2]
+    assert reviewer.client.get('/api/notebook/notes/' + bad['id'] + '?revision=2').status_code == 404
+    assert counts(app) == [2, 3, 0, 0, 0, 2]
 
 
 def test_retired_specification_writes_leave_authored_notes_unchanged(system):
@@ -139,7 +141,7 @@ def test_publication_does_not_submit_a_proposal_and_retraction_pauses_review(sys
     submission = publication_body(note)
     proposal = submit(owner, note, submission).json()['proposal']
     assert counts(app) == [1, 1, 1, 1, 1, 1]
-    assert owner.post(path + '/publication-retractions', publication_body(note)).status_code == 200
+    assert legacy_private_retraction(owner, note).status_code == 200
     assert reviewer.client.get('/api/protocol/review-queue').json()['proposals'] == []
     assert reviewer.post('/api/protocol/proposals/' + proposal['id'] + '/reviews',
         review_body(proposal, decision='changes_requested')).status_code == 409

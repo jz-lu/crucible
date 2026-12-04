@@ -3,7 +3,7 @@
 Authored text and imported metadata are evidence supplied by their author. They
 cannot grant review authority, publish a revision, or change a live challenge.
 """
-from . import notebook_visibility
+from . import notebook_visibility, notebook_author_withdrawal
 import base64
 import binascii
 import hashlib
@@ -23,7 +23,7 @@ from sqlalchemy import Boolean, Float, ForeignKey, Index, Integer, JSON, LargeBi
 from sqlalchemy.orm import Mapped, aliased, load_only, mapped_column
 
 from .db import Base, User
-from . import notebook_limits
+from . import notebook_limits, notebook_review_drafts
 from . import notebook_locs
 from . import notebook_section_refs
 from . import protocol_proposals, proposal_notes, proposal_retractions, notebook_sharing, notebook_moderation, notebook_graph, note_ratings, machine_auth, notebook_trash, notebook_numbers, publication_screening, note_sections, statement_workflow
@@ -259,8 +259,12 @@ class PublicationRequestInput(PublicationInput):
 
 
 class ReviewInput(PublicationInput):
-    decision: Literal["approved", "changes_requested"]
+    decision: Literal["approved", "changes_requested", "declined"]
     reason: str = Field(min_length=1, max_length=10000)
+    flag_author: bool = Field(default=False, strict=True)
+    flag_reason: str = Field(default="", max_length=4000)
+    expected_draft_version: int | None = Field(default=None, ge=0, strict=True)
+    requested_at: float | None = Field(default=None, ge=0, allow_inf_nan=False)
 
     @field_validator("reason")
     @classmethod
@@ -682,6 +686,28 @@ def publication_archive_reason(note_id, revision, digest):
                  if (item["note_id"], item["revision"], item["content_sha256"]) == (note_id, revision, digest)), None)
 
 
+def has_bulk_publication_candidates(session, user):
+    """An account-wide action hint, independent of list filters or page limits.
+
+    Read indexed identities/status only. Archived/deleted history is never a
+    bulk invitation. The write path still checks ownership and exact pins.
+    """
+    from .note_mutation_policy import editable_clause
+    candidate = (select(NotebookNote.id)
+        .join(NotebookRevision, and_(NotebookRevision.note_id == NotebookNote.id,
+                                    NotebookRevision.revision == NotebookNote.latest_revision))
+        .outerjoin(NotebookPublication, NotebookPublication.revision_id == NotebookRevision.id)
+        .where(NotebookNote.author_id == user.id,
+            editable_clause(NotebookNote.id),
+            NotebookNote.id.not_in(notebook_trash.deleted_ids()),
+            NotebookRevision.id.not_in(notebook_moderation.withdrawn_ids()),
+            featured_revision_clause(),
+            or_(NotebookPublication.id.is_(None), NotebookPublication.decision == 'cancelled',
+                and_(NotebookRevision.id.in_(notebook_visibility.hidden_ids()),
+                     or_(NotebookPublication.decision.is_(None), NotebookPublication.decision == 'approved')))))
+    return bool(session.scalar(select(candidate.exists())))
+
+
 def curated_request_summaries(session, settings, user, records):
     """One scalar query, then validate each primary pin against bundled history."""
     from .research_reviews import ResearchRequest, ResearchAssessment
@@ -797,7 +823,7 @@ def request_summaries(session, settings, user, revision_refs, *, own_only=False)
     visible only to its requester or configured reviewers. Other readers of a
     published proposal receive its status, without review or implementation details.
     """
-    from . import research_reviews
+    from . import research_reviews, research_proposal_cases
 
     refs = list(dict.fromkeys(revision_refs))
     if not refs:
@@ -843,7 +869,9 @@ def request_summaries(session, settings, user, revision_refs, *, own_only=False)
     primary = (request.sources[0]["note_id"].as_string(), request.sources[0]["revision"].as_integer(),
                request.sources[0]["content_sha256"].as_string())
     query = (select(*primary, request.id, request.purpose, assessment.outcome, assessment.test_only_self_review,
-        withdrawal.created_at, request.author_id)
+        withdrawal.created_at, request.author_id,
+        or_(request.purpose.not_in(research_reviews.PROPOSAL_PURPOSES), research_reviews.published_packet_clause(request.sources)),
+        research_proposal_cases.current_clause(request))
         .select_from(request).outerjoin(assessment, assessment.request_id == request.id)
         .outerjoin(withdrawal, and_(withdrawal.target_kind == proposal_retractions.RESEARCH,
             withdrawal.target_id == request.id))
@@ -853,8 +881,10 @@ def request_summaries(session, settings, user, revision_refs, *, own_only=False)
     elif not protocol_proposals.is_reviewer(settings, user):
         query = query.where(or_(request.author_id == user.id, and_(request.purpose.in_(research_reviews.PROPOSAL_PURPOSES),
             research_reviews.published_source_clause(*primary))))
-    for note_id, number, digest, identifier, purpose, outcome, test_only, withdrawn_at, author_id in session.execute(query):
+    for note_id, number, digest, identifier, purpose, outcome, test_only, withdrawn_at, author_id, available, current_case in session.execute(query):
         item = {"id": identifier, "kind": purpose, "status": outcome or "submitted",
+                "review_available": bool(available),
+                **({'superseded': True} if outcome is None and not current_case else {}),
                 "_status_only": author_id != user.id and not protocol_proposals.is_reviewer(settings, user),
                 "url": f"/#notebook?research_request={identifier}", **proposal_retractions.compact(withdrawn_at)}
         if outcome:
@@ -995,6 +1025,11 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                 data['author_private'] = True
         current = next(data for data in serial if data["revision"] == chosen.revision)
         screening_reviewer = not agent and protocol_proposals.is_reviewer(settings, user)
+        if screening_reviewer and not summary and current.get("publication"):
+            flag = session.scalar(select(notebook_review_drafts.AuthorFlagReason).where(
+                notebook_review_drafts.AuthorFlagReason.publication_id == publications[chosen.id].id))
+            if flag is not None:
+                current["publication"]["internal_author_flag"] = {"reason":flag.reason,"created_at":flag.created_at}
         if screening_detail and not summary and (user.id == note.author_id or screening_reviewer):
             screening = publication_screening.detail(session, publications.get(chosen.id), chosen,
                                                        reviewer=screening_reviewer)
@@ -1029,16 +1064,28 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                     records = request_summaries(session, settings, user, [pin], own_only=agent).get(pin, [])
                 proposal_revision = {"revision": proposed[0], "content_sha256": proposed[1],
                     "requests": proposal_records(records)}
+        from . import note_mutation_policy
+        edit_lock = note_mutation_policy.closed_reason(session, note.id) if user.id == owner.id else None
+        author_withdrawal = notebook_author_withdrawal.get(session, note.id)
         return {"id": note.id, "number": session.scalar(select(notebook_numbers.NotebookNumber.number)
                     .where(notebook_numbers.NotebookNumber.note_id == note.id)),
-                "owner": {"id": owner.id, "handle": owner.handle}, "can_edit": user.id == owner.id and deletion is None,
-                "can_delete": user.id == owner.id and not notebook_trash.has_shared_revision(session, note.id),
+                **(notebook_review_drafts.draft_data(session, publications.get(chosen.id), user.id, chosen.content_sha256) if screening_reviewer and not summary else {}),
+                "owner": {"id": owner.id, "handle": owner.handle}, "can_edit": user.id == owner.id and deletion is None and edit_lock is None and author_withdrawal is None,
+                "author_withdrawal": {'created_at': author_withdrawal.created_at} if author_withdrawal else None,
+                **({"edit_lock": edit_lock, "document_type_locked": note_mutation_policy.fixed_identity(session, note.id) is not None} if user.id == owner.id else {}),
+                **({"author_flagged":owner.id in publication_screening.flagged_authors(session, [owner.id])} if screening_reviewer else {}),
+                "can_delete": user.id == owner.id and author_withdrawal is None and not notebook_trash.has_shared_revision(session, note.id),
                 "can_restore": user.id == owner.id and deletion is not None,
                 "deletion": notebook_trash.data(deletion) if deletion else None,
                 "can_review": not agent and protocol_proposals.is_reviewer(settings, user) and (user.id != owner.id or protocol_proposals.can_self_review(settings, user)),
                 "can_self_review": not agent and protocol_proposals.can_self_review(settings, user),
                 "can_moderate": not agent and protocol_proposals.is_reviewer(settings, user),
                 "can_read_reviews": can_read_reviews,
+                **({"latest_publication_revision": session.scalar(select(func.max(NotebookRevision.revision))
+                    .join(NotebookPublication, NotebookPublication.revision_id == NotebookRevision.id)
+                    .where(NotebookRevision.note_id == note.id,
+                        or_(NotebookPublication.decision.is_(None), NotebookPublication.decision != "cancelled")))}
+                    if can_read_reviews else {}),
                 "created_at": note.created_at, "revision": chosen.revision, "content_sha256": chosen.content_sha256,
                 "publication_status": current["publication_status"], "revision_count": count, "revisions": serial,
                 **({"history": history} if history is not None else {}),
@@ -1165,10 +1212,13 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                    limit: int = Query(default=50, ge=1, le=100), proposals_only: bool = False,
                    include_curated: bool = False, q: str = Query(default="", max_length=200),
                    scope: Literal["all", "mine", "shared", "literature", "human", "trash"] = "all",
+                   activity: Literal["notes", "scheme_proposals"] | None = None,
                    tag: str | None = Query(default=None, min_length=1, max_length=100),
                    projection: Literal["index"] | None = None,
                    order: Literal["hot", "recent", "newest", "upvotes"] = "newest"):
         indexed = projection == "index"
+        if activity is not None and (scope != "mine" or include_curated or indexed):
+            raise HTTPException(422, "Activity filters require a paginated owned-note list.")
         if indexed:
             # An index is complete for one ordinary visibility domain, never a
             # partial search/page presented as the full notebook. Text search
@@ -1205,7 +1255,8 @@ def register_routes(app, db, settings, clock, user_for, throttle):
             snapshot = cursor[0] if cursor else clock()
             capabilities = {"curated_notes": not agent and not settings.local_note_corpus_only,
                             "review_publication": not agent and protocol_proposals.is_reviewer(settings, user),
-                            "self_review_publication": not agent and protocol_proposals.can_self_review(settings, user)}
+                            "self_review_publication": not agent and protocol_proposals.can_self_review(settings, user),
+                            "has_publishable_notes": not agent and has_bulk_publication_candidates(session, user)}
             if settings.publication_screening_mode != "disabled":
                 capabilities["publication_policy"] = publication_screening.public_policy(settings)
 
@@ -1232,29 +1283,54 @@ def register_routes(app, db, settings, clock, user_for, throttle):
             if proposals_only:
                 grouped = grouped.having(newest_proposal.is_not(None))
             latest_visible = grouped.group_by(NotebookRevision.note_id).subquery()
-            totals = note_ratings.scores().subquery()
-            publication_times = note_ratings.publication_times().subquery()
-            sort_time = (func.coalesce(publication_times.c.published_at, NotebookRevision.created_at)
+            # Search selectivity can be much lower in PostgreSQL's estimate
+            # than in the actual page. Keep metadata lookups constrained to
+            # this note even if the planner chooses nested loops. Correlate
+            # only the grouped identity: the inner publication/rating joins
+            # must still inspect their own exact published revisions.
+            published_at = (note_ratings.publication_times()
+                .with_only_columns(func.min(NotebookPublication.reviewed_at)).group_by(None)
+                .where(NotebookRevision.note_id == latest_visible.c.note_id)
+                .correlate(latest_visible).scalar_subquery())
+            totals = {key: func.coalesce(note_ratings.public_ratings()
+                .with_only_columns(value).where(note_ratings.NoteRating.note_id == latest_visible.c.note_id)
+                .correlate(latest_visible).scalar_subquery(), 0)
+                for key, value in zip(note_ratings.empty_score(), note_ratings.aggregates())}
+            publication = {key: select(getattr(NotebookPublication, key))
+                .where(NotebookPublication.revision_id == NotebookRevision.id)
+                .correlate(NotebookRevision).scalar_subquery()
+                for key in ("id", "decision", "requested_at")}
+            note_number = (select(notebook_numbers.NotebookNumber.number)
+                .where(notebook_numbers.NotebookNumber.note_id == latest_visible.c.note_id)
+                .correlate(latest_visible).scalar_subquery())
+            sort_time = (func.coalesce(published_at, NotebookRevision.created_at)
                          if order == "hot" else NotebookRevision.created_at)
             if order == 'newest':
-                pending = and_(NotebookNote.author_id == user.id, NotebookPublication.id.is_not(None),
-                    NotebookPublication.decision.is_(None),
+                pending = and_(NotebookNote.author_id == user.id, publication["id"].is_not(None),
+                    publication["decision"].is_(None),
                     NotebookRevision.id.not_in(notebook_visibility.hidden_ids()),
                     NotebookRevision.id.not_in(notebook_moderation.withdrawn_ids()),
                     NotebookNote.id.not_in(notebook_trash.deleted_ids()))
                 rank = case((pending, 1), else_=0)
-                sort_time = case((pending, NotebookPublication.requested_at),
-                    else_=func.coalesce(publication_times.c.published_at, NotebookNote.created_at))
+                sort_time = case((pending, publication["requested_at"]),
+                    else_=func.coalesce(published_at, NotebookNote.created_at))
             elif order == 'upvotes':
-                rank = func.coalesce(totals.c.raters, 0)
-                sort_time = func.coalesce(publication_times.c.published_at, NotebookNote.created_at)
+                rank = totals["raters"]
+                sort_time = func.coalesce(published_at, NotebookNote.created_at)
             else:
-                rank = ((func.coalesce(totals.c.score, 0) + 1.0) / (1.0 + case(
+                rank = ((totals["score"] + 1.0) / (1.0 + case(
                     (sort_time < snapshot, (snapshot - sort_time) / 86400.0), else_=0.0))) if order == "hot" else 0.0
             # Select the computed key once and reuse it in SQL and the merged
             # curated page, without loading bodies or sorting a partial page.
             rank = literal(rank) if order == "recent" else rank
             proposed = aliased(NotebookRevision)
+            chosen = aliased(NotebookRevision)
+            # Resolve the exact visible (note, revision) through its unique
+            # index, then join by primary key. Joining both grouped fields
+            # directly makes PostgreSQL underestimate this relation and scan
+            # the publication joins repeatedly for an otherwise small page.
+            chosen_id = (select(chosen.id).where(chosen.note_id == latest_visible.c.note_id,
+                chosen.revision == latest_visible.c.latest).correlate(latest_visible).scalar_subquery())
             withdrawal = notebook_moderation.PublicationWithdrawal
             deletion = notebook_trash.NotebookDeletion
             query = (select(NotebookNote, User.handle, NotebookRevision.id,
@@ -1262,25 +1338,20 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                 NotebookRevision.content["title"].as_string(), NotebookRevision.content["claim"].as_string(),
                 NotebookRevision.content["tags"], NotebookRevision.content["kind"].as_string(),
                 latest_visible.c.revision_count, latest_visible.c.proposal_revision,
-                proposed.content_sha256, NotebookPublication.id, NotebookPublication.decision,
-                withdrawal.revision_id, deletion, notebook_numbers.NotebookNumber.number,
-                publication_times.c.published_at, sort_time.label("sort_time"), rank.label("browse_rank"),
-                *(func.coalesce(totals.c[key], 0).label("rating_" + key) for key in note_ratings.empty_score()))
+                proposed.content_sha256, publication["id"], publication["decision"],
+                withdrawal.revision_id, deletion, note_number,
+                published_at.label("published_at"), sort_time.label("sort_time"), rank.label("browse_rank"),
+                *(value.label("rating_" + key) for key, value in totals.items()))
                 .join(latest_visible, latest_visible.c.note_id == NotebookNote.id)
-                .join(NotebookRevision, and_(NotebookRevision.note_id == NotebookNote.id,
-                    NotebookRevision.revision == latest_visible.c.latest))
+                .join(NotebookRevision, NotebookRevision.id == chosen_id)
                 .join(User, User.id == NotebookNote.author_id)
-                .outerjoin(totals, totals.c.note_id == NotebookNote.id)
-                .outerjoin(publication_times, publication_times.c.note_id == NotebookNote.id)
                 .outerjoin(proposed, and_(proposed.note_id == NotebookNote.id,
                     proposed.revision == latest_visible.c.proposal_revision))
-                # Each join has at most one row: publication/withdrawal are
-                # unique per revision, and only one active deletion is allowed.
+                # Each join has at most one row: withdrawal is unique per
+                # revision, and only one active deletion is allowed.
                 # Keep the current summary and its status in the same read.
-                .outerjoin(NotebookPublication, NotebookPublication.revision_id == NotebookRevision.id)
                 .outerjoin(withdrawal, withdrawal.revision_id == NotebookRevision.id)
                 .outerjoin(deletion, and_(deletion.note_id == NotebookNote.id, deletion.restored_at.is_(None)))
-                .outerjoin(notebook_numbers.NotebookNumber, notebook_numbers.NotebookNumber.note_id == NotebookNote.id)
                 .options(load_only(NotebookNote.id, NotebookNote.author_id, NotebookNote.created_at,
                                   NotebookNote.source_id, raiseload=True),
                          load_only(deletion.id, deletion.note_id, deletion.revision, deletion.content_sha256,
@@ -1295,13 +1366,24 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                 rest = or_(sort_time < created_at, and_(sort_time == created_at, NotebookNote.id > identifier))
                 query = query.where(or_(rank < boundary_rank, and_(rank == boundary_rank, rest)))
             if reference_number is not None:
-                query = query.where(notebook_numbers.NotebookNumber.number == reference_number)
+                query = query.where(note_number == reference_number)
             elif term:
                 query = query.where(_search_clause(term))
             if tag is not None:
                 query = query.where(_tag_clause(tag))
             if scope_tag:
                 query = query.where(_tag_clause(scope_tag))
+            if activity is not None:
+                # Classify before pagination. Exact submitted scheme sources
+                # remain scheme activity even if a later revision changes tags.
+                scheme_source = select(proposal_notes.ProposalNoteLink.note_id).where(
+                    proposal_notes.ProposalNoteLink.author_id == user.id)
+                scheme_proposal = func.coalesce(or_(
+                    NotebookRevision.content["extensions"]["note_type"].as_string() == "scheme-proposal",
+                    NotebookRevision.content["extensions"]["proposal_kind"].as_string() == "scheme_admission",
+                    and_(_tag_clause("proposal"), _tag_clause("scheme-description")),
+                    NotebookNote.id.in_(scheme_source)), False)
+                query = query.where(scheme_proposal if activity == "scheme_proposals" else ~scheme_proposal)
             rows = session.execute(query.order_by(rank.desc(), sort_time.desc(), NotebookNote.id).limit(limit + 1)).all()
 
             curated, curated_requests = [], {}
@@ -1355,6 +1437,11 @@ def register_routes(app, db, settings, clock, user_for, throttle):
             for identifier, item in shared.items():
                 item["requests"] = requests.get((identifier, item["revision"], item["content_sha256"]), [])
             author_private = notebook_visibility.hidden_set(session, [row[2] for row in selected_rows])
+            author_withdrawals = notebook_author_withdrawal.records(session, [row[0].id for row in selected_rows])
+            from .note_mutation_policy import editable_clause
+            closed_notes = set(session.scalars(select(NotebookNote.id).where(
+                NotebookNote.id.in_([row[0].id for row in selected_rows if row[0].author_id == user.id]),
+                ~editable_clause(NotebookNote.id)))) if any(row[0].author_id == user.id for row in selected_rows) else set()
             records = []
             for _, source_kind, row in page:
                 if source_kind == "curated":
@@ -1378,7 +1465,8 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                     content["kind"] = kind
                 records.append({"id": note.id, "number": note_number, "owner": {"id": note.author_id, "handle": handle},
                     "archive_reason": publication_archive_reason(note.id, number, digest),
-                    "can_edit": user.id == note.author_id and deleted is None,
+                    "can_edit": user.id == note.author_id and deleted is None and note.id not in closed_notes,
+                    "author_withdrawal": author_withdrawals.get(note.id),
                     "can_delete": user.id == note.author_id and deleted is not None,
                     "can_restore": user.id == note.author_id and deleted is not None,
                     "deletion": notebook_trash.data(deleted) if deleted is not None else None,
@@ -1419,6 +1507,7 @@ def register_routes(app, db, settings, clock, user_for, throttle):
     note_sections.register_routes(app, db, settings, user_for, visible)
     statement_workflow.register_routes(app, db, settings, clock, account, visible, throttle)
     notebook_trash.register_routes(app, db, clock, account, throttle)
+    notebook_review_drafts.register_routes(app, db, settings, clock, account, visible, throttle)
     from . import notebook_publication_lifecycle
     notebook_publication_lifecycle.register_routes(app, db, clock, account, throttle)
     note_ratings.register_routes(app, db, clock, user_for, throttle)
@@ -1553,6 +1642,8 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                 NotebookRevision.note_id == note.id, NotebookRevision.revision == note.latest_revision))
             if note.latest_revision != body.expected_revision or latest_hash != body.content_sha256:
                 raise HTTPException(409, "This note changed. Reload the latest revision before saving; your draft has not been overwritten.")
+            from .note_mutation_policy import ensure_revision
+            ensure_revision(session, note.id, content)
             if note.latest_revision >= MAX_REVISIONS:
                 raise HTTPException(409, "The revision number cannot be represented. Existing history remains saved; contact the operator.")
             revision = NotebookRevision(id=str(uuid4()), note_id=note.id, revision=note.latest_revision + 1,
@@ -1574,6 +1665,24 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                 NotebookRevision.revision == body.revision))
             result = proposal_notes.submit_note(session, user, note, revision, body, clock())
             return result
+
+    @app.post("/api/notebook/notes/{note_id}/publish-and-submit")
+    def publish_and_submit_proposal(note_id: UUID, body: PublicationRequestInput, request: Request):
+        # This combines the two browser author actions; it does not broaden
+        # existing agent scopes or bypass publication/scientific review.
+        if 'authorization' in request.headers:
+            raise HTTPException(403, 'Combined proposal submission requires your browser account.')
+        throttle(request, 'notebook-publication', 60, 3600)
+        throttle(request, 'protocol-proposal-write', 10, 3600)
+        from .notebook_proposal_submission import submit
+        with db.transaction(write=True) as session:
+            user = account(request, session, True)
+            note = owned(session, user, str(note_id))
+            result = submit(session, settings, user, note, body, clock())
+            if isinstance(result, JSONResponse):
+                return result
+            return {'note': note_data(session, note, user, recent_revisions(session, note, body.revision),
+                selected=body.revision)}
 
     @app.get("/api/notebook/export")
     def export_notebook(request: Request, note_id: UUID | None = Query(default=None), download: bool = False):
@@ -1638,6 +1747,8 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                         raise HTTPException(409, "An import must preserve each existing note's exact revision history. Append new revisions instead of rewriting or removing old ones.")
                 for source in incoming["revisions"][existing_count:]:
                     content = _content({key: item for key, item in source.items() if key in CONTENT_FIELDS})
+                    from .note_mutation_policy import ensure_revision
+                    ensure_revision(session, note.id, content)
                     revision = NotebookRevision(id=str(uuid4()), note_id=note.id, revision=source["revision"],
                         created_at=clock(), content=content, content_sha256=_hash(content), source_revision=source,
                         idempotency_key=str(uuid4()), request_sha256=_hash(source))
@@ -1752,9 +1863,10 @@ def register_routes(app, db, settings, clock, user_for, throttle):
             item["requests"] = requests.get((identifier, item["revision"], item["content_sha256"]), [])
         records = []
         self_review = protocol_proposals.can_self_review(settings, user)
+        flagged = publication_screening.flagged_authors(session, {row[2].author_id for row in rows})
         for publication, revision, note, handle, title, claim, tags, kind, imported, note_number in rows:
             withdrawal, deletion = withdrawals.get(revision.id), deleted.get(note.id)
-            status = "withdrawn" if withdrawal else "submitted"
+            status = "withdrawn" if withdrawal else publication.decision or "submitted"
             content = {"title": title, "claim": claim, "tags": tags or []}
             if kind is not None:
                 content["kind"] = kind
@@ -1762,17 +1874,19 @@ def register_routes(app, db, settings, clock, user_for, throttle):
             current = {"revision": revision.revision, "created_at": revision.created_at,
                 "content_sha256": revision.content_sha256, "content": content,
                 "publication_status": status, "imported": imported, "summary": True,
-                "publication": {"requested_at": publication.requested_at,
+                "publication": {"requested_at": publication.requested_at, "reviewed_at": publication.reviewed_at,
+                    "decision_source": publication.decision_source,
                     "test_only_self_review": publication.test_only_self_review}, "requests": linked}
             if withdrawal:
                 current["moderation"] = notebook_moderation.audit_data(withdrawal)
             proposals = proposal_records(linked)
             records.append({"id": note.id, "number": note_number, "owner": {"id": note.author_id, "handle": handle},
+                "author_flagged":note.author_id in flagged,
                 "can_edit": user.id == note.author_id and deletion is None,
                 "can_delete": False,  # Every row already has publication review history.
                 "can_restore": user.id == note.author_id and deletion is not None,
                 "deletion": notebook_trash.data(deletion) if deletion else None,
-                "can_review": user.id != note.author_id or self_review,
+                "can_review": publication.decision is None and (user.id != note.author_id or self_review),
                 "can_self_review": self_review, "can_moderate": True,
                 "created_at": note.created_at, "revision": revision.revision,
                 "content_sha256": revision.content_sha256, "publication_status": status,
@@ -1784,22 +1898,75 @@ def register_routes(app, db, settings, clock, user_for, throttle):
     @app.get("/api/notebook/review-queue")
     def publication_queue(request: Request, after: str | None = Query(default=None, max_length=36),
                           limit: int = Query(default=50, ge=1, le=100), summary: bool = False,
-                          screening: Literal["all", "flagged", "unflagged", "attention"] = "all"):
+                          screening: Literal["all", "flagged", "unflagged", "attention", "reviewed", "returned", "published"] = "all",
+                          q: str = Query(default="", max_length=200), tag: list[str] | None = Query(default=None)):
         with db.transaction() as session:
             user = account(request, session)
             if not protocol_proposals.is_reviewer(settings, user):
                 raise HTTPException(403, "A configured reviewer is required.")
             query = select(NotebookPublication, NotebookRevision, NotebookNote).join(
                 NotebookRevision, NotebookRevision.id == NotebookPublication.revision_id).join(
-                NotebookNote, NotebookNote.id == NotebookRevision.note_id).where(NotebookPublication.decision.is_(None),
+                NotebookNote, NotebookNote.id == NotebookRevision.note_id).where(
                     NotebookPublication.revision_id.not_in(notebook_visibility.hidden_ids()))
             attention = None
-            if screening == "attention":
+            if screening in {"attention", "reviewed", "returned", "published"}:
                 attention = publication_screening.attention_context(session, settings, clock())
-                query = query.where(publication_screening.attention_clause(attention))
-            elif screening != "all":
-                flagged = publication_screening.flagged_clause()
-                query = query.where(flagged if screening == "flagged" else ~flagged)
+                completed = {"reviewed": ["approved", "changes_requested", "declined"], "returned": ["changes_requested"], "published": ["approved", "declined"]}
+                query = query.where(NotebookPublication.decision.in_(completed[screening]) if screening in completed else
+                    and_(NotebookPublication.decision.is_(None), publication_screening.attention_clause(attention)))
+            else:
+                query = query.where(NotebookPublication.decision.is_(None))
+                if screening != "all":
+                    flagged = publication_screening.flagged_clause()
+                    query = query.where(flagged if screening == "flagged" else ~flagged)
+            if screening not in {"reviewed", "published"}:
+                query = query.where(NotebookNote.latest_revision > 0,
+                    NotebookNote.id.not_in(notebook_trash.deleted_ids()),
+                    NotebookNote.id.not_in(notebook_author_withdrawal.ids()),
+                    NotebookRevision.id.not_in(notebook_moderation.withdrawn_ids()))
+            if screening == "returned":
+                # A return is outstanding only until a later saved revision is
+                # actually submitted. Private edits alone do not resolve it.
+                # Keep this in SQL, before search/pagination, while preserving
+                # every old decision through its exact authorized history URL.
+                newer_revision, newer_publication = aliased(NotebookRevision), aliased(NotebookPublication)
+                superseded = select(newer_publication.id).join(newer_revision,
+                    newer_revision.id == newer_publication.revision_id).where(
+                    newer_revision.note_id == NotebookRevision.note_id,
+                    newer_revision.revision > NotebookRevision.revision,
+                    or_(newer_publication.decision.is_(None), newer_publication.decision != "cancelled"))\
+                    .correlate(NotebookRevision).exists()
+                query = query.where(~superseded)
+            # Queue visibility includes the reviewer's own pending requests.
+            # note_data and the decision endpoint independently enforce self-review policy.
+            reviewed = screening in {"reviewed", "returned", "published"}
+            order_time = func.coalesce(NotebookPublication.reviewed_at, NotebookPublication.requested_at) if reviewed else NotebookPublication.requested_at
+            if after:
+                anchor = session.get(NotebookPublication, after, options=[
+                    load_only(NotebookPublication.id, NotebookPublication.requested_at, NotebookPublication.reviewed_at, raiseload=True)] if summary else None)
+                if anchor is None:
+                    raise HTTPException(422, "Invalid sharing review cursor.")
+                anchor_time = (anchor.reviewed_at if anchor.reviewed_at is not None else anchor.requested_at) if reviewed else anchor.requested_at
+                query = query.where(or_(order_time < anchor_time, and_(order_time == anchor_time, NotebookPublication.id < anchor.id)) if reviewed else
+                    or_(order_time > anchor_time, and_(order_time == anchor_time, NotebookPublication.id > anchor.id)))
+            search = q.strip().lower()
+            if search:
+                clauses = [func.lower(NotebookRevision.content['title'].as_string()).contains(search, autoescape=True),
+                    func.lower(NotebookRevision.content['claim'].as_string()).contains(search, autoescape=True),
+                    func.lower(cast(NotebookRevision.content['tags'], Text)).contains(search, autoescape=True),
+                    select(User.id).where(User.id == NotebookNote.author_id, func.lower(User.handle).contains(search, autoescape=True)).correlate(NotebookNote).exists()]
+                number = search.lstrip('#')
+                if number.isdigit() and int(number) < 2**63:
+                    clauses.append(select(notebook_numbers.NotebookNumber.note_id).where(
+                        notebook_numbers.NotebookNumber.note_id == NotebookNote.id, notebook_numbers.NotebookNumber.number == int(number)).correlate(NotebookNote).exists())
+                query = query.where(or_(*clauses))
+            if tag:
+                ordered = query.order_by(order_time.desc() if reviewed else order_time,
+                    NotebookPublication.id.desc() if reviewed else NotebookPublication.id)
+                identifiers = notebook_review_drafts.matching_rows(session, ordered, tag,
+                    attention=attention or publication_screening.attention_context(session, settings, clock()),
+                    completed=reviewed, limit=limit + 1)
+                query = query.where(NotebookPublication.id.in_(identifiers))
             if summary:
                 query = query.join(User, User.id == NotebookNote.author_id).outerjoin(
                     notebook_numbers.NotebookNumber, notebook_numbers.NotebookNumber.note_id == NotebookNote.id
@@ -1807,28 +1974,21 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                     NotebookRevision.content["title"].as_string(), NotebookRevision.content["claim"].as_string(),
                     NotebookRevision.content["tags"], NotebookRevision.content["kind"].as_string(),
                     NotebookRevision.source_revision.is_not(None), notebook_numbers.NotebookNumber.number).options(
-                        load_only(NotebookPublication.id, NotebookPublication.requested_at,
+                        load_only(NotebookPublication.id, NotebookPublication.requested_at, NotebookPublication.reviewed_at,
+                                  NotebookPublication.decision, NotebookPublication.decision_source,
                                   NotebookPublication.test_only_self_review, raiseload=True),
                         load_only(NotebookRevision.id, NotebookRevision.note_id, NotebookRevision.revision,
                                   NotebookRevision.created_at, NotebookRevision.content_sha256, raiseload=True),
                         load_only(NotebookNote.id, NotebookNote.author_id, NotebookNote.created_at,
                                   NotebookNote.source_id, raiseload=True))
-            # Queue visibility includes the reviewer's own pending requests.
-            # note_data and the decision endpoint independently enforce self-review policy.
-            if after:
-                anchor = session.get(NotebookPublication, after, options=[
-                    load_only(NotebookPublication.id, NotebookPublication.requested_at, raiseload=True)] if summary else None)
-                if anchor is None:
-                    raise HTTPException(422, "Invalid sharing review cursor.")
-                query = query.where(or_(NotebookPublication.requested_at > anchor.requested_at,
-                    and_(NotebookPublication.requested_at == anchor.requested_at, NotebookPublication.id > anchor.id)))
-            rows = session.execute(query.order_by(NotebookPublication.requested_at, NotebookPublication.id).limit(limit + 1)).all()
+            rows = session.execute(query.order_by(order_time.desc() if reviewed else order_time,
+                NotebookPublication.id.desc() if reviewed else NotebookPublication.id).limit(limit + 1)).all()
             page = rows[:limit]
             notes = (publication_queue_summaries(session, user, page) if summary else
                      [note_data(session, note, user, [revision], with_history=False) for _, revision, note in page])
             if screening != "all":
                 findings = publication_screening.queue_summaries(session, [row[0].id for row in page],
-                                                                 attention=attention)
+                                                                 attention=attention, reviewed=reviewed)
                 for data, row in zip(notes, page):
                     if row[0].id in findings:
                         data["revisions"][0]["publication"]["screening"] = findings[row[0].id]
@@ -1838,9 +1998,37 @@ def register_routes(app, db, settings, clock, user_for, throttle):
     @app.post("/api/notebook/notes/{note_id}/publication-reviews")
     def review_publication(note_id: UUID, body: ReviewInput, request: Request):
         throttle(request, "notebook-review", 120, 3600)
-        commitment = _hash({"note_id": str(note_id), **body.model_dump(mode="json", exclude={"idempotency_key"})})
+        values = body.model_dump(mode="json", exclude={"idempotency_key"})
+        if not body.flag_author:
+            values.pop('flag_author')  # Preserve historical review retry commitments.
+            values.pop('flag_reason')
+        elif body.decision not in {'changes_requested', 'declined'}:
+            raise HTTPException(422, 'Flagging an author requires Request changes or Decline publication.')
+        if body.flag_author and 'flag_reason' not in body.model_fields_set:
+            values.pop('flag_reason')  # Allow receipts for pre-explanation flags to replay.
+        if body.requested_at is None:
+            values.pop('requested_at')
+        if body.expected_draft_version is None:
+            values.pop('expected_draft_version')
+        _inspect(body.flag_reason)
+        commitment = _hash({"note_id": str(note_id), **values})
+        with db.transaction() as session:
+            actor = account(request, session)
+            if not protocol_proposals.is_reviewer(settings, actor):
+                raise HTTPException(403, "A configured reviewer is required.")
+            actor_id = actor.id
+            author_id = session.scalar(select(NotebookNote.author_id).where(NotebookNote.id == str(note_id)))
+            if author_id is None:
+                raise HTTPException(404, "Submitted note revision not found.")
         with db.transaction(write=True) as session:
+            # Match screening/account operations: users precede note/publication
+            # locks. Stable peer order also prevents reciprocal reviewer flags
+            # from waiting on each other's author foreign-key checks.
+            for identifier in sorted({actor_id, author_id}):
+                session.execute(select(User.id).where(User.id == identifier).with_for_update())
             user = account(request, session, True)
+            if user.id != actor_id:
+                raise HTTPException(403, "Your session changed. Refresh before reviewing.")
             if not protocol_proposals.is_reviewer(settings, user):
                 raise HTTPException(403, "A configured reviewer is required.")
             note = session.scalar(select(NotebookNote).where(NotebookNote.id == str(note_id)).with_for_update())
@@ -1851,6 +2039,8 @@ def register_routes(app, db, settings, clock, user_for, throttle):
             if note is None or target is None or publication is None:
                 raise HTTPException(404, "Submitted note revision not found.")
             self_review = note.author_id == user.id
+            if self_review and body.flag_author:
+                raise HTTPException(403, "A reviewer cannot flag their own account.")
             if self_review and not protocol_proposals.can_self_review(settings, user):
                 raise HTTPException(403, "Ask a different configured reviewer to approve publication.")
             replay = session.scalar(select(NotebookPublication).where(NotebookPublication.reviewer_id == user.id,
@@ -1859,6 +2049,12 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                 if replay.review_sha256 != commitment:
                     raise HTTPException(409, "This review identifier was already used for another decision.")
             else:
+                notebook_author_withdrawal.ensure_active(session, note.id)
+                if body.requested_at is not None and body.requested_at != publication.requested_at:
+                    raise HTTPException(409, "This publication request changed. Refresh before recording a decision.")
+                saved_version = session.get(notebook_review_drafts.PublicationReviewDraft, (publication.id, user.id))
+                if body.expected_draft_version is not None and body.expected_draft_version != (saved_version.version if saved_version else 0):
+                    raise HTTPException(409, "Your saved draft changed. Reload the note before recording a final decision.")
                 if target.content_sha256 != body.content_sha256:
                     raise HTTPException(409, "The review must name the submitted revision's exact content hash.")
                 if publication.decision is not None:
@@ -1871,6 +2067,11 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                 publication.review_key = str(body.idempotency_key)
                 publication.review_sha256 = commitment
                 publication.test_only_self_review = self_review
+                if body.flag_author:
+                    publication_screening.record_author_flag(session, publication, target, user, publication.reviewed_at, body.flag_reason.strip())
+                saved_draft = session.get(notebook_review_drafts.PublicationReviewDraft, (publication.id, user.id))
+                if saved_draft is not None:
+                    session.delete(saved_draft)
                 session.flush()
             revisions = revision_window(session, visible(session, user, note.id, review=True), body.revision)
             return {"note": note_data(session, note, user, revisions, selected=body.revision)}

@@ -1,0 +1,74 @@
+{
+  "arithmetic": {
+    "format": "crucible-scheme-code-argument-checks-v1",
+    "goppa_toy_minimum_distance": 5,
+    "goppa_toy_nonzero_codewords": 3,
+    "goppa_toy_weight_two_unique_syndromes": 28,
+    "hqc_current_profiles_checked": 66,
+    "hqc_deterministic_stages": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "mceliece_lengths_checked": 50,
+    "ntru_profiles_checked": 27,
+    "ntru_tiny_ring_products_exhausted": 12150,
+    "scope": "Finite arithmetic/domain checks; not formal proofs, hardness validation, oracle-model validation or source-code refinement",
+    "source_sha256": {
+      "crucible/code_hqc_v3.py": "404fda38d083d53139928b95b4dc38dae8f3854e6b84cca39638edd10785ee91",
+      "crucible/code_native.py": "edcb89bbb3eecb6f93f1036fe5b57e286fb6c033077c59c9cdbec1a2870ca140",
+      "crucible/code_parameters.py": "acad8f1e6c39e59e53e2fa5a7769e720380a66976aba952f28b860db1a734b7b",
+      "crucible/data/hqc_model_profiles.json": "f3b203d83894bbcdf8186d66119714c30caf7fd7500150560d44f2984fd36ff2",
+      "crucible/data/ntru_frontier_profiles.json": "5ce65e7785a6dee839c8a46de39153873c54fbbd426c4e1f1df558f68f8f0767",
+      "crucible/hqc_model_correctness.py": "5cca352647c324c68b08dc50a608c902a6c8403a6da11df2d90ecc90694c9bcf",
+      "crucible/ntru_frontier.py": "794bec7ecad5478eafe944ba8db955acc872df06821d87308712e59e9054be00",
+      "crucible/ntru_reference.py": "a18478c044a538221d6255f6211487e39ed872a8eeb713df44ca6d612b41d0ed",
+      "scripts/code_build_backend.py": "25a83188fde66c00daddde2649747d09116d79d5b7d41fe5a8dec735640d80a7"
+    }
+  },
+  "fixture_provenance": {
+    "all_patched_file_hashes_matched": true,
+    "compiler": "Apple clang version 14.0.3 (clang-1403.0.22.14.1)",
+    "installed_workers_changed": false,
+    "retained_manifest_sha256": {
+      "hqc": "b1bcfc5325d261c0b5bae3217482080729f2fd96f467f13c717a679f087ad241",
+      "mceliece": "ac02805036ab5320cee81cb9b53017ed079a100f0ea2a694de866a355407fc96"
+    },
+    "source_archive_sha256": "83c6e6cff490638312e1e20ed5de593fb5d7bfab162235f6238f519d6a1feafb",
+    "test_only_library_sha256": "555f675b4f6f76bba9ee6e1f4a67d005e148b13bdd33e970fc4d38015d1cddc5",
+    "upstream_known_answer_digests_passed": [
+      "HQC-1",
+      "Classic-McEliece-348864"
+    ]
+  },
+  "format": "crucible-code-foundation-review-v1",
+  "native_tests": {
+    "hqc": {
+      "passed": 122,
+      "selected": "tests/test_hqc_model.py tests/test_hqc_support_review.py"
+    },
+    "mceliece": {
+      "deselected": 35,
+      "passed": 56,
+      "selected": "tests/test_code_research.py -k mceliece"
+    }
+  },
+  "primary_mceliece_specification_sha256": "dcc6878852ef8a00a7bedd859da661770cf85d2c3d9239e06d25e4a0d365fd12",
+  "scope": "Local finite algebra, current native conformance and ordinary-note integration; no hardness, model validation, constant-time or native refinement proof.",
+  "source_sha256": {
+    "crucible/code_hqc_v3.py": "404fda38d083d53139928b95b4dc38dae8f3854e6b84cca39638edd10785ee91",
+    "crucible/code_mceliece.py": "0cda5f44a0b0525d3969ced1a1cf1519d80bcab7a8f92c1d100cbe8c3f739231",
+    "crucible/code_native.py": "edcb89bbb3eecb6f93f1036fe5b57e286fb6c033077c59c9cdbec1a2870ca140",
+    "crucible/code_parameters.py": "acad8f1e6c39e59e53e2fa5a7769e720380a66976aba952f28b860db1a734b7b",
+    "crucible/hqc_model_correctness.py": "5cca352647c324c68b08dc50a608c902a6c8403a6da11df2d90ecc90694c9bcf",
+    "crucible/hqc_model_profiles.py": "aad8fc16492436caf4a0831a34d713f239181026c7b4509cf0e503bdc54ec869",
+    "scripts/build_hqc_model.py": "d91229d982ecfb46d36209b4daf958d0c154863a40c437272e0b3d524fc9ff79",
+    "scripts/check_scheme_code_arguments.py": "6dcff30557310b3ad57b09f99751238ed35c795ec80a490b56f39c2ab2b41563",
+    "scripts/code_build_backend.py": "25a83188fde66c00daddde2649747d09116d79d5b7d41fe5a8dec735640d80a7",
+    "scripts/study_hqc_correctness.py": "6be78ba74cea7ee9bff9e63479747afb61353be80ce709cb96d70a50d9b15bc1",
+    "tests/test_code_research.py": "203a449fc3b10b0b9ae600bd0a888fb9b69d6751dc13859110968a99fa3487f0",
+    "tests/test_hqc_model.py": "9553470b1e0644736e96ec322419634a83179a75ac63556c00f65cda1e7ee5ec",
+    "tests/test_hqc_support_review.py": "819547d73affcaa5f45140baf730fe5714c0769f788b16f77710b20a64809ef0"
+  }
+}

@@ -20,7 +20,7 @@ from test_api import Actor
 
 
 @pytest.fixture
-def system(tmp_path):
+def system(tmp_path, allow_synthetic_challenges):
     now = [3600600.0]
     app = create_app(Settings(f"sqlite:///{tmp_path / 'policy.db'}", b"f" * 32,
         origins=("http://testserver",), rate_limits=False), clock=lambda: now[0], initialize=True)

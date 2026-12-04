@@ -18,7 +18,7 @@ async function boot(initial = [{id:'frodokem', version:'current/2'}]) {
   };
   const schemes = ['frodokem', 'literature-only'].map(id => ({
     id, name:id, family:'plain-lwe', summary:'A research description',
-    tags:[], assumptions:[], note_ref:{note_id:id, revision:1}
+    tags:[], assumptions:[], note_ref:{note_id:id, revision:1, content_sha256:'a'.repeat(64)}
   }));
   app.window.CRUCIBLE_LANDSCAPE = {
     schemes, families:[{id:'plain-lwe', name:'Plain LWE', domain:'lattices'}],
@@ -55,10 +55,12 @@ async function test(name, fn) {await fn(); console.log('PASS ' + name); passed++
     const app = await boot(); app.open('frodokem');
     assert.deepEqual(app.actions().map(a => [a.textContent, a.href]), [
       ['Open challenge','#challenge/frodokem/current%2F2?view=challenge'],
-      ['Read research note','notes.html#note/frodokem/1'],
+      ['Read research note','#notebook?note=curated%3Afrodokem&revision=1&sha256='+'a'.repeat(64)],
       ['View parameters','#scheme/frodokem/current%2F2']
     ]);
     assert.equal(app.requests.some(request => request.url.pathname === '/api/protocol/assumptions'), false);
+    assert.equal(app.requests.some(request => request.url.pathname.endsWith('/notes-data.js')), false,
+      'A current note link uses the normal reader without loading the legacy note bundle');
   });
   await test('literature-only nodes never inherit actions from a stale scoring snapshot', async () => {
     const app = await boot(); app.open('literature-only');

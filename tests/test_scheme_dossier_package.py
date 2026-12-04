@@ -18,11 +18,17 @@ RECEIPT = ROOT / "docs/evidence/note-runtime-a62f5e58edd57e205556591988f02f56fec
 @pytest.fixture
 def inputs():
     workspace = json.loads((ROOT / "web/map/notes.json").read_text())
-    for note in workspace["notes"]:
-        note["revisions"] = [r for r in note["revisions"]
-            if r.get("extensions", {}).get("scheme_dossier", {}).get("generator") != package.GENERATOR]
     source = ROOT / "crucible/data/scheme_note_presentations.json"
     presentations = json.loads(source.read_text())
+    # Rehearse the historical packaging operation against its exact input pins.
+    # Newer independently authored revisions must remain outside this fixture;
+    # production still refuses to overwrite them (tested separately below).
+    source_revisions = {row["source_note"]["id"]: row["source_note"]["revision"]
+                        for row in presentations["releases"].values()}
+    for note in workspace["notes"]:
+        if "curated:" + note["id"] in source_revisions:
+            note["revisions"] = [r for r in note["revisions"]
+                if r["revision"] <= source_revisions["curated:" + note["id"]]]
     receipt = json.loads(RECEIPT.read_text())
     reference = {"path": str(RECEIPT.relative_to(ROOT)), "sha256": package.sha(RECEIPT.read_bytes())}
     return workspace, presentations, package.sha(source.read_bytes()), receipt, reference

@@ -99,8 +99,11 @@ alone refute the target. See correctness-policy-v1.txt for the distinction.
 
 Correctness bounds and the ML-KEM distinction
 
-New approval/admission requires a claimed honest-failure bound at most 2^-128
-or perfect agreement. Statistical claims declare an exponent of at least 128;
+New approval/admission normally requires a claimed honest-failure bound at most
+2^-128 or perfect agreement. Statistical claims declare a conservative integer
+exponent. A weaker known bound needs a separate documented manual exception for
+the exact specification and implementation; retain the actual bound, assumptions
+and reliability/security tradeoff without asserting that the usual target is met;
 policy_id remains optional. Explicit unproved premises are allowed, with
 independent motivation and reasoning; this is not unconditional certification.
 See correctness-policy-v1.txt for probability scope, generation aborts, evidence distinctions and the prospective

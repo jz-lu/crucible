@@ -1,0 +1,41 @@
+{
+  "build": {
+    "adapted_core_sha256": "40fc66dcb74cf4aedc0c096e2da6e711cc7d2d6d3da3115a9a4c3a3b5567aa16",
+    "build_script_sha256": "e0cf9d0b49f16c7a992357eca4234dc788f1ad225ca172fffc4784510580f216",
+    "compiler": "Apple clang version 14.0.3 (clang-1403.0.22.14.1)",
+    "external_runtime": "System libc/libSystem only; cryptographic and OS-randomness libraries statically linked",
+    "format": "crucible-ntru-natural-build-v1",
+    "libcrypto_static_sha256": "4b3f32521ed371b110cdea53670aa2561163163e20cc71ddbaf6530916bf868f",
+    "parameters_file_sha256": "ed3a6f2179591ea6049a6bd1b33bceeec0f179c61ebe0e53c2e55649e27baf97",
+    "randombytes_static_sha256": "ce788c274450011db177c035404f3a268e3c2357c2859fe5bc331be1c3b75f88",
+    "sampler": "Exact rejection-based uniform coefficients; partial Fisher-Yates uniform support and independent signs",
+    "upstream_archive_sha256": "280e5dad090144446a49cc0e283163b8167a7961f5ccb183817501fcc3b695ce",
+    "worker_sha256": "fee9401d72aa80e9911d9eeeab44978ee97120758d9651dd4ee7f759417273d5",
+    "worker_source_sha256": "694142f2b2c227fee7563976337a49a6c8f13e39905964b733994e66e75f7d0b"
+  },
+  "format": "crucible-ntru-natural-native-candidate-v1",
+  "limits": [
+    "No Linux native-worker qualification or source CI claimed.",
+    "No live admission, publication binding, graph curve or measurement report changed.",
+    "Finite tests are not a proof of native refinement, hardness, CSPRNG ideality or side-channel resistance."
+  ],
+  "ordinary_note_content_sha256": "a9f83199804c15c6d905d60edb10b880e85fa789e621d95f9d48666fc9fd5396",
+  "platform": "Darwin arm64",
+  "public_conformance_receipt_sha256": "58878f2fd85cf43edbddae93aab4d14eaa148a1be98c3cae49773503579e6898",
+  "public_source_commit": "673d06278c3992c538e1064c73eca7ffe5c73476",
+  "public_specification_sha256": "5166da7800288f1a3b0a81ab06659ef5ba4e46fb825676bae98999094b3ec564",
+  "source_sha256": {
+    "crucible/data/ntru_natural_profiles.json": "ed3a6f2179591ea6049a6bd1b33bceeec0f179c61ebe0e53c2e55649e27baf97",
+    "crucible/ntru_natural.py": "6be5c06a9ded2cd3556ddd51e7c3551251f1ef26fe13461364c939771830d6d8",
+    "scripts/build_ntru_natural.py": "e0cf9d0b49f16c7a992357eca4234dc788f1ad225ca172fffc4784510580f216",
+    "scripts/export_ntru_natural_profiles.py": "b072d1b8724d1091034c357ef19527c1bfaceb0a3628577a5b52635cd90d067f",
+    "tests/test_ntru_natural.py": "5632cf79ece6fb242fc1b5834089cb1e428617bab63ba78b420b33087398c93e"
+  },
+  "status": "local-conformance; not registered or adopted",
+  "website_tests": {
+    "native_configurations": 18,
+    "passed": 30,
+    "published_sntrup653_vectors": 3,
+    "suite": "tests/test_ntru_natural.py"
+  }
+}

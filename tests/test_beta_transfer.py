@@ -359,6 +359,8 @@ def all_table_source(tmp_path,migration_root):
             row.update(screening_rows.get(name, {}))
             if name == 'proposal_implementation_events':
                 row.update(research_request_id=None, status='in_progress')
+            if name == 'account_moderation_events':
+                row.update(action='flag')
             if 'publication_screening_jobs' in schema:
                 if name == 'notebook_revisions':
                     row['content_sha256'] = 'b' * 64

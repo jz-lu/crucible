@@ -90,7 +90,7 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     assert.match(app.$('#kem-catalogue').textContent, /Alpha <KEM>/);
     assert.match(app.$('#kem-catalogue').textContent, /Beta KEM/);
     assert.deepEqual(app.$('#kem-catalogue').querySelector('thead').querySelectorAll('th').map(heading => heading.textContent),
-      ['KEM', 'Largest recovery', 'Recovered by', 'Participants']);
+      ['KEM', 'Proposed by', 'Largest recovery', 'Recovered by', 'Participants']);
     assert.match(app.$('#kem-catalogue').textContent, /first-alpha/);
     assert.deepEqual(app.$('#kem-catalogue').querySelectorAll('.kem-participants').map(item => item.textContent), ['2', '0']);
     const participantHeading = app.$('#kem-catalogue').querySelector('thead').querySelectorAll('th').at(-1);
@@ -233,14 +233,14 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
   await test('mixed catalogues label every group and preserve exact named recovery links', async () => {
     const named = (id, group) => ({...namedScheme, id, name: id, display_group: group});
     const input = [named('codes-b', 'codes'), schemes[1], named('lattice-b', 'lattices'),
-      named('curve', null), named('lattice-a', 'lattices'), schemes[0], named('codes-a', 'codes'), named('lattice-c', 'lattices'),
+      named('curve', null), named('lattice-a', 'lattices'), schemes[0], named('codes-a', 'codes'), named('frodokem', 'lattices'),
       named('teaching-dh-kem', null), named('rsa-kem', null), named('dhkem-x25519', null)];
     const app = await createApp({schemes: input});
     const table = app.$('#kem-catalogue');
     assert.equal(table.querySelectorAll('.kem-name').length, 11);
-    assert.deepEqual(table.querySelectorAll('.kem-group-row').map(row => row.textContent), ['Number-theoretic3', 'Miscellaneous3', 'Lattice-based3', 'Code-based2']);
+    assert.deepEqual(table.querySelectorAll('.kem-group-row').map(row => row.textContent), ['Lattice-based3', 'Code-based2', 'Number-theoretic3', 'Miscellaneous3']);
     assert.deepEqual(table.querySelectorAll('.kem-name').map(link => link.href.split('/')[1]),
-      ['dhkem-x25519', 'rsa-kem', 'teaching-dh-kem', 'fixture-alpha', 'fixture-beta', 'curve', 'lattice-a', 'lattice-b', 'lattice-c', 'codes-a', 'codes-b']);
+      ['frodokem', 'lattice-a', 'lattice-b', 'codes-a', 'codes-b', 'dhkem-x25519', 'rsa-kem', 'finite-field-dh', 'fixture-alpha', 'fixture-beta', 'curve']);
     const link = table.querySelectorAll('.kem-name').find(link => link.textContent === 'curve');
     const progress = link.closest('tr').querySelector('.kem-progress');
     assert.equal(progress.textContent, 'ML-KEM-768');
@@ -265,7 +265,7 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     buttons()[1].click(); await flush();
     assert.equal(app.location.hash, route(namedScheme, 'named-768'));
     assert.match(app.$('#leaderboard-scope').textContent, /this exact parameter set/);
-    assert.match(app.$('#scheme-beta').textContent, /Independent admission review pending/);
+    assert.equal(app.document.querySelector('#scheme-beta'),null);
     const prompt = app.sandbox.agentInstructions({id: 'fixture-exact-challenge', ends_at: 2000000000, public: {scheme_id: namedScheme.id}});
     assert.match(prompt, /get --challenge-id 'fixture-exact-challenge'/);
     assert.match(prompt, /init 'fixture-named' --profile-id 'named-768'/);
@@ -308,11 +308,10 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     assert.match(app.$('#size-slider').style.cssText, /--recovered-through: 0%/);
     assert.deepEqual(railButtons(app).filter(button => button.classList.contains('is-prior')).map(railSize), [2]);
     assert.doesNotMatch(railButtons(app).find(button => railSize(button) === 3).getAttribute('aria-label'), /recovered|earlier level/);
-    assert.match(app.$('#scheme-beta').textContent, /Research levels.*not scored/);
+    assert.equal(app.document.querySelector('#scheme-beta'),null);
     assert.match(app.$('#profile-note').textContent, /Security estimates are not yet available/);
     assert.equal(app.document.querySelector('#scheme-specific-facts'), null);
-    assert.match(app.$('#protocol-record-rules').textContent, /exact level.*do not transfer/);
-    assert.doesNotMatch(app.$('#protocol-record-rules').textContent, /or higher/);
+    assert.equal(app.document.querySelector('#protocol-record-rules'), null);
     const records = app.sandbox.personalRecordTable([{scheme_id: researchScheme.id, scheme_version: '2', profile_id: 'research-2',
       tier: 2, record_inheritance: false, scoring_eligible: false, received_at: 100}]);
     assert.match(records.textContent, /Highest level/);
@@ -326,7 +325,7 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
   await test('all research graphs highlight the range to one highest-recovered tier line without inventing recoveries or security', async () => {
     const app = await createMeasuredApp({schemes: [researchScheme], hash: '#scheme/fixture-research/2'});
     assert.equal(app.$('#overview-release').hidden,true);assert.match(app.$('.overview-heading').textContent,/Scheme overview/);
-    assert.match(app.$('#overview-beta').textContent, /Research levels/);
+    assert.equal(app.document.querySelector('#overview-beta'), null);
     for (const id of ['public', 'cipher', 'computation', 'security']) {
       const chart = app.$('#overview-chart-' + id);
       const area = chart.querySelector('.chart-recovery-area');
@@ -360,7 +359,7 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     const app = await createMeasuredApp({schemes: [reference], hash: route(reference, 'research-4', 'leaderboard')});
     assert.match(app.$('#profile-note').textContent, /Initial classical attack reference: ≈11 bits/);
     assert.equal(app.document.querySelector('#parameter-facts'), null);
-    assert.match(app.$('#protocol-record-rules').textContent, /level or higher/);
+    assert.equal(app.document.querySelector('#protocol-record-rules'), null);
     assert.deepEqual(railButtons(app).filter(button => button.classList.contains('is-prior')).map(railSize), [2, 3, 4, 5, 6]);
     assert.doesNotMatch(app.$('#size-slider').style.cssText, /--recovered-through: 0%/);
     await app.navigate('#scheme/fixture-research/2');
@@ -434,10 +433,9 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
       assert.match(chart('computation').textContent, /No comparable measurements/);
     }
     const quantum = chart('security').closest('.overview-card').querySelector('[data-overview-metric="quantum"]');
-    quantum.focus(); quantum.click(); await flush();
+    assert.equal(quantum.hidden,false);assert.equal(quantum.disabled,false);quantum.click();await flush();
     assert.equal(points('security').length, 0);
     assert.equal(quantum.getAttribute('aria-pressed'), 'true');
-    assert.equal(app.document.activeElement, quantum);
     assert.match(chart('security').textContent, /No estimates published/);
     assert.equal(app.requests.length, requestCount);
     assert.equal(app.location.hash, originalHash);
@@ -520,7 +518,8 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     assert.equal(chart.querySelectorAll('.chart-recovery-line').length, 0);
     assert.equal(chart.closest('.overview-card').querySelectorAll('button').length, 2);
     chart.closest('.overview-card').querySelector('[data-overview-metric="quantum"]').click(); await flush();
-    assert.equal(chart.querySelectorAll('.chart-point').length, 0);
+    assert.equal(chart.querySelectorAll('.chart-point').length, 0, 'Selecting Quantum must not relabel the classical reference as a quantum estimate');
+    assert.equal(app.$('#overview-title-security').textContent, 'Quantum attack work');
     vm.runInContext("state.overviewMetrics.security = 'classical'; renderOverviewChart(selectedScheme(), 'security')", app.sandbox); await flush();
     assert.equal(chart.querySelectorAll('.chart-point').length, 3);
     await app.navigate(route(calibrated, 'calibrated-1', 'leaderboard'));
@@ -1194,13 +1193,15 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
   });
   await test('keyboard tabs change the visible panel and preserve the selected KEM', async () => {
     const app = await createApp({schemes, hash: route(schemes[1], 'beta-5')});
-    assert.equal(app.$('#scheme-clock').closest('#panel-challenge'), app.$('#panel-challenge'));
-    assert.match(app.$('#scheme-clock').textContent, /Challenge closes in/);
+    assert.equal(app.$('#scheme-clock').closest('.scheme-heading-entry'), app.$('.scheme-heading-entry'));
+    assert.equal(app.$('#scheme-clock').hidden,true);
+    assert.match(app.$('#scheme-clock').textContent, /Round resets in/);
     assert.equal(app.$('#scheme-clock').querySelectorAll('#countdown').length, 1);
     assert.equal((app.$('#scheme-clock').textContent.match(/\d{2}:\d{2}/g) || []).length, 1);
     assert.doesNotMatch(app.$('#scheme-clock').textContent, /UTC|shared deadline/);
     app.$('#tab-leaderboard').dispatchEvent({type: 'keydown', key: 'ArrowRight'}); await flush();
     assert.equal(app.$('#panel-challenge').hidden, false);
+    assert.equal(app.$('#scheme-clock').hidden,false);
     assert.equal(app.$('#tab-challenge').getAttribute('aria-selected'), 'true');
     assert.equal(app.document.activeElement, app.$('#tab-challenge'));
     assert.equal(app.$('#scheme-title').textContent, 'Beta KEM');

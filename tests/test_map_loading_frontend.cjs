@@ -80,14 +80,11 @@ async function test(name,fn){await fn();console.log('PASS '+name);passed++;}
     assert.doesNotMatch(app.q('map').textContent,/Loading scheme map/);assert.equal(app.timers.size,0);
     assert.equal(app.q('map').querySelector('.nb-reading'),null);
   });
-  await test('note bodies load on demand, retry independently and reject a changed owner',async()=>{
+  await test('the map does not install a second note loader',async()=>{
     const app=await boot(),loading=app.show();app.respond();app.finishScripts();app.stylesheet().onload();await loading;
     assert.equal(app.window.CRUCIBLE_NOTES,undefined);
-    const first=app.calls.options.loadNotes();const rejected=assert.rejects(first,/asset unavailable/);
-    let script=app.pendingScripts().find(node=>node.src==='/map/notes-data.js');assert.ok(script);
-    script.onerror();await rejected;assert.equal(app.calls.mount,1,'Body failure does not tear down the graph');
-    const retry=app.calls.options.loadNotes();script=app.pendingScripts().find(node=>node.src==='/map/notes-data.js?asset_attempt=2');assert.ok(script);
-    app.rotate();app.window.CRUCIBLE_NOTES={notes:[]};script.onload();await assert.rejects(retry,/no longer active/);
+    assert.equal(app.calls.options.loadNotes,undefined);
+    assert.equal(app.pendingScripts().some(script=>script.src.includes('notes-data.js')),false);
   });
   await test('HTML and CSS completing first cannot mount before the last independent script',async()=>{
     const app=await boot(),loading=app.show();app.respond();app.stylesheet().onload();

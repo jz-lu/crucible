@@ -1,0 +1,32 @@
+Bulk publication selection — 3 December 2026
+
+Publish all formerly invited every signed-in author and selected archived drafts
+from the owner index. Those revisions could be absent from normal discovery,
+making an apparently empty notebook offer publication of its archived history.
+
+The existing summary response now includes has_publishable_notes, computed with
+one metadata-only EXISTS read over the author's latest revisions. It excludes
+archived/deleted notes, current publications/requests and moderator withdrawals.
+The hint covers the whole account, independent of search, pagination or index
+overflow. It is not permission to publish: the batch still freshly enumerates
+exact revisions and each write checks the author, hash, consent and current state.
+
+The heading action is disabled until a valid summary offers an eligible draft;
+session/read invalidation clears the hint. Fresh selection also excludes archives.
+If the invitation became stale, an empty result shows Nothing to publish without
+a processing notice or send action. Exact archived reads and individual author
+actions are retained; no history or publication state is rewritten.
+
+Validation: 82 portable backend checks including archive/deletion, account scope,
+filters/index overflow, cancellation/retraction and one-query/no-body bounds;
+37 bulk frontend checks including late sessions, exact retries and archived-only
+selection; 253 notebook frontend checks and 10 desktop/mobile publication browser
+cases. The source contract passes. No schema, production-data or model-service
+changes.
+
+Ordinary notes no longer offer a Reviews reading tab just because publication
+screening left a history entry. Actionable feedback remains in the ordinary
+reader, with its existing Edit action. Marked proposals and notes with recorded
+proposal submissions retain their permission-checked review workspace; changing
+an authored label cannot erase a durable proposal's review context. Exact source
+history and reviewer permissions are unchanged.

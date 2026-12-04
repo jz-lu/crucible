@@ -74,7 +74,7 @@ for(const reduced of [false,true])test('tabs sweep into the right-aligned icon m
  const helpButton=await page.locator('#how-it-works').boundingBox(),points=await page.locator('#account-points').boundingBox();expect(points.x-helpButton.x-helpButton.width).toBeGreaterThan(0);expect(points.x-helpButton.x-helpButton.width).toBeLessThanOrEqual(28);
  await toggle.click();await expect(page.locator('.navigation-sweep')).toHaveCount(0);await expect(page.locator('#primary-nav-panel')).toBeVisible();await page.keyboard.press('Escape');await expect(toggle).toBeFocused();
  await page.locator('#account-handle').hover();await expect(page.locator('#account-menu-panel')).toBeVisible();await expect(page.locator('#account-points-popover')).toHaveCount(0);
- await page.locator('.account-profile-icon').hover();await expect(page.locator('#account-menu-panel')).toBeVisible();await expect(page.locator('#account-menu-panel > button')).toHaveText(['My activity','Sign out']);
+ await page.locator('.account-profile-icon').hover();await expect(page.locator('#account-menu-panel')).toBeVisible();await expect(page.locator('#account-menu-panel > button:visible')).toHaveText(['My activity','My account','Feedback','Sign out']);
  const popup=await page.locator('#account-menu-panel').boundingBox(),control=await page.locator('.account-control').boundingBox();expect(Math.abs(popup.x+popup.width-control.x-control.width)).toBeLessThan(1);
  await page.setViewportSize({width:1220,height:900});await expect(toggle).toBeHidden();await expect(page.locator('#nav-notebook')).toBeVisible();expect(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)).toBe(false);
 });

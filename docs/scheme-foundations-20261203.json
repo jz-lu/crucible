@@ -1,0 +1,143 @@
+{
+  "format": "crucible-scheme-foundations-v1",
+  "reviewed_on": "2026-12-04",
+  "created_at": 1796380200000,
+  "notes": [
+    {
+      "id": "research-frodokem",
+      "path": "docs/examples/frodokem-note.json",
+      "scheme_id": "frodokem",
+      "version": "anchor-research-v3",
+      "replaces": {
+        "id": "curated:display-evidence-frodokem-anchor-research-v3",
+        "revision": 3,
+        "content_sha256": "1fb9a417b346418730bd8aad2fbe2f5f92c1a178106556e601b2f7ae564813a2"
+      },
+      "map_replaces": {
+        "note_id": "landscape-frodokem",
+        "revision": 1,
+        "content_sha256": "8f52ef6b87038657c30ccceeedb2c6d1e24ec68307f8a24408f682749463a6cf"
+      },
+      "retired_graph_models": [
+        "frodo-qrw-core-svp-quantum-v1"
+      ]
+    },
+    {
+      "id": "research-elliptic-curve-dh",
+      "path": "docs/examples/elliptic-curve-dh-note.json",
+      "scheme_id": "dhkem-x25519",
+      "version": "curve-compressed-v2",
+      "replaces": {
+        "id": "curated:display-evidence-dhkem-x25519-curve-compressed-v2",
+        "revision": 3,
+        "content_sha256": "6279c772c442b6edfeac4507197fbe01cfc7bb61905a0c9fa78f78d7028ce6ce"
+      },
+      "map_replaces": {
+        "note_id": "landscape-dhkem-x25519",
+        "revision": 1,
+        "content_sha256": "f8d96472f5fc9b247f4a2b1cbf180901b99aa0bd5f8e7c56ceea17f64c233df0"
+      }
+    },
+    {
+      "id": "research-ml-kem",
+      "path": "docs/examples/mlkem-note.json",
+      "scheme_id": "ml-kem",
+      "version": "compressed-research-v4",
+      "replaces": {
+        "id": "curated:display-evidence-ml-kem-compressed-research-v4",
+        "revision": 4,
+        "content_sha256": "8ba015a92536fa33f8716abe044c4340f59ff6c8ba5b66d7c31fe914eb5c779a"
+      },
+      "map_replaces": {
+        "note_id": "landscape-ml-kem",
+        "revision": 1,
+        "content_sha256": "a4d541a2a03f92032fa3b662a443c9a720a2551218d4a8a2e0a337044337bbdd"
+      },
+      "retired_graph_models": [
+        "kyber2021-primal-core-svp-quantum"
+      ]
+    },
+    {
+      "id": "research-streamlined-ntru-prime",
+      "path": "docs/examples/ntru-natural-note.json",
+      "scheme_id": "sntrup",
+      "version": "4",
+      "replaces": {
+        "id": "curated:research-streamlined-ntru-prime",
+        "revision": 1,
+        "content_sha256": "8855339581a6add889a2e6dd11bb3d45e277da98c302eb4c8e7bfe6d70acbb6d"
+      },
+      "map_replaces": {
+        "note_id": "research-streamlined-ntru-prime",
+        "revision": 1,
+        "content_sha256": "8855339581a6add889a2e6dd11bb3d45e277da98c302eb4c8e7bfe6d70acbb6d"
+      }
+    },
+    {
+      "id": "research-hqc",
+      "path": "docs/examples/hqc-natural-note.json",
+      "scheme_id": "hqc",
+      "version": "staged-v51-research-v4",
+      "replaces": {
+        "id": "curated:research-hqc",
+        "revision": 2,
+        "content_sha256": "1fa4a12c7e088c597db8be421b16669fe7688fe7fd1d48202a8241721dda9b47"
+      },
+      "map_replaces": {
+        "note_id": "research-hqc",
+        "revision": 2,
+        "content_sha256": "1fa4a12c7e088c597db8be421b16669fe7688fe7fd1d48202a8241721dda9b47"
+      },
+      "adopt_map": false
+    },
+    {
+      "id": "research-classic-mceliece",
+      "path": "docs/examples/classic-mceliece-rate-note.json",
+      "scheme_id": "classic-mceliece",
+      "version": "rate-research-v2",
+      "replaces": {
+        "id": "curated:research-classic-mceliece",
+        "revision": 2,
+        "content_sha256": "f2572c6bcebf429c77f3cc55775d28fbba91baee8302417804d42453f9f1d0d4"
+      },
+      "map_replaces": {
+        "note_id": "research-classic-mceliece",
+        "revision": 2,
+        "content_sha256": "f2572c6bcebf429c77f3cc55775d28fbba91baee8302417804d42453f9f1d0d4"
+      },
+      "adopt_map": false
+    }
+  ],
+  "existing_foundations": [
+    {
+      "scheme_id": "rsa-kem",
+      "version": "5",
+      "source": {
+        "id": "curated:research-rsa-kem",
+        "revision": 6,
+        "content_sha256": "87f358c3bba46d8d844eac58f01382335483a1a51526aedb6168a1b4b70d193d"
+      },
+      "map_replaces": {
+        "note_id": "research-rsa-kem",
+        "revision": 6,
+        "content_sha256": "87f358c3bba46d8d844eac58f01382335483a1a51526aedb6168a1b4b70d193d"
+      },
+      "path": "docs/examples/rsa-foundation-note.json"
+    },
+    {
+      "scheme_id": "teaching-dh-kem",
+      "version": "7",
+      "source": {
+        "id": "curated:research-finite-field-dh",
+        "revision": 4,
+        "content_sha256": "7411a996c71bbd2213fafe6c8067773f3193274154c6b5e9e4c59af56023e277"
+      },
+      "map_replaces": {
+        "note_id": "research-finite-field-dh",
+        "revision": 4,
+        "content_sha256": "7411a996c71bbd2213fafe6c8067773f3193274154c6b5e9e4c59af56023e277"
+      },
+      "path": "docs/examples/finite-field-dh-foundation-note.json"
+    }
+  ]
+}

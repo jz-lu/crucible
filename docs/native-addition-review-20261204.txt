@@ -1,0 +1,45 @@
+NTRU VERSION 4 — ADDITIVE RUNTIME REVIEW
+4 December 2026
+
+This change prepares an explicit addition to the retained Linux AMD64 image.
+It does not rebuild or replace an existing worker, update Python, change the
+dependency layer, publish an image or make a production change.
+
+Source qualification is retained in docs/evidence/ntru-natural-linux-20261204.json
+and described in docs/ntru-natural-implementation-20261204.txt. The new contract
+field selects archive 15793606086 from run 47244443058, attempt 1, source
+f83555948d3b3231cc820b637a74454b1ea49f54. Its exact ZIP hash is
+728048ad8b270093dd7504cd0e843789d57a757f5d0ffabe4a4e8ed206824322.
+
+Only .native/ntru-natural/crucible-ntru-natural-worker and its build-manifest.json
+enter the image. Archive paths are never extracted. The helper checks the ZIP
+size/hash, inventory bounds and file types, then the two selected sizes/hashes
+and ELF architecture. Staging is fresh-only; the Dockerfile refuses to replace
+an existing target. The runtime verifier checks exact file membership, root
+ownership, read-only modes and hashes before the unchanged full native gates.
+
+The workflow uses only its existing read-only GitHub Actions token to obtain
+the fixed artifact. Downloaded bytes go into a bounded temporary file and are
+removed after staging. No arbitrary download URL or participant input is used.
+All source, base, dependency, manifest and native-test guards remain required.
+
+The existing base inventory records Debian 13 libc6 2.41-12+deb13u4; the worker
+imports GLIBC symbols through 2.38. This is supporting compatibility evidence,
+not an execution test inside the final image. The full native image verification
+is still pending and must pass before release.
+
+Artifact retention is an operational gate: GitHub retains the qualification
+archive for 30 days. Retain the verified resulting image by immutable registry
+digest and review it as a future base before relying on indefinite rebuilds.
+Once that base contains the worker, remove the one-time addition through review;
+never silently reuse an expired artifact, replace it with a new build, or loosen
+the native hashes. No base transition or registry publication is performed here.
+
+Validation: 176 portable release, dependency, image-identity and additive-native
+boundary checks passed using the integration owner's isolated patched Python
+environment. The earlier shared environment was correctly rejected for old
+certifi, opentelemetry-api and pytest versions; its packages were not modified.
+The combined scientific/UI merge also passed 245 focused foundation, native-note
+API, platform, packaging, release, progression and admission checks, plus four
+real headless Chrome desktop/mobile note, map, lock and Frodo-tour journeys.
+These are correctness and integration checks, not resource measurements.

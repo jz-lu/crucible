@@ -46,7 +46,8 @@ async function fixture({rows=[summary(1),summary(2)], inspect, policy}={}) {
     const call={raw,url,body:body===undefined?undefined:clone(body)};requests.push(call);
     if (inspect) {const result=await inspect(call,requests);if(result!==undefined)return result;}
     if (url.pathname==='/api/notebook/notes' && body===undefined) {
-      const capabilities=policy?{publication_policy:policy}:{};
+      const capabilities={has_publishable_notes:rows.some(note=>note.can_edit && !note.deletion && !note.archive_reason && ['private','cancelled'].includes(note.publication_status)),
+        ...(policy?{publication_policy:policy}:{})};
       if(url.searchParams.get('projection')==='index')return index(rows,{capabilities});
       return {notes:rows,next_after:null,capabilities};
     }
@@ -92,6 +93,36 @@ async function test(name,run){
 }
 
 (async()=>{
+  for(const [name,rows] of [
+    ['empty',[]],
+    ['archived',[summary(1,{archive_reason:'Retained history'})]],
+    ['deleted',[summary(1,{can_edit:false,deletion:{id:'removed'}})]],
+    ['submitted',[summary(1,{publication_status:'submitted'})]],
+    ['published',[summary(1,{publication_status:'approved'})]],
+  ]) await test(name+' notebook does not offer bulk publication',async()=>{
+    const app=await fixture({rows});
+    assert.equal(app.q('publish-all').disabled,true);
+    app.q('publish-all').click();await tick();
+    assert.equal(app.q('dialog').open,false);
+    assert.equal(app.writes().length,0);assertNoBodyReads(app);
+  });
+  await test('archived drafts remain readable but are never silently selected with current drafts',async()=>{
+    const app=await fixture({rows:[summary(1,{archive_reason:'Earlier prototype'}),summary(2)]});
+    await app.open();await app.confirm(1);await until(()=>app.writes().length===1,'One current draft submitted');
+    assert.equal(app.writes()[0].url.pathname.includes(identifier(2)),true);
+    assertNoBodyReads(app);
+  });
+  await test('a stale positive invitation becomes an empty result without a processing notice or send action',async()=>{
+    const policy={mode:'automatic',screening_required:true,policy_id:'a'.repeat(64),processor:'OpenAI',model:'gpt-6-luna',
+      notice:'Selected exact revisions are sent to OpenAI.',privacy_url:'https://developers.openai.com/api/docs/guides/your-data'};
+    const app=await fixture({policy,inspect:call=>call.url.searchParams.get('projection')==='index'?
+      index([summary(1,{archive_reason:'Archived since the list was read'})],{capabilities:{publication_policy:policy}}):undefined});
+    await app.open();await until(()=>app.q('dialog').getAttribute('aria-label')==='Nothing to publish','Empty selection settles');
+    assert.equal(app.q('publish-all').disabled,true);
+    assert.equal(app.available(/^Send /),false);
+    assert.doesNotMatch(app.q('dialog-body').textContent,/sent to OpenAI/);
+    assert.equal(app.writes().length,0);
+  });
   await test('unlabelled imported drafts are included with other eligible notes',async()=>{
     const missing=summary(1);missing.revisions[0].content.tags=[];
     const app=await fixture({rows:[missing,summary(2)]});await app.open();
@@ -101,12 +132,12 @@ async function test(name,run){
     assert.equal(app.writes()[0].url.pathname.includes(identifier(1)),true);assertNoBodyReads(app);
   });
   const policy={mode:'automatic',screening_required:true,policy_id:'a'.repeat(64),processor:'OpenAI',model:'gpt-6-luna',
-    notice:'Selected exact revisions are sent to OpenAI. Private drafts are not sent. Standard monitoring retention applies.',privacy_url:'https://developers.openai.com/api/docs/guides/your-data'};
+    notice:'This note will be visible to participants after automatic screening by an OpenAI model. Selected exact revisions are sent to OpenAI. Private drafts are not sent. Standard monitoring retention applies.',privacy_url:'https://developers.openai.com/api/docs/guides/your-data'};
   await test('bulk confirmation discloses processing and binds every compact request to the fresh policy',async()=>{
     const app=await fixture({policy});await app.open();
     await until(()=>app.findButton('Send 2 publish requests'),'Selection complete');
     assert.equal(app.writes().length,0);assert.match(app.q('dialog-body').textContent,/sent to OpenAI.*Private drafts/);
-    assert.match(app.q('dialog-body').textContent,/after automated screening/);
+    assert.match(app.q('dialog-body').textContent,/These notes will be visible to participants after automatic screening/);
     await app.confirm(2);await until(()=>app.writes().length===2,'Both requests sent');
     assert.ok(app.writes().every(call=>call.body.screening_consent===true&&call.body.screening_policy_id===policy.policy_id));
     assertNoBodyReads(app);

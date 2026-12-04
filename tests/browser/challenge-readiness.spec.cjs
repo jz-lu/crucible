@@ -75,7 +75,7 @@ for (const [width, profile] of [[1440, 'dh-30'], [390, 'dh-32']]) {
       await expect(page.locator('#challenge-empty .section-number, #panel-challenge .workflow')).toHaveCount(0);
       await expect(page.locator('#scheme-clock')).toBeVisible();
       await expect(page.locator('#manual-tools')).toBeHidden();
-      expect(ready.height, 'compact entry card without the former 190px desktop minimum').toBeLessThanOrEqual(width === 1440 ? 160 : 220);
+      expect(ready.height, 'compact entry card reserves the generated metadata height on phones').toBeLessThanOrEqual(width === 1440 ? 160 : 260);
       const actionFrame = await page.locator('#issue-button').boundingBox();
       expect(actionFrame.x + actionFrame.width).toBeLessThanOrEqual(ready.x + ready.width);
       if (width === 390) {
@@ -156,8 +156,8 @@ for (const [width, profile] of [[1440, 'dh-30'], [390, 'dh-32']]) {
   });
 }
 
-for (const width of [1440, 390]) {
-  test(`overview and challenge share the round clock without an issuance action at ${width}px`, async ({page}, testInfo) => {
+for (const width of [1440, 390, 320]) {
+  test(`only the challenge page shows a timer beside its level controls at ${width}px`, async ({page}, testInfo) => {
     await page.setViewportSize({width, height: 1000});
     await signIn(page);
     await page.goto('about:blank');
@@ -170,45 +170,25 @@ for (const width of [1440, 390]) {
     });
     try {
       await page.goto('/#scheme/' + scheme + '/' + version);
-      const clock = page.locator('#overview-clock'), action = page.locator('#overview-challenges');
-      await expect(clock).toBeVisible(); await expect(action).toBeVisible();
-      await expect(clock.locator('.round-time')).toHaveText('Round ends in');
-      await expect(page.locator('#overview-countdown')).toHaveText(/^\d{2}:\d{2}$/);
-      await expect(page.locator('#overview-countdown')).toHaveAttribute('aria-label', /until the shared round ends/);
-      const boxes = await page.locator('.overview-entry-actions').evaluate(element => {
-        const rect = selector => {
-          const r = element.querySelector(selector).getBoundingClientRect();
-          return {x:r.x,y:r.y,width:r.width,height:r.height};
-        };
-        return {clock:rect('#overview-clock'),action:rect('#overview-challenges'),width:innerWidth};
-      });
-      for (const box of [boxes.clock, boxes.action]) {
-        expect(box.x).toBeGreaterThanOrEqual(0); expect(box.x + box.width).toBeLessThanOrEqual(width);
-      }
-      if (width === 1440) {
-        expect(boxes.clock.x + boxes.clock.width).toBeLessThanOrEqual(boxes.action.x);
-        expect(Math.abs(boxes.clock.y + boxes.clock.height / 2 - boxes.action.y - boxes.action.height / 2)).toBeLessThanOrEqual(1);
-      } else {
-        const separateRows = boxes.action.y >= boxes.clock.y + boxes.clock.height;
-        const beside = boxes.action.x >= boxes.clock.x + boxes.clock.width;
-        expect(separateRows || beside, 'mobile clock and action do not overlap').toBe(true);
-      }
+      const action = page.locator('#overview-challenges');
+      await expect(action).toBeVisible();await expect(page.locator('#overview-clock')).toHaveCount(0);
+      await expect(page.locator('#overview-workspace')).not.toContainText('Round ends in');
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       expect(posts).toHaveLength(0);
       await page.screenshot({path:testInfo.outputPath('overview-round-clock.png'),fullPage:true});
       await action.click();
       await page.locator('#tab-challenge').click(); await pending;
       await expect(page.locator('#scheme-clock')).toBeVisible();
-      await expect(page.locator('#scheme-clock .round-time')).toHaveText('Challenge closes in');
-      const seconds = await page.evaluate(() => {
-        const parse = selector => {
-          const text = document.querySelector(selector).textContent.trim();
-          if (!/^\d{2}:\d{2}$/.test(text)) throw Error('Invalid round clock');
-          const [minutes, seconds] = text.split(':').map(Number); return minutes * 60 + seconds;
-        };
-        return [parse('#overview-countdown'), parse('#countdown')];
+      await expect(page.locator('#scheme-clock .round-time')).toHaveText('Round resets in');
+      await expect(page.locator('#countdown')).toHaveText(/^\d{2}:\d{2}$/);
+      await expect(page.locator('#countdown')).toHaveAttribute('aria-label', /until the challenge round resets/);
+      const boxes = await page.evaluate(() => {
+        const clock=document.querySelector('#scheme-clock').getBoundingClientRect(),bar=document.querySelector('#tier-size-rail').getBoundingClientRect(),back=document.querySelector('#scheme-back').getBoundingClientRect();
+        return {clock:{x:clock.x,y:clock.y,right:clock.right,bottom:clock.bottom},bar:{x:bar.x,y:bar.y,right:bar.right,bottom:bar.bottom},back:{x:back.x,y:back.y,right:back.right,bottom:back.bottom}};
       });
-      expect(Math.abs(seconds[0] - seconds[1])).toBeLessThanOrEqual(1);
+      expect(boxes.clock.right).toBeLessThanOrEqual(boxes.back.x);
+      expect(boxes.bar.y).toBeGreaterThan(boxes.back.bottom);
+      expect(Math.abs(boxes.bar.right-boxes.back.right)).toBeLessThan(1);
       expect(posts).toHaveLength(0);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       await page.screenshot({path:testInfo.outputPath('challenge-round-clock.png'),fullPage:true});

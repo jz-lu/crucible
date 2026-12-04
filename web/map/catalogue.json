@@ -223,9 +223,9 @@
       "scoring_admission": null,
       "form": "specified-kem",
       "note_ref": {
-        "note_id": "landscape-ml-kem",
-        "revision": 1,
-        "content_sha256": "a4d541a2a03f92032fa3b662a443c9a720a2551218d4a8a2e0a337044337bbdd"
+        "note_id": "research-ml-kem",
+        "revision": 8,
+        "content_sha256": "900cc1c80e1296a2097a6da50882145bb2f0f4f9525fbfce99cfd5bec9ac0d3d"
       }
     },
     {
@@ -243,9 +243,9 @@
       "scoring_admission": null,
       "form": "specified-kem",
       "note_ref": {
-        "note_id": "landscape-frodokem",
-        "revision": 1,
-        "content_sha256": "8f52ef6b87038657c30ccceeedb2c6d1e24ec68307f8a24408f682749463a6cf"
+        "note_id": "research-frodokem",
+        "revision": 5,
+        "content_sha256": "66aea56f9f163b4dfc08e78f378869dfa6cd4553c9ca708f9dd86544826fb3fd"
       }
     },
     {
@@ -283,9 +283,9 @@
       "scoring_admission": null,
       "form": "specified-kem",
       "note_ref": {
-        "note_id": "landscape-sntrup",
-        "revision": 1,
-        "content_sha256": "689d093781db8fcd52f1d7cec7123e7dadcb02a48f21355b00029b4f1ec07e14"
+        "note_id": "research-streamlined-ntru-prime",
+        "revision": 6,
+        "content_sha256": "40fa6ef4f8f202a22fc689949f6e1fb57563444a952692a7a04fb8a6556ae112"
       }
     },
     {
@@ -344,9 +344,9 @@
       "scoring_admission": null,
       "form": "specified-kem",
       "note_ref": {
-        "note_id": "landscape-classic-mceliece",
-        "revision": 1,
-        "content_sha256": "cc2676930a4260d17e008f53afb341b7b1f3a38596cd20481ce73cdce6eb8d27"
+        "note_id": "research-classic-mceliece",
+        "revision": 2,
+        "content_sha256": "f2572c6bcebf429c77f3cc55775d28fbba91baee8302417804d42453f9f1d0d4"
       }
     },
     {
@@ -364,9 +364,9 @@
       "scoring_admission": null,
       "form": "specified-kem",
       "note_ref": {
-        "note_id": "landscape-hqc",
-        "revision": 1,
-        "content_sha256": "f606bd90e87430cd3e234a1c7353153c8ea70b79ca2ff2b0732b83fd59c40989"
+        "note_id": "research-hqc",
+        "revision": 2,
+        "content_sha256": "1fa4a12c7e088c597db8be421b16669fe7688fe7fd1d48202a8241721dda9b47"
       }
     },
     {
@@ -427,9 +427,9 @@
       "scoring_admission": null,
       "form": "specified-kem",
       "note_ref": {
-        "note_id": "landscape-rsa-kem",
-        "revision": 1,
-        "content_sha256": "b14f46893671c512ef7f79006cb0c0dd18b8d712784c178ce826528b98e6b045"
+        "note_id": "research-rsa-kem",
+        "revision": 7,
+        "content_sha256": "0310c77a98759793adc9fa23846143b44b9f543049e78f1772887229b898d56a"
       }
     },
     {
@@ -447,9 +447,9 @@
       "scoring_admission": null,
       "form": "specified-kem",
       "note_ref": {
-        "note_id": "landscape-teaching-dh-kem",
-        "revision": 1,
-        "content_sha256": "49472a745ee18b501396b0d7902eb5379b7c4d9bf44385f10da96bcac7b73684"
+        "note_id": "research-finite-field-dh",
+        "revision": 5,
+        "content_sha256": "b2ae5bf9a89254a492118729f9b17ada53657fb4f258df3ad1ef3d4beac66a00"
       }
     },
     {
@@ -467,9 +467,9 @@
       "scoring_admission": null,
       "form": "specified-kem",
       "note_ref": {
-        "note_id": "landscape-dhkem-x25519",
-        "revision": 1,
-        "content_sha256": "f8d96472f5fc9b247f4a2b1cbf180901b99aa0bd5f8e7c56ceea17f64c233df0"
+        "note_id": "research-elliptic-curve-dh",
+        "revision": 5,
+        "content_sha256": "1f8fb0cab2dd40874de06620df81a29b4dbd71e2d2fab0693440a1a1296848bb"
       }
     }
   ],

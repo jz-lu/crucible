@@ -1,0 +1,20 @@
+{
+  "all_generated_sources_equal_retained_mac_builds": true,
+  "configurations": 67,
+  "correctness_exception_granted": false,
+  "format": "crucible-hqc-linux-producer-checkpoint-v1",
+  "functional_run": "47285892931",
+  "implementation_sha256": "02b41ca50c9626f61d65b142f4a9388123db26d02e11dd9593ca9969aeb1fb8e",
+  "independent_science_checkpoint": "304e4bab9687f9297fc5c21839f341c3d107ce29",
+  "interface_sha256": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+  "measurements": null,
+  "platform": "Linux x86_64",
+  "receipt_sha256": "dff8ccdbca80d20159afa1d55ecaef9678d3912a85dd6ba64db82e80a7a0408b",
+  "sanitizers": "address,undefined",
+  "scope": "Finite source/API/sanitizer qualification, with exact reconciliation to earlier codec/ring and endpoint KAT evidence; not side-channel certification or DFR proof.",
+  "source_check_run": "47285892819",
+  "source_commit": "bbb9e39d0a408427c5724a62922cfbd2646d1f4d",
+  "source_reconciliation_sha256": "8137d86b02716a8cedae4b89b5cc3fcaa11aebe19ccbebbd7f59db1473568002",
+  "specification_sha256": "8e9d605be03ef6b3a8c2caa60a25cd994ad6d65b7a3d0f9cdc486f5b7a2969ea",
+  "website_admission": false
+}

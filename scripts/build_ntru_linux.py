@@ -33,6 +33,10 @@ FAMILIES = {
     "frontier": {"version": "3", "directory": "ntru-frontier", "stem": "ntru_frontier",
                  "parameters_sha256": "5ce65e7785a6dee839c8a46de39153873c54fbbd426c4e1f1df558f68f8f0767",
                  "worker_sha256": "694142f2b2c227fee7563976337a49a6c8f13e39905964b733994e66e75f7d0b"},
+    "natural": {"version": "4", "directory": "ntru-natural", "stem": "ntru_natural",
+                "worker_stem": "ntru_frontier",
+                "parameters_sha256": "ed3a6f2179591ea6049a6bd1b33bceeec0f179c61ebe0e53c2e55649e27baf97",
+                "worker_sha256": "694142f2b2c227fee7563976337a49a6c8f13e39905964b733994e66e75f7d0b"},
 }
 
 
@@ -115,7 +119,7 @@ static void Short_random(small *out)
 def prepare_sources(root, archive, family, output):
     spec = FAMILIES[family]
     parameters = root / "crucible/data" / (spec["stem"] + "_profiles.json")
-    worker_source = root / "scripts/native" / (spec["stem"] + "_worker.c")
+    worker_source = root / "scripts/native" / (spec.get("worker_stem", spec["stem"]) + "_worker.c")
     reference = root / "crucible/ntru_reference.py"
     archive_bytes = checked_file(archive, ARCHIVE_SHA256, 32 * 1024**2)
     parameter_bytes = checked_file(parameters, spec["parameters_sha256"], 2 * 1024**2)
@@ -302,7 +306,7 @@ def main():
     extra_libraries, dependencies["extra_static_libraries"] = snapshot_extra_static_libraries(
         args.extra_static_library, dependency_dir)
     spec = FAMILIES[args.family]
-    worker = output / ("crucible-ntru-tier-worker" if args.family == "tiers" else "crucible-ntru-frontier-worker")
+    worker = output / ("crucible-ntru-tier-worker" if args.family == "tiers" else f"crucible-ntru-{args.family}-worker")
     sources = [worker_source, *[build / name for name in
         ("Decode.c", "Encode.c", "int32.c", "uint32.c", "subroutines/crypto_hash_sha512.c", "subroutines/crypto_sort_uint32.c")]]
     flags = ["-O2", "-std=c99", "-Wall", "-Wextra", "-Wno-unused-function", "-Wno-unused-parameter"]

@@ -33,16 +33,27 @@ jobs:
     permissions:
       contents: read
       actions: read
+    # Owner setup is deferred: main uses the existing repository credential.
+    # See docs/github-main-protection.txt before adding environment bindings.
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
       IMAGE: crucible-beta-check:${{ github.sha }}
       PYTHONDONTWRITEBYTECODE: '1'
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Set isolated release directories
         run: |
           printf '%s\n' "RELEASE_OUTPUT=$RUNNER_TEMP/crucible-release" "DOCKER_CONFIG=$RUNNER_TEMP/crucible-registry-auth" >> "$GITHUB_ENV"
+      - name: Require verification-only candidate runs
+        if: github.ref != 'refs/heads/main'
+        env:
+          PUBLISH_REQUESTED: ${{ inputs.publish }}
+        run: |
+          if [ "$PUBLISH_REQUESTED" != false ]; then
+            echo 'Candidate branches must disable both Publish and Promote; publication uses reviewed main.' >&2
+            exit 1
+          fi
       - name: Require trusted source CI for the exact main commit
         if: github.ref == 'refs/heads/main'
         env:
@@ -50,10 +61,67 @@ jobs:
         run: python3 -B deploy/source_ci.py --revision "$GITHUB_SHA" --output "$RUNNER_TEMP/crucible-source-ci.json"
       - name: Prepare exact committed source and reviewed runtime contract
         run: python3 -B deploy/release.py prepare --revision "$GITHUB_SHA" --output "$RELEASE_OUTPUT"
+      - name: Fetch reviewed dependency wheels by exact hash
+        run: python3 -B deploy/release.py fetch-dependencies --output "$RELEASE_OUTPUT"
+      - name: Stage the exact reviewed native addition
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          artifact_id=$(python3 - <<'PY'
+          from deploy import release
+          layer = release.native_addition(release.policy())
+          print(layer['archive']['artifact_id'] if layer else '')
+          PY
+          )
+          if [ -n "$artifact_id" ]; then
+            archive="$RUNNER_TEMP/crucible-native-addition.zip"
+            trap 'rm -f -- "$archive"' EXIT
+            # Bound file growth and elapsed time before the exact ZIP/member
+            # hashes are checked. Never extract paths or execute downloaded code.
+            (
+              ulimit -f 16384
+              timeout 90 gh api --hostname github.com --method GET \
+                "repos/jz-lu/crucible/actions/artifacts/$artifact_id/zip" > "$archive"
+            )
+            python3 -B deploy/release.py stage-native --output "$RELEASE_OUTPUT" --native-archive "$archive"
+          fi
+      - name: Stage the exact reviewed code-family generators
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          archives="$RUNNER_TEMP/crucible-code-native-archives"
+          mkdir "$archives"
+          trap 'rm -rf -- "$archives"' EXIT
+          python3 - "$archives" <<'PY'
+          from pathlib import Path
+          import resource
+          import subprocess
+          import sys
+          from deploy import release
+          layer = release.code_native_addition(release.policy())
+          if layer:
+              resource.setrlimit(resource.RLIMIT_FSIZE, (64*1024*1024, 64*1024*1024))
+              for item in layer['archives']:
+                  path = Path(sys.argv[1]) / (str(item['artifact_id']) + '.zip')
+                  with path.open('xb') as output:
+                      subprocess.run(['gh', 'api', '--hostname', 'github.com', '--method', 'GET',
+                          'repos/jz-lu/crucible/actions/artifacts/' + str(item['artifact_id']) + '/zip'],
+                          stdout=output, check=True, timeout=180)
+                  release.require(path.stat().st_size == item['size'], 'Code-native download size changed')
+          PY
+          python3 -B deploy/release.py stage-code-native --output "$RELEASE_OUTPUT" --native-archives "$archives"
       - name: Obtain one-hour private registry credential
+        if: github.ref == 'refs/heads/main'
         env:
           DIGITALOCEAN_REGISTRY_TOKEN: ${{ secrets.DIGITALOCEAN_REGISTRY_TOKEN }}
         run: python3 -B deploy/release.py authenticate --output "$DOCKER_CONFIG"
+      - name: Stage read-only candidate registry credentials
+        if: github.ref != 'refs/heads/main'
+        env:
+          CRUCIBLE_REGISTRY_PULL_CONFIG: ${{ secrets.CRUCIBLE_REGISTRY_PULL_CONFIG }}
+        run: python3 -B deploy/release.py stage-pull-credentials --output "$DOCKER_CONFIG"
       - name: Pull the fixed reviewed runtime
         run: |
           base=$(python3 -c 'import json; print(json.load(open("deploy/release-runtime.json"))["app_base"])')
@@ -68,7 +136,7 @@ jobs:
           assert image['Os'] == 'linux' and image['Architecture'] == 'amd64'
           assert image['Config']['User'] == '10001:10001'
           PY
-      - name: Build application overlay without dependency installation
+      - name: Build application image offline
         run: >-
           docker --host unix:///var/run/docker.sock buildx build --platform linux/amd64 --network none --pull=false
           --provenance=false --load --tag "$IMAGE"
@@ -77,7 +145,7 @@ jobs:
       - name: Verify exact native catalogue and application regressions
         run: python3 -B deploy/release.py check-image --image "$IMAGE" --output "$RELEASE_OUTPUT"
       - name: Publish the tested image
-        if: inputs.publish
+        if: github.ref == 'refs/heads/main' && inputs.publish
         run: >-
           python3 -B deploy/release.py publish --output "$RELEASE_OUTPUT"
           --run-id "$GITHUB_RUN_ID" --attempt "$GITHUB_RUN_ATTEMPT"
@@ -146,7 +214,7 @@ jobs:
           PY
       - name: Retain non-secret release evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: beta-release-${{ github.sha }}-${{ github.run_attempt }}
           retention-days: 30
@@ -155,6 +223,9 @@ jobs:
             ${{ runner.temp }}/crucible-source-ci.json
             ${{ runner.temp }}/crucible-release/prepared.json
             ${{ runner.temp }}/crucible-release/build-metadata.json
+            ${{ runner.temp }}/crucible-release/dependency-wheels.json
+            ${{ runner.temp }}/crucible-release/native-addition.json
+            ${{ runner.temp }}/crucible-release/code-native-addition.json
             ${{ runner.temp }}/crucible-release/verified.json
             ${{ runner.temp }}/crucible-release/published.json
             ${{ runner.temp }}/crucible-release/promotion.json

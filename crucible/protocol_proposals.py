@@ -14,7 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_valida
 from sqlalchemy import Float, ForeignKey, Index, Integer, JSON, String, Text, UniqueConstraint, and_, or_, select
 from sqlalchemy.orm import Mapped, mapped_column
 
-from . import kem, proposal_notes, proposal_retractions
+from . import beta_access, kem, proposal_notes, proposal_retractions
 from .db import Base, User
 from .protocol_specs import ProtocolSpec, SPEC_MAX_BYTES, builtin_spec, canonical_spec, correctness_review_gaps, template_spec
 
@@ -117,6 +117,7 @@ class ReviewInput(BaseModel):
     evidence: str = Field(min_length=1, max_length=10000)
     idempotency_key: UUID
     start_implementation: bool = Field(default=False, strict=True)
+    flag_author: bool = Field(default=False, strict=True)
 
     @field_validator("notes", "evidence")
     @classmethod
@@ -187,7 +188,7 @@ def _proposal_data(record, session=None, user=None):
 
 
 def is_reviewer(settings, user):
-    return bool(user and user.id in settings.reviewer_ids)
+    return bool(user and user.id in beta_access.reviewer_ids(settings))
 
 
 def can_self_review(settings, user):
@@ -409,8 +410,18 @@ def register_routes(app, db, settings, clock, user_for, throttle):
     @app.post("/api/protocol/proposals/{proposal_id}/reviews")
     def review_proposal(proposal_id: str, body: ReviewInput, request: Request):
         throttle(request, "protocol-review-write", 30, 3600)
+        if body.flag_author and body.decision != 'changes_requested':
+            raise HTTPException(422,'An author flag requires a negative review decision.')
         with db.transaction(write=True) as session:
+            if body.flag_author:
+                observed=reviewer_for(request,session)
+                proposal=session.get(ProtocolProposal,proposal_id)
+                if proposal is None: raise HTTPException(404,'Proposal not found.')
+                for identifier in sorted({observed.id,proposal.author_id}):
+                    session.execute(select(User.id).where(User.id==identifier).with_for_update())
             reviewer = reviewer_for(request, session, mutation=True)
+            if body.flag_author and reviewer.id != observed.id:
+                raise HTTPException(403,'Your session changed. Refresh and try again.')
             # Serialize a reviewer's retry key across proposals as well as this
             # proposal's decision against a simultaneous author revision.
             session.execute(select(User.id).where(User.id == reviewer.id).with_for_update())
@@ -426,7 +437,8 @@ def register_routes(app, db, settings, clock, user_for, throttle):
             if self_review and not can_self_review(settings, reviewer):
                 raise HTTPException(403, "Review another author's proposal; self-review is not allowed.")
             reviewed_request = body.model_dump(mode="json", exclude={"idempotency_key"} |
-                ({"start_implementation"} if not body.start_implementation else set()))
+                ({"start_implementation"} if not body.start_implementation else set()) |
+                ({"flag_author"} if not body.flag_author else set()))
             # Preserve exact retries of historical decisions whose request did
             # not contain the new check. This never grants a fresh approval.
             for added_check in ("tier_design", "parameter_selection"):
@@ -480,6 +492,9 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                 idempotency_key=str(body.idempotency_key), request_sha256=commitment)
             session.add(review)
             record.status = body.decision
+            if body.flag_author:
+                from .account_moderation import record_review_flag
+                record_review_flag(session,record.author_id,reviewer,review.created_at,kind='scheme_proposal',record_id=record.id,decision_id=review.id)
             session.flush()
             if body.start_implementation:
                 if body.decision != 'approved':

@@ -1,0 +1,362 @@
+Security remediation progress — 4 December 2026
+================================================
+
+Scope: integration/security-science-20261204, based on website da48baa;
+combines the UI/security work, Christine's PR79 e0c39f2 and PR83 67828dc
+(including PR84 3cd3d1c), the first-six scientific/runtime integration, the two
+later code-family native candidates, and the reviewed operator VM reports.
+NTRU4 is included. New HQC/McEliece versions remain candidates pending their
+admission/final-image gates; the exact HQC exception has not been granted.
+The daily VM scheduler and receiver capability cutover are separate follow-ups.
+No production deployment, database migration, data reset or hosting setting
+change has been made by this work. The separate resource collection hold is
+recorded below. This is a progress record, not release approval.
+The baseline findings are A1–A8 in the separate 3 December security-readiness audit.
+
+Current acceptance status (4 December, subsequent combined work)
+----------------------------------------------------------------
+The A1/A3/A4/A5/A6/A8 code changes are integrated. Exact-candidate CI at b05f818
+passed the Python matrix, PostgreSQL/races/migrations, all critical workflows,
+standalone frontend, three isolated journeys and Chromium shards 2–4. Shard 1
+found a heading test measuring an inert loading node while it was replaced by
+the real bounty workspace. Its selector now targets the mounted workspace;
+all seven focused desktop/mobile account/heading cases pass. The original
+one-pixel alignment assertions and privacy checks remain unchanged. Final exact
+CI and the full integrated Linux image/native gate are still required.
+
+All 15 reference reports/450 settings are packaged with their original evidence
+and explicit provisional provenance. They contain 135,000 timing and 6,750 RSS
+observations. Existing reports/history are retained; this is not a fabricated
+hosted publication or a claim that the reference machine passed qualification.
+The original failed controls and limitations remain in the ordinary methodology
+note. Daily collection remains false and is not on this release's critical path.
+
+A7 now includes a successful isolated HTTP/PostgreSQL pressure exercise with
+20/50 concurrent users and 2,000 synthetic notes (run47316638386). Expected
+bounded-download503s are retained; burst p95 was approximately3–6seconds. This
+establishes the exercised behavior, not a production latency/capacity promise.
+
+The encrypted backup repository was authenticated and anonymous access denied.
+Its latest completed set is December1; both stored configuration files and the
+original server secret authenticated. Saved runtime values match the retained
+November5 declaration exactly, but today's provider configuration is unverified.
+A fresh read-only exported snapshot captured all74 tables/13,369 rows and both
+identity states. The private local dump is325,571,029bytes, SHA256
+baeb9a38ea3cf0ec0106eec6f091c128b28fcb48ecc63b144a594357deefe36d.
+It is a database rehearsal input, not a claimed complete off-site recovery pair.
+The real owned PostgreSQL17/TLS synthetic0038→0044 migration test passed old-row,
+OID/ACL, sequence-gap, backfill and rollback checks, including real privilege
+enforcement on all8 new tables. Restoring the actual snapshot exposed four
+array-cast spelling differences from PostgreSQL dump/restore; exact semantic
+comparison is being validated before accepting the real-data rehearsal.
+No production migration or data cleanup has occurred. The recovery packet is at
+work/security-recovery-20261204, outside the repository and private where needed.
+
+The owner's explicit deferral of A2 GitHub administration still applies. It is
+not a new approval requirement. Current provider configuration correspondence,
+the real restored-data rehearsal, final native execution, exact HQC admission,
+and the ordinary rollout checks must not be inferred from source CI success.
+
+A3 — Private database failure diagnostics
+----------------------------------------
+Database engines now hide bound parameters. An outer HTTP database-error boundary
+also handles failures before route dispatch, including admission. It records only
+a generated reference, fixed category and resolved route template; raw SQL, driver
+DETAIL, request URLs, headers and exception text are not logged. Responses expose
+the same reference and a generic message with no-store. Connectivity/timeouts
+return 503 and Retry-After; unexpected constraint/database failures return 500.
+Previously handled idempotency and uniqueness conflicts retain their own behavior.
+An already-started response is aborted with a sanitized error, never a second body.
+
+Actual SQLite failed note writes, rollback/retry, member-admission failure, and
+started-response failures pass with synthetic note/mail/password markers absent
+from captured logs and HTTP output. A PostgreSQL trigger version of the same
+failed-write/rollback test has been added to the required PostgreSQL CI step.
+The real PG17 trigger/rollback case passed on the isolated Linux candidate
+4d1b2f9, alongside the timeout and authentication cases below.
+
+A4 — Bounded web database waits
+-------------------------------
+Web connections use 5s connect, 15s statement, 3s lock and 15s idle-in-transaction
+deadlines. The five-connection pool, zero overflow and five-second checkout limit
+are unchanged. Connect options retain TLS and unrelated URL settings, override
+weaker caller-supplied timeout options and do not accumulate on reconnect.
+The screening worker reuses the helper with its existing 5s/10s/5s/10s deadlines.
+Operator/migration Database() calls have no new implicit deadlines. SQLite retains
+its own transaction configuration.
+
+The earlier security-only portable gate passed 1,410 checks. Sixteen focused
+local tests pass across parameter redaction, failure boundaries,
+pool recovery, connection options, and worker isolation. Real PG17 checks now
+verify effective production values, cancel slow queries, cancel held-row writes,
+expire an idle transaction and recover the pool. Cancellation tests use shorter
+fixture-only budgets; the separate SHOW/pg_settings test checks real web values.
+All eight PG17 authentication/deadline/redaction checks passed in 21.43s against
+the exact Linux security candidate 4d1b2f9. PostgreSQL and the test application
+shared an isolated network namespace with no host ports or production access;
+both temporary containers were removed. The effective web values, held-row
+timeout, idle-transaction expiry and rollback/redaction were exercised. Receipt:
+ui-security-integration-20261203/.local/postgresql-security-4d1b2f9.json.
+This is not a substitute for the final merged-source PostgreSQL CI gate.
+
+A8 — Required PostgreSQL authentication races
+--------------------------------------------
+The existing PG17 metadata job now explicitly runs the three previously optional
+signup, account-link/restart and password-reset races, plus the A3/A4 PG cases.
+tests/run_postgresql_auth.py refuses an unenabled fixture, removes inherited
+database/provider settings, selects the fixed loopback synthetic service and fails
+on any skipped test. Each test receives its own migrated disposable database.
+There is no new service, credential or production database dependency.
+
+Other findings and rollout
+--------------------------
+A1: the exact cached Linux base was inventoried in an isolated network-disabled
+container. Its manifest/config were checked and it contains certifi 2026.7.22,
+opentelemetry-api 1.45.1 and pytest 8.4.2. The source lock now selects 2026.10.19,
+1.45.2 and 9.0.3, respectively; the dev constraint deliberately moves to pytest 9.
+A reviewed dependency layer fetches only the three fixed, SHA256-pinned PyPI
+wheels and installs them offline without resolution. The exact-image runtime
+check now compares installed versions with the complete active application lock
+and records all installed distributions. This avoids needing a separately
+published intermediate base, while retaining the same native files/interpreter.
+An isolated local environment exercises the patched versions; the shared preview
+environment is unchanged. Its full portable workflow gate passes 1,410 checks,
+and 326 dependency/release regressions pass. An offline Linux build of 4d1b2f9
+passes exact-source/catalogue validation (33 releases, 1,516 profiles), checks all
+34 active dependency pins, removes the affected emSign G3 root from certifi and
+preserves all 559 observed native file hashes and the interpreter. The system CA
+bundle already omitted that root. This is a local candidate receipt, not a
+publication or final integrated native-test receipt. The helper's newer Docker
+metadata omits containerimage.config.digest; its manifest/config annotation was
+recorded separately without weakening the maintained publication checks.
+The full native batches, final integrated image and hosted installation checks
+remain pending. OS source-package advisory matches are recorded for reachability
+triage; a match to an unused tool or protocol is not by itself a website exploit.
+A2: all external Actions now use full commit pins verified against the official
+repositories; 237 release/source-CI checks pass. Main protection is prepared in
+.github/main-protection.json, with the owner procedure in
+docs/github-main-protection.txt. It has not been applied: the current login has
+write access but no repository administration. The owner explicitly deferred the
+environment bindings, main protection and writer-secret relocation until Jonathan
+is available. Main retains its existing repository credential and build-once
+publication/promotion path. Candidate/evidence jobs require an optional pull-only
+Docker config and never fall back to the writer; branch publication is refused.
+The old evidence workflow's branch push trigger is removed. The deferred settings
+and residual collaborator/account-compromise risk remain documented below and in
+the owner procedure. They are not a blocker for the other authorized fixes.
+The release preflight after this deferral passes 313 checks; the source contract
+also passes. No repository settings or credentials were changed.
+A5: retained source JSON, source ZIP and resource-report downloads now share
+non-queueing capacity: two transfers per process, one per account (anonymous
+public-mode reads use the peer). Capacity stays held until the response send
+finishes, and releases on error/cancellation. Shared database buckets permit
+20 attempts per account/peer per minute and 60 globally. Rejections return
+Retry-After; ordinary note/catalogue/chart reads use their existing path.
+Fresh membership/credential and object-visibility checks remain authoritative.
+No source allowances, artifact identities or retained reports have changed.
+Seven focused admission tests pass, including held response sends, concurrent
+saturation, restart-persistent rates and browser/agent shared limits. The related
+portable suites pass 75 checks; the real registry resource-publication suite
+passes 56. Hosted burst evidence remains A7, not implied by these local checks.
+A6: failed Markdown/LaTeX pairing now has an explicit shared comparison budget,
+16 times the source length plus 64. The tokenizer recognizes starts without the
+previous backtracking code/link pattern. Exhausting the budget leaves the rest
+literal, without truncating or modifying stored text. Safe DOM construction,
+URL checks, KaTeX trust=false and expression/expansion limits are retained.
+Twenty math groups pass, including deterministic work bounds and maximum-size
+malformed input. Four note/lazy-render/warmup frontend suites and four Chromium
+desktop/mobile reading/exact-passage checks pass. Their screenshots were inspected.
+A before/after comparison of all 462 distinct packaged body/claim/conditions
+strings produced identical rendered DOM. On this machine's inert Node fixture,
+40,000 unmatched math characters fell from 1,241ms to 2ms; unmatched links from
+698ms to 3ms. These are local parser timings, not hosted page-load promises.
+A7: current unattended recovery/alerts and representative mixed-load evidence.
+Actual-image/dependency, release authority and recovery/load acceptance remain
+outstanding; passing the local fixes above does not settle those findings.
+
+Before rollout: execute final merged-source PG gates, full integrated source/browser checks and
+native release checks; inspect the exact image; coordinate the managed database
+capacity decision and scientific integration. Confirm effective live DB deadlines
+and sanitized failures only through an approved disposable exercise, never by
+injecting failures into participant data. Update this record with exact CI/image
+receipts and hosted evidence before marking any pending acceptance complete.
+
+Separate managed-DB diagnosis found approximately 100MB available and 750–800MiB
+occupied swap on the 1GB node, with six stable idle app connections. No application
+RAM leak or outage was established; occupied swap does not prove active thrashing.
+Timeouts and redaction are not a demonstrated memory fix. The user subsequently
+approved a 2GB/1vCPU/30GiB resize. Its separate operator reported completion at
+approximately 00:55 UTC on 4 December: unchanged source da48baa, six connections
+re-established, all 59 report rows preserved, approximately 39.9% memory and
+970MB available. One sampled readiness 500 at 00:54:38 was followed by 200 at
+00:55:09 and later samples. This work did not perform the resize. Its receipt is
+work/db-memory-20261204/resize-20261204.txt; root-cause uncertainty remains.
+The diagnosis owner retained details in work/db-memory-20261204/diagnosis.txt.
+
+Resource-measurement hold
+------------------------
+The user subsequently deferred fresh resource estimates until a consistent
+reference VM is established. CRUCIBLE_RESOURCE_DAILY_ENABLED was changed to
+false in countableclouds/crucible-kems and independently read back at
+2026-12-04T01:42:28Z. Existing report bytes and historical graphs are retained.
+This is separate from both the database resize and website security release.
+
+Combined UI/scientific integration
+---------------------------------
+The first merged portable run passed 1,413 tests and exposed five old historical
+DH pagination fixtures that still expected challenge records from a now-locked
+family. Those fixtures now explicitly opt into synthetic challenge availability;
+the independent real-policy boundary tests remain unchanged. The 13 pagination
+checks pass; the exact final full gate is being rerun.
+
+All 72 standalone frontend files have passed (69 in the initial sweep plus three
+focused corrections). The real browser foundation/policy journeys passed at
+desktop and mobile sizes (4 cases), and the final tour suite passed all 6 cases.
+The tour check found a real late-map race that moved Next during a click. A new
+held-response browser regression and controller regression reproduce that order;
+the controller regression fails before the fix. Engaging a guide control now
+holds its position until the next explicit step. No timing assertion was relaxed.
+The preceding integrated browser batch passed 28 other route-frame, feedback,
+menu and tooltip cases. Representative desktop/mobile screenshots were inspected.
+
+All historical note revisions from both merge parents remain present. The guide
+is appended as revision 15, retaining AI attribution and the agreed correctness
+exception wording. Eight compiled evidence snapshots changed only
+reference_method.correctness; all numerical/resource/native fields were retained
+byte-for-value. No measurements were run or regenerated. The full display-note
+generator still needs confirmation on the pinned Linux runtime, since local Mac
+artifact identities differ legitimately. Source/native foundation checks are
+now separated correctly: 18 combined checks pass locally, and the native release
+gate explicitly includes the worker-dependent API cases.
+
+The next fetched PR79 revision, e0c39f2, explicitly reverts two earlier screening
+presentation additions. It removes the extra reviewer alerts for already-returned
+notes and the separate provider-refusal labels; failures still remain private and
+reach the human fallback. The latest authored PR behavior is retained. Exact
+revision consent, pending human review, queue caching, deletion/retraction and
+the security database boundary remain in place. These changes are undergoing
+focused publication/queue checks; the earlier 1,418-pass portable run is not
+claimed as validation of this later source.
+
+Release-image identity compatibility
+------------------------------------
+An isolated Docker/containerd build exposed a real tooling difference: Buildx
+omitted containerimage.config.digest and used the manifest as the local image ID.
+The release checker now accepts the daemon's config annotation only when builder
+and daemon agree on the exact single-platform manifest. The original builder
+metadata is retained; the verified receipt binds its canonical hash and config.
+Later publication/promotion still verify the registry's actual config digest.
+Classic Docker and retained receipts continue to work. Conflicting identities,
+index manifests, absent evidence and modified metadata fail closed. Eleven new
+identity checks plus the existing release/dependency/CI/promotion checks pass
+(317 total). This change has not published or promoted an image.
+
+Latest PR79 publication checks: all 14 desktop/mobile browser journeys passed,
+including exact consent, returned feedback, cancellation/deletion, bulk request
+receipts and cached review pagination. The three affected frontend files pass.
+An initial local launch lacked the bundled Playwright executable and ran no
+browser cases; the verified rerun used isolated installed Chrome, without retries
+or assertion changes.
+
+Integrated gate follow-up
+-------------------------
+CI 47250797998 at c7ef653 passed all 1,412 critical workflow cases, standalone
+frontend tests, PostgreSQL checks, participant and participation-policy journeys,
+the source contract, and Chromium shard 4. The run as a whole failed; no release
+or promotion followed. The remaining diagnostics were retained and corrected
+individually, rather than rerunning the unchanged source:
+- The synthetic build/points fixtures explicitly exercise historical issuance;
+  their local policy fixture now allows it. Real participation-policy tests keep
+  all five family locks. The three points browser cases pass on an isolated port.
+- Browser selectors now distinguish the hidden reload template from the active
+  page. Cold Bounties keeps its position assertions with the new frame markup;
+  introductory journeys use Frodo and its actual shared-secret input length.
+  All 19 affected desktop/mobile cases pass with no retries or relaxed geometry.
+- Historical dossier tests reconstruct their exact pinned inputs. The retained
+  research check now replays the December package at da48baa and checks that every
+  old revision, input and receipt survives today's additions. It does not run old
+  editorial selection over the new collection. Both retained source checks pass.
+- The dependency test excludes only the editable application's dual egg-info /
+  dist-info metadata; all locked dependencies and tooling still use the unchanged
+  duplicate/version guard. The actual release image guard is unchanged.
+- Catalogue tests account for the one batch query for admitted proposers, retain
+  the fixed query count and verify that it does not load notes or protocol specs.
+  Both focused query checks pass; the related source/fixture groups pass 80 and
+  146 cases, respectively.
+
+The isolated c7ef653 Linux image stopped at catalogue-1 on the obsolete two-query
+assertion (47 passed, two failed); no full-native success is claimed. The final
+merged-source CI and native image gates must be repeated after the corrections.
+
+An extra display-note generator check also exposed a distinct portability limit:
+its strict freshness comparison recreates frozen evidence using the local native
+artifact identity and currently applicable packaged timing report. Five native
+families differ on Linux; all differences are in implementation/build provenance,
+timing/publication fields, and the NTRU source-file pin. This is not fresh benchmark
+data or evidence that the archived measurements changed. The retained snapshots,
+report bytes and note histories were left intact. This utility needs a separate
+distinction between historical-evidence validation and regeneration for a new
+runtime before it can be used as a universal freshness gate. The failed diagnostic
+is retained in .local/final-display-evidence.log and linux-display-comparison.log.
+
+Recovery evidence remains incomplete. The 4 December provider recovery preview
+offered a seven-day point-in-time window, but no latest-backup timestamp, actual
+restore or failure-alert test was verified. A read-only helper schedule inventory
+found no Crucible backup timer/root cron/container there; its dpkg-db-backup timer
+backs up package metadata, not the application. This does not establish absence
+of provider backups. Representative mixed-load testing is also still outstanding.
+
+Owner-approved deferral of A2
+----------------------------
+On 4 December the owner explicitly asked to table Jonathan-dependent repository
+settings and release the other fixes using the current setup. Main protection,
+restricted release/candidate environments, writer-secret relocation/revocation
+and optional candidate-reader provisioning remain documented follow-up work.
+The active workflows omit environment bindings so they do not create implicitly
+unprotected environments or depend on tomorrow's settings. Main uses the existing
+repository credential. Candidate/evidence checks remain pull-only, with no writer
+fallback; lack of the optional reader secret stops only those checks.
+The source CI, native tests, exact image/provenance, main-only publication/promotion
+and hosted rollout guards remain. A2 remains open with its residual collaborator
+and account-compromise risk; it is not a release blocker under this owner decision.
+
+Integrated CI timing follow-up
+-----------------------------
+Run 47253707868 at 799c8dc passed all Chromium shards, PostgreSQL, three isolated
+journeys, all portable Python versions, frontend regressions and the source
+contract. Its 1,412 critical cases passed in 14m15s; both retained-history checks
+also printed passing receipts before the job's 15-minute cap cancelled cleanup.
+The overall run is cancelled, not green. The critical job now has a 20-minute
+cap; the assertions, historical checks and cleanup remain unchanged. This allows
+measured work to finish without treating a retry as verification.
+
+Access-request form integration
+-------------------------------
+Christine's PR79 head e0c39f2 is integrated. It does not yet contain the beta
+access-request form; the owner confirmed that feature will be pushed separately.
+Recheck the PR before final integration. The existing member feedback form is a
+different feature and must not be counted as beta enrollment.
+
+Access and screening integration
+-------------------------------
+The user's new access-request work was found in PR83 (274ac30), separately from
+PR79. It is merged with existing feedback, private-state clearing, source guards
+and auth/deadline PG gates preserved. Four migrations 0039–0042 remain an explicit
+schema rollout: old/new overlap has not been proven, and no live migration/email
+has been performed. The six focused invitation/admin/migration files pass57 checks.
+PR84 (3933e8d) is also merged: pending manual decisions, returned revisions and
+completed publications remain distinct; safety findings stay private for human
+review.229 focused screening/queue/provider/permissions/scoring cases pass.
+Internal publication flags remain separate reviewer audit records from admin
+account flags/suspension; neither a model flag nor an invitation grants authority.
+A duplicate Review center click handler from the independent PRs was reconciled
+into one capability-aware route. Feedback remains visible. New browser fixtures
+now use the exact owned loopback origin, scope the actual bounty heading apart
+from its hidden initial frame, and create their own returned note rather than
+depend on execution order. Original permission and geometry assertions remain.
+Desktop/mobile journeys:17 passed initially;6 exposed fixture assumptions, then
+the2heading and4access/screening cases passed after specific corrections. Seven
+affected standalone frontend files passed. The full final CI/native/migration
+gates are still required.
+The requested verification buttons reuse existing primary styling/action spacing;
+actual8059desktop/mobile inspection confirms24px gap and no horizontal overflow.

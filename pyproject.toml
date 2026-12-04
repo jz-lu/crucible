@@ -16,7 +16,7 @@ dependencies = [
 
 [project.optional-dependencies]
 research-audit = ["python-flint==0.9.0"]
-dev = ["pytest>=8,<9", "httpx>=0.27,<1"]
+dev = ["pytest>=9.0.3,<10", "httpx>=0.27,<1"]
 
 [tool.setuptools.packages.find]
 include = ["crucible*"]

@@ -29,72 +29,68 @@ async function boot({selected = scheme, route = '#scheme/fixture/2', pendingSess
 let passed = 0;
 async function test(name, run) { await run(); console.log('PASS ' + name); passed++; }
 (async () => {
-  await test('overview clock precedes View challenges, uses unique IDs, and does not read or issue an instance', async () => {
+  await test('scheme overview has no round timer and does not read or issue an instance', async () => {
     const {app} = await boot();
-    const clock = app.$('#overview-clock'), button = app.$('#overview-challenges');
-    assert.equal(clock.hidden, false);
-    assert.equal(clock.parentElement, button.parentElement);
-    assert.ok(clock.parentElement.children.indexOf(clock) < clock.parentElement.children.indexOf(button));
-    assert.equal(app.$('#overview-countdown').textContent, '40:00');
-    assert.equal(app.$('#overview-countdown').textContent, app.$('#countdown').textContent);
-    assert.equal(app.document.querySelectorAll('#overview-countdown').length, 1);
+    assert.equal(app.document.querySelector('#overview-clock'), null);
+    assert.equal(app.document.querySelector('#overview-countdown'), null);
+    assert.doesNotMatch(app.$('#overview-workspace').textContent, /Round ends in/);
+    assert.equal(app.$('#countdown').textContent, '40:00');
     assert.equal(app.document.querySelectorAll('#countdown').length, 1);
-    assert.match(clock.textContent, /Round ends in/);
-    assert.equal(clock.closest('[aria-live]'), null, 'The per-second display must not announce every tick');
+    assert.equal(app.$('#scheme-clock').closest('[aria-live]'), null, 'The per-second display must not announce every tick');
     assert.equal(app.requests.filter(request => request.url.pathname === '/api/challenges').length, 0);
     assert.equal(posts(app).length, 0);
   });
-  await test('both locations use the same server-derived deadline and urgent state', async () => {
-    const {app, server} = await boot();
+  await test('the challenge timer uses the server deadline beside the level controls and hides on records', async () => {
+    const {app, server} = await boot({route:challengeRoute});
     server.second = 3590;
     app.sandbox.absorbClock(server.envelope({}));
-    for (const id of ['#overview-countdown', '#countdown']) {
-      assert.equal(app.$(id).textContent, '00:10');
-      assert.equal(app.$(id).classList.contains('urgent'), true);
-    }
-    assert.match(app.$('#overview-countdown').getAttribute('aria-label'), /10 seconds until the shared round ends/);
-    await app.navigate(challengeRoute);
+    assert.equal(app.$('#countdown').textContent, '00:10');
+    assert.equal(app.$('#countdown').classList.contains('urgent'), true);
+    assert.match(app.$('#countdown').getAttribute('aria-label'), /10 seconds until the challenge round resets/);
+    const clock=app.$('#scheme-clock'), back=app.$('#scheme-back');
+    assert.equal(clock.parentElement,back.parentElement);
+    assert.ok(clock.parentElement.children.indexOf(clock)<clock.parentElement.children.indexOf(back));
+    const colon=app.$('#countdown-separator');
+    server.second=3591;app.sandbox.absorbClock(server.envelope({}));
+    assert.equal(app.$('#countdown-separator'),colon);assert.equal(colon.classList.contains('is-ticking'),true);
     assert.equal(app.$('#scheme-clock').hidden, false);
-    assert.equal(app.$('#overview-clock').hidden, true);
+    await app.navigate(challengeRoute.replace('view=challenge','view=leaderboard'));
+    assert.equal(clock.hidden,true);
+    await app.navigate(challengeRoute);assert.equal(clock.hidden,false);
     assert.equal(posts(app).length, 0, 'Following View challenges remains a read-only navigation');
   });
-  await test('at zero the clocks wait for a confirmed new round instead of inventing a new hour or generating', async () => {
+  await test('at zero the clock waits for a confirmed new round instead of inventing a new hour or generating', async () => {
     const {app, server} = await boot();
     const gate = deferred(); server.sessionGate = gate;
     server.second = 3600;
     app.sandbox.absorbClock(server.envelope({}));
     await flush();
-    assert.equal(app.$('#overview-countdown').textContent, '00:00');
     assert.equal(app.$('#countdown').textContent, '00:00');
     assert.equal(posts(app).length, 0);
     server.roundId++; server.second = 1200; server.sessionGate = null;
     gate.resolve(server.session()); await flush();
-    assert.equal(app.$('#overview-countdown').textContent, '40:00');
     assert.equal(app.$('#countdown').textContent, '40:00');
-    assert.equal(app.$('#overview-countdown').classList.contains('urgent'), false);
+    assert.equal(app.$('#countdown').classList.contains('urgent'), false);
     assert.equal(posts(app).length, 0);
   });
-  await test('pending access never displays a live overview countdown or requests private data', async () => {
+  await test('pending access never displays a live countdown or requests private data', async () => {
     const gate = deferred(), {app, server} = await boot({pendingSession: gate});
-    assert.equal(app.$('#overview-clock').hidden, true);
-    assert.equal(app.$('#overview-countdown').textContent, '—:—');
+    assert.equal(app.$('#countdown').textContent, '—:—');
     assert.deepEqual(app.requests.map(request => request.url.pathname), ['/api/session']);
     server.allowed = false; gate.resolve(server.session()); await flush();
-    assert.equal(app.$('#overview-clock').hidden, true);
+    assert.equal(app.document.querySelector('#overview-clock'),null);
     assert.equal(posts(app).length, 0);
   });
   await test('missing round and revoked access clear a previously displayed countdown', async () => {
     const {app, server} = await boot();
     vm.runInContext('state.round = null', app.sandbox);
     app.sandbox.updateClock();
-    assert.equal(app.$('#overview-clock').hidden, true);
-    assert.equal(app.$('#overview-countdown').textContent, '—:—');
+    assert.equal(app.$('#countdown').textContent, '—:—');
     app.sandbox.absorbClock(server.envelope({}));
-    assert.equal(app.$('#overview-clock').hidden, false);
+    assert.equal(app.$('#countdown').textContent, '40:00');
     server.allowed = false; app.sandbox.setSession(server.session());
     app.sandbox.updateClock();
-    assert.equal(app.$('#overview-clock').hidden, true);
-    assert.equal(app.$('#overview-countdown').textContent, '—:—');
+    assert.equal(app.$('#countdown').textContent, '—:—');
   });
   await test('unavailable, archived and empty releases do not advertise an actionable round deadline', async () => {
     const unavailable = {...scheme, generation_admission: {admitted: false, reason: 'release_not_admitted'}};
@@ -103,7 +99,7 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
       {selected: {...scheme, previous_releases: [archived]}, route: '#scheme/fixture/1'},
       {selected: {...scheme, profiles: [], next_profile_id: null}}]) {
       const {app} = await boot(options);
-      assert.equal(app.$('#overview-clock').hidden, true);
+      assert.equal(app.document.querySelector('#overview-clock'),null);
       assert.equal(posts(app).length, 0);
     }
   });
@@ -116,11 +112,11 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     app.$('#submission-dialog').showModal();
     app.sandbox.updateClock();
     assert.equal(app.$('#submission-time').textContent, '01:40 until this instance closes');
-    assert.equal(app.$('#overview-countdown').textContent, '40:00');
+    assert.equal(app.$('#countdown').textContent, '40:00');
     assert.equal(app.$('#submit-answer').disabled, false);
     server.roundId++; server.second = 1;
     app.sandbox.absorbClock(server.envelope({}));
-    assert.equal(app.$('#overview-countdown').textContent, '59:59');
+    assert.equal(app.$('#countdown').textContent, '59:59');
     assert.equal(app.$('#submission-time').textContent, 'This instance has closed.');
     assert.equal(app.$('#submit-answer').disabled, true);
     assert.match(app.$('#submission-error').textContent, /draft is kept/);

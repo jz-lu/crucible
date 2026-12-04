@@ -391,6 +391,15 @@ class ResourceIngestBoundary:
 
 
 def register_routes(app, db):
+    @app.get("/api/protocol/resource-methodology/evidence/{checksum}")
+    def methodology_evidence(checksum: str):
+        retained = reference_resources.methodology_evidence(checksum)
+        if retained is None:
+            raise HTTPException(404, "Measurement evidence not found.")
+        path, name = retained
+        return FileResponse(path, media_type='application/json' if name.endswith('.json') else 'text/plain',
+                            filename=name, headers={'X-Content-SHA256':checksum})
+
     @app.get("/api/protocol/resources")
     def resources(request: Request, scheme_id: str, version: str, publication_id: str | None = None,
                   projection: str | None = None):
@@ -410,12 +419,6 @@ def register_routes(app, db):
                 .where(ResourcePublication.scheme_id == scheme_id,
                 ResourcePublication.version == version).order_by(ResourcePublication.run_id.desc(),
                 ResourcePublication.run_attempt.desc()).limit(20)).all()
-            reference = reference_resources.document(scheme_id, version, publication_id, projection=projection)
-            if reference and (publication_id is not None or not activation and not history):
-                reference['selected_historical'] = bool(activation or history)
-                if reference['selected_historical']:
-                    reference['state'] = 'outdated'
-                return catalogue_response(reference, request.headers.get('accept-encoding'))
             lifecycle = resource_state.latest_lifecycle(session, activation)
             incomplete = next((row for row in history if activation and
                 row.publication.get("expected", {}).get("activation_id") == activation.id and
@@ -433,13 +436,6 @@ def register_routes(app, db):
             # turn a complete report into a failed/pending result.
             if current and lifecycle and resource_state.order(lifecycle["source"]) <= (current.run_id, current.run_attempt):
                 lifecycle = None
-            selected = current
-            if publication_id is not None:
-                if not SHA.fullmatch(publication_id):
-                    raise HTTPException(404, "Resource publication not found.")
-                selected = session.get(ResourcePublication, publication_id)
-                if selected is None or selected.scheme_id != scheme_id or selected.version != version:
-                    raise HTTPException(404, "Resource publication not found.")
             def metadata(row, full=False):
                 outcome = row.publication.get("outcome", "complete")
                 data = deepcopy(row.publication) if full else {"source": row.publication["source"], "binding": {
@@ -447,6 +443,32 @@ def register_routes(app, db):
                 return {**data, "id": row.id, "received_at": row.created_at, "outcome": outcome,
                         "completeness": "complete" if outcome == "complete" else "incomplete",
                         "evidence_url": "/api/resource-publications/" + row.id + "/download"}
+            expected = ({**resource_state.expected_document(activation), "binding": activation.binding,
+                         "source": activation.source} if activation else None)
+            prefer_reference = reference_resources.prefer_default(scheme_id, version,
+                activation=resource_state.expected_document(activation) if activation else None,
+                current_id=current.id if current else None, has_history=bool(history), retired=retired)
+            packaged_history = reference_resources.metadata(scheme_id, version)
+            # A package may replace only the exact source-reviewed workflow
+            # identities. New activations/publications and retirement take the
+            # normal workflow path. Explicit historical IDs always stay exact.
+            reference = (reference_resources.document(scheme_id, version, publication_id, projection=projection)
+                         if publication_id is not None or prefer_reference else None)
+            if reference is not None:
+                identity = reference['publication']['id']
+                historical = not (prefer_reference and identity == reference_resources.default_id(scheme_id, version))
+                reference.update(state='outdated' if historical else 'current', selected_historical=historical,
+                    expected=expected, lifecycle=lifecycle,
+                    historical=[metadata(row) for row in history if row.id != identity] +
+                               [row for row in packaged_history if row['id'] != identity])
+                return catalogue_response(reference, request.headers.get('accept-encoding'))
+            selected = current
+            if publication_id is not None:
+                if not SHA.fullmatch(publication_id):
+                    raise HTTPException(404, "Resource publication not found.")
+                selected = session.get(ResourcePublication, publication_id)
+                if selected is None or selected.scheme_id != scheme_id or selected.version != version:
+                    raise HTTPException(404, "Resource publication not found.")
             resource_document = (_chart_resources(selected.resources) if projection == "charts" else
                                  deepcopy(selected.resources)) if selected else None
             if resource_document and projection is None:
@@ -456,11 +478,11 @@ def register_routes(app, db):
             if publication and projection == "charts":
                 publication = {key: publication[key] for key in
                                ("id", "completeness", "outcome", "received_at", "binding", "source")}
-            document = {"schema_revision": 2, "state": state, "publication": publication,
+            document = {"schema_revision": 2, "state": "outdated" if prefer_reference and selected else state, "publication": publication,
                 "resources": resource_document, "scheme_id": scheme_id, "version": version,
-                "expected": {**resource_state.expected_document(activation), "binding": activation.binding, "source": activation.source} if activation else None,
-                "lifecycle": lifecycle, "historical": [metadata(row) for row in history if not current or row.id != current.id],
-                "selected_historical": selected is not None and (not current or selected.id != current.id)}
+                "expected": expected,
+                "lifecycle": lifecycle, "historical": [metadata(row) for row in history if not selected or row.id != selected.id] + packaged_history,
+                "selected_historical": selected is not None and (prefer_reference or not current or selected.id != current.id)}
             if projection == "charts":
                 document["projection"] = "charts"
             return catalogue_response(document, request.headers.get("accept-encoding"))
@@ -472,7 +494,7 @@ def register_routes(app, db):
         reference = reference_resources.archive(publication_id)
         if reference:
             return FileResponse(reference, media_type='application/zip',
-                filename='rsa-v5-native-reference.zip', headers={'X-Content-SHA256': publication_id})
+                filename=f'resources-{publication_id[:16]}.zip', headers={'X-Content-SHA256': publication_id})
         with db.transaction() as session:
             row = session.get(ResourcePublication, publication_id)
             if row is None:

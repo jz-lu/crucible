@@ -1,0 +1,136 @@
+{
+  "format": "crucible-assumption-exposition-review-v1",
+  "base_commit": "b48a25edb082679fffd0b3401e68a2de3a3ac4c3",
+  "authored_files": [
+    {
+      "file": "docs/examples/classic-mceliece-note.json",
+      "sha256": "04176e5f30f7043423da33d269942ba109586c19af44fafb593a61ed37972a3c",
+      "technical_body_sha256": "df5921c41ad6a38f67f0cef483d8af65c8beb514861cb370a3bfde850483abca",
+      "technical_statement_and_argument_structure_unchanged": true,
+      "content_bytes": 62322
+    },
+    {
+      "file": "docs/examples/classic-mceliece-rate-note.json",
+      "sha256": "748af300033471b6550497388106bb562b04c22ba80256ba5b10809b6c553353",
+      "technical_body_sha256": "49c983098a475eb03b439d8f444f4567e20997693619fb54261fe3a607b3e29f",
+      "technical_statement_and_argument_structure_unchanged": true,
+      "content_bytes": 27830
+    },
+    {
+      "file": "docs/examples/elliptic-curve-dh-note.json",
+      "sha256": "da10eca3defb550dcd67be50417568f7f7661a5ef7fb63dae3986b297dd68cf5",
+      "technical_body_sha256": "00b79b22b06387fb9162730fe7709f1d59d36aad840ae1c1bc79f016427d7439",
+      "technical_statement_and_argument_structure_unchanged": true,
+      "content_bytes": 56436
+    },
+    {
+      "file": "docs/examples/finite-field-dh-foundation-note.json",
+      "sha256": "3a62889d66f411a06c6a894e19741711124b2e0758146c8041a8688e659130df",
+      "technical_body_sha256": "7882314d74729bfdc9236a5825006dad952f4a83e4cbb77a8e7130504ae846ea",
+      "technical_statement_and_argument_structure_unchanged": true,
+      "content_bytes": 50910
+    },
+    {
+      "file": "docs/examples/frodokem-note.json",
+      "sha256": "c7352c9541675df97340674ec1ebe32f099d6c73ee22e7c6e6b36788c8dd3bc1",
+      "technical_body_sha256": "7a1bbcb363c090f6d074f7f7382b8c889b910d69503311e95ef32fb84bac0e71",
+      "technical_statement_and_argument_structure_unchanged": true,
+      "content_bytes": 55039
+    },
+    {
+      "file": "docs/examples/hqc-natural-note.json",
+      "sha256": "c144dc678891c7ff02bdb53a2332d22720c6c854c323053be6f259c89d73a4fb",
+      "technical_body_sha256": "3809304809d80d4f63eb68919349fb5f674018167f5925a86722e438cb84fc5f",
+      "technical_statement_and_argument_structure_unchanged": true,
+      "content_bytes": 33049
+    },
+    {
+      "file": "docs/examples/hqc-note.json",
+      "sha256": "d94a4c9b64917ce2d377c1586c5cad232ad83a9d535d8585418ba3a36937e597",
+      "technical_body_sha256": "7eaab4ad91381667ed62f6849701a9ce2d4bc926f87eb39d3a3736c9f7d7f02b",
+      "technical_statement_and_argument_structure_unchanged": true,
+      "content_bytes": 94465
+    },
+    {
+      "file": "docs/examples/mlkem-note.json",
+      "sha256": "5a8d66fc33fe21669c7c4a467dc3362bfdbd910d36e78656fb140c216f141335",
+      "technical_body_sha256": "417d87017dc41d5afc3f544fd8d230d8c808763d744f62bcdc4a2b20b4d17c02",
+      "technical_statement_and_argument_structure_unchanged": true,
+      "content_bytes": 73778
+    },
+    {
+      "file": "docs/examples/ntru-natural-note.json",
+      "sha256": "96088845b29e0ce4693c97f04b639d200111675066439189c0f8b1450625ca5f",
+      "technical_body_sha256": "b927ffbe60f34dba29b242bc2687fe5931e25dab6585e1f21c2a11274262c4f4",
+      "technical_statement_and_argument_structure_unchanged": true,
+      "content_bytes": 31013
+    },
+    {
+      "file": "docs/examples/rsa-foundation-note.json",
+      "sha256": "56e91ec203c1b8033d38ce5e9d0e66a19503ba5520a244e33616a4f44e7d63c2",
+      "technical_body_sha256": "ccf93b36eecfcd522b80343f09feeba81af07ac1e9e8999a689e7d1f63767270",
+      "technical_statement_and_argument_structure_unchanged": true,
+      "content_bytes": 64677
+    }
+  ],
+  "changed_dependency_uses": 31,
+  "retained_revisions": 128,
+  "appended_notes": [
+    {
+      "id": "curated:research-finite-field-dh",
+      "revision": 5,
+      "content_sha256": "b2ae5bf9a89254a492118729f9b17ada53657fb4f258df3ad1ef3d4beac66a00"
+    },
+    {
+      "id": "curated:research-rsa-kem",
+      "revision": 7,
+      "content_sha256": "0310c77a98759793adc9fa23846143b44b9f543049e78f1772887229b898d56a"
+    },
+    {
+      "id": "curated:research-frodokem",
+      "revision": 5,
+      "content_sha256": "66aea56f9f163b4dfc08e78f378869dfa6cd4553c9ca708f9dd86544826fb3fd"
+    },
+    {
+      "id": "curated:research-elliptic-curve-dh",
+      "revision": 5,
+      "content_sha256": "1f8fb0cab2dd40874de06620df81a29b4dbd71e2d2fab0693440a1a1296848bb"
+    },
+    {
+      "id": "curated:research-ml-kem",
+      "revision": 8,
+      "content_sha256": "900cc1c80e1296a2097a6da50882145bb2f0f4f9525fbfce99cfd5bec9ac0d3d"
+    },
+    {
+      "id": "curated:research-streamlined-ntru-prime",
+      "revision": 6,
+      "content_sha256": "40fa6ef4f8f202a22fc689949f6e1fb57563444a952692a7a04fb8a6556ae112"
+    },
+    {
+      "id": "curated:research-hqc",
+      "revision": 2,
+      "content_sha256": "1fa4a12c7e088c597db8be421b16669fe7688fe7fd1d48202a8241721dda9b47"
+    },
+    {
+      "id": "curated:research-classic-mceliece",
+      "revision": 2,
+      "content_sha256": "f2572c6bcebf429c77f3cc55775d28fbba91baee8302417804d42453f9f1d0d4"
+    }
+  ],
+  "formal_claims_changed": false,
+  "algorithms_parameters_or_implementation_identities_changed": false,
+  "ui_code_changed": false,
+  "notes_preview": "http://127.0.0.1:8078/",
+  "integration": "Pending separate semantic integration; full-site preview and live site not updated by this branch.",
+  "validation": {
+    "schema_content_limits_and_technical_preservation": "passed",
+    "immutable_history": "passed",
+    "maintained_packager": "passed",
+    "focused_package_api_and_quota_checks": 12,
+    "existing_scheme_assumptions_frontend_checks": 32,
+    "actual_frodo_api_to_application_dialog_checks": 7,
+    "human_reader_chromium_cases": 24,
+    "broader_suite": "28 passed; 68 fixture setup errors because the isolated worktree has no pinned native runtime. Not recorded as passing.",
+    "release_contract": "The same 15 pre-existing unadmitted HQC/McEliece candidate-script deviations block a full branch release before and after this prose change. Only 10 existing prose/package overlay hashes were refreshed; no guard weakened."
+  }
+}

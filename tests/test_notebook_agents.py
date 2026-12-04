@@ -166,16 +166,17 @@ def test_reviewer_agent_cannot_discover_foreign_private_requests_on_its_own_note
         app.state.db.engine.dispose()
 
 
-def test_agent_author_visibility_requires_publish_scope_and_cannot_hide_foreign_notes(system):
+def test_agent_author_withdrawal_requires_publish_scope_and_preserves_citations(system):
     app, owner, reviewer, reader, _ = system
     saved = create(owner); request_publication(owner, saved); approve(reviewer, saved)
-    route = '/api/notebook/notes/' + saved['id'] + '/publication-retractions'
+    route = '/api/notebook/notes/' + saved['id'] + '/author-withdrawals'
     body = publication_body(saved)
     assert agent(app, owner, ['notebook:write']).post(route,json=body).status_code == 403
     assert agent(app, reader, ['notebook:publish']).post(route,json=body).status_code == 404
     authorized = agent(app, owner, ['notebook:publish'])
     assert authorized.post(route,json=body).status_code == 200
-    assert reader.client.get('/api/notebook/notes/' + saved['id']).status_code == 404
-    assert authorized.post('/api/notebook/notes/' + saved['id'] + '/publication-requests',json=publication_body(saved)).status_code == 200
-    assert reader.client.get('/api/notebook/notes/' + saved['id']).status_code == 200
+    public = reader.client.get('/api/notebook/notes/' + saved['id'])
+    assert public.status_code == 200 and public.json()['note']['author_withdrawal']
+    assert authorized.post(route,json=body).status_code == 200
+    assert authorized.post('/api/notebook/notes/' + saved['id'] + '/publication-requests',json=publication_body(saved)).status_code == 409
     assert count(app,notebook.NotebookRevision) == 1

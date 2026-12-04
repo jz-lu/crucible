@@ -43,8 +43,11 @@ Principles for constructing and reviewing a progression
    variation, rather than conceal them under a loose envelope. Keep availability
    and resource aborts separate. Do not silently change perfect to statistical
    correctness within a frozen release. New approval/admission requires a claimed
-   common failure bound at most 2^-128, or perfect agreement. Meaningful explicit
-   conjectural assumptions are allowed; weaker or unknown claims remain drafts.
+   common failure bound normally at most 2^-128, or perfect agreement. A separately
+   reviewed exact-specification exception must keep its actual bound, scope and
+   reliability/security tradeoff visible; see correctness-policy-v1.txt. Meaningful explicit
+   conjectural assumptions are allowed. Unknown claims and weaker claims without
+   an exact recorded exception remain drafts.
    This target is not unconditional certification; see correctness-policy-v1.txt.
    Bounds, evidence models and their scope require substantive review.
 

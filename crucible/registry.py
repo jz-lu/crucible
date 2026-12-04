@@ -20,6 +20,8 @@ from . import lattice_module_v2, code_hqc_v2, ladder_designs
 from . import dh_v7, rsa_v4, rsa_v5, ec_compressed, lattice_module_v3, lattice_frodo_v2, ntru_frontier, lattice_frodo_v3
 from . import progressions
 from . import lattice_module_v4, code_hqc_v3
+from . import ntru_natural
+from . import code_hqc_v4, code_mceliece_v2
 from . import security_references, display_notes
 
 ADAPTERS = {
@@ -48,7 +50,9 @@ for _adapter in (dh_v7, rsa_v4, ec_compressed, lattice_module_v3, lattice_frodo_
     CURRENT[_adapter.SCHEME_ID] = _adapter.SCHEME_VERSION
 # Release 5 replaces the structured-prime research construction for new work.
 # Release 4 and its original challenges/receipts remain separately identified.
-CANDIDATE_RELEASES = frozenset()
+CANDIDATE_RELEASES = frozenset({('hqc', 'staged-v51-research-v4'), ('classic-mceliece', 'rate-research-v2')})
+for _adapter in (code_hqc_v4, code_mceliece_v2):
+    ADAPTERS[(_adapter.SCHEME_ID, _adapter.SCHEME_VERSION)] = _adapter
 ADAPTERS[(rsa_v5.SCHEME_ID, rsa_v5.SCHEME_VERSION)] = rsa_v5
 CURRENT[rsa_v5.SCHEME_ID] = rsa_v5.SCHEME_VERSION
 ADAPTERS[(lattice_frodo_v3.SCHEME_ID, lattice_frodo_v3.SCHEME_VERSION)] = lattice_frodo_v3
@@ -57,6 +61,8 @@ ADAPTERS[(lattice_module_v4.SCHEME_ID, lattice_module_v4.SCHEME_VERSION)] = latt
 CURRENT[lattice_module_v4.SCHEME_ID] = lattice_module_v4.SCHEME_VERSION
 ADAPTERS[(code_hqc_v3.SCHEME_ID, code_hqc_v3.SCHEME_VERSION)] = code_hqc_v3
 CURRENT[code_hqc_v3.SCHEME_ID] = code_hqc_v3.SCHEME_VERSION
+ADAPTERS[(ntru_natural.SCHEME_ID, ntru_natural.SCHEME_VERSION)] = ntru_natural
+CURRENT[ntru_natural.SCHEME_ID] = ntru_natural.SCHEME_VERSION
 INITIAL_SECURITY_MODELS = {
     lattice_frodo_v3.INITIAL_SECURITY_MODEL["id"]: lattice_frodo_v3.INITIAL_SECURITY_MODEL,
     ntru_frontier.INITIAL_SECURITY_MODEL["id"]: ntru_frontier.INITIAL_SECURITY_MODEL,
@@ -193,7 +199,6 @@ OVERVIEWS[(rsa.SCHEME_ID, "5")] = {
     "correctness": "For distinct prime factors and a valid inverse exponent, every honest encapsulation agrees, including nonunits. Key generation can abort; probabilistic prime tests and software correctness are separate qualifications.",
     "security": "RSA inversion and the KDF security model underlie the standardized construction. Factoring suffices for inversion; the converse is not claimed. Reduced configurations inherit no production-strength claim.",
 }
-
 
 def metadata_identity():
     """Bound caches to the exact registered adapters and metadata providers.
@@ -462,7 +467,7 @@ def descriptor(adapter):
             "profile_metrics_note": "N uses modulus width and e uses three bytes. Ciphertext uses modulus width; JSON wrappers and shared conventions are excluded."}
     rsa_standard = (adapter.SCHEME_ID, adapter.SCHEME_VERSION) == ("rsa-kem", "5")
     if rsa_standard:
-        details = {**details, "summary": "Standardized RSA key encapsulation with KDF3/SHA-256.",
+        details = {**details, "name": "RSA key encapsulation", "summary": "Standardized RSA key encapsulation with KDF3/SHA-256.",
                    "construction": "Publish N=pq and e=65537. Encapsulate a uniform integer z from [0,N-1] as c=z^e mod N and derive a 32-byte key using KDF3/SHA-256 on the fixed-width z encoding. Decapsulation recovers z with the private exponent and applies the same KDF."}
     selector = urlencode({"scheme_id": adapter.SCHEME_ID, "version": adapter.SCHEME_VERSION})
     size_parameter = dict(adapter.SIZE_PARAMETER) if hasattr(adapter, "SIZE_PARAMETER") else None

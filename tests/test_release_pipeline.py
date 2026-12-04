@@ -21,9 +21,9 @@ spec.loader.exec_module(release)
 def test_reviewed_contract_covers_current_source_and_all_historical_releases():
     contract = release.policy()
     release.check_contract(release.source_files(ROOT), contract)
-    assert len(contract['releases']) == 33
-    assert sum(row['profiles'] for row in contract['releases']) == 1516
-    assert len({(r['scheme_id'], r['version']) for r in contract['releases']}) == 33
+    assert len(contract['releases']) == 36
+    assert sum(row['profiles'] for row in contract['releases']) == 1664
+    assert len({(r['scheme_id'], r['version']) for r in contract['releases']}) == 36
     for name in ('crucible/config.py', 'crucible/generation.py', 'crucible/generation_policy.py',
                  'crucible/scoring.py', 'crucible/platform_pins.py', 'requirements.lock',
                  'migrations/versions/0023_notebook_trash.py'):
@@ -89,6 +89,7 @@ def test_prepare_exact_commit_replaces_directories_including_removed_ui(tmp_path
     (root / 'web/index.html').write_text('<html>new</html>')
     (root / 'crucible/app.py').write_text('value = 1\n')
     contract = {**release.policy(), 'baseline_files': release.source_files(root), 'reviewed_overlay_files': {}}
+    contract.pop('dependency_layer', None)
     contract['baseline_files']['web/deleted.js'] = '0' * 64
     monkeypatch.setattr(release, 'policy', lambda: contract)
     for command in (['init'], ['add', '.'], ['-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', 'commit', '-m', 'fixture']):
@@ -149,6 +150,51 @@ def test_auth_exchange_is_fixed_bounded_and_does_not_output_token(tmp_path, monk
     assert observed['handlers'][0].proxies == {}
     assert observed['handlers'][1].redirect_request(None, None, None, None, None, None) is None
     assert capsys.readouterr().out == ''
+
+
+def test_pull_credentials_are_staged_without_api_exchange_or_secret_output(tmp_path, monkeypatch, capsys):
+    raw = credential_bytes().decode()
+    monkeypatch.setenv('CRUCIBLE_REGISTRY_PULL_CONFIG', raw)
+    monkeypatch.setattr(sys, 'argv', ['release.py', 'stage-pull-credentials', '--output', str(tmp_path / 'reader')])
+    def forbidden(*args, **kwargs):
+        pytest.fail('Reader staging must never request an API credential')
+    monkeypatch.setattr(release, 'authenticate', forbidden)
+    release.main()
+    assert 'CRUCIBLE_REGISTRY_PULL_CONFIG' not in os.environ
+    assert (tmp_path / 'reader/config.json').read_bytes() == credential_bytes()
+    assert json.loads(capsys.readouterr().out) == {'credentials_written': True}
+
+
+def test_main_uses_existing_authority_while_candidates_remain_pull_only():
+    workflow = (ROOT / '.github/workflows/release-beta.yml').read_text()
+    # Explicitly deferred by the owner until repository administration is
+    # available. Do not silently create unprotected environments in the meantime.
+    assert '\n    environment:' not in workflow
+    writer = workflow.split('      - name: Obtain one-hour private registry credential\n', 1)[1].split('      - name:', 1)[0]
+    assert "if: github.ref == 'refs/heads/main'" in writer
+    assert 'secrets.DIGITALOCEAN_REGISTRY_TOKEN' in writer
+    reader = workflow.split('      - name: Stage read-only candidate registry credentials\n', 1)[1].split('      - name:', 1)[0]
+    assert "if: github.ref != 'refs/heads/main'" in reader
+    assert 'secrets.CRUCIBLE_REGISTRY_PULL_CONFIG' in reader and 'stage-pull-credentials' in reader
+    assert 'DIGITALOCEAN_REGISTRY_TOKEN' not in reader
+    rejection = workflow.split('      - name: Require verification-only candidate runs\n', 1)[1].split('      - name:', 1)[0]
+    command = textwrap.dedent(rejection.split('        run: |\n', 1)[1])
+    for publish, expected in [('true', 1), ('false', 0), ('', 1)]:
+        result = subprocess.run(['/bin/sh', '-c', command], env={'PUBLISH_REQUESTED': publish}, capture_output=True)
+        assert result.returncode == expected
+    assert workflow.index('Require verification-only') < workflow.index('Obtain one-hour')
+    promotion = (ROOT / '.github/workflows/promote-beta.yml').read_text()
+    assert "if: github.ref == 'refs/heads/main'" in promotion
+    assert '\n    environment:' not in promotion
+    evidence = (ROOT / '.github/workflows/note-runtime-evidence.yml').read_text()
+    assert '\n    environment:' not in evidence and 'stage-pull-credentials' in evidence
+    assert 'DIGITALOCEAN_REGISTRY_TOKEN' not in evidence and '\n  push:' not in evidence
+
+
+def test_prepared_environment_policy_allows_exact_main_branch_only():
+    environment = json.loads((ROOT / '.github/beta-release-environment.json').read_text())
+    assert environment['deployment_branch_policy'] == {'protected_branches': False, 'custom_branch_policies': True}
+    assert json.loads((ROOT / '.github/beta-release-main-policy.json').read_text()) == {'name': 'main', 'type': 'branch'}
 
 
 def test_publish_rejects_remote_config_drift_and_changed_local_image(tmp_path, monkeypatch):
@@ -323,6 +369,21 @@ def test_workflow_is_manual_and_promotes_only_after_successful_publication():
     assert 'test "$METADATA_RESULT" = success' in aggregate
 
 
+def test_third_party_actions_are_immutable_and_main_policy_requires_real_ci():
+    import re
+    for path in (ROOT / '.github/workflows').glob('*.yml'):
+        for use in re.findall(r'\buses:\s+([^\s#]+)', path.read_text()):
+            assert use.startswith('./') or re.fullmatch(r'[\w.-]+/[\w./-]+@[a-f0-9]{40}', use), (path, use)
+    policy = json.loads((ROOT / '.github/main-protection.json').read_text())
+    assert policy['required_status_checks'] == {
+        'strict': True, 'checks': [{'context': 'CI passed', 'app_id': 15368}]}
+    assert policy['enforce_admins'] and policy['required_conversation_resolution']
+    assert not policy['allow_force_pushes'] and not policy['allow_deletions']
+    review = policy['required_pull_request_reviews']
+    assert review['required_approving_review_count'] >= 1
+    assert review['dismiss_stale_reviews'] and review['require_last_push_approval']
+
+
 def ci_job(name):
     workflow = (ROOT / '.github/workflows/tests.yml').read_text()
     return re.split(r'\n  [a-z][\w-]*:\n', workflow.split(f'  {name}:\n', 1)[1], maxsplit=1)[0]
@@ -431,7 +492,7 @@ def test_workflow_promotion_requires_main_success_and_both_boolean_inputs(succee
               'inputs.publish': publish, 'inputs.promote': promote}
     assert all(values[item] for item in operands) is (expected and ref == 'refs/heads/main')
     assert workflow.count('deploy/release.py promote ') == 1
-    assert 'name: Publish the tested image\n        if: inputs.publish\n' in workflow
+    assert "name: Publish the tested image\n        if: github.ref == 'refs/heads/main' && inputs.publish\n" in workflow
 
 
 @pytest.mark.parametrize('ref,promote,allowed', [

@@ -1,0 +1,57 @@
+Graph and participation presentation — local integration review, 4 December 2026
+===============================================================================
+
+Resource plots retain the live site's line/point presentation. Clicking the
+underlined Classical or Quantum word in their horizontal caption switches the
+shared attack model without changing the selected configuration or refetching
+measurements. Exact compatible classical/quantum evidence is required. A missing
+selected model is stated explicitly; it never receives invented zero values or
+a differently priced heuristic. A quantum-only release defaults to quantum;
+neither model available means level coordinates (named sets remain named sets).
+Evidence still loading does not briefly acquire invented level coordinates.
+
+The computation footer now retains median warm time and the recorded CPU, plus
+the exact retained report link. Compiler, sampling, kernel, affinity and hash
+inventories are removed from the human chart. Full methodology belongs in the
+resource note; its upcoming authored-note integration must keep those details
+and expose a precise note link. Existing reports remain available meanwhile.
+
+Participation policy is unchanged. A compact Challenges locked explanation
+occupies the Solve a challenge position. Catalogue locks use the same glyph and
+relative text size, sit outside the table, and open the same explanation without
+navigating. Outside activation, focus exit and Escape dismiss the explanation.
+Scheme titles remain ordinary links. The user approved this treatment without
+parentheses. Assumption bubbles align to the graph's left edge; their heading
+has an 8px inset. A common reading column fixes the graph-to-assumptions gap at
+16px even when the level selector is taller than an unavailable attack plot.
+
+Current ML-KEM's presentation name is now ML-KEM, matching the already reviewed
+scientific follow-up. Historical labels and stable IDs are unchanged. The guide
+describes the red line as the highest level broken in a challenge, without
+claiming every lower level was tested or inferring a security lower bound.
+
+Validation
+----------
+- Resource-axis tests cover delayed evidence, zero/equal costs, missing values,
+  exact source pins, both/single/no-model defaults, explicit unavailable choices,
+  cache reuse and selection/focus retention.
+- Resource, quantum, cache, overview layout, graph interaction, orientation and
+  participation frontend suites pass. DOM fixture now reflects native open
+  attributes and Node.contains; historical-reference interaction fixtures mark
+  their explicit legacy model choice instead of overriding a public default.
+- Isolated Chrome against the retained localhost fixture passes 1440/390/320px
+  light/dark checks: catalogue/overview locks, no overflow, exact 16px assumption
+  gap, matching action positions, keyboard/pointer model switch and no lower-page
+  height change. Real retained resource reports are used, not invented samples.
+- Source contract passes with exactly the changed reviewed source hashes. This
+  is not final merged CI, native runtime qualification or production validation.
+
+Follow-up: assumption readability
+--------------------------------
+The first-six scientific merge is still separate. Frodo's current popups fall
+back from stale hash-pinned UI prose to technical dependency use/required text.
+The later note has improved Human Explanation sections but retains technical
+dependency.use fragments and vague statement titles. Review all six families'
+labels, readable use, symbols and formal definitions together. Prefer authored,
+revision-pinned dependency.use prose over another parallel UI copy. Preserve
+all historical note revisions and exact citation targets when publishing fixes.

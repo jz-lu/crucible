@@ -14,6 +14,10 @@ from test_beta_boundary import private_app
 
 PATH = '/api/me/submissions'
 
+# These pagination fixtures deliberately retain historical DH receipts. The
+# independent participation-policy suite verifies their production exclusion.
+pytestmark = pytest.mark.usefixtures('allow_synthetic_challenges')
+
 
 def seed(app, owner_id, rows):
     """Create only synthetic historical receipts; never run a KEM or attack."""

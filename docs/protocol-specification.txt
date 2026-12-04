@@ -221,9 +221,10 @@ Optional fields:
   evidence: nonblank string of at most 3000 characters, or null; defaults null
   justification: claim, assumptions and supporting reasoning below, or null; defaults null;
                  required for new approval/admission
-  policy_id: "crucible-honest-agreement-128-v1", or null; optional
+  policy_id: "crucible-honest-agreement-128-v2", legacy v1, or null; optional
   failure_bound_exponent: strict integer 0..1000000, or null; optional at intake,
-                          required >=128 for new statistical approval/admission
+                          required for statistical approval/admission, normally >=128;
+                          a weaker bound requires an exact manual exception
 
 Perfect requires the literal bound "0". Statistical requires a stated bound
 string. Unknown requires null. These label-consistency checks do not verify the
@@ -235,9 +236,10 @@ assumptions. Honest encapsulation/decapsulation agreement is distinct from
 security against an adversary. argument remains the explanatory summary; evidence
 holds supplemental empirical results/reproduction references. Historical evidence
 text is preserved. Tests alone cannot establish an extremely small failure rate.
-A new approval requires a claimed bound at most 2^-128 (or perfect agreement)
-and reasoning with its explicit premises; those premises may remain conjectural.
-A weaker or unknown correctness claim is accepted only as a draft.
+A new approval normally requires a claimed bound at most 2^-128 (or perfect
+agreement) and reasoning with explicit premises; those may remain conjectural.
+A weaker known bound needs a separate documented manual exception for this exact
+specification, configurations and implementation. Unknown correctness is draft-only.
 
 correctness.justification, when supplied, has exactly these required fields:
 
@@ -281,12 +283,15 @@ Unknown correctness remains draft-only. Both a correctness guarantee and a scope
 security claim are required for manual approval; neither must prove all premises.
 
 correctness.policy_id remains optional; its recognized value identifies the
-required claimed 2^-128 correctness goal. For new statistical approval/admission,
-failure_bound_exponent must be a conservative integer b>=128 declaring delta<=2^-b
+usual 2^-128 target and separately recorded manual-exception policy. For new
+statistical approval/admission, failure_bound_exponent must be a conservative
+integer b, normally b>=128, declaring delta<=2^-b
 under the stated premises. Round fractional exponents down and review consistency
 with the bound text, reasoning and parameter coverage. The server checks the
-declaration, not its mathematical truth. Weaker exponents or omitted declarations
-are valid drafts, not approvable claims. Perfect/unknown claims omit the exponent;
+declaration, not its mathematical truth. Weaker exponents require an exact
+recorded exception; omitted declarations remain draft-only. No author field or
+rounding margin grants an exception. Report the actual bound and tradeoff without
+claiming the usual target is met. Perfect/unknown claims omit the exponent;
 unknown correctness stays draft-only. Historical omitted fields preserve canonical
 hashes. See correctness-policy-v1.txt for scope, abort treatment and refutation
 distinctions. A looser upper bound or a broken assumption is not by itself proof

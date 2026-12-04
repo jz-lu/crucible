@@ -76,7 +76,7 @@ def test_scheme_withdrawal_preserves_history_and_prevents_revival(system):
     app, owner, reviewer, reader, _ = system
     first = publish_fixture(owner, create(owner, scheme_content())); original_submit = publication_body(first)
     original = submit_scheme(owner, first, original_submit).json()['proposal']
-    approved_body = review_body(original)
+    approved_body = review_body(original, decision='changes_requested')
     approval = reviewer.post('/api/protocol/proposals/' + original['id'] + '/reviews', approved_body)
     assert approval.status_code == 200, approval.text
     second = revise(owner, first, {**scheme_content(), 'body': 'A new explanation that still needs review.'})
@@ -93,20 +93,21 @@ def test_scheme_withdrawal_preserves_history_and_prevents_revival(system):
     assert reviewer.post(path + '/reviews', review_body(current)).status_code == 409
     assert owner.post(path + '/revisions', revision_body(current)).status_code == 409
     replay = submit_scheme(owner, first, original_submit).json()['proposal']
-    assert replay['retracted'] and replay['revision'] == 1 and replay['status'] == 'approved'
+    assert replay['retracted'] and replay['revision'] == 1 and replay['status'] == 'changes_requested'
     review_replay = reviewer.post(path + '/reviews', approved_body)
     assert review_replay.status_code == 200 and review_replay.json()['proposal']['retracted']
     assert review_replay.json()['review'] == approval.json()['review']
     assert counts(app) == frozen_counts and tuple(registry.CURRENT.items()) == catalogue_before
-    third = revise(owner, second, {**scheme_content(), 'body': 'Further research is still allowed.'})
-    assert submit_scheme(owner, third).status_code == 409
+    from test_notebook import revision_body as note_revision_body
+    assert owner.post('/api/notebook/notes/' + second['id'] + '/revisions',
+        note_revision_body(second, {**scheme_content(), 'body': 'A withdrawn record cannot be revived.'})).status_code == 409
     for revision in detail(owner, first)['revisions'][:2]:
         assert revision['requests'][0]['retracted'] is True
         assert revision['scheme_review']['retracted'] is True
     summary = listed(owner, first['id'])
     assert summary['proposal_revision']['revision'] == 2
     assert summary['proposal_revision']['requests'][0]['retracted'] is True
-    assert summary['revisions'][0]['requests'] == []  # A new note is not an implicit proposal.
+    assert summary['revisions'][0]['requests'][0]['retracted'] is True
     fresh = submit_scheme(owner, publish_fixture(owner, create(owner, scheme_content())))
     assert fresh.status_code == 200 and fresh.json()['proposal']['id'] != current['id']
     with app.state.db.transaction() as session:

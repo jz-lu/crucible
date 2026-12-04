@@ -10,7 +10,7 @@ test('participant downloads public inputs, submits a real recovery and finds its
   await page.goto('/#challenge/teaching-dh-kem/4?profile=dh-22&view=challenge');
   await page.locator('#issue-button').click();
   await expect(page.locator('#challenge-active')).toBeVisible();
-  await page.locator('#manual-tools > summary').click();
+  await expect(page.locator('#manual-tools')).toBeVisible();
   const downloaded = page.waitForEvent('download');
   await page.locator('#download-button').click();
   const challengeJSON = readFileSync(await (await downloaded).path(), 'utf8');
@@ -34,10 +34,9 @@ test('participant downloads public inputs, submits a real recovery and finds its
   expect(receipt.status()).toBe(200); expect(body.submission.status).toBe('correct');
   expect(JSON.stringify(body)).not.toContain(candidate);
   await expect(page.locator('#submission-dialog')).toBeHidden();
-  await expect(page.locator('#challenge-status')).toHaveText('Recovered');
-  await expect(page.locator('#use-agent')).toHaveText('Work with an agent');
-  await page.locator('#use-agent').click();
-  await expect(page.locator('#agent-instructions-text')).toContainText('cannot accept a new answer');
+  await expect(page).toHaveURL(/view=leaderboard$/);
+  await expect(page.locator('#panel-leaderboard')).toBeVisible();
+  await expect(page.locator('#tier-record')).toHaveAttribute('data-state','solved');
 
   await accountAction(page, '#history-button');
   await expect(page).toHaveURL(/#activity$/);

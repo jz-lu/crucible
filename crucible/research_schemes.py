@@ -73,6 +73,7 @@ RELEASE_DETAILS = {
 
 RELEASE_DETAILS.update({
     ("ml-kem", "compressed-research-v4"): {
+        "name": "ML-KEM",
         "summary": "Six natural ring sizes ending at standard ML-KEM-512.",
         "construction": "Keep ML-KEM-512's modulus 3329, rank 2, noise settings and ciphertext compression. Vary the polynomial degree through 8, 16, 32, 64, 128 and 256. The final configuration uses the exact FIPS 203 algorithms and encodings; smaller degrees use explicit parameter/purpose-separated hashes and are research variants.",
         "strengths": ["The endpoint matches independent NIST test vectors for ML-KEM-512.", "A shared honest-failure target of at most 2^-128 replaces the unnecessary zero-failure constraint; each configuration has explicit evidence and assumptions."],
@@ -108,6 +109,34 @@ RELEASE_DETAILS[("frodokem", "anchor-research-v3")] = {
     "construction": "Eighty dimensions n=8,16,...,640 preserve the Frodo640 modulus, noise, native message and salted transform. The common honest-disagreement bound is 2^-133. The first 16 settings have no supported numerical estimate. The lattice reference is not capped by message entropy and is not a full-KEM security estimate.",
     "strengths": ["The published 640-dimensional reference remains the endpoint, with every natural intermediate dimension retained.", "All profiles meet the same correctness requirement; parameters are not changed to manufacture a security plotting plateau."],
     "limitations": ["A fixed-modulus/noise dimension path is not a joint optimization over all valid Frodo parameters.", "Reduced profiles are research instances. Lattice-estimator work and candidate-message encryptions have different units; neither tier labels nor the plotted curve establish comparable full-KEM security."],
+}
+
+
+RELEASE_DETAILS[("sntrup", "4")] = {
+    "summary": "A natural polynomial-degree progression through the published sntrup653 reference.",
+    "construction": "Eighteen configurations grow prime degree p while keeping the sntrup653 weight density. An explicit prime/irreducibility rule selects q under a linear size cap; attack estimates do not select parameters. Exact uniform samplers and the published quotient/rounding construction give a separate research release. The endpoint is sntrup653, not sntrup761.",
+    "strengths": ["The polynomial degree grows while the weight follows the published sntrup653 density.",
+                  "A fixed arithmetic rule selects the modulus; attack estimates do not choose the parameters.",
+                  "The endpoint retains the published sntrup653 algebra and byte formats."],
+    "limitations": ["Reduced configurations are research examples; increasing the configuration number does not establish increasing security.",
+                    "Exact uniform samplers differ from the old reference code's near-uniform mappings. No constant-time audit is claimed.",
+                    "Numerical attack estimates and common-environment resource measurements remain pending."],
+}
+
+
+RELEASE_DETAILS[("hqc", "staged-v51-research-v4")] = {
+    "name": "HQC",
+    "summary": "A natural sequence of quasi-cyclic code parameters ending at HQC-1 v5.1.",
+    "construction": "Vary secret weight from 1 through 67, scale encryption/error weights with the v5.1 ratio, and use the explicitly reviewed ring and RS/RM code progression. Native message dimensions vary; the endpoint preserves the published v5.1 construction. Exact source, encodings and probability premises belong to this new version.",
+    "strengths": ["Natural small instances and a recognizable published endpoint.", "Separate deterministic, model-qualified and published-endpoint correctness arguments."],
+    "limitations": ["The endpoint's external Model-2 estimate is approximately 2^-127.9, below the usual 2^-128 correctness target; exact-specification exception review is required.", "No new numerical attack-work estimate or complete chosen-ciphertext security theorem is asserted. Model transfer and finite-seed assumptions remain explicit."],
+}
+RELEASE_DETAILS[("classic-mceliece", "rate-research-v2")] = {
+    "name": "Classic McEliece",
+    "summary": "A binary Goppa-code sequence that preserves the published endpoint's approximate rate.",
+    "construction": "For t=2..64, jointly grow the smallest supported binary field and byte-aligned code length while preserving the mceliece348864 parity fraction. Exact field polynomials, seeded sampling and canonical private/public formats are pinned, ending at (12,3488,64).",
+    "strengths": ["Smaller field, code and error weights vary together under an explicit arithmetic rule.", "Mathematical honest agreement and independent native/endpoint conformance evidence are kept distinct."],
+    "limitations": ["Small configurations are research instances, not standardized security levels.", "No new numerical attack-work estimate or global efficiency optimum is claimed. Sampling/resource exhaustion remains an explicit abort."],
 }
 
 

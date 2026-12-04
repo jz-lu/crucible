@@ -79,7 +79,9 @@ async function test(name,fn){await fn();console.log('PASS '+name);passed++;}
     const selectors=chart(app).closest('.overview-card').querySelectorAll('[data-overview-metric]');
     assert.deepEqual(selectors.map(b=>[b.dataset.overviewMetric,b.textContent]),[['ram','Classical'],['quantum','Quantum']]);
     assert.doesNotMatch(chart(app).textContent,/Model and values/);
-    await switchMetric(app,'quantum');assert.deepEqual(points(app),[['p3','17']]);
+    assert.equal(app.$('[data-overview-metric="quantum"]').hidden,false);
+    await switchMetric(app,'quantum');assert.deepEqual(points(app),[]);assert.match(chart(app).textContent,/No quantum attack estimate available/);
+    assert.equal(app.sandbox.securityReference(scheme(),scheme().profiles[2],'quantum'),null,'Historical non-Toffoli evidence cannot become logical-circuit work');
     await switchMetric(app,'ram');assert.deepEqual(points(app),[['p1','31'],['p3','77']]);
     assert.equal(app.requests.filter(r=>r.url.pathname==='/api/protocol/note-justifications').length,1);
   });

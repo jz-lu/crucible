@@ -1,4 +1,26 @@
-const {test,expect,signIn,useDataSaver}=require('./helpers.cjs');
+const {test,expect,signIn,useDataSaver,holdResponse}=require('./helpers.cjs');
+
+test('a map arriving during a guide click cannot move Next away from the pointer',async({page})=>{
+ await useDataSaver(page);
+ const held=await holdResponse(page,url=>url.pathname==='/map/catalogue.js');
+ try {
+  await page.goto('/#scheme/frodokem/anchor-research-v3');await signIn(page,'alice',{navigate:false});
+  await page.locator('#how-it-works').click();
+  const card=page.locator('.orientation-card'),next=card.locator('.guide-next');
+  await card.getByRole('combobox',{name:'Jump to a guide section'}).selectOption({label:'All schemes (map)'});
+  await expect(card.locator('.orientation-title')).toHaveText('All schemes (map)');
+  await held.arrived;await next.hover();
+  const before=await next.boundingBox();await page.mouse.down();
+  held.release();await held.delivered;
+  await expect(page.locator('.nb-map-panel .orientation-target')).toBeVisible();
+  const after=await next.boundingBox();
+  expect(Math.abs(after.x-before.x)).toBeLessThan(1);
+  expect(Math.abs(after.y-before.y)).toBeLessThan(1);
+  await page.mouse.up();
+  await expect(card.locator('.orientation-title')).toHaveText('Continue with this scheme');
+  await expect(next).toHaveText('Finish');await next.click();await expect(card).toHaveCount(0);
+ } finally {held.release();await held.remove();}
+});
 
 // Read-only synthetic bounty, confined to this disposable browser test. The
 // walkthrough must never create a task, spend allowance or submit a solution.
@@ -15,20 +37,35 @@ async function tourBounty(page) {
  });
 }
 
+test('the bounty introduction waits for its lazy board before spotlighting Boost',async({page})=>{
+ await tourBounty(page);await page.setViewportSize({width:320,height:900});await useDataSaver(page);
+ const held=await holdResponse(page,url=>url.pathname==='/notebook/bounties.js');
+ try{
+  await page.goto('/#home');await signIn(page,'formsdesktop',{navigate:false});await page.locator('#home-get-started').click();
+  const card=page.locator('.orientation-card'),next=card.locator('.guide-next');
+  await card.locator('.orientation-sections').selectOption('bounties');await held.arrived;
+  await expect(card.locator('.orientation-title')).toHaveText('Bounties');await expect(next).toBeDisabled();
+  held.release();await held.delivered;await expect(next).toBeEnabled();await next.click();
+  await expect(card.locator('.orientation-progress')).toHaveText('19 / 22');await expect(page).toHaveURL(/#bounties$/);
+  const boost=page.locator('[data-guide-boost]:visible').first();await expect(boost).toHaveClass(/orientation-target/);
+  await expect.poll(()=>boost.evaluate(el=>{const t=el.getBoundingClientRect(),c=document.querySelector('.orientation-card').getBoundingClientRect(),h=document.querySelector('.site-header').getBoundingClientRect();return t.top>=h.bottom&&t.bottom<=innerHeight&&(t.right<=c.left||t.left>=c.right||t.bottom<=c.top||t.top>=c.bottom);})).toBe(true);
+ }finally{held.release();await held.remove();}
+});
+
 for(const width of [1440,390])test('guide sections can be skipped and revisited without issuing a challenge at '+width+'px',async({page},testInfo)=>{
  await tourBounty(page);await page.setViewportSize({width,height:900});await useDataSaver(page);
  await page.goto('/#home');await signIn(page,'formsdesktop',{navigate:false});
  const writes=[];page.on('request',request=>{if(request.method()==='POST')writes.push(new URL(request.url()).pathname);});
  await page.locator('#home-get-started').click();
  const card=page.locator('.orientation-card'),menu=card.getByRole('combobox',{name:'Jump to a guide section'}),title=card.locator('.orientation-title');
- await menu.selectOption('leaderboard');await expect(title).toHaveText('Leaderboard');await expect(page).toHaveURL(/#people$/);await expect(card.locator('.orientation-progress')).toHaveText('18 / 23');
+ await menu.selectOption('leaderboard');await expect(title).toHaveText('Leaderboard');await expect(page).toHaveURL(/#people$/);await expect(card.locator('.orientation-progress')).toHaveText('17 / 22');
  await menu.selectOption('proposals');await expect(title).toHaveText('Proposals');await expect(page.locator('.orientation-target')).toHaveCount(0);
  await menu.selectOption('schemes');await expect(title).toHaveText('Schemes');await card.locator('.guide-next').click();await expect(title).toHaveText('Establishing a shared secret');
- await expect(card.locator('.orientation-progress')).toHaveText('3 / 23');
+ await expect(card.locator('.orientation-progress')).toHaveText('3 / 22');
  await menu.selectOption('challenges');await expect(title).toHaveText('The challenge page');await expect(page).toHaveURL(/view=challenge/);
- await menu.selectOption('notes');await expect(title).toHaveText('Notes');await expect(card.locator('.orientation-progress')).toHaveText('14 / 23');
+ await menu.selectOption('notes');await expect(title).toHaveText('Notes');await expect(card.locator('.orientation-progress')).toHaveText('13 / 22');
  await menu.selectOption('bounties');await expect(title).toHaveText('Bounties');await expect(card).not.toHaveClass(/is-minimized/);
- await menu.selectOption('leaderboard');await expect(title).toHaveText('Leaderboard');await expect(card.locator('.orientation-progress')).toHaveText('18 / 23');
+ await menu.selectOption('leaderboard');await expect(title).toHaveText('Leaderboard');await expect(card.locator('.orientation-progress')).toHaveText('17 / 22');
  await card.locator('.guide-back').click();await expect(title).toHaveText('Proposals');await card.locator('.guide-next').click();await expect(title).toHaveText('Leaderboard');
  await page.waitForTimeout(250);await page.screenshot({path:testInfo.outputPath('Guide-sections.png')});
  await menu.selectOption('bounties');for(let i=0;i<5;i++)await card.locator('.guide-next').click();await expect(card).toHaveCount(0);expect(writes).toEqual([]);
@@ -36,7 +73,7 @@ for(const width of [1440,390])test('guide sections can be skipped and revisited 
  await menu.selectOption('1');await expect(title).toHaveText('Add a note');await expect(page).toHaveURL(/#notebook$/);expect(writes).toEqual([]);
 });
 
-for(const [width,height] of [[1440,1000],[390,844],[320,780]])test('the introductory tour uses the fixed DH example and preserves its controls at '+width+'px',async({page},testInfo)=>{
+for(const [width,height] of [[1440,1000],[390,844],[320,780]])test('the introductory tour uses the fixed Frodo example and preserves its controls at '+width+'px',async({page},testInfo)=>{
  test.setTimeout(75000);await tourBounty(page);
  await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await useDataSaver(page);
  await page.goto('/#home');await signIn(page,'discoverydesktop',{navigate:false});
@@ -55,14 +92,14 @@ for(const [width,height] of [[1440,1000],[390,844],[320,780]])test('the introduc
  })).toBe(true);
  await next.click();await expect(title).toHaveText('Schemes');await expect(next).toBeEnabled();
  await next.click();await expect(title).toHaveText('Establishing a shared secret');
- expect(new URL(page.url()).hash).toMatch(/^#scheme\/teaching-dh-kem\//);
+ expect(new URL(page.url()).hash).toMatch(/^#scheme\/frodokem\//);
  await expect(card.locator('strong')).toHaveText(['public key','private key','shared secret','ciphertext']);
  await page.keyboard.press('Escape');await expect(card).toHaveClass(/is-minimized/);await card.getByRole('button',{name:'Continue guide',exact:true}).click();
  await expect(title).toHaveText('Establishing a shared secret');
  const sectionTitles=['Parameters and levels','Reading the security graph','Security assumptions','Resource estimates','How it works'];
  let selected;
  for(const [index,name] of sectionTitles.entries()){
-  await next.click();await expect(title).toHaveText(name);await expect(card.locator('.orientation-progress')).toHaveText((index+4)+' / 23');
+  await next.click();await expect(title).toHaveText(name);await expect(card.locator('.orientation-progress')).toHaveText((index+4)+' / 22');
   await expect.poll(()=>card.evaluate(el=>{const r=el.getBoundingClientRect();return r.left>=0&&r.top>=0&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1&&document.documentElement.scrollWidth<=innerWidth;})).toBe(true);
   if(index===0){
    const slider=page.locator('#overview-stage-slider');await slider.focus();await page.keyboard.press('Home');await page.keyboard.press('ArrowRight');selected=await slider.inputValue();expect(Number(selected)).toBeGreaterThan(0);
@@ -117,9 +154,11 @@ for(const [width,height] of [[1440,1000],[390,844],[320,780]])test('the introduc
   }
   if(index===1){
    await card.locator('.guide-back').click();await expect(page.locator('#overview-stage-slider')).toHaveValue(selected);await next.click();
-   await page.locator('[data-overview-metric="quantum"]').click();await expect(card.locator('.orientation-body')).toContainText('quantum attack');
-   await page.locator('[data-overview-metric="ram"]').click();await expect(card.locator('.orientation-body')).toContainText('stated RAM model');
-   await expect(card.locator('.orientation-body')).toContainText('Red vertical lines');
+   const quantum=page.locator('#overview-security-chart [data-overview-metric="quantum"]');
+   if(await quantum.isVisible()){await quantum.click();await expect(card.locator('.orientation-body')).toContainText('do not yet have a numerical quantum estimate');await expect(card.locator('.orientation-body')).toContainText('an empty chart does not mean zero security');}
+   else await expect(quantum).toBeDisabled();
+   await page.locator('#overview-security-chart [data-overview-metric="ram"]').click();await expect(card.locator('.orientation-body')).toContainText('stated RAM model');
+   await expect(card.locator('.orientation-body')).toContainText('The red vertical line marks the highest level');
    await expect(card.locator('.orientation-body')).toContainText('based on the attacks analyzed on Crucible');
   }
   if(index===2)await expect(card.getByRole('link',{name:'How they’re used',exact:true})).toHaveAttribute('href',/^#/);
@@ -127,9 +166,13 @@ for(const [width,height] of [[1440,1000],[390,844],[320,780]])test('the introduc
    await expect(page.locator('#overview-resources')).toHaveAttribute('open','');
    await page.locator('#overview-size-tab-cipher').click();await expect(page.locator('#overview-size-tab-cipher')).toHaveAttribute('aria-selected','true');await expect(card).not.toHaveClass(/is-minimized/);
   }
+  if(index===4)await expect.poll(()=>card.evaluate(panel=>{
+   const p=panel.getBoundingClientRect(),t=document.querySelector('#overview-construction > summary').getBoundingClientRect();
+   return Math.min(p.right,t.right)<=Math.max(p.left,t.left)||Math.min(p.bottom,t.bottom)<=Math.max(p.top,t.top);
+  })).toBe(true);
   if(index===4)await expect.poll(()=>page.evaluate(()=>{
-   const section=document.querySelector('#overview-construction'),box=section.getBoundingClientRect(),ring=document.querySelector('.orientation-tour .guide-ring').getBoundingClientRect();
-   return section.open&&section.classList.contains('orientation-target')&&Math.abs(ring.height-box.height-10)<1&&Math.abs(ring.top-box.top+5)<1;
+   const section=document.querySelector('#overview-construction'),summary=section.querySelector('summary'),box=summary.getBoundingClientRect(),ring=document.querySelector('.orientation-tour .guide-ring').getBoundingClientRect();
+   return section.open&&summary.classList.contains('orientation-target')&&Math.abs(ring.height-box.height-10)<1&&Math.abs(ring.top-box.top+5)<1;
   })).toBe(true);
   await page.screenshot({path:testInfo.outputPath(name.replaceAll(' ','-')+'.png')});
  }
@@ -150,22 +193,34 @@ for(const [width,height] of [[1440,1000],[390,844],[320,780]])test('the introduc
  }
  expect(writes.filter(path=>path!=='/api/challenges')).toEqual([]);expect(writes.length).toBeLessThanOrEqual(1);
  const issued=await page.evaluate(()=>state.challenge.id),writeCount=writes.length;
- await next.click();await expect(title).toHaveText('Work on the challenge');await expect(page.locator('#manual-tools')).toHaveAttribute('open','');
+ await expect(card).toContainText('Start with a lower level');
+ await expect(card).toContainText('you don’t need to solve earlier levels');
+ await expect(card).toContainText('Go to next unsolved level');
+ await expect(card).toContainText('new highest level to earn 100 points');
+ await next.click();await expect(title).toHaveText('Work on the challenge');await expect(page.locator('#manual-tools')).toBeVisible();
+ if(width===1440)await expect.poll(()=>card.evaluate(panel=>{
+  const p=panel.getBoundingClientRect();return ['#challenge-agent-workflow','#manual-tools'].every(selector=>{
+   const r=document.querySelector(selector).getBoundingClientRect();return Math.min(p.right,r.right)<=Math.max(p.left,r.left)||Math.min(p.bottom,r.bottom)<=Math.max(p.top,r.top);
+  });
+ })).toBe(true);
  await page.screenshot({path:testInfo.outputPath('Work-on-the-challenge.png')});
  await page.locator('#use-agent').click();await expect(page.locator('#agent-instructions')).toBeVisible();
  await expect(page.locator('#agent-instructions-text')).toContainText(issued);await page.locator('#close-agent-instructions').click();await expect(card).not.toHaveClass(/is-minimized/);
  const [download]=await Promise.all([page.waitForEvent('download'),page.locator('#download-button').click()]);expect(download.suggestedFilename()).toMatch(/\.json$/);
- await next.click();await expect(title).toHaveText('Submit your result');
- await page.screenshot({path:testInfo.outputPath('Submit-your-result.png')});
+ await expect(card).toContainText('You can continue the tour while it works.');
+ await expect(card).toContainText('Work and submit manually');
+ await expect.poll(()=>page.locator('.orientation-tour .guide-ring').getAttribute('d').then(d=>(d.match(/M/g)||[]).length)).toBe(2);
  await page.locator('#open-submission').click();await expect(page.locator('#submission-dialog')).toBeVisible();
  await expect(page.locator('#candidate')).toHaveValue('');await page.locator('#submission-dialog [data-close]').click();await expect(card).not.toHaveClass(/is-minimized/);
  await next.click();await expect(title).toHaveText('Recovery records');await expect(page.locator('#panel-leaderboard')).toBeVisible();
- await expect(card.locator('.orientation-progress')).toHaveText('13 / 23');
- await card.locator('.guide-back').click();await expect(page).toHaveURL(challengeRoute);await expect(title).toHaveText('Submit your result');await next.click();
+ await expect(card.locator('.orientation-progress')).toHaveText('12 / 22');
+ await expect(card).toContainText('100 points');await expect(page.locator('#account-points')).toBeVisible();
+ await expect.poll(()=>page.locator('.orientation-tour .guide-ring').getAttribute('d').then(d=>(d.match(/M/g)||[]).length)).toBe(2);
+ await card.locator('.guide-back').click();await expect(page).toHaveURL(challengeRoute);await expect(title).toHaveText('Work on the challenge');await next.click();
  await page.screenshot({path:testInfo.outputPath('Recovery-records.png')});
  const records=page.url();let bountyRoute;
- for(const [index,name] of ['Notes','Add a note','Publish a note','Proposals','Leaderboard','Bounties','Boost a bounty','The bounty’s requirements','Submit a solution','Propose a bounty'].entries()){
-  await next.click();await expect(title).toHaveText(name);await expect(card.locator('.orientation-progress')).toHaveText((14+index)+' / 23');
+ for(const [index,name] of ['Notes','Add a note','Publish a note','Proposals','Leaderboard','Bounties','Boost a bounty','Bounty requirements','Submit a solution','Propose a bounty'].entries()){
+  await next.click();await expect(title).toHaveText(name);await expect(card.locator('.orientation-progress')).toHaveText((13+index)+' / 22');
   await expect.poll(()=>card.evaluate((el,noTarget)=>{const r=el.getBoundingClientRect(),t=document.querySelector('.orientation-target')?.getBoundingClientRect();return (noTarget?!t:!!t&&t.width>0&&t.height>0)&&r.left>=0&&r.top>=0&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1&&document.documentElement.scrollWidth<=innerWidth;},name==='Proposals')).toBe(true);
   if(name==='Add a note'){
    await page.locator('#notebook-workspace [data-nb="new"]').click();await expect(page.locator('#notebook-workspace dialog[data-nb="dialog"]')).toBeVisible();
@@ -175,14 +230,22 @@ for(const [width,height] of [[1440,1000],[390,844],[320,780]])test('the introduc
    await page.locator('#notebook-workspace [data-nb="publish-all"]').click();await expect(page.locator('#notebook-workspace dialog[data-nb="dialog"]')).toBeVisible();
    await page.locator('#notebook-workspace [data-nb="close"]').click();await expect(card).not.toHaveClass(/is-minimized/);
   }
-  if(name==='Proposals'){await page.locator('#notebook-workspace .nb-visibility-filter select').selectOption('proposals');await expect(title).toHaveText(name);}
+  if(name==='Proposals'){
+   await expect(card).toContainText('Publishing it lets others read and discuss the idea.');
+   await expect(card).not.toContainText('approval alone earns no points');
+   await page.locator('#notebook-workspace .nb-visibility-filter select').selectOption('proposals');await expect(title).toHaveText(name);
+  }
   if(name==='Boost a bounty'){
    await expect(card).toContainText('100 points');await expect(card).toContainText('10 per month');
-   await page.locator('[data-boost-task]').first().click();await expect(page.locator('.bty-boost-dialog')).toBeVisible();await page.keyboard.press('Escape');await expect(page.locator('.bty-boost-dialog')).not.toBeVisible();
+   await expect(page).toHaveURL(/#bounties$/);
+   const boost=page.locator('[data-guide-boost]:visible').first();await expect(boost).toHaveClass(/orientation-target/);await expect(boost).toBeInViewport({ratio:1});
+   await expect.poll(()=>boost.evaluate(el=>{const r=el.getBoundingClientRect(),p=document.querySelector('.orientation-card').getBoundingClientRect(),h=document.querySelector('.site-header').getBoundingClientRect();return r.top>=h.bottom&&r.bottom<=innerHeight&&(r.right<=p.left||r.left>=p.right||r.bottom<=p.top||r.top>=p.bottom);})).toBe(true);
+   await boost.click();const confirmation=page.getByRole('dialog',{name:'Boost bounty',exact:true});await expect(confirmation.getByRole('heading',{name:'Confirm bounty boost',exact:true})).toBeVisible();await confirmation.getByRole('button',{name:'Cancel',exact:true}).click();await expect(confirmation).toBeHidden();await expect(page).toHaveURL(/#bounties$/);
   }
-  if(name==='The bounty’s requirements'){
+  if(name==='Bounty requirements'){
    await expect(page.locator('.bty-detail-heading h1')).toHaveText('Compare a bounded result');bountyRoute=page.url();
-   await expect(page.locator('.bty-detail-heading')).toHaveClass(/orientation-target/);await expect(page.locator('.bty-detail-tabs')).not.toHaveClass(/orientation-target/);
+   await expect(page.locator('[data-bounty-requirements]')).toHaveClass(/orientation-target/);await expect(page.locator('.bty-detail-tabs')).not.toHaveClass(/orientation-target/);
+   await expect(page.locator('.bty-detail-tabs')).not.toHaveCSS('position','sticky');
    await page.locator('.bty-detail-tabs').getByRole('button',{name:'Starting notes'}).click();await expect(title).toHaveText(name);
   }
   if(name==='Submit a solution'){
@@ -195,17 +258,17 @@ for(const [width,height] of [[1440,1000],[390,844],[320,780]])test('the introduc
   }
   await page.waitForTimeout(250);await page.screenshot({path:testInfo.outputPath(name.replaceAll(' ','-')+'.png')});
  }
- await expect(next).toHaveText('Finish');await next.click();await expect(card).toHaveCount(0);
+ await expect(next).toHaveText('Finish');await next.click();await expect(card).toHaveCount(0);await expect(page).toHaveURL(/#home$/);
  await expect(page.locator('html')).toHaveCSS('overscroll-behavior-y','auto');
  for(const [route,steps] of [['/#notebook',4],['/#bounties',3],[bountyRoute,2],['/#bounties?compose=bounty',1]]){
   await page.goto(route);await page.locator('#how-it-works').click();await expect(card.locator('.orientation-progress')).toHaveText('1 / '+steps);
   for(let step=0;step<steps;step++)await next.click();await expect(card).toHaveCount(0);expect(new URL(page.url()).hash).toBe(route.slice(route.indexOf('#')));
  }
  await page.goto(records);await page.locator('#how-it-works').click();await expect(title).toHaveText('Recovery records');await expect(next).toHaveText('Finish');await next.click();await expect(page).toHaveURL(records);
- await page.goto(challengeRoute);await page.locator('#how-it-works').click();await expect(title).toHaveText('The challenge page');await expect(card.locator('.orientation-progress')).toHaveText('1 / 4');
- for(let step=0;step<4;step++)await next.click();await expect(card).toHaveCount(0);await expect(page).toHaveURL(challengeRoute);
+ await page.goto(challengeRoute);await page.locator('#how-it-works').click();await expect(title).toHaveText('The challenge page');await expect(card.locator('.orientation-progress')).toHaveText('1 / 3');
+ for(let step=0;step<3;step++)await next.click();await expect(card).toHaveCount(0);await expect(page).toHaveURL(challengeRoute);
  await page.goto(overview);const finished=page.url();
- await page.locator('#how-it-works').click();await expect(title).toHaveText('Establishing a shared secret');await expect(card.locator('.orientation-progress')).toHaveText('1 / 6');await expect(page.locator('#overview-stage-slider')).toHaveValue(selected);
- for(let step=0;step<6;step++)await next.click();await expect(card).toHaveCount(0);await expect(page).toHaveURL(finished);
+ await page.locator('#how-it-works').click();await expect(title).toHaveText('Establishing a shared secret');await expect(card.locator('.orientation-progress')).toHaveText('1 / 8');await expect(page.locator('#overview-stage-slider')).toHaveValue(selected);
+ for(let step=0;step<8;step++)await next.click();await expect(card).toHaveCount(0);await expect(page).toHaveURL(finished);
  expect(writes).toHaveLength(writeCount);
 });

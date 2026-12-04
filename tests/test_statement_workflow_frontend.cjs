@@ -43,7 +43,7 @@ async function boot({record=note(),params=query({}),respond,reviewOnly=false,ena
     if(url==='/api/notebook/curated-note-numbers')return{numbers:{}};
     throw Error('Unexpected '+url);};
   const navigate=route=>{app.history.pushState(null,'',route);navigation=controller.show(new URLSearchParams(route.split('?')[1]||''));return navigation;};
-  controller=app.window.CrucibleNotebook.mount(root,{api,navigate,account:()=>user,reviewOnly,readerTools,statementWorkflowAvailable:()=>enabled});
+  controller=app.window.CrucibleNotebook.mount(root,{api,navigate,schemePath:app.sandbox.schemePath,account:()=>user,reviewOnly,readerTools,statementWorkflowAvailable:()=>enabled});
   await controller.show(params);await flush();
   return{...app,root,q,requests,controller,show:p=>controller.show(p),whenNavigated:()=>navigation};
 }
@@ -510,14 +510,15 @@ let passed=0;async function test(name,fn){await fn();passed++;console.log('PASS 
     }
   });
   await test('real target readers link back to their authorized scheme context only',async()=>{
-    for(const context of [undefined,{scheme_id:'ml-kem',version:'compressed-research-v4'},{scheme_id:'ml-kem',version:'../about'}, {scheme_id:'ml-kem'}]){
+    for(const context of [undefined,{scheme_id:'ml-kem',version:'compressed-research-v4'},{scheme_id:'teaching-dh-kem',version:'7'},{scheme_id:'ml-kem',version:'../about'}, {scheme_id:'ml-kem'}]){
       const data={...rosterData(),scheme_context:context};
       const app=await boot({params:new URLSearchParams({statement_target:target.id}),respond:url=>url.endsWith('/targets/'+target.id)?data:undefined});
       const back=app.q('full').querySelectorAll('a').find(a=>a.textContent==='← Scheme overview');
-      if(context?.version==='compressed-research-v4'){
-        assert.equal(back.href,'#scheme/ml-kem/compressed-research-v4');
+      if(['compressed-research-v4','7'].includes(context?.version)){
+        const expected=context.scheme_id==='teaching-dh-kem'?'#scheme/finite-field-dh/7':'#scheme/ml-kem/compressed-research-v4';
+        assert.equal(back.href,expected);
         const previous=app.window.location.hash;back.dispatchEvent({type:'click',ctrlKey:true});assert.equal(app.window.location.hash,previous);
-        back.click();await app.whenNavigated();assert.equal(app.window.location.hash,'#scheme/ml-kem/compressed-research-v4');
+        back.click();await app.whenNavigated();assert.equal(app.window.location.hash,expected);
       }else assert.equal(back,undefined);
     }
   });

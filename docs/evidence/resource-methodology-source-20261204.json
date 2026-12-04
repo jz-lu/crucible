@@ -1,0 +1,56 @@
+{
+  "format": "crucible-resource-methodology-source-v1",
+  "source_commit": "f9d9058eb0bec70b722bf61a2653d52a980c07fc",
+  "note_sha256": "b15df6ac90a6a7e4c65038b5cb9d6c54d14a2151bfff840f69f413953c2b0875",
+  "links": [
+    {
+      "authored_href": "REFERENCE-VM.md#representative-scheme-pilot-after-machine-approval",
+      "source_path": "docs/REFERENCE-VM.md",
+      "sha256": "f84955dc76f5802d96f1ecdb56d18572b3c6f240d2cade73bc0daad3cae62710",
+      "bytes": 17190,
+      "filename": "REFERENCE-VM.md"
+    },
+    {
+      "authored_href": "MEASUREMENT-PROFILES.md",
+      "source_path": "docs/MEASUREMENT-PROFILES.md",
+      "sha256": "c53970e2bb73cfd12983ee0ed281184473cf09e5af258af387c2594e89f6616e",
+      "bytes": 9321,
+      "filename": "MEASUREMENT-PROFILES.md"
+    },
+    {
+      "authored_href": "REFERENCE-VM.md#fixed-work-qualification",
+      "source_path": "docs/REFERENCE-VM.md",
+      "sha256": "f84955dc76f5802d96f1ecdb56d18572b3c6f240d2cade73bc0daad3cae62710",
+      "bytes": 17190,
+      "filename": "REFERENCE-VM.md"
+    },
+    {
+      "authored_href": "evidence/reference-full-graphs-quality-20261204.json",
+      "source_path": "docs/evidence/reference-full-graphs-quality-20261204.json",
+      "sha256": "3811d15d6f0db20851e97b9e6eb8d3659774819e5810af2805b673e6bc4ad98b",
+      "bytes": 9387,
+      "filename": "reference-full-graphs-quality-20261204.json"
+    },
+    {
+      "authored_href": "evidence/reference-full-graphs-20261204.json",
+      "source_path": "docs/evidence/reference-full-graphs-20261204.json",
+      "sha256": "ef67f1bf1d114315e9bf644f93807fadc2165abc01bcde55b1aff8279b2510e4",
+      "bytes": 1295,
+      "filename": "reference-full-graphs-20261204.json"
+    },
+    {
+      "authored_href": "evidence/reference-release-graphs-20261204.json",
+      "source_path": "docs/evidence/reference-release-graphs-20261204.json",
+      "sha256": "8bc39202d3a0320a4e39a883403fc69edda04752bd6163d7310bac3e6a0a047b",
+      "bytes": 19280,
+      "filename": "reference-release-graphs-20261204.json"
+    },
+    {
+      "authored_href": "reference-vm-evidence-20261204.json",
+      "source_path": "docs/reference-vm-evidence-20261204.json",
+      "sha256": "625eee7b58b253be6fc0b34e62fcf35c35ec141d17d413cdf71f1babc916b556",
+      "bytes": 1794,
+      "filename": "reference-vm-evidence-20261204.json"
+    }
+  ]
+}

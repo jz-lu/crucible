@@ -68,6 +68,36 @@ function fixture({hash = '', parsed = true, appFirst = false, hint, storageBlock
 let passed = 0;
 function test(name, run) { run(); console.log('PASS ' + name); passed++; }
 
+test('shared public frames restore bounded selections and reset them between destinations', () => {
+  const f=fixture(), doc=parseHTML(fs.readFileSync(path.join(__dirname,'../web/index.html'),'utf8'));
+  const frame=doc.querySelector('#notebook-frame-template'), configure=f.window.CruciblePendingPage.configureNotebookFrame;
+  configure(frame,new URLSearchParams('filter=human&order=upvotes&status=mine&phase=attention&sort=points-low'));
+  assert.equal(frame.querySelector('[data-frame-select="filter"]').value,'human');
+  assert.equal(frame.querySelector('[data-frame-select="order"]').value,'upvotes');
+  assert.equal(frame.querySelector('[data-frame-select="phase"]').value,'attention');
+  assert.equal(frame.querySelector('[data-bounty-frame-kind="mine"]').getAttribute('aria-pressed'),'true');
+  assert.equal(frame.querySelector('.bty-personal-intro').hidden,false);
+  assert.equal(frame.querySelector('[data-bounty-frame-sort]').hidden,true);
+  assert.equal(frame.querySelector('[data-bounty-frame-entries]').classList.contains('bty-management-list'),true);
+  configure(frame,new URLSearchParams('status=past'));
+  assert.equal(frame.querySelector('[data-bounty-frame-kind="mine"]').getAttribute('aria-pressed'),'false');
+  assert.equal(frame.querySelector('[data-bounty-frame-kind="past"]').getAttribute('aria-pressed'),'true');
+  assert.equal(frame.querySelector('.bty-personal-intro').hidden,true);
+  assert.equal(frame.querySelector('[data-bounty-frame-phase]').hidden,true);
+  const privateValue='never-display-this-private-content';
+  configure(frame,new URLSearchParams({filter:privateValue,order:privateValue,status:privateValue,phase:privateValue,sort:privateValue,search:privateValue,note:privateValue}));
+  assert.equal(frame.querySelector('[data-frame-select="filter"]').value,'all');
+  assert.equal(frame.querySelector('[data-frame-select="order"]').value,'newest');
+  assert.equal(frame.querySelector('[data-frame-select="phase"]').value,'all');
+  assert.equal(frame.querySelector('[data-frame-select="sort"]').value,'points-high');
+  assert.equal(frame.querySelector('[data-bounty-frame-kind="open"]').getAttribute('aria-pressed'),'true');
+  assert.equal(frame.querySelector('[data-bounty-frame-entries]').classList.contains('bty-grid'),true);
+  assert.equal(frame.querySelector('[data-bounty-frame-entries]').classList.contains('bty-management-list'),false);
+  assert.ok(!frame.textContent.includes(privateValue));
+  assert.equal(frame.getAttribute('inert'),'');
+  assert.deepEqual(f.requests.map(r=>r.url),['/api/session']);
+});
+
 test('DOM clones copy independent markup and children but never listeners or private controller state', () => {
   const document = parseHTML('<body><div id="source" class="frame" hidden data-pending-layout="notebook">Before <span class="label">Notes</span> after</div></body>');
   const original = document.querySelector('#source'), child = original.querySelector('.label');
@@ -122,9 +152,9 @@ test('public route descriptions select bounded known layouts without querying ac
   const f = fixture(), describe = f.window.CruciblePendingPage.describe;
   const examples = [
     ['', 'home', 'Crucible'], ['#', 'home', 'Crucible'], ['#home', 'home', 'Crucible'],
-    ['#challenge', 'catalogue', 'Schemes'], ['#challenge?view=map', 'notebook-map', 'Scheme map'], ['#people', 'people', 'Leaderboard'],
+    ['#challenge', 'catalogue', 'Schemes'], ['#challenge?view=map', 'notebook-map', 'All schemes (map)'], ['#people', 'people', 'Leaderboard'],
     ['#notebook', 'notebook-notes', 'Notes'], ['#bounties', 'notebook-bounties', 'Bounties'], ['#notebook?view=bounties', 'notebook-bounties', 'Bounties'], ['#notebook?view=guide', 'notebook-bounties', 'Bounties'], ['#notebook?view=timeline', 'notebook-timeline', 'Timeline'],
-    ['#notebook?view=map', 'notebook-map', 'Scheme map'], ['#notebook?view=unknown', 'notebook-notes', 'Notes'],
+    ['#notebook?view=map', 'notebook-map', 'All schemes (map)'], ['#notebook?view=unknown', 'notebook-notes', 'Notes'],
     ['#notebook?filter=mine&tag=private-looking-label', 'notebook-notes', 'Notes'],
     ['#notebook?note=private-id', 'list', 'Notes'],
     ['#notebook?note=private-id&view=timeline', 'list', 'Notes'],
@@ -193,7 +223,7 @@ test('pending hash changes update only public geometry and navigation without ad
   const f = fixture({hash: '#notebook'});
   for (const [hash, page, title, selected] of [
     ['#notebook?view=timeline', 'notebook-timeline', 'Timeline', 'notebook'],
-    ['#notebook?view=map', 'notebook-map', 'Scheme map', 'challenge'],
+    ['#notebook?view=map', 'notebook-map', 'All schemes (map)', 'challenge'],
     ['#notebook?view=unknown', 'notebook-notes', 'Notes', 'notebook'],
     ['#about', 'about', 'About us', 'about'], ['#scheme/test/v1', 'chart', 'Scheme', 'challenge'],
     ['#people', 'people', 'Leaderboard', 'people'], ['#person/alice', 'profile', 'alice', null],
@@ -289,12 +319,12 @@ test('activity framing selects only public category labels and respects disabled
     const f=fixture({hash:'#activity?kind='+requested,hint:'workspace'});
     f.window.CrucibleFeatures={bounties:enabled};
     for(const kind of ['schemes','bounties','notes'])f.nodes.set('#activity-frame [data-activity-frame-kind='+kind+']',element());
-    f.nodes.set('#activity-frame [data-activity-frame-link]',element());
+    f.nodes.set('#activity-frame [data-activity-frame-label]',element());
     f.nodes.set('#activity-frame .activity-section-heading',element());
     f.window.CruciblePendingPage.apply();
     for(const kind of ['schemes','bounties','notes'])assert.equal(f.nodes.get('#activity-frame [data-activity-frame-kind='+kind+']').getAttribute('aria-pressed'),String(kind===expected));
     assert.equal(f.nodes.get('#activity-frame [data-activity-frame-kind=bounties]').hidden,!enabled);
-    assert.equal(f.nodes.get('#activity-frame [data-activity-frame-link]').textContent,expected==='notes'?'All your notes →':expected==='bounties'?'All your bounties →':'');
+    assert.equal(f.nodes.get('#activity-frame [data-activity-frame-label]').textContent,expected==='notes'?'All your notes':expected==='bounties'?'All your bounties':'');
     assert.equal(f.nodes.get('#activity-frame .activity-section-heading').hidden,expected==='schemes');
     assert.deepEqual(f.requests.map(request=>request.url),['/api/session']);
   }

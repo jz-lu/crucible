@@ -292,8 +292,8 @@ const report = {scheme_id: scheme.id, version: scheme.version, state: 'current',
     assert.equal(publicChart.querySelectorAll('.chart-point').length, 0, 'denied reads cannot retain previously visible data');
     assert.equal(app.requests.length, readsBefore, 'render after denied access respects the retry guard');
   }
-  // Readable note presentation exposes machine/settings provenance while
-  // keeping the legacy report/history selectors out of the chart.
+  // Readable presentation keeps the machine and timing summary, with exact
+  // provenance in the retained report rather than an operator-settings panel.
   const cleanReport = structuredClone(report);
   for (const row of cleanReport.resources.configurations) {
     row.native_evidence[0].computation.encapsulate = {complete: true, duration_ns: {median: 4000, q1: 3000, q3: 5000, n: 100}};
@@ -310,7 +310,7 @@ const report = {scheme_id: scheme.id, version: scheme.version, state: 'current',
   cleanRender();
   for (const cardId of ['public', 'cipher', 'computation']) {
     const target = cleanApp.$('#overview-chart-' + cardId);
-    assert.equal(target.querySelectorAll('details').length, cardId === 'computation' ? 1 : 0);
+    assert.equal(target.querySelectorAll('details').length, 0);
     assert.equal(target.querySelector('select'), null);
     assert.equal(target.querySelector('table'), null);
     assert.equal(target.querySelector('.resource-chart-actions'), null);
@@ -318,16 +318,15 @@ const report = {scheme_id: scheme.id, version: scheme.version, state: 'current',
   }
   assert.deepEqual(cleanApp.$('#overview-chart-public').querySelectorAll('.chart-point').map(p => p.dataset.value), ['32', '33']);
   const cleanChart = cleanApp.$('#overview-chart-computation');
-  assert.match(cleanChart.querySelector('.resource-settings').textContent, /Fixture CPU/);
-  assert.match(cleanChart.querySelector('.resource-settings').textContent, /5 workers × 20/);
-  assert.equal(cleanChart.querySelector('.resource-settings').querySelector('a').href, '/api/resource-publications/' + id + '/download');
-  cleanChart.querySelector('.resource-settings').open = true;
+  assert.match(cleanChart.querySelector('.resource-measurement-summary').textContent, /Median warm time · Fixture CPU/);
+  assert.doesNotMatch(cleanChart.textContent, /5 workers × 20|Machine & measurement settings|Comparison profile/);
+  assert.equal(cleanChart.querySelector('.resource-measurement-summary').querySelector('a').href, '/api/resource-publications/' + id + '/download');
   assert.deepEqual(cleanChart.querySelectorAll('[data-resource-operation]').map(button => button.dataset.resourceOperation), ['keygen', 'encapsulate', 'decapsulate']);
   assert.equal(cleanChart.querySelector('[data-resource-operation="keygen"]').getAttribute('aria-pressed'), 'true');
   const encapButton = cleanChart.querySelector('[data-resource-operation="encapsulate"]'); encapButton.focus(); encapButton.click();
   assert.deepEqual(cleanChart.querySelectorAll('.chart-point').map(p => p.dataset.value), ['4', '4']);
   assert.equal(cleanChart.querySelector('[data-resource-operation="encapsulate"]').getAttribute('aria-pressed'), 'true');
-  assert.equal(cleanChart.querySelector('.resource-settings').open, true, 'operation changes keep settings open');
+  assert.match(cleanChart.querySelector('.resource-measurement-summary').textContent, /Median warm time · Fixture CPU/);
   assert.equal(cleanApp.document.activeElement, cleanChart.querySelector('[data-resource-operation="encapsulate"]'));
   const cleanAttachment = attachments.get('overview-chart-computation'), readout = cleanApp.document.createElement('span');
   cleanAttachment.onReadout(cleanAttachment.points[0], readout);
@@ -341,5 +340,19 @@ const report = {scheme_id: scheme.id, version: scheme.version, state: 'current',
   assert.match(cleanChart.textContent, /Refresh failed · retained measurements shown/);
   assert.equal(cleanChart.querySelector('[data-resource-refresh]').textContent, 'Try again');
   assert.deepEqual(cleanChart.querySelectorAll('.chart-point').map(p => p.dataset.value), ['4', '4']);
+  const packaged = structuredClone(report);
+  delete packaged.publication.received_at;
+  packaged.publication.source = {kind:'packaged-reference', measured_at:'2026-12-04T06:35:56+00:00'};
+  packaged.publication.measurement_status = 'provisional';
+  const referenceApp = await createApp({schemes:[scheme],hash:'#scheme/resource-fixture/1',responder:url => url.pathname === '/api/protocol/resources' ? packaged : undefined});
+  const referenceChart = referenceApp.$('#overview-chart-computation');
+  assert.equal(referenceApp.$('#overview-badge-computation').textContent,'Reference measurement');
+  assert.doesNotMatch(referenceChart.textContent,/Invalid Date|Measured locally|Published/);
+  assert.ok(referenceChart.textContent.includes(new Date(packaged.publication.source.measured_at).toLocaleString()));
+  assert.match(referenceChart.textContent,/Provisional typical costs; not a precise speed ranking/);
+  // Same report in the compact overview retains the qualification and a reader link.
+  await cleanModel.load(scheme,async()=>packaged,cleanRender,{refresh:true});
+  assert.match(cleanChart.querySelector('.resource-measurement-summary').textContent,/Provisional median time/);
+  assert.equal(cleanChart.querySelector('.resource-measurement-summary').querySelector('a').href,'#notebook?note=curated%3Aresearch-resource-measurement');
   console.log('PASS resource states, explicit historical evidence, incomplete reports, zero values, profile isolation, focus, cache, clean graph presentation and retired-account requests');
 })().catch(error => { console.error(error); process.exitCode = 1; });

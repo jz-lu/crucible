@@ -13,13 +13,13 @@ async function boot({hash='#activity',hook,features}={}) {
   const app=await createApp({schemes:[scheme],user,hash,bootstrap:true,responder:async(url,options,envelope)=>{
     const overridden=await hook?.(url,options,envelope);if(overridden!==undefined)return overridden;
     if(url.pathname==='/api/me/submissions')return envelope({submissions:[submission],next_after:null});
-    if(url.pathname==='/api/notebook/notes')return envelope({notes:[note('attack',['attack-analysis']),note('scheme',['proposal','scheme-description'])],next_after:null});
+    if(url.pathname==='/api/notebook/notes')return envelope({notes:url.searchParams.get('activity')==='scheme_proposals'?[note('scheme',['proposal','scheme-description'])]:[note('attack',['attack-analysis'])],next_after:null});
     if(url.pathname==='/api/bounties')return envelope(bountyPage([task('own'),task('contributed',{owner:{id:'bob'}})]));
   }});if(features)app.window.CrucibleFeatures=features;return app;
 }
 const select=(app,kind)=>app.navigate('#activity?kind='+kind);
 const rows=(app,kind)=>app.$(kind==='schemes'?'#history-content':'#activity-'+kind).querySelectorAll('.activity-item');
-const reads=(app,path)=>app.requests.filter(row=>row.url.pathname===path);
+const reads=(app,path)=>app.requests.filter(row=>row.url.pathname===path&&row.url.searchParams.get('activity')!=='scheme_proposals');
 const cache=(app,kind)=>vm.runInContext(`cachedRead(activityPageKey('${kind}',activityFirstPath('${kind}')))`,app.sandbox);
 function historyEntry(app,route,marked=true) {
  let entry=null;const replace=app.history.replaceState;
@@ -29,6 +29,20 @@ function historyEntry(app,route,marked=true) {
 }
 let passed=0;async function test(name,run){await run();console.log('PASS '+name);passed++;}
 (async()=>{
+ await test('scheme proposals have their own bounded pages and never replace challenge attempt pages',async()=>{
+  const app=await boot({hook:(url,options,envelope)=>url.searchParams.get('activity')==='scheme_proposals'?envelope({
+   notes:[note(url.searchParams.has('after')?'later-proposal':'first-proposal')],next_after:url.searchParams.has('after')?null:'proposal-cursor'}):undefined});
+  assert.equal(rows(app,'schemes')[0].dataset.activityId,'receipt');
+  app.$('#activity-proposals-next').click();await flush();
+  assert.equal(rows(app,'proposals')[0].dataset.activityId,'later-proposal');
+  assert.equal(rows(app,'schemes')[0].dataset.activityId,'receipt');
+  assert.equal(app.$('#activity-proposals-next').disabled,true);
+  assert.equal(app.$('#activity-page-select').value,'0');
+  await select(app,'notes');assert.equal(app.$('#activity-proposals-section').hidden,true);
+  assert.doesNotMatch(app.$('#activity-notes').textContent,/proposal/);
+  await select(app,'schemes');assert.equal(app.$('#activity-proposals-page-select').value,'1');
+  assert.doesNotMatch(JSON.stringify(cache(app,'proposals')),/PRIVATE FULL BODY/);
+ });
  await test('activity selects one compact category without fetching the two hidden lists',async()=>{
   const app=await boot();assert.equal(app.$('#activity-workspace').hidden,false);assert.equal(app.$('#history-button').getAttribute('aria-current'),'page');
   assert.equal(app.document.title,'My activity — Crucible');assert.equal(app.$('#activity-tab-schemes').getAttribute('aria-pressed'),'true');
@@ -38,14 +52,18 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
   const row=rows(app,'schemes')[0];assert.match(row.textContent,/Fixture public name.*Incorrect/);
   assert.equal(row.querySelector('.activity-preview'),null);
   assert.equal(row.querySelector('.activity-toggle').getAttribute('aria-haspopup'),'dialog');
+  assert.equal(app.$('#activity-proposals-section').hidden,false);
+  assert.match(rows(app,'proposals')[0].textContent,/Note scheme.*Proposed scheme/);
+  assert.equal(rows(app,'proposals')[0].querySelector('.activity-toggle').href,'#notebook?note=scheme&revision=2');
+  assert.equal(app.requests.filter(row=>row.url.searchParams.get('activity')==='scheme_proposals').length,1);
   assert.equal(app.requests.some(row=>row.options.method==='POST'),false);
  });
- await test('note rows preserve proposals, status and direct-reader links without caching full bodies',async()=>{
+ await test('notes exclude scheme proposals and preserve status and direct-reader links without caching full bodies',async()=>{
   const app=await boot({hash:'#activity?kind=notes',hook:(url,options,envelope)=>url.pathname==='/api/notebook/notes'?envelope({notes:[
     note('proposal',[],{proposal_revision:{requests:[{kind:'scheme_admission'}]},publication_status:'approved'}),
     note('ordinary',[],{publication_status:'cancelled'})],next_after:null}):undefined});
-  const entries=rows(app,'notes');assert.match(entries[0].textContent,/Proposed scheme/);assert.match(entries[1].textContent,/Publish request cancelled/);
-  assert.equal(entries[0].querySelector('.activity-toggle').href,'#notebook?note=proposal&revision=2');
+  const entries=rows(app,'notes');assert.equal(entries.length,1);assert.match(entries[0].textContent,/Publish request cancelled/);
+  assert.equal(entries[0].querySelector('.activity-toggle').href,'#notebook?note=ordinary&revision=2');
   assert.equal(reads(app,'/api/notebook/notes')[0].url.searchParams.get('summary'),'true');
   assert.doesNotMatch(JSON.stringify(cache(app,'notes')),/PRIVATE FULL BODY/);
   assert.equal(reads(app,'/api/me/submissions').length,0);
@@ -61,7 +79,7 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
   const placeholder=app.$('#activity-notes').querySelector('.history-preview');assert.ok(placeholder);assert.equal(placeholder.getAttribute('aria-hidden'),'true');
   assert.equal(placeholder.querySelectorAll('button,a').length,0);assert.doesNotMatch(app.$('#activity-notes').textContent,/loading/i);
   held.resolve(app.envelope({notes:null,next_after:null}));await flush();assert.match(app.$('#activity-notes').textContent,/could not be loaded/);
-  hold=false;app.$('#activity-notes').querySelector('button').click();await flush();assert.equal(rows(app,'notes').length,2);
+  hold=false;app.$('#activity-notes').querySelector('button').click();await flush();assert.equal(rows(app,'notes').length,1);
   assert.equal(reads(app,'/api/bounties').length,0);assert.equal(reads(app,'/api/me/submissions').length,0);
  });
  await test('paging replaces rows, preserves category positions, and refreshes only the current page on return',async()=>{
@@ -166,7 +184,7 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
     notes:[note('record')],next_after:fresh?'changed':url.searchParams.get('after')||'original'}):undefined});
   app.$('#activity-next').click();await flush();assert.equal(app.$('#activity-next').disabled,true);
   fresh=true;app.$('#activity-previous').click();await flush();
-  assert.equal(vm.runInContext("activityPageState('notes').paths[1]",app.sandbox),'/api/notebook/notes?scope=mine&summary=true&limit=25&after=changed');
+  assert.equal(vm.runInContext("activityPageState('notes').paths[1]",app.sandbox),'/api/notebook/notes?scope=mine&summary=true&limit=25&activity=notes&after=changed');
  });
  await test('account change, access loss and departure prevent late private results from repainting or filling caches',async()=>{
   for(const mode of ['depart','denied','account']){
@@ -183,7 +201,7 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
   const app=await boot({hook:(url,options,envelope)=>options.method==='POST'?envelope({saved:true}):undefined});
   await select(app,'bounties');await select(app,'notes');assert.ok(cache(app,'schemes'));assert.ok(cache(app,'bounties'));
   await app.sandbox.api('/api/challenges/fixture/submit',{});assert.equal(cache(app,'schemes'),null);assert.ok(cache(app,'notes'));assert.ok(cache(app,'bounties'));
-  await app.sandbox.api('/api/notebook/notes',{});assert.equal(cache(app,'notes'),null);assert.equal(cache(app,'bounties'),null);
+  await app.sandbox.api('/api/notebook/notes',{});assert.equal(cache(app,'notes'),null);assert.equal(cache(app,'bounties'),null);assert.equal(cache(app,'proposals'),null);
   await select(app,'schemes');await app.sandbox.api('/api/future-operation',{});assert.equal(cache(app,'schemes'),null);
   await select(app,'schemes');app.sandbox.setSession(app.envelope({user,csrf_token:'rotated'}));assert.equal(cache(app,'schemes'),null);
  });

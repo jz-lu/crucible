@@ -179,6 +179,22 @@ def published(actor,reviewer):
     return {key:note[key] for key in ('revision','content_sha256')}|{'note_id':note['id']}
 
 
+def test_withdrawn_note_remains_citable_but_cannot_start_a_new_bounty_solution(system):
+    app, poster, reviewer, solver, *_ = system
+    value = decision(reviewer, request(poster, create(poster)))
+    pin = published(solver, reviewer)
+    result = solver.post('/api/notebook/notes/' + pin['note_id'] + '/author-withdrawals', {
+        'revision':pin['revision'], 'content_sha256':pin['content_sha256'], 'idempotency_key':str(uuid4())})
+    assert result.status_code == 200, result.text
+    public = poster.client.get('/api/notebook/notes/' + pin['note_id'], params={'revision': pin['revision']})
+    assert public.status_code == 200 and public.json()['note']['author_withdrawal']
+    post(solver, '/api/bounties/' + value['bounty']['id'] + '/submissions', body(value,
+        terms_sha256=value['bounty']['terms_sha256'], contribution_note=pin, claim='solution',
+        explanation='A new submission after withdrawing its source.'), 409)
+    with app.state.db.transaction() as session:
+        assert session.scalar(select(func.count()).select_from(BountySubmission)) == 0
+
+
 def submit(actor,value,note,claim='solution'):
     return post(actor,'/api/bounties/'+value['bounty']['id']+'/submissions',body(value,
         terms_sha256=value['bounty']['terms_sha256'],contribution_note=note,claim=claim,
@@ -747,3 +763,42 @@ def test_rejected_earlier_claim_cannot_destroy_later_qualified_offer(system):
     assert value['bounty']['award']['submission_id']==second
     with app.state.db.transaction() as session:
         assert session.scalar(select(func.count()).select_from(Event).where(Event.kind=='refund'))==0
+
+
+def test_review_queues_separate_admission_from_solutions_and_close_on_award(system):
+    app,owner,reviewer,solver,*_=system
+    proposed=request(owner,create(owner))
+    admitted=opened(system)
+    submitted=submit(solver,admitted,published(solver,reviewer))
+    def queued(kind):return {r['id'] for r in reviewer.client.get('/api/bounties/review-queue?kind='+kind).json()['bounties']}
+    assert queued('proposals')=={proposed['bounty']['id']}
+    assert queued('solutions')=={submitted['bounty']['id']}
+    assert queued('all')==queued('proposals')|queued('solutions')
+    assert owner.client.get('/api/bounties/review-queue?kind=solutions').status_code==403
+    awarded=assess(reviewer,submitted,'pipeline')
+    assert awarded['bounty']['status']=='completed'
+    assert queued('solutions')==set()
+    assert queued('proposals')=={proposed['bounty']['id']}
+
+
+def test_negative_bounty_flags_are_optional_atomic_and_target_the_correct_author(system):
+    from crucible.account_moderation import AccountModerationEvent
+    app,owner,reviewer,solver,*_=system
+    proposed=request(owner,create(owner))
+    path='/api/bounties/'+proposed['bounty']['id']+'/admission-decisions'
+    payload=body(proposed,terms_sha256=proposed['bounty']['terms_sha256'],decision='approved',reason='Check review flag boundary.',checks={key:True for key in ('scope','evidence','verification','duplicates','ownership')},flag_author=True)
+    post(reviewer,path,payload,422)
+    payload.update(decision='changes_requested')
+    result=post(reviewer,path,payload)
+    assert post(reviewer,path,payload)['receipt']==result['receipt']
+    value=submit(solver,opened(system),published(solver,reviewer))
+    path='/api/bounties/'+value['bounty']['id']+'/submissions/'+value['receipt']['submission_id']+'/decisions'
+    payload=body(value,kind='pipeline',decision='declined',reason='Synthetic negative solution review.',flag_author=True)
+    post(owner,path,payload,403)
+    result=post(reviewer,path,payload)
+    assert post(reviewer,path,payload)['receipt']==result['receipt']
+    assert 'flag_author' not in owner.client.get('/api/bounties/'+value['bounty']['id']).text
+    with app.state.db.transaction() as session:
+        flags=list(session.scalars(select(AccountModerationEvent)))
+        assert len(flags)==2 and {r.user_id for r in flags}=={owner.identifier,solver.identifier}
+        assert session.scalar(select(func.count()).select_from(BountyAward))==0

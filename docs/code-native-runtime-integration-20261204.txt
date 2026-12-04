@@ -1,0 +1,52 @@
+New code-family application runtime — 4 December 2026
+
+This adds hqc/staged-v51-research-v4 (67 configurations) and
+classic-mceliece/rate-research-v2 (63) as explicit candidates. CURRENT and hosted
+issuance remain unchanged pending admission; no historical profile, note,
+recovery, native artifact or resource receipt is relabeled.
+
+Exact public producer source d479d6630d6b63009bd455bd70274d212c03b739
+was built by read-only candidate run47307382688, attempt1, website source
+33cc2d40083412dec786b8ad03c4562c96e21e6d. Every CPQ1 generator passed one
+honest draw. All130 parameter/source/size identities were independently checked
+against the scientific mapping. Source/body claims distinguish that finite
+evidence from mathematical correctness and full-size probability estimation.
+
+The wrapper calls one bounded exact worker and checks its source/binary identity
+before and after. It exposes only public key/ciphertext. The shared answer is
+private subprocess transport. Malformed packets, nonzero worker status and
+changed artifacts fail closed; false agreement is never retried. Native error
+causes are conservatively recorded as implementation incidents where the
+current transport does not distinguish them.
+
+Source review corrected three mismatches before freezing candidate specs:
+HQC weights use ceil(76w/67), security premises are the exact seeded message
+recovery and key-and-coins hash transfer (not an unsupplied QCSD reduction),
+and native abort reporting is explicitly conservative. The 67th HQC setting
+requires the separate exact-spec correctness decision recorded in
+hqc-v4-correctness-decision-20261204.txt; no exception has been granted.
+
+Native staging reads eight exact SHA-pinned ZIPs, writes only the fixed130 ELF
+workers under a fresh .native/code-generators directory, and refuses replacement.
+It never extracts paths or executes content. Downloads use only the read-only
+GitHub job token before registry authentication. Final image checks require
+root-owned read-only files and root-owned0755 directories, preserve every old
+native group, and execute all130 workers once in the exact image without
+network, application data or credentials. No failure-triggered retries.
+
+Independent review confirmed no path/credential bypass; every staged hash was
+rechecked. Actual staging selected130 files /789072904 bytes successfully. The
+first dry-run stopped before writing workers because its assumed256-member cap
+was below the actual291–338 receipts per ZIP. The reviewed cap is512; maximum
+expanded archive is103745609 bytes, below the separate256MiB bound. All archive
+and worker hashes remain unchanged. No image execution or publication is
+implied by staging. All 189 source, boundary and release tests passed after the
+directory-mode hardening, including the regression for writable directories.
+
+The original34 release rows and1534 profiles remain unchanged; these candidates
+append two rows/130 profiles. Final runtime contract:36 releases/1664 profiles.
+GitHub artifacts expire3January2027. The first verified image containing these
+files must be retained by immutable registry digest, then used as the reviewed
+base for future releases; an expired archive must never cause weaker pinning or
+a silent rebuild. Retained receipts are in .local/code-native-47307382688 and
+.local/code-native-staging-dry-run-2. No production data changed.

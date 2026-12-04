@@ -5,9 +5,9 @@
       "scheme_id": "classic-mceliece",
       "version": "length-research-v1",
       "note": {
-        "id": "curated:display-evidence-classic-mceliece-length-research-v1",
-        "revision": 3,
-        "content_sha256": "982292b0a4e5790c481eccc3361e9ee04564ff1a7ee403b8b06641782fd82d58"
+        "id": "curated:research-classic-mceliece",
+        "revision": 2,
+        "content_sha256": "f2572c6bcebf429c77f3cc55775d28fbba91baee8302417804d42453f9f1d0d4"
       },
       "sections": {
         "security": "security",
@@ -31,9 +31,9 @@
       "scheme_id": "dhkem-x25519",
       "version": "curve-compressed-v2",
       "note": {
-        "id": "curated:display-evidence-dhkem-x25519-curve-compressed-v2",
-        "revision": 3,
-        "content_sha256": "6279c772c442b6edfeac4507197fbe01cfc7bb61905a0c9fa78f78d7028ce6ce"
+        "id": "curated:research-elliptic-curve-dh",
+        "revision": 5,
+        "content_sha256": "1f8fb0cab2dd40874de06620df81a29b4dbd71e2d2fab0693440a1a1296848bb"
       },
       "sections": {
         "security": "security",
@@ -71,9 +71,9 @@
       "scheme_id": "frodokem",
       "version": "anchor-research-v3",
       "note": {
-        "id": "curated:display-evidence-frodokem-anchor-research-v3",
-        "revision": 3,
-        "content_sha256": "1fb9a417b346418730bd8aad2fbe2f5f92c1a178106556e601b2f7ae564813a2"
+        "id": "curated:research-frodokem",
+        "revision": 5,
+        "content_sha256": "66aea56f9f163b4dfc08e78f378869dfa6cd4553c9ca708f9dd86544826fb3fd"
       },
       "sections": {
         "security": "security",
@@ -92,15 +92,6 @@
             "frodo-classical-attack-model"
           ],
           "argument_id": "frodo-lwe-anchor-core-svp-v3"
-        },
-        "frodo-qrw-core-svp-quantum-v1": {
-          "section_id": "quantum",
-          "metric": "quantum",
-          "kind": "published-model-reference",
-          "assumption_ids": [
-            "frodo-quantum-attack-model"
-          ],
-          "argument_id": "frodo-qrw-core-svp-quantum-v1"
         }
       }
     },
@@ -108,9 +99,9 @@
       "scheme_id": "hqc",
       "version": "modeled-research-v3",
       "note": {
-        "id": "curated:display-evidence-hqc-modeled-research-v3",
-        "revision": 3,
-        "content_sha256": "a561e86443f5c5078a07d63038a55922951db879f39bfba457c719eba3bcea9b"
+        "id": "curated:research-hqc",
+        "revision": 2,
+        "content_sha256": "1fa4a12c7e088c597db8be421b16669fe7688fe7fd1d48202a8241721dda9b47"
       },
       "sections": {
         "security": "security",
@@ -134,9 +125,9 @@
       "scheme_id": "ml-kem",
       "version": "compressed-research-v4",
       "note": {
-        "id": "curated:display-evidence-ml-kem-compressed-research-v4",
-        "revision": 4,
-        "content_sha256": "8ba015a92536fa33f8716abe044c4340f59ff6c8ba5b66d7c31fe914eb5c779a"
+        "id": "curated:research-ml-kem",
+        "revision": 8,
+        "content_sha256": "900cc1c80e1296a2097a6da50882145bb2f0f4f9525fbfce99cfd5bec9ac0d3d"
       },
       "sections": {
         "security": "security",
@@ -155,15 +146,6 @@
             "module-endpoint-attack-model"
           ],
           "argument_id": "kyber2021-primal-core-svp-classical"
-        },
-        "kyber2021-primal-core-svp-quantum": {
-          "section_id": "attack",
-          "metric": "quantum",
-          "kind": "historical-reference",
-          "assumption_ids": [
-            "module-endpoint-attack-model"
-          ],
-          "argument_id": "kyber2021-primal-core-svp-quantum"
         }
       }
     },
@@ -226,9 +208,9 @@
       "scheme_id": "sntrup",
       "version": "3",
       "note": {
-        "id": "curated:display-evidence-sntrup-3",
-        "revision": 3,
-        "content_sha256": "a433e3a4fd0c5eadbe83500f69481c294b7e1a281f2ecdfad64592be16b26f42"
+        "id": "curated:research-streamlined-ntru-prime",
+        "revision": 1,
+        "content_sha256": "8855339581a6add889a2e6dd11bb3d45e277da98c302eb4c8e7bfe6d70acbb6d"
       },
       "sections": {
         "security": "security",
@@ -255,8 +237,8 @@
       "version": "7",
       "note": {
         "id": "curated:research-finite-field-dh",
-        "revision": 1,
-        "content_sha256": "5e6ff7d112164814eee42a14f7eb953ff148b4798af2f493926f2f86f912673f"
+        "revision": 5,
+        "content_sha256": "b2ae5bf9a89254a492118729f9b17ada53657fb4f258df3ad1ef3d4beac66a00"
       },
       "sections": {
         "security": "security",
@@ -344,8 +326,8 @@
       },
       "note": {
         "id": "curated:research-rsa-kem",
-        "revision": 3,
-        "content_sha256": "2d1cedbe431f7cae27d0d238eb50cc92a5ace699cc7ddb078efbe2df305d3025"
+        "revision": 7,
+        "content_sha256": "0310c77a98759793adc9fa23846143b44b9f543049e78f1772887229b898d56a"
       },
       "sections": {
         "security": "security",
@@ -355,6 +337,60 @@
         "security": "scheme-security",
         "correctness": "scheme-correctness"
       }
+    },
+    {
+      "scheme_id": "sntrup",
+      "version": "4",
+      "note": {
+        "id": "curated:research-streamlined-ntru-prime",
+        "revision": 6,
+        "content_sha256": "40fa6ef4f8f202a22fc689949f6e1fb57563444a952692a7a04fb8a6556ae112"
+      },
+      "sections": {
+        "security": "security",
+        "correctness": "correctness"
+      },
+      "arguments": {
+        "security": "scheme-security",
+        "correctness": "scheme-correctness"
+      },
+      "graph_models": {}
+    },
+    {
+      "scheme_id": "hqc",
+      "version": "staged-v51-research-v4",
+      "note": {
+        "id": "curated:research-hqc",
+        "revision": 3,
+        "content_sha256": "17a2c0b1992f2c78c85d33882d53fdd465a396229daa0f0fb0cf536a6ea929c3"
+      },
+      "sections": {
+        "security": "security",
+        "correctness": "correctness"
+      },
+      "arguments": {
+        "security": "scheme-security",
+        "correctness": "scheme-correctness"
+      },
+      "graph_models": {}
+    },
+    {
+      "scheme_id": "classic-mceliece",
+      "version": "rate-research-v2",
+      "note": {
+        "id": "curated:research-classic-mceliece",
+        "revision": 3,
+        "content_sha256": "e00684a60b90e323d669851053075130d1201c600a49fe9a4f64b71f82a0c57e"
+      },
+      "sections": {
+        "security": "security",
+        "correctness": "correctness"
+      },
+      "arguments": {
+        "security": "scheme-security",
+        "correctness": "scheme-correctness"
+      },
+      "graph_models": {}
     }
   ]
 }

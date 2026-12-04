@@ -1,0 +1,34 @@
+{
+  "build": {
+    "dependencies": {
+      "extra-0-libz.a": "155fcb952e6de6c12399d1d59d1700eec2ec76a623b1b26705cbaa46e5a26bca",
+      "extra-1-libzstd.a": "3b002d21b06091605db4a98c3739b479bd1126bac91b389a9e4a9e75612848ab",
+      "openssl-libcrypto-static": "178b8b933933f7ed25e1ca65d3719ac25ea0f2062144b2e5fdf7e47a6ba6caa8",
+      "randombytes-kernel-static": "60e889840970e79ef43489a856de8a2693bec177088980d8a1853f007cf97070"
+    },
+    "evidence": {
+      "compiler": "3e8cc208c40f60832f67377aa1b03c3e7e858f20cd5d365464944700c0bd7ad1",
+      "conformance": "f11b2f248ae604be234270f9b1c3bf13d73e4c9a48e95d9acaea0182838d0d20",
+      "github-artifact-zip": "728048ad8b270093dd7504cd0e843789d57a757f5d0ffabe4a4e8ed206824322",
+      "native-build": "c8475116b39bde37d59322642c043fadca0a73e68cd299e6126c8a7e38d021df",
+      "native-build-manifest": "64f43172cf28b5b99e24cf23fe39342bc4511c1b9f6541ff5a6f97d59f5043e7",
+      "openssl": "428574fe0618c0cfc269593c626787728d24c293749e1ee9f5e1654d8bf2c44d",
+      "packages": "6e837d451cc42f29ec6779fa2f6ed5b37b29d032e8e729e5a569fd556514ed55",
+      "platform": "ce12b5324c5c90c7758a282a1d26f9c2da6c3c298a6828ceee845584344eac62",
+      "randombytes-build": "4cbda5641667d30226cf14f0d63149ed70c88be2418dbb975be73dbde28af5fa",
+      "runner": "7db12057504f09174e21a512f8cabc19293b540e7bc08fd9f66b85c6c2caa57f"
+    },
+    "recipe_sha256": "8d1d6ab04a81b5ed3b211c254fc22439eca125f2ab4be75c406a728e0370c612",
+    "toolchain": "x86_64-linux-gnu-gcc-13 (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0; C99 -O2; static OpenSSL, OS randomness and explicit z/zstd libraries; resolved OpenSSL headers snapshotted. Native Ubuntu 24.04 AMD64 conformance on GitHub run 47244443058 attempt 1, source f83555948d3b3231cc820b637a74454b1ea49f54. Only libc.so.6 is dynamically required. Compiler/package/image provenance retained; no hermetic-build, constant-time or performance-comparison claim."
+  },
+  "files": {
+    "worker": "ac888ea6b4e677935f807187f6365dcec17e7a3ad1058ceed4e97ad3e364df74"
+  },
+  "format": "crucible-platform-pins-v1",
+  "platform": {
+    "machine": "x86_64",
+    "system": "Linux"
+  },
+  "scheme_id": "sntrup",
+  "scheme_version": "4"
+}

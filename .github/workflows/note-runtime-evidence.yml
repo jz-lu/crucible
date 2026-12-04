@@ -1,11 +1,6 @@
 name: Prepare note runtime evidence
 on:
   workflow_dispatch:
-  push:
-    branches: [release/crucible-launch-20261116]
-    paths:
-      - .github/workflows/note-runtime-evidence.yml
-      - deploy/note_runtime_evidence.py
 permissions:
   contents: read
 jobs:
@@ -15,14 +10,14 @@ jobs:
     env:
       PYTHONDONTWRITEBYTECODE: '1'
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Set isolated evidence and registry directories
         run: |
           printf '%s\n' "NOTE_EVIDENCE_DIR=$RUNNER_TEMP/crucible-note-evidence" "DOCKER_CONFIG=$RUNNER_TEMP/crucible-note-registry" >> "$GITHUB_ENV"
-      - name: Obtain short-lived registry credentials
+      - name: Stage read-only registry credentials
         env:
-          DIGITALOCEAN_REGISTRY_TOKEN: ${{ secrets.DIGITALOCEAN_REGISTRY_TOKEN }}
-        run: python3 -B deploy/release.py authenticate --output "$DOCKER_CONFIG"
+          CRUCIBLE_REGISTRY_PULL_CONFIG: ${{ secrets.CRUCIBLE_REGISTRY_PULL_CONFIG }}
+        run: python3 -B deploy/release.py stage-pull-credentials --output "$DOCKER_CONFIG"
       - name: Pull and verify the fixed reviewed image
         run: |
           python3 - <<'PY'
@@ -54,7 +49,7 @@ jobs:
               '--output', '/evidence', '--revision', os.environ['GITHUB_SHA']], check=True, timeout=240)
           PY
       - name: Retain generated scientific evidence
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: note-runtime-evidence-${{ github.sha }}
           path: ${{ runner.temp }}/crucible-note-evidence

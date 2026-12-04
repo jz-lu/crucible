@@ -116,7 +116,7 @@ def request_publication(session, settings, user, note, revision, submission, now
 
 def reviewable_source_clause(proposal_id, number):
     """Only a published exact revision may enter scheme review."""
-    from . import notebook, notebook_moderation, notebook_visibility, notebook_trash, protocol_proposals as proposals
+    from . import notebook, notebook_moderation, notebook_visibility, notebook_trash, notebook_author_withdrawal, protocol_proposals as proposals
     revision, link = aliased(proposals.ProtocolProposalRevision), aliased(ProposalNoteLink)
     return select(link.proposal_revision_id).join(
         revision, revision.id == link.proposal_revision_id
@@ -125,7 +125,8 @@ def reviewable_source_clause(proposal_id, number):
         notebook.publication_screening.approved_clause(),
         link.note_revision_id.not_in(notebook_visibility.hidden_ids()),
         link.note_revision_id.not_in(notebook_moderation.withdrawn_ids()),
-        link.note_id.not_in(notebook_trash.deleted_ids())).exists()
+        link.note_id.not_in(notebook_trash.deleted_ids()),
+        link.note_id.not_in(notebook_author_withdrawal.ids())).exists()
 
 
 def source_reviewable(session, proposal_id, number):
@@ -189,7 +190,7 @@ def review_records(session, revisions, *, settings):
         for link, rev, record, decision, test_only, withdrawn_at, available in rows}
 
 
-def submit_note(session, user, note, revision, body, now):
+def submit_note(session, user, note, revision, body, now, *, publication=None):
     from . import notebook, protocol_proposals as proposals
     commitment = notebook._hash({"note_id": note.id, "revision": body.revision, "content_sha256": body.content_sha256})
     replay = session.scalar(select(ProposalNoteLink).where(ProposalNoteLink.author_id == user.id,
@@ -209,7 +210,13 @@ def submit_note(session, user, note, revision, body, now):
         return {"proposal": proposals._historical_proposal(session, record, frozen, user), "validation": proposals._validation()}
     if note.latest_revision != body.revision:
         raise HTTPException(409, "The note changed. Read its latest saved revision before submitting for scheme review.")
-    if not session.scalar(select(notebook.NotebookPublication.id).where(
+    from .note_mutation_policy import ensure_revision
+    ensure_revision(session, note.id, revision.content)
+    pending_publication = (publication is not None and publication.revision_id == revision.id
+        and publication.author_id == user.id and publication.decision in (None, 'approved')
+        and not notebook.notebook_visibility.hidden(session, revision.id)
+        and session.get(notebook.notebook_moderation.PublicationWithdrawal, revision.id) is None)
+    if not pending_publication and not session.scalar(select(notebook.NotebookPublication.id).where(
             notebook.NotebookPublication.revision_id == revision.id,
             notebook.publication_screening.approved_clause())):
         raise HTTPException(409, "Publish this exact note revision before submitting it for scheme review.")
@@ -225,6 +232,8 @@ def submit_note(session, user, note, revision, body, now):
     if prior:
         record = session.scalar(select(proposals.ProtocolProposal).where(proposals.ProtocolProposal.id == prior.proposal_id).with_for_update())
         proposal_retractions.ensure_active(session, proposal_retractions.SCHEME, record.id)
+        from .note_mutation_policy import ensure_editable
+        ensure_editable(session, note.id)
         number = record.revision + 1
         record.revision, record.status = number, "submitted"
         record.specification, record.content_sha256 = specification, digest

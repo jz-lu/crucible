@@ -355,6 +355,13 @@ def test_compact_publication_receipt_and_retry_never_load_revision_bodies(system
                 # attachment is materialized for ordinary bulk publication.
                 assert list(context.compiled.statement.selected_columns.keys()) == ["has_scheme_specification"]
                 assert "IS NOT NULL" in statement
+            elif 'document_kind' in statement:
+                # Two CASE labels, not the extensions or attached spec. Both
+                # are bounded discriminators even for a very large note.
+                keys = set(context.compiled.statement.selected_columns.keys())
+                assert {'document_kind', 'proposal_purpose'} <= keys
+                assert keys <= {'id', 'revision', 'content_sha256', 'document_kind', 'proposal_purpose'}
+                assert 'CASE WHEN' in statement
             else:
                 assert not re.search(r"\bnotebook_revisions\.(?:content|source_revision)\b", statement)
             assert "notebook_notes.source_metadata" not in statement

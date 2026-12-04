@@ -179,7 +179,10 @@ def test_unknown_files_and_traversal_are_never_guidance(private_app):
 
 
 def test_open_mode_serves_inert_documents_without_auth_execution_or_database_writes(private_app, monkeypatch):
-    app = create_app(replace(private_app.state.settings, access_mode="open"),
+    # Isolate these reads from the unrelated retained-mail queue's lifespan
+    # timer. Its retry UPDATE is tested by join-request delivery suites; every
+    # SQL write caused by an orientation request is still forbidden below.
+    app = create_app(replace(private_app.state.settings, access_mode="open", mail_backend="disabled"),
                      clock=lambda: private_app.test_now[0])
 
     def forbidden(*args, **kwargs):

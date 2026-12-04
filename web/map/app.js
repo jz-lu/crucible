@@ -1,17 +1,16 @@
 /* Read-only Regions map, mounted inside the research notebook. */
 (() => {
   'use strict';
-  function mount(root, {currentReleases = () => [], loadReleases = async () => {}, loadNotes = async () => window.CRUCIBLE_NOTES} = {}) {
+  function mount(root, {currentReleases = () => [], loadReleases = async () => {},
+    schemePath = (release, section = 'scheme') => '#' + section + '/' + encodeURIComponent(release.id) + '/' + encodeURIComponent(release.version)} = {}) {
     const data = window.CRUCIBLE_LANDSCAPE;
-    let notes = window.CRUCIBLE_NOTES || null;
-    const {el, body, tag, noteHref} = window.NoteUI;
+    const {el} = window.NoteUI;
     const $ = selector => root.querySelector(selector);
     const schemes = new Map(data.schemes.map(s => [s.id, s]));
     const families = new Map(data.families.map(f => [f.id, f]));
     const domains = new Map(data.domains.map(d => [d.id, d]));
     const assumptions = new Map(data.assumptions.map(a => [a.id, a]));
     const challengeIDs = () => new Set((currentReleases() || []).filter(r => r.version != null).map(r => r.id));
-    let noteById = notes ? new Map(notes.notes.map(n => [n.id, n])) : null;
     const map = $('#landscape'), modal = $('#mobile-details'), detail = $('#mobile-inspector');
     const search = $('#search'), state = {challenges:false, query:'', selected:null, domain:null, connections:true};
     let visible = true, destroyed = false, renderedWidth = 0, rendered = false, detailRequest = 0, returnFocus = null;
@@ -92,18 +91,32 @@
       card.append(el('p', 'detail-path', families.get(scheme.family).name), el('h2', '', scheme.name));
       card.append(el('p', 'detail-summary', scheme.summary));
       const actions = el('div', 'detail-actions');
-      const read = el('a', '', 'Read research note'); read.href = noteHref(scheme.note_ref.note_id, scheme.note_ref.revision);
+      const read = el('a', '', 'Read research note');
+      read.href = '#notebook?' + new URLSearchParams({note:'curated:' + scheme.note_ref.note_id,
+        revision:scheme.note_ref.revision, sha256:scheme.note_ref.content_sha256});
       actions.append(read);
       // The map's scoring snapshot is historical context, not navigation
       // authority. Resolve actions against the shell's current catalogue.
       const addReleaseActions = () => {
         const releases = currentReleases();
         const release = Array.isArray(releases) && releases.find(item => item.id === id && item.version != null);
-        if (!release || actions.querySelector('.challenge-action')) return;
-        const href = '#scheme/' + encodeURIComponent(release.id) + '/' + encodeURIComponent(release.version);
-        const challenge = el('a', 'challenge-action', 'Open challenge');
-        challenge.href = '#challenge/' + encodeURIComponent(release.id) + '/' + encodeURIComponent(release.version) + '?view=challenge';
-        const parameters = el('a', '', 'View parameters');
+        if (!release) return;
+        const key = JSON.stringify([release.id, release.version, release.generation_admission]);
+        if (actions.dataset.release === key) return;
+        actions.dataset.release = key;
+        for (const action of actions.querySelectorAll('.challenge-action,.parameters-action')) action.remove();
+        const href = schemePath(release);
+        const locked = release.generation_admission?.reason === 'deployed_scheme';
+        const challenge = el(locked ? 'p' : 'a', 'challenge-action' + (locked ? ' challenge-policy' : ''), locked ? undefined : 'Open challenge');
+        if (locked) {
+          const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+          icon.setAttribute('viewBox', '0 0 16 16'); icon.setAttribute('aria-hidden', 'true');
+          const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          for (const [name, value] of Object.entries({d:'M5 7V4a3 3 0 0 1 6 0v3M3.5 7h9v7h-9z',fill:'none',stroke:'currentColor','stroke-width':'1.4','stroke-linejoin':'round'})) path.setAttribute(name, value);
+          icon.append(path);
+          challenge.append(icon, el('span', '', 'Crucible does not host challenges for this scheme because it protects widely deployed systems.'));
+        } else challenge.href = schemePath(release, 'challenge') + '?view=challenge';
+        const parameters = el('a', 'parameters-action', 'View parameters');
         parameters.href = href;
         actions.prepend(challenge); actions.append(parameters);
       };
@@ -136,74 +149,6 @@
         }).finally(() => { linksPending = false; });
       };
       refreshLinks();
-    }
-    function withNotes(renderNote) {
-      if (destroyed || !visible) return;
-      if (notes) { renderNote(); return; }
-      const pending = el('div', 'map-reading'); pending.setAttribute('aria-busy', 'true');
-      const status = el('p', 'sr-only', 'Loading research note…'); status.setAttribute('role', 'status');
-      pending.append(status); popup('Research note', pending);
-      const token = detailRequest;
-      Promise.resolve().then(loadNotes).then(value => {
-        if (destroyed || !visible || token !== detailRequest || !modal.open) return;
-        if (!Array.isArray(value?.notes)) throw new Error('Research notes unavailable.');
-        notes = value; noteById = new Map(notes.notes.map(note => [note.id, note]));
-        renderNote();
-      }).catch(() => {
-        if (destroyed || !visible || token !== detailRequest || !modal.open) return;
-        const message = el('div'); message.append(el('p', '', 'The research note could not be loaded.'));
-        const retry = el('button', 'related-button', 'Try again'); retry.type = 'button';
-        retry.addEventListener('click', () => withNotes(renderNote)); message.append(retry);
-        popup('Research note', message);
-      });
-    }
-    function openNote(id, revision) {
-      const note = noteById.get(id), content = note?.revisions.find(r => r.revision === revision);
-      if (!content) return;
-      const article = el('article', 'map-note');
-      article.append(el('h2', '', content.title));
-      const tags = el('div', 'note-tags'); content.tags.forEach(value => tags.append(tag(value))); article.append(tags);
-      article.append(el('h3', '', 'Claim'), el('p', '', content.claim),
-        el('h3', '', 'Conditions & scope'), el('p', '', content.conditions), body(content.body));
-      if (content.references.length) {
-        article.append(el('h3', '', 'Sources'));
-        const list = el('ol', 'note-sources');
-        for (const reference of content.references) {
-          const item = el('li'), link = el('a', '', reference.title + ' ↗');
-          link.href = reference.url; link.target = '_blank'; link.rel = 'noopener noreferrer';
-          item.append(link, el('p', '', reference.scope)); list.append(item);
-        }
-        article.append(list);
-      }
-      if (notes.extensions?.editorial_selection?.archived?.[id]) article.append(el('p', 'detail-footnote', 'Archived background reference. Retained for existing citations.'));
-      article.append(el('p', 'detail-footnote', 'Curated research note · revision ' + revision + '. Descriptive source material; not a mathematical certification.'));
-      if (state.selected) {
-        const back = el('button', 'related-button', '← Back to scheme'); back.type = 'button';
-        back.addEventListener('click', () => openScheme(state.selected)); article.append(back);
-      }
-      popup('Research note', article);
-    }
-    function notesWithTag(value) {
-      const article = el('article', 'map-note'); article.append(el('h2', '', value ? 'Notes tagged ' + window.NoteUI.label(value) : 'Map research notes'));
-      const list = el('div', 'map-note-list');
-      for (const note of notes.notes) {
-        if (Object.hasOwn(notes.extensions?.editorial_selection?.archived || {}, note.id)) continue;
-        const latest = note.revisions[note.revisions.length - 1];
-        if (value && !latest.tags.includes(value)) continue;
-        const button = el('button', '', latest.title); button.type = 'button';
-        button.addEventListener('click', () => openNote(note.id, latest.revision)); list.append(button);
-      }
-      article.append(list); popup('Research notes', article);
-    }
-    function onClick(event) {
-      const link = event.target.closest('a'); if (!link) return;
-      const href = link.getAttribute('href') || '';
-      const match = href.match(/^(?:\/map\/)?notes\.html(?:#(.*))?$/);
-      if (!match) return;
-      event.preventDefault();
-      let parts; try { parts = (match[1] || '').split('/').map(decodeURIComponent); } catch { return; }
-      if (parts[0] === 'note') withNotes(() => openNote(parts[1], Number(parts[2])));
-      else withNotes(() => notesWithTag(parts[0] === 'tag' ? parts[1] : ''));
     }
     function centerNetwork() {
       const bounds = map.getBoundingClientRect();
@@ -244,7 +189,6 @@
         }
       }
     });
-    root.addEventListener('click', onClick);
     const onKey = event => { if (event.key === 'Escape' && !modal.open && state.domain) { event.preventDefault(); openRegion(null); } };
     root.addEventListener('keydown',onKey);
     // Hover does not move keyboard focus into the shadow tree. Listen on its
@@ -270,7 +214,7 @@
       hide() { visible = false; detailRequest++; window.LandscapeViews.dismissFullNames(map); if (modal.open) modal.close(); },
       destroy() {
         destroyed = true; visible = false; detailRequest++; observer?.disconnect();
-        window.removeEventListener('resize', onResize); root.removeEventListener('click', onClick);
+        window.removeEventListener('resize', onResize);
         root.removeEventListener('keydown',onKey);
         keyTarget.removeEventListener('keydown',onNameEscape,true);
         window.LandscapeViews.dismissFullNames(map);

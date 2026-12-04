@@ -1,0 +1,40 @@
+Review center integration checkpoint — 4 December 2026
+
+Local preview: http://127.0.0.1:8059/. No production deployment or data changes.
+
+This checkpoint preserves the graph/lock/map/tour refinements and durable
+publish-and-submit proposal flow before integrating Christine's latest review
+drafts and invitations. It is an integration checkpoint, not release approval.
+The prior first-six scientific/native follow-up and new reference-resource
+receiver remain separate; do not infer they are included.
+
+Evidence retained locally: 84 focused publication/submission Python checks,
+267 notebook frontend checks, 55 publication queue checks, 11 combined proposal
+and tour browser cases, one real negative-decision flag case, 50 home checks.
+The added held-module tutorial regression now passes: the initial template was
+mistaken for a loaded board; only the mounted bounty workspace is now eligible.
+The local desktop/mobile bounty tour and expanded Boost alignment were inspected.
+Final combined tests/native image/security/recovery gates remain outstanding.
+
+User-requested review-center pass:
+- Bounty proposals and solution submissions are separate queues. No Boost,
+  Submit solution, or author-edit controls in the reviewer workspace.
+- Compact account rows; flag/unflag is a simple internal action, with no
+  mandatory note. Keep historical explanations and suspension safeguards.
+- Optional Flag author on negative publication/proposal/bounty decisions;
+  never automatic from rejection and never an access suspension.
+- Consistent invitation button and optional revocation explanation.
+- Notes queue foregrounds unresolved manual reviews; remove Reviewed notes
+  as a default section. Completed decisions remain on exact note records.
+- Preserve screening policy: spam/disclosure returns go to the author;
+  security concerns/uncertainty need human review. Provider failure must not
+  silently publish or reject; inspect existing bounded retry/fallback behavior.
+- Keep Christine's private review drafts, exact-revision decisions and new
+  decline handling when simplifying the forms. Reconcile migration 0043.
+- Check desktop/mobile, keyboard/outside dismissal, account switches,
+  stale revisions, uncertain retries, and disappearance from completed queues.
+
+Visual direction: retain the site's typography, restrained green controls,
+thin row separators and existing six destinations. Use small secondary queue
+tabs consistently and put decisions inside the item. Avoid default long
+instructions, repeated Active badges, and participant controls in review views.

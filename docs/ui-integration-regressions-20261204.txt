@@ -1,0 +1,52 @@
+UI integration regressions — 4 December 2026
+
+The exact lifecycle candidate 2be3575 passed its critical workflow and PostgreSQL
+concurrency/migration jobs in CI 47300797575. Other jobs exposed obsolete fixtures
+and three user-visible loading/navigation problems. These changes retain the
+same final layout and permissions; they do not weaken the release assertions.
+
+- The map tooltip stays readable under the pointer and supports Escape, but is
+  passive so it cannot intercept the neighboring proposal button on small screens.
+- The signed-out loading frame reserves the complete invitation/request line.
+  Only the real pending description is clipped, not the placeholder's content.
+- The profile heading's optional review link appears with loaded profile data,
+  avoiding a wrapped heading shifting its quiet placeholder. Account-menu review
+  access remains available immediately after authorization.
+- The scheme proposal guide uses the existing combined publication/submission
+  action and explains that its durable request waits for publication screening.
+  It no longer suggests a second submission after screening approval.
+
+Fixtures now reflect the intentionally accepted UI: public finite-field-dh URLs
+with legacy links still exercised, one security selector, unknown quantum work
+remaining unknown, no reviewed-note preload, exact historical reviewer readers,
+current account capabilities, one-action scheme submission, and the current tour
+copy. All privacy, exact-revision, point-count, geometry and cache-isolation
+assertions remain in force. The transfer fixture supplies a valid moderation
+action instead of violating the table's new check constraint.
+
+Focused evidence:
+- 16 Chrome map/old-route/resource-cache cases passed, including 320px tooltips
+  and a late response from an earlier signed-in account.
+- Prior follow-up: 38 other Chrome checks passed, including all loading/profile
+  geometry and page-tour cases; its seven failures are covered by the 16 above.
+- A real author/reviewer scheme journey passes: one combined submission, hidden
+  from scientific review while screening, same request available after approval.
+- All eight previously failing frontend files have passed their focused reruns;
+  full frontend and next exact candidate CI are recorded separately.
+- Transfer fixtures: 27 local passes, 11 PostgreSQL-only local skips. This does
+  not replace the actual PostgreSQL CI evidence above.
+
+Retained local logs are .local/ui-integration-followup-browser-{2,3}.log,
+.local/guided-submission-followup.log, .local/ci-frontend-reconciliation-*.log,
+and .local/transfer-fixture-recheck.log. No production state was changed.
+
+Exact 255dd4f CI 47306862657 passed all backend, PostgreSQL, frontend and
+three browser shards. The fourth exposed three stale legacy URL expectations
+and a real narrow-screen tour constraint. The route test still enters the
+legacy URL, and now expects the intentional canonical URL on return.
+
+The context guide now uses the available height below its real navigation,
+without a half-screen cap or shortening itself to the space below a tall target.
+The existing no-inner-scroll, visible-tabs, viewport and stable-placement checks
+remain unchanged. Nine focused real Chrome cases (including 320px), plus 32
+orientation controller checks pass. Screenshots are retained for visual review.

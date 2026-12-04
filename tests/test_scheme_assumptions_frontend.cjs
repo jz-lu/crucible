@@ -178,7 +178,7 @@ process.once('beforeExit', () => {
     checkPin(content(app).querySelector('[aria-label="Read correctness argument"]'),pin('correctness'));
     dialog(app).close();const slider=app.$('#overview-stage-slider');slider.value='1';slider.dispatchEvent({type:'input'});
     await open(app,'correctness');
-    assert.match(content(app).querySelector('.scheme-correctness-value').textContent,/At most 2\^-133 under the stated model/);
+    assert.equal(content(app).querySelector('.scheme-correctness-value').textContent,String.raw`At most \(2^{-133}\) under the stated model`);
     assert.match(content(app).querySelector('.scheme-correctness-model').textContent,/depends on a model/);
     assert.match(content(app).querySelector('.scheme-correctness-setting').textContent,/2/);
   });

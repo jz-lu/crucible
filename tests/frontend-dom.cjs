@@ -25,7 +25,7 @@ function matches(element, selector) {
 }
 class Element extends Events {
   constructor(tag, document) {
-    super(); this.tagName = tag.toUpperCase(); this.ownerDocument = document; this.attributes = new Map(); this.childNodes = []; this.parentElement = null; this.style = {}; this.value = ''; this.disabled = false; this.hidden = false; this.open = false;
+    super(); this.tagName = tag.toUpperCase(); this.ownerDocument = document; this.attributes = new Map(); this.childNodes = []; this.parentElement = null; this.style = {setProperty(name,value) {this[name]=String(value);},removeProperty(name) {const value=this[name] || '';delete this[name];return value;}}; this.value = ''; this.disabled = false; this.hidden = false; this.open = false;
     this.dataset = new Proxy({}, {get: (_, key) => this.getAttribute('data-' + String(key).replace(/[A-Z]/g, c => '-' + c.toLowerCase())) || undefined, set: (_, key, value) => { this.setAttribute('data-' + String(key).replace(/[A-Z]/g, c => '-' + c.toLowerCase()), value); return true; }});
     this.classList = {contains: name => this.className.split(/\s+/).includes(name), add: name => { if (!this.classList.contains(name)) this.className = (this.className + ' ' + name).trim(); }, remove: name => { this.className = this.className.split(/\s+/).filter(item => item !== name).join(' '); }, toggle: (name, force) => { const on = force ?? !this.classList.contains(name); this.classList[on ? 'add' : 'remove'](name); return on; }};
   }
@@ -36,6 +36,9 @@ class Element extends Events {
   // Focus restoration checks ancestors with closest('[hidden]').
   get hidden() { return this.attributes.has('hidden'); }
   set hidden(value) { if (value) this.attributes.set('hidden', ''); else this.attributes.delete('hidden'); }
+  get open() { return this.attributes.has('open'); }
+  set open(value) { if (value) this.attributes.set('open', ''); else this.attributes.delete('open'); }
+  contains(other) { for (let item = other; item; item = item.parentElement) if (item === this) return true; return false; }
   get children() { return this.childNodes.filter(child => child instanceof Element); }
   get isConnected() { for (let node = this; node; node = node.parentElement) if (node === this.ownerDocument) return true; return false; }
   get firstChild() { return this.childNodes[0] || null; }

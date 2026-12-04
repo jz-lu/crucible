@@ -22,6 +22,13 @@ async function appWith({hash = '#challenge', signedIn = null, status, config = a
   }});
 }
 (async () => {
+  await test('ordinary GitHub sign-in from an account link goes Home while account linking returns to its settings',async()=>{
+    for(const outcome of ['complete','linked','denied']){
+      const app=await appWith({signedIn:user,hash:'#auth?github='+outcome,responder:url=>url.pathname==='/api/auth/github/pending'?
+        {pending:false,return_route:'#person/alice'}:undefined});
+      assert.equal(app.location.hash,outcome==='complete'?'#home':'#person/alice');
+    }
+  });
   await test('unconfigured provider keeps familiar password sign-in and hides unavailable recovery', async () => {
     const app = await appWith({config: {github_enabled: false, password_recovery: false}});
     assert.equal(app.$('#access-github').hidden, true);

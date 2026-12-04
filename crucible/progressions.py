@@ -29,6 +29,22 @@ def _ids(prefix, count):
 
 
 _DEFAULTS = {
+    ("hqc", "staged-v51-research-v4"): _Progression(
+        _ids("hqc-staged-v51-research-v4-tier-", 67),
+        "All secret weights 1..67 with encryption/error weights ceil(76w/67); the declared three RS/RM repetition bands and ring rule retain the published endpoint.",
+        "HQC v5.1 with tuple-specific message/code dimensions, exact seeded samplers and wire encodings.",
+        "Published HQC-1 v5.1 construction at secret weight 67.",
+        "Qualified native implementation; correctness exception/admission is a separate decision.",
+        "Conditional model transfer is not a theorem. The endpoint reports about 2^-127.9 correctness failure under Model 2 and needs an explicit exception. Security costs remain unestimated; levels do not promise equal difficulty or optimality.",
+    ),
+    ("classic-mceliece", "rate-research-v2"): _Progression(
+        _ids("classic-mceliece-rate-research-v2-tier-", 63),
+        "For t=2..64 choose the smallest m with n=8*ceil(3488*m*t/6144)<=2^m. Retain every one of the 63 exact tuples.",
+        "Binary Goppa fields, extension polynomials, seeded support and native encodings vary under the exact published rule.",
+        "The mceliece348864 tuple (m,n,t)=(12,3488,64).",
+        "Qualified native implementation with mathematical honest correctness under explicit premises; admission remains separate.",
+        "Approximate code-rate preservation is a design choice, not equal security. Reduced parameters inherit no standard category; numerical attack costs remain unestimated.",
+    ),
     ("hqc", "modeled-research-v3"): _Progression(
         _ids("hqc-modeled-research-v3-tier-", 66),
         "All 66 secret weights w=1..66, with encryption/error weights ceil(75w/66). Each pair has the smallest supported code/ring passing its conditional correctness certificate.",
@@ -107,6 +123,15 @@ _DEFAULTS = {
         "Natural dimension progression with a common statistical correctness bound.",
         "All 80 settings meet the common failure bound; their actual failure probabilities need not be equal. "
         "The first 16 settings are unestimated. The lattice reference is not full-KEM security and this fixed-parameter path is not a global optimum.",
+    ),
+    ("sntrup", "4"): _Progression(
+        _ids("sntrup-v4-configuration-", 18),
+        "Increasing prime degrees p=1 mod4; w=max(1,floor(288p/653)); first prime q=1 mod6 in [16w+1,16p] making X^p-X-1 irreducible. Degrees without such q are omitted.",
+        "The published sntrup653 weight density, an explicit linear modulus cap, and certified prime/irreducible rings. No attack estimate selects the tuples.",
+        "The published sntrup653 tuple (653,4621,288).",
+        "Natural research parameter progression with exact mathematical agreement; native conformance checked separately.",
+        "The modulus cap is a design choice. Gaps and changing moduli do not imply monotone hardness, optimal communication or standardized smaller parameter sets. No numerical attack-cost curve is asserted.",
+        selection_basis="All 18 frozen configurations remain in the parameter study. This navigation metadata grants no recovery participation; the family is locked.",
     ),
     ("sntrup", "3"): _Progression(
         _ids("sntrup-v3-tier-", 27),

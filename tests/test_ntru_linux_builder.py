@@ -32,11 +32,12 @@ def reference_archive():
 @pytest.mark.parametrize("family,header_hash", [
     ("tiers", "86b9577242f73e64af7843d01862037d217852c8854c46a347dc6f47f1a4ab41"),
     ("frontier", "d01cf60b4c15573636c22097689df86c1cdf687a09c158a237010be7b005b30f"),
+    ("natural", "27cd783e5043d1c03b951e996e05bf387cebedcb48411517d133c600a811fb48"),
 ])
 def test_generated_inputs_match_original_mac_build_bytes(tmp_path, reference_archive, family, header_hash):
     build, _, _ = builder.prepare_sources(ROOT, reference_archive, family, tmp_path / "candidate")
     # Golden digests were recorded from original Mac build directories before
-    # this Linux builder existed; they are not computed using this builder.
+    # this Linux path existed for that family, not using this builder.
     assert builder.sha(build / "ntru_tier_kem.c") == "40fc66dcb74cf4aedc0c096e2da6e711cc7d2d6d3da3115a9a4c3a3b5567aa16"
     assert builder.sha(build / "params.h") == "ff1e78d89e80074c86480b2667854a2eb5d320f4026b572164376ca53c9b1cce"
     assert builder.sha(build / "ntru_tier_profiles.h") == header_hash
@@ -44,18 +45,20 @@ def test_generated_inputs_match_original_mac_build_bytes(tmp_path, reference_arc
         builder.prepare_sources(ROOT, reference_archive, family, tmp_path / "candidate")
 
 
-def test_modified_certified_parameters_fail_before_output(tmp_path, reference_archive):
+@pytest.mark.parametrize("family", ["frontier", "natural"])
+def test_modified_certified_parameters_fail_before_output(tmp_path, reference_archive, family):
     root = tmp_path / "source"
-    for name in ("crucible/ntru_reference.py", "crucible/data/ntru_frontier_profiles.json",
+    parameters = f"crucible/data/ntru_{family}_profiles.json"
+    for name in ("crucible/ntru_reference.py", parameters,
                  "scripts/native/ntru_frontier_worker.c"):
         target = root / name
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(ROOT / name, target)
-    with (root / "crucible/data/ntru_frontier_profiles.json").open("a") as output:
+    with (root / parameters).open("a") as output:
         output.write("\n")
     target = tmp_path / "candidate"
     with pytest.raises(ValueError, match="reviewed byte identity"):
-        builder.prepare_sources(root, reference_archive, "frontier", target)
+        builder.prepare_sources(root, reference_archive, family, target)
     assert not target.exists()
 
 

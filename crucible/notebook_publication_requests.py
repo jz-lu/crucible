@@ -30,17 +30,20 @@ def request_revision(session, settings, note, user, body, now, *, summary=False)
         if replay.request_sha256 != commitment:
             raise HTTPException(409, "This publication identifier was already used for another request.")
         return replay
+    from .note_mutation_policy import ensure_editable, ensure_identity_value, identity_columns
+    ensure_editable(session, note.id)
     target = session.execute(select(nb.NotebookRevision.id, nb.NotebookRevision.revision,
-        nb.NotebookRevision.content_sha256).where(nb.NotebookRevision.note_id == note.id)
+        nb.NotebookRevision.content_sha256, *identity_columns(nb.NotebookRevision)).where(nb.NotebookRevision.note_id == note.id)
         .order_by(nb.NotebookRevision.revision.desc()).limit(1)).one()
     if target.revision != body.revision or target.content_sha256 != body.content_sha256:
         raise HTTPException(409, "Request publication of the exact latest revision. Refresh before trying again.")
+    ensure_identity_value(session, note.id, (target.document_kind, target.proposal_purpose))
     existing = session.scalar(publication_query.where(
         nb.NotebookPublication.revision_id == target.id))
     if existing and session.get(notebook_moderation.PublicationWithdrawal, target.id) is not None:
         raise HTTPException(409, "A moderator withdrew this revision. Address the feedback before publishing a changed note.")
-    if existing and existing.decision == "changes_requested":
-        raise HTTPException(409, "Publication changes were requested. Address the review feedback before submitting again.")
+    if existing and existing.decision in {"changes_requested", "declined"}:
+        raise HTTPException(409, "Address the publication review feedback in a revised note before submitting again.")
     screening = session.execute(select(ScreeningJob.id, ScreeningJob.status, ScreeningJob.error_code,
         ScreeningJob.attempt_count).where(ScreeningJob.publication_id == existing.id)
         .order_by(ScreeningJob.created_at.desc(), ScreeningJob.id).limit(1)).first() if existing else None

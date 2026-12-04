@@ -22,7 +22,7 @@ async function test(name, run) { await run(); passed++; console.log('PASS ' + na
     app.$('#nav-challenge').click(); await flush();
     app.$('#scheme-map-button').click(); await flush();
     assert.equal(app.location.hash, '#challenge?view=map');
-    assert.equal(app.document.title, 'Scheme map — Crucible');
+    assert.equal(app.document.title, 'All schemes (map) — Crucible');
     assert.equal(app.$('#nav-challenge').getAttribute('aria-current'), 'page');
     assert.equal(app.$('#nav-notebook').getAttribute('aria-current'), null);
     assert.equal(app.calls.at(-1).get('view'), 'map');

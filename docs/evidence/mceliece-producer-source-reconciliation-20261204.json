@@ -1,0 +1,9 @@
+{
+  "all_algorithm_source_files_identical": true,
+  "configurations": 63,
+  "format": "crucible-mceliece-source-reconciliation-v1",
+  "producer_addition": "Exact configuration-identity header used by the operation adapter; no mathematical algorithm or encoding change.",
+  "producer_qualified_source": "51ab0b138ebbe9f849f94f61980594c3ae0b27d0",
+  "scientific_source_base": "304e4bab9687f9297fc5c21839f341c3d107ce29",
+  "specification_sha256": "9f51ab2ab8acce82f9a0fc73da542d8c5c1455e4b7f1d7b9556dff77df31e06b"
+}

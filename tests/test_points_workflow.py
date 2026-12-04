@@ -248,7 +248,7 @@ def rehearse(system, monkeypatch, *, recovery="teaching-dh-kem"):
 
 
 @pytest.mark.parametrize("recovery", ["teaching-dh-kem", "rsa-kem"])
-def test_every_points_category_combines_through_real_workflows(tmp_path, monkeypatch, recovery):
+def test_every_points_category_combines_through_real_workflows(tmp_path, monkeypatch, recovery, allow_synthetic_challenges):
     system = make_system(f"sqlite:///{tmp_path / 'points.db'}", monkeypatch)
     try:
         evidence = rehearse(system, monkeypatch, recovery=recovery)

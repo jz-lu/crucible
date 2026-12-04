@@ -491,14 +491,22 @@ def test_scheme_missing_arguments_are_validated_separately(local_system, change)
     assert owner.client.get(binding_url()).status_code == 404
 
 
-def test_current_presentations_explicitly_separate_scheme_and_attack_premises():
+def test_archived_presentations_explicitly_separate_scheme_and_attack_premises():
     data = json.loads((Path(note_sections.__file__).parent / "data/scheme_note_presentations.json").read_text())
     expected = {
         "ml-kem": ["module-independent-expansion", "module-independent-compression"],
         "frodokem": ["frodo-independent-noise"],
         "hqc": ["hqc-finite-expansion-transfer", "hqc-decoder-tail-domination"],
     }
-    assert set(data["releases"]) == {f"{scheme}@{version}" for scheme, version in registry.CURRENT.items()}
+    # These frozen authoring inputs still describe RSA release 4. New ordinary
+    # foundations (including RSA 5) are adopted through exact note bindings;
+    # advancing CURRENT must not relabel a historical proof's algorithm.
+    assert set(data["releases"]) == {
+        "teaching-dh-kem@7", "rsa-kem@4", "dhkem-x25519@curve-compressed-v2",
+        "ml-kem@compressed-research-v4", "frodokem@anchor-research-v3",
+        "sntrup@3", "hqc@modeled-research-v3", "classic-mceliece@length-research-v1",
+    }
+    assert all(tuple(identity.split("@")) in registry.ADAPTERS for identity in data["releases"])
     for identity, row in data["releases"].items():
         groups = row["scheme_assumptions"]
         assert groups["correctness"] == expected.get(identity.split("@", 1)[0], [])

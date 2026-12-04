@@ -50,6 +50,10 @@ def pin_legacy_releases(monkeypatch):
     """
     monkeypatch.setitem(registry.CURRENT, "teaching-dh-kem", "4")
     monkeypatch.setitem(registry.CURRENT, "rsa-kem", "1")
+    # These synthetic fixtures exercise the historical answer lifecycle. Real
+    # participation restrictions are covered without overrides in test_challenge_safety.
+    from crucible import challenge_safety
+    monkeypatch.setattr(challenge_safety, 'LOCKED_SCHEMES', challenge_safety.LOCKED_SCHEMES - {'teaching-dh-kem', 'rsa-kem'})
 
 
 @pytest.fixture

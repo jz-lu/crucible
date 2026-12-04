@@ -416,3 +416,22 @@ def test_request_summary_identifies_development_only_assessment(system):
         assert summary['assessment'] == {'outcome': 'recommend', 'effective': False, 'test_only_self_review': True}
     finally:
         dev.state.db.engine.dispose()
+
+
+def test_proposal_rejection_flags_author_only_when_selected_and_replays_once(system):
+    from crucible.account_moderation import AccountModerationEvent
+    app,owner,reviewer,_,_=system
+    note=create(owner,content(extensions={'note_type':'proposal','proposal_kind':'general_proposal'}))
+    record=submit(owner,note,purpose='general_proposal',title=note['revisions'][0]['content']['title'])
+    path='/api/notebook/research-requests/'+record['id']+'/assessments'
+    payload=decision(record,flag_author=True)
+    assert reviewer.post(path,payload).status_code==422
+    payload=decision(record,outcome='changes_requested',flag_author=True)
+    assert owner.post(path,payload).status_code==403
+    response=reviewer.post(path,payload)
+    assert response.status_code==200,response.text
+    assert reviewer.post(path,payload).status_code==200
+    assert 'flag_author' not in owner.client.get('/api/notebook/research-requests/'+record['id']).text
+    with app.state.db.transaction() as session:
+        flags=list(session.scalars(select(AccountModerationEvent)))
+        assert len(flags)==1 and flags[0].user_id==owner.identifier

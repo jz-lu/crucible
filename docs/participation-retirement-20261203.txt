@@ -1,0 +1,97 @@
+FIVE REFERENCE-ONLY FAMILIES — LOCAL POLICY AND CLEANUP CHECKPOINT
+3 December 2026
+
+Approved scope
+
+The user selected RSA, finite-field DH, elliptic-curve DH, ML-KEM and Streamlined
+NTRU Prime. Their identifiers are rsa-kem, teaching-dh-kem, dhkem-x25519, ml-kem
+and sntrup. The later explicit instruction supersedes the earlier idea of
+keeping historical challenge pages: remove their attempts, recovery records,
+best-level indicators and associated recovery points across all versions.
+
+Their implementations, mathematical parameter progressions, scientific notes,
+attack-work curves and resource publication histories remain. Map membership,
+including the Challenges-only subset, is unchanged. The default map filter is
+off. FrodoKEM is the fixed featured challenge and preferred eligible tour route.
+The frontend lock explains that these schemes protect widely deployed systems;
+it is a participation policy, not a claim that other schemes are unused or safe.
+
+Implemented locally
+
+The server applies one unconditional family policy before issuance or expensive
+native-profile admission work. Browser and agent mutations obey the same rule.
+Old challenge downloads, submissions and reproduction reads are unavailable;
+catalogue, activity, researcher records and scoring exclude retired recoveries
+even before physical cleanup. Reference definitions remain readable. Old
+challenge routes resolve to parameter overviews, with no challenge workspace or
+recovery markers. Parameter labels on these overviews do not name challenges.
+No numerical curve, source identity, resource receiver or native build changes.
+
+The CLI checks participation before creating a workspace or attaching source.
+The map displays the small lock explanation and retains research/parameter links.
+
+Physical cleanup is a separate operator action
+
+scripts/retire_locked_challenges.py defaults to a read-only plan. The plan names
+the exact observed releases, row counts and a fingerprint of the targeted IDs.
+Only --apply-plan with that exact plan can mutate. Changed records invalidate it.
+The approved five identifiers are frozen in the script, so adding future locks
+cannot silently expand this deletion. Apply requires the new policy to be active.
+
+The transaction deletes those families' submissions and instances, then methods
+used exclusively by the removed submissions and unshared source artifacts. Shared
+methods/source survive. Authored contributions remain but their obsolete checked
+recovery links become null. Recovery points are derived from the removed receipts;
+there is no unrelated points-ledger reset. Notes, votes, proposal/bounty awards,
+admission history, resource activations/events/publications and profiles survive.
+Implementation-health generation diagnostics are not participant attack records.
+
+Before any production apply: use the maintained encrypted backup procedure and
+restore the backup to an isolated database; inspect and apply its exact plan;
+verify the retained data and record the rollback path. Deploy the policy before
+the live apply so new writes cannot recreate the targeted families. Coordinate
+with the resource publisher. Then inspect a fresh live plan and apply exactly
+that plan through the trusted operator environment. Do not copy credentials into
+this document or use a participant CLI to bypass operator authority.
+
+No live plan, backup, cleanup, resource reset, push or deployment was performed
+by this work. The existing security-readiness audit remains a deployment gate.
+
+Local checks actually run
+
+- Actual portable adapters and both authenticated browser/agent API paths:
+  locked issuance denied without generation; old reads/writes/replays denied;
+  no recovery score; open Frodo still issues. NTRU is covered by the exact family
+  predicate. Existing exact-pinned workers were reused from the main checkout
+  for 108 additional boundary, admission, reproduction, profile, milestone and
+  scoring checks, which passed. This is not fresh worker qualification.
+- SQLite cleanup with enforced foreign keys: shared open-family method/source,
+  ordinary note and authored contribution survive; exclusive artifacts removed;
+  exact resource activation/event/publication JSON and bytes remain. Stale-plan
+  refusal and idempotent empty retry checked.
+- Transaction parity test injects failure after receipt deletion and verifies
+  rollback before a successful apply. SQLite passed; PostgreSQL is wired into
+  the existing fixed disposable CI service but was not run locally. No local
+  PostgreSQL server was available. Passing it is required before deployment.
+- Three independently issued Frodo level-one CLI packets were solved with the
+  existing public-input Sage example and accepted, with attached source and
+  idempotent receipt retry. This is a local workflow check, not an independently
+  recreated environment or a proof of the example attack's general success rate.
+- Real headless Chrome: two desktop/mobile policy journeys passed; old RSA links
+  resolve to its overview, map membership is retained, and weekly/tour choose
+  Frodo. Five complete existing tour cases passed, including 320-pixel width.
+- Release/source gates: the initial source-CI inventory correctly rejected the
+  new participation journey until its required-job inventory was updated; all
+  117 source-CI/contract checks then passed. The other 243 checks in the earlier
+  release/source/policy batch passed. No guard was weakened.
+- Focused frontend checks covered availability, Home, orientation, overview,
+  map links and recovery state. Historical generation/scoring tests explicitly
+  opt into synthetic unlocked fixtures; the new policy tests never do.
+
+Integration
+
+Keep separate from the other agent's draft PR77 voting, PR78 loading frames and
+PR80 publication controls. Resolve shared app/notebook/layout edits semantically
+and recompute exact merged overlay hashes. Preserve the original release base,
+schema/native identities and resource data. The deferred map rename must update
+the actual heading and initial loading frame together.

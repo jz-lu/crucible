@@ -4,6 +4,7 @@ All award rows are produced by the real API/operator flows in the shared
 rehearsal. Only synthetic identities and their authentication are fixture setup.
 """
 from dataclasses import replace
+import argparse
 import json
 import os
 from pathlib import Path
@@ -14,7 +15,9 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT), str(ROOT / "tests")]
 
 
-def main():
+def main(*, port=8030):
+    if not 1024 <= port <= 65535:
+        raise ValueError("Use a nonprivileged local test port.")
     for name in tuple(os.environ):
         if name == "DATABASE_URL" or name.startswith("CRUCIBLE_"):
             os.environ.pop(name)
@@ -29,6 +32,11 @@ def main():
         import uvicorn
 
         with MonkeyPatch.context() as patcher:
+            # This historical synthetic rehearsal exercises every award type.
+            # It runs outside pytest, so the shared fixture does not apply here.
+            # The separate participation journey checks the real family locks.
+            from crucible import challenge_safety
+            patcher.setattr(challenge_safety, "LOCKED_SCHEMES", frozenset())
             system = make_system("sqlite:///" + tmp + "/points.db", patcher)
             app, *_, now = system
             ui = None
@@ -38,14 +46,14 @@ def main():
                 with app.state.db.transaction(write=True) as session:
                     for actor in system[1:-1]:
                         session.get(User, actor.identifier).password_hash = encoded
-                settings = replace(app.state.settings, origins=("http://testserver", "http://127.0.0.1:8030"))
+                settings = replace(app.state.settings, origins=("http://testserver", f"http://127.0.0.1:{port}"))
                 ui = create_app(settings, clock=lambda: now[0])
                 # Test-only evidence artifact; no participant identifiers or keys.
                 output = ROOT / ".local" / "points-rehearsal-evidence.json"
                 output.parent.mkdir(exist_ok=True)
                 output.write_text(json.dumps(evidence, indent=2) + "\n")
-                print(f"Points rehearsal: {len(evidence['checkpoints'])} checked stages; solver total {evidence['solver_points']}. Disposable port 8030.", flush=True)
-                uvicorn.run(ui, host="127.0.0.1", port=8030, access_log=False, log_level="warning")
+                print(f"Points rehearsal: {len(evidence['checkpoints'])} checked stages; solver total {evidence['solver_points']}. Disposable port {port}.", flush=True)
+                uvicorn.run(ui, host="127.0.0.1", port=port, access_log=False, log_level="warning")
             finally:
                 for actor in system[1:-1]:
                     actor.client.close()
@@ -55,4 +63,6 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--port', type=int, default=8030)
+    main(port=parser.parse_args().port)

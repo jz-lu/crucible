@@ -13,6 +13,28 @@ from crucible.db import User
 from test_notebook import publication_body
 
 
+def legacy_private_retraction(actor, note, body=None):
+    """Retain pre-withdrawal privacy history; never exercise a new hide action.
+
+    Used only by compatibility/storage tests which explicitly need an old
+    make-private receipt. New author flows use author-withdrawals instead.
+    """
+    from crucible import notebook_visibility
+    body = body or publication_body(note)
+    commitment = notebook._hash({'note_id': note['id'], 'revision': body['revision'],
+        'content_sha256': body['content_sha256'], 'action': 'retract-note-publications'})
+    with actor.app.state.db.transaction(write=True) as session:
+        saved = session.get(notebook.NotebookNote, note['id'])
+        if not notebook_visibility.replay(session, actor.identifier, body['idempotency_key'], commitment):
+            assert saved.author_id == actor.identifier
+            publications = session.scalars(select(notebook.NotebookPublication).join(notebook.NotebookRevision,
+                notebook.NotebookRevision.id == notebook.NotebookPublication.revision_id)
+                .where(notebook.NotebookRevision.note_id == saved.id)).all()
+            notebook_visibility.record(session, saved, publications, private=True,
+                key=body['idempotency_key'], commitment=commitment, now=actor.app.state.clock())
+    return actor.post('/api/notebook/notes/' + note['id'] + '/publication-retractions', body)
+
+
 def publish_fixture(actor, note):
     if note['id'].startswith('curated:'):
         return note

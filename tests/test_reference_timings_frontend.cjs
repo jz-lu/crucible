@@ -20,7 +20,8 @@ const fetches = app => app.requests.filter(r => r.url.pathname === '/api/protoco
       assert.ok(expected.length <= 2, 'at most two distinct measures per card');
       assert.equal(chart.querySelectorAll('.chart-point').length,0,'old profile metadata never fills missing measurements');
       assert.equal(card.querySelector('.reference-timing-caption'),null);
-      assert.equal(card.querySelectorAll('.overview-metric-options').filter(options=>!options.classList.contains('resource-size-options')).length,0,'retired timing buttons are not merely hidden');
+      const modelOptions = card.querySelectorAll('.overview-metric-options').filter(options=>!options.classList.contains('resource-size-options'));
+      assert.equal(modelOptions.length,0,'resource cards do not duplicate attack-model selector groups');
       assert.equal(chart.querySelector('select[aria-label="Report"]'),null);
       assert.equal(chart.querySelector('select[aria-label="Measurement profile"]'),null);
       assert.doesNotMatch(chart.textContent,/Earlier site reference|Local pilot|Reference implementation timings/);
@@ -35,9 +36,10 @@ const fetches = app => app.requests.filter(r => r.url.pathname === '/api/protoco
   }
   const security = app.$('#overview-chart-security');
   const quantum = security.closest('.overview-card').querySelector('[data-overview-metric="quantum"]');
-  assert.ok(quantum,'classical/quantum security controls remain separate from resource simplification');
+  assert.equal(quantum.hidden,false,'An unavailable model remains selectable and must show its missing estimate');
   quantum.click(); await flush();
-  assert.equal(app.$('#overview-title-security').textContent,'Quantum security estimate');
+  assert.equal(app.$('#overview-title-security').textContent,'Quantum attack work');
+  assert.equal(security.querySelectorAll('.chart-point').length,0);
   await app.sandbox.synchronizeSession(); await flush(); checkCards();
   await app.navigate('#challenge'); await app.navigate('#scheme/beta/1'); checkCards();
   assert.equal(fetches(app).length,0,'navigation and session polling cannot revive retired reference timings');

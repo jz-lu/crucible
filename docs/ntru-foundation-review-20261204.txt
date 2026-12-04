@@ -1,0 +1,138 @@
+STREAMLINED NTRU PRIME FOUNDATION — 4 DECEMBER 2026
+
+Two separate outcomes
+
+1. The implemented sntrup@3 release now has an ordinary authored foundation,
+   research-streamlined-ntru-prime, with construction, readable explanation,
+   precise correctness/security arguments and exact current links. Historical
+   notes and all 27 existing parameter identities remain unchanged.
+2. An estimator-independent alternative progression is certified OFFLINE.
+   It is not implemented, activated, measured or presented as the current
+   release. Its engineering qualification remains necessary before adoption.
+
+The first fixes the missing/incongruous note-reader problem now. It does not
+pretend the existing model-selected communication frontier is the natural
+progression requested by the user. The current note describes that selection
+honestly. The second addresses that design issue without silently rewriting
+what an existing implementation identity means.
+
+Foundation and mathematical scope
+
+The construction is the 2020 Streamlined NTRU Prime quotient-based KEM, with
+the documented exact-uniform sampler substitutions. It is not NTRU LPRime,
+the old sntrup 4591761 transform, or the OpenSSH hybrid protocol. The current
+endpoint has sntrup 653 algebra/encodings, not sntrup 761 parameters.
+
+The independent polynomial certificate uses trial-division primality and the
+two Rabin conditions for prime degree p: gcd(X^q-X,f)=1 and X^(q^p)=X mod f,
+where f=X^p-X-1. Its modular product uses integer packing, compared against
+the separate schoolbook implementation. This verifies the field conditions
+for all current tuples without relying on the prior Sage certificate alone.
+
+The two-contributions-per-nonzero-coefficient argument bounds a short times
+small product by 2 w. Hence the decryption residual 3 fm+gr has absolute
+coefficient bound 8 w<q/2. Centered lifting is exact; reduction modulo 3 and
+the stored inverse recover the original input. This is perfect mathematical
+honest agreement for every allowed key/input, without a hardness, ideal-hash,
+rounding-independence or rare-event premise.
+
+The existing passive-key reduction is retained with clear scope: rounded-core
+inversion under the exact key/input distribution, plus a domain-separated
+hash model and explicit concrete-hash slack. Its conservative bound is
+epsilon_core(T_B)+(2 Q+1)/2^256+delta_hash, capped at one. The simulation's public
+candidate checks are charged. No numerical hardness, full CCA, quantum-query,
+multi-target or side-channel theorem is invented.
+
+The new note makes a previously underexplained boundary explicit: wall-clock
+completion can bias the distribution of issued instances. Universal honest
+agreement is unaffected, but security must use the actual completed-output
+distribution or a justified completion adjustment. Uniform mathematical draws
+alone do not prove that the time-bounded worker has that conditional law.
+
+Natural progression candidate
+
+The simple candidate rule is:
+
+  - Consider prime degrees p=1 mod 4 from 5 through 653, in increasing order.
+  - Set w=max(1,floor(288*p/653)), retaining the published endpoint's density.
+  - Choose the first prime q=1 mod 6 in [16 w+1,16 p], below the existing encoder's
+    16384 limit, for which X^p-X-1 is irreducible modulo q.
+  - Omit a degree when this interval contains no admissible q.
+
+There are 18 settings, ending exactly at (653,4621,288). The first is (5,79,2).
+The modulus cap is a declared linear-size design choice, not a theorem that
+larger moduli are invalid. Its purpose is to avoid a disproportionate modulus
+at inconvenient degrees. Prime-degree spacing and irreducibility naturally
+leave gaps. The study's endpoint/encoding limit bounds this finite experiment;
+it does not claim that larger families cannot be constructed.
+
+No attack estimate, security-bit target or communication optimizer selects
+these points. The recorded finite search covers all 56 prime degrees satisfying
+the congruence. scripts/ntru_natural_parameters.py reproduces the scan with
+SageMath and refuses output into runtime parameter data.
+
+For comparison, a tighter arithmetic window 6 p<=q<=8 p with maximum permitted
+weight yields only 9 settings, starting at degree 157. It has a useful relation
+to published parameter ratios but lacks genuinely tiny introductory examples.
+The fixed-density candidate spans from a forty-input toy through sntrup 653,
+so it is the better first replacement candidate for this platform.
+
+A subsequent diagnostic in the unchanged 2020 hybrid/free-memory estimator
+found no downward modeled-cost step along either candidate path. That is
+supporting evidence only: it is not a current best-attack survey or a proof
+that larger settings are harder. Several tiny points are outside the model's
+calibration domain and retain no numerical estimate. Different models can
+change the comparison; they cannot change the candidate's selection rule.
+
+The fixed-density path is not claimed globally efficient: the weight does not
+always consume all available correctness capacity at a selected modulus.
+Keeping a stable simple density is the chosen experiment, not a claim that
+every alternative weight is scientifically inferior.
+
+Independent arithmetic checks also certify all 26 distinct tuples across the
+two candidates and reproduce their encodings and input counts. Run
+`sage -python scripts/ntru_natural_parameters.py --check` for selection and
+`sage -python scripts/check_ntru_candidates.py --check` for the separate
+integer-polynomial certificates and historical post-selection diagnostics.
+
+Remaining work before a new parameter release
+
+- Create a distinct immutable adapter/worker/table identity; preserve sntrup@3.
+- Build and compare the complete native KEM at all 18 settings against an
+  independent reference, including canonical encodings, sampler support,
+  inverse rejection, invalid-ciphertext behavior and bounded process failure.
+- Qualify the actual Linux runtime and the public implementation repository's
+  corresponding source before changing website admission or resource bindings.
+- Regenerate exact-release notes/graph references and collect measurements
+  under a newly qualified profile, retaining all prior reports.
+
+This work is intentionally not disguised as a note-only deployment. Existing
+native artifacts cannot be relabeled for a different table. No mathematical
+obstacle has been identified in the candidate; native qualification remains.
+
+Validation actually completed for the CURRENT release
+
+- check_ntru_note.py certified all 27 current tuples, checked 60 independent
+  modular products, exhausted 31590 tiny-ring support products, checked 130
+  exchanges across all inputs for three synthetic keys, and decapsulated 3
+  published sntrup 653 vectors. It proves no hardness or native refinement.
+- All 37 existing NTRU frontier tests passed, including every native profile,
+  independent reference decapsulation, modified-ciphertext rejection, exact
+  artifact checks and the published endpoint vectors.
+- All 19 combined foundation/historical-package tests passed, including the
+  new normal-publication/API case and a reducible-ring rejection regression.
+- Both desktop/mobile Chrome map-to-reader journeys passed for all six
+  completed foundations. Correctness/security arguments link to the readable
+  note sections; technical statements remain exact and separately addressable.
+
+Primary source inspected
+
+https://ntruprime.cr.yp.to/nist/ntruprime-20201007.pdf
+Sections 2.3,3.1,3.2 and 4.4–4.6 were read from the downloaded primary PDF;
+the polynomial and decoding reasoning was checked against the local code.
+The published general parameter domain is broader than the implementation's
+p mod 4=1 andq mod 6=1 restrictions. Those retained restrictions are explicit.
+
+No push, deployment, production cleanup, resource publication or fresh native
+build occurred in this foundation batch. The family participation lock remains
+in effect. Wider UI work and the operational/security audit remain separate.

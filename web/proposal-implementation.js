@@ -1,7 +1,7 @@
 /* Implementation follows a recorded decision; it never activates a release. */
 (() => {
   'use strict';
-  const labels = {awaiting_review:'Awaiting review', awaiting_implementation:'Accepted', in_progress:'Implementation in progress', completed:'Implemented', changes_requested:'Needs revision', declined:'Not accepted', retracted:'Retracted', test_review:'Test review only', withheld:'Review unavailable', retired:'Retired request'};
+  const labels = {awaiting_publication:'Awaiting publication', awaiting_review:'Awaiting review', awaiting_implementation:'Accepted', in_progress:'Implementation in progress', completed:'Implemented', changes_requested:'Needs revision', declined:'Not accepted', retracted:'Retracted', test_review:'Test review only', withheld:'Review unavailable', retired:'Retired request'};
   const node = (tag, text, cls) => { const n = document.createElement(tag); if (text !== undefined) n.textContent = text; if (cls) n.className = cls; return n; };
   const label = status => labels[status] || 'Progress unavailable';
   const dateLabel = value => typeof value === 'number' && Number.isFinite(value) && value > 0 ? new Date(value * 1000).toLocaleDateString('en-GB', {day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}) : '';
@@ -19,6 +19,7 @@
       return ['awaiting_implementation','in_progress','completed'].includes(record.implementation?.status)
         ? record.implementation.status : 'awaiting_implementation';
     }
+    if (record.review_available === false) return 'awaiting_publication';
     return 'awaiting_review';
   }
   function mountStatus(host, {record, kind, review = null, action = null, ...options}) {

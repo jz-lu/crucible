@@ -1,0 +1,312 @@
+{
+  "format": "crucible-full-collection-quality-review-v1",
+  "scope": "Descriptive controls for the retained full collection, not a replacement qualification experiment or operation timing error bound. Three samples of each control before and after each batch.",
+  "receipt_audit": "13 reports/320 configurations rebuilt with identical graph values and zero missing native operation evidence.",
+  "all_planned_timed_operations": 96000,
+  "memory_control_max_before_after_median_change_percent": 19.952755469027526,
+  "original_fixed_work_screen": "failed; unchanged",
+  "new_epoch_qualified": false,
+  "accuracy_guarantee": null,
+  "publication_authorized": false,
+  "batches": [
+    {
+      "scheme": "rsa-kem",
+      "release": "5",
+      "implementation": "native-reference-v1",
+      "controls": {
+        "integer-mix": {
+          "before_median_ns": 90065467,
+          "after_median_ns": 90056877,
+          "absolute_relative_change_percent": 0.00953750675605779
+        },
+        "memory-sweep": {
+          "before_median_ns": 133789142,
+          "after_median_ns": 138538303,
+          "absolute_relative_change_percent": 3.549735747613958
+        }
+      },
+      "interval": {
+        "reported_cpu_steal_percent": 0.008863990923273295,
+        "same_boot": true,
+        "swap_in_pages": 0,
+        "swap_out_pages": 0
+      }
+    },
+    {
+      "scheme": "teaching-dh-kem",
+      "release": "7",
+      "implementation": "reference-v1",
+      "controls": {
+        "integer-mix": {
+          "before_median_ns": 90053213,
+          "after_median_ns": 90084403,
+          "absolute_relative_change_percent": 0.03463507737364129
+        },
+        "memory-sweep": {
+          "before_median_ns": 138477654,
+          "after_median_ns": 145158134,
+          "absolute_relative_change_percent": 4.824229619025752
+        }
+      },
+      "interval": {
+        "reported_cpu_steal_percent": 0.005113520147269381,
+        "same_boot": true,
+        "swap_in_pages": 0,
+        "swap_out_pages": 0
+      }
+    },
+    {
+      "scheme": "dhkem-x25519",
+      "release": "curve-compressed-v2",
+      "implementation": "reference-v1",
+      "controls": {
+        "integer-mix": {
+          "before_median_ns": 90107124,
+          "after_median_ns": 90149495,
+          "absolute_relative_change_percent": 0.047022919075743665
+        },
+        "memory-sweep": {
+          "before_median_ns": 144388950,
+          "after_median_ns": 136846264,
+          "absolute_relative_change_percent": 5.223866507790243
+        }
+      },
+      "interval": {
+        "reported_cpu_steal_percent": 0.01072788714262726,
+        "same_boot": true,
+        "swap_in_pages": 0,
+        "swap_out_pages": 0
+      }
+    },
+    {
+      "scheme": "frodokem",
+      "release": "anchor-research-v3",
+      "implementation": "reference-v1",
+      "controls": {
+        "integer-mix": {
+          "before_median_ns": 90004756,
+          "after_median_ns": 96858554,
+          "absolute_relative_change_percent": 7.6149287044342415
+        },
+        "memory-sweep": {
+          "before_median_ns": 135658030,
+          "after_median_ns": 162725545,
+          "absolute_relative_change_percent": 19.952755469027526
+        }
+      },
+      "interval": {
+        "reported_cpu_steal_percent": 0.022439637375460012,
+        "same_boot": true,
+        "swap_in_pages": 0,
+        "swap_out_pages": 0
+      }
+    },
+    {
+      "scheme": "ml-kem",
+      "release": "compressed-research-v4",
+      "implementation": "reference-v1",
+      "controls": {
+        "integer-mix": {
+          "before_median_ns": 90051902,
+          "after_median_ns": 90070787,
+          "absolute_relative_change_percent": 0.020971239452554816
+        },
+        "memory-sweep": {
+          "before_median_ns": 141832944,
+          "after_median_ns": 134408661,
+          "absolute_relative_change_percent": 5.234526472213677
+        }
+      },
+      "interval": {
+        "reported_cpu_steal_percent": 0.0,
+        "same_boot": true,
+        "swap_in_pages": 0,
+        "swap_out_pages": 0
+      }
+    },
+    {
+      "scheme": "sntrup",
+      "release": "4",
+      "implementation": "reference-v1",
+      "controls": {
+        "integer-mix": {
+          "before_median_ns": 90067164,
+          "after_median_ns": 90085008,
+          "absolute_relative_change_percent": 0.019811881719735285
+        },
+        "memory-sweep": {
+          "before_median_ns": 139910386,
+          "after_median_ns": 139921485,
+          "absolute_relative_change_percent": 0.007932935014559963
+        }
+      },
+      "interval": {
+        "reported_cpu_steal_percent": 0.0,
+        "same_boot": true,
+        "swap_in_pages": 0,
+        "swap_out_pages": 0
+      }
+    },
+    {
+      "scheme": "teaching-dh-kem",
+      "release": "7",
+      "implementation": "montgomery-context-v1",
+      "controls": {
+        "integer-mix": {
+          "before_median_ns": 90087141,
+          "after_median_ns": 90111688,
+          "absolute_relative_change_percent": 0.027248061962583538
+        },
+        "memory-sweep": {
+          "before_median_ns": 136897898,
+          "after_median_ns": 138496613,
+          "absolute_relative_change_percent": 1.1678155934870527
+        }
+      },
+      "interval": {
+        "reported_cpu_steal_percent": 0.015368065160596281,
+        "same_boot": true,
+        "swap_in_pages": 0,
+        "swap_out_pages": 0
+      }
+    },
+    {
+      "scheme": "dhkem-x25519",
+      "release": "1",
+      "implementation": "reference-v1",
+      "controls": {
+        "integer-mix": {
+          "before_median_ns": 90049379,
+          "after_median_ns": 90589200,
+          "absolute_relative_change_percent": 0.5994722073541451
+        },
+        "memory-sweep": {
+          "before_median_ns": 136638796,
+          "after_median_ns": 142287361,
+          "absolute_relative_change_percent": 4.13393938277969
+        }
+      },
+      "interval": {
+        "reported_cpu_steal_percent": 0.0,
+        "same_boot": true,
+        "swap_in_pages": 0,
+        "swap_out_pages": 0
+      }
+    },
+    {
+      "scheme": "ml-kem",
+      "release": "fips203-oqs016-v1",
+      "implementation": "reference-v1",
+      "controls": {
+        "integer-mix": {
+          "before_median_ns": 90394255,
+          "after_median_ns": 91432300,
+          "absolute_relative_change_percent": 1.148352846096248
+        },
+        "memory-sweep": {
+          "before_median_ns": 141117711,
+          "after_median_ns": 161684315,
+          "absolute_relative_change_percent": 14.574077097948393
+        }
+      },
+      "interval": {
+        "reported_cpu_steal_percent": 0.0,
+        "same_boot": true,
+        "swap_in_pages": 0,
+        "swap_out_pages": 0
+      }
+    },
+    {
+      "scheme": "frodokem",
+      "release": "salted-oqs016-v1",
+      "implementation": "reference-v1",
+      "controls": {
+        "integer-mix": {
+          "before_median_ns": 90085525,
+          "after_median_ns": 90142016,
+          "absolute_relative_change_percent": 0.06270818758063518
+        },
+        "memory-sweep": {
+          "before_median_ns": 137532615,
+          "after_median_ns": 142687615,
+          "absolute_relative_change_percent": 3.748201835615501
+        }
+      },
+      "interval": {
+        "reported_cpu_steal_percent": 0.0,
+        "same_boot": true,
+        "swap_in_pages": 0,
+        "swap_out_pages": 0
+      }
+    },
+    {
+      "scheme": "sntrup",
+      "release": "1",
+      "implementation": "reference-v1",
+      "controls": {
+        "integer-mix": {
+          "before_median_ns": 90106255,
+          "after_median_ns": 90069112,
+          "absolute_relative_change_percent": 0.041221333635495114
+        },
+        "memory-sweep": {
+          "before_median_ns": 136621561,
+          "after_median_ns": 138200104,
+          "absolute_relative_change_percent": 1.155412797545184
+        }
+      },
+      "interval": {
+        "reported_cpu_steal_percent": 0.0,
+        "same_boot": true,
+        "swap_in_pages": 0,
+        "swap_out_pages": 0
+      }
+    },
+    {
+      "scheme": "hqc",
+      "release": "20250822-oqs016-v1",
+      "implementation": "reference-v1",
+      "controls": {
+        "integer-mix": {
+          "before_median_ns": 90104665,
+          "after_median_ns": 90033406,
+          "absolute_relative_change_percent": 0.07908469555932537
+        },
+        "memory-sweep": {
+          "before_median_ns": 137975540,
+          "after_median_ns": 138919019,
+          "absolute_relative_change_percent": 0.6838016361450733
+        }
+      },
+      "interval": {
+        "reported_cpu_steal_percent": 0.03449465332873405,
+        "same_boot": true,
+        "swap_in_pages": 0,
+        "swap_out_pages": 0
+      }
+    },
+    {
+      "scheme": "classic-mceliece",
+      "release": "20221023-oqs016-v1",
+      "implementation": "reference-v1",
+      "controls": {
+        "integer-mix": {
+          "before_median_ns": 90062883,
+          "after_median_ns": 90088477,
+          "absolute_relative_change_percent": 0.02841792217555372
+        },
+        "memory-sweep": {
+          "before_median_ns": 139680850,
+          "after_median_ns": 137701912,
+          "absolute_relative_change_percent": 1.4167568424733956
+        }
+      },
+      "interval": {
+        "reported_cpu_steal_percent": 0.01648315421639085,
+        "same_boot": true,
+        "swap_in_pages": 0,
+        "swap_out_pages": 0
+      }
+    }
+  ]
+}

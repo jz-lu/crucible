@@ -143,11 +143,11 @@ for(const width of [1440,390]) {
   await expect(page.locator('#live-guide-title')).toHaveText('Choose a scheme.');
   await expectSpotlightClear(page);
   await page.reload();await expect(page.locator('#live-guide-title')).toHaveText('Choose a scheme.');
-  await page.locator('.kem-name[href*="teaching-dh-kem"]').click();
+  await page.locator('.kem-name[href*="frodokem"]').click();
   await expect(page.locator('#live-guide-title')).toHaveText('Open the challenge.');
   await page.locator('#overview-challenges').click();
   await expect(page.locator('#workspace')).toBeVisible();await expect(page.locator('#participation-guide')).toBeVisible();
-  await expect(page).toHaveURL(/profile=dh-20[^#]*view=challenge/);
+  await expect(page).toHaveURL(/profile=.+[^#]*view=challenge/);
   await expect(page.locator('#tab-challenge')).toHaveAttribute('aria-selected','true');
   expect(writes).toEqual([]);
   if(await page.locator('#issue-button').isVisible())await page.locator('#participation-guide .button-primary').click();
@@ -279,7 +279,7 @@ for(const width of [1440,390])test('compact account controls and tagline links w
  await expect(page.locator('#how-it-works')).toHaveText('?');
  await expect(page.locator('#account-menu-panel')).toBeHidden();
  await page.locator('.account-profile-icon').hover();await expect(page.locator('#account-menu-panel')).toBeVisible();
- await expect(page.locator('#account-handle')).toHaveAttribute('aria-label',/Researcher profile: browser_alice/);await expect(page.locator('#account-handle')).toHaveAttribute('href','#person/browser_alice');await expect(page.locator('#account-menu-panel > button')).toHaveText(['My activity','Sign out']);
+ await expect(page.locator('#account-handle')).toHaveAttribute('aria-label',/Researcher profile: browser_alice/);await expect(page.locator('#account-handle')).toHaveAttribute('href','#person/browser_alice');await expect(page.locator('#account-menu-panel > button:visible')).toHaveText(['My activity','My account','Feedback','Sign out']);
  await page.mouse.move(4,950);await expect(page.locator('#account-menu-panel')).toBeHidden();
  await page.locator('#account-handle').focus();await expect(page.locator('#account-menu-panel')).toBeVisible();
  await page.keyboard.press('Escape');await expect(page.locator('#account-menu-panel')).toBeHidden();await expect(page.locator('#account-handle')).toBeFocused();
@@ -344,7 +344,7 @@ test('touching the tagline reveals its panel without leaving Home',async({browse
  }finally{await page.close();}
 });
 
-for(const width of [1440,390,320])test('merged account control opens the profile and a two-item menu at '+width+'px',async({page},testInfo)=>{
+for(const width of [1440,390,320])test('merged account control opens the profile and the account menu at '+width+'px',async({page},testInfo)=>{
  await page.setViewportSize({width,height:1000});await useDataSaver(page);await page.emulateMedia({reducedMotion:'reduce'});
  // Explicit display fixture for a large balance; the real endpoint's owner and
  // authentication are retained. Backend tests check canonical score equality.
@@ -366,7 +366,7 @@ for(const width of [1440,390,320])test('merged account control opens the profile
  const appearance=()=>page.locator('.account-control, .account-control *').evaluateAll(elements=>elements.map(element=>{const style=getComputedStyle(element);return {background:style.backgroundColor,color:style.color,border:style.borderColor,shadow:style.boxShadow};}));
  await page.mouse.move(0,200);const restingAppearance=await appearance();
  for(const [target,options] of [[points,{}],[icon,{position:{x:0,y:12}}],[icon,{}],[points,{}]]){
-  await target.hover(options);await expect(panel).toBeVisible();await expect(panel.locator('button')).toHaveText(['My activity','Sign out']);
+  await target.hover(options);await expect(panel).toBeVisible();await expect(panel.locator('button:visible')).toHaveText(['My activity','My account','Feedback','Sign out']);
   expect(await appearance()).toEqual(restingAppearance);
  }
  await page.locator('#history-button').hover();await expect(panel).toBeVisible();
@@ -377,7 +377,7 @@ for(const width of [1440,390,320])test('merged account control opens the profile
  }
  await expect(page.locator('#points-help-dialog')).toBeHidden();await expect.poll(()=>page.evaluate(()=>scrollY)).toBe(0);
  await badge.focus();await page.keyboard.press('ArrowDown');await expect(page.locator('#history-button')).toBeFocused();
- await expect(page.locator('#account-menu-panel > button')).toHaveText(['My activity','Sign out']);
+ await expect(page.locator('#account-menu-panel > button:visible')).toHaveText(['My activity','My account','Feedback','Sign out']);
  await page.keyboard.press('Escape');await expect(badge).toBeFocused();await expect(page.locator('#account-menu-panel')).toBeHidden();
  await navigationAction(page,'#nav-people');await expect(page.locator('#people-content th').last()).toHaveText('Accepted scheme proposals');
  await expect(page.locator('#people-content td[data-label="Accepted scheme proposals"]').first()).toBeVisible();
@@ -438,10 +438,10 @@ for(const width of [1440,390])test('Getting started opens on Home and scheme hel
  await page.locator('#home-get-started').click();await expect(page.locator('.orientation-title')).toHaveText('Welcome to Crucible');await expect(page).toHaveURL(/#home$/);
  await page.locator('.orientation-card .guide-next').click();await expect(page.locator('.orientation-title')).toHaveText('Schemes');
  await page.locator('.orientation-card .guide-next').click();await expect(page.locator('.orientation-title')).toHaveText('Establishing a shared secret');
- await expect(page).toHaveURL(/#scheme\/teaching-dh-kem\//);
+ await expect(page).toHaveURL(/#scheme\/frodokem\//);
  const before=page.url(),copy=await page.locator('.orientation-body').innerText();
  await page.getByRole('button',{name:'Exit guide',exact:true}).click();await page.locator('#how-it-works').click();
  await expect(page.locator('.orientation-title')).toHaveText('Establishing a shared secret');await expect(page.locator('.orientation-body')).toHaveText(copy,{useInnerText:true});await expect(page).toHaveURL(before);
- await expect(page.locator('.orientation-progress')).toHaveText('1 / 6');
+ await expect(page.locator('.orientation-progress')).toHaveText('1 / 8');
  await page.getByRole('button',{name:'Exit guide',exact:true}).click();await expect(page.locator('#participation-guide')).toBeHidden();expect(writes).toEqual([]);
 });

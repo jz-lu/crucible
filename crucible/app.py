@@ -20,17 +20,23 @@ from starlette.concurrency import run_in_threadpool
 
 from . import bounties, beta_access, generation, generation_policy, implementation_builds, standard_schemes, kem, machine_auth, method_sources, notebook, people, proposal_implementation, protocol_proposals, registry, research, research_reviews
 from .config import ROOT, Settings, load_settings
-from .db import AdapterVersion, Base, Challenge, Database, LoginSession, Method, ProfileIncident, RateBucket, Submission, User
+from .db import AdapterVersion, Base, Challenge, Database, LoginSession, Method, ProfileIncident, RateBucket, Submission, User, WEB_DATABASE_DEADLINES
 from .schemas import Credentials, NewChallenge, NewMethod, NewSubmission
 from .security import mac, passwords, payload_mac, target_mac, token_hash, verify_password
 from .public_json import catalogue_progress, catalogue_response
 from .public_assets import Asset, CONTENT_SECURITY_POLICY, ProtectedAssets, PublicAssets, PublicMathFiles, is_public_ui
 from .access_policy import AccessPolicy
+from .database_errors import DatabaseErrorBoundary
+from .download_limits import LargeReadAdmission, is_large_read
 from . import benchmark_reports, assumption_sheets, agent_guidance
 from .reference_policy import METHOD as REFERENCE_METHOD
-from . import github_auth, password_recovery, researcher_profiles
+from . import feedback, github_auth, password_recovery, researcher_profiles
 from . import resource_publications
+from . import challenge_safety
 from . import reproduction
+from . import invitations
+from . import account_moderation
+from . import join_requests
 from .submission_records import record_query
 
 
@@ -61,6 +67,8 @@ def database_busy_response():
 
 def generation_admission(settings, manifest, *, current_version):
     """Describe settings-level issuance permission, not capacity or build health."""
+    if challenge_safety.locked(manifest['scheme_id']):
+        return {"admitted": False, "reason": challenge_safety.REASON}
     if manifest["version"] != current_version:
         return {"admitted": False, "reason": "archived_release"}
     # Keep this predicate shared with POST: a catalogue entry alone never admits
@@ -77,7 +85,7 @@ def release_generation_admission(settings, scheme_id, version):
     """Fresh settings summary; mixed development profiles defer to exact GET."""
     manifest = {"scheme_id": scheme_id, "version": version}
     current = registry.CURRENT[scheme_id]
-    if settings.production or version != current:
+    if settings.production or version != current or challenge_safety.locked(scheme_id):
         return generation_admission(settings, manifest, current_version=current)
     outcomes = [generation_admission(settings, {**manifest, "educational": educational, "profile_kind": kind},
                                      current_version=current)
@@ -143,9 +151,10 @@ class RequestBoundary:
     In production also configure proxy body limits/timeouts; do not log bodies.
     No forwarded IP is trusted here. The ASGI server must trust only its proxy.
     """
-    def __init__(self, app, settings, clock, db, policy=None):
+    def __init__(self, app, settings, clock, db, policy=None, large_reads=None):
         self.app, self.settings, self.clock, self.db = app, settings, clock, db
         self.policy = policy or AccessPolicy()
+        self.large_reads = large_reads
         # Large source snapshots must not exhaust memory or queue bodies while
         # ordinary browsing waits. This bound is per application worker process.
         self.source_upload_slots = BoundedSemaphore(2)
@@ -203,16 +212,17 @@ class RequestBoundary:
         headers = {key.lower(): value for key, value in scope["headers"]}
         authorization = [value for key, value in scope["headers"] if key.lower() == b"authorization"]
         machine = False
+        account_id = None
         if authorization:
             if len(authorization) != 1:
                 return await JSONResponse({"detail": "Invalid or expired agent credential."}, 401,
                                           headers={"Cache-Control": "no-store"})(scope, receive, send)
             def authenticate_machine():
                 with self.db.transaction() as session:
-                    machine_auth.authorize(authorization[0].decode("latin1"), scope["method"], scope["path"],
-                                           session, self.settings, self.clock)
+                    return machine_auth.authorize(authorization[0].decode("latin1"), scope["method"], scope["path"],
+                                           session, self.settings, self.clock).user_id
             try:
-                await run_in_threadpool(authenticate_machine)
+                account_id = await run_in_threadpool(authenticate_machine)
             except DatabasePoolTimeout:
                 return await database_busy_response()(scope, receive, send)
             except HTTPException as error:
@@ -227,9 +237,9 @@ class RequestBoundary:
                 def admit_browser():
                     raw = Request(scope).cookies.get(self.settings.cookie_name, "")
                     with self.db.transaction() as session:
-                        beta_access.browser_account(session, raw, self.clock, require_membership=True)
+                        return beta_access.browser_account(session, raw, self.clock, require_membership=True).id
                 try:
-                    await run_in_threadpool(admit_browser)
+                    account_id = await run_in_threadpool(admit_browser)
                 except DatabasePoolTimeout:
                     return await database_busy_response()(scope, receive, send)
                 except HTTPException as error:
@@ -283,6 +293,22 @@ class RequestBoundary:
                 return {"type": "http.request", "body": body, "more_body": False}
             return await receive()
 
+        if self.large_reads is not None and is_large_read(scope):
+            if account_id is None and self.settings.access_mode != 'beta':
+                # Public mode still permits published source reads anonymously.
+                # Recognize a valid browser session for account-wide limits;
+                # invalid optional cookies must not make public reads private.
+                def optional_identity():
+                    raw = Request(scope).cookies.get(self.settings.cookie_name, '')
+                    if not raw:
+                        return None
+                    with self.db.transaction() as session:
+                        try:
+                            return beta_access.browser_account(session, raw, self.clock).id
+                        except HTTPException:
+                            return None
+                account_id = await run_in_threadpool(optional_identity)
+            return await self.large_reads(self.app, scope, buffered_receive, send, account_id)
         await self.app(scope, buffered_receive, send)
 
 
@@ -291,7 +317,7 @@ def create_app(settings: Settings | None = None, *, clock=time.time, initialize=
     registry.validate_registry()
     registry.warm_navigation_metadata()
     settings = settings or load_settings()
-    db = Database(settings.database_url)
+    db = Database(settings.database_url, deadlines=WEB_DATABASE_DEADLINES)
     # Shared source resolvers also run outside notebook routes. Keep the local
     # corpus policy on each app-owned session rather than process-global state.
     db.sessions.configure(info={"local_note_corpus_only": settings.local_note_corpus_only})
@@ -307,9 +333,6 @@ def create_app(settings: Settings | None = None, *, clock=time.time, initialize=
     app.state.access_policy = policy
     public_assets = PublicAssets(ROOT / "web", frozen=settings.production)
     protected_assets = ProtectedAssets(ROOT / "web")
-    app.add_middleware(RequestBoundary, settings=settings, clock=clock, db=db, policy=policy)
-    app.add_middleware(resource_publications.ResourceIngestBoundary, db=db, settings=settings, clock=clock)
-    app.add_middleware(TrustedHostMiddleware, allowed_hosts=settings.hosts)
 
     @app.exception_handler(DatabasePoolTimeout)
     async def database_busy(request, error):
@@ -393,6 +416,8 @@ def create_app(settings: Settings | None = None, *, clock=time.time, initialize=
                                       "local_note_justifications": access["allowed"] and settings.local_note_corpus_only,
                                       "statement_workflow_trial": access["allowed"] and settings.local_note_corpus_only,
                                       "manage_beta_access": beta_access.is_admin(settings, user) and access["allowed"],
+                                      "invite_participants": beta_access.can_invite(settings, user) and access["allowed"],
+                                      "moderate_accounts": account_moderation.can_moderate(settings,user) and access["allowed"],
                                       "review_protocol_proposals": protocol_proposals.is_reviewer(settings, user) and access["allowed"],
                                       "self_review_protocol_proposals": protocol_proposals.can_self_review(settings, user) and access["allowed"]},
                         csrf_token=mac(settings.secret, "csrf-v1", raw.encode("ascii")))
@@ -426,6 +451,13 @@ def create_app(settings: Settings | None = None, *, clock=time.time, initialize=
                                      set_={"count": RateBucket.count + 1}).returning(RateBucket.count)).scalar_one()
         if count > limit:
             raise HTTPException(429, "Too many requests. Please try again later.", headers={"Retry-After": str(max(1, int((bucket + 1) * seconds - now)))})
+
+    app.state.large_reads = LargeReadAdmission(throttle)
+    app.add_middleware(RequestBoundary, settings=settings, clock=clock, db=db, policy=policy,
+                       large_reads=app.state.large_reads)
+    app.add_middleware(resource_publications.ResourceIngestBoundary, db=db, settings=settings, clock=clock)
+    app.add_middleware(DatabaseErrorBoundary, production=settings.production)
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=settings.hosts)
 
     def adapter_for(scheme_version=None, scheme_id=kem.SCHEME_ID):
         try:
@@ -491,7 +523,8 @@ def create_app(settings: Settings | None = None, *, clock=time.time, initialize=
             raise HTTPException(409, "The implementation changed without a new scheme version. New challenges are paused.")
 
     def owned_challenge(session, challenge_id, user_id, *, lock=False):
-        query = select(Challenge).where(Challenge.id == challenge_id, Challenge.user_id == user_id)
+        query = select(Challenge).where(Challenge.id == challenge_id, Challenge.user_id == user_id,
+                                       Challenge.scheme_id.not_in(challenge_safety.LOCKED_SCHEMES))
         if lock:
             query = query.with_for_update()
         result = session.scalar(query)
@@ -515,7 +548,8 @@ def create_app(settings: Settings | None = None, *, clock=time.time, initialize=
                 **({} if summary else {"public": challenge.public_data}),
                 "status": status,
                 "submission": submission_data(submission) if submission else None,
-                "download_url": f"/api/challenges/{challenge.id}/download"}
+                "download_url": f"/api/challenges/{challenge.id}/download",
+                "participation_locked": challenge_safety.locked(challenge.scheme_id)}
         if summary:
             # Use the frozen declaration enforced by answer submission, never
             # load a large public key just to display the shared-secret length.
@@ -655,7 +689,10 @@ def create_app(settings: Settings | None = None, *, clock=time.time, initialize=
             # Graph layout is bundled separately. Its action links need only
             # current release identities, never all profile labels/live scores.
             return catalogue_response(envelope(projection="map", schemes=[
-                {"id": identifier, "version": version} for identifier, version in registry.CURRENT.items()],
+                {"id": identifier, "version": version,
+                 **({'generation_admission': {'admitted': False, 'reason': challenge_safety.REASON}}
+                    if challenge_safety.locked(identifier) else {})}
+                for identifier, version in registry.CURRENT.items()],
                 catalogue_revision=registry.catalogue_revision()), request.headers.get("accept-encoding"))
         if projection == "release":
             releases = [catalogue_note_metadata(registry.descriptor(adapter_for(version, scheme_id)))]
@@ -701,10 +738,15 @@ def create_app(settings: Settings | None = None, *, clock=time.time, initialize=
             records = session.execute(select(first_receipts, User.handle)
                 .join(User, User.id == first_receipts.c.user_id).where(first_receipts.c.position == 1)).all()
             participants = registry.participant_counts(session, releases)
+            from .scoring_awards import SchemeAdmissionCredit
+            proposers = dict(session.execute(select(SchemeAdmissionCredit.scheme_id, User.handle)
+                .join(User, User.id == SchemeAdmissionCredit.user_id)
+                .where(SchemeAdmissionCredit.scheme_id.in_({scheme["id"] for scheme in releases}))).all())
         recovered = {(row.scheme_id, row.scheme_version, row.profile_id): row for row in records}
         for scheme in releases:
             scheme["generation_admission"] = release_generation_admission(settings, scheme["id"], scheme["version"])
             scheme["participant_count"] = participants.get((scheme["id"], scheme["version"]), 0)
+            scheme["proposed_by"] = {"handle": proposers[scheme["id"]]} if scheme["id"] in proposers else None
             # Some frozen research manifests contain the policy flag from their
             # initial release. Catalogue descriptors use today's explicit score
             # policy; challenge downloads still preserve the original manifest.
@@ -712,6 +754,10 @@ def create_app(settings: Settings | None = None, *, clock=time.time, initialize=
                                    if "scoring_eligible" in profile else profile)
                                   for profile in scheme["profiles"]]
             profiles = scheme["profiles"]
+            if challenge_safety.locked(scheme['id']):
+                scheme.update(participant_count=None, recovered_profile_ids=[], largest_recovered_profile_id=None,
+                              next_profile_id=None, profile_recoveries=[], first_recovery=None, recovery_summary={})
+                continue
             first_by_profile = {}
             for profile in profiles:
                 receipts = [recovered[(scheme["id"], version, profile["id"])]
@@ -743,7 +789,8 @@ def create_app(settings: Settings | None = None, *, clock=time.time, initialize=
                     "recovery_scoring": {"policy_id": scoring.POLICY_ID,
                         "record_advance_points": scoring.FRONTIER_POINTS,
                         "enrolled_releases": [{"id": identifier, "version": release["version"]}
-                                              for identifier, release in scoring.FAMILY_RELEASES.items()]}}
+                                              for identifier, release in scoring.FAMILY_RELEASES.items()
+                                              if not challenge_safety.locked(identifier)]}}
         if projection == "release":
             document.update(projection="release", scheme=releases[0], current_version=registry.CURRENT[scheme_id])
         elif projection == "navigation":
@@ -764,7 +811,7 @@ def create_app(settings: Settings | None = None, *, clock=time.time, initialize=
         with db.transaction() as session:
             user = user_for(request, session)
             participants, _ = scoring.score_relations(session.get_bind().dialect.name,
-                                                       reviewer_ids=settings.reviewer_ids)
+                                                       reviewer_ids=beta_access.reviewer_ids(settings))
             row = session.execute(select(participants.c.points, participants.c.is_reviewer)
                                   .where(participants.c.id == user.id)).one()
             return envelope(account_points={"user_id": user.id, "points": row.points,
@@ -778,6 +825,10 @@ def create_app(settings: Settings | None = None, *, clock=time.time, initialize=
             user = user_for(request, session)
             observed_at = clock()
             round_ = current_round(observed_at)
+            if challenge_safety.locked(manifest['scheme_id']):
+                return {'challenge': None, 'generation_admission': {'admitted': False, 'reason': challenge_safety.REASON},
+                        'round_started': False, 'round_started_round_id': round_['id'],
+                        'server_time': observed_at, 'round': round_}
             query = select(Challenge, Submission).outerjoin(Submission, Submission.challenge_id == Challenge.id)
             if summary:
                 query = query.options(defer(Challenge.public_data, raiseload=True))
@@ -804,8 +855,11 @@ def create_app(settings: Settings | None = None, *, clock=time.time, initialize=
         profile_id = manifest["id"]
         adapter = adapter_for(manifest["version"], manifest["scheme_id"])
         # Adapters are an explicit code registry; proposals never execute uploads.
-        if not generation_admission(settings, manifest,
-                current_version=registry.CURRENT[manifest["scheme_id"]])["admitted"]:
+        admission = generation_admission(settings, manifest,
+                current_version=registry.CURRENT[manifest["scheme_id"]])
+        if admission['reason'] == 'deployed_scheme':
+            raise HTTPException(403, challenge_safety.MESSAGE)
+        if not admission["admitted"]:
             raise HTTPException(409, "This profile has not been admitted to this challenge track.")
 
         def preflight(session, *, expected_user=None, expected_round=None):
@@ -822,6 +876,8 @@ def create_app(settings: Settings | None = None, *, clock=time.time, initialize=
             # not attach its result to a replacement source or parameter set.
             if challenge_manifest(body) != manifest:
                 raise HTTPException(409, "The registered challenge changed. Refresh and try again.")
+            if challenge_safety.locked(manifest['scheme_id']):
+                raise HTTPException(403, challenge_safety.MESSAGE)
             if body.active_round_id is not None:
                 if body.active_round_id != round_["id"]:
                     raise HTTPException(409, "The active round changed. Request the new round manually.")
@@ -1005,6 +1061,8 @@ def create_app(settings: Settings | None = None, *, clock=time.time, initialize=
     @app.get("/api/leaderboard")
     def leaderboard(profile_id: str, scheme_version: str | None = None, scheme_id: str | None = None):
         manifest = manifest_for(profile_id, scheme_version, scheme_id)
+        if challenge_safety.locked(manifest['scheme_id']):
+            raise HTTPException(403, challenge_safety.MESSAGE)
         target_size = manifest.get("instance_size", manifest["parameter_bits"])
         source_profiles, source_sizes, registered_sizes = {}, {}, {}
         adapter = adapter_for(manifest["version"], manifest["scheme_id"])
@@ -1098,7 +1156,7 @@ def create_app(settings: Settings | None = None, *, clock=time.time, initialize=
             query = (select(Submission, Method.name, Challenge.scheme_id, Challenge.manifest)
                 .join(Method, Submission.method_id == Method.id)
                 .join(Challenge, Submission.challenge_id == Challenge.id)
-                .where(Submission.user_id == user.id))
+                .where(Submission.user_id == user.id, Challenge.scheme_id.not_in(challenge_safety.LOCKED_SCHEMES)))
             if after is not None:
                 anchor = session.execute(select(Submission.received_at, Submission.id).where(
                     Submission.id == str(after), Submission.user_id == user.id)).first()
@@ -1190,6 +1248,16 @@ def create_app(settings: Settings | None = None, *, clock=time.time, initialize=
     @app.get("/assets/crucible-icon-dark.svg")
     @app.get("/assets/crucible-mark.svg")
     def site_icon(request: Request):
+        return public_assets.response(request)
+
+    @app.get("/assets/people/andrew-huang.jpg")
+    @app.get("/assets/people/christine-li.jpg")
+    @app.get("/assets/people/jonathan-lu.jpg")
+    @app.get("/assets/people/alex-poremba.jpg")
+    @app.get("/assets/people/yihui-quek.jpg")
+    @app.get("/assets/people/akshar-ramkumar.jpg")
+    def about_portrait(request: Request):
+        # Fixed, reviewed public portraits; never an upload/directory endpoint.
         return public_assets.response(request)
 
     # Only the vendored math distribution is mounted, never the repository or
@@ -1329,6 +1397,7 @@ def create_app(settings: Settings | None = None, *, clock=time.time, initialize=
     reproduction.register_routes(app, db, settings, user_for, clock, throttle)
     people.register_routes(app, db, envelope, settings)
     researcher_profiles.register_routes(app, db, clock, user_for, envelope, throttle)
+    feedback.register_routes(app, db, settings, user_for, throttle)
     research.register_routes(app, db, settings, clock, user_for, throttle)
     protocol_proposals.register_routes(app, db, settings, clock, user_for, throttle)
     notebook.register_routes(app, db, settings, clock, user_for, throttle)
@@ -1336,6 +1405,10 @@ def create_app(settings: Settings | None = None, *, clock=time.time, initialize=
     research_reviews.register_routes(app, db, settings, clock, user_for, throttle)
     proposal_implementation.register_routes(app, db, settings, clock, user_for, throttle)
     beta_access.register_routes(app, db, settings, clock, account_for, throttle, identity=identity)
+    invitations.register_routes(app, db, settings, clock, account_for, throttle)
+    account_moderation.register_routes(app,db,settings,clock,account_for,throttle)
+    join_requests.register_routes(app, db, settings, clock, identity, account_for, throttle)
+    join_requests.install_worker(app, db, settings, clock)
     github_auth.register_routes(app, db, settings, clock, identity, issue_session, session_payload, password_operation, throttle)
     password_recovery.register_routes(app, db, settings, clock, identity, issue_session,
                                       session_payload, password_operation, throttle)

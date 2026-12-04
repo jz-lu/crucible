@@ -19,7 +19,8 @@ async function test(name, run) {await run(); passed++; console.log('PASS ' + nam
     assert.equal(accountActions.indexOf(app.$('#how-it-works')),accountActions.indexOf(app.$('#account-menu'))-1);
     assert.equal(app.$('#account-points-wrap').parentElement,app.$('#account-menu'));
     assert.equal(app.$('#account-handle').parentElement,app.$('#account-points-wrap'));
-    assert.deepEqual(app.$('#account-menu-panel').children.map(item=>item.textContent),['My activity','Sign out']);
+    assert.deepEqual(app.$('#account-menu-panel').children.map(item=>item.textContent),['My activity','My account','Feedback','Review center','Sign out']);
+    assert.equal(app.$('#review-center-button').hidden,true);
     assert.equal(app.$('#history-button').parentElement,app.$('#account-menu-panel'));
     assert.equal(app.$('#history-button').hidden, true);
     assert.equal(app.$('#nav-people').hidden, false);

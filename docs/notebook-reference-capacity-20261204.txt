@@ -1,0 +1,88 @@
+Notebook reference compilation — 4 December 2026
+
+Each request previously parsed every bundled historical note's citations while
+holding a database session. The release-owned citation inputs are now compiled
+once per validated bundle identity into immutable sets. Only these public
+release inputs are shared: local shorthand links are resolved inside each
+request/installation, and participant content, permissions and database results
+are never cached globally. Corrupt or missing replacement bundles still fail
+closed; the local-only corpus flag remains effective.
+
+Verification: 78 section-reference, shorthand, graph and browse checks passed,
+including private incoming-reference visibility and history. An isolated
+microbenchmark on the current 4,524,609-byte bundle preserves all 379 exact
+reference edges; the repeated-session median drops from 21.241ms to 0.034ms.
+This is a compilation measurement, not an HTTP throughput or production claim.
+
+The maintained tests/run_http_capacity.py pressure harness uses a fixed empty
+loopback PostgreSQL service, synthetic accounts/content, real HTTP routes,
+real rate limits, the normal schema, and a deliberately portable test catalogue.
+It exercises 20 then 50 simultaneous users against 2,000 notes, private denials,
+votes, pagination, generation and bounded source downloads. Linux participant
+clients have distinct loopback peers to avoid accidentally benchmarking one
+shared IP's 120/hour vote allowance. Unexpected request errors fail the run;
+large downloads may use their existing explicit retryable admission response.
+No query monkeypatch, provider, live credentials or production data is used.
+
+Six-user/36-note SQLite smoke passed with no unexpected errors. PostgreSQL
+evidence is pending its dedicated private CI run; native generation and the
+actual image remain separate mandatory gates. This workload has no think time
+and shares the client/server runner, so it cannot establish an active-user limit.
+
+First PostgreSQL comparison: run 47311784396 retained eight pool-timeout 503s
+in the synchronized 50-user burst; the 20-user phase passed. Its plans estimate
+one row versus 1,020 actual rows at the latest-visible revision join, causing
+repeated publication scans. The next candidate resolves the same unique
+(note_id, revision) pair through an indexed scalar lookup and joins its primary
+key. Visibility, search/archive filters, ordering and pagination are unchanged.
+Independent source review found no semantic change; 76 browse/index/access/
+visibility/discovery checks passed. The same PostgreSQL workload must be rerun.
+
+Second PostgreSQL comparison: run 47313936622 reduced the ordinary-page plan
+from about 134ms to 47ms, but search still took 364ms and the burst retained one
+pool-timeout 503. The search estimate remained one row versus 1,020 actual rows.
+Its nested loops rescanned publication times, publication status and note
+numbers for each result, rejecting over a million unrelated number pairs.
+
+The next local query change keeps the selected-visible revision lookup and
+replaces those joins with scalar lookups constrained by the exact outer note
+or revision. Public rating aggregates are constrained the same way, retaining
+their existing publication, withdrawal and voter eligibility predicates.
+All values remain in one SQL statement; visibility, archive selection, search,
+tags, sorting, cursors and limits stay in their existing positions. There is
+no new cache, index, migration, connection allowance or timeout change.
+
+Verification: 81 browse/index/access/visibility/discovery checks pass, including
+five new cases for filtered pagination under all four orders, distinct note
+numbers and ratings, private later revisions and withdrawn-revision support.
+All 18 read-performance and note-number checks also pass (99 checks total).
+The PostgreSQL compilation and fixed query-count checks remain in place.
+Two older read-performance expectations of eight queries also failed on the
+unchanged HEAD9b9e6ad module: existing author-withdrawal and edit-lock reads make
+the count ten. Their counts/comments are reconciled; privacy/status/body
+assertions are retained. This was verified with an isolated import of the
+committed module, without swapping the working file.
+
+Tests use the maintained Python 3.11 interpreter at
+work/ui-security-integration-20261203/.local/security-venv/bin/python, with
+PYTHONDONTWRITEBYTECODE=1 and pytest -q -p no:cacheprovider. Existing native
+fixtures are reused from /Users/aksharramkumar/git/towards-new-crypto:
+CRUCIBLE_PQ_BACKEND=.native-pq/install;
+CRUCIBLE_CODE_BACKEND=.native-code/install;
+CRUCIBLE_HQC_GROWTH_BACKEND=.native-hqc-growth/install;
+CRUCIBLE_HQC_MODEL_BACKEND=.local/native-hqc-model/install.
+Each value is passed as an absolute path; no native artifact was changed.
+The unchanged PostgreSQL workload and retained plans still need a fresh
+comparison after this patch. No deployment or active-user capacity is claimed.
+
+Third PostgreSQL comparison: run 47316638386 at 9ae11be passed the unchanged
+20-user and 50-user workload with no unexpected responses. Search's retained
+serial plan is 53.592ms instead of 364ms. Synchronized HTTP bursts still queue
+(individual p95s around 3–6s),
+and this is not a production capacity/SLO claim. Both bounded 8MiB download
+routes admitted two concurrent transfers and explicitly rejected seven with
+their existing retryable 503 response; this is expected admission control,
+not an unnoticed success. All ordinary requests and permission assertions
+passed. The fixture uses no production data or network services beyond its
+isolated local PostgreSQL container. Full evidence is retained in
+.local/http-capacity-47316638386/http-capacity.json.

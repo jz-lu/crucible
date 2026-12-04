@@ -64,7 +64,7 @@ def assert_unscored_reviewer(profile):
 
 
 @pytest.mark.parametrize("include_records", [True, False])
-def test_reviewers_are_removed_before_ranking_and_pagination_but_access_admins_are_not(
+def test_admins_inherit_reviewer_role_and_are_excluded_before_ranking_and_pagination(
         current_system, include_records):
     app, _, _ = current_system
     reviewer = add_user(app, "aaa_reviewer")
@@ -79,20 +79,22 @@ def test_reviewers_are_removed_before_ranking_and_pagination_but_access_admins_a
     with reviewer_app(app, reviewer, access_admin_ids=(admin,)) as updated:
         first = people(updated, limit=1, include_records=include_records)
         assert first["pagination"] == {
-            "limit": 1, "offset": 0, "total": 3, "has_more": True,
+            "limit": 1, "offset": 0, "total": 2, "has_more": True,
         }
         assert [(row["handle"], row["rank"], row["points"]) for row in first["people"]] == [
-            ("carol", 1, 100),
+            ("bob", 1, 0),
         ]
         last = people(updated, limit=2, offset=1, include_records=include_records)
         assert [(row["handle"], row["rank"], row["points"]) for row in last["people"]] == [
-            ("bob", 2, 0), ("dave", 2, 0),
+            ("dave", 1, 0),
         ]
-        assert last["pagination"]["total"] == 3 and not last["pagination"]["has_more"]
-        assert people(updated, offset=3)["people"] == []
+        assert last["pagination"]["total"] == 2 and not last["pagination"]["has_more"]
+        assert people(updated, offset=2)["people"] == []
         # Excluding a reviewer must not award a copy of their existing recovery.
         assert person(updated, "bob")["score_breakdown"]["early_recovery"] == 0
         assert_unscored_reviewer(person(updated, "aaa_reviewer"))
+        assert_unscored_reviewer(person(updated, "carol"))
+        assert person(updated,"carol")["role"] == "admin_reviewer"
         assert first["scoring"]["reviewers_eligible"] is False
 
 

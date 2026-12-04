@@ -36,7 +36,9 @@ def test_empty_snapshot_is_complete_for_all_registered_profiles_without_extra_qu
     with selects(app) as queries:
         response = client.get('/api/schemes?projection=navigation')
     assert response.status_code == 200
-    assert len(queries) == 2
+    assert len(queries) == 3  # Recovery receipts, participants, and admitted proposers.
+    assert 'scheme_admission_credits' in queries[2]
+    assert 'notes' not in queries[2] and 'protocol_specs' not in queries[2]
     assert 'methods.name' in queries[0]
     assert 'pseudocode' not in queries[0] and 'public_data' not in queries[0] and 'compute' not in queries[0]
     releases = flattened(response.json()['schemes'])

@@ -52,7 +52,7 @@ def test_application_start_prepares_navigation_before_first_request(current_syst
 
 def test_record_profile_projection_preserves_all_registered_scalar_fields(monkeypatch):
     identity = registry.metadata_identity()
-    assert len(identity) == 33
+    assert len(identity) == 34
     expected = []
     for scheme_id, version, adapter, _, _ in identity:
         profiles = registry.presentation_manifests(adapter)
@@ -62,7 +62,7 @@ def test_record_profile_projection_preserves_all_registered_scalar_fields(monkey
                                 profile.get('record_inheritance', True) is not False) for profile in profiles)
         assert all(all(value is None or type(value) in {str, int, bool} for value in row) for row in tuples)
         expected.extend((scheme_id, version, *row) for row in tuples)
-    assert len(expected) == 1516
+    assert len(expected) == 1534
     monkeypatch.setattr(registry, 'presentation_manifests',
                         lambda *_: pytest.fail('Scalar record projection must not copy full manifests'))
     milestones._profile_rows.cache_clear()
@@ -275,7 +275,7 @@ def test_catalogue_cached_metadata_does_not_cache_dynamic_recoveries(current_sys
     assert latest["first_recovery"]["submission_id"] == current["submission_id"]
 
 
-def test_progress_poll_skips_protocol_descriptors_and_preserves_two_live_queries(current_system, monkeypatch):
+def test_progress_poll_skips_protocol_descriptors_and_preserves_three_live_queries(current_system, monkeypatch):
     from crucible.public_json import catalogue_progress
     app, clock, _ = current_system
     client = TestClient(app)
@@ -302,7 +302,9 @@ def test_progress_poll_skips_protocol_descriptors_and_preserves_two_live_queries
     assert result['releases'] == expected
     assert result['catalogue_revision'] == baseline['catalogue_revision']
     assert result['server_time'] == clock[0] != baseline['server_time']
-    assert len(queries) == 2  # First valid receipts + distinct participants, both fresh.
+    assert len(queries) == 3  # First receipts, participants, and admitted proposers, all fresh.
+    assert 'scheme_admission_credits' in queries[2]
+    assert 'notes' not in queries[2] and 'protocol_specs' not in queries[2]
     by_release = {(row['id'], row['version']): row for row in result['releases']}
     assert by_release[('sntrup', '3')]['first_recovery']['submission_id'] == intermediate['submission_id']
     assert by_release[('dhkem-x25519', '1')]['first_recovery']['submission_id'] == published['submission_id']

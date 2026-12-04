@@ -4,11 +4,61 @@ import os
 from pathlib import Path
 import smtplib
 import ssl
+from datetime import datetime, timezone
 from uuid import uuid4
 
 
 class DeliveryUnavailable(RuntimeError):
     pass
+
+
+def send_invitation(settings, recipient, inviter, url, expires_at):
+    message = EmailMessage()
+    message["From"], message["To"] = settings.mail_from, recipient
+    message["Subject"] = "You're invited to Crucible"
+    deadline = datetime.fromtimestamp(expires_at, timezone.utc).strftime("%d %B %Y at %H:%M UTC")
+    message.set_content(
+        "You have been invited to join Crucible, an invitation-only cryptography research beta.\n\n"
+        f"Create an account or sign in, then verify this email address:\n{url}\n\n"
+        f"This invitation works once and expires on {deadline}. "
+        "Invitations are valid for seven days from issue or renewal; resending does not extend the deadline. "
+        "Joining grants participant access; it does not grant reviewer permissions.\n\n"
+        "If you weren't expecting this invitation, you can ignore it.\n"
+    )
+    _deliver(settings, message)
+
+
+def send_join_code(settings, recipient, code):
+    message = EmailMessage()
+    message['From'], message['To'] = settings.mail_from, recipient
+    message['Subject'] = 'Verify your Crucible join request'
+    message.set_content(f'Your Crucible join-request verification code is: {code}\n\n'
+        'Enter this code in the Request to join form. It expires in 10 minutes. '
+        'Your request reaches our reviewers only after you verify this address.\n\n'
+        'If you did not request to join Crucible, ignore this email.\n')
+    _deliver(settings, message)
+
+
+def send_join_notification(settings, recipient, application):
+    message = EmailMessage()
+    message['From'], message['To'] = settings.mail_from, recipient
+    message['Subject'] = 'New verified request to join Crucible'
+    message.set_content('A new applicant has verified their email address and requested beta access.\n\n'
+        f"Name: {application['name']}\nEmail: {application['email']}\n"
+        f"Institution: {application['institution'] or 'Not supplied'}\nRole: {application['role'] or 'Not supplied'}\n\n"
+        f"About the applicant and why they want to join:\n{application.get('about') or 'Not supplied'}\n\n"
+        'Review requests while signed in to your admin account:\n' + settings.origins[0] + '/#reviews?section=requests\n\n'
+        'An approval issues an invitation; it does not grant access before signup and verification.\n')
+    _deliver(settings, message)
+
+
+def send_join_decline(settings, recipient):
+    message = EmailMessage()
+    message['From'], message['To'] = settings.mail_from, recipient
+    message['Subject'] = 'Your Crucible beta request'
+    message.set_content('Thank you for your interest in Crucible. We are unable to offer beta access at this time.\n\n'
+        'If you have a question, contact support@crucible.fail.\n')
+    _deliver(settings, message)
 
 
 def send_verification(settings, recipient, code):
@@ -38,6 +88,17 @@ def send_password_reset(settings, recipient, url):
         "linked sign-in accounts are preserved.\n\n"
         "If you did not request a reset, ignore this message. Your password has not changed.\n"
     )
+    _deliver(settings, message)
+
+
+def send_feedback(settings, handle, text, reply_to=None):
+    message = EmailMessage()
+    message["From"] = settings.mail_from
+    message["To"] = "support@crucible.fail"
+    message["Subject"] = "Crucible participant feedback"
+    if reply_to:
+        message["Reply-To"] = reply_to
+    message.set_content(f"From Crucible participant: {handle}\n\n{text}\n")
     _deliver(settings, message)
 
 

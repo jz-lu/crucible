@@ -30,7 +30,7 @@ for (const [name, width] of [['desktop', 1440], ['mobile', 390]]) {
       await expect(page.locator('body')).not.toContainText('ALICE_PRIVATE_BROWSER_BODY');
       accessHeading = await geometry(page.locator('#access-title'));
       accessTable = await geometry(page.locator('#access-loading-preview [data-pending-layout="catalogue"]'));
-      expect(await page.locator('#access-description').evaluate(element => getComputedStyle(element).clipPath)).toBe('inset(50%)');
+      expect(await page.locator('#access-description').evaluate(element => getComputedStyle(element.parentElement).clipPath)).toBe('inset(50%)');
       await page.screenshot({path: testInfo.outputPath('pending-access.png')});
       session.release(); await session.delivered; await catalogue.arrived;
       await expect(page.locator('#catalogue-workspace')).toBeVisible();
@@ -81,7 +81,7 @@ const pendingRoutes = [
   ['#challenge', 'neutral', 'Crucible'],
   ['#people', 'people', 'Leaderboard'],
   ['#notebook', 'notebook-notes', 'Notes'],
-  ['#notebook?view=map', 'notebook-map', 'Scheme map'],
+  ['#notebook?view=map', 'notebook-map', 'All schemes (map)'],
   ['#notebook?view=timeline', 'notebook-timeline', 'Timeline'],
   ['#person/browser_alice', 'profile', 'browser_alice'],
   ['#scheme/teaching-dh-kem/4', 'chart', 'Scheme'],
@@ -95,7 +95,7 @@ for (const [route, layout, title] of pendingRoutes) {
     page.on('request', request => reads.push(new URL(request.url()).pathname));
     const primary = page.locator('.primary-nav');
     const notebook = layout.startsWith('notebook-');
-    const heading = page.locator(notebook ? '#notebook-frame-template .nb-heading h1' : '#access-title');
+    const heading = page.locator(notebook ? '#notebook-frame-template .nb-heading h1' : layout === 'chart' ? '[data-pending-layout="chart"] h1' : '#access-title');
     const frameLayout = notebook ? 'notebook' : layout;
     const privateReads = () => reads.filter(path => (path.startsWith('/api/') && path !== '/api/session') ||
       path.startsWith('/notebook/') || path.startsWith('/map/'));

@@ -84,16 +84,19 @@ def server(tmp_path):
             if path == "/api/schemes":
                 return self.reply({"schemes": [{"id": "rsa-kem", "name": "RSA", "version": "3", "profiles": [manifest],
                     "selection_kind": state.get("selection_kind", "tier"),
-                    "default_progression": state.get("default_progression")}],
+                    "default_progression": state.get("default_progression"),
+                    "generation_admission": state.get("admission", {"admitted": True, "reason": None})}],
                                    "padding": "x" * state.get("catalogue_padding", 0)})
             if self.headers.get("Authorization") != "Bearer " + TOKEN:
                 return self.reply({"detail": "Unauthorized"}, 401)
             challenge = {"id": "challenge-1", "scheme_id": "rsa-kem", "scheme_version": "3",
+                "participation_locked": state.get("locked", False),
                 "status": "expired" if state["closed"] else "open", "ends_at": time.time() + 300,
                 "public": {"encoding": {"shared_secret_bytes": 32}, "public_key": "a" * state.get("challenge_padding", 0)}}
             if path == "/api/challenges":
                 if body is not None: state["issued"] = True
-                return self.reply({"challenge": challenge if state["issued"] else None})
+                return self.reply({"challenge": challenge if state["issued"] else None,
+                    "generation_admission": state.get("exact_admission", {"admitted": True, "reason": None})})
             if path == "/api/challenges/challenge-1/download":
                 return self.reply({"format": "crucible-challenge-v1", "challenge": challenge, "scheme_manifest": manifest})
             if path == "/api/protocol/spec":
@@ -264,6 +267,30 @@ def test_init_fetches_contract_and_verified_reference_without_executing_or_leaki
     assert "read and follow pipeline.json" in (root / "README.md").read_text()
     assert all(TOKEN not in item.read_text() for item in root.rglob("*") if item.is_file())
     assert config.parent != root
+
+
+@pytest.mark.parametrize('where', ['catalogue', 'exact', 'existing'])
+def test_locked_scheme_never_issues_or_creates_a_solving_workspace(server, capsys, where):
+    state, _, root = server
+    if where == 'existing':
+        state.update(issued=True, locked=True)
+    else:
+        state['admission' if where == 'catalogue' else 'exact_admission'] = {'admitted': False, 'reason': 'deployed_scheme'}
+    assert invoke(server, 'init', 'rsa-kem', '--tier', '1', '--path', root) == 1
+    assert not root.exists()
+    assert not any(row[0] == 'POST' for row in state['requests'])
+    output = capsys.readouterr()
+    assert 'participation_locked' in output.out + output.err
+
+
+def test_a_new_submission_stops_before_method_and_source_upload_when_locked(server, capsys):
+    state, _, root = server
+    ready(server)
+    assert invoke(server, 'run', '--path', root, '--', sys.executable, 'attack/solve.py') == 0
+    state['locked'] = True
+    assert invoke(server, 'submit', '--path', root) == 1
+    assert state['methods'] == 0 and state['uploads'] == 0 and not state['answers']
+    assert not (root / '.crucible/submission.json').exists()
 
 
 def test_shipped_pipeline_raw_bytes_work_for_guide_and_challenge_init(server, capsys):

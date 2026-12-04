@@ -1,0 +1,48 @@
+name: Isolated HTTP and PostgreSQL pressure check
+on:
+  workflow_dispatch:
+  push:
+    branches: ['integration/security-science-*']
+    paths:
+      - .github/workflows/http-capacity.yml
+      - tests/run_http_capacity.py
+      - crucible/notebook_section_refs.py
+      - crucible/notebook.py
+permissions:
+  contents: read
+jobs:
+  pressure:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres@sha256:3518071376d0b6156b02e1db2747a78511b5b9dc3763cc79c506ebe2dc2ee71c
+        env:
+          POSTGRES_USER: crucible_metadata
+          POSTGRES_PASSWORD: synthetic-only
+          POSTGRES_DB: crucible_security_capacity_test
+        ports:
+          - 127.0.0.1:5433:5432
+        options: >-
+          --health-cmd "pg_isready -U crucible_metadata -d crucible_security_capacity_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.13'
+      - name: Install pinned dependencies
+        run: |
+          python -m pip install -r requirements.lock
+          python -m pip install --no-deps -e .
+      - name: Exercise real HTTP permissions, queries and bounded downloads
+        run: python tests/run_http_capacity.py --output http-capacity.json
+      - name: Retain results, including failures
+        if: always()
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        with:
+          name: isolated-http-capacity
+          path: http-capacity.json
+          retention-days: 14

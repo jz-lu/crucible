@@ -30,11 +30,11 @@ async function inertPreview(root) {
 
 async function heldRenderingResponse(page,predicate,change,fetchOptions) {
   const arrived=gate(),release=gate(),delivered=gate();let used=false;
-  const matcher=url=>url.origin==='http://127.0.0.1:8029'&&predicate(url);
+  const matcher=url=>url.origin===new URL(page.url()).origin&&predicate(url);
   await page.route(matcher,async route=>{
     if(used)return route.fallback();used=true;
     try {
-      const response=await route.fetch(fetchOptions);expect(response.status()).toBe(200);
+      const response=await route.fetch(fetchOptions?.url ? {...fetchOptions,url:new URL(fetchOptions.url,route.request().url()).href} : fetchOptions);expect(response.status()).toBe(200);
       const data=await response.json();change(data);arrived.resolve();await release.promise;
       await route.fulfill({response,json:data});
     } finally {delivered.resolve();}
@@ -62,7 +62,7 @@ for(const {width,actor,label,handle:requestedHandle,reviewer=false} of profiles)
     const catalogue=await holdResponse(page,url=>url.pathname==='/api/schemes'&&url.searchParams.get('projection')==='navigation');
     const profile=requestedHandle ? await heldRenderingResponse(page,url=>url.pathname==='/api/people/'+handle,
       data=>{expect(data.person.handle).toBe('browser_bob');data.person.handle=handle;},
-      {url:'http://127.0.0.1:8029/api/people/browser_bob?include_milestones=false'}) :
+      {url:'/api/people/browser_bob?include_milestones=false'}) :
       metadata?await heldRenderingResponse(page,url=>url.pathname==='/api/people/'+handle,data=>{data.person.researcher_profile=metadata;}):
       await holdResponse(page,url=>url.pathname==='/api/people/'+handle);
     const reads=[];page.on('request',request=>reads.push(new URL(request.url()).pathname));
@@ -95,7 +95,7 @@ for(const {width,actor,label,handle:requestedHandle,reviewer=false} of profiles)
         await expect(page.locator('#account-sign-in')).toBeVisible();
         await expect(page.locator('#agent-connections')).toBeVisible();
       }
-      if(reviewer)await expect(page.locator('#profile-review-link')).toBeVisible();
+      if(reviewer)await expect(page.locator('#profile-review-link')).toBeHidden();
       await navigationAction(page, '#nav-about', {focus:true});
       await page.screenshot({path:testInfo.outputPath('profile-pending-'+width+'-'+label+'.png')});
       // While the foreground profile is pending, only its required reads run.
@@ -103,6 +103,7 @@ for(const {width,actor,label,handle:requestedHandle,reviewer=false} of profiles)
       expect(reads.filter(value=>value.startsWith('/api/')&&!['/api/session','/api/me/points','/api/schemes','/api/people/'+handle].includes(value))).toEqual([]);
       profile.release();await profile.delivered;
       await expect(target.locator('.person-preview')).toHaveCount(0);
+      if(reviewer)await expect(page.locator('#profile-review-link')).toBeVisible();
       await expect(target.locator('.person-points-stat > dd')).toHaveText('0');
       await expect(target.locator('.person-proposals-stat > dd')).toHaveText('0');
       await expect(target.locator('.person-disclosure')).toHaveCount(3);

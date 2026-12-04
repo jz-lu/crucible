@@ -4,7 +4,9 @@ Human label: 56.2.1. Resolver identifier: 56.2.1@3 (revision 3).
 Historical P.N aliases continue to resolve through notebook_locs.
 """
 import re
-from urllib.parse import urlencode
+from functools import lru_cache
+from threading import Lock
+from urllib.parse import urlencode, urlsplit, parse_qs
 
 from sqlalchemy import select, tuple_
 
@@ -12,6 +14,7 @@ from . import note_sections
 
 PATTERN = r"^[1-9][0-9]{0,9}(?:\.[1-9][0-9]{0,4}){1,8}@[1-9][0-9]{0,9}$"
 KINDS = r"Assumption|Lemma|Theorem|Definition|Proposition|Corollary|Conjecture|Claim"
+_curated_reference_lock = Lock()
 
 
 def parse(value):
@@ -161,6 +164,58 @@ def display_label(session, source, content, anchor):
     return {'label': value['kind'] + ' ' + value['label'], 'section_label': value['label'], 'loc': value['loc']}
 
 
+@lru_cache(maxsize=2)
+def _curated_reference_inputs(path, identity):
+    """Compile release-owned citations; installation-local locs stay unresolved.
+
+    Immutable cached values contain no participant/session/permission data.
+    A changed bundle is validated and compiled anew using its file identity.
+    """
+    from . import notebook, notebook_graph
+    uses, local_links = set(), set()
+    for source in notebook._curated_collection(path, identity):
+        for rev in source['revisions']:
+            base = {'note_id': source['id'], 'revision': rev['revision'], 'content_sha256': rev['content_sha256']}
+            for ref in notebook_graph.references(rev['content'], base=base):
+                if ref.get('target_anchor'):
+                    uses.add((ref['target_note_id'], ref['target_revision'], ref['target_sha256'], ref['target_anchor']))
+            for ref in source_references(rev['content'], base):
+                if not isinstance(ref, dict) or not isinstance(ref.get('url'), str):
+                    continue
+                try:
+                    url = urlsplit(ref['url'])
+                    if (not url.scheme and not url.netloc and url.path in ('', '/') and not url.query
+                            and url.fragment.startswith('notebook?')
+                            and 'loc' in parse_qs(url.fragment[9:], strict_parsing=True, keep_blank_values=True, max_num_fields=5)):
+                        local_links.add(ref['url'])
+                except ValueError:
+                    continue
+    return frozenset(uses), tuple(sorted(local_links))
+
+
+def curated_section_uses(session):
+    from fastapi import HTTPException
+    from . import notebook, notebook_graph
+    if session.info.get('local_note_corpus_only'):
+        return frozenset()
+    # Preserve the fail-closed loader and coalesce simultaneous first parses.
+    # No database values enter this shared cache.
+    try:
+        path = notebook.CURATED_NOTES_PATH.resolve()
+        with _curated_reference_lock:
+            static, local_links = _curated_reference_inputs(str(path), notebook._file_identity(path.stat()))
+    except (OSError, ValueError, TypeError, KeyError, HTTPException):
+        raise HTTPException(503, 'The curated notebook is temporarily unavailable. Retry the complete list.') from None
+    uses = set(static)
+    for url in local_links:
+        # A shorthand can resolve differently on another installation or after
+        # a transactional update. Never share its resolution between sessions.
+        for ref in notebook_graph.references({'references': [{'url': url}]}, session):
+            if ref.get('target_anchor'):
+                uses.add((ref['target_note_id'], ref['target_revision'], ref['target_sha256'], ref['target_anchor']))
+    return frozenset(uses)
+
+
 def metadata(session, records, visible_ids=None):
     """Read-only, viewer-scoped citation markers; no private incoming-use leak."""
     from . import notebook_graph, notebook_numbers, notebook
@@ -178,14 +233,7 @@ def metadata(session, records, visible_ids=None):
     # Bundled research is readable to every eligible catalogue reader. It has
     # no ORM rows, so retain its finite, explicit citations as derived metadata.
     if 'curated_section_uses' not in session.info:
-        bundled_uses = set()
-        for source in notebook.curated_collection(session):
-            for rev in source['revisions']:
-                base = {'note_id': source['id'], 'revision': rev['revision'], 'content_sha256': rev['content_sha256']}
-                for ref in notebook_graph.references(rev['content'], session, base=base):
-                    if ref.get('target_anchor'):
-                        bundled_uses.add((ref['target_note_id'], ref['target_revision'], ref['target_sha256'], ref['target_anchor']))
-        session.info['curated_section_uses'] = bundled_uses
+        session.info['curated_section_uses'] = curated_section_uses(session)
     uses.update(session.info['curated_section_uses'])
     result = {}
     for note in records:

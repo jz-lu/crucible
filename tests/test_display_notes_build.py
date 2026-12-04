@@ -107,6 +107,7 @@ def test_guide_refresh_preserves_release_evidence_history_and_editorial_selectio
     assert refreshed["releases"] == original_bindings["releases"]
     assert updated["extensions"] == original["extensions"]
     guide = next(note for note in updated["notes"] if note["id"] == "proposal-advice")
+    assert "ai-written" in guide["revisions"][-1]["tags"]
     assert guide["revisions"][-1]["sections"] == json.loads((ROOT / "docs/proposal-guide-sections.json").read_text())
     assert guide["revisions"][-1]["body"] == (ROOT / "docs/proposal-guide.txt").read_text()
 
