@@ -51,3 +51,18 @@ test('reviewer-only access has three tabs and no admin queue or moderation autho
   await page.goto('/#reviews?section=accounts');await expect(page.locator('#moderation-accounts-panel')).toBeHidden();
   await expect(page.locator('#review-access-message')).toBeVisible();
 });
+
+for(const width of [1440,390])test('Review center title aligns with Schemes and Bounties at '+width+'px',async({page},info)=>{
+  await page.setViewportSize({width,height:1000});await signIn(page,'queuereviewer');
+  await page.goto('/#reviews?section=accounts');await expect(page.locator('#review-title')).toBeVisible();
+  const review=await page.locator('#review-title').boundingBox();
+  const selected=page.locator('#moderation-accounts-tab');
+  expect(await selected.evaluate(el=>getComputedStyle(el).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
+  await page.screenshot({path:info.outputPath('review-center-heading.png'),fullPage:true});
+  await page.goto('/#challenge');await expect(page.locator('#catalogue-title')).toBeVisible();
+  const schemes=await page.locator('#catalogue-title').boundingBox();
+  expect(Math.abs(review.x-schemes.x)).toBeLessThan(1);expect(Math.abs(review.y-schemes.y)).toBeLessThan(1);
+  await page.goto('/#bounties');const heading=page.locator('.nb-bounties-panel .bty-title-row > h1');await expect(heading).toBeVisible();
+  const bounties=await heading.boundingBox();
+  expect(Math.abs(review.x-bounties.x)).toBeLessThan(1);expect(Math.abs(review.y-bounties.y)).toBeLessThan(1);
+});

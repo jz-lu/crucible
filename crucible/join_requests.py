@@ -7,7 +7,7 @@ from uuid import UUID, uuid4, uuid5, NAMESPACE_URL
 
 from fastapi import HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, Field, field_validator
-from sqlalchemy import Float, ForeignKey, Index, Integer, String, or_, select, text, update
+from sqlalchemy import Float, ForeignKey, Index, Integer, String, Text, or_, select, text, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -27,6 +27,7 @@ class JoinRequest(Base):
     email: Mapped[str] = mapped_column(String(254), index=True)
     institution: Mapped[str] = mapped_column(String(200))
     role: Mapped[str] = mapped_column(String(120))
+    about: Mapped[str] = mapped_column(Text, default='', server_default=text("''"))
     created_at: Mapped[float] = mapped_column(Float, index=True)
     status: Mapped[str] = mapped_column(String(16), index=True)
     code_mac: Mapped[str] = mapped_column(String(64))
@@ -62,6 +63,7 @@ class ApplicationInput(BaseModel):
     email: str = Field(min_length=3, max_length=254)
     institution: str = Field(min_length=1, max_length=200)
     role: str = Field(min_length=1, max_length=120)
+    about: str = Field(default='', max_length=2000)
     _email = field_validator('email')(beta.normalize_email)
 
 
@@ -166,7 +168,7 @@ def dispatch_one(db, settings, clock):
             item.status = 'cancelled'
             return True
         identifier, recipient, kind = item.id, item.recipient, item.kind
-        values = {key:getattr(row, key) for key in ('id','name','email','institution','role','invitation_id','reviewed_by')}
+        values = {key:getattr(row, key) for key in ('id','name','email','institution','role','about','invitation_id','reviewed_by')}
         if kind == 'approved':
             invitation = session.get(beta.BetaInvitation, row.invitation_id)
             if beta.invitation_status(invitation, now) != 'available':
@@ -261,13 +263,13 @@ def register_routes(app, db, settings, clock, identity, account_for, throttle):
             identity(request, session, mutation=True)
             row = session.get(JoinRequest, identifier)
             if row:
-                if any(getattr(row, key) != getattr(body, key) for key in ('name','email','institution','role')):
+                if any(getattr(row, key) != getattr(body, key) for key in ('name','email','institution','role','about')):
                     raise HTTPException(409, 'This request ID was already used. Retry the original request.')
                 return verify_receipt(row)
             if settings.mail_backend == 'disabled':
                 raise HTTPException(503, 'Email verification is unavailable. Contact support@crucible.fail.')
             now, code = clock(), f'{secrets.randbelow(100_000_000):08d}'
-            row = JoinRequest(id=identifier, name=body.name, email=body.email, institution=body.institution, role=body.role,
+            row = JoinRequest(id=identifier, name=body.name, email=body.email, institution=body.institution, role=body.role, about=body.about,
                 created_at=now, status='unverified', code_mac=code_mac(settings, identifier, code), code_expires_at=now+600,
                 failed_attempts=0, send_count=1, last_send_key=identifier, last_sent_at=now)
             try:
@@ -276,7 +278,7 @@ def register_routes(app, db, settings, clock, identity, account_for, throttle):
                     session.flush()
             except IntegrityError:
                 existing = session.get(JoinRequest,identifier)
-                if existing and all(getattr(existing,key) == getattr(body,key) for key in ('name','email','institution','role')):
+                if existing and all(getattr(existing,key) == getattr(body,key) for key in ('name','email','institution','role','about')):
                     return verify_receipt(existing)
                 raise HTTPException(409,'This request ID was already used. Retry the original request.') from None
         send_code(identifier, body.email, code)
@@ -342,7 +344,7 @@ def register_routes(app, db, settings, clock, identity, account_for, throttle):
         actor = session.get(User, row.reviewed_by) if row.reviewed_by else None
         invitation = session.get(beta.BetaInvitation, row.invitation_id) if row.invitation_id else None
         notifications = session.scalars(select(JoinNotification).where(JoinNotification.request_id == row.id)).all()
-        return {key:getattr(row,key) for key in ('id','name','email','institution','role','created_at','verified_at','status','reviewed_at','invitation_id')} | {
+        return {key:getattr(row,key) for key in ('id','name','email','institution','role','about','created_at','verified_at','status','reviewed_at','invitation_id')} | {
             'reviewed_by':actor.handle if actor else None,
             'invitation_status':beta.invitation_status(invitation, clock()) if invitation else None,
             'joined_at':invitation.redeemed_at if invitation else None,

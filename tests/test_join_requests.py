@@ -88,6 +88,7 @@ def test_verified_request_notifies_support_and_active_verified_reviewers_once(sy
     assert verify(s,payload,code).status_code==200
     row=queue(s).json()['requests'][0]
     assert row['name']=='Bob Researcher' and row['institution']=='Example University' and row['role']=='Student'
+    assert row['about']==''
     assert 'code_mac' not in str(row)
     drain(s)
     notifications=[mail for mail in mail_texts(s) if mail['Subject']=='New verified request to join Crucible']
@@ -269,3 +270,26 @@ def test_review_only_account_cannot_decide_join_requests_or_receive_admin_notifi
     drain(s)
     notifications=[mail for mail in mail_texts(s) if mail['Subject']=='New verified request to join Crucible']
     assert {mail['To'] for mail in notifications}=={'support@crucible.fail'}
+
+
+def test_optional_about_is_private_until_verified_and_kept_with_request(system):
+    s=system;about='Independent researcher. I would like to compare KEM proposals.\n<script>Literal applicant text</script>'
+    payload,code,_=submit(s,about=about)
+    assert queue(s).json()['requests']==[]
+    assert s.post('/api/access/join-requests',payload).status_code==200
+    assert s.post('/api/access/join-requests',{**payload,'about':'Changed terms'}).status_code==409
+    assert verify(s,payload,code).status_code==200
+    assert queue(s).json()['requests'][0]['about']==about
+    drain(s)
+    notifications=[mail for mail in mail_texts(s) if mail['Subject']=='New verified request to join Crucible']
+    assert len(notifications)==2 and all(about in mail.get_content() for mail in notifications)
+    repeated,new_code,_=submit(s,about='A second application must not overwrite the first.')
+    assert verify(s,repeated,new_code).json()['status']=='already_pending'
+    assert queue(s).json()['requests'][0]['about']==about
+
+
+def test_optional_about_is_bounded_before_email_is_sent(system):
+    payload={'request_id':str(uuid4()),'name':'Researcher','email':'new@example.org',
+             'institution':'Independent','role':'Researcher','about':'x'*2001}
+    assert system.post('/api/access/join-requests',payload).status_code==422
+    assert not mail_texts(system)

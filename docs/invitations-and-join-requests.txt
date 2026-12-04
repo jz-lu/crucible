@@ -34,6 +34,22 @@ Usernames link to profiles; joined-invitation links lead to account controls. Fl
 notes/history are visible only to admins and absent from ordinary profiles and inaccessible to participants
 and scoped agents, including reviewer-only accounts. Moderation sends no automatic email.
 
+Team workflow and optional prepared inventory
+---------------------------------------------
+The team uses Review Center -> Invitations after deployment. An admin enters an
+email and clicks Send invitation; Crucible records the assigned invitation,
+recipient, seven-day expiry, delivery and joined status. The recipient gets the
+link by email. There is no CSV-distribution step for normal team invitations, and
+invitations are created on demand when no unused prepared pool is available.
+
+The local preview has a separate100-entry QA pool. The earlier optional production
+batch00fcb3a5-9a9c-4789-9976-1022d4264a0a is prepared privately but not registered
+or active on production. Its optional operator manifest/CSV remain at
+.local/beta-launch-invitations-20261204/ in the maintainer's original workspace.
+They are Git-ignored and are not a shared/team-hosted link location. Do not put
+actual invitation URLs, tokens, manifests or CSVs in Git, PR text or CI artifacts.
+Normal invitation issuance does not require importing this optional batch.
+
 Prepared single-use links
 -------------------------
 Prepare outside Git, without any production configuration or email recipients:
@@ -81,7 +97,10 @@ Request to join
 ---------------
 The logged-out landing page offers Request to join. Name, email,
 institution/affiliation and role are required; independent researchers can enter
-Independent as their affiliation.
+Independent as their affiliation. One optional, multiline About field asks for
+any additional information about why they want to join, up to2000 characters. It stays with the
+verified request and is included in the private admin queue and notification.
+The first verified application is preserved if that email applies again.
 The form explains that admins and support receive these details. Same-origin,
 CSRF, field bounds, IP/email throttles, code expiry and guess budgets apply.
 
@@ -150,5 +169,5 @@ empty queues, queued mail and confirmed receipts have separate states. Invite ma
 Schema release
 --------------
 See invitations-schema-release.txt. The ordinary release workflow cannot migrate
-the hosted database, and the exact-head startup gate is unchanged. Schema0039/0040/0041
+the hosted database, and the exact-head startup gate is unchanged. Schema0039/0040/0041/0042
 need the explicit migration/recovery process before this code can serve production.

@@ -60,7 +60,7 @@ jobs:
           tests/test_beta_invitations.py
           tests/test_beta_signup_links.py tests/test_beta_signup_links_migration.py
           tests/test_single_use_invitations.py tests/test_join_requests.py tests/test_invitation_access_migration.py
-          tests/test_account_moderation.py tests/test_account_moderation_migration.py
+          tests/test_account_moderation.py tests/test_account_moderation_migration.py tests/test_join_request_about_migration.py
           tests/test_statement_migration.py
           tests/test_proposal_implementation_migration.py
           tests/test_notebook_visibility_migration.py

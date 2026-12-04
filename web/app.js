@@ -1198,7 +1198,7 @@ function accessPortalActive(section) { return state.screen === 'reviews' && acce
 function resetJoinApplication() {
   joinApplication.generation++;
   joinApplication.pending = null; joinApplication.requestId = null; joinApplication.busy = false; joinApplication.complete = false; joinApplication.resendKey = null; joinApplication.email = ''; joinApplication.result = null;
-  for (const key of ['name','email','institution','role','code']) $('#join-request-' + key).value = '';
+  for (const key of ['name','email','institution','role','about','code']) $('#join-request-' + key).value = '';
   setText('#join-request-status', ''); setError('#join-request-error', '');
   $('#join-request-next-actions').replaceChildren();
   if ($('#join-request-dialog').open) $('#join-request-dialog').close();
@@ -1218,7 +1218,7 @@ function renderJoinApplication() {
 
   $('#join-request-form').hidden = Boolean(joinApplication.requestId) || joinApplication.complete;
   $('#join-request-verification').hidden = !joinApplication.requestId || joinApplication.complete;
-  for (const key of ['name','email','institution','role']) $('#join-request-' + key).disabled = joinApplication.busy || Boolean(joinApplication.pending);
+  for (const key of ['name','email','institution','role','about']) $('#join-request-' + key).disabled = joinApplication.busy || Boolean(joinApplication.pending);
   for (const key of ['submit','verify','resend']) $('#join-request-' + key).disabled = joinApplication.busy;
   setText('#join-request-submit', joinApplication.busy ? 'Sending…' : joinApplication.pending ? 'Retry same request' : 'Send verification code');
 }
@@ -1236,7 +1236,7 @@ function joinApplicationOwner() {
 async function submitJoinApplication(event) {
   event.preventDefault(); if (joinApplication.busy || joinApplication.complete || joinApplication.requestId) return;
   const owner = joinApplicationOwner();
-  if (!joinApplication.pending) joinApplication.pending = {request_id:crypto.randomUUID(), ...Object.fromEntries(['name','email','institution','role'].map(key => [key,$('#join-request-' + key).value.trim()]))};
+  if (!joinApplication.pending) joinApplication.pending = {request_id:crypto.randomUUID(), ...Object.fromEntries(['name','email','institution','role','about'].map(key => [key,$('#join-request-' + key).value.trim()]))};
   joinApplication.email = joinApplication.pending.email;
   joinApplication.busy = true; renderJoinApplication(); setError('#join-request-error','');
   try {
@@ -1315,6 +1315,7 @@ async function loadJoinRequests() {
       const details = node('dl',undefined,'join-request-details');
       for (const [label,value] of [['Institution',row.institution || 'Not supplied'],['Role',row.role || 'Not supplied'],['Requested',signupExpiry(row.created_at)]]) details.append(node('dt',label),node('dd',value));
       card.append(details);
+      if (row.about) { const about=node('section',undefined,'join-request-about');about.append(node('h3','About the applicant and why they’d like to join'),node('p',row.about));card.append(about); }
       if (row.status !== 'pending') card.append(node('p',(row.status === 'approved' ? 'Approved' : 'Declined') + ' by ' + row.reviewed_by + ' · ' + signupExpiry(row.reviewed_at)));
       if (row.invitation_status) card.append(node('p',row.joined_at ? 'Joined · ' + signupExpiry(row.joined_at) : 'Invitation: ' + ({available:'waiting for signup',expired:'expired',revoked:'revoked'}[row.invitation_status] || row.invitation_status)));
       const notifications = row.notifications || {};

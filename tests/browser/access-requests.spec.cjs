@@ -20,6 +20,9 @@ for (const width of [1440,390]) test('join request, reviewer approval, assignmen
   await page.locator('#join-request-email').fill(email);
   await page.locator('#join-request-institution').fill('Synthetic University');
   await page.locator('#join-request-role').fill('Researcher');
+  const about='Independent researcher. I’d like to compare KEM proposals.\nI can help with reproducible reviews.';
+  await page.locator('#join-request-about').fill(about);
+  await expect(page.locator('#join-request-about')).not.toHaveAttribute('required');
   await page.screenshot({path:info.outputPath('join-request-form.png'),fullPage:true});
   // Returning to this browser tab must preserve the open form and draft.
   const other=await page.context().newPage();await other.goto('/health');await other.bringToFront();await page.bringToFront();
@@ -49,7 +52,7 @@ for (const width of [1440,390]) test('join request, reviewer approval, assignmen
   await expect(page.locator('#join-request-dialog')).toBeVisible();
   await expect(page.locator('#join-request-title')).toHaveText('Request to join Crucible');
   await expect(page.locator('#join-request-form')).toBeVisible();
-  for(const field of ['name','email','institution','role','code'])await expect(page.locator('#join-request-'+field)).toHaveValue('');
+  for(const field of ['name','email','institution','role','about','code'])await expect(page.locator('#join-request-'+field)).toHaveValue('');
   await expect(page.locator('#join-request-status')).toBeHidden();
   expect(applicantWrites.length).toBe(completedWrites);await page.locator('#join-request-close').click();
   await signIn(page,'queuereviewer');await page.goto('/#reviews?section=requests');
@@ -59,6 +62,7 @@ for (const width of [1440,390]) test('join request, reviewer approval, assignmen
   await expect(page.locator('#prepared-links-tab')).toHaveCount(0);
   const requestCard=page.locator('.join-request-card').filter({hasText:email});
   await expect(requestCard).toContainText('Synthetic University');
+  await expect(requestCard.locator('.join-request-about')).toContainText(about);
   await page.screenshot({path:info.outputPath('reviewer-request-queue.png'),fullPage:true});
   await requestCard.getByRole('button',{name:'Approve & send invitation'}).click();
   await requestCard.getByRole('button',{name:'Confirm approval'}).click();

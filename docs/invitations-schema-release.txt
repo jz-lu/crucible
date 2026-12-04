@@ -2,7 +2,7 @@ INVITATIONS — SCHEMA CHANGE RECORD (CANDIDATE)
 =============================================
 Purpose: prepared, recipient-assigned single-use links; invitation email/renewal
 receipts; verified beta applications, admin access decisions and mail outbox.
-Previous0038 ->0039 ->0040 ->0041. No old migration, account, password, note or contribution
+Previous0038 ->0039 ->0040 ->0041 ->0042. No old migration, account, password, note or contribution
 is rewritten. Existing shared links remain reusable with their original deadline.
 New/old/rollback image digests and hosted rollout receipts: not selected yet.
 
@@ -20,6 +20,9 @@ Database operation
  and notification rows, including one partial-unique verified-email index.0041
  adds immutable admin-only moderation history; existing suspension state and
  credential revocation are reused. No account is flagged/suspended by migration.
+ 0042 adds an optional applicant
+ background/motivation answer, defaulting older requests to empty; downgrade
+ refuses to discard a populated answer.
  No broad backfill, automatic batch, notification or grant runs in migration.
  Run Alembic once as the intended owner with bounded lock/statement timeouts.
  Verify runtime CRUD and backup SELECT grants. PostgreSQL DDL holds locks; actual
@@ -51,3 +54,6 @@ Contract/removal
  Exact new source/migration hashes belong in the runtime contract, without changing
  mutable prefixes, native pins, schema acceptance or the one-executor procedure.
  No removal/contraction is planned; historical membership/proposal identity stays.
+
+ tests/test_join_request_about_migration.py covers0041->0042 preservation, empty
+ answers on old requests, metadata parity and refusal to discard authored answers.
