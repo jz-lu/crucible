@@ -10,8 +10,11 @@ for(const width of [1440,390])test('feedback preserves drafts on dismissal and s
  await page.setViewportSize({width,height:900});await page.goto('/#about');await signIn(page,'alice',{navigate:false});
  await openFeedback(page);await page.locator('#feedback-message').fill('The graph legend could be clearer.');
  await page.keyboard.press('Escape');await expect(page.locator('#feedback-dialog')).toBeHidden();
+ await expect(page.locator('#account-menu-panel')).toBeHidden();
+ await expect(page.locator('#account-handle')).toBeFocused();
  await openFeedback(page);await expect(page.locator('#feedback-message')).toHaveValue('The graph legend could be clearer.');
  await page.mouse.click(2,2);await expect(page.locator('#feedback-dialog')).toBeHidden();
+ await expect(page.locator('#account-menu-panel')).toBeHidden();
  await openFeedback(page);
  let release;const held=new Promise(resolve=>{release=resolve;});const writes=[];
  await page.route('**/api/feedback',async route=>{writes.push(route.request().postDataJSON());await held;await route.fulfill({json:{status:'sent'}});});
@@ -20,7 +23,8 @@ for(const width of [1440,390])test('feedback preserves drafts on dismissal and s
  release();await expect(page.locator('#feedback-status')).toContainText('has been sent');
  expect(writes).toEqual([{message:'The graph legend could be clearer.'}]);await expect(page.locator('#feedback-send')).toBeHidden();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)).toBe(false);
- await page.locator('#feedback-cancel').click();await openFeedback(page);await expect(page.locator('#feedback-message')).toHaveValue('');
+ await page.locator('#feedback-cancel').click();await expect(page.locator('#account-menu-panel')).toBeHidden();
+ await openFeedback(page);await expect(page.locator('#feedback-message')).toHaveValue('');
 });
 
 test('failed feedback stays editable and is not retried automatically',async({page})=>{

@@ -1,0 +1,57 @@
+Local integration checkpoint — 4 December 2026
+=============================================
+
+Branch: integration/ui-security-20261203
+Base: da48baade8cd764676e73cd4ab539a9a707c5773
+Preview: http://127.0.0.1:8057/#home (disposable local data)
+This checkpoint has not been deployed or merged to main.
+
+Christine's PR79 is integrated at 698ec3a alongside PR77, PR78, PR80,
+PR81 and the approved People layout from PR82. Newer scientific foundation,
+participation and policy work remains in its separate research worktree until
+its author supplies a final coherent checkpoint. Preserve exact research note
+revisions, resource publication identities and native artifact checks when merging.
+
+Included participant-facing changes
+----------------------------------
+Responsive note voting; route-specific initial page frames; publication controls
+and Publish All eligibility; ordinary-note review-tab rules; operation-tooltip
+dismissal; six People portraits and compact biographies; a private Feedback form
+delivered to support@crucible.fail. Yihui Quek's affiliation is EPFL/NUS, as
+requested. The proposal guide appends an AI-written revision without relabelling
+historical revisions or participant-authored notes.
+
+The integrated resources frame matches Christine's default-open resource section.
+The preview uses its own per-port cookie, SQLite data and local mail outbox; it
+does not use the production database, credentials or mail service.
+
+Temporary menus
+---------------
+Closing Feedback used to focus the account trigger and reopen its dropdown.
+Shared dialog focus restoration now keeps that dropdown closed. Opening a dialog
+closes navigation menus. Outside pointer and keyboard clicks are observed during
+capture, before a child control can consume its event. Mouse focus no longer pins
+a hover menu; keyboard traversal and touch account actions remain available.
+
+Tests cover Escape, Cancel, backdrop clicks, outside controls consuming clicks,
+same-route profile clicks, keyboard focus restoration, touch actions, and late
+tag/bounty-note searches after leaving the input. Form suggestions already used
+generation guards; their tests confirm that old responses do not reopen them.
+Persistent page disclosures such as resource sections retain their existing
+behavior. This is not an automatic collapse rule for all details elements.
+
+Evidence and remaining release work
+-----------------------------------
+The Feedback menu reopening was reproduced before the fix. The final nine
+focused desktop/mobile/touch browser cases pass. Navigation, tag forms, proposal
+entry and related account/points checks also passed in the scoped runs. Home and
+profile frontend suites pass (50 and 11 checks). The full frontend sweep previously
+found only two stale menu-label expectations, corrected and rerun successfully.
+People photos, EPFL/NUS and the desktop Feedback form were visually inspected
+in the full-catalogue preview; no browser errors or horizontal overflow were found.
+
+Local logs/screenshots remain under .local/ with menu-dismissal-* and
+combined-* prefixes. They use synthetic accounts. Hosted feedback delivery,
+exact-final CI, native image verification and coordinated deployment remain
+release gates. The ongoing security remediation and managed-DB memory diagnosis
+are separate from these UI checks; neither is established by browser success.

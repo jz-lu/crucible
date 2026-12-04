@@ -1776,7 +1776,6 @@ $('.primary-nav').addEventListener('keydown',event => {
   }
 });
 $('.primary-nav').addEventListener('focusout',event => { if (!event.relatedTarget?.closest?.('.primary-nav')) closePrimaryNavigation(); });
-document.addEventListener('click',event => { if (!event.target.closest?.('.primary-nav')) closePrimaryNavigation(); });
 compactNavigation?.addEventListener?.('change',transitionPrimaryNavigation);
 window.addEventListener('resize',capturePrimaryNavigation);
 if (window.ResizeObserver) new window.ResizeObserver(capturePrimaryNavigation).observe($('#primary-nav-panel'));
@@ -1793,14 +1792,28 @@ $('#account-handle').addEventListener('click',event => {
   if (event.pointerType === 'touch') { accountMenuPinned = true; openAccountMenu(); }
   else closeAccountMenu();
 });
-$('#account-menu').addEventListener('pointerleave',() => { if (!accountMenuPinned && !document.activeElement?.closest?.('#account-menu')) closeAccountMenu(); });
+$('#account-menu').addEventListener('pointerleave',() => {
+  const focused = document.activeElement;
+  const keyboardFocus = focused?.closest?.('#account-menu') && focused.matches(':focus-visible');
+  if (!accountMenuPinned && !keyboardFocus) closeAccountMenu();
+});
 $('#account-menu').addEventListener('focusout',event => { if (!accountMenuPinned && !event.relatedTarget?.closest?.('#account-menu')) closeAccountMenu(); });
 $('#account-menu-panel').addEventListener('click',event => { if (event.target.closest?.('a,button')) closeAccountMenu(); });
-document.addEventListener('click',event => { if (!event.target.closest?.('#account-menu')) closeAccountMenu(); });
+function dismissNavigationMenus(event) {
+  if (!event.target.closest?.('#account-menu')) closeAccountMenu();
+  if (!event.target.closest?.('.primary-nav')) closePrimaryNavigation();
+}
+// Dismiss before an outside control consumes the click or replaces itself.
+// Retain click handling for keyboard activation without a pointer event.
+document.addEventListener('pointerdown',dismissNavigationMenus,true);
+document.addEventListener('click',dismissNavigationMenus,true);
 document.addEventListener('keydown',event => {
   if (event.key === 'Escape' && !event.defaultPrevented && !$('#account-menu-panel').hidden) { event.preventDefault(); $('#account-handle').focus({preventScroll:true}); closeAccountMenu(); }
 });
 $('#account-menu').addEventListener('keydown',event => {
+  // A touch activation can move route focus while retaining these actions.
+  // Subsequent keyboard traversal should instead follow ordinary focus exit.
+  if (event.key === 'Tab') accountMenuPinned = false;
   if (event.key === 'Escape') { event.preventDefault(); $('#account-handle').focus({preventScroll:true}); closeAccountMenu(); }
   else if (['ArrowDown','ArrowUp'].includes(event.key)) {
     event.preventDefault(); openAccountMenu();
@@ -7267,6 +7280,7 @@ tabs.forEach((tab, index) => {
 
 function openDialog(dialog, trigger) {
   dialogTriggers.set(dialog, trigger || document.activeElement);
+  closeAccountMenu(); closePrimaryNavigation();
   dialog.showModal();
   document.body.style.overflow = 'hidden';
 }
@@ -7359,7 +7373,11 @@ for (const dialog of document.querySelectorAll('dialog')) {
     const focused = document.activeElement;
     const focusMoved = dialog === pointsHelpDialog && focused && focused !== document.body && focused !== trigger && focused.closest?.('dialog') !== dialog;
     if (!focusMoved && trigger?.isConnected && !trigger.hidden && !trigger.disabled &&
-        !trigger.closest('[hidden]') && (!parentDialog || parentDialog.open)) trigger.focus({preventScroll:true});
+        !trigger.closest('[hidden]') && (!parentDialog || parentDialog.open)) {
+      trigger.focus({preventScroll:true});
+      // Returning keyboard focus is not a request to reopen the parent menu.
+      if (trigger.closest('#account-menu')) closeAccountMenu();
+    }
     if (dialog === challengeStartDialog) { challengeStartChoice = null; setTimeout(renderLiveGuide,0); }
     if (dialog === recoveryDialog) {
       state.recoveryRequest++;
