@@ -7,8 +7,8 @@ test('a map arriving during a guide click cannot move Next away from the pointer
   await page.goto('/#scheme/frodokem/anchor-research-v3');await signIn(page,'alice',{navigate:false});
   await page.locator('#how-it-works').click();
   const card=page.locator('.orientation-card'),next=card.locator('.guide-next');
-  await card.getByRole('combobox',{name:'Jump to a guide section'}).selectOption({label:'Scheme map'});
-  await expect(card.locator('.orientation-title')).toHaveText('Scheme map');
+  await card.getByRole('combobox',{name:'Jump to a guide section'}).selectOption({label:'All schemes (map)'});
+  await expect(card.locator('.orientation-title')).toHaveText('All schemes (map)');
   await held.arrived;await next.hover();
   const before=await next.boundingBox();await page.mouse.down();
   held.release();await held.delivered;
@@ -36,6 +36,21 @@ async function tourBounty(page) {
   await route.fulfill({response,json:body});
  });
 }
+
+test('the bounty introduction waits for its lazy board before spotlighting Boost',async({page})=>{
+ await tourBounty(page);await page.setViewportSize({width:320,height:900});await useDataSaver(page);
+ const held=await holdResponse(page,url=>url.pathname==='/notebook/bounties.js');
+ try{
+  await page.goto('/#home');await signIn(page,'formsdesktop',{navigate:false});await page.locator('#home-get-started').click();
+  const card=page.locator('.orientation-card'),next=card.locator('.guide-next');
+  await card.locator('.orientation-sections').selectOption('bounties');await held.arrived;
+  await expect(card.locator('.orientation-title')).toHaveText('Bounties');await expect(next).toBeDisabled();
+  held.release();await held.delivered;await expect(next).toBeEnabled();await next.click();
+  await expect(card.locator('.orientation-progress')).toHaveText('19 / 22');await expect(page).toHaveURL(/#bounties$/);
+  const boost=page.locator('[data-guide-boost]:visible').first();await expect(boost).toHaveClass(/orientation-target/);
+  await expect.poll(()=>boost.evaluate(el=>{const t=el.getBoundingClientRect(),c=document.querySelector('.orientation-card').getBoundingClientRect(),h=document.querySelector('.site-header').getBoundingClientRect();return t.top>=h.bottom&&t.bottom<=innerHeight&&(t.right<=c.left||t.left>=c.right||t.bottom<=c.top||t.top>=c.bottom);})).toBe(true);
+ }finally{held.release();await held.remove();}
+});
 
 for(const width of [1440,390])test('guide sections can be skipped and revisited without issuing a challenge at '+width+'px',async({page},testInfo)=>{
  await tourBounty(page);await page.setViewportSize({width,height:900});await useDataSaver(page);
@@ -140,10 +155,10 @@ for(const [width,height] of [[1440,1000],[390,844],[320,780]])test('the introduc
   if(index===1){
    await card.locator('.guide-back').click();await expect(page.locator('#overview-stage-slider')).toHaveValue(selected);await next.click();
    const quantum=page.locator('#overview-security-chart [data-overview-metric="quantum"]');
-   if(await quantum.isVisible()){await quantum.click();await expect(card.locator('.orientation-body')).toContainText('Toffoli gates');}
+   if(await quantum.isVisible()){await quantum.click();await expect(card.locator('.orientation-body')).toContainText('do not yet have a numerical quantum estimate');await expect(card.locator('.orientation-body')).toContainText('an empty chart does not mean zero security');}
    else await expect(quantum).toBeDisabled();
    await page.locator('#overview-security-chart [data-overview-metric="ram"]').click();await expect(card.locator('.orientation-body')).toContainText('stated RAM model');
-   await expect(card.locator('.orientation-body')).toContainText('Red vertical lines');
+   await expect(card.locator('.orientation-body')).toContainText('The red vertical line marks the highest level');
    await expect(card.locator('.orientation-body')).toContainText('based on the attacks analyzed on Crucible');
   }
   if(index===2)await expect(card.getByRole('link',{name:'How they’re used',exact:true})).toHaveAttribute('href',/^#/);
@@ -192,7 +207,7 @@ for(const [width,height] of [[1440,1000],[390,844],[320,780]])test('the introduc
  await page.locator('#use-agent').click();await expect(page.locator('#agent-instructions')).toBeVisible();
  await expect(page.locator('#agent-instructions-text')).toContainText(issued);await page.locator('#close-agent-instructions').click();await expect(card).not.toHaveClass(/is-minimized/);
  const [download]=await Promise.all([page.waitForEvent('download'),page.locator('#download-button').click()]);expect(download.suggestedFilename()).toMatch(/\.json$/);
- await expect(card).toContainText('while you continue the tour');
+ await expect(card).toContainText('You can continue the tour while it works.');
  await expect(card).toContainText('Work and submit manually');
  await expect.poll(()=>page.locator('.orientation-tour .guide-ring').getAttribute('d').then(d=>(d.match(/M/g)||[]).length)).toBe(2);
  await page.locator('#open-submission').click();await expect(page.locator('#submission-dialog')).toBeVisible();
@@ -217,17 +232,20 @@ for(const [width,height] of [[1440,1000],[390,844],[320,780]])test('the introduc
   }
   if(name==='Proposals'){
    await expect(card).toContainText('Publishing it lets others read and discuss the idea.');
-   await expect(card).toContainText('2,000 points');await expect(card).toContainText('100 per completed active week');
-   await expect(card).toContainText('approval alone earns no points');
+   await expect(card).not.toContainText('approval alone earns no points');
    await page.locator('#notebook-workspace .nb-visibility-filter select').selectOption('proposals');await expect(title).toHaveText(name);
   }
   if(name==='Boost a bounty'){
    await expect(card).toContainText('100 points');await expect(card).toContainText('10 per month');
-   await page.locator('[data-boost-task]:visible').first().click();await expect(page.locator('.bty-detail').getByRole('heading',{name:'Confirm bounty boost',exact:true})).toBeVisible();await page.locator('.bty-detail').getByRole('button',{name:'Cancel',exact:true}).click();await expect(page.locator('.bty-detail').getByRole('heading',{name:'Confirm bounty boost',exact:true})).toHaveCount(0);
+   await expect(page).toHaveURL(/#bounties$/);
+   const boost=page.locator('[data-guide-boost]:visible').first();await expect(boost).toHaveClass(/orientation-target/);await expect(boost).toBeInViewport({ratio:1});
+   await expect.poll(()=>boost.evaluate(el=>{const r=el.getBoundingClientRect(),p=document.querySelector('.orientation-card').getBoundingClientRect(),h=document.querySelector('.site-header').getBoundingClientRect();return r.top>=h.bottom&&r.bottom<=innerHeight&&(r.right<=p.left||r.left>=p.right||r.bottom<=p.top||r.top>=p.bottom);})).toBe(true);
+   await boost.click();const confirmation=page.getByRole('dialog',{name:'Boost bounty',exact:true});await expect(confirmation.getByRole('heading',{name:'Confirm bounty boost',exact:true})).toBeVisible();await confirmation.getByRole('button',{name:'Cancel',exact:true}).click();await expect(confirmation).toBeHidden();await expect(page).toHaveURL(/#bounties$/);
   }
   if(name==='The bounty’s requirements'){
    await expect(page.locator('.bty-detail-heading h1')).toHaveText('Compare a bounded result');bountyRoute=page.url();
-   await expect(page.locator('.bty-detail-heading')).toHaveClass(/orientation-target/);await expect(page.locator('.bty-detail-tabs')).not.toHaveClass(/orientation-target/);
+   await expect(page.locator('[data-bounty-requirements]')).toHaveClass(/orientation-target/);await expect(page.locator('.bty-detail-tabs')).not.toHaveClass(/orientation-target/);
+   await expect(page.locator('.bty-detail-tabs')).not.toHaveCSS('position','sticky');
    await page.locator('.bty-detail-tabs').getByRole('button',{name:'Starting notes'}).click();await expect(title).toHaveText(name);
   }
   if(name==='Submit a solution'){

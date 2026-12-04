@@ -73,6 +73,7 @@ RELEASE_DETAILS = {
 
 RELEASE_DETAILS.update({
     ("ml-kem", "compressed-research-v4"): {
+        "name": "ML-KEM",
         "summary": "Six natural ring sizes ending at standard ML-KEM-512.",
         "construction": "Keep ML-KEM-512's modulus 3329, rank 2, noise settings and ciphertext compression. Vary the polynomial degree through 8, 16, 32, 64, 128 and 256. The final configuration uses the exact FIPS 203 algorithms and encodings; smaller degrees use explicit parameter/purpose-separated hashes and are research variants.",
         "strengths": ["The endpoint matches independent NIST test vectors for ML-KEM-512.", "A shared honest-failure target of at most 2^-128 replaces the unnecessary zero-failure constraint; each configuration has explicit evidence and assumptions."],

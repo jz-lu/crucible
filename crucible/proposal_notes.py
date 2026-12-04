@@ -189,7 +189,7 @@ def review_records(session, revisions, *, settings):
         for link, rev, record, decision, test_only, withdrawn_at, available in rows}
 
 
-def submit_note(session, user, note, revision, body, now):
+def submit_note(session, user, note, revision, body, now, *, publication=None):
     from . import notebook, protocol_proposals as proposals
     commitment = notebook._hash({"note_id": note.id, "revision": body.revision, "content_sha256": body.content_sha256})
     replay = session.scalar(select(ProposalNoteLink).where(ProposalNoteLink.author_id == user.id,
@@ -209,7 +209,11 @@ def submit_note(session, user, note, revision, body, now):
         return {"proposal": proposals._historical_proposal(session, record, frozen, user), "validation": proposals._validation()}
     if note.latest_revision != body.revision:
         raise HTTPException(409, "The note changed. Read its latest saved revision before submitting for scheme review.")
-    if not session.scalar(select(notebook.NotebookPublication.id).where(
+    pending_publication = (publication is not None and publication.revision_id == revision.id
+        and publication.author_id == user.id and publication.decision in (None, 'approved')
+        and not notebook.notebook_visibility.hidden(session, revision.id)
+        and session.get(notebook.notebook_moderation.PublicationWithdrawal, revision.id) is None)
+    if not pending_publication and not session.scalar(select(notebook.NotebookPublication.id).where(
             notebook.NotebookPublication.revision_id == revision.id,
             notebook.publication_screening.approved_clause())):
         raise HTTPException(409, "Publish this exact note revision before submitting it for scheme review.")

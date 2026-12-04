@@ -79,6 +79,7 @@ MEMBER_PATHS = {
     "/api/notebook/notes/{note_id}/revisions", "/api/notebook/export",
     "/api/notebook/import", "/api/notebook/imports/{import_id}",
     "/api/notebook/notes/{note_id}/proposal-submissions",
+    "/api/notebook/notes/{note_id}/publish-and-submit",
     "/api/notebook/notes/{note_id}/publication-requests",
     "/api/notebook/notes/{note_id}/publication-cancellations",
     "/api/notebook/notes/{note_id}/publication-retractions",

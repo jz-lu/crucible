@@ -52,7 +52,7 @@
     if (typeof hash !== 'string' || hash.length > 4096) return {page: 'neutral', title: 'Crucible'};
     const [path, query = ''] = hash.split('?');
     const params = new URLSearchParams(query);
-    if (path === '#challenge' && params.get('view') === 'map') return {page: 'notebook-map', title: 'Scheme map'};
+    if (path === '#challenge' && params.get('view') === 'map') return {page: 'notebook-map', title: 'All schemes (map)'};
     if (['', '#', '#home'].includes(path)) return {page: 'home', title: 'Crucible'};
     if (path === '#challenge') return {page: 'catalogue', title: 'Schemes'};
     if (path === '#activity') return {page: 'activity', title: 'My activity'};
@@ -69,7 +69,7 @@
       if (params.get('review') === '1' || params.get('research_review') === '1') return {page: 'list', title: 'Review center'};
       if (params.has('note') || params.has('research_request') || params.has('research') || params.has('bounty') || params.get('compose') === 'bounty') return {page: 'list', title: 'Notes'};
       const view = params.get('view');
-      return {page: ['bounties', 'guide'].includes(view) ? 'notebook-bounties' : view === 'timeline' ? 'notebook-timeline' : view === 'map' ? 'notebook-map' : 'notebook-notes', title: view === 'map' ? 'Scheme map' : view === 'timeline' ? 'Timeline' : 'Notes'};
+      return {page: ['bounties', 'guide'].includes(view) ? 'notebook-bounties' : view === 'timeline' ? 'notebook-timeline' : view === 'map' ? 'notebook-map' : 'notebook-notes', title: view === 'map' ? 'All schemes (map)' : view === 'timeline' ? 'Timeline' : 'Notes'};
     }
     if (path === '#person') return {page: 'profile', title: 'Your profile'};
     if (path.startsWith('#person/')) {
@@ -155,7 +155,7 @@
     if (home) home.hidden = true;
     const branding = document.querySelector('#access-branding');
     if (branding) branding.hidden = route.page !== 'gate';
-    root.classList.toggle('pending-notebook', ['Notes', 'Scheme map', 'Timeline', 'Bounties'].includes(route.title));
+    root.classList.toggle('pending-notebook', ['Notes', 'All schemes (map)', 'Timeline', 'Bounties'].includes(route.title));
     const title = document.querySelector('#access-title');
     if (title) { title.textContent = route.title; title.removeAttribute('aria-hidden'); title.setAttribute('aria-level', route.page === 'gate' ? '2' : '1'); }
     if (route.page === 'activity') {

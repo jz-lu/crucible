@@ -345,6 +345,13 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
    assert.equal(app.$('.orientation-progress').textContent,'11 / 21');
    for(const title of ['Notes','Add a note','Publish a note','Proposals','Leaderboard','Bounties','Boost a bounty','The bounty’s requirements','Submit a solution','Propose a bounty']){
     next().click();await flush();assert.equal(app.$('.orientation-title').textContent,title);
+    if(title==='Bounties'){
+     // This source-only harness does not load the external bounty module.
+     const workspace=app.$('#notebook-workspace');workspace.replaceChildren();vm.runInContext('newcomerOrientation.refresh()',app.sandbox);
+     assert.equal(next().disabled,true);const root=app.document.createElement('div');root.className='bty-root';root.setAttribute('data-bounty-workspace','');const grid=app.document.createElement('div');grid.className='bty-grid';root.append(grid);workspace.append(root);
+     grid.setAttribute('aria-busy','true');vm.runInContext('newcomerOrientation.refresh()',app.sandbox);assert.equal(next().disabled,true);
+     grid.removeAttribute('aria-busy');vm.runInContext('newcomerOrientation.refresh()',app.sandbox);assert.equal(next().disabled,false);
+    }
    }
    assert.equal(app.$('.orientation-progress').textContent,'21 / 21');next().click();
    assert.equal(app.document.querySelector('.orientation-card'),null);assert.equal(app.requests.some(r=>r.options.method==='POST'),false);
@@ -453,19 +460,19 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
   const guide=vm.runInContext('liveGuide',app.sandbox);
   const note={id:'owned-note',owner:user,revision:1,revisions:[{revision:1,content_sha256:'a'.repeat(64),publication_status:'private',content:{extensions:{kem_specification:{}}}}]};
   app.sandbox.observeLiveGuide('/api/notebook/notes/owned-note','GET',{note},guide);app.sandbox.renderLiveGuide();
-  assert.equal(app.$('#live-guide-title').textContent,'Publish your proposal note.');
+  assert.equal(app.$('#live-guide-title').textContent,'Publish and submit your proposal.');
   assert.equal(app.$('#participation-guide').querySelector('.button-primary').disabled,true);
-  const old=app.document.createElement('button');old.textContent='Publish';old.disabled=true;
+  const old=app.document.createElement('button');old.textContent='Publish and submit proposal';old.disabled=true;
   app.$('#notebook-workspace').append(old);app.sandbox.renderLiveGuide();
   assert.equal(app.$('#participation-guide').querySelector('.button-primary').disabled,true);
   old.disabled=false;app.sandbox.renderLiveGuide();
   assert.equal(app.$('#participation-guide').querySelector('.button-primary').disabled,false);
   let staleClicks=0,currentClicks=0;old.addEventListener('click',()=>staleClicks++);old.remove();
-  const fresh=app.document.createElement('button');fresh.textContent='Publish';fresh.addEventListener('click',()=>currentClicks++);app.$('#notebook-workspace').append(fresh);
+  const fresh=app.document.createElement('button');fresh.textContent='Publish and submit proposal';fresh.addEventListener('click',()=>currentClicks++);app.$('#notebook-workspace').append(fresh);
   vm.runInContext('liveGuideCurrentView.run()',app.sandbox);
   assert.equal(staleClicks,0);assert.equal(currentClicks,1);
   note.revisions[0].publication_status='submitted';app.sandbox.observeLiveGuide('/api/notebook/notes/owned-note','GET',{note},guide);app.sandbox.renderLiveGuide();
-  assert.equal(app.$('#live-guide-title').textContent,'Publication check in progress.');
+  assert.equal(app.$('#live-guide-title').textContent,'Publish and submit your proposal.');
   note.revisions[0].publication_status='approved';app.sandbox.observeLiveGuide('/api/notebook/notes/owned-note','GET',{note},guide);app.sandbox.renderLiveGuide();
   assert.equal(app.$('#live-guide-title').textContent,'Submit your scheme for review.');
  });

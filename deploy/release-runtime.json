@@ -451,6 +451,36 @@
     "web/vendor/katex/katex.min.js": "103a53763cc033bba8d175bf3f0ba597c3505c9b6747dd3f2c7bc2a6bfcc8ae7"
   },
   "baseline_source": "383112109ba26913e15911024c8f48b800d09929",
+  "dependency_layer": {
+    "base_image": "registry.digitalocean.com/crucible-beta/app@sha256:9c3d4329d8e30c4459db3a4bfbace8fa91f6651a2266a1e43b28e35d1eef1e4d",
+    "requirements_sha256": "cbf944ec9c97f9cda5015ac73cfd767cdf45f15316ea33fbd5a3cafe2ffb3671",
+    "wheels": [
+      {
+        "filename": "certifi-2026.10.19-py3-none-any.whl",
+        "name": "certifi",
+        "sha256": "42d35340cc5b9ba78e818ddbff0c5b1c2b779de448a340fd1b989f5fa8670e1b",
+        "size": 136464,
+        "url": "https://files.pythonhosted.org/packages/c4/51/29046e48f693c54e5b7412216d447a1d8362c9653148d98c02cdf65fa733/certifi-2026.10.19-py3-none-any.whl",
+        "version": "2026.10.19"
+      },
+      {
+        "filename": "opentelemetry_api-1.45.2-py3-none-any.whl",
+        "name": "opentelemetry-api",
+        "sha256": "2cbd737377e710ee740d261c94e93fa0f08e6d037c18f17513cc0a2d94479a34",
+        "size": 60335,
+        "url": "https://files.pythonhosted.org/packages/a9/2d/610db864d7513158cebb8f36cc88e67e73bd6c7aa1905ef18d89e1281c81/opentelemetry_api-1.45.2-py3-none-any.whl",
+        "version": "1.45.2"
+      },
+      {
+        "filename": "pytest-9.0.3-py3-none-any.whl",
+        "name": "pytest",
+        "sha256": "2c5efc453d45394fdd706ade797c0a81091eccd1d6e4bccfcd476e2b8e0ab5d9",
+        "size": 375249,
+        "url": "https://files.pythonhosted.org/packages/d4/24/a372aaf5c9b7208e7112038812994107bc65a84cd00e0354a88c2c77a617/pytest-9.0.3-py3-none-any.whl",
+        "version": "9.0.3"
+      }
+    ]
+  },
   "format": "crucible-reviewed-release-runtime-v1",
   "mutable_files": [
     "crucible/access_policy.py",
@@ -589,6 +619,9 @@
     "resource-publications-2": [
       "test_resource_binding_catalogue.py"
     ],
+    "scheme-foundations": [
+      "test_scheme_foundation_runtime.py"
+    ],
     "scoring-1": [
       "test_scoring_weights.py",
       "test_numerical_frontier_points.py",
@@ -604,9 +637,6 @@
     "session-notebook": [
       "test_session_read_performance.py",
       "test_notebook_read_performance.py"
-    ],
-    "scheme-foundations": [
-      "test_scheme_foundation_runtime.py"
     ]
   },
   "python_version": "3.13.17",
@@ -813,7 +843,7 @@
   "retained_backup_config": "sha256:5bbaba546a20bbcf8aae1e6efe000d6b22cad6cef9775b8092abfaa7afa8deee",
   "retained_backup_image": "registry.digitalocean.com/crucible-beta/backup@sha256:491572468a1654fb241ab50d2c36f0b34bfb685df308104739dd8fd7ff1b9ac7",
   "reviewed_overlay_files": {
-    "crucible/access_policy.py": "5b180cbd8c4749dc052ce30c9df60593f4510c8d6dcb73de51068d05b590f70e",
+    "crucible/access_policy.py": "e5c7b55b6c90b6415a2cc23557eae05f9f2c6e55a4e0555754657617854a1231",
     "crucible/account_moderation.py": "e80f428192e5f03186b757e72b829f35db94e7233c3e7d8b8ce471dc8be97373",
     "crucible/app.py": "6be4fc7f0a4c8207c84829ecf71b4aac3e9448e688e9e28f3dc3a701c8e26f6d",
     "crucible/app_platform.py": "7599115606516508a61cb1402de69fcdcef5c9475212034d1b176eda32ded6f4",
@@ -856,7 +886,7 @@
     "crucible/bounties.py": "f9d92acaf2e300471cace770f025c354c650714c0da4d855c377d33dfd78c7ec",
     "crucible/bounty_allowance.py": "854d9edd06704daed73233868913232f68556c0f4163da0e601be0a261675d0b",
     "crucible/bounty_models.py": "78af4ef87fcef3644435c38fcef583af55bc937e89f6d61652327e6ba3d30fc0",
-    "crucible/challenge_safety.py": "fff4dfe13df1f09c1248fe080885b4cba92974a35f0c7766ca160844befa7145",
+    "crucible/challenge_safety.py": "a031a360cf0e5c7829810d83ca58d5af15ef256a42a1f696eff653ad7d91ba70",
     "crucible/config.py": "e38437725b3fbacba316bc7a3fc9288b4a5525a9c07c167048f346f9cb6b2a6b",
     "crucible/correctness_policy.py": "61803712e31a18d4bc20c41d013ba4f3f423f3ff95b53fd6c260c39cc24d3b15",
     "crucible/data/approved_beta_releases.json": "d82d6edcea16eabd127f00f7ed967e477f2c1596597eedb7cdaeeef952dedb83",
@@ -896,10 +926,11 @@
     "crucible/mail_delivery.py": "8036c21097b41cd3438211dc6ee5a468e20f6c0044e90850b6b5b6017ef52df1",
     "crucible/note_ratings.py": "6ce32b8bd85846f19677561ad3de1338467a08c7ef6c80ae933145512b58c185",
     "crucible/note_sections.py": "86b97879a801d1d2e48e9628dbe7ee68df11fa4016458ac91445fe56333ef81e",
-    "crucible/notebook.py": "78fd657e23adab86a87c9c8396121af91346493fd17d0d534679f9d7cc004cdd",
+    "crucible/notebook.py": "7e291fba1388a9e7f5af30ed5d8e0e49db0784d3285996e07b68526fb9c4eaf4",
     "crucible/notebook_limits.py": "ff9455962c7a5cba96595e72b50e85d51e2b4482f8e8783598ff53beaf2700e2",
     "crucible/notebook_locs.py": "44cdde33850129209bd922cd46ebb53fb84e1201a5d4aba4bcf3214d2c98b5d6",
     "crucible/notebook_numbers.py": "46b25b5d455682be3f718de9897792909b24983a76972f9be162442c1920f151",
+    "crucible/notebook_proposal_submission.py": "938516837c2b1e65fa6621de1f6acf879ec1dcb433748e21215d7bb9c74207d1",
     "crucible/notebook_publication_lifecycle.py": "b249d95ce30d53af6cae82367b0b1855af553fb1e44511885475907e64edc5c1",
     "crucible/notebook_publication_requests.py": "c8077e8b59b0ed5a429c1cfd6c2aa98beb7943a1a2de07c296e1f79250cbf9ab",
     "crucible/notebook_section_refs.py": "a93a046516d0bbeee9fd23532f7217cbe77e5b438b52b3bd91d54fb5a6df60bd",
@@ -908,7 +939,7 @@
     "crucible/people.py": "f755c4701b92f1597a5609ac5a0c85f46ed7a73bc482d32142d56dbff917dfe8",
     "crucible/progressions.py": "5822cfdc326cd8227e53a862ff2a2fe160b2bcdbbe06eb094b1337844c27fabd",
     "crucible/proposal_implementation.py": "7825c12aa600636e72a054d7a3091f310d5df2fa7dbdd23ed00dd90922099d50",
-    "crucible/proposal_notes.py": "9575ad4dc056d437d16aa5fc3d7ccaf94e7301881bd5eb01a5f6e8427569ad12",
+    "crucible/proposal_notes.py": "a77157d967ab1143a2e9f10c289791d2e062fb25ba1988b03c2da54439ef0428",
     "crucible/protocol_admission.py": "a4c1e37d0f6c21ae4ed1d32e0c17eaafd4ba610520bebbf5adaacd19568869c7",
     "crucible/protocol_proposals.py": "bf6e0540daa988975ca3a0ffd6a49ae3cc870fd984843173c51d388285bcb7fc",
     "crucible/protocol_specs.py": "1816c322e79bc4c91c43f80081453ca1b6d59ec2d33960f4cfbdcbbac7bb3fe8",
@@ -927,6 +958,7 @@
     "crucible/reproduction.py": "97849b18f8190b33c32f93c4b8bfab2da2dae6c30c0bf0601a6a38f644b2efed",
     "crucible/research.py": "c7b9c96d3183cbc4c42803ed74459b22fbbfc96c09baf1a6af1b3f7d2341fec1",
     "crucible/research_reviews.py": "0d8e04117d628be5d919158776e5144b39e0ab8691d988333ace5976efbc20ad",
+    "crucible/research_schemes.py": "d7ae786693db745582decae0b941a4eed5b62f6e3ba92a8d1445ced136bdaa2f",
     "crucible/researcher_profiles.py": "18e50b6ee29c0931346ba794f10e52530e461b2ba0f646d9832c28eb02d715cb",
     "crucible/resource_identity.py": "3a0108f9ff7f6e1c09a740c3a3b78a31ac563684494ebb0529cef22a8abdbcec",
     "crucible/resource_publications.py": "8a76780d7b71627caf91684001f6ffe4446722e6a10228b43c94cf5e4ca08aa3",
@@ -1062,13 +1094,13 @@
     "scripts/study_hqc_correctness.py": "6be78ba74cea7ee9bff9e63479747afb61353be80ce709cb96d70a50d9b15bc1",
     "scripts/verify_tii254_key.py": "09d2230fd5c44a33935ef4d4d2e6698df35f53074b84f7e3817d76346baaa98f",
     "web/agent/pipeline.json": "4e3e2a1ddb3b28c8cd74a0538fcd766fd555e368e8ba3d79b81ba4903b18340e",
-    "web/app.js": "01936b6ad32a7ab07785b833ec07ee6fc84cde0f5a5c60adb47de4fff7f706e6",
-    "web/bootstrap.js": "bb0a2fde06fbe6acd13cf1fdab5169e5376c852ea16d8e68ffb45b69f9bc2c71",
-    "web/index.html": "063e6aa31644de8b344a20bd8698a369c4e968c5f3068289b5ed4951e0e9146a",
+    "web/app.js": "13b1883ca3937ebcc1ff59d0158674a96f442848211479a2fe05808f815d3076",
+    "web/bootstrap.js": "3fa17cc6b0fe15b17460a618b1772577f8065366a03103ecf51e19e927feec4e",
+    "web/index.html": "57804f422546483e1e17bce5f689a96e7940a7613817ac2b1348b0e7d520397d",
     "web/map/app.js": "3aa73cbac6971f0b9f9143664b1774bbf1d5c54780ffbffa463074aacffde09f",
     "web/map/catalogue.js": "fd747f7c8f68b841efa982322d3f128a2b6003571b5405f577fbf3b28c47ebbf",
     "web/map/catalogue.json": "98b4ac0bf0c84c0fb1876ffdc13603020814c3c17806967344a88c40ce1b2042",
-    "web/map/index.html": "c89d66b3274a4da11d335fcc33c590c75260856886705d42c3393f5c34d72e31",
+    "web/map/index.html": "7afa173c98a4278ab6a8c2616ebbf8bbf080dd2bd203433561e5fe26af9b1515",
     "web/map/map-views.js": "e92c03b03ba039a574f12aca5c50a11a464931158c9473cd5efcc5cf8bc26d46",
     "web/map/notes-data.js": "4c1391d6b9a35fe40b1ed8949d0335648654c37827f86c1cf9e347cf614a1de8",
     "web/map/notes.html": "75270af5c216f709eda3107fbf111eba0806975c5135c96556624fbc64615db8",
@@ -1077,43 +1109,13 @@
     "web/map/styles.css": "6f472adf7d99b6dda3b3e72c3c1de2960c718e22f56e4ff95380aba6e2527595",
     "web/math.js": "9ea4b3eea6ef61f44aa10d44b073cd830ea6f8e12cb7a41a3266fc23e0ed48ff",
     "web/notebook/bounties-api.js": "56572eae8a21135cf09aeac0bd6c534476e50afc215d872a0c9c9e31f868050c",
-    "web/notebook/bounties.css": "d1a4862256434587a1c313d9ac2bc9977b7ec139da8630972caebb2b6b8c03b8",
-    "web/notebook/bounties.js": "794d5ce6dfcccbc5d5738be409c2a382922853eba2e6732c5165f8bfd0de0852",
-    "web/notebook/notebook.css": "81c3ea387f588058146f9f1533a6f7223352992a1daee8e1be7bac6958952931",
-    "web/notebook/notebook.js": "6d22dcdfd1bba5dd11d30ca70e1cd2a696ae1cac55971ab6f4dd3ed13e116d51",
+    "web/notebook/bounties.css": "abf00951934c1cb6bd41543a408d996e35d61f933b0f7ab27817cefc9f6b5e0c",
+    "web/notebook/bounties.js": "42aa36ee9cb7316d8a79d6da269ec298bd4af45ced5d25318a0156d2ed2373c6",
+    "web/notebook/notebook.css": "ab9a3f79c2acb2a7baa26378a96bb01e772a5c1877e9fb8a859f32fb535f49c4",
+    "web/notebook/notebook.js": "71dcc0e80d1498818698c6f42302741bd13cd4a151b4e496af4b86383ae37703",
     "web/notebook/request-types.json": "c61618b5655b17aa004cc4a5a54678d188278bbbabb39cb533f1eed5d34da283",
     "web/notebook/store.js": "c7a0e3f41052c99d7df900e6f91a4b8e81851198b5f6e8e5f4edd6c491eb2041",
-    "web/resource-metrics.js": "1fd731023fbbc9a90eb40a786403ed5a75c88b2a4df81506069ccb3c1682913d",
-    "web/styles.css": "4d95633deab1cd317605249ddd301d40742c4169dcaefc2d414f2cc5848bee7e"
-  },
-  "dependency_layer": {
-    "base_image": "registry.digitalocean.com/crucible-beta/app@sha256:9c3d4329d8e30c4459db3a4bfbace8fa91f6651a2266a1e43b28e35d1eef1e4d",
-    "requirements_sha256": "cbf944ec9c97f9cda5015ac73cfd767cdf45f15316ea33fbd5a3cafe2ffb3671",
-    "wheels": [
-      {
-        "name": "certifi",
-        "version": "2026.10.19",
-        "filename": "certifi-2026.10.19-py3-none-any.whl",
-        "url": "https://files.pythonhosted.org/packages/c4/51/29046e48f693c54e5b7412216d447a1d8362c9653148d98c02cdf65fa733/certifi-2026.10.19-py3-none-any.whl",
-        "sha256": "42d35340cc5b9ba78e818ddbff0c5b1c2b779de448a340fd1b989f5fa8670e1b",
-        "size": 136464
-      },
-      {
-        "name": "opentelemetry-api",
-        "version": "1.45.2",
-        "filename": "opentelemetry_api-1.45.2-py3-none-any.whl",
-        "url": "https://files.pythonhosted.org/packages/a9/2d/610db864d7513158cebb8f36cc88e67e73bd6c7aa1905ef18d89e1281c81/opentelemetry_api-1.45.2-py3-none-any.whl",
-        "sha256": "2cbd737377e710ee740d261c94e93fa0f08e6d037c18f17513cc0a2d94479a34",
-        "size": 60335
-      },
-      {
-        "name": "pytest",
-        "version": "9.0.3",
-        "filename": "pytest-9.0.3-py3-none-any.whl",
-        "url": "https://files.pythonhosted.org/packages/d4/24/a372aaf5c9b7208e7112038812994107bc65a84cd00e0354a88c2c77a617/pytest-9.0.3-py3-none-any.whl",
-        "sha256": "2c5efc453d45394fdd706ade797c0a81091eccd1d6e4bccfcd476e2b8e0ab5d9",
-        "size": 375249
-      }
-    ]
+    "web/resource-metrics.js": "40c0e68f294bdd616ec518e04420f0578a445b9a799a99b6030cc8760abee480",
+    "web/styles.css": "ed887d4bffa1f7687e6e772e2f52bf8122e137ceba6ea99780e56c921b176c63"
   }
 }

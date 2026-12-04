@@ -68,7 +68,7 @@ async function test(name, run) {await run(); passed++; console.log('PASS ' + nam
     assert.match(group(app, 'schemes').textContent, /<img src=x onerror=unsafe\(\)>/);
     assert.doesNotMatch(app.$('#review-proposals-workspace').textContent, /PRIVATE_ALGORITHM_BODY/);
     for (const label of ['Content or visualization change', 'Pipeline or process change', 'Challenge scoring',
-      'Scheme map inclusion', 'Highlight a result', 'Source check']) assert.ok(group(app, 'changes').textContent.includes(label));
+      'Map inclusion', 'Highlight a result', 'Source check']) assert.ok(group(app, 'changes').textContent.includes(label));
     for (const kind of ['schemes', 'changes']) assert.equal(reads(app, kind)[0].url.searchParams.get('limit'), '25');
     assert.equal(reads(app, 'changes')[0].url.searchParams.get('review'), 'true');
     assert.equal(group(app, 'schemes').querySelector('a').href, '#reviews?section=proposals&proposal=scheme-one');

@@ -6,7 +6,7 @@ for (const width of [1440, 390]) {
     await signIn(page, 'queuereviewer');
     await page.goto('/#person/browser_queuereviewer');
     const profile = page.locator('#person-content');
-    await expect(profile.locator('.person-role-stat > dd')).toHaveText('Admin + reviewer');
+    await expect(profile.locator('.person-role-stat > dd')).toHaveText('Administrator');
     await expect(profile.locator('.person-points-stat,.person-score-breakdown,.person-place-link,.person-proposals-stat,.person-section')).toHaveCount(0);
     await expect(page.locator('#edit-researcher-profile')).toBeVisible();
     await expect(page.locator('#profile-review-link')).toBeVisible();
@@ -41,7 +41,7 @@ for (const width of [1440, 390]) {
     await signIn(page);
     await page.goto('/#person/browser_queuereviewer');
     const profile = page.locator('#person-content');
-    await expect(profile.locator('.person-role-stat > dd')).toHaveText('Admin + reviewer');
+    await expect(profile.locator('.person-role-stat > dd')).toHaveText('Administrator');
     await expect(profile.locator('.person-points-stat,.person-score-breakdown,.person-place-link,.person-proposals-stat,.person-section')).toHaveCount(0);
     await expect(page.locator('#edit-researcher-profile')).toBeHidden();
     await expect(page.locator('#profile-review-link')).toBeHidden();

@@ -30,7 +30,7 @@
     let dialog, card, overlay, progress, sectionMenu, sectionSelect, title, body, back, next, hide, close, begin, points;
     let journeySections = null, journeyJump = null, journeyProgress = null;
     let mode = 'tour', followingJourney = false, journeyTotal = 0, journeyPlannedTotal = 0, interactive = false, renderedBody = null, reopening = false;
-    let observer = null, resizeObserver = null, targetObserver = null, deadline = null, target = null, revealEpoch = 0;
+    let observer = null, resizeObserver = null, targetObserver = null, deadline = null, target = null, contextTarget = null, revealEpoch = 0;
     let placement = {}, viewportSize = null, scrollPosition = null;
     let revealing = false, pageChanged = false, pageTopShown = false, dragging = null;
     function visible(element) {
@@ -46,6 +46,8 @@
       targetObserver?.disconnect(); targetObserver = null;
       if (deadline !== null) window.clearTimeout(deadline); deadline = null;
       target?.classList.remove('orientation-target'); target = null;
+      contextTarget?.classList.remove('orientation-context');
+      contextTarget?.style.removeProperty('--guide-context-top'); contextTarget = null;
     }
     function restoreFocus() {
       const destination = visible(launcher) ? launcher : Array.from(document.querySelectorAll('h1,h2')).find(visible);
@@ -136,7 +138,8 @@
       // during a scroll must not fight the reader's own movement.
       const selector = itinerary[index]?.extraTarget;
       const extraTarget = selector ? Array.from(document.querySelectorAll(selector)).find(visible) : null;
-      presentation.place({panel:card,overlay,target,extraTarget,minimized,adjusted:true,placementMemory:placement});
+      if (contextTarget) contextTarget.style.setProperty('--guide-context-top',Math.max(16,(document.querySelector('.site-header')?.getBoundingClientRect?.().bottom || 0)+16)+'px');
+      presentation.place({panel:card,overlay,target,extraTarget,contextTarget,minimized,adjusted:true,placementMemory:placement});
     }
     function renderSections() {
       sectionSelect.replaceChildren();
@@ -160,10 +163,10 @@
     }
     function validSteps(proposed) {
       if (!Array.isArray(proposed) || !proposed.length || proposed.some(step => !allowedRoute(step?.route) || step.target !== null && (typeof step.target !== 'string' || !step.target) || typeof step.title !== 'string' || !['string','function'].includes(typeof step.body) ||
-        ['fallback','root','reveal','extraTarget','watch','nextLabel','waitLabel','waitAction'].some(key => step[key] !== undefined && typeof step[key] !== 'string') ||
+        ['fallback','root','reveal','extraTarget','contextTarget','watch','nextLabel','waitLabel','waitAction'].some(key => step[key] !== undefined && typeof step[key] !== 'string') ||
         step.scroll !== undefined && step.scroll !== 'top' ||
         ['follow','nextSteps','ready'].some(key => step[key] !== undefined && typeof step[key] !== 'function'))) return false;
-      try { for (const step of proposed) for (const key of ['target','fallback','root','reveal','interaction','extraTarget','watch','waitAction']) if (step[key]) document.querySelector(step[key]); } catch (_) { return false; }
+      try { for (const step of proposed) for (const key of ['target','fallback','root','reveal','interaction','extraTarget','contextTarget','watch','waitAction']) if (step[key]) document.querySelector(step[key]); } catch (_) { return false; }
       return true;
     }
     function waitingAction(step) {
@@ -263,6 +266,11 @@
       const resolve = () => {
         if (!checkContext() || minimized) return;
         const step = itinerary[index];
+        const contextElement = step.contextTarget ? Array.from(document.querySelectorAll(step.contextTarget)).find(visible) : null;
+        if (contextTarget !== contextElement) {
+          contextTarget?.classList.remove('orientation-context'); contextTarget?.style.removeProperty('--guide-context-top');
+          contextTarget = contextElement || null; contextTarget?.classList.add('orientation-context');
+        }
         // Encapsulated widgets can expose their open shadow host explicitly.
         // Keep ordinary tours scoped to the document, without global DOM walks.
         const scope = step.root ? Array.from(document.querySelectorAll(step.root)).find(host => host.shadowRoot && visible(host))?.shadowRoot : document;
@@ -277,7 +285,7 @@
           if (target) resizeObserver?.observe(presentation.anchor?.(target) || target);
           targetObserver?.disconnect();
           if (target) targetObserver?.observe(target,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['open','hidden']});
-          for (const selector of [step.extraTarget,step.watch].filter(Boolean)) for (const element of document.querySelectorAll(selector)) {
+          for (const selector of [step.extraTarget,step.contextTarget,step.watch].filter(Boolean)) for (const element of document.querySelectorAll(selector)) {
             resizeObserver?.observe(element);
             targetObserver?.observe(element,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['open','hidden']});
           }
@@ -289,10 +297,11 @@
             let delta = step.scroll === 'top' ? -(window.scrollY || 0) : 0;
             if (box && step.scroll !== 'top') {
               const header = document.querySelector('.site-header')?.getBoundingClientRect?.();
-              const floor = Math.max(16,(header?.bottom || 0)+16), prompt = card.getBoundingClientRect();
+              const contextHeight = contextTarget && window.getComputedStyle?.(contextTarget).position === 'sticky' ? contextTarget.getBoundingClientRect().height+16 : 0;
+              const floor = Math.max(16,(header?.bottom || 0)+16)+contextHeight, prompt = card.getBoundingClientRect();
               const short = box.height+prompt.height+60 <= window.innerHeight-floor;
               const crowded = box.top-floor < prompt.height+44 && window.innerHeight-16-box.bottom < prompt.height+44;
-              if (pageChanged || box.top < floor || box.bottom > window.innerHeight-16 || !short || crowded) {
+              if (pageChanged || contextHeight || box.top < floor || box.bottom > window.innerHeight-16 || !short || crowded) {
                 const scroll = window.scrollY || 0, total = document.documentElement?.scrollHeight;
                 const maximum = Number.isFinite(total) ? Math.max(0,total-window.innerHeight) : Math.max(0,scroll+box.top-floor);
                 delta = Math.max(0,Math.min(maximum,scroll+box.top-floor))-scroll;
@@ -350,7 +359,8 @@
       pageChanged = pageKey(previousRoute) !== pageKey(expectedRoute); pageTopShown = false;
       placement = {position:{x:previousBox.left,y:previousBox.top},fixed:true,preparing:true}; viewportSize = null;
       const wasInteractive = interactive; interactive = step.interactive === true;
-      card.classList.toggle('is-explainer',interactive); card.dataset.guideWidth = interactive ? '440' : '380';
+      card.classList.toggle('is-explainer',interactive); card.dataset.guideWidth = step.contextTarget ? '560' : interactive ? '440' : '380';
+      card.classList.toggle('has-context',Boolean(step.contextTarget));
       card.dataset.guideAlign = step.align || '';
       if (wasInteractive !== interactive) openPresentation();
       const count = followingJourney && journeyProgress ? journeyProgress(itinerary,index,journeyTotal) : {current:index+1,total:followingJourney ? journeyTotal : itinerary.length};

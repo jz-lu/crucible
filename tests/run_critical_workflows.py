@@ -17,7 +17,7 @@ SUITES = (
     "test_web_database_deadlines.py",
     "test_download_limits.py",
     "test_protocol_specs.py", "test_proposal_guide_api.py",
-    "test_machine_proposals.py", "test_machine_resources.py", "test_proposal_notes.py", "test_proposal_mvp.py", "test_proposal_legacy_receipts.py", "test_cli_note_proposals.py", "test_note_requests.py",
+    "test_machine_proposals.py", "test_machine_resources.py", "test_proposal_notes.py", "test_proposal_mvp.py", "test_publish_and_submit.py", "test_proposal_legacy_receipts.py", "test_cli_note_proposals.py", "test_note_requests.py",
     "test_protocol_proposals.py", "test_protocol_admission.py",
     "test_research_reviews.py", "test_proposal_retractions.py",
     "test_proposal_implementation.py",

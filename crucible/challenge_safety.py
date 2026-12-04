@@ -11,7 +11,7 @@ LOCKED_SCHEMES = frozenset({
     'rsa-kem', 'teaching-dh-kem', 'dhkem-x25519', 'ml-kem', 'sntrup',
 })
 REASON = 'deployed_scheme'
-MESSAGE = ('Crucible does not host challenges for this scheme because it '
+MESSAGE = ('Crucible does not host attack challenges for this scheme because it '
            'protects widely deployed systems.')
 
 

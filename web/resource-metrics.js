@@ -71,41 +71,17 @@
       if (focused) chart?.querySelector('select[aria-label="' + caption + '"]')?.focus();
     }); label.append(select); return label;
   }
-  function measurementSettings(record, method, binding, publication) {
+  function measurementSummary(record, publication) {
     const profile = record?.profile || {}, environment = profile.environment || record?.environment || {};
     const reference = profile.platform_context?.declaration?.reference_profile;
-    const sampling = profile.sampling, details = element('details', undefined, 'resource-settings');
-    details.append(element('summary', 'Machine & measurement settings'));
-    const facts = element('dl', undefined, 'resource-settings-facts');
-    const add = (title, value) => {
-      if (value === undefined || value === null || value === '') return;
-      facts.append(element('dt', title), element('dd', Array.isArray(value) ? value.join(', ') : String(value)));
-    };
-    add('Reference machine', reference?.name);
-    add('Physical CPU', reference?.physical_host?.cpu || environment.hardware?.['machdep.cpu.brand_string']);
-    add('CPU / architecture', [environment.cpu, environment.architecture].filter(Boolean).join(' · ') || 'Not recorded');
-    add('OS / kernel', [environment.os, environment.os_release].filter(Boolean).join(' · ') || 'Not recorded');
-    add('Virtualization', reference?.physical_host?.virtualization || environment.virtualization);
-    const guest = reference?.physical_host?.guest;
-    if (guest) add('Guest resources', [guest.cpus && guest.cpus + ' CPUs', guest.memory_bytes && guest.memory_bytes.toLocaleString('en-US') + ' bytes RAM'].filter(Boolean).join(' · '));
-    add('Implementation', binding?.implementation?.id);
-    add('Procedure', profile.method?.id || profile.method?.implementation);
-    add('Compiler', profile.compiler || record?.compiler);
-    if (sampleCount(sampling?.workers) && sampleCount(sampling?.trials)) add('Sampling', sampling.workers + ' workers × ' + sampling.trials + ' measured calls per operation');
-    if (Number.isSafeInteger(sampling?.warmups) && sampling.warmups >= 0) add('Warmups per worker', sampling.warmups);
-    add('CPU affinity', environment.cpu_affinity);
-    add('Frequency control', environment.frequency_control);
-    add('Background load', environment.background_load);
-    add('Timer', environment.clock);
-    add('Comparison profile', method);
-    add('Machine profile', reference?.sha256);
-    details.append(facts);
-    details.append(element('p', 'Timings describe this implementation on this machine. Different machines and procedures retain separate comparison profiles.', 'overview-chart-note'));
+    const machine = reference?.physical_host?.cpu || environment.hardware?.['machdep.cpu.brand_string'] || environment.cpu;
+    const summary = element('p', undefined, 'overview-chart-note resource-measurement-summary');
+    summary.append(element('span', 'Median warm time' + (machine ? ' · ' + machine : '')));
     if (/^[a-f0-9]{64}$/.test(publication?.id)) {
-      const link = element('a', 'Download exact builds, settings & raw samples', 'overview-chart-note');
-      link.href = '/api/resource-publications/' + publication.id + '/download'; details.append(link);
+      const link = element('a', 'Measurement report');
+      link.href = '/api/resource-publications/' + publication.id + '/download'; summary.append(link);
     }
-    return details;
+    return summary;
   }
   function operationButtons(current, change) {
     const group = element('div', undefined, 'overview-metric-options resource-operation-options');
@@ -240,7 +216,7 @@
     refresh.addEventListener('click', () => load(scheme, api, redraw, {refresh: true, publicationId: choice.report === 'current' ? null : choice.report}));
     return refresh;
   }
-  function render({scheme, cardId, target, profiles, profileId, profileLabel, stagePosition, named, recoveryFor, redraw, api, cleanPresentation = false, securityAxis = null}) {
+  function render({scheme, cardId, target, profiles, profileId, profileLabel, stagePosition, named, recoveryFor, redraw, api, cleanPresentation = false, securityAxis = null, levelAxisLabel = null}) {
     if (!views[cardId]) return false;
     const choice = selection(scheme, cardId);
     if (cleanPresentation) { choice.view = views[cardId][0][0]; choice.report = 'current'; }
@@ -274,10 +250,10 @@
     });
     const plottedPoints = securityAxis ? points.slice().sort((a, b) => (a.x ?? Infinity) - (b.x ?? Infinity) || a.stage - b.stage) : points;
     const recovery = recoveryFor?.(points.map(p => ({tier: p.stage, profileId: p.id, label: p.label}))) || {points: [], tier: null, label: '', meaning: ''};
-    const axisLabel = securityAxis?.label || (named ? 'Parameter set (see values)' : 'Challenge level');
+    const axisLabel = securityAxis?.label || levelAxisLabel || (named ? 'Parameter set (see values)' : 'Challenge level');
     const attackBoundAxis = securityAxis?.kind === 'attack-bound';
     const estimateLabel = attackBoundAxis ? 'Attack work bound' : 'Security estimate';
-    const missingEstimate = attackBoundAxis ? 'No numerical attack bound' : 'No numerical security estimate';
+    const missingEstimate = securityAxis?.emptyLabel || (attackBoundAxis ? 'No numerical attack bound' : 'No numerical security estimate');
     const bitsLabel = p => Number.isFinite(p.x) ? p.x.toLocaleString('en-US', {maximumFractionDigits: 1}) + ' ' + (securityAxis?.valueUnit || 'bits') : estimateLabel + ' unavailable';
     const description = p => p.label + (securityAxis ? ' · ' + bitsLabel(p) : '') + ' · ' + (p.value === null ? 'No comparable measurement' : p.value.toLocaleString('en-US', {maximumSignificantDigits: 4}) + (timed ? ' µs' : ' bytes'));
     const plotWidth = Math.max(220, Math.round(target.clientWidth || 480)), right = plotWidth - 15;
@@ -321,7 +297,8 @@
     chart.append(svg('path', {d: `M48 43V190H${right}`, class: 'chart-axis'}));
     for (const value of [0, maximum]) chart.append(svg('text', {x: 40, y: y(value) + 4, 'text-anchor': 'end', class: 'chart-tick'}, value.toLocaleString('en-US', {maximumSignificantDigits: 4})));
     if (xs.length) for (const value of [...new Set([low, securityAxis ? (low + high) / 2 : xs[Math.floor((xs.length - 1) / 2)], high])]) chart.append(svg('text', {x: scaleX(value), y: 210, 'text-anchor': 'middle', class: 'chart-tick'}, securityAxis ? value.toLocaleString('en-US', {maximumFractionDigits: 1}) : value));
-    chart.append(svg('text', {x: plotWidth / 2 + 10, y: 235, 'text-anchor': 'middle', class: 'chart-axis-title'}, axisLabel));
+    const interactiveAxis = typeof securityAxis?.switchModel === 'function' && axisLabel.startsWith(securityAxis.switchLabel);
+    if (!interactiveAxis) chart.append(svg('text', {x: plotWidth / 2 + 10, y: 235, 'text-anchor': 'middle', class: 'chart-axis-title'}, axisLabel));
     let path = '', connected = false, previous = null;
     for (const p of plottedPoints) {
       if (p.value === null || !Number.isFinite(p.x)) { connected = false; continue; }
@@ -332,7 +309,7 @@
       const dot = svg('circle', {cx: scaleX(p.x), cy: y(p.value), r: 3, class: 'chart-point' + (measured.length > 20 ? ' chart-idle-muted' : ''), 'data-profile-id': p.id, 'data-tier': p.stage, 'data-value': p.value, 'aria-hidden': 'true', ...(securityAxis ? {'data-security-bits': p.x} : {})});
       dot.append(svg('title', {}, pointDescription(p, unit, timed) + (securityAxis ? ' ' + estimateLabel + ': ' + bitsLabel(p) + '.' : '') + (rss?.includesLauncher ? ' Includes pre-exec launcher memory.' : ''))); chart.append(dot);
     }
-    if (!measured.length) {
+    if (!measured.length && !interactiveAxis) {
       const empty = securityAxis && points.some(p => p.value !== null) ? missingEstimate : publication ? complete ? 'No comparable measurements' : 'Incomplete report · not plotted' : data ? 'Resources not calculated' : entry?.status === 'error' ? 'Resources unavailable' : '';
       chart.append(svg('text', {x: plotWidth / 2 + 10, y: 110, 'text-anchor': 'middle', class: 'chart-empty-label'}, empty));
     }
@@ -342,7 +319,21 @@
       marker.append(svg('title', {}, named ? 'Recovered · ' + p.label : recovery.label)); chart.append(marker);
     }
     const readout = element('div', undefined, 'chart-point-readout');
-    target.append(chart, readout);
+    if (interactiveAxis) {
+      const plot = element('div', undefined, 'resource-plot'), caption = element('div', undefined, 'resource-axis-caption');
+      const toggle = element('button', securityAxis.switchLabel, 'resource-model-switch');
+      toggle.type = 'button'; toggle.dataset.resourceModelSwitch = 'true';
+      toggle.setAttribute('aria-label', 'Switch to ' + (securityAxis.metric === 'quantum' ? 'classical' : 'quantum') + ' attack estimates');
+      toggle.addEventListener('click', () => {
+        const restore = document.activeElement === toggle;
+        securityAxis.switchModel();
+        if (restore) target.querySelector('[data-resource-model-switch]')?.focus({preventScroll:true});
+      });
+      caption.append(toggle, element('span', axisLabel.slice(securityAxis.switchLabel.length)));
+      plot.append(chart, caption);
+      if (!measured.length) plot.append(element('p', points.some(p => p.value !== null) ? missingEstimate : entry?.status === 'loading' ? 'Loading measurements…' : 'No comparable measurements', 'resource-model-empty'));
+      target.append(plot, readout);
+    } else target.append(chart, readout);
     window.CrucibleGraphPoints?.attach({svg: chart, readout,
       key: JSON.stringify([scheme.id, String(scheme.version)]),
       interactionKey: JSON.stringify([cardId, view, choice.op, choice.report]), previewState,
@@ -360,10 +351,10 @@
       describe: description});
     if (recovery.label) target.append(element('p', recovery.label, 'overview-recovery-note'));
     if (cleanPresentation) {
-      target.classList.toggle('overview-chart-empty', !measured.length);
+      target.classList.toggle('overview-chart-empty', !measured.length && !interactiveAxis);
       const unpositioned = securityAxis && points.some(p => p.value !== null) && !measured.length;
       target.classList.toggle('resource-coordinate-missing', Boolean(unpositioned));
-      if (!measured.length) {
+      if (!measured.length && !interactiveAxis) {
         chart.setAttribute('aria-hidden', 'true'); chart.setAttribute('tabindex', '-1');
         const empty = element('div', undefined, 'overview-empty-state');
         empty.append(element('p', unpositioned ? missingEstimate : entry?.status === 'loading' ? 'Loading measurements…' : publication ? complete ? 'No comparable measurements' : 'This report is incomplete' : 'No measurements available in this view', 'overview-empty-title'));
@@ -376,15 +367,10 @@
         const retry = retryControl(scheme, choice, api, redraw); retry.textContent = 'Try again'; retry.dataset.resourceRefresh = 'true'; actions.append(retry);
       }
       if (actions.childElementCount) target.append(actions);
-      if (computational && record) {
-        const settings = measurementSettings(record, method, binding, publication);
-        settings.open = detailsOpen;
-        target.append(settings);
-      }
+      if (computational && record) target.append(measurementSummary(record, publication));
       if (focusChart) chart.focus({preventScroll: true});
       else if (focusOperation) target.querySelector('[data-resource-operation="' + focusOperation + '"]')?.focus({preventScroll: true});
       else if (focusRefresh) target.querySelector('[data-resource-refresh]')?.focus({preventScroll: true});
-      else if (focused?.tagName === 'SUMMARY') target.querySelector('.resource-settings > summary')?.focus({preventScroll: true});
       return true;
     }
     const notes = {

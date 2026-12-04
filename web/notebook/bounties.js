@@ -42,6 +42,7 @@
     const reason = task.boosted_by_you ? 'You have already boosted this bounty' : 'You may not boost your own bounty';
     const label = task.boosted_by_you ? 'Boosted' : 'Boost';
     const control = el('button', cls + ' bty-boost-unavailable', label);
+    control.setAttribute('data-guide-boost','');
     if (task.boosted_by_you) {
       const check = el('span', 'bty-boost-check', '✓'); check.setAttribute('aria-hidden', 'true'); control.append(check);
     }
@@ -76,7 +77,7 @@
     const drafts = new Map(), pendingWrites = new Map(), completedWrites = new Map();
     const owns = () => !destroyed && current();
     const present = () => active && owns();
-    const root = el('div', 'bty-root'); host.replaceChildren(root);
+    const root = el('div', 'bty-root'); root.setAttribute('data-bounty-workspace',''); host.replaceChildren(root);
     const heading = el('div', 'bty-heading'), title = el(reviewOnly ? 'h2' : 'h1', '', 'Bounties'); title.tabIndex = -1;
     const titleRow = el('div', 'bty-title-row'); titleRow.append(title);
     const headingActions = el('div', 'bty-heading-actions'), allowanceNode = el('span', 'bty-allowance');
@@ -216,6 +217,7 @@
           if (item.status === 'open' && item.capabilities.boost === true) {
             const boost = button('Boost', () => { void openBoostDialog(item, boost); }, 'nb-button bty-card-boost');
             boost.dataset.boostTask = item.id;
+            boost.setAttribute('data-guide-boost','');
             boost.dataset.bountyFocus = 'boost:' + item.id;
             boost.setAttribute('aria-label', 'Boost bounty: ' + item.title); rewards.append(boost);
           } else if (item.status === 'open' && item.capabilities.boost === false) rewards.append(unavailableBoost(item, 'nb-button bty-card-boost'));
@@ -826,11 +828,13 @@
       else if (state.detail === 'contribute' && task.capabilities.submit) body.append(contributionForm(task));
       else if (state.detail === 'contributions') paintContributions(body, task);
       else {
-        body.append(el('p', 'bty-context', task.summary), section('Completion criteria', task.terms.completion_criteria), section('How it is verified', task.terms.verification_plan));
+        const requirements = el('div'); requirements.setAttribute('data-bounty-requirements','');
+        requirements.append(section('Completion criteria', task.terms.completion_criteria), section('How it is verified', task.terms.verification_plan));
+        body.append(el('p', 'bty-context', task.summary), requirements);
         const actions = el('div', 'bty-actions');
         if (task.capabilities.edit && task.status !== 'changes_requested') actions.append(button('Continue draft', () => change({compose: true}, 'bounty-title')));
         if (task.capabilities.request_admission) actions.append(actionButton('Submit for review', 'admission', () => { void beginAction('admission'); }));
-        if (task.capabilities.boost) { const boost = actionButton('Boost this bounty', 'boost', () => { void beginAction('boost'); }, 'nb-button nb-primary'); boost.dataset.boostTask = task.id; actions.append(boost); }
+        if (task.capabilities.boost) { const boost = actionButton('Boost this bounty', 'boost', () => { void beginAction('boost'); }, 'nb-button nb-primary'); boost.dataset.boostTask = task.id; boost.setAttribute('data-guide-boost',''); actions.append(boost); }
         else if (task.status === 'open' && task.capabilities.boost === false) actions.append(unavailableBoost(task));
         if (task.capabilities.submit) {
           const submit = button('Submit a solution', () => change({detail: 'contribute'}, 'contribution-note'), 'nb-link');

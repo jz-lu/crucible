@@ -188,7 +188,7 @@
       <section id="access-workspace" class="access-workspace" aria-labelledby="access-title" aria-busy="true" tabindex="-1">
         <div class="catalogue-heading access-heading">
           <div class="profile-title-row access-title-row"><h1 id="access-title" aria-hidden="true"></h1></div>
-          <div class="catalogue-actions access-heading-space" aria-hidden="true"><span class="button button-quiet pending-points-help">How points work</span><span class="scheme-heading-tools"><span class="text-button pending-catalogue-refresh">Refresh <span aria-hidden="true">↻</span></span><span class="button button-quiet pending-scheme-map">Scheme map</span></span><span class="button button-primary pending-propose-scheme">Propose a scheme</span></div>
+          <div class="catalogue-actions access-heading-space" aria-hidden="true"><span class="button button-quiet pending-points-help">How points work</span><span class="scheme-heading-tools"><span class="text-button pending-catalogue-refresh">Refresh <span aria-hidden="true">↻</span></span><span class="button button-quiet pending-scheme-map">All schemes (map)</span></span><span class="button button-primary pending-propose-scheme">Propose a scheme</span></div>
         </div>
         <p class="access-description-line"><span id="access-description" role="status">Checking access…</span> <a id="access-request-join" href="#request-to-join" hidden>Request to join</a></p>
         <div id="access-loading-preview" aria-hidden="true">
@@ -310,7 +310,7 @@
               <div class="overview-security-analysis"><div class="pending-chart-card"><span class="catalogue-placeholder"></span><div class="pending-chart-axis"></div></div></div>
               <details class="overview-disclosure" open>
                 <summary>Resource estimates <span>How much data needs to be shared, and the computation time required</span></summary>
-                <p class="overview-disclosure-intro">Compare communication size and computation time against the attack work shown above. Select a level to inspect its costs.</p>
+                <p class="overview-disclosure-intro">Select a level to compare communication size and computation time.</p>
                 <div class="overview-resource-charts">
                   <article class="overview-card"><div class="overview-card-heading"><h2>Communication size</h2></div><div class="pending-chart-axis"></div></article>
                   <article class="overview-card"><div class="overview-card-heading"><h2>Computation time</h2></div><div class="pending-chart-axis"></div></article>
@@ -345,7 +345,10 @@
               <button id="refresh-catalogue" class="text-button" type="button">
                 Refresh <span aria-hidden="true">↻</span>
               </button>
-              <button id="scheme-map-button" class="button button-quiet" type="button">Scheme map</button>
+              <span class="scheme-map-entry">
+                <button id="scheme-map-button" class="button button-quiet" type="button" aria-describedby="scheme-map-hint">All schemes (map)</button>
+                <span id="scheme-map-hint" class="scheme-map-hint" role="tooltip">Includes schemes without numerical challenges.</span>
+              </span>
             </div>
             <button id="propose-scheme-button" class="button button-primary" type="button">Propose a scheme</button>
           </div>
@@ -544,7 +547,7 @@
           </div>
           <div class="overview-entry">
             <div class="overview-entry-actions">
-              <p id="overview-safety" class="participation-notice" hidden></p>
+              <details id="overview-safety" class="participation-notice" hidden></details>
               <div id="overview-agent-entry"></div>
               <a id="overview-challenges" class="button button-primary" href="#challenge">Solve a challenge <span class="action-arrow" aria-hidden="true">→</span></a>
             </div>
@@ -558,7 +561,19 @@
             <p id="overview-security-description"></p>
           </section>
           <div class="overview-security-analysis">
-            <div id="overview-security-chart"></div>
+            <div class="overview-security-reading">
+              <div id="overview-security-chart"></div>
+              <aside class="overview-security-premises" aria-label="Security assumptions and argument">
+                <div id="overview-justifications" class="overview-justifications" hidden>
+                  <div class="overview-assumptions-heading">
+                    <h2>Security assumptions</h2>
+                    <a id="overview-security-button" class="overview-assumptions-usage-link" href="#challenge" aria-label="How the security assumptions are used">(How they’re used)</a>
+                  </div>
+                  <div id="overview-security-assumptions"></div>
+                </div>
+                <a id="overview-assumptions" class="overview-assumptions-link" href="#challenge">Assumptions &amp; open questions</a>
+              </aside>
+            </div>
             <section id="overview-stage-control" class="overview-stage-control" aria-label="Choose a scheme configuration" hidden>
               <div class="overview-stage-heading">
                 <label id="overview-stage-label" for="overview-stage-slider">Level</label>
@@ -570,19 +585,9 @@
               <details class="overview-stage-parameters"><summary>Parameters at this setting</summary><dl id="overview-stage-parameters"></dl></details>
             </section>
           </div>
-          <aside class="overview-security-premises" aria-label="Security assumptions and argument">
-            <div id="overview-justifications" class="overview-justifications" hidden>
-              <div class="overview-assumptions-heading">
-                <h2>Security assumptions</h2>
-                <a id="overview-security-button" class="overview-assumptions-usage-link" href="#challenge" aria-label="How the security assumptions are used">(How they’re used)</a>
-              </div>
-              <div id="overview-security-assumptions"></div>
-            </div>
-            <a id="overview-assumptions" class="overview-assumptions-link" href="#challenge">Assumptions &amp; open questions</a>
-          </aside>
           <details id="overview-resources" class="overview-disclosure" open>
             <summary>Resource estimates <span>How much data needs to be shared, and the computation time required</span></summary>
-            <p class="overview-disclosure-intro">Compare communication size and computation time against the attack work shown above. Select a level to inspect its costs.</p>
+            <p class="overview-disclosure-intro">Select a level to compare communication size and computation time.</p>
             <div id="overview-resource-charts" class="overview-resource-charts"></div>
           </details>
           <details id="overview-construction" class="overview-disclosure">
@@ -1475,7 +1480,6 @@
         <p>Everyone shares the same hourly round. Your answer must reach the server before the round ends. Requesting an instance later does not extend the deadline.</p>
         <p>A correct submission establishes that the key matches this instance and arrived within its round. Crucible records the submitted method and resources; it does not independently reproduce the method or verify the declared computation.</p>
         <p id="protocol-size-caveat"></p>
-        <p id="protocol-record-rules"></p>
       </div>
       <div class="challenge-rules-footer"><button id="challenge-rules-done" class="button button-primary" type="button">Back to challenge</button></div>
     </dialog>

@@ -41,14 +41,13 @@ const report = {scheme_id:scheme.id, version:'1', state:'current', historical:[]
   await app.navigate('#scheme/cost-axis/1'); await flush();
   const card = () => app.$('#overview-chart-public'), dots = () => card().querySelectorAll('.chart-point');
   assert.equal(app.$('#overview-resources').open,true);
-  assert.equal(app.$('#overview-resource-charts').querySelectorAll('[data-overview-metric="ram"]').length,2);
-  assert.ok(app.$('#overview-resource-charts').querySelectorAll('[data-overview-metric="quantum"]').every(button=>button.hidden));
+  assert.equal(app.$('#overview-resource-charts').querySelectorAll('[data-overview-metric]').length,0, 'the resource axis itself switches models');
   assert.equal(dots().length,0,'cost data must not acquire stage coordinates while security evidence loads');
   resolveEvidence(evidence); await flush(); await flush();
   assert.deepEqual(dots().map(p=>[p.dataset.profileId,p.dataset.securityBits]),[['p1','0'],['p2','20'],['p4','20'],['p5','100']]);
   assert.equal(Number(dots()[1].getAttribute('cx')),48+(480-15-48)*.2,'horizontal spacing uses bits, not stage ordinals');
   assert.equal(dots()[1].getAttribute('cx'),dots()[2].getAttribute('cx'),'equal estimates are not jittered');
-  assert.match(card().querySelector('svg').textContent,/Classical attack work \(log₂ bit operations\)/);
+  assert.match(card().querySelector('.resource-axis-caption').textContent,/Classical attack work \(log₂ bit operations\)/);
   assert.match(dots()[1].querySelector('title').textContent,/Attack work bound: 20 log₂ bit operations/);
   assert.match(card().querySelector('desc').textContent,/Equal work bounds do not establish equal security/);
   assert.doesNotMatch(card().querySelector('svg').textContent,/Estimated security|Security estimate:/);
@@ -63,7 +62,7 @@ const report = {scheme_id:scheme.id, version:'1', state:'current', historical:[]
   app.$('[data-resource-operation="encapsulate"]').click();
   assert.equal(computation.querySelector('.chart-method-transition'),null,'a keygen transition does not annotate other operations');
   app.$('[data-resource-operation="keygen"]').click();
-  assert.equal(app.$('#overview-chart-computation').querySelector('.resource-settings').querySelector('a').href,
+  assert.equal(app.$('#overview-chart-computation').querySelector('.resource-measurement-summary').querySelector('a').href,
     '/api/resource-publications/'+publication+'/download');
   app.$('#overview-resources').open=true;
   const range=app.$('#overview-stage-slider'), svg=card().querySelector('svg');
@@ -77,14 +76,14 @@ const report = {scheme_id:scheme.id, version:'1', state:'current', historical:[]
   svg.dispatchEvent({type:'click',clientX:Number(fourth.getAttribute('cx')),clientY:Number(fourth.getAttribute('cy'))});
   assert.equal(range.value,'3','equal x coordinates are selectable by their resource height');
   const reads=app.requests.filter(r=>r.url.pathname==='/api/protocol/resources').length;
-  vm.runInContext("state.overviewMetrics.security='classical'; redrawResourceCharts(selectedScheme())",app.sandbox);
-  assert.deepEqual(dots().map(p=>p.dataset.securityBits),['201','202','203','204','205']);
-  assert.match(card().querySelector('svg').textContent,/Estimated security \(bits\)/,'legacy security estimates keep their own interpretation');
-  assert.match(dots()[0].querySelector('title').textContent,/Security estimate: 201 bits/);
-  app.$('#overview-chart-security').closest('.overview-card').querySelector('[data-overview-metric="quantum"]').click();await flush();
-  assert.equal(app.$('[data-overview-metric="quantum"]').hidden,true);
-  assert.deepEqual(dots().map(p=>p.dataset.securityBits),['201','202','203','204','205']);
-  assert.equal(range.value,'3','changing the security model retains the exact selected configuration');
+  const switchButton=card().querySelector('[data-resource-model-switch]');
+  switchButton.focus(); switchButton.click(); await flush();
+  assert.equal(dots().length,0,'an absent quantum estimate must never borrow the legacy heuristic');
+  assert.match(card().textContent,/No quantum attack estimate available/);
+  assert.match(app.$('#overview-chart-security').textContent,/No quantum attack estimate available/);
+  assert.equal(app.document.activeElement,card().querySelector('[data-resource-model-switch]'),'axis switch retains keyboard focus');
+  assert.equal(app.document.activeElement.textContent,'Quantum');
+  assert.equal(range.value,'3','changing model retains the exact selected configuration');
   assert.equal(app.requests.filter(r=>r.url.pathname==='/api/protocol/resources').length,reads);
   const quantumModel={id:'q-bound',label:'Synthetic Toffoli bound',unit:'log2 Toffoli gates',
     computation_model_id:'logical-clifford-toffoli-v1',success_target:'1/2'};
@@ -99,23 +98,54 @@ const report = {scheme_id:scheme.id, version:'1', state:'current', historical:[]
     redrawResourceCharts(selectedScheme());
   }`,app.sandbox);
   assert.equal(app.$('[data-overview-metric="quantum"]').hidden,false);
-  app.$('#overview-chart-public').closest('.overview-card').querySelector('[data-overview-metric="quantum"]').click();await flush();
+  assert.equal(vm.runInContext('state.overviewMetrics.security',app.sandbox),'quantum','an explicit selection survives delayed evidence');
   assert.deepEqual(dots().map(p=>p.dataset.securityBits),['10','11','12','13','14']);
   assert.ok(app.document.querySelectorAll('[data-overview-metric="quantum"]').every(button=>!button.hidden&&button.getAttribute('aria-pressed')==='true'));
   assert.equal(range.value,'3');
-  assert.match(card().querySelector('svg').textContent,/Quantum attack work \(log₂ Toffoli gates\)/);
+  assert.match(card().querySelector('.resource-axis-caption').textContent,/Quantum attack work \(log₂ Toffoli gates\)/);
   assert.match(dots()[0].querySelector('title').textContent,/Attack work bound: 10 log₂ Toffoli gates/);
   assert.doesNotMatch(card().querySelector('svg').textContent,/Security estimate:/);
   app.$('#overview-resources').open=false;
-  app.$('#overview-chart-computation').closest('.overview-card').querySelector('[data-overview-metric="ram"]').click();await flush();
+  app.$('#overview-chart-computation').querySelector('[data-resource-model-switch]').click();await flush();
   assert.ok(app.document.querySelectorAll('[data-overview-metric="ram"]').every(button=>button.getAttribute('aria-pressed')==='true'));
   assert.equal(app.$('#overview-resources').open,false,'Changing the model preserves a deliberate collapse');
   assert.equal(range.value,'3');
   assert.equal(app.requests.filter(r=>r.url.pathname==='/api/protocol/resources').length,reads);
   vm.runInContext("state.ramAttackComparisons=false; state.overviewMetrics.security='ram'; redrawResourceCharts(selectedScheme())",app.sandbox);
   assert.equal(dots().length,0);
-  assert.match(card().textContent,/No numerical attack bound/);
+  assert.match(card().textContent,/No classical attack estimate available/);
   assert.match(card().querySelector('.chart-point-values').textContent,/Level 4.*40/,'resource values remain available without an x coordinate');
   for(const circle of card().querySelectorAll('circle'))assert.notEqual(circle.getAttribute('cx'),'NaN');
+  // Quantum-only releases default to their available model; a wholly unpriced
+  // release uses levels without converting a heuristic into a rigorous bound.
+  for (const only of ['quantum','neither']) {
+    const data=structuredClone(evidence); delete data.attack_comparison; delete data.quantum_attack_comparison;
+    if (only==='quantum') {
+      data.quantum_attack_comparison=quantumEvidence;
+      data.graph_models['q-bound']={metric:'quantum',source:pin};
+    }
+    const other=await createApp({schemes:[scheme],hash:'#about',responder:(url,options,envelope)=>{
+      if(url.pathname==='/api/session')return envelope({user:{id:'axis-reader',handle:'reader'},csrf_token:'fixture',capabilities:{note_justifications:true,ram_attack_comparison:true}});
+      if(url.pathname==='/api/protocol/resources')return structuredClone(report);
+      if(url.pathname==='/api/protocol/note-justifications')return data;
+    }});
+    await other.navigate('#scheme/cost-axis/1');await flush();await flush();
+    const costs=other.$('#overview-chart-public');
+    assert.equal(costs.querySelectorAll('.chart-point').length,5);
+    if (only==='quantum') {
+      assert.equal(vm.runInContext('state.overviewMetrics.security',other.sandbox),'quantum');
+      assert.deepEqual(costs.querySelectorAll('.chart-point').map(p=>p.dataset.securityBits),['10','11','12','13','14']);
+      costs.querySelector('[data-resource-model-switch]').click();await flush();
+      assert.match(costs.textContent,/No classical attack estimate available/);
+      assert.equal(costs.querySelectorAll('.chart-point').length,0,'explicit unavailable classical selection stays missing');
+    } else {
+      assert.match(costs.querySelector('svg').textContent,/Challenge level/);
+      assert.equal(costs.querySelector('[data-resource-model-switch]'),null);
+      assert.ok(costs.querySelectorAll('.chart-point').every(p=>p.dataset.securityBits===undefined));
+      other.$('[data-overview-metric="quantum"]').click();await flush();
+      assert.match(other.$('#overview-chart-security').textContent,/No quantum attack estimate available/);
+      assert.equal(costs.querySelectorAll('.chart-point').length,5,'no-estimate fallback remains levels for either missing model');
+    }
+  }
   console.log('PASS security coordinates, delayed evidence, gaps, zero/equal estimates, selection, recoveries, model changes and local report provenance');
 })().catch(error=>{console.error(error);process.exitCode=1;});

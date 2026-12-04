@@ -152,9 +152,9 @@ test('public route descriptions select bounded known layouts without querying ac
   const f = fixture(), describe = f.window.CruciblePendingPage.describe;
   const examples = [
     ['', 'home', 'Crucible'], ['#', 'home', 'Crucible'], ['#home', 'home', 'Crucible'],
-    ['#challenge', 'catalogue', 'Schemes'], ['#challenge?view=map', 'notebook-map', 'Scheme map'], ['#people', 'people', 'Leaderboard'],
+    ['#challenge', 'catalogue', 'Schemes'], ['#challenge?view=map', 'notebook-map', 'All schemes (map)'], ['#people', 'people', 'Leaderboard'],
     ['#notebook', 'notebook-notes', 'Notes'], ['#bounties', 'notebook-bounties', 'Bounties'], ['#notebook?view=bounties', 'notebook-bounties', 'Bounties'], ['#notebook?view=guide', 'notebook-bounties', 'Bounties'], ['#notebook?view=timeline', 'notebook-timeline', 'Timeline'],
-    ['#notebook?view=map', 'notebook-map', 'Scheme map'], ['#notebook?view=unknown', 'notebook-notes', 'Notes'],
+    ['#notebook?view=map', 'notebook-map', 'All schemes (map)'], ['#notebook?view=unknown', 'notebook-notes', 'Notes'],
     ['#notebook?filter=mine&tag=private-looking-label', 'notebook-notes', 'Notes'],
     ['#notebook?note=private-id', 'list', 'Notes'],
     ['#notebook?note=private-id&view=timeline', 'list', 'Notes'],
@@ -223,7 +223,7 @@ test('pending hash changes update only public geometry and navigation without ad
   const f = fixture({hash: '#notebook'});
   for (const [hash, page, title, selected] of [
     ['#notebook?view=timeline', 'notebook-timeline', 'Timeline', 'notebook'],
-    ['#notebook?view=map', 'notebook-map', 'Scheme map', 'challenge'],
+    ['#notebook?view=map', 'notebook-map', 'All schemes (map)', 'challenge'],
     ['#notebook?view=unknown', 'notebook-notes', 'Notes', 'notebook'],
     ['#about', 'about', 'About us', 'about'], ['#scheme/test/v1', 'chart', 'Scheme', 'challenge'],
     ['#people', 'people', 'Leaderboard', 'people'], ['#person/alice', 'profile', 'alice', null],

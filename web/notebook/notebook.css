@@ -232,7 +232,7 @@
 /* Keep draft removal inside Edit, separate from saving a revision. */
 .nb-editor-actions{flex-wrap:wrap}
 .nb-editor-actions .nb-remove-note{margin-right:auto;color:var(--error)}
-@media(max-width:420px){.nb-editor-actions{flex-wrap:nowrap;gap:6px}.nb-editor-actions .nb-button{min-width:0;min-height:44px;padding:9px 10px;font-size:12px}}
+@media(max-width:600px){.nb-editor-actions{gap:8px}.nb-editor-actions .nb-button{min-width:0;min-height:44px}.nb-editor-actions .nb-editor-publish{flex:1 0 100%;white-space:normal}}
 
 .nb-delete-actions{gap:16px;flex-wrap:wrap}
 

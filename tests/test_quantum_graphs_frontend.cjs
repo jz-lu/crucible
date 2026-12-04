@@ -20,7 +20,6 @@ async function boot(data=packet()) {
   }});
   vm.runInContext(fs.readFileSync(path.join(__dirname,'../web/graph-points.js'),'utf8'),app.sandbox);
   await app.navigate('#scheme/quantum-fixture/7');await flush();
-  app.$('[data-overview-metric="quantum"]').click();await flush();
   return app;
 }
 const chart = app => app.$('#overview-chart-security');
@@ -51,15 +50,16 @@ const chart = app => app.$('#overview-chart-security');
   ]) {
     const data=packet();mutate(data);const invalid=await boot(data);
     assert.equal(chart(invalid).querySelectorAll('.chart-point').length,0);
-    assert.equal(invalid.$('[data-overview-metric="quantum"]').hidden,true);
-    assert.equal(invalid.$('[data-overview-metric="quantum"]').disabled,true);
     assert.notEqual(vm.runInContext('state.overviewMetrics.security',invalid.sandbox),'quantum');
+    invalid.$('[data-overview-metric="quantum"]').click();await flush();
+    assert.equal(chart(invalid).querySelectorAll('.chart-point').length,0);
+    assert.match(chart(invalid).textContent,/No quantum attack estimate available/);
   }
   const legacy={...scheme,id:'legacy-quantum',security_references:{format:'crucible-security-references-v1',scheme_id:'legacy-quantum',version:'7',metrics:{
     quantum:{models:[{id:'core-svp',label:'Legacy lattice estimate',unit:'log2 modeled lattice work'}],estimates:[{profile_id:'p1',model_id:'core-svp',bits:128}]}}}};
   app.sandbox.installNavigation({schemes:[scheme,legacy]});
   await app.navigate('#scheme/legacy-quantum/7');await flush();
-  assert.equal(app.$('[data-overview-metric="quantum"]').hidden,true);
+  assert.equal(app.$('[data-overview-metric="quantum"]').hidden,false);
   assert.equal(vm.runInContext('state.overviewMetrics.security',app.sandbox),'ram','A quantum selection must not carry over to a scheme without Toffoli estimates');
   console.log('PASS quantum units, qubits, exact source links, cached interaction and fail-closed evidence');
 })().catch(error=>{console.error(error);process.exitCode=1;});

@@ -647,16 +647,29 @@ function renderAssumptions(scheme, profile, query) {
   assumptionsWorkspace.show(scheme, profile, query.get('claim'));
 }
 function navigate(hash) {
+  const source = window.location.hash;
   closePrimaryNavigation();
   if (window.location.hash === hash) applyRoute();
   else window.location.hash = hash;
-  resetNavigationScroll({destination: hash});
+  resetNavigationScroll({destination: hash, source});
 }
 function navigateTop(hash) {
   navigate(hash);
 }
-function resetNavigationScroll({destination = null} = {}) {
+function bountyTabTransition(source, destination) {
+  const [before,oldQuery = ''] = String(source || '').split('?'), [after,newQuery = ''] = String(destination || '').split('?');
+  if (before !== after || !['#bounties','#reviews'].includes(after)) return false;
+  const oldParams = new URLSearchParams(oldQuery), newParams = new URLSearchParams(newQuery);
+  if (!oldParams.get('bounty') || oldParams.get('bounty') !== newParams.get('bounty') ||
+      oldParams.has('compose') || newParams.has('compose')) return false;
+  const tabs = ['brief','notes','reviews','contributions'];
+  if (![oldParams,newParams].every(params => tabs.includes(params.get('detail') || 'brief'))) return false;
+  oldParams.delete('detail'); newParams.delete('detail'); oldParams.sort(); newParams.sort();
+  return oldParams.toString() === newParams.toString();
+}
+function resetNavigationScroll({destination = null, source = null} = {}) {
   if (orientationSuspended && document.querySelector('.orientation-target')) return;
+  if (bountyTabTransition(source,destination)) return;
   // Exact note destinations own their scroll once the reader renders. A cached
   // reader can finish before this call or its next frame; resetting afterward
   // would hide the selected passage even though the right text has focus.
@@ -1421,7 +1434,7 @@ async function loadModerationAccounts() {
       else if(row.membership==='active')badge('Active','active');
       else badge(row.membership==='revoked'?'Access revoked':'Pending','inactive');
       if(row.flagged)badge('Flagged','flagged');
-      if(row.admin)badge('Admin + reviewer','reviewer');
+      if(row.admin)badge('Administrator','reviewer');
       else if(row.reviewer)badge('Reviewer','reviewer');
       heading.append(badges);card.append(heading);
       if(row.flagged){const note=node('div',undefined,'moderation-note');note.append(node('p',row.flag_note),node('p','Flagged by '+row.flagged_by+' · '+signupExpiry(row.flagged_at),'field-hint'));card.append(note);}
@@ -1635,7 +1648,7 @@ function showReviewProposals() {
     }).catch(() => { if (current()) showInlineError(target, 'Argument updates could not be opened.', showReviewProposals); });
   }
   const changeTypes = {general_proposal:'Proposal',visualization_nomination:'Content or visualization change', procedure:'Pipeline or process change',
-    scoring_nomination:'Challenge scoring', map_nomination:'Scheme map inclusion', highlight_nomination:'Highlight a result', source_check:'Source check'};
+    scoring_nomination:'Challenge scoring', map_nomination:'Map inclusion', highlight_nomination:'Highlight a result', source_check:'Source check'};
   for (const kind of ['schemes', 'changes']) {
     const target = $('#review-' + kind + '-list'), pages = $('#review-' + kind + '-pages');
     let cursors = [null], page = 0, request = 0;
@@ -1952,7 +1965,7 @@ function notebookPendingFrame(params) {
   const requestedView = params.get('view') === 'guide' ? 'bounties' : params.get('view');
   const view = ['map', 'timeline', 'bounties'].includes(requestedView) ? requestedView : 'notes';
   frame.setAttribute('data-notebook-view', view);
-  frame.querySelector('.nb-heading h1').textContent = view === 'map' ? 'Scheme map' : view === 'timeline' ? 'Timeline' : 'Notes';
+  frame.querySelector('.nb-heading h1').textContent = view === 'map' ? 'All schemes (map)' : view === 'timeline' ? 'Timeline' : 'Notes';
   window.CruciblePendingPage?.configureNotebookFrame(frame, params);
   return frame;
 }
@@ -2223,6 +2236,9 @@ $('#account-menu-panel').addEventListener('click',event => { if (event.target.cl
 function dismissNavigationMenus(event) {
   if (!event.target.closest?.('#account-menu')) closeAccountMenu();
   if (!event.target.closest?.('.primary-nav')) closePrimaryNavigation();
+  for (const notice of document.querySelectorAll('.participation-notice[open]')) {
+    if (!notice.contains(event.target)) notice.open = false;
+  }
 }
 // Dismiss before an outside control consumes the click or replaces itself.
 // Retain click handling for keyboard activation without a pointer event.
@@ -2230,6 +2246,12 @@ document.addEventListener('pointerdown',dismissNavigationMenus,true);
 document.addEventListener('click',dismissNavigationMenus,true);
 document.addEventListener('keydown',event => {
   if (event.key === 'Escape' && !event.defaultPrevented && !$('#account-menu-panel').hidden) { event.preventDefault(); $('#account-handle').focus({preventScroll:true}); closeAccountMenu(); }
+  if (event.key === 'Escape' && !event.defaultPrevented) {
+    for (const notice of document.querySelectorAll('.participation-notice[open]')) {
+      event.preventDefault(); notice.open = false;
+      if (notice.contains(document.activeElement)) notice.querySelector('summary')?.focus({preventScroll:true});
+    }
+  }
 });
 $('#account-menu').addEventListener('keydown',event => {
   // A touch activation can move route focus while retaining these actions.
@@ -2444,13 +2466,11 @@ function liveGuideNoteView(guide) {
     }
     if (guide.note.status !== 'approved') {
       const confirm = guideControl('[data-guide-action="publish-note"]');
-      if (confirm) return {step:3,title:'Publish this exact revision.',copy:'Read the publication notice before confirming.',target:confirm,
-        action:'Send publish request',run:() => guideActivate(confirm),disabled:confirm.disabled};
-      if (guide.note.status === 'submitted') return {step:3,title:'Publication check in progress.',copy:'Submit the proposal once this revision is published.',
-        action:'Open your note',run:openSaved};
-      const publish = guideButton('Publish');
-      return {step:3,title:'Publish your proposal note.',copy:'Publish the note, then submit it for review.',target:publish,
-        action:'Review publication request',disabled:readingSavedNote && (!publish || publish.disabled),run:() => { const current = guideButton('Publish'); if (current) guideActivate(current); else openSaved(); }};
+      if (confirm) return {step:3,title:'Publish and submit this proposal.',copy:'Read the publication notice before confirming. Scientific review waits for the publication screen to pass.',target:confirm,
+        action:'Confirm request',run:() => guideActivate(confirm),disabled:confirm.disabled};
+      const publish = guideButton('Publish and submit proposal');
+      return {step:3,title:'Publish and submit your proposal.',copy:'The publication screen runs first; then your proposal is ready for review.',target:publish,
+        action:'Review publication and submission',disabled:readingSavedNote && (!publish || publish.disabled),run:() => { const current = guideButton('Publish and submit proposal'); if (current) guideActivate(current); else openSaved(); }};
     }
     const confirm = guideControl('[data-guide-action="submit-proposal"]');
     const submit = confirm || guideButton('Submit for scheme review') || guideButton('Submit proposal') || guideButton('Retry submission');
@@ -2855,6 +2875,7 @@ function gettingStartedSteps() {
   const scheme = tutorialScheme();
   const catalogue = {...orientationPageSteps('#challenge')[0]};
   if (scheme) {
+    catalogue.extraTarget = '.kem-name[data-guide-scheme="'+scheme.id+'"][data-guide-version="'+scheme.version+'"]';
     catalogue.body = 'Schemes are different ways to establish a shared secret. Their pages explain the construction, security assumptions, and resource costs.\n\nWe’ll use **'+scheme.name+'** throughout this tour. Select **Next** to explore it.';
     // The tour has a known next page: warm its read-only metadata now.
     if (browseWarmAllowed() && !navigator.connection?.saveData) {
@@ -2907,8 +2928,8 @@ function orientationChallengeSteps(route, includeRecords = false, continuation =
   if (!route?.startsWith('#challenge/')) return [];
   const [path,query = ''] = route.split('?'), params = new URLSearchParams(query);
   const recordRoute = () => { const record = new URLSearchParams(query); record.set('view','leaderboard'); return path+'?'+record; };
-  const record = {route:recordRoute(),section:'records',target:'#tier-record',extraTarget:'#account-points',title:'Recovery records',interactive:true,interaction:'#panel-leaderboard,.scheme-controls,#account-points',
-    body:'Successful recoveries are recorded here. You can see which levels have been solved, compare the methods and resources used, and find attacks to build on. **Be first to recover a new highest level to earn 100 points** on a scored release. Matching an existing record earns no challenge points. Your total appears in the points box in the menu bar.'};
+  const record = {route:recordRoute(),section:'records',target:'#tier-record',extraTarget:'#account-points',contextTarget:'#workspace > .workspace-tabs',title:'Recovery records',interactive:true,interaction:'#panel-leaderboard,.scheme-controls,#account-points,.workspace-tabs',
+    body:'Compare successful recoveries and their methods. **A new highest level earns 100 points** on a scored release.'};
   if (params.get('view') !== 'challenge') return [record];
   const step = (target,title,body,options = {}) => ({route,section:'challenges',target,title,body,interactive:true,interaction:'#panel-challenge,.scheme-challenge-controls',watch:'#panel-challenge',...options});
   if (participationLocked()) return [{route:overviewRoute(selectedScheme()),section:'scheme',target:'#overview-safety',title:'Challenges restricted',body:generationMessage()}];
@@ -2917,12 +2938,12 @@ function orientationChallengeSteps(route, includeRecords = false, continuation =
     step('#scheme-title','The challenge page',() => 'This is the **challenge page** for '+(selectedScheme()?.name || 'this scheme')+'. The goal is to break the highest level you can, helping us assess the scheme’s security in practice.\n\nEach challenge gives you a public key and a ciphertext. Your task is to recover the shared secret.'),
     ...(available ? [
       step('.scheme-controls','Choose a level','Start with a lower level to get familiar with the challenge. Use the slider or enter a level directly; you don’t need to solve earlier levels to try a higher one. **Go to next unsolved level** jumps to the next level beyond the current recovery record (it’s hidden if you’re already there).\n\n**Be first to recover a new highest level to earn 100 points** on a scored release. Matching an existing record earns no challenge points. Generate a challenge when ready; you have until the end of the current hour to submit the recovered shared secret.',{
-        extraTarget:'#scheme-clock',ready:() => Boolean(state.challenge && state.challenge.profile_id === profileId()) ||
+        ready:() => Boolean(state.challenge && state.challenge.profile_id === profileId()) ||
           !state.challengeLoading && !state.issueBusy && generationUnavailable(),waitLabel:'Generate a challenge',waitAction:'#issue-button'}),
       step('#challenge-agent-workflow','Work on the challenge',() => state.challenge ?
-        'Choose **Copy agent prompt** in **Work and submit with an agent**, then paste it into your coding agent. Approve its connection if asked. Your agent can work on the challenge and submit its result while you continue the tour with **Next**. We’ll notify you when the server records a result.\n\nPrefer your own code? **Work and submit manually** has the inputs and controls to upload a result or enter the recovered key. One answer locks the instance, so check it carefully.' :
-        'Once you generate a challenge, choose **Copy agent prompt** to work and submit with your coding agent while you continue the tour. Or use **Work and submit manually** for the inputs and controls to submit the recovered key yourself.',{
-        extraTarget:'#manual-tools',fallback:'#challenge-empty',links:{'Copy agent prompt':'#copy-challenge-agent'}})
+        'Use **Copy agent prompt** with your agent, or **Work and submit manually**. You can continue the tour while it works.' :
+        'Generate a challenge, then use **Copy agent prompt** with your agent or **Work and submit manually** with your own tools.',{
+        extraTarget:'#manual-tools',contextTarget:'#workspace > .workspace-tabs',fallback:'#challenge-empty',links:{'Copy agent prompt':'#copy-challenge-agent'}})
     ] : [step('#challenge-empty','Challenges for this release','This release isn’t accepting new challenges. You can still explore its existing recovery records.')]),
     ...(includeRecords ? [record,...continuation] : [])
   ];
@@ -2944,25 +2965,27 @@ function orientationBoostCopy() {
   if (![points,monthly,boostCost,proposalCost].every(value => Number.isSafeInteger(value) && value > 0)) return 'Boosting a bounty increases its reward. Boosts and new bounty proposals share a monthly allowance. The counter shows how much you have left.';
   const allowance = boostCost === 1 && proposalCost === 1 ? 'Boosts and new bounty proposals share an allowance of **'+monthly+' per month**.' :
     'Boosts use **'+boostCost+'** and new bounty proposals use **'+proposalCost+'** from a shared allowance of **'+monthly+' per month**.';
-  return 'Click **Boost** to increase a bounty’s reward by **'+points+' points**. '+allowance+' The counter shows how much you have left.';
+  const control = Array.from(document.querySelectorAll('[data-guide-boost]')).find(guideVisible);
+  const reason = control?.disabled ? control.getAttribute('aria-description') || control.title : '';
+  return (control?.disabled ? '**Boost** adds **'+points+' points** to a bounty’s reward. ' : 'Click **Boost** to increase a bounty’s reward by **'+points+' points**. ') + allowance + (reason ? '\n\n'+reason+'.' : '');
 }
 function orientationBountySteps(route, fullJourney = false, continuation = []) {
   const params = new URLSearchParams(route.split('?')[1] || '');
   const step = (target,title,body,options = {}) => ({route,section:'bounties',target,title,body,interactive:true,interaction:'.bty-root',watch:'.bty-root',...options});
-  const requirements = step('.bty-detail-heading','The bounty’s requirements','Each bounty describes the problem, what counts as a solution, and how the result will be checked. The **Starting notes** tab points you to relevant research.',{fallback:'.bty-heading'});
-  const solution = step('[data-bounty-submit],.bty-contribution-form','Submit a solution','Publish your solution as a note, then link it here. An independent reviewer checks whether it meets the bounty’s requirements before the bounty is awarded.',{fallback:'.bty-detail-tabs,.bty-heading'});
+  const requirements = step('[data-bounty-requirements]','The bounty’s requirements','Each bounty describes the problem, what counts as a solution, and how the result will be checked. The **Starting notes** tab points you to relevant research.',{fallback:'.bty-detail-heading,.bty-heading',contextTarget:'.bty-detail-tabs'});
+  const solution = step('[data-bounty-submit],.bty-contribution-form','Submit a solution','Publish your solution as a note, then link it here. An independent reviewer checks whether it meets the bounty’s requirements before the bounty is awarded.',{fallback:'.bty-detail-tabs,.bty-heading',contextTarget:'.bty-detail-tabs'});
   const propose = step('[data-bounty-propose]','Propose a bounty','Click **Propose a bounty** to describe the problem, completion criteria, and verification. Submit for approval when ready, or save a draft. **Your bounties** keeps your drafts, submissions, decisions, and feedback together.');
   if (params.get('compose')) return [step('.bty-composer','Propose a bounty','Describe the problem, completion criteria, and verification. Submit for approval when ready, or save a draft. Find it again in **Your bounties**.')];
   if (params.get('bounty')) return [requirements,solution];
   const intro = step('.bty-title-row h1,.bty-title-row h2','Bounties','This is the **Bounties page**. Bounties draw attention to open research problems and offer points for solving them. You can tackle an existing bounty or propose a problem you’d like others to work on.');
-  const boost = step('[data-boost-task]','Boost a bounty',orientationBoostCopy,{fallback:'.bty-allowance,.bty-heading',extraTarget:'.bty-allowance'});
+  const boost = step('[data-guide-boost]','Boost a bounty',orientationBoostCopy,{fallback:'.bty-allowance,.bty-heading'});
   if (!fullJourney) return [intro,boost,propose];
-  intro.ready = () => !$('#notebook-workspace .bty-grid[aria-busy="true"]');
-  intro.nextSteps = () => {
-    const id = $('#notebook-workspace .bty-question[data-bounty]')?.dataset.bounty;
-    const detailRoute = id && '#bounties?'+new URLSearchParams({bounty:id});
-    if (detailRoute && orientationReadRoute(detailRoute)) return [{...boost,route:detailRoute,nextSteps:undefined},...orientationBountySteps(detailRoute),propose,...continuation];
-    return [boost,requirements,solution,propose,...continuation];
+  intro.ready = () => {
+    const workspace = $('#notebook-workspace'), grid = workspace?.querySelector('[data-bounty-workspace]')?.querySelector('.bty-grid');
+    // The lazy workspace can be absent before its first request even starts.
+    // Wait for its real empty/error/list state before choosing the Boost target.
+    return Boolean(grid && grid.getAttribute('aria-busy') !== 'true' ||
+      Array.from(workspace?.querySelectorAll('.nb-error') || []).some(error => guideVisible(error) && error.textContent.trim()));
   };
   boost.nextSteps = () => {
     const id = $('#notebook-workspace .bty-question[data-bounty]')?.dataset.bounty;
@@ -2979,14 +3002,16 @@ function orientationProposalSteps(route = '#notebook') {
   const schemePage = route.split('?')[0] === '#propose';
   return [{route,section:'proposals',target:schemePage ? '#proposal-use-agent' : null,title:'Proposals',interactive:true,
     interaction:schemePage ? '#proposal-workspace' : '#notebook-workspace',
-    body:'You can tag a note as a **proposal** to ask for an official change to Crucible—for example, adding a new cryptographic scheme. Publishing it lets others read and discuss the idea. The proposed change is reviewed before it is accepted and implemented.\n\nOnce a new scheme is admitted and goes live, its proposer earns **2,000 points**, plus **100 per completed active week**; approval alone earns no points.'}];
+    body:'You can tag a note as a **proposal** to ask for an official change to Crucible—for example, adding a new cryptographic scheme. Publishing it lets others read and discuss the idea. The proposed change is reviewed before it is accepted and implemented.'}];
 }
 function gettingStartedResearchSteps() {
   const notes = [...orientationNotesSteps('#notebook'),...orientationProposalSteps()];
   return [...notes,...orientationPageSteps('#people'),...(bountyFeatureAvailable() ? orientationBountySteps('#bounties',true) : [])];
 }
 function orientationSecurityCopy() {
-  const recoveries = participationLocked() ? '' : '\n\n**Red vertical lines** mark parameter settings with a verified key recovery on Crucible. Each records a successful challenge instance; it does not measure the attack’s success rate.';
+  const recoveries = participationLocked() ? '' : namedParameters(selectedScheme())
+    ? '\n\nRed vertical lines mark parameter sets **broken** in a Crucible challenge.'
+    : '\n\nThe red vertical line marks the highest level **broken** in a Crucible challenge.';
   if (state.overviewMetrics.security === 'quantum') {
     if (securityReferences(selectedScheme(),'quantum')?.format !== 'crucible-quantum-attack-comparison-v1') return 'This view is for the estimated work of a **quantum attack**. Some schemes do not yet have a numerical quantum estimate on Crucible; an empty chart does not mean zero security.\n\nWhere values are available, select a point to inspect its model and assumptions.';
     return 'This view estimates the work of a **quantum attack**. Its vertical axis counts **Toffoli gates** in a logical quantum circuit. Each extra bit on this scale means twice as many Toffoli gates.\n\nThe curve is an attack bound under the linked assumptions, not a prediction of how long a physical quantum computer would take. Faster attacks may exist.' + recoveries;
@@ -3006,11 +3031,11 @@ function orientationPageSteps(route = window.location.hash || '#home') {
     {...explainer('#catalogue-title','Schemes','**Key encapsulation mechanisms (KEMs)** let people establish a shared secret over a public connection. They’re a core part of secure browsing and messaging. There are many variations, but most build on a handful of mathematical ideas.\n\nHere you can explore known schemes and their implementations: how they work, what their security depends on, and the resources they need.\n\nClick a scheme to see its details.'),interaction:'#kem-catalogue',align:'right'},
     {...explainer('#kem-catalogue','Recovery and participation','Choose a scheme’s name to open its overview. **Proposed by** credits the scheme’s recorded proposer. **Largest recovery** links to its recorded recovery level, and **Recovered by** opens the credited researcher’s profile. **Participants** counts people who have submitted challenge attempts, including unsuccessful ones.'),interaction:'#kem-catalogue'},
     ...($('#catalogue-weekly') && !$('#catalogue-weekly').hidden ? [explainer('#catalogue-weekly','Challenge of the week','This featured challenge gives you a place to start. Open it to try a level. The usual points rule applies: only a new highest recovery on a scored release earns challenge points.')] : []),
-    ...orientationPageSteps('#challenge?view=map'),
+    explainer('#scheme-map-button','All schemes (map)','Explore a map of all schemes, including those without numerical challenges.'),
     explainer('#propose-scheme-button','Propose a scheme','Have a construction or an improvement to contribute? **Propose a scheme** opens the proposal page, where you can read the guide, work with an agent or write a proposal note for review.')
   ];
   if (['#challenge','#notebook'].includes(path) && params.get('view') === 'map') return [
-    {...step('[data-scheme]','Scheme map','Each item is a scheme. Lines show documented relationships, not a ranking of security. Select a scheme to read its details.','[data-nb="notes-title"]'),root:'.nb-map-panel > div:not([hidden])',scroll:'top'}
+    {...step('[data-scheme]','All schemes (map)','Each item is a scheme. Lines show documented relationships, not a ranking of security. Select a scheme to read its details.','[data-nb="notes-title"]'),root:'.nb-map-panel > div:not([hidden])',scroll:'top'}
   ];
   if (path === '#propose') return orientationProposalSteps(route);
   if (path.startsWith('#challenge/')) return orientationChallengeSteps(route);
@@ -3019,7 +3044,7 @@ function orientationPageSteps(route = window.location.hash || '#home') {
     explainer('#overview-stage-control',participationLocked(routeScheme) ? 'Parameters' : 'Parameters and levels',() => participationLocked() ? 'A scheme’s security depends on its parameters—for example, a modulus size or lattice dimension. Move the slider to explore the implemented parameter settings. The same setting applies to every figure.' : namedParameters(selectedScheme()) ? 'A scheme’s security depends on its parameters—for example, a modulus size or lattice dimension. This scheme has named **parameter sets**, each with different parameters.\n\nMove the slider to see how the parameters change.' : 'A scheme’s security depends on its parameters—for example, a modulus size or lattice dimension. Crucible organizes different parameters into **levels**, from lower to higher security.\n\nMove the slider to see how the parameters change.'),
     explainer('#overview-security-chart','Reading the security graph',orientationSecurityCopy),
     {...explainer('#overview-justifications','Security assumptions','A scheme’s **provable security** depends on assumptions about the underlying mathematics—for example, that a particular problem is hard to solve.\n\nClick an assumption for an explanation, or **How they’re used** to see how the scheme’s security follows from those assumptions.','#overview-assumptions'),links:{'How they’re used':'#overview-security-button,#overview-assumptions'}},
-    {...explainer(window.innerWidth < 800 ? '#overview-resource-charts .overview-card' : '#overview-resource-charts','Resource estimates',() => 'Larger parameters generally mean more attack work, but may also mean more data to share or more computation.\n\nThese graphs show that tradeoff: public key and ciphertext sizes, and computation time, plotted against '+(state.overviewMetrics.security === 'quantum' ? 'the quantum attack work shown above' : 'the estimated attack work shown above')+'. Use the tabs to switch between the different costs.'),reveal:'#overview-resources',interaction:'#overview-resources'},
+    {...explainer(window.innerWidth < 800 ? '#overview-resource-charts .overview-card' : '#overview-resource-charts','Resource estimates',() => 'Larger parameters may mean more data to share or more computation. These graphs show public key and ciphertext sizes, and computation time.\n\nThe horizontal axis uses the selected attack estimate where available, or challenge levels when neither model has an estimate. Use the tabs to switch between costs.'),reveal:'#overview-resources',interaction:'#overview-resources'},
     {...explainer('#overview-construction > summary','How it works','Read here for more details about the protocol that this scheme follows, and how we ensure that the key exchange is correct.'),reveal:'#overview-construction'}
   ];
   if (path === '#bounties' || path === '#notebook' && params.get('view') === 'bounties') return orientationBountySteps(route);
@@ -3127,22 +3152,25 @@ function roundedGuideRectangle(rect, inset = 0) {
 function positionLiveGuide() {
   if (liveGuide && !orientationSuspended) positionGuide({panel:liveGuidePanel,overlay:liveGuideOverlay,target:liveGuideHighlight,extraTarget:liveGuide.extraTarget,minimized:liveGuideMinimized});
 }
-function positionGuide({panel,overlay,target,extraTarget,minimized = false,adjusted = false,placementMemory = null}) {
+function positionGuide({panel,overlay,target,extraTarget,contextTarget,minimized = false,adjusted = false,placementMemory = null}) {
   if (!panel || panel.hidden || !panel.getBoundingClientRect || !overlay) return;
   const viewport = window.visualViewport, vx = viewport?.offsetLeft || 0, vy = viewport?.offsetTop || 0;
-  const width = viewport?.width || window.innerWidth, height = viewport?.height || window.innerHeight, edge = 16, gap = 44;
+  const width = viewport?.width || window.innerWidth, height = viewport?.height || window.innerHeight, edge = 16, gap = contextTarget ? 24 : 44;
   const header = $('.site-header')?.getBoundingClientRect();
   const overPage = !panel.closest('dialog') || panel.closest('.orientation-tour');
   const headerBottom = overPage ? Math.max(vy,Math.min(vy+height,header?.bottom || vy)) : vy;
   if (minimized) overlay.setAttribute('hidden',''); else overlay.removeAttribute('hidden');
   panel.classList.toggle('is-minimized',minimized);
-  panel.style.maxHeight = Math.max(110,height-edge*2-(headerBottom-vy)) + 'px';
+  if (!contextTarget || minimized) panel.style.maxHeight = Math.max(110,height-edge*2-(headerBottom-vy)) + 'px';
   if (minimized) {
     panel.style.width = 'auto'; const small = panel.getBoundingClientRect();
     panel.style.left = Math.max(vx+edge,vx+width-small.width-edge) + 'px'; panel.style.top = vy+height-small.height-edge + 'px'; return;
   }
   panel.style.width = Math.min(Number(panel.dataset.guideWidth) || 380,width-edge*2) + 'px';
-  const box = panel.getBoundingClientRect(), pw = box.width, ph = box.height;
+  const box = panel.getBoundingClientRect(), pw = box.width;
+  let ph = box.height;
+  const prose = panel.querySelector('.orientation-body');
+  const naturalHeight = ph + (prose ? prose.scrollHeight-prose.clientHeight : 0);
   target = guideVisible(target) ? target : null; const focused = document.activeElement;
   const editing = focused && !panel.contains(focused) && /^(INPUT|TEXTAREA|SELECT)$/.test(focused.tagName) && guideVisible(focused);
   const elements = [target,extraTarget,editing ? focused : null].filter((el,i,all) => el && all.indexOf(el) === i && guideVisible(el));
@@ -3150,6 +3178,14 @@ function positionGuide({panel,overlay,target,extraTarget,minimized = false,adjus
   let rect = target ? guideRectangle(target) : null;
   const clamp = (n,lo,hi) => Math.max(lo,Math.min(n,Math.max(lo,hi)));
   const bounds = {left:vx+edge,top:headerBottom+edge,right:vx+width-edge,bottom:vy+height-edge};
+  const contextRect = guideVisible(contextTarget) ? guideRectangle(contextTarget) : null;
+  const pinnedContext = contextRect && window.getComputedStyle(contextTarget).position === 'sticky';
+  // Keep the actual view tabs visible, without a second attention-grabbing
+  // outline. The guide may scroll its prose, but must not cover navigation.
+  if (pinnedContext) {
+    const projectedTop = Math.max(headerBottom+edge-5,contextRect.top-(placementMemory?.scrollShift || 0));
+    bounds.top = Math.max(bounds.top,projectedTop+contextRect.height+11);
+  }
   const overlap = (x,y,r) => Math.max(0,Math.min(x+pw+10,r.right)-Math.max(x-10,r.left)) * Math.max(0,Math.min(y+ph+10,r.bottom)-Math.max(y-10,r.top));
   const extra = guideVisible(extraTarget) ? guideRectangle(extraTarget) : null;
   const projected = (r,element) => {
@@ -3158,6 +3194,16 @@ function positionGuide({panel,overlay,target,extraTarget,minimized = false,adjus
   };
   const destination = projected(rect,target), destinationExtra = projected(extra,extraTarget);
   const placement = destination && destinationExtra ? {left:Math.min(destination.left,destinationExtra.left),top:Math.min(destination.top,destinationExtra.top),right:Math.max(destination.right,destinationExtra.right),bottom:Math.max(destination.bottom,destinationExtra.bottom)} : destination;
+  if (contextTarget) {
+    let maximum = Math.max(110,bounds.bottom-bounds.top);
+    if (pinnedContext && placement && placement.left-bounds.left < pw+gap && bounds.right-placement.right < pw+gap) {
+      const below = bounds.bottom-placement.bottom-gap;
+      if (below >= 220 && below < naturalHeight) maximum = Math.min(maximum,below);
+    }
+    // Apply one final height only. Temporarily expanding a flex explanation
+    // would reset its native scroll position on every scroll/layout event.
+    panel.style.maxHeight = maximum+'px'; ph = panel.getBoundingClientRect().height;
+  }
   const candidates = placement ? [[placement.right+gap,placement.top],[placement.left-pw-gap,placement.top],[placement.left,placement.bottom+gap],[placement.left,placement.top-ph-gap],[bounds.right-pw,bounds.bottom-ph],[bounds.left,bounds.top]] : [[bounds.right-pw,bounds.bottom-ph]];
   if (panel.dataset.guideAlign === 'right') candidates.unshift([bounds.right-pw,bounds.top]);
   // A full section can exceed a phone screen. Keep its heading visible above
@@ -3223,7 +3269,7 @@ function positionGuide({panel,overlay,target,extraTarget,minimized = false,adjus
   const mask = overlay.querySelector('mask'); mask.setAttribute('width',fullWidth); mask.setAttribute('height',fullHeight);
   overlay.querySelector('.guide-veil').setAttribute('d',`M0,0H${fullWidth}V${fullHeight}H0Z`);
   // A luminance mask unions overlapping holes without expanding their bounds.
-  overlay.querySelector('.guide-cutouts').setAttribute('d',rects.map(r => roundedGuideRectangle(r)).join(' '));
+  overlay.querySelector('.guide-cutouts').setAttribute('d',[...rects,...(contextRect ? [contextRect] : [])].map(r => roundedGuideRectangle(r)).join(' '));
   overlay.querySelector('.guide-ring').setAttribute('d',rects.map(r => roundedGuideRectangle(r)).join(' '));
   const paintedBox = panel.getBoundingClientRect(), painted = {x:paintedBox.left,y:paintedBox.top};
   if (rect && extra) {
@@ -4046,7 +4092,7 @@ function applyRoute(focus = false) {
   if (screen === 'activity') document.title = 'My activity — Crucible';
   if (screen === 'connect') document.title = 'Connect an agent — Crucible';
   if (screen === 'notebook') document.title = (new URLSearchParams(query).get('view') === 'timeline' ? 'Timeline' : 'Notes') + ' — Crucible';
-  if (screen === 'scheme-map') document.title = 'Scheme map — Crucible';
+  if (screen === 'scheme-map') document.title = 'All schemes (map) — Crucible';
   if (screen === 'bounties') document.title = 'Bounties — Crucible';
   if (screen === 'reviews') document.title = 'Review center — Crucible';
   renderReviewAccountLink();
@@ -4751,9 +4797,12 @@ function renderCatalogue() {
     const largest = !locked && profiles.find(profile => profileId(profile) === scheme.largest_recovered_profile_id);
     const row = node('tr');
     const name = node('td');
+    const nameRow = node('div', undefined, 'kem-name-row');
     const link = node('a', scheme.name, 'kem-name');
     if (locked) {
-      link.prepend(participationLockIcon(scheme, 'kem-lock'));
+      const notice = node('details', undefined, 'participation-notice kem-lock');
+      renderParticipationNotice(notice, scheme, {compact:true});
+      nameRow.append(notice);
     }
     link.href = overviewRoute(scheme);
     link.dataset.guideScheme = scheme.id; link.dataset.guideVersion = String(scheme.version);
@@ -4765,7 +4814,7 @@ function renderCatalogue() {
       navigateTop(overviewRoute(scheme, first));
     });
     prepareSchemeLink(link, scheme);
-    name.append(link);
+    nameRow.append(link); name.append(nameRow);
     const proposed = node('td'); proposed.dataset.label = 'Proposed by';
     if (scheme.proposed_by?.handle) {
       const proposer = node('a', '@'+scheme.proposed_by.handle, 'kem-user-handle kem-proposer-handle');
@@ -5284,7 +5333,7 @@ function personStats(person) {
   if (reviewer) {
     stats.classList.add('person-reviewer-stats');
     const role = node('div', undefined, 'person-role-stat');
-    role.append(node('dt', 'Role'), node('dd', person.role === 'admin_reviewer' ? 'Admin + reviewer' : 'Reviewer'));
+    role.append(node('dt', 'Role'), node('dd', person.role === 'admin_reviewer' ? 'Administrator' : 'Reviewer'));
     stats.append(role);
     return stats;
   } else {
@@ -6025,11 +6074,15 @@ function openSchemeAssumptions(trigger, category, statementId = null) {
       if (profile) outcome.append(node('p', 'Selected setting: ' + profileLabel(profile, scheme), 'scheme-correctness-setting'));
       outcome.append(node('p', 'Chance of a failed key exchange', 'scheme-correctness-label'));
       const perSetting = profile?.correctness?.per_profile_failure_bound;
-      const bound = typeof perSetting === 'string' && /^2\^-\d+$/.test(perSetting) ? perSetting : profile?.correctness?.failure_bound;
-      const power = typeof bound === 'string' && /^2\^-\d+$/.test(bound) ? bound.slice(3) : null;
+      const bound = typeof perSetting === 'string' && /^2\^-\d+(?:\.\d+)?$/.test(perSetting) ? perSetting : profile?.correctness?.failure_bound;
+      const power = typeof bound === 'string' && /^2\^-\d+(?:\.\d+)?$/.test(bound) ? bound.slice(3) : null;
+      // Some retained releases express the same bound inside a prose sentence.
+      // Typeset its numeric power without changing the qualification around it.
+      const formattedBound = typeof bound === 'string' && !/\\[([]|\$/.test(bound)
+        ? bound.replace(/\b2\^(-?\d+(?:\.\d+)?)(?!\w)/g, (_, exponent) => '\\(2^{' + exponent + '}\\)') : bound;
       outcome.append(prose(bound === '0' || bound === 0 ? 'Zero, under the stated conditions.' :
         power ? 'At most \\(2^{-' + power + '}\\), under the stated assumptions.' :
-        typeof bound === 'string' && bound.trim() ? bound : 'No bound is recorded for this setting.', 'scheme-correctness-value'));
+        typeof formattedBound === 'string' && formattedBound.trim() ? formattedBound : 'No bound is recorded for this setting.', 'scheme-correctness-value'));
       if (profile?.correctness?.evidence_class === 'heuristic-model-analytical-bound') outcome.append(node('p', 'This bound depends on a model of how the scheme behaves.', 'scheme-correctness-model'));
       introduction.append(outcome);
 
@@ -6527,19 +6580,25 @@ function hasToffoliQuantumEstimate(scheme) {
   return evidence?.format === 'crucible-quantum-attack-comparison-v1' &&
     overviewProfiles(scheme).some(profile => securityReference(scheme,profile,'quantum') !== null);
 }
+const overviewAttackChoice = {release:null, explicit:false};
+function overviewAttackAvailability(scheme) {
+  return {ram:overviewProfiles(scheme).some(profile => securityReference(scheme,profile,'ram') !== null),
+    quantum:hasToffoliQuantumEstimate(scheme)};
+}
 function updateQuantumMetric(scheme) {
-  const available = hasToffoliQuantumEstimate(scheme), buttons = [...document.querySelectorAll('[data-overview-metric="quantum"]')];
-  for (const button of buttons) { button.hidden = !available; button.disabled = !available; }
-  if (!available && state.overviewMetrics.security === 'quantum') {
-    state.overviewMetrics.security = 'ram';
-    if (buttons.includes(document.activeElement)) document.activeElement.closest('.overview-metric-options')?.querySelector('[data-overview-metric="ram"]')?.focus({preventScroll:true});
+  const release = releaseKey(scheme.id,scheme.version), availability = overviewAttackAvailability(scheme);
+  if (overviewAttackChoice.release !== release) {
+    overviewAttackChoice.release = release; overviewAttackChoice.explicit = false;
   }
+  // A deliberate choice of an unavailable model must stay visible as missing.
+  // Defaults can settle once the exact evidence arrives, without changing levels.
+  if (!overviewAttackChoice.explicit && state.noteJustificationsAvailable === true) state.overviewMetrics.security = availability.quantum && !availability.ram ? 'quantum' : 'ram';
   for (const button of document.querySelectorAll('[data-overview-metric]')) button.setAttribute('aria-pressed',String(button.dataset.overviewMetric === state.overviewMetrics.security));
 }
 function selectOverviewSecurityMetric(metric) {
   const scheme = selectedScheme();
-  if (state.screen !== 'overview' || !scheme || !OVERVIEW_CARDS.security.includes(metric) ||
-      metric === 'quantum' && !hasToffoliQuantumEstimate(scheme)) return;
+  if (state.screen !== 'overview' || !scheme || !OVERVIEW_CARDS.security.includes(metric)) return;
+  overviewAttackChoice.release = releaseKey(scheme.id,scheme.version); overviewAttackChoice.explicit = true;
   state.overviewMetrics.security = metric;
   renderOverviewChart(scheme,'security');
   redrawResourceCharts(scheme);
@@ -6606,15 +6665,20 @@ function renderOverviewChart(scheme, cardId) {
   const previewState = chartFocused ? window.CrucibleGraphPoints?.capturePreview(document.activeElement) : null;
   if (cardId !== 'security') {
     const metric = state.overviewMetrics.security || OVERVIEW_CARDS.security[0];
-    const quantumBound = metric === 'quantum' && securityReferences(scheme, metric)?.format === 'crucible-quantum-attack-comparison-v1';
+    const availability = overviewAttackAvailability(scheme), evidence = noteJustifications.get(releaseKey(scheme.id,scheme.version));
+    const useLevels = Boolean(evidence?.value || evidence?.unavailable) && !availability.ram && !availability.quantum;
     window.CrucibleResources?.render({scheme, cardId, target, profiles: overviewProfiles(scheme), cleanPresentation: state.noteJustificationsAvailable === true,
         profileId, profileLabel, stagePosition, named: namedParameters(scheme), api,
-        securityAxis: state.noteJustificationsAvailable === true ? {
-          metric, kind: metric === 'ram' || quantumBound ? 'attack-bound' : 'security-estimate',
-          label: quantumBound ? 'Quantum attack work (log₂ Toffoli gates)' : metric === 'ram' ? 'Classical attack work (log₂ bit operations)' : metric === 'quantum' ? 'Quantum security estimate (bits)' : 'Estimated security (bits)',
-          valueUnit: quantumBound ? 'log₂ Toffoli gates' : metric === 'ram' ? 'log₂ bit operations' : 'bits',
+        levelAxisLabel: namedParameters(scheme) ? 'Parameter set' : participationLocked(scheme) ? 'Level' : 'Challenge level',
+        securityAxis: state.noteJustificationsAvailable === true && !useLevels ? {
+          metric, kind: metric === 'ram' || metric === 'quantum' ? 'attack-bound' : 'security-estimate',
+          label: metric === 'quantum' ? 'Quantum attack work (log₂ Toffoli gates)' : metric === 'ram' ? 'Classical attack work (log₂ bit operations)' : 'Estimated security (bits)',
+          valueUnit: metric === 'quantum' ? 'log₂ Toffoli gates' : metric === 'ram' ? 'log₂ bit operations' : 'bits',
+          switchLabel: metric === 'quantum' ? 'Quantum' : 'Classical',
+          switchModel: () => selectOverviewSecurityMetric(metric === 'quantum' ? 'ram' : 'quantum'),
+          emptyLabel: 'No ' + (metric === 'quantum' ? 'quantum' : 'classical') + ' attack estimate available',
           reference: profile => securityReference(scheme, profile, metric),
-          description: metric === 'ram' || quantumBound
+          description: metric === 'ram' || metric === 'quantum'
             ? 'Coordinates show the logarithm of a specified attack’s sufficient work budget for at least 50% shared-key recovery under its premises. Equal work bounds do not establish equal security.'
             : 'Uses the same ' + (metric === 'quantum' ? 'quantum' : 'classical') + ' attack estimates as the security graph. These are model-dependent attack references, not proven security lower bounds.'
         } : null,
@@ -6752,7 +6816,7 @@ function renderOverviewChart(scheme, cardId) {
   if (compactEmpty) {
     svg.setAttribute('aria-hidden', 'true'); svg.setAttribute('tabindex', '-1');
     const empty = node('div', undefined, 'overview-empty-state');
-    empty.append(node('p', estimateStatus || (polynomialQuantum ? 'A quantum attack is known' : 'No estimate available in this view'), 'overview-empty-title'));
+    empty.append(node('p', estimateStatus || ('No ' + (metric === 'quantum' ? 'quantum' : 'classical') + ' attack estimate available'), 'overview-empty-title'));
     empty.append(node('p', estimateReadError ? 'The supporting estimate could not be loaded. Please try again shortly.' : polynomialQuantum ? 'Shor’s algorithm applies, but no resource estimate is supplied for these settings.' : 'There is no compatible numerical estimate to plot for this release.'));
     target.append(empty);
   }
@@ -6895,7 +6959,7 @@ function renderOverview(scheme, contextProfile = null) {
         card.append(tabs);
       }
       const metrics = OVERVIEW_CARDS.security;
-      if (metrics.length > 1) {
+      if (id === 'security' && metrics.length > 1) {
         const options = node('div', undefined, 'overview-metric-options');
         options.setAttribute('role', 'group'); options.setAttribute('aria-label', 'Attack model for ' + id + ' chart');
         for (const metric of metrics) {
@@ -7154,7 +7218,6 @@ function renderSchemeHeading() {
 }
 function renderChallengeRules(scheme, profile) {
   if (!scheme || !profile) return;
-  setText('#protocol-record-rules', 'Method versions are immutable. Correct recoveries can appear publicly with the account handle, method, pseudocode, and compute declaration. ' + (exactProfileRecords(scheme, profile) ? `Records apply only to the exact ${namedParameters(scheme, profile) ? 'parameter set' : intermediateConfiguration(profile) ? 'configuration' : 'level'} recovered, across all rounds. Recoveries do not transfer to other profiles.${scheme.scoring_eligible === false ? ' These profiles do not award points.' : ''}` : 'Each level highlights the earliest accepted recovery at that level or higher, across all rounds.') + ' Other results remain on participant profiles. Different profiles are not ranked against one another.');
   setText('#protocol-size-caveat', 'An incorrect answer locks that instance. An expired instance without an accepted recovery is simply unsolved here; it is not evidence of a security bound. ' + (namedParameters(scheme, profile) ? 'A recovery of this parameter set does not establish a recovery of any other set.' : 'A level selects scheme parameters, not an estimate of security bits.'));
 }
 function generationAdmission(scheme = selectedScheme()) {
@@ -7172,10 +7235,16 @@ function participationLockIcon(scheme, className = 'participation-lock') {
     svgNode('path', {d:'M5 7V4a3 3 0 0 1 6 0v3M3.5 7h9v7h-9z',fill:'none',stroke:'currentColor','stroke-width':'1.4','stroke-linejoin':'round'}));
   return icon;
 }
-function renderParticipationNotice(target, scheme = selectedScheme()) {
+function renderParticipationNotice(target, scheme = selectedScheme(), {compact = false} = {}) {
   if (target.childElementCount) return;
   const icon = participationLockIcon(scheme); icon.removeAttribute('role'); icon.removeAttribute('aria-label'); icon.setAttribute('aria-hidden', 'true');
-  target.append(icon, node('span', generationMessage(scheme)));
+  const summary = node('summary', undefined, 'button button-quiet');
+  if (compact) {
+    summary.append(icon);
+    summary.setAttribute('aria-label', 'Why challenges are locked for ' + scheme.name);
+  } else summary.append(icon, node('span', 'Challenges locked'));
+  target.append(summary, node('p', generationMessage(scheme), 'participation-explanation'));
+  target.addEventListener('focusout', event => { if (!target.contains(event.relatedTarget)) target.open = false; });
 }
 function generationUnavailable(scheme = selectedScheme()) {
   const admission = generationAdmission(scheme);
@@ -7183,7 +7252,7 @@ function generationUnavailable(scheme = selectedScheme()) {
     !(admission.admitted === null && admission.reason === 'profile_specific');
 }
 function generationMessage(scheme = selectedScheme()) {
-  if (participationLocked(scheme)) return 'Crucible does not host challenges for this scheme because it protects widely deployed systems.';
+  if (participationLocked(scheme)) return 'Crucible does not host attack challenges for this scheme because it protects widely deployed systems.';
   return generationAdmission(scheme)?.reason === 'archived_release' ?
     'New instances use the current release. Existing challenges and recovery records remain available.' :
     'New instances for this release are not enabled in this beta. Existing challenges and recovery records remain available.';
@@ -8949,13 +9018,13 @@ window.addEventListener('popstate', () => {
   applyRoute(true);
   preparedHistoryRoute = window.location.hash;
 });
-window.addEventListener('hashchange', () => {
+window.addEventListener('hashchange', event => {
   const prepared = preparedHistoryRoute === window.location.hash;
   const returning = prepared || window.history.state?.crucibleRoute === window.location.hash;
   preparedHistoryRoute = null;
   markHistoryRoute();
   if (!prepared) applyRoute(true);
-  if (!returning) resetNavigationScroll({destination:window.location.hash});
+  if (!returning) resetNavigationScroll({destination:window.location.hash,source:event.oldURL ? new URL(event.oldURL).hash : null});
 });
 document.addEventListener('click', event => {
   if (event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -9737,7 +9806,7 @@ function showWorkspace(name) {
   $('#overview-workspace').hidden = name !== 'overview';
   $('#assumptions-workspace').hidden = name !== 'assumptions';
   $('#notebook-workspace').hidden = !['notebook', 'bounties', 'scheme-map'].includes(name);
-  $('#notebook-workspace').setAttribute('aria-label', name === 'bounties' ? 'Bounties' : name === 'scheme-map' ? 'Scheme map' : 'Notes');
+  $('#notebook-workspace').setAttribute('aria-label', name === 'bounties' ? 'Bounties' : name === 'scheme-map' ? 'All schemes (map)' : 'Notes');
   $('#nav-bounties').hidden = !bountyFeatureAvailable();
   $('#review-workspace').hidden = name !== 'reviews';
   $('#invitations-workspace').hidden = name !== 'reviews' || !accessReviewSection();
@@ -10282,6 +10351,13 @@ for (const id of ['#profile-review-link','#review-center-button']) $(id).addEven
   navigateTop(reviewerRoute(state.canReviewProposals ? 'flagged' : state.canInviteParticipants ? 'requests' : 'accounts'));
 });
 $('#scheme-map-button').addEventListener('click', () => navigateTop('#challenge?view=map'));
+const schemeMapEntry = $('#scheme-map-button').parentElement;
+schemeMapEntry.addEventListener('pointerenter', () => schemeMapEntry.classList.remove('is-hint-dismissed'));
+schemeMapEntry.addEventListener('pointerleave', () => schemeMapEntry.classList.remove('is-hint-dismissed'));
+$('#scheme-map-button').addEventListener('blur', () => schemeMapEntry.classList.remove('is-hint-dismissed'));
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && (document.activeElement === $('#scheme-map-button') || schemeMapEntry.matches(':hover'))) schemeMapEntry.classList.add('is-hint-dismissed');
+});
 $('#propose-scheme-button').addEventListener('click', () => navigateTop('#propose'));
 $('#nav-people').addEventListener('click', () => navigateTop('#people'));
 $('#nav-menu-people').addEventListener('click', () => navigateTop('#people'));

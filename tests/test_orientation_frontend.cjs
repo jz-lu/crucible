@@ -314,4 +314,15 @@ test('a late target does not move the page or guide once a reader aims at Next',
   app.controller.cancel();closed(app);
  }
 });
+test('context navigation is retained only for the active expanded step',()=>{
+ const app=harness({steps:[{...stages[0],contextTarget:'.view-tabs'},stages[1]]});
+ const tabs=app.addTarget('.view-tabs');app.controller.start();
+ assert.equal(app.layouts.at(-1).contextTarget,tabs);assert.ok(tabs.classList.contains('orientation-context'));
+ app.button('Hide guide').click();assert.equal(tabs.classList.contains('orientation-context'),false);
+ assert.equal(tabs.style['--guide-context-top'],undefined);
+ app.button('Continue guide').click();assert.ok(tabs.classList.contains('orientation-context'));
+ app.button('Next').click();assert.equal(tabs.classList.contains('orientation-context'),false);
+ app.button('Back').click();assert.ok(tabs.classList.contains('orientation-context'));
+ app.controller.cancel();assert.equal(tabs.classList.contains('orientation-context'),false);closed(app);
+});
 console.log(`${passed} orientation frontend tests passed`);

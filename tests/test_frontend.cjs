@@ -311,8 +311,7 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     assert.equal(app.document.querySelector('#scheme-beta'),null);
     assert.match(app.$('#profile-note').textContent, /Security estimates are not yet available/);
     assert.equal(app.document.querySelector('#scheme-specific-facts'), null);
-    assert.match(app.$('#protocol-record-rules').textContent, /exact level.*do not transfer/);
-    assert.doesNotMatch(app.$('#protocol-record-rules').textContent, /or higher/);
+    assert.equal(app.document.querySelector('#protocol-record-rules'), null);
     const records = app.sandbox.personalRecordTable([{scheme_id: researchScheme.id, scheme_version: '2', profile_id: 'research-2',
       tier: 2, record_inheritance: false, scoring_eligible: false, received_at: 100}]);
     assert.match(records.textContent, /Highest level/);
@@ -360,7 +359,7 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     const app = await createMeasuredApp({schemes: [reference], hash: route(reference, 'research-4', 'leaderboard')});
     assert.match(app.$('#profile-note').textContent, /Initial classical attack reference: ≈11 bits/);
     assert.equal(app.document.querySelector('#parameter-facts'), null);
-    assert.match(app.$('#protocol-record-rules').textContent, /level or higher/);
+    assert.equal(app.document.querySelector('#protocol-record-rules'), null);
     assert.deepEqual(railButtons(app).filter(button => button.classList.contains('is-prior')).map(railSize), [2, 3, 4, 5, 6]);
     assert.doesNotMatch(app.$('#size-slider').style.cssText, /--recovered-through: 0%/);
     await app.navigate('#scheme/fixture-research/2');

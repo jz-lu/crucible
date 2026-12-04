@@ -1,0 +1,39 @@
+ALL SCHEMES (MAP) — 4 DECEMBER 2026
+
+Base: ecf37d72a5eaccf0145f2c9fd5cc97b06e96610f.
+Isolated follow-up; do not replace newer integration files wholesale.
+
+The catalogue button, actual map heading, loading frames, document title,
+accessibility labels and tour use All schemes (map). Its hover/keyboard hint
+says Includes schemes without provided challenges. Escape dismisses the hint;
+pointer focus does not leave it pinned. The hint stays within narrow viewports.
+Internal routes and identifiers are unchanged. Challenges only was already
+off by default and Show connections was already on; those defaults are tested
+and preserved. Challenge participation locks and map membership are unchanged.
+
+Existing notebook frame assertions exposed a separate 14px initial-load jump.
+The invitation UI now wraps the screen-reader-only access status in a paragraph;
+the empty wrapper retained its margin. Apply the existing pending-only visually
+hidden treatment to the wrapper instead. The resolved join-request link and
+status remain visible; the accessible pending status remains available.
+
+Validation: 298 focused frontend checks passed. Thirteen distinct Chrome cases
+passed: map rendering at four widths, tooltip/navigation at 1440/390/320, and
+notes/map/timeline across the three loading phases at desktop/mobile widths.
+The existing geometric assertions were retained unchanged. Exact source-release
+contract passed with only the six changed overlay hashes refreshed.
+
+Two further synthetic join-request/reviewer/invitation/admission cases passed at
+1440/390. This checkout used port8079 to avoid another agent's port8029 server.
+For those two checks only, an uncommitted copy of the existing test replaced its
+three hardcoded8029 literals with8079 and used a fresh local mail outbox. Initial
+attempts failed on the hardcoded port and then stale prior-run mail selection;
+neither required a production or invitation-code change. The original test and
+all its assertions remain unchanged. The temporary test copy was removed.
+
+The initial above-button tooltip was intercepted by the sticky header during
+hover testing. Placing it below its trigger resolved the obstruction while
+retaining mouse hover, keyboard focus and Escape tests.
+
+No push, deployment, database change, measurement, note revision or new native
+implementation. Merge this follow-up semantically and refresh combined hashes.

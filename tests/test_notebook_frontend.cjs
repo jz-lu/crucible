@@ -104,6 +104,7 @@ let passed=0;const selectedTests=process.env.CRUCIBLE_NOTE_TEST_PATTERN?new RegE
    const stored=note({publication_status:state,content:{...content(),extensions:{note_type:'proposal'}}});
    const app=await boot({respond:url=>url.startsWith('/api/notebook/notes/note-one')?{note:stored}:undefined});await app.show('note-one');
    assert.equal(Boolean(byText(app.q('full'),'Submit proposal')),state==='approved',state);
+   assert.equal(Boolean(byText(app.q('full'),'Publish and submit proposal')),['private','submitted','cancelled'].includes(state),state);
   }
  });
  await test('note cards distinguish returned screening and proposal feedback from private drafts',async()=>{
@@ -1371,7 +1372,7 @@ let passed=0;const selectedTests=process.env.CRUCIBLE_NOTE_TEST_PATTERN?new RegE
   await app.advanceTimers(300);assert.equal(mounts,0);
   assert.equal(app.q('map-view'),null);assert.equal(app.root.querySelector('.nb-views'),null);
   await app.controller.show(new URLSearchParams('view=map'));
-  assert.equal(mounts,1);assert.equal(app.q('notes-title').textContent,'Scheme map');
+  assert.equal(mounts,1);assert.equal(app.q('notes-title').textContent,'All schemes (map)');
   assert.equal(app.q('visualization-back').textContent,'← Schemes');
   await app.show();await app.controller.show(new URLSearchParams('view=map'));assert.equal(mounts,1);
  });
@@ -1508,32 +1509,32 @@ let passed=0;const selectedTests=process.env.CRUCIBLE_NOTE_TEST_PATTERN?new RegE
   assert.equal(app.requests.some(r=>r.url.includes('proposal-submissions')),false);
  });
  await test('Publish in a new proposal saves its exact draft before opening the publication confirmation',async()=>{
-  const saved=note({content:content('New proposal'),revisions:[revision(1,'New proposal')]});
+  const saved=note({content:{...content('New proposal'),extensions:{note_type:'proposal'}}});
   const app=await boot({initialParams:new URLSearchParams('compose=proposal'),respond:(url,body)=>{
    if(url==='/api/notebook/notes'&&body)return{note:saved};
    if(url==='/api/notebook/notes/note-one')return{note:saved};
-   if(url.endsWith('/publication-requests'))return{note:saved};
+   if(url.endsWith('/publish-and-submit'))return{note:saved};
   }});
-  fill(app,'New proposal');const publish=app.root.querySelector('.nb-editor-publish');
-  assert.equal(publish.hidden,false);assert.equal(publish.textContent,'Publish');
+  app.root.querySelector('[name="proposal-scheme"]').checked=false;app.root.querySelector('[name="proposal-scheme"]').dispatchEvent({type:'change'});fill(app,'New proposal');const publish=app.root.querySelector('.nb-editor-publish');
+  assert.equal(publish.hidden,false);assert.equal(publish.textContent,'Publish and submit proposal');
   app.root.querySelector('.nb-form').dispatchEvent({type:'submit',submitter:publish});await flush();
-  assert.equal(app.q('dialog-title').textContent,'Request publication');
+  assert.equal(app.q('dialog-title').textContent,'Publish and submit proposal');
   assert.equal(app.requests.filter(r=>r.body).length,1);assert.equal(app.requests.find(r=>r.body).url,'/api/notebook/notes');
   assert.equal(app.requests.some(r=>r.url.includes('proposal-submissions')),false);
   app.root.querySelector('.nb-form').dispatchEvent({type:'submit'});await flush();
-  const publication=app.requests.find(r=>r.url.endsWith('/publication-requests'));
+  const publication=app.requests.find(r=>r.url.endsWith('/publish-and-submit'));
   assert.equal(publication.body.revision,1);assert.equal(publication.body.content_sha256,'hash-1');
  });
  await test('the proposal page composer saves and publishes without navigating away',async()=>{
   const saved=note(),receipts=[];
   const app=await boot({composerOnly:true,onSaved:record=>receipts.push(record.id),respond:(url,body)=>{
    if(url==='/api/notebook/notes'&&body)return{note:saved};
-   if(url.endsWith('/publication-requests'))return{note:saved};
+   if(url.endsWith('/publish-and-submit'))return{note:saved};
   }});
-  const route=app.location.hash;fill(app,'Proposal on its page');
+  app.root.querySelector('[name="proposal-scheme"]').checked=false;app.root.querySelector('[name="proposal-scheme"]').dispatchEvent({type:'change'});const route=app.location.hash;fill(app,'Proposal on its page');
   app.root.querySelector('.nb-form').dispatchEvent({type:'submit',submitter:app.root.querySelector('.nb-editor-publish')});await flush();
   assert.equal(app.location.hash,route);assert.deepEqual(receipts,['note-one']);
-  assert.equal(app.q('dialog-title').textContent,'Request publication');
+  assert.equal(app.q('dialog-title').textContent,'Publish and submit proposal');
   app.root.querySelector('.nb-form').dispatchEvent({type:'submit'});await flush();
   assert.equal(app.location.hash,route);assert.deepEqual(receipts,['note-one','note-one']);
   assert.equal(app.q('dialog').open,false);assert.equal(app.requests.filter(r=>r.body).length,2);
@@ -1549,10 +1550,10 @@ let passed=0;const selectedTests=process.env.CRUCIBLE_NOTE_TEST_PATTERN?new RegE
   const writes=[];const app=await boot({initialParams:new URLSearchParams('compose=proposal'),respond:(url,body)=>{
    if(url==='/api/notebook/notes'&&body){writes.push(JSON.parse(JSON.stringify(body)));if(writes.length===1)throw Object.assign(Error('Lost response'),{status:0});return{note:note()};}
   }});
-  fill(app);const form=app.root.querySelector('.nb-form'),publish=app.root.querySelector('.nb-editor-publish');
-  form.dispatchEvent({type:'submit',submitter:publish});await flush();assert.equal(publish.textContent,'Retry save and publish');
+  app.root.querySelector('[name="proposal-scheme"]').checked=false;app.root.querySelector('[name="proposal-scheme"]').dispatchEvent({type:'change'});fill(app);const form=app.root.querySelector('.nb-form'),publish=app.root.querySelector('.nb-editor-publish');
+  form.dispatchEvent({type:'submit',submitter:publish});await flush();assert.equal(publish.textContent,'Retry publish and submit proposal');
   form.dispatchEvent({type:'submit',submitter:publish});await flush();assert.deepEqual(writes[0],writes[1]);
-  assert.equal(app.q('dialog-title').textContent,'Request publication');assert.equal(app.requests.some(r=>r.url.endsWith('/publication-requests')),false);
+  assert.equal(app.q('dialog-title').textContent,'Publish and submit proposal');assert.equal(app.requests.some(r=>r.url.endsWith('/publication-requests')),false);
  });
  await test('scheme publication retries exactly without automatically submitting for review',async()=>{
   const rev={...revision(),content:{...content(),extensions:{kem_specification:{name:'Candidate'}}}};

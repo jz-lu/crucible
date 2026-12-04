@@ -864,7 +864,8 @@ def request_summaries(session, settings, user, revision_refs, *, own_only=False)
     primary = (request.sources[0]["note_id"].as_string(), request.sources[0]["revision"].as_integer(),
                request.sources[0]["content_sha256"].as_string())
     query = (select(*primary, request.id, request.purpose, assessment.outcome, assessment.test_only_self_review,
-        withdrawal.created_at, request.author_id)
+        withdrawal.created_at, request.author_id,
+        or_(request.purpose.not_in(research_reviews.PROPOSAL_PURPOSES), research_reviews.published_packet_clause(request.sources)))
         .select_from(request).outerjoin(assessment, assessment.request_id == request.id)
         .outerjoin(withdrawal, and_(withdrawal.target_kind == proposal_retractions.RESEARCH,
             withdrawal.target_id == request.id))
@@ -874,8 +875,9 @@ def request_summaries(session, settings, user, revision_refs, *, own_only=False)
     elif not protocol_proposals.is_reviewer(settings, user):
         query = query.where(or_(request.author_id == user.id, and_(request.purpose.in_(research_reviews.PROPOSAL_PURPOSES),
             research_reviews.published_source_clause(*primary))))
-    for note_id, number, digest, identifier, purpose, outcome, test_only, withdrawn_at, author_id in session.execute(query):
+    for note_id, number, digest, identifier, purpose, outcome, test_only, withdrawn_at, author_id, available in session.execute(query):
         item = {"id": identifier, "kind": purpose, "status": outcome or "submitted",
+                "review_available": bool(available),
                 "_status_only": author_id != user.id and not protocol_proposals.is_reviewer(settings, user),
                 "url": f"/#notebook?research_request={identifier}", **proposal_retractions.compact(withdrawn_at)}
         if outcome:
@@ -1611,6 +1613,24 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                 NotebookRevision.revision == body.revision))
             result = proposal_notes.submit_note(session, user, note, revision, body, clock())
             return result
+
+    @app.post("/api/notebook/notes/{note_id}/publish-and-submit")
+    def publish_and_submit_proposal(note_id: UUID, body: PublicationRequestInput, request: Request):
+        # This combines the two browser author actions; it does not broaden
+        # existing agent scopes or bypass publication/scientific review.
+        if 'authorization' in request.headers:
+            raise HTTPException(403, 'Combined proposal submission requires your browser account.')
+        throttle(request, 'notebook-publication', 60, 3600)
+        throttle(request, 'protocol-proposal-write', 10, 3600)
+        from .notebook_proposal_submission import submit
+        with db.transaction(write=True) as session:
+            user = account(request, session, True)
+            note = owned(session, user, str(note_id))
+            result = submit(session, settings, user, note, body, clock())
+            if isinstance(result, JSONResponse):
+                return result
+            return {'note': note_data(session, note, user, recent_revisions(session, note, body.revision),
+                selected=body.revision)}
 
     @app.get("/api/notebook/export")
     def export_notebook(request: Request, note_id: UUID | None = Query(default=None), download: bool = False):

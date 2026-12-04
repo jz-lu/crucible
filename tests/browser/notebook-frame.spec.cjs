@@ -87,7 +87,7 @@ async function pendingFrameChecks(frame, view) {
   await expect(frame).toBeVisible();
   await expect(frame).toHaveAttribute('aria-hidden', 'true');
   await expect(frame).toHaveAttribute('inert', '');
-  await expect(frame.locator('.nb-heading h1')).toHaveText(view === 'map' ? 'Scheme map' : view === 'timeline' ? 'Timeline' : 'Notes');
+  await expect(frame.locator('.nb-heading h1')).toHaveText(view === 'map' ? 'All schemes (map)' : view === 'timeline' ? 'Timeline' : 'Notes');
   expect(await frame.locator('button,input,select').evaluateAll(elements => elements.every(element => element.disabled))).toBe(true);
   expect(await frame.locator('[data-notebook-panel]').evaluateAll(elements => elements
     .filter(element => element.getClientRects().length && getComputedStyle(element).display !== 'none')
@@ -144,7 +144,7 @@ for (const width of [1440, 390]) for (const [view, config] of Object.entries(vie
       await page.screenshot({path: testInfo.outputPath('script-pending.png'), fullPage: true});
 
       script.release(); await script.delivered; await data.arrived;
-      await expect(workspace.locator('[data-nb="notes-title"]')).toHaveText(view === 'map' ? 'Scheme map' : view === 'timeline' ? 'Timeline' : 'Notes');
+      await expect(workspace.locator('[data-nb="notes-title"]')).toHaveText(view === 'map' ? 'All schemes (map)' : view === 'timeline' ? 'Timeline' : 'Notes');
       await expect(workspace.locator(config.body)).toBeVisible();
       sameFrame(await frameGeometry(workspace, view, false), initial, 'selected data pending');
       await expect(workspace.locator('.nb-entry')).toHaveCount(0);

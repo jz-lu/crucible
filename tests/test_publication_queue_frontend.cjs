@@ -138,6 +138,24 @@ async function test(name, run) {
     const tag=app.q('list').querySelector('.nb-review-tag-process');assert.equal(tag.textContent,'OpenAI safety filter');
     assert.equal(tag.classList.contains('nb-review-tag-amber'),true);
   });
+  await test('author flag appears only for returning a note and is cleared when approving instead',async()=>{
+    const writes=[];
+    const app=await boot((url,body)=>{
+      if(url.endsWith('/publication-reviews')){writes.push(JSON.parse(JSON.stringify(body)));return{note:record('Queued claim',true)};}
+    });
+    await app.show({note:'candidate',revision:'2'});
+    const decision=app.root.querySelector('[name="decision"]'),flag=app.root.querySelector('[name="flag_author"]');
+    const row=app.root.querySelector('.nb-review-flag-option'),hint=app.root.querySelectorAll('.nb-hint').find(node=>node.textContent==='The flag is visible only to reviewers. It does not suspend account access.');
+    assert.equal(row.hidden,true);assert.equal(hint.hidden,true);assert.equal(flag.disabled,true);
+    decision.value='changes_requested';decision.dispatchEvent({type:'change'});
+    assert.equal(row.hidden,false);assert.equal(hint.hidden,false);assert.equal(flag.disabled,false);
+    flag.checked=true;flag.dispatchEvent({type:'change'});
+    decision.value='approved';decision.dispatchEvent({type:'change'});
+    assert.equal(row.hidden,true);assert.equal(hint.hidden,true);assert.equal(flag.checked,false);assert.equal(flag.disabled,true);
+    const reason=app.root.querySelector('[name="reason"]');reason.value='The concern has been resolved.';reason.dispatchEvent({type:'input'});
+    app.root.querySelector('.nb-form').dispatchEvent({type:'submit'});await flush();
+    assert.equal(writes.length,1);assert.equal(writes[0].decision,'approved');assert.equal(writes[0].flag_author,undefined);
+  });
   await test('reviewer can return and internally flag an author with a frozen, retry-safe decision',async()=>{
     let finished=false,first=true;const writes=[];
     const value=()=>{const result=record('Safety concern',true);result.author_flagged=finished;result.can_review=!finished;

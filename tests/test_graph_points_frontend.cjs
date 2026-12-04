@@ -201,7 +201,8 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
    const app=await createApp({schemes:[scheme],hash:'#about',responder:url=>url.pathname==='/api/protocol/resources'?report:undefined});
    vm.runInContext(helper,app.sandbox,{filename:'graph-points.js'});await app.navigate('#scheme/interaction-fixture/1');await flush();
    // This fixture supplies historical reference values, not a published RAM bound.
-   vm.runInContext("state.overviewMetrics.security = 'classical'; renderOverviewChart(selectedScheme(), 'security')",app.sandbox);
+   // Keep this historical-model fixture deliberate across late source metadata.
+   vm.runInContext("overviewAttackChoice.explicit = true; state.overviewMetrics.security = 'classical'; renderOverviewChart(selectedScheme(), 'security')",app.sandbox);
    const resource=app.$('#overview-chart-public'),security=app.$('#overview-chart-security');
    for(const chart of [resource,security])chart.querySelector('svg').getBoundingClientRect=()=>({left:0,top:0,width:480,height:240});
    resource.querySelector('svg').dispatchEvent({type:'click',clientX:x(3),clientY:100});
@@ -223,7 +224,8 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
      if(url.pathname==='/api/protocol/note-justifications')return response;
    }});
    vm.runInContext(helper,app.sandbox,{filename:'graph-points.js'});await app.navigate('#scheme/late-note/1');
-   vm.runInContext("state.overviewMetrics.security = 'classical'; renderOverviewChart(selectedScheme(), 'security')",app.sandbox);
+   // Keep this historical-model fixture deliberate across late source metadata.
+   vm.runInContext("overviewAttackChoice.explicit = true; state.overviewMetrics.security = 'classical'; renderOverviewChart(selectedScheme(), 'security')",app.sandbox);
    const host=app.$('#overview-chart-security'),first=host.querySelector('svg');first.focus();first.dispatchEvent({type:'keydown',key:'End'});
    release({format:'crucible-note-justifications-v1',scheme_id:'late-note',version:'1',sections:{},graph_models:{}});await flush();
    const replacement=host.querySelector('svg');assert.notEqual(replacement,first);assert.equal(app.document.activeElement,replacement);

@@ -22,7 +22,7 @@ for (const width of [1440, 390]) test(`the Scheme map button opens at the docume
   await navigationAction(page, '#nav-challenge'); await expect(page.locator('#catalogue-title')).toBeVisible();
   await page.evaluate(() => scrollTo(0, 25)); expect(await page.evaluate(() => scrollY)).toBe(25);
   await page.locator('#scheme-map-button').click();
-  await expect(page.locator('[data-nb="notes-title"]')).toHaveText('Scheme map');
+  await expect(page.locator('[data-nb="notes-title"]')).toHaveText('All schemes (map)');
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
   await expect(page.locator('#landscape .region-board')).toBeVisible();
   expect(await page.evaluate(() => scrollY)).toBe(0);

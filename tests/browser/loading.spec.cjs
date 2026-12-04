@@ -81,7 +81,7 @@ const pendingRoutes = [
   ['#challenge', 'neutral', 'Crucible'],
   ['#people', 'people', 'Leaderboard'],
   ['#notebook', 'notebook-notes', 'Notes'],
-  ['#notebook?view=map', 'notebook-map', 'Scheme map'],
+  ['#notebook?view=map', 'notebook-map', 'All schemes (map)'],
   ['#notebook?view=timeline', 'notebook-timeline', 'Timeline'],
   ['#person/browser_alice', 'profile', 'browser_alice'],
   ['#scheme/teaching-dh-kem/4', 'chart', 'Scheme'],

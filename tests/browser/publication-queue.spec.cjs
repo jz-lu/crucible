@@ -6,6 +6,13 @@ test('reviewer can return an exact note and flag its author internally',async({p
   expect(response.ok()).toBe(true);const note=(await response.json()).notes.at(-1);
   await page.goto('/#reviews?section=flagged&note='+note.id+'&revision='+note.revision);
   const reader=page.locator('#review-notebook-workspace [data-nb="full"]:visible');
+  await expect(reader.locator('.nb-review-flag-option')).toBeHidden();
+  await expect(reader.getByText('The flag is visible only to reviewers. It does not suspend account access.',{exact:true})).toBeHidden();
+  await reader.locator('[name="decision"]').selectOption('changes_requested');
+  await reader.locator('[name="flag_author"]').check();
+  await reader.locator('[name="decision"]').selectOption('approved');
+  await expect(reader.locator('.nb-review-flag-option')).toBeHidden();
+  await expect(reader.locator('[name="flag_author"]')).not.toBeChecked();
   await reader.locator('[name="decision"]').selectOption('changes_requested');
   await reader.locator('[name="flag_author"]').check();
   await expect(reader).toContainText('It does not suspend account access.');

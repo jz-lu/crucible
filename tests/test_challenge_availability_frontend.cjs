@@ -156,7 +156,14 @@ async function test(name,run){await run();console.log('PASS '+name);count++;}
     await app.navigate('#challenge');
     const link=app.$('.kem-name');
     assert.equal(link.href,'#scheme/fixture/2');
-    assert.match(link.querySelector('.kem-lock').getAttribute('aria-label'),/protects widely deployed systems/);
+    assert.equal(link.querySelector('.kem-lock'),null,'the lock is not part of the navigation link');
+    const notice=app.$('.kem-lock');
+    assert.match(notice.querySelector('summary').getAttribute('aria-label'),/Why challenges are locked/);
+    assert.match(notice.textContent,/protects widely deployed systems/);
+    notice.open=true; notice.querySelector('summary').focus();
+    app.document.dispatchEvent({type:'keydown',key:'Escape',preventDefault(){}});
+    assert.equal(notice.open,false);
+    assert.equal(app.document.activeElement,notice.querySelector('summary'));
     assert.equal(app.document.querySelector('.kem-progress'),null);
   });
   await test('locked historical instances are not submittable while ordinary admission denial still permits them',async()=>{
