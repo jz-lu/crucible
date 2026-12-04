@@ -12,7 +12,7 @@ for(const width of [1440,390])test('reviewer flags, suspends and restores a part
     const card=page.locator('.moderation-account').filter({hasText:'@browser_bob'});
     await expect(card.locator('.moderation-username')).toHaveAttribute('href','#person/browser_bob');
     await expect(card.getByRole('link',{name:'View profile',exact:true})).toHaveCount(0);
-    await expect(card.locator('.moderation-badges')).toContainText('Active');await expect(card.locator('.moderation-badges')).toContainText('Beta');
+    await expect(card.locator('.moderation-badges')).toContainText('Active');await expect(card.locator('.moderation-badges')).not.toContainText('Beta');
     await card.getByRole('button',{name:'Flag account',exact:true}).click();
     const note='Private concern '+width+' <script>shown as text</script>';
     await card.getByLabel('Admin note (required)').fill(note);await card.getByRole('button',{name:'Save flag',exact:true}).click();
@@ -65,4 +65,15 @@ for(const width of [1440,390])test('Review center title aligns with Schemes and 
   await page.goto('/#bounties');const heading=page.locator('.nb-bounties-panel .bty-title-row > h1');await expect(heading).toBeVisible();
   const bounties=await heading.boundingBox();
   expect(Math.abs(review.x-bounties.x)).toBeLessThan(1);expect(Math.abs(review.y-bounties.y)).toBeLessThan(1);
+});
+for(const width of [1440,390])test('Accounts lists ten per page with Search next to username at '+width+'px',async({page},info)=>{
+  await page.setViewportSize({width,height:1000});await signIn(page,'queuereviewer');await page.goto('/#reviews?section=accounts');
+  await expect(page.locator('.moderation-account')).toHaveCount(10);await expect(page.locator('#moderation-page')).toContainText('Page 1 of');
+  const input=await page.locator('#moderation-search').boundingBox(),button=await page.locator('#moderation-search-form').getByRole('button',{name:'Search',exact:true}).boundingBox();
+  expect(button.x).toBeGreaterThanOrEqual(input.x+input.width);expect(Math.abs(button.y+button.height/2-input.y-input.height/2)).toBeLessThan(1);
+  const first=await page.locator('.moderation-username').first().textContent();await page.locator('#moderation-next').click();
+  await expect(page.locator('#moderation-page')).toContainText('Page 2 of');expect(await page.locator('.moderation-account').count()).toBeLessThanOrEqual(10);
+  await page.locator('#moderation-previous').click();await expect(page.locator('#moderation-page')).toContainText('Page 1 of');
+  await expect(page.locator('.moderation-username').first()).toHaveText(first);await expect(page.locator('.moderation-badge.is-beta')).toHaveCount(0);
+  await page.screenshot({path:info.outputPath('account-pagination.png'),fullPage:true});
 });

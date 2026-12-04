@@ -28,10 +28,15 @@ for (const width of [1440,390]) test('join request, reviewer approval, assignmen
   const other=await page.context().newPage();await other.goto('/health');await other.bringToFront();await page.bringToFront();
   await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));await other.close();
   await expect(page.locator('#join-request-dialog')).toBeVisible();await expect(page.locator('#join-request-name')).toHaveValue('Applicant '+width);
+  await expect(page.locator('#join-request-submit')).toHaveText('Verify email');
+  await expect(page.locator('#join-request-submit')).toHaveClass(/button-primary/);
   await page.locator('#join-request-submit').click();
   await expect(page.locator('#join-request-verification')).toBeVisible();
   await expect(page.locator('#join-request-intro')).toBeHidden();
   await expect(page.locator('#join-request-verification-copy')).toContainText(email);
+  await expect(page.locator('#join-request-verification-copy')).toContainText('The code expires in 10 minutes');
+  await expect(page.locator('#join-request-dialog').getByLabel('Verification code',{exact:true})).toBeVisible();
+  await expect(page.locator('#join-request-verify')).toHaveClass(/button-primary/);
   await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
   await expect(page.locator('#join-request-dialog')).toBeVisible();
   await page.screenshot({path:info.outputPath('join-request-verification.png'),fullPage:true});
@@ -103,6 +108,12 @@ for (const width of [1440,390]) test('join request, reviewer approval, assignmen
     const fresh=()=>readdirSync(outbox()).filter(name=>name.endsWith('.eml')&&!before.has(name)).map(name=>readFileSync(join(outbox(),name),'utf8')).find(text=>text.includes('To: '+email)&&text.includes('Subject: Verify your Crucible join request'));
     await expect.poll(fresh).toBeTruthy();await recipient.locator('#join-request-code').fill(codeFrom(fresh()));await recipient.locator('#join-request-verify').click();
     await expect(recipient.locator('#join-request-status')).toContainText('already been invited');
+    await expect(recipient.locator('#join-request-title')).toHaveText('You’re invited');
+    const next=recipient.getByRole('link',{name:'Continue with your invitation'});await expect(next).toHaveClass(/button-primary/);
+    await expect(recipient.locator('#join-request-expiry')).toContainText('Your invitation expires on');
+    const statusBox=await recipient.locator('#join-request-status').boundingBox(),expiryBox=await recipient.locator('#join-request-expiry').boundingBox(),nextBox=await next.boundingBox();
+    expect(Math.abs(statusBox.x-expiryBox.x)).toBeLessThan(1);expect(expiryBox.y+expiryBox.height).toBeLessThanOrEqual(nextBox.y);
+    await recipient.screenshot({path:info.outputPath('already-invited.png'),fullPage:true});
     await recipient.getByRole('link',{name:'Continue with your invitation'}).click();await expect(recipient.locator('#auth-title')).toHaveText('Create an account');
     await recipient.locator('#auth-password-summary').click();await recipient.locator('#auth-handle').fill('applicant_'+width);
     await recipient.locator('#auth-password').fill('Synthetic applicant browser password');await recipient.locator('#auth-submit').click();

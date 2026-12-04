@@ -23,8 +23,8 @@ async function boot(responder,allowed=true){return createApp({user,hash:'#invita
   const historyApp=await boot(url=>url.pathname==='/api/access/accounts/member'?historyResponse:undefined);
   const card=historyApp.$('#moderation-accounts-list').querySelector('.moderation-account');
   assert.equal(card.querySelector('.moderation-username').href,'#person/member');
-  assert.match(card.querySelector('.moderation-badges').textContent,/Active.*Flagged.*Beta/);
-  assert.doesNotMatch(card.textContent,/Beta membership|View profile/);
+  assert.match(card.querySelector('.moderation-badges').textContent,/Active.*Flagged/);
+  assert.doesNotMatch(card.textContent,/Beta membership|View profile|Beta/);
   const toggle=card.querySelector('.moderation-history-toggle'),history=card.querySelector('.moderation-history');
   assert.equal(history.hidden,true);toggle.click();assert.equal(toggle.getAttribute('aria-expanded'),'true');
   toggle.click();assert.equal(history.hidden,true);assert.equal(toggle.textContent,'Show moderation history');
@@ -34,6 +34,18 @@ async function boot(responder,allowed=true){return createApp({user,hash:'#invita
   const readCount=historyApp.requests.filter(r=>r.url.pathname==='/api/access/accounts/member').length;
   toggle.click();assert.equal(history.hidden,true);toggle.click();await flush();
   assert.equal(historyApp.requests.filter(r=>r.url.pathname==='/api/access/accounts/member').length,readCount);
+  const pages=await createApp({schemes:[],user,hash:'#reviews?section=accounts',responder:(url,options,envelope)=>{
+    if(url.pathname==='/api/session')return envelope({user,csrf_token:'csrf',access,capabilities:{moderate_accounts:true,invite_participants:true}});
+    if(url.pathname==='/api/access/accounts'){
+      assert.equal(url.searchParams.get('limit'),'10');const offset=Number(url.searchParams.get('offset'));
+      return {accounts:Array.from({length:offset===0?10:2},(_,i)=>({...row,id:'page-'+(offset+i),handle:'page_'+(offset+i)})),total:12,next_offset:offset===0?10:null};
+    }
+  }});
+  assert.equal(pages.$('#moderation-accounts-list').querySelectorAll('.moderation-account').length,10);
+  assert.equal(pages.$('#moderation-page').textContent,'Page 1 of 2');assert.equal(pages.$('#moderation-pagination').hidden,false);
+  pages.$('#moderation-next').click();await flush();assert.equal(pages.$('#moderation-page').textContent,'Page 2 of 2');
+  assert.equal(pages.$('#moderation-accounts-list').querySelectorAll('.moderation-account').length,2);
+  pages.$('#moderation-previous').click();await flush();assert.equal(pages.$('#moderation-page').textContent,'Page 1 of 2');
   console.log('PASS history toggles during loading, ignores a collapsed late response, and reopens cached history; usernames link to profiles and status badges replace membership text');
   console.log('PASS private flags clear on account change, participants cannot read accounts, and uncertain actions retain their exact payload');
 })().catch(error=>{console.error(error);process.exitCode=1;});

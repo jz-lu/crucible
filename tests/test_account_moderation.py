@@ -129,3 +129,16 @@ def test_admin_inherits_reviewer_role_without_separate_grant(system):
     with s.db.transaction() as session:assert protocol_proposals.is_reviewer(s.settings,session.get(User,s.users['admin']))
     rows=get(s).json()['accounts'];admin=next(row for row in rows if row['handle']=='admin')
     assert admin['admin'] and admin['reviewer']
+
+
+def test_account_list_defaults_to_ten_and_counts_the_current_filter(system):
+    s=system
+    with s.db.transaction(write=True) as session:
+        for i in range(12):session.add(User(id=str(uuid4()),handle=f'paged_{i:02d}',password_hash='synthetic',created_at=4_000_000))
+    first=get(s).json();second=get(s,'/api/access/accounts?offset=10').json()
+    assert first['total']==second['total']==15
+    assert len(first['accounts'])==10 and first['next_offset']==10
+    assert len(second['accounts'])==5 and second['next_offset'] is None
+    assert not {row['id'] for row in first['accounts']} & {row['id'] for row in second['accounts']}
+    filtered=get(s,'/api/access/accounts?q=paged').json()
+    assert filtered['total']==12 and len(filtered['accounts'])==10 and filtered['next_offset']==10

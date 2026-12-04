@@ -1200,7 +1200,7 @@ function resetJoinApplication() {
   joinApplication.pending = null; joinApplication.requestId = null; joinApplication.busy = false; joinApplication.complete = false; joinApplication.resendKey = null; joinApplication.email = ''; joinApplication.result = null;
   for (const key of ['name','email','institution','role','about','code']) $('#join-request-' + key).value = '';
   setText('#join-request-status', ''); setError('#join-request-error', '');
-  $('#join-request-next-actions').replaceChildren();
+  $('#join-request-next-actions').replaceChildren();setText('#join-request-expiry','');$('#join-request-expiry').hidden=true;
   if ($('#join-request-dialog').open) $('#join-request-dialog').close();
   renderJoinApplication();
 }
@@ -1209,8 +1209,8 @@ function renderJoinApplication() {
   $('#join-request-dialog').classList.toggle('is-complete',joinApplication.complete);
   $('#join-request-intro').hidden = !first;
   $('#join-request-verification-copy').hidden = first || joinApplication.complete;
-  setText('#join-request-title', joinApplication.complete ? (joinApplication.result?.next_action === 'wait' ? 'Access requested' : 'Your access status') : joinApplication.requestId ? 'Verify your email' : 'Request to join Crucible');
-  setText('#join-request-verification-copy', 'Enter the eight-digit code sent to ' + joinApplication.email + '.');
+  setText('#join-request-title', joinApplication.complete ? (joinApplication.result?.status === 'already_invited' ? 'You’re invited' : joinApplication.result?.next_action === 'wait' ? 'Access requested' : 'Your access status') : joinApplication.requestId ? 'Verify your email' : 'Request to join Crucible');
+  setText('#join-request-verification-copy', 'Enter the eight-digit code sent to ' + joinApplication.email + '. The code expires in 10 minutes. Check your spam folder if it hasn’t arrived.');
   setText('#access-request-join', joinApplication.complete ? (joinApplication.result?.next_action === 'wait' ? 'Access requested' : 'View access status') : joinApplication.requestId ? 'Continue request' : 'Request to join');
   if (joinApplication.complete) setText('#join-request-status', joinRequestMessage(joinApplication.result));
   $('#join-request-status').hidden = !$('#join-request-status').textContent;
@@ -1220,7 +1220,7 @@ function renderJoinApplication() {
   $('#join-request-verification').hidden = !joinApplication.requestId || joinApplication.complete;
   for (const key of ['name','email','institution','role','about']) $('#join-request-' + key).disabled = joinApplication.busy || Boolean(joinApplication.pending);
   for (const key of ['submit','verify','resend']) $('#join-request-' + key).disabled = joinApplication.busy;
-  setText('#join-request-submit', joinApplication.busy ? 'Sending…' : joinApplication.pending ? 'Retry same request' : 'Send verification code');
+  setText('#join-request-submit', joinApplication.busy ? 'Sending…' : joinApplication.pending ? 'Retry same request' : 'Verify email');
 }
 function openJoinRequest() {
   if (state.user || hasAccess()) return;
@@ -1243,7 +1243,7 @@ async function submitJoinApplication(event) {
     const result = await api('/api/access/join-requests', joinApplication.pending);
     if (!owner()) return;
     joinApplication.requestId = result.request_id; joinApplication.pending = null;
-    setText('#join-request-status', 'The code expires in 10 minutes. Check your spam folder if it hasn’t arrived.');
+    setText('#join-request-status', '');
     if ($('#join-request-dialog').open) $('#join-request-code').focus();
   } catch (error) {
     if (!owner()) return;
@@ -1259,14 +1259,15 @@ async function verifyJoinApplication(event) {
     if (!owner()) return;
     joinApplication.complete = true; joinApplication.result = result; $('#join-request-code').value = ''; setText('#join-request-status',joinRequestMessage(result));
     const actions = $('#join-request-next-actions'); actions.replaceChildren();
-    if (result.expires_at) actions.append(node('p','Invitation expires '+signupExpiry(result.expires_at)+'.','field-hint'));
+    $('#join-request-expiry').hidden=!result.expires_at;
+    setText('#join-request-expiry',result.expires_at?'Your invitation expires on '+signupExpiry(result.expires_at)+'.':'');
     if (result.next_action === 'sign_in') {
-      const button=node('button','Sign in to existing account','button');button.type='button';
+      const button=node('button','Continue to sign in','button button-primary');button.type='button';
       button.addEventListener('click',()=>{$('#join-request-dialog').close();setAuthMode('login');openAuth($('#access-sign-in'));});actions.append(button);
     } else if (result.next_action === 'open_invitation' && result.invitation_url) {
       const url=new URL(result.invitation_url,window.location.href);
       if (url.origin===new URL(window.location.href).origin && /^#join\?token=cri_[A-Za-z0-9_-]{43}$/.test(url.hash)) {
-        const link=node('a','Continue with your invitation','button');link.href=url.href;actions.append(link);
+        const link=node('a','Continue with your invitation','button button-primary');link.href=url.href;actions.append(link);
       }
     } else if (result.next_action === 'contact_support') {
       const link=node('a','Contact support','button button-quiet');link.href='mailto:support@crucible.fail';actions.append(link);
@@ -1281,7 +1282,7 @@ async function resendJoinApplication() {
   try {
     const result = await api('/api/access/join-requests/' + encodeURIComponent(joinApplication.requestId) + '/resend', {request_id:joinApplication.resendKey});
     if (!owner()) return;
-    joinApplication.resendKey = null; setText('#join-request-status','A new code has been sent. It expires in 10 minutes.');
+    joinApplication.resendKey = null; setText('#join-request-status','A new code has been sent.');
   } catch (error) { if (owner()) { if (error.status) joinApplication.resendKey = null; setError('#join-request-error',error.message); } }
   finally { if (owner()) { joinApplication.busy = false; renderJoinApplication(); } }
 }
@@ -1359,7 +1360,7 @@ function resetModerationAccounts() {
   moderationAccounts.request++; moderationAccounts.offset=0;moderationAccounts.next=null;moderationAccounts.query=null;
   moderationAccounts.busy=false;moderationAccounts.drafts.clear();moderationAccounts.pending.clear();
   $('#moderation-accounts-list').replaceChildren();setText('#moderation-status','');setError('#moderation-error','');
-  $('#moderation-search').value='';$('#moderation-previous').hidden=true;$('#moderation-next').hidden=true;
+  $('#moderation-search').value='';$('#moderation-previous').hidden=true;$('#moderation-next').hidden=true;$('#moderation-pagination').hidden=true;setText('#moderation-page','');
   $('#moderation-accounts-tab').hidden=!hasAccess() || !state.canModerateAccounts;
 }
 function ownsModerationView(owner,request) {
@@ -1378,10 +1379,11 @@ async function loadModerationAccounts() {
   $('#moderation-search').value=q;$('#moderation-filter').value=status;
   const owner=moderationAccountOwner(),request=++moderationAccounts.request,offset=moderationAccounts.offset;
   target.setAttribute('aria-busy','true');target.replaceChildren(node('p','Loading accounts…'));
-  $('#moderation-previous').hidden=true;$('#moderation-next').hidden=true;
+  $('#moderation-previous').hidden=true;$('#moderation-next').hidden=true;$('#moderation-pagination').hidden=true;
   try {
-    const result=await api(selected?'/api/access/accounts/'+encodeURIComponent(selected):'/api/access/accounts?q='+encodeURIComponent(q)+'&status='+status+'&limit=20&offset='+offset);
+    const result=await api(selected?'/api/access/accounts/'+encodeURIComponent(selected):'/api/access/accounts?q='+encodeURIComponent(q)+'&status='+status+'&limit=10&offset='+offset);
     if(!ownsModerationView(owner,request))return;
+    if(!selected&&Number.isInteger(result.total)&&offset>0&&offset>=result.total){moderationAccounts.offset=Math.max(0,Math.ceil(result.total/10)-1)*10;return loadModerationAccounts();}
     const rows=selected?[result.account]:result.accounts;moderationAccounts.next=selected?null:result.next_offset;
     target.replaceChildren();if(!rows.length)target.append(node('p','No accounts match this search. Try another username or filter.'));
     for(const row of rows) {
@@ -1396,7 +1398,6 @@ async function loadModerationAccounts() {
       if(row.flagged)badge('Flagged','flagged');
       if(row.admin)badge('Admin + reviewer','reviewer');
       else if(row.reviewer)badge('Reviewer','reviewer');
-      badge('Beta','beta');
       heading.append(badges);card.append(heading);
       if(row.flagged){const note=node('div',undefined,'moderation-note');note.append(node('p',row.flag_note),node('p','Flagged by '+row.flagged_by+' · '+signupExpiry(row.flagged_at),'field-hint'));card.append(note);}
       if(row.suspended)card.append(node('p','Suspended '+signupExpiry(row.suspended_at)+(row.suspension_note?' · '+row.suspension_note:''),'moderation-note'));
@@ -1432,6 +1433,8 @@ async function loadModerationAccounts() {
       const pending=moderationAccounts.pending.get(row.id);if(pending)openAccountModeration(card,row,pending.action);
     }
     $('#moderation-previous').hidden=offset===0;$('#moderation-next').hidden=moderationAccounts.next==null;
+    $('#moderation-pagination').hidden=Boolean(selected)||(offset===0&&moderationAccounts.next==null);
+    setText('#moderation-page','Page '+(Math.floor(offset/10)+1)+(Number.isInteger(result.total)?' of '+Math.max(1,Math.ceil(result.total/10)):''));
   } catch(error){if(ownsModerationView(owner,request))showInlineError(target,error.message,loadModerationAccounts);}
   finally{if(ownsModerationView(owner,request))target.setAttribute('aria-busy','false');}
 }
@@ -8752,7 +8755,7 @@ $('#join-requests-next').addEventListener('click', () => { if (joinRequestQueue.
 function searchModerationAccounts() { const params=new URLSearchParams({section:'accounts',q:$('#moderation-search').value.trim(),status:$('#moderation-filter').value||'all'});navigateTop('#reviews?'+params); }
 $('#moderation-search-form').addEventListener('submit',event=>{event.preventDefault();searchModerationAccounts();});
 $('#moderation-filter').addEventListener('change',searchModerationAccounts);
-$('#moderation-previous').addEventListener('click',()=>{moderationAccounts.offset=Math.max(0,moderationAccounts.offset-20);void loadModerationAccounts();});
+$('#moderation-previous').addEventListener('click',()=>{moderationAccounts.offset=Math.max(0,moderationAccounts.offset-10);void loadModerationAccounts();});
 $('#moderation-next').addEventListener('click',()=>{if(moderationAccounts.next!=null){moderationAccounts.offset=moderationAccounts.next;void loadModerationAccounts();}});
 $('#open-submission').addEventListener('click', openSubmission);
 $('#upload-recovery').addEventListener('click', () => $('#recovery-file').click());
