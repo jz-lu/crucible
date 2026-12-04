@@ -136,8 +136,12 @@ The reviewer records the separation argument and its limits, without claiming
 statistical or mathematical independence of future cryptanalytic failures.
 
 CORRECTNESS
-Retain the existing common claim: honest disagreement <=2^-128, or perfect
-agreement, throughout the admitted domain. Keep unproved premises explicit and
+Retain the usual target: honest disagreement <=2^-128, or perfect agreement,
+throughout the admitted domain. Occasional exceptions need separate documented
+manual review of the exact specification and implementation. Keep the actual
+bound, assumptions and reliability/security tradeoff visible; an exception
+does not establish the usual target or waive normal review. See the current
+correctness-policy-v1.txt (policy v2). Keep unproved premises explicit and
 independently meaningful; do not demand proof of every premise. Ordinary sample
 success cannot establish a negligible failure probability. Review generation
 aborts and conditioning separately, and preserve every attempted test outcome.

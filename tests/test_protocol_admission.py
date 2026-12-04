@@ -134,6 +134,43 @@ def replace_reviewed_specification(app, identifier, change):
         session.scalar(select(ProtocolProposalReview)).content_sha256 = digest(spec)
 
 
+@pytest.mark.parametrize('failure', [None, 'profile-bound', 'self-review', 'unreviewed-source'])
+def test_exact_correctness_exception_is_reported_without_waiving_admission_guards(approved, monkeypatch, failure):
+    from crucible import correctness_policy
+    from proposal_fixtures import recorded_correctness_exception
+
+    app, identifier, author, _, _ = approved
+    replace_reviewed_specification(app, identifier, lambda spec: spec['correctness'].update(
+        kind='statistical', failure_bound='2^-127.9', failure_bound_exponent=127))
+    with app.state.db.transaction() as session:
+        spec = deepcopy(session.get(ProtocolProposal, identifier).specification)
+    decision = recorded_correctness_exception(spec)
+    monkeypatch.setattr(correctness_policy, 'REVIEWED_EXCEPTIONS', (decision,))
+    adapter = registry.ADAPTERS[('teaching-dh-kem', '4')]
+    profiles = deepcopy(adapter.manifests())
+    profiles[-1]['correctness'].update(kind='statistical', failure_bound='2^-127.9')
+    if failure == 'profile-bound':
+        profiles[-1]['correctness']['failure_bound'] = '2^-126.9'
+    elif failure == 'self-review':
+        with app.state.db.transaction(write=True) as session:
+            session.scalar(select(ProtocolProposalReview)).reviewer_id = author
+    elif failure == 'unreviewed-source':
+        monkeypatch.setattr(adapter, 'IMPLEMENTATION_SHA256', '0' * 64)
+    monkeypatch.setattr(adapter, 'manifests', lambda: profiles)
+    with app.state.db.transaction() as session:
+        if failure:
+            with pytest.raises(ValueError):
+                check_admission(session, identifier, 'teaching-dh-kem', '4')
+        else:
+            report = check_admission(session, identifier, 'teaching-dh-kem', '4')
+            assert report['correctness_admission_policy_id'] == correctness_policy.POLICY_ID
+            assert report['correctness_claim_target_exponent'] == 128
+            assert report['correctness_actual_failure_bound'] == '2^-127.9'
+            assert report['correctness_declared_failure_bound_exponent'] == 127
+            assert report['correctness_exception']['specification_sha256'] == digest(spec)
+            assert report['correctness_exception']['decision_id'] == decision.decision_id
+
+
 @pytest.mark.parametrize('missing', ['plan', 'check'])
 def test_historical_approval_requires_new_tier_review_before_admission_without_rewriting_history(approved, missing):
     app, identifier, _, _, _ = approved
@@ -399,7 +436,7 @@ def test_admission_requires_common_claimed_goal_and_binds_conjectural_profiles(a
     if not accepted:
         with app.state.db.transaction() as session:
             before_spec = deepcopy(session.get(ProtocolProposal, identifier).specification)
-            with pytest.raises(ValueError, match='failure_bound_exponent >=128'):
+            with pytest.raises(ValueError, match='failure_bound_exponent'):
                 check_admission(session, identifier, 'teaching-dh-kem', '4')
             record = session.get(ProtocolProposal, identifier)
             assert record.status == 'approved'  # Historical review is not rewritten.

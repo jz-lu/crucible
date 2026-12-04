@@ -2,6 +2,21 @@
 from copy import deepcopy
 
 
+def recorded_correctness_exception(specification):
+    """Synthetic exact-document decision for gate tests; never a real grant."""
+    import hashlib
+    import json
+    from crucible.correctness_policy import CorrectnessException
+
+    digest = hashlib.sha256(json.dumps(specification, sort_keys=True,
+        separators=(",", ":"), ensure_ascii=False, allow_nan=False).encode()).hexdigest()
+    return CorrectnessException(
+        decision_id="test-only-exception", specification_sha256=digest,
+        reviewed_by="independent-test-reviewer", reviewed_on="2026-12-04",
+        rationale="Contract fixture only: a known weaker claim with an explicit tradeoff.",
+        evidence="Synthetic evidence; no mathematical review or actual scheme admission.")
+
+
 def correctness_review_spec(specification):
     """Populate review metadata for contract tests, not actual scheme endorsement.
 
