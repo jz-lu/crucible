@@ -72,6 +72,38 @@
         "revision": 1,
         "content_sha256": "689d093781db8fcd52f1d7cec7123e7dadcb02a48f21355b00029b4f1ec07e14"
       }
+    },
+    {
+      "id": "research-hqc",
+      "path": "docs/examples/hqc-note.json",
+      "scheme_id": "hqc",
+      "version": "modeled-research-v3",
+      "replaces": {
+        "id": "curated:display-evidence-hqc-modeled-research-v3",
+        "revision": 3,
+        "content_sha256": "a561e86443f5c5078a07d63038a55922951db879f39bfba457c719eba3bcea9b"
+      },
+      "map_replaces": {
+        "note_id": "landscape-hqc",
+        "revision": 1,
+        "content_sha256": "f606bd90e87430cd3e234a1c7353153c8ea70b79ca2ff2b0732b83fd59c40989"
+      }
+    },
+    {
+      "id": "research-classic-mceliece",
+      "path": "docs/examples/classic-mceliece-note.json",
+      "scheme_id": "classic-mceliece",
+      "version": "length-research-v1",
+      "replaces": {
+        "id": "curated:display-evidence-classic-mceliece-length-research-v1",
+        "revision": 3,
+        "content_sha256": "982292b0a4e5790c481eccc3361e9ee04564ff1a7ee403b8b06641782fd82d58"
+      },
+      "map_replaces": {
+        "note_id": "landscape-classic-mceliece",
+        "revision": 1,
+        "content_sha256": "cc2676930a4260d17e008f53afb341b7b1f3a38596cd20481ce73cdce6eb8d27"
+      }
     }
   ],
   "existing_foundations": [

@@ -8,6 +8,7 @@ for (const width of [1440,390]) test('foundation map links open ordinary readabl
   const map=page.locator('.nb-map-panel'),reader=page.locator('[data-nb="full"]');
   for(const [scheme,note] of [['rsa-kem','research-rsa-kem'],['teaching-dh-kem','research-finite-field-dh'],
       ['dhkem-x25519','research-elliptic-curve-dh'],['frodokem','research-frodokem'],
+      ['hqc','research-hqc'],['classic-mceliece','research-classic-mceliece'],
       ['sntrup','research-streamlined-ntru-prime'],['ml-kem','research-ml-kem']]){
     await page.goto('/#challenge?view=map');
     await map.locator('[data-scheme="'+scheme+'"]').click();
@@ -18,6 +19,8 @@ for (const width of [1440,390]) test('foundation map links open ordinary readabl
     await expect(reader.getByRole('button',{name:'Human Explanation',exact:true})).toHaveAttribute('aria-pressed','true');
     await expect(reader.locator('#nb-readable-view')).toBeVisible();
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+    if (scheme==='hqc' || scheme==='classic-mceliece')
+      await page.screenshot({path:testInfo.outputPath(scheme+'-readable.png')});
   }
   await expect(reader.locator('#nb-readable-view')).toContainText('A progression to ML-KEM-512');
   await expect(reader.locator('#nb-readable-view')).toContainText('32-byte shared key');

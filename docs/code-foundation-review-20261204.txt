@@ -1,0 +1,136 @@
+HQC AND CLASSIC MCELIECE FOUNDATIONS — 4 DECEMBER 2026
+
+Status
+
+Ordinary AI-written foundations now describe the two CURRENT implemented research
+releases, with readable construction, parameters, correctness, security and
+assumption sections. Exact map and argument links select these notes. Historical
+notes, revisions, graph values, native identities and resource reports remain
+unchanged. These are not declarations that the two parameter-design projects
+are finished. The user prioritizes finalizing the first six families before
+further HQC/McEliece redesign; preserve these drafts and studies for that work.
+
+HQC: current identity and remaining design issue
+
+The current release is the August 2025 construction, with 66 noise-weight
+settings and code capacity chosen from 45 supported codecs to meet the stated
+conditional correctness target. Selection is based on communication and
+correctness, not an attack estimator. The first four settings have an exact
+all-supported-input agreement argument. The other settings retain substantial
+finite-expansion and correlated-decoding-error premises. Exact calculation of
+the model does not establish those premises, especially at reduced parameters.
+
+The November 2026 specification changes the weights, GF(256) representation and
+private-key format. Its published Model 2 bound of about 2^-127.9 is not a lower
+bound on actual failure, not an attack-security level, and not the certificate
+of our 2025 implementation. The latter still has a conservative endpoint Model 1
+bound of 2^-132 under its premises. No current parameter or model is relabeled.
+
+The note also distinguishes the mathematical generation law from conditioning
+on time-bounded completion. Given completion probability >=c, an unconditional
+failure bound delta gives only delta/c on completed operations without another
+argument. Perfect all-input agreement is unaffected by such conditioning. No
+availability, timing-secrecy or fixed-hash rare-event theorem is inferred.
+
+Correctness-cost sensitivity
+
+scripts/study_hqc_correctness.py independently reproduces a bounded comparison
+within the current 45-codec candidate set, at fixed 2025 weight ratios. The
+counterfactual targets 64 and 96 are not granted admissions. For sampled weights:
+
+  w   bytes at 2^-64   bytes at 2^-96   bytes at 2^-128
+  1          914              914                914
+  4          914              914                914
+  8          914              914               1014
+ 16         1106             1204               1302
+ 32         2360             2546               2742
+ 48         3892             4286               4376
+ 66         6100             6386               6674
+
+These are public-key plus ciphertext bytes, not timing or equal-security
+comparisons. At the sampled nontrivial points, the increase from the 96 target
+to 128 ranges from about 2.1% to 10.9%; the endpoint increase is about 4.5%.
+Discrete codec choices cause jumps. This is not global parameter optimality.
+
+At the newer fixed weights w=67, wr=we=76, keep RS(46,16) and RM repetition 3.
+The first larger primitive-prime ring that passes the existing conservative
+Model 1 calculation is n=18043: public key 2288 bytes, ciphertext 4480 bytes,
+94 extra bytes total (about 1.4%), modeled bound about 2^-128.868. Alternatively,
+RS(48,16), repetition 3 and n=18443 gives 2338/4626 bytes (about 4.3% more total)
+and an extended-model bound about 2^-150.654. The latter extends the existing
+formula to a longer shortened RS code; it is not within the old native codec
+qualification. The arithmetic is checked against the retained formula on its
+overlapping domain and retains deterministic-tie and sampler-density terms.
+
+These are unactivated research variants, not the published HQC-1 parameters,
+not complete v5.1 implementations, and not actual-correlated-tail proofs. A
+new implementation, conformance, model review, attack assessment and resource
+qualification are needed before adoption. The study preserves a concrete way
+to meet the usual target without silently weakening a policy or premise.
+
+McEliece: strong correctness, unfinished smaller-family design
+
+The current family really shortens binary Goppa codes at fixed m=12,t=64.
+The elementary logarithmic-derivative argument proves distance >=2t+1;
+uniqueness and the specified bounded-distance decoder imply perfect honest
+agreement at all 50 lengths. A program-level refinement proof is not claimed.
+
+The public matrix/error distribution remains exactly the specified seeded
+Goppa experiment. The passive key-recovery reduction includes structural
+attacks in its core one-way premise; it does not rely on public-code
+indistinguishability. Recent GIJS/Weis work makes generic-ISD-only estimates
+inadequate. It does not establish a practical full-size attack or a new
+Crucible bit-RAM curve. Existing historical comparisons and explicit Prange
+attack upper bounds retain their distinct scopes.
+
+Small current instances retain a large field, error degree and decoder. The
+existing joint-scaling study has plausible candidates with much smaller keys,
+but its public source needs a generalized decoder and a structural assessment.
+The current implementation cannot be generalized safely by changing three
+macros. This is unfinished design/engineering, not failure of exact decoding.
+
+Validation actually completed
+
+- HQC: all 122 tests in test_hqc_model.py and test_hqc_support_review.py passed.
+  Includes every current native setting, exact sizes/certificates, every distinct
+  codec boundary with undefined-behavior instrumentation, and exact endpoint
+  comparison with unmodified pinned 2025 source.
+- McEliece: all 56 selected tests in test_code_research.py -k mceliece passed;
+  35 unrelated tests were deselected. Includes all 50 current native lengths,
+  sampler-source rules, small public-input recovery, artifact guards and exact
+  endpoint comparison with the upstream known-answer program.
+- Independent finite code-algebra checker passed; its result is retained in
+  docs/evidence/code-foundations-20261204.json. This is finite support/algebra
+  evidence, not rare-tail, hardness or program-refinement proof.
+- All 21 foundation/historical-package tests passed, including normal API
+  publication, exact note/argument resolution, HQC dependencies only on settings
+  5-66, and McEliece's unconditional correctness argument.
+- Both desktop/mobile Chrome map-to-ordinary-reader tests passed for all eight
+  implemented families. Mobile HQC/McEliece screenshots were inspected: readable
+  sections, AI attribution, no archived warning or horizontal overflow.
+
+Initial native runs found missing SOURCE fixtures, not failing installed
+workers: HQC had 85 passes and 37 compile-fixture failures; McEliece had 54 passes
+and two missing-fixture failures. Reconstructed source files from the pinned
+liboqs archive, matched every changed-file hash to both retained build manifests,
+and built an isolated test-only static library/KAT program. Both upstream KAT
+digests matched. The installed native workers and their identity pins were not
+replaced. The meaningful suites were then rerun with those source-fixture paths.
+An initial package-test invocation named a nonexistent test file and ran no
+tests; the corrected invocation produced the 21 passing results above.
+
+Primary sources checked
+
+HQC v5.1, 9 November 2026, especially Sections 6.1.4-6.1.5 and version changes:
+https://pqc-hqc.org/doc/hqc_specifications_v5.1.pdf
+Classic McEliece 2022 specification Sections 4.4 and 5.4-5.6 (downloaded primary
+PDF after web rendering failed):
+https://classic.mceliece.org/mceliece-spec-20221023.pdf
+Current GIJS and Weis preprint abstract/version records were checked; no new
+independent reproduction of their full-size estimates is claimed:
+https://eprint.iacr.org/2026/1630
+https://eprint.iacr.org/2026/1984
+
+No push, deployment, production cleanup, new resource publication or newly
+admitted native construction occurred in this batch. The database incident and
+security hardening remain with the other agents. Do not overwrite their work.

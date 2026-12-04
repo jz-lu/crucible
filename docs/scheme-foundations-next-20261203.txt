@@ -103,16 +103,17 @@ decision and remaining selection qualifications in ec-foundation-review-20261203
 Do not conclude that changing curves by itself makes this family invalid.
 Named P-256/X25519 references must retain their actual identities and transforms.
 
-HQC: dated 2025 endpoint, subsequently revised upstream parameters, and a
-correlated decoding-failure problem. Ideal expansion does not make cyclic
-product errors IID. Reduced-instance extrapolation of the published failure
-model needs explicit treatment. Compare against current primary specifications.
+HQC: current-release ordinary foundation drafted and all 122 native/model tests
+passed. Its dated 2025 endpoint is separate from the current 2026 specification.
+The correlated-tail premise remains substantive. Retain the exact cost-sensitivity
+study and two unactivated candidates; see code-foundation-review-20261204.txt.
+Further design follows first-six finalization, as requested by the user.
 
-Classic McEliece: exact decoding correctness is a strong foundation, but the
-fixed-m/t shortening path is costly for tiny instances. Current structural
-attacks matter; a generic decoding-only cost is inadequate. Read the existing
-joint-parameter study before repeating its 45,497-tuple screen. No new native
-decoder or alternative progression has been qualified by this work.
+Classic McEliece: the ordinary current-release foundation is drafted and all
+56 selected native/source/conformance tests passed. Exact decoding correctness
+is strong; fixed-m/t shortening remains bulky for tiny instances. Preserve the
+existing joint-parameter study and assess structural attacks before a new family.
+No generalized native decoder or alternative progression has been qualified.
 
 Map-only families still need coherent background notes after the playable
 families; a background note must not imply an admitted challenge implementation.

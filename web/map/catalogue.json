@@ -224,8 +224,8 @@
       "form": "specified-kem",
       "note_ref": {
         "note_id": "research-ml-kem",
-        "revision": 2,
-        "content_sha256": "36f4fb83226f0e770f4219014f8f7f1aa1141da6c4e3f1d145b6edc84d9eb18d"
+        "revision": 4,
+        "content_sha256": "1749576018010687962c539fb886c8e8567200f155b262d6d0c4a274e49802b7"
       }
     },
     {
@@ -344,9 +344,9 @@
       "scoring_admission": null,
       "form": "specified-kem",
       "note_ref": {
-        "note_id": "landscape-classic-mceliece",
+        "note_id": "research-classic-mceliece",
         "revision": 1,
-        "content_sha256": "cc2676930a4260d17e008f53afb341b7b1f3a38596cd20481ce73cdce6eb8d27"
+        "content_sha256": "3f761dc1104b77b49c5771a86e495dfb83dad60fac1a54a939622e716c5a3ec3"
       }
     },
     {
@@ -364,9 +364,9 @@
       "scoring_admission": null,
       "form": "specified-kem",
       "note_ref": {
-        "note_id": "landscape-hqc",
+        "note_id": "research-hqc",
         "revision": 1,
-        "content_sha256": "f606bd90e87430cd3e234a1c7353153c8ea70b79ca2ff2b0732b83fd59c40989"
+        "content_sha256": "3b6e46c459a52fe00c3efad72ef21b01b52c4ffeec7c1fe973bf60edd51b5c7f"
       }
     },
     {

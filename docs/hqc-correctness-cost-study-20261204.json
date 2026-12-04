@@ -1,0 +1,425 @@
+{
+  "candidate_count_per_weight": 45,
+  "current_family_comparison": [
+    {
+      "encryption_weight": 2,
+      "targets": {
+        "128": {
+          "ciphertext_bytes": 593,
+          "conservative_exponent": 407,
+          "encryption_weight": 2,
+          "error_weight": 2,
+          "log2_bound_display": -407.43969587349784,
+          "n": 2309,
+          "public_key_bytes": 321,
+          "rational_bound_sha256": "4629592282fe9a1b4662c15f2ac0329e55bed3d1ca6f6f3cfa855156bc6a7b86",
+          "repetitions": 1,
+          "rs_length": 18,
+          "total_bytes": 914,
+          "weight": 1
+        },
+        "64": {
+          "ciphertext_bytes": 593,
+          "conservative_exponent": 407,
+          "encryption_weight": 2,
+          "error_weight": 2,
+          "log2_bound_display": -407.43969587349784,
+          "n": 2309,
+          "public_key_bytes": 321,
+          "rational_bound_sha256": "4629592282fe9a1b4662c15f2ac0329e55bed3d1ca6f6f3cfa855156bc6a7b86",
+          "repetitions": 1,
+          "rs_length": 18,
+          "total_bytes": 914,
+          "weight": 1
+        },
+        "96": {
+          "ciphertext_bytes": 593,
+          "conservative_exponent": 407,
+          "encryption_weight": 2,
+          "error_weight": 2,
+          "log2_bound_display": -407.43969587349784,
+          "n": 2309,
+          "public_key_bytes": 321,
+          "rational_bound_sha256": "4629592282fe9a1b4662c15f2ac0329e55bed3d1ca6f6f3cfa855156bc6a7b86",
+          "repetitions": 1,
+          "rs_length": 18,
+          "total_bytes": 914,
+          "weight": 1
+        }
+      },
+      "weight": 1
+    },
+    {
+      "encryption_weight": 5,
+      "targets": {
+        "128": {
+          "ciphertext_bytes": 593,
+          "conservative_exponent": 224,
+          "encryption_weight": 5,
+          "error_weight": 5,
+          "log2_bound_display": -224.18401243286735,
+          "n": 2309,
+          "public_key_bytes": 321,
+          "rational_bound_sha256": "37c80e7c7005cd61f19aeeec805ac3ef12a8ed3dd23e566432a9f9cf410c8d77",
+          "repetitions": 1,
+          "rs_length": 18,
+          "total_bytes": 914,
+          "weight": 4
+        },
+        "64": {
+          "ciphertext_bytes": 593,
+          "conservative_exponent": 224,
+          "encryption_weight": 5,
+          "error_weight": 5,
+          "log2_bound_display": -224.18401243286735,
+          "n": 2309,
+          "public_key_bytes": 321,
+          "rational_bound_sha256": "37c80e7c7005cd61f19aeeec805ac3ef12a8ed3dd23e566432a9f9cf410c8d77",
+          "repetitions": 1,
+          "rs_length": 18,
+          "total_bytes": 914,
+          "weight": 4
+        },
+        "96": {
+          "ciphertext_bytes": 593,
+          "conservative_exponent": 224,
+          "encryption_weight": 5,
+          "error_weight": 5,
+          "log2_bound_display": -224.18401243286735,
+          "n": 2309,
+          "public_key_bytes": 321,
+          "rational_bound_sha256": "37c80e7c7005cd61f19aeeec805ac3ef12a8ed3dd23e566432a9f9cf410c8d77",
+          "repetitions": 1,
+          "rs_length": 18,
+          "total_bytes": 914,
+          "weight": 4
+        }
+      },
+      "weight": 4
+    },
+    {
+      "encryption_weight": 10,
+      "targets": {
+        "128": {
+          "ciphertext_bytes": 659,
+          "conservative_exponent": 180,
+          "encryption_weight": 10,
+          "error_weight": 10,
+          "log2_bound_display": -180.00434160326677,
+          "n": 2579,
+          "public_key_bytes": 355,
+          "rational_bound_sha256": "87d0fc91be609c42500467b10a45a59036dbf5f31facd198a6176b7227e56898",
+          "repetitions": 1,
+          "rs_length": 20,
+          "total_bytes": 1014,
+          "weight": 8
+        },
+        "64": {
+          "ciphertext_bytes": 593,
+          "conservative_exponent": 110,
+          "encryption_weight": 10,
+          "error_weight": 10,
+          "log2_bound_display": -110.56643613833057,
+          "n": 2309,
+          "public_key_bytes": 321,
+          "rational_bound_sha256": "cd000b4e8f2129726554b7bf226f6a7d9f859662d21d2b322bfb912b37709bb8",
+          "repetitions": 1,
+          "rs_length": 18,
+          "total_bytes": 914,
+          "weight": 8
+        },
+        "96": {
+          "ciphertext_bytes": 593,
+          "conservative_exponent": 110,
+          "encryption_weight": 10,
+          "error_weight": 10,
+          "log2_bound_display": -110.56643613833057,
+          "n": 2309,
+          "public_key_bytes": 321,
+          "rational_bound_sha256": "cd000b4e8f2129726554b7bf226f6a7d9f859662d21d2b322bfb912b37709bb8",
+          "repetitions": 1,
+          "rs_length": 18,
+          "total_bytes": 914,
+          "weight": 8
+        }
+      },
+      "weight": 8
+    },
+    {
+      "encryption_weight": 19,
+      "targets": {
+        "128": {
+          "ciphertext_bytes": 851,
+          "conservative_exponent": 132,
+          "encryption_weight": 19,
+          "error_weight": 19,
+          "log2_bound_display": -132.43054386982294,
+          "n": 3347,
+          "public_key_bytes": 451,
+          "rational_bound_sha256": "4c9d3e3cf909ccc28951921393dd1755a4d7344cba7e3c9a95ce792a4851a120",
+          "repetitions": 1,
+          "rs_length": 26,
+          "total_bytes": 1302,
+          "weight": 16
+        },
+        "64": {
+          "ciphertext_bytes": 721,
+          "conservative_exponent": 66,
+          "encryption_weight": 19,
+          "error_weight": 19,
+          "log2_bound_display": -66.37538769804178,
+          "n": 2819,
+          "public_key_bytes": 385,
+          "rational_bound_sha256": "3180747ebad8253083eb022cfc230fa24c298fd6575f8fd800e4b51ec52bb5d0",
+          "repetitions": 1,
+          "rs_length": 22,
+          "total_bytes": 1106,
+          "weight": 16
+        },
+        "96": {
+          "ciphertext_bytes": 786,
+          "conservative_exponent": 97,
+          "encryption_weight": 19,
+          "error_weight": 19,
+          "log2_bound_display": -97.03267561281518,
+          "n": 3083,
+          "public_key_bytes": 418,
+          "rational_bound_sha256": "7d9497d01744e65253fca407b3efadc1f48be5a7a9a22bf266773a6e59ceeff8",
+          "repetitions": 1,
+          "rs_length": 24,
+          "total_bytes": 1204,
+          "weight": 16
+        }
+      },
+      "weight": 16
+    },
+    {
+      "encryption_weight": 37,
+      "targets": {
+        "128": {
+          "ciphertext_bytes": 1811,
+          "conservative_exponent": 144,
+          "encryption_weight": 37,
+          "error_weight": 37,
+          "log2_bound_display": -144.72333598622572,
+          "n": 7187,
+          "public_key_bytes": 931,
+          "rational_bound_sha256": "0c667f7060135c1e4875a46213e2c36a6e3d2cfd704fd49a1478754d9da7c51b",
+          "repetitions": 2,
+          "rs_length": 28,
+          "total_bytes": 2742,
+          "weight": 32
+        },
+        "64": {
+          "ciphertext_bytes": 1556,
+          "conservative_exponent": 70,
+          "encryption_weight": 37,
+          "error_weight": 37,
+          "log2_bound_display": -70.50054413837643,
+          "n": 6173,
+          "public_key_bytes": 804,
+          "rational_bound_sha256": "5e63a5770dce7fe53d16de105ac4240869a226e91d6785e3defaca038ae510ed",
+          "repetitions": 2,
+          "rs_length": 24,
+          "total_bytes": 2360,
+          "weight": 32
+        },
+        "96": {
+          "ciphertext_bytes": 1681,
+          "conservative_exponent": 103,
+          "encryption_weight": 37,
+          "error_weight": 37,
+          "log2_bound_display": -103.64211312685984,
+          "n": 6659,
+          "public_key_bytes": 865,
+          "rational_bound_sha256": "216ac2e467c68cb8d907df91886dcdd3eb66d8787228c95cdafaf25f8883b089",
+          "repetitions": 2,
+          "rs_length": 26,
+          "total_bytes": 2546,
+          "weight": 32
+        }
+      },
+      "weight": 32
+    },
+    {
+      "encryption_weight": 55,
+      "targets": {
+        "128": {
+          "ciphertext_bytes": 2900,
+          "conservative_exponent": 130,
+          "encryption_weight": 55,
+          "error_weight": 55,
+          "log2_bound_display": -130.8678263217953,
+          "n": 11549,
+          "public_key_bytes": 1476,
+          "rational_bound_sha256": "8d23a2d1bcc8f9e7d1282a8178c8e70f7473b7c2eb0c45274acae6e6a2b38dfe",
+          "repetitions": 3,
+          "rs_length": 30,
+          "total_bytes": 4376,
+          "weight": 48
+        },
+        "64": {
+          "ciphertext_bytes": 2578,
+          "conservative_exponent": 69,
+          "encryption_weight": 55,
+          "error_weight": 55,
+          "log2_bound_display": -69.75057700712568,
+          "n": 10253,
+          "public_key_bytes": 1314,
+          "rational_bound_sha256": "6c52a4cd72734abb3e597a021c1926968320d47a72762e0f1c7bc90596f56c26",
+          "repetitions": 2,
+          "rs_length": 40,
+          "total_bytes": 3892,
+          "weight": 48
+        },
+        "96": {
+          "ciphertext_bytes": 2839,
+          "conservative_exponent": 122,
+          "encryption_weight": 55,
+          "error_weight": 55,
+          "log2_bound_display": -122.61269826512944,
+          "n": 11317,
+          "public_key_bytes": 1447,
+          "rational_bound_sha256": "f1f1688eb89a67d7790b7f5595d5cc5c87aee1161ca888f9a07642620f3d69ba",
+          "repetitions": 2,
+          "rs_length": 44,
+          "total_bytes": 4286,
+          "weight": 48
+        }
+      },
+      "weight": 48
+    },
+    {
+      "encryption_weight": 75,
+      "targets": {
+        "128": {
+          "ciphertext_bytes": 4433,
+          "conservative_exponent": 132,
+          "encryption_weight": 75,
+          "error_weight": 75,
+          "log2_bound_display": -132.8903699114926,
+          "n": 17669,
+          "public_key_bytes": 2241,
+          "rational_bound_sha256": "fe67b12830d9f50381c125b51eb36c1153b4122ad4a2a0b01e10a6f010cd299a",
+          "repetitions": 3,
+          "rs_length": 46,
+          "total_bytes": 6674,
+          "weight": 66
+        },
+        "64": {
+          "ciphertext_bytes": 4050,
+          "conservative_exponent": 74,
+          "encryption_weight": 75,
+          "error_weight": 75,
+          "log2_bound_display": -74.48378231060633,
+          "n": 16139,
+          "public_key_bytes": 2050,
+          "rational_bound_sha256": "fc60b5a628e715f3ad452ab1979e268e6c276f94e915e75f89de2a05837ab000",
+          "repetitions": 3,
+          "rs_length": 42,
+          "total_bytes": 6100,
+          "weight": 66
+        },
+        "96": {
+          "ciphertext_bytes": 4241,
+          "conservative_exponent": 101,
+          "encryption_weight": 75,
+          "error_weight": 75,
+          "log2_bound_display": -101.52402043790062,
+          "n": 16901,
+          "public_key_bytes": 2145,
+          "rational_bound_sha256": "431f02c5414ecd1ab39277e58c800ce30ca94c021fa13d1470b35c561dff2ccf",
+          "repetitions": 3,
+          "rs_length": 44,
+          "total_bytes": 6386,
+          "weight": 66
+        }
+      },
+      "weight": 66
+    }
+  ],
+  "format": "crucible-hqc-correctness-cost-study-v1",
+  "newer_weights_comparison": {
+    "first_longer_primitive_ring_meeting_128": {
+      "ciphertext_bytes": 4480,
+      "conservative_exponent": 128,
+      "encryption_weight": 76,
+      "error_weight": 76,
+      "log2_bound_display": -128.8678751137195,
+      "n": 18043,
+      "public_key_bytes": 2288,
+      "rational_bound_sha256": "cb87a623d45bc8981c8bcee39924e2433c197932ba7e16681e191b13b5bb68a4",
+      "repetitions": 3,
+      "rs_length": 46,
+      "total_bytes": 6768,
+      "weight": 67
+    },
+    "longer_codes": [
+      {
+        "ciphertext_bytes": 4626,
+        "conservative_exponent": 150,
+        "encryption_weight": 76,
+        "error_weight": 76,
+        "log2_bound_display": -150.653613121347,
+        "n": 18443,
+        "public_key_bytes": 2338,
+        "rational_bound_sha256": "471bc38b0138e7adcfea71d81ebacc43ac304d06571c2ebe8f53b1b5cf821fd2",
+        "repetitions": 3,
+        "rs_length": 48,
+        "total_bytes": 6964,
+        "weight": 67
+      },
+      {
+        "ciphertext_bytes": 4819,
+        "conservative_exponent": 182,
+        "encryption_weight": 76,
+        "error_weight": 76,
+        "log2_bound_display": -182.14753848489272,
+        "n": 19219,
+        "public_key_bytes": 2435,
+        "rational_bound_sha256": "d1f15095e739c2482fa5b5ff03245afcaa9b45e09d65fdcc453f06a01b2c2939",
+        "repetitions": 3,
+        "rs_length": 50,
+        "total_bytes": 7254,
+        "weight": 67
+      },
+      {
+        "ciphertext_bytes": 5009,
+        "conservative_exponent": 207,
+        "encryption_weight": 76,
+        "error_weight": 76,
+        "log2_bound_display": -207.58372090416378,
+        "n": 19973,
+        "public_key_bytes": 2529,
+        "rational_bound_sha256": "58d3d9235e96fb09102910c60c8305edab8ffd992328d72f6e67cfe590fa309d",
+        "repetitions": 3,
+        "rs_length": 52,
+        "total_bytes": 7538,
+        "weight": 67
+      }
+    ],
+    "original_ring": {
+      "ciphertext_bytes": 4433,
+      "conservative_exponent": 117,
+      "encryption_weight": 76,
+      "error_weight": 76,
+      "log2_bound_display": -117.35588744799679,
+      "n": 17669,
+      "public_key_bytes": 2241,
+      "rational_bound_sha256": "d5a2b1668d8564506388db60f6650c7f44e292a6113fef6f63df0b520af16884",
+      "repetitions": 3,
+      "rs_length": 46,
+      "total_bytes": 6674,
+      "weight": 67
+    },
+    "qualification": "Weights 67/76 from HQC v5.1. These code/ring variants are not the published parameter set. GF representation, seed-only key format, conformance, attack assessment and model adequacy remain separate."
+  },
+  "scope": "Exact arithmetic within Model 1; no proof of actual correlated-tail transfer. Smaller targets are counterfactual comparisons, not approved guarantees.",
+  "source_sha256": {
+    "crucible/data/hqc_model_profiles.json": "f3b203d83894bbcdf8186d66119714c30caf7fd7500150560d44f2984fd36ff2",
+    "crucible/hqc_model_correctness.py": "5cca352647c324c68b08dc50a608c902a6c8403a6da11df2d90ecc90694c9bcf",
+    "scripts/hqc_model_parameters.py": "c200d4f6c6369bd817b3a7a4b9a0979bd3f32b8756d6b3cdb69705f031246b53",
+    "scripts/study_hqc_correctness.py": "6be78ba74cea7ee9bff9e63479747afb61353be80ce709cb96d70a50d9b15bc1"
+  },
+  "status": "offline comparison; no admission, exception or native qualification"
+}
