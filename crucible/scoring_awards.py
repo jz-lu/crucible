@@ -16,7 +16,7 @@ from sqlalchemy import CheckConstraint, Float, ForeignKey, Integer, String, Text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Mapped, mapped_column
 
-from . import registry, proposal_retractions
+from . import beta_access, registry, proposal_retractions
 from .db import AdapterVersion, Base, User
 from .protocol_proposals import ProtocolProposal, ProtocolProposalRevision, ProtocolProposalReview, ReviewChecks
 
@@ -92,7 +92,7 @@ def retire_scheme_credit(db, settings, *, family_id, reviewer_id, reason, dry_ru
     challenge serving. Coordinate registry removal separately in the same rollout.
     There is deliberately no backdating or automatic reinstatement operation.
     """
-    if reviewer_id not in settings.reviewer_ids:
+    if reviewer_id not in beta_access.reviewer_ids(settings):
         raise AdmissionCreditError("A configured reviewer must record scheme retirement.")
     if not isinstance(reason, str) or not 20 <= len(reason.strip()) <= 10000:
         raise AdmissionCreditError("Record 20 to 10000 characters explaining the retirement.")
@@ -153,7 +153,7 @@ reuse; semantic novelty still requires the trusted reviewer's judgment.
     if not isinstance(evidence, str) or not 20 <= len(evidence.strip()) <= 10000:
         raise AdmissionCreditError("Record 20 to 10000 characters of admission and new-family evidence.")
     evidence = evidence.strip()
-    if reviewer_id not in settings.reviewer_ids:
+    if reviewer_id not in beta_access.reviewer_ids(settings):
         raise AdmissionCreditError("A configured reviewer must record admission credit.")
     request = dict(family_id=family_id, scheme_id=scheme_id, scheme_version=scheme_version,
                    proposal_id=proposal_id, review_id=review_id, reviewer_id=reviewer_id, evidence=evidence)

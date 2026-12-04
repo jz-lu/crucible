@@ -47,6 +47,8 @@ def private_app(tmp_path, allow_synthetic_challenges):
 
 @pytest.mark.parametrize('path',[
  '/api/schemes','/api/people','/api/people/participant','/api/leaderboard','/api/me/points',
+ '/api/access/invitations','/api/access/invitation-links','/api/access/join-requests',
+ '/api/access/accounts','/api/access/accounts/00000000-0000-0000-0000-000000000000',
  '/api/protocol/source','/api/protocol/artifacts','/api/protocol/artifact-source',
  '/api/protocol/spec','/api/protocol/spec-schema','/api/protocol/spec-template',
  '/api/protocol/proposal-guide',

@@ -52,7 +52,7 @@ def test_inspection_and_claim_send_no_mail_create_no_account_or_grant(beta_syste
     s = beta_system
     link, token, _ = create(s)
     response = s.post("/api/access/signup-links/inspect", {"token": token})
-    assert response.json() == {"status": "available", "label": link["label"], "expires_at": link["expires_at"]}
+    assert response.json() == {"status": "available", "label": link["label"], "expires_at": link["expires_at"], "single_use": False}
     child = claim(s, token)
     assert not list(Path(s.settings.mail_outbox_dir).glob("*.eml"))
     with s.db.transaction() as session:

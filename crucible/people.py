@@ -10,7 +10,7 @@ from functools import lru_cache
 from fastapi import HTTPException, Query
 from sqlalchemy import case, func, select
 
-from . import milestones, registry, research_schemes, researcher_profiles, scoring
+from . import beta_access, milestones, registry, research_schemes, researcher_profiles, scoring
 from .db import User
 from .scoring_awards import SchemeAdmissionCredit
 
@@ -169,13 +169,13 @@ def register_routes(app, db, envelope, settings):
                include_records: bool = True):
         with db.transaction() as session:
             total = session.scalar(select(func.count()).select_from(User)
-                                   .where(User.id.not_in(settings.reviewer_ids)))
-            participants = _participants(session, settings.reviewer_ids)
+                                   .where(User.id.not_in(beta_access.reviewer_ids(settings))))
+            participants = _participants(session, beta_access.reviewer_ids(settings))
             users = session.execute(select(participants)
                                     .where(participants.c.is_reviewer.is_(False))
                                     .order_by(participants.c.points.desc(), participants.c.handle,
                                               participants.c.id).offset(offset).limit(limit)).all()
-            rows = _summaries(session, users, reviewer_ids=settings.reviewer_ids) if include_records else [_headline(user) for user in users]
+            rows = _summaries(session, users, reviewer_ids=beta_access.reviewer_ids(settings)) if include_records else [_headline(user) for user in users]
         return envelope(people=rows,
                         pagination={"limit": limit, "offset": offset, "total": total,
                                     "has_more": offset + len(rows) < total},
@@ -186,14 +186,15 @@ def register_routes(app, db, envelope, settings):
         if not re.fullmatch(r"[A-Za-z0-9_]{3,32}", handle):
             raise HTTPException(404, "Participant not found.")
         with db.transaction() as session:
-            participants = _participants(session, settings.reviewer_ids)
+            participants = _participants(session, beta_access.reviewer_ids(settings))
             user = session.execute(select(participants)
                                    .where(participants.c.handle == handle.lower())).first()
             if user is None:
                 raise HTTPException(404, "Participant not found.")
-            family_scores = _family_scores(session, [user.id], settings.reviewer_ids)
+            family_scores = _family_scores(session, [user.id], beta_access.reviewer_ids(settings))
             summary = _summaries(session, [user], family_scores=family_scores,
-                                 reviewer_ids=settings.reviewer_ids)[0]
+                                 reviewer_ids=beta_access.reviewer_ids(settings))[0]
+            summary["role"] = "admin_reviewer" if user.id in getattr(settings,"access_admin_ids",()) else "reviewer" if user.is_reviewer else "participant"
             def record(row):
                 value = _record(row)
                 if user.is_reviewer:
@@ -215,7 +216,7 @@ def register_routes(app, db, envelope, settings):
             if include_milestones:
                 # Display selection may prefer an unenrolled/archived release. The
                 # earning receipt remains bound to the frozen scoring release.
-                winners = milestones.winning_keys_for_user(session, user.id, reviewer_ids=settings.reviewer_ids)
+                winners = milestones.winning_keys_for_user(session, user.id, reviewer_ids=beta_access.reviewer_ids(settings))
                 summary["first_ten"] = milestones.summary(session, user.id, record, winners)
         return envelope(person=summary, scoring=scoring.SCORING)
 
@@ -228,10 +229,10 @@ def register_routes(app, db, envelope, settings):
             user_id = session.scalar(select(User.id).where(User.handle == handle.lower()))
             if user_id is None:
                 raise HTTPException(404, "Participant not found.")
-            winners = milestones.winning_keys_for_user(session, user_id, reviewer_ids=settings.reviewer_ids)
+            winners = milestones.winning_keys_for_user(session, user_id, reviewer_ids=beta_access.reviewer_ids(settings))
             def record(row):
                 value = _record(row)
-                if user_id in settings.reviewer_ids:
+                if user_id in beta_access.reviewer_ids(settings):
                     value["scoring_eligible"] = False
                 return value
             result = milestones.page(session, user_id, record, winners, limit=limit, offset=offset)

@@ -13,6 +13,7 @@ import pytest
 from sqlalchemy import func, select
 
 from crucible import beta_access as beta
+from crucible import invitations
 from crucible.db import Base, Database, LoginSession, User
 from crucible.machine_auth import DeviceConnection, MachineToken
 
@@ -51,6 +52,7 @@ def beta_system(tmp_path):
             if counters[key] > limit:
                 raise HTTPException(429, "Fixture quota reached.")
     beta.register_routes(app, db, settings, lambda: now[0], account_for, throttle)
+    invitations.register_routes(app, db, settings, lambda: now[0], account_for, throttle)
     client = TestClient(app)
     def post(path, body, who="alice"):
         return client.post(path, json=body, headers={"x-user": users[who], "x-csrf-token": "fixture"})

@@ -36,6 +36,10 @@ For starter guides, reversible note selection and launch bounty curation, follow
 [showcase curation](docs/showcase-curation.txt).
 For the one-time launch signup window and disposable local review server, see
 [signup links](docs/beta-signup-links.txt); its schema release remains a separate gate.
+For individually prepared links, reviewer invitations and verified join requests,
+see [invitations and join requests](docs/invitations-and-join-requests.txt) and its
+[schema release record](docs/invitations-schema-release.txt). Private batch exports
+stay outside Git; registering them is separate from deploying code.
 
 ## Start locally
 

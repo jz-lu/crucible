@@ -126,6 +126,7 @@
               <button id="history-button" class="nav-button" type="button" hidden>My activity</button>
               <button id="account-button" class="nav-button" type="button" hidden>My account</button>
               <button id="feedback-button" class="nav-button" type="button" hidden>Feedback</button>
+              <button id="review-center-button" class="nav-button" type="button" hidden>Review center</button>
               <button id="logout-button" class="text-button" type="button" hidden>Sign out</button>
             </div>
           </div>
@@ -189,7 +190,7 @@
           <div class="profile-title-row access-title-row"><h1 id="access-title" aria-hidden="true"></h1></div>
           <div class="catalogue-actions access-heading-space" aria-hidden="true"><span class="button button-quiet pending-points-help">How points work</span><span class="scheme-heading-tools"><span class="text-button pending-catalogue-refresh">Refresh <span aria-hidden="true">↻</span></span><span class="button button-quiet pending-scheme-map">Scheme map</span></span><span class="button button-primary pending-propose-scheme">Propose a scheme</span></div>
         </div>
-        <p id="access-description" role="status">Checking access…</p>
+        <p class="access-description-line"><span id="access-description" role="status">Checking access…</span> <a id="access-request-join" href="#request-to-join" hidden>Request to join</a></p>
         <div id="access-loading-preview" aria-hidden="true">
           <div class="pending-page-preview loading-preview" data-pending-layout="neutral" aria-hidden="true">
             <div class="loading-preview-row"><span></span><span></span></div>
@@ -355,15 +356,45 @@
         </div>
       </section>
       <section id="review-workspace" class="review-workspace" aria-labelledby="review-title" tabindex="-1" hidden>
-        <a id="review-account-back" class="text-button scheme-back" href="#people">← My account</a>
-        <div class="catalogue-heading"><h1 id="review-title">Review center</h1></div>
+        <div class="catalogue-heading"><h1 id="review-title">Review center</h1><button id="invitations-refresh" class="text-button" type="button" hidden>Refresh <span aria-hidden="true">↻</span></button></div>
         <nav id="review-navigation" class="review-navigation" aria-label="Review queues" hidden>
           <a id="review-nav-flagged" href="#reviews?section=flagged">Notes</a>
           <a id="review-nav-proposals" href="#reviews?section=proposals">Proposals</a>
           <a id="review-nav-bounties" href="#reviews?section=bounties">Bounties</a>
+          <a id="join-requests-tab" href="#reviews?section=requests" hidden>Join requests</a>
+          <a id="sent-invitations-tab" href="#reviews?section=invitations" hidden>Invitations</a>
+          <a id="moderation-accounts-tab" href="#reviews?section=accounts" hidden>Accounts</a>
         </nav>
         <p id="review-context" class="review-context" hidden></p>
-        <p id="review-access-message" class="empty-state">The review center is available to configured reviewers.</p>
+        <p id="review-access-message" class="empty-state">This section is available only to accounts with the required reviewer or admin access.</p>
+        <div id="invitations-workspace" class="invitations-workspace" hidden>
+        <div id="moderation-accounts-panel" hidden>
+          <p>Flags and notes are visible only to admins. Flagging does not change access. Suspending an account signs it out and blocks access until restored.</p>
+          <form id="moderation-search-form" class="moderation-search"><div><label for="moderation-search">Find an account by username</label><input id="moderation-search" name="q" type="search" maxlength="80" placeholder="Username"></div><div><label for="moderation-filter">Show</label><select id="moderation-filter"><option value="all">All accounts</option><option value="flagged">Flagged</option><option value="suspended">Suspended</option></select></div><button class="button button-small button-quiet" type="submit">Search</button></form>
+          <p id="moderation-status" role="status" aria-live="polite"></p><p id="moderation-error" class="form-error" role="alert" hidden></p>
+          <div id="moderation-accounts-list" aria-live="polite"></div>
+          <div class="invitation-pagination"><button id="moderation-previous" class="button button-small button-quiet" type="button" hidden>Previous</button><button id="moderation-next" class="button button-small button-quiet" type="button" hidden>Next</button></div>
+        </div>
+        <div id="sent-invitations-panel">
+        <p>Invite people to join Crucible as participants. Each invitation is tied to their email and works once. Account roles are assigned separately.</p>
+        <form id="participant-invitation-form" class="participant-invitation-form" hidden>
+          <div><label for="participant-invitation-email">Email address</label><input id="participant-invitation-email" name="email" type="email" autocomplete="off" required maxlength="254" aria-describedby="participant-invitation-hint"></div>
+          <button id="participant-invitation-send" class="button" type="submit">Send invitation</button>
+          <p id="participant-invitation-hint" class="field-hint">The link expires in seven days. Joining requires email verification.</p>
+        </form>
+        <p id="participant-invitation-status" role="status" aria-live="polite"></p>
+        <p id="participant-invitation-error" class="form-error" role="alert" hidden></p>
+        <div id="participant-invitations-list" class="participant-invitations-list" aria-live="polite"></div>
+        <div class="invitation-pagination"><button id="invitations-previous" class="button button-small button-quiet" type="button" hidden>Previous</button><button id="invitations-next" class="button button-small button-quiet" type="button" hidden>Next</button></div>
+        </div>
+        <div id="join-requests-panel" hidden>
+          <p>These applicants have verified their email addresses. Approve to email a single-use invitation, or decline to email a short decision. Access begins only when they join.</p>
+          <label for="join-requests-filter">Request status</label><select id="join-requests-filter"><option value="pending">Pending</option><option value="approved">Approved</option><option value="declined">Declined</option></select>
+          <p id="join-requests-status" role="status" aria-live="polite"></p><p id="join-requests-error" class="form-error" role="alert" hidden></p>
+          <div id="join-requests-list" aria-live="polite"></div>
+          <div class="invitation-pagination"><button id="join-requests-previous" class="button button-small button-quiet" type="button" hidden>Previous</button><button id="join-requests-next" class="button button-small button-quiet" type="button" hidden>Next</button></div>
+        </div>
+      </div>
       </section>
       <section id="review-proposals-workspace" class="review-proposals-workspace" aria-label="Proposal review and implementation" hidden>
         <nav class="review-proposal-phases" aria-label="Proposal phase">
@@ -442,13 +473,13 @@
       <section id="person-workspace" class="person-workspace" aria-labelledby="person-title" tabindex="-1" hidden>
         <div class="catalogue-heading profile-heading">
           <div class="profile-title-row"><h1 id="person-title">Profile</h1></div>
-          <div class="profile-heading-actions"><a id="profile-review-link" class="text-button" href="#reviews?section=flagged" hidden>Review center →</a><button id="edit-researcher-profile" class="button button-quiet profile-edit" type="button" aria-expanded="false" aria-controls="researcher-profile-editor" hidden>Edit profile</button></div>
+          <div class="profile-heading-actions"><a id="profile-review-link" class="button button-primary" href="#reviews?section=flagged" hidden>Go to review center</a><button id="edit-researcher-profile" class="button button-quiet profile-edit" type="button" aria-expanded="false" aria-controls="researcher-profile-editor" hidden>Edit profile</button></div>
         </div>
         <div id="researcher-profile-summary" class="researcher-profile-summary" hidden></div>
         <section id="researcher-profile-editor" class="researcher-profile-editor" aria-labelledby="researcher-profile-title" hidden>
           <div class="researcher-profile-editor-heading"><h2 id="researcher-profile-title">Edit profile</h2><button id="close-researcher-profile" class="text-button" type="button">Close</button></div>
           <form id="researcher-profile-form">
-            <label for="researcher-affiliation">Institution or affiliation <span class="field-hint">(optional)</span></label>
+            <label for="researcher-affiliation">Institution or affiliation</label>
             <input id="researcher-affiliation" name="affiliation" type="text" maxlength="200" autocomplete="organization">
             <div class="researcher-profile-fields">
               <div><label for="researcher-position">Position <span class="field-hint">(optional)</span></label><input id="researcher-position" name="position" type="text" maxlength="150" autocomplete="organization-title"></div>
@@ -1105,6 +1136,24 @@
       <div class="dialog-top"><h2 id="challenge-start-title">Want a guide?</h2><button class="icon-button" type="button" data-close aria-label="Close challenge choices">×</button></div>
       <p id="challenge-start-description">A little help, or straight to the challenge.</p>
       <div class="challenge-start-choices"><button id="challenge-start-guided" class="button button-primary" type="button">Guide me</button><button id="challenge-start-own" class="text-button" type="button">Jump in <span class="action-arrow" aria-hidden="true">→</span></button></div>
+    </dialog>
+    <dialog id="join-request-dialog" class="join-request-dialog" aria-labelledby="join-request-title">
+      <div class="dialog-heading"><h2 id="join-request-title">Request to join Crucible</h2><button id="join-request-close" class="text-button" type="button" data-close aria-label="Close request to join">Close</button></div>
+      <p id="join-request-intro">Tell us a little about yourself. We’ll verify your email, then your request will be reviewed for beta access. We’ll email you the decision.</p>
+      <form id="join-request-form">
+        <label for="join-request-name">Name</label><input id="join-request-name" name="name" autocomplete="name" required maxlength="100">
+        <label for="join-request-email">Email</label><input id="join-request-email" name="email" type="email" autocomplete="email" required maxlength="254">
+        <label for="join-request-institution">Institution or affiliation</label><input id="join-request-institution" name="institution" autocomplete="organization" required maxlength="200" placeholder="Institution, affiliation, or Independent">
+        <label for="join-request-role">Role</label><input id="join-request-role" name="role" autocomplete="organization-title" required maxlength="120" placeholder="For example: researcher, student, engineer">
+        <label for="join-request-about">Any additional information about why you’d like to join Crucible? <span class="field-hint">(optional)</span></label><textarea id="join-request-about" name="about" rows="3" maxlength="2000" placeholder="Anything else you’d like us to know."></textarea>
+        <button id="join-request-submit" class="button" type="submit">Send verification code</button>
+      </form>
+      <p id="join-request-verification-copy" hidden></p>
+      <form id="join-request-verification" hidden>
+        <label for="join-request-code">Email verification code</label><input id="join-request-code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{8}" maxlength="8" required>
+        <div class="invitation-actions"><button id="join-request-verify" class="button" type="submit">Verify &amp; send request</button><button id="join-request-resend" class="text-button" type="button">Resend code</button></div>
+      </form>
+      <p id="join-request-status" role="status" aria-live="polite"></p><div id="join-request-next-actions" class="invitation-actions"></div><p id="join-request-error" class="form-error" role="alert" hidden></p>
     </dialog>
     <dialog id="auth-dialog" aria-labelledby="auth-title">
       <div class="dialog-top">

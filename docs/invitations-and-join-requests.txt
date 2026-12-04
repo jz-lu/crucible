@@ -1,0 +1,173 @@
+INVITATIONS AND VERIFIED JOIN REQUESTS
+=====================================
+Candidate based on PR79 head698ec3a. No live migration, provider change, actual
+invitation delivery or hosted batch registration is implied by this document.
+
+Review Center and roles
+-----------------------
+My account -> Go to review center, or the account menu -> Review center.
+Reviewers see Notes, Proposals and Bounties. Admins inherit reviewer authority and
+also see Join requests, Invitations and Accounts. Server endpoints enforce this
+split; direct URLs and scoped agents cannot grant administration privileges.
+Configure reviewers with CRUCIBLE_REVIEWER_IDS and admins with
+CRUCIBLE_ACCESS_ADMIN_IDS. Admins inherit existing reviewer scoring eligibility:
+their research receipts are preserved, but they do not enter participant rankings.
+
+Admins manage all invitations through one email field and Send invitation action.
+The default seven-day send atomically claims an unused prepared link, or creates a
+fresh invitation if none is available. Pool claims skip links another transaction
+has locked. Exact retries preserve the chosen link, recipient, deadline and mail
+attempt. Explicit shorter API deadlines use fresh invitations instead of the pool.
+Prepared links have no separate reviewer-facing section. Role grants are managed
+by the operator, never by invitation or join-request approval.
+
+Accounts provides username search and flagged/suspended filters, colored status
+badges, a smaller Beta badge on every account, and linked usernames. History is an
+explicit Show/Hide toggle with aria-expanded state and late-response protection. Flags require a
+private admin note; updating/clearing a flag preserves its history and never changes
+access. Suspension requires a reason, revokes browser sessions and agent tokens,
+and blocks access until restored. Restoration does not restore revoked beta
+membership or revive old credentials. These actions have exact idempotent receipts.
+Admins cannot moderate themselves or suspend/restore reviewer/admin accounts
+through this page. The operator's existing account controls remain separate.
+Usernames link to profiles; joined-invitation links lead to account controls. Flag
+notes/history are visible only to admins and absent from ordinary profiles and inaccessible to participants
+and scoped agents, including reviewer-only accounts. Moderation sends no automatic email.
+
+Team workflow and optional prepared inventory
+---------------------------------------------
+The team uses Review Center -> Invitations after deployment. An admin enters an
+email and clicks Send invitation; Crucible records the assigned invitation,
+recipient, seven-day expiry, delivery and joined status. The recipient gets the
+link by email. There is no CSV-distribution step for normal team invitations, and
+invitations are created on demand when no unused prepared pool is available.
+
+The local preview has a separate100-entry QA pool. The earlier optional production
+batch00fcb3a5-9a9c-4789-9976-1022d4264a0a is prepared privately but not registered
+or active on production. Its optional operator manifest/CSV remain at
+.local/beta-launch-invitations-20261204/ in the maintainer's original workspace.
+They are Git-ignored and are not a shared/team-hosted link location. Do not put
+actual invitation URLs, tokens, manifests or CSVs in Git, PR text or CI artifacts.
+Normal invitation issuance does not require importing this optional batch.
+
+Prepared single-use links
+-------------------------
+Prepare outside Git, without any production configuration or email recipients:
+  python -B -m scripts.invitation_links prepare --count 100 --origin https://crucible.fail --label "Beta launch" --output-dir PRIVATE_NEW_DIRECTORY
+
+The mode0700 directory contains mode0600 manifest.json, links.csv and README.txt.
+CSV has a stable numbered URL per row and blank assignment/distribution columns.
+Keep the manifest unchanged and backed up privately. It contains bearer tokens;
+the database stores only hashes. No email/account/access is created by preparation.
+The command refuses to overwrite a directory or its distribution annotations.
+
+After the reviewed schema/code release, register on the intended service host
+using its existing database, origin and original server key:
+  python -B -m scripts.invitation_links activate --manifest PRIVATE_DIRECTORY/manifest.json
+Keep the nonsecret JSON receipt. Origin mismatch rejects the whole batch. One
+transaction registers all entries; retries preserve identities and assignments.
+Registration does not start the expiry clock. Unassigned links cannot be used.
+
+The Send invitation form automatically assigns an available pool link. This binds
+the recipient and sets
+expiry to seven days from assignment, then emails the invitation with an exact
+UTC date/time. The recipient can use the emailed URL or the original prepared URL;
+the latter accepts only the assigned email. Assignment retries cannot change the
+recipient, extend expiry or send duplicate mail. First successful mailbox proof
+and membership admission consumes the parent and recipient in one transaction.
+Opening a URL, typing an email, creating an account or a failed code does not use it.
+
+Invitations shows pending, joined, expired, revoked and verification-locked states,
+plus separate mail status. Sent means SMTP accepted the message; it does not prove
+inbox delivery or signup. A failed/unknown send offers an explicit resend. Request
+UUIDs preserve each attempt across retries. Resend keeps the original deadline.
+Renew for7 days works for assigned, unused invitations, including expired ones.
+It preserves recipient/token, moves expiry to seven days from renewal and emails
+the new exact deadline. A renewal retry cannot renew/send twice. Used, revoked,
+locked and legacy shared-campaign invitations cannot be individually renewed.
+Renewal does not reset verification-guess budgets or revive expired codes.
+
+Operator status and batch closure (no tokens in output):
+  python -B -m scripts.invitation_links status --batch-id UUID
+  python -B -m scripts.invitation_links revoke --batch-id UUID --reason "..."
+Status includes IDs/labels, assigned emails, expiry and joined handles/times.
+Keep that output private. Revocation never removes an existing member's access.
+
+Request to join
+---------------
+The logged-out landing page offers Request to join. Name, email,
+institution/affiliation and role are required; independent researchers can enter
+Independent as their affiliation. One optional, multiline About field asks for
+any additional information about why they want to join, up to2000 characters. It stays with the
+verified request and is included in the private admin queue and notification.
+The first verified application is preserved if that email applies again.
+Admins and support receive these details through the private request workflow. Same-origin,
+CSRF, field bounds, IP/email throttles, code expiry and guess budgets apply.
+
+The first email contains an eight-digit code with a ten-minute lifetime. Only
+verified requests enter the admin join-request queue. A unique verified-email index prevents
+duplicate queue entries and repeated admin notifications. Unverified forms do
+not create accounts or grant access. Request UUIDs freeze exact form retries.
+An existing reviewed request is preserved; resubmission does not overwrite it.
+After mailbox proof, repeat submissions explain the actual next step: wait for a
+pending decision, continue an existing invitation, ask for an expired invitation
+to be renewed, sign in to an existing member account, or contact support about a
+decline/inactive account. Before proof, the response stays generic. This avoids
+turning the public form into a private account/email lookup. Duplicate submissions
+do not create extra queue entries or admin notifications. A current invitation
+is offered directly only after mailbox ownership is verified.
+
+New verified requests notify active, unsuspended admins at their verified
+account emails and support@crucible.fail, deduplicated. Admins without a verified
+mailbox still have the portal; support remains the fallback. An optional comma-
+separated CRUCIBLE_JOIN_REQUEST_NOTIFY_EMAILS overrides the support destinations;
+verified admin recipients are always added. Do not change provider settings
+or add admin email addresses without checking current verified accounts.
+
+Approve/decline requires an explicit confirmation in the admin join-request queue. The first
+terminal decision wins under a row lock. Approval creates one email-bound invitation
+and queues its email; it does not grant membership. Decline queues a short decision
+email and creates no invitation. Approved cards distinguish waiting for signup,
+expired/revoked invitation and joined. Another admin cannot reverse a decision.
+
+Admin/applicant notification mail uses a durable outbox in the existing app
+lifespan, no extra paid service. Leases coordinate deployment overlap. Failed sends
+retry at most three times with backoff, then appear as failed in the portal with
+an explicit retry action. A crash after SMTP accepted a message can cause duplicate
+notification email; at-least-once delivery is not an exactly-once inbox guarantee.
+No form content, credentials or mail transport diagnostics are logged by this worker.
+
+Operational limits
+------------------
+New code reuses the configured mail service and adds no plan or paid dependency.
+Each application uses a verification email, admin/support notifications and a
+decision email, plus the normal signup verification. Confirm quota before launch;
+100 prepared links is neither 100 available emails nor proven hosted user capacity.
+The actual hosted mail plan/quota and admin verified-mail coverage remain to
+be inspected. No real applicant or invitation email is sent by tests or migration.
+Unverified/declined request retention is currently durable; no cleanup is invented.
+
+Interaction model
+-----------------
+The Review center contains Notes, Proposals, Bounties, Join requests, Invitations
+and Accounts for admins; reviewer-only accounts see the first three. Prepared
+links are assigned behind the single Send invitation form. Old #invitations
+bookmarks redirect to the corresponding review section. Invitation emails do not
+name the inviting reviewer.
+
+Tabs and the landing form use URL destinations; drafts/pending writes stay with
+their account/session. Exact request IDs recover uncertain sends/assignments/
+renewals without replaying mail. Late responses cannot paint another account or
+tab. Account changes clear applicant details, private queues and pending payloads.
+Anonymous session refresh preserves the open request dialog and its draft/code
+step. Completed pending-request receipts show the verified email and reopen without
+sending another request until a full page refresh. Refresh starts with a blank
+form and Request to join; account changes also clear the receipt. This
+presentation state never grants access. Only the server grants access. Errors,
+empty queues, queued mail and confirmed receipts have separate states. Invite management does not load the KEM catalogue.
+
+Schema release
+--------------
+See invitations-schema-release.txt. The ordinary release workflow cannot migrate
+the hosted database, and the exact-head startup gate is unchanged. Schema0039/0040/0041/0042
+need the explicit migration/recovery process before this code can serve production.

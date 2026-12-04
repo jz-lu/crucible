@@ -14,7 +14,7 @@ from uuid import UUID, uuid4
 
 from fastapi import HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field, field_validator
-from sqlalchemy import Float, ForeignKey, Integer, JSON, String, UniqueConstraint, delete, select, update
+from sqlalchemy import Boolean, CheckConstraint, Float, ForeignKey, Integer, JSON, String, UniqueConstraint, delete, false, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -72,13 +72,40 @@ class MailboxVerification(Base):
 
 class BetaSignupLink(Base):
     __tablename__ = "beta_signup_links"
+    __table_args__ = (CheckConstraint("(redeemed_at IS NULL) = (redeemed_by IS NULL)", name="ck_signup_redemption"),
+                     CheckConstraint("(assigned_email IS NULL) = (assigned_at IS NULL)", name="ck_signup_assignment"))
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
     token_hash: Mapped[str] = mapped_column(String(64), unique=True)
     label: Mapped[str] = mapped_column(String(100))
     created_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
     created_at: Mapped[float] = mapped_column(Float)
-    expires_at: Mapped[float] = mapped_column(Float, index=True)
+    expires_at: Mapped[float | None] = mapped_column(Float, index=True, nullable=True)
     revoked_at: Mapped[float | None] = mapped_column(Float, nullable=True)
+    single_use: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    batch_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    redeemed_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    redeemed_at: Mapped[float | None] = mapped_column(Float, nullable=True)
+    assigned_email: Mapped[str | None] = mapped_column(String(254), nullable=True)
+    assigned_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    assigned_at: Mapped[float | None] = mapped_column(Float, nullable=True)
+
+
+class BetaInvitationDelivery(Base):
+    __tablename__ = "beta_invitation_deliveries"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    invitation_id: Mapped[str] = mapped_column(ForeignKey("beta_invitations.id"), index=True)
+    status: Mapped[str] = mapped_column(String(16))
+    created_at: Mapped[float] = mapped_column(Float)
+    requested_expires_in_days: Mapped[int | None] = mapped_column(Integer, nullable=True)
+
+
+class BetaInvitationRenewal(Base):
+    __tablename__ = 'beta_invitation_renewals'
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    invitation_id: Mapped[str] = mapped_column(ForeignKey('beta_invitations.id'), index=True)
+    actor_id: Mapped[str] = mapped_column(ForeignKey('users.id'))
+    created_at: Mapped[float] = mapped_column(Float)
+    expires_at: Mapped[float] = mapped_column(Float)
 
 
 class BetaSignupInvitation(Base):
@@ -129,6 +156,15 @@ def masked_email(value):
 
 def is_admin(settings, user):
     return bool(user and user.id in getattr(settings, "access_admin_ids", ()))
+
+
+def reviewer_ids(settings):
+    """Effective review authority; admins inherit review access without a second grant."""
+    return tuple(sorted(set(getattr(settings, "reviewer_ids", ())) | set(getattr(settings, "access_admin_ids", ()))))
+
+
+def can_invite(settings, user):
+    return is_admin(settings, user)
 
 
 def lock_user(session, user_id):
@@ -250,14 +286,14 @@ def validate_registration_invitation(session, token, now, *, lock=False):
     return invitation
 
 
-def create_invitation(session, settings, email, now, *, actor_id=None, expires_in_days=7, _token=None):
+def create_invitation(session, settings, email, now, *, actor_id=None, expires_in_days=7, _token=None, _identifier=None):
     email = normalize_email(email)
     if type(expires_in_days) is not int or not 1 <= expires_in_days <= 7:
         raise ValueError("Invitation expiry must be between one and seven days.")
     raw = _token or "cri_" + secrets.token_urlsafe(32)
     if not _INVITATION.fullmatch(raw):
         raise ValueError("Invalid invitation token.")
-    invitation = BetaInvitation(id=str(uuid4()), token_hash=token_hash(raw), email=email,
+    invitation = BetaInvitation(id=_identifier or str(uuid4()), token_hash=token_hash(raw), email=email,
         created_by=actor_id, created_at=now, expires_at=now + expires_in_days * 86400,
         send_count=0, failed_attempts=0)
     session.add(invitation)
@@ -273,7 +309,9 @@ def _signup_token(settings, context, value, prefix):
 
 
 def signup_link_status(link, now):
-    return "revoked" if link.revoked_at is not None else "expired" if link.expires_at <= now else "available"
+    return ("redeemed" if link.redeemed_at is not None else "revoked" if link.revoked_at is not None
+            else "unassigned" if link.single_use and link.assigned_email is None
+            else "expired" if link.expires_at is None or link.expires_at <= now else "available")
 
 
 def signup_link_data(settings, link, now):
@@ -285,7 +323,7 @@ def signup_link_data(settings, link, now):
 
 
 def create_signup_link(session, settings, label, now, *, actor_id=None, expires_in_days=7, request_id=None,
-                       expires_at=None):
+                       expires_at=None, single_use=False, batch_id=None, _token=None):
     label = label.strip()
     if not 1 <= len(label) <= 100 or type(expires_in_days) is not int or not 1 <= expires_in_days <= 7:
         raise ValueError("Use a label and an expiry between one and seven days.")
@@ -294,17 +332,23 @@ def create_signup_link(session, settings, label, now, *, actor_id=None, expires_
     identifier = str(UUID(str(request_id))) if request_id is not None else str(uuid4())
     existing = session.get(BetaSignupLink, identifier)
     if existing:
-        same_deadline = (existing.expires_at == expires_at if expires_at is not None else
+        same_deadline = True if single_use else (existing.expires_at == expires_at if expires_at is not None else
                          existing.expires_at - existing.created_at == expires_in_days * 86400)
-        if existing.created_by != actor_id or existing.label != label or not same_deadline:
+        if (existing.created_by != actor_id or existing.label != label or not same_deadline
+                or existing.single_use != single_use or existing.batch_id != batch_id
+                or (_token is not None and not hmac.compare_digest(existing.token_hash, token_hash(_token)))):
             raise HTTPException(409, "This creation request was already used with different terms.")
         return existing
-    deadline = expires_at if expires_at is not None else now + expires_in_days * 86400
-    if not now < deadline <= now + INVITATION_SECONDS:
+    if single_use and expires_at is not None:
+        raise ValueError("Single-use expiry starts when a reviewer assigns an email.")
+    deadline = None if single_use else expires_at if expires_at is not None else now + expires_in_days * 86400
+    if deadline is not None and not now < deadline <= now + INVITATION_SECONDS:
         raise ValueError("The signup deadline must be in the next seven days.")
-    raw = _signup_token(settings, "signup-link", identifier, "crs_")
+    raw = _token or _signup_token(settings, "signup-link", identifier, "crs_")
+    if not _SIGNUP_LINK.fullmatch(raw):
+        raise ValueError("Invalid signup token.")
     link = BetaSignupLink(id=identifier, token_hash=token_hash(raw), label=label,
-        created_by=actor_id, created_at=now, expires_at=deadline)
+        created_by=actor_id, created_at=now, expires_at=deadline, single_use=single_use, batch_id=batch_id)
     session.add(link)
     _event(session, None, actor_id, "signup_link_created", now, signup_link_id=link.id)
     return link
@@ -325,6 +369,33 @@ def find_signup_link(session, token, now, *, lock=False):
 def signup_invitation(session, settings, token, email, now):
     email = normalize_email(email)
     link = find_signup_link(session, token, now, lock=True)
+    if link.single_use and email != link.assigned_email:
+        raise invitation_error()
+    return invitation_for_signup_link(session, settings, link, email, now)
+
+
+def assign_signup_link(session, settings, identifier, email, now, *, actor_id=None, _invitation_id=None):
+    email = normalize_email(email)
+    link = session.scalar(select(BetaSignupLink).where(BetaSignupLink.id == identifier)
+                          .with_for_update().execution_options(populate_existing=True))
+    if link is None or not link.single_use:
+        raise HTTPException(404, "Single-use link not found.")
+    if link.assigned_email is not None:
+        if link.assigned_email != email:
+            raise HTTPException(409, "This link is already assigned to another email. Use a different link.")
+        if signup_link_status(link, now) != "available":
+            raise invitation_error(signup_link_status(link, now))
+    else:
+        if link.revoked_at is not None:
+            raise invitation_error()
+        link.assigned_email, link.assigned_at, link.assigned_by = email, now, actor_id
+        link.expires_at = now + INVITATION_SECONDS
+        _event(session, None, actor_id, "signup_link_assigned", now, signup_link_id=link.id)
+    invitation, url = invitation_for_signup_link(session, settings, link, email, now, _identifier=_invitation_id)
+    return link, invitation, url
+
+
+def invitation_for_signup_link(session, settings, link, email, now, *, _identifier=None):
     raw = _signup_token(settings, "signup-recipient", link.id + "\0" + email, "cri_")
     source = session.scalar(select(BetaSignupInvitation).where(
         BetaSignupInvitation.signup_link_id == link.id, BetaSignupInvitation.email == email))
@@ -338,7 +409,7 @@ def signup_invitation(session, settings, token, email, now):
         return invitation, settings.origins[0] + "/#join?token=" + raw
     # The caller requests this invitation; the parent records its administrator.
     # Avoid taking an administrator User FK lock after the parent link lock.
-    invitation, url = create_invitation(session, settings, email, now, _token=raw)
+    invitation, url = create_invitation(session, settings, email, now, _token=raw, _identifier=_identifier)
     invitation.expires_at = link.expires_at
     session.flush()
     session.add(BetaSignupInvitation(invitation_id=invitation.id, signup_link_id=link.id, email=email))
@@ -369,12 +440,19 @@ def invitation_status(invitation, now):
 
 
 def invalidate_invitation(session, invitation_id, now, *, actor_id=None, reason=""):
+    source = session.get(BetaSignupInvitation,invitation_id)
+    parent = None
+    if source:
+        parent = session.scalar(select(BetaSignupLink).where(BetaSignupLink.id == source.signup_link_id)
+            .with_for_update().execution_options(populate_existing=True))
     invitation = session.scalar(select(BetaInvitation).where(BetaInvitation.id == invitation_id)
                                 .with_for_update().execution_options(populate_existing=True))
     if invitation is None:
         raise HTTPException(404, "Invitation not found.")
     if invitation.revoked_at is None:
         invitation.revoked_at = now
+        if parent and parent.single_use and parent.revoked_at is None:
+            parent.revoked_at = now
         _event(session, None, actor_id, "invitation_revoked", now,
                invitation_id=invitation.id, reason=reason[:500])
     return invitation
@@ -470,7 +548,7 @@ def register_routes(app, db, settings, clock, account_for, throttle, issue_sessi
         with db.transaction() as session:
             (identity or account_for)(request, session, mutation=True)
             link = find_signup_link(session, body.token, clock())
-            return {"status": "available", "label": link.label, "expires_at": link.expires_at}
+            return {"status": "available", "label": link.label, "expires_at": link.expires_at, "single_use": link.single_use}
 
     @app.post("/api/access/signup-links/invitations")
     def request_signup_invitation(body: SignupEmailInput, request: Request):
@@ -600,6 +678,14 @@ def register_routes(app, db, settings, clock, account_for, throttle, issue_sessi
                         session.add(VerifiedMailbox(user_id=user.id, email=invitation.email, verified_at=now))
                     verification.consumed_at = invitation.redeemed_at = now
                     invitation.redeemed_by = user.id
+                    source = session.get(BetaSignupInvitation, invitation.id)
+                    if source:
+                        # _find_invitation already holds this parent row before
+                        # the child lock. Different verified recipients compete
+                        # for one admission; neither opening nor email entry uses it.
+                        link = session.get(BetaSignupLink, source.signup_link_id)
+                        if link.single_use:
+                            link.redeemed_at, link.redeemed_by = now, user.id
                     set_membership(session, user.id, "active", now, actor_id=user.id, reason="Verified invitation " + invitation.id)
                     _event(session, user.id, user.id, "invitation_redeemed", now, invitation_id=invitation.id)
                     session.flush()
@@ -633,7 +719,15 @@ def register_routes(app, db, settings, clock, account_for, throttle, issue_sessi
     @app.post("/api/access/invitations/{invitation_id}/revoke")
     def revoke_invitation(invitation_id: str, body: ReasonInput, request: Request):
         with db.transaction(write=True) as session:
-            actor = admin(session, request, mutation=True)
+            actor = account_for(request, session, mutation=True)
+            require_access(session, settings, actor, clock(), mutation=True)
+            if not can_invite(settings, actor):
+                raise HTTPException(403, "Invitation permission is required.")
+            query = select(BetaInvitation).where(BetaInvitation.id == invitation_id)
+            if not is_admin(settings, actor):
+                query = query.where(BetaInvitation.created_by == actor.id)
+            if session.scalar(query) is None:
+                raise HTTPException(404, "Invitation not found.")
             invalidate_invitation(session, invitation_id, clock(), actor_id=actor.id, reason=body.reason)
         return {"status": "revoked"}
 

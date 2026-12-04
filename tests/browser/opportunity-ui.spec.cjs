@@ -71,7 +71,7 @@ test('Leaderboard retains points help outside the account menu',async({page})=>{
  await page.getByRole('button',{name:'How points work',exact:true}).click();
  await expect(page.locator('#points-help-dialog')).toBeVisible();await page.getByRole('button',{name:'Close points explanation'}).click();
  await page.locator('#account-handle').hover();await expect(page.locator('#account-points-popover')).toHaveCount(0);await expect(page.locator('#account-menu-panel')).toBeVisible();
- await page.locator('.account-profile-icon').hover();await expect(page.locator('#account-menu-panel > button')).toHaveText(['My activity','My account','Feedback','Sign out']);
+ await page.locator('.account-profile-icon').hover();await expect(page.locator('#account-menu-panel > button:visible')).toHaveText(['My activity','My account','Feedback','Sign out']);
 });
 
 for(const width of [1440,390])test('ordinary navigation works on its first click during a guide at '+width+'px',async({page})=>{
