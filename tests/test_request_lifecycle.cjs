@@ -283,7 +283,7 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
       if (url.pathname === '/api/people/alice') return envelope({person: participant()});
       if (url.pathname === '/api/agent/tokens') return envelope({tokens: []});
     }});
-    const disclosures = ['#first-records', '#personal-records', '#recent-solves', '.person-score-breakdown', '#agent-connections'].map(selector => profileElement(app, selector));
+    const disclosures = ['#first-records', '#personal-records', '#recent-solves', '#agent-connections'].map(selector => profileElement(app, selector));
     for (const disclosure of disclosures) disclosure.open = true;
     app.$('#agent-connections').dispatchEvent({type: 'toggle'}); await flush();
     const profile = app.$('#person-content').firstChild;
@@ -301,7 +301,7 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
       if (url.pathname === '/api/people/alice') return envelope({person: clone(current)});
       if (url.pathname === '/api/agent/tokens') return envelope({tokens: []});
     }});
-    for (const selector of ['#first-records', '#personal-records', '#recent-solves', '.person-score-breakdown', '#agent-connections']) profileElement(app, selector).open = true;
+    for (const selector of ['#first-records', '#personal-records', '#recent-solves', '#agent-connections']) profileElement(app, selector).open = true;
     app.$('#agent-connections').dispatchEvent({type: 'toggle'}); await flush();
     const settings = app.$('#agent-connections'), settingsContent = app.$('#agent-token-list').firstChild;
     const record = {scheme_id: 'fixture', scheme_version: '1', scheme_name: 'Fixture', profile_id: 'tier-1', tier: 1,
@@ -314,7 +314,7 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     assert.equal(app.$('#first-records').querySelectorAll('.milestone-result').length, 1);
     assert.equal(app.$('#personal-records').querySelectorAll('.person-record-result').length, 1);
     assert.equal(app.$('#recent-solves').querySelectorAll('.history-item').length, 1);
-    for (const selector of ['#first-records', '#personal-records', '#recent-solves', '.person-score-breakdown']) assert.ok(profileElement(app, selector).open);
+    for (const selector of ['#first-records', '#personal-records', '#recent-solves']) assert.ok(profileElement(app, selector).open);
     assert.equal(app.$('#agent-connections'), settings); assert.ok(settings.open);
     assert.equal(app.$('#agent-token-list').firstChild, settingsContent);
     const stableStats = profileElement(app, '.person-stats'), stableRecords = app.$('#personal-records');

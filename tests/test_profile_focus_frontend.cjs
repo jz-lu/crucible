@@ -29,7 +29,7 @@ let passed = 0;
 async function test(name, run) {await run(); passed++; console.log('PASS ' + name);}
 (async () => {
   await test('changed points preserve focus and disclosure state for each profile summary', async () => {
-    for (const selector of ['.person-score-breakdown', '#first-records', '#personal-records', '#recent-solves']) {
+    for (const selector of ['#first-records', '#personal-records', '#recent-solves']) {
       const {app, change, refresh} = await boot();
       const section = profileElement(app, selector); section.open = true;
       const old = section.querySelector('summary'); old.focus();
@@ -67,21 +67,29 @@ async function test(name, run) {await run(); passed++; console.log('PASS ' + nam
     assert.ok(app.document.activeElement === app.$('#personal-records').querySelector('a'));
     assert.equal(app.document.activeElement.href, '#scheme/other/1');
   });
-  await test('a removed disclosure falls back to the profile workspace', async () => {
-    const {app, change, refresh} = await boot();
-    profileElement(app, '.person-score-breakdown').querySelector('summary').focus();
-    change({score_breakdown: null}); await refresh();
-    assert.equal(app.$('#person-content').querySelector('.person-score-breakdown'), null);
-    assert.ok(app.document.activeElement === app.$('#person-workspace'));
+  await test('a focused receipt falls back to the profile workspace when its entire disclosure is removed', async () => {
+    for (const selector of ['#first-records', '#personal-records', '#recent-solves']) {
+      const {app, change, refresh} = await boot();
+      const section = profileElement(app, selector); section.open = true;
+      const receipt = section.querySelector('[data-submission-id]'); receipt.focus();
+      assert.ok(app.document.activeElement === receipt);
+      // A reviewer has no achievement disclosures, even while an old record
+      // projection is present in the response. There is no summary to restore.
+      change({score_status: 'reviewer', rank: null, points: 0}); await refresh();
+      assert.equal(receipt.isConnected, false);
+      assert.equal(app.$('#person-content').querySelector(selector), null);
+      assert.ok(app.document.activeElement === app.$('#person-workspace'));
+      assert.equal(app.$('#person-content').querySelector('.inline-error'), null);
+    }
   });
   await test('becoming a reviewer removes achievements without leaving focus or an error behind', async () => {
-    for (const selector of ['#person-leaderboard-rank', '.person-score-breakdown', '#first-records', '#personal-records', '#recent-solves']) {
+    for (const selector of ['#person-leaderboard-rank', '#first-records', '#personal-records', '#recent-solves']) {
       const {app, change, refresh} = await boot();
       const control = profileElement(app, selector);
       (control.querySelector('summary') || control).focus();
       change({score_status:'reviewer', rank:null, points:0}); await refresh();
       assert.equal(app.$('#person-content').querySelector('#person-leaderboard-rank'), null);
-      assert.equal(app.$('#person-content').querySelector('.person-score-breakdown'), null);
+      assert.equal(app.$('#person-content').querySelector('.person-points-stat'), null);
       assert.equal(app.$('#person-content').querySelector('.person-section'), null);
       assert.equal(app.$('#person-content').querySelector('.person-proposals-stat'), null);
       assert.equal(app.$('#person-content').querySelector('.person-role-stat').querySelector('dd').textContent, 'Reviewer');

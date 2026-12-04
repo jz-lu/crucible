@@ -30,13 +30,15 @@ for (const width of [1440, 390]) test(`real awards agree on Leaderboard and prof
   expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
   await page.screenshot({path: testInfo.outputPath(`points-leaderboard-${width}.png`), fullPage: true});
   await rows.nth(0).getByRole('link', {name: 'solver', exact: true}).click();
-  const points = page.locator('.person-stats > div').filter({has: page.getByLabel('Points breakdown', {exact: true})});
+  const points = page.locator('.person-points-stat');
   await expect(points.locator(':scope > dd')).toHaveText('2,502');
-  await page.getByLabel('Points breakdown', {exact: true}).click();
-  for (const [label, amount] of [['Record breakthroughs','200'], ['Admitted schemes','2,100'], ['Research bounties','200'], ['Note upvotes','2']]) {
-    await expect(page.locator('.person-score-parts > div').filter({has: page.getByText(label, {exact: true})}).locator('dd')).toHaveText(amount);
-  }
-  await page.screenshot({path: testInfo.outputPath(`points-breakdown-${width}.png`), fullPage: true});
+  await expect(points.locator('button,summary')).toHaveCount(0);
+  const response = await page.request.get('/api/people/solver');
+  expect(response.ok()).toBeTruthy();
+  const {person} = await response.json();
+  expect(person.points).toBe(2502);
+  expect(person.score_breakdown).toEqual({progress: 0, early_recovery: 200, scheme_contributions: 2100, bounty_points: 200, note_contributions: 2});
+  await page.screenshot({path: testInfo.outputPath(`points-profile-${width}.png`), fullPage: true});
   await page.reload();
   await expect(points.locator(':scope > dd')).toHaveText('2,502');
   await navigationAction(page, '#nav-people');

@@ -49,7 +49,7 @@ test('reviewer can return an exact note and flag its author internally',async({p
   await expect(reader).toContainText('Synthetic browser check: remove the operative review-bypass request.');
 });
 
-for(const width of [1440,390])test(`Notes keeps two compact review queues without completed-history or tag filters at ${width}px`,async({page,browser,baseURL},testInfo)=>{
+for(const width of [1440,390,320])test(`Notes keeps two compact review queues without completed-history or tag filters at ${width}px`,async({page,browser,baseURL},testInfo)=>{
   const note=await pendingNote(browser,baseURL,'Synthetic returned queue example '+width);
   await page.setViewportSize({width,height:1000});await useDataSaver(page);
   await page.goto('/#home');await signIn(page,'queuereviewer',{navigate:false});
