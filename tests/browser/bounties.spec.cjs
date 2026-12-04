@@ -155,10 +155,10 @@ for (const width of [1440,390]) test(`cold bounty navigation reserves only its o
     await script.arrived; await session.arrived;
     await expect(page.locator('#nav-bounties')).toHaveAttribute('aria-current','page');
     const frame = page.locator('#notebook-frame-template');
-    await expect(frame.locator('.bty-shell-heading')).toBeVisible();
+    await expect(frame.locator('.bty-heading')).toBeVisible();
     await expect(frame.locator('.nb-heading')).toBeHidden();
     await expect(frame.locator('.nb-views')).toBeHidden();
-    const pendingHeading = await frame.locator('.bty-shell-heading h2').boundingBox();
+    const pendingHeading = await frame.locator('.bty-title-row h1').boundingBox();
     expect(reads.filter(path => path.startsWith('/api/bounties') || path.startsWith('/api/notebook/notes'))).toEqual([]);
     script.release(); session.release(); await board.arrived;
     const panel = page.locator('[data-nb="bounties"]:visible');

@@ -4,10 +4,11 @@ const {navigationAction} = require('./helpers.cjs');
 
 for (const width of [1440, 390]) test(`real awards agree on Leaderboard and profiles at ${width}px`, async ({page}, testInfo) => {
   const errors = [], external = [], writes = [];
+  const origin = testInfo.project.use.baseURL;
   page.on('pageerror', error => errors.push(error.message));
   await page.context().route('**/*', route => {
     const url = new URL(route.request().url());
-    if (url.origin === 'http://127.0.0.1:8030') return route.continue();
+    if (url.origin === origin) return route.continue();
     external.push(url.origin); return route.abort();
   });
   await page.setViewportSize({width, height: 1000});
@@ -48,8 +49,8 @@ for (const width of [1440, 390]) test(`real awards agree on Leaderboard and prof
   expect(external, 'Unexpected external requests').toEqual([]);
 });
 
-test('an open Leaderboard refreshes after a real bounty award without double counting', async ({page, playwright}) => {
-  const origin = 'http://127.0.0.1:8030', clients = [];
+test('an open Leaderboard refreshes after a real bounty award without double counting', async ({page, playwright}, testInfo) => {
+  const origin = testInfo.project.use.baseURL, clients = [];
   async function actor(handle) {
     const client = await playwright.request.newContext({baseURL: origin, extraHTTPHeaders: {Origin: origin}});
     clients.push(client);

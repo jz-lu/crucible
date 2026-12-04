@@ -162,7 +162,6 @@ jobs:
       - name: Verify immutable launch content against its retained source
         run: |
           python -B scripts/check_retained_note_history.py
-          python -B scripts/package_research_notes.py --bindings docs/release-notes-20261201/input-bindings.json --include-proposal-guide --check
       - name: State verification boundary
         if: always()
         run: |

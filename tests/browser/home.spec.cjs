@@ -143,11 +143,11 @@ for(const width of [1440,390]) {
   await expect(page.locator('#live-guide-title')).toHaveText('Choose a scheme.');
   await expectSpotlightClear(page);
   await page.reload();await expect(page.locator('#live-guide-title')).toHaveText('Choose a scheme.');
-  await page.locator('.kem-name[href*="teaching-dh-kem"]').click();
+  await page.locator('.kem-name[href*="frodokem"]').click();
   await expect(page.locator('#live-guide-title')).toHaveText('Open the challenge.');
   await page.locator('#overview-challenges').click();
   await expect(page.locator('#workspace')).toBeVisible();await expect(page.locator('#participation-guide')).toBeVisible();
-  await expect(page).toHaveURL(/profile=dh-20[^#]*view=challenge/);
+  await expect(page).toHaveURL(/profile=.+[^#]*view=challenge/);
   await expect(page.locator('#tab-challenge')).toHaveAttribute('aria-selected','true');
   expect(writes).toEqual([]);
   if(await page.locator('#issue-button').isVisible())await page.locator('#participation-guide .button-primary').click();
@@ -438,7 +438,7 @@ for(const width of [1440,390])test('Getting started opens on Home and scheme hel
  await page.locator('#home-get-started').click();await expect(page.locator('.orientation-title')).toHaveText('Welcome to Crucible');await expect(page).toHaveURL(/#home$/);
  await page.locator('.orientation-card .guide-next').click();await expect(page.locator('.orientation-title')).toHaveText('Schemes');
  await page.locator('.orientation-card .guide-next').click();await expect(page.locator('.orientation-title')).toHaveText('Establishing a shared secret');
- await expect(page).toHaveURL(/#scheme\/teaching-dh-kem\//);
+ await expect(page).toHaveURL(/#scheme\/frodokem\//);
  const before=page.url(),copy=await page.locator('.orientation-body').innerText();
  await page.getByRole('button',{name:'Exit guide',exact:true}).click();await page.locator('#how-it-works').click();
  await expect(page.locator('.orientation-title')).toHaveText('Establishing a shared secret');await expect(page.locator('.orientation-body')).toHaveText(copy,{useInnerText:true});await expect(page).toHaveURL(before);

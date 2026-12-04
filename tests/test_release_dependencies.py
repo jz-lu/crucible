@@ -131,7 +131,13 @@ def test_dependency_download_is_bounded_verified_and_cannot_follow_redirects(sta
 def test_actual_test_environment_matches_reviewed_application_lock():
     # CI uses the new lock. This also catches testing the patch only in the old
     # shared environment, where the security versions would remain unexercised.
-    result = release.verify_dependencies(ROOT, distributions=metadata.distributions())
+    # Editable CI installs expose this project as both source egg-info and
+    # installed dist-info. The runtime image uses the exact source overlay,
+    # not that editable project. Keep every dependency/tooling installation in
+    # the real guard, including duplicate dependency metadata.
+    result = release.verify_dependencies(ROOT, distributions=[
+        d for d in metadata.distributions()
+        if d.metadata['Name'].lower().replace('_', '-') != 'crucible-research'])
     assert result['locked_packages']['certifi'] == '2026.10.19'
     assert result['locked_packages']['pytest'] == '9.0.3'
 

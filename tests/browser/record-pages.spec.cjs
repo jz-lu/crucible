@@ -246,7 +246,7 @@ for (const width of [1440, 390]) {
   test('activity and leaderboard titles match Schemes, Bounties and Notes at ' + width + 'px',async({page})=>{
     await page.setViewportSize({width,height:1000});await startAtAbout(page);
     const styles=[];
-    for(const [button,selector] of [['#nav-challenge','#catalogue-title'],['#nav-bounties','.bty-title-row h1'],['#nav-notebook','#notebook-workspace .nb-title-row h1'],['#nav-people','#people-title'],['#history-button','#activity-title']]){
+    for(const [button,selector] of [['#nav-challenge','#catalogue-title'],['#nav-bounties','[data-nb="bounties"] .bty-title-row h1'],['#nav-notebook','#notebook-workspace .nb-title-row h1'],['#nav-people','#people-title'],['#history-button','#activity-title']]){
       if(button==='#history-button')await accountAction(page,button);else await navigationAction(page,button);const heading=page.locator(selector);await expect(heading).toBeVisible();
       styles.push(await heading.evaluate(element=>{const style=getComputedStyle(element);return {family:style.fontFamily,size:style.fontSize,weight:style.fontWeight,line:style.lineHeight,spacing:style.letterSpacing,height:element.getBoundingClientRect().height};}));
     }

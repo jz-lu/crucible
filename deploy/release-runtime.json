@@ -999,7 +999,7 @@
     "scripts/check_ram_sparse.py": "7b3e50f4944f03512b6c3e4bac7e1869bcb03757aea1938d07b6161a07872e4e",
     "scripts/check_ram_sparse_solver.py": "b2ddca7116c8f47f7b0a97bf9d84a30ec5dcf23d7e1fb1c6bf3802b3302aade7",
     "scripts/check_ram_valuation_sieve.py": "1dc17a5f6d1f3374a8560e640cb1cee751eea4bf33faadde78d408542d82fe67",
-    "scripts/check_retained_note_history.py": "719f7e7ea90a12c62fafca53641b278a6e76aee1a1b1dcf988c05d019e1457a9",
+    "scripts/check_retained_note_history.py": "e20f89b32880e95b602ba52a0ca22fa0f1d6ac8bf5ca335d606f2203fb66ec1b",
     "scripts/check_rsa_estimate_review.py": "72370b7f6f32589f600b64f8bf48e34a2e7e948d314e1141cc0a952621565056",
     "scripts/check_rsa_nfs_characters.py": "db46a1106fd30d786d85b892d5ba739d281d1a6483dc9a2ca8cfc1df42934a90",
     "scripts/check_rsa_nfs_event_screen.py": "2d2aa61a86a5694c58f824bdeebebcb1529e995e1b69e53801d9d49a3665a5c4",

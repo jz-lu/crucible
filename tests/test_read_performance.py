@@ -275,7 +275,7 @@ def test_catalogue_cached_metadata_does_not_cache_dynamic_recoveries(current_sys
     assert latest["first_recovery"]["submission_id"] == current["submission_id"]
 
 
-def test_progress_poll_skips_protocol_descriptors_and_preserves_two_live_queries(current_system, monkeypatch):
+def test_progress_poll_skips_protocol_descriptors_and_preserves_three_live_queries(current_system, monkeypatch):
     from crucible.public_json import catalogue_progress
     app, clock, _ = current_system
     client = TestClient(app)
@@ -302,7 +302,9 @@ def test_progress_poll_skips_protocol_descriptors_and_preserves_two_live_queries
     assert result['releases'] == expected
     assert result['catalogue_revision'] == baseline['catalogue_revision']
     assert result['server_time'] == clock[0] != baseline['server_time']
-    assert len(queries) == 2  # First valid receipts + distinct participants, both fresh.
+    assert len(queries) == 3  # First receipts, participants, and admitted proposers, all fresh.
+    assert 'scheme_admission_credits' in queries[2]
+    assert 'notes' not in queries[2] and 'protocol_specs' not in queries[2]
     by_release = {(row['id'], row['version']): row for row in result['releases']}
     assert by_release[('sntrup', '3')]['first_recovery']['submission_id'] == intermediate['submission_id']
     assert by_release[('dhkem-x25519', '1')]['first_recovery']['submission_id'] == published['submission_id']

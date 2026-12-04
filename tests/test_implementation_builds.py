@@ -344,7 +344,7 @@ def test_migration_adds_empty_ledger_and_preserves_old_rows(tmp_path, monkeypatc
 
 
 @pytest.fixture
-def source_only_app(tmp_path, monkeypatch):
+def source_only_app(tmp_path, monkeypatch, allow_synthetic_challenges):
     # A deliberately restricted real Python DH adapter tests the service's pin
     # boundary without depending on or pretending to validate native workers.
     from crucible import dh_v4, registry

@@ -210,3 +210,51 @@ receipts and cached review pagination. The three affected frontend files pass.
 An initial local launch lacked the bundled Playwright executable and ran no
 browser cases; the verified rerun used isolated installed Chrome, without retries
 or assertion changes.
+
+Integrated gate follow-up
+-------------------------
+CI 47250797998 at c7ef653 passed all 1,412 critical workflow cases, standalone
+frontend tests, PostgreSQL checks, participant and participation-policy journeys,
+the source contract, and Chromium shard 4. The run as a whole failed; no release
+or promotion followed. The remaining diagnostics were retained and corrected
+individually, rather than rerunning the unchanged source:
+- The synthetic build/points fixtures explicitly exercise historical issuance;
+  their local policy fixture now allows it. Real participation-policy tests keep
+  all five family locks. The three points browser cases pass on an isolated port.
+- Browser selectors now distinguish the hidden reload template from the active
+  page. Cold Bounties keeps its position assertions with the new frame markup;
+  introductory journeys use Frodo and its actual shared-secret input length.
+  All 19 affected desktop/mobile cases pass with no retries or relaxed geometry.
+- Historical dossier tests reconstruct their exact pinned inputs. The retained
+  research check now replays the December package at da48baa and checks that every
+  old revision, input and receipt survives today's additions. It does not run old
+  editorial selection over the new collection. Both retained source checks pass.
+- The dependency test excludes only the editable application's dual egg-info /
+  dist-info metadata; all locked dependencies and tooling still use the unchanged
+  duplicate/version guard. The actual release image guard is unchanged.
+- Catalogue tests account for the one batch query for admitted proposers, retain
+  the fixed query count and verify that it does not load notes or protocol specs.
+  Both focused query checks pass; the related source/fixture groups pass 80 and
+  146 cases, respectively.
+
+The isolated c7ef653 Linux image stopped at catalogue-1 on the obsolete two-query
+assertion (47 passed, two failed); no full-native success is claimed. The final
+merged-source CI and native image gates must be repeated after the corrections.
+
+An extra display-note generator check also exposed a distinct portability limit:
+its strict freshness comparison recreates frozen evidence using the local native
+artifact identity and currently applicable packaged timing report. Five native
+families differ on Linux; all differences are in implementation/build provenance,
+timing/publication fields, and the NTRU source-file pin. This is not fresh benchmark
+data or evidence that the archived measurements changed. The retained snapshots,
+report bytes and note histories were left intact. This utility needs a separate
+distinction between historical-evidence validation and regeneration for a new
+runtime before it can be used as a universal freshness gate. The failed diagnostic
+is retained in .local/final-display-evidence.log and linux-display-comparison.log.
+
+Recovery evidence remains incomplete. The 4 December provider recovery preview
+offered a seven-day point-in-time window, but no latest-backup timestamp, actual
+restore or failure-alert test was verified. A read-only helper schedule inventory
+found no Crucible backup timer/root cron/container there; its dpkg-db-backup timer
+backs up package metadata, not the application. This does not establish absence
+of provider backups. Representative mixed-load testing is also still outstanding.

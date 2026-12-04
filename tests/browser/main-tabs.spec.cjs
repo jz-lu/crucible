@@ -2,7 +2,7 @@ const {test, expect, signIn, notebookReady, useDataSaver, navigationAction} = re
 
 const destinations = [
   ['#nav-challenge', '#catalogue-title', 'Schemes'],
-  ['#nav-bounties', '.bty-title-row h1', 'Bounties'],
+  ['#nav-bounties', '[data-nb="bounties"] .bty-title-row h1', 'Bounties'],
   ['#nav-notebook', '[data-nb="notes-title"]', 'Notes'],
   ['#nav-about', '#about-workspace h1', 'About us'],
 ];
