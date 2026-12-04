@@ -190,3 +190,23 @@ revision consent, pending human review, queue caching, deletion/retraction and
 the security database boundary remain in place. These changes are undergoing
 focused publication/queue checks; the earlier 1,418-pass portable run is not
 claimed as validation of this later source.
+
+Release-image identity compatibility
+------------------------------------
+An isolated Docker/containerd build exposed a real tooling difference: Buildx
+omitted containerimage.config.digest and used the manifest as the local image ID.
+The release checker now accepts the daemon's config annotation only when builder
+and daemon agree on the exact single-platform manifest. The original builder
+metadata is retained; the verified receipt binds its canonical hash and config.
+Later publication/promotion still verify the registry's actual config digest.
+Classic Docker and retained receipts continue to work. Conflicting identities,
+index manifests, absent evidence and modified metadata fail closed. Eleven new
+identity checks plus the existing release/dependency/CI/promotion checks pass
+(317 total). This change has not published or promoted an image.
+
+Latest PR79 publication checks: all 14 desktop/mobile browser journeys passed,
+including exact consent, returned feedback, cancellation/deletion, bulk request
+receipts and cached review pagination. The three affected frontend files pass.
+An initial local launch lacked the bundled Playwright executable and ran no
+browser cases; the verified rerun used isolated installed Chrome, without retries
+or assertion changes.

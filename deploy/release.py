@@ -321,6 +321,51 @@ def remove_owned_check(name, image, image_ids):
     docker('rm', '-f', container['Id'], timeout=20)
 
 
+def checked_config_digest(build, inspected):
+    """Bind a Docker/containerd build to its actual local image configuration.
+
+    Newer containerd stores use the manifest as image ID and omit Buildx's
+    config field. Accept the daemon's config annotation only when both sources
+    identify that exact single-platform manifest. Never substitute the image ID
+    for the config digest; publication still verifies the registry config.
+    """
+    value = build.get('containerimage.config.digest')
+    observed = inspected.get('Descriptor', {})
+    annotation = observed.get('annotations', {}).get('config.digest')
+    if value is not None:
+        require(isinstance(value, str) and re.fullmatch('sha256:[0-9a-f]{64}', value),
+                'Invalid built image config identity')
+        require(annotation is None or annotation == value, 'Local config annotation differs from build')
+        return value
+    descriptor = build.get('containerimage.descriptor', {})
+    manifest = build.get('containerimage.digest')
+    require(isinstance(manifest, str) and re.fullmatch('sha256:[0-9a-f]{64}', manifest) and
+            descriptor.get('digest') == observed.get('digest') == inspected.get('Id') == manifest and
+            descriptor.get('mediaType') == observed.get('mediaType') and
+            descriptor.get('mediaType') in {'application/vnd.oci.image.manifest.v1+json',
+                                           'application/vnd.docker.distribution.manifest.v2+json'} and
+            isinstance(annotation, str) and re.fullmatch('sha256:[0-9a-f]{64}', annotation),
+            'Missing verified local image config identity')
+    return annotation
+
+
+def recorded_config_digest(output, receipt):
+    """Reuse a checked config without changing the original builder metadata."""
+    raw = (output / 'build-metadata.json').read_bytes()
+    build = json.loads(raw)
+    value = build.get('containerimage.config.digest')
+    if value is None:
+        value = receipt.get('image_config_digest')
+        require(receipt.get('build_metadata_sha256') == digest(canonical(build)) and
+                build.get('containerimage.digest') == receipt.get('local_image_id') and
+                build.get('containerimage.descriptor', {}).get('digest') == receipt.get('local_image_id'),
+                'Checked build identity changed')
+    require(isinstance(value, str) and re.fullmatch('sha256:[0-9a-f]{64}', value),
+            'Missing checked image config identity')
+    require(receipt.get('image_config_digest', value) == value, 'Checked config differs from build')
+    return value
+
+
 def check_image(root, output, image):
     require(re.fullmatch(r'crucible-beta-check:[0-9a-f]{40}', image), 'Unexpected local image tag')
     contract = policy()
@@ -328,9 +373,8 @@ def check_image(root, output, image):
     require(inspected['Os'] == 'linux' and inspected['Architecture'] == 'amd64' and
             inspected['Config']['User'] == '10001:10001', 'Unexpected native image configuration')
     prepared = json.loads((output / 'prepared.json').read_text())
-    build = json.loads((output / 'build-metadata.json').read_text())
-    config_digest = build['containerimage.config.digest']
-    require(re.fullmatch('sha256:[0-9a-f]{64}', config_digest), 'Missing built image config identity')
+    build_raw = (output / 'build-metadata.json').read_bytes()
+    config_digest = checked_config_digest(json.loads(build_raw), inspected)
     require(prepared['source_revision'] == image.split(':')[1], 'Image/source mismatch')
     evidence = output / 'evidence'
     evidence.mkdir()
@@ -365,7 +409,9 @@ def check_image(root, output, image):
             # unrelated container is selected, even when the test times out.
             remove_owned_check(name, image, {inspected['Id'], config_digest})
     receipt = {**prepared, 'status': 'passed', 'native_checks': results, 'local_image': image,
-               'local_image_id': inspected['Id'], 'deployment_performed': False, 'published': False}
+               'local_image_id': inspected['Id'], 'image_config_digest': config_digest,
+               'build_metadata_sha256': digest(canonical(json.loads(build_raw))),
+               'deployment_performed': False, 'published': False}
     write_json(output / 'verified.json', receipt)
     return receipt
 
@@ -417,9 +463,7 @@ def publish(output, run_id, attempt):
     local = receipt['local_image']
     inspected, = json.loads(docker('image', 'inspect', local))
     require(inspected['Id'] == receipt['local_image_id'], 'Image changed after verification')
-    build = json.loads((output / 'build-metadata.json').read_text())
-    config_digest = build['containerimage.config.digest']
-    require(re.fullmatch('sha256:[0-9a-f]{64}', config_digest), 'Missing exact built config identity')
+    config_digest = recorded_config_digest(output, receipt)
     tag = 'git-' + receipt['source_revision'] + '-' + run_id + '-' + attempt
     target = REPOSITORY + ':' + tag
     docker('image', 'tag', local, target)
@@ -478,9 +522,8 @@ def promote(root, output, run_id, attempt):
     require(re.fullmatch(re.escape(REPOSITORY) + r'@sha256:[0-9a-f]{64}', reference), 'Expected immutable published reference')
     expected_digest = reference.split('@')[1]
     config_digest = published['image_config_digest']
-    build = json.loads((output / 'build-metadata.json').read_text())
     require(re.fullmatch('sha256:[0-9a-f]{64}', config_digest) and
-            config_digest == build['containerimage.config.digest'], 'Published config differs from tested build')
+            config_digest == recorded_config_digest(output, verified), 'Published config differs from tested build')
     require(git(root, 'rev-parse', 'HEAD') == revision, 'Promotion checkout differs from published source')
     record = {'format': 'crucible-beta-promotion-v1', 'status': 'started',
               'source_revision': revision, 'registry_reference': reference, 'registry_tag': tag,
