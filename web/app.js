@@ -1486,7 +1486,7 @@ function openAccountModeration(card,row,action) {
   if(action==='suspend')form.append(node('p','This signs the account out, revokes its agent tokens and blocks access until restored.'));
   if(action==='restore')form.append(node('p','This removes the suspension. Revoked access stays revoked, and the person must sign in again.'));
   const label=node('label',action==='flag'?'Admin note (required)':action==='suspend'?'Reason for suspension (required)':'Admin note (optional)');
-  const note=node('textarea');note.id='moderation-note-'+row.id;label.setAttribute('for',note.id);note.maxLength=2000;note.rows=3;note.required=['flag','suspend'].includes(action);
+  const note=node('textarea');note.id='moderation-note-'+row.id;label.setAttribute('for',note.id);note.maxLength=4000;note.rows=3;note.required=['flag','suspend'].includes(action);
   note.value=pending?.note || (draft?.action===action?draft.note:action==='flag'?row.flag_note||'':'');note.disabled=Boolean(pending)||moderationAccounts.busy;
   note.addEventListener('input',()=>moderationAccounts.drafts.set(row.id,{action,note:note.value}));form.append(label,note);
   const controls=node('div',undefined,'invitation-actions'),confirm=node('button',pending?'Retry same action':labels[action],'button button-small');confirm.type='submit';confirm.disabled=moderationAccounts.busy;
@@ -10345,7 +10345,8 @@ for (const brand of document.querySelectorAll('a.brand, a.brand-wordmark')) bran
   navigateTop('#home');
 });
 $('#nav-challenge').addEventListener('click', () => navigateTop('#challenge'));
-for (const id of ['#profile-review-link','#review-center-button']) $(id).addEventListener('click', () => {
+for (const id of ['#profile-review-link','#review-center-button']) $(id).addEventListener('click', event => {
+  event.preventDefault();
   if (!canUseReviewCenter()) return;
   closeAccountMenu();
   navigateTop(reviewerRoute(state.canReviewProposals ? 'flagged' : state.canInviteParticipants ? 'requests' : 'accounts'));

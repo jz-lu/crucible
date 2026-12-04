@@ -15,7 +15,8 @@ test('reviewer can return an exact note and flag its author internally',async({p
   await expect(reader.locator('[name="flag_author"]')).not.toBeChecked();
   await reader.locator('[name="decision"]').selectOption('changes_requested');
   await reader.locator('[name="flag_author"]').check();
-  await expect(reader).toContainText('It does not suspend account access.');
+  await reader.locator('[name="flag_reason"]').fill('Private publication flag shared with Accounts.');
+  await expect(reader).toContainText('does not suspend account access.');
   await reader.locator('[name="reason"]').fill('Synthetic browser check: remove the operative review-bypass request.');
   const receipt=page.waitForResponse(r=>new URL(r.url()).pathname.endsWith('/publication-reviews')&&r.request().method()==='POST');
   await reader.getByRole('button',{name:'Record publication decision',exact:true}).click();
@@ -25,6 +26,17 @@ test('reviewer can return an exact note and flag its author internally',async({p
   await expect(reader).toContainText('Author flagged · internal');
   await expect(reader.locator('.nb-publication-review')).toHaveCount(0);
   await page.screenshot({path:testInfo.outputPath('reviewer-internal-flag.png'),fullPage:true});
+  await page.goto('/#reviews?section=accounts&q='+encodeURIComponent(result.owner.handle));
+  const card=page.locator('.moderation-account').filter({hasText:'@'+result.owner.handle});
+  await expect(card.locator('.moderation-badges')).toContainText('Flagged');
+  await card.getByRole('button',{name:'Show moderation history',exact:true}).click();
+  await expect(card.locator('.moderation-history')).toContainText('Private publication flag shared with Accounts.');
+  await card.getByRole('button',{name:'Clear flag',exact:true}).click();
+  await card.locator('.moderation-action-form').getByRole('button',{name:'Clear flag',exact:true}).click();
+  await expect(page.locator('#moderation-status')).toContainText('Flag cleared');
+  await page.goto('/#reviews?section=flagged&note='+note.id+'&revision='+note.revision);
+  await expect(reader).not.toContainText('Author flagged · internal');
+  await expect(reader).toContainText('Private publication flag shared with Accounts.');
 });
 
 for(const width of [1440,390])test(`Notes keeps ordered review sections and checkbox filters at ${width}px`,async({page},testInfo)=>{
@@ -242,4 +254,37 @@ for (const width of [1440,390]) test(`human-attention requests retain cached sum
     for(const hold of holds)hold.release();
     for(const hold of holds)await hold.remove();
   }
+});
+
+for(const width of [1440,390])test(`review draft survives refresh and decline keeps its flag reason private at ${width}px`,async({page},testInfo)=>{
+  await page.setViewportSize({width,height:1000});await useDataSaver(page);await page.goto('/#home');await signIn(page,'queuereviewer',{navigate:false});
+  const response=await page.request.get('/api/notebook/review-queue?summary=true&screening=attention&limit=100');expect(response.ok()).toBe(true);
+  const note=(await response.json()).notes.at(-1);expect(note).toBeTruthy();
+  await page.goto('/#reviews?section=flagged&note='+note.id+'&revision='+note.revision);
+  const reader=page.locator('#review-notebook-workspace [data-nb="full"]:visible'),form=reader.locator('.nb-publication-review');
+  await expect(form.locator('[name="decision"]')).toHaveValue('');await expect(form.locator('[name="decision"]')).toHaveAttribute('required','');
+  await expect(reader.locator('.nb-note-status .nb-owner')).toHaveCount(0);
+  await form.locator('[name="decision"]').selectOption('declined');await form.locator('[name="flag_author"]').check();
+  const flag=form.locator('[name="flag_reason"]');await expect(flag).toBeVisible();await expect(flag).toHaveValue(/Note .*revision/);
+  const internal='PRIVATE_BROWSER_FLAG_'+width,feedback='Browser reviewer feedback '+width;await flag.fill(internal);await form.locator('[name="reason"]').fill(feedback);
+  const saved=page.waitForResponse(r=>new URL(r.url()).pathname.endsWith('/publication-review-draft')&&r.request().method()==='PUT');
+  await form.getByRole('button',{name:'Save review draft',exact:true}).click();expect((await saved).ok()).toBe(true);await expect(form).toContainText('Review draft saved.');
+  await page.reload();await expect(form.locator('[name="decision"]')).toHaveValue('declined');await expect(flag).toHaveValue(internal);await expect(form.locator('[name="reason"]')).toHaveValue(feedback);
+  await page.screenshot({path:testInfo.outputPath('saved-review-draft-'+width+'.png'),fullPage:true});
+  const final=page.waitForResponse(r=>new URL(r.url()).pathname.endsWith('/publication-reviews')&&r.request().method()==='POST');
+  await form.getByRole('button',{name:'Record publication decision',exact:true}).click();expect((await final).ok()).toBe(true);
+  await expect(reader).toContainText('Not accepted');await expect(reader).toContainText(internal);await expect(reader.locator('.nb-publication-review')).toHaveCount(0);
+  await page.goto('/#reviews?section=flagged');await page.locator('.nb-review-tag-filters > summary').click();
+  await page.locator('[data-review-tag="status:declined"]').check();
+  await expect(page.locator('[data-review-group="published"] [data-nb="list"]')).toContainText(note.revisions[0].content.title);
+  await expect(page.locator('[data-review-group="attention"] .nb-review-entry')).toHaveCount(0);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+});
+
+test('Notes search finds the exact note before pagination',async({page})=>{
+  await useDataSaver(page);await page.goto('/#home');await signIn(page,'queuereviewer',{navigate:false});await page.goto('/#reviews?section=flagged');
+  await page.locator('#review-notebook-workspace .nb-review-search input').fill('Queueauthor browser-only private note');
+  await expect(page.locator('[data-review-group="attention"] .nb-review-entry')).toHaveCount(1);
+  await expect(page.locator('[data-review-group="returned"] .nb-review-entry')).toHaveCount(0);
+  await expect(page.locator('[data-review-group="published"] .nb-review-entry')).toHaveCount(0);
 });

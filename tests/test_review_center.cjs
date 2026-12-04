@@ -36,7 +36,7 @@ async function test(name, run) {await run(); passed++; console.log('PASS '+name)
   await test('Review center belongs only to the current reviewer account, never primary navigation', async () => {
     const app = await boot({hash:'#person/reviewer'});
     assert.equal(app.$('#profile-review-link').hidden,false);
-    assert.equal(app.$('#profile-review-link').tagName,'BUTTON');
+    assert.equal(app.$('#profile-review-link').tagName,'A');
     assert.equal(app.$('#profile-review-link').classList.contains('button-primary'),true);
     assert.equal(app.$('#review-center-button').hidden,false);
     assert.equal(app.$('.primary-nav').querySelectorAll('a').some(link=>link.href.startsWith('#reviews')),false);
@@ -144,6 +144,7 @@ async function test(name, run) {await run(); passed++; console.log('PASS '+name)
     assert.equal(app.location.hash,'#reviews?section=flagged&note_queue=attention&note=publication-one&revision=3');
     assert.equal(app.requests.filter(row=>row.url.pathname==='/api/notebook/notes/publication-one').at(-1).url.searchParams.get('revision'),'3');
     assert.match(root.textContent,/Publication decision/); assert.equal(root.querySelector('[data-nb="dialog"]').open,false);
+    root.querySelector('[name="decision"]').value='approved';
     root.querySelector('[name="reason"]').value='Claims and uncertainty are clearly attributed.';
     root.querySelector('.nb-publication-review').querySelector('form').dispatchEvent({type:'submit'}); await flush();
     const write=app.requests.find(row=>row.url.pathname.endsWith('/publication-reviews'));
@@ -202,6 +203,7 @@ async function test(name, run) {await run(); passed++; console.log('PASS '+name)
     const root=app.$('#review-notebook-workspace');
     root.querySelector('.nb-title').click();await flush();
     assert.equal(app.location.hash,'#reviews?section=flagged&note_queue=attention&note=flagged-one&revision=2');
+    root.querySelector('[name="decision"]').value='approved';
     root.querySelector('[name="reason"]').value='Checked the exact submitted revision in context.';
     root.querySelector('.nb-form').dispatchEvent({type:'submit'});await flush();
     assert.equal(new URLSearchParams(app.location.hash.split('?')[1]).get('note_queue'),'published');

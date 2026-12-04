@@ -1,6 +1,6 @@
 INVITATIONS AND VERIFIED JOIN REQUESTS
 =====================================
-Candidate based on PR79 head698ec3a. No live migration, provider change, actual
+Combines PR83 with PR84 head3cd3d1c, stacked on PR79. No live migration, provider change, actual
 invitation delivery or hosted batch registration is implied by this document.
 
 Review Center and roles
@@ -25,16 +25,23 @@ Accounts provides username search and flagged/suspended filters, colored status
 badges and linked usernames. Results use ten accounts per page with Previous/Next
 and page counts; Search sits beside the username field. Beta badges are omitted.
 History is an explicit Show/Hide toggle with aria-expanded state and late-response
-protection. Flags require a private admin note; updating/clearing a flag preserves
-its history and never changes access. Suspension requires a reason, revokes browser
-sessions and agent tokens,
-and blocks access until restored. Restoration does not restore revoked beta
+protection. Flags created in Accounts require a private admin note; updating or
+clearing a flag preserves its history and never changes access. Suspension
+requires a reason, revokes browser sessions and agent tokens, and blocks access
+until restored. Restoration does not restore revoked beta
 membership or revive old credentials. These actions have exact idempotent receipts.
 Admins cannot moderate themselves or suspend/restore reviewer/admin accounts
 through this page. The operator's existing account controls remain separate.
-Usernames link to profiles; joined-invitation links lead to account controls. Flag
-notes/history are visible only to admins and absent from ordinary profiles and inaccessible to participants
-and scoped agents, including reviewer-only accounts. Moderation sends no automatic email.
+Usernames link to profiles; joined-invitation links lead to account controls.
+Account controls, admin notes and Accounts history are admin-only. A note-review
+flag uses the same active status and appears in Accounts history; its separate
+private explanation remains visible to reviewers on the exact note receipt.
+Accounts notes never enter reviewer note payloads. Both flag badges are dark red.
+An admin clear removes the active status in both places while preserving every
+explanation and audit. Replaying an old publication decision cannot restore it.
+Reviewers cannot open Accounts, clear flags or suspend anyone. Authors, ordinary
+participants and scoped agents cannot see internal flags or explanations.
+Moderation sends no automatic email.
 
 Team workflow and optional prepared inventory
 ---------------------------------------------
@@ -171,5 +178,5 @@ empty queues, queued mail and confirmed receipts have separate states. Invite ma
 Schema release
 --------------
 See invitations-schema-release.txt. The ordinary release workflow cannot migrate
-the hosted database, and the exact-head startup gate is unchanged. Schema0039/0040/0041/0042
+the hosted database, and the exact-head startup gate is unchanged. Schema0039/0040/0041/0042/0043
 need the explicit migration/recovery process before this code can serve production.

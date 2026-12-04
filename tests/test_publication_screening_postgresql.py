@@ -41,7 +41,7 @@ from test_researcher_profiles_postgresql import postgres, assert_original_unchan
 
 
 @pytest.fixture
-def pg_screened(postgres, monkeypatch):
+def pg_screened(postgres, monkeypatch, request):
     command.upgrade(postgres.config, 'head')
     command.check(postgres.config)
     assert_original_unchanged(postgres)
@@ -52,6 +52,7 @@ def pg_screened(postgres, monkeypatch):
     now = [1793793600.0]  # Fixed synthetic UTC timestamp, never a production clock.
     settings = Settings(postgres.runtime_url, b'p' * 32, origins=('http://testserver',),
         reviewer_ids=(identifiers[1],), rate_limits=False, access_mode='beta',
+        access_admin_ids=(identifiers[2],) if getattr(request,'param',{}).get('admin') else (),
         publication_screening_mode='automatic', publication_screening_model='gpt-6-luna')
     app = create_app(settings, clock=lambda: now[0], initialize=False)
     with app.state.db.transaction(write=True) as session:
@@ -111,7 +112,7 @@ def test_pg17_safety_review_flags_author_internally_without_suspending_access(pg
     system = pg_screened
     note, publication_id = requested(system)
     assert run(system, SafetyProvider())['status'] == 'human_review'
-    payload = publication_body(note, decision='changes_requested', flag_author=True,
+    payload = publication_body(note, decision='changes_requested', flag_author=True,flag_reason='Internal moderation explanation.',
         reason='Synthetic safety review: remove the operative override request.')
     path = f'/api/notebook/notes/{note["id"]}/publication-reviews'
     for _ in range(2):
@@ -1311,3 +1312,52 @@ def test_pg17_worker_finalization_wins_control_lock_without_deadlocking_author_r
         assert (budget.spent_micro_usd, budget.reserved_micro_usd) == (25, 0)
         assert session.get(notebook.NotebookRevision, publication.revision_id).content
     assert system.reader.client.get(f'/api/notebook/notes/{note["id"]}').status_code == 200
+
+
+def test_pg17_private_review_draft_decline_and_filtered_history(pg_screened):
+    from test_publication_screening_integration import SafetyProvider
+    system=pg_screened
+    note,_=requested(system)
+    assert run(system,SafetyProvider())['status']=='human_review'
+    fetched=system.reviewer.client.get(f'/api/notebook/notes/{note["id"]}').json()['note']
+    publication=fetched['revisions'][0]['publication']
+    body={'revision':note['revision'],'content_sha256':note['content_sha256'],'requested_at':publication['requested_at'],
+        'expected_version':0,'idempotency_key':str(uuid4()),'decision':'declined','reason':'Reviewer draft feedback.',
+        'flag_author':True,'flag_reason':'PRIVATE_PG_REVIEW_FLAG'}
+    saved=system.reviewer.client.put(f'/api/notebook/notes/{note["id"]}/publication-review-draft',json=body,
+        headers={'Origin':'http://testserver','X-CSRF-Token':system.reviewer.csrf})
+    assert saved.status_code==200,saved.text
+    assert saved.json()['review_draft_version']==1
+    assert 'review_draft' not in system.owner.client.get(f'/api/notebook/notes/{note["id"]}').text
+    response=system.reviewer.post(f'/api/notebook/notes/{note["id"]}/publication-reviews',publication_body(note,
+        decision='declined',reason='Publication not accepted.',flag_author=True,flag_reason=body['flag_reason'],expected_draft_version=1))
+    assert response.status_code==200,response.text
+    rows=system.reviewer.client.get('/api/notebook/review-queue?summary=true&screening=published&q=screen_author&tag=concern:deceptive_content').json()['notes']
+    assert len(rows)==1 and rows[0]['publication_status']=='declined'
+    assert body['flag_reason'] not in system.owner.client.get(f'/api/notebook/notes/{note["id"]}').text
+
+
+@pytest.mark.parametrize('pg_screened',[{'admin':True}],indirect=True)
+def test_pg17_note_flag_and_admin_clear_share_status_without_reviving_old_receipts(pg_screened):
+    from test_publication_screening_integration import SafetyProvider
+    from crucible.account_moderation import AccountModerationEvent
+    system=pg_screened
+    note,_=requested(system)
+    assert run(system,SafetyProvider())['status']=='human_review'
+    payload=publication_body(note,decision='changes_requested',reason='Author-visible feedback.',
+        flag_author=True,flag_reason='Private publication-review explanation.')
+    review_path=f'/api/notebook/notes/{note["id"]}/publication-reviews'
+    account_path=f'/api/access/accounts/{system.owner.identifier}'
+    assert system.reviewer.post(review_path,payload).status_code==200
+    assert system.reviewer.client.get(account_path).status_code==403
+    assert system.reader.client.get(account_path).json()['account']['flagged'] is True
+    clear={'request_id':str(uuid4()),'action':'clear_flag','note':'Admin-only resolution.'}
+    assert system.reader.post(account_path+'/moderation',clear).status_code==200
+    assert system.reviewer.post(review_path,payload).status_code==200
+    response=system.reviewer.client.get(f'/api/notebook/notes/{note["id"]}')
+    assert response.json()['note']['author_flagged'] is False and clear['note'] not in response.text
+    assert system.reader.client.get(account_path).json()['account']['flagged'] is False
+    with system.db.transaction() as session:
+        events=session.scalars(select(AccountModerationEvent).where(AccountModerationEvent.user_id==system.owner.identifier)
+            .order_by(AccountModerationEvent.created_at)).all()
+        assert [event.action for event in events]==['flag','clear_flag']

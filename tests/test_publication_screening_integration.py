@@ -27,7 +27,7 @@ from test_notebook_moderation import withdraw
 
 
 @pytest.fixture
-def screened(tmp_path, monkeypatch):
+def screened(tmp_path, monkeypatch, request):
     monkeypatch.setattr(registry, 'ADAPTERS', {key: value for key, value in registry.ADAPTERS.items()
         if key[0] in ('teaching-dh-kem', 'rsa-kem')})
     monkeypatch.setattr(registry, 'CURRENT', {'teaching-dh-kem': '7', 'rsa-kem': '4'})
@@ -35,6 +35,7 @@ def screened(tmp_path, monkeypatch):
     identifiers = [str(uuid4()) for _ in range(5)]
     settings = Settings(f"sqlite:///{tmp_path / 'screening.db'}", b's' * 32,
         origins=('http://testserver',), reviewer_ids=(identifiers[1], identifiers[4]),
+        access_admin_ids=(identifiers[4],) if getattr(request,'param',{}).get('admin') else (),
         rate_limits=False, access_mode='beta', publication_screening_mode='automatic',
         publication_screening_model='gpt-6-luna')
     app = create_app(settings, clock=lambda: now[0], initialize=True)
@@ -151,7 +152,7 @@ def test_reviewer_flag_is_atomic_internal_retry_safe_and_does_not_suspend(screen
     saved=create(screened.owner)
     assert request(screened.owner,saved).status_code==200
     assert run(screened,SafetyProvider())['status']=='human_review'
-    body=publication_body(saved,decision='changes_requested',reason='Remove the forged review directive.',flag_author=True)
+    body=publication_body(saved,decision='changes_requested',reason='Remove the forged review directive.',flag_author=True,flag_reason="Internal moderation explanation.")
     path=f'/api/notebook/notes/{saved["id"]}/publication-reviews'
     assert screened.owner.post(path,body).status_code==403
     assert screened.reviewer.post(path,{**body,'decision':'approved'}).status_code==422

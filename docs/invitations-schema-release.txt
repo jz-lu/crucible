@@ -2,7 +2,7 @@ INVITATIONS — SCHEMA CHANGE RECORD (CANDIDATE)
 =============================================
 Purpose: prepared, recipient-assigned single-use links; invitation email/renewal
 receipts; verified beta applications, admin access decisions and mail outbox.
-Previous0038 ->0039 ->0040 ->0041 ->0042. No old migration, account, password, note or contribution
+Previous0038 ->0039 ->0040 ->0041 ->0042 ->0043. No old migration, account, password, note or contribution
 is rewritten. Existing shared links remain reusable with their original deadline.
 New/old/rollback image digests and hosted rollout receipts: not selected yet.
 
@@ -23,7 +23,14 @@ Database operation
  0042 adds an optional applicant
  background/motivation answer, defaulting older requests to empty; downgrade
  refuses to discard a populated answer.
- No broad backfill, automatic batch, notification or grant runs in migration.
+ 0043 adds private note-review drafts and author-flag explanations from PR84.
+ It projects existing publication-author flag audits into shared account history,
+ preserving their original order and all later admin clears. Existing decisions,
+ private explanations, roles and research records are not rewritten. There is no
+ automatic batch, notification or role grant.
+ The standalone PR84 also called its migration0039; that separate schema lineage
+ is not the admission0039 used here. Do not stamp/reuse a standalone PR84 database
+ as this branch. Back it up and reconcile its private rows explicitly if needed.
  Run Alembic once as the intended owner with bounded lock/statement timeouts.
  Verify runtime CRUD and backup SELECT grants. PostgreSQL DDL holds locks; actual
  hosted timing/size has not been measured. SQLite uses batch table recreation.
@@ -57,3 +64,8 @@ Contract/removal
 
  tests/test_join_request_about_migration.py covers0041->0042 preservation, empty
  answers on old requests, metadata parity and refusal to discard authored answers.
+
+ tests/test_shared_account_flags.py checks cross-surface status, permissions,
+ private-note separation, admin clears, backwards clocks and review-retry safety.
+ tests/test_note_review_migration.py checks0038/0042->0043 preservation, legacy
+ flag ordering and refusal to drop nonempty private reviewer tables.

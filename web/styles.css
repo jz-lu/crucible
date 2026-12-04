@@ -4070,9 +4070,9 @@ dialog.assumption-reader { width: min(760px, calc(100% - 40px)); padding: 0; bor
 .review-workspace { padding-top:var(--page-top-space);margin-bottom:1.7rem; }
 .review-workspace .catalogue-heading { flex-direction:row; flex-wrap:wrap; align-items:center; gap:12px 20px; margin-bottom:20px; }
 .review-navigation { display:flex; flex-wrap:wrap; gap:8px 12px; margin:0; padding:0 0 12px; border-bottom:1px solid var(--line); }
-.review-navigation a { display:inline-flex; align-items:center; justify-content:center; min-height:44px; margin:0; padding:10px 16px; border-radius:6px; color:var(--muted); font:500 14px/1.5 var(--sans); text-align:center; text-decoration:none; }
+.review-navigation a { display:inline-flex; align-items:center; justify-content:center; min-height:44px; margin:0; padding:10px 16px; border-radius:0; border-bottom:2px solid transparent; color:var(--muted); font:500 14px/1.5 var(--sans); text-align:center; text-decoration:none; }
 .review-navigation a:hover { color:var(--primary); }
-.review-navigation a[aria-current="page"] { color:var(--primary); font-weight:700; }
+.review-navigation a[aria-current="page"] { color:var(--primary); border-bottom-color:var(--primary); }
 .review-navigation a:focus-visible { outline:2px solid var(--primary); outline-offset:5px; }
 .review-context { color:var(--muted); font:400 13px/1.65 var(--sans); margin:16px 0 0; max-width:700px; }
 .review-proposal-group + .review-proposal-group { margin-top: 2.5rem; }
@@ -5651,10 +5651,13 @@ html[data-pending-page=chart] .access-workspace[aria-busy=true]>.access-heading{
 @media(max-width:560px) { .proposal-workspace { padding-inline:0; } }
 .invitations-workspace { margin:28px 0 0; }
 .invitations-workspace > div > p:first-child { margin-top:0; max-width:800px; line-height:1.65; }
+#moderation-accounts-panel > p:first-child { max-width:none; }
 .participant-invitation-form { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:12px 20px; align-items:end; margin:28px 0; }
 .participant-invitation-form label { display:block; margin-bottom:8px; }
 .participant-invitation-form input { width:100%; min-height:44px; }
 .participant-invitation-form .field-hint { grid-column:1/-1; margin:0; }
+#sent-invitations-panel:has(#participant-invitation-status:not(:empty)) .participant-invitation-form { margin-bottom:12px; }
+#participant-invitation-status:not(:empty) { margin:0 0 16px; }
 .participant-invitations-list { min-height:140px; }
 .participant-invitation { padding:20px 0; border-top:1px solid var(--line); }
 .participant-invitation h2 { font-size:18px; overflow-wrap:anywhere; margin:0 0 8px; }
@@ -5711,7 +5714,7 @@ html[data-pending-page=chart] .access-workspace[aria-busy=true]>.access-heading{
 .moderation-badges { display:flex;flex-wrap:wrap;gap:6px; }
 .moderation-badge { font:500 12px/1.5 var(--sans);padding:3px 9px;border:1px solid var(--line);border-radius:20px;color:var(--muted);background:var(--surface); }
 .moderation-badge.is-active { color:var(--success);background:var(--success-bg);border-color:var(--success-border); }
-.moderation-badge.is-flagged { color:var(--amber);background:var(--amber-bg);border-color:var(--amber-border); }
+.moderation-badge.is-flagged { color:#fff;background:#7c2435;border-color:#7c2435; }
 .moderation-badge.is-suspended { color:var(--error);background:var(--error-bg);border-color:var(--error-border); }
 .moderation-badge.is-reviewer { color:var(--violet);background:var(--violet-bg);border-color:var(--violet-border); }
 .moderation-history-toggle { display:inline-flex;align-items:center;gap:8px;min-height:40px;text-decoration:underline;text-underline-offset:3px; }

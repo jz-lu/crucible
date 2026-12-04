@@ -10,7 +10,8 @@ for (const width of [1440, 390]) {
     await expect(profile.locator('.person-points-stat,.person-score-breakdown,.person-place-link,.person-proposals-stat,.person-section')).toHaveCount(0);
     await expect(page.locator('#edit-researcher-profile')).toBeVisible();
     await expect(page.locator('#profile-review-link')).toBeVisible();
-    await expect(page.locator('#profile-review-link')).toHaveJSProperty('tagName','BUTTON');
+    await expect(page.locator('#profile-review-link')).toHaveText('Go to review center');
+    await expect(page.locator('#profile-review-link')).toHaveJSProperty('tagName','A');
     await expect(page.locator('#profile-review-link')).toHaveClass(/button-primary/);
     await expect(page.locator('#profile-account')).toBeVisible();
     await page.locator('#edit-researcher-profile').click();
