@@ -19,7 +19,7 @@ from test_beta_invitations import beta_system, start, redeem
 @pytest.fixture
 def system(beta_system):
     s=beta_system
-    s.settings.reviewer_ids=(s.users['alice'],)
+    s.settings.reviewer_ids=(s.users['alice'],);s.settings.access_admin_ids+=(s.users['alice'],)
     s.settings.join_request_notify_emails=('support@crucible.fail',)
     with s.db.transaction(write=True) as session:
         beta.set_membership(session,s.users['alice'],'active',s.now[0])
@@ -260,3 +260,12 @@ def test_institution_and_role_are_required_before_sending_a_code(system, field, 
         payload[field]=value
     assert system.post('/api/access/join-requests',payload).status_code==422
     assert not mail_texts(system)
+
+
+def test_review_only_account_cannot_decide_join_requests_or_receive_admin_notifications(system):
+    s=system;s.settings.access_admin_ids=tuple(value for value in s.settings.access_admin_ids if value!=s.users['alice'])
+    payload,code,_=submit(s);assert verify(s,payload,code).status_code==200
+    assert queue(s).status_code==403 and decide(s,payload).status_code==403
+    drain(s)
+    notifications=[mail for mail in mail_texts(s) if mail['Subject']=='New verified request to join Crucible']
+    assert {mail['To'] for mail in notifications}=={'support@crucible.fail'}

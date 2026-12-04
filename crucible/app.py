@@ -774,7 +774,7 @@ def create_app(settings: Settings | None = None, *, clock=time.time, initialize=
         with db.transaction() as session:
             user = user_for(request, session)
             participants, _ = scoring.score_relations(session.get_bind().dialect.name,
-                                                       reviewer_ids=settings.reviewer_ids)
+                                                       reviewer_ids=beta_access.reviewer_ids(settings))
             row = session.execute(select(participants.c.points, participants.c.is_reviewer)
                                   .where(participants.c.id == user.id)).one()
             return envelope(account_points={"user_id": user.id, "points": row.points,

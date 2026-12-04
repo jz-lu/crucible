@@ -238,7 +238,7 @@ def refresh_outcome(session, task, settings, now):
         return
     if pipeline.actor_id in (task.owner_id, qualified.author_id):
         raise HTTPException(409, 'Completion requires a reviewer independent of the poster and solver.')
-    if pipeline.actor_id not in settings.reviewer_ids:
+    if pipeline.actor_id not in beta_access.reviewer_ids(settings):
         raise HTTPException(409, 'An active configured reviewer must approve this exact contribution.')
     for identifier in (task.owner_id, qualified.author_id, pipeline.actor_id):
         if not allowance.eligible(session, settings, identifier, now):

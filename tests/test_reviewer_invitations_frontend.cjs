@@ -8,7 +8,6 @@ async function test(name, run) { await run(); console.log('PASS '+name); passed+
 async function appFor(responder, allowed=true) {
   return createApp({user, hash:'#invitations', responder:(url, options, envelope) => {
     if (url.pathname === '/api/session') return envelope({user,csrf_token:'csrf',access,capabilities:{invite_participants:allowed}});
-    if (url.pathname === '/api/access/invitation-links') return {links:[],next_offset:null};
     if (url.pathname === '/api/access/invitations') return {invitations:[row],next_offset:null};
     return responder?.(url, options, envelope);
   }});
@@ -19,6 +18,7 @@ async function appFor(responder, allowed=true) {
     assert.equal(app.$('#invitations-workspace').hidden,false);
     assert.equal(app.$('#review-center-button').hidden,false);
     assert.match(app.$('#participant-invitations-list').textContent,/person@example.org/);
+    assert.equal(app.requests.some(r=>r.url.pathname==='/api/access/invitation-links'),false);
     const denied = await appFor(null,false);
     assert.equal(denied.$('#review-center-button').hidden,true);
     assert.equal(denied.$('#participant-invitation-form').hidden,true);

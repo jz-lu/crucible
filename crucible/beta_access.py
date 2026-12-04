@@ -158,8 +158,13 @@ def is_admin(settings, user):
     return bool(user and user.id in getattr(settings, "access_admin_ids", ()))
 
 
+def reviewer_ids(settings):
+    """Effective review authority; admins inherit review access without a second grant."""
+    return tuple(sorted(set(getattr(settings, "reviewer_ids", ())) | set(getattr(settings, "access_admin_ids", ()))))
+
+
 def can_invite(settings, user):
-    return bool(user and (is_admin(settings, user) or user.id in getattr(settings, "reviewer_ids", ())))
+    return is_admin(settings, user)
 
 
 def lock_user(session, user_id):
@@ -369,7 +374,7 @@ def signup_invitation(session, settings, token, email, now):
     return invitation_for_signup_link(session, settings, link, email, now)
 
 
-def assign_signup_link(session, settings, identifier, email, now, *, actor_id=None):
+def assign_signup_link(session, settings, identifier, email, now, *, actor_id=None, _invitation_id=None):
     email = normalize_email(email)
     link = session.scalar(select(BetaSignupLink).where(BetaSignupLink.id == identifier)
                           .with_for_update().execution_options(populate_existing=True))
@@ -386,11 +391,11 @@ def assign_signup_link(session, settings, identifier, email, now, *, actor_id=No
         link.assigned_email, link.assigned_at, link.assigned_by = email, now, actor_id
         link.expires_at = now + INVITATION_SECONDS
         _event(session, None, actor_id, "signup_link_assigned", now, signup_link_id=link.id)
-    invitation, url = invitation_for_signup_link(session, settings, link, email, now)
+    invitation, url = invitation_for_signup_link(session, settings, link, email, now, _identifier=_invitation_id)
     return link, invitation, url
 
 
-def invitation_for_signup_link(session, settings, link, email, now):
+def invitation_for_signup_link(session, settings, link, email, now, *, _identifier=None):
     raw = _signup_token(settings, "signup-recipient", link.id + "\0" + email, "cri_")
     source = session.scalar(select(BetaSignupInvitation).where(
         BetaSignupInvitation.signup_link_id == link.id, BetaSignupInvitation.email == email))
@@ -404,7 +409,7 @@ def invitation_for_signup_link(session, settings, link, email, now):
         return invitation, settings.origins[0] + "/#join?token=" + raw
     # The caller requests this invitation; the parent records its administrator.
     # Avoid taking an administrator User FK lock after the parent link lock.
-    invitation, url = create_invitation(session, settings, email, now, _token=raw)
+    invitation, url = create_invitation(session, settings, email, now, _token=raw, _identifier=_identifier)
     invitation.expires_at = link.expires_at
     session.flush()
     session.add(BetaSignupInvitation(invitation_id=invitation.id, signup_link_id=link.id, email=email))

@@ -1294,12 +1294,12 @@ function resetJoinRequestQueue() {
 function loadAccessPortal() {
   renderInvitationControls();
   const section = accessReviewSection();
-  return section === 'accounts' ? loadModerationAccounts() : section === 'requests' ? loadJoinRequests() : section === 'invitations' ? Promise.all([loadParticipantInvitations(),loadPreparedLinks()]) : Promise.resolve();
+  return section === 'accounts' ? loadModerationAccounts() : section === 'requests' ? loadJoinRequests() : section === 'invitations' ? loadParticipantInvitations() : Promise.resolve();
 }
 async function loadJoinRequests() {
   renderInvitationControls();
   const target = $('#join-requests-list');
-  if (!hasAccess() || !state.canInviteParticipants) { target.replaceChildren(node('p','Reviewer permission is required to view join requests.')); return; }
+  if (!hasAccess() || !state.canInviteParticipants) { target.replaceChildren(node('p','Admin permission is required to view join requests.')); return; }
   const owner = invitationAccountOwner(), request = ++joinRequestQueue.request, offset = joinRequestQueue.offset, status = $('#join-requests-filter').value || 'pending';
   const current = () => owner() && accessPortalActive('requests') && request === joinRequestQueue.request;
   target.setAttribute('aria-busy','true'); target.replaceChildren(node('p','Loading join requests…'));
@@ -1370,7 +1370,7 @@ function moderationAccountOwner() {
 }
 async function loadModerationAccounts() {
   renderInvitationControls();const target=$('#moderation-accounts-list');
-  if (!hasAccess() || !state.canModerateAccounts) {target.replaceChildren(node('p','Reviewer permission is required to manage accounts.'));return;}
+  if (!hasAccess() || !state.canModerateAccounts) {target.replaceChildren(node('p','Admin permission is required to manage accounts.'));return;}
   const params=new URLSearchParams(window.location.hash.split('?')[1]),selected=params.get('account');
   const q=params.get('q')||'',status=['flagged','suspended'].includes(params.get('status'))?params.get('status'):'all';
   const query=JSON.stringify([selected,q,status]);if(moderationAccounts.query!==query){moderationAccounts.query=query;moderationAccounts.offset=0;}
@@ -1385,29 +1385,48 @@ async function loadModerationAccounts() {
     target.replaceChildren();if(!rows.length)target.append(node('p','No accounts match this search. Try another username or filter.'));
     for(const row of rows) {
       const card=node('article',undefined,'moderation-account');card.dataset.accountId=row.id;
-      const heading=node('div',undefined,'moderation-heading');heading.append(node('h2','@'+row.handle));
-      if(row.flagged)heading.append(node('span','Flagged','moderation-badge'));
-      if(row.suspended)heading.append(node('span','Suspended','moderation-badge is-suspended'));
-      card.append(heading,node('p','Beta membership: '+row.membership+(row.protected?' · Reviewer/admin account':''),'field-hint'));
+      const heading=node('div',undefined,'moderation-heading'),title=node('h2');
+      const profile=node('a','@'+row.handle,'moderation-username');profile.href=personRoute(row.handle);title.append(profile);heading.append(title);
+      const badges=node('div',undefined,'moderation-badges');
+      const badge=(label,kind)=>badges.append(node('span',label,'moderation-badge is-'+kind));
+      if(row.suspended)badge('Suspended','suspended');
+      else if(row.membership==='active')badge('Active','active');
+      else badge(row.membership==='revoked'?'Access revoked':'Pending','inactive');
+      if(row.flagged)badge('Flagged','flagged');
+      if(row.admin)badge('Admin + reviewer','reviewer');
+      else if(row.reviewer)badge('Reviewer','reviewer');
+      badge('Beta','beta');
+      heading.append(badges);card.append(heading);
       if(row.flagged){const note=node('div',undefined,'moderation-note');note.append(node('p',row.flag_note),node('p','Flagged by '+row.flagged_by+' · '+signupExpiry(row.flagged_at),'field-hint'));card.append(note);}
       if(row.suspended)card.append(node('p','Suspended '+signupExpiry(row.suspended_at)+(row.suspension_note?' · '+row.suspension_note:''),'moderation-note'));
       const actions=node('div',undefined,'invitation-actions');
-      const profile=node('a','View profile','text-button');profile.href=personRoute(row.handle);actions.append(profile);
       if(row.can_flag)for(const [action,label] of [['flag',row.flagged?'Update flag note':'Flag account'],...(row.flagged?[['clear_flag','Clear flag']]:[])]) {
         const button=node('button',label,'button button-small button-quiet');button.type='button';button.disabled=moderationAccounts.busy;
         button.addEventListener('click',()=>openAccountModeration(card,row,action));actions.append(button);
       }
       if(row.can_suspend){const button=node('button',row.suspended?'Restore access':'Suspend account','button button-small button-quiet');button.type='button';button.disabled=moderationAccounts.busy;button.addEventListener('click',()=>openAccountModeration(card,row,row.suspended?'restore':'suspend'));actions.append(button);}
       else card.append(node('p',row.protected?'Reviewer/admin accounts are protected from suspension on this page.':'You cannot moderate your own account here.','field-hint'));
-      const historyButton=node('button','Moderation history','text-button'),history=node('div',undefined,'moderation-history');historyButton.type='button';
-      historyButton.addEventListener('click',async()=>{
-        historyButton.disabled=true;history.replaceChildren(node('p','Loading history…'));
-        try {const value=await api('/api/access/accounts/'+encodeURIComponent(row.id));if(!ownsModerationView(owner,request)||!card.isConnected)return;
+      const historyButton=node('button','Show moderation history','text-button moderation-history-toggle'),history=node('div',undefined,'moderation-history');historyButton.type='button';
+      history.id='moderation-history-'+row.id;history.hidden=true;history.setAttribute('role','region');history.setAttribute('aria-label','Moderation history for @'+row.handle);
+      historyButton.setAttribute('aria-controls',history.id);historyButton.setAttribute('aria-expanded','false');historyButton.setAttribute('aria-label','Show moderation history');
+      let historyLoaded=false,historyRequest=0;
+      const loadHistory=async()=>{
+        const attempt=++historyRequest;
+        const present=()=>ownsModerationView(owner,request)&&card.isConnected&&!history.hidden&&attempt===historyRequest;
+        history.setAttribute('aria-busy','true');history.replaceChildren(node('p','Loading history…'));
+        try {const value=await api('/api/access/accounts/'+encodeURIComponent(row.id));if(!present())return;
           history.replaceChildren();if(!value.history.length)history.append(node('p','No moderation history.'));
           for(const event of value.history){const entry=node('article');entry.append(node('p',({flag:'Flagged',clear_flag:'Flag cleared',suspend:'Suspended',restore:'Restored'}[event.action]||event.action)+' by '+event.actor+' · '+signupExpiry(event.created_at),'field-hint'));if(event.note)entry.append(node('p',event.note));history.append(entry);}
           if(value.next_offset!=null)history.append(node('p','Showing the 20 most recent entries.','field-hint'));
-        }catch(error){if(ownsModerationView(owner,request)&&card.isConnected)showInlineError(history,error.message,()=>historyButton.click());}
-        finally{if(ownsModerationView(owner,request))historyButton.disabled=false;}
+          historyLoaded=true;
+        }catch(error){if(present())showInlineError(history,error.message,loadHistory);}
+        finally{if(present())history.removeAttribute('aria-busy');}
+      };
+      historyButton.addEventListener('click',()=>{
+        const expanded=history.hidden;history.hidden=!expanded;
+        historyButton.setAttribute('aria-expanded',String(expanded));historyButton.textContent=expanded?'Hide moderation history':'Show moderation history';historyButton.setAttribute('aria-label',historyButton.textContent);
+        if(!expanded){historyRequest++;history.removeAttribute('aria-busy');return;}
+        if(!historyLoaded)void loadHistory();
       });actions.append(historyButton);card.append(actions,history);target.append(card);
       const pending=moderationAccounts.pending.get(row.id);if(pending)openAccountModeration(card,row,pending.action);
     }
@@ -1423,8 +1442,8 @@ function openAccountModeration(card,row,action) {
   const form=node('form',undefined,'moderation-action-form');
   form.append(node('h3',({flag:'Flag account',clear_flag:'Clear flag',suspend:'Suspend account',restore:'Restore access'}[action])+' · @'+row.handle));
   if(action==='suspend')form.append(node('p','This signs the account out, revokes its agent tokens and blocks access until restored.'));
-  if(action==='restore')form.append(node('p','This removes the suspension. Revoked beta membership stays revoked, and the person must sign in again.'));
-  const label=node('label',action==='flag'?'Reviewer note (required)':action==='suspend'?'Reason for suspension (required)':'Reviewer note (optional)');
+  if(action==='restore')form.append(node('p','This removes the suspension. Revoked access stays revoked, and the person must sign in again.'));
+  const label=node('label',action==='flag'?'Admin note (required)':action==='suspend'?'Reason for suspension (required)':'Admin note (optional)');
   const note=node('textarea');note.id='moderation-note-'+row.id;label.setAttribute('for',note.id);note.maxLength=2000;note.rows=3;note.required=['flag','suspend'].includes(action);
   note.value=pending?.note || (draft?.action===action?draft.note:action==='flag'?row.flag_note||'':'');note.disabled=Boolean(pending)||moderationAccounts.busy;
   note.addEventListener('input',()=>moderationAccounts.drafts.set(row.id,{action,note:note.value}));form.append(label,note);
@@ -1440,59 +1459,14 @@ async function submitAccountModeration(id,action,note) {
   for(const control of $('#moderation-accounts-list').querySelectorAll('button,textarea'))control.disabled=true;
   try {const receipt=await api('/api/access/accounts/'+encodeURIComponent(id)+'/moderation',payload);if(!owner())return;
     moderationAccounts.pending.delete(id);moderationAccounts.drafts.delete(id);
-    if(moderationAccounts.query===query)setText('#moderation-status','@'+receipt.account.handle+': '+({flag:'Flag and reviewer note saved.',clear_flag:'Flag cleared; its history is preserved.',suspend:'Account suspended. Existing sessions and agent tokens have been revoked.',restore:'Suspension removed. Beta membership remains '+receipt.account.membership+'.'}[payload.action]));
+    if(moderationAccounts.query===query)setText('#moderation-status','@'+receipt.account.handle+': '+({flag:'Flag and admin note saved.',clear_flag:'Flag cleared; its history is preserved.',suspend:'Account suspended. Existing sessions and agent tokens have been revoked.',restore:'Suspension removed. Account access is '+receipt.account.membership+'.'}[payload.action]));
   }catch(error){if(owner()){if([400,403,404,409,422].includes(error.status))moderationAccounts.pending.delete(id);setError('#moderation-error',error.message+(moderationAccounts.pending.has(id)?' Retry the same action to recover its receipt.':''));}}
   finally{if(owner()){moderationAccounts.busy=false;if(accessPortalActive())await loadAccessPortal();}}
-}
-const preparedLinks = {request:0,offset:0,next:null,busy:false,drafts:new Map()};
-function resetPreparedLinks() {
-  preparedLinks.request++; preparedLinks.offset=0;preparedLinks.next=null;preparedLinks.busy=false;preparedLinks.drafts.clear();
-  $('#prepared-links-list').replaceChildren();setText('#prepared-links-status','');setError('#prepared-links-error','');
-}
-async function loadPreparedLinks() {
-  renderInvitationControls();const target=$('#prepared-links-list');
-  if (!state.canInviteParticipants || !hasAccess()) { target.replaceChildren(node('p','Reviewer permission is required.'));return; }
-  const owner=invitationAccountOwner(),request=++preparedLinks.request,offset=preparedLinks.offset;
-  const current=() => owner() && accessPortalActive('invitations') && request===preparedLinks.request;
-  target.setAttribute('aria-busy','true');target.replaceChildren(node('p','Loading prepared links…'));
-  $('#prepared-links-previous').hidden=true;$('#prepared-links-next').hidden=true;
-  try {
-    const result=await api('/api/access/invitation-links?limit=20&offset='+offset);if (!current()) return;
-    target.replaceChildren();preparedLinks.next=result.next_offset;
-    if (!result.links.length) target.append(node('p','No prepared links yet. An operator can register a private batch for this site.'));
-    for (const row of result.links) {
-      const card=node('article',undefined,'participant-invitation');card.append(node('h2',row.label));
-      if (row.status==='unassigned') {
-        card.append(node('p','Unassigned · expiry has not started'));
-        const form=node('form',undefined,'participant-invitation-form'),field=node('div');
-        const label=node('label','Recipient email'),input=node('input');input.type='email';input.required=true;input.maxLength=254;input.id='assign-'+row.id;label.setAttribute('for',input.id);
-        const draft=preparedLinks.drafts.get(row.id);input.value=draft?.email || '';input.disabled=Boolean(draft?.pending)||preparedLinks.busy;
-        input.addEventListener('input',()=>preparedLinks.drafts.set(row.id,{email:input.value,pending:false}));field.append(label,input);
-        const button=node('button',draft?.pending ? 'Retry same assignment' : 'Assign & email invitation','button button-small');button.type='submit';button.disabled=preparedLinks.busy;
-        form.append(field,button);form.addEventListener('submit',event=>{event.preventDefault();void assignPreparedLink(row.id,input.value);});card.append(form);
-      } else card.append(node('p',row.status==='redeemed' ? 'Joined · '+row.email : (row.email || 'No recipient')+' · '+row.status+(row.expires_at ? ' · Expires '+signupExpiry(row.expires_at) : '')));
-      target.append(card);
-    }
-    $('#prepared-links-previous').hidden=offset===0;$('#prepared-links-next').hidden=result.next_offset==null;
-  } catch(error) { if (current()) showInlineError(target,error.message,loadPreparedLinks); }
-  finally { if (current()) target.setAttribute('aria-busy','false'); }
-}
-async function assignPreparedLink(id,email) {
-  if (preparedLinks.busy || !state.canInviteParticipants || !hasAccess()) return;
-  const owner=invitationAccountOwner(),prior=preparedLinks.drafts.get(id);
-  const payload={email:prior?.pending ? prior.email : email.trim()};preparedLinks.drafts.set(id,{...payload,pending:true});preparedLinks.busy=true;setError('#prepared-links-error','');
-  for (const control of $('#prepared-links-list').querySelectorAll('button,input')) control.disabled=true;
-  try {
-    const receipt=await api('/api/access/invitation-links/'+encodeURIComponent(id)+'/assign',payload);if (!owner()) return;
-    preparedLinks.drafts.delete(id);setText('#prepared-links-status','Assigned to '+receipt.invitation.email+'. Expires '+signupExpiry(receipt.invitation.expires_at)+'. '+invitationDeliveryLabel(receipt.invitation)+'.');
-  } catch(error) { if (owner()) { if ([400,422].includes(error.status)) preparedLinks.drafts.set(id,{...payload,pending:false});setError('#prepared-links-error',error.message+' Retry the same assignment to check its receipt.'); } }
-  finally { if (owner()) { preparedLinks.busy=false;if (accessPortalActive()) await loadAccessPortal(); } }
 }
 const participantInvitations = {request: 0, offset: 0, next: null, pending: null, resends: new Map(), busy: false};
 function resetParticipantInvitations() {
   participantInvitations.request++; participantInvitations.offset = 0; participantInvitations.next = null;
   participantInvitations.pending = null; participantInvitations.resends.clear(); participantInvitations.busy = false;
-  resetPreparedLinks();
   $('#participant-invitations-list').replaceChildren(); $('#participant-invitation-email').value = '';
   setText('#participant-invitation-status', ''); setError('#participant-invitation-error', '');
   renderInvitationControls();
@@ -1523,7 +1497,7 @@ function invitationDeliveryLabel(row) {
 async function loadParticipantInvitations() {
   renderInvitationControls();
   const target = $('#participant-invitations-list');
-  if (!state.canInviteParticipants) { target.replaceChildren(node('p', 'Reviewer or beta administration permission is required to invite participants.')); return; }
+  if (!state.canInviteParticipants) { target.replaceChildren(node('p', 'Admin permission is required to invite participants.')); return; }
   const request = ++participantInvitations.request, owner = invitationAccountOwner(), offset = participantInvitations.offset;
   const current = () => owner() && accessPortalActive('invitations') && request === participantInvitations.request;
   target.setAttribute('aria-busy', 'true'); target.replaceChildren(node('p', 'Loading invitations…'));
@@ -1764,7 +1738,6 @@ function renderReviewPage(query) {
   const allowed = canUseReviewCenter(), accessSection = accessReviewSection();
   const sectionAllowed = allowed && (accessSection === 'accounts' ? state.canModerateAccounts : accessSection ? state.canInviteParticipants : state.canReviewProposals);
   clearReviewProposals();
-  $('#review-account-back').href = state.user ? personRoute(state.user.handle) : '#people';
   $('#review-navigation').hidden = !allowed;
   $('#review-access-message').hidden = sectionAllowed;
   const context = $('#review-context');
@@ -5244,7 +5217,7 @@ function personStats(person) {
   if (reviewer) {
     stats.classList.add('person-reviewer-stats');
     const role = node('div', undefined, 'person-role-stat');
-    role.append(node('dt', 'Role'), node('dd', 'Reviewer'));
+    role.append(node('dt', 'Role'), node('dd', person.role === 'admin_reviewer' ? 'Admin + reviewer' : 'Reviewer'));
     stats.append(role);
     return stats;
   } else {
@@ -8775,8 +8748,6 @@ $('#join-request-dialog').addEventListener('close', () => { if (window.location.
 $('#join-requests-filter').addEventListener('change', () => { joinRequestQueue.offset=0; void loadJoinRequests(); });
 $('#join-requests-previous').addEventListener('click', () => { joinRequestQueue.offset=Math.max(0,joinRequestQueue.offset-20); void loadJoinRequests(); });
 $('#join-requests-next').addEventListener('click', () => { if (joinRequestQueue.next != null) { joinRequestQueue.offset=joinRequestQueue.next; void loadJoinRequests(); } });
-$('#prepared-links-previous').addEventListener('click',()=>{preparedLinks.offset=Math.max(0,preparedLinks.offset-20);void loadPreparedLinks();});
-$('#prepared-links-next').addEventListener('click',()=>{if (preparedLinks.next!=null) {preparedLinks.offset=preparedLinks.next;void loadPreparedLinks();}});
 function searchModerationAccounts() { const params=new URLSearchParams({section:'accounts',q:$('#moderation-search').value.trim(),status:$('#moderation-filter').value||'all'});navigateTop('#reviews?'+params); }
 $('#moderation-search-form').addEventListener('submit',event=>{event.preventDefault();searchModerationAccounts();});
 $('#moderation-filter').addEventListener('change',searchModerationAccounts);

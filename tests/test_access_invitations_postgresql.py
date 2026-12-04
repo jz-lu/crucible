@@ -19,7 +19,7 @@ def access_pg(postgres,tmp_path):
     command.upgrade(postgres.config,'head');command.check(postgres.config);assert_original_unchanged(postgres)
     db=Database(postgres.runtime_url)
     users={name:str(uuid4()) for name in ('reviewer','second','recipient')}
-    settings=SimpleNamespace(secret=b'z'*32,origins=('http://testserver',),access_mode='beta',access_admin_ids=(),
+    settings=SimpleNamespace(secret=b'z'*32,origins=('http://testserver',),access_mode='beta',access_admin_ids=(users['reviewer'],users['second']),
         reviewer_ids=(users['reviewer'],users['second']),mail_backend='local',mail_outbox_dir=str(tmp_path/'outbox'),
         mail_from='fixture@example.invalid',production=False,join_request_notify_emails=('support@example.invalid',))
     with db.transaction(write=True) as session:
@@ -103,3 +103,19 @@ def test_pg_reciprocal_reviewer_flags_use_consistent_user_locks(access_pg):
     assert all(result.status_code==200 for result in results)
     with s.db.transaction() as session:
         assert session.scalar(select(func.count()).select_from(moderation.AccountModerationEvent))==2
+
+
+def test_pg_two_admin_sends_claim_different_prepared_links(access_pg):
+    s=access_pg
+    with s.db.transaction(write=True) as session:
+        for label in ['Pool one','Pool two']:beta.create_signup_link(session,s.settings,label,4_000_000,single_use=True)
+    def send(pair):
+        who,email=pair
+        return s.post('/api/access/invitations/send',{'request_id':str(uuid4()),'email':email},who)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results=list(pool.map(send,[('reviewer','one@example.invalid'),('second','two@example.invalid')]))
+    assert all(result.status_code==200 for result in results)
+    with s.db.transaction() as session:
+        sources=session.scalars(select(beta.BetaSignupInvitation)).all()
+        assert len(sources)==2 and len({row.signup_link_id for row in sources})==2
+        assert session.scalar(select(func.count()).select_from(beta.BetaSignupLink).where(beta.BetaSignupLink.assigned_email.is_(None)))==0

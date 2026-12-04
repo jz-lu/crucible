@@ -99,7 +99,7 @@ def test_private_hundred_link_batch_activation_retry_and_origin_guard(beta_syste
 @pytest.fixture
 def reviewer(beta_system):
     s = beta_system
-    s.settings.reviewer_ids = (s.users['alice'],)
+    s.settings.reviewer_ids = (s.users['alice'],);s.settings.access_admin_ids+=(s.users['alice'],)
     with s.db.transaction(write=True) as session:
         beta.set_membership(session, s.users['alice'], 'active', s.now[0])
         beta.set_membership(session, s.users['bob'], 'active', s.now[0])
@@ -118,8 +118,11 @@ def listing(s, who='alice'):
     return s.client.get('/api/access/invitations', headers={'x-user':s.users[who]})
 
 
-def test_reviewer_email_is_idempotent_and_listing_has_no_token(reviewer):
+@pytest.mark.parametrize('prepared', [False, True])
+def test_reviewer_email_is_idempotent_and_listing_has_no_token(reviewer, prepared):
     s = reviewer
+    if prepared:
+        with s.db.transaction(write=True) as session:beta.create_signup_link(session,s.settings,'Prepared pool',s.now[0],single_use=True)
     request_id = str(uuid4())
     sent = send(s, request_id=request_id)
     assert sent.status_code == 200, sent.text
@@ -144,16 +147,19 @@ def test_participants_cannot_invite_and_reviewers_cannot_read_or_revoke_others(r
     assert listing(s, 'bob').status_code == 403
     row = send(s).json()['invitation']
     s.settings.reviewer_ids += (s.users['bob'],)
-    assert listing(s, 'bob').json()['invitations'] == []
-    assert s.post('/api/access/invitations/' + row['id'] + '/revoke', {}, 'bob').status_code == 404
-    assert s.post('/api/access/invitations/' + row['id'] + '/resend', {'request_id':str(uuid4())}, 'bob').status_code == 404
+    assert listing(s, 'bob').status_code == 403
+    assert s.post('/api/access/invitations/' + row['id'] + '/revoke', {}, 'bob').status_code == 403
+    assert s.post('/api/access/invitations/' + row['id'] + '/resend', {'request_id':str(uuid4())}, 'bob').status_code == 403
     assert len(listing(s, 'admin').json()['invitations']) == 1
     assert s.post('/api/access/invitations/' + row['id'] + '/revoke', {}, 'alice').status_code == 200
     assert listing(s).json()['invitations'][0]['status'] == 'revoked'
 
 
-def test_email_failure_is_recorded_and_explicit_resend_reuses_invitation(reviewer, monkeypatch):
+@pytest.mark.parametrize('prepared', [False, True])
+def test_email_failure_is_recorded_and_explicit_resend_reuses_invitation(reviewer, monkeypatch, prepared):
     s = reviewer
+    if prepared:
+        with s.db.transaction(write=True) as session:beta.create_signup_link(session,s.settings,'Prepared pool',s.now[0],single_use=True)
     original = invitations.send_invitation
     monkeypatch.setattr(invitations, 'send_invitation', lambda *args: (_ for _ in ()).throw(DeliveryUnavailable('fixture')))
     request_id = str(uuid4())
@@ -173,8 +179,11 @@ def test_email_failure_is_recorded_and_explicit_resend_reuses_invitation(reviewe
         assert session.scalar(select(func.count()).select_from(beta.BetaInvitation)) == 1
 
 
-def test_joined_means_verified_admission_and_is_visible_to_inviter(reviewer):
+@pytest.mark.parametrize('prepared', [False, True])
+def test_joined_means_verified_admission_and_is_visible_to_inviter(reviewer, prepared):
     s = reviewer
+    if prepared:
+        with s.db.transaction(write=True) as session:beta.create_signup_link(session,s.settings,'Prepared pool',s.now[0],single_use=True)
     import re
     row = send(s, email='bob@example.org').json()['invitation']
     token = re.search(r'token=(cri_[A-Za-z0-9_-]{43})', mails(s)[0].get_content()).group(1)
@@ -256,7 +265,10 @@ def test_revoking_assigned_invitation_also_closes_prepared_parent(reviewer):
     assert listing(s).json()['invitations'][0]['status']=='revoked'
 
 
-def test_original_send_receipt_remains_retryable_after_renewal(reviewer):
+@pytest.mark.parametrize('prepared', [False, True])
+def test_original_send_receipt_remains_retryable_after_renewal(reviewer, prepared):
+    if prepared:
+        with reviewer.db.transaction(write=True) as session:beta.create_signup_link(session,reviewer.settings,'Prepared pool',reviewer.now[0],single_use=True)
     s=reviewer;identifier=str(uuid4())
     row=send(s,request_id=identifier).json()['invitation'];s.now[0]+=86400
     renewed=s.post('/api/access/invitations/'+row['id']+'/renew',{'request_id':str(uuid4())})
@@ -265,3 +277,35 @@ def test_original_send_receipt_remains_retryable_after_renewal(reviewer):
     assert retry.status_code==200
     assert retry.json()['invitation']['expires_at']==renewed.json()['invitation']['expires_at']
     assert len(mails(s))==2
+
+
+def test_send_automatically_assigns_available_pool_then_falls_back_to_fresh(reviewer):
+    s=reviewer
+    with s.db.transaction(write=True) as session:
+        available=beta.create_signup_link(session,s.settings,'Available',s.now[0],single_use=True)
+        revoked=beta.create_signup_link(session,s.settings,'Revoked',s.now[0],single_use=True);revoked.revoked_at=s.now[0]
+        assigned=beta.create_signup_link(session,s.settings,'Assigned',s.now[0],single_use=True)
+        beta.create_signup_link(session,s.settings,'Shared campaign',s.now[0])
+        session.flush();identifier=available.id
+        beta.assign_signup_link(session,s.settings,assigned.id,'other@example.org',s.now[0],actor_id=s.users['alice'])
+    s.now[0]+=3600
+    request_id=str(uuid4());first=send(s,request_id=request_id)
+    assert first.status_code==200,first.text
+    assert first.json()['invitation']['id']==request_id
+    with s.db.transaction() as session:
+        link=session.get(beta.BetaSignupLink,identifier)
+        assert link.assigned_email=='recipient@example.org' and link.assigned_by==s.users['alice']
+        assert link.assigned_at==s.now[0] and link.expires_at==s.now[0]+7*86400
+        assert session.get(beta.BetaSignupInvitation,request_id).signup_link_id==identifier
+    assert send(s,request_id=request_id).json()==first.json()
+    second=send(s,email='fresh@example.org').json()['invitation']
+    with s.db.transaction() as session:assert session.get(beta.BetaSignupInvitation,second['id']) is None
+    assert len(mails(s))==2
+
+
+def test_reviewer_without_admin_cannot_manage_invitations(reviewer):
+    s=reviewer;s.settings.access_admin_ids=tuple(value for value in s.settings.access_admin_ids if value!=s.users['alice'])
+    assert s.users['alice'] in s.settings.reviewer_ids
+    assert send(s).status_code==403 and listing(s).status_code==403
+    assert s.client.get('/api/access/invitation-links',headers={'x-user':s.users['alice']}).status_code==403
+    assert not mails(s)

@@ -3,26 +3,36 @@ INVITATIONS AND VERIFIED JOIN REQUESTS
 Candidate based on PR79 head698ec3a. No live migration, provider change, actual
 invitation delivery or hosted batch registration is implied by this document.
 
-Reviewer portal
----------------
-My account -> Invitations & access, or the account menu -> Invitations.
-The URL-backed sections are Join requests, Invitations, Prepared links and Accounts.
-Ordinary participants and scoped agents have no invitation/reviewer authority.
-Reviewers can list/manage their own email invitations; access admins can manage
-all. Prepared links form an operator-issued shared reviewer pool. Assignments are
-visible to reviewers, and only one reviewer can assign a particular pool link.
-Reviewer permissions are assigned by the operator, never by invitation or approval.
+Review Center and roles
+-----------------------
+My account -> Go to review center, or the account menu -> Review center.
+Reviewers see Notes, Proposals and Bounties. Admins inherit reviewer authority and
+also see Join requests, Invitations and Accounts. Server endpoints enforce this
+split; direct URLs and scoped agents cannot grant administration privileges.
+Configure reviewers with CRUCIBLE_REVIEWER_IDS and admins with
+CRUCIBLE_ACCESS_ADMIN_IDS. Admins inherit existing reviewer scoring eligibility:
+their research receipts are preserved, but they do not enter participant rankings.
 
-Accounts provides username search and flagged/suspended filters. Flags require a
-reviewer-only note; updating/clearing a flag preserves its history and never changes
+Admins manage all invitations through one email field and Send invitation action.
+The default seven-day send atomically claims an unused prepared link, or creates a
+fresh invitation if none is available. Pool claims skip links another transaction
+has locked. Exact retries preserve the chosen link, recipient, deadline and mail
+attempt. Explicit shorter API deadlines use fresh invitations instead of the pool.
+Prepared links have no separate reviewer-facing section. Role grants are managed
+by the operator, never by invitation or join-request approval.
+
+Accounts provides username search and flagged/suspended filters, colored status
+badges, a smaller Beta badge on every account, and linked usernames. History is an
+explicit Show/Hide toggle with aria-expanded state and late-response protection. Flags require a
+private admin note; updating/clearing a flag preserves its history and never changes
 access. Suspension requires a reason, revokes browser sessions and agent tokens,
 and blocks access until restored. Restoration does not restore revoked beta
 membership or revive old credentials. These actions have exact idempotent receipts.
-Reviewers cannot moderate themselves or suspend/restore reviewer/admin accounts
+Admins cannot moderate themselves or suspend/restore reviewer/admin accounts
 through this page. The operator's existing account controls remain separate.
-Profile and joined-invitation links lead to the matching account controls. Flag
-notes/history are absent from ordinary profiles and inaccessible to participants
-and scoped agents. Moderation sends no automatic email.
+Usernames link to profiles; joined-invitation links lead to account controls. Flag
+notes/history are visible only to admins and absent from ordinary profiles and inaccessible to participants
+and scoped agents, including reviewer-only accounts. Moderation sends no automatic email.
 
 Prepared single-use links
 -------------------------
@@ -42,7 +52,8 @@ Keep the nonsecret JSON receipt. Origin mismatch rejects the whole batch. One
 transaction registers all entries; retries preserve identities and assignments.
 Registration does not start the expiry clock. Unassigned links cannot be used.
 
-In Prepared links, assign an email. This atomically binds the recipient and sets
+The Send invitation form automatically assigns an available pool link. This binds
+the recipient and sets
 expiry to seven days from assignment, then emails the invitation with an exact
 UTC date/time. The recipient can use the emailed URL or the original prepared URL;
 the latter accepts only the assigned email. Assignment retries cannot change the
@@ -71,12 +82,12 @@ Request to join
 The logged-out landing page offers Request to join. Name, email,
 institution/affiliation and role are required; independent researchers can enter
 Independent as their affiliation.
-The form explains that reviewers and support receive these details. Same-origin,
+The form explains that admins and support receive these details. Same-origin,
 CSRF, field bounds, IP/email throttles, code expiry and guess budgets apply.
 
 The first email contains an eight-digit code with a ten-minute lifetime. Only
-verified requests enter the reviewer queue. A unique verified-email index prevents
-duplicate queue entries and repeated reviewer notifications. Unverified forms do
+verified requests enter the admin join-request queue. A unique verified-email index prevents
+duplicate queue entries and repeated admin notifications. Unverified forms do
 not create accounts or grant access. Request UUIDs freeze exact form retries.
 An existing reviewed request is preserved; resubmission does not overwrite it.
 After mailbox proof, repeat submissions explain the actual next step: wait for a
@@ -84,23 +95,23 @@ pending decision, continue an existing invitation, ask for an expired invitation
 to be renewed, sign in to an existing member account, or contact support about a
 decline/inactive account. Before proof, the response stays generic. This avoids
 turning the public form into a private account/email lookup. Duplicate submissions
-do not create extra queue entries or reviewer notifications. A current invitation
+do not create extra queue entries or admin notifications. A current invitation
 is offered directly only after mailbox ownership is verified.
 
-New verified requests notify active, unsuspended reviewers at their verified
-account emails and support@crucible.fail, deduplicated. Reviewers without a verified
+New verified requests notify active, unsuspended admins at their verified
+account emails and support@crucible.fail, deduplicated. Admins without a verified
 mailbox still have the portal; support remains the fallback. An optional comma-
 separated CRUCIBLE_JOIN_REQUEST_NOTIFY_EMAILS overrides the support destinations;
-verified reviewer recipients are always added. Do not change provider settings
-or add reviewer email addresses without checking current verified accounts.
+verified admin recipients are always added. Do not change provider settings
+or add admin email addresses without checking current verified accounts.
 
-Approve/decline requires an explicit confirmation in the reviewer queue. The first
+Approve/decline requires an explicit confirmation in the admin join-request queue. The first
 terminal decision wins under a row lock. Approval creates one email-bound invitation
 and queues its email; it does not grant membership. Decline queues a short decision
 email and creates no invitation. Approved cards distinguish waiting for signup,
-expired/revoked invitation and joined. Another reviewer cannot reverse a decision.
+expired/revoked invitation and joined. Another admin cannot reverse a decision.
 
-Reviewer/applicant notification mail uses a durable outbox in the existing app
+Admin/applicant notification mail uses a durable outbox in the existing app
 lifespan, no extra paid service. Leases coordinate deployment overlap. Failed sends
 retry at most three times with backoff, then appear as failed in the portal with
 an explicit retry action. A crash after SMTP accepted a message can cause duplicate
@@ -110,17 +121,18 @@ No form content, credentials or mail transport diagnostics are logged by this wo
 Operational limits
 ------------------
 New code reuses the configured mail service and adds no plan or paid dependency.
-Each application uses a verification email, reviewer/support notifications and a
+Each application uses a verification email, admin/support notifications and a
 decision email, plus the normal signup verification. Confirm quota before launch;
 100 prepared links is neither 100 available emails nor proven hosted user capacity.
-The actual hosted mail plan/quota and reviewer verified-mail coverage remain to
+The actual hosted mail plan/quota and admin verified-mail coverage remain to
 be inspected. No real applicant or invitation email is sent by tests or migration.
 Unverified/declined request retention is currently durable; no cleanup is invented.
 
 Interaction model
 -----------------
 The Review center contains Notes, Proposals, Bounties, Join requests, Invitations
-and Accounts. Unassigned prepared links live within Invitations. Old #invitations
+and Accounts for admins; reviewer-only accounts see the first three. Prepared
+links are assigned behind the single Send invitation form. Old #invitations
 bookmarks redirect to the corresponding review section. Invitation emails do not
 name the inviting reviewer.
 

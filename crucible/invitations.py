@@ -59,7 +59,7 @@ def register_routes(app, db, settings, clock, account_for, throttle):
         user = account_for(request, session, mutation=mutation)
         beta.require_access(session, settings, user, clock(), mutation=mutation)
         if not beta.can_invite(settings, user):
-            raise HTTPException(403, "Reviewer or beta administration permission is required to invite participants.")
+            raise HTTPException(403, "Admin permission is required to invite participants.")
         return user
 
     def owned(session, actor, identifier, lock=False):
@@ -155,9 +155,24 @@ def register_routes(app, db, settings, clock, account_for, throttle):
                 raise HTTPException(409, "This request was already used. Start a new invitation.")
             if getattr(settings, "mail_backend", "disabled") == "disabled":
                 raise HTTPException(503, "Invitation email is not configured. Contact the operator.")
-            raw = beta._signup_token(settings, "reviewer-invitation", identifier, "cri_")
-            row, url = beta.create_invitation(session, settings, body.email, clock(), actor_id=actor.id,
-                expires_in_days=body.expires_in_days, _token=raw, _identifier=identifier)
+            now = clock()
+            link = None
+            if body.expires_in_days == 7:
+                # Claim one unused pool entry without blocking other reviewers.
+                # SQLite write transactions serialize this selection instead.
+                link = session.scalar(select(beta.BetaSignupLink).where(
+                    beta.BetaSignupLink.single_use.is_(True), beta.BetaSignupLink.assigned_email.is_(None),
+                    beta.BetaSignupLink.revoked_at.is_(None), beta.BetaSignupLink.redeemed_at.is_(None))
+                    .order_by(beta.BetaSignupLink.created_at, beta.BetaSignupLink.label, beta.BetaSignupLink.id)
+                    .limit(1).with_for_update(skip_locked=True))
+            if link:
+                _, row, url = beta.assign_signup_link(session, settings, link.id, body.email, now,
+                    actor_id=actor.id, _invitation_id=identifier)
+                row.created_by = actor.id
+            else:
+                raw = beta._signup_token(settings, "reviewer-invitation", identifier, "cri_")
+                row, url = beta.create_invitation(session, settings, body.email, now, actor_id=actor.id,
+                    expires_in_days=body.expires_in_days, _token=raw, _identifier=identifier)
             session.flush()
             session.add(beta.BetaInvitationDelivery(id=identifier, invitation_id=identifier, status="sending", created_at=clock(),
                                                    requested_expires_in_days=body.expires_in_days))

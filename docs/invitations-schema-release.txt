@@ -1,7 +1,7 @@
 INVITATIONS — SCHEMA CHANGE RECORD (CANDIDATE)
 =============================================
 Purpose: prepared, recipient-assigned single-use links; invitation email/renewal
-receipts; verified beta applications, reviewer decisions and mail outbox.
+receipts; verified beta applications, admin access decisions and mail outbox.
 Previous0038 ->0039 ->0040 ->0041. No old migration, account, password, note or contribution
 is rewritten. Existing shared links remain reusable with their original deadline.
 New/old/rollback image digests and hosted rollout receipts: not selected yet.
@@ -18,7 +18,7 @@ Database operation
  assignment/redemption/batch metadata, constraints/FKs/index, and separate mail
  attempt/renewal records.0040 adds verified applications
  and notification rows, including one partial-unique verified-email index.0041
- adds immutable reviewer-only moderation history; existing suspension state and
+ adds immutable admin-only moderation history; existing suspension state and
  credential revocation are reused. No account is flagged/suspended by migration.
  No broad backfill, automatic batch, notification or grant runs in migration.
  Run Alembic once as the intended owner with bounded lock/statement timeouts.

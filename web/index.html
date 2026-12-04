@@ -339,7 +339,6 @@
         </div>
       </section>
       <section id="review-workspace" class="review-workspace" aria-labelledby="review-title" tabindex="-1" hidden>
-        <a id="review-account-back" class="text-button scheme-back" href="#people">← My account</a>
         <div class="catalogue-heading"><h1 id="review-title">Review center</h1><button id="invitations-refresh" class="text-button" type="button" hidden>Refresh <span aria-hidden="true">↻</span></button></div>
         <nav id="review-navigation" class="review-navigation" aria-label="Review queues" hidden>
           <a id="review-nav-flagged" href="#reviews?section=flagged">Notes</a>
@@ -350,17 +349,17 @@
           <a id="moderation-accounts-tab" href="#reviews?section=accounts" hidden>Accounts</a>
         </nav>
         <p id="review-context" class="review-context" hidden></p>
-        <p id="review-access-message" class="empty-state">The review center is available to configured reviewers.</p>
+        <p id="review-access-message" class="empty-state">This section is available only to accounts with the required reviewer or admin access.</p>
         <div id="invitations-workspace" class="invitations-workspace" hidden>
         <div id="moderation-accounts-panel" hidden>
-          <p>Flags and notes are visible only to reviewers. Flagging does not change access. Suspending an account signs it out and blocks access until restored.</p>
+          <p>Flags and notes are visible only to admins. Flagging does not change access. Suspending an account signs it out and blocks access until restored.</p>
           <form id="moderation-search-form" class="moderation-search"><div><label for="moderation-search">Find an account by username</label><input id="moderation-search" name="q" type="search" maxlength="80" placeholder="Username"></div><div><label for="moderation-filter">Show</label><select id="moderation-filter"><option value="all">All accounts</option><option value="flagged">Flagged</option><option value="suspended">Suspended</option></select></div><button class="button button-small button-quiet" type="submit">Search</button></form>
           <p id="moderation-status" role="status" aria-live="polite"></p><p id="moderation-error" class="form-error" role="alert" hidden></p>
           <div id="moderation-accounts-list" aria-live="polite"></div>
           <div class="invitation-pagination"><button id="moderation-previous" class="button button-small button-quiet" type="button" hidden>Previous</button><button id="moderation-next" class="button button-small button-quiet" type="button" hidden>Next</button></div>
         </div>
         <div id="sent-invitations-panel">
-        <p>Invite people to join Crucible as participants. Each invitation is tied to their email and works once. Reviewer permissions are assigned separately.</p>
+        <p>Invite people to join Crucible as participants. Each invitation is tied to their email and works once. Account roles are assigned separately.</p>
         <form id="participant-invitation-form" class="participant-invitation-form" hidden>
           <div><label for="participant-invitation-email">Email address</label><input id="participant-invitation-email" name="email" type="email" autocomplete="off" required maxlength="254" aria-describedby="participant-invitation-hint"></div>
           <button id="participant-invitation-send" class="button" type="submit">Send invitation</button>
@@ -370,7 +369,6 @@
         <p id="participant-invitation-error" class="form-error" role="alert" hidden></p>
         <div id="participant-invitations-list" class="participant-invitations-list" aria-live="polite"></div>
         <div class="invitation-pagination"><button id="invitations-previous" class="button button-small button-quiet" type="button" hidden>Previous</button><button id="invitations-next" class="button button-small button-quiet" type="button" hidden>Next</button></div>
-        <div id="prepared-links-panel"><h2>Unassigned invitation links</h2><p>These links are created without an email. Assign a recipient to send their invitation and start its seven-day expiry. Unassigned links cannot be used. Assigned invitations appear above for resends and renewals.</p><p id="prepared-links-status" role="status" aria-live="polite"></p><p id="prepared-links-error" class="form-error" role="alert" hidden></p><div id="prepared-links-list" aria-live="polite"></div><div class="invitation-pagination"><button id="prepared-links-previous" class="button button-small button-quiet" type="button" hidden>Previous</button><button id="prepared-links-next" class="button button-small button-quiet" type="button" hidden>Next</button></div></div>
         </div>
         <div id="join-requests-panel" hidden>
           <p>These applicants have verified their email addresses. Approve to email a single-use invitation, or decline to email a short decision. Access begins only when they join.</p>
@@ -458,7 +456,7 @@
       <section id="person-workspace" class="person-workspace" aria-labelledby="person-title" tabindex="-1" hidden>
         <div class="catalogue-heading profile-heading">
           <div class="profile-title-row"><h1 id="person-title">Profile</h1></div>
-          <div class="profile-heading-actions"><a id="profile-review-link" class="text-button" href="#reviews?section=flagged" hidden>Review center →</a><button id="edit-researcher-profile" class="button button-quiet profile-edit" type="button" aria-expanded="false" aria-controls="researcher-profile-editor" hidden>Edit profile</button></div>
+          <div class="profile-heading-actions"><a id="profile-review-link" class="button button-primary" href="#reviews?section=flagged" hidden>Go to review center</a><button id="edit-researcher-profile" class="button button-quiet profile-edit" type="button" aria-expanded="false" aria-controls="researcher-profile-editor" hidden>Edit profile</button></div>
         </div>
         <div id="researcher-profile-summary" class="researcher-profile-summary" hidden></div>
         <section id="researcher-profile-editor" class="researcher-profile-editor" aria-labelledby="researcher-profile-title" hidden>
@@ -1075,7 +1073,7 @@
         <label for="join-request-email">Email</label><input id="join-request-email" name="email" type="email" autocomplete="email" required maxlength="254">
         <label for="join-request-institution">Institution or affiliation</label><input id="join-request-institution" name="institution" autocomplete="organization" required maxlength="200" placeholder="Institution, affiliation, or Independent">
         <label for="join-request-role">Role</label><input id="join-request-role" name="role" autocomplete="organization-title" required maxlength="120" placeholder="For example: researcher, student, engineer">
-        <p class="field-hint">Your details will be shared with Crucible’s reviewers and support team to assess your request. We’ll email you the decision.</p>
+        <p class="field-hint">Your details will be shared with Crucible’s admin and support teams to assess your request. We’ll email you the decision.</p>
         <button id="join-request-submit" class="button" type="submit">Send verification code</button>
       </form>
       <p id="join-request-verification-copy" hidden></p>

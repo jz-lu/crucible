@@ -15,7 +15,7 @@ from test_beta_invitations import beta_system
 
 @pytest.fixture
 def system(beta_system):
-    s=beta_system;s.settings.reviewer_ids=(s.users['alice'],);s.before_write=None
+    s=beta_system;s.settings.reviewer_ids=(s.users['alice'],);s.settings.access_admin_ids+=(s.users['alice'],);s.before_write=None
     with s.db.transaction(write=True) as session:
         for who in ('alice','bob'):beta.set_membership(session,s.users[who],'active',s.now[0])
     def account(request,session,mutation=False):
@@ -104,7 +104,7 @@ def test_authority_is_rechecked_after_locking(system):
 
 
 def test_search_pagination_and_reciprocal_reviewer_flags(system):
-    s=system;s.settings.reviewer_ids+=(s.users['bob'],)
+    s=system;s.settings.access_admin_ids+=(s.users['bob'],)
     with ThreadPoolExecutor(max_workers=2) as pool:
         results=list(pool.map(lambda pair:act(s,'flag','Private concern',who=pair[0],target=pair[1]),[('alice','bob'),('bob','alice')]))
     assert all(result.status_code==200 for result in results)
@@ -113,3 +113,19 @@ def test_search_pagination_and_reciprocal_reviewer_flags(system):
     first=get(s,'/api/access/accounts?limit=1').json()
     assert first['next_offset']==1 and len(first['accounts'])==1
     assert get(s,'/api/access/accounts?q=%').json()['accounts']==[]
+
+
+def test_review_only_account_cannot_read_private_flags_or_moderate(system):
+    s=system;s.settings.access_admin_ids=tuple(value for value in s.settings.access_admin_ids if value!=s.users['alice'])
+    assert get(s).status_code==403
+    assert get(s,'/api/access/accounts/'+s.users['bob']).status_code==403
+    assert act(s,'flag','Not an admin').status_code==403
+
+
+def test_admin_inherits_reviewer_role_without_separate_grant(system):
+    from crucible import app,protocol_proposals
+    s=system
+    assert s.users['admin'] not in s.settings.reviewer_ids
+    with s.db.transaction() as session:assert protocol_proposals.is_reviewer(s.settings,session.get(User,s.users['admin']))
+    rows=get(s).json()['accounts'];admin=next(row for row in rows if row['handle']=='admin')
+    assert admin['admin'] and admin['reviewer']

@@ -10,9 +10,12 @@ for(const width of [1440,390])test('reviewer flags, suspends and restores a part
     await signIn(member,'bob');expect((await member.request.get(origin+'/api/notebook/notes')).status()).toBe(200);
     await page.goto('/#reviews?section=accounts&q=browser_bob');
     const card=page.locator('.moderation-account').filter({hasText:'@browser_bob'});
+    await expect(card.locator('.moderation-username')).toHaveAttribute('href','#person/browser_bob');
+    await expect(card.getByRole('link',{name:'View profile',exact:true})).toHaveCount(0);
+    await expect(card.locator('.moderation-badges')).toContainText('Active');await expect(card.locator('.moderation-badges')).toContainText('Beta');
     await card.getByRole('button',{name:'Flag account',exact:true}).click();
     const note='Private concern '+width+' <script>shown as text</script>';
-    await card.getByLabel('Reviewer note (required)').fill(note);await card.getByRole('button',{name:'Save flag',exact:true}).click();
+    await card.getByLabel('Admin note (required)').fill(note);await card.getByRole('button',{name:'Save flag',exact:true}).click();
     await expect(card).toContainText(note);expect(await (await member.request.get(origin+'/api/people/browser_bob')).text()).not.toContain(note);
     expect((await member.request.get(origin+'/api/access/accounts')).status()).toBe(403);
     await card.getByRole('button',{name:'Suspend account',exact:true}).click();await card.getByLabel('Reason for suspension (required)').fill('Synthetic test suspension');
@@ -26,9 +29,25 @@ for(const width of [1440,390])test('reviewer flags, suspends and restores a part
     await signIn(member,'bob');expect((await member.request.get(origin+'/api/notebook/notes')).status()).toBe(200);
     await card.getByRole('button',{name:'Clear flag',exact:true}).click();await card.locator('.moderation-action-form').getByRole('button',{name:'Clear flag',exact:true}).click();
     await expect(page.locator('#moderation-status')).toContainText('Flag cleared');
-    await card.getByRole('button',{name:'Moderation history',exact:true}).click();await expect(card.locator('.moderation-history')).toContainText(note);
+    await card.getByRole('button',{name:'Show moderation history',exact:true}).click();await expect(card.locator('.moderation-history')).toContainText(note);
+    await expect(card.getByRole('button',{name:'Hide moderation history',exact:true})).toHaveAttribute('aria-expanded','true');
+    await card.getByRole('button',{name:'Hide moderation history',exact:true}).click();await expect(card.locator('.moderation-history')).toBeHidden();
+    await card.getByRole('button',{name:'Show moderation history',exact:true}).click();await expect(card.locator('.moderation-history')).toBeVisible();
     await page.screenshot({path:info.outputPath('account-history.png'),fullPage:true});
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
     expect(errors).toEqual([]);expect(external).toEqual([]);
   }finally{await context.close();}
+});
+
+
+test('reviewer-only access has three tabs and no admin queue or moderation authority',async({page})=>{
+  await signIn(page,'reviewonly');await page.goto('/#reviews?section=flagged');
+  await expect(page.locator('#review-navigation a:visible')).toHaveText(['Notes','Proposals','Bounties']);
+  await expect(page.locator('#review-account-back')).toHaveCount(0);
+  const session=await (await page.request.get('/api/session')).json();
+  expect(session.capabilities.review_protocol_proposals).toBe(true);
+  expect(session.capabilities.manage_beta_access).toBe(false);
+  for(const path of ['/api/access/accounts','/api/access/invitations','/api/access/join-requests'])expect((await page.request.get(path)).status()).toBe(403);
+  await page.goto('/#reviews?section=accounts');await expect(page.locator('#moderation-accounts-panel')).toBeHidden();
+  await expect(page.locator('#review-access-message')).toBeVisible();
 });

@@ -132,7 +132,7 @@ def existing_email_result(session,settings,email,now):
 
 
 def notification_recipients(session, settings):
-    reviewers = getattr(settings, 'reviewer_ids', ())
+    reviewers = getattr(settings, 'access_admin_ids', ())
     query = (select(beta.VerifiedMailbox.email).join(User, User.id == beta.VerifiedMailbox.user_id)
              .join(beta.BetaMembership, beta.BetaMembership.user_id == User.id)
              .outerjoin(beta.AccountState, beta.AccountState.user_id == User.id)
@@ -230,7 +230,7 @@ def register_routes(app, db, settings, clock, identity, account_for, throttle):
         user = account_for(request, session, mutation=mutation)
         beta.require_access(session, settings, user, clock(), mutation=mutation)
         if not beta.can_invite(settings, user):
-            raise HTTPException(403, 'Reviewer permission is required.')
+            raise HTTPException(403, 'Admin permission is required.')
         return user
 
     def request_row(session, identifier, lock=False):

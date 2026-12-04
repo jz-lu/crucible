@@ -42,11 +42,11 @@ class ModerationInput(BaseModel):
 
 
 def can_moderate(settings, user):
-    return bool(user and (beta.is_admin(settings,user) or user.id in getattr(settings,'reviewer_ids',())))
+    return beta.is_admin(settings,user)
 
 
 def protected(settings, user):
-    return can_moderate(settings,user)
+    return bool(user and user.id in beta.reviewer_ids(settings))
 
 
 def account_query():
@@ -69,6 +69,7 @@ def account_data(row,settings,actor):
     suspended = bool(state and state.suspended_at is not None)
     return {'id':user.id,'handle':user.handle,'created_at':user.created_at,
             'membership':membership.status if membership else 'pending','suspended':suspended,
+            'reviewer':user.id in beta.reviewer_ids(settings),'admin':beta.is_admin(settings,user),
             'suspended_at':state.suspended_at if suspended else None,
             'suspension_note':state.reason if suspended else None,
             'flagged':flagged,'flag_note':flag.note if flagged else None,
@@ -82,7 +83,7 @@ def register_routes(app,db,settings,clock,account_for,throttle):
         actor = account_for(request,session,mutation=mutation)
         beta.require_access(session,settings,actor,clock(),mutation=mutation)
         if not can_moderate(settings,actor):
-            raise HTTPException(403,'Reviewer permission is required to manage accounts.')
+            raise HTTPException(403,'Admin permission is required to manage accounts.')
         return actor
 
     def one(session,identifier,actor):

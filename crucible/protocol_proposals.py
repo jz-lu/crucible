@@ -14,7 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_valida
 from sqlalchemy import Float, ForeignKey, Index, Integer, JSON, String, Text, UniqueConstraint, and_, or_, select
 from sqlalchemy.orm import Mapped, mapped_column
 
-from . import kem, proposal_notes, proposal_retractions
+from . import beta_access, kem, proposal_notes, proposal_retractions
 from .db import Base, User
 from .protocol_specs import ProtocolSpec, SPEC_MAX_BYTES, builtin_spec, canonical_spec, correctness_review_gaps, template_spec
 
@@ -187,7 +187,7 @@ def _proposal_data(record, session=None, user=None):
 
 
 def is_reviewer(settings, user):
-    return bool(user and user.id in settings.reviewer_ids)
+    return bool(user and user.id in beta_access.reviewer_ids(settings))
 
 
 def can_self_review(settings, user):

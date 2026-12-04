@@ -76,13 +76,14 @@ for (const width of [1440,390]) test('join request, reviewer approval, assignmen
   await invited.getByRole('button',{name:'Renew for 7 days'}).click();
   await expect(page.locator('#participant-invitation-status')).toContainText('renewed');
   expect(messages(email).filter(text=>text.includes("Subject: You're invited to Crucible")).map(tokenURL)).toEqual([inviteURL,inviteURL]);
-  const prepared=page.locator('.participant-invitation').filter({hasText:'Browser prepared link '+width});
-  await expect(prepared).toContainText('expiry has not started');
+  await expect(page.locator('#prepared-links-panel')).toHaveCount(0);
   const assignedEmail='assigned-'+width+'@example.invalid';
-  await prepared.getByLabel('Recipient email').fill(assignedEmail);await prepared.getByRole('button',{name:'Assign & email invitation'}).click();
-  await expect(page.locator('#prepared-links-status')).toContainText('Email sent');
-  await expect(prepared).toContainText('Expires');
-  await page.screenshot({path:info.outputPath('prepared-link-assigned.png'),fullPage:true});
+  await page.locator('#participant-invitation-email').fill(assignedEmail);
+  await page.locator('#participant-invitation-send').click();
+  await expect(page.locator('#participant-invitation-status')).toContainText('Email sent');
+  const assigned=page.locator('.participant-invitation').filter({hasText:assignedEmail});
+  await expect(assigned).toContainText('Pending');await expect(assigned).toContainText('Expires');
+  await page.screenshot({path:info.outputPath('invitation-sent.png'),fullPage:true});
   expect(messages(assignedEmail).find(text=>text.includes("Subject: You're invited to Crucible"))).toBeTruthy();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   // A separate person has neither the reviewer's cookies nor retained UI state.
