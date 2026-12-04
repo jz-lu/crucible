@@ -22,10 +22,12 @@ Prepared links have no separate reviewer-facing section. Role grants are managed
 by the operator, never by invitation or join-request approval.
 
 Accounts provides username search and flagged/suspended filters, colored status
-badges, a smaller Beta badge on every account, and linked usernames. History is an
-explicit Show/Hide toggle with aria-expanded state and late-response protection. Flags require a
-private admin note; updating/clearing a flag preserves its history and never changes
-access. Suspension requires a reason, revokes browser sessions and agent tokens,
+badges and linked usernames. Results use ten accounts per page with Previous/Next
+and page counts; Search sits beside the username field. Beta badges are omitted.
+History is an explicit Show/Hide toggle with aria-expanded state and late-response
+protection. Flags require a private admin note; updating/clearing a flag preserves
+its history and never changes access. Suspension requires a reason, revokes browser
+sessions and agent tokens,
 and blocks access until restored. Restoration does not restore revoked beta
 membership or revive old credentials. These actions have exact idempotent receipts.
 Admins cannot moderate themselves or suspend/restore reviewer/admin accounts

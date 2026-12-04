@@ -370,10 +370,10 @@
         <div id="invitations-workspace" class="invitations-workspace" hidden>
         <div id="moderation-accounts-panel" hidden>
           <p>Flags and notes are visible only to admins. Flagging does not change access. Suspending an account signs it out and blocks access until restored.</p>
-          <form id="moderation-search-form" class="moderation-search"><div><label for="moderation-search">Find an account by username</label><input id="moderation-search" name="q" type="search" maxlength="80" placeholder="Username"></div><div><label for="moderation-filter">Show</label><select id="moderation-filter"><option value="all">All accounts</option><option value="flagged">Flagged</option><option value="suspended">Suspended</option></select></div><button class="button button-small button-quiet" type="submit">Search</button></form>
+          <form id="moderation-search-form" class="moderation-search"><div class="moderation-search-username"><label for="moderation-search">Find an account by username</label><div class="moderation-search-controls"><input id="moderation-search" name="q" type="search" maxlength="80" placeholder="Username"><button class="button button-small button-quiet" type="submit">Search</button></div></div><div><label for="moderation-filter">Show</label><select id="moderation-filter"><option value="all">All accounts</option><option value="flagged">Flagged</option><option value="suspended">Suspended</option></select></div></form>
           <p id="moderation-status" role="status" aria-live="polite"></p><p id="moderation-error" class="form-error" role="alert" hidden></p>
           <div id="moderation-accounts-list" aria-live="polite"></div>
-          <div class="invitation-pagination"><button id="moderation-previous" class="button button-small button-quiet" type="button" hidden>Previous</button><button id="moderation-next" class="button button-small button-quiet" type="button" hidden>Next</button></div>
+          <div id="moderation-pagination" class="invitation-pagination" hidden><button id="moderation-previous" class="button button-small button-quiet" type="button" hidden>Previous</button><span id="moderation-page" role="status" aria-live="polite"></span><button id="moderation-next" class="button button-small button-quiet" type="button" hidden>Next</button></div>
         </div>
         <div id="sent-invitations-panel">
         <p>Invite people to join Crucible as participants. Each invitation is tied to their email and works once. Account roles are assigned separately.</p>
@@ -1146,14 +1146,14 @@
         <label for="join-request-institution">Institution or affiliation</label><input id="join-request-institution" name="institution" autocomplete="organization" required maxlength="200" placeholder="Institution, affiliation, or Independent">
         <label for="join-request-role">Role</label><input id="join-request-role" name="role" autocomplete="organization-title" required maxlength="120" placeholder="For example: researcher, student, engineer">
         <label for="join-request-about">Any additional information about why you’d like to join Crucible? <span class="field-hint">(optional)</span></label><textarea id="join-request-about" name="about" rows="3" maxlength="2000" placeholder="Anything else you’d like us to know."></textarea>
-        <div class="invitation-actions"><button id="join-request-submit" class="button button-primary" type="submit">Send verification code</button></div>
+        <button id="join-request-submit" class="button button-primary" type="submit">Verify email</button>
       </form>
       <p id="join-request-verification-copy" hidden></p>
       <form id="join-request-verification" hidden>
-        <label for="join-request-code">Email verification code</label><input id="join-request-code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{8}" maxlength="8" required>
+        <label for="join-request-code">Verification code</label><input id="join-request-code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{8}" maxlength="8" required>
         <div class="invitation-actions"><button id="join-request-verify" class="button button-primary" type="submit">Verify &amp; send request</button><button id="join-request-resend" class="text-button" type="button">Resend code</button></div>
       </form>
-      <p id="join-request-status" role="status" aria-live="polite"></p><div id="join-request-next-actions" class="invitation-actions"></div><p id="join-request-error" class="form-error" role="alert" hidden></p>
+      <p id="join-request-status" role="status" aria-live="polite"></p><p id="join-request-expiry" class="join-request-expiry" hidden></p><div id="join-request-next-actions" class="invitation-actions"></div><p id="join-request-error" class="form-error" role="alert" hidden></p>
     </dialog>
     <dialog id="auth-dialog" aria-labelledby="auth-title">
       <div class="dialog-top">

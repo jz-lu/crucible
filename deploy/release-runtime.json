@@ -814,7 +814,7 @@
   "retained_backup_image": "registry.digitalocean.com/crucible-beta/backup@sha256:491572468a1654fb241ab50d2c36f0b34bfb685df308104739dd8fd7ff1b9ac7",
   "reviewed_overlay_files": {
     "crucible/access_policy.py": "5b180cbd8c4749dc052ce30c9df60593f4510c8d6dcb73de51068d05b590f70e",
-    "crucible/account_moderation.py": "c4b2cf2ca4f6a6786b56bab77465df95ec480ad2268fa4655b2f6867e1261478",
+    "crucible/account_moderation.py": "e80f428192e5f03186b757e72b829f35db94e7233c3e7d8b8ce471dc8be97373",
     "crucible/app.py": "6be4fc7f0a4c8207c84829ecf71b4aac3e9448e688e9e28f3dc3a701c8e26f6d",
     "crucible/app_platform.py": "7599115606516508a61cb1402de69fcdcef5c9475212034d1b176eda32ded6f4",
     "crucible/attack_models/__init__.py": "d9099342262d5722c6ec57114f7153b88cbc73ee5ae089ad71beb29e83b1b6cd",
@@ -891,7 +891,7 @@
     "crucible/feedback.py": "9c0370f63076f59b044671a36d9b44421c491789a1fe8ab8bbd30f735778d3c6",
     "crucible/generation_policy.py": "6ed607486676e7c9efdcbc976e40df3809a822e2b455400a9097eef252e41124",
     "crucible/invitations.py": "8b1e6ea12339080f9c82e127a5229c03032b163c753d12fbf054043afff85f35",
-    "crucible/join_requests.py": "0410681e90146db612c5d8539c46eff2bc05671efc78c13c01f95f65436c2d57",
+    "crucible/join_requests.py": "06df1238d328e4b69d24a09b6ffdcafdceff95b40b9e37d31d603a96b42c5d58",
     "crucible/machine_auth.py": "c40e39aff0ec7571891db6b572c97064a8134486e10f6cbac926dd702c0e2b08",
     "crucible/mail_delivery.py": "8036c21097b41cd3438211dc6ee5a468e20f6c0044e90850b6b5b6017ef52df1",
     "crucible/note_ratings.py": "6ce32b8bd85846f19677561ad3de1338467a08c7ef6c80ae933145512b58c185",
@@ -1062,9 +1062,9 @@
     "scripts/study_hqc_correctness.py": "6be78ba74cea7ee9bff9e63479747afb61353be80ce709cb96d70a50d9b15bc1",
     "scripts/verify_tii254_key.py": "09d2230fd5c44a33935ef4d4d2e6698df35f53074b84f7e3817d76346baaa98f",
     "web/agent/pipeline.json": "4e3e2a1ddb3b28c8cd74a0538fcd766fd555e368e8ba3d79b81ba4903b18340e",
-    "web/app.js": "97fcd5d563f23d3348b00dd37b5e0ba2fb2b03290bc09734c9662928ed9471f6",
+    "web/app.js": "01936b6ad32a7ab07785b833ec07ee6fc84cde0f5a5c60adb47de4fff7f706e6",
     "web/bootstrap.js": "bb0a2fde06fbe6acd13cf1fdab5169e5376c852ea16d8e68ffb45b69f9bc2c71",
-    "web/index.html": "53d009767caf1f38761382fe91383ec6781517cc120bf3c20d24a0b8577c27fe",
+    "web/index.html": "063e6aa31644de8b344a20bd8698a369c4e968c5f3068289b5ed4951e0e9146a",
     "web/map/app.js": "3aa73cbac6971f0b9f9143664b1774bbf1d5c54780ffbffa463074aacffde09f",
     "web/map/catalogue.js": "fd747f7c8f68b841efa982322d3f128a2b6003571b5405f577fbf3b28c47ebbf",
     "web/map/catalogue.json": "98b4ac0bf0c84c0fb1876ffdc13603020814c3c17806967344a88c40ce1b2042",
@@ -1084,7 +1084,7 @@
     "web/notebook/request-types.json": "c61618b5655b17aa004cc4a5a54678d188278bbbabb39cb533f1eed5d34da283",
     "web/notebook/store.js": "c7a0e3f41052c99d7df900e6f91a4b8e81851198b5f6e8e5f4edd6c491eb2041",
     "web/resource-metrics.js": "1fd731023fbbc9a90eb40a786403ed5a75c88b2a4df81506069ccb3c1682913d",
-    "web/styles.css": "6591ac7400df47989c375dc9bc240eb1477d8254ea8a45452646544072346dc4"
+    "web/styles.css": "4d95633deab1cd317605249ddd301d40742c4169dcaefc2d414f2cc5848bee7e"
   },
   "dependency_layer": {
     "base_image": "registry.digitalocean.com/crucible-beta/app@sha256:9c3d4329d8e30c4459db3a4bfbace8fa91f6651a2266a1e43b28e35d1eef1e4d",

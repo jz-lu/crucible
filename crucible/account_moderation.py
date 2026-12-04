@@ -5,7 +5,7 @@ from uuid import UUID
 
 from fastapi import HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, Field, field_validator
-from sqlalchemy import CheckConstraint, Float, ForeignKey, Index, String, Text, select
+from sqlalchemy import CheckConstraint, Float, ForeignKey, Index, String, Text, func, select
 from sqlalchemy.orm import Mapped, aliased, mapped_column
 
 from . import beta_access as beta
@@ -96,7 +96,7 @@ def register_routes(app,db,settings,clock,account_for,throttle):
     @app.get('/api/access/accounts')
     def accounts(request: Request, q: str = Query('',max_length=80),
                  status: str = Query('all',pattern=r'^(all|flagged|suspended)$'),
-                 limit: int = Query(20,ge=1,le=100),offset: int = Query(0,ge=0)):
+                 limit: int = Query(10,ge=1,le=100),offset: int = Query(0,ge=0)):
         with db.transaction() as session:
             actor = reviewer(session,request)
             query,flag = account_query()
@@ -106,9 +106,10 @@ def register_routes(app,db,settings,clock,account_for,throttle):
                 query = query.where(flag.action == 'flag')
             elif status == 'suspended':
                 query = query.where(beta.AccountState.suspended_at.is_not(None))
+            total = session.scalar(select(func.count()).select_from(query.subquery()))
             rows = session.execute(query.order_by(User.handle,User.id).offset(offset).limit(limit+1)).all()
             return {'accounts':[account_data(row,settings,actor) for row in rows[:limit]],
-                    'next_offset':offset+limit if len(rows)>limit else None}
+                    'next_offset':offset+limit if len(rows)>limit else None,'total':total}
 
     @app.get('/api/access/accounts/{user_id}')
     def account(user_id: str,request: Request,limit: int = Query(20,ge=1,le=100),offset: int = Query(0,ge=0)):

@@ -108,7 +108,7 @@ def existing_email_result(session,settings,email,now):
             continue
         raw = invitation_token(session,settings,invitation)
         result = {'status':'already_invited','next_action':'check_invitation','expires_at':invitation.expires_at,
-            'message':'This email has already been invited to Crucible. Open the invitation email to finish joining; check your spam folder too. No duplicate request was created.'}
+            'message':'This email has already been invited to Crucible. Open the invitation email to create your account. If you haven’t received it, check your spam folder or email us at support@crucible.fail.'}
         # New invitation formats are recoverable; legacy random tokens remain
         # email-only. This is disclosed only to the verified mailbox owner.
         if token_hash(raw) == invitation.token_hash:
