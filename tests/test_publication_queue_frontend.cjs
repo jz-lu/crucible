@@ -110,7 +110,7 @@ async function test(name, run) {
       note.can_review=scope==='attention';note.publication_status=revision.publication_status=scope==='attention'?'submitted':'changes_requested';return result;
     },{reviewGroups:true});
     const groups=app.root.querySelectorAll('[data-review-group]');
-    assert.deepEqual(app.root.querySelector('.nb-review-queues').querySelectorAll('a').map(node=>node.textContent),['Needs review','Returned to authors']);
+    assert.deepEqual(app.root.querySelector('.nb-review-queues').querySelectorAll('a').map(node=>node.textContent),['Awaiting review','Returned to authors']);
     assert.match(groups[0].textContent,/attention first page/);assert.equal(groups[1].hidden,true);assert.equal(groups[2].hidden,true);
     assert.equal(queueReads(app).some(row=>row.url.includes('screening=published')),false);
     await app.show({note_queue:'returned'});
