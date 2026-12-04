@@ -61,6 +61,37 @@ async function test(name, run) {
   } finally {clearTimeout(timeout);}
 }
 (async()=>{
+  await test('review categories use the agreed safety and amber tiers',async()=>{
+    for(const code of ['privacy_or_credentials','targeted_abuse','gratuitous_hostility','unauthorized_harm','deceptive_content','spam','other_concrete_harm']){
+      const data=page();data.notes[0].revisions[0].publication.screening={verification:'summary_only',attention_reason:'content_findings',categories:[{code,count:1}]};
+      const app=await boot(url=>url.startsWith('/api/notebook/review-queue?')?data:undefined);
+      assert.equal(app.q('list').querySelector('.nb-review-tag-category').classList.contains('nb-review-tag-'+(['spam','privacy_or_credentials'].includes(code)?'amber':'safety')),true,code);
+    }
+  });
+  await test('manual and reviewed queues keep separate reads and reset paging when tabs change',async()=>{
+    const app=await boot(url=>{
+      if(!url.startsWith('/api/notebook/review-queue?'))return;
+      const query=new URLSearchParams(url.split('?')[1]),reviewed=query.get('screening')==='reviewed';
+      const result=page(reviewed?'Completed review':query.has('after')?'Older manual page two':'Manual page one',reviewed||query.has('after')?null:'pending-page-two',query.get('screening'));
+      if(reviewed){const note=result.notes[0];note.can_review=false;note.publication_status=note.revisions[0].publication_status='approved';}
+      return result;
+    });
+    app.q('more').click();await flush();assert.match(app.q('list').textContent,/Older manual page two/);
+    await app.show({section:'reviewed'});assert.match(app.q('list').textContent,/Completed review/);
+    assert.equal(new URLSearchParams(queueReads(app).at(-1).url.split('?')[1]).has('after'),false);
+    assert.equal(app.q('list').querySelector('.nb-review-open').textContent,'View reviewed note →');
+    await app.show({section:'flagged'});assert.match(app.q('list').textContent,/Manual page one/);
+    assert.doesNotMatch(app.q('list').textContent,/Completed review/);
+  });
+  await test('reviewed provider-filter notes retain their amber screening tag',async()=>{
+    const result=page('Returned filter',null,'reviewed'),note=result.notes[0],revision=note.revisions[0];
+    note.can_review=false;note.publication_status=revision.publication_status='changes_requested';
+    revision.publication.screening={verification:'summary_only',attention_reason:'returned_by_reviewer',reason_code:'provider_safety_filter'};
+    const app=await boot(url=>url.startsWith('/api/notebook/review-queue?')?result:undefined,{initial:false});
+    await app.show({section:'reviewed'});
+    const tag=app.q('list').querySelector('.nb-review-tag-process');assert.equal(tag.textContent,'OpenAI safety filter');
+    assert.equal(tag.classList.contains('nb-review-tag-amber'),true);
+  });
   await test('reviewer can return and internally flag an author with a frozen, retry-safe decision',async()=>{
     let finished=false,first=true;const writes=[];
     const value=()=>{const result=record('Safety concern',true);result.author_flagged=finished;result.can_review=!finished;
@@ -71,7 +102,7 @@ async function test(name, run) {
     });
     await app.show({note:'candidate',revision:'2'});
     const decision=app.root.querySelector('[name="decision"]'),reason=app.root.querySelector('[name="reason"]');
-    decision.value='flag_author';decision.dispatchEvent({type:'change'});reason.value='The operative override needs correction.';reason.dispatchEvent({type:'input'});
+    decision.value='changes_requested';decision.dispatchEvent({type:'change'});const flag=app.root.querySelector('[name="flag_author"]');flag.checked=true;flag.dispatchEvent({type:'change'});reason.value='The operative override needs correction.';reason.dispatchEvent({type:'input'});
     const form=app.root.querySelector('.nb-form');form.dispatchEvent({type:'submit'});await flush();
     assert.equal(writes.length,1,app.q('full').textContent);assert.equal(writes[0].flag_author,true);assert.equal(writes[0].decision,'changes_requested');
     assert.equal(decision.disabled,true);form.dispatchEvent({type:'submit'});await flush();await app.navigateDone();
@@ -106,10 +137,11 @@ async function test(name, run) {
       return note;
     };
     const app=await boot(url=>url.startsWith('/api/notebook/review-queue?')?
-      {notes:[returned(false)],next_after:null,screening:'attention'}:
-      url.startsWith('/api/notebook/notes/candidate')?{note:returned(true)}:undefined);
+      {notes:[returned(false)],next_after:null,screening:'reviewed'}:
+      url.startsWith('/api/notebook/notes/candidate')?{note:returned(true)}:undefined,{initial:false});
+    await app.show({section:'reviewed'});
     assert.equal(app.q('list').querySelector('.nb-screening-summary').textContent,'Returned to author · Possible spam or off-topic content');
-    const link=app.q('list').querySelector('.nb-review-open');assert.equal(link.textContent,'View screening alert →');
+    const link=app.q('list').querySelector('.nb-review-open');assert.equal(link.textContent,'View reviewed note →');
     link.click();await app.navigateDone();await flush();
     assert.match(app.q('full').textContent,/does not reopen the publication decision/);
     assert.match(app.q('full').textContent,/Synthetic spam finding/);
@@ -140,7 +172,7 @@ async function test(name, run) {
     app.q('more').click();await flush();assert.match(app.q('list').textContent,/Second attention request/);
     await app.show({section:'publication'});assert.match(app.q('list').textContent,/Second attention request/);
     assert.equal(new URLSearchParams(queueReads(app).at(-1).url.split('?')[1]).get('after'),'next-attention');
-    assert.equal(app.q('list').getAttribute('aria-label'),'Notes');
+    assert.equal(app.q('list').getAttribute('aria-label'),'Needs manual review');
   });
   await test('legacy and current warm calls join the exact same pending attention summary read',async()=>{
     const late=deferred();
@@ -376,7 +408,7 @@ async function test(name, run) {
     });
     app.q('more').click();await flush();assert.match(app.q('list').textContent,/Second queued claim/);
     expired=true;await app.show();assert.doesNotMatch(app.q('list').textContent,/Second queued claim/);
-    byText(app.q('list'),'Restart notes').click();await flush();
+    byText(app.q('list'),'Restart needs manual review').click();await flush();
     assert.match(app.q('list').textContent,/First queued claim/);
     assert.equal(new URLSearchParams(queueReads(app).at(-1).url.split('?')[1]).has('after'),false);
   });
@@ -488,7 +520,7 @@ async function test(name, run) {
     app.root.querySelector('.nb-form').dispatchEvent({type:'submit'});await flush();await app.navigateDone();
     assert.equal(app.requests.filter(row=>row.body).length,1);
     const pending=app.show();assert.doesNotMatch(app.q('list').textContent,/Queued claim/);
-    late.resolve(page(null));await pending;assert.match(app.q('list').textContent,/No notes need your attention/);
+    late.resolve(page(null));await pending;assert.match(app.q('list').textContent,/No notes need manual review/);
   });
   await test('shell publication, review, edit and trash writes invalidate the separate reviewer cache',async()=>{
     let held=null;

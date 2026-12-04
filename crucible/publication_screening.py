@@ -161,38 +161,6 @@ def flagged_clause():
     ).correlate(Publication, Revision).exists()
 
 
-def returned_alert_clause():
-    """Latest automatic return stays visible to reviewers without reopening it.
-
-    A newer, uncancelled publication request replaces the old alert. Private
-    edits do not hide it, and the exact original revision remains the evidence.
-    """
-    from .notebook import NotebookPublication as Publication, NotebookRevision as Revision
-    from .beta_access import AccessEvent
-    Job, Attempt = publication_screening_models.ScreeningJob, publication_screening_models.ScreeningAttempt
-    newer_publication, newer_revision = aliased(Publication), aliased(Revision)
-    newer = select(newer_publication.id).join(newer_revision,
-        newer_revision.id == newer_publication.revision_id).where(
-            newer_revision.note_id == Revision.note_id, newer_revision.revision > Revision.revision,
-            or_(newer_publication.decision.is_(None), newer_publication.decision != "cancelled")
-        ).correlate(Revision).exists()
-    returned = select(Job.id).join(Attempt, Attempt.id == _latest_attempt_id(Job)).where(
-        Job.id == _latest_job_id(Publication, Revision), Job.status == "changes_requested",
-        Job.error_code.is_(None), Attempt.error_code.is_(None),
-        Attempt.finished_at.is_not(None), Attempt.outcome == "human_review_needed",
-        Attempt.result_sha256 == Publication.review_sha256
-    ).correlate(Publication, Revision).exists()
-    human_flag = select(AccessEvent.id).where(AccessEvent.action == AUTHOR_FLAG_ACTION,
-        AccessEvent.user_id == Publication.author_id, AccessEvent.actor_id == Publication.reviewer_id,
-        AccessEvent.details['publication_id'].as_string() == Publication.id,
-        AccessEvent.details['content_sha256'].as_string() == Revision.content_sha256
-    ).correlate(Publication, Revision).exists()
-    return and_(Publication.decision == "changes_requested", ~newer, or_(
-        and_(Publication.decision_source == "automated", Publication.reviewer_id.is_(None),
-             Publication.review_sha256.is_not(None), returned),
-        and_(Publication.decision_source == 'human', Publication.reviewer_id.is_not(None), human_flag)))
-
-
 def attention_context(session, settings, now):
     """Read operator state after reviewer authorization; never start/repair work."""
     Control = publication_screening_models.ScreeningControl
@@ -333,11 +301,15 @@ def _summary_findings(policy, policy_id, result, result_sha256, outcome):
 
 def _attention_summary(data, *, manual=False):
     """Neutral presentation categories, separate from any model concern code."""
+    if data['status'] == 'published':
+        data.update(attention_reason='published', attention_label='Published',
+            reason='This revision has a completed publication decision.')
+        return data
     if data["status"] == "changes_requested":
         data.update(attention_reason="returned_by_reviewer" if data.get('return_source')=='human' else "returned_to_author",
             attention_label="Returned by reviewer" if data.get('return_source')=='human' else "Returned to author")
         if data.get('return_source')=='human':
-            data['reason']='A reviewer returned this revision and recorded an internal author flag.'
+            data['reason']='A reviewer returned this revision for changes.'
         return data
     if data["reason_code"] in {"provider_safety_filter", "provider_refusal"}:
         data.update(attention_reason=data["reason_code"], attention_label=(
@@ -362,7 +334,7 @@ def _attention_summary(data, *, manual=False):
     return data
 
 
-def queue_summaries(session, publication_ids, *, attention=None):
+def queue_summaries(session, publication_ids, *, attention=None, reviewed=False):
     """One bounded page lookup, only for an authorized browser review queue.
 
     No revision bodies are loaded. A recorded input digest is checked for shape
@@ -380,17 +352,15 @@ def queue_summaries(session, publication_ids, *, attention=None):
         Attempt.result, Attempt.result_sha256).join(Revision, Revision.id == Publication.revision_id)
     query = (query.outerjoin(Job, Job.id == _latest_job_id(Publication, Revision)) if attention is not None else
              query.join(Job, Job.id == _latest_job_id(Publication, Revision)))
-    eligible = Publication.decision.is_(None)
-    if attention is not None:
-        eligible = or_(eligible, returned_alert_clause())
+    eligible = Publication.decision.in_(['approved', 'changes_requested']) if reviewed else Publication.decision.is_(None)
     rows = session.execute(query
         .outerjoin(Attempt, Attempt.id == _latest_attempt_id(Job))
         .where(Publication.id.in_(publication_ids), eligible))
     summaries = {}
     for row in rows:
-        status = 'changes_requested' if row.decision=='changes_requested' else row.status if row.status in _STATUS_COPY else "human_review"
+        status = 'published' if row.decision=='approved' else 'changes_requested' if row.decision=='changes_requested' else row.status if row.status in _STATUS_COPY else "human_review"
         code = row.error_code if row.error_code is not None else row.attempt_error
-        if attention is not None:
+        if attention is not None and row.decision is None:
             code = _inactive_job_reason(row, attention) or code
         has_error = code is not None
         data = {"status": status, "reason_code": code if code in _FAILURE_COPY else

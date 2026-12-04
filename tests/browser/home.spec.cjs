@@ -344,7 +344,7 @@ test('touching the tagline reveals its panel without leaving Home',async({browse
  }finally{await page.close();}
 });
 
-for(const width of [1440,390,320])test('merged account control opens the profile and a two-item menu at '+width+'px',async({page},testInfo)=>{
+for(const width of [1440,390,320])test('merged account control opens the profile and the account menu at '+width+'px',async({page},testInfo)=>{
  await page.setViewportSize({width,height:1000});await useDataSaver(page);await page.emulateMedia({reducedMotion:'reduce'});
  // Explicit display fixture for a large balance; the real endpoint's owner and
  // authentication are retained. Backend tests check canonical score equality.
@@ -366,7 +366,7 @@ for(const width of [1440,390,320])test('merged account control opens the profile
  const appearance=()=>page.locator('.account-control, .account-control *').evaluateAll(elements=>elements.map(element=>{const style=getComputedStyle(element);return {background:style.backgroundColor,color:style.color,border:style.borderColor,shadow:style.boxShadow};}));
  await page.mouse.move(0,200);const restingAppearance=await appearance();
  for(const [target,options] of [[points,{}],[icon,{position:{x:0,y:12}}],[icon,{}],[points,{}]]){
-  await target.hover(options);await expect(panel).toBeVisible();await expect(panel.locator('button')).toHaveText(['My activity','My account','Sign out']);
+  await target.hover(options);await expect(panel).toBeVisible();await expect(panel.locator('button:visible')).toHaveText(['My activity','My account','Sign out']);
   expect(await appearance()).toEqual(restingAppearance);
  }
  await page.locator('#history-button').hover();await expect(panel).toBeVisible();

@@ -169,7 +169,7 @@ def test_reviewer_flag_is_atomic_internal_retry_safe_and_does_not_suspend(screen
     assert screened.owner.client.get('/api/session').json()['access']['status']=='active'
     reviewer=screened.reviewer.client.get(f'/api/notebook/notes/{saved["id"]}').json()['note']
     assert reviewer['author_flagged'] is True
-    row,=screened.reviewer.client.get('/api/notebook/review-queue?summary=true&screening=attention').json()['notes']
+    row,=screened.reviewer.client.get('/api/notebook/review-queue?summary=true&screening=reviewed').json()['notes']
     assert row['author_flagged'] and not row['can_review']
     assert row['publication_status']=='changes_requested'
     assert row['revisions'][0]['publication']['screening']['attention_reason']=='returned_by_reviewer'

@@ -1779,7 +1779,7 @@ def register_routes(app, db, settings, clock, user_for, throttle):
             current = {"revision": revision.revision, "created_at": revision.created_at,
                 "content_sha256": revision.content_sha256, "content": content,
                 "publication_status": status, "imported": imported, "summary": True,
-                "publication": {"requested_at": publication.requested_at,
+                "publication": {"requested_at": publication.requested_at, "reviewed_at": publication.reviewed_at,
                     "decision_source": publication.decision_source,
                     "test_only_self_review": publication.test_only_self_review}, "requests": linked}
             if withdrawal:
@@ -1803,7 +1803,7 @@ def register_routes(app, db, settings, clock, user_for, throttle):
     @app.get("/api/notebook/review-queue")
     def publication_queue(request: Request, after: str | None = Query(default=None, max_length=36),
                           limit: int = Query(default=50, ge=1, le=100), summary: bool = False,
-                          screening: Literal["all", "flagged", "unflagged", "attention"] = "all"):
+                          screening: Literal["all", "flagged", "unflagged", "attention", "reviewed"] = "all"):
         with db.transaction() as session:
             user = account(request, session)
             if not protocol_proposals.is_reviewer(settings, user):
@@ -1813,11 +1813,10 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                 NotebookNote, NotebookNote.id == NotebookRevision.note_id).where(
                     NotebookPublication.revision_id.not_in(notebook_visibility.hidden_ids()))
             attention = None
-            if screening == "attention":
+            if screening in {"attention", "reviewed"}:
                 attention = publication_screening.attention_context(session, settings, clock())
-                query = query.where(or_(
-                    and_(NotebookPublication.decision.is_(None), publication_screening.attention_clause(attention)),
-                    publication_screening.returned_alert_clause()))
+                query = query.where(NotebookPublication.decision.in_(["approved", "changes_requested"]) if screening == "reviewed" else
+                    and_(NotebookPublication.decision.is_(None), publication_screening.attention_clause(attention)))
             else:
                 query = query.where(NotebookPublication.decision.is_(None))
                 if screening != "all":
@@ -1830,7 +1829,7 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                     NotebookRevision.content["title"].as_string(), NotebookRevision.content["claim"].as_string(),
                     NotebookRevision.content["tags"], NotebookRevision.content["kind"].as_string(),
                     NotebookRevision.source_revision.is_not(None), notebook_numbers.NotebookNumber.number).options(
-                        load_only(NotebookPublication.id, NotebookPublication.requested_at,
+                        load_only(NotebookPublication.id, NotebookPublication.requested_at, NotebookPublication.reviewed_at,
                                   NotebookPublication.decision, NotebookPublication.decision_source,
                                   NotebookPublication.test_only_self_review, raiseload=True),
                         load_only(NotebookRevision.id, NotebookRevision.note_id, NotebookRevision.revision,
@@ -1839,20 +1838,24 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                                   NotebookNote.source_id, raiseload=True))
             # Queue visibility includes the reviewer's own pending requests.
             # note_data and the decision endpoint independently enforce self-review policy.
+            reviewed = screening == "reviewed"
+            order_time = func.coalesce(NotebookPublication.reviewed_at, NotebookPublication.requested_at) if reviewed else NotebookPublication.requested_at
             if after:
                 anchor = session.get(NotebookPublication, after, options=[
-                    load_only(NotebookPublication.id, NotebookPublication.requested_at, raiseload=True)] if summary else None)
+                    load_only(NotebookPublication.id, NotebookPublication.requested_at, NotebookPublication.reviewed_at, raiseload=True)] if summary else None)
                 if anchor is None:
                     raise HTTPException(422, "Invalid sharing review cursor.")
-                query = query.where(or_(NotebookPublication.requested_at > anchor.requested_at,
-                    and_(NotebookPublication.requested_at == anchor.requested_at, NotebookPublication.id > anchor.id)))
-            rows = session.execute(query.order_by(NotebookPublication.requested_at, NotebookPublication.id).limit(limit + 1)).all()
+                anchor_time = (anchor.reviewed_at if anchor.reviewed_at is not None else anchor.requested_at) if reviewed else anchor.requested_at
+                query = query.where(or_(order_time < anchor_time, and_(order_time == anchor_time, NotebookPublication.id < anchor.id)) if reviewed else
+                    or_(order_time > anchor_time, and_(order_time == anchor_time, NotebookPublication.id > anchor.id)))
+            rows = session.execute(query.order_by(order_time.desc() if reviewed else order_time,
+                NotebookPublication.id.desc() if reviewed else NotebookPublication.id).limit(limit + 1)).all()
             page = rows[:limit]
             notes = (publication_queue_summaries(session, user, page) if summary else
                      [note_data(session, note, user, [revision], with_history=False) for _, revision, note in page])
             if screening != "all":
                 findings = publication_screening.queue_summaries(session, [row[0].id for row in page],
-                                                                 attention=attention)
+                                                                 attention=attention, reviewed=reviewed)
                 for data, row in zip(notes, page):
                     if row[0].id in findings:
                         data["revisions"][0]["publication"]["screening"] = findings[row[0].id]

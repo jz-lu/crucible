@@ -1344,10 +1344,11 @@ function renderReviewPage(query) {
   $('#review-access-message').hidden = allowed;
   const context = $('#review-context');
   context.hidden = !allowed || Boolean(params.get('note') || params.get('bounty') || ['scheme-detail','change-detail'].includes(surface));
-  context.textContent = state.reviewSection === 'flagged' ? 'Publication requests that need attention. Routine notes publish automatically.' :
+  context.textContent = state.reviewSection === 'flagged' ? 'Private publication requests awaiting a reviewer decision, oldest first.' :
+    state.reviewSection === 'reviewed' ? 'Completed publication decisions, including automatic returns and publications. Most recently reviewed first.' :
     state.reviewSection === 'bounties' ? 'Review proposed tasks and submitted solutions.' :
     'Assess proposals and follow approved work through integration.';
-  for (const section of ['flagged', 'proposals', 'bounties']) {
+  for (const section of ['flagged', 'reviewed', 'proposals', 'bounties']) {
     const link = $('#review-nav-' + section), selected = state.reviewSection === section;
     if (selected) link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current');
   }
@@ -1359,7 +1360,7 @@ function renderReviewPage(query) {
   }
   if (surface === 'proposals') { showReviewProposals(); return; }
   if (surface === 'scheme-detail') { params.set('review', '1'); enterProposalPage(params, true); return; }
-  if (surface === 'flagged') {
+  if (['flagged', 'reviewed'].includes(surface)) {
     params.set('review', '1');
     for (const key of ['research', 'research_review', 'research_request']) params.delete(key);
   } else if (surface === 'change-detail') {
@@ -3466,7 +3467,7 @@ function applyRoute(focus = false) {
   const reviewParams = new URLSearchParams(query);
   if (path === '#reviews') {
     const section = reviewParams.get('section');
-    state.reviewSection = ['schemes', 'research'].includes(section) ? 'proposals' : ['flagged', 'proposals', 'bounties'].includes(section) ? section : 'flagged';
+    state.reviewSection = ['schemes', 'research'].includes(section) ? 'proposals' : ['flagged', 'reviewed', 'proposals', 'bounties'].includes(section) ? section : 'flagged';
     if (section !== state.reviewSection) { reviewParams.set('section', state.reviewSection); query = reviewParams.toString(); window.history.replaceState(null, '', '#reviews?' + query); }
   }
   let scheme, profile, handle, view = 'leaderboard';

@@ -204,41 +204,37 @@ model refusals remain private and pending for a reviewer decision. The routing
 version is pinned in the policy identity; old consent/jobs are not silently
 reinterpreted. Apply the ordinary policy/configuration rollout for new requests.
 
-The Review center shows status and category tags: Privacy / credentials,
-Targeted abuse, Hostile language, Unauthorized harm, Deceptive content, Spam,
-and Other concrete harm. Provider safety filters, refusals and operational
-failures use separate process labels, never invented content accusations.
+The Review center has two note tabs. Needs manual review contains only private
+pending requests requiring a human decision, ordered by request time oldest
+first. Active executable automatic jobs stay outside that queue. Completed
+human decisions and automatic publications/returns move to Reviewed notes,
+ordered by decision time newest first. A later publication request does not
+hide earlier completed review history. Cancelled or deleted private material
+continues to follow its existing visibility/deletion rules.
 
-Reviewers may approve, request changes, or "Return note and flag author
-(internal)" with a required reason shared with the author. The last action
-atomically returns the exact revision and records an internal account flag.
-It is retry-safe and does not suspend access, change membership or award points.
-The durable audit event stores only revision/decision references; the reason
-remains on the publication decision. Internal flag state is visible only to
-authenticated browser reviewers, not authors, participants or agent tokens.
-Reviewers cannot flag themselves. Suspension remains an access-admin action.
+Safety concern tags (Targeted abuse, Hostile language, Unauthorized harm,
+Deceptive content, Other concrete harm) use dark red. Spam, Privacy / credentials,
+OpenAI safety filter/refusal and screening limitations use amber. A provider
+filter remains pending for manual review because it produced no verdict; the
+amber color does not imply an automatic return. Published status is green;
+other note-status tags remain neutral. Internal author flags are dark red.
 
-The Review center's Flagged requests list also shows a "Returned to author"
-alert for automatic returns and reviewer returns with an internal author flag.
-"View screening alert" opens the exact revision and its Publication screening
-findings. This is informational: the completed changes-required decision is not
-reopened, and the reviewer cannot approve that old request. A newer uncancelled
-publication request replaces the older alert; a private edit alone does not.
-Historical findings remain available in the authorized exact-revision reader.
-These are in-product alerts, not email or webhook notifications. Queue summaries
-exclude note bodies and model explanations; those require the full authorized
-reader. Screening failures continue to appear as pending manual-review work.
+Every manual publication decision form offers a separate internal Flag author
+checkbox when reviewing someone else's note. It is enabled with Request changes;
+approval does not flag an author. The required decision reason is shared with
+the author. The return and internal audit event are atomic and retry-safe. This
+does not suspend access, change membership or award points. The audit event
+stores revision/decision references; the reason remains on the publication
+decision. Internal flag metadata is visible only to authenticated browser
+reviewers. Reviewers cannot flag themselves. Suspension is an access-admin action.
 
-In Review center, Flagged requests is the single publication-review entry. It
-lists model-raised concerns with compact reason categories, plus manual requests
-and operational fallbacks such as timeouts or exhausted budgets. Neutral labels
-distinguish screening unavailability from concerns about content. Active automatic
-jobs do not need reviewer attention. Open the submitted note and expand
-Publication screening for the detailed finding or fallback reason. Findings
-are bounded model suggestions, not an instruction to approve or reject. Check the
-cited passage in context and use the existing human publication decision form.
-Authors see fixed status copy; other members and agent tokens cannot read private
-findings. Lists and queues do not carry these result bodies or accounting data.
+Reviewed notes are read-only publication receipts, not reopened requests. Their
+exact-revision reader shows authorized screening findings and human feedback.
+Queue summaries exclude note bodies and model explanations. Provider failures,
+manual legacy requests and unevaluable screening outcomes remain in Needs manual
+review; clear automatic publications and automatic spam/disclosure returns do
+not need another human decision. No email or webhook notification is implied.
+Findings are bounded model suggestions, never instructions to approve or reject.
 
 Proposals groups new scheme admission and other proposed changes, while keeping
 their existing review forms and checks. Bounties retains its own workflow. These

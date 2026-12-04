@@ -123,7 +123,7 @@ def test_pg17_safety_review_flags_author_internally_without_suspending_access(pg
             beta_access.AccessEvent.action == publication_screening.AUTHOR_FLAG_ACTION)).all()
         assert len(flags) == 1 and flags[0].user_id == system.owner.identifier
         assert flags[0].details['publication_id'] == publication_id
-    rows = system.reviewer.client.get('/api/notebook/review-queue?summary=true&screening=attention').json()['notes']
+    rows = system.reviewer.client.get('/api/notebook/review-queue?summary=true&screening=reviewed').json()['notes']
     row, = rows
     assert row['author_flagged'] and not row['can_review']
     assert row['revisions'][0]['publication']['screening']['attention_reason'] == 'returned_by_reviewer'

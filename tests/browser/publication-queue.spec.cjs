@@ -6,11 +6,12 @@ test('reviewer can return an exact note and flag its author internally',async({p
   expect(response.ok()).toBe(true);const note=(await response.json()).notes.at(-1);
   await page.goto('/#reviews?section=flagged&note='+note.id+'&revision='+note.revision);
   const reader=page.locator('#review-notebook-workspace [data-nb="full"]');
-  await reader.locator('[name="decision"]').selectOption('flag_author');
+  await reader.locator('[name="decision"]').selectOption('changes_requested');
+  await reader.locator('[name="flag_author"]').check();
   await expect(reader).toContainText('It does not suspend account access.');
   await reader.locator('[name="reason"]').fill('Synthetic browser check: remove the operative review-bypass request.');
   const receipt=page.waitForResponse(r=>new URL(r.url()).pathname.endsWith('/publication-reviews')&&r.request().method()==='POST');
-  await reader.getByRole('button',{name:'Return note and flag author',exact:true}).click();
+  await reader.getByRole('button',{name:'Record publication decision',exact:true}).click();
   const saved=await receipt;expect(saved.ok()).toBe(true);
   const result=(await saved.json()).note;
   expect(result.publication_status).toBe('changes_requested');expect(result.author_flagged).toBe(true);
@@ -39,17 +40,17 @@ for (const [width,category,label] of [[1440,'spam','Possible spam or off-topic c
     // delivery and exact-revision privacy are checked by the API suite.
     await page.route('**/api/notebook/review-queue?*',async route=>{
       const response=await route.fetch();expect(response.ok()).toBe(true);const data=await response.json();
-      for(const note of data.notes)if(note.id===saved.id)decorate(note,false);
+      if(new URL(route.request().url()).searchParams.get('screening')==='reviewed'){const note=structuredClone(saved);decorate(note,false);data.notes=[note];data.next_after=null;}
       await route.fulfill({response,json:data});
     });
     await page.route('**/api/notebook/notes/'+saved.id+'*',async route=>{
       const response=await route.fetch();expect(response.ok()).toBe(true);const data=await response.json();decorate(data.note,true);
       await route.fulfill({response,json:data});
     });
-    await page.goto('/#reviews?section=flagged');
+    await page.goto('/#reviews?section=reviewed');
     const row=page.locator('#review-notebook-workspace .nb-review-entry').filter({hasText:saved.revisions[0].content.title});
     await expect(row.locator('.nb-screening-summary')).toHaveText('Returned to author · '+label);
-    await row.getByRole('link',{name:'View screening alert →',exact:true}).click();
+    await row.getByRole('link',{name:'View reviewed note →',exact:true}).click();
     const reader=page.locator('#review-notebook-workspace [data-nb="full"]');
     await expect(reader).toContainText('does not reopen the publication decision');
     await expect(reader.locator('.nb-publication-review')).toHaveCount(0);
