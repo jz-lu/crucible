@@ -119,8 +119,9 @@ let passed=0;const selectedTests=process.env.CRUCIBLE_NOTE_TEST_PATTERN?new RegE
   }
   assert.match(app.q('list').querySelector('[data-note-id="proposal"]').textContent,/Proposal — Needs revision/);
  });
- await test('publication feedback has its own Reviews tab with an attention marker and exact source history',async()=>{
+ await test('proposal feedback retains its Reviews tab with an attention marker and exact source history',async()=>{
   const returned={...revision(1,'A returned note','changes_requested'),publication:{reason:'First detailed finding.\n\nSecond detailed finding.',decision_source:'automated'}};
+  returned.content.extensions={note_type:'proposal'};
   returned.content.references=[{title:'A cited source',url:'https://example.com/research'}];
   const saved=note({...returned,revisions:[returned]});
   const app=await boot({respond:url=>url.startsWith('/api/notebook/notes/note-one')?{note:saved}:undefined});
@@ -134,6 +135,18 @@ let passed=0;const selectedTests=process.env.CRUCIBLE_NOTE_TEST_PATTERN?new RegE
   assert.ok(byText(reviews,'Revise note'));
   byText(full,'Human Explanation').click();assert.equal(reviews.hidden,true);assert.equal(full.querySelector('.nb-citations').hidden,false);
   assert.equal(saved.revisions[0].publication.reason,returned.publication.reason);
+ });
+ for(const state of ['approved','submitted','changes_requested']) await test('ordinary '+state+' notes omit Reviews while preserving actionable publication feedback',async()=>{
+  const returned={...revision(1,'An ordinary note',state),publication:{reason:state==='changes_requested'?'Please remove the accidentally included address.':'',decision_source:'automated'}};
+  const saved=note({...returned,revisions:[returned]});
+  const app=await boot({respond:url=>url.startsWith('/api/notebook/notes/note-one')?{note:saved}:undefined});
+  await app.show('note-one');const full=app.q('full');
+  assert.equal(byText(full,'Reviews'),undefined);assert.equal(full.querySelector('.nb-note-reviews'),null);
+  assert.ok(byText(full,'Human Explanation'));assert.ok(byText(full,'Research details'));
+  if(state==='changes_requested') {
+   assert.match(full.textContent,/Publication feedback.*Please remove the accidentally included address/s);
+   assert.ok(byText(full,'Edit'));
+  }
  });
  const exactLoc = (alias='P.3',noteId='source-note') => '/#notebook?loc='+alias+'&note='+noteId+'&revision=2&sha256='+'a'.repeat(64)+'&passage=p1-b-1-3';
  await test('editing shortens guarded links and saves the exact original pins without resolving again',async()=>{

@@ -682,6 +682,26 @@ def publication_archive_reason(note_id, revision, digest):
                  if (item["note_id"], item["revision"], item["content_sha256"]) == (note_id, revision, digest)), None)
 
 
+def has_bulk_publication_candidates(session, user):
+    """An account-wide action hint, independent of list filters or page limits.
+
+    Read indexed identities/status only. Archived/deleted history is never a
+    bulk invitation. The write path still checks ownership and exact pins.
+    """
+    candidate = (select(NotebookNote.id)
+        .join(NotebookRevision, and_(NotebookRevision.note_id == NotebookNote.id,
+                                    NotebookRevision.revision == NotebookNote.latest_revision))
+        .outerjoin(NotebookPublication, NotebookPublication.revision_id == NotebookRevision.id)
+        .where(NotebookNote.author_id == user.id,
+            NotebookNote.id.not_in(notebook_trash.deleted_ids()),
+            NotebookRevision.id.not_in(notebook_moderation.withdrawn_ids()),
+            featured_revision_clause(),
+            or_(NotebookPublication.id.is_(None), NotebookPublication.decision == 'cancelled',
+                and_(NotebookRevision.id.in_(notebook_visibility.hidden_ids()),
+                     or_(NotebookPublication.decision.is_(None), NotebookPublication.decision == 'approved')))))
+    return bool(session.scalar(select(candidate.exists())))
+
+
 def curated_request_summaries(session, settings, user, records):
     """One scalar query, then validate each primary pin against bundled history."""
     from .research_reviews import ResearchRequest, ResearchAssessment
@@ -1208,7 +1228,8 @@ def register_routes(app, db, settings, clock, user_for, throttle):
             snapshot = cursor[0] if cursor else clock()
             capabilities = {"curated_notes": not agent and not settings.local_note_corpus_only,
                             "review_publication": not agent and protocol_proposals.is_reviewer(settings, user),
-                            "self_review_publication": not agent and protocol_proposals.can_self_review(settings, user)}
+                            "self_review_publication": not agent and protocol_proposals.can_self_review(settings, user),
+                            "has_publishable_notes": not agent and has_bulk_publication_candidates(session, user)}
             if settings.publication_screening_mode != "disabled":
                 capabilities["publication_policy"] = publication_screening.public_policy(settings)
 

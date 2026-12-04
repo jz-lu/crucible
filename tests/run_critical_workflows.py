@@ -19,7 +19,7 @@ SUITES = (
     "test_proposal_implementation.py",
     "test_notebook.py", "test_notebook_capacity.py", "test_curated_notebook_limits.py", "test_notebook_storage_migration.py",
     "test_notebook_access.py", "test_notebook_moderation.py",
-    "test_notebook_browse.py", "test_notebook_summary_index.py", "test_notebook_timeline.py",
+    "test_notebook_browse.py", "test_notebook_summary_index.py", "test_notebook_bulk_eligibility.py", "test_notebook_timeline.py",
     "test_notebook_agents.py", "test_notebook_trash.py", "test_notebook_graph.py",
     "test_notebook_publication_cancellation.py",
     "test_notebook_visibility.py", "test_notebook_locs.py", "test_notebook_section_refs.py",
