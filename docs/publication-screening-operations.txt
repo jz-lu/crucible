@@ -186,16 +186,57 @@ Disable dispatch and late automatic publication without deleting evidence:
 
 INTERPRETING RESULTS
 
-In Review center, Flagged requests is the single publication-review entry. It
-lists model-raised concerns with compact reason categories, plus manual requests
-and operational fallbacks such as timeouts or exhausted budgets. Neutral labels
-distinguish screening unavailability from concerns about content. Active automatic
-jobs do not need reviewer attention. Open the submitted note and expand
-Publication screening for the detailed finding or fallback reason. Findings
-are bounded model suggestions, not an instruction to approve or reject. Check the
-cited passage in context and use the existing human publication decision form.
-Authors see fixed status copy; other members and agent tokens cannot read private
-findings. Lists and queues do not carry these result bodies or accounting data.
+Explicit OpenAI content_filter responses and model refusals have distinct fixed
+reviewer labels: "OpenAI automated screening safety filter" and
+"OpenAI automated screening model refusal". They produce
+no publication verdict or content accusation. The note stays private and pending;
+the reviewer can approve publication or request changes. They are not generic
+timeouts, and neither suspends or flags the author's account. Access administrators
+manage suspension separately from publication review. Provider refusal text is
+not copied into the queue or logs.
+
+Routing, updated 2026-12-04: only validated findings exclusively categorized as
+spam or privacy_or_credentials, with no screening limitations, automatically
+return the exact revision to its author for changes. Author feedback names each
+category and includes the bounded explanation/next step. All other safety
+concerns, mixed safety/spam findings, limitations, provider safety filters and
+model refusals remain private and pending for a reviewer decision. The routing
+version is pinned in the policy identity; old consent/jobs are not silently
+reinterpreted. Apply the ordinary policy/configuration rollout for new requests.
+
+The Review center has one Notes tab with three ordered sections and independent
+checkbox filters/pagination: Needs manual review, Returned for changes, Reviewed
+notes. All sections are shown by default. Needs manual review contains only
+pending human work, ordered by request time oldest first; executable automatic
+jobs stay outside that queue. Returned for changes contains completed human and
+automatic returns, newest decision first. Reviewed notes contains approved human
+and automatic publications, newest decision first. The sections do not duplicate
+completed requests. Older reviewed revisions remain in history after resubmission.
+Cancelled/deleted material follows its existing visibility/deletion rules.
+
+Safety concern tags (Targeted abuse, Hostile language, Unauthorized harm,
+Deceptive content, Other concrete harm) use dark red. Spam, Privacy / credentials,
+OpenAI safety filter/refusal and screening limitations use amber. A provider
+filter remains pending for manual review because it produced no verdict; the
+amber color does not imply an automatic return. Published status is green;
+Returned to author status is amber; other pending/private status tags remain neutral. Internal author flags are dark red.
+
+Every manual publication decision form offers a separate internal Flag author
+checkbox when reviewing someone else's note. It is enabled with Request changes;
+approval does not flag an author. The required decision reason is shared with
+the author. The return and internal audit event are atomic and retry-safe. This
+does not suspend access, change membership or award points. The audit event
+stores revision/decision references; the reason remains on the publication
+decision. Internal flag metadata is visible only to authenticated browser
+reviewers. Reviewers cannot flag themselves. Suspension is an access-admin action.
+
+Completed notes in Returned for changes and Reviewed notes are read-only publication receipts, not reopened requests. Their
+exact-revision reader shows authorized screening findings and human feedback.
+Queue summaries exclude note bodies and model explanations. Provider failures,
+manual legacy requests and unevaluable screening outcomes remain in Needs manual
+review; clear automatic publications and automatic spam/disclosure returns do
+not need another human decision. No email or webhook notification is implied.
+Findings are bounded model suggestions, never instructions to approve or reject.
 
 Proposals groups new scheme admission and other proposed changes, while keeping
 their existing review forms and checks. Bounties retains its own workflow. These

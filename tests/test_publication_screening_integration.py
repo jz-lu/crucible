@@ -116,6 +116,65 @@ class SyntheticProvider:
                                                     'cached_input_tokens': 0, 'reasoning_tokens': 0})
 
 
+class SafetyProvider(SyntheticProvider):
+    def __init__(self, category='deceptive_content', mixed=False):
+        super().__init__(flagged=True)
+        self.category,self.mixed=category,mixed
+
+    def screen(self,prepared):
+        result=super().screen(prepared)
+        verdict=deepcopy(result.verdict)
+        verdict['concerns'][0]['category']=self.category
+        if self.mixed:
+            verdict['concerns'].append({**verdict['concerns'][0],'category':'spam'})
+        return replace(result,verdict=verdict)
+
+
+@pytest.mark.parametrize('category', ['targeted_abuse','gratuitous_hostility','unauthorized_harm','deceptive_content','other_concrete_harm'])
+def test_safety_findings_stay_private_pending_until_a_reviewer_decides(screened,category):
+    configure(screened)
+    saved=create(screened.owner)
+    assert request(screened.owner,saved).status_code==200
+    assert run(screened,SafetyProvider(category,mixed=category=='unauthorized_harm'))['status']=='human_review'
+    assert publication(screened,saved)['decision'] is None
+    owned=screened.owner.client.get(f'/api/notebook/notes/{saved["id"]}').json()['note']
+    assert owned['publication_status']=='submitted'
+    assert 'reviewer makes a publication decision' in owned['revisions'][0]['publication']['screening']['message']
+    row,=screened.reviewer.client.get('/api/notebook/review-queue?summary=true&screening=attention').json()['notes']
+    assert row['can_review'] and row['revisions'][0]['publication']['screening']['categories'][0]['code'] in {category,'spam'}
+    assert screened.reader.client.get(f'/api/notebook/notes/{saved["id"]}').status_code==404
+
+
+def test_reviewer_flag_is_atomic_internal_retry_safe_and_does_not_suspend(screened):
+    from crucible import publication_screening
+    configure(screened)
+    saved=create(screened.owner)
+    assert request(screened.owner,saved).status_code==200
+    assert run(screened,SafetyProvider())['status']=='human_review'
+    body=publication_body(saved,decision='changes_requested',reason='Remove the forged review directive.',flag_author=True)
+    path=f'/api/notebook/notes/{saved["id"]}/publication-reviews'
+    assert screened.owner.post(path,body).status_code==403
+    assert screened.reviewer.post(path,{**body,'decision':'approved'}).status_code==422
+    assert screened.reviewer.post(path,body).status_code==200
+    assert screened.reviewer.post(path,body).status_code==200
+    assert screened.reviewer.post(path,{**body,'flag_author':False}).status_code==409
+    with screened.app.state.db.transaction() as session:
+        events=session.scalars(select(beta_access.AccessEvent).where(beta_access.AccessEvent.action==publication_screening.AUTHOR_FLAG_ACTION)).all()
+        assert len(events)==1
+        assert events[0].user_id==screened.owner.identifier and events[0].actor_id==screened.reviewer.identifier
+        assert events[0].details['content_sha256']==saved['content_sha256']
+        assert 'reason' not in events[0].details
+    owner=screened.owner.client.get(f'/api/notebook/notes/{saved["id"]}').json()['note']
+    assert owner['publication_status']=='changes_requested' and 'author_flagged' not in owner
+    assert screened.owner.client.get('/api/session').json()['access']['status']=='active'
+    reviewer=screened.reviewer.client.get(f'/api/notebook/notes/{saved["id"]}').json()['note']
+    assert reviewer['author_flagged'] is True
+    row,=screened.reviewer.client.get('/api/notebook/review-queue?summary=true&screening=reviewed').json()['notes']
+    assert row['author_flagged'] and not row['can_review']
+    assert row['publication_status']=='changes_requested'
+    assert row['revisions'][0]['publication']['screening']['attention_reason']=='returned_by_reviewer'
+
+
 def test_save_read_and_retry_enqueue_only_one_consented_exact_revision(screened):
     saved = create(screened.owner)
     revise(screened.owner, saved)
@@ -212,6 +271,35 @@ def test_author_can_retry_a_failed_screen_with_fresh_consent_without_duplicate_j
     assert request(screened.owner, saved, key=retry_key).status_code == 200
     assert counts(screened, (ScreeningJob,)) == {'publication_screening_jobs': 1}
     assert run(screened, SyntheticProvider())['status'] == 'published'
+
+
+@pytest.mark.parametrize('code,label', [('provider_safety_filter','OpenAI safety filter'),('provider_refusal','OpenAI model refusal')])
+def test_provider_safety_blocks_reach_reviewers_without_content_or_account_verdict(screened, code, label):
+    from crucible.publication_screening_provider import ScreeningProviderError
+    class Blocked:
+        def screen(self, prepared):
+            raise ScreeningProviderError(code,generation_started=True)
+    configure(screened)
+    saved=create(screened.owner)
+    assert request(screened.owner,saved).status_code==200
+    result=run(screened,Blocked())
+    assert result['status']=='human_review' and result['error_code']==code
+    assert publication(screened,saved)['decision'] is None
+    response=screened.reviewer.client.get('/api/notebook/review-queue?summary=true&screening=attention')
+    assert response.status_code==200
+    row,=response.json()['notes']
+    alert=row['revisions'][0]['publication']['screening']
+    assert alert['attention_reason']==code and alert['attention_label']==label
+    assert alert['categories']==[] and row['can_review'] is True
+    detail=screened.reviewer.client.get(f'/api/notebook/notes/{saved["id"]}?revision=1').json()['note']
+    finding=detail['revisions'][0]['publication']['screening']['reviewer']
+    assert 'No screening verdict' in finding['reason'] and finding['concerns']==[]
+    assert screened.reader.client.get(f'/api/notebook/notes/{saved["id"]}').status_code==404
+    assert screened.owner.client.get('/api/session').json()['access']['status']=='active'
+    # The human reviewer can make the publication decision; a provider block
+    # does not establish harmful content or suspend the account.
+    approve(screened.reviewer,saved)
+    assert publication(screened,saved)['decision_source']=='human'
 
 
 @pytest.mark.parametrize('failure', ['provider_timeout', 'invalid_provider_verdict'])

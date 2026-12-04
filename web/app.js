@@ -1768,8 +1768,8 @@ function renderReviewPage(query) {
   $('#review-navigation').hidden = !allowed;
   $('#review-access-message').hidden = sectionAllowed;
   const context = $('#review-context');
-  context.hidden = !sectionAllowed || Boolean(accessSection) || Boolean(params.get('note') || params.get('bounty') || ['scheme-detail','change-detail'].includes(surface));
-  context.textContent = state.reviewSection === 'flagged' ? 'Publication requests that need attention. Routine notes publish automatically.' :
+  context.hidden = !sectionAllowed || state.reviewSection === 'flagged' || Boolean(accessSection) || Boolean(params.get('note') || params.get('bounty') || ['scheme-detail','change-detail'].includes(surface));
+  context.textContent = state.reviewSection === 'flagged' ? '' :
     state.reviewSection === 'bounties' ? 'Review proposed tasks and submitted solutions.' :
     'Assess proposals and follow approved work through integration.';
   for (const section of ['flagged', 'proposals', 'bounties']) {
@@ -1789,7 +1789,7 @@ function renderReviewPage(query) {
   }
   if (surface === 'proposals') { showReviewProposals(); return; }
   if (surface === 'scheme-detail') { params.set('review', '1'); enterProposalPage(params, true); return; }
-  if (surface === 'flagged') {
+  if (['flagged', 'reviewed'].includes(surface)) {
     params.set('review', '1');
     for (const key of ['research', 'research_review', 'research_request']) params.delete(key);
   } else if (surface === 'change-detail') {
@@ -1937,7 +1937,7 @@ function getNotebookWorkspace(reviewing = false) {
     currentReleases: () => hasAccess() ? (state.catalogueLoaded ? state.schemes : mapReleases || []) : [],
     canWarm: () => browseWarmAllowed() && !protectedRequests.size &&
       !browseWarmDialogOpen() && !state.issueBusy && !state.submitBusy,
-    session: () => state.csrf, reviewOnly: reviewing};
+    session: () => state.csrf, reviewOnly: reviewing, reviewGroups: reviewing};
   // mount creates static controls only. Background jobs never call .show(),
   // render private lists, draw a hidden graph or load individual note bodies.
   if (reviewing) return reviewNotebookWorkspace ||= window.CrucibleNotebook.mount(target, options);
@@ -4395,6 +4395,7 @@ function setSession(data) {
   $('#account-button').hidden = !state.user || !hasAccess();
   $('#feedback-button').hidden = !state.user || !hasAccess();
   if (previousId !== state.user?.id || previousCsrf !== state.csrf || !hasAccess()) resetFeedback();
+  $('#review-center-button').hidden = !canUseReviewCenter();
   renderPageHelp();
   $('#account-menu').hidden = !state.user || !hasAccess();
   if (previousId !== state.user?.id || previousCsrf !== state.csrf || !hasAccess()) closeAccountMenu();
@@ -8881,7 +8882,6 @@ $('#login-mode').addEventListener('click', () => setAuthMode('login'));
 $('#register-mode').addEventListener('click', () => setAuthMode('register'));
 $('#logout-button').addEventListener('click', logout);
 $('#account-button').addEventListener('click', () => { if (hasAccess() && state.user) navigateTop(personRoute(state.user.handle)); });
-$('#review-center-button').addEventListener('click', () => { if (canUseReviewCenter()) navigateTop(reviewerRoute(state.canReviewProposals ? 'flagged' : state.canInviteParticipants ? 'requests' : 'accounts')); });
 $('#participant-invitation-form').addEventListener('submit', sendParticipantInvitation);
 $('#invitations-refresh').addEventListener('click', loadAccessPortal);
 $('#invitations-previous').addEventListener('click', () => { participantInvitations.offset = Math.max(0, participantInvitations.offset - 20); void loadParticipantInvitations(); });
@@ -10282,6 +10282,11 @@ for (const brand of document.querySelectorAll('a.brand, a.brand-wordmark')) bran
   navigateTop('#home');
 });
 $('#nav-challenge').addEventListener('click', () => navigateTop('#challenge'));
+for (const id of ['#profile-review-link','#review-center-button']) $(id).addEventListener('click', () => {
+  if (!canUseReviewCenter()) return;
+  closeAccountMenu();
+  navigateTop(reviewerRoute(state.canReviewProposals ? 'flagged' : state.canInviteParticipants ? 'requests' : 'accounts'));
+});
 $('#scheme-map-button').addEventListener('click', () => navigateTop('#challenge?view=map'));
 $('#propose-scheme-button').addEventListener('click', () => navigateTop('#propose'));
 $('#nav-people').addEventListener('click', () => navigateTop('#people'));

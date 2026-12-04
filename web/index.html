@@ -473,7 +473,7 @@
       <section id="person-workspace" class="person-workspace" aria-labelledby="person-title" tabindex="-1" hidden>
         <div class="catalogue-heading profile-heading">
           <div class="profile-title-row"><h1 id="person-title">Profile</h1></div>
-          <div class="profile-heading-actions"><a id="profile-review-link" class="button button-primary" href="#reviews?section=flagged" hidden>Go to review center</a><button id="edit-researcher-profile" class="button button-quiet profile-edit" type="button" aria-expanded="false" aria-controls="researcher-profile-editor" hidden>Edit profile</button></div>
+          <div class="profile-heading-actions"><button id="profile-review-link" class="button button-primary profile-edit" type="button" hidden>Review center</button><button id="edit-researcher-profile" class="button button-quiet profile-edit" type="button" aria-expanded="false" aria-controls="researcher-profile-editor" hidden>Edit profile</button></div>
         </div>
         <div id="researcher-profile-summary" class="researcher-profile-summary" hidden></div>
         <section id="researcher-profile-editor" class="researcher-profile-editor" aria-labelledby="researcher-profile-title" hidden>
@@ -1146,12 +1146,12 @@
         <label for="join-request-institution">Institution or affiliation</label><input id="join-request-institution" name="institution" autocomplete="organization" required maxlength="200" placeholder="Institution, affiliation, or Independent">
         <label for="join-request-role">Role</label><input id="join-request-role" name="role" autocomplete="organization-title" required maxlength="120" placeholder="For example: researcher, student, engineer">
         <label for="join-request-about">Any additional information about why you’d like to join Crucible? <span class="field-hint">(optional)</span></label><textarea id="join-request-about" name="about" rows="3" maxlength="2000" placeholder="Anything else you’d like us to know."></textarea>
-        <button id="join-request-submit" class="button" type="submit">Send verification code</button>
+        <div class="invitation-actions"><button id="join-request-submit" class="button button-primary" type="submit">Send verification code</button></div>
       </form>
       <p id="join-request-verification-copy" hidden></p>
       <form id="join-request-verification" hidden>
         <label for="join-request-code">Email verification code</label><input id="join-request-code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{8}" maxlength="8" required>
-        <div class="invitation-actions"><button id="join-request-verify" class="button" type="submit">Verify &amp; send request</button><button id="join-request-resend" class="text-button" type="button">Resend code</button></div>
+        <div class="invitation-actions"><button id="join-request-verify" class="button button-primary" type="submit">Verify &amp; send request</button><button id="join-request-resend" class="text-button" type="button">Resend code</button></div>
       </form>
       <p id="join-request-status" role="status" aria-live="polite"></p><div id="join-request-next-actions" class="invitation-actions"></div><p id="join-request-error" class="form-error" role="alert" hidden></p>
     </dialog>

@@ -137,7 +137,7 @@ for (const [width, actor, mode] of [[1440, 'alice', 'automatic'], [390, 'bob', '
       idempotency_key:crypto.randomUUID(), content:{title:'Synthetic screening consent fixture',
         claim:'Browser confirmation only.', conditions:'Disposable local data.', body:'No model call occurs.', tags:['fixture']}})).note);
     const policy = {mode, screening_required:true, policy_id:'a'.repeat(64), processor:'OpenAI', model:'gpt-6-luna',
-      notice:'This exact revision will be sent to OpenAI to check for abuse, privacy exposure, harmful misuse, spam and gratuitously hostile language.',
+      notice:mode==='automatic'?'This note will be visible to participants after automatic screening by an OpenAI model to check for abuse, privacy exposure, harmful misuse, spam and gratuitously hostile language.':'This exact revision will be sent to OpenAI to check for abuse, privacy exposure, harmful misuse, spam and gratuitously hostile language.',
       privacy_url:'https://developers.openai.com/api/docs/guides/your-data'};
     // The server remains disabled and never runs a provider. Overlay only the
     // synthetic notice to exercise the real browser form; backend worker tests
@@ -151,11 +151,11 @@ for (const [width, actor, mode] of [[1440, 'alice', 'automatic'], [390, 'bob', '
     await page.goto('/#notebook?note=' + saved.id);
     await page.locator('[data-nb="full"]').getByRole('button', {name:'Publish', exact:true}).click();
     const dialog = page.locator('#notebook-workspace dialog[data-nb="dialog"]');
-    await expect(dialog).toContainText('sent to OpenAI');
+    await expect(dialog).toContainText(mode==='automatic'?'by an OpenAI model':'sent to OpenAI');
     await expect(dialog).not.toContainText('up to 30 days');
     await expect(dialog.getByRole('link', {name:'OpenAI data policy'})).toBeVisible();
     await expect(dialog.getByRole('button',{name:'Send publish request',exact:true})).toBeEnabled();
-    await expect(dialog).toContainText(mode === 'automatic' ? 'after automated screening' : 'evaluation only');
+    await expect(dialog).toContainText(mode === 'automatic' ? 'after automatic screening' : 'evaluation only');
     expect(await dialog.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
     await page.screenshot({path:testInfo.outputPath('screening-consent.png'), fullPage:true});
     const received = page.waitForRequest(request => request.method() === 'POST' && new URL(request.url()).pathname === `/api/notebook/notes/${saved.id}/publication-requests`);

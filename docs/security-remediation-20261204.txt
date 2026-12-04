@@ -289,3 +289,27 @@ Christine's PR79 head e0c39f2 is integrated. It does not yet contain the beta
 access-request form; the owner confirmed that feature will be pushed separately.
 Recheck the PR before final integration. The existing member feedback form is a
 different feature and must not be counted as beta enrollment.
+
+Access and screening integration
+-------------------------------
+The user's new access-request work was found in PR83 (274ac30), separately from
+PR79. It is merged with existing feedback, private-state clearing, source guards
+and auth/deadline PG gates preserved. Four migrations 0039–0042 remain an explicit
+schema rollout: old/new overlap has not been proven, and no live migration/email
+has been performed. The six focused invitation/admin/migration files pass57 checks.
+PR84 (3933e8d) is also merged: pending manual decisions, returned revisions and
+completed publications remain distinct; safety findings stay private for human
+review.229 focused screening/queue/provider/permissions/scoring cases pass.
+Internal publication flags remain separate reviewer audit records from admin
+account flags/suspension; neither a model flag nor an invitation grants authority.
+A duplicate Review center click handler from the independent PRs was reconciled
+into one capability-aware route. Feedback remains visible. New browser fixtures
+now use the exact owned loopback origin, scope the actual bounty heading apart
+from its hidden initial frame, and create their own returned note rather than
+depend on execution order. Original permission and geometry assertions remain.
+Desktop/mobile journeys:17 passed initially;6 exposed fixture assumptions, then
+the2heading and4access/screening cases passed after specific corrections. Seven
+affected standalone frontend files passed. The full final CI/native/migration
+gates are still required.
+The requested verification buttons reuse existing primary styling/action spacing;
+actual8059desktop/mobile inspection confirms24px gap and no horizontal overflow.

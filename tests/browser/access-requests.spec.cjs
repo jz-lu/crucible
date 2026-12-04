@@ -4,7 +4,12 @@ const {join} = require('node:path');
 const outbox = () => process.env.CRUCIBLE_BROWSER_OUTBOX;
 const messages = recipient => readdirSync(outbox()).filter(name=>name.endsWith('.eml')).map(name=>readFileSync(join(outbox(),name),'utf8')).filter(text=>text.includes('To: '+recipient));
 const codeFrom = text => text.match(/verification code is:\s*(\d{8})/)[1];
-const tokenURL = text => text.replace(/=\r?\n/g,'').replace(/=3D/g,'=').match(/http:\/\/127\.0\.0\.1:8029\/#join\?token=cri_[A-Za-z0-9_-]{43}/)[0];
+const tokenURL = (text, pageURL) => {
+  const match=text.replace(/=\r?\n/g,'').replace(/=3D/g,'=').match(/http:\/\/127\.0\.0\.1:\d+\/#join\?token=cri_[A-Za-z0-9_-]{43}/);
+  expect(match,'Invitation contains a loopback test URL').not.toBeNull();
+  expect(new URL(match[0]).origin).toBe(new URL(pageURL).origin);
+  return match[0];
+};
 
 for (const width of [1440,390]) test('join request, reviewer approval, assignment, renewal and admission at '+width+'px',async({page},info)=>{
   await page.setViewportSize({width,height:width===390?844:1000});
@@ -73,13 +78,13 @@ for (const width of [1440,390]) test('join request, reviewer approval, assignmen
   const invitation=messages(email).find(text=>text.includes("Subject: You're invited to Crucible"));
   expect(invitation).toContain('You have been invited to join Crucible');expect(invitation).not.toContain('browser_queuereviewer');
   expect(invitation).toContain('seven days');expect(invitation).toMatch(/expires on .*UTC/);
-  const inviteURL=tokenURL(invitation);
+  const inviteURL=tokenURL(invitation,page.url());
   await page.locator('#sent-invitations-tab').click();
   const invited=page.locator('.participant-invitation').filter({hasText:email});
   await expect(invited).toContainText('Pending');
   await invited.getByRole('button',{name:'Renew for 7 days'}).click();
   await expect(page.locator('#participant-invitation-status')).toContainText('renewed');
-  expect(messages(email).filter(text=>text.includes("Subject: You're invited to Crucible")).map(tokenURL)).toEqual([inviteURL,inviteURL]);
+  expect(messages(email).filter(text=>text.includes("Subject: You're invited to Crucible")).map(text=>tokenURL(text,page.url()))).toEqual([inviteURL,inviteURL]);
   await expect(page.locator('#prepared-links-panel')).toHaveCount(0);
   const assignedEmail='assigned-'+width+'@example.invalid';
   await page.locator('#participant-invitation-email').fill(assignedEmail);
@@ -93,10 +98,10 @@ for (const width of [1440,390]) test('join request, reviewer approval, assignmen
   // A separate person has neither the reviewer's cookies nor retained UI state.
   const recipientContext=await page.context().browser().newContext({viewport:{width,height:1000},serviceWorkers:'block'});
   const external=[],errors=[];
-  await recipientContext.route('**/*',route=>{if(new URL(route.request().url()).origin==='http://127.0.0.1:8029')return route.continue();external.push(route.request().url());return route.abort();});
+  await recipientContext.route('**/*',route=>{if(new URL(route.request().url()).origin===new URL(inviteURL).origin)return route.continue();external.push(route.request().url());return route.abort();});
   const recipient=await recipientContext.newPage();recipient.on('pageerror',error=>errors.push(error.message));
   try {
-    await recipient.goto('http://127.0.0.1:8029/#home');await recipient.locator('#access-request-join').click();
+    await recipient.goto(new URL(inviteURL).origin+'/#home');await recipient.locator('#access-request-join').click();
     await recipient.locator('#join-request-name').fill('Returning applicant');await recipient.locator('#join-request-email').fill(email);
     await recipient.locator('#join-request-institution').fill('Independent');await recipient.locator('#join-request-role').fill('Researcher');
     const before=new Set(readdirSync(outbox()));await recipient.locator('#join-request-submit').click();
