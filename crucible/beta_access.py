@@ -96,6 +96,7 @@ class BetaInvitationDelivery(Base):
     invitation_id: Mapped[str] = mapped_column(ForeignKey("beta_invitations.id"), index=True)
     status: Mapped[str] = mapped_column(String(16))
     created_at: Mapped[float] = mapped_column(Float)
+    requested_expires_in_days: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
 
 class BetaInvitationRenewal(Base):

@@ -32,7 +32,8 @@ def upgrade():
         sa.Column('id', sa.String(36), primary_key=True, nullable=False),
         sa.Column('invitation_id', sa.String(36), sa.ForeignKey('beta_invitations.id'), nullable=False),
         sa.Column('status', sa.String(16), nullable=False),
-        sa.Column('created_at', sa.Float(), nullable=False))
+        sa.Column('created_at', sa.Float(), nullable=False),
+        sa.Column('requested_expires_in_days', sa.Integer(), nullable=True))
     op.create_index('ix_beta_invitation_deliveries_invitation_id', 'beta_invitation_deliveries', ['invitation_id'])
     op.create_table('beta_invitation_renewals',
         sa.Column('id', sa.String(36), primary_key=True, nullable=False),

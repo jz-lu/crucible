@@ -146,8 +146,9 @@ def register_routes(app, db, settings, clock, account_for, throttle):
                 raise HTTPException(403, "Your session changed. Refresh and try again.")
             existing = session.get(beta.BetaInvitation, identifier)
             if existing:
+                original = session.get(beta.BetaInvitationDelivery,identifier)
                 if (existing.created_by != actor.id or existing.email != body.email
-                        or existing.expires_at - existing.created_at != body.expires_in_days * 86400):
+                        or original is None or original.requested_expires_in_days != body.expires_in_days):
                     raise HTTPException(409, "This request was already used with different terms.")
                 return {"invitation": invitation_data(session, existing, latest(session, identifier), clock())}
             if session.get(beta.BetaInvitationDelivery, identifier):
@@ -158,7 +159,8 @@ def register_routes(app, db, settings, clock, account_for, throttle):
             row, url = beta.create_invitation(session, settings, body.email, clock(), actor_id=actor.id,
                 expires_in_days=body.expires_in_days, _token=raw, _identifier=identifier)
             session.flush()
-            session.add(beta.BetaInvitationDelivery(id=identifier, invitation_id=identifier, status="sending", created_at=clock()))
+            session.add(beta.BetaInvitationDelivery(id=identifier, invitation_id=identifier, status="sending", created_at=clock(),
+                                                   requested_expires_in_days=body.expires_in_days))
             handle, deadline = actor.handle, row.expires_at
         return deliver(identifier, identifier, body.email, handle, url, deadline)
 

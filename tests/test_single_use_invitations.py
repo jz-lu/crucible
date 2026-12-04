@@ -252,3 +252,14 @@ def test_revoking_assigned_invitation_also_closes_prepared_parent(reviewer):
     with s.db.transaction() as session:
         assert beta.signup_link_status(session.get(beta.BetaSignupLink,identifier),s.now[0])=='revoked'
     assert listing(s).json()['invitations'][0]['status']=='revoked'
+
+
+def test_original_send_receipt_remains_retryable_after_renewal(reviewer):
+    s=reviewer;identifier=str(uuid4())
+    row=send(s,request_id=identifier).json()['invitation'];s.now[0]+=86400
+    renewed=s.post('/api/access/invitations/'+row['id']+'/renew',{'request_id':str(uuid4())})
+    assert renewed.status_code==200
+    retry=send(s,request_id=identifier)
+    assert retry.status_code==200
+    assert retry.json()['invitation']['expires_at']==renewed.json()['invitation']['expires_at']
+    assert len(mails(s))==2
