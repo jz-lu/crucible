@@ -2238,7 +2238,7 @@
     "scripts/study_hqc_correctness.py": "6be78ba74cea7ee9bff9e63479747afb61353be80ce709cb96d70a50d9b15bc1",
     "scripts/verify_tii254_key.py": "09d2230fd5c44a33935ef4d4d2e6698df35f53074b84f7e3817d76346baaa98f",
     "web/agent/pipeline.json": "50ba89b57a4d90f3a3d9c6cccf078824940573370521035e24a9cd8fe71ecaae",
-    "web/app.js": "870b9aa04b1d5d10cf92221afb521fab5278fe94c8ae397afdb8ea6914251133",
+    "web/app.js": "8609a3065b3fbe4599c677992e8762b936751cdbab7ee6f780d4eec2147c69c8",
     "web/bootstrap.js": "3fa17cc6b0fe15b17460a618b1772577f8065366a03103ecf51e19e927feec4e",
     "web/index.html": "d0de06f5afad271fcf1fd8ce32a2b4994cf48c2087aac0fa2d01a6191d7e7e19",
     "web/map/app.js": "90b2fb525f98b962ff674aa07897b1f4f47aa1dc51a0dda0948276a0b07e4840",
