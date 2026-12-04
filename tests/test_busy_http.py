@@ -12,7 +12,9 @@ from test_api import Actor
 ISSUE={'scheme_id':'teaching-dh-kem','scheme_version':'7','profile_id':'dh-v7-tier-1'}
 
 @pytest.fixture
-def system(tmp_path):
+def system(tmp_path, allow_synthetic_challenges):
+    # Exercise historical generators to distinguish saturation from actual
+    # faults. The separate safety suite retains real participation locks.
     settings=Settings(f"sqlite:///{tmp_path/'busy.db'}",b'b'*32,origins=('http://testserver',),rate_limits=False,
         generation_concurrency=1,auth_concurrency=1)
     now=3_600_600.0;app=create_app(settings,clock=lambda:now,initialize=True)
