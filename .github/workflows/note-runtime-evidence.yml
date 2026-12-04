@@ -1,15 +1,11 @@
 name: Prepare note runtime evidence
 on:
   workflow_dispatch:
-  push:
-    branches: [release/crucible-launch-20261116]
-    paths:
-      - .github/workflows/note-runtime-evidence.yml
-      - deploy/note_runtime_evidence.py
 permissions:
   contents: read
 jobs:
   prepare:
+    environment: beta-candidate
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     env:
@@ -19,10 +15,10 @@ jobs:
       - name: Set isolated evidence and registry directories
         run: |
           printf '%s\n' "NOTE_EVIDENCE_DIR=$RUNNER_TEMP/crucible-note-evidence" "DOCKER_CONFIG=$RUNNER_TEMP/crucible-note-registry" >> "$GITHUB_ENV"
-      - name: Obtain short-lived registry credentials
+      - name: Stage read-only registry credentials
         env:
-          DIGITALOCEAN_REGISTRY_TOKEN: ${{ secrets.DIGITALOCEAN_REGISTRY_TOKEN }}
-        run: python3 -B deploy/release.py authenticate --output "$DOCKER_CONFIG"
+          CRUCIBLE_REGISTRY_PULL_CONFIG: ${{ secrets.CRUCIBLE_REGISTRY_PULL_CONFIG }}
+        run: python3 -B deploy/release.py stage-pull-credentials --output "$DOCKER_CONFIG"
       - name: Pull and verify the fixed reviewed image
         run: |
           python3 - <<'PY'

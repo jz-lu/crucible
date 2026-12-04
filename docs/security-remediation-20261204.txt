@@ -62,14 +62,32 @@ check now compares installed versions with the complete active application lock
 and records all installed distributions. This avoids needing a separately
 published intermediate base, while retaining the same native files/interpreter.
 An isolated local environment exercises the patched versions; the shared preview
-environment is unchanged. Actual-image/native validation, OS/native advisory
-triage and hosted installation verification are still outstanding.
+environment is unchanged. Its full portable workflow gate passes 1,410 checks,
+and 326 dependency/release regressions pass. An offline Linux build of 4d1b2f9
+passes exact-source/catalogue validation (33 releases, 1,516 profiles), checks all
+34 active dependency pins, removes the affected emSign G3 root from certifi and
+preserves all 559 observed native file hashes and the interpreter. The system CA
+bundle already omitted that root. This is a local candidate receipt, not a
+publication or final integrated native-test receipt. The helper's newer Docker
+metadata omits containerimage.config.digest; its manifest/config annotation was
+recorded separately without weakening the maintained publication checks.
+The full native batches, final integrated image and hosted installation checks
+remain pending. OS source-package advisory matches are recorded for reachability
+triage; a match to an unused tool or protocol is not by itself a website exploit.
 A2: all external Actions now use full commit pins verified against the official
 repositories; 237 release/source-CI checks pass. Main protection is prepared in
 .github/main-protection.json, with the owner procedure in
 docs/github-main-protection.txt. It has not been applied: the current login has
-write access but no repository administration. Moving production registry
-authority into a protected environment remains outstanding.
+write access but no repository administration. The prepared workflows now use a
+main-only beta-release writer environment; candidate branches and note-evidence
+jobs use an actual pull-only Docker config in beta-candidate. Branch runs cannot
+publish. Main still supports build-once publication and later promotion. The old
+evidence workflow's branch push trigger is removed. The related release/evidence
+tests pass 306 checks. Actual environment creation, writer-secret relocation and
+revocation, and branch-policy readback require repository administration and
+remain unapplied. Candidate verification can remain disabled until reader
+credentials exist. YAML alone does not enforce this boundary; the checked owner
+procedure must precede dispatch of the revised workflows.
 A5: retained source JSON, source ZIP and resource-report downloads now share
 non-queueing capacity: two transfers per process, one per account (anonymous
 public-mode reads use the peer). Capacity stays held until the response send

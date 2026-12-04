@@ -33,6 +33,9 @@ jobs:
     permissions:
       contents: read
       actions: read
+    # GitHub must restrict beta-release to main, with its writer secret stored
+    # only there. beta-candidate contains an actual pull-only Docker credential.
+    environment: ${{ github.ref == 'refs/heads/main' && 'beta-release' || 'beta-candidate' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
@@ -43,6 +46,15 @@ jobs:
       - name: Set isolated release directories
         run: |
           printf '%s\n' "RELEASE_OUTPUT=$RUNNER_TEMP/crucible-release" "DOCKER_CONFIG=$RUNNER_TEMP/crucible-registry-auth" >> "$GITHUB_ENV"
+      - name: Require verification-only candidate runs
+        if: github.ref != 'refs/heads/main'
+        env:
+          PUBLISH_REQUESTED: ${{ inputs.publish }}
+        run: |
+          if [ "$PUBLISH_REQUESTED" != false ]; then
+            echo 'Candidate branches must disable both Publish and Promote; publication uses reviewed main.' >&2
+            exit 1
+          fi
       - name: Require trusted source CI for the exact main commit
         if: github.ref == 'refs/heads/main'
         env:
@@ -53,9 +65,15 @@ jobs:
       - name: Fetch reviewed dependency wheels by exact hash
         run: python3 -B deploy/release.py fetch-dependencies --output "$RELEASE_OUTPUT"
       - name: Obtain one-hour private registry credential
+        if: github.ref == 'refs/heads/main'
         env:
           DIGITALOCEAN_REGISTRY_TOKEN: ${{ secrets.DIGITALOCEAN_REGISTRY_TOKEN }}
         run: python3 -B deploy/release.py authenticate --output "$DOCKER_CONFIG"
+      - name: Stage read-only candidate registry credentials
+        if: github.ref != 'refs/heads/main'
+        env:
+          CRUCIBLE_REGISTRY_PULL_CONFIG: ${{ secrets.CRUCIBLE_REGISTRY_PULL_CONFIG }}
+        run: python3 -B deploy/release.py stage-pull-credentials --output "$DOCKER_CONFIG"
       - name: Pull the fixed reviewed runtime
         run: |
           base=$(python3 -c 'import json; print(json.load(open("deploy/release-runtime.json"))["app_base"])')
@@ -79,7 +97,7 @@ jobs:
       - name: Verify exact native catalogue and application regressions
         run: python3 -B deploy/release.py check-image --image "$IMAGE" --output "$RELEASE_OUTPUT"
       - name: Publish the tested image
-        if: inputs.publish
+        if: github.ref == 'refs/heads/main' && inputs.publish
         run: >-
           python3 -B deploy/release.py publish --output "$RELEASE_OUTPUT"
           --run-id "$GITHUB_RUN_ID" --attempt "$GITHUB_RUN_ATTEMPT"

@@ -533,7 +533,7 @@ def promote(root, output, run_id, attempt):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('command', choices=['contract', 'prepare', 'fetch-dependencies', 'verify-runtime', 'check-image', 'authenticate', 'publish', 'promote'])
+    parser.add_argument('command', choices=['contract', 'prepare', 'fetch-dependencies', 'verify-runtime', 'check-image', 'authenticate', 'stage-pull-credentials', 'publish', 'promote'])
     parser.add_argument('--source', type=Path, default=ROOT)
     parser.add_argument('--output', type=Path)
     parser.add_argument('--revision')
@@ -554,6 +554,9 @@ def main():
         result = check_image(args.source.resolve(), args.output.resolve(), args.image)
     elif args.command == 'authenticate':
         authenticate(args.output, os.environ.pop('DIGITALOCEAN_REGISTRY_TOKEN', ''))
+        result = {'credentials_written': True}
+    elif args.command == 'stage-pull-credentials':
+        credentials(args.output, os.environ.pop('CRUCIBLE_REGISTRY_PULL_CONFIG', '').encode())
         result = {'credentials_written': True}
     elif args.command == 'publish':
         result = publish(args.output.resolve(), args.run_id, args.attempt)

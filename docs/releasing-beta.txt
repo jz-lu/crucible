@@ -33,11 +33,12 @@ beta tag. Enable Publish and disable Promote to retain a tested immutable image
 without updating beta. With Publish disabled it performs the same native checks
 without publishing or promotion, regardless of the Promote input.
 For a reviewed candidate or schema-bridge branch, select that branch and disable
-Promote. Such runs may verify and publish immutable images, but cannot update beta.
-Non-main runs with Promote enabled, and all tag-ref runs, are blocked. Source CI
-and exact native image checks still run before any candidate publication. Only
-main can promote; no app/database credentials or provider-update permissions are
-added for candidate builds.
+both Publish and Promote. Candidate runs perform source/native verification with
+a separately provisioned pull-only registry credential; they cannot publish an
+image or update beta. Candidate publication requests fail before registry access.
+Non-main runs with Promote enabled, and all tag-ref runs, are blocked. Publication
+and promotion use reviewed main in its branch-restricted beta-release environment.
+No app/database credentials or provider-update permissions are added.
 Pushes and merges never trigger this workflow. Moving beta can trigger an existing
 App Platform Autodeploy subscription; the workflow itself never edits an app,
 its environment or its database.
@@ -119,7 +120,9 @@ beyond read-only Actions access for the release job.
 
 One-time setup
 --------------
-Add the repository secret DIGITALOCEAN_REGISTRY_TOKEN. It must have Registry Read and Update permission for
+Complete docs/github-main-protection.txt before dispatching the revised workflows.
+Store DIGITALOCEAN_REGISTRY_TOKEN only in the beta-release environment restricted
+to branch main; remove the old repository-level writer. It must have Registry Read and Update permission for
 the existing private registry crucible-beta. It needs no app/database permissions.
 Each run exchanges this API token for fresh Docker credentials expiring in one
 hour, using the fixed DigitalOcean registry endpoint. Credentials live only in
@@ -128,8 +131,16 @@ always cleanup step. They are never Docker build arguments or release artifacts.
 The API token's own expiry remains separate: choose an appropriate expiration,
 record/rotate it, and replace the GitHub secret when it expires. A one-hour Docker
 configuration is not a durable GitHub secret. No secret values belong in Git.
-A repository administrator can add a protected GitHub environment later; this
-initial workflow does not depend on environment features or their plan availability.
+Candidate verification and manual note-evidence runs use beta-candidate with
+CRUCIBLE_REGISTRY_PULL_CONFIG: actual read-only Docker credentials downloaded from
+the provider, never the writer API token. Select a bounded expiry and record its
+renewal owner/date. Missing or expired reader access blocks that verification;
+it never falls back to the writer. The helper validates the Docker config shape
+and fixed registry, but cannot establish the provider-side scope from its JSON.
+The operator must provision read-only access. Candidate verification can remain
+disabled until this separate credential is ready; ordinary main releases use
+their own protected environment. GitHub environment settings enforce the boundary,
+not the names written in YAML. The one-time owner setup is a rollout prerequisite.
 
 The workflow uses native Linux AMD64 GitHub runners and the exact reviewed app
 base recorded in deploy/release-runtime.json. The private base must be retained

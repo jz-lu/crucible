@@ -152,6 +152,45 @@ def test_auth_exchange_is_fixed_bounded_and_does_not_output_token(tmp_path, monk
     assert capsys.readouterr().out == ''
 
 
+def test_pull_credentials_are_staged_without_api_exchange_or_secret_output(tmp_path, monkeypatch, capsys):
+    raw = credential_bytes().decode()
+    monkeypatch.setenv('CRUCIBLE_REGISTRY_PULL_CONFIG', raw)
+    monkeypatch.setattr(sys, 'argv', ['release.py', 'stage-pull-credentials', '--output', str(tmp_path / 'reader')])
+    def forbidden(*args, **kwargs):
+        pytest.fail('Reader staging must never request an API credential')
+    monkeypatch.setattr(release, 'authenticate', forbidden)
+    release.main()
+    assert 'CRUCIBLE_REGISTRY_PULL_CONFIG' not in os.environ
+    assert (tmp_path / 'reader/config.json').read_bytes() == credential_bytes()
+    assert json.loads(capsys.readouterr().out) == {'credentials_written': True}
+
+
+def test_writer_environment_is_main_only_and_candidates_are_pull_only():
+    workflow = (ROOT / '.github/workflows/release-beta.yml').read_text()
+    assert "environment: ${{ github.ref == 'refs/heads/main' && 'beta-release' || 'beta-candidate' }}" in workflow
+    writer = workflow.split('      - name: Obtain one-hour private registry credential\n', 1)[1].split('      - name:', 1)[0]
+    assert "if: github.ref == 'refs/heads/main'" in writer
+    assert 'secrets.DIGITALOCEAN_REGISTRY_TOKEN' in writer
+    reader = workflow.split('      - name: Stage read-only candidate registry credentials\n', 1)[1].split('      - name:', 1)[0]
+    assert "if: github.ref != 'refs/heads/main'" in reader
+    assert 'secrets.CRUCIBLE_REGISTRY_PULL_CONFIG' in reader and 'stage-pull-credentials' in reader
+    assert 'DIGITALOCEAN_REGISTRY_TOKEN' not in reader
+    rejection = workflow.split('      - name: Require verification-only candidate runs\n', 1)[1].split('      - name:', 1)[0]
+    command = textwrap.dedent(rejection.split('        run: |\n', 1)[1])
+    for publish, expected in [('true', 1), ('false', 0), ('', 1)]:
+        result = subprocess.run(['/bin/sh', '-c', command], env={'PUBLISH_REQUESTED': publish}, capture_output=True)
+        assert result.returncode == expected
+    assert workflow.index('Require verification-only') < workflow.index('Obtain one-hour')
+    promotion = (ROOT / '.github/workflows/promote-beta.yml').read_text()
+    assert "if: github.ref == 'refs/heads/main'\n    environment: beta-release" in promotion
+    evidence = (ROOT / '.github/workflows/note-runtime-evidence.yml').read_text()
+    assert 'environment: beta-candidate' in evidence and 'stage-pull-credentials' in evidence
+    assert 'DIGITALOCEAN_REGISTRY_TOKEN' not in evidence and '\n  push:' not in evidence
+    environment = json.loads((ROOT / '.github/beta-release-environment.json').read_text())
+    assert environment['deployment_branch_policy'] == {'protected_branches': False, 'custom_branch_policies': True}
+    assert json.loads((ROOT / '.github/beta-release-main-policy.json').read_text()) == {'name': 'main', 'type': 'branch'}
+
+
 def test_publish_rejects_remote_config_drift_and_changed_local_image(tmp_path, monkeypatch):
     revision = 'a' * 40
     receipt = {'status': 'passed', 'published': False, 'local_image': 'crucible-beta-check:' + revision,
@@ -447,7 +486,7 @@ def test_workflow_promotion_requires_main_success_and_both_boolean_inputs(succee
               'inputs.publish': publish, 'inputs.promote': promote}
     assert all(values[item] for item in operands) is (expected and ref == 'refs/heads/main')
     assert workflow.count('deploy/release.py promote ') == 1
-    assert 'name: Publish the tested image\n        if: inputs.publish\n' in workflow
+    assert "name: Publish the tested image\n        if: github.ref == 'refs/heads/main' && inputs.publish\n" in workflow
 
 
 @pytest.mark.parametrize('ref,promote,allowed', [

@@ -35,12 +35,64 @@ enforcement and disabled force pushes/deletion. The next ordinary PR should
 remain blocked until its checks and independent approval are complete. Do not
 test this by trying to merge intentionally broken production code.
 
-This is separate from production registry authority. A repository-level registry
-secret is still available to repository workflows even with main protected.
-The remaining A2 rollout must move production authority into a branch-restricted
-deployment environment, preserve a deliberate candidate-verification path with
-lesser authority, remove the repository-level write secret, and verify the normal
-release flow. That change is not implemented or implied by this policy file.
+Production registry authority — one-time owner setup
+-----------------------------------------------------
+The revised workflows are prepared locally. They require beta-release for main
+publication/promotion and beta-candidate for pull-only branch/evidence checks.
+No environments or secrets have been changed yet. A name in YAML is insufficient:
+GitHub can create an unprotected environment automatically. Do not dispatch these
+workflows until the owner has configured and verified the real environments.
+
+1. Create beta-release in repository Settings > Environments. Allow deployment
+   only from the exact branch main; no tag policy or wildcard. For a NEW, absent
+   environment the checked API inputs are:
+
+     gh api --method PUT repos/jz-lu/crucible/environments/beta-release \
+       --input .github/beta-release-environment.json
+     gh api --method POST repos/jz-lu/crucible/environments/beta-release/deployment-branch-policies \
+       --input .github/beta-release-main-policy.json
+
+   If it already exists, preserve any existing required reviewers or stricter
+   protections. Inspect before changing it; these creation commands are not an
+   instruction to erase existing rules or create duplicate branch policies.
+2. Store a registry-only writer token as DIGITALOCEAN_REGISTRY_TOKEN in that
+   environment using GitHub's secret field. Do not put its value in a command,
+   issue, chat, log or committed file. It needs Registry Read and Update, not
+   database/app/admin permissions. Prefer a replacement token so the former
+   repository-level credential can be revoked at DigitalOcean after replacement.
+3. Remove DIGITALOCEAN_REGISTRY_TOKEN from repository Actions secrets and remove
+   any other repository/organization writer credential accessible to candidate
+   workflows. Revoke the superseded token; deleting a GitHub secret does not
+   revoke copies previously obtained by a job. This does not change the running
+   website's image or settings. A bad replacement fails the next release closed.
+4. Optional before candidate verification: create beta-candidate, storing only
+   CRUCIBLE_REGISTRY_PULL_CONFIG containing a provider-generated READ-ONLY Docker
+   configuration with recorded expiry/renewal owner. A writer PAT used with a
+   read-only download request is not equivalent: the PAT could request write
+   access later. No writer API token belongs in beta-candidate. Additional manual
+   environment approval is appropriate if candidate access needs tighter control.
+   With no reader secret, candidate verification remains unavailable; main
+   publication is independent. Candidate runs must disable Publish and Promote.
+5. Verify the actual main protection, environment policy and secret NAME lists.
+   Never retrieve or print secret values:
+
+     gh api repos/jz-lu/crucible/environments/beta-release
+     gh api repos/jz-lu/crucible/environments/beta-release/deployment-branch-policies
+     gh secret list --repo jz-lu/crucible --env beta-release
+     gh secret list --repo jz-lu/crucible
+
+   The writer must appear only in the branch-restricted environment. Check any
+   organization Actions secrets granted to this repo too. A verification-only
+   candidate must have no writer authority; prove that using the configured scope
+   and workflow context, never by trying to overwrite the production beta tag.
+6. Use the normal tested-main release. Preserve its image/CI/rollout receipts.
+   The first candidate check, if enabled, separately confirms read-only pulling;
+   document the reader's expiry. It must not publish any registry tag.
+
+This is a deliberately narrower candidate workflow: branches can receive native
+test feedback, while only reviewed main produces registry images. Main's build-once
+publish-only then later Promote published beta workflow remains available.
+No database credentials or extra hosting services are introduced.
 
 GitHub reference:
 https://docs.github.com/en/rest/branches/branch-protection

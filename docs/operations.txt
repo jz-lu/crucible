@@ -233,6 +233,13 @@ Daily resource graphs
   Keep source/run/machine identity and inspect failures in Actions. The first
   public-repository activation must pass a live publish and repeat no-op check;
   this documentation alone is not evidence that it is enabled.
+  On 4 December 2026 at 01:42 UTC the variable was set to false and read back,
+  following the user's decision to defer fresh measurements until a fixed
+  reference VM is established. Existing reports and historical evidence remain.
+  Their recorded CPUs differ across hosted runners; recorded provenance alone
+  does not make their timings a single-machine comparison. Do not re-enable
+  collection merely because a source/native correctness check passes. Establish
+  and qualify the reference machine/profile first, then record the resumed run.
 
 docs/operating-budget.txt             cost register and funding assumptions
 docs/releasing-beta.txt               release identity, guards and recovery detail
