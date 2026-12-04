@@ -80,12 +80,12 @@ async function authenticatedColdDocument(page) {
 }
 
 for (const phase of authenticatedPhases) {
-  test(`Stop-loading recovers one authenticated ${phase.name} startup read without retrying writes`, async ({page}) => {
+  test(`Stop-loading recovers one authenticated ${phase.name} startup read without retrying writes`, async ({page, baseURL}) => {
     await authenticatedColdDocument(page);
     const first = gate(), retry = gate(), releaseFirst = gate(), releaseRetry = gate();
     const held = [], writes = [], failures = [];
     let reads = 0;
-    const matcher = url => url.origin === 'http://127.0.0.1:8029' && phaseMatches(phase, url);
+    const matcher = url => url.origin === new URL(baseURL).origin && phaseMatches(phase, url);
     await page.route(matcher, route => {
       const number = ++reads;
       if (number > 2) return route.fallback();
@@ -127,11 +127,11 @@ for (const phase of authenticatedPhases) {
 }
 
 for (const phase of [{name:'session', hash:'#challenge', path:'/api/session', query:'', ready:'#catalogue-workspace .kem-name'}, ...authenticatedPhases]) {
-  test(`real reload replaces a document with its authenticated ${phase.name} read pending`, async ({page}) => {
+  test(`real reload replaces a document with its authenticated ${phase.name} read pending`, async ({page, baseURL}) => {
     await authenticatedColdDocument(page);
     const arrived = gate(), release = gate(), held = [], writes = [];
     let reads = 0;
-    const matcher = url => url.origin === 'http://127.0.0.1:8029' && phaseMatches(phase, url);
+    const matcher = url => url.origin === new URL(baseURL).origin && phaseMatches(phase, url);
     await page.route(matcher, route => {
       if (++reads > 1) return route.fallback();
       const task = (async () => {

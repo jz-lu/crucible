@@ -73,8 +73,8 @@ async function test(name, run) {await run(); passed++; console.log('PASS ' + nam
     assert.equal(app.$('#person-title').textContent, 'alpha');
     assert.equal(app.$('#person-workspace').hidden, false);
     assert.equal(app.$('#recovery-dialog').open, false);
-    assert.match(app.$('#person-content').textContent, /Record breakthroughs100Admitted schemes0Research bounties100Note upvotes0/);
-    assert.match(app.$('#person-content').textContent, /frontier earns 100 points/);
+    assert.equal(app.$('#person-content').querySelector('.person-score-breakdown'), null);
+    assert.match(app.$('#person-content').textContent, /Points200/);
     assert.doesNotMatch(app.$('#person-content').textContent, /500 personal-progress|2,000 points for your best first/);
     app.history.back(); await flush();
     assert.equal(app.$('#catalogue-workspace').hidden, false);

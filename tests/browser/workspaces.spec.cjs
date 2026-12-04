@@ -64,12 +64,12 @@ test('a changed profile refresh retains native keyboard focus without interrupti
   await expect(outside).toBeFocused();
 });
 
-test('GitHub return opens the requested page without a continuation round trip', async ({page}) => {
+test('GitHub return opens the requested page without a continuation round trip', async ({page, baseURL}) => {
   const requests = [];
   page.on('request', request => requests.push(new URL(request.url()).pathname));
   await page.route('https://github.com/login/oauth/authorize?*', route => {
     const query = new URL(route.request().url()).searchParams;
-    return route.fulfill({status: 302, headers: {location: 'http://127.0.0.1:8029/api/auth/github/callback?' +
+    return route.fulfill({status: 302, headers: {location: new URL('/api/auth/github/callback', baseURL).href + '?' +
       new URLSearchParams({state: query.get('state'), code: 'synthetic-browser-code'})}, body: ''});
   });
   await page.goto('/#notebook');
@@ -180,7 +180,7 @@ test('initial notebook access has its inert public frame without revealing priva
   await expect(page.locator('#access-workspace')).toHaveCSS('border-top-width', '0px');
 });
 
-test('anonymous and revoked readers cannot fetch private assets or notebook data', async ({page, context}) => {
+test('anonymous and revoked readers cannot fetch private assets or notebook data', async ({page, context, baseURL}) => {
   await page.goto('/#notebook');
   await expect(page.locator('#access-auth-actions')).toBeVisible();
   for (const path of ['/map/notes-data.js', '/notebook/notebook.js', '/api/notebook/notes']) {
@@ -189,7 +189,7 @@ test('anonymous and revoked readers cannot fetch private assets or notebook data
     expect(response.headers()['cache-control']).toBe('no-store');
   }
   await context.addCookies([{name: 'crucible_session', value: 'synthetic-revoked-browser-cookie',
-    url: 'http://127.0.0.1:8029', sameSite: 'Strict'}]);
+    url: baseURL, sameSite: 'Strict'}]);
   await page.reload();
   await expect(page.locator('#access-workspace')).toBeVisible();
   await expect(page.locator('#access-description')).toContainText('Your beta access is not active');
@@ -245,14 +245,14 @@ test('notebook Back restores visible focus and changing linked filters survives 
   await expect(page.locator('#nb-note-list')).toContainText('Alice browser-only private note');
 });
 
-test('the map downloads concurrently, keeps one stylesheet, and supports a native keyboard dialog', async ({page}) => {
+test('the map downloads concurrently, keeps one stylesheet, and supports a native keyboard dialog', async ({page, baseURL}) => {
   const names = new Set(['catalogue.js', 'note-ui.js', 'map-views.js', 'app.js', 'index.html', 'styles.css']);
   const started = [], release = gate();
   const noteRequests = [];
   page.on('request', request => {
     if (new URL(request.url()).pathname === '/map/notes-data.js') noteRequests.push(request.url());
   });
-  await page.route(url => url.origin === 'http://127.0.0.1:8029' && url.pathname.startsWith('/map/') && names.has(url.pathname.slice(5)), async route => {
+  await page.route(url => url.origin === new URL(baseURL).origin && url.pathname.startsWith('/map/') && names.has(url.pathname.slice(5)), async route => {
     started.push(new URL(route.request().url()).pathname);
     await release.promise;
     await route.continue();
@@ -378,9 +378,9 @@ test('mobile note navigation fits the viewport and moves keyboard focus into the
   expect(width.scroll).toBeLessThanOrEqual(width.viewport + 1);
 });
 
-for (const workspace of ['notebook', 'map']) test(`a stalled ${workspace} script times out visibly and a fresh retry loads it`, async ({page}) => {
+for (const workspace of ['notebook', 'map']) test(`a stalled ${workspace} script times out visibly and a fresh retry loads it`, async ({page, baseURL}) => {
   const seen = gate(), release = gate(); let calls = 0;
-  await page.route(url => url.origin === 'http://127.0.0.1:8029' && url.pathname === (workspace === 'map' ? '/map/app.js' : '/notebook/notebook.js'), async route => {
+  await page.route(url => url.origin === new URL(baseURL).origin && url.pathname === (workspace === 'map' ? '/map/app.js' : '/notebook/notebook.js'), async route => {
     calls++;
     if (calls === 1) {seen.resolve(); await release.promise; await route.abort();}
     else await route.continue();

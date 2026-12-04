@@ -29,10 +29,36 @@ function historyEntry(app,route,marked=true) {
 }
 let passed=0;async function test(name,run){await run();console.log('PASS '+name);passed++;}
 (async()=>{
+ await test('saved proposals restore only expanded pages and retire late restoration after an account change',async()=>{
+  let hold = null;
+  const app=await boot({hash:'#propose',hook:(url,options,envelope)=>{
+   if(url.pathname==='/api/me/protocol-proposals')return envelope({proposals:[]});
+   if(url.searchParams.get('activity')!=='scheme_proposals')return;
+   const cursor=url.searchParams.get('after');
+   if(cursor && hold)return hold.promise;
+   return envelope({notes:[note(cursor||'first')],next_after:cursor==='third'?null:cursor?'third':'second'});
+  }});
+  const list=app.$('#proposal-list'),more=()=>list.querySelectorAll('button').find(button=>button.textContent==='Load more proposals');
+  assert.equal(list.querySelectorAll('.proposal-list-entry').length,1);
+  more().click();await flush();assert.equal(list.querySelectorAll('.proposal-list-entry').length,2);
+  await app.navigate('#about');await app.navigate('#propose');
+  assert.equal(list.querySelectorAll('.proposal-list-entry').length,2);assert.ok(more());
+  assert.equal(app.requests.some(row=>row.url.searchParams.get('after')==='third'),false);
+  await app.navigate('#about');hold=deferred();await app.navigate('#propose');
+  assert.equal(list.querySelectorAll('.proposal-list-entry').length,1);
+  await app.navigate('#about');
+  app.sandbox.setSession(app.envelope({user:{id:'bob',handle:'bob'},csrf_token:'other-csrf',access:{mode:'beta',allowed:true,status:'active'}}));
+  hold.resolve(app.envelope({notes:[note('STALE_OLD_ACCOUNT')],next_after:null}));await flush();hold=null;
+  await app.navigate('#propose');
+  assert.equal(list.querySelectorAll('.proposal-list-entry').length,1);
+  assert.doesNotMatch(list.textContent,/STALE_OLD_ACCOUNT/);
+ });
  await test('scheme proposals have their own bounded pages and never replace challenge attempt pages',async()=>{
   const app=await boot({hook:(url,options,envelope)=>url.searchParams.get('activity')==='scheme_proposals'?envelope({
    notes:[note(url.searchParams.has('after')?'later-proposal':'first-proposal')],next_after:url.searchParams.has('after')?null:'proposal-cursor'}):undefined});
   assert.equal(rows(app,'schemes')[0].dataset.activityId,'receipt');
+  assert.equal(app.$('#activity-pagination').hidden,true);
+  assert.equal(app.$('#activity-proposals-pagination').hidden,false);
   app.$('#activity-proposals-next').click();await flush();
   assert.equal(rows(app,'proposals')[0].dataset.activityId,'later-proposal');
   assert.equal(rows(app,'schemes')[0].dataset.activityId,'receipt');
@@ -44,7 +70,7 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
   assert.doesNotMatch(JSON.stringify(cache(app,'proposals')),/PRIVATE FULL BODY/);
  });
  await test('activity selects one compact category without fetching the two hidden lists',async()=>{
-  const app=await boot();assert.equal(app.$('#activity-workspace').hidden,false);assert.equal(app.$('#history-button').getAttribute('aria-current'),'page');
+  const app=await boot();assert.equal(app.$('#activity-pagination').hidden,true);assert.equal(app.$('#activity-proposals-pagination').hidden,true);assert.equal(app.$('#activity-workspace').hidden,false);assert.equal(app.$('#history-button').getAttribute('aria-current'),'page');
   assert.equal(app.document.title,'My activity — Crucible');assert.equal(app.$('#activity-tab-schemes').getAttribute('aria-pressed'),'true');
   assert.equal(app.$('#activity-notes-section').hidden,true);assert.equal(app.$('#activity-bounties-section').hidden,true);
   assert.equal(reads(app,'/api/notebook/notes').length,0);assert.equal(reads(app,'/api/bounties').length,0);

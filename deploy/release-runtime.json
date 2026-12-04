@@ -1929,7 +1929,7 @@
     "crucible/attack_models/rsa_standard.py": "819ee16e2bbf2d30981f4c03f3612d1ca76bc82658e818cac3429ed03f203b6c",
     "crucible/attack_recipes.py": "031883271898cf60ff27330feee0696c9bb6ea5438d44d9514429a1b07011553",
     "crucible/beta_access.py": "773ba068d3bc1e4b0a8900b9b1f92f0b77c2da05bdfc9b01faa58ec2557390f7",
-    "crucible/bounties.py": "496d085fca7f22e91b3de372a38f5da21b51047c51b22cc43b226051374a0966",
+    "crucible/bounties.py": "b11105992a432c98f1d4b787fe53646e37f8a9ae2fa2a429b90411d75096dd6b",
     "crucible/bounty_allowance.py": "854d9edd06704daed73233868913232f68556c0f4163da0e601be0a261675d0b",
     "crucible/bounty_models.py": "78af4ef87fcef3644435c38fcef583af55bc937e89f6d61652327e6ba3d30fc0",
     "crucible/challenge_safety.py": "a031a360cf0e5c7829810d83ca58d5af15ef256a42a1f696eff653ad7d91ba70",
@@ -2238,9 +2238,9 @@
     "scripts/study_hqc_correctness.py": "6be78ba74cea7ee9bff9e63479747afb61353be80ce709cb96d70a50d9b15bc1",
     "scripts/verify_tii254_key.py": "09d2230fd5c44a33935ef4d4d2e6698df35f53074b84f7e3817d76346baaa98f",
     "web/agent/pipeline.json": "50ba89b57a4d90f3a3d9c6cccf078824940573370521035e24a9cd8fe71ecaae",
-    "web/app.js": "fa7d38355a4a1d4aab26ad0f6de4310b383d2cf87bf92a5f0c0e04b5b0b4e857",
+    "web/app.js": "bc79649de842fc34e9eefff21a70952580c88c418bb5939125705dfe4c33d2c2",
     "web/bootstrap.js": "3fa17cc6b0fe15b17460a618b1772577f8065366a03103ecf51e19e927feec4e",
-    "web/index.html": "1c186e6c13cd2bd38fc5a554cff8f5163d82fef7a48444e5364081934378ff7e",
+    "web/index.html": "d0de06f5afad271fcf1fd8ce32a2b4994cf48c2087aac0fa2d01a6191d7e7e19",
     "web/map/app.js": "90b2fb525f98b962ff674aa07897b1f4f47aa1dc51a0dda0948276a0b07e4840",
     "web/map/catalogue.js": "b35c9e4bb5f5a76b55019469b4b6ede1ce7ff5446cb58ff540cf590ed0a9c76c",
     "web/map/catalogue.json": "4c2b9f2a0849a55cc0d6f42e2ba0ca9dc348b6346a76e1580d304534209a4fca",
@@ -2254,13 +2254,13 @@
     "web/math.js": "9ea4b3eea6ef61f44aa10d44b073cd830ea6f8e12cb7a41a3266fc23e0ed48ff",
     "web/notebook/bounties-api.js": "c8263ae88b0f56b25e2bb7987d0a59427c44840b63a6edacc89551b184350f7c",
     "web/notebook/bounties.css": "54cbb686c5d4f06e3caf35f507241c1d3bcb35a07e8a7a553728eec33afbac49",
-    "web/notebook/bounties.js": "c887dda5d9c82f4982c9f5945b8bb7f8be4a17b38205cd8b43ca433804bbda15",
+    "web/notebook/bounties.js": "21f34655bce30c499e6d9ed6b00e5d7051f0367122ae39b1c0bdf819f6b349fd",
     "web/notebook/notebook.css": "e15b384eeabc941179682c0e8e5afa52ea846bbfafd2cd097126de0f58400063",
-    "web/notebook/notebook.js": "72f4b94596784e296d9623a24a0258caa7decba3f3a011ede2255448d206f5f4",
+    "web/notebook/notebook.js": "c7d0bc0739cd2721cd585c9a2d8b26642317f035d3e69a15c1b4748bddaa5e7e",
     "web/notebook/request-types.json": "c61618b5655b17aa004cc4a5a54678d188278bbbabb39cb533f1eed5d34da283",
     "web/notebook/store.js": "c7a0e3f41052c99d7df900e6f91a4b8e81851198b5f6e8e5f4edd6c491eb2041",
-    "web/orientation.js": "b907f9de5ca041b1ad6567c17030e0e725d2c604e57516d33fcdc0f8d9839d71",
+    "web/orientation.js": "4017e6ccd2ba7a3b4e800b2e932eded12a264c03d233874e2f1c12f9b316ae65",
     "web/resource-metrics.js": "c9266ee0d6b09d532db94dffc9e16477010d1c577cdffcf956a8048b5bd563d7",
-    "web/styles.css": "7dbbc3dbe8f965e94942aa9654df17f6d6b4df7f6299ef927bd0dd0198a645df"
+    "web/styles.css": "8f61b741d212d52db73a0f56dd744ca2ec72ac5d0c24682b43c3d2faaee6a6c5"
   }
 }

@@ -309,7 +309,7 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     assert.deepEqual(railButtons(app).filter(button => button.classList.contains('is-prior')).map(railSize), [2]);
     assert.doesNotMatch(railButtons(app).find(button => railSize(button) === 3).getAttribute('aria-label'), /recovered|earlier level/);
     assert.equal(app.document.querySelector('#scheme-beta'),null);
-    assert.match(app.$('#profile-note').textContent, /Security estimates are not yet available/);
+    assert.equal(app.$('#profile-note').textContent, 'Levels follow this scheme’s default progression through reviewed configurations.');
     assert.equal(app.document.querySelector('#scheme-specific-facts'), null);
     assert.equal(app.document.querySelector('#protocol-record-rules'), null);
     const records = app.sandbox.personalRecordTable([{scheme_id: researchScheme.id, scheme_version: '2', profile_id: 'research-2',

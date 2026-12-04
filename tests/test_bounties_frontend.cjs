@@ -708,10 +708,37 @@ process.once('beforeExit', () => {if (!complete && !process.exitCode) {console.e
       assert.equal(f.host.querySelector('form'), null, 'Legacy proposer capabilities must not restore an action.');
       await f.show('bounty=' + id);
       assert.equal(f.host.querySelector('.bty-decision-history'),null);
-      const review = fixture({reviewOnly:true,responder:url=>url.pathname==='/api/bounties/'+id ? {bounty:task(id,{decisions:[{kind:'poster',decision:'approved',reason:'An earlier recorded assessment.'}]}),policy}:undefined});
+      const review = fixture({reviewOnly:true,responder:url=>url.pathname==='/api/bounties/'+id ? {bounty:task(id,{capabilities:{read_reviews:true},decisions:[{kind:'poster',decision:'approved',reason:'An earlier recorded assessment.'}]}),policy}:undefined});
       try {await review.show('bounty='+id+'&detail=reviews');assert.match(review.host.querySelector('.bty-review-history').textContent,/Historical proposer assessment · approvedAn earlier recorded assessment\./);} finally {review.close();}
       assert.equal(f.requests.filter(r => r.body).length, 0);
     } finally {f.close();}
+  });
+  await test('public readers have no review tab or private submission feedback, including direct review routes', async () => {
+    const privateText='Private reviewer explanation';
+    const row=task(id,{decisions:[{kind:'admission',decision:'approved',reason:privateText}],submissions:[{
+      id:second,claim:'solution',status:'awarded',author:{handle:'solver'},contribution_note:pin,
+      pipeline_decision:{id:'private',decision:'approved',reason:privateText},
+      review_history:[{id:'private',kind:'pipeline',decision:'approved',reason:privateText}],capabilities:{read_reviews:false}}]});
+    const f=fixture({responder:url=>url.pathname==='/api/bounties/'+id?{bounty:row,policy}:undefined});
+    try{
+      await f.show('bounty='+id+'&detail=reviews');
+      assert.equal(button(f.host,'Reviews'),undefined);assert.match(f.host.textContent,/Completion criteria/);
+      assert.doesNotMatch(f.host.textContent,/Private reviewer explanation|Review history/);
+      await f.show('bounty='+id+'&detail=contributions');
+      assert.match(f.host.textContent,/Awarded/);assert.doesNotMatch(f.host.textContent,/Private reviewer explanation/);
+    }finally{f.close();}
+  });
+  await test('a solver reads their feedback in Submissions without exposing an admission review tab', async () => {
+    const decision={id:'assessment',kind:'pipeline',decision:'declined',reason:'Explain the missing experiment.'};
+    const f=fixture({responder:url=>url.pathname==='/api/bounties/'+id?{bounty:task(id,{submissions:[{
+      id:second,claim:'solution',status:'declined',author:{handle:'solver'},contribution_note:pin,
+      pipeline_decision:decision,review_history:[decision],capabilities:{read_reviews:true}}]}),policy}:undefined});
+    try{
+      await f.show('bounty='+id+'&detail=contributions');
+      assert.equal(button(f.host,'Reviews'),undefined);
+      assert.equal((f.host.textContent.match(/Explain the missing experiment\./g)||[]).length,1);
+      assert.match(f.host.textContent,/Reviewer feedback/);
+    }finally{f.close();}
   });
   await test('only the review workspace submits a pipeline decision and shows the resulting award without proposer approval', async () => {
     let current = task(id, {submissions: [{id: second, claim: 'solution', status: 'pending', author: {handle: 'solver'},
@@ -719,7 +746,7 @@ process.once('beforeExit', () => {if (!complete && !process.exitCode) {console.e
     const f = fixture({reviewOnly: true, responder: (url, body) => {
       if (url.pathname.endsWith('/decisions')) {
         current = {...current, status: 'completed', version: 2, award: {submission_id: second, points: 100},
-          submissions: [{...current.submissions[0], status: 'awarded', pipeline_decision: 'approved', capabilities: {qualify: false}}]};
+          submissions: [{...current.submissions[0], status: 'awarded', pipeline_decision: 'approved', capabilities: {qualify: false, read_reviews: true}}]};
         return {bounty: current, policy};
       }
       if (url.pathname === '/api/bounties/' + id) return {bounty: current, policy};
@@ -745,7 +772,7 @@ process.once('beforeExit', () => {if (!complete && !process.exitCode) {console.e
   await test('partial contributions have no pending approval and qualified claims show settlement separately', async () => {
     const f = fixture({reviewOnly: true, responder: url => url.pathname === '/api/bounties/' + id ? {bounty: task(id, {status: 'frozen', submissions: [
       {id: second, claim: 'partial', status: 'partial', contribution_note: pin},
-      {id: note, claim: 'solution', status: 'qualified', contribution_note: pin, pipeline_decision: {decision: 'approved'}}]}), policy} : undefined});
+      {id: note, claim: 'solution', status: 'qualified', contribution_note: pin, pipeline_decision: {decision: 'approved'}, capabilities: {read_reviews:true}}]}), policy} : undefined});
     try {
       await f.show('bounty=' + id + '&detail=contributions');
       const rows = f.host.querySelectorAll('.bty-progress-item');

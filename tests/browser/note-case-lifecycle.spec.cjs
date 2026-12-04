@@ -1,6 +1,6 @@
 const {test, expect, signIn} = require('./helpers.cjs');
 
-for (const width of [1440,390]) test(`proposal edits, acceptance and history keep exact public versions at ${width}px`, async ({page,browser,baseURL}, testInfo) => {
+for (const width of [1440,390,320]) test(`proposal edits, acceptance and history keep exact public versions at ${width}px`, async ({page,browser,baseURL}, testInfo) => {
   await page.setViewportSize({width,height:1000}); await signIn(page,'alice');
   const context=await browser.newContext({baseURL,viewport:{width,height:1000}});
   await context.route('**/*', route => new URL(route.request().url()).origin===new URL(baseURL).origin ? route.continue() : route.abort());
@@ -26,6 +26,12 @@ for (const width of [1440,390]) test(`proposal edits, acceptance and history kee
     },oldId);
     await page.goto('/#notebook?note='+first.id);
     const reader=page.locator('#notebook-workspace [data-nb="full"]'), dialog=page.locator('#notebook-workspace dialog[data-nb="dialog"]');
+    await reader.getByRole('button',{name:'Reviews',exact:true}).click();
+    await page.screenshot({path:testInfo.outputPath('author-changes-requested.png'),fullPage:true});
+    await reader.getByRole('link',{name:'Review & feedback →',exact:true}).click();
+    await expect(page.locator('#notebook-workspace')).toContainText('Clarify the plan before implementation.');
+    await page.screenshot({path:testInfo.outputPath('author-review-feedback.png'),fullPage:true});
+    await page.goBack();await expect(reader.locator('.nb-full-title')).toHaveText('Revision history for a small proposal');
     const saveDraft=async text=>{
       await reader.getByRole('button',{name:'Edit',exact:true}).click();
       await expect(dialog.locator('[name="proposal"], [name="proposal-scheme"]')).toHaveCount(0);

@@ -603,6 +603,100 @@ def test_private_admission_visibility_requires_human_review_context(system, monk
     assert not response.json()['bounty']['capabilities']['review_admission']
 
 
+def test_public_bounty_keeps_admission_feedback_private_after_revision_and_retry(system):
+    app, owner, reviewer, solver, supporter, reviewer2, _ = system
+    value = decision(reviewer, request(owner, create(owner)), 'changes_requested')
+    path = '/api/bounties/' + value['bounty']['id']
+    value = post(owner, path + '/revisions', body(value, terms=terms(summary='Revised scope.')))
+    value = decision(reviewer, request(owner, value))
+    for actor in (owner, reviewer, reviewer2):
+        result = actor.client.get(path).json()['bounty']
+        assert result['capabilities']['read_reviews']
+        assert [row['decision'] for row in result['decisions']] == ['changes_requested', 'approved']
+        assert [row['terms_revision'] for row in result['decisions']] == [1, 2]
+        assert all(row['reason'] and row['checks'] for row in result['decisions'])
+    for actor in (solver, supporter):
+        response = actor.client.get(path)
+        result = response.json()['bounty']
+        assert result['status'] == 'open' and result['reward_points'] == 100
+        assert not result['capabilities']['read_reviews'] and result['decisions'] == []
+        assert 'The scoped brief and evidence have been reviewed.' not in response.text
+        assert 'evidence_sha256' not in response.text
+    # Mutation responses and idempotent replays must use the same read boundary.
+    payload = body(value, terms_sha256=value['bounty']['terms_sha256'],
+                   policy_id=value['policy']['id'], units=1, confirm_cost_units=1)
+    for _ in range(2):
+        result = post(supporter, path + '/boosts', payload)['bounty']
+        assert result['decisions'] == [] and result['reward_points'] == 200
+
+
+def test_solution_feedback_belongs_to_its_author_and_human_reviewers(system):
+    app, owner, reviewer, solver, supporter, reviewer2, now = system
+    value = opened(system)
+    admission_id = value['receipt']['decision_id']
+    value = submit(solver, value, published(solver, reviewer))
+    first_id = value['receipt']['submission_id']
+    value = assess(reviewer, value, 'pipeline', 'declined')
+    first_decision = value['receipt']['decision_id']
+    value = submit(supporter, value, published(supporter, reviewer))
+    second_id = value['receipt']['submission_id']
+    value = assess(reviewer2, value, 'pipeline')
+    second_decision = value['receipt']['decision_id']
+    path = '/api/bounties/' + value['bounty']['id']
+    # Retained proposer assessments predate the current independent-review
+    # workflow; their reason and actor must obey the same privacy boundary.
+    with app.state.db.transaction(write=True) as session:
+        first = session.get(BountySubmission, first_id)
+        session.add(BountyDecision(id=str(uuid4()), task_id=first.task_id,
+            submission_id=first.id, terms_id=first.terms_id, evidence_sha256=first.note_sha256,
+            actor_id=owner.identifier, kind='poster', decision='declined', reason='Private historical feedback.',
+            checks={}, task_version=1, created_at=now[0]-1))
+    for actor in (owner, solver, supporter, reviewer, reviewer2):
+        response = actor.client.get(path)
+        result = response.json()['bounty']
+        assert result['status'] == 'completed' and result['award']['user_id'] == supporter.identifier
+        rows = {row['id']: row for row in result['submissions']}
+        assert rows[first_id]['status'] == 'declined' and rows[second_id]['status'] == 'awarded'
+        is_reviewer = actor in (reviewer, reviewer2)
+        assert {row['id'] for row in result['decisions']} >= ({admission_id} if actor is owner or is_reviewer else set())
+        if not is_reviewer:
+            assert {row['id'] for row in result['decisions']} == ({admission_id} if actor is owner else set())
+        for sid, author, decision_id in ((first_id, solver, first_decision), (second_id, supporter, second_decision)):
+            row = rows[sid]
+            allowed = is_reviewer or actor is author
+            assert row['capabilities']['read_reviews'] is allowed
+            if allowed:
+                assert row['pipeline_decision']['id'] == decision_id
+                assert decision_id in {entry['id'] for entry in row['review_history']}
+                if sid == first_id:
+                    assert row['poster_decision']['reason'] == 'Private historical feedback.'
+            else:
+                assert row['pipeline_decision'] is None and row['poster_decision'] is None
+                assert row['review_history'] == []
+
+
+def test_bounty_read_tokens_do_not_inherit_review_privileges_or_browser_cookies(system):
+    from test_notebook_agents import agent
+    app, owner, reviewer, solver, supporter, reviewer2, _ = system
+    value = opened(system)
+    value = submit(solver, value, published(solver, reviewer))
+    value = assess(reviewer, value, 'pipeline')
+    path = '/api/bounties/' + value['bounty']['id']
+    for actor in (owner, solver, supporter, reviewer, reviewer2):
+        client = agent(app, actor, ['bounties:read'])
+        for cookies in ({}, reviewer.client.cookies, owner.client.cookies):
+            client.cookies.clear(); client.cookies.update(cookies)
+            response = client.get(path)
+            assert response.status_code == 200, response.text
+            result = response.json()['bounty']
+            assert bool(result['decisions']) is (actor is owner)
+            row = result['submissions'][0]
+            assert bool(row['review_history']) is (actor is solver)
+            assert bool(row['pipeline_decision']) is (actor is solver)
+            assert row['capabilities']['qualify'] is False
+        client.close()
+
+
 def test_partial_work_and_declined_claim_never_lock_or_award(system):
     app,owner,reviewer,solver,supporter,*_=system
     value=submit(solver,opened(system),published(solver,reviewer),'partial')

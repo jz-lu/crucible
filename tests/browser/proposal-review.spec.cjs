@@ -1,6 +1,6 @@
 const {test, expect, signIn} = require('./helpers.cjs');
 
-for (const width of [1440, 390]) test(`proposal review preserves reader navigation and completes cleanly at ${width}px`, async ({page, browser, baseURL}, testInfo) => {
+for (const width of [1440, 390, 320]) test(`proposal review preserves reader navigation and completes cleanly at ${width}px`, async ({page, browser, baseURL}, testInfo) => {
   await page.setViewportSize({width, height:1000}); await signIn(page, 'alice');
   const note = await page.evaluate(async () => (await api('/api/notebook/notes', {
     idempotency_key:crypto.randomUUID(), content:{title:'Synthetic review navigation fixture',
@@ -23,13 +23,23 @@ for (const width of [1440, 390]) test(`proposal review preserves reader navigati
     await expect(editor.getByRole('checkbox', {name:'Proposal',exact:true})).toHaveCount(0);
     await editor.getByRole('button', {name:'Cancel',exact:true}).click();
     await reader.getByRole('button', {name:'Submit proposal',exact:true}).click();
+    await expect(page.getByRole('dialog', {name:'Submit proposal?',exact:true})).toBeVisible();
+    await page.screenshot({path:testInfo.outputPath('author-submit-confirmation.png')});
     const submission = page.waitForResponse(r => r.request().method() === 'POST' && new URL(r.url()).pathname === '/api/notebook/research-requests');
     await page.getByRole('dialog', {name:'Submit proposal?',exact:true}).getByRole('button', {name:'Submit proposal',exact:true}).click();
     const response = await submission; expect(response.status()).toBe(200);
     const record = (await response.json()).request;
-    await reviewer.goto('/#reviews?section=proposals&research_request=' + record.id);
+    await expect(reader).toContainText('Proposal');
+    await page.screenshot({path:testInfo.outputPath('author-submitted.png'),fullPage:true});
+    await reviewer.goto('/#reviews?section=proposals');
+    const queueEntry = reviewer.locator('#review-changes-list a').filter({hasText:note.revisions[0].content.title});
+    await expect(queueEntry).toHaveAttribute('href','#reviews?section=proposals&research_request=' + record.id);
+    await reviewer.screenshot({path:testInfo.outputPath('reviewer-queue.png'),fullPage:true});
+    await queueEntry.click();
     const workspace = reviewer.locator('#review-notebook-workspace');
     await workspace.locator('[name="assessment-findings"]').fill('Synthetic acceptance: the navigation check is ready.');
+    expect(await reviewer.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+    await reviewer.screenshot({path:testInfo.outputPath('reviewer-decision-form.png'),fullPage:true});
     await workspace.getByRole('link', {name:'Open submitted note',exact:true}).click();
     await expect(reviewer.locator('#notebook-workspace .nb-full-title')).toHaveText(note.revisions[0].content.title);
     await reviewer.goBack();
@@ -52,6 +62,14 @@ for (const width of [1440, 390]) test(`proposal review preserves reader navigati
     await expect(reader.getByRole('button', {name:'Submit proposal',exact:true})).toHaveCount(0);
     await expect(reader.getByRole('button', {name:'Edit',exact:true})).toHaveCount(0);
     await expect(reader.getByRole('button', {name:'Withdraw',exact:true})).toBeVisible();
+    await reader.getByRole('button',{name:'Reviews',exact:true}).click();
+    await reader.getByRole('link',{name:'Review & feedback →',exact:true}).click();
+    await expect(page.locator('#notebook-workspace')).toContainText('Synthetic acceptance: the navigation check is ready.');
+    const decision=page.locator('#notebook-workspace .proposal-feedback');
+    if (!(await decision.evaluate(el=>el.open))) await decision.locator('summary').click();
+    await expect(decision.getByText('Synthetic acceptance: the navigation check is ready.',{exact:true})).toBeVisible();
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+    await page.screenshot({path:testInfo.outputPath('author-reviewed.png'),fullPage:true});
     const queue = await reviewer.evaluate(async () => (await api('/api/proposal-implementations?scope=review')).implementations);
     expect(queue.some(row => row.target_id === record.id)).toBe(false);
   } finally { await context.close(); }

@@ -1,6 +1,6 @@
 const {test, expect, signIn} = require('./helpers.cjs');
 
-for (const width of [1440, 390]) {
+for (const width of [1440, 390, 320]) {
   test(`Published proposals submit separately and remain citable after terminal withdrawal at ${width}px`, async ({page, browser, baseURL}, testInfo) => {
     await page.setViewportSize({width, height:1000});
     await signIn(page, 'alice');
@@ -10,7 +10,7 @@ for (const width of [1440, 390]) {
       return (await api('/api/notebook/notes', {idempotency_key:crypto.randomUUID(),
         content:{...value.note_content, title:'Disposable publication and review browser fixture'}})).note;
     });
-    const context = await browser.newContext({baseURL});
+    const context = await browser.newContext({baseURL, viewport:{width,height:1000}});
     await context.route('**/*', route => new URL(route.request().url()).origin === new URL(baseURL).origin ? route.continue() : route.abort());
     const reviewer = await context.newPage();
     try {
@@ -46,19 +46,25 @@ for (const width of [1440, 390]) {
       expect(proposal.review_available).toBe(true);
       const queue = await reviewer.evaluate(async () => (await api('/api/protocol/review-queue')).proposals);
       expect(queue.some(row => row.id === proposal.id)).toBe(true);
-      await reviewer.evaluate(async id=>{
-        const record=(await api('/api/protocol/proposals/'+id)).proposal;
-        await api('/api/protocol/proposals/'+id+'/reviews',{
-          expected_revision:record.revision,content_sha256:record.content_sha256,
-          decision:'changes_requested',implementation_sha256:record.specification.implementation?.sha256||null,
-          checks:Object.fromEntries(['specification_complete','correctness','tier_design','parameter_selection','implementation_conformance','input_resource_safety','reproduction'].map(key=>[key,false])),
-          notes:'Synthetic proposal feedback: explain the configuration coverage.',
-          evidence:'Disposable browser workflow fixture, not a scientific review.',idempotency_key:crypto.randomUUID()});
-      },proposal.id);
+      await reviewer.goto('/#reviews?section=proposals');
+      await reviewer.locator('#review-schemes-list a[href="#reviews?section=proposals&proposal='+proposal.id+'"]').click();
+      await reviewer.locator('#proposal-review-notes').fill('Synthetic proposal feedback: explain the configuration coverage.');
+      await reviewer.locator('#proposal-review-evidence').fill('Disposable browser workflow fixture, not a scientific review.');
+      await reviewer.locator('#proposal-decision').selectOption('changes_requested');
+      expect(await reviewer.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+      await reviewer.screenshot({path:testInfo.outputPath('scheme-review-form.png'),fullPage:true});
+      const reviewed=reviewer.waitForResponse(result=>result.request().method()==='POST' &&
+        new URL(result.url()).pathname==='/api/protocol/proposals/'+proposal.id+'/reviews');
+      await reviewer.locator('#submit-proposal-review').click();
+      const reviewResponse=await reviewed;expect(reviewResponse.status()).toBe(200);
+      expect((await reviewResponse.json()).review).toMatchObject({revision:proposal.revision,
+        content_sha256:proposal.content_sha256,decision:'changes_requested'});
       await page.reload();
       await full.getByRole('button',{name:'Reviews',exact:true}).click();
       await full.getByRole('link',{name:'Review & feedback →',exact:true}).click();
       await expect(page.locator('#proposal-detail')).toContainText('Synthetic proposal feedback: explain the configuration coverage.');
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+      await page.screenshot({path:testInfo.outputPath('scheme-author-feedback.png'),fullPage:true});
       await page.goto('/#notebook?note='+saved.id);
       await full.getByRole('button', {name:'Withdraw', exact:true}).click();
       await expect(dialog).toHaveAttribute('aria-label', 'Withdraw this note?');

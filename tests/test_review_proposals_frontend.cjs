@@ -112,6 +112,55 @@ async function test(name, run) {await run(); passed++; console.log('PASS ' + nam
     assert.equal(group(app, 'changes').getAttribute('aria-busy'), null);
   });
 
+  await test('returning from a packet retains each queue page but changed credentials reset them', async () => {
+    const app = await boot({hook:url => {
+      if (url.pathname === '/api/protocol/review-queue') return url.searchParams.has('after') ?
+        schemePage([scheme('scheme-two')]) : schemePage([scheme('scheme-one')], 'scheme-cursor');
+      if (url.pathname === '/api/notebook/research-requests') return url.searchParams.has('after') ?
+        changePage([change('change-two')]) : changePage([change('change-one')], 'change-cursor');
+    }});
+    button(pages(app, 'changes'), 'Next page').click(); await flush();
+    await app.navigate('#reviews?section=proposals&research_request=change-two');
+    await app.navigate('#reviews?section=proposals');
+    assert.deepEqual(titles(app, 'changes'), ['change-two']);
+    assert.match(pages(app, 'changes').textContent, /Page 2/);
+    assert.deepEqual(titles(app, 'schemes'), ['scheme-one']);
+    assert.equal(reads(app, 'changes').at(-1).url.searchParams.get('after'), 'change-cursor');
+    await app.navigate('#about');
+    app.sandbox.setSession(app.envelope({user:reviewer, csrf_token:'rotated-csrf',
+      access:{mode:'beta', allowed:true, status:'active'}, capabilities:{review_protocol_proposals:true}}));
+    await app.navigate('#reviews?section=proposals');
+    assert.deepEqual(titles(app, 'changes'), ['change-one']);
+    assert.match(pages(app, 'changes').textContent, /Page 1/);
+    button(pages(app, 'changes'), 'Next page').click(); await flush();
+    await app.navigate('#about');
+    app.sandbox.setSession(app.envelope({user:{id:'different-reviewer', handle:'different-reviewer'}, csrf_token:'other-csrf',
+      access:{mode:'beta', allowed:true, status:'active'}, capabilities:{review_protocol_proposals:true}}));
+    await app.navigate('#reviews?section=proposals');
+    assert.deepEqual(titles(app, 'changes'), ['change-one']);
+  });
+
+  await test('an expired restored cursor offers a first-page retry without stale page controls', async () => {
+    const app = await boot({hook:url => {
+      if (url.pathname !== '/api/notebook/research-requests') return;
+      return url.searchParams.has('after') ? changePage([change('change-two')]) : changePage([change('change-one')], 'change-cursor');
+    }});
+    button(pages(app, 'changes'), 'Next page').click(); await flush();
+    await app.navigate('#about');
+    const original = app.sandbox.fetch;
+    app.sandbox.fetch = (input, options) => {
+      const url = new URL(input, 'http://testserver');
+      return url.pathname === '/api/notebook/research-requests' && url.searchParams.has('after') ?
+        response({detail:'Synthetic expired cursor'}, 422) : original(input, options);
+    };
+    await app.navigate('#reviews?section=proposals');
+    assert.match(group(app, 'changes').textContent, /expired cursor/);
+    assert.equal(pages(app, 'changes').textContent, '');
+    button(group(app, 'changes'), 'Try again').click(); await flush();
+    assert.deepEqual(titles(app, 'changes'), ['change-one']);
+    assert.match(pages(app, 'changes').textContent, /Page 1/);
+  });
+
   await test('return navigation paints compact cached summaries then revalidates and successful decisions invalidate them', async () => {
     const delayedScheme = deferred(), delayedChange = deferred(); let refresh = false;
     const app = await boot({hook:(url, options) => {
@@ -265,8 +314,13 @@ async function test(name, run) {await run(); passed++; console.log('PASS ' + nam
     let hold=null;
     const app=await boot({hash:'#reviews?section=proposals&phase=implementation',hook:url=>url.pathname==='/api/proposal-implementations' ? hold?.promise || {implementations:[record(url.searchParams.has('after')?'page-two':'page-one')],next_after:url.searchParams.has('after')?null:'next-one'} : undefined});
     button(pages(app,'implementations'),'Next page').click();await flush();assert.match(group(app,'implementations').textContent,/page-two/);
-    await app.navigate('#about');hold=deferred();await app.navigate('#reviews?section=proposals&phase=implementation');
+    button(pages(app,'implementations'),'Previous page').click();await flush();
     assert.match(group(app,'implementations').textContent,/page-one/);
+    assert.doesNotMatch(group(app,'implementations').textContent,/could not be refreshed/);
+    button(pages(app,'implementations'),'Next page').click();await flush();
+    await app.navigate('#about');hold=deferred();await app.navigate('#reviews?section=proposals&phase=implementation');
+    assert.match(group(app,'implementations').textContent,/page-two/);
+    assert.match(pages(app,'implementations').textContent,/Page 2/);
     await app.navigate('#reviews?section=proposals');hold.resolve({implementations:[record('LATE_IMPLEMENTATION')],next_after:null});await flush();
     assert.equal(app.$('#review-implementations').hidden,true);assert.doesNotMatch(group(app,'implementations').textContent,/LATE_IMPLEMENTATION/);
   });

@@ -325,6 +325,7 @@ def register_routes(app, db, settings, clock, user_for, throttle):
             BountySubmission.task_id == task.id, BountySubmission.claim == 'solution',
             BountySubmission.status.in_(('pending', 'qualified'))))
         own = task.owner_id == user.id
+        review_reader = human and protocol_proposals.is_reviewer(settings, user)
         already_boosted = task.id in (boosted if boosted is not None else boosted_tasks(session, user, [task.id]))
         capabilities = {'edit': own and task.status in ('draft', 'changes_requested'),
                         'request_admission': own and task.status in ('draft', 'changes_requested'),
@@ -332,7 +333,8 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                         'cancel': False,
                         'boost': task.status == 'open' and not own and not already_boosted,
                         'submit': task.status == 'open',
-                        'review_admission': human and not own and protocol_proposals.is_reviewer(settings, user)
+                        'read_reviews': own or review_reader,
+                        'review_admission': review_reader and not own
                                             and task.status == 'pending'}
         result = {key: getattr(task, key) for key in ('id', 'title', 'summary', 'background_tags', 'scope', 'status', 'version',
                   'revision', 'terms_sha256', 'reward_points', 'created_at', 'updated_at')}
@@ -354,27 +356,46 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                 result['sources'].append({**pin, 'unavailable': True})
         rows = list(session.scalars(select(BountySubmission).where(BountySubmission.task_id == task.id)
                                    .order_by(BountySubmission.receipt_order).limit(100)))
+        # The public outcome is not a grant to read a private review. Admission
+        # feedback belongs to the bounty author; solution feedback belongs to
+        # that solution's author. Reviewer tokens retain only author access.
+        decision_query = select(BountyDecision).where(BountyDecision.task_id == task.id)
+        if not review_reader:
+            authored = [row.id for row in rows if row.author_id == user.id]
+            visible_decisions = BountyDecision.submission_id.in_(authored)
+            if own:
+                visible_decisions = or_(visible_decisions, BountyDecision.kind == 'admission')
+            decision_query = decision_query.where(visible_decisions)
+        decision_rows = list(session.scalars(decision_query
+            .order_by(BountyDecision.task_version, BountyDecision.id).limit(200)))
+        term_revisions = dict(session.execute(select(BountyTerms.id, BountyTerms.revision)
+            .where(BountyTerms.id.in_({row.terms_id for row in decision_rows}))).all()) if decision_rows else {}
+        journal = [{**decisions_data(row), 'terms_revision': term_revisions[row.terms_id]}
+                   for row in decision_rows]
+        submission_history = {}
+        for record, serialized in zip(decision_rows, journal):
+            if record.submission_id is not None:
+                submission_history.setdefault(record.submission_id, []).append(serialized)
+        result['decisions'] = [serialized for record, serialized in zip(decision_rows, journal)
+                               if review_reader or record.kind == 'admission']
         result['submissions'] = []
         for row in rows:
             author = session.get(User, row.author_id)
             pin = {'note_id': row.note_id, 'revision': row.note_revision, 'content_sha256': row.note_sha256}
             try: source(session, user, NoteRef.model_validate(pin), published=True)
             except HTTPException: pin = {**pin, 'unavailable': True}
-            decisions = current_decisions(session, row)
+            read_feedback = review_reader or row.author_id == user.id
+            decisions = current_decisions(session, row) if read_feedback else {}
             result['submissions'].append({'id': row.id, 'author': identity(author), 'contribution_note': pin,
                 'claim': row.claim, 'explanation': row.explanation, 'status': row.status, 'created_at': row.created_at,
                 'offered_reward_points': row.offered_reward_points, 'reward_boundary': row.reward_boundary,
                 'poster_decision': decisions_data(decisions['poster']) if 'poster' in decisions else None,
                 'pipeline_decision': decisions_data(decisions['pipeline']) if 'pipeline' in decisions else None,
-                'capabilities': {'accept': False, 'reject': False,
-                                 'qualify': human and protocol_proposals.is_reviewer(settings, user) and user.id not in (task.owner_id, row.author_id)
+                'review_history': submission_history.get(row.id, []) if read_feedback else [],
+                'capabilities': {'accept': False, 'reject': False, 'read_reviews': read_feedback,
+                                 'qualify': review_reader and user.id not in (task.owner_id, row.author_id)
                                             and task.status in ('open', 'frozen') and row.claim == 'solution'
                                             and row.status in ('pending', 'qualified')}})
-        decision_rows = list(session.scalars(select(BountyDecision)
-                               .where(BountyDecision.task_id == task.id).order_by(BountyDecision.task_version, BountyDecision.id).limit(200)))
-        term_revisions = dict(session.execute(select(BountyTerms.id,BountyTerms.revision)
-                              .where(BountyTerms.id.in_({row.terms_id for row in decision_rows}))).all()) if decision_rows else {}
-        result['decisions'] = [{**decisions_data(row), 'terms_revision':term_revisions[row.terms_id]} for row in decision_rows]
         award = session.get(BountyAward, task.id)
         result['award'] = ({'submission_id': award.submission_id, 'user_id': award.user_id,
                             'points': award.points, 'created_at': award.created_at} if award else None)

@@ -289,11 +289,6 @@
                 <div class="activity-row-heading"><span class="history-item-copy"><span class="history-item-title"><span class="catalogue-placeholder"></span></span><span class="history-item-meta"><span class="catalogue-placeholder"></span></span></span><span class="activity-marker">+</span></div>
               </div></div>
             </div>
-            <div class="activity-pagination">
-              <button class="text-button" type="button" disabled>← Previous</button>
-              <select disabled aria-label="Activity page"><option>Page 1</option></select>
-              <button class="text-button" type="button" disabled>Next →</button>
-            </div>
           </div>
           <div class="pending-page-preview loading-preview" data-pending-layout="list" aria-hidden="true">
             <div class="pending-list-row"><span class="catalogue-placeholder"></span><span class="catalogue-placeholder"></span></div>
@@ -444,7 +439,7 @@
           <div class="activity-section-heading"><a class="text-button" href="#notebook?filter=mine">All your notes →</a></div>
           <div id="activity-notes" class="activity-list" aria-live="polite"></div>
         </section>
-        <nav id="activity-pagination" class="activity-pagination" aria-label="Activity pages">
+        <nav id="activity-pagination" class="activity-pagination" aria-label="Activity pages" hidden>
           <button id="activity-previous" class="text-button" type="button" disabled>← Previous</button>
           <label class="sr-only" for="activity-page-select">Activity page</label>
           <select id="activity-page-select" aria-label="Activity page"><option value="0">Page 1</option></select>
@@ -453,7 +448,7 @@
         <section id="activity-proposals-section" class="activity-section" aria-labelledby="activity-proposals-title" hidden>
           <h2 id="activity-proposals-title" class="activity-section-title">Scheme proposals</h2>
           <div id="activity-proposals" class="activity-list" aria-live="polite"></div>
-          <nav id="activity-proposals-pagination" class="activity-pagination" aria-label="Scheme proposal pages">
+          <nav id="activity-proposals-pagination" class="activity-pagination" aria-label="Scheme proposal pages" hidden>
             <button id="activity-proposals-previous" class="text-button" type="button" disabled>← Previous</button>
             <label class="sr-only" for="activity-proposals-page-select">Scheme proposal page</label>
             <select id="activity-proposals-page-select" aria-label="Scheme proposal page"><option value="0">Page 1</option></select>

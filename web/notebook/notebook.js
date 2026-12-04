@@ -265,7 +265,7 @@
   function mountReviewGroups(root, options) {
     // The completed scope is retained only for exact historical reader links.
     // It is never fetched or presented as a default queue.
-    const sections=[['attention','Needs review'],['returned','Returned to authors'],['published','Review history']];
+    const sections=[['attention','Awaiting review'],['returned','Returned to authors'],['published','Review history']];
     const controls=el('div','nb-review-controls'),queues=el('nav','review-proposal-phases nb-review-queues');
     queues.setAttribute('aria-label','Note review queues');
     const searchLabel=el('label','nb-review-search'),searchInput=el('input');
