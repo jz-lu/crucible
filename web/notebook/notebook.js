@@ -2288,8 +2288,6 @@
     function screeningSummary(screening) {
       // Queue reasons are fixed labels. Model explanations belong only to the
       // freshly authorized, exact-revision reader.
-      if (screening?.attention_reason === 'provider_safety_filter') return el('p', 'nb-screening-summary', 'OpenAI safety filter · Manual review needed');
-      if (screening?.attention_reason === 'provider_refusal') return el('p', 'nb-screening-summary', 'OpenAI model refusal · Manual review needed');
       const returned = screening?.attention_reason === 'returned_to_author', prefix = returned ? 'Returned to author · ' : '';
       if (screening?.attention_reason === 'screening_unavailable' || screening?.reason_code === 'findings_unavailable') {
         return el('p', 'nb-screening-summary', prefix + (returned ? 'Screening findings unavailable' : 'Screening unavailable · Manual review needed'));
@@ -2990,15 +2988,9 @@
       return policy ? {screening_consent:true, screening_policy_id:policy.policy_id} : {};
     }
     function publicationNotice(container, policy, plural = false) {
-      if (policy?.mode === 'automatic') {
-        const intro=el('p','nb-publication-intro',(plural ? policy.notice.replace(/^This note\b/,'These notes') : policy.notice)+' ');
-        const privacy=el('a','',policy.processor+' data policy');
-        privacy.href=policy.privacy_url;privacy.target='_blank';privacy.rel='noopener noreferrer';intro.append(privacy);
-        container.append(intro,el('p','nb-hint','Publication applies to '+(plural?'the selected saved revisions':'this saved revision')+'. Later edits stay private.'));
-        return;
-      }
       const subject = policy ? (plural ? 'These exact revisions' : 'This exact revision') : (plural ? 'These notes' : 'This revision');
-      const action = subject + ' will be visible to participants after publication review.';
+      const action = policy?.mode === 'automatic' ? subject + ' will be visible to participants after automated screening.' :
+        subject + ' will be visible to participants after publication review.';
       container.append(el('p', 'nb-publication-intro', action + ' Later edits stay private.'));
       if (policy) {
         const processing = el('p', 'nb-hint', policy.notice + ' ');

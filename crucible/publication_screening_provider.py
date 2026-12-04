@@ -162,10 +162,6 @@ def parse_response(raw: str | bytes, prepared: ScreeningInput) -> ProviderResult
     """Accept a completed text verdict only; refusal/incomplete is human fallback."""
     try:
         result = strict_json(raw, max_bytes=MAX_RESPONSE_BYTES)
-        if (type(result) is dict and result.get("status") == "incomplete"
-                and type(result.get("incomplete_details")) is dict
-                and result["incomplete_details"].get("reason") == "content_filter"):
-            raise ScreeningProviderError("provider_safety_filter")
         if type(result) is not dict or result.get("status") != "completed":
             raise ScreeningProviderError("response_not_completed")
         if result.get("error") is not None or result.get("incomplete_details") is not None:

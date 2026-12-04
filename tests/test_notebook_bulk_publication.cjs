@@ -101,12 +101,12 @@ async function test(name,run){
     assert.equal(app.writes()[0].url.pathname.includes(identifier(1)),true);assertNoBodyReads(app);
   });
   const policy={mode:'automatic',screening_required:true,policy_id:'a'.repeat(64),processor:'OpenAI',model:'gpt-6-luna',
-    notice:'This note will be visible to participants after automatic screening by an OpenAI model. Selected exact revisions are sent to OpenAI. Private drafts are not sent. Standard monitoring retention applies.',privacy_url:'https://developers.openai.com/api/docs/guides/your-data'};
+    notice:'Selected exact revisions are sent to OpenAI. Private drafts are not sent. Standard monitoring retention applies.',privacy_url:'https://developers.openai.com/api/docs/guides/your-data'};
   await test('bulk confirmation discloses processing and binds every compact request to the fresh policy',async()=>{
     const app=await fixture({policy});await app.open();
     await until(()=>app.findButton('Send 2 publish requests'),'Selection complete');
     assert.equal(app.writes().length,0);assert.match(app.q('dialog-body').textContent,/sent to OpenAI.*Private drafts/);
-    assert.match(app.q('dialog-body').textContent,/These notes will be visible to participants after automatic screening/);
+    assert.match(app.q('dialog-body').textContent,/after automated screening/);
     await app.confirm(2);await until(()=>app.writes().length===2,'Both requests sent');
     assert.ok(app.writes().every(call=>call.body.screening_consent===true&&call.body.screening_policy_id===policy.policy_id));
     assertNoBodyReads(app);

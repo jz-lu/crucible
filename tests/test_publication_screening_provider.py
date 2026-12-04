@@ -151,19 +151,6 @@ def test_limits_timeout_and_content_type_are_safe_failures():
             provider(lambda _: response).screen(prepared)
 
 
-@pytest.mark.parametrize('kind,code', [('filter','provider_safety_filter'),('refusal','provider_refusal')])
-def test_explicit_safety_filter_and_model_refusal_keep_distinct_fixed_codes(kind, code):
-    raw=completed()
-    if kind=='filter':
-        raw.update(status='incomplete',incomplete_details={'reason':'content_filter'})
-    else:
-        raw['output'][1]['content']=[{'type':'refusal','refusal':'PRIVATE_PROVIDER_REFUSAL_TEXT'}]
-    with pytest.raises(ScreeningProviderError) as error:
-        parse_response(json.dumps(raw),prepare_input({'body':'Synthetic boundary case.'}))
-    assert error.value.code==code and not error.value.retryable
-    assert 'PRIVATE_PROVIDER_REFUSAL_TEXT' not in str(error.value)
-
-
 def test_missing_key_is_explicit_and_no_env_access_in_request_builder(monkeypatch):
     monkeypatch.delenv('SYNTHETIC_SCREENING_KEY', raising=False)
     with pytest.raises(ScreeningProviderError, match='missing_or_invalid_api_key'):

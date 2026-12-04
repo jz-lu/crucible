@@ -214,35 +214,6 @@ def test_author_can_retry_a_failed_screen_with_fresh_consent_without_duplicate_j
     assert run(screened, SyntheticProvider())['status'] == 'published'
 
 
-@pytest.mark.parametrize('code,label', [('provider_safety_filter','OpenAI safety filter'),('provider_refusal','OpenAI model refusal')])
-def test_provider_safety_blocks_reach_reviewers_without_content_or_account_verdict(screened, code, label):
-    from crucible.publication_screening_provider import ScreeningProviderError
-    class Blocked:
-        def screen(self, prepared):
-            raise ScreeningProviderError(code,generation_started=True)
-    configure(screened)
-    saved=create(screened.owner)
-    assert request(screened.owner,saved).status_code==200
-    result=run(screened,Blocked())
-    assert result['status']=='human_review' and result['error_code']==code
-    assert publication(screened,saved)['decision'] is None
-    response=screened.reviewer.client.get('/api/notebook/review-queue?summary=true&screening=attention')
-    assert response.status_code==200
-    row,=response.json()['notes']
-    alert=row['revisions'][0]['publication']['screening']
-    assert alert['attention_reason']==code and alert['attention_label']==label
-    assert alert['categories']==[] and row['can_review'] is True
-    detail=screened.reviewer.client.get(f'/api/notebook/notes/{saved["id"]}?revision=1').json()['note']
-    finding=detail['revisions'][0]['publication']['screening']['reviewer']
-    assert 'No screening verdict' in finding['reason'] and finding['concerns']==[]
-    assert screened.reader.client.get(f'/api/notebook/notes/{saved["id"]}').status_code==404
-    assert screened.owner.client.get('/api/session').json()['access']['status']=='active'
-    # The human reviewer can make the publication decision; a provider block
-    # does not establish harmful content or suspend the account.
-    approve(screened.reviewer,saved)
-    assert publication(screened,saved)['decision_source']=='human'
-
-
 @pytest.mark.parametrize('failure', ['provider_timeout', 'invalid_provider_verdict'])
 def test_provider_failure_remains_private_with_a_bounded_human_fallback(screened, failure):
     from crucible.publication_screening_provider import ScreeningProviderError

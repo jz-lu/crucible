@@ -61,16 +61,6 @@ async function test(name, run) {
   } finally {clearTimeout(timeout);}
 }
 (async()=>{
-  await test('provider safety filters and model refusals have distinct reviewer labels without invented content flags',async()=>{
-    for(const [reason,label]of [['provider_safety_filter','OpenAI safety filter'],['provider_refusal','OpenAI model refusal']]){
-      const response=page();response.notes[0].revisions[0].publication.screening={attention_reason:reason,
-        verification:'summary_only',categories:[{code:'spam',count:1}],attention_label:'UNTRUSTED_PROVIDER_TEXT'};
-      const app=await boot(url=>url.startsWith('/api/notebook/review-queue?')?response:undefined);
-      assert.equal(app.q('list').querySelector('.nb-screening-summary').textContent,label+' · Manual review needed');
-      assert.equal(app.q('list').querySelector('.nb-review-open').textContent,'Review note →');
-      assert.doesNotMatch(app.q('list').textContent,/UNTRUSTED_PROVIDER_TEXT|Possible spam/);
-    }
-  });
   await test('automatic-return alerts name the concern and open read-only exact screening details',async()=>{
     const returned=full=>{
       const note=record('Returned spam note',full),revision=note.revisions[0];
