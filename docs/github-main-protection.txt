@@ -14,8 +14,13 @@ remains a possible owner follow-up. Do not describe those two settings as active
 
 The beta-release environment exists with custom deployment branches and exactly
 one branch policy: main (type branch, no tag/wildcard). Its environment secret
-DIGITALOCEAN_REGISTRY_TOKEN was added on4December2026 at17:07:07UTC. Only secret
+DIGITALOCEAN_REGISTRY_TOKEN was added on 4 December 2026 at 17:07:07 UTC. Only secret
 names/timestamps were read; no secret value was retrieved or printed.
+
+The DigitalOcean UI also confirms that the replacement crucible-beta-release
+token has exactly registry:read and registry:update, expiring on 5 March 2027.
+The superseded crucible-github-release token remains active until the replacement
+has completed a verified release. No token value was read during this check.
 
 Source behavior
 ---------------
@@ -35,10 +40,9 @@ provider-generated read-only Docker configuration. There is no writer fallback.
 Credential transition still needs completion
 --------------------------------------------
 
-1. Verify the replacement DigitalOcean token's permission summary: only
-   registry:read and registry:update, with the recorded expiry/renewal owner.
-   Database/app/admin permissions are unnecessary. Never put its value in chat,
-   commands, issues, logs or committed files.
+1. Retain the verified replacement scope and expiry above and assign renewal
+   responsibility before expiration. Never put its value in chat, commands,
+   issues, logs or committed files.
 2. Merge the reviewed workflow changes through the protected main PR. Complete
    exact-main CI and the maintained publish-only native/startup image checks.
    Verify that the main release obtained its environment credential and succeeded.
@@ -51,10 +55,10 @@ Credential transition still needs completion
    not revoke a copy an earlier job could have retained. Do not revoke unrelated
    tokens or guess which token is old; confirm its identity with the owner.
 5. Record final secret-name inventories, provider token scope/revocation evidence,
-   image/CI receipts and the90-day replacement expiry. Expiration affects later
+   image/CI receipts and the 90-day replacement expiry. Expiration affects later
    releases, not the already-running application.
 
-Until steps3/4 complete, the old repository-scoped writer exposure remains open.
+Until steps 3/4 complete, the old repository-scoped writer exposure remains open.
 The owner previously authorized releasing other fixes while these administrative
 steps were deferred. The current source integrates the now-provisioned main-only
 credential boundary; this document does not claim completed token revocation.
