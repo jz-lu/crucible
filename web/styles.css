@@ -5529,6 +5529,7 @@ a:is(.text-button,.nb-link,.scheme-back,.person-place-link) { text-decoration:no
 @media(max-width:560px) { .proposal-workspace { padding-inline:0; } }
 .invitations-workspace { margin:28px 0 0; }
 .invitations-workspace > div > p:first-child { margin-top:0; max-width:800px; line-height:1.65; }
+#moderation-accounts-panel > p:first-child { max-width:none; }
 .participant-invitation-form { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:12px 20px; align-items:end; margin:28px 0; }
 .participant-invitation-form label { display:block; margin-bottom:8px; }
 .participant-invitation-form input { width:100%; min-height:44px; }
