@@ -972,7 +972,7 @@
     "crucible/note_mutation_policy.py": "af85f06f0e2d0ae2baf7a856fca4f72d6d395e8101ca9bba5e63616c7bed8458",
     "crucible/note_ratings.py": "6ce32b8bd85846f19677561ad3de1338467a08c7ef6c80ae933145512b58c185",
     "crucible/note_sections.py": "86b97879a801d1d2e48e9628dbe7ee68df11fa4016458ac91445fe56333ef81e",
-    "crucible/notebook.py": "198ff0fd5cad6c3f0f9ad8b6d87e6c8ad1fdce215e1ddc67cd510cb016dc7da2",
+    "crucible/notebook.py": "bfef73f18d2a34dbf7d7780a042bfdf0bda8e203341fe842616fa0baf39cf791",
     "crucible/notebook_author_withdrawal.py": "d699b395bffc4b243ab491a731a07389d7a5df6cbfcc02bf77c331e6071ce227",
     "crucible/notebook_limits.py": "ff9455962c7a5cba96595e72b50e85d51e2b4482f8e8783598ff53beaf2700e2",
     "crucible/notebook_locs.py": "44cdde33850129209bd922cd46ebb53fb84e1201a5d4aba4bcf3214d2c98b5d6",

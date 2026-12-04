@@ -90,9 +90,10 @@ def test_list_reads_current_status_with_summary_and_never_hydrates_import_metada
         private['id']: 'private', pending['id']: 'submitted', public['id']: 'approved', withdrawn['id']: 'withdrawn'}
     assert result[private['id']]['imported'] is True
     # Account, summary/status, shared summary, two request kinds, visibility,
-    # and viewer votes are each read in bulk, without hydrating note bodies.
+    # viewer votes, author withdrawal and edit locks are each read in bulk,
+    # without hydrating note bodies.
     # One indexed EXISTS adds the account-wide Publish all availability hint.
-    assert len(queries) == 8
+    assert len(queries) == 10
     assert not any('notebook_notes.source_metadata' in query for query in queries)
     assert not any('notebook_publications.reason' in query or 'notebook_publication_withdrawals.reason' in query for query in queries)
     assert 'PRIVATE_BODY_SENTINEL' not in response.text and 'unused provenance' not in response.text
@@ -119,7 +120,7 @@ def test_summary_status_join_keeps_one_row_across_deletion_and_restore_history(s
     assert len(result['notes']) == 1 and result['next_after'] is None
     row = result['notes'][0]
     assert row['deletion'] == second and row['can_restore'] and not row['can_edit']
-    assert len(queries) == 8
+    assert len(queries) == 10  # Includes the same bulk withdrawal/edit-lock reads.
     assert owner.client.get('/api/notebook/notes').json()['notes'] == []
     assert reader.client.get('/api/notebook/notes?scope=trash').json()['notes'] == []
     assert restore(owner, second).status_code == 200

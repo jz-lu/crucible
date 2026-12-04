@@ -1283,24 +1283,42 @@ def register_routes(app, db, settings, clock, user_for, throttle):
             if proposals_only:
                 grouped = grouped.having(newest_proposal.is_not(None))
             latest_visible = grouped.group_by(NotebookRevision.note_id).subquery()
-            totals = note_ratings.scores().subquery()
-            publication_times = note_ratings.publication_times().subquery()
-            sort_time = (func.coalesce(publication_times.c.published_at, NotebookRevision.created_at)
+            # Search selectivity can be much lower in PostgreSQL's estimate
+            # than in the actual page. Keep metadata lookups constrained to
+            # this note even if the planner chooses nested loops. Correlate
+            # only the grouped identity: the inner publication/rating joins
+            # must still inspect their own exact published revisions.
+            published_at = (note_ratings.publication_times()
+                .with_only_columns(func.min(NotebookPublication.reviewed_at)).group_by(None)
+                .where(NotebookRevision.note_id == latest_visible.c.note_id)
+                .correlate(latest_visible).scalar_subquery())
+            totals = {key: func.coalesce(note_ratings.public_ratings()
+                .with_only_columns(value).where(note_ratings.NoteRating.note_id == latest_visible.c.note_id)
+                .correlate(latest_visible).scalar_subquery(), 0)
+                for key, value in zip(note_ratings.empty_score(), note_ratings.aggregates())}
+            publication = {key: select(getattr(NotebookPublication, key))
+                .where(NotebookPublication.revision_id == NotebookRevision.id)
+                .correlate(NotebookRevision).scalar_subquery()
+                for key in ("id", "decision", "requested_at")}
+            note_number = (select(notebook_numbers.NotebookNumber.number)
+                .where(notebook_numbers.NotebookNumber.note_id == latest_visible.c.note_id)
+                .correlate(latest_visible).scalar_subquery())
+            sort_time = (func.coalesce(published_at, NotebookRevision.created_at)
                          if order == "hot" else NotebookRevision.created_at)
             if order == 'newest':
-                pending = and_(NotebookNote.author_id == user.id, NotebookPublication.id.is_not(None),
-                    NotebookPublication.decision.is_(None),
+                pending = and_(NotebookNote.author_id == user.id, publication["id"].is_not(None),
+                    publication["decision"].is_(None),
                     NotebookRevision.id.not_in(notebook_visibility.hidden_ids()),
                     NotebookRevision.id.not_in(notebook_moderation.withdrawn_ids()),
                     NotebookNote.id.not_in(notebook_trash.deleted_ids()))
                 rank = case((pending, 1), else_=0)
-                sort_time = case((pending, NotebookPublication.requested_at),
-                    else_=func.coalesce(publication_times.c.published_at, NotebookNote.created_at))
+                sort_time = case((pending, publication["requested_at"]),
+                    else_=func.coalesce(published_at, NotebookNote.created_at))
             elif order == 'upvotes':
-                rank = func.coalesce(totals.c.raters, 0)
-                sort_time = func.coalesce(publication_times.c.published_at, NotebookNote.created_at)
+                rank = totals["raters"]
+                sort_time = func.coalesce(published_at, NotebookNote.created_at)
             else:
-                rank = ((func.coalesce(totals.c.score, 0) + 1.0) / (1.0 + case(
+                rank = ((totals["score"] + 1.0) / (1.0 + case(
                     (sort_time < snapshot, (snapshot - sort_time) / 86400.0), else_=0.0))) if order == "hot" else 0.0
             # Select the computed key once and reuse it in SQL and the merged
             # curated page, without loading bodies or sorting a partial page.
@@ -1320,24 +1338,20 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                 NotebookRevision.content["title"].as_string(), NotebookRevision.content["claim"].as_string(),
                 NotebookRevision.content["tags"], NotebookRevision.content["kind"].as_string(),
                 latest_visible.c.revision_count, latest_visible.c.proposal_revision,
-                proposed.content_sha256, NotebookPublication.id, NotebookPublication.decision,
-                withdrawal.revision_id, deletion, notebook_numbers.NotebookNumber.number,
-                publication_times.c.published_at, sort_time.label("sort_time"), rank.label("browse_rank"),
-                *(func.coalesce(totals.c[key], 0).label("rating_" + key) for key in note_ratings.empty_score()))
+                proposed.content_sha256, publication["id"], publication["decision"],
+                withdrawal.revision_id, deletion, note_number,
+                published_at.label("published_at"), sort_time.label("sort_time"), rank.label("browse_rank"),
+                *(value.label("rating_" + key) for key, value in totals.items()))
                 .join(latest_visible, latest_visible.c.note_id == NotebookNote.id)
                 .join(NotebookRevision, NotebookRevision.id == chosen_id)
                 .join(User, User.id == NotebookNote.author_id)
-                .outerjoin(totals, totals.c.note_id == NotebookNote.id)
-                .outerjoin(publication_times, publication_times.c.note_id == NotebookNote.id)
                 .outerjoin(proposed, and_(proposed.note_id == NotebookNote.id,
                     proposed.revision == latest_visible.c.proposal_revision))
-                # Each join has at most one row: publication/withdrawal are
-                # unique per revision, and only one active deletion is allowed.
+                # Each join has at most one row: withdrawal is unique per
+                # revision, and only one active deletion is allowed.
                 # Keep the current summary and its status in the same read.
-                .outerjoin(NotebookPublication, NotebookPublication.revision_id == NotebookRevision.id)
                 .outerjoin(withdrawal, withdrawal.revision_id == NotebookRevision.id)
                 .outerjoin(deletion, and_(deletion.note_id == NotebookNote.id, deletion.restored_at.is_(None)))
-                .outerjoin(notebook_numbers.NotebookNumber, notebook_numbers.NotebookNumber.note_id == NotebookNote.id)
                 .options(load_only(NotebookNote.id, NotebookNote.author_id, NotebookNote.created_at,
                                   NotebookNote.source_id, raiseload=True),
                          load_only(deletion.id, deletion.note_id, deletion.revision, deletion.content_sha256,
@@ -1352,7 +1366,7 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                 rest = or_(sort_time < created_at, and_(sort_time == created_at, NotebookNote.id > identifier))
                 query = query.where(or_(rank < boundary_rank, and_(rank == boundary_rank, rest)))
             if reference_number is not None:
-                query = query.where(notebook_numbers.NotebookNumber.number == reference_number)
+                query = query.where(note_number == reference_number)
             elif term:
                 query = query.where(_search_clause(term))
             if tag is not None:

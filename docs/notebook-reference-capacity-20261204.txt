@@ -37,3 +37,40 @@ repeated publication scans. The next candidate resolves the same unique
 key. Visibility, search/archive filters, ordering and pagination are unchanged.
 Independent source review found no semantic change; 76 browse/index/access/
 visibility/discovery checks passed. The same PostgreSQL workload must be rerun.
+
+Second PostgreSQL comparison: run 47313936622 reduced the ordinary-page plan
+from about 134ms to 47ms, but search still took 364ms and the burst retained one
+pool-timeout 503. The search estimate remained one row versus 1,020 actual rows.
+Its nested loops rescanned publication times, publication status and note
+numbers for each result, rejecting over a million unrelated number pairs.
+
+The next local query change keeps the selected-visible revision lookup and
+replaces those joins with scalar lookups constrained by the exact outer note
+or revision. Public rating aggregates are constrained the same way, retaining
+their existing publication, withdrawal and voter eligibility predicates.
+All values remain in one SQL statement; visibility, archive selection, search,
+tags, sorting, cursors and limits stay in their existing positions. There is
+no new cache, index, migration, connection allowance or timeout change.
+
+Verification: 81 browse/index/access/visibility/discovery checks pass, including
+five new cases for filtered pagination under all four orders, distinct note
+numbers and ratings, private later revisions and withdrawn-revision support.
+All 18 read-performance and note-number checks also pass (99 checks total).
+The PostgreSQL compilation and fixed query-count checks remain in place.
+Two older read-performance expectations of eight queries also failed on the
+unchanged HEAD9b9e6ad module: existing author-withdrawal and edit-lock reads make
+the count ten. Their counts/comments are reconciled; privacy/status/body
+assertions are retained. This was verified with an isolated import of the
+committed module, without swapping the working file.
+
+Tests use the maintained Python 3.11 interpreter at
+work/ui-security-integration-20261203/.local/security-venv/bin/python, with
+PYTHONDONTWRITEBYTECODE=1 and pytest -q -p no:cacheprovider. Existing native
+fixtures are reused from /Users/aksharramkumar/git/towards-new-crypto:
+CRUCIBLE_PQ_BACKEND=.native-pq/install;
+CRUCIBLE_CODE_BACKEND=.native-code/install;
+CRUCIBLE_HQC_GROWTH_BACKEND=.native-hqc-growth/install;
+CRUCIBLE_HQC_MODEL_BACKEND=.local/native-hqc-model/install.
+Each value is passed as an absolute path; no native artifact was changed.
+The unchanged PostgreSQL workload and retained plans still need a fresh
+comparison after this patch. No deployment or active-user capacity is claimed.

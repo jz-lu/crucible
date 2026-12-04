@@ -400,7 +400,8 @@ def test_browse_queries_remain_scalar_batched_and_portable(system, curated):
         assert main[0]._limit_clause.value == limit + 1
         assert main[0]._offset_clause is None
         if after:
-            assert 'published_at' in str(main[0].whereclause) and ' < ' in str(main[0].whereclause)
+            assert 'min(notebook_publications.reviewed_at)' in str(main[0].whereclause)
+            assert ' < ' in str(main[0].whereclause)
             assert 'notebook_notes.id >' in str(main[0])
         return queries, expressions
     small, _ = capture(1)
