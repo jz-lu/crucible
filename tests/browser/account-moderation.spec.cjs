@@ -63,7 +63,9 @@ for(const width of [1440,390])test('Review center title aligns with Schemes and 
   await page.goto('/#challenge');await expect(page.locator('#catalogue-title')).toBeVisible();
   const schemes=await page.locator('#catalogue-title').boundingBox();
   expect(Math.abs(review.x-schemes.x)).toBeLessThan(1);expect(Math.abs(review.y-schemes.y)).toBeLessThan(1);
-  await page.goto('/#bounties');const heading=page.locator('#notebook-workspace .nb-bounties-panel .bty-title-row > h1');await expect(heading).toBeVisible();
+  // The inert loading frame deliberately shares the heading's layout. Measure
+  // the mounted workspace, whose heading survives the completed lazy mount.
+  await page.goto('/#bounties');const heading=page.locator('#notebook-workspace [data-bounty-workspace] .bty-title-row > h1');await expect(heading).toBeVisible();
   const bounties=await heading.boundingBox();
   expect(Math.abs(review.x-bounties.x)).toBeLessThan(1);expect(Math.abs(review.y-bounties.y)).toBeLessThan(1);
 });

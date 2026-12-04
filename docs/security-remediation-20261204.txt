@@ -2,13 +2,60 @@ Security remediation progress — 4 December 2026
 ================================================
 
 Scope: integration/security-science-20261204, based on website da48baa;
-combines integration/ui-security-20261203, Christine's PR79 through e0c39f2,
-and the scientific notes/policy checkpoint 9d0cf59. This excludes the later
-unregistered NTRU worker and reference-VM implementation.
+combines the UI/security work, Christine's PR79 e0c39f2 and PR83 67828dc
+(including PR84 3cd3d1c), the first-six scientific/runtime integration, the two
+later code-family native candidates, and the reviewed operator VM reports.
+NTRU4 is included. New HQC/McEliece versions remain candidates pending their
+admission/final-image gates; the exact HQC exception has not been granted.
+The daily VM scheduler and receiver capability cutover are separate follow-ups.
 No production deployment, database migration, data reset or hosting setting
 change has been made by this work. The separate resource collection hold is
 recorded below. This is a progress record, not release approval.
 The baseline findings are A1–A8 in the separate 3 December security-readiness audit.
+
+Current acceptance status (4 December, subsequent combined work)
+----------------------------------------------------------------
+The A1/A3/A4/A5/A6/A8 code changes are integrated. Exact-candidate CI at b05f818
+passed the Python matrix, PostgreSQL/races/migrations, all critical workflows,
+standalone frontend, three isolated journeys and Chromium shards 2–4. Shard 1
+found a heading test measuring an inert loading node while it was replaced by
+the real bounty workspace. Its selector now targets the mounted workspace;
+all seven focused desktop/mobile account/heading cases pass. The original
+one-pixel alignment assertions and privacy checks remain unchanged. Final exact
+CI and the full integrated Linux image/native gate are still required.
+
+All 15 reference reports/450 settings are packaged with their original evidence
+and explicit provisional provenance. They contain 135,000 timing and 6,750 RSS
+observations. Existing reports/history are retained; this is not a fabricated
+hosted publication or a claim that the reference machine passed qualification.
+The original failed controls and limitations remain in the ordinary methodology
+note. Daily collection remains false and is not on this release's critical path.
+
+A7 now includes a successful isolated HTTP/PostgreSQL pressure exercise with
+20/50 concurrent users and 2,000 synthetic notes (run47316638386). Expected
+bounded-download503s are retained; burst p95 was approximately3–6seconds. This
+establishes the exercised behavior, not a production latency/capacity promise.
+
+The encrypted backup repository was authenticated and anonymous access denied.
+Its latest completed set is December1; both stored configuration files and the
+original server secret authenticated. Saved runtime values match the retained
+November5 declaration exactly, but today's provider configuration is unverified.
+A fresh read-only exported snapshot captured all74 tables/13,369 rows and both
+identity states. The private local dump is325,571,029bytes, SHA256
+baeb9a38ea3cf0ec0106eec6f091c128b28fcb48ecc63b144a594357deefe36d.
+It is a database rehearsal input, not a claimed complete off-site recovery pair.
+The real owned PostgreSQL17/TLS synthetic0038→0044 migration test passed old-row,
+OID/ACL, sequence-gap, backfill and rollback checks, including real privilege
+enforcement on all8 new tables. Restoring the actual snapshot exposed four
+array-cast spelling differences from PostgreSQL dump/restore; exact semantic
+comparison is being validated before accepting the real-data rehearsal.
+No production migration or data cleanup has occurred. The recovery packet is at
+work/security-recovery-20261204, outside the repository and private where needed.
+
+The owner's explicit deferral of A2 GitHub administration still applies. It is
+not a new approval requirement. Current provider configuration correspondence,
+the real restored-data rehearsal, final native execution, exact HQC admission,
+and the ordinary rollout checks must not be inferred from source CI success.
 
 A3 — Private database failure diagnostics
 ----------------------------------------
