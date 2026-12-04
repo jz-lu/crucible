@@ -9,14 +9,14 @@ from test_calibrated_api import current_system
 from test_people import add_user, person, registered_receipt
 
 
-# Independent policy fixtures: these counts belong to v9, not registry metadata.
+# Independent current enrollment counts, not inferred from registry metadata.
 COUNTS = {"teaching-dh-kem": 50, "rsa-kem": 50, "dhkem-x25519": 50,
-          "ml-kem": 6, "frodokem": 80, "sntrup": 27, "hqc": 66,
-          "classic-mceliece": 50}
+          "ml-kem": 6, "frodokem": 80, "sntrup": 27, "hqc": 67,
+          "classic-mceliece": 63}
 
 
 def test_frozen_integer_weights_cover_all_enrolled_configurations(allow_synthetic_challenges):
-    assert scoring.POLICY_ID == "crucible-points-v13"
+    assert scoring.POLICY_ID == "crucible-points-v14"
     for scheme, count in COUNTS.items():
         release = scoring.FAMILY_RELEASES[scheme]
         weights = release["progress_weights"]
@@ -116,7 +116,8 @@ def test_v8_hqc_enrollment_is_preserved_as_history_not_current_eligibility():
     for ordinal in range(1, 28):
         assert scoring.progress_weight("hqc", historical["version"],
             historical["profile_prefix"] + str(ordinal), ordinal) is None
-    current = scoring.FAMILY_RELEASES["hqc"]
-    assert current["version"] == "modeled-research-v3"
-    assert current["progress_weights"][23] == 181
-    assert current["progress_weights"][-1] == historical["progress_weights"][-1] == 500
+    retained, = scoring.RETAINED_FAMILY_RELEASES["hqc"]
+    assert retained["version"] == "modeled-research-v3"
+    assert retained["progress_weights"][23] == 181
+    assert retained["progress_weights"][-1] == historical["progress_weights"][-1] == 500
+    assert scoring.FAMILY_RELEASES["hqc"]["version"] == "staged-v51-research-v4"

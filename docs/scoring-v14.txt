@@ -1,0 +1,39 @@
+CRUCIBLE — PROVISIONAL POINTS POLICY v14
+Decision date: 4 December 2026
+Policy ID: crucible-points-v14
+
+The owner requested both new code-family implementations with 100 points for
+every newly reached recovery frontier and preservation of existing earned points.
+The v13 numerical rule is unchanged: each strict global frontier advance earns
+100 points; repeats, ties, lower holes and ordinary personal progress earn zero.
+A jump over many configurations earns one award. Reviewers remain unscored.
+
+New, independent enrollments:
+- hqc@staged-v51-research-v4:
+  hqc-staged-v51-research-v4-tier-1 through tier-67.
+- classic-mceliece@rate-research-v2:
+  classic-mceliece-rate-research-v2-tier-1 through tier-63.
+
+Retained enrollments:
+- hqc@modeled-research-v3: all original 66 configurations and frozen weights.
+- classic-mceliece@length-research-v1: all original 50 configurations and weights.
+- The pre-existing retained RSA4 enrollment and other six families are unchanged.
+  The five-family participation retirement still excludes recovery records and
+  points for RSA, finite-field DH, EC DH, ML-KEM and NTRU across every version.
+
+The SQL frontier is partitioned by scheme AND version. Old achievements cannot
+reserve a new version's frontier, even at an equal or larger ordinal. Actual
+advances in retained and new releases contribute to the same family total, each
+with its own original receipt, version and timestamp. The compact family card
+prefers the current release; history keeps the original earning receipts and
+separate configuration identities. No receipt is copied, changed or reinterpreted.
+
+Compatibility progress weights retain the established floor(500*i/N) convention:
+N=67 for new HQC and N=63 for new McEliece. These are frozen enrollment metadata,
+not the current award formula and not security estimates. Retained 66/50 tuples
+remain byte-for-value unchanged. This policy does not reopen old challenge
+issuance, award another scheme-admission contribution, or change note/bounty rules.
+
+The incentive is provisional. More natural configurations can permit more genuine
+advances, but no artificial stage or parameter is created for points. No database
+reset, migration or ledger rewrite is required.

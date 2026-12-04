@@ -1,7 +1,15 @@
-HQC v5.1 research progression: proposed correctness exception
-4 December 2026 — decision pending; no exception has been granted
+HQC v5.1 research progression: exact correctness exception
+4 December 2026 — explicitly accepted by Akshar, project owner
 
-Recommendation
+Recorded decision
+
+The owner selected: "Retain the endpoint with this documented exception
+(Recommended)". The question expressly identified the exact specification hash
+below, the approximately 2^-127.9 Model-2 report, conservative 2^-127 declaration,
+model/seed-transfer premises, and unfinished independent numerical reproduction.
+Decision ID: hqc-v4-published-endpoint-20261204.
+The maintained record is crucible/correctness_policy.py; this approval is confined
+to that exact whole specification and does not waive other release checks.
 
 Retain the published HQC-1 v5.1 endpoint as the last of this research progression's
 67 settings, with a clearly documented exception to Crucible's usual correctness
@@ -10,12 +18,16 @@ do not round the reported exponent up. This is a choice about a research
 comparison and its disclosed premises, not a recommendation to deploy a reduced
 parameter scheme in an application.
 
-Exact proposed website specification
+Exact reviewed website specification
 
 Scheme/version: hqc / staged-v51-research-v4
 Canonical specification SHA-256:
 72f60aad332be30ea6f5e87f8307265a4262aab794e7f59a833639467126c866
 File: docs/evidence/hqc-v4-candidate-specification-20261204.json
+Adapter SHA-256:
+15491d7ec21b13bef28ff75fba4a64f75da1cb2ff9cfaf86c353326a4908a197
+Full implementation artifact SHA-256:
+6101ce6b7819cf96f0dffaf2054804e58b35a900c6ac51ba18201b7383462bea
 The digest excludes its final formatting newline and covers the entire canonical
 JSON object, including implementation and artifact identities. A future change
 to that object cannot inherit this decision.
@@ -69,8 +81,12 @@ receipts are pinned. Source/packet boundaries and additive staging tests pass.
 Execution inside the final application image and the ordinary release gates
 remain mandatory; this decision cannot waive them or establish attack security.
 
-The current correctness policy requires a separately documented review of the
-exact specification. Its exception registry remains empty. If the maintainer
-accepts this proposal, record their actual decision, this exact hash, date and
-rationale through the maintained source review/release process. Otherwise retain
-the candidate and its evidence without activating it as a current scheme.
+The owner decision is now recorded for built-in beta selection of these exact
+67 configurations. No general 0.1-bit or 1-bit margin is granted. A changed bound,
+parameter family, probability space, implementation or enriched specification
+needs a new whole-specification review; it cannot inherit this record.
+The snapshot remains a built-in browsing specification, not a completed formal
+proposal admission. No proposal, review or scheme-contribution receipt is
+manufactured by this decision. Independent numerical reproduction remains
+unfinished. Final-source CI, installed native-image execution and the coordinated
+release/recovery prerequisites remain mandatory before deployment.

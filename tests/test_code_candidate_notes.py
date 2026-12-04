@@ -58,7 +58,7 @@ def test_candidate_bound_arguments_resolve_exact_configuration_coverage(candidat
             note['id'],note['revision'],note['content_sha256'],role)
 
 
-def test_candidate_note_package_preserves_old_release_binding_and_current_map():
+def test_code_maps_adopt_exact_new_notes_and_preserve_old_release_bindings():
     workspace=read('web/map/notes.json')
     catalogue=read('web/map/catalogue.json')
     bindings=read('crucible/data/scheme_note_bindings.json')['releases']
@@ -69,8 +69,10 @@ def test_candidate_note_package_preserves_old_release_binding_and_current_map():
         new=next(r for r in bindings if (r['scheme_id'],r['version'])==(scheme,new_version))
         assert old['note']==pin(note,note['revisions'][1])
         assert new['note']==pin(note,note['revisions'][2])
-        assert registry.CURRENT[scheme]==old_version
+        expected_revision = 3
+        expected_pin = new['note']
+        assert registry.CURRENT[scheme]==new_version
         assert next(s for s in catalogue['schemes'] if s['id']==scheme)['note_ref']=={
-            'note_id':note['id'],'revision':2,'content_sha256':old['note']['content_sha256']}
+            'note_id':note['id'],'revision':expected_revision,'content_sha256':expected_pin['content_sha256']}
         for artifact in contents(note['revisions'][2])['artifacts']:
             assert hashlib.sha256((ROOT/artifact['path']).read_bytes()).hexdigest()==artifact['sha256']

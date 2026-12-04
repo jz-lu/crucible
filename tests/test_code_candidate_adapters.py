@@ -147,11 +147,32 @@ def test_retained_metadata_is_independent_and_cannot_be_mutated_by_callers():
     assert hqc.get_manifest(hqc.profile_for_size(1))['parameters']['n']==389
 
 
-def test_candidate_registration_does_not_change_current_releases():
+def test_code_adoption_preserves_old_releases_and_exact_hqc_exception_scope():
     from crucible import registry, correctness_policy
-    assert registry.CURRENT['hqc']=='modeled-research-v3'
-    assert registry.CURRENT['classic-mceliece']=='length-research-v1'
-    for module in (hqc,mc):
-        assert (module.SCHEME_ID,module.SCHEME_VERSION) in registry.CANDIDATE_RELEASES
+    assert registry.CURRENT['hqc']==hqc.SCHEME_VERSION
+    assert registry.CURRENT['classic-mceliece']==mc.SCHEME_VERSION
+    assert registry.CANDIDATE_RELEASES==set()
+    assert ('classic-mceliece','length-research-v1') in registry.ADAPTERS
+    assert ('hqc','modeled-research-v3') in registry.ADAPTERS
+    # The owner approved a whole specification, not arbitrary 127-bit metadata.
     assert correctness_policy.review_gaps({'correctness':hqc.CORRECTNESS_SPEC})
     assert not correctness_policy.review_gaps({'correctness':mc.CORRECTNESS_SPEC})
+
+
+@pytest.mark.parametrize('production', [False, True])
+def test_code_beta_issuance_is_exact_and_does_not_reopen_archived_releases(production):
+    from types import SimpleNamespace
+    from crucible.app import generation_admission
+    from crucible.config import approved_beta_releases
+    from crucible import registry, challenge_safety
+    settings = SimpleNamespace(production=production, access_mode='beta',
+                               beta_releases=approved_beta_releases())
+    assert challenge_safety.LOCKED_SCHEMES == {
+        'rsa-kem', 'teaching-dh-kem', 'dhkem-x25519', 'ml-kem', 'sntrup'}
+    for manifest in [*mc.manifests(), *hqc.manifests()]:
+        assert generation_admission(settings, manifest, current_version=registry.CURRENT[manifest['scheme_id']]) == {
+            'admitted': True, 'reason': None}
+    for scheme, version in [('classic-mceliece', 'length-research-v1'), ('hqc', 'modeled-research-v3')]:
+        manifest = registry.adapter_for(scheme, version).manifests()[0]
+        assert generation_admission(settings, manifest, current_version=registry.CURRENT[scheme]) == {
+            'admitted': False, 'reason': 'archived_release'}

@@ -156,8 +156,61 @@ def test_rsa_enrollment_never_maps_profile_ids_across_releases(ledger):
     assert scores(ledger)[0] == {'alice': 0, 'bob': 100, 'carol': 0}
 
 
-def test_v13_sql_has_one_prior_frontier_window_without_threshold_expansion():
-    assert scoring.POLICY_ID == 'crucible-points-v13'
+@pytest.mark.parametrize("scheme,old,old_count,new_count", [
+    ("classic-mceliece", "length-research-v1", 50, 63),
+    ("hqc", "modeled-research-v3", 66, 67),
+])
+def test_code_v14_preserves_old_awards_and_starts_an_independent_frontier(
+        ledger, scheme, old, old_count, new_count):
+    prefix = scheme+'-'+old+'-tier-'
+    old_first = add(ledger, 'alice', scheme, 10, 0, version=old, profile_id=prefix+'10')
+    add(ledger, 'alice', scheme, old_count, 1, version=old, profile_id=prefix+str(old_count))
+    add(ledger, 'bob', scheme, old_count, 2, version=old, profile_id=prefix+str(old_count))
+    assert scores(ledger)[0] == {'alice': 200, 'bob': 0, 'carol': 0}
+    with ledger.transaction() as session:
+        original = [dict(row) for row in session.execute(select(Submission.__table__)).mappings()]
+    # The old endpoint cannot reserve any new level or suppress its first award.
+    add(ledger, 'bob', scheme, 1, 3)
+    add(ledger, 'alice', scheme, 2, 4)
+    new_high = add(ledger, 'alice', scheme, new_count, 5)
+    add(ledger, 'alice', scheme, new_count, 6)
+    add(ledger, 'carol', scheme, new_count-1, 7)
+    add(ledger, 'carol', scheme, old_count, 8, version=old, profile_id=prefix+str(old_count))
+    points, families = scores(ledger)
+    assert points == {'alice': 400, 'bob': 100, 'carol': 0}
+    family = families[('alice', scheme)]
+    assert family.early_recovery_submission_id == old_first
+    assert family.early_recovery_scheme_version == old
+    assert family.highest_frontier_submission_id == new_high
+    with ledger.transaction() as session:
+        retained = [dict(row) for row in session.execute(select(Submission.__table__).where(
+            Submission.id.in_([row['id'] for row in original]))).mappings()]
+    assert sorted(retained, key=lambda row: row['id']) == sorted(original, key=lambda row: row['id'])
+
+
+@pytest.mark.parametrize("scheme,old,old_count,new_count", [
+    ("classic-mceliece", "length-research-v1", 50, 63),
+    ("hqc", "modeled-research-v3", 66, 67),
+])
+def test_code_v14_rejects_cross_version_profiles_and_out_of_range_levels(
+        ledger, scheme, old, old_count, new_count):
+    new = scoring.FAMILY_RELEASES[scheme]['version']
+    old_prefix, new_prefix = scheme+'-'+old+'-tier-', scheme+'-'+new+'-tier-'
+    add(ledger, 'alice', scheme, old_count, 0, version=new, profile_id=old_prefix+str(old_count))
+    add(ledger, 'alice', scheme, old_count, 1, version=old, profile_id=new_prefix+str(old_count))
+    add(ledger, 'alice', scheme, old_count+1, 2, version=old, profile_id=old_prefix+str(old_count+1))
+    add(ledger, 'alice', scheme, new_count+1, 3)
+    add(ledger, 'alice', scheme, 1, 4, version='future-release', profile_id=new_prefix+'1')
+    add(ledger, 'bob', scheme, 1, 5)
+    assert scores(ledger)[0] == {'alice': 0, 'bob': 100, 'carol': 0}
+    retained, = scoring.RETAINED_FAMILY_RELEASES[scheme]
+    assert retained == {'version': old, 'profile_prefix': old_prefix, 'max_tier': old_count,
+                        'progress_weights': tuple(500*n//old_count for n in range(1, old_count+1)), 'record_inheritance': False}
+    assert scoring.FAMILY_RELEASES[scheme]['progress_weights'] == tuple(500*n//new_count for n in range(1, new_count+1))
+
+
+def test_v14_sql_has_one_prior_frontier_window_without_threshold_expansion():
+    assert scoring.POLICY_ID == 'crucible-points-v14'
     participants,_ = scoring.score_relations('postgresql',as_of=4000000)
     sql=str(select(participants).compile(dialect=postgresql.dialect(),compile_kwargs={'literal_binds':True}))
     assert 'ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING' in sql

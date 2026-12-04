@@ -93,3 +93,30 @@ Before deploying, confirm any operator CRUCIBLE_BETA_RELEASES restriction is sti
 a subset of the packaged selection. An old explicit sntrup@3 entry must be removed
 there if present; do not add sntrup@4 to get past the guard. No provider setting
 has been changed by this source checkpoint.
+
+Code-family built-in selection (2026-12-04)
+------------------------------------------
+The owner authorized the new HQC and Classic McEliece implementations in the
+combined release. Select hqc@staged-v51-research-v4 (67 configurations) and
+classic-mceliece@rate-research-v2 (63 configurations). Their distinct old versions,
+notes, resource reports and immutable receipts remain available historically.
+The exact HQC correctness exception is recorded in
+docs/hqc-v4-correctness-decision-20261204.txt and correctness_policy.py; the bound,
+premises and incomplete independent numerical reproduction are unchanged.
+McEliece retains its mathematical perfect-correctness claim under the documented
+implementation premises. Neither selection establishes attack security,
+deployment suitability or formal proposal admission.
+
+Exact worker/source/artifact qualification and final-image execution remain
+required. Public recovery targets contain only the pinned public key/ciphertext;
+the answer-bearing CPQ1 packet stays internal. Existing generation time/output
+limits, one-draw agreement checks and incident quarantine remain. The Linux-only
+workers are not replaced with local generators for API tests. See
+docs/code-beta-adoption-20261204.txt for exact identities and verification limits.
+
+Scoring v14 explicitly enrolls both new releases and retains the old HQC v3 and
+McEliece v1 awards with independent frontiers; see docs/scoring-v14.txt. None of
+the five family-wide participation locks changes. Before deployment, verify any
+CRUCIBLE_BETA_RELEASES override against the new exact catalogue: explicit old
+HQC v3 or McEliece v1 entries are no longer current issuance selections. No
+provider setting or production state is changed by this source patch.

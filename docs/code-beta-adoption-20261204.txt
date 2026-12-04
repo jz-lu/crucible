@@ -1,0 +1,159 @@
+CODE-FAMILY BUILT-IN BETA ADOPTION
+4 December 2026
+
+Scope and authority
+
+This source patch selects hqc@staged-v51-research-v4 (67 configurations) and
+classic-mceliece@rate-research-v2 (63 configurations) for built-in beta use.
+The owner requested both new implementations in the combined release. For HQC,
+Akshar explicitly selected "Retain the endpoint with this documented exception
+(Recommended)" after the exact question disclosed the approximately 2^-127.9
+Model-2 report, conservative 2^-127 declaration, model/seed-transfer premises,
+unfinished independent numerical reproduction, and exact specification hash.
+
+This is maintained built-in selection, not a completed formal proposal workflow.
+The retained browsing specifications do not yet contain the formal tier_design,
+correctness.justification or private-key-encoding fields. This patch creates no
+proposal, reviewer, admission-reward or scheme-contribution receipt. Normal
+proposal checks remain strict, including when an exact correctness exception is
+recognized. The prior code-candidate records remain historical evidence.
+
+Exact scientific and implementation identities
+
+Scientific handoff: 0dab0b58bb519c9f1e268acced1cac7d2e78d5a7.
+Public generator source: d479d6630d6b63009bd455bd70274d212c03b739.
+Original Linux generator qualification: 47307382688, all 130 configurations.
+
+HQC staged-v51-research-v4:
+- Whole canonical specification:
+  72f60aad332be30ea6f5e87f8307265a4262aab794e7f59a833639467126c866
+- Adapter source:
+  15491d7ec21b13bef28ff75fba4a64f75da1cb2ff9cfaf86c353326a4908a197
+- Full implementation artifact:
+  6101ce6b7819cf96f0dffaf2054804e58b35a900c6ac51ba18201b7383462bea
+- Ordinary foundation research-hqc, revision 3:
+  17a2c0b1992f2c78c85d33882d53fdd465a396229daa0f0fb0cf536a6ea929c3
+
+McEliece rate-research-v2:
+- Whole canonical specification:
+  f1a7ce2aa8c1e2a6bf476df3176914c669c775f52dc3b0134349b632a80c2693
+- Adapter source:
+  7a12741d08bcd522c5630d015fbe35d50f06357624a02737edd10a3f29743b17
+- Full implementation artifact:
+  8dac4ab00724306ae98daa66b4e034bc2452283aec41c30ce58e260302e82f39
+- Ordinary foundation research-classic-mceliece, revision 3:
+  e00684a60b90e323d669851053075130d1201c600a49fe9a4f64b71f82a0c57e
+
+The exact specification files are retained under docs/evidence/*candidate-
+specification-20261204.json. The mapping, build receipts, worker hashes, source
+closures, honest-draw semantics and scientific text are unchanged by adoption.
+No independent numerical result or stronger security claim is added here.
+
+Correctness and security scope
+
+The HQC decision hqc-v4-published-endpoint-20261204 is recorded in
+crucible/correctness_policy.py and docs/hqc-v4-correctness-decision-20261204.txt.
+It matches only the entire specification above, including its implementation.
+The usual 2^-128 policy is unchanged. The exact family declares the conservative
+common bound Pr[A AND F] <= 2^-127, where A is completed bounded generation and
+F includes honest decapsulation rejection, implicit fallback or unequal keys.
+Without a separate completion lower bound, only Pr[F | A] <= 2^-127/Pr[A]
+follows. Stronger per-configuration zero-failure/2^-128 claims and the endpoint's
+approximately 2^-127.9 report remain visible, with their actual premises.
+Independent full-size numerical reproduction remains unfinished.
+
+McEliece's perfect honest agreement is the algebraic claim for the exact valid
+construction, conditional on faithful implementation and completed generation.
+Neither finite tests nor this selection establish cryptanalytic security.
+Numerical attack work is unknown for both new families: no old 66/50-stage curve,
+security coordinate or solved-level relation is copied onto the new parameters.
+Generation still checks one fresh bounded draw; disagreement is held, not retried
+until success. Completion aborts and implementation faults remain separate.
+
+Selection, history and scoring
+
+CURRENT and the approved beta release list select the new versions. Their old
+versions remain registered, readable and unissuable. The maintained foundation
+builder changes only the two map note references to the existing exact revision
+3 notes. Old revision 2 references and all note revisions are unchanged. All 36
+registered releases and 1,664 profiles remain in the release inventory; both
+new versions are now browsable. Their current progressions have 67 and 63 actual
+configurations, not interpolated security stages.
+
+Points policy v14 preserves the existing 100-point strict frontier rule. It
+retains HQC v3's 66 and McEliece v1's 50 enrollments exactly and enrolls the new
+67/63 independently. The frontier window already partitions by scheme AND
+version; no scoring SQL is changed. Old achievements cannot claim a new
+version's frontier. Actual old/new winning receipts contribute to the family
+total with their original identities. Compact records prefer the new release;
+the earning history keeps both. Other six enrollments, retained RSA4, all old
+weights, reviewer exclusion and the five-family participation lock are unchanged.
+See docs/scoring-v14.txt. No stored receipt, ledger row or production data is
+rewritten, and no schema migration is introduced by this patch.
+
+Existing provisional reference reports
+
+Both current API selections use the already audited, immutable operator reports.
+They remain provisional, source-packaged observations, not authenticated GitHub
+workflow publications. The API must not manufacture run IDs or workflow claims.
+Old workflow history and deliberate newer-activation precedence are unchanged.
+
+HQC report/publication (also ZIP SHA-256):
+207104c5a2ff82005d64a29c2627154b89d543c7110390b13ebcc46ce069e835
+Operator source commit: 8f4df46afe58c56bb57d0b071e845b55de0ca41e
+Raw report SHA-256:
+1d9daf8f50c85fd6e207bce012d110c3760a2daa8cf9e2ef9a509f4765f10929
+Producer implementation SHA-256:
+02b41ca50c9626f61d65b142f4a9388123db26d02e11dd9593ca9969aeb1fb8e
+
+McEliece report/publication (also ZIP SHA-256):
+71454c1d301ed013fa1ff8ff76cee10b8fa59a51c8db6fc894e2d6d20ee04ad7
+Operator source commit: 92187b5e07ba6881bc2f8e173fbc0ed92d106fb7
+Raw report SHA-256:
+0bd31329e32cdea8b5a1cf0210620756f2ff0ad529ead0c89bff216eb713e997
+Producer implementation SHA-256:
+be3d3a3c1f27d7668683080b3481a065be4001ac0769b9e2e389d44a6678fdea
+
+Local validation and required final gates
+
+Base: a5838b8d08ff353aa23820d80bfd7b7c8b20397e. Isolated branch only.
+Executed locally on macOS arm64 with the existing patched Python 3.11 environment
+and exact retained Mac native fixtures; no Linux generator was substituted:
+- 229 focused policy, boundary, scoring, note, progression and current API checks.
+- 53 account/profile/award checks and 11 Node 22.23.4 frontend checks.
+- Catalogue/native-metadata sweep: 97 passed; two old-current HQC fixture failures
+  were retained and diagnosed. Their corrections pin the archived leaderboard
+  version and separately test v2/v3 archived versus v4 current recoveries.
+- Follow-up package/specification/admission/map/foundation sweep: 300 passed,
+  including both corrected cases and unchanged formal-admission safeguards.
+- Release, baseline, dependency and additive-native guards: 260 passed; two
+  explicitly disposable PostgreSQL baseline cases were skipped because no
+  fixture DSN was configured. No PostgreSQL execution is claimed here.
+- Maintained foundation-builder check and exact source contract passed.
+- Final current API/exception recheck: 50 passed, including visible accepted
+  status, no inherited attack curve and unchanged canonical HQC specification.
+- Offline invariants compare the old enrollments/weights and all artifact, note,
+  report, migration and dependency files to the exact base. Only selected policy,
+  progressions, map references, tests, records and reviewed overlay hashes change.
+
+The native gate collects 138 code-family checks: all original 130 exact installed
+workers plus real hosted-settings HTTP issuance for both current smallest
+configurations, exact public/download sizes, secret exclusion, request bounds,
+archived refusal, duplicate reuse and observed failure/quarantine/no-retry cases.
+Positive requests execute the installed worker; failure fixtures execute it once
+before injecting the service-boundary outcome. These added Linux HTTP cases are
+collected locally but MUST execute in the final Linux AMD64 application image.
+Prior generator/image evidence does not substitute for that final-source gate.
+
+Deployment is owned separately. Existing explicit CRUCIBLE_BETA_RELEASES values
+must be reconciled with the new current identities; old HQC3/McEliece1 overrides
+must fail rather than silently authorize old issuance. This patch changes no
+provider settings, daily jobs, database, image or live service. Exact-main CI,
+full installed-image checks, real startup/TLS/schema verification and coordinated
+backup/migration/rollback prerequisites remain mandatory before promotion.
+
+Local retained logs: .local/code-adoption-{focused,people,catalogue,package-
+recheck,release,final-policy-read,frontend}.log. The invariant comparison is
+.local/code-adoption-invariants.json; .local/code-adoption-source-contract.json
+is the source-only contract receipt. Native collection is recorded separately
+in .local/code-adoption-native-collection.log and is not execution evidence.

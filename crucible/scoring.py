@@ -16,7 +16,7 @@ from . import challenge_safety
 from .scoring_awards import ADMISSION_POLICY_ID, ADMISSION_POINTS, ACTIVE_WEEK_POINTS, admission_points_relation
 
 
-POLICY_ID = "crucible-points-v13"
+POLICY_ID = "crucible-points-v14"
 FRONTIER_POINTS = 100
 
 # Frozen policy weights, indexed by the original configuration ordinal. These are
@@ -27,7 +27,9 @@ FRONTIER_POINTS = 100
 _WEIGHTS_6 = (83, 166, 250, 333, 416, 500)
 _WEIGHTS_27 = (18, 37, 55, 74, 92, 111, 129, 148, 166, 185, 203, 222, 240, 259, 277, 296, 314, 333, 351, 370, 388, 407, 425, 444, 462, 481, 500)
 _WEIGHTS_50 = (10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150, 160, 170, 180, 190, 200, 210, 220, 230, 240, 250, 260, 270, 280, 290, 300, 310, 320, 330, 340, 350, 360, 370, 380, 390, 400, 410, 420, 430, 440, 450, 460, 470, 480, 490, 500)
+_WEIGHTS_63 = (7, 15, 23, 31, 39, 47, 55, 63, 71, 79, 87, 95, 103, 111, 119, 126, 134, 142, 150, 158, 166, 174, 182, 190, 198, 206, 214, 222, 230, 238, 246, 253, 261, 269, 277, 285, 293, 301, 309, 317, 325, 333, 341, 349, 357, 365, 373, 380, 388, 396, 404, 412, 420, 428, 436, 444, 452, 460, 468, 476, 484, 492, 500)
 _WEIGHTS_66 = (7, 15, 22, 30, 37, 45, 53, 60, 68, 75, 83, 90, 98, 106, 113, 121, 128, 136, 143, 151, 159, 166, 174, 181, 189, 196, 204, 212, 219, 227, 234, 242, 250, 257, 265, 272, 280, 287, 295, 303, 310, 318, 325, 333, 340, 348, 356, 363, 371, 378, 386, 393, 401, 409, 416, 424, 431, 439, 446, 454, 462, 469, 477, 484, 492, 500)
+_WEIGHTS_67 = (7, 14, 22, 29, 37, 44, 52, 59, 67, 74, 82, 89, 97, 104, 111, 119, 126, 134, 141, 149, 156, 164, 171, 179, 186, 194, 201, 208, 216, 223, 231, 238, 246, 253, 261, 268, 276, 283, 291, 298, 305, 313, 320, 328, 335, 343, 350, 358, 365, 373, 380, 388, 395, 402, 410, 417, 425, 432, 440, 447, 455, 462, 470, 477, 485, 492, 500)
 _WEIGHTS_80 = (6, 12, 18, 25, 31, 37, 43, 50, 56, 62, 68, 75, 81, 87, 93, 100, 106, 112, 118, 125, 131, 137, 143, 150, 156, 162, 168, 175, 181, 187, 193, 200, 206, 212, 218, 225, 231, 237, 243, 250, 256, 262, 268, 275, 281, 287, 293, 300, 306, 312, 318, 325, 331, 337, 343, 350, 356, 362, 368, 375, 381, 387, 393, 400, 406, 412, 418, 425, 431, 437, 443, 450, 456, 462, 468, 475, 481, 487, 493, 500)
 # Historical enrollment is retained for audit, never joined into current scores.
 # v9 explicitly replaces HQC only; there is no receipt transfer or second award.
@@ -43,15 +45,22 @@ FAMILY_RELEASES = {
     "ml-kem": {"version": "compressed-research-v4", "profile_prefix": "module-lwe-v4-tier-", "max_tier": 6, "progress_weights": _WEIGHTS_6, "record_inheritance": False},
     "frodokem": {"version": "anchor-research-v3", "profile_prefix": "frodo-lwe-v3-tier-", "max_tier": 80, "progress_weights": _WEIGHTS_80, "record_inheritance": False},
     "sntrup": {"version": "3", "profile_prefix": "sntrup-v3-tier-", "max_tier": 27, "progress_weights": _WEIGHTS_27, "record_inheritance": False},
-    "hqc": {"version": "modeled-research-v3", "profile_prefix": "hqc-modeled-research-v3-tier-", "max_tier": 66, "progress_weights": _WEIGHTS_66, "record_inheritance": False},
-    "classic-mceliece": {"version": "length-research-v1", "profile_prefix": "classic-mceliece-length-research-v1-tier-", "max_tier": 50, "progress_weights": _WEIGHTS_50, "record_inheritance": False},
+    "hqc": {"version": "staged-v51-research-v4", "profile_prefix": "hqc-staged-v51-research-v4-tier-", "max_tier": 67, "progress_weights": _WEIGHTS_67, "record_inheritance": False},
+    "classic-mceliece": {"version": "rate-research-v2", "profile_prefix": "classic-mceliece-rate-research-v2-tier-", "max_tier": 63, "progress_weights": _WEIGHTS_63, "record_inheritance": False},
 }
 # v13 explicitly retains RSA4's awards while enrolling RSA5 independently.
+# v14 retains HQC v3/McEliece v1 awards and enrolls their new 67/63 configurations.
+# Frontiers remain partitioned by scheme AND version; old tiers never transfer.
 # These entries remain scored; HISTORICAL_FAMILY_RELEASES above is audit only.
 # Retained releases are ordered oldest first for the compact record display.
 RETAINED_FAMILY_RELEASES = {
     "rsa-kem": ({"version": "4", "profile_prefix": "rsa-v4-tier-", "max_tier": 50,
                  "progress_weights": _WEIGHTS_50, "record_inheritance": True},),
+    "hqc": ({"version": "modeled-research-v3", "profile_prefix": "hqc-modeled-research-v3-tier-",
+             "max_tier": 66, "progress_weights": _WEIGHTS_66, "record_inheritance": False},),
+    "classic-mceliece": ({"version": "length-research-v1",
+                         "profile_prefix": "classic-mceliece-length-research-v1-tier-", "max_tier": 50,
+                         "progress_weights": _WEIGHTS_50, "record_inheritance": False},),
 }
 SCORING = {"status": "active", "policy_id": POLICY_ID, "ordering": "points_desc_handle",
            "eligibility_policy_id": "crucible-reviewer-exclusion-v1",

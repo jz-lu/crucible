@@ -1,7 +1,7 @@
 """Default correctness target and narrowly recorded, manually reviewed exceptions.
 
 Nothing in an author-supplied document grants an exception. Decisions are trusted
-release source, pinned to the entire canonical specification, and initially empty.
+release source, pinned to the entire canonical specification.
 """
 
 from dataclasses import asdict, dataclass
@@ -66,8 +66,26 @@ class CorrectnessException:
 
 # Add a decision only through substantive manual review and the maintained code
 # review/release workflow. No environment switch, author field or general margin.
-# No exception has been granted. Historical specifications are not rewritten.
-REVIEWED_EXCEPTIONS: tuple[CorrectnessException, ...] = ()
+# Decisions do not rewrite historical specifications or grant a general margin.
+REVIEWED_EXCEPTIONS: tuple[CorrectnessException, ...] = (
+    CorrectnessException(
+        decision_id="hqc-v4-published-endpoint-20261204",
+        specification_sha256="72f60aad332be30ea6f5e87f8307265a4262aab794e7f59a833639467126c866",
+        reviewed_by="Akshar (project owner)",
+        reviewed_on="2026-12-04",
+        rationale=(
+            "The owner explicitly chose to retain the published HQC-1 v5.1 endpoint "
+            "for this exact research comparison. Its approximately 2^-127.9 Model-2 "
+            "report is conservatively declared as Pr[completion AND (honest rejection "
+            "OR unequal keys)] <=2^-127, not the usual 2^-128 target. The decision "
+            "accepts the disclosed model/calculation and finite-seed-transfer premises, "
+            "completion conditioning and unfinished independent full-size numerical "
+            "reproduction. It does not certify a statistical tail, attack security "
+            "or deployment suitability, or waive implementation and release checks."
+        ),
+        evidence="docs/hqc-v4-correctness-decision-20261204.txt",
+    ),
+)
 
 
 def exception_for(specification: dict) -> dict | None:

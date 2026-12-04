@@ -37,7 +37,7 @@ def test_all_eight_frozen_enrollments_match_registered_profiles_and_limits():
         assert not scoring.eligible_record(scheme_id, release["version"],
             f'{release["profile_prefix"]}{release["max_tier"]+1}', release["max_tier"]+1)
         assert not scoring.eligible_record(scheme_id, "future-release", profiles[0]["id"], 1)
-    assert scoring.FAMILY_RELEASES["hqc"]["max_tier"] == 66
+    assert scoring.FAMILY_RELEASES["hqc"]["max_tier"] == 67
 
 
 def test_existing_receipts_gain_points_derivationally_without_rewriting_history(current_system, monkeypatch):
@@ -239,7 +239,8 @@ def test_catalogue_and_challenge_presentation_follow_policy_without_editing_froz
                    for profile in scheme["profiles"])
         for archived in scheme["previous_releases"]:
             assert archived["scoring_eligible"] == ((scheme["id"], archived["version"]) in {
-                ("rsa-kem", "4"), ("sntrup", "3")})
+                ("rsa-kem", "4"), ("sntrup", "3"), ("classic-mceliece", "length-research-v1"),
+                ("hqc", "modeled-research-v3")})
         assert "scoring enrollment remain pending" not in scheme.get("review_note", "")
     assert adapter.manifests()[0] == frozen
     assert standard_schemes.profile_presentation(registry.sntrup.manifests()[0])["scoring_eligible"] is False
@@ -265,6 +266,42 @@ def test_natural_ntru_registration_does_not_inherit_enrollment_or_receipt_credit
     current_record, = data["records"]
     assert current_record["scheme_version"] == "4"
     assert current_record["score"] is None
+
+
+@pytest.mark.parametrize("scheme,old_version,new_version,old_count,new_count", [
+    ("classic-mceliece", "length-research-v1", "rate-research-v2", 50, 63),
+    ("hqc", "modeled-research-v3", "staged-v51-research-v4", 66, 67),
+])
+def test_code_current_records_retain_old_awards_without_transferring_old_tiers(
+        current_system, scheme, old_version, new_version, old_count, new_count):
+    app, _, _ = current_system
+    alice, bob = (add_user(app, handle) for handle in ('alice', 'bob'))
+    old = registry.adapter_for(scheme, old_version)
+    new = registry.adapter_for(scheme, new_version)
+    original = registered_receipt(app, alice, old, old_count, 0)
+    assert person(app, 'alice')['points'] == 100
+    first_new = registered_receipt(app, bob, new, 1, 1)
+    registered_receipt(app, alice, new, 1, 2)
+    data = person(app, 'alice')
+    assert data['points'] == 100
+    record, = data['records']
+    assert record['scheme_version'] == new.SCHEME_VERSION and record['tier'] == 1
+    assert record['score']['early_recovery_scheme_version'] == old.SCHEME_VERSION
+    assert record['score']['early_recovery_submission_id'] == original['submission_id']
+    highest = registered_receipt(app, alice, new, new_count, 3)
+    registered_receipt(app, alice, new, new_count, 4)
+    data = person(app, 'alice')
+    assert data['points'] == data['score_breakdown']['early_recovery'] == 200
+    assert data['records'][0]['submission_id'] == highest['submission_id']
+    # The compact card selects the current release; immutable award history
+    # still identifies each old/new winning receipt and its own version.
+    assert [r['submission_id'] for r in data['first_records']] == [highest['submission_id']]
+    awards = {r['submission_id']: r['scheme_version'] for r in data['first_ten']['history']
+              if r['counts_toward_bonus']}
+    assert awards == {original['submission_id']: old.SCHEME_VERSION,
+                      highest['submission_id']: new.SCHEME_VERSION}
+    assert person(app, 'bob')['points'] == 100
+    assert person(app, 'bob')['first_records'][0]['submission_id'] == first_new['submission_id']
 
 
 def test_later_natural_frontier_above_fifty_earns_a_second_award(current_system):

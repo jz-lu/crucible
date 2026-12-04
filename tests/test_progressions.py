@@ -15,16 +15,13 @@ CURRENT_PATHS = [
     ("ml-kem", "compressed-research-v4", 6, 6),
     ("frodokem", "anchor-research-v3", 80, 80),
     ("sntrup", "4", 18, 18),
-    ("hqc", "modeled-research-v3", 66, 66),
-    ("classic-mceliece", "length-research-v1", 50, 50),
-]
-
-CANDIDATE_PATHS = [
     ("hqc", "staged-v51-research-v4", 67, 67),
     ("classic-mceliece", "rate-research-v2", 63, 63),
 ]
 
-HISTORICAL_PATHS = [("rsa-kem", "4", 50, 50), ("ml-kem", "packed-research-v3", 10, 11), ("hqc", "growth-research-v2", 25, 27), ("sntrup", "3", 25, 27)]
+CANDIDATE_PATHS = []
+
+HISTORICAL_PATHS = [("rsa-kem", "4", 50, 50), ("ml-kem", "packed-research-v3", 10, 11), ("hqc", "growth-research-v2", 25, 27), ("sntrup", "3", 25, 27), ("classic-mceliece", "length-research-v1", 50, 50), ("hqc", "modeled-research-v3", 66, 66)]
 
 # Reviewed revision-1 membership: changing an order or selection is an explicit
 # progression revision, not an incidental consequence of a presentation edit.
@@ -81,15 +78,15 @@ def test_every_current_release_has_one_declared_path_without_a_global_stage_quot
     assert {(s, v) for s, v, _, _ in CURRENT_PATHS} == set(registry.CURRENT.items())
     counts = {progressions.for_release(s, v, registry.presentation_manifests(registry.adapter_for(s, v)))["stage_count"]
               for s, v, _, _ in CURRENT_PATHS}
-    assert counts == {6, 18, 50, 66, 80}
-    assert sum(c for _, _, _, c in CURRENT_PATHS) == 370
+    assert counts == {6, 18, 50, 63, 67, 80}
+    assert sum(c for _, _, _, c in CURRENT_PATHS) == 384
 
 
 def test_candidate_paths_do_not_admit_or_replace_current_releases():
     candidates = {(s, v) for s, v, _, _ in CANDIDATE_PATHS}
     assert candidates == registry.CANDIDATE_RELEASES
     assert candidates.isdisjoint(registry.CURRENT.items())
-    assert sum(count for _, _, count, _ in CANDIDATE_PATHS) == 130
+    assert sum(count for _, _, count, _ in CANDIDATE_PATHS) == 0
 
 
 @pytest.mark.parametrize("scheme_id,version,omitted", [
@@ -196,13 +193,28 @@ def test_progression_claims_do_not_hide_unresolved_scientific_design():
     def path(identifier):
         adapter = registry.adapter_for(identifier)
         return progressions.for_release(identifier, adapter.SCHEME_VERSION, registry.presentation_manifests(adapter))
-    for identifier in ("teaching-dh-kem", "rsa-kem", "dhkem-x25519", "classic-mceliece"):
+    for identifier in ("teaching-dh-kem", "rsa-kem", "dhkem-x25519"):
         assert "historical sampling" in path(identifier)["rule"]
         assert "not a required stage count" in path(identifier)["rule"]
-    assert "historical endpoint" in path("hqc")["status"]
-    assert "conjectural" in path("hqc")["limitations"]
-    assert "current 128-bit security claim" in path("hqc")["limitations"]
-    assert "joint parameter efficiency unresolved" in path("classic-mceliece")["status"]
+    old_hqc = registry.adapter_for("hqc", "modeled-research-v3")
+    old_hqc_path = progressions.for_release(old_hqc.SCHEME_ID, old_hqc.SCHEME_VERSION,
+                                           registry.presentation_manifests(old_hqc))
+    assert "historical endpoint" in old_hqc_path["status"]
+    assert "conjectural" in old_hqc_path["limitations"]
+    assert "current 128-bit security claim" in old_hqc_path["limitations"]
+    assert "documented exact-specification correctness exception" in path("hqc")["status"]
+    assert "2^-127.9" in path("hqc")["limitations"] and "2^-127 exception" in path("hqc")["limitations"]
+    assert "reproduction remains unfinished" in path("hqc")["limitations"]
+    old_mc = registry.adapter_for("classic-mceliece", "length-research-v1")
+    old_path = progressions.for_release(old_mc.SCHEME_ID, old_mc.SCHEME_VERSION,
+                                       registry.presentation_manifests(old_mc))
+    assert "historical sampling" in old_path["rule"]
+    assert "not a required stage count" in old_path["rule"]
+    assert "joint parameter efficiency unresolved" in old_path["status"]
+    assert "t=2..64" in path("classic-mceliece")["rule"]
+    assert "Built-in beta selection" in path("classic-mceliece")["status"]
+    assert "not equal security" in path("classic-mceliece")["limitations"]
+    assert "numerical attack costs remain unestimated" in path("classic-mceliece")["limitations"]
     assert "model-qualified correctness" in path("ml-kem")["status"]
     assert "attack costs remain unestimated" in path("ml-kem")["limitations"]
     assert "actual failure probabilities need not be equal" in path("frodokem")["limitations"]

@@ -34,15 +34,15 @@ _DEFAULTS = {
         "All secret weights 1..67 with encryption/error weights ceil(76w/67); the declared three RS/RM repetition bands and ring rule retain the published endpoint.",
         "HQC v5.1 with tuple-specific message/code dimensions, exact seeded samplers and wire encodings.",
         "Published HQC-1 v5.1 construction at secret weight 67.",
-        "Qualified native implementation; correctness exception/admission is a separate decision.",
-        "Conditional model transfer is not a theorem. The endpoint reports about 2^-127.9 correctness failure under Model 2 and needs an explicit exception. Security costs remain unestimated; levels do not promise equal difficulty or optimality.",
+        "Built-in beta selection with the owner's documented exact-specification correctness exception of 4 December 2026.",
+        "Conditional model transfer is not a theorem. The endpoint reports about 2^-127.9 correctness failure under Model 2, covered by the reviewed conservative 2^-127 exception rather than the usual 2^-128 target. Independent full-size numerical reproduction remains unfinished. Security costs remain unestimated; levels do not promise equal difficulty or optimality.",
     ),
     ("classic-mceliece", "rate-research-v2"): _Progression(
         _ids("classic-mceliece-rate-research-v2-tier-", 63),
         "For t=2..64 choose the smallest m with n=8*ceil(3488*m*t/6144)<=2^m. Retain every one of the 63 exact tuples.",
         "Binary Goppa fields, extension polynomials, seeded support and native encodings vary under the exact published rule.",
         "The mceliece348864 tuple (m,n,t)=(12,3488,64).",
-        "Qualified native implementation with mathematical honest correctness under explicit premises; admission remains separate.",
+        "Built-in beta selection with mathematical honest correctness under explicit implementation premises.",
         "Approximate code-rate preservation is a design choice, not equal security. Reduced parameters inherit no standard category; numerical attack costs remain unestimated.",
     ),
     ("hqc", "modeled-research-v3"): _Progression(

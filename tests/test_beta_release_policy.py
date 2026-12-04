@@ -13,7 +13,7 @@ from scripts import beta_preflight
 APPROVED = (
     "teaching-dh-kem@7", "rsa-kem@5", "dhkem-x25519@curve-compressed-v2",
     "ml-kem@compressed-research-v4", "frodokem@anchor-research-v3",
-    "hqc@modeled-research-v3", "classic-mceliece@length-research-v1",
+    "hqc@staged-v51-research-v4", "classic-mceliece@rate-research-v2",
 )
 
 
@@ -56,7 +56,8 @@ def test_override_only_restricts_and_can_be_removed(production, monkeypatch):
 
 
 @pytest.mark.parametrize("override", ["new-scheme@1", "dhkem-x25519@wrong", "*", "NONE",
-    "teaching-dh-kem@7,", ",rsa-kem@5", "rsa-kem@5,rsa-kem@5", "none,rsa-kem@5"])
+    "teaching-dh-kem@7,", ",rsa-kem@5", "rsa-kem@5,rsa-kem@5", "none,rsa-kem@5",
+    "classic-mceliece@length-research-v1", "hqc@modeled-research-v3"])
 def test_invalid_override_never_falls_back(production, monkeypatch, override):
     monkeypatch.setenv("CRUCIBLE_BETA_RELEASES", override)
     with pytest.raises(RuntimeError, match="subset"):

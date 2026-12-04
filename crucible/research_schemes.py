@@ -129,7 +129,7 @@ RELEASE_DETAILS[("hqc", "staged-v51-research-v4")] = {
     "summary": "A natural sequence of quasi-cyclic code parameters ending at HQC-1 v5.1.",
     "construction": "Vary secret weight from 1 through 67, scale encryption/error weights with the v5.1 ratio, and use the explicitly reviewed ring and RS/RM code progression. Native message dimensions vary; the endpoint preserves the published v5.1 construction. Exact source, encodings and probability premises belong to this new version.",
     "strengths": ["Natural small instances and a recognizable published endpoint.", "Separate deterministic, model-qualified and published-endpoint correctness arguments."],
-    "limitations": ["The endpoint's external Model-2 estimate is approximately 2^-127.9, below the usual 2^-128 correctness target; exact-specification exception review is required.", "No new numerical attack-work estimate or complete chosen-ciphertext security theorem is asserted. Model transfer and finite-seed assumptions remain explicit."],
+    "limitations": ["The endpoint's external Model-2 estimate is approximately 2^-127.9, below the usual 2^-128 correctness target; the owner accepted the exact specification's conservative 2^-127 declaration on 4 December 2026. Independent full-size numerical reproduction remains unfinished.", "No new numerical attack-work estimate or complete chosen-ciphertext security theorem is asserted. Model transfer and finite-seed assumptions remain explicit."],
 }
 RELEASE_DETAILS[("classic-mceliece", "rate-research-v2")] = {
     "name": "Classic McEliece",

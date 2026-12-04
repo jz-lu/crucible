@@ -88,7 +88,7 @@
         "revision": 2,
         "content_sha256": "1fa4a12c7e088c597db8be421b16669fe7688fe7fd1d48202a8241721dda9b47"
       },
-      "adopt_map": false
+      "adopt_map": true
     },
     {
       "id": "research-classic-mceliece",
@@ -105,7 +105,7 @@
         "revision": 2,
         "content_sha256": "f2572c6bcebf429c77f3cc55775d28fbba91baee8302417804d42453f9f1d0d4"
       },
-      "adopt_map": false
+      "adopt_map": true
     }
   ],
   "existing_foundations": [
