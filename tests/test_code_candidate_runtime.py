@@ -88,7 +88,13 @@ def test_hosted_code_release_issues_one_real_draw_with_only_exact_public_bytes(h
     downloaded = actor.client.get(challenge['download_url'])
     assert downloaded.status_code == 200
     assert len(draws) == 1 and draws[0].diagnostics['shared_secret_matches'] is True
-    assert challenge['public'] == downloaded.json() == draws[0].public
+    package = downloaded.json()
+    assert package['format'] == 'crucible-challenge-v1'
+    assert package['scheme_manifest'] == manifest
+    assert package['challenge'] == challenge
+    assert (challenge['scheme_id'], challenge['scheme_version'], challenge['profile_id']) == (
+        adapter.SCHEME_ID, adapter.SCHEME_VERSION, manifest['id'])
+    assert challenge['public'] == package['challenge']['public'] == draws[0].public
     for name in ('public_key', 'ciphertext'):
         assert len(bytes.fromhex(challenge['public'][name])) == manifest['encoding'][name+'_bytes']
     assert draws[0].target.hex() not in response.text + downloaded.text
