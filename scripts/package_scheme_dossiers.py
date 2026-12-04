@@ -18,7 +18,6 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from deploy.note_runtime_evidence import no_database_connections, require_unchanged_accounts
 from scripts.scheme_note_content import build_content, numbered_premises, preserve_unrelated_content
 
 GENERATOR = "crucible-curated-scheme-dossiers-v1"
@@ -55,6 +54,9 @@ def relative_file(root, relative):
 
 def verify_evidence(root, evidence_directory, receipt_path, *, expected_revision=None):
     """Verify the receipt against Git, current sources and actual artifact bytes."""
+    # Operator-only verification is not a dependency of the pure history helpers
+    # used by reading packages inside the application image, which omits deploy/.
+    from deploy.note_runtime_evidence import require_unchanged_accounts
     from crucible.attack_models import catalogue
 
     raw_receipt = receipt_path.read_bytes()
@@ -263,6 +265,8 @@ def plan(root, evidence_directory, receipt_path, *, expected_revision=None):
 
 
 def main():
+    from deploy.note_runtime_evidence import no_database_connections
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--evidence-dir", type=Path, default=ROOT / "crucible/data")
     parser.add_argument("--receipt", type=Path, required=True)

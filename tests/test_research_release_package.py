@@ -1,7 +1,10 @@
 """Selected research keeps exact content links and does not invent review."""
 from copy import deepcopy
 import json
+import os
 from pathlib import Path
+import subprocess
+import sys
 
 import pytest
 from crucible import notebook
@@ -18,6 +21,32 @@ def inputs():
 
 def workspace():
     return json.loads((ROOT / 'web/map/notes.json').read_text())
+
+
+def test_reading_packages_reproduce_without_operator_deployment_tools():
+    # The application image intentionally omits deploy/. A fresh interpreter
+    # prevents imports cached by the checkout's tests from hiding that boundary.
+    program = '''
+import importlib.abc
+import sys
+
+class NoDeploymentTools(importlib.abc.MetaPathFinder):
+    def find_spec(self, fullname, path=None, target=None):
+        if fullname == "deploy" or fullname.startswith("deploy."):
+            raise ModuleNotFoundError("Operator deployment tools are not in the application image")
+
+sys.meta_path.insert(0, NoDeploymentTools())
+from scripts import package_scheme_foundations, package_resource_methodology
+for package in (package_scheme_foundations, package_resource_methodology):
+    for name, expected in package.plan().items():
+        assert (package.ROOT / name).read_text() == expected, name
+assert not any(name == "deploy" or name.startswith("deploy.") for name in sys.modules)
+'''
+    environment = {key: value for key, value in os.environ.items()
+                   if not key.startswith('CRUCIBLE_') and key not in {'DATABASE_URL', 'OPENAI_API_KEY'}}
+    completed = subprocess.run([sys.executable, '-B', '-c', program], cwd=ROOT,
+                               env=environment, capture_output=True, text=True, timeout=60)
+    assert completed.returncode == 0, completed.stdout + completed.stderr
 
 
 def test_selected_exact_closure_is_reproducible_and_history_is_unchanged():
