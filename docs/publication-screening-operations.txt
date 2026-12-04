@@ -186,6 +186,14 @@ Disable dispatch and late automatic publication without deleting evidence:
 
 INTERPRETING RESULTS
 
+Explicit OpenAI content_filter responses and model refusals have distinct fixed
+reviewer labels: "OpenAI safety filter" and "OpenAI model refusal". They produce
+no publication verdict or content accusation. The note stays private and pending;
+the reviewer can approve publication or request changes. They are not generic
+timeouts, and neither suspends or flags the author's account. Access administrators
+manage suspension separately from publication review. Provider refusal text is
+not copied into the queue or logs.
+
 Reviewer alerts, updated 2026-12-03: automatic content findings still return the
 exact revision to its author for changes. The Review center's Flagged requests
 list also shows a "Returned to author" alert with compact concern categories.
