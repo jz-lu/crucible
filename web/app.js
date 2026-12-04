@@ -1173,6 +1173,7 @@ function proposalPageActive() {
 }
 function renderReviewAccountLink() {
   $('#profile-review-link').hidden = !ownsViewedProfile() || !state.canReviewProposals || !hasAccess();
+  $('#review-center-button').hidden = !state.canReviewProposals || !hasAccess();
   renderAccountSignIn();
 }
 let reviewProposalsGeneration = 0;
@@ -1342,9 +1343,8 @@ function renderReviewPage(query) {
   $('#review-navigation').hidden = !allowed;
   $('#review-access-message').hidden = allowed;
   const context = $('#review-context');
-  context.hidden = !allowed || Boolean(params.get('note') || params.get('bounty') || ['scheme-detail','change-detail'].includes(surface));
-  context.textContent = state.reviewSection === 'flagged' ? 'Publication requests that need attention. Routine notes publish automatically.' :
-    state.reviewSection === 'bounties' ? 'Review proposed tasks and submitted solutions.' :
+  context.hidden = !allowed || state.reviewSection === 'flagged' || Boolean(params.get('note') || params.get('bounty') || ['scheme-detail','change-detail'].includes(surface));
+  context.textContent = state.reviewSection === 'flagged' ? '' : state.reviewSection === 'bounties' ? 'Review proposed tasks and submitted solutions.' :
     'Assess proposals and follow approved work through integration.';
   for (const section of ['flagged', 'proposals', 'bounties']) {
     const link = $('#review-nav-' + section), selected = state.reviewSection === section;
@@ -1358,7 +1358,7 @@ function renderReviewPage(query) {
   }
   if (surface === 'proposals') { showReviewProposals(); return; }
   if (surface === 'scheme-detail') { params.set('review', '1'); enterProposalPage(params, true); return; }
-  if (surface === 'flagged') {
+  if (['flagged', 'reviewed'].includes(surface)) {
     params.set('review', '1');
     for (const key of ['research', 'research_review', 'research_request']) params.delete(key);
   } else if (surface === 'change-detail') {
@@ -1506,7 +1506,7 @@ function getNotebookWorkspace(reviewing = false) {
     currentReleases: () => hasAccess() ? (state.catalogueLoaded ? state.schemes : mapReleases || []) : [],
     canWarm: () => browseWarmAllowed() && !protectedRequests.size &&
       !browseWarmDialogOpen() && !state.issueBusy && !state.submitBusy,
-    session: () => state.csrf, reviewOnly: reviewing};
+    session: () => state.csrf, reviewOnly: reviewing, reviewGroups: reviewing};
   // mount creates static controls only. Background jobs never call .show(),
   // render private lists, draw a hidden graph or load individual note bodies.
   if (reviewing) return reviewNotebookWorkspace ||= window.CrucibleNotebook.mount(target, options);
@@ -3918,6 +3918,7 @@ function setSession(data) {
   $('#logout-button').hidden = !state.user;
   $('#history-button').hidden = !state.user || !hasAccess();
   $('#account-button').hidden = !state.user || !hasAccess();
+  $('#review-center-button').hidden = !state.user || !hasAccess() || !state.canReviewProposals;
   renderPageHelp();
   $('#account-menu').hidden = !state.user || !hasAccess();
   if (previousId !== state.user?.id || previousCsrf !== state.csrf || !hasAccess()) closeAccountMenu();
@@ -9693,6 +9694,10 @@ for (const brand of document.querySelectorAll('a.brand, a.brand-wordmark')) bran
   navigateTop('#home');
 });
 $('#nav-challenge').addEventListener('click', () => navigateTop('#challenge'));
+for (const id of ['#profile-review-link','#review-center-button']) $(id).addEventListener('click', () => {
+  if (!hasAccess() || !state.canReviewProposals) return;
+  closeAccountMenu(); navigateTop('#reviews?section=flagged');
+});
 $('#scheme-map-button').addEventListener('click', () => navigateTop('#challenge?view=map'));
 $('#propose-scheme-button').addEventListener('click', () => navigateTop('#propose'));
 $('#nav-people').addEventListener('click', () => navigateTop('#people'));

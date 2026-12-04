@@ -101,6 +101,37 @@ def run(system, provider):
     return worker.run_once(system.db, system.settings, provider, clock=lambda: system.now[0])
 
 
+def locks_author(statement, parameters, author_id):
+    values = parameters.values() if isinstance(parameters, dict) else parameters
+    return 'FROM users' in statement and 'FOR UPDATE' in statement and author_id in values
+
+
+def test_pg17_safety_review_flags_author_internally_without_suspending_access(pg_screened):
+    from test_publication_screening_integration import SafetyProvider
+    system = pg_screened
+    note, publication_id = requested(system)
+    assert run(system, SafetyProvider())['status'] == 'human_review'
+    payload = publication_body(note, decision='changes_requested', flag_author=True,flag_reason='Internal moderation explanation.',
+        reason='Synthetic safety review: remove the operative override request.')
+    path = f'/api/notebook/notes/{note["id"]}/publication-reviews'
+    for _ in range(2):
+        response = system.reviewer.post(path, payload)
+        assert response.status_code == 200, response.text
+        assert response.json()['note']['author_flagged'] is True
+    with system.db.transaction() as session:
+        flags = session.scalars(select(beta_access.AccessEvent).where(
+            beta_access.AccessEvent.action == publication_screening.AUTHOR_FLAG_ACTION)).all()
+        assert len(flags) == 1 and flags[0].user_id == system.owner.identifier
+        assert flags[0].details['publication_id'] == publication_id
+    rows = system.reviewer.client.get('/api/notebook/review-queue?summary=true&screening=reviewed').json()['notes']
+    row, = rows
+    assert row['author_flagged'] and not row['can_review']
+    assert row['revisions'][0]['publication']['screening']['attention_reason'] == 'returned_by_reviewer'
+    owned = system.owner.client.get(f'/api/notebook/notes/{note["id"]}').json()['note']
+    assert owned['publication_status'] == 'changes_requested' and 'author_flagged' not in owned
+    assert system.owner.client.get('/api/session').json()['access']['status'] == 'active'
+
+
 def test_pg17_worker_database_enforces_timeouts_and_recovers_after_cancellation(postgres):
     # Preserve the caller's schema/options while overriding unsafe inherited
     # timeout values. Only this fixture's fixed synthetic database is used.
@@ -604,14 +635,14 @@ def test_pg17_operator_kill_during_provider_call_prevents_publication(pg_screene
     assert system.reader.client.get(f'/api/notebook/notes/{note["id"]}').status_code == 404
 
 
-def test_pg17_human_review_holding_note_lock_wins_over_late_model_pass(pg_screened):
+def test_pg17_human_review_holding_author_lock_wins_over_late_model_pass(pg_screened):
     system = pg_screened
     note, publication_id = requested(system)
     started, provider_release, human_locked, human_commit, worker_waiting = [Event() for _ in range(5)]
     provider = SyntheticProvider(started, provider_release)
 
     def before(connection, cursor, statement, parameters, context, many):
-        if human_locked.is_set() and 'FROM notebook_notes' in statement and 'FOR UPDATE' in statement:
+        if human_locked.is_set() and locks_author(statement, parameters, system.owner.identifier):
             worker_waiting.set()
 
     def after(connection, cursor, statement, parameters, context, many):
@@ -624,7 +655,7 @@ def test_pg17_human_review_holding_note_lock_wins_over_late_model_pass(pg_screen
         try:
             assert started.wait(5)
             # Attach after preflight, so this pauses the actual HTTP reviewer
-            # while it holds both note/publication locks before committing.
+            # while it holds author/note/publication locks before committing.
             event.listen(system.db.engine, 'before_cursor_execute', before)
             event.listen(system.db.engine, 'after_cursor_execute', after)
             human_future = pool.submit(system.reviewer.post,
@@ -632,7 +663,7 @@ def test_pg17_human_review_holding_note_lock_wins_over_late_model_pass(pg_screen
                 publication_body(note, decision='changes_requested', reason='Synthetic human review requires a revision.'))
             assert human_locked.wait(5)
             provider_release.set()
-            assert worker_waiting.wait(3), 'Finalization must wait for the note mutation lock.'
+            assert worker_waiting.wait(3), 'Finalization must wait for the author mutation lock.'
             assert not model_future.done()
             human_commit.set()
             assert human_future.result(timeout=15).status_code == 200
@@ -1176,7 +1207,7 @@ def test_pg17_human_publication_and_author_retraction_have_one_serialized_winner
     locked, release, waiting = Event(), Event(), Event()
 
     def before(connection, cursor, statement, parameters, context, many):
-        if locked.is_set() and 'FROM notebook_notes' in statement and 'FOR UPDATE' in statement:
+        if locked.is_set() and locks_author(statement, parameters, system.owner.identifier):
             waiting.set()
 
     def after(connection, cursor, statement, parameters, context, many):
@@ -1280,3 +1311,26 @@ def test_pg17_worker_finalization_wins_control_lock_without_deadlocking_author_r
         assert (budget.spent_micro_usd, budget.reserved_micro_usd) == (25, 0)
         assert session.get(notebook.NotebookRevision, publication.revision_id).content
     assert system.reader.client.get(f'/api/notebook/notes/{note["id"]}').status_code == 200
+
+
+def test_pg17_private_review_draft_decline_and_filtered_history(pg_screened):
+    from test_publication_screening_integration import SafetyProvider
+    system=pg_screened
+    note,_=requested(system)
+    assert run(system,SafetyProvider())['status']=='human_review'
+    fetched=system.reviewer.client.get(f'/api/notebook/notes/{note["id"]}').json()['note']
+    publication=fetched['revisions'][0]['publication']
+    body={'revision':note['revision'],'content_sha256':note['content_sha256'],'requested_at':publication['requested_at'],
+        'expected_version':0,'idempotency_key':str(uuid4()),'decision':'declined','reason':'Reviewer draft feedback.',
+        'flag_author':True,'flag_reason':'PRIVATE_PG_REVIEW_FLAG'}
+    saved=system.reviewer.client.put(f'/api/notebook/notes/{note["id"]}/publication-review-draft',json=body,
+        headers={'Origin':'http://testserver','X-CSRF-Token':system.reviewer.csrf})
+    assert saved.status_code==200,saved.text
+    assert saved.json()['review_draft_version']==1
+    assert 'review_draft' not in system.owner.client.get(f'/api/notebook/notes/{note["id"]}').text
+    response=system.reviewer.post(f'/api/notebook/notes/{note["id"]}/publication-reviews',publication_body(note,
+        decision='declined',reason='Publication not accepted.',flag_author=True,flag_reason=body['flag_reason'],expected_draft_version=1))
+    assert response.status_code==200,response.text
+    rows=system.reviewer.client.get('/api/notebook/review-queue?summary=true&screening=published&q=screen_author&tag=concern:deceptive_content').json()['notes']
+    assert len(rows)==1 and rows[0]['publication_status']=='declined'
+    assert body['flag_reason'] not in system.owner.client.get(f'/api/notebook/notes/{note["id"]}').text

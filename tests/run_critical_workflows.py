@@ -26,7 +26,7 @@ SUITES = (
     "test_notebook_numbers.py", "test_notebook_tags.py",
     "test_statement_workflow.py", "test_heading_passages.py", "test_argument_rosters.py", "test_statement_graph.py",
     "test_local_note_metadata.py", "test_note_presentations.py", "test_statement_trial_fixture.py", "test_statement_migration.py",
-    "test_publication_queue_summary.py",
+    "test_publication_queue_summary.py", "test_note_review_workflow.py", "test_note_review_migration.py",
     "test_publication_screening_worker.py", "test_publication_screening_integration.py",
     "test_publication_screening_supervisor.py",
     "test_publication_screening_adoption.py", "test_publication_screening_retry.py",

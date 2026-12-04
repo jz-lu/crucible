@@ -39,8 +39,8 @@ def request_revision(session, settings, note, user, body, now, *, summary=False)
         nb.NotebookPublication.revision_id == target.id))
     if existing and session.get(notebook_moderation.PublicationWithdrawal, target.id) is not None:
         raise HTTPException(409, "A moderator withdrew this revision. Address the feedback before publishing a changed note.")
-    if existing and existing.decision == "changes_requested":
-        raise HTTPException(409, "Publication changes were requested. Address the review feedback before submitting again.")
+    if existing and existing.decision in {"changes_requested", "declined"}:
+        raise HTTPException(409, "Address the publication review feedback in a revised note before submitting again.")
     screening = session.execute(select(ScreeningJob.id, ScreeningJob.status, ScreeningJob.error_code,
         ScreeningJob.attempt_count).where(ScreeningJob.publication_id == existing.id)
         .order_by(ScreeningJob.created_at.desc(), ScreeningJob.id).limit(1)).first() if existing else None

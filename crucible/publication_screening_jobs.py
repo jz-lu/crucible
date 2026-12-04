@@ -27,7 +27,8 @@ ERRORS = TRANSIENT_ERRORS | {'invalid_response', 'input_too_large', 'coverage_in
     'disabled', 'budget_exhausted', 'lease_expired', 'usage_invalid', 'usage_exceeded_reservation',
     'internal_error', 'provider_authentication_failed', 'provider_access_denied',
     'provider_quota_exhausted', 'provider_configuration_error', 'input_token_limit',
-    'input_content_size_limit', 'input_structure_limit', 'provider_count_unavailable'}
+    'input_content_size_limit', 'input_structure_limit', 'provider_count_unavailable',
+    'provider_safety_filter', 'provider_refusal'}
 ACTOR = 'system:publication-screening'
 
 
@@ -329,7 +330,8 @@ def _active(session, control, lease, now):
 
 
 def finish(db, lease, *, verdict, result, model_id, actual_cost_micro_usd, policy, enabled,
-           automatic, now, publish, content_sha256, full_coverage, clock=None, request_changes=None):
+           automatic, now, publish, content_sha256, full_coverage, clock=None, request_changes=None,
+           manual_review=False):
     """Commit a prevalidated complete result and optional publication together.
 
     publish(session, job, receipt, now) returns True only after applying the exact
@@ -363,7 +365,7 @@ def finish(db, lease, *, verdict, result, model_id, actual_cost_micro_usd, polic
             _terminal(job, 'human_review', 'disabled', now)
         elif control.policy_id != policy.id or job.policy_id != policy.id or digest(job.policy) != job.policy_id:
             _terminal(job, 'human_review', 'policy_changed', now)
-        elif verdict == 'human_review_needed' and (request_changes is None or not automatic or control.mode != 'automatic'):
+        elif verdict == 'human_review_needed' and (manual_review or request_changes is None or not automatic or control.mode != 'automatic'):
             _terminal(job, 'human_review', None, now)
         elif not automatic or control.mode != 'automatic':
             _terminal(job, 'completed', None, now)

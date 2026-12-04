@@ -39,11 +39,14 @@ def public_policy(settings):
     return {"mode": mode, "screening_required": True,
             "policy_id": policy_for(settings).id, "processor": "OpenAI",
             "model": settings.publication_screening_model,
-            "notice": "This exact revision will be sent to OpenAI to check for abuse, privacy exposure, "
-                      "harmful misuse, spam and gratuitously hostile language.",
+            "notice": (("This note will be visible to participants after automatic screening by an OpenAI model "
+                        "to check for abuse, privacy exposure, harmful misuse, spam and gratuitously hostile language.")
+                       if mode == "automatic" else
+                       "This exact revision will be sent to OpenAI to check for abuse, privacy exposure, "
+                       "harmful misuse, spam and gratuitously hostile language."),
             "privacy_url": "https://developers.openai.com/api/docs/guides/your-data",
             "publication": ("A passing check publishes this revision to admitted participants. "
-                            "Content concerns are returned to you for changes. Screening errors can be retried. Later edits stay private."
+                            "Spam and disclosure concerns are returned for changes. Other safety concerns wait for human review. Screening errors can be retried. Later edits stay private."
                             if mode == "automatic" else
                             "This evaluation check does not publish the note. Human publication review still applies.")}
 
@@ -59,6 +62,8 @@ _STATUS_COPY = {
     "cancelled": "The author cancelled this publish request. This revision remains private.",
 }
 _FAILURE_COPY = {
+    "provider_safety_filter": "OpenAI's safety filter stopped the screening response. No screening verdict was produced; a reviewer must assess the note.",
+    "provider_refusal": "The OpenAI model declined to screen this note. No screening verdict was produced; a reviewer must assess the note.",
     "provider_timeout": "The screening service timed out.",
     "provider_unavailable": "The screening service was unavailable.",
     "provider_unconfigured": "The screening service is not configured.",
@@ -96,6 +101,37 @@ _CATEGORY_LABELS = {
     "spam": "Spam or off-topic content",
     "other_concrete_harm": "Other concrete harm",
 }
+
+AUTHOR_FLAG_ACTION = 'publication_author_flagged'
+
+
+def category_label(code):
+    return _CATEGORY_LABELS.get(code, 'Publication concern')
+
+
+def flagged_authors(session, author_ids):
+    """Internal reviewer metadata; callers must authorize browser reviewers."""
+    from .beta_access import AccessEvent
+    if not author_ids:
+        return set()
+    return set(session.scalars(select(AccessEvent.user_id).where(
+        AccessEvent.user_id.in_(author_ids), AccessEvent.action == AUTHOR_FLAG_ACTION).distinct()))
+
+
+def record_author_flag(session, publication, revision, reviewer, now, reason=None):
+    """Atomic with a human return; stores references, never the note's content."""
+    from uuid import uuid4
+    from .beta_access import AccessEvent
+    identifier = str(uuid4())
+    session.add(AccessEvent(id=identifier, user_id=publication.author_id, actor_id=reviewer.id,
+        action=AUTHOR_FLAG_ACTION, created_at=now, details={
+            'publication_id':publication.id, 'note_id':revision.note_id,
+            'revision':revision.revision, 'content_sha256':revision.content_sha256,
+            'review_key':publication.review_key, 'scope':'internal_publication_moderation'}))
+    if reason:
+        from .notebook_review_drafts import AuthorFlagReason
+        session.flush()
+        session.add(AuthorFlagReason(event_id=identifier, publication_id=publication.id, reviewer_id=reviewer.id, reason=reason, created_at=now))
 
 
 def _latest_job_id(publication, revision):
@@ -270,6 +306,23 @@ def _summary_findings(policy, policy_id, result, result_sha256, outcome):
 
 def _attention_summary(data, *, manual=False):
     """Neutral presentation categories, separate from any model concern code."""
+    if data['status'] == 'declined':
+        data.update(attention_reason='declined', attention_label='Not accepted', reason='A reviewer declined publication of this revision.')
+        return data
+    if data['status'] == 'published':
+        data.update(attention_reason='published', attention_label='Published',
+            reason='This revision has a completed publication decision.')
+        return data
+    if data["status"] == "changes_requested":
+        data.update(attention_reason="returned_by_reviewer" if data.get('return_source')=='human' else "returned_to_author",
+            attention_label="Returned by reviewer" if data.get('return_source')=='human' else "Returned to author")
+        if data.get('return_source')=='human':
+            data['reason']='A reviewer returned this revision for changes.'
+        return data
+    if data["reason_code"] in {"provider_safety_filter", "provider_refusal"}:
+        data.update(attention_reason=data["reason_code"], attention_label=(
+            "OpenAI safety filter" if data["reason_code"] == "provider_safety_filter" else "OpenAI model refusal"))
+        return data
     if data["reason_code"] in {"model_concerns", "screening_limitations", "model_concerns_and_limitations"}:
         kind, label = "content_findings", "Screening requested review"
     elif manual or (data["status"] in {"completed", "superseded", "published"}
@@ -289,7 +342,7 @@ def _attention_summary(data, *, manual=False):
     return data
 
 
-def queue_summaries(session, publication_ids, *, attention=None):
+def queue_summaries(session, publication_ids, *, attention=None, reviewed=False):
     """One bounded page lookup, only for an authorized browser review queue.
 
     No revision bodies are loaded. A recorded input digest is checked for shape
@@ -301,29 +354,33 @@ def queue_summaries(session, publication_ids, *, attention=None):
     Job, Attempt = publication_screening_models.ScreeningJob, publication_screening_models.ScreeningAttempt
     if not publication_ids:
         return {}
-    query = select(Publication.id, Job.id.label("job_id"), Job.status, Job.error_code, Job.policy, Job.policy_id,
+    query = select(Publication.id, Publication.decision, Publication.decision_source,
+        Job.id.label("job_id"), Job.status, Job.error_code, Job.policy, Job.policy_id,
         Attempt.outcome, Attempt.error_code.label("attempt_error"), Attempt.finished_at,
         Attempt.result, Attempt.result_sha256).join(Revision, Revision.id == Publication.revision_id)
     query = (query.outerjoin(Job, Job.id == _latest_job_id(Publication, Revision)) if attention is not None else
              query.join(Job, Job.id == _latest_job_id(Publication, Revision)))
+    eligible = Publication.decision.in_(['approved', 'changes_requested', 'declined']) if reviewed else Publication.decision.is_(None)
     rows = session.execute(query
         .outerjoin(Attempt, Attempt.id == _latest_attempt_id(Job))
-        .where(Publication.id.in_(publication_ids), Publication.decision.is_(None)))
+        .where(Publication.id.in_(publication_ids), eligible))
     summaries = {}
     for row in rows:
-        status = row.status if row.status in _STATUS_COPY else "human_review"
+        status = 'declined' if row.decision=='declined' else 'published' if row.decision=='approved' else 'changes_requested' if row.decision=='changes_requested' else row.status if row.status in _STATUS_COPY else "human_review"
         code = row.error_code if row.error_code is not None else row.attempt_error
-        if attention is not None:
+        if attention is not None and row.decision is None:
             code = _inactive_job_reason(row, attention) or code
         has_error = code is not None
         data = {"status": status, "reason_code": code if code in _FAILURE_COPY else
                 ("internal_error" if has_error else status),
                 "reason": _FAILURE_COPY.get(code, "The automated check could not finish.")
-                    if has_error else _STATUS_COPY[status],
+                    if has_error else "A reviewer declined publication of this revision." if status == "declined" else _STATUS_COPY[status],
                 "categories": [], "concern_count": 0, "limitation_count": 0,
                 "verification": "summary_only"}
+        if row.decision=='changes_requested':
+            data['return_source']=row.decision_source
         summaries[row.id] = data
-        if (row.status != "human_review" or has_error or row.outcome != "human_review_needed"
+        if (row.status not in {"human_review", "changes_requested"} or has_error or row.outcome != "human_review_needed"
                 or row.finished_at is None or row.result_sha256 is None):
             if attention is not None:
                 _attention_summary(data, manual=row.job_id is None)
@@ -368,17 +425,19 @@ def detail(session, publication, revision, *, reviewer=False):
             "message": _STATUS_COPY.get(job.status, "A human publication review is required.")}
     if job.status == "human_review" and job.error_code in _FAILURE_COPY:
         data["message"] = _FAILURE_COPY[job.error_code] + " A human can review this request."
-    if job.status == 'human_review' and job.policy.get('model_configuration', {}).get('publication_mode') == 'automatic':
+    if publication.decision is None and job.status == 'human_review' and job.policy.get('model_configuration', {}).get('publication_mode') == 'automatic':
         if job.error_code:
             data['retryable'] = job.attempt_count < job.policy.get('max_attempts', 0)
             data['message'] = _FAILURE_COPY.get(job.error_code, 'The automated check could not finish.') + (
                 ' You can retry automated screening.' if data['retryable'] else
                 ' Screening needs operator attention; your note remains private.')
         else:
-            data['message'] = 'Automated screening requested changes. Edit the note and submit a new revision.'
+            data['message'] = 'Automated screening raised a concern. Your note remains private while a reviewer makes a publication decision.'
+    if publication.decision_source=='human' and publication.decision in {'approved','changes_requested','declined'}:
+        data['message']='A reviewer approved publication of this revision.' if publication.decision=='approved' else 'A reviewer declined publication of this revision.' if publication.decision == 'declined' else 'A reviewer returned this revision for changes.'
     if not reviewer:
         return data
-    findings = {"reason": _FAILURE_COPY.get(job.error_code, "The automated check could not finish.")
+    findings = {"reason_code":job.error_code if job.error_code in _FAILURE_COPY else "internal_error" if job.error_code else None,"reason": _FAILURE_COPY.get(job.error_code, "The automated check could not finish.")
                 if job.error_code else None, "outcome": None, "concerns": [], "limitations": []}
     data["reviewer"] = findings
     attempt = session.scalar(select(ScreeningAttempt).where(ScreeningAttempt.job_id == job.id)
