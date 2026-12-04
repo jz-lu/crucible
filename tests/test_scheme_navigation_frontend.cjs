@@ -40,6 +40,64 @@ function responder(extra) {
 let passed = 0;
 async function test(name, run) { await run(); console.log('PASS ' + name); passed++; }
 (async () => {
+  const dh = {...release('teaching-dh-kem', '7', 'Finite-field Diffie–Hellman'),
+    generation_admission:{allowed:false,reason:'deployed_scheme'}};
+  const dhResponder = (url, options, envelope) => {
+    if (url.pathname === '/api/session') return active(envelope);
+    if (url.pathname === '/api/schemes') {
+      if (url.searchParams.get('projection') === 'navigation') return envelope(navigation('dh', [dh]));
+      assert.equal(url.searchParams.get('scheme_id'), dh.id);
+      assert.equal(url.searchParams.get('version'), dh.version);
+      return envelope({...detail(dh, 'dh'), current_version:'7'});
+    }
+    if (url.pathname === '/api/protocol/assumptions') return envelope({claims:[]});
+  };
+  await test('readable DH URLs and historical URLs select the same pinned release without challenge actions', async () => {
+    for (const id of ['finite-field-dh', 'teaching-dh-kem']) for (const section of ['scheme', 'challenge']) {
+      const app = await createApp({hash:`#${section}/${id}/7?profile=${profile.id}`, responder:dhResponder});
+      assert.equal(app.location.hash, `#scheme/finite-field-dh/7?profile=${profile.id}`);
+      assert.equal(app.$('#overview-workspace').hidden, false);
+      assert.equal(vm.runInContext('state.schemeId', app.sandbox), dh.id);
+      assert.equal(reads(app, 'release').length, 1);
+      assert.equal(app.requests.some(r => r.url.pathname === '/api/challenges'), false);
+      assert.equal(app.requests.some(r => r.options.method === 'POST'), false);
+      await app.navigate('#scheme/teaching-dh-kem/7?profile='+profile.id+'&section=how-it-works');
+      assert.equal(app.location.hash, '#scheme/finite-field-dh/7?profile='+profile.id+'&section=how-it-works');
+      assert.equal(reads(app, 'release').length, 1, 'alias and historical URL share the internal cache identity');
+      assert.equal(app.$('#overview-assumptions').href, '#scheme/finite-field-dh/7/assumptions?profile='+profile.id);
+    }
+  });
+  await test('DH assumptions preserve the exact selection and unknown releases are not substituted', async () => {
+    for (const id of ['finite-field-dh', 'teaching-dh-kem']) {
+      const query='?profile='+profile.id+'&claim=correctness%2Bexact';
+      const app = await createApp({hash:`#scheme/${id}/7/assumptions${query}`, responder:dhResponder});
+      assert.equal(app.location.hash, '#scheme/finite-field-dh/7/assumptions'+query);
+      assert.equal(app.$('#assumptions-workspace').hidden, false);
+      assert.equal(app.$('#assumptions-back').href, '#scheme/finite-field-dh/7?profile='+profile.id);
+      await app.navigate('#scheme/finite-field-dh/unavailable');
+      assert.equal(app.$('#catalogue-workspace').hidden, false);
+      assert.equal(app.$('#overview-workspace').hidden, true);
+      assert.equal(reads(app, 'release').length, 1);
+    }
+  });
+  await test('canonicalizing a historical DH entry preserves its state and native Back scroll restoration', async () => {
+    const app = await createApp({hash:'#scheme/finite-field-dh/7', responder:dhResponder});
+    await app.navigate('#about');
+    const old='#scheme/teaching-dh-kem/7?section=how-it-works';
+    let saved={crucibleRoute:old,returnContext:'preserved'}, scroll=0;
+    const replace=app.history.replaceState;
+    Object.defineProperty(app.history,'state',{get:()=>saved});
+    app.history.replaceState=(data,title,url)=>{saved=data;if(url!==undefined)replace(data,title,url);};
+    app.history.replaceState(saved,'',old);
+    app.window.scrollTo=()=>{scroll=0;};
+    app.window.dispatchEvent({type:'popstate'});
+    assert.equal(app.$('#overview-workspace').hidden, false);
+    assert.equal(app.history.state.returnContext, 'preserved');
+    assert.equal(app.history.state.crucibleRoute, '#scheme/finite-field-dh/7?section=how-it-works');
+    scroll=420; app.window.dispatchEvent({type:'hashchange'}); await flush();
+    assert.equal(scroll,420);
+    assert.equal(reads(app, 'release').length, 1);
+  });
   await test('Schemes first render needs navigation only and leaves the access screen as soon as authorized', async () => {
     const gate = deferred();
     const app = await createApp({hash: '#challenge', responder: responder(url => url.pathname === '/api/schemes' ? gate.promise : undefined)});

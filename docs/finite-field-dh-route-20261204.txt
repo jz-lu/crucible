@@ -1,0 +1,28 @@
+FINITE-FIELD DIFFIE–HELLMAN — PUBLIC ROUTE
+4 December 2026
+
+The browser now uses finite-field-dh in scheme URLs. The historical internal
+identity teaching-dh-kem is unchanged in APIs, specifications, resource reports,
+release records and caches. The readable name is a reserved alias of that
+identity, not a new construction or a new catalogue entry.
+
+Old scheme/assumption/challenge bookmarks still resolve the exact version.
+Known releases normalize in place, preserving the query and history context.
+Locked challenge routes still open the overview. Unknown versions do not select
+a substitute. Current map actions and note-reader scheme links use the same
+shell path builder, so they do not regenerate the historical URL spelling.
+
+109 existing and extended frontend checks passed across navigation, history,
+map loading/rendering and statement readers. Real Chrome passed the map-to-note
+checks at 1440/390px and the old-link/note/Back/assumptions-bookmark journey at
+both widths. Requests retained the exact internal release identity.
+
+Initial local browser setup lacked the default Playwright executable; rerunning
+with installed Chrome resolved that before any application test. The new route
+fixture initially targeted a hidden legacy control, then omitted the current
+assumptions dialog's Read security argument step. The final fixture follows the
+observed user flow and retains the route and Back assertions. These were test
+setup mistakes, not application changes or relaxed navigation expectations.
+
+No production action, new API alias, database migration or measurement occurred.
+The final combined image gate and release remain the integration owner's work.

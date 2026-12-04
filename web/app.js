@@ -621,20 +621,36 @@ function selectedScheme() {
   return completeRelease(state.schemeId, state.schemeVersion);
 }
 function selectionKey() { return JSON.stringify([state.schemeId, state.schemeVersion, profileId()]); }
+// Public routes can have readable names without changing pinned release IDs,
+// API requests, cached evidence or historical links.
+function publicSchemeId(id) { return id === 'teaching-dh-kem' ? 'finite-field-dh' : id; }
+function internalSchemeId(id) { return id === 'finite-field-dh' ? 'teaching-dh-kem' : id; }
+function schemePath(scheme, section = 'scheme') {
+  return '#' + section + '/' + encodeURIComponent(publicSchemeId(scheme.id)) + '/' + encodeURIComponent(scheme.version);
+}
+function canonicalizeSchemeRoute(release) {
+  if (publicSchemeId(release.id) === release.id) return;
+  const previous = window.location.hash;
+  const canonical = previous.replace(/^(#(?:scheme|challenge)\/)[^/]+\//,
+    '$1' + encodeURIComponent(publicSchemeId(release.id)) + '/');
+  if (canonical === previous) return;
+  const saved = window.history.state;
+  window.history.replaceState(saved?.crucibleRoute === previous ? {...saved, crucibleRoute:canonical} : saved, '', canonical);
+}
 function schemeRoute(scheme, profile, view = 'leaderboard') {
   if (participationLocked(scheme)) return overviewRoute(scheme, profile);
   const query = new URLSearchParams({profile: profileId(profile), view});
-  return '#challenge/' + encodeURIComponent(scheme.id) + '/' + encodeURIComponent(scheme.version) + '?' + query;
+  return schemePath(scheme, 'challenge') + '?' + query;
 }
 function overviewRoute(scheme, profile = null) {
-  return '#scheme/' + encodeURIComponent(scheme.id) + '/' + encodeURIComponent(scheme.version) +
+  return schemePath(scheme) +
     (profile ? '?' + new URLSearchParams({profile: profileId(profile)}) : '');
 }
 function assumptionsRoute(scheme, profile = null, claim = null) {
   const query = new URLSearchParams();
   if (profile) query.set('profile', profileId(profile));
   if (claim) query.set('claim', claim);
-  return '#scheme/' + encodeURIComponent(scheme.id) + '/' + encodeURIComponent(scheme.version) + '/assumptions' + (query.size ? '?' + query : '');
+  return schemePath(scheme) + '/assumptions' + (query.size ? '?' + query : '');
 }
 function renderAssumptions(scheme, profile, query) {
   $('#assumptions-back').href = overviewRoute(scheme, profile);
@@ -983,7 +999,7 @@ function routeRelease() {
   const match = window.location.hash.split('?')[0].match(/^#(?:scheme|challenge)\/([^/]+)\/([^/]+)(?:\/assumptions)?$/);
   if (!match) return null;
   try {
-    const id = decodeURIComponent(match[1]), version = decodeURIComponent(match[2]);
+    const id = internalSchemeId(decodeURIComponent(match[1])), version = decodeURIComponent(match[2]);
     return id && version && id.length <= 100 && version.length <= 100 ? {id, version} : null;
   } catch { return null; }
 }
@@ -1522,7 +1538,7 @@ function notebookAPI(path, body, options) {
 }
 function getNotebookWorkspace(reviewing = false) {
   const target = $(reviewing ? '#review-notebook-workspace' : '#notebook-workspace');
-  const options = {navigate, agentHandoff:createAgentHandoff, api: reviewing ? api : notebookAPI,
+  const options = {navigate, schemePath, agentHandoff:createAgentHandoff, api: reviewing ? api : notebookAPI,
     curatedNotesAvailable: () => state.curatedNotesAvailable !== false,
     statementWorkflowAvailable: () => state.statementWorkflowAvailable === true,
     noteOrigin: note => state.noteOrigin?.noteId === note.id ? state.noteOrigin : null,
@@ -3465,6 +3481,7 @@ function applyRoute(focus = false) {
   }
   const targetRelease = routeRelease();
   const knownRelease = targetRelease && availableReleases().some(scheme => scheme.id === targetRelease.id && String(scheme.version) === targetRelease.version);
+  if (knownRelease) canonicalizeSchemeRoute(targetRelease);
   if (knownRelease && !completeRelease(targetRelease.id, targetRelease.version)) {
     const route = window.location.hash, account = state.user?.id, csrf = state.csrf;
     const current = () => ownsDocument(lifecycle) && hasAccess() && routeRequest === workspaceLoadRequest && window.location.hash === route && account === state.user?.id && csrf === state.csrf;
@@ -3531,7 +3548,7 @@ function applyRoute(focus = false) {
   const match = path.match(/^#challenge\/([^/]+)\/([^/]+)$/);
   if (match) {
     try {
-      const id = decodeURIComponent(match[1]);
+      const id = internalSchemeId(decodeURIComponent(match[1]));
       const version = decodeURIComponent(match[2]);
       scheme = completeRelease(id, version);
       const params = new URLSearchParams(query);
@@ -3562,7 +3579,7 @@ function applyRoute(focus = false) {
   const overviewMatch = path.match(/^#scheme\/([^/]+)\/([^/]+)(\/assumptions)?$/);
   if (overviewMatch) {
     try {
-      const id = decodeURIComponent(overviewMatch[1]);
+      const id = internalSchemeId(decodeURIComponent(overviewMatch[1]));
       const version = decodeURIComponent(overviewMatch[2]);
       scheme = completeRelease(id, version);
       const params = new URLSearchParams(query);
