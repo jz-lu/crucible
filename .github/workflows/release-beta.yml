@@ -86,6 +86,32 @@ jobs:
             )
             python3 -B deploy/release.py stage-native --output "$RELEASE_OUTPUT" --native-archive "$archive"
           fi
+      - name: Stage the exact reviewed code-family generators
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          archives="$RUNNER_TEMP/crucible-code-native-archives"
+          mkdir "$archives"
+          trap 'rm -rf -- "$archives"' EXIT
+          python3 - "$archives" <<'PY'
+          from pathlib import Path
+          import resource
+          import subprocess
+          import sys
+          from deploy import release
+          layer = release.code_native_addition(release.policy())
+          if layer:
+              resource.setrlimit(resource.RLIMIT_FSIZE, (64*1024*1024, 64*1024*1024))
+              for item in layer['archives']:
+                  path = Path(sys.argv[1]) / (str(item['artifact_id']) + '.zip')
+                  with path.open('xb') as output:
+                      subprocess.run(['gh', 'api', '--hostname', 'github.com', '--method', 'GET',
+                          'repos/jz-lu/crucible/actions/artifacts/' + str(item['artifact_id']) + '/zip'],
+                          stdout=output, check=True, timeout=180)
+                  release.require(path.stat().st_size == item['size'], 'Code-native download size changed')
+          PY
+          python3 -B deploy/release.py stage-code-native --output "$RELEASE_OUTPUT" --native-archives "$archives"
       - name: Obtain one-hour private registry credential
         if: github.ref == 'refs/heads/main'
         env:
@@ -199,6 +225,7 @@ jobs:
             ${{ runner.temp }}/crucible-release/build-metadata.json
             ${{ runner.temp }}/crucible-release/dependency-wheels.json
             ${{ runner.temp }}/crucible-release/native-addition.json
+            ${{ runner.temp }}/crucible-release/code-native-addition.json
             ${{ runner.temp }}/crucible-release/verified.json
             ${{ runner.temp }}/crucible-release/published.json
             ${{ runner.temp }}/crucible-release/promotion.json

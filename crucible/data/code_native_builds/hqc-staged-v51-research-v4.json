@@ -1,0 +1,1761 @@
+{
+  "compiler": "Ubuntu clang version 18.1.3 (1ubuntu1)\nTarget: x86_64-pc-linux-gnu\nThread model: posix\nInstalledDir: /usr/lib/llvm-18/bin\n",
+  "format": "crucible-code-generators-linux-v1",
+  "platform": {
+    "machine": "x86_64",
+    "system": "Linux"
+  },
+  "producer_implementation_sha256": "02b41ca50c9626f61d65b142f4a9388123db26d02e11dd9593ca9969aeb1fb8e",
+  "producer_repository": "countableclouds/crucible-kems",
+  "producer_revision": "d479d6630d6b63009bd455bd70274d212c03b739",
+  "producer_specification_sha256": "8e9d605be03ef6b3a8c2caa60a25cd994ad6d65b7a3d0f9cdc486f5b7a2969ea",
+  "run_attempt": 1,
+  "run_id": "47307382688",
+  "scheme_id": "hqc",
+  "version": "staged-v51-research-v4",
+  "website_build_revision": "33cc2d40083412dec786b8ad03c4562c96e21e6d",
+  "workers": {
+    "hqc-staged-v51-research-v4-tier-1": {
+      "archive_sha256": "7546f83bdfb56a2e75540b40b405460ff8713c64bbee37331a0a1214dc55fcd3",
+      "artifact_id": 15826029136,
+      "build_receipt_sha256": "f9f4cb5d590613a048b442b4c632adefbcf352c6e9ce605600ba020fe1a8338b",
+      "configuration": "d9f29751b9e9a0c5ca47d23b71ce50d7eefca4dd62973d6526cc2a506d186448",
+      "core_library_sha256": "e2efac1dfb1ca22ad7a9c12bbac2d3c477c9d33c7101b354b64ebdafb09eec0e",
+      "core_receipt_sha256": "7efe9f623374a04d508bbcea15515f6044581595c13f7da1fd2950e293e9903a",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 243,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "3640bace022b73a4c3a34311e386915f1f69545349ede4ed787368bb4f672e8b",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/hqc-staged-v51-research-v4-tier-1/worker",
+      "openssl_library_sha256": "3d5c53cdaf472492e55f54b8779f873d216b27911a3eb9226f15d7125ffa69d8",
+      "package_id": "b176a3630678c2bbd94f155c9a966be59d8651ccd0eb49bd7462da1cb6eb98b8",
+      "source_commit": "06567ccbad10580d78dd7863b15d23f41076d57f",
+      "source_inventory_sha256": "3ebbf82576c6f96c6e2b6b51fec1d6dd62372c2bf7df5b9db792f90057dddf7f",
+      "worker_bytes": 6070184,
+      "worker_sha256": "f4210b85c8e745513ce6bcfa372bbe9468a65b1edd45857f39e68b38d502f44b"
+    },
+    "hqc-staged-v51-research-v4-tier-10": {
+      "archive_sha256": "7546f83bdfb56a2e75540b40b405460ff8713c64bbee37331a0a1214dc55fcd3",
+      "artifact_id": 15826029136,
+      "build_receipt_sha256": "96344b050b1ac9d4eb3d2cab5fb516df2585500abfddf8bbbea3717d4a55733b",
+      "configuration": "770d65859ee3258881dbd64923b2aa8b6e7d80b4f5054c5ae11fcb78639619cc",
+      "core_library_sha256": "80c1b000361c4426867027a3b944a99869a1d5660ca0607b1d420abe249a7e34",
+      "core_receipt_sha256": "338d93eea75004833340c7350bee5bf1edf8b7ca61c0ff3240656d1568868877",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 963,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "8851b6f183f900f23c3421250f27fbaac59fbcc58c0a707852ea2f5f02bb41fd",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/hqc-staged-v51-research-v4-tier-10/worker",
+      "openssl_library_sha256": "3d5c53cdaf472492e55f54b8779f873d216b27911a3eb9226f15d7125ffa69d8",
+      "package_id": "b9d155efc9350576e67dec745c3eddca0ecb4fe16c4d8fc581971f0569218aca",
+      "source_commit": "06567ccbad10580d78dd7863b15d23f41076d57f",
+      "source_inventory_sha256": "3ebbf82576c6f96c6e2b6b51fec1d6dd62372c2bf7df5b9db792f90057dddf7f",
+      "worker_bytes": 6074360,
+      "worker_sha256": "c6d8890f1f16304780bbfe9ac271253a5c902445dbe9e5a5b8a787f47dfae3f7"
+    },
+    "hqc-staged-v51-research-v4-tier-11": {
+      "archive_sha256": "7546f83bdfb56a2e75540b40b405460ff8713c64bbee37331a0a1214dc55fcd3",
+      "artifact_id": 15826029136,
+      "build_receipt_sha256": "7d77eac3c5fe829fe63c20bcc435a6f2351b26ad29c98726ab6c372e7a2c33f8",
+      "configuration": "703f525ee199d9efe9283dd59256421e858ad3211bd4ee62e49717e28dee8c83",
+      "core_library_sha256": "0a91e8448868f4f90705c09e4af4a2273fa15f7bdcdcc66dfef55afecd17eb0a",
+      "core_receipt_sha256": "7cd41d2814d47bca19f7d53fe0a4b7f9081c934e451b926c30ed0bc7fff4011d",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 963,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "05789f023b804528201357475802aed72d4d74d3f1cde5b1dbb43b0f3f7f7f82",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/hqc-staged-v51-research-v4-tier-11/worker",
+      "openssl_library_sha256": "3d5c53cdaf472492e55f54b8779f873d216b27911a3eb9226f15d7125ffa69d8",
+      "package_id": "cedb5d7eececd5e77db229fbd1582a4583cb062a795d875b66fbd19834604d23",
+      "source_commit": "06567ccbad10580d78dd7863b15d23f41076d57f",
+      "source_inventory_sha256": "3ebbf82576c6f96c6e2b6b51fec1d6dd62372c2bf7df5b9db792f90057dddf7f",
+      "worker_bytes": 6074360,
+      "worker_sha256": "ec4181dbf3cefa7b7c735ae4ad59899ffbd1642b4567136929d7da1bd5d4af56"
+    },
+    "hqc-staged-v51-research-v4-tier-12": {
+      "archive_sha256": "7546f83bdfb56a2e75540b40b405460ff8713c64bbee37331a0a1214dc55fcd3",
+      "artifact_id": 15826029136,
+      "build_receipt_sha256": "4a2e73f32833e561f3b790e578c5f343e0bcdbb5661df5d5d6de5a4d288b6888",
+      "configuration": "f467f7cd271f052d910009c0cf935f031f216bd480965ea8925b03199d70ca05",
+      "core_library_sha256": "e0e92bdceabf89be81b0eda10078e87d63a036ab7914a9048517c82cfd134ccd",
+      "core_receipt_sha256": "413d9569d18ef0397289829a64b4f5b152f77637157ff865485b0876deb325e6",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 963,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "d725e5469fdab23c4dcd1008f606736095162decdbebc16087e795ddb89261c3",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/hqc-staged-v51-research-v4-tier-12/worker",
+      "openssl_library_sha256": "3d5c53cdaf472492e55f54b8779f873d216b27911a3eb9226f15d7125ffa69d8",
+      "package_id": "0c37b3521bb3fa032891d840a6904cab6ce8ae14d83d7a7b4eaa50f2d29a027c",
+      "source_commit": "06567ccbad10580d78dd7863b15d23f41076d57f",
+      "source_inventory_sha256": "3ebbf82576c6f96c6e2b6b51fec1d6dd62372c2bf7df5b9db792f90057dddf7f",
+      "worker_bytes": 6074360,
+      "worker_sha256": "2a93126272e71975f3b1821e6f0800b3338c50c1fa33e18a8981d1cfaf0c08e4"
+    },
+    "hqc-staged-v51-research-v4-tier-13": {
+      "archive_sha256": "7546f83bdfb56a2e75540b40b405460ff8713c64bbee37331a0a1214dc55fcd3",
+      "artifact_id": 15826029136,
+      "build_receipt_sha256": "aaff8f4fef06e16058efb83aa013e6d11911a33205de66a9399fba08874b1ece",
+      "configuration": "064fc9ba79e03480603a56353889fe7790ce93c47051720c9567b7eb1db8bd4f",
+      "core_library_sha256": "59539f175346951d3d3cf53e669ca40941938ab0b793896b14257d0c471f54ff",
+      "core_receipt_sha256": "3c15f6b8a9e5aeb638fc4d8c70d989589c7128cd5d2c57f1d725edfabe394010",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 1063,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "645bed4b3f8522019c9ff2a0838674f7844781559365d38d40e39c9166906008",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/hqc-staged-v51-research-v4-tier-13/worker",
+      "openssl_library_sha256": "3d5c53cdaf472492e55f54b8779f873d216b27911a3eb9226f15d7125ffa69d8",
+      "package_id": "997f903c9f9bd77a2ff99bc60874ea657cd59226a1cb4478088d9f8a42505f36",
+      "source_commit": "06567ccbad10580d78dd7863b15d23f41076d57f",
+      "source_inventory_sha256": "3ebbf82576c6f96c6e2b6b51fec1d6dd62372c2bf7df5b9db792f90057dddf7f",
+      "worker_bytes": 6074360,
+      "worker_sha256": "294f0b3a39aee850dbc8ee688fdc8ad39f52c513d76209d104f76173df8c6ad0"
+    },
+    "hqc-staged-v51-research-v4-tier-14": {
+      "archive_sha256": "7546f83bdfb56a2e75540b40b405460ff8713c64bbee37331a0a1214dc55fcd3",
+      "artifact_id": 15826029136,
+      "build_receipt_sha256": "4fca2845c384576c56e614d9a24c69962a1a9baf8a99beff1a47fb1760f7865c",
+      "configuration": "9f10343b4b7d02b985d0cb76afb734e31d62b3719d2df1e6997858bc61371884",
+      "core_library_sha256": "8109cb45a20fa299dfaf0c8dc1e5cb92df9db4631523f2cbd81ba45a39429baa",
+      "core_receipt_sha256": "281f2c3e22bb4c3661c7936de637e7b3b0e06dbb585c8d75b615460996eac42c",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 1253,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "bdd964566580b17b0e6f4afafc81440f56fd9bcf5e38fd2856c12541717cca74",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/hqc-staged-v51-research-v4-tier-14/worker",
+      "openssl_library_sha256": "3d5c53cdaf472492e55f54b8779f873d216b27911a3eb9226f15d7125ffa69d8",
+      "package_id": "5f789d3daf73ef18638beceededa7045a53b01821ceb4f8ba0da7f711691563e",
+      "source_commit": "06567ccbad10580d78dd7863b15d23f41076d57f",
+      "source_inventory_sha256": "3ebbf82576c6f96c6e2b6b51fec1d6dd62372c2bf7df5b9db792f90057dddf7f",
+      "worker_bytes": 6074360,
+      "worker_sha256": "ea57a881b1265eb75dfe2745b353de3226664923a1f756d848c0461ec1fa18be"
+    },
+    "hqc-staged-v51-research-v4-tier-15": {
+      "archive_sha256": "7546f83bdfb56a2e75540b40b405460ff8713c64bbee37331a0a1214dc55fcd3",
+      "artifact_id": 15826029136,
+      "build_receipt_sha256": "6996c9d2e835279de8359b24e601fe6d0570fec5f2a4cb08defca661ccbdfbef",
+      "configuration": "a28b635687c53a31fc0d1cf89dc29226cce21c223c7e7f9aab0e5e8f2e9fd2a0",
+      "core_library_sha256": "e1ff645fc220272f5b4d6c52a1a26393e53658cc8cf5d56abc080600486f2189",
+      "core_receipt_sha256": "c6032a47d9f9b44b369be39693a55d157c5fc838869be42904ed2ad197affd0c",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 1253,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "4e6c4c4f098cc1e4a1157a9ec0b34c72672e320780584b1084fde65ae4a4458d",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/hqc-staged-v51-research-v4-tier-15/worker",
+      "openssl_library_sha256": "3d5c53cdaf472492e55f54b8779f873d216b27911a3eb9226f15d7125ffa69d8",
+      "package_id": "83ebbac18e8e2b5275fe3cb0a7fc12b6264cc8a4dd612298d109040c8930d4ab",
+      "source_commit": "06567ccbad10580d78dd7863b15d23f41076d57f",
+      "source_inventory_sha256": "3ebbf82576c6f96c6e2b6b51fec1d6dd62372c2bf7df5b9db792f90057dddf7f",
+      "worker_bytes": 6074360,
+      "worker_sha256": "35c5ba5f82f86bc2a0865e5c120b23596612a7a94a4f5054ba65b02e6a65540e"
+    },
+    "hqc-staged-v51-research-v4-tier-16": {
+      "archive_sha256": "7546f83bdfb56a2e75540b40b405460ff8713c64bbee37331a0a1214dc55fcd3",
+      "artifact_id": 15826029136,
+      "build_receipt_sha256": "b9830f1301129e547f29025ec81bc93bfb5c425a3e434b040ef419a08612bb0c",
+      "configuration": "9cc5838abedfdc5e4dd62dbf1e6c8f6893895a479623408679e371bdd1509956",
+      "core_library_sha256": "343c76c149b12bf864f218348a28aa8cb72f16057f40aad802959416b8fe0c36",
+      "core_receipt_sha256": "87d156068d900ffbe2292e063991f6976e17d1835a59af1214f8ca52f0bb5970",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 1253,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "aaeb0c6c8082c07b7046ab5ba1718de6df915c10a6599ad1b6383458c41c6ca9",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/hqc-staged-v51-research-v4-tier-16/worker",
+      "openssl_library_sha256": "3d5c53cdaf472492e55f54b8779f873d216b27911a3eb9226f15d7125ffa69d8",
+      "package_id": "5d663efc21e534984ad87ba4647d409d8fc88355d2e244f7774d3a583324ba49",
+      "source_commit": "06567ccbad10580d78dd7863b15d23f41076d57f",
+      "source_inventory_sha256": "3ebbf82576c6f96c6e2b6b51fec1d6dd62372c2bf7df5b9db792f90057dddf7f",
+      "worker_bytes": 6074360,
+      "worker_sha256": "9237543252400b7b8d9a9ebb34a1e6b5c3520f75f30cae00aacd1ffb94c4b334"
+    },
+    "hqc-staged-v51-research-v4-tier-17": {
+      "archive_sha256": "7546f83bdfb56a2e75540b40b405460ff8713c64bbee37331a0a1214dc55fcd3",
+      "artifact_id": 15826029136,
+      "build_receipt_sha256": "910d94d537bef6b826ee1ded35774ca93664cdbe80b7cd4487efce4aff9fae66",
+      "configuration": "78fe13f4d674172a88be3a3a04edc45044c45c9766e517a5efadf7453d103ad9",
+      "core_library_sha256": "4a202ba2d6dd5d11009de9d8c2b49350d8abfaca3cafefdad2175bf376e4ed50",
+      "core_receipt_sha256": "8d9c55fd891809d76a01595c8307f62651197c0e7016c923d33efb5b2f874333",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 1351,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "9410cf70654ab3392cc8f0ca0abe5c2361c02d715fee44fa49fda6f966b0fe9f",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/hqc-staged-v51-research-v4-tier-17/worker",
+      "openssl_library_sha256": "3d5c53cdaf472492e55f54b8779f873d216b27911a3eb9226f15d7125ffa69d8",
+      "package_id": "84e57d409703ba0c40d0fbfac85c70b437744153525c1017f1352b2098cb94ac",
+      "source_commit": "06567ccbad10580d78dd7863b15d23f41076d57f",
+      "source_inventory_sha256": "3ebbf82576c6f96c6e2b6b51fec1d6dd62372c2bf7df5b9db792f90057dddf7f",
+      "worker_bytes": 6074360,
+      "worker_sha256": "5b09a4d8bcd8dfd706dfafd1aa0f9235a84b8dc96c83c905b10e63d867da94d9"
+    },
+    "hqc-staged-v51-research-v4-tier-18": {
+      "archive_sha256": "9bae0942149e4f794025b392b99ae790787e1f15f86d21ed96e88a60d0a0b8da",
+      "artifact_id": 15827495946,
+      "build_receipt_sha256": "0d2d81b4df57d6bdf563123a4721349bdc467ec1bf745089792c68cdcf1950a5",
+      "configuration": "fc89f0c5bae29cd62635961f344d85a357889366adf399e34e2c10c192f4d7c6",
+      "core_library_sha256": "24dbfa0fb02609efa92a50596333923b20caa1483f915f355f43636dcee9b4a1",
+      "core_receipt_sha256": "fa132d78db0642facbe3ec75dbbbc7428262a56031310cdcc026f45393baa52a",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 1541,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "71dfe01efbb3d1442cf23af8065236cf193968e87c9e8db94ab67340053c4220",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/hqc-staged-v51-research-v4-tier-18/worker",
+      "openssl_library_sha256": "46c4ad586b9175bd569817eca67666010a86f5138df624e22e3f30d081da368a",
+      "package_id": "01442d05ae1f0b4696ef90771832c9a1bbfc0eb8eac548d989b76e7d937a92fe",
+      "source_commit": "06567ccbad10580d78dd7863b15d23f41076d57f",
+      "source_inventory_sha256": "3ebbf82576c6f96c6e2b6b51fec1d6dd62372c2bf7df5b9db792f90057dddf7f",
+      "worker_bytes": 6074416,
+      "worker_sha256": "fcf60d6837ff703ec11cbdb7b09b7495f4f8ddc00c6f2ce57a4fc72cc7d1ebec"
+    },
+    "hqc-staged-v51-research-v4-tier-19": {
+      "archive_sha256": "9bae0942149e4f794025b392b99ae790787e1f15f86d21ed96e88a60d0a0b8da",
+      "artifact_id": 15827495946,
+      "build_receipt_sha256": "706d0f09088426bfa9b11d64b09446a5116220b6eee246ff979398f4d1c49dbd",
+      "configuration": "634b46fcec37bb6426b60634d5976367ac3d9499524bd20c65b25dec19c26fca",
+      "core_library_sha256": "8e26fcc1243e0eebb030534ff1fed063e1b0d3970861814cd65b0b6c81de45ba",
+      "core_receipt_sha256": "46ab5ea2632641afb9520a7947ba5b27b7ff318f53bd97815bc4a78c91a18170",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 1541,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "f3d6fe0de4f079b7d5b9b55cdba895c8f9b1dafd9434a13d55b046a749f288a9",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/hqc-staged-v51-research-v4-tier-19/worker",
+      "openssl_library_sha256": "46c4ad586b9175bd569817eca67666010a86f5138df624e22e3f30d081da368a",
+      "package_id": "5a41f12366e3eb815fb166dbd22663a3eee4b39957d9de68357c0cc124326cdc",
+      "source_commit": "06567ccbad10580d78dd7863b15d23f41076d57f",
+      "source_inventory_sha256": "3ebbf82576c6f96c6e2b6b51fec1d6dd62372c2bf7df5b9db792f90057dddf7f",
+      "worker_bytes": 6074416,
+      "worker_sha256": "1a9aea8cc52f65b08576839faf9a06a1079e9a3b3dce4c067783c95157448e0a"
+    },
+    "hqc-staged-v51-research-v4-tier-2": {
+      "archive_sha256": "7546f83bdfb56a2e75540b40b405460ff8713c64bbee37331a0a1214dc55fcd3",
+      "artifact_id": 15826029136,
+      "build_receipt_sha256": "5cdd0822ed4b6219be07974909328a66ae4f8bb8149e736e4fa40318a7442605",
+      "configuration": "c7dc187f682db913ad9d0079673381c7002275683625399b56c0f069483289d9",
+      "core_library_sha256": "1648cba407caaa151094af18e50dcf487e63c1948dea632ef8145b1f54cf205e",
+      "core_receipt_sha256": "e9b699913398d23e23ea4d3d598b0d9c3f3fc9641db37f2ce9f6fc0460caeccc",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 243,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "f4e5f6bdf95b8f27d89fb6fda7d5f37b4a17bb9ac81d11d3124f81e4a6779df0",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/hqc-staged-v51-research-v4-tier-2/worker",
+      "openssl_library_sha256": "3d5c53cdaf472492e55f54b8779f873d216b27911a3eb9226f15d7125ffa69d8",
+      "package_id": "56488e2c1b647eb3e72cde1c689ebe07c23fa0668c977f9cbf9d0a00106271df",
+      "source_commit": "06567ccbad10580d78dd7863b15d23f41076d57f",
+      "source_inventory_sha256": "3ebbf82576c6f96c6e2b6b51fec1d6dd62372c2bf7df5b9db792f90057dddf7f",
+      "worker_bytes": 6070184,
+      "worker_sha256": "ed755af7e3c54a84d5c97c9be28a22271a32a20737a7fb189e26efb4175c6fe8"
+    },
+    "hqc-staged-v51-research-v4-tier-20": {
+      "archive_sha256": "9bae0942149e4f794025b392b99ae790787e1f15f86d21ed96e88a60d0a0b8da",
+      "artifact_id": 15827495946,
+      "build_receipt_sha256": "912e44430b2828f2ffb1b27cfc8669a5df4d9a61ad1c6d7972bf295e9e2c5be3",
+      "configuration": "dc35e727a8ab48faf6867c26a30e8368cc5d97bc69918b2054deb7809989f71f",
+      "core_library_sha256": "ac4b2a1047f3a3a757f4d628f62723e123050cb387c1b69e90bf53f02b7b655f",
+      "core_receipt_sha256": "f7106473f00a3e9c96b5e13d0d97bd9a63b9b70c1d62769c5ac94cdd51151c73",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 1541,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "ed9adbf61fbe9894b4c356e78b185bed84e06946ca7f0d53a8c70526d7dbfc05",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/hqc-staged-v51-research-v4-tier-20/worker",
+      "openssl_library_sha256": "46c4ad586b9175bd569817eca67666010a86f5138df624e22e3f30d081da368a",
+      "package_id": "c01bd18df66f15ad88a651198649db7f40fa1bd31d4e6ff2c4a6cc0157e30351",
+      "source_commit": "06567ccbad10580d78dd7863b15d23f41076d57f",
+      "source_inventory_sha256": "3ebbf82576c6f96c6e2b6b51fec1d6dd62372c2bf7df5b9db792f90057dddf7f",
+      "worker_bytes": 6074416,
+      "worker_sha256": "b50d12742d46dd5374d7af47bcfb729f5ce8d44eb7de7c576cc7eb3941db6386"
+    },
+    "hqc-staged-v51-research-v4-tier-21": {
+      "archive_sha256": "9bae0942149e4f794025b392b99ae790787e1f15f86d21ed96e88a60d0a0b8da",
+      "artifact_id": 15827495946,
+      "build_receipt_sha256": "5f2fe7041d087678c1751285f9bf4e6ee24c156881879da731256492c7bb06a0",
+      "configuration": "c26a2ba9c6553e8f7eb0b72f88d333bb649f8b74a2b62f75b97fe5e83bd5d46e",
+      "core_library_sha256": "0341089caed61fa497a6634c0b9a9d3fb9f84e56f568d139695ce16230c02551",
+      "core_receipt_sha256": "e38cbf0f9e3c485eba7de4b5329965ba758f787b4b172384a537f621eae8fe16",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 1635,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "9dbc0210184e668c618132bcc4a164a22eb3431ac1f32a974374e6ef7d58a0fe",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/hqc-staged-v51-research-v4-tier-21/worker",
+      "openssl_library_sha256": "46c4ad586b9175bd569817eca67666010a86f5138df624e22e3f30d081da368a",
+      "package_id": "2e8c3f0ac8bf6da62ac51ead4268fad4f58f18c39b3550926822811670f73233",
+      "source_commit": "06567ccbad10580d78dd7863b15d23f41076d57f",
+      "source_inventory_sha256": "3ebbf82576c6f96c6e2b6b51fec1d6dd62372c2bf7df5b9db792f90057dddf7f",
+      "worker_bytes": 6074456,
+      "worker_sha256": "6e0f2a9ba56711c8bbb845735e617717248f68cfc4f6e7a71db0d3c31557ba2b"
+    },
+    "hqc-staged-v51-research-v4-tier-22": {
+      "archive_sha256": "9bae0942149e4f794025b392b99ae790787e1f15f86d21ed96e88a60d0a0b8da",
+      "artifact_id": 15827495946,
+      "build_receipt_sha256": "4a96a95c32b40c936b47f7299c6a86e657da13ad7c4e09cd2d21e987f8515439",
+      "configuration": "709229e213e26f5d2395227af54ba7f6e85669d372e698a59bcc5fd53d7dc206",
+      "core_library_sha256": "66f200dcdb7ad1251bf751211c2a4fa6d00ae30f7caede733511a65bd00f3ec6",
+      "core_receipt_sha256": "cb18cc0bce34e10a9ef7d22157d8c43309d104d7f8205c7c97d1193eb1dfe1a8",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 1635,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "0cd178744e22396d8f7c7e7500d5b4bcfd929b1bd7400aaf068f328cfa3ed72c",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/hqc-staged-v51-research-v4-tier-22/worker",
+      "openssl_library_sha256": "46c4ad586b9175bd569817eca67666010a86f5138df624e22e3f30d081da368a",
+      "package_id": "32f92eba29ccec27e02ed504dfb300bbe60aafac5c9040a8d424ec469c93e4ad",
+      "source_commit": "06567ccbad10580d78dd7863b15d23f41076d57f",
+      "source_inventory_sha256": "3ebbf82576c6f96c6e2b6b51fec1d6dd62372c2bf7df5b9db792f90057dddf7f",
+      "worker_bytes": 6074456,
+      "worker_sha256": "34a7647d0611d1e5f38436e8a8b88446c677249747be3ba9eb6c4885e38176d7"
+    },
+    "hqc-staged-v51-research-v4-tier-23": {
+      "archive_sha256": "9bae0942149e4f794025b392b99ae790787e1f15f86d21ed96e88a60d0a0b8da",
+      "artifact_id": 15827495946,
+      "build_receipt_sha256": "7b20378c9a1105378a6ffb89743aa483af0e635cc1efdd435af0f7bbce856ab5",
+      "configuration": "36e5e736cd09e288f27ee8b4c235925fa1c1a92c666af638c2aeabec30d1eb18",
+      "core_library_sha256": "d5694cf9997d0d2d9909196ede5bb0379ebfa69c0432e09514e30ae4b37ae772",
+      "core_receipt_sha256": "fbce30d3f118023de3a10602bb7c576b507efafbe84fa8acaafd78263736c517",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 1829,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "c41b9e0fadcc0c6b097ba24173b7c307de1d8ef533409355e36d79340b2f1162",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/hqc-staged-v51-research-v4-tier-23/worker",
+      "openssl_library_sha256": "46c4ad586b9175bd569817eca67666010a86f5138df624e22e3f30d081da368a",
+      "package_id": "33a7c1ac21def0c9bf120e46873526fddb2d8b66bc842840bc5f8aa40a890229",
+      "source_commit": "06567ccbad10580d78dd7863b15d23f41076d57f",
+      "source_inventory_sha256": "3ebbf82576c6f96c6e2b6b51fec1d6dd62372c2bf7df5b9db792f90057dddf7f",
+      "worker_bytes": 6074456,
+      "worker_sha256": "77e9816d3754999e80cca04ab133a18490bbd8cc21b8eb54494160992252e8d3"
+    },
+    "hqc-staged-v51-research-v4-tier-24": {
+      "archive_sha256": "9bae0942149e4f794025b392b99ae790787e1f15f86d21ed96e88a60d0a0b8da",
+      "artifact_id": 15827495946,
+      "build_receipt_sha256": "b3948888cc3998be2ab5a11fea74503eb4c380992a49c52af1bddb5de907dc44",
+      "configuration": "1ddfe434974aa1de0aee984111817236eeb5ea24bd68ca4a817a347dd1cfba80",
+      "core_library_sha256": "43472e3dbb3c61419da4dc18c0c7fe088a80f3d1d00ca83db159569a785ef204",
+      "core_receipt_sha256": "344cf1bcc753fa55af85e2e80db353d1adac27efaa7778c378ac656ea67d9138",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 1829,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "681c4e59c2c5a3a30f5d8d4d236de708dfb8500ce0b502d3ea27ac7eb15cf9b9",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/hqc-staged-v51-research-v4-tier-24/worker",
+      "openssl_library_sha256": "46c4ad586b9175bd569817eca67666010a86f5138df624e22e3f30d081da368a",
+      "package_id": "fde16b4962cd4937c70a83bade6f988a1eae67afb5ee8986008aaaa032324fa0",
+      "source_commit": "06567ccbad10580d78dd7863b15d23f41076d57f",
+      "source_inventory_sha256": "3ebbf82576c6f96c6e2b6b51fec1d6dd62372c2bf7df5b9db792f90057dddf7f",
+      "worker_bytes": 6074456,
+      "worker_sha256": "9b648d8dae7dbfac7bd426d1b6dec4fb12d5bc8d6bb7341e99fc4b4974390500"
+    },
+    "hqc-staged-v51-research-v4-tier-25": {
+      "archive_sha256": "9bae0942149e4f794025b392b99ae790787e1f15f86d21ed96e88a60d0a0b8da",
+      "artifact_id": 15827495946,
+      "build_receipt_sha256": "83eee34cdae91c25e338c88b01d2f991ae9c511f01b64af0818480102c43080c",
+      "configuration": "897274e4a4a0fd782df70732c7faeae663cbf7c59de21d892f63f331bb444b72",
+      "core_library_sha256": "dcfe58873f92375186fe9c090094b129a139490b7dbe2e732e4b0cd0a7b9ec94",
+      "core_receipt_sha256": "e892711e5d3072f886f56445003626550a167de60ea8d28a438ba9fefd564c96",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 1829,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "bcd7fb677e9236e4db6695f28e2c79d2b8e83f3a83a1c531896c6e1861a2d5fe",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/hqc-staged-v51-research-v4-tier-25/worker",
+      "openssl_library_sha256": "46c4ad586b9175bd569817eca67666010a86f5138df624e22e3f30d081da368a",
+      "package_id": "efe207f6d30d1fa999030632274b81422739b2762822295547e1e0bc311681fd",
+      "source_commit": "06567ccbad10580d78dd7863b15d23f41076d57f",
+      "source_inventory_sha256": "3ebbf82576c6f96c6e2b6b51fec1d6dd62372c2bf7df5b9db792f90057dddf7f",
+      "worker_bytes": 6074456,
+      "worker_sha256": "3a2d143614afd79a45bb964ce5f94f34cc82861ba67ae7c3ddbdc34d85e8ec8e"
+    },
+    "hqc-staged-v51-research-v4-tier-26": {
+      "archive_sha256": "9bae0942149e4f794025b392b99ae790787e1f15f86d21ed96e88a60d0a0b8da",
+      "artifact_id": 15827495946,
+      "build_receipt_sha256": "336e580513c22c040f6cb6b8d81521e8644f2b3fea658ff0d29fedab633692e5",
+      "configuration": "8cf3c9a9d4c9573ac4b5c048b44617c289d037b832b14d351186badc5d7fb754",
+      "core_library_sha256": "3f66cd411836a16b6d26c2795c3c1db4dc474d707c816187ec9c131964e14bfc",
+      "core_receipt_sha256": "4b272122058f614e61e622bc861c0909db820200d01f9c4cdfb0b8a2dd5f79a9",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 1925,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "f18dc1f03df082221f9b5c9b5b42be002132e190f250c1cde76b328649c1c62e",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/hqc-staged-v51-research-v4-tier-26/worker",
+      "openssl_library_sha256": "46c4ad586b9175bd569817eca67666010a86f5138df624e22e3f30d081da368a",
+      "package_id": "56cf45de82fdf4c21aa81113f4c216812e0aa537aeab03eb32540db7beb21e37",
+      "source_commit": "06567ccbad10580d78dd7863b15d23f41076d57f",
+      "source_inventory_sha256": "3ebbf82576c6f96c6e2b6b51fec1d6dd62372c2bf7df5b9db792f90057dddf7f",
+      "worker_bytes": 6074456,
+      "worker_sha256": "4761d8089ffa338d40c3beba5bbfc1111357000c05b5971028643948ada2f6f6"
+    },
+    "hqc-staged-v51-research-v4-tier-27": {
+      "archive_sha256": "9bae0942149e4f794025b392b99ae790787e1f15f86d21ed96e88a60d0a0b8da",
+      "artifact_id": 15827495946,
+      "build_receipt_sha256": "a2943485219456d14461778ed89035697fd04fe3634770a98d0927a25392723e",
+      "configuration": "8a928d147e470b00ab6c75c81a7c820734923d0ff740e5e63542dfb8091b74dc",
+      "core_library_sha256": "196e80fd0b6e6338a077035df042260f034eae1146cf5fb9f99a42d60eb6b2d9",
+      "core_receipt_sha256": "cbbbf1a519e40e33846194373d305781fe550b6a2e729401b75308946241dbb6",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 2117,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "511112dd198461bb1bc67f2334f43bdb52ea7f03b2a125a5f3d17e36817fd1d1",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/hqc-staged-v51-research-v4-tier-27/worker",
+      "openssl_library_sha256": "46c4ad586b9175bd569817eca67666010a86f5138df624e22e3f30d081da368a",
+      "package_id": "df1af8321614c426ff86d81635b233acccbb88f1fffed09db1380551987c059f",
+      "source_commit": "06567ccbad10580d78dd7863b15d23f41076d57f",
+      "source_inventory_sha256": "3ebbf82576c6f96c6e2b6b51fec1d6dd62372c2bf7df5b9db792f90057dddf7f",
+      "worker_bytes": 6074456,
+      "worker_sha256": "2708b42b79b7b5d91097454056f1bf089b970364dae6a2c14e5b9566c0eb201c"
+    },
+    "hqc-staged-v51-research-v4-tier-28": {
+      "archive_sha256": "9bae0942149e4f794025b392b99ae790787e1f15f86d21ed96e88a60d0a0b8da",
+      "artifact_id": 15827495946,
+      "build_receipt_sha256": "245e84e170a57f9f5a16d7cd94b424bfe41a816ff5c77d768b76ebc87750a470",
+      "configuration": "7c8f8b77c260aaa31024c8f85372b4af3ef2648ac60b0ed27a2017640fcc3df4",
+      "core_library_sha256": "dac86a0f23054995aed8880f43a1931e3364ceb86207c2bbddc8ef034cac2cfc",
+      "core_receipt_sha256": "55bfcde69f14a1b2e2ced3a729f171cacfd50410e9e9568026aa07426270369c",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 2117,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "bdb848422b5a47cd41d5e8f682c71241d0e1a3e5973d07a2e9d5efe39e6a363b",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/hqc-staged-v51-research-v4-tier-28/worker",
+      "openssl_library_sha256": "46c4ad586b9175bd569817eca67666010a86f5138df624e22e3f30d081da368a",
+      "package_id": "387052fd066b220f4cefb2301f8a1656623693dcbba7fba14571f315e1cbd694",
+      "source_commit": "06567ccbad10580d78dd7863b15d23f41076d57f",
+      "source_inventory_sha256": "3ebbf82576c6f96c6e2b6b51fec1d6dd62372c2bf7df5b9db792f90057dddf7f",
+      "worker_bytes": 6074456,
+      "worker_sha256": "fe6d9f1929fa9b70902bf42f176e12a9bc3a29a6c13de600a54016dcb0c4a966"
+    },
+    "hqc-staged-v51-research-v4-tier-29": {
+      "archive_sha256": "9bae0942149e4f794025b392b99ae790787e1f15f86d21ed96e88a60d0a0b8da",
+      "artifact_id": 15827495946,
+      "build_receipt_sha256": "4ecdc296d29067883ec4c5d860d58be3f70bcac04c39ac51e23e209f3a7d5636",
+      "configuration": "39bd09812aefe7378f2abb8cc1455c65fec4b294395b39feec8beb8cd164ed79",
+      "core_library_sha256": "e2363d64e11d319ebee098c389c0c5c992f6920f54412b58d28d91b210a74498",
+      "core_receipt_sha256": "b8f61444c0831db58a39eedb663db39803170c60aa3dc1a573fd17e3c8cdcd90",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 2117,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "b13a0734fbe5ed518b73e79ec6a5f04ca1b2f8154954f535b4781b0507b3d4bb",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/hqc-staged-v51-research-v4-tier-29/worker",
+      "openssl_library_sha256": "46c4ad586b9175bd569817eca67666010a86f5138df624e22e3f30d081da368a",
+      "package_id": "b9d1bda45dbd56e4260a9a9a19e97d07a2826d3e3818aa10515ef057ebac331b",
+      "source_commit": "06567ccbad10580d78dd7863b15d23f41076d57f",
+      "source_inventory_sha256": "3ebbf82576c6f96c6e2b6b51fec1d6dd62372c2bf7df5b9db792f90057dddf7f",
+      "worker_bytes": 6074456,
+      "worker_sha256": "c6bd1bffaea6d20cdcc1584ca421088081907abeb61ed874083f2ee36d3d7fc3"
+    },
+    "hqc-staged-v51-research-v4-tier-3": {
+      "archive_sha256": "7546f83bdfb56a2e75540b40b405460ff8713c64bbee37331a0a1214dc55fcd3",
+      "artifact_id": 15826029136,
+      "build_receipt_sha256": "585287df34ba42f373a557af6fb5340d51fc5a99555adf20cf1b7d52b3f694cb",
+      "configuration": "1d119e28cd3147d5cbdb0cd8ce2389b667339600822d8914c3d25f9fd3b73569",
+      "core_library_sha256": "277802f7f07b066af4e5c1c581525c32d36453abfde27f78a4d694cf3db9d3ed",
+      "core_receipt_sha256": "fdb8c028f4962cbdb04026bf75c27b8e0357d3794cb77ecdc73e5e4a6db51dc5",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 243,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "fb650b778572a5cea1860d4c991e18a2803cb9f7663db553c4966a9c5b6660dc",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/hqc-staged-v51-research-v4-tier-3/worker",
+      "openssl_library_sha256": "3d5c53cdaf472492e55f54b8779f873d216b27911a3eb9226f15d7125ffa69d8",
+      "package_id": "548a37b3ac78049de384f02a5603ed9fbc2245719876277e74b69a8ed2d013c8",
+      "source_commit": "06567ccbad10580d78dd7863b15d23f41076d57f",
+      "source_inventory_sha256": "3ebbf82576c6f96c6e2b6b51fec1d6dd62372c2bf7df5b9db792f90057dddf7f",
+      "worker_bytes": 6070184,
+      "worker_sha256": "6755fe718e80a43ce6c3222fee72f156d32f071a105192c93357212b1f31e1d7"
+    },
+    "hqc-staged-v51-research-v4-tier-30": {
+      "archive_sha256": "9bae0942149e4f794025b392b99ae790787e1f15f86d21ed96e88a60d0a0b8da",
+      "artifact_id": 15827495946,
+      "build_receipt_sha256": "7479ab19ff441f4aa726528c1615af2d88bdefbbd0a4b0b1b79d45226247abd1",
+      "configuration": "37487b24229c3619c28d9bf17d84675302d2c48425641ea67b4ecb5b41b9a687",
+      "core_library_sha256": "3168b766240c482feb117a3ff0efe98c697eda50b1ce5605cd9c4f9be2b38a1d",
+      "core_receipt_sha256": "1b9bd352c6d3566fc18374352a0c4494bd017291ef36889de5f790e98a4ef6a1",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 2215,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "2f21f95894613d2440ef84af13f007104a67f6c754740df19144b12c0d7e461d",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/hqc-staged-v51-research-v4-tier-30/worker",
+      "openssl_library_sha256": "46c4ad586b9175bd569817eca67666010a86f5138df624e22e3f30d081da368a",
+      "package_id": "85234e2c5b030502b913c882ad0df7fcd53fdd85b079b091db9f37bb00e95a1c",
+      "source_commit": "06567ccbad10580d78dd7863b15d23f41076d57f",
+      "source_inventory_sha256": "3ebbf82576c6f96c6e2b6b51fec1d6dd62372c2bf7df5b9db792f90057dddf7f",
+      "worker_bytes": 6074456,
+      "worker_sha256": "68d6e91974fa055d11c2e7a50e3004919dae9fbe8b58026c0e05fe9d609c6245"
+    },
+    "hqc-staged-v51-research-v4-tier-31": {
+      "archive_sha256": "9bae0942149e4f794025b392b99ae790787e1f15f86d21ed96e88a60d0a0b8da",
+      "artifact_id": 15827495946,
+      "build_receipt_sha256": "0cc3109fa6e4543b1e600af1f8ac6a1cdbc6911f8b4d106264ff6754260b7530",
+      "configuration": "e32858f8280fed739745831467f7f1f4c8ec24e89715976e43ab3de89db0c478",
+      "core_library_sha256": "5348b3dd23998c3b28e91d9cbf51d9af4e8483ffdd3e0da13b1b09f1196cd6f9",
+      "core_receipt_sha256": "8835577271bf79267f7f38b7716456a74e0c6bc0f710ef8a5a6bca8fbecdc8a0",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 3271,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "a80a352791e9017e1e87824016dbf43a8a429f802806d340d942cf12788feff4",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/hqc-staged-v51-research-v4-tier-31/worker",
+      "openssl_library_sha256": "46c4ad586b9175bd569817eca67666010a86f5138df624e22e3f30d081da368a",
+      "package_id": "a72fc389e8f81041369f5176f800ae3d1ad26f1a5e46cc882f8831c6c1a81467",
+      "source_commit": "06567ccbad10580d78dd7863b15d23f41076d57f",
+      "source_inventory_sha256": "3ebbf82576c6f96c6e2b6b51fec1d6dd62372c2bf7df5b9db792f90057dddf7f",
+      "worker_bytes": 6074456,
+      "worker_sha256": "ddfaaadddf680dbfa382b30ccef15057d1ac9da961772f8b118f91cb5a7a1564"
+    },
+    "hqc-staged-v51-research-v4-tier-32": {
+      "archive_sha256": "9bae0942149e4f794025b392b99ae790787e1f15f86d21ed96e88a60d0a0b8da",
+      "artifact_id": 15827495946,
+      "build_receipt_sha256": "d2487803670318c16da22d5d2755a0a6eb12bba82887d2b9b371e28c373fbcf6",
+      "configuration": "8364b40eb783da52c69d6e5339f1f85c16e406801e49dd8c1da2e10217ac2b96",
+      "core_library_sha256": "20a8463ce2c4bda1f1cafdb3c3ddb6b015ad9c8651819cc6656ba57d05e02289",
+      "core_receipt_sha256": "10ef39768b138da3820b149c908a61e8458af7fc8aa62a0892b9e255bc3d117c",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 3555,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "3229ed4396d22c4a7b60b84f7c5883beaf22f3ee4feb05b33c7159e71620c147",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/hqc-staged-v51-research-v4-tier-32/worker",
+      "openssl_library_sha256": "46c4ad586b9175bd569817eca67666010a86f5138df624e22e3f30d081da368a",
+      "package_id": "681a74e515b0cd68c14afff03957b3eae92fdebe5f0bc2341b26f59407e094e3",
+      "source_commit": "06567ccbad10580d78dd7863b15d23f41076d57f",
+      "source_inventory_sha256": "3ebbf82576c6f96c6e2b6b51fec1d6dd62372c2bf7df5b9db792f90057dddf7f",
+      "worker_bytes": 6078552,
+      "worker_sha256": "b5c1166ba21f979b63141fae1db8c315e56dcda62e781f5044ac4a037fec4743"
+    },
+    "hqc-staged-v51-research-v4-tier-33": {
+      "archive_sha256": "9bae0942149e4f794025b392b99ae790787e1f15f86d21ed96e88a60d0a0b8da",
+      "artifact_id": 15827495946,
+      "build_receipt_sha256": "4388213ab7e9603200ae17f3c6206b407f2c29da81690f03f5ba0062b3437bf2",
+      "configuration": "996233bb6845c787d673add898f19c35398adc0c22642126f6d02b9d39bc72e4",
+      "core_library_sha256": "f7fba32b293da449f007c3c75039fe3d512e53a912119ca7d3f46bb36c602d10",
+      "core_receipt_sha256": "89a494ef24143c4813256164e9b426670195304ec367bc9e2d6b0271ad5d8706",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 3555,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "b3b3d24f7a7f2476569396992c8b8b20ab0e6c866da397992412bd56d22303a8",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/hqc-staged-v51-research-v4-tier-33/worker",
+      "openssl_library_sha256": "46c4ad586b9175bd569817eca67666010a86f5138df624e22e3f30d081da368a",
+      "package_id": "55096bc91c4d907bb54a1ec0bf2f3a634bbf446b05eb0f6e563b39c0a14fb4fb",
+      "source_commit": "06567ccbad10580d78dd7863b15d23f41076d57f",
+      "source_inventory_sha256": "3ebbf82576c6f96c6e2b6b51fec1d6dd62372c2bf7df5b9db792f90057dddf7f",
+      "worker_bytes": 6078552,
+      "worker_sha256": "850953586a72f2b1530c25c40eaa0f1f59bad0221b3dfde2ba47798bd735845f"
+    },
+    "hqc-staged-v51-research-v4-tier-34": {
+      "archive_sha256": "9bae0942149e4f794025b392b99ae790787e1f15f86d21ed96e88a60d0a0b8da",
+      "artifact_id": 15827495946,
+      "build_receipt_sha256": "d2911d1c0fbaa4bdbf114bf082671b85eccb82f8155e269dbf72a13b7601e368",
+      "configuration": "8d3eac392e1f3d71297d459e57f39a6134c914e1ff9e6904449a26230daf049f",
+      "core_library_sha256": "7ff610130b14dd164e88d0800a42f5a986f07851de62b8e3ed18487dd33bd658",
+      "core_receipt_sha256": "c5a6571d5fd37bd3adf0fb497240a86ac3b2b4083c1584d0f10c6d7e5d7414ba",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 3701,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "86e43e875a9b7459687da2c5a37b8302c09d2edacebf7f6e49bb43e1f2e2574b",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/hqc-staged-v51-research-v4-tier-34/worker",
+      "openssl_library_sha256": "46c4ad586b9175bd569817eca67666010a86f5138df624e22e3f30d081da368a",
+      "package_id": "8e867d6d91b527b3fd50b1ce9b672d3929ff5d05f0ddb9d51c04f9beb87ed35e",
+      "source_commit": "06567ccbad10580d78dd7863b15d23f41076d57f",
+      "source_inventory_sha256": "3ebbf82576c6f96c6e2b6b51fec1d6dd62372c2bf7df5b9db792f90057dddf7f",
+      "worker_bytes": 6078552,
+      "worker_sha256": "bb49e4e43afa76155d0297bbabf7b9a7376addd1f5a340048b4ad7027e2bd4aa"
+    },
+    "hqc-staged-v51-research-v4-tier-35": {
+      "archive_sha256": "dbd448f28743b9eab9e4b642dcf116cae23ed3daea250e8bd1fe7c0c489df01a",
+      "artifact_id": 15827610633,
+      "build_receipt_sha256": "74e3c132d2044cf7494b2b54ea2ba5623ed06f701742a8132bddab5642fa2890",
+      "configuration": "2eeb39b416a4e6eef893f74bbcd041cfade8682e49d2741146994097e5f0639d",
+      "core_library_sha256": "4dbf7e5c0cf99ddf893751402c75aca47677c4c3a9ad8a2573c98c0d8f10f09e",
+      "core_receipt_sha256": "15f7488c61989eabf94541ea5a6dea8be6df6b857e0cd644a064dbe524fc191f",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 3701,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "e066f86e4ce5a3cf3e01132d7b237d3c5e801add01adfd3f955432fc7cd095f6",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/hqc-staged-v51-research-v4-tier-35/worker",
+      "openssl_library_sha256": "0054e17471795390038f816d7d171a1af58c84c7dc42e63dc7467396bea823c6",
+      "package_id": "89b810893546a815bdd5dc67c2725cdb63c094a69ab061dd359406d6d9045a38",
+      "source_commit": "06567ccbad10580d78dd7863b15d23f41076d57f",
+      "source_inventory_sha256": "3ebbf82576c6f96c6e2b6b51fec1d6dd62372c2bf7df5b9db792f90057dddf7f",
+      "worker_bytes": 6078552,
+      "worker_sha256": "fd8673fd41adb427fe0028c6226437868503557509b9499ab40207eaf98eda2f"
+    },
+    "hqc-staged-v51-research-v4-tier-36": {
+      "archive_sha256": "dbd448f28743b9eab9e4b642dcf116cae23ed3daea250e8bd1fe7c0c489df01a",
+      "artifact_id": 15827610633,
+      "build_receipt_sha256": "5b0db53a80cabed832e891335569eb4405193b783a262924dd18fbf85b4bee38",
+      "configuration": "3c72de29f5319de6a1f22c67f6c933034eb0fb0369d5d071941b8377f1a94bce",
+      "core_library_sha256": "5223edf2dd4453204dd4c5ecd3bd840356377148792e1f339787a279c0692dca",
+      "core_receipt_sha256": "8ad7278a9c449ac37dae07a24f54623ce1e79f25ec3179521405f2794204e8c9",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 4001,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "479ff86bf3bacec8435ed177906661802aeb871925ff6eca8d1b9c0232d5bd1f",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/hqc-staged-v51-research-v4-tier-36/worker",
+      "openssl_library_sha256": "0054e17471795390038f816d7d171a1af58c84c7dc42e63dc7467396bea823c6",
+      "package_id": "30ab07eaa574eb04be01618ef21c0a5cccaf2325f90b3b3faa5410dceaf346a0",
+      "source_commit": "06567ccbad10580d78dd7863b15d23f41076d57f",
+      "source_inventory_sha256": "3ebbf82576c6f96c6e2b6b51fec1d6dd62372c2bf7df5b9db792f90057dddf7f",
+      "worker_bytes": 6082648,
+      "worker_sha256": "410f5ba7025dc387994f784c8cd9535304143256b6d88d7dbf9bc6935b34e2fb"
+    },
+    "hqc-staged-v51-research-v4-tier-37": {
+      "archive_sha256": "dbd448f28743b9eab9e4b642dcf116cae23ed3daea250e8bd1fe7c0c489df01a",
+      "artifact_id": 15827610633,
+      "build_receipt_sha256": "27bce4458d1eed557c49f531311cf6fe75f582ce38a3de913b87a580e53b4e38",
+      "configuration": "d67221e6f52d74e863ca1de5b627240c30c4bfc23747acfc8a6bb06319ab322a",
+      "core_library_sha256": "0f86852600bdb019a46545d1aaa7dcfd6f02b82b7a4286e1d60687acee4f5f7e",
+      "core_receipt_sha256": "f878e2f3443472edffd05faf1a0732fb4f676ed6a9ffccb602e576ca48802c5a",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 4001,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "bdbe46eea4aa2d9d249279acf92457ec532dd213997bd6c6d475da8734365154",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/hqc-staged-v51-research-v4-tier-37/worker",
+      "openssl_library_sha256": "0054e17471795390038f816d7d171a1af58c84c7dc42e63dc7467396bea823c6",
+      "package_id": "57d5d7948925e7a47b9deb0d9da957a5d9ee15228f47ee8bef1ac269d5d67a8c",
+      "source_commit": "06567ccbad10580d78dd7863b15d23f41076d57f",
+      "source_inventory_sha256": "3ebbf82576c6f96c6e2b6b51fec1d6dd62372c2bf7df5b9db792f90057dddf7f",
+      "worker_bytes": 6082648,
+      "worker_sha256": "1900bfb10d002cf7f6724cf765edfa0bbe92804ce08b073aaa2a11c47dad4294"
+    },
+    "hqc-staged-v51-research-v4-tier-38": {
+      "archive_sha256": "dbd448f28743b9eab9e4b642dcf116cae23ed3daea250e8bd1fe7c0c489df01a",
+      "artifact_id": 15827610633,
+      "build_receipt_sha256": "a0bc2f20a5fe85e5075172d5803d5317e9989afd34303612f5bebb241dfd183e",
+      "configuration": "e91cadfe9f2e322a0bf4e89c8b4c359d5aff8b08c11532051cbc1d1476cda734",
+      "core_library_sha256": "07f0f1e4b8f6c257fa4739aefc8c81764b74ee5a5d4fba662acc38a844ef4d68",
+      "core_receipt_sha256": "ebe3fd7f5bd50d0b80406e52b11c9357f1ea7c5597f0fb2be46c3fda06352add",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 4139,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "5dcb742e064fc51c67496c0e86717ed958803d4d37456ea0e2f6816135a698a2",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/hqc-staged-v51-research-v4-tier-38/worker",
+      "openssl_library_sha256": "0054e17471795390038f816d7d171a1af58c84c7dc42e63dc7467396bea823c6",
+      "package_id": "6417c58552ca4f693ad0ea2a1cff1997669abc0bec0cfaec5eaadba1140986f4",
+      "source_commit": "06567ccbad10580d78dd7863b15d23f41076d57f",
+      "source_inventory_sha256": "3ebbf82576c6f96c6e2b6b51fec1d6dd62372c2bf7df5b9db792f90057dddf7f",
+      "worker_bytes": 6082648,
+      "worker_sha256": "1e6ff1a961d4f9be443861911fc1136f02aadee40815f118c6dac507ba3067d6"
+    },
+    "hqc-staged-v51-research-v4-tier-39": {
+      "archive_sha256": "dbd448f28743b9eab9e4b642dcf116cae23ed3daea250e8bd1fe7c0c489df01a",
+      "artifact_id": 15827610633,
+      "build_receipt_sha256": "9d9e8b13844bd5972ef37b7fda27f5f63b4f5f55bc848fe23c408d1924c66a5c",
+      "configuration": "e3428d0405e86598147925404f0cafc63bd12d2b2e265a8371e4938a56bc2925",
+      "core_library_sha256": "eaf29338157ed112981339de53756df954f4757285dc8a90bc6a9f0d7d25a6bb",
+      "core_receipt_sha256": "29ddff34dc15c38267414f73453327ec4cf8dad04d00c8e3a64800575aad2f8f",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 4139,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "c177503034ba8a222d715537305286608947a3c2b02054732fccc5264932c1b0",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/hqc-staged-v51-research-v4-tier-39/worker",
+      "openssl_library_sha256": "0054e17471795390038f816d7d171a1af58c84c7dc42e63dc7467396bea823c6",
+      "package_id": "d165a48f67ec8d3871850fcb8d9cc27caeab52e9b274a2bc811f3f854e382ce1",
+      "source_commit": "06567ccbad10580d78dd7863b15d23f41076d57f",
+      "source_inventory_sha256": "3ebbf82576c6f96c6e2b6b51fec1d6dd62372c2bf7df5b9db792f90057dddf7f",
+      "worker_bytes": 6082648,
+      "worker_sha256": "70e8607ab6546bd57066e21f73940dd9d97f3b9973f3eb35a383ea95d0b0455b"
+    },
+    "hqc-staged-v51-research-v4-tier-4": {
+      "archive_sha256": "7546f83bdfb56a2e75540b40b405460ff8713c64bbee37331a0a1214dc55fcd3",
+      "artifact_id": 15826029136,
+      "build_receipt_sha256": "54b5949cb1db12ce953a32a5d66900e82ba2a318dc47aa00e0a76cda51d33ae1",
+      "configuration": "76d2d2ad1841518b1a8d52c3d31c6a890351746516d5f72926c4cbfc8535100c",
+      "core_library_sha256": "92adaaf809e477176e178e23ce865b116108c327e058f09584a4727663e1cf2a",
+      "core_receipt_sha256": "8e8c8d5b49333943b8b39edaed486bae9f210e5c59c143e72d6513619a675458",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 243,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "c4203a098f7e1cc0b8eb0804dc1899b0edb03c7e0c2aac857d7cb68441ca2300",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/hqc-staged-v51-research-v4-tier-4/worker",
+      "openssl_library_sha256": "3d5c53cdaf472492e55f54b8779f873d216b27911a3eb9226f15d7125ffa69d8",
+      "package_id": "16e93c65149c72ebe051782d10675b4fde382491b80af0d7fcba817a7015bbc8",
+      "source_commit": "06567ccbad10580d78dd7863b15d23f41076d57f",
+      "source_inventory_sha256": "3ebbf82576c6f96c6e2b6b51fec1d6dd62372c2bf7df5b9db792f90057dddf7f",
+      "worker_bytes": 6070184,
+      "worker_sha256": "297e16102f4cab15427cde708209c2e742221143cb7051576a3ef0225df2e8f4"
+    },
+    "hqc-staged-v51-research-v4-tier-40": {
+      "archive_sha256": "dbd448f28743b9eab9e4b642dcf116cae23ed3daea250e8bd1fe7c0c489df01a",
+      "artifact_id": 15827610633,
+      "build_receipt_sha256": "670cda370a940b9e2a6ee51c48ee03a71e644febadb5e2e2c1a62ed8d0a5b450",
+      "configuration": "209a2dc5b9a802a5adb0c1c2138d1bdee84bdfa3b5da500e7c656a4772d8f5ff",
+      "core_library_sha256": "3fbaee251a308c752910331c9e69896fb7416315732157f0b5404a1f555a2d86",
+      "core_receipt_sha256": "de128c1b134dc3dc1f29cddadc9a7bcb4125f964d9918d58630cba51dcb02795",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 4139,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "27022bad287795d63dd05954b6c554eb8240912950fbfec8c3715c5cdcfb3e67",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/hqc-staged-v51-research-v4-tier-40/worker",
+      "openssl_library_sha256": "0054e17471795390038f816d7d171a1af58c84c7dc42e63dc7467396bea823c6",
+      "package_id": "594e3847e64ee11b7f6e35a55d277dddff090d2be84b34a52c701d312611e4ca",
+      "source_commit": "06567ccbad10580d78dd7863b15d23f41076d57f",
+      "source_inventory_sha256": "3ebbf82576c6f96c6e2b6b51fec1d6dd62372c2bf7df5b9db792f90057dddf7f",
+      "worker_bytes": 6082648,
+      "worker_sha256": "52db8689b58a16acfe0f39a4d9dd1e25ba52478ebb54d6ed56290eabefff8b0b"
+    },
+    "hqc-staged-v51-research-v4-tier-41": {
+      "archive_sha256": "dbd448f28743b9eab9e4b642dcf116cae23ed3daea250e8bd1fe7c0c489df01a",
+      "artifact_id": 15827610633,
+      "build_receipt_sha256": "79a00705a33582584a915b8ed60774cc0a4761feeb5a4fe9836b842016d195b0",
+      "configuration": "9756881a39e51a579333988bd79bcc9bfb0f4d2e722ceccad4a207b45e607e91",
+      "core_library_sha256": "c51718b9161f2f4551ebfa3a6152137bbc943b7dd84288358f5ea1ed648030b5",
+      "core_receipt_sha256": "4643a4326c9fa3dbafebdb2061c99ba5ac59793b9bcf906b6b4d3bdc8f703aa2",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 4425,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "0f824669ab481723e0da10e82edf79c1817ebc36607627fcf8e0403d54145d2b",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/hqc-staged-v51-research-v4-tier-41/worker",
+      "openssl_library_sha256": "0054e17471795390038f816d7d171a1af58c84c7dc42e63dc7467396bea823c6",
+      "package_id": "156c827ed3bc4564b4ed28dfbc1f435ef8c6a2c358ca257095fde7f2258b00db",
+      "source_commit": "06567ccbad10580d78dd7863b15d23f41076d57f",
+      "source_inventory_sha256": "3ebbf82576c6f96c6e2b6b51fec1d6dd62372c2bf7df5b9db792f90057dddf7f",
+      "worker_bytes": 6082648,
+      "worker_sha256": "16ce54baad65c7040c40aa890772074847eb80d5973d1a1403f8311cf2228c51"
+    },
+    "hqc-staged-v51-research-v4-tier-42": {
+      "archive_sha256": "dbd448f28743b9eab9e4b642dcf116cae23ed3daea250e8bd1fe7c0c489df01a",
+      "artifact_id": 15827610633,
+      "build_receipt_sha256": "8625b1d5fc60d4bd3a800289236407687b29e7ef87181c5865d7cc4899605b16",
+      "configuration": "f27e1d7acf41ef3a0eded1c4f08b09613308d40560dbb89f119cd56ee4fd7d77",
+      "core_library_sha256": "194332a1235af07df259a009bd5e7eac7a7731abab8db5e7144f941671138870",
+      "core_receipt_sha256": "5e9b462eb20d60e986bad85599a8aa7f90b7e649eebc4be9b4c51570dd994c8d",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 4563,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "120cd71523f4dc43c86fbeca96c2dfdf165348e38842afaf88821f373df85f6f",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/hqc-staged-v51-research-v4-tier-42/worker",
+      "openssl_library_sha256": "0054e17471795390038f816d7d171a1af58c84c7dc42e63dc7467396bea823c6",
+      "package_id": "fceb9aeaadd4c303608a3aecae28508a298a1a4b8c49820d12a7546b868892b7",
+      "source_commit": "06567ccbad10580d78dd7863b15d23f41076d57f",
+      "source_inventory_sha256": "3ebbf82576c6f96c6e2b6b51fec1d6dd62372c2bf7df5b9db792f90057dddf7f",
+      "worker_bytes": 6082648,
+      "worker_sha256": "a8cf1e9ab2033d91fc68f6b62935ba34ba13c6246870b6e8f01c6f5d706798e1"
+    },
+    "hqc-staged-v51-research-v4-tier-43": {
+      "archive_sha256": "dbd448f28743b9eab9e4b642dcf116cae23ed3daea250e8bd1fe7c0c489df01a",
+      "artifact_id": 15827610633,
+      "build_receipt_sha256": "626586e373d43d8db4e2aecf7b3db651246182868b897b3905ba980936a0c77b",
+      "configuration": "c7e91bee16542ba3567eb2024cdd1ceb4539d30ffa7c481b9507721a62338337",
+      "core_library_sha256": "a5e7766b917a97ade3869985ae09bf0f51a568c221fabb6d453b80f22b002506",
+      "core_receipt_sha256": "c96b8732f4aea64465628496778479a5421804b23823cbd61a7dd070b9c7b29e",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 4563,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "573ee4f050a09802e1ed13b6f906761316595b590be093f2f5c639d53892c349",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/hqc-staged-v51-research-v4-tier-43/worker",
+      "openssl_library_sha256": "0054e17471795390038f816d7d171a1af58c84c7dc42e63dc7467396bea823c6",
+      "package_id": "91205817e9ecce43be160e387dd17f4cc57c98aa8ae8edd1799feac42f74cd76",
+      "source_commit": "06567ccbad10580d78dd7863b15d23f41076d57f",
+      "source_inventory_sha256": "3ebbf82576c6f96c6e2b6b51fec1d6dd62372c2bf7df5b9db792f90057dddf7f",
+      "worker_bytes": 6082648,
+      "worker_sha256": "722a9ec5e79103500731408a5befa80ffc23ef3dcb9406976ad235479d407f0d"
+    },
+    "hqc-staged-v51-research-v4-tier-44": {
+      "archive_sha256": "dbd448f28743b9eab9e4b642dcf116cae23ed3daea250e8bd1fe7c0c489df01a",
+      "artifact_id": 15827610633,
+      "build_receipt_sha256": "7d56bddb1085831821e0d06d7e0592da9ee9e867b2cc73da08fce857411006f2",
+      "configuration": "f9201acab580fef04a89add6568f5ba5f87a8c7e411fba877bdf3199940f7fb7",
+      "core_library_sha256": "dac6131f7a74a05983d436859d3928bb240de3c9c40b634eea7077d5bedae5c1",
+      "core_receipt_sha256": "e5d388299b87fbe84bded91399e86f5d8e50a6be403040dbe6cd6d3c23424258",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 4563,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "caf7b82837564e4eeeb5ee37486bcac1a93f4038fa812c539018cec54c2c8724",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/hqc-staged-v51-research-v4-tier-44/worker",
+      "openssl_library_sha256": "0054e17471795390038f816d7d171a1af58c84c7dc42e63dc7467396bea823c6",
+      "package_id": "575bd33dad79fc94e7bd4f22ff7a299c75259348e396f10391df4fb226e9bbf8",
+      "source_commit": "06567ccbad10580d78dd7863b15d23f41076d57f",
+      "source_inventory_sha256": "3ebbf82576c6f96c6e2b6b51fec1d6dd62372c2bf7df5b9db792f90057dddf7f",
+      "worker_bytes": 6082648,
+      "worker_sha256": "d96391c21ec4d73223baf7dce7c89dc4dfcc1aa4074ff04b56073d9a4a9d8220"
+    },
+    "hqc-staged-v51-research-v4-tier-45": {
+      "archive_sha256": "dbd448f28743b9eab9e4b642dcf116cae23ed3daea250e8bd1fe7c0c489df01a",
+      "artifact_id": 15827610633,
+      "build_receipt_sha256": "1427fa6305cd40205f4b3046286b99a868bb9ae8822975924ce40e20d7c81024",
+      "configuration": "98a3b4a3fa04225c15e2a3fca33b13d90a8c4cdca23d12111cefa6fb5d909274",
+      "core_library_sha256": "f05f3a7409866811b691c33ce34ef2018c943e07610e174bc4cdabf2161282d9",
+      "core_receipt_sha256": "7dbd41862fe51ce4b21984f26db521b623b9a5597ad695164d2a8b33c479996b",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 4867,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "78051073724024e60ece02f024f6503fa4a6afbc845be235f28caed81f6dd3e7",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/hqc-staged-v51-research-v4-tier-45/worker",
+      "openssl_library_sha256": "0054e17471795390038f816d7d171a1af58c84c7dc42e63dc7467396bea823c6",
+      "package_id": "86121434cd7b332f8ad7177dc061e3b5346d2f421f859482d9c79dad9a42a0a2",
+      "source_commit": "06567ccbad10580d78dd7863b15d23f41076d57f",
+      "source_inventory_sha256": "3ebbf82576c6f96c6e2b6b51fec1d6dd62372c2bf7df5b9db792f90057dddf7f",
+      "worker_bytes": 6082696,
+      "worker_sha256": "cc4d8a24d85d1f35694132db6c1a797ee176c185e066ce757f0a1fcab3b2dc91"
+    },
+    "hqc-staged-v51-research-v4-tier-46": {
+      "archive_sha256": "dbd448f28743b9eab9e4b642dcf116cae23ed3daea250e8bd1fe7c0c489df01a",
+      "artifact_id": 15827610633,
+      "build_receipt_sha256": "7212232886452dea793264eaa690fefddab5124b16a08756e149e5d840df1efc",
+      "configuration": "48749fa51bf8a819803c93f8d81e5a00555396de42df5f5939b45ace0e29d8b6",
+      "core_library_sha256": "a2fa933b1d402c5bb92e3f4019e34092e6a61bf35d723b9d51db74f3071542e8",
+      "core_receipt_sha256": "b7b08efbed23153313088b75c1621d9e314a10579f90cb7b137c95812a8ea1f4",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 4867,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "a5d9482f88838509183312ce0459ac7a3b84f13fa4cdac7e3b18ad34dfadbac2",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/hqc-staged-v51-research-v4-tier-46/worker",
+      "openssl_library_sha256": "0054e17471795390038f816d7d171a1af58c84c7dc42e63dc7467396bea823c6",
+      "package_id": "72ff1fcd01fca6a9510df1d6ae0312eb45387bd920587801785819575e3b74fd",
+      "source_commit": "06567ccbad10580d78dd7863b15d23f41076d57f",
+      "source_inventory_sha256": "3ebbf82576c6f96c6e2b6b51fec1d6dd62372c2bf7df5b9db792f90057dddf7f",
+      "worker_bytes": 6082696,
+      "worker_sha256": "3ad49eb2da35d1e5b4ea5e584ddb5f576105a9916462fca8a72fcf06f166a298"
+    },
+    "hqc-staged-v51-research-v4-tier-47": {
+      "archive_sha256": "dbd448f28743b9eab9e4b642dcf116cae23ed3daea250e8bd1fe7c0c489df01a",
+      "artifact_id": 15827610633,
+      "build_receipt_sha256": "145be98451bc9cfbd0f7898138083fd1da6da38717fb0eb614d361e3940fa1e6",
+      "configuration": "0803063ed9152c4f9ce5f33692bd309c364014b8974afdc4d12e21e8bb2e02ab",
+      "core_library_sha256": "06b5ec0f48c2ab236a2c5a30f69391ca469183fc57c7097f7abb8e60c4645000",
+      "core_receipt_sha256": "71fe88e4c5facc1c691cdf5cc4cf8cf9301de43c048131de176f080bee9fcd73",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 5007,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "01881d83ffee09e48c58d18685e29a2babf1bfd0610adaa65d1ca2c3e52974e1",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/hqc-staged-v51-research-v4-tier-47/worker",
+      "openssl_library_sha256": "0054e17471795390038f816d7d171a1af58c84c7dc42e63dc7467396bea823c6",
+      "package_id": "419b9b0c86201494a304666c67df2c7f81e1170dd8b48629dc025af6bc5d1273",
+      "source_commit": "06567ccbad10580d78dd7863b15d23f41076d57f",
+      "source_inventory_sha256": "3ebbf82576c6f96c6e2b6b51fec1d6dd62372c2bf7df5b9db792f90057dddf7f",
+      "worker_bytes": 6082696,
+      "worker_sha256": "d4fe6908bc3eb2ea5207cd83e147a08d84ff295f47a1b4e9269e190743e67ef7"
+    },
+    "hqc-staged-v51-research-v4-tier-48": {
+      "archive_sha256": "dbd448f28743b9eab9e4b642dcf116cae23ed3daea250e8bd1fe7c0c489df01a",
+      "artifact_id": 15827610633,
+      "build_receipt_sha256": "e56237af366d986be130c22dabf237c3203072d63771104f89e86ae94c0e6366",
+      "configuration": "12021504b9aa842c61fc4df3772771e278bf91e8d49e4ed1e5b468c273e1710e",
+      "core_library_sha256": "bea631dd6dec1068c92a095a832d3741178530fba418186d63f2743f34974c26",
+      "core_receipt_sha256": "ed0172028e9e85f614edd32c27bee1cf06aab894059d784a8878686d337d72a4",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 5007,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "1e6bd2102c9867fd9bec5b864bc581fc1938b31d326f8af9f5cad77d03a74a34",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/hqc-staged-v51-research-v4-tier-48/worker",
+      "openssl_library_sha256": "0054e17471795390038f816d7d171a1af58c84c7dc42e63dc7467396bea823c6",
+      "package_id": "dc9922f14326561a2787dca9122add2f6a6f4a212b0409850bd69e7bd7ad8a10",
+      "source_commit": "06567ccbad10580d78dd7863b15d23f41076d57f",
+      "source_inventory_sha256": "3ebbf82576c6f96c6e2b6b51fec1d6dd62372c2bf7df5b9db792f90057dddf7f",
+      "worker_bytes": 6082696,
+      "worker_sha256": "715979a99bcef9873c7de989aecd20ac11d262adca29a10059fc57d7a99e1796"
+    },
+    "hqc-staged-v51-research-v4-tier-49": {
+      "archive_sha256": "dbd448f28743b9eab9e4b642dcf116cae23ed3daea250e8bd1fe7c0c489df01a",
+      "artifact_id": 15827610633,
+      "build_receipt_sha256": "3031d0036e75c3ae6a86ad858aa8bbe3f7d855d8fd698f642cba00c922a8e0a6",
+      "configuration": "86db128549969fef77db5f3edbac83bccd18b71661886a4e7d372ead0e0ace9f",
+      "core_library_sha256": "ced8a77ddef068e1600a73ce130272120cd1c28854bc30f36191ccb76bce102c",
+      "core_receipt_sha256": "4068074a187336e3a02e77675249a8d4b2f028094f6fd36604432a3a4e0190af",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 5007,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "3a317ded15eff5a736a96fe28b4bf9ff7a337673ad1030da449f63747dc5ad2a",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/hqc-staged-v51-research-v4-tier-49/worker",
+      "openssl_library_sha256": "0054e17471795390038f816d7d171a1af58c84c7dc42e63dc7467396bea823c6",
+      "package_id": "97350fb85e47ca38cb076a4a2750c2c29c071c1630387928f48d8f79e43012a3",
+      "source_commit": "06567ccbad10580d78dd7863b15d23f41076d57f",
+      "source_inventory_sha256": "3ebbf82576c6f96c6e2b6b51fec1d6dd62372c2bf7df5b9db792f90057dddf7f",
+      "worker_bytes": 6082696,
+      "worker_sha256": "2c794d50766e4b508aeebc529b843914ec27564d11be6996609fdc62701cf94e"
+    },
+    "hqc-staged-v51-research-v4-tier-5": {
+      "archive_sha256": "7546f83bdfb56a2e75540b40b405460ff8713c64bbee37331a0a1214dc55fcd3",
+      "artifact_id": 15826029136,
+      "build_receipt_sha256": "c6bb72b6092d0cf157eb45376a1f97090eb9457bfe6916cb6802645502126679",
+      "configuration": "c06baae7c75fdf89b37a7d083a2fd2da5a7b8bac2ba081c632adf6a6bcf6fc12",
+      "core_library_sha256": "f2cd422c36467a35699f8fb1950a44bcc0da23d7adf93b5c39e2fa09fd6c3f6b",
+      "core_receipt_sha256": "9d01bad8f2b2bddb036b58155e4e35df963e921e13a4a7d53c54a331f2b8f299",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 387,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "1f3aa967d3af7c4f4ad187693d86afcbc677a993b367b46e94cf0a32cf96249e",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/hqc-staged-v51-research-v4-tier-5/worker",
+      "openssl_library_sha256": "3d5c53cdaf472492e55f54b8779f873d216b27911a3eb9226f15d7125ffa69d8",
+      "package_id": "8357c85a8f3fdec83a8d0d0d15d3ef256f3bf7c968d4bf6db1232b8abacaf62a",
+      "source_commit": "06567ccbad10580d78dd7863b15d23f41076d57f",
+      "source_inventory_sha256": "3ebbf82576c6f96c6e2b6b51fec1d6dd62372c2bf7df5b9db792f90057dddf7f",
+      "worker_bytes": 6074280,
+      "worker_sha256": "45ebaf18fc533b03454169adba6563a693b3afe191de290e0b0b87b5ffdd9a57"
+    },
+    "hqc-staged-v51-research-v4-tier-50": {
+      "archive_sha256": "dbd448f28743b9eab9e4b642dcf116cae23ed3daea250e8bd1fe7c0c489df01a",
+      "artifact_id": 15827610633,
+      "build_receipt_sha256": "4c644c4901b9ee9900067702875cf4b082f3fe35f63ad49b7222a3c38c5cf0db",
+      "configuration": "13d1d4e257214215313a444e4d40e1915c67823fe0c4d141e7abf25ef5947687",
+      "core_library_sha256": "8aa006c763d3606ae13d70a90d3b4ed6356be37c73e1694e00e02433c6934c29",
+      "core_receipt_sha256": "346fdf29d62d90a96383a8f25d844e773dc69f2691e1b83a899680df7b36b444",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 5283,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "b6f485259c73feb632be2cd9accfdfa6c1f2412eb201b9530cbea39d3c43f530",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/hqc-staged-v51-research-v4-tier-50/worker",
+      "openssl_library_sha256": "0054e17471795390038f816d7d171a1af58c84c7dc42e63dc7467396bea823c6",
+      "package_id": "0248edcd2fb833c36f1ecd78fd158cff2498e15a088860bb3049b00deaf52003",
+      "source_commit": "06567ccbad10580d78dd7863b15d23f41076d57f",
+      "source_inventory_sha256": "3ebbf82576c6f96c6e2b6b51fec1d6dd62372c2bf7df5b9db792f90057dddf7f",
+      "worker_bytes": 6082696,
+      "worker_sha256": "3eb3f7967eacf0ceeee170e5a1fc0e48b3bcf428be83cde1b9705bd5a59b0b43"
+    },
+    "hqc-staged-v51-research-v4-tier-51": {
+      "archive_sha256": "dbd448f28743b9eab9e4b642dcf116cae23ed3daea250e8bd1fe7c0c489df01a",
+      "artifact_id": 15827610633,
+      "build_receipt_sha256": "9edcbff123dfabc7c15016897c31dd10fdb9b0368ccaaa856cdeceb598482c6a",
+      "configuration": "273aff0a063f66a1bcfb97db7466a86d53e1f3c9e7567ec19aeba8193556e277",
+      "core_library_sha256": "870ed488d2de7eae3c0c96a033712a67dd3725a0a41e62a032effbfdfb4c926e",
+      "core_receipt_sha256": "621e47dc6ae757efbefe73eef3ade6301c29ca8ac69fb30a5c5d817028de5b9d",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 5429,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "957d3f016844189978fa98aae38c75d120be6d6d95127527832e36fa4586ec08",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/hqc-staged-v51-research-v4-tier-51/worker",
+      "openssl_library_sha256": "0054e17471795390038f816d7d171a1af58c84c7dc42e63dc7467396bea823c6",
+      "package_id": "666f5bb172bf450bbe49c9034d6fde463bc55d615891cc1ed0f4d4b704df64c6",
+      "source_commit": "06567ccbad10580d78dd7863b15d23f41076d57f",
+      "source_inventory_sha256": "3ebbf82576c6f96c6e2b6b51fec1d6dd62372c2bf7df5b9db792f90057dddf7f",
+      "worker_bytes": 6082696,
+      "worker_sha256": "47ee10e6d893eafaa0dd742095d6071aeb8a252019f5a4f2d0662fd55cbbf3bc"
+    },
+    "hqc-staged-v51-research-v4-tier-52": {
+      "archive_sha256": "600c122bc3978508c897e83b0ca2818174a178465038ee7c19b58771672e0402",
+      "artifact_id": 15826739946,
+      "build_receipt_sha256": "3cfcdaa05bd2527b38ab53aee5be9ff0217ed6224a1427c99e76430e1f55c074",
+      "configuration": "85b781ca87d6640000b68d70e09ac3e7aa626e1d5abdc94a68b6c1b881ad730a",
+      "core_library_sha256": "c90eae6927315a5fd1591508c82ac613e249b6e232e9d07e98c0f3e9a067fb34",
+      "core_receipt_sha256": "d4afa15455af170c12174ab968fa111398e68123fb5cc08b722373ade923dee8",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 5429,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "aada0d4f9d2bb91120fe297e71e24b3a3bcd1a36e098ec6adf2ab4499d70e5f4",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/hqc-staged-v51-research-v4-tier-52/worker",
+      "openssl_library_sha256": "96473b5e185db63c3c0a444c2e7e58349e55b0bf9ba0e20ab13d547c78c9e1ec",
+      "package_id": "a92a6e7021542d0e00de4d4d569c8f574f977c4637756c2ec625e34eda2ef1fb",
+      "source_commit": "06567ccbad10580d78dd7863b15d23f41076d57f",
+      "source_inventory_sha256": "3ebbf82576c6f96c6e2b6b51fec1d6dd62372c2bf7df5b9db792f90057dddf7f",
+      "worker_bytes": 6082696,
+      "worker_sha256": "078cf537efde0122d31f85c851e3d1b2e3536a63dbef0bf7e23e18bdd1cfb7d1"
+    },
+    "hqc-staged-v51-research-v4-tier-53": {
+      "archive_sha256": "600c122bc3978508c897e83b0ca2818174a178465038ee7c19b58771672e0402",
+      "artifact_id": 15826739946,
+      "build_receipt_sha256": "a32f138317d9004a2e34f07fe752931a23cf34f75348dbfd9f9297f243cf5c67",
+      "configuration": "7381f2ea127fde44d5645929b9bec6efb18b0d74d4ffef84083f61532fdbcd60",
+      "core_library_sha256": "6630c0623db9e23f8766f7f505e3634d83c8ffff2b8f2e40fb019ab3d838e766",
+      "core_receipt_sha256": "b8ebdf0512bba1991f69d80580f5219333a8acdea0adfa03a6a51be218fd32ab",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 5429,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "7698bcd04ebcb2d14015f9a6a7fe3bbd18fce08e1ed8680da5b0b1835417f562",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/hqc-staged-v51-research-v4-tier-53/worker",
+      "openssl_library_sha256": "96473b5e185db63c3c0a444c2e7e58349e55b0bf9ba0e20ab13d547c78c9e1ec",
+      "package_id": "813c022c8b170a5d7f9d8673864353f59b92fe0cc549ebd8ca7f84c92125d599",
+      "source_commit": "06567ccbad10580d78dd7863b15d23f41076d57f",
+      "source_inventory_sha256": "3ebbf82576c6f96c6e2b6b51fec1d6dd62372c2bf7df5b9db792f90057dddf7f",
+      "worker_bytes": 6082696,
+      "worker_sha256": "720fb031f9da0b789dcea66ee54a91b94405af79dd6aea024a1642f5d4a11f90"
+    },
+    "hqc-staged-v51-research-v4-tier-54": {
+      "archive_sha256": "600c122bc3978508c897e83b0ca2818174a178465038ee7c19b58771672e0402",
+      "artifact_id": 15826739946,
+      "build_receipt_sha256": "49b395c978b7c6902b08b0326e5e0061fab9b3daf44272daa4212a84dae702b0",
+      "configuration": "1fa42a49b8de33e8ca3bf0fdddb253f1ee2fecaae1942c0b82b29424eeb14595",
+      "core_library_sha256": "9c37d96b615fe9ee51490f0095d556118941d3fccc7ccded42f307b9336f1186",
+      "core_receipt_sha256": "23a8f2d3644be14578929edc85b58c12040dc93c0c017250fe437061f0ffa1cc",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 5723,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "7d6070aaf05c256410d494dd1a277691bf704c185ebd86cf5bb17988165b9c25",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/hqc-staged-v51-research-v4-tier-54/worker",
+      "openssl_library_sha256": "96473b5e185db63c3c0a444c2e7e58349e55b0bf9ba0e20ab13d547c78c9e1ec",
+      "package_id": "18235667b2af29ed9c2023b0c07bfbffd9ed61b0540411e2d111d1f931169439",
+      "source_commit": "06567ccbad10580d78dd7863b15d23f41076d57f",
+      "source_inventory_sha256": "3ebbf82576c6f96c6e2b6b51fec1d6dd62372c2bf7df5b9db792f90057dddf7f",
+      "worker_bytes": 6082696,
+      "worker_sha256": "a251c0a479ab464a19d2eef225017410e33f7dd26d51fd3f9a0f663a4d0890ca"
+    },
+    "hqc-staged-v51-research-v4-tier-55": {
+      "archive_sha256": "600c122bc3978508c897e83b0ca2818174a178465038ee7c19b58771672e0402",
+      "artifact_id": 15826739946,
+      "build_receipt_sha256": "9f2466808462efcd580cadcd7a00b6131c6b13dc90eff02bfdf835ed8f2def65",
+      "configuration": "18a76008a923d420e97a72e3b7dccba1c1d07f8780a9d9570da973fb47e391c3",
+      "core_library_sha256": "70c32af8b8781e433e6c5e3d7ce0a5be42c75aad4d6cc369d3ae1d06969a582d",
+      "core_receipt_sha256": "4189b15ca2d722bb24216aed743a2b0ea80b837030396221ac98c3337a3ee388",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 5861,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "62862ef597356b8bdd64e8fe1bbf9c8a384b366687c7c010f53d025130e623b5",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/hqc-staged-v51-research-v4-tier-55/worker",
+      "openssl_library_sha256": "96473b5e185db63c3c0a444c2e7e58349e55b0bf9ba0e20ab13d547c78c9e1ec",
+      "package_id": "df3e6eeb0432f0c7a6b3be83cea397d8ee3dbcdf68345300764b296492f8c4fc",
+      "source_commit": "06567ccbad10580d78dd7863b15d23f41076d57f",
+      "source_inventory_sha256": "3ebbf82576c6f96c6e2b6b51fec1d6dd62372c2bf7df5b9db792f90057dddf7f",
+      "worker_bytes": 6082696,
+      "worker_sha256": "0a3433efeb10a4cb739fe9d2f898ea9530be66a304835bb6b890da263db6ac58"
+    },
+    "hqc-staged-v51-research-v4-tier-56": {
+      "archive_sha256": "600c122bc3978508c897e83b0ca2818174a178465038ee7c19b58771672e0402",
+      "artifact_id": 15826739946,
+      "build_receipt_sha256": "77e8dbb19ba0e456338ccc2920895173b6af05a3623af8374a79a37dec32a488",
+      "configuration": "223387726c00c98b856833e6969ff6d68e7e3b61eee4b450eadf0f9b2e9493ec",
+      "core_library_sha256": "417d164d73b72cf7061b8a0c0987090b9467eee7f2013dec2036c160fc81ec23",
+      "core_receipt_sha256": "2080844a3d8657ea9eebfeafd911a2d858b60d8076999ff57996945fc7eacb45",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 5861,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "9e0fea8da7fa76959a993c4d8e20e6904e7c2a8f23a7613b7111a91754d0988a",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/hqc-staged-v51-research-v4-tier-56/worker",
+      "openssl_library_sha256": "96473b5e185db63c3c0a444c2e7e58349e55b0bf9ba0e20ab13d547c78c9e1ec",
+      "package_id": "c1c3f000bf5e4d901170c7af60ae1344cceecd50d9ebdf0e1f7afbe457e21fba",
+      "source_commit": "06567ccbad10580d78dd7863b15d23f41076d57f",
+      "source_inventory_sha256": "3ebbf82576c6f96c6e2b6b51fec1d6dd62372c2bf7df5b9db792f90057dddf7f",
+      "worker_bytes": 6082696,
+      "worker_sha256": "1d1bd924d7e0c42764b576d8dc71ef544734e7d4f07d7e5f9109b3cee8f42b4d"
+    },
+    "hqc-staged-v51-research-v4-tier-57": {
+      "archive_sha256": "600c122bc3978508c897e83b0ca2818174a178465038ee7c19b58771672e0402",
+      "artifact_id": 15826739946,
+      "build_receipt_sha256": "29a3d60f372febafa10fb09bf5a3ac18be2e0dc7bb24adf88bcb19c2e6423712",
+      "configuration": "5c2049e8ffc40bc7dad7cd73273b6483b12276e088668701bb5b3769407eaa7a",
+      "core_library_sha256": "6b8af2a4a09bef5af3c5e44012eb03621fef12dcbf94363e4fe93087875cfd79",
+      "core_receipt_sha256": "6ea2e4d91921707145a0f0bd958815ff0687a36ff9798a6020280cf744a52bda",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 5861,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "271748c717d37fca6443dedc6eba3703d23abe4150ea9252c203c2c667532594",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/hqc-staged-v51-research-v4-tier-57/worker",
+      "openssl_library_sha256": "96473b5e185db63c3c0a444c2e7e58349e55b0bf9ba0e20ab13d547c78c9e1ec",
+      "package_id": "b2de6a473e6e11dd29de722d0de041de1d24554b783ccfcc9c23f7b06fae0cc9",
+      "source_commit": "06567ccbad10580d78dd7863b15d23f41076d57f",
+      "source_inventory_sha256": "3ebbf82576c6f96c6e2b6b51fec1d6dd62372c2bf7df5b9db792f90057dddf7f",
+      "worker_bytes": 6078600,
+      "worker_sha256": "5e7c2849d1627bef83fa200b8409953690bf27dc92679c3445ee61c50c693cfe"
+    },
+    "hqc-staged-v51-research-v4-tier-58": {
+      "archive_sha256": "600c122bc3978508c897e83b0ca2818174a178465038ee7c19b58771672e0402",
+      "artifact_id": 15826739946,
+      "build_receipt_sha256": "2bc730e04565993c4039e0f9e14ae177fc8ee72a3dcfbbb4e42f76b56256897f",
+      "configuration": "0ac2df423ec085fa448e9745e1f764b1e0ad0b6ab0d7419028e16858da4fc50c",
+      "core_library_sha256": "470335cb1aef534204279af397cf22fbc5acbc1b71b5792f2a11c5b524d4d252",
+      "core_receipt_sha256": "4c58f2164d562a132fc7a502fbfa2e3aede510fab293e4e59ba9b4865352af3f",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 5861,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "611593046a4133aa2851df10275e8ca28a6cb6b09405cf5c1c9b6ea50bbd8419",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/hqc-staged-v51-research-v4-tier-58/worker",
+      "openssl_library_sha256": "96473b5e185db63c3c0a444c2e7e58349e55b0bf9ba0e20ab13d547c78c9e1ec",
+      "package_id": "52978aff3378cea95c46b49a5e4d8836d5abf5da78713884673ec2768dd4e53d",
+      "source_commit": "06567ccbad10580d78dd7863b15d23f41076d57f",
+      "source_inventory_sha256": "3ebbf82576c6f96c6e2b6b51fec1d6dd62372c2bf7df5b9db792f90057dddf7f",
+      "worker_bytes": 6078600,
+      "worker_sha256": "8fc3381b36e893fecd7785ec51a4c6e6ad36a3c8a67848fc4395272d40ffabfd"
+    },
+    "hqc-staged-v51-research-v4-tier-59": {
+      "archive_sha256": "600c122bc3978508c897e83b0ca2818174a178465038ee7c19b58771672e0402",
+      "artifact_id": 15826739946,
+      "build_receipt_sha256": "5d5ffdcbeed18740794ee8fd430b121a2b98edd8dba5947cef1c673c2895ba41",
+      "configuration": "e7c0bc687d3052eae6c8b5c0f587dd0891722f5243a4a75cf884e4afa8a00e34",
+      "core_library_sha256": "12e68d1cd3b62e62d0c6d69ed2a4055943ab48dd7dc4714de4fffdcd3d0101bd",
+      "core_receipt_sha256": "98301e8b27f2eef7e9239b8a009809bd7bbdc4ae9a981e52f2356165b8d3c3d1",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 6299,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "c9fdc938d2dee321d5a6783d2a800b4a7136ef101d24a4020620d89274f064f1",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/hqc-staged-v51-research-v4-tier-59/worker",
+      "openssl_library_sha256": "96473b5e185db63c3c0a444c2e7e58349e55b0bf9ba0e20ab13d547c78c9e1ec",
+      "package_id": "a16d583bdc565a9bb78c500eb94a79c39892ac1f59e8749a2664b5ca06d52099",
+      "source_commit": "06567ccbad10580d78dd7863b15d23f41076d57f",
+      "source_inventory_sha256": "3ebbf82576c6f96c6e2b6b51fec1d6dd62372c2bf7df5b9db792f90057dddf7f",
+      "worker_bytes": 6082696,
+      "worker_sha256": "6bf0a343d349679bf09ee8345c111b6efe851f2b8ea372e22203a0cf150d0a8d"
+    },
+    "hqc-staged-v51-research-v4-tier-6": {
+      "archive_sha256": "7546f83bdfb56a2e75540b40b405460ff8713c64bbee37331a0a1214dc55fcd3",
+      "artifact_id": 15826029136,
+      "build_receipt_sha256": "dada3bb66ffe889e355546dfe666b7b68cff16d926500667c4a9bfcc4a28b2c1",
+      "configuration": "e9fdb076d0f9575ff367317f33349b4c748f90aba461e93bc0988666056c3eef",
+      "core_library_sha256": "4a11b2c1a39ce46b0b0e93f07a2f9be747c06bc8bcbedb7a0611cd2cd2ac1113",
+      "core_receipt_sha256": "cf9839bdd6c7a4e760763b65b192c8ecefd3d282d261a9701e273cb92e97959a",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 387,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "e6ec02fb17658c84ee4904f2331aea3b7be60bb33441865031f378d45f8414b9",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/hqc-staged-v51-research-v4-tier-6/worker",
+      "openssl_library_sha256": "3d5c53cdaf472492e55f54b8779f873d216b27911a3eb9226f15d7125ffa69d8",
+      "package_id": "7f1a0ae1d367068dacb9222f26e598afb4f7d851d262f9947a2de9d22b2a5ecb",
+      "source_commit": "06567ccbad10580d78dd7863b15d23f41076d57f",
+      "source_inventory_sha256": "3ebbf82576c6f96c6e2b6b51fec1d6dd62372c2bf7df5b9db792f90057dddf7f",
+      "worker_bytes": 6074280,
+      "worker_sha256": "bbd1cb71c20be36384576cadb5be44adf7c33419b3ced0be8d86fe5a2c61092a"
+    },
+    "hqc-staged-v51-research-v4-tier-60": {
+      "archive_sha256": "600c122bc3978508c897e83b0ca2818174a178465038ee7c19b58771672e0402",
+      "artifact_id": 15826739946,
+      "build_receipt_sha256": "3d17a5723bc3d0d4a09211088d9e0f3f3dbc90fa62bf4106cefe7bb2e54c907d",
+      "configuration": "afb858af6bf3ff632048a063571221234dc6b7b6f3b77665e015005ce6ee3647",
+      "core_library_sha256": "ad3a8b1a2d04ab4887a0bb795b504703cb185171e7092a808b0e521903d9bfe7",
+      "core_receipt_sha256": "1f774d8b37b28c0d6094c0b3fd5781be2ac4a2b287b296bc619899eb1bf30891",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 6299,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "1a5c3d4745d2a8f4f24ac1bfc61826247b4f09aebad90be6bbd007b9d34fff6a",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/hqc-staged-v51-research-v4-tier-60/worker",
+      "openssl_library_sha256": "96473b5e185db63c3c0a444c2e7e58349e55b0bf9ba0e20ab13d547c78c9e1ec",
+      "package_id": "52095e49cbd93cc015fa514ac5e773cbf1a70bc470a382a0a422043d3cea2c13",
+      "source_commit": "06567ccbad10580d78dd7863b15d23f41076d57f",
+      "source_inventory_sha256": "3ebbf82576c6f96c6e2b6b51fec1d6dd62372c2bf7df5b9db792f90057dddf7f",
+      "worker_bytes": 6082696,
+      "worker_sha256": "62fdbea3aca6caec3c02aa5a82b1cbb7440aa3e9b51bcaf51c03ba7ce7133a36"
+    },
+    "hqc-staged-v51-research-v4-tier-61": {
+      "archive_sha256": "600c122bc3978508c897e83b0ca2818174a178465038ee7c19b58771672e0402",
+      "artifact_id": 15826739946,
+      "build_receipt_sha256": "d8c941cc7d2bf8720f35edea8db8b94a0e7fa89416f38ffeb1ca7a06bac2355c",
+      "configuration": "f02bc0b7028b0c8e4a8683e78d9107fba73767a93f2ba7bb6b7f0066b66d29aa",
+      "core_library_sha256": "cc948d030462c6b2b9147f1a929d078ba234925ffa46646c715a2e95f7abf7ac",
+      "core_receipt_sha256": "93af0f8986cbed13752288557056fd69a294c3bc0f022d55fe204d61fba451d9",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 6299,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "e0a4d00166448c627056e4c1f40793c83d549e7d3c60f57f7f512928b97f8576",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/hqc-staged-v51-research-v4-tier-61/worker",
+      "openssl_library_sha256": "96473b5e185db63c3c0a444c2e7e58349e55b0bf9ba0e20ab13d547c78c9e1ec",
+      "package_id": "43603dd99aff2ef1ab9d26edef0ee94f9aed13c81945737374710df4e09fbb8d",
+      "source_commit": "06567ccbad10580d78dd7863b15d23f41076d57f",
+      "source_inventory_sha256": "3ebbf82576c6f96c6e2b6b51fec1d6dd62372c2bf7df5b9db792f90057dddf7f",
+      "worker_bytes": 6082696,
+      "worker_sha256": "de24537b62658cf9a2ef0e039d2a262d5ff6e5f5513030ae27ee248c970a1071"
+    },
+    "hqc-staged-v51-research-v4-tier-62": {
+      "archive_sha256": "600c122bc3978508c897e83b0ca2818174a178465038ee7c19b58771672e0402",
+      "artifact_id": 15826739946,
+      "build_receipt_sha256": "231510bd065dedea811e52d0cb9f2ce08595b4e398221bc14a6ffc730d949362",
+      "configuration": "bfc99e956542dead12bc28c53f469e0ecd41842de367a88fb3f31370f656940a",
+      "core_library_sha256": "010f93d7d62b2b712a7b6a3084e87d9375d437d0e1c6c44dd5508c3daa5497b8",
+      "core_receipt_sha256": "d943df94937f89bd32666b0a1388ee75c8feaca4e0d94de8d2d2a9602512c392",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 6299,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "3a6710a67c124cb33c09245b1a395eb270a71eb75dfbcecfb72d9f373e1687a6",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/hqc-staged-v51-research-v4-tier-62/worker",
+      "openssl_library_sha256": "96473b5e185db63c3c0a444c2e7e58349e55b0bf9ba0e20ab13d547c78c9e1ec",
+      "package_id": "ffdae31172b05a01a69846cafbb95c9dca63f1e131ce60180ab85be740377278",
+      "source_commit": "06567ccbad10580d78dd7863b15d23f41076d57f",
+      "source_inventory_sha256": "3ebbf82576c6f96c6e2b6b51fec1d6dd62372c2bf7df5b9db792f90057dddf7f",
+      "worker_bytes": 6082696,
+      "worker_sha256": "782776f3e96f4717c9f05300d3a6d2d02f34479652185ed34ca88a164f5e2484"
+    },
+    "hqc-staged-v51-research-v4-tier-63": {
+      "archive_sha256": "600c122bc3978508c897e83b0ca2818174a178465038ee7c19b58771672e0402",
+      "artifact_id": 15826739946,
+      "build_receipt_sha256": "a8c176a82b655cbd8c1e79b3d5938ad9d4b55901cb3297914908aa5c47f0ed89",
+      "configuration": "ecf1e12a093e3c3628bdf56c2bf45aa448e09e9c05e0e34387e804da89c52867",
+      "core_library_sha256": "9ea094f40215015664c52c4a02ac56b482c6f732cba0f0ee6d67a60cabbebc3b",
+      "core_receipt_sha256": "51594e284d2bb4d5573110456c1747bc14909fb5e4df51117b82d48916fd06af",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 6723,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "0ce7b48a18996abe9f4a83ba0d0648a559b391dd63cf557157bf085a6014e3bd",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/hqc-staged-v51-research-v4-tier-63/worker",
+      "openssl_library_sha256": "96473b5e185db63c3c0a444c2e7e58349e55b0bf9ba0e20ab13d547c78c9e1ec",
+      "package_id": "4ce0fe48ebe62674147294255690644059d733a6cff4fd3ddc002c9100803977",
+      "source_commit": "06567ccbad10580d78dd7863b15d23f41076d57f",
+      "source_inventory_sha256": "3ebbf82576c6f96c6e2b6b51fec1d6dd62372c2bf7df5b9db792f90057dddf7f",
+      "worker_bytes": 6082696,
+      "worker_sha256": "6c9aa2f81a898672955b4b90a2a3e8cb7c7dcf7a3215d6acd74cdfbcd3d738e1"
+    },
+    "hqc-staged-v51-research-v4-tier-64": {
+      "archive_sha256": "600c122bc3978508c897e83b0ca2818174a178465038ee7c19b58771672e0402",
+      "artifact_id": 15826739946,
+      "build_receipt_sha256": "dfd39047c7887136163bd5536bd35294da11fc8b950f24e940244e19804bcd3b",
+      "configuration": "ff06c8667e55aab59b5dcadd4bfb5fb6908c3cd29bb751920c48d887d7a87279",
+      "core_library_sha256": "7247bf35e3245fe7f8d3e70b1fd1d715cf218c0f3bc830669788f3a82c9aa707",
+      "core_receipt_sha256": "745c36ec14293cacd9841e094a5e37e96397183112dc4354d7eef402babcefaa",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 6723,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "b2cc0fe825701a5ce9a3d38c624cf8c7999963c69ad88a2a99aaf61c862fb85b",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/hqc-staged-v51-research-v4-tier-64/worker",
+      "openssl_library_sha256": "96473b5e185db63c3c0a444c2e7e58349e55b0bf9ba0e20ab13d547c78c9e1ec",
+      "package_id": "5f4ed83a2a9c64e5c4ab76a6b8a5e728c3dad36831b8351aa68c45934e461627",
+      "source_commit": "06567ccbad10580d78dd7863b15d23f41076d57f",
+      "source_inventory_sha256": "3ebbf82576c6f96c6e2b6b51fec1d6dd62372c2bf7df5b9db792f90057dddf7f",
+      "worker_bytes": 6082696,
+      "worker_sha256": "dd73dae5cb15ee8729fd103590e5599779f73830956aa1d31401b793d6aa3470"
+    },
+    "hqc-staged-v51-research-v4-tier-65": {
+      "archive_sha256": "600c122bc3978508c897e83b0ca2818174a178465038ee7c19b58771672e0402",
+      "artifact_id": 15826739946,
+      "build_receipt_sha256": "01477db05b6180423154138cbde45a717cb8dd8afa8273ae36177f169a298742",
+      "configuration": "c34240e8a4f287cfad67f2eac1903381127906077283b1cf9582a66b67f0b8e2",
+      "core_library_sha256": "70ce32cce8043aafe1e4d171c41145a743f39a98efafcb8a604026a4b8cac443",
+      "core_receipt_sha256": "ff67b1d8ff9256c45bd28b35200559aac3c3052f783d94e5e4ba5ff1b273ffcf",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 6723,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "995c6aa2d6a07d68b87cae03a4d0465595cc4c5d84fa556b0b2ca3e52334001d",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/hqc-staged-v51-research-v4-tier-65/worker",
+      "openssl_library_sha256": "96473b5e185db63c3c0a444c2e7e58349e55b0bf9ba0e20ab13d547c78c9e1ec",
+      "package_id": "ae50524db565d1ddca4a6169ef1ebd1e4eb3fd64b60761c1c0b054a8d0287082",
+      "source_commit": "06567ccbad10580d78dd7863b15d23f41076d57f",
+      "source_inventory_sha256": "3ebbf82576c6f96c6e2b6b51fec1d6dd62372c2bf7df5b9db792f90057dddf7f",
+      "worker_bytes": 6082696,
+      "worker_sha256": "966cea112b0c215ae7ae101baac8f370bd67a70031793a4924c16198fb6eb5fe"
+    },
+    "hqc-staged-v51-research-v4-tier-66": {
+      "archive_sha256": "600c122bc3978508c897e83b0ca2818174a178465038ee7c19b58771672e0402",
+      "artifact_id": 15826739946,
+      "build_receipt_sha256": "8b390c0fd29809e1ca9f85fa23b269e0cf25ab49c67cace8ac5ab112896dfd1f",
+      "configuration": "d0ceef548a477d77c0c6c1b6770759ded44d3b2ed673acf3a329f6257ff478b5",
+      "core_library_sha256": "d8eb59d53d5c63680738acf1ee0142984dd5b2984671c81d01bb0728c9baf335",
+      "core_receipt_sha256": "964b72a31eb0e974565adf14baef64c1abe6b0e788d9632a785d73f7bd23171c",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 6723,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "0b41242de23c860a91851755d60c8a04267454f752fe469d948182c08948af4d",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/hqc-staged-v51-research-v4-tier-66/worker",
+      "openssl_library_sha256": "96473b5e185db63c3c0a444c2e7e58349e55b0bf9ba0e20ab13d547c78c9e1ec",
+      "package_id": "f03cffcd62c59d0510817c046221302ec5f4d12bf59ce410b50bcd6215c5a234",
+      "source_commit": "06567ccbad10580d78dd7863b15d23f41076d57f",
+      "source_inventory_sha256": "3ebbf82576c6f96c6e2b6b51fec1d6dd62372c2bf7df5b9db792f90057dddf7f",
+      "worker_bytes": 6082696,
+      "worker_sha256": "2df1fbafa80a870e7b1c2ee4d7b0ab9269736947c4ac30b62a33c21c9716aa20"
+    },
+    "hqc-staged-v51-research-v4-tier-67": {
+      "archive_sha256": "600c122bc3978508c897e83b0ca2818174a178465038ee7c19b58771672e0402",
+      "artifact_id": 15826739946,
+      "build_receipt_sha256": "c87eb8420c1948e3ec3a2461583f3baf7a86715ac9aec36e253666f65d7dff44",
+      "configuration": "4db915bbc204aef3b980a48ce3f48b56913ff80685f6d0a7c23d408bf72f16b5",
+      "core_library_sha256": "b02e53aa6717ce5d923f642022fbf000a15a1888a7b7bb660cc29d9bc151d962",
+      "core_receipt_sha256": "567f50f3b29ad0eb0e8b06bf927c42c651b8656a39d624a250960365318f1901",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 6723,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "fbbc6b8ff6b93768528c6c1dc8e9a2e3c67df47d0f4823a8e49c1d7a1ed6032d",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/hqc-staged-v51-research-v4-tier-67/worker",
+      "openssl_library_sha256": "96473b5e185db63c3c0a444c2e7e58349e55b0bf9ba0e20ab13d547c78c9e1ec",
+      "package_id": "fa765f500f9032badb80b6a56c759b84ef24e32824283b1323d4df03d9d8efeb",
+      "source_commit": "06567ccbad10580d78dd7863b15d23f41076d57f",
+      "source_inventory_sha256": "3ebbf82576c6f96c6e2b6b51fec1d6dd62372c2bf7df5b9db792f90057dddf7f",
+      "worker_bytes": 6082696,
+      "worker_sha256": "9a384fc85599319570c3412ca66ef85d788e575c4c8ee24d2b4ecb70851ad825"
+    },
+    "hqc-staged-v51-research-v4-tier-7": {
+      "archive_sha256": "7546f83bdfb56a2e75540b40b405460ff8713c64bbee37331a0a1214dc55fcd3",
+      "artifact_id": 15826029136,
+      "build_receipt_sha256": "f8eae611303adf33fc5d3911300d65a2c02456c4f8500ebb9f2de4d3c0870283",
+      "configuration": "0aa8ebcf2d55df0d43d74e9c64e44e3ae6e0b5b01d8d3c45c14788a9c5e40e8b",
+      "core_library_sha256": "abbf2deffc6fd5b990dbc2d97ec5ae26ed74b2bf4b3b9371d5c7600b5c2f5c2c",
+      "core_receipt_sha256": "d83b845848625d1c448f040a636536bcdd907a6062d0e9ceb4da1b89bfb41d66",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 677,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "5bb40fb27e529b2f3397a7fd4354772ffec19c8f7665cd1653971d41ea843acb",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/hqc-staged-v51-research-v4-tier-7/worker",
+      "openssl_library_sha256": "3d5c53cdaf472492e55f54b8779f873d216b27911a3eb9226f15d7125ffa69d8",
+      "package_id": "91a904a15cad789d9bccdf724c09b167929b68a50c55ca5453b878e2f2fdb584",
+      "source_commit": "06567ccbad10580d78dd7863b15d23f41076d57f",
+      "source_inventory_sha256": "3ebbf82576c6f96c6e2b6b51fec1d6dd62372c2bf7df5b9db792f90057dddf7f",
+      "worker_bytes": 6074320,
+      "worker_sha256": "45ea81f9790777f1b3a7ade63b92a8790ff0372b2b0daec685ee6563ce3f9489"
+    },
+    "hqc-staged-v51-research-v4-tier-8": {
+      "archive_sha256": "7546f83bdfb56a2e75540b40b405460ff8713c64bbee37331a0a1214dc55fcd3",
+      "artifact_id": 15826029136,
+      "build_receipt_sha256": "ce40475647203b2f48f864e4cfe76eabdd8ebdf9eebc9326c013283659b416ca",
+      "configuration": "cffb0b0ab174c278e51d5ef522e55e70f2949881fc5bf3e43a8fa6041d5cf98d",
+      "core_library_sha256": "e79697b73243bee8c86f88fb102bce03d261a9ae2a31b82955e019153a93be66",
+      "core_receipt_sha256": "1895915c87c23aa8a27cf7ac8e54a5b1d8a7f8b732dea0aa4bfcee6c817bc529",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 677,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "4a6d5c71121dfc07a406b1c1f189c07f637207223745abf88d7a37f1d6604d1c",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/hqc-staged-v51-research-v4-tier-8/worker",
+      "openssl_library_sha256": "3d5c53cdaf472492e55f54b8779f873d216b27911a3eb9226f15d7125ffa69d8",
+      "package_id": "cd94113f93666d61c81d1924ec7b9ad14e8612d4c24bd3be8f488bffd99b8a16",
+      "source_commit": "06567ccbad10580d78dd7863b15d23f41076d57f",
+      "source_inventory_sha256": "3ebbf82576c6f96c6e2b6b51fec1d6dd62372c2bf7df5b9db792f90057dddf7f",
+      "worker_bytes": 6074320,
+      "worker_sha256": "3d3d98cfa887b2ffa1d91b86ec25f63832d5765de1d3f6f25aaf524154535cfb"
+    },
+    "hqc-staged-v51-research-v4-tier-9": {
+      "archive_sha256": "7546f83bdfb56a2e75540b40b405460ff8713c64bbee37331a0a1214dc55fcd3",
+      "artifact_id": 15826029136,
+      "build_receipt_sha256": "f2d4eeedb3604751caf562cb6ab42cb82d9dd14ea969bb3eec0a403e4e820449",
+      "configuration": "b9d940359452d4945728a9007ac24bd473e7e8d8437c25d0858c0d9719f4e121",
+      "core_library_sha256": "6bab9cd32e7f4b67802fab2d561a9aae2252d735b172cc1df210acf6b34f1892",
+      "core_receipt_sha256": "f848674a48430468f68c9b4e5b8a58cb518e2bdca656457a2798c7cd9fda3b5b",
+      "functional_check": {
+        "honest_draws": 1,
+        "packet_bytes": 963,
+        "reported_agreement": true
+      },
+      "instance_header_sha256": "2f715266e456e48389feddc6f31d29ecdd6934c1d7f4fb62bc226a20ec2f948b",
+      "instance_source_files": {
+        "evaluation/kemkit/ce_kem.h": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+        "implementations/native_instance.c": "863083919de9756d49bcaaac92051f5c4279a2c20b982734026e8aa263bf6165",
+        "scripts/build_native_instance.py": "141159913ceae76d61603dec220ad1706f79d186770445fe56e5a4efad8055e3"
+      },
+      "member": "build/export/hqc-staged-v51-research-v4-tier-9/worker",
+      "openssl_library_sha256": "3d5c53cdaf472492e55f54b8779f873d216b27911a3eb9226f15d7125ffa69d8",
+      "package_id": "4a8bc237e7d55f9724d1268283cf88b585d6d5c8698d4194433ccc1a301adfa5",
+      "source_commit": "06567ccbad10580d78dd7863b15d23f41076d57f",
+      "source_inventory_sha256": "3ebbf82576c6f96c6e2b6b51fec1d6dd62372c2bf7df5b9db792f90057dddf7f",
+      "worker_bytes": 6074360,
+      "worker_sha256": "ae8fb0476a70318fb7b8cd25c366a27d77b32937a045c0edb4362b6ef789b455"
+    }
+  }
+}

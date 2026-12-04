@@ -68,7 +68,10 @@ def test_foundation_package_is_reproducible_and_preserves_every_revision():
         release = next(r for r in bindings['releases'] if r['scheme_id'] == row['scheme_id'] and r['version'] == row['version'])
         expected = builder.pin(note, note['revisions'][-1])
         assert release['note'] == expected
-        assert scheme['note_ref'] == {'note_id': row['id'], 'revision': expected['revision'], 'content_sha256': expected['content_sha256']}
+        if row.get('adopt_map', True):
+            assert scheme['note_ref'] == {'note_id': row['id'], 'revision': expected['revision'], 'content_sha256': expected['content_sha256']}
+        else:
+            assert scheme['note_ref'] == row['map_replaces']
 
 
 def test_established_foundations_reach_map_without_duplicating_or_rewriting_notes():

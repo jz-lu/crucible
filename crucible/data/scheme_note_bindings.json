@@ -355,6 +355,42 @@
         "correctness": "scheme-correctness"
       },
       "graph_models": {}
+    },
+    {
+      "scheme_id": "hqc",
+      "version": "staged-v51-research-v4",
+      "note": {
+        "id": "curated:research-hqc",
+        "revision": 3,
+        "content_sha256": "17a2c0b1992f2c78c85d33882d53fdd465a396229daa0f0fb0cf536a6ea929c3"
+      },
+      "sections": {
+        "security": "security",
+        "correctness": "correctness"
+      },
+      "arguments": {
+        "security": "scheme-security",
+        "correctness": "scheme-correctness"
+      },
+      "graph_models": {}
+    },
+    {
+      "scheme_id": "classic-mceliece",
+      "version": "rate-research-v2",
+      "note": {
+        "id": "curated:research-classic-mceliece",
+        "revision": 3,
+        "content_sha256": "e00684a60b90e323d669851053075130d1201c600a49fe9a4f64b71f82a0c57e"
+      },
+      "sections": {
+        "security": "security",
+        "correctness": "correctness"
+      },
+      "arguments": {
+        "security": "scheme-security",
+        "correctness": "scheme-correctness"
+      },
+      "graph_models": {}
     }
   ]
 }

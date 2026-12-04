@@ -1,0 +1,76 @@
+HQC v5.1 research progression: proposed correctness exception
+4 December 2026 — decision pending; no exception has been granted
+
+Recommendation
+
+Retain the published HQC-1 v5.1 endpoint as the last of this research progression's
+67 settings, with a clearly documented exception to Crucible's usual correctness
+target. Do not modify its parameters merely to make the policy label pass, and
+do not round the reported exponent up. This is a choice about a research
+comparison and its disclosed premises, not a recommendation to deploy a reduced
+parameter scheme in an application.
+
+Exact proposed website specification
+
+Scheme/version: hqc / staged-v51-research-v4
+Canonical specification SHA-256:
+72f60aad332be30ea6f5e87f8307265a4262aab794e7f59a833639467126c866
+File: docs/evidence/hqc-v4-candidate-specification-20261204.json
+The digest excludes its final formatting newline and covers the entire canonical
+JSON object, including implementation and artifact identities. A future change
+to that object cannot inherit this decision.
+
+Why the exception is needed
+
+The endpoint's published Model-2 analysis reports approximately 2^-127.9 honest
+decoding failure, slightly weaker than our usual 2^-128 target. This is an upper
+estimate under a model, not evidence that actual failures occur at that rate.
+The common exact integer declaration is conservatively 2^-127. The smaller
+settings retain their stronger zero-failure or conditional 2^-128 claims.
+The endpoint is n=17669, secret weight 67, encryption/error weights 76,
+RS(46,16), and tripled RM(1,7). Its public key/ciphertext are 2241/4433 bytes.
+
+What the claim means
+
+For one fresh honest KeyGen/Encaps/Decaps experiment, failure includes honest
+decapsulation failure, implicit-rejection fallback, or unequal shared keys.
+Let A mean that the bounded generation attempt completes and F mean that failure
+event. The common claim is Pr[A and F] <= 2^-127 under the stated premises.
+Without another completion argument, only Pr[F | A] <= 2^-127 / Pr[A] follows.
+This is neither a guarantee for each fixed key nor an adaptive-use claim.
+
+The premises include conservative transfer of the decoder model to the real
+correlated errors, reliable external full-size Model-2 calculation, finite-seed
+expansion preserving the stated envelope, and faithful native implementation.
+Independent reproduction of the endpoint's entire numerical calculation is
+unfinished. Finite round trips and KATs cannot prove negligible failure rates.
+The native transport reports some errors conservatively as implementation
+incidents; it does not distinguish every entropy/exhaustion cause. A disagreement
+is never silently retried, and issued instances are conditioned on agreement.
+
+Why retaining this endpoint is reasonable
+
+It preserves a recognizable published construction and wire format for research
+comparison. The alternative is to keep this new version unadmitted while seeking
+a stronger calculation or changing parameters; changing parameters would create
+a different endpoint and require new qualification, notes and measurements.
+Numerical proximity alone is not the justification: accepting the explicit
+model/calculation/seed-transfer premises is the substantive decision.
+
+Evidence and remaining gates
+
+The scientific source handoff is 0dab0b58bb519c9f1e268acced1cac7d2e78d5a7.
+The public implementation source is d479d6630d6b63009bd455bd70274d212c03b739,
+using official HQC source 06567ccbad10580d78dd7863b15d23f41076d57f.
+Scientific qualification includes independent arithmetic/codec checks, endpoint
+KATs, and all 67 Linux sanitizer configurations. Generator run 47307382688
+checked one honest draw at every configuration; its exact worker bytes and
+receipts are pinned. Source/packet boundaries and additive staging tests pass.
+Execution inside the final application image and the ordinary release gates
+remain mandatory; this decision cannot waive them or establish attack security.
+
+The current correctness policy requires a separately documented review of the
+exact specification. Its exception registry remains empty. If the maintainer
+accepts this proposal, record their actual decision, this exact hash, date and
+rationale through the maintained source review/release process. Otherwise retain
+the candidate and its evidence without activating it as a current scheme.

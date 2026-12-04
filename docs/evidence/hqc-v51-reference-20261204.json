@@ -1,0 +1,37 @@
+{
+  "api_cases": 6,
+  "c_standard": "11",
+  "compiler": "Apple clang version 14.0.3 (clang-1403.0.22.14.1)\nTarget: arm64-apple-darwin25.5.0\nThread model: posix\nInstalledDir: /Library/Developer/CommandLineTools/usr/bin",
+  "crypto_operations_changed": false,
+  "date": "2026-12-04",
+  "exact_upstream_artifacts": {
+    "PQCkemKAT_32.req": "36c27b6089b8910733a01fea1136469769b3ca3c35f2b375cfcc592f2112cfaa",
+    "PQCkemKAT_32.rsp": "c3f6ce304a00685e3aa356ef7cd81dbb35d985a1ff7123610bed9582e3638c1e",
+    "intermediates_values": "03be64cc6b556347b982ba6f3e52aebb694a2b12def4c8856ac86d9b433b449c"
+  },
+  "format": "crucible-hqc-v51-reference-qualification-v1",
+  "kat_cases": 100,
+  "platform": "macOS arm64",
+  "portability_patch": "docs/evidence/hqc-v51-darwin-test-portability.patch",
+  "portability_patch_format": "zero-context unified diff; apply with patch -p1 or git apply --unidiff-zero",
+  "portability_patch_sha256": "3e0d3dd591c803048fe291bd15d985658129834af1fbb004a42725e40d72b831",
+  "production_or_measurement_changes": false,
+  "scope": "HQC-1 reference endpoint only; local functional tests, not native release/side-channel/resource qualification",
+  "source_failures_retained": [
+    "Unconditional x86 header in three portable headers on arm64.",
+    "Default C99 conflicts with test _Static_assert; selected supported C11 setting.",
+    "Test-only Linux getrandom syscall requires Darwin getentropy branch."
+  ],
+  "specification": {
+    "sha256": "45be0bc16b6a44836a5f6d9f7bafbaf39e368d0bceac6aa1fea64d1320471b2f",
+    "url": "https://pqc-hqc.org/doc/hqc_specifications_v5.1.pdf"
+  },
+  "tag": "v5.1.0",
+  "unavailable_checks": [
+    "Optional NTL/GMP multiplication cross-checks not built: dependencies absent.",
+    "Local AddressSanitizer runtime fails before main, independently reproduced by an empty program."
+  ],
+  "unit_cases": 28,
+  "upstream_commit": "06567ccbad10580d78dd7863b15d23f41076d57f",
+  "upstream_repository": "https://gitlab.com/pqc-hqc/hqc.git"
+}
