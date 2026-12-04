@@ -28,3 +28,12 @@ Six-user/36-note SQLite smoke passed with no unexpected errors. PostgreSQL
 evidence is pending its dedicated private CI run; native generation and the
 actual image remain separate mandatory gates. This workload has no think time
 and shares the client/server runner, so it cannot establish an active-user limit.
+
+First PostgreSQL comparison: run 47311784396 retained eight pool-timeout 503s
+in the synchronized 50-user burst; the 20-user phase passed. Its plans estimate
+one row versus 1,020 actual rows at the latest-visible revision join, causing
+repeated publication scans. The next candidate resolves the same unique
+(note_id, revision) pair through an indexed scalar lookup and joins its primary
+key. Visibility, search/archive filters, ordering and pagination are unchanged.
+Independent source review found no semantic change; 76 browse/index/access/
+visibility/discovery checks passed. The same PostgreSQL workload must be rerun.

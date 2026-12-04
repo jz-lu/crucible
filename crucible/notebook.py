@@ -1306,6 +1306,13 @@ def register_routes(app, db, settings, clock, user_for, throttle):
             # curated page, without loading bodies or sorting a partial page.
             rank = literal(rank) if order == "recent" else rank
             proposed = aliased(NotebookRevision)
+            chosen = aliased(NotebookRevision)
+            # Resolve the exact visible (note, revision) through its unique
+            # index, then join by primary key. Joining both grouped fields
+            # directly makes PostgreSQL underestimate this relation and scan
+            # the publication joins repeatedly for an otherwise small page.
+            chosen_id = (select(chosen.id).where(chosen.note_id == latest_visible.c.note_id,
+                chosen.revision == latest_visible.c.latest).correlate(latest_visible).scalar_subquery())
             withdrawal = notebook_moderation.PublicationWithdrawal
             deletion = notebook_trash.NotebookDeletion
             query = (select(NotebookNote, User.handle, NotebookRevision.id,
@@ -1318,8 +1325,7 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                 publication_times.c.published_at, sort_time.label("sort_time"), rank.label("browse_rank"),
                 *(func.coalesce(totals.c[key], 0).label("rating_" + key) for key in note_ratings.empty_score()))
                 .join(latest_visible, latest_visible.c.note_id == NotebookNote.id)
-                .join(NotebookRevision, and_(NotebookRevision.note_id == NotebookNote.id,
-                    NotebookRevision.revision == latest_visible.c.latest))
+                .join(NotebookRevision, NotebookRevision.id == chosen_id)
                 .join(User, User.id == NotebookNote.author_id)
                 .outerjoin(totals, totals.c.note_id == NotebookNote.id)
                 .outerjoin(publication_times, publication_times.c.note_id == NotebookNote.id)
