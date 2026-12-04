@@ -888,7 +888,7 @@
     "crucible/proposal_notes.py": "9575ad4dc056d437d16aa5fc3d7ccaf94e7301881bd5eb01a5f6e8427569ad12",
     "crucible/protocol_admission.py": "a4c1e37d0f6c21ae4ed1d32e0c17eaafd4ba610520bebbf5adaacd19568869c7",
     "crucible/protocol_proposals.py": "0caed1e81657264f1cd1e48ec9347ff879b02237ff2eb773f2f96fd361b7318d",
-    "crucible/protocol_specs.py": "f2e96efc71e002343c2aff9ebe5649a317b474cd65af33e9303a97d4508c6f8a",
+    "crucible/protocol_specs.py": "1816c322e79bc4c91c43f80081453ca1b6d59ec2d33960f4cfbdcbbac7bb3fe8",
     "crucible/publication_screening.py": "e397c1de42d95be2f910b025eb5235e0a6fae87a715cabf4098298bfca89fc20",
     "crucible/publication_screening_adoption.py": "197c77c5232776143468048aa5150d72bd4a080e1046b6d2030d9cc017891619",
     "crucible/publication_screening_jobs.py": "52dc1ffd8f299405861f59b9b1606085132d8ca57c9bfd5718dfe848ef14e20b",
