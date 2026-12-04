@@ -19,13 +19,18 @@ CURRENT_PATHS = [
     ("classic-mceliece", "length-research-v1", 50, 50),
 ]
 
-CANDIDATE_PATHS = []
+CANDIDATE_PATHS = [
+    ("hqc", "staged-v51-research-v4", 67, 67),
+    ("classic-mceliece", "rate-research-v2", 63, 63),
+]
 
 HISTORICAL_PATHS = [("rsa-kem", "4", 50, 50), ("ml-kem", "packed-research-v3", 10, 11), ("hqc", "growth-research-v2", 25, 27), ("sntrup", "3", 25, 27)]
 
 # Reviewed revision-1 membership: changing an order or selection is an explicit
 # progression revision, not an incidental consequence of a presentation edit.
 REVISION_ONE_MEMBERSHIP = {
+    ("hqc", "staged-v51-research-v4"): "a0683354817292bb8a9662b9407af9479d9fdcc23665035847fe3a6ff7443d52",
+    ("classic-mceliece", "rate-research-v2"): "060089843084a6318dae48ae185f83164b9b09624a018c10460b04a6e15cbfa3",
     ("rsa-kem", "5"): "edfdd5ee1d1b15244a33a803f047c8e29a2ed4307e8aeeb9d4cf18a542b17ed2",
     ("hqc", "modeled-research-v3"): "32c9987251f1cb961a42fae866cca5fef5332aafcf6e93bb0358eb0124fa6e47",
     ("ml-kem", "compressed-research-v4"): "5d7d7cbade1db320fae79d0ed496befc8c87c44eac29b4d03f39e402a4a95cfe",
@@ -78,6 +83,13 @@ def test_every_current_release_has_one_declared_path_without_a_global_stage_quot
               for s, v, _, _ in CURRENT_PATHS}
     assert counts == {6, 18, 50, 66, 80}
     assert sum(c for _, _, _, c in CURRENT_PATHS) == 370
+
+
+def test_candidate_paths_do_not_admit_or_replace_current_releases():
+    candidates = {(s, v) for s, v, _, _ in CANDIDATE_PATHS}
+    assert candidates == registry.CANDIDATE_RELEASES
+    assert candidates.isdisjoint(registry.CURRENT.items())
+    assert sum(count for _, _, count, _ in CANDIDATE_PATHS) == 130
 
 
 @pytest.mark.parametrize("scheme_id,version,omitted", [
