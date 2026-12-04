@@ -17,8 +17,9 @@ the normal entrypoint must pass its full runtime/database preflight and serve
 readiness, the exact source revision and the public page. An anonymous private
 notebook read must still return 401. The application uses a separate runtime
 role without ownership or schema-creation privileges; the setup owner is never
-passed to the web process. The screening child is enabled, but automatic
-screening is disabled and there is no provider credential or network egress.
+passed to the web process. Screening and its child are disabled, with no provider
+credential or network egress. This check covers entrypoint/web/TLS/schema startup;
+the screening worker's separate mandatory tests cover its process behavior.
 
 Synthetic artifact-baseline and platform-review records exercise the real
 preflight checks. These fixture records prove neither scientific admission nor

@@ -73,7 +73,7 @@ def environment(ca, *, owner=False):
         'CRUCIBLE_MAIL_BACKEND': 'smtp', 'CRUCIBLE_MAIL_FROM': 'fixture@example.invalid',
         'CRUCIBLE_SMTP_HOST': 'mail.example.invalid',
         'CRUCIBLE_GITHUB_ENABLED': 'false',
-        'CRUCIBLE_PUBLICATION_SCREENING_WORKER_ENABLED': 'true',
+        'CRUCIBLE_PUBLICATION_SCREENING_WORKER_ENABLED': 'false',
         'CRUCIBLE_PUBLICATION_SCREENING_MODE': 'disabled',
         'CRUCIBLE_PUBLICATION_SCREENING_BUDGET_MICRO_USD': '0',
     }
@@ -191,10 +191,49 @@ print(json.dumps({'health':health,'private_status':401,'uid':os.geteuid(),
 def remove_container(name, network):
     result = docker('inspect', name, check=False, timeout=15)
     if result.returncode:
+        require(('No such object: ' + name).encode() in result.stderr or
+                ('No such container: ' + name).encode() in result.stderr,
+                'Could not establish whether the owned container remains')
         return
     item, = json.loads(result.stdout)
     require(item['Config']['Labels'].get(LABEL) == network, 'Refuse unrelated container cleanup')
     docker('rm', '--force', '--volumes', name, timeout=30)
+
+
+def cleanup(output, names, network, key):
+    """Attempt every owned resource independently; never hide an earlier error."""
+    failures = []
+    try:
+        for kind, name in reversed(list(names.items())):
+            try:
+                logs = docker('logs', name, check=False, timeout=15)
+                if logs.returncode == 0:
+                    (output / 'evidence' / (kind + '-startup-container.log')).write_bytes(
+                        logs.stdout + logs.stderr)
+            except Exception:
+                failures.append(kind + ':logs')
+            try:
+                remove_container(name, network)
+            except Exception:
+                failures.append(kind + ':remove')
+        try:
+            result = docker('network', 'inspect', network, check=False, timeout=15)
+            if result.returncode:
+                require(network.encode() in result.stderr and b'not found' in result.stderr.lower(),
+                        'Could not establish whether the owned network remains')
+            else:
+                found, = json.loads(result.stdout)
+                require(found['Labels'].get(LABEL) == network and not found['Containers'],
+                        'Refuse unrelated or occupied network cleanup')
+                docker('network', 'rm', network, timeout=30)
+        except Exception:
+            failures.append('network:remove')
+    finally:
+        try:
+            key.unlink(missing_ok=True)
+        except Exception:
+            failures.append('synthetic-key:remove')
+    return failures
 
 
 def check(output, image):
@@ -207,23 +246,22 @@ def check(output, image):
     (directory / 'startup_check.py').write_bytes(Path(__file__).read_bytes())
     tls = directory / 'tls'
     tls.mkdir(mode=0o755)
-    run(['openssl', 'req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '1',
-         '-subj', '/CN=fixture-db', '-addext', 'subjectAltName=DNS:fixture-db',
-         '-keyout', str(tls / 'server.key'), '-out', str(tls / 'server.crt')])
-    # Synthetic one-day key only; postgres copies it to its private tmpfs first.
-    (tls / 'server.key').chmod(0o644)
-    init = directory / '00-tls.sh'
-    init.write_text('#!/bin/sh\nset -eu\ncp /fixture/tls/server.crt "$PGDATA/server.crt"\n'
-                    'cp /fixture/tls/server.key "$PGDATA/server.key"\nchmod 600 "$PGDATA/server.key"\n'
-                    'printf "\\nssl=on\\nssl_cert_file=\047server.crt\047\\nssl_key_file=\047server.key\047\\n" >> "$PGDATA/postgresql.conf"\n')
-    init.chmod(0o755)
     network = 'crucible-startup-' + uuid.uuid4().hex
     names = {kind: network + '-' + kind for kind in ('db', 'seed-old', 'old', 'seed-new', 'new')}
-    created_network = False
+    primary_error = None
     try:
+        run(['openssl', 'req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '1',
+             '-subj', '/CN=fixture-db', '-addext', 'subjectAltName=DNS:fixture-db',
+             '-keyout', str(tls / 'server.key'), '-out', str(tls / 'server.crt')])
+        # Synthetic one-day key only; postgres copies it to its private tmpfs first.
+        (tls / 'server.key').chmod(0o644)
+        init = directory / '00-tls.sh'
+        init.write_text('#!/bin/sh\nset -eu\ncp /fixture/tls/server.crt "$PGDATA/server.crt"\n'
+                        'cp /fixture/tls/server.key "$PGDATA/server.key"\nchmod 600 "$PGDATA/server.key"\n'
+                        'printf "\\nssl=on\\nssl_cert_file=\047server.crt\047\\nssl_key_file=\047server.key\047\\n" >> "$PGDATA/postgresql.conf"\n')
+        init.chmod(0o755)
         docker('pull', '--platform', 'linux/amd64', POSTGRES, timeout=180)
         docker('network', 'create', '--internal', '--label', LABEL + '=' + network, network)
-        created_network = True
         docker('run', '--detach', '--name', names['db'], '--label', LABEL + '=' + network,
                '--platform', 'linux/amd64', '--network', network, '--network-alias', 'fixture-db',
                '--memory', '512m', '--memory-swap', '512m', '--pids-limit', '128',
@@ -276,22 +314,20 @@ def check(output, image):
                    'old_schema_refused': '0038', 'current_schema': json.loads(seeded.stdout)['schema'],
                    'synthetic_only': True, 'production_configuration_checked': False,
                    'production_migration_performed': False, 'deployment_performed': False}
-        (output / 'startup-verified.json').write_text(json.dumps(receipt, indent=2, sort_keys=True) + '\n')
-        return receipt
+    except BaseException as error:
+        primary_error = error
+        raise
     finally:
-        for kind, name in reversed(list(names.items())):
-            logs = docker('logs', name, check=False, timeout=15)
-            if logs.returncode == 0:
-                (output / 'evidence' / (kind + '-startup-container.log')).write_bytes(
-                    logs.stdout + logs.stderr)
-            remove_container(name, network)
-        if created_network:
-            found, = json.loads(docker('network', 'inspect', network).stdout)
-            require(found['Labels'].get(LABEL) == network and not found['Containers'],
-                    'Refuse unrelated or occupied network cleanup')
-            docker('network', 'rm', network)
-        # Do not retain the synthetic private key with the public CI evidence.
-        (tls / 'server.key').unlink(missing_ok=True)
+        failures = cleanup(output, names, network, tls / 'server.key')
+        try:
+            (output / 'evidence/startup-cleanup.json').write_text(json.dumps({
+                'status': 'failed' if failures else 'passed', 'failed_stages': failures}) + '\n')
+        except Exception:
+            failures.append('cleanup-receipt:write')
+        if failures and primary_error is None:
+            raise ValueError('Synthetic startup cleanup incomplete: ' + ', '.join(failures))
+    (output / 'startup-verified.json').write_text(json.dumps(receipt, indent=2, sort_keys=True) + '\n')
+    return receipt
 
 
 def main():

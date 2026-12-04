@@ -2,6 +2,8 @@
 import importlib.util
 import json
 from pathlib import Path
+import subprocess
+from types import SimpleNamespace
 
 import pytest
 
@@ -56,7 +58,7 @@ def test_app_uses_default_entrypoint_and_only_its_internal_network(tmp_path, mon
     assert args[args.index('--security-opt') + 1] == 'no-new-privileges'
     assert 'production' in env.values() and env['CRUCIBLE_ACCESS_MODE'] == 'beta'
     assert env['CRUCIBLE_PUBLICATION_SCREENING_MODE'] == 'disabled'
-    assert env['CRUCIBLE_PUBLICATION_SCREENING_WORKER_ENABLED'] == 'true'
+    assert env['CRUCIBLE_PUBLICATION_SCREENING_WORKER_ENABLED'] == 'false'
     seed = check.app_arguments('fixture-seed', 'fixture-net', tmp_path, IMAGE,
                                check.environment('synthetic-ca', owner=True), seed='0038')
     assert seed[-5:] == [IMAGE, '-B', '/fixture/startup_check.py', 'seed', '0038']
@@ -89,3 +91,53 @@ def test_workflow_executes_and_retains_startup_before_publication():
     assert workflow.index('deploy/startup_check.py') < workflow.index('- name: Publish the tested image')
     assert '${{ runner.temp }}/crucible-release/startup-verified.json' in workflow
     assert check.POSTGRES in (ROOT / '.github/workflows/tests.yml').read_text()
+
+
+def test_cleanup_timeout_or_removal_failure_does_not_abandon_other_resources(tmp_path, monkeypatch):
+    (tmp_path / 'evidence').mkdir()
+    key = tmp_path / 'key'
+    key.write_text('synthetic')
+    removed, calls = [], []
+    def docker(*args, **kwargs):
+        calls.append(args)
+        if args[:2] == ('logs', 'fixture-new'):
+            raise subprocess.TimeoutExpired('docker', 15)
+        if args[:2] == ('network', 'inspect'):
+            raw = json.dumps([{'Labels': {check.LABEL: 'fixture-net'}, 'Containers': {}}]).encode()
+        else:
+            raw = b''
+        return SimpleNamespace(returncode=0, stdout=raw, stderr=b'')
+    def remove(name, _network):
+        removed.append(name)
+        if name == 'fixture-new':
+            raise RuntimeError('Synthetic removal failure')
+    monkeypatch.setattr(check, 'docker', docker)
+    monkeypatch.setattr(check, 'remove_container', remove)
+    failures = check.cleanup(tmp_path, {'db': 'fixture-db', 'old': 'fixture-old', 'new': 'fixture-new'},
+                             'fixture-net', key)
+    assert failures == ['new:logs', 'new:remove']
+    assert removed == ['fixture-new', 'fixture-old', 'fixture-db']
+    assert ('network', 'rm', 'fixture-net') in calls and not key.exists()
+
+
+def test_early_certificate_failure_cleans_key_and_preserves_primary_error(tmp_path, monkeypatch):
+    inspected, verified = image_fixture()
+    (tmp_path / 'verified.json').write_text(json.dumps(verified))
+    (tmp_path / 'evidence').mkdir()
+    monkeypatch.setattr(check, 'docker', lambda *_args, **_kwargs:
+        SimpleNamespace(returncode=0, stdout=json.dumps([inspected]).encode()))
+    def fail_certificate(args, **_kwargs):
+        Path(args[args.index('-keyout') + 1]).write_text('partial synthetic key')
+        raise RuntimeError('Primary certificate failure')
+    observed = []
+    def clean(_output, _names, _network, key):
+        observed.append(key.exists())
+        key.unlink()
+        return ['a separate cleanup failure']
+    monkeypatch.setattr(check, 'run', fail_certificate)
+    monkeypatch.setattr(check, 'cleanup', clean)
+    with pytest.raises(RuntimeError, match='Primary certificate failure'):
+        check.check(tmp_path.resolve(), IMAGE)
+    assert observed == [True] and not (tmp_path / 'synthetic-startup/tls/server.key').exists()
+    assert not (tmp_path / 'startup-verified.json').exists()
+    assert json.loads((tmp_path / 'evidence/startup-cleanup.json').read_text())['status'] == 'failed'
