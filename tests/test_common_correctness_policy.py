@@ -1,4 +1,4 @@
-"""The common claimed goal is required; unproved dependencies remain reviewable."""
+"""Default correctness target; only exact recorded exceptions can depart from it."""
 from copy import deepcopy
 
 import pytest
@@ -7,6 +7,7 @@ from pydantic import ValidationError
 from crucible import correctness_policy
 from crucible.protocol_specs import ProtocolSpec, builtin_spec, canonical_spec, correctness_review_gaps
 from proposal_fixtures import correctness_review_spec
+from proposal_fixtures import conjectural_correctness_spec, recorded_correctness_exception
 
 
 def prepared():
@@ -30,6 +31,68 @@ def test_perfect_claim_needs_no_optional_target_or_invented_failure():
     assert "policy_id" not in spec["correctness"]
     assert "failure_bound_exponent" not in spec["correctness"]
     assert correctness_review_gaps(spec) == []
+
+
+def test_no_real_exception_is_granted_and_historical_policy_ids_stay_readable():
+    assert correctness_policy.REVIEWED_EXCEPTIONS == ()
+    for policy_id in ("crucible-honest-agreement-128-v1", correctness_policy.POLICY_ID):
+        spec = conjectural_correctness_spec(prepared(), 127)
+        spec["correctness"]["policy_id"] = policy_id
+        assert canonical_spec(ProtocolSpec.model_validate(spec)) == spec
+        assert correctness_review_gaps(spec)
+
+
+@pytest.mark.parametrize("section,field,value", [
+    ("correctness", "failure_bound", "2^-126.9"),
+    ("correctness", "failure_bound_exponent", 126),
+    ("correctness", "scope", "Changed probability space."),
+    ("parameters", "mapping", "Changed parameter progression."),
+    ("implementation", "sha256", "0" * 64),
+    ("implementation", "artifact_sha256", "1" * 64),
+    (None, "version", "new-release"),
+])
+def test_exception_cannot_transfer_to_changed_bound_parameters_or_implementation(monkeypatch, section, field, value):
+    spec = conjectural_correctness_spec(prepared(), 127)
+    decision = recorded_correctness_exception(spec)
+    monkeypatch.setattr(correctness_policy, "REVIEWED_EXCEPTIONS", (decision,))
+    assert correctness_review_gaps(spec) == []
+    changed = deepcopy(spec)
+    (changed[section] if section else changed)[field] = value
+    changed = canonical_spec(ProtocolSpec.model_validate(changed))
+    assert correctness_policy.exception_for(changed) is None
+    assert correctness_review_gaps(changed)
+
+
+@pytest.mark.parametrize("missing", ["failure_bound_exponent", "implementation", "justification", "private_key"])
+def test_exact_exception_does_not_waive_other_required_metadata(monkeypatch, missing):
+    spec = conjectural_correctness_spec(prepared(), 127)
+    if missing == "implementation":
+        spec["implementation"]["sha256"] = None
+    elif missing == "private_key":
+        spec["encoding"].pop(missing)
+    else:
+        spec["correctness"].pop(missing)
+    # Even a trusted decision cannot supply missing declarations/justification.
+    monkeypatch.setattr(correctness_policy, "REVIEWED_EXCEPTIONS", (recorded_correctness_exception(spec),))
+    assert correctness_review_gaps(spec)
+
+
+def test_author_supplied_exception_flag_is_not_a_grant():
+    spec = conjectural_correctness_spec(prepared(), 127)
+    spec["correctness"]["exception"] = True
+    with pytest.raises(ValidationError):
+        ProtocolSpec.model_validate(spec)
+    assert correctness_review_gaps(spec)
+
+
+def test_exception_requires_a_complete_recorded_review():
+    from dataclasses import replace
+    record = recorded_correctness_exception(conjectural_correctness_spec(prepared(), 127))
+    for field in ("reviewed_by", "reviewed_on", "rationale", "evidence", "decision_id"):
+        with pytest.raises(ValueError):
+            replace(record, **{field: ""})
+    with pytest.raises(ValueError):
+        replace(record, reviewed_on="2026-13-04")
 
 
 @pytest.mark.parametrize("exponent", [0, 64, 127, 128, 133, 138])

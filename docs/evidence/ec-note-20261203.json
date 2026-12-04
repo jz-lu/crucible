@@ -1,0 +1,1761 @@
+{
+  "format": "crucible-ec-foundation-check-v1",
+  "scope": "Exact certificate checks, parameter-grid identities and finite Python-adapter conformance; no hardness, random-oracle transfer, native performance or all-input code proof.",
+  "sources": {
+    "crucible/ec_compressed.py": "9027414803646fecb4f236b6298c9fca1b6212895c036d94d13d79afad2bd828",
+    "crucible/ec_parameters.json": "3a33802acf992bbebc7bd9cac5e9056a278143c9becbf6db0f32b83f8d8b6e1a",
+    "scripts/generate_ec_parameters.py": "ba8547ce79505a4b07cb3c39b461ea214fc808730b765c7490b8aa7a52b3e71d"
+  },
+  "profiles": [
+    {
+      "id": "ec-compressed-v2-tier-1",
+      "field_bits": 17,
+      "group_order": 79187,
+      "point_bytes": 4,
+      "kdf_input_bytes": 150,
+      "full_nonzero_scalar_range": true,
+      "fixtures": [
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "3a7f694a9a77dcbec82295c5b104ce88bb5ffaf3a59de18f9da406bd33ae7564"
+        },
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 79186,
+          "transcript_sha256": "8bb086d679884de3ac9c347471f8b5963340f9669c510f7cbf5c8a73ff54f0a7"
+        },
+        {
+          "private_scalar": 79186,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "92f8f4cf882b998a1f50f6f06c7e9569274a65ef3abcc311c72fe4249301fee3"
+        },
+        {
+          "private_scalar": 79186,
+          "ephemeral_scalar": 79186,
+          "transcript_sha256": "d8716efaca8ae5501371131bd9b5f826fd109b3fe54ada2c02e36a01873c89a6"
+        },
+        {
+          "private_scalar": 17,
+          "ephemeral_scalar": 29,
+          "transcript_sha256": "5ff06c370e28530ef854508bacef3455ab17cbd3ef95e4b0f2f7bf52d4746e64"
+        }
+      ]
+    },
+    {
+      "id": "ec-compressed-v2-tier-2",
+      "field_bits": 22,
+      "group_order": 2135729,
+      "point_bytes": 4,
+      "kdf_input_bytes": 159,
+      "full_nonzero_scalar_range": true,
+      "fixtures": [
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "cc4d0c9d2bd29f2dd0b3fd03e34c6b6eaa8a4b740e798daf5502ebb3e04c2a25"
+        },
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 2135728,
+          "transcript_sha256": "d3c165068c9a91a85f9778e16d4cad41949577bb6f6ac212160a70a2b5e2c30c"
+        },
+        {
+          "private_scalar": 2135728,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "c04ef81113e74fd59cb1bebe12606ec22a26968d62d9ffc134c9e5097f85b7ae"
+        },
+        {
+          "private_scalar": 2135728,
+          "ephemeral_scalar": 2135728,
+          "transcript_sha256": "fcfb3668d7efd9b57e13586939f653c0fa3a95e40d6f2f51204518414fe5ec53"
+        },
+        {
+          "private_scalar": 17,
+          "ephemeral_scalar": 29,
+          "transcript_sha256": "8ecf2a0e7789e07f735fa1a5c0012e91be57534e68cb0cd30bdfd8370a4d5d3e"
+        }
+      ]
+    },
+    {
+      "id": "ec-compressed-v2-tier-3",
+      "field_bits": 27,
+      "group_order": 68051329,
+      "point_bytes": 5,
+      "kdf_input_bytes": 168,
+      "full_nonzero_scalar_range": true,
+      "fixtures": [
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "38539cd4a2d4924af4965f9b8c55e9862521432a5d5bb7bc1ac5ddd390d28452"
+        },
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 68051328,
+          "transcript_sha256": "2e9324141f03b5ba38d9257d3f0b466861500532fae5cf406d8e1394598e33e3"
+        },
+        {
+          "private_scalar": 68051328,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "d226e1015ab736400affd3606b96e1bbad689111e40ee44045477c80041418fd"
+        },
+        {
+          "private_scalar": 68051328,
+          "ephemeral_scalar": 68051328,
+          "transcript_sha256": "b0b955b0b2312d49d7c159abe2d96265e8037a5ca3b906720c36ac4c1a45459b"
+        },
+        {
+          "private_scalar": 17,
+          "ephemeral_scalar": 29,
+          "transcript_sha256": "eab5d62f857d77665e7a37a34921aaa4cd4c62246129c18dde4b62f5bbb392a7"
+        }
+      ]
+    },
+    {
+      "id": "ec-compressed-v2-tier-4",
+      "field_bits": 32,
+      "group_order": 2657745743,
+      "point_bytes": 5,
+      "kdf_input_bytes": 177,
+      "full_nonzero_scalar_range": true,
+      "fixtures": [
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "ef3aaf1825a021d3180b4b4f4f145868081f2277215e2437e0996a6580b8fa6a"
+        },
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 2657745742,
+          "transcript_sha256": "38e2995f62748f306e7732a0f5d24159d36984a1823bdd5f390839a267a11ed0"
+        },
+        {
+          "private_scalar": 2657745742,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "4f80b8e052c03c2c40942572c9abb1cec1263f96b2a3f0a2938caf9c519c4e34"
+        },
+        {
+          "private_scalar": 2657745742,
+          "ephemeral_scalar": 2657745742,
+          "transcript_sha256": "cdc76d4edb740fe419690457b6dff1270cfdee3231c86d599fd342f645d4ee5f"
+        },
+        {
+          "private_scalar": 17,
+          "ephemeral_scalar": 29,
+          "transcript_sha256": "440b8fa2bc4a2d93126345f886af501c557d8b535544336f16cea7b2faa99ad5"
+        }
+      ]
+    },
+    {
+      "id": "ec-compressed-v2-tier-5",
+      "field_bits": 37,
+      "group_order": 91117697857,
+      "point_bytes": 6,
+      "kdf_input_bytes": 186,
+      "full_nonzero_scalar_range": true,
+      "fixtures": [
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "3d1589eed836b24c911884d9ed2bbc04033aeb3f4ab358c933879e958209a9b3"
+        },
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 91117697856,
+          "transcript_sha256": "c311e2643178ffab43659c053068541f4effaa0fd4c466df8fc484ac8316d699"
+        },
+        {
+          "private_scalar": 91117697856,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "cda673df506b1011f6b1213e0a124e49951980575c62eafb24d8e04c84067e71"
+        },
+        {
+          "private_scalar": 91117697856,
+          "ephemeral_scalar": 91117697856,
+          "transcript_sha256": "1ce6be422eb3d73424d272a9f75dfd50919edd896c44515fa3476138a7009559"
+        },
+        {
+          "private_scalar": 17,
+          "ephemeral_scalar": 29,
+          "transcript_sha256": "296807088d9fbd605132ded01326ec08189bdbf4d2762df3dd5523b6d4633751"
+        }
+      ]
+    },
+    {
+      "id": "ec-compressed-v2-tier-6",
+      "field_bits": 42,
+      "group_order": 2214242099393,
+      "point_bytes": 7,
+      "kdf_input_bytes": 198,
+      "full_nonzero_scalar_range": true,
+      "fixtures": [
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "41ccc990d806c3528e6d7af2fc391b29ddac6576f7f0fb18fd31ced4df4cb088"
+        },
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 2214242099392,
+          "transcript_sha256": "bc6156ecfb5d8d63bc1bf24c46ca4eef77f37876dfaf9451aa5397ece16bb732"
+        },
+        {
+          "private_scalar": 2214242099392,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "61e76991489330072425c4d568772b07a0c39466cc512111ee0a0ef4271843b7"
+        },
+        {
+          "private_scalar": 2214242099392,
+          "ephemeral_scalar": 2214242099392,
+          "transcript_sha256": "4ebde5c48b57e7abebe4ec6dadde24d7dcefe5d4dcc45769566253cebb0ca3dc"
+        },
+        {
+          "private_scalar": 17,
+          "ephemeral_scalar": 29,
+          "transcript_sha256": "72148363d677216981aa7fed6565502b71740bbd616f620f2c6d7dab69692c21"
+        }
+      ]
+    },
+    {
+      "id": "ec-compressed-v2-tier-7",
+      "field_bits": 47,
+      "group_order": 78448251827573,
+      "point_bytes": 7,
+      "kdf_input_bytes": 203,
+      "full_nonzero_scalar_range": true,
+      "fixtures": [
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "31093b76944ca104d63be30d068a3f1a2dfd6c23f0107cae8dbd742f03ad4528"
+        },
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 78448251827572,
+          "transcript_sha256": "2f16a6784ee3c6b0461bd2c0fcfe96352c9e8a8ce53edb3c8d30be6503d4135c"
+        },
+        {
+          "private_scalar": 78448251827572,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "16699223d387a93788b30df80687c8d9acb62c2a61792fbc41452a5595af4273"
+        },
+        {
+          "private_scalar": 78448251827572,
+          "ephemeral_scalar": 78448251827572,
+          "transcript_sha256": "5c2a3b41cc7d81adaf5ee7077917aa5ea07c97c6d9cff192696877b96dc9d016"
+        },
+        {
+          "private_scalar": 17,
+          "ephemeral_scalar": 29,
+          "transcript_sha256": "378c6b750e6b0a55bcea93b2944332abe2cce8f054ae658fa2613a45fb7f54bc"
+        }
+      ]
+    },
+    {
+      "id": "ec-compressed-v2-tier-8",
+      "field_bits": 52,
+      "group_order": 3067005016827707,
+      "point_bytes": 8,
+      "kdf_input_bytes": 216,
+      "full_nonzero_scalar_range": true,
+      "fixtures": [
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "abfb32204cc5431a67d9060e8e9c0685f285bab491377cf6217eb47e83891913"
+        },
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 3067005016827706,
+          "transcript_sha256": "ab5da5f1d5f6b89a53f18a8facc1112965c01d8581c4b96953d968f3619d1fd9"
+        },
+        {
+          "private_scalar": 3067005016827706,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "385877850dd341f42882708b587fe01b8370a3832976ae76dba189adecbf6eda"
+        },
+        {
+          "private_scalar": 3067005016827706,
+          "ephemeral_scalar": 3067005016827706,
+          "transcript_sha256": "102808fd60deadb6c2e2b9fee5bbed1b885564b7fe0cb6f0d1b119bd5dced917"
+        },
+        {
+          "private_scalar": 17,
+          "ephemeral_scalar": 29,
+          "transcript_sha256": "587ddff672ed3f51534a32a7fdf3e82b6a7b15db428a751c56d9a7966ff83ecf"
+        }
+      ]
+    },
+    {
+      "id": "ec-compressed-v2-tier-9",
+      "field_bits": 57,
+      "group_order": 98423059305967943,
+      "point_bytes": 9,
+      "kdf_input_bytes": 224,
+      "full_nonzero_scalar_range": true,
+      "fixtures": [
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "7a2f33ac6397ca3ae14a8be7da304c9c5a513939028c1a9b55c34a521c54ebfa"
+        },
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 98423059305967942,
+          "transcript_sha256": "4e3cb0871c12ffa911ffb85ac592fe35db10193f70a25bba06568a0d7b3958de"
+        },
+        {
+          "private_scalar": 98423059305967942,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "7ebb6c53f5d392b641e0eec2b26130f019377e2ebfe5cd7ad5787f671516ae5d"
+        },
+        {
+          "private_scalar": 98423059305967942,
+          "ephemeral_scalar": 98423059305967942,
+          "transcript_sha256": "ce24efc275164d66c56cb60dc97323fa36cf103230d9bc3c2a8280f0e8ecd849"
+        },
+        {
+          "private_scalar": 17,
+          "ephemeral_scalar": 29,
+          "transcript_sha256": "5833fc1a53e8824fd0266836330550b99e9e205bce5cbbadeec4bb5ae905c13d"
+        }
+      ]
+    },
+    {
+      "id": "ec-compressed-v2-tier-10",
+      "field_bits": 62,
+      "group_order": 2514090591916278701,
+      "point_bytes": 9,
+      "kdf_input_bytes": 235,
+      "full_nonzero_scalar_range": true,
+      "fixtures": [
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "564da8938b88bbca8deb09b2ff8e212f6b7066f0b5f22c834a0aedf06ad66ea2"
+        },
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 2514090591916278700,
+          "transcript_sha256": "0a876267e6df9a1110be36cc40456ab2be05f3f89da18b2d6beb892822d4a44d"
+        },
+        {
+          "private_scalar": 2514090591916278700,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "b351157f5776fa3625566a1e581a3172c2dcd19b9d37824784a5b29af112d26e"
+        },
+        {
+          "private_scalar": 2514090591916278700,
+          "ephemeral_scalar": 2514090591916278700,
+          "transcript_sha256": "b36e0b2d9a3bf6a01f35ffdba81830f043ea436773d0e803519fafd23d6d1988"
+        },
+        {
+          "private_scalar": 17,
+          "ephemeral_scalar": 29,
+          "transcript_sha256": "bb14e5fb7eb0aa053c2ce86ccce7b13abe9a4c528bdfcab5674e99191ab14aed"
+        }
+      ]
+    },
+    {
+      "id": "ec-compressed-v2-tier-11",
+      "field_bits": 66,
+      "group_order": 49588594720311353191,
+      "point_bytes": 10,
+      "kdf_input_bytes": 243,
+      "full_nonzero_scalar_range": true,
+      "fixtures": [
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "d66be9204178f7d23fae14941962ba33a44e63c4e9310ef99e08f586428872fa"
+        },
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 49588594720311353190,
+          "transcript_sha256": "d6216bcbd33e93345ec69794a919bf48e6dbd184dddb83a9016569a2173fe305"
+        },
+        {
+          "private_scalar": 49588594720311353190,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "22a50ae3df2a0120560666b10f29abe5025f82c8fa9634a82f563dde05d953a2"
+        },
+        {
+          "private_scalar": 49588594720311353190,
+          "ephemeral_scalar": 49588594720311353190,
+          "transcript_sha256": "441ba538d09b48de9d9a3bab54dbe263dbdd743a83b328ac48076c387e3d4722"
+        },
+        {
+          "private_scalar": 17,
+          "ephemeral_scalar": 29,
+          "transcript_sha256": "06eb09632fd8ec50e9ac717c043a641338b58461a9e712c1e346e51e8f47c10f"
+        }
+      ]
+    },
+    {
+      "id": "ec-compressed-v2-tier-12",
+      "field_bits": 71,
+      "group_order": 1593076088339387159353,
+      "point_bytes": 10,
+      "kdf_input_bytes": 252,
+      "full_nonzero_scalar_range": true,
+      "fixtures": [
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "7c2e39912fa39f02fcbaa6ff160ca92ce22732cfc84ec06175d341c835d2a164"
+        },
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 1593076088339387159352,
+          "transcript_sha256": "d663b39026afeebcfbe23713d54ad464abb798834f516dd7b65276ad2ec7a2bb"
+        },
+        {
+          "private_scalar": 1593076088339387159352,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "82783553c755fba1a38ccb171556b6325d33b491a765115bf8a2f29906291268"
+        },
+        {
+          "private_scalar": 1593076088339387159352,
+          "ephemeral_scalar": 1593076088339387159352,
+          "transcript_sha256": "ae3880eaec008c8d2bcab1aea9e928eb1213663686cf3330c1b4687e606e7385"
+        },
+        {
+          "private_scalar": 17,
+          "ephemeral_scalar": 29,
+          "transcript_sha256": "9df75f020f703003d7d7cc77bb9d31f96172c5106238c5e9ffac655a36957967"
+        }
+      ]
+    },
+    {
+      "id": "ec-compressed-v2-tier-13",
+      "field_bits": 76,
+      "group_order": 40909177701190155175307,
+      "point_bytes": 11,
+      "kdf_input_bytes": 262,
+      "full_nonzero_scalar_range": true,
+      "fixtures": [
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "537d57f62bb1a69e810bb8a2e166cde6bec99747defbebb784b0ad2252fe6152"
+        },
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 40909177701190155175306,
+          "transcript_sha256": "d76122e10cddc6472f269a11bf95f3ac6681817d7019626ec2e4c1a103e39db9"
+        },
+        {
+          "private_scalar": 40909177701190155175306,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "7c5789147a055651e5f9027bbe73dde4bd4cbee4b00a62b2a81e2fd07d2314a1"
+        },
+        {
+          "private_scalar": 40909177701190155175306,
+          "ephemeral_scalar": 40909177701190155175306,
+          "transcript_sha256": "1e2c2fc7dce9c7e04d9835682572e21986d267158f5d74642932d7a8f697595b"
+        },
+        {
+          "private_scalar": 17,
+          "ephemeral_scalar": 29,
+          "transcript_sha256": "a91ac6037ba8a0ab0871b096a56626cb09561f1186538cfe54fad3f493493b11"
+        }
+      ]
+    },
+    {
+      "id": "ec-compressed-v2-tier-14",
+      "field_bits": 81,
+      "group_order": 1470655590920832811395613,
+      "point_bytes": 12,
+      "kdf_input_bytes": 274,
+      "full_nonzero_scalar_range": true,
+      "fixtures": [
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "3a8eeb34d7969443e4507486c58056fa1e994dd03fe1f67f8fbb20bb5c66ea8a"
+        },
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 1470655590920832811395612,
+          "transcript_sha256": "26589142ed0bc6b78d19a98c23ba151a3300d4ff20f25bfe4750bbdac55dff95"
+        },
+        {
+          "private_scalar": 1470655590920832811395612,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "0a3a61da83a3cb1242004784762d52ef6507e3428e1759f3a51c483b343622d8"
+        },
+        {
+          "private_scalar": 1470655590920832811395612,
+          "ephemeral_scalar": 1470655590920832811395612,
+          "transcript_sha256": "f274970c2e2337f1cd15231c4083157403b2366da892115d85d9a4109de2434b"
+        },
+        {
+          "private_scalar": 17,
+          "ephemeral_scalar": 29,
+          "transcript_sha256": "1d9102136bfb9a417bf5551ee6e690b5b03461c8b50a69175b271a837b850f59"
+        }
+      ]
+    },
+    {
+      "id": "ec-compressed-v2-tier-15",
+      "field_bits": 86,
+      "group_order": 56497877616013749633797771,
+      "point_bytes": 12,
+      "kdf_input_bytes": 276,
+      "full_nonzero_scalar_range": true,
+      "fixtures": [
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "91882a956c0ccd16f2da44cbb91875504848b54ec38a4006ba0a7ecc447a9a19"
+        },
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 56497877616013749633797770,
+          "transcript_sha256": "e6911ef62362747f1532b7d16c34cadd8aea38c03ea2c468f2a8aeb93107c861"
+        },
+        {
+          "private_scalar": 56497877616013749633797770,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "40e32ac708e21f5979e065a0a20941e2233e93045ab84fc6ca36adfe9deb3d38"
+        },
+        {
+          "private_scalar": 56497877616013749633797770,
+          "ephemeral_scalar": 56497877616013749633797770,
+          "transcript_sha256": "7443d74f59813217301c57f2bc15cd952fc8ad760a01d561dd9d1ec99addc899"
+        },
+        {
+          "private_scalar": 17,
+          "ephemeral_scalar": 29,
+          "transcript_sha256": "0cdd6b5e4a9acd6a95c0e4c1690830e8b5cfcc48886d151de0ab4b168490cd9f"
+        }
+      ]
+    },
+    {
+      "id": "ec-compressed-v2-tier-16",
+      "field_bits": 91,
+      "group_order": 1707234296288475471590809261,
+      "point_bytes": 13,
+      "kdf_input_bytes": 291,
+      "full_nonzero_scalar_range": true,
+      "fixtures": [
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "5bdaf833603e1d06cb1f966d0335bf99fa0486aac94a95034bf047691c19f045"
+        },
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 1707234296288475471590809260,
+          "transcript_sha256": "d4fbd91dc8da10e783199da49ed8d3df8c6eb9125eb1837b1bc07a4a1e1fef32"
+        },
+        {
+          "private_scalar": 1707234296288475471590809260,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "016e6c57b953abe390c0dd6f06581b1fb813094c7ce153e003308ed18743c11f"
+        },
+        {
+          "private_scalar": 1707234296288475471590809260,
+          "ephemeral_scalar": 1707234296288475471590809260,
+          "transcript_sha256": "dd4104cfb8c8a060a8ae0492723754e7675f0dc0f6315239ffc64c732eb5cef6"
+        },
+        {
+          "private_scalar": 17,
+          "ephemeral_scalar": 29,
+          "transcript_sha256": "c7decfd9c4847b190978308c03376e43d1b58304f8853f4d007a8599c9e74264"
+        }
+      ]
+    },
+    {
+      "id": "ec-compressed-v2-tier-17",
+      "field_bits": 96,
+      "group_order": 50695791914951699047084320949,
+      "point_bytes": 13,
+      "kdf_input_bytes": 298,
+      "full_nonzero_scalar_range": true,
+      "fixtures": [
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "96ff3561f26eb2ee4ded1e7dae7f3ef92d28299f0d028400d38b6818b22802d2"
+        },
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 50695791914951699047084320948,
+          "transcript_sha256": "ea95cd3e26a2577668ae8ccc25f1af1b907aa1233840b8af33fdcc020ea9c015"
+        },
+        {
+          "private_scalar": 50695791914951699047084320948,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "af1de0e9e4126c0b217eaa341ed337559315f8fd697bf8c23d0df2937211111e"
+        },
+        {
+          "private_scalar": 50695791914951699047084320948,
+          "ephemeral_scalar": 50695791914951699047084320948,
+          "transcript_sha256": "5eee0f801882a7ebe14185edaa227bde33ae7d15f957e1b208137c82f8eafbbc"
+        },
+        {
+          "private_scalar": 17,
+          "ephemeral_scalar": 29,
+          "transcript_sha256": "31d24ecec9d6ac5d9ae92a542e5cce088be522a5fe19c8ab319f42ab261b031d"
+        }
+      ]
+    },
+    {
+      "id": "ec-compressed-v2-tier-18",
+      "field_bits": 101,
+      "group_order": 1613606245436887702636534321429,
+      "point_bytes": 14,
+      "kdf_input_bytes": 310,
+      "full_nonzero_scalar_range": true,
+      "fixtures": [
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "6a89c964bca2960b0ae26b825ca7bdf29522387b04cf6c407ec59ae3b389facc"
+        },
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 1613606245436887702636534321428,
+          "transcript_sha256": "17f1cb2fdd315028422d971765ff289e553278c0b36eb70ca52d9a3b5c35e690"
+        },
+        {
+          "private_scalar": 1613606245436887702636534321428,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "f369267fc6a87a654fd568923ce3551e4a3cdbdccabebe5a676ee383ad33c015"
+        },
+        {
+          "private_scalar": 1613606245436887702636534321428,
+          "ephemeral_scalar": 1613606245436887702636534321428,
+          "transcript_sha256": "b87cb0b960ff477ef404cc160f0e88c3d9e3fa61ae2938dad8ae31d768d02688"
+        },
+        {
+          "private_scalar": 17,
+          "ephemeral_scalar": 29,
+          "transcript_sha256": "c059d86ffb7219b4545569fade6fba18f9afabc28aebb43afca789d6f135f8f2"
+        }
+      ]
+    },
+    {
+      "id": "ec-compressed-v2-tier-19",
+      "field_bits": 106,
+      "group_order": 59090185966996365775416443527757,
+      "point_bytes": 15,
+      "kdf_input_bytes": 318,
+      "full_nonzero_scalar_range": true,
+      "fixtures": [
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "c95e4f8a11f02188b49e9688e87acea3ccb3b78c2d57102c9072ffbddc04f5e9"
+        },
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 59090185966996365775416443527756,
+          "transcript_sha256": "2bdbdacd617ec1ccadbc4836b70420a4f9f049c458e9432ffb599b13a050ff7f"
+        },
+        {
+          "private_scalar": 59090185966996365775416443527756,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "76acb47e64599a83e6eb008da087d0440873cfc1ce3d9c5f614b3aaa6971ccd8"
+        },
+        {
+          "private_scalar": 59090185966996365775416443527756,
+          "ephemeral_scalar": 59090185966996365775416443527756,
+          "transcript_sha256": "2f07ecba690b425d9a4998f42cbc2aad77c2296b5469adb64ca1482c26ca5a3a"
+        },
+        {
+          "private_scalar": 17,
+          "ephemeral_scalar": 29,
+          "transcript_sha256": "73e8deaaef5d1c9f39eddc7891353142b6334b833a106de2dccd242e4f32b39a"
+        }
+      ]
+    },
+    {
+      "id": "ec-compressed-v2-tier-20",
+      "field_bits": 111,
+      "group_order": 1539337867571602266282618351150631,
+      "point_bytes": 15,
+      "kdf_input_bytes": 326,
+      "full_nonzero_scalar_range": true,
+      "fixtures": [
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "1e3493b7668b8348a425d233d430021331f5c4635566cc0904236966d6a245cc"
+        },
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 1539337867571602266282618351150630,
+          "transcript_sha256": "4e0ed2486c6a2f2f12fb476f696e7bc5622c83f9a9bd7de9912c76e9060a82e0"
+        },
+        {
+          "private_scalar": 1539337867571602266282618351150630,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "92ad0aeab9a39e709213b7cf31c808ed48ae0273f9ae117a646ceb87fcec9aca"
+        },
+        {
+          "private_scalar": 1539337867571602266282618351150630,
+          "ephemeral_scalar": 1539337867571602266282618351150630,
+          "transcript_sha256": "2794f579520e6d466cf60265a8f2f72a5e9d4b00257264374001c7f265fe7e33"
+        },
+        {
+          "private_scalar": 17,
+          "ephemeral_scalar": 29,
+          "transcript_sha256": "839d7f7b76d3ead32e5f4d3c7d152fbe8c04a9bc45e3ee4f9a21796e1131dfcf"
+        }
+      ]
+    },
+    {
+      "id": "ec-compressed-v2-tier-21",
+      "field_bits": 115,
+      "group_order": 31151953327947092443883283718068907,
+      "point_bytes": 16,
+      "kdf_input_bytes": 337,
+      "full_nonzero_scalar_range": true,
+      "fixtures": [
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "fabbe577c9ce06afa48301923a93af9191a93794bf8754b5ae567ae303adc36a"
+        },
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 31151953327947092443883283718068906,
+          "transcript_sha256": "4de7adc543a9b9c7e68ff703c401c602eceda884440adab4c421ee67570e657e"
+        },
+        {
+          "private_scalar": 31151953327947092443883283718068906,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "754b43671a35f4634940dfc48b354bfb8dacf6ba4737ff110e549e2ef56420ae"
+        },
+        {
+          "private_scalar": 31151953327947092443883283718068906,
+          "ephemeral_scalar": 31151953327947092443883283718068906,
+          "transcript_sha256": "e69dd0cbcd3145335d709969eb806eafb9297eab32c3ac818591181038c65dce"
+        },
+        {
+          "private_scalar": 17,
+          "ephemeral_scalar": 29,
+          "transcript_sha256": "0e6a759d591be79beb6b391e52b7fd31515bc08ce7ba5985ed5fdf1227ce795f"
+        }
+      ]
+    },
+    {
+      "id": "ec-compressed-v2-tier-22",
+      "field_bits": 120,
+      "group_order": 941309615257176741404745145747959143,
+      "point_bytes": 16,
+      "kdf_input_bytes": 342,
+      "full_nonzero_scalar_range": true,
+      "fixtures": [
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "a65f364f3a14e45c98e8fad3ab5375f75b8a70886eb34c67b2be2aaffc54ec77"
+        },
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 941309615257176741404745145747959142,
+          "transcript_sha256": "7289104e4869d4c250734e46ca80792c681d4660ef529e98f1ea4130984ee48c"
+        },
+        {
+          "private_scalar": 941309615257176741404745145747959142,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "313d90bb550549b012cc13711f8279564d5a636074258bc0152b282995ea602f"
+        },
+        {
+          "private_scalar": 941309615257176741404745145747959142,
+          "ephemeral_scalar": 941309615257176741404745145747959142,
+          "transcript_sha256": "39cc438c9474f9eecd6d0adb50cd4d1d72c6bcf4878a7f65d477f332574886c3"
+        },
+        {
+          "private_scalar": 17,
+          "ephemeral_scalar": 29,
+          "transcript_sha256": "6958b5b3d5edc44734ac64b2479b195afb68a34e6940aaf03f5c5ffb0f1444b3"
+        }
+      ]
+    },
+    {
+      "id": "ec-compressed-v2-tier-23",
+      "field_bits": 125,
+      "group_order": 29038897090249830538862610323108717987,
+      "point_bytes": 17,
+      "kdf_input_bytes": 354,
+      "full_nonzero_scalar_range": true,
+      "fixtures": [
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "5e147964dddc9e3416d907ac4f294c8d0ee20203ac8754a5ed4f8bbe18e79581"
+        },
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 29038897090249830538862610323108717986,
+          "transcript_sha256": "c9c65089069f3e20a23f612dff87e839cba4640d7400fdbc912661a6ee3a1af8"
+        },
+        {
+          "private_scalar": 29038897090249830538862610323108717986,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "d02ef8005e848673e1169b9be75f9f1f149b01e46f2ee3e28daf067f612974b1"
+        },
+        {
+          "private_scalar": 29038897090249830538862610323108717986,
+          "ephemeral_scalar": 29038897090249830538862610323108717986,
+          "transcript_sha256": "3438d898ee9b522c076513973b25a03979aab95079c760590f0c5843c02f6149"
+        },
+        {
+          "private_scalar": 17,
+          "ephemeral_scalar": 29,
+          "transcript_sha256": "054dce3839368731199170c666f303eb603fff0562637f05a478dc4eb06b5a91"
+        }
+      ]
+    },
+    {
+      "id": "ec-compressed-v2-tier-24",
+      "field_bits": 130,
+      "group_order": 770732760871889207267733265187286178223,
+      "point_bytes": 18,
+      "kdf_input_bytes": 363,
+      "full_nonzero_scalar_range": true,
+      "fixtures": [
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "70854c118a0a11b0c0933a95192851af4e63ff928377f96923599be517138566"
+        },
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 770732760871889207267733265187286178222,
+          "transcript_sha256": "6939ea41316e3107137bc83986c6cda8c62fe30d81e5eba96219b495dc720ad4"
+        },
+        {
+          "private_scalar": 770732760871889207267733265187286178222,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "898c78a2ab6cbd025a2836fc1b11c198123938509773c10a51fbebce5fbbc68c"
+        },
+        {
+          "private_scalar": 770732760871889207267733265187286178222,
+          "ephemeral_scalar": 770732760871889207267733265187286178222,
+          "transcript_sha256": "022ae3b22d3dcceeca84389bd4dbd7831dc9889cff6ad4fd24d61acba688d80b"
+        },
+        {
+          "private_scalar": 17,
+          "ephemeral_scalar": 29,
+          "transcript_sha256": "8b51654cc2368383db84e269e742724c929441916caee3d2526a231df763fb53"
+        }
+      ]
+    },
+    {
+      "id": "ec-compressed-v2-tier-25",
+      "field_bits": 135,
+      "group_order": 32415189208318832446810891235717954663947,
+      "point_bytes": 18,
+      "kdf_input_bytes": 372,
+      "full_nonzero_scalar_range": true,
+      "fixtures": [
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "056fd1dc3ea89679a2ef99b0d4d60b638f417fda96b758cc1a7b484f57c93be6"
+        },
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 32415189208318832446810891235717954663946,
+          "transcript_sha256": "fc2f74ac3fd06a609028c97b4c67c4cf0d57ea84a9caa23e28a24337c0a843db"
+        },
+        {
+          "private_scalar": 32415189208318832446810891235717954663946,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "13490724e9c7cd92b888d0f628368931d49b873287e4116fccaffbbb566bec42"
+        },
+        {
+          "private_scalar": 32415189208318832446810891235717954663946,
+          "ephemeral_scalar": 32415189208318832446810891235717954663946,
+          "transcript_sha256": "ab2b774f8cf490450b4b70517f56ad96755d6bb4a8023c5fe6d5359afa52d031"
+        },
+        {
+          "private_scalar": 17,
+          "ephemeral_scalar": 29,
+          "transcript_sha256": "ed57d68e6d6a79a49428971bfd2bf2e552c74fe484a1a55eb34310f69a1128d6"
+        }
+      ]
+    },
+    {
+      "id": "ec-compressed-v2-tier-26",
+      "field_bits": 140,
+      "group_order": 1044938505537807645011520529306220635630519,
+      "point_bytes": 19,
+      "kdf_input_bytes": 384,
+      "full_nonzero_scalar_range": true,
+      "fixtures": [
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "4b6f9e4c238efe4f625f357f2df2050ae3012916efec43e0868c21914e6b2ede"
+        },
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 1044938505537807645011520529306220635630518,
+          "transcript_sha256": "01356237c5c5e760682f76b19e83a5683803df1a0e6b99e2e1570b78ffb78db8"
+        },
+        {
+          "private_scalar": 1044938505537807645011520529306220635630518,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "8ca288b924f9fd6df9a815d691ea21731c300ebc10996956142393db6cae9243"
+        },
+        {
+          "private_scalar": 1044938505537807645011520529306220635630518,
+          "ephemeral_scalar": 1044938505537807645011520529306220635630518,
+          "transcript_sha256": "20f1335a3e46fd62edff635dbfbb8bc0c0d23ffbcc9114174058299e565b8ed3"
+        },
+        {
+          "private_scalar": 17,
+          "ephemeral_scalar": 29,
+          "transcript_sha256": "928878e6e54e55d6d0cb713fb857155c565998666a72a44f9ad2721cec887daa"
+        }
+      ]
+    },
+    {
+      "id": "ec-compressed-v2-tier-27",
+      "field_bits": 145,
+      "group_order": 25785196069586668528347492017651799691107163,
+      "point_bytes": 20,
+      "kdf_input_bytes": 393,
+      "full_nonzero_scalar_range": true,
+      "fixtures": [
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "b00d9ad0e99745cfd9bc42bdc38be65e2b843339029190180890cd38085917ef"
+        },
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 25785196069586668528347492017651799691107162,
+          "transcript_sha256": "5ee6425b4d691001e6a4dae074874f8eaecca95d8504e4cb5d93d34c5f2ca59a"
+        },
+        {
+          "private_scalar": 25785196069586668528347492017651799691107162,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "df0b44439cc64f304a8c34110efbb59ee9fe473ddd2b43b690f76f99ec479522"
+        },
+        {
+          "private_scalar": 25785196069586668528347492017651799691107162,
+          "ephemeral_scalar": 25785196069586668528347492017651799691107162,
+          "transcript_sha256": "502b368802eb3bb4ccb22afae90e2c6ed74b505a06da9bc6ad238e79e3b81eb1"
+        },
+        {
+          "private_scalar": 17,
+          "ephemeral_scalar": 29,
+          "transcript_sha256": "f55c097b5875f48f0a4f68e2550b43e00106f203dcf8fff3cb9aedcd8f0f960e"
+        }
+      ]
+    },
+    {
+      "id": "ec-compressed-v2-tier-28",
+      "field_bits": 150,
+      "group_order": 840959539275543669650967337091943443969852143,
+      "point_bytes": 20,
+      "kdf_input_bytes": 397,
+      "full_nonzero_scalar_range": true,
+      "fixtures": [
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "3acf4da75cf1496905c52d1b08c321cd7914a0717649937a9930d120c31086c8"
+        },
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 840959539275543669650967337091943443969852142,
+          "transcript_sha256": "39f47a531012ae0061807b5afb2fdebccd1b3817e7d444585180a586ab0f14fc"
+        },
+        {
+          "private_scalar": 840959539275543669650967337091943443969852142,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "a17a2e1b66f48b44e088bd3b4d6cb666a267dc9362633b67acaa13b73f3befae"
+        },
+        {
+          "private_scalar": 840959539275543669650967337091943443969852142,
+          "ephemeral_scalar": 840959539275543669650967337091943443969852142,
+          "transcript_sha256": "aef5be36d6c47aad093e648dc9c5f239433924e4978deca96f261763672bbf33"
+        },
+        {
+          "private_scalar": 17,
+          "ephemeral_scalar": 29,
+          "transcript_sha256": "f71b705a166d78e4faac64410a33378300d0677567388c6c0eca1f6b7c2318ac"
+        }
+      ]
+    },
+    {
+      "id": "ec-compressed-v2-tier-29",
+      "field_bits": 155,
+      "group_order": 30655906906331138183990830373538281407039197023,
+      "point_bytes": 21,
+      "kdf_input_bytes": 411,
+      "full_nonzero_scalar_range": true,
+      "fixtures": [
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "afde911a6d0e9c4b0a0b6d2525d342924e165b877b59d08ba2d9274e59ec448c"
+        },
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 30655906906331138183990830373538281407039197022,
+          "transcript_sha256": "029c67208584a852eac3699a5123828ee96fbe1481d509b57f5c2ea4cc3a6527"
+        },
+        {
+          "private_scalar": 30655906906331138183990830373538281407039197022,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "672eaf90b13d406c27f116d5e56df6e58e84106e745788f1fc302989f182b0ef"
+        },
+        {
+          "private_scalar": 30655906906331138183990830373538281407039197022,
+          "ephemeral_scalar": 30655906906331138183990830373538281407039197022,
+          "transcript_sha256": "1f12a9774c390bae0b2e44559a386b0bbc30cfed4008d97c8ca8a1670dcae42d"
+        },
+        {
+          "private_scalar": 17,
+          "ephemeral_scalar": 29,
+          "transcript_sha256": "5cc434268e82f0ac4556179c6e5ed6b199fb29a37b2f1a09f9b98feb48206d95"
+        }
+      ]
+    },
+    {
+      "id": "ec-compressed-v2-tier-30",
+      "field_bits": 160,
+      "group_order": 1059385467884536807313294555461832213141427558497,
+      "point_bytes": 21,
+      "kdf_input_bytes": 419,
+      "full_nonzero_scalar_range": true,
+      "fixtures": [
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "1c5de64207b07574b8c8cb2eb3057e782f29a77a6f73ef6a340d31378bb339a6"
+        },
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 1059385467884536807313294555461832213141427558496,
+          "transcript_sha256": "ec11595b61775239a14e2e65c958ce2adaed5eaa25da755a0365f871ed3d9dac"
+        },
+        {
+          "private_scalar": 1059385467884536807313294555461832213141427558496,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "2de4e485f13b20b8dd90b5d67752c989bc97229394760f7cb641124b5fd94854"
+        },
+        {
+          "private_scalar": 1059385467884536807313294555461832213141427558496,
+          "ephemeral_scalar": 1059385467884536807313294555461832213141427558496,
+          "transcript_sha256": "202707e538185d7de9bf3006f960559ffc9c3a4bfba3408b68b552e69908baff"
+        },
+        {
+          "private_scalar": 17,
+          "ephemeral_scalar": 29,
+          "transcript_sha256": "f9871f26a4ad43283c592f39691ec375969ade84ae62f0de4b27a1d23b17f517"
+        }
+      ]
+    },
+    {
+      "id": "ec-compressed-v2-tier-31",
+      "field_bits": 164,
+      "group_order": 11957204772677916776919170816537847507776806669987,
+      "point_bytes": 22,
+      "kdf_input_bytes": 428,
+      "full_nonzero_scalar_range": true,
+      "fixtures": [
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "7e79f310f22a2df2014e2dd64c4a45e578bc610b269d5531e4cb007c7548ce80"
+        },
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 11957204772677916776919170816537847507776806669986,
+          "transcript_sha256": "90520ea4b210e9eddaa17c9f138a0c63ee4bd3a81b1cc552bf28d7610c5b09bb"
+        },
+        {
+          "private_scalar": 11957204772677916776919170816537847507776806669986,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "f4ead4dba2d41eb12068907e96ed0ec8386b3b08071492b22c354d4804ad5abe"
+        },
+        {
+          "private_scalar": 11957204772677916776919170816537847507776806669986,
+          "ephemeral_scalar": 11957204772677916776919170816537847507776806669986,
+          "transcript_sha256": "9760211d3ff112dadf309723dfa759cda093bf2d9d92a63753ab403836d95ae3"
+        },
+        {
+          "private_scalar": 17,
+          "ephemeral_scalar": 29,
+          "transcript_sha256": "4416199021bce57187e5e92661c54ea00feca3b558efcb49a51a8b446dcfee12"
+        }
+      ]
+    },
+    {
+      "id": "ec-compressed-v2-tier-32",
+      "field_bits": 169,
+      "group_order": 547201614056538005141170365657397592211364179646787,
+      "point_bytes": 23,
+      "kdf_input_bytes": 437,
+      "full_nonzero_scalar_range": true,
+      "fixtures": [
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "3d7a3ecda1feecadf4714c37fc827a49c146f806b33c99580d004aa0789a9eb7"
+        },
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 547201614056538005141170365657397592211364179646786,
+          "transcript_sha256": "7d360cf912b69954cddd1f113f1de7aaec1883f662351832aab1cc075ffdcf22"
+        },
+        {
+          "private_scalar": 547201614056538005141170365657397592211364179646786,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "90d3860c5d8e6d11db4c11d06c31458f3cd0c14a7d3316b41cdccc8dc66c5de6"
+        },
+        {
+          "private_scalar": 547201614056538005141170365657397592211364179646786,
+          "ephemeral_scalar": 547201614056538005141170365657397592211364179646786,
+          "transcript_sha256": "30653b767ac5b8fde6d372994dfd0cf01be3d452de88e12274bbfb4a9bf30917"
+        },
+        {
+          "private_scalar": 17,
+          "ephemeral_scalar": 29,
+          "transcript_sha256": "5a6857dd6dea0899ffd38550965b5976af82f3206ce8b2dbc2e51331bd091be0"
+        }
+      ]
+    },
+    {
+      "id": "ec-compressed-v2-tier-33",
+      "field_bits": 174,
+      "group_order": 14058256675107232884941768383708603861715297740724149,
+      "point_bytes": 23,
+      "kdf_input_bytes": 446,
+      "full_nonzero_scalar_range": true,
+      "fixtures": [
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "10b9742e98fa24b1fca2ad7c103968c1570864befddf67bb5f50b68e70685d52"
+        },
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 14058256675107232884941768383708603861715297740724148,
+          "transcript_sha256": "c777f7072b0a9f564196df13b29a403b43b2e91f96fcae5efd586bd895e0acd2"
+        },
+        {
+          "private_scalar": 14058256675107232884941768383708603861715297740724148,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "6ebc3416a02f15b30add48064a1c037ae909e2794819d7699d4ebbc2b1b4d3ab"
+        },
+        {
+          "private_scalar": 14058256675107232884941768383708603861715297740724148,
+          "ephemeral_scalar": 14058256675107232884941768383708603861715297740724148,
+          "transcript_sha256": "e8276111e5ff110f55e34ff226c9dc49a5cff55581a809dcc1aa20171ed4b9e2"
+        },
+        {
+          "private_scalar": 17,
+          "ephemeral_scalar": 29,
+          "transcript_sha256": "51660240adda5e4d44f29bbc1ebdc99f045eee9f97681037dba7c9fc4d9bdd0b"
+        }
+      ]
+    },
+    {
+      "id": "ec-compressed-v2-tier-34",
+      "field_bits": 179,
+      "group_order": 447994236807110543921506433634757317060503661148419163,
+      "point_bytes": 24,
+      "kdf_input_bytes": 456,
+      "full_nonzero_scalar_range": true,
+      "fixtures": [
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "f250428d3418f5a9e7f0253d36725276f077eb4661a08426b5daa6fb56fc8bbe"
+        },
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 447994236807110543921506433634757317060503661148419162,
+          "transcript_sha256": "3429ff46948f51f1c7626e83aeca2fc7c0d6b5cb76b3563621c0147ba62b5ffa"
+        },
+        {
+          "private_scalar": 447994236807110543921506433634757317060503661148419162,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "e32b84ac55df1278f6719e1536094824f86bc838e2be03939b25d4c12a801417"
+        },
+        {
+          "private_scalar": 447994236807110543921506433634757317060503661148419162,
+          "ephemeral_scalar": 447994236807110543921506433634757317060503661148419162,
+          "transcript_sha256": "bf562c5041f315670c70a5979b25bbfb15fdbcf47758bcd6bfb2f4d0818e0f5e"
+        },
+        {
+          "private_scalar": 17,
+          "ephemeral_scalar": 29,
+          "transcript_sha256": "fd4aae23fa4f842b94042450fb9700f87e455b8400aad12dd49d0135e196cf01"
+        }
+      ]
+    },
+    {
+      "id": "ec-compressed-v2-tier-35",
+      "field_bits": 184,
+      "group_order": 17807837663681614827160394161589852311793884488888865771,
+      "point_bytes": 24,
+      "kdf_input_bytes": 464,
+      "full_nonzero_scalar_range": true,
+      "fixtures": [
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "c7dda796901fb44b832f8d8e806d1d105bbb4f673139ff32315bd50f5309d5dc"
+        },
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 17807837663681614827160394161589852311793884488888865770,
+          "transcript_sha256": "76da92bfc6570a827935a42b8cb668ec03a1b8dd2f3f71aace652e6165ce3d86"
+        },
+        {
+          "private_scalar": 17807837663681614827160394161589852311793884488888865770,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "fe3247e88d954d65518f9219a7e39de1b990644b29200e200abe24c3603c8347"
+        },
+        {
+          "private_scalar": 17807837663681614827160394161589852311793884488888865770,
+          "ephemeral_scalar": 17807837663681614827160394161589852311793884488888865770,
+          "transcript_sha256": "a7f06faae525162389f5db55bf9cc88a2611c7ad64d3175c1736ebf9473a75ee"
+        },
+        {
+          "private_scalar": 17,
+          "ephemeral_scalar": 29,
+          "transcript_sha256": "567685f30971b03c10feac5c0be3e80531c12209b48a0ab8a19d7c3275c43d83"
+        }
+      ]
+    },
+    {
+      "id": "ec-compressed-v2-tier-36",
+      "field_bits": 189,
+      "group_order": 413912218453314347689809559391745799875616210415434157371,
+      "point_bytes": 25,
+      "kdf_input_bytes": 474,
+      "full_nonzero_scalar_range": true,
+      "fixtures": [
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "eba69300299ad387c614f68dbdef2f77e7cebc91d2be8a19bcdbb3cacf0416bc"
+        },
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 413912218453314347689809559391745799875616210415434157370,
+          "transcript_sha256": "5c033fabca3b84ff9e4417dbd77a5642303e29cffe5fed5317946f1c6c7a0fc8"
+        },
+        {
+          "private_scalar": 413912218453314347689809559391745799875616210415434157370,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "9da132137849cc198d05efcd304a2ea41e83c5761c3344543b0c6b9b9161706c"
+        },
+        {
+          "private_scalar": 413912218453314347689809559391745799875616210415434157370,
+          "ephemeral_scalar": 413912218453314347689809559391745799875616210415434157370,
+          "transcript_sha256": "bc9a1fa7a23f06f4307ae6745d30bf3fde47672371382ee349edb31d3505f88e"
+        },
+        {
+          "private_scalar": 17,
+          "ephemeral_scalar": 29,
+          "transcript_sha256": "765e53b1a9f03450a48385322fd5227a9716c05c038ec2e067c526ec2e3c6027"
+        }
+      ]
+    },
+    {
+      "id": "ec-compressed-v2-tier-37",
+      "field_bits": 194,
+      "group_order": 18212105524606123477642941739253777720376726950884786399409,
+      "point_bytes": 26,
+      "kdf_input_bytes": 486,
+      "full_nonzero_scalar_range": true,
+      "fixtures": [
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "a7a2b8f79c8ef1baaedb97f1e19959a108b7cfbc63f8ac72a50c570416a931e8"
+        },
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 18212105524606123477642941739253777720376726950884786399408,
+          "transcript_sha256": "ca2916dfbdbf295b163ddaed8638bbd89f9db45a8c95d63af5fcf5b7ec0357cd"
+        },
+        {
+          "private_scalar": 18212105524606123477642941739253777720376726950884786399408,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "c35696f1b24f7395fd06c3f12320747906c84c9f116b31255cb04d2300f13e5d"
+        },
+        {
+          "private_scalar": 18212105524606123477642941739253777720376726950884786399408,
+          "ephemeral_scalar": 18212105524606123477642941739253777720376726950884786399408,
+          "transcript_sha256": "46b64ff3e089c0b085b8523c6cf98a666d7bb6af1e2a88d81511b2463ec8cbf5"
+        },
+        {
+          "private_scalar": 17,
+          "ephemeral_scalar": 29,
+          "transcript_sha256": "5abbbbad5420e975784df910e09e9bdb3e31365e16d0317d261315fa3d263783"
+        }
+      ]
+    },
+    {
+      "id": "ec-compressed-v2-tier-38",
+      "field_bits": 199,
+      "group_order": 410184967926135245691728227707186008214615654620581306508539,
+      "point_bytes": 26,
+      "kdf_input_bytes": 492,
+      "full_nonzero_scalar_range": true,
+      "fixtures": [
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "15afe910d9548fa8773a28d9e106b3ddd9a1a54df108a457f8dae5e0c6eabcc4"
+        },
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 410184967926135245691728227707186008214615654620581306508538,
+          "transcript_sha256": "689416a88dc3d0a4852e9f4a25940ea4ed493b942c019ec711b2539ac63b1a89"
+        },
+        {
+          "private_scalar": 410184967926135245691728227707186008214615654620581306508538,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "6e0a955bd69e2ef100cd6ee89041b5f8f73656776baaa6d91856ec2e20b6b727"
+        },
+        {
+          "private_scalar": 410184967926135245691728227707186008214615654620581306508538,
+          "ephemeral_scalar": 410184967926135245691728227707186008214615654620581306508538,
+          "transcript_sha256": "05cf41780d958e273904eafe8c80e12f0a2a09a3c73dbde91871d8799ca98218"
+        },
+        {
+          "private_scalar": 17,
+          "ephemeral_scalar": 29,
+          "transcript_sha256": "789ec34f280769c14e43e1ece7748b637affbc5056bc175e101603345d394a4a"
+        }
+      ]
+    },
+    {
+      "id": "ec-compressed-v2-tier-39",
+      "field_bits": 204,
+      "group_order": 18171048779920747226603390569869603534614127304322685531730277,
+      "point_bytes": 27,
+      "kdf_input_bytes": 504,
+      "full_nonzero_scalar_range": true,
+      "fixtures": [
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "de08fe88b42f8a0d4b08179a459ac4500f33a073386cd4d7c79e6cfd8591401e"
+        },
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 18171048779920747226603390569869603534614127304322685531730276,
+          "transcript_sha256": "02e10364163eea522eb7655fa871bb3f447afc868e5de10c12c7d79c9ea6aeeb"
+        },
+        {
+          "private_scalar": 18171048779920747226603390569869603534614127304322685531730276,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "1205ca3ff068f514c81a805b9ce70684304d7eba5687bbbb65c7f933e1cc0abe"
+        },
+        {
+          "private_scalar": 18171048779920747226603390569869603534614127304322685531730276,
+          "ephemeral_scalar": 18171048779920747226603390569869603534614127304322685531730276,
+          "transcript_sha256": "b725011a4c839db5481159a01e7d827da7d8cb35b4f29be1cb66fc25c4970d73"
+        },
+        {
+          "private_scalar": 17,
+          "ephemeral_scalar": 29,
+          "transcript_sha256": "0cd18dafee88a6c55cfc4115d62b6615a0f4de328dbd72a27b47ed6d9fe97f8b"
+        }
+      ]
+    },
+    {
+      "id": "ec-compressed-v2-tier-40",
+      "field_bits": 209,
+      "group_order": 564222428635261530417207048113580099902811395882754456196665343,
+      "point_bytes": 28,
+      "kdf_input_bytes": 513,
+      "full_nonzero_scalar_range": true,
+      "fixtures": [
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "d9def0c4f48e8741dbaa24edcc7a17e2e66cf204a0d81335edded6aeee5d6caf"
+        },
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 564222428635261530417207048113580099902811395882754456196665342,
+          "transcript_sha256": "e461141b62775a31b94b0452514b92fb2e0d42520fdcef55c8c110db4ea53822"
+        },
+        {
+          "private_scalar": 564222428635261530417207048113580099902811395882754456196665342,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "d96ae822046ff4f2b6bda4fbd1cb9b96be9d373f87dd42ae8d04546ebee34a1a"
+        },
+        {
+          "private_scalar": 564222428635261530417207048113580099902811395882754456196665342,
+          "ephemeral_scalar": 564222428635261530417207048113580099902811395882754456196665342,
+          "transcript_sha256": "fa4b939afa6fc8ab835fb45b33e3ac22b62309e251e495646bce9a9fa1cffb7c"
+        },
+        {
+          "private_scalar": 17,
+          "ephemeral_scalar": 29,
+          "transcript_sha256": "dc002b8b99c11302db89a6108455fee0a64a96659fd0ee5f863ef584c8393b40"
+        }
+      ]
+    },
+    {
+      "id": "ec-compressed-v2-tier-41",
+      "field_bits": 213,
+      "group_order": 7470050689417564260368448015780001785327069269294704068940091557,
+      "point_bytes": 28,
+      "kdf_input_bytes": 518,
+      "full_nonzero_scalar_range": true,
+      "fixtures": [
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "f012c89ad6fd75ce7b7e59c512489ad6d455ae9efdb2d93c9b4729ba1fa174bd"
+        },
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 7470050689417564260368448015780001785327069269294704068940091556,
+          "transcript_sha256": "fae69470f474f592269d3c44e1b757531fe2894f915fb6740a0725b3c764008c"
+        },
+        {
+          "private_scalar": 7470050689417564260368448015780001785327069269294704068940091556,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "473312e14879b45114bff37ffc16b66c56038f1df43e109d1a3a83075d3835cc"
+        },
+        {
+          "private_scalar": 7470050689417564260368448015780001785327069269294704068940091556,
+          "ephemeral_scalar": 7470050689417564260368448015780001785327069269294704068940091556,
+          "transcript_sha256": "01e0c68c95cb6c292359f62829ad220a405465ac05d2289c16e642c722d6c418"
+        },
+        {
+          "private_scalar": 17,
+          "ephemeral_scalar": 29,
+          "transcript_sha256": "ddb7b1756f670996f9bbccb0f9320f43e1de56a11578a9c7eabb7a62c31611df"
+        }
+      ]
+    },
+    {
+      "id": "ec-compressed-v2-tier-42",
+      "field_bits": 218,
+      "group_order": 296507654158756806692403011000133721756330418065755338141383228351,
+      "point_bytes": 29,
+      "kdf_input_bytes": 531,
+      "full_nonzero_scalar_range": true,
+      "fixtures": [
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "bacf0bc0d09a45589711b95c802b0093747d55761f5dfa91e3f65f1c2befdb61"
+        },
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 296507654158756806692403011000133721756330418065755338141383228350,
+          "transcript_sha256": "3a32cdf3f5a7c75df9d4c819e25f64b389369fad8a0fbdf66071a833674eb631"
+        },
+        {
+          "private_scalar": 296507654158756806692403011000133721756330418065755338141383228350,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "58949c94a65dfa515057ae32b7f7ece6746f17be5be55d89b21a9063743c812a"
+        },
+        {
+          "private_scalar": 296507654158756806692403011000133721756330418065755338141383228350,
+          "ephemeral_scalar": 296507654158756806692403011000133721756330418065755338141383228350,
+          "transcript_sha256": "83a864ae2abee02228d7336e3a167de619c304dec6c6ffc4be8d856b598b15f0"
+        },
+        {
+          "private_scalar": 17,
+          "ephemeral_scalar": 29,
+          "transcript_sha256": "4acb1ac12bbc756bd653e35797d1533b0f0c2f3f277911d90930c6829827e5d2"
+        }
+      ]
+    },
+    {
+      "id": "ec-compressed-v2-tier-43",
+      "field_bits": 223,
+      "group_order": 9082590314799906788848727798855000213860510881351083308473831084541,
+      "point_bytes": 29,
+      "kdf_input_bytes": 536,
+      "full_nonzero_scalar_range": true,
+      "fixtures": [
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "f6e8890c846ab81bbf29783f5b5205ead6f1bb3961042b61dd93a231af3bfd03"
+        },
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 9082590314799906788848727798855000213860510881351083308473831084540,
+          "transcript_sha256": "d4bb1ac39b6eeaf56ccb0667c2c20851c1eb653fad2d9aeacb36590f2170fd3d"
+        },
+        {
+          "private_scalar": 9082590314799906788848727798855000213860510881351083308473831084540,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "ca70f07c077ce13700357b30535bb7789137ab02e31a58b74267a8fc253182ad"
+        },
+        {
+          "private_scalar": 9082590314799906788848727798855000213860510881351083308473831084540,
+          "ephemeral_scalar": 9082590314799906788848727798855000213860510881351083308473831084540,
+          "transcript_sha256": "fb24c19fa632d5e0204154179c94042408a801b8d1d95fc0c2f2c1cd28d561e0"
+        },
+        {
+          "private_scalar": 17,
+          "ephemeral_scalar": 29,
+          "transcript_sha256": "92f2555bbc6b6e720d3676a26d329ed2e0caed6aceaec6d8e95353d7afbefd90"
+        }
+      ]
+    },
+    {
+      "id": "ec-compressed-v2-tier-44",
+      "field_bits": 228,
+      "group_order": 252873313170170462212929931276278879614797114490347779805381836273901,
+      "point_bytes": 30,
+      "kdf_input_bytes": 547,
+      "full_nonzero_scalar_range": true,
+      "fixtures": [
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "cf110a5f9125fd663606be943295b6c3fec1ea4987cd0c9c995fe8d7d9d63baa"
+        },
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 252873313170170462212929931276278879614797114490347779805381836273900,
+          "transcript_sha256": "dd65f39a217a8c03f20e8a20e2fd4f6bf2102130f43b3482d36c263d14b90cfd"
+        },
+        {
+          "private_scalar": 252873313170170462212929931276278879614797114490347779805381836273900,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "cfdce32776439b4d13df0b33eb6730161bf081746b872b725daa687187b1aa44"
+        },
+        {
+          "private_scalar": 252873313170170462212929931276278879614797114490347779805381836273900,
+          "ephemeral_scalar": 252873313170170462212929931276278879614797114490347779805381836273900,
+          "transcript_sha256": "5847acfc701c316186447c9e4f16f0f65214feab5afb7aa784ec11be3a47f0a5"
+        },
+        {
+          "private_scalar": 17,
+          "ephemeral_scalar": 29,
+          "transcript_sha256": "c0f2d9476e1ce176819334bc22d1b2df7a9ba98920862c71c52d0ddaeb6f92e4"
+        }
+      ]
+    },
+    {
+      "id": "ec-compressed-v2-tier-45",
+      "field_bits": 233,
+      "group_order": 10194729331306254588377868785444508234966648900239784446629560347410643,
+      "point_bytes": 31,
+      "kdf_input_bytes": 559,
+      "full_nonzero_scalar_range": true,
+      "fixtures": [
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "6161b6a8b36470b1b4f0e3308b28d311282a4f7aad4bc3b175d5b116f0f0802f"
+        },
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 10194729331306254588377868785444508234966648900239784446629560347410642,
+          "transcript_sha256": "a6feebaa77f966f6c9f13e9c42f1b2b09b5881d36cef3a5652bfde781920d892"
+        },
+        {
+          "private_scalar": 10194729331306254588377868785444508234966648900239784446629560347410642,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "25373a01d2f95ebc467bbd7c6ca5a463077fe0320fb61463a865d39b75d8f442"
+        },
+        {
+          "private_scalar": 10194729331306254588377868785444508234966648900239784446629560347410642,
+          "ephemeral_scalar": 10194729331306254588377868785444508234966648900239784446629560347410642,
+          "transcript_sha256": "5eaca70ef73fd765c85645f36858740fd734249cf6ca91d88498fd66bf5797c5"
+        },
+        {
+          "private_scalar": 17,
+          "ephemeral_scalar": 29,
+          "transcript_sha256": "344e17e98e2fb6ccad6e591983a190d76907fd97983e042f3139cdf8e84c1788"
+        }
+      ]
+    },
+    {
+      "id": "ec-compressed-v2-tier-46",
+      "field_bits": 238,
+      "group_order": 310946631811134718502472395230700656035615226024211850217554049657265071,
+      "point_bytes": 31,
+      "kdf_input_bytes": 565,
+      "full_nonzero_scalar_range": true,
+      "fixtures": [
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "560d79aeea5be227221b7c642d74f9d3380db13b1f3a298940ca1cec6c15e432"
+        },
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 310946631811134718502472395230700656035615226024211850217554049657265070,
+          "transcript_sha256": "d723c95f818720690b16b032b1df58b1e85547e062ac2432aee4895776f2fc01"
+        },
+        {
+          "private_scalar": 310946631811134718502472395230700656035615226024211850217554049657265070,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "4da28010659666588c064506314d274c5100ea433966f86d6109e127f4b11319"
+        },
+        {
+          "private_scalar": 310946631811134718502472395230700656035615226024211850217554049657265070,
+          "ephemeral_scalar": 310946631811134718502472395230700656035615226024211850217554049657265070,
+          "transcript_sha256": "b50769fcab0d8a2d562ffcc4f1ee4efbbfdb74ac3b68920f59b8f206c19d9c0b"
+        },
+        {
+          "private_scalar": 17,
+          "ephemeral_scalar": 29,
+          "transcript_sha256": "0146eaa1a9855fd51181c050340a8d99af75c9d7a37cf11c8493dffebf51201a"
+        }
+      ]
+    },
+    {
+      "id": "ec-compressed-v2-tier-47",
+      "field_bits": 243,
+      "group_order": 8566460202153383268393313782618248031028428851283833931648235467746500373,
+      "point_bytes": 32,
+      "kdf_input_bytes": 575,
+      "full_nonzero_scalar_range": true,
+      "fixtures": [
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "7a78ad8db2cf6dd7e31e9de64f117a213085124ecb35884f808fe349bcb6a529"
+        },
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 8566460202153383268393313782618248031028428851283833931648235467746500372,
+          "transcript_sha256": "7a8217a382e744cead449ab1f1e23655483ea1c08db5c2c6ab9a69b4dcb6b7ea"
+        },
+        {
+          "private_scalar": 8566460202153383268393313782618248031028428851283833931648235467746500372,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "52f23e8272335033eb3baf9a90644cc4bce052e968b33367b89aa3410ada98c2"
+        },
+        {
+          "private_scalar": 8566460202153383268393313782618248031028428851283833931648235467746500372,
+          "ephemeral_scalar": 8566460202153383268393313782618248031028428851283833931648235467746500372,
+          "transcript_sha256": "795316ff66351440584c4a4fe23179f0e88296ceca7637e0482a78d0e9a8eec4"
+        },
+        {
+          "private_scalar": 17,
+          "ephemeral_scalar": 29,
+          "transcript_sha256": "148e2bb02e43e98e2cb501cc2956b6cc27aa70cfe58dd3eb5a755c8a0d6dc641"
+        }
+      ]
+    },
+    {
+      "id": "ec-compressed-v2-tier-48",
+      "field_bits": 248,
+      "group_order": 240065552473290201577293006370735781446116658062522225614675981849642354251,
+      "point_bytes": 32,
+      "kdf_input_bytes": 584,
+      "full_nonzero_scalar_range": true,
+      "fixtures": [
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "df0470001301dd4bbcab988bed0f87e83ff7eec61b9380c62efa3225f1035e2f"
+        },
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 240065552473290201577293006370735781446116658062522225614675981849642354250,
+          "transcript_sha256": "dba21af8149fccfd4244ae82f7914de0e81b43d35c8070a26f9ff2d28e43cc97"
+        },
+        {
+          "private_scalar": 240065552473290201577293006370735781446116658062522225614675981849642354250,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "b706064eefc5849741d5a50f34d4e2f66d3972a8b6615cc830dd879ed6826f63"
+        },
+        {
+          "private_scalar": 240065552473290201577293006370735781446116658062522225614675981849642354250,
+          "ephemeral_scalar": 240065552473290201577293006370735781446116658062522225614675981849642354250,
+          "transcript_sha256": "9510f0411499b2291cbe4c1767a02b11d9c49744070920072fd91ccfd5bce692"
+        },
+        {
+          "private_scalar": 17,
+          "ephemeral_scalar": 29,
+          "transcript_sha256": "df87aea596a2c363a7bed12d483f6f6dc2c056cef6df594897cd9ad85a7f398a"
+        }
+      ]
+    },
+    {
+      "id": "ec-compressed-v2-tier-49",
+      "field_bits": 253,
+      "group_order": 7531331309473856203848769388830337428103065004463911524930364209955249894077,
+      "point_bytes": 33,
+      "kdf_input_bytes": 593,
+      "full_nonzero_scalar_range": true,
+      "fixtures": [
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "cef88a1ddd0c66c95d30f850f9ca11aa8bad76fbde730fcea6046a8231fd99bc"
+        },
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 7531331309473856203848769388830337428103065004463911524930364209955249894076,
+          "transcript_sha256": "e29384b05927c148159f901f7bd97850d034443e9a65b6c17d8f02a06db17e99"
+        },
+        {
+          "private_scalar": 7531331309473856203848769388830337428103065004463911524930364209955249894076,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "82b021607b2a1f1ed27652e7647672be60771235c6a35e23043381b31bdb91c3"
+        },
+        {
+          "private_scalar": 7531331309473856203848769388830337428103065004463911524930364209955249894076,
+          "ephemeral_scalar": 7531331309473856203848769388830337428103065004463911524930364209955249894076,
+          "transcript_sha256": "145d4aefe36d539096eb30c5a7c1a44328b65f8d543c96a798dbb2ad442866fc"
+        },
+        {
+          "private_scalar": 17,
+          "ephemeral_scalar": 29,
+          "transcript_sha256": "90a8a37494509be026d944b08a1c57910c1ea661352831a18e7cc5b998c2de2e"
+        }
+      ]
+    },
+    {
+      "id": "ec-compressed-v2-tier-50",
+      "field_bits": 257,
+      "group_order": 161436514114974235392863579276153526849061809174001541807706801616222686679373,
+      "point_bytes": 34,
+      "kdf_input_bytes": 605,
+      "full_nonzero_scalar_range": true,
+      "fixtures": [
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "c5aefb0332b6e0db5fb9d8d3897b742d6e7e32a3d6b42b8bb7852848ffc0c40d"
+        },
+        {
+          "private_scalar": 1,
+          "ephemeral_scalar": 161436514114974235392863579276153526849061809174001541807706801616222686679372,
+          "transcript_sha256": "f3b4d61901a0518a93ca8a90db197c8036f37f453236da74d85c2982642ecfa2"
+        },
+        {
+          "private_scalar": 161436514114974235392863579276153526849061809174001541807706801616222686679372,
+          "ephemeral_scalar": 1,
+          "transcript_sha256": "4b3d284970c0dfb5b5b9f9f2b1dd21aa392f8a7c6c003ba6943a0bb1dfaf38b4"
+        },
+        {
+          "private_scalar": 161436514114974235392863579276153526849061809174001541807706801616222686679372,
+          "ephemeral_scalar": 161436514114974235392863579276153526849061809174001541807706801616222686679372,
+          "transcript_sha256": "60bbbd4e90608c5e5839663a03b90977e179473e03b77df26b47608d22381b6e"
+        },
+        {
+          "private_scalar": 17,
+          "ephemeral_scalar": 29,
+          "transcript_sha256": "3fe2d10c2afae89c405167890fdf3506d130bd6a9bb0b839c86b7cbb17ce8ed3"
+        }
+      ]
+    }
+  ]
+}

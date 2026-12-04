@@ -11,7 +11,7 @@ from test_api import Actor
 
 
 @pytest.fixture
-def beta(tmp_path, monkeypatch):
+def beta(tmp_path, monkeypatch, allow_synthetic_challenges):
     monkeypatch.setitem(registry.CURRENT, module.SCHEME_ID, module.SCHEME_VERSION)
     app = create_app(Settings(f"sqlite:///{tmp_path / 'integrity.db'}", b"i" * 32,
         origins=("http://testserver",), rate_limits=False), clock=lambda: 3600600.0, initialize=True)

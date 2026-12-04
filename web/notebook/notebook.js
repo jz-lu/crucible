@@ -249,12 +249,7 @@
       }
       if (!current()) { surface.remove(); return null; }
       shadow.append(document.importNode(main, true), document.importNode(dialog, true));
-      const controller = window.CrucibleResearchMap.mount(shadow, {currentReleases, loadReleases, loadNotes: async () => {
-        if (!canRead()) throw new Error('Map no longer active.');
-        await loadResearchMapScript('notes-data.js', 'CRUCIBLE_NOTES');
-        if (!canRead()) throw new Error('Map no longer active.');
-        return window.CRUCIBLE_NOTES;
-      }});
+      const controller = window.CrucibleResearchMap.mount(shadow, {currentReleases, loadReleases});
       // Moving a connected shadow root restarts its no-store stylesheet fetch.
       // Keep the prepared surface in place and remove only the loading content.
       for (const child of [...host.childNodes]) if (child !== surface) child.remove();

@@ -831,7 +831,7 @@ def test_common_claimed_goal_controls_approval_without_requiring_proof_of_depend
         evidence="Reviewed the exact conditional claims, conjecture C, unproved reduction and transfer steps, reference artifact and safety checks; this is research admission, not a proof."))
     if not accepted:
         assert response.status_code == 422
-        assert "failure_bound_exponent >=128" in response.json()["detail"]
+        assert "failure_bound_exponent" in response.json()["detail"]
         assert count(app, ProtocolProposalReview) == 0
         unchanged = alice.client.get(f'{SUBMIT}/{record["id"]}').json()["proposal"]
         assert unchanged["status"] == "submitted"
@@ -848,6 +848,28 @@ def test_common_claimed_goal_controls_approval_without_requiring_proof_of_depend
     assert "verified" not in claimed["correctness"]
     assert result["review"]["checks"]["specification_complete"] is True
     assert count(app, ProtocolProposalReview) == 1
+
+
+@pytest.mark.parametrize("valid_checks", [False, True])
+def test_exact_manual_correctness_exception_still_requires_normal_review_checks(review_system, monkeypatch, valid_checks):
+    from crucible import correctness_policy
+    from proposal_fixtures import conjectural_correctness_spec, recorded_correctness_exception
+
+    app, _, _, alice, reviewer, _ = review_system
+    spec = canonical(conjectural_correctness_spec(specification(), 127))
+    record = submit(alice, spec)
+    decision = recorded_correctness_exception(spec)
+    monkeypatch.setattr(correctness_policy, "REVIEWED_EXCEPTIONS", (decision,))
+    body = review_body(record)
+    body["checks"]["input_resource_safety"] = valid_checks
+    response = reviewer.post(f'{SUBMIT}/{record["id"]}/reviews', body)
+    if not valid_checks:
+        assert response.status_code == 422
+        assert count(app, ProtocolProposalReview) == 0
+    else:
+        assert response.status_code == 200, response.text
+        assert response.json()["proposal"]["specification"] == spec
+        assert response.json()["proposal"]["specification"]["correctness"]["failure_bound_exponent"] == 127
 
 
 def test_conjectural_reasoning_does_not_replace_an_explicit_correctness_guarantee(review_system):

@@ -1,9 +1,13 @@
 Security remediation progress — 4 December 2026
 ================================================
 
-Scope: integration/ui-security-20261203, based on website da48baa.
-No production deployment, database migration, data reset or provider setting
-change has been made by this work. This is a progress record, not release approval.
+Scope: integration/security-science-20261204, based on website da48baa;
+combines integration/ui-security-20261203, Christine's PR79 through cd00c81,
+and the scientific notes/policy checkpoint 9d0cf59. This excludes the later
+unregistered NTRU worker and reference-VM implementation.
+No production deployment, database migration, data reset or hosting setting
+change has been made by this work. The separate resource collection hold is
+recorded below. This is a progress record, not release approval.
 The baseline findings are A1–A8 in the separate 3 December security-readiness audit.
 
 A3 — Private database failure diagnostics
@@ -21,7 +25,8 @@ Actual SQLite failed note writes, rollback/retry, member-admission failure, and
 started-response failures pass with synthetic note/mail/password markers absent
 from captured logs and HTTP output. A PostgreSQL trigger version of the same
 failed-write/rollback test has been added to the required PostgreSQL CI step.
-That driver-specific test has not yet been executed locally.
+The real PG17 trigger/rollback case passed on the isolated Linux candidate
+4d1b2f9, alongside the timeout and authentication cases below.
 
 A4 — Bounded web database waits
 -------------------------------
@@ -33,13 +38,19 @@ The screening worker reuses the helper with its existing 5s/10s/5s/10s deadlines
 Operator/migration Database() calls have no new implicit deadlines. SQLite retains
 its own transaction configuration.
 
-The full portable critical-workflow gate passes 1,403 checks. Sixteen focused
+The earlier security-only portable gate passed 1,410 checks. Sixteen focused
 local tests pass across parameter redaction, failure boundaries,
 pool recovery, connection options, and worker isolation. Real PG17 checks now
 verify effective production values, cancel slow queries, cancel held-row writes,
 expire an idle transaction and recover the pool. Cancellation tests use shorter
 fixture-only budgets; the separate SHOW/pg_settings test checks real web values.
-Actual PostgreSQL execution remains a CI gate, not a claimed local result.
+All eight PG17 authentication/deadline/redaction checks passed in 21.43s against
+the exact Linux security candidate 4d1b2f9. PostgreSQL and the test application
+shared an isolated network namespace with no host ports or production access;
+both temporary containers were removed. The effective web values, held-row
+timeout, idle-transaction expiry and rollback/redaction were exercised. Receipt:
+ui-security-integration-20261203/.local/postgresql-security-4d1b2f9.json.
+This is not a substitute for the final merged-source PostgreSQL CI gate.
 
 A8 — Required PostgreSQL authentication races
 --------------------------------------------
@@ -116,7 +127,7 @@ A7: current unattended recovery/alerts and representative mixed-load evidence.
 Actual-image/dependency, release authority and recovery/load acceptance remain
 outstanding; passing the local fixes above does not settle those findings.
 
-Before rollout: execute real PG gates, full integrated source/browser checks and
+Before rollout: execute final merged-source PG gates, full integrated source/browser checks and
 native release checks; inspect the exact image; coordinate the managed database
 capacity decision and scientific integration. Confirm effective live DB deadlines
 and sanitized failures only through an approved disposable exercise, never by
@@ -134,3 +145,39 @@ re-established, all 59 report rows preserved, approximately 39.9% memory and
 00:55:09 and later samples. This work did not perform the resize. Its receipt is
 work/db-memory-20261204/resize-20261204.txt; root-cause uncertainty remains.
 The diagnosis owner retained details in work/db-memory-20261204/diagnosis.txt.
+
+Resource-measurement hold
+------------------------
+The user subsequently deferred fresh resource estimates until a consistent
+reference VM is established. CRUCIBLE_RESOURCE_DAILY_ENABLED was changed to
+false in countableclouds/crucible-kems and independently read back at
+2026-12-04T01:42:28Z. Existing report bytes and historical graphs are retained.
+This is separate from both the database resize and website security release.
+
+Combined UI/scientific integration
+---------------------------------
+The first merged portable run passed 1,413 tests and exposed five old historical
+DH pagination fixtures that still expected challenge records from a now-locked
+family. Those fixtures now explicitly opt into synthetic challenge availability;
+the independent real-policy boundary tests remain unchanged. The 13 pagination
+checks pass; the exact final full gate is being rerun.
+
+All 72 standalone frontend files have passed (69 in the initial sweep plus three
+focused corrections). The real browser foundation/policy journeys passed at
+desktop and mobile sizes (4 cases), and the final tour suite passed all 6 cases.
+The tour check found a real late-map race that moved Next during a click. A new
+held-response browser regression and controller regression reproduce that order;
+the controller regression fails before the fix. Engaging a guide control now
+holds its position until the next explicit step. No timing assertion was relaxed.
+The preceding integrated browser batch passed 28 other route-frame, feedback,
+menu and tooltip cases. Representative desktop/mobile screenshots were inspected.
+
+All historical note revisions from both merge parents remain present. The guide
+is appended as revision 15, retaining AI attribution and the agreed correctness
+exception wording. Eight compiled evidence snapshots changed only
+reference_method.correctness; all numerical/resource/native fields were retained
+byte-for-value. No measurements were run or regenerated. The full display-note
+generator still needs confirmation on the pinned Linux runtime, since local Mac
+artifact identities differ legitimately. Source/native foundation checks are
+now separated correctly: 18 combined checks pass locally, and the native release
+gate explicitly includes the worker-dependent API cases.

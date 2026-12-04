@@ -81,7 +81,7 @@ async function test(name,fn){await fn();console.log('PASS '+name);passed++;}
     assert.doesNotMatch(chart(app).textContent,/Model and values/);
     assert.equal(app.$('[data-overview-metric="quantum"]').hidden,true);
     await switchMetric(app,'quantum');assert.deepEqual(points(app),[['p1','31'],['p3','77']]);
-    assert.equal(app.sandbox.securityReference(scheme(),scheme().profiles[2],'quantum').bits,17,'Non-Toffoli evidence stays available without replacing the RAM chart');
+    assert.equal(app.sandbox.securityReference(scheme(),scheme().profiles[2],'quantum'),null,'Historical non-Toffoli evidence cannot become logical-circuit work');
     await switchMetric(app,'ram');assert.deepEqual(points(app),[['p1','31'],['p3','77']]);
     assert.equal(app.requests.filter(r=>r.url.pathname==='/api/protocol/note-justifications').length,1);
   });

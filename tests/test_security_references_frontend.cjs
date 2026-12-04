@@ -25,7 +25,7 @@ const points = app => chart(app).querySelectorAll('.chart-point');
 const switchMetric = async(app,name) => {chart(app).closest('.overview-card').querySelector('[data-overview-metric="'+name+'"]').click();await flush();};
 let passed=0;async function test(name,run){await run();console.log('PASS '+name);passed++;}
 (async()=>{
-  await test('endpoint references stay isolated and classical/quantum models remain distinct',async()=>{
+  await test('classical references remain isolated and historical quantum work is not plotted',async()=>{
     const app=await boot(scheme());
     assert.deepEqual(points(app).map(p=>[p.dataset.profileId,p.dataset.value]),[['p6','118']]);
     assert.deepEqual(chart(app).querySelector('.chart-series').getAttribute('d').match(/[ML]/g),['M']);
@@ -40,7 +40,7 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
     assert.equal(app.$('[data-overview-metric="quantum"]').hidden,true);
     assert.deepEqual(points(app).map(p=>[p.dataset.profileId,p.dataset.value]),[['p6','118']]);
     assert.equal(app.$('#overview-title-security').textContent,'Classical attack reference');
-    assert.equal(app.sandbox.securityReference(scheme(),scheme().profiles[5],'quantum').bits,107,'Legacy evidence remains available without a tab');
+    assert.equal(app.sandbox.securityReference(scheme(),scheme().profiles[5],'quantum'),null,'Historical Core-SVP figures cannot become logical-circuit work');
     assert.equal(chart(app).querySelector('details').open,true);
     assert.doesNotMatch(chart(app).querySelector('svg').textContent,/Estimated security \(bits\)/);
   });
@@ -51,7 +51,7 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
     assert.deepEqual(points(app).map(p=>p.dataset.value),['141.912']);
     assert.equal(app.sandbox.securityReference(s,s.profiles[5],'classical').model.id,'frozen');
     await switchMetric(app,'quantum');assert.deepEqual(points(app).map(p=>p.dataset.value),['141.912']);
-    assert.equal(app.sandbox.securityReference(s,s.profiles[5],'quantum').bits,107);
+    assert.equal(app.sandbox.securityReference(s,s.profiles[5],'quantum'),null);
     s.profiles[5].initial_security_estimate.model_id='wrong-frozen-model';
     assert.equal(app.sandbox.securityReference(s,s.profiles[5],'classical').bits,118);
   });

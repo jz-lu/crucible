@@ -402,7 +402,7 @@
     "scheme_approval",
     "live_admission"
    ],
-   "instruction": "Every admitted configuration must claim perfect agreement or honest failure <=2^-128 under explicit premises. Statistical claims need a consistent integer failure_bound_exponent >=128; round fractional exponents down. Perfect claims use bound \"0\" and omit the exponent; policy_id is optional. Unknown/weaker targets remain draft-only.",
+   "instruction": "The usual correctness target is perfect agreement or honest failure <=2^-128 under explicit premises. Statistical claims need a consistent conservative integer failure_bound_exponent, normally >=128; round fractions down. Occasional weaker-bound exceptions require a separate recorded manual review pinned to the exact specification and implementation. Keep the actual bound, assumptions and reliability/security tradeoff visible; an exception does not establish the usual target or waive normal review. No author field or general rounding margin grants one. Perfect claims use bound \"0\" and omit the exponent; policy_id is optional. Unknown or missing-target claims, and weaker claims without an exact exception, remain draft-only.",
    "sources": [
     "correctness-policy.txt",
     "proposal-guide.txt"

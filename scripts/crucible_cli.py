@@ -577,6 +577,7 @@ def init_workspace(client, args):
     scheme = next((item for item in schemes if item.get("id") == args.scheme), None)
     if scheme is None:
         raise ClientError("Unknown scheme; use schemes to list available identifiers.")
+    require_challenge_participation(scheme)
     stage = getattr(args, "stage", None)
     if (args.tier is not None or stage is not None) and (scheme.get("selection_kind") == "parameter-set"
             or any(item.get("profile_kind") == "standard-parameter-set" for item in scheme.get("profiles", []))):
@@ -606,7 +607,11 @@ def init_workspace(client, args):
     # contract read must not silently issue an instance or create local files.
     pipeline = agent_pipeline(client, allow_legacy=True)
     query = urlencode({"scheme_id": scheme["id"], "scheme_version": scheme["version"], "profile_id": selected_id})
-    current = client.request("/api/challenges?" + query).get("challenge")
+    observation = client.request("/api/challenges?" + query)
+    require_challenge_participation(observation)
+    current = observation.get("challenge")
+    if current:
+        require_challenge_participation(current)
     if current is None:
         current = client.request("/api/challenges", {"scheme_id": scheme["id"], "scheme_version": scheme["version"],
                                                      "profile_id": selected_id})["challenge"]
@@ -1152,6 +1157,12 @@ def verify_reproduction(client, args):
     return result
 
 
+def require_challenge_participation(record):
+    if record.get("participation_locked") or (record.get("generation_admission") or {}).get("reason") == "deployed_scheme":
+        raise ClientError("Crucible does not host challenges for this scheme because it protects widely deployed systems.",
+                          "participation_locked")
+
+
 def submit(client, args):
     root, metadata = workspace_metadata(args.path)
     result_path = Path(args.result)
@@ -1174,6 +1185,7 @@ def submit(client, args):
             raise ClientError("method.md differs from the result's method. Update the result explicitly or run the solver again before submitting.")
         fresh = download_challenge(client, result["challenge_id"])
         validate_result(result, fresh)
+        require_challenge_participation(fresh["challenge"])
         if fresh["challenge"].get("status") != "open":
             raise ClientError("This challenge is no longer open; no new submission was sent.", "challenge_closed")
         pending = {"format": "crucible-pending-submission-v1", "server": client.server,

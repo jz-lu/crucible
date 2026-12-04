@@ -15,6 +15,10 @@ from crucible.security import mac
 from test_beta_boundary import private_app
 from test_browser_admission import selects
 
+# This suite tests the independent release/profile admission layer. The real
+# participation overlay is exercised with no override in test_challenge_safety.
+pytestmark = pytest.mark.usefixtures('allow_synthetic_challenges')
+
 
 def current_releases():
     return tuple(f'{scheme}@{version}' for scheme, version in registry.CURRENT.items())

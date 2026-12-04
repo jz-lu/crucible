@@ -125,5 +125,47 @@ async function test(name,run){await run();console.log('PASS '+name);count++;}
     const app=await boot({admission:yes,exact:{admitted:'true'},view:'challenge',started:true});
     assert.equal(postCount(app),0);assert.equal(app.$('#issue-button').disabled,true);
   });
+  await test('participation locks replace controls and records but retain scheme parameters',async()=>{
+    const locked={admitted:false,reason:'deployed_scheme'};
+    const app=await boot({admission:locked,view:'challenge',existing:true});
+    assert.match(app.location.hash,/#scheme\/fixture\/2/);
+    assert.equal(app.$('#workspace').hidden,true);
+    assert.equal(app.$('#overview-safety').hidden,false);
+    assert.match(app.$('#overview-safety').textContent,/protects widely deployed systems/);
+    assert.ok(reads(app).length<=1,'Only the read-only route prefetch may precede catalogue policy');assert.equal(postCount(app),0);
+    await app.sandbox.issueChallenge();assert.equal(postCount(app),0);
+    await app.navigate('#scheme/fixture/2');
+    assert.equal(app.$('#overview-challenges').hidden,true);
+    assert.equal(app.$('#overview-safety').hidden,false);
+    assert.equal(app.$('#overview-generation-status').hidden,true);
+    const ending=app.sandbox.orientationHelpSteps('#scheme/fixture/2').at(-1);
+    assert.equal(ending.target,'#overview-safety');
+    assert.doesNotMatch(ending.body,/Solve a challenge/);
+    await app.navigate(route());
+    assert.equal(app.document.querySelector('.tier-record-challenge'),null);
+    assert.match(app.location.hash,/#scheme\/fixture\/2/);
+    await app.navigate('#challenge');
+    const link=app.$('.kem-name');
+    assert.equal(link.href,'#scheme/fixture/2');
+    assert.match(link.querySelector('.kem-lock').getAttribute('aria-label'),/protects widely deployed systems/);
+    assert.equal(app.document.querySelector('.kem-progress'),null);
+  });
+  await test('locked historical instances are not submittable while ordinary admission denial still permits them',async()=>{
+    const app=await boot();const old=challenge(app.envelope);
+    app.sandbox.old=old;
+    assert.equal(vm.runInContext('canSubmitChallenge(old)',app.sandbox),true);
+    old.participation_locked=true;
+    assert.equal(vm.runInContext('canSubmitChallenge(old)',app.sandbox),false);
+  });
+  await test('the tour prefers Frodo and never selects a participation-locked scheme',async()=>{
+    const app=await boot({admission:yes});
+    app.sandbox.examples=[{...release({admitted:false,reason:'deployed_scheme'}),id:'teaching-dh-kem',name:'Finite-field Diffie–Hellman'},
+      {...release(yes),id:'hqc',name:'HQC'}, {...release(yes),id:'frodokem',name:'FrodoKEM'}];
+    assert.equal(vm.runInContext('state.schemes=examples; tutorialScheme().id',app.sandbox),'frodokem');
+    const journey=app.sandbox.gettingStartedSteps();
+    assert.match(journey.steps[1].body,/FrodoKEM/);
+    assert.ok(journey.steps.filter(step=>step.section==='scheme').every(step=>step.route.startsWith('#scheme/frodokem/')));
+    assert.equal(vm.runInContext('state.schemes=examples.slice(0,1); tutorialScheme()',app.sandbox),null);
+  });
   console.log(`${count} challenge availability checks passed.`);
 })().catch(error=>{console.error(error);process.exitCode=1;});

@@ -1,0 +1,132 @@
+ML-KEM FOUNDATION REVIEW — 3 DECEMBER 2026
+
+Construction decision
+
+Retain compressed-research-v4. Its degree sequence 8,16,32,64,128,256 grows
+the actual ring, with rank 2, q=3329, CBD3/CBD2 noise and 10/4-bit ciphertext
+compression held fixed. The endpoint is ML-KEM-512; the reduced rings are
+nonstandard research constructions. No attack optimizer defines this sequence.
+The six sizes are coarse but algebraically natural. Finer artificial spacing
+is not necessary to justify this reference family.
+
+One internal message bit per coefficient is the natural encoding here. The
+native random message therefore grows with n, while the returned shared key
+always has 32 bytes. A long output is not a promise of 256-bit security.
+Keeping a 256-bit message at every n would require changing the encoding or
+adding ciphertext components. Neither change is justified merely to suppress
+the legitimate small-instance message-enumeration attack.
+
+The standard ML-KEM parameter sets vary module rank at fixed degree 256. This
+research progression is explicitly a different experiment. At n<=128 the
+ring polynomial splits into linear factors modulo 3329; at n=256 its factors
+are irreducible quadratics. The local incomplete NTT remains an exact
+isomorphism, including when its quadratic factors split further. This proves
+arithmetic validity, not equivalent hardness or immunity to structural attacks.
+
+Correctness and the additional work in this note
+
+The residual identity is exact. The two smallest sizes have a deterministic
+support proof of perfect honest agreement, with no independent-noise premise.
+For larger sizes the note gives an explicit ideal-hash experiment rather than
+asserting that fixed finite-seed expansion produces independent coefficients.
+The two G purposes have disjoint inputs. Within either noise phase the nonces
+are distinct. Between phases, a repeated noise-XOF input requires equality of
+the independent 256-bit seeds. Coupling to independent noise costs at most
+2^-256. Consistent repeated inputs and XOF prefixes remain consistent.
+
+At n=32 and 64 the Chernoff calculation bounds the actual rounding residual
+conservatively, retaining its dependencies. At n=128 and 256 it needs the
+additional independent-uniform rounding model. Such modeling has precedent
+in Kyber's published failure analysis, but neither that precedent nor this
+calculation proves its applicability at the changed smaller ring. The note
+states an explicit possible excess eta_round instead of hiding this issue.
+
+Adding the collision allowance before rounding the exact rational result
+gives dyadic ideal-model bounds 0,0,2^-255,2^-192,2^-235,2^-128. The final two
+use the zero-slack rounding premise. For fixed hashes add eta_exp; for the
+last two degrees also add eta_round. No positive bound on those slacks is
+proved. The endpoint therefore meets the common target conditionally, not
+as an unconditional theorem about SHA3/SHAKE. The raw rational, rather than
+its rounded power of two, determines any margin for positive model error.
+
+The old independent-noise certificates remain unchanged as historical
+calculations. The new evidence separately includes the finite-seed collision.
+Neither a worker timeout nor a capped sampler abort is a decoding failure;
+neither licenses retrying until an honest disagreement disappears.
+
+Security scope
+
+The passive complete-key-recovery argument retains the exact seeded public
+equations and the joint seeded encapsulation equations. Their assumed
+distinguishing advantages include the actual correlations. The target-message
+query event is compared directly across hybrids, avoiding a gratuitous
+multiplicative query loss. The conclusion is epsilon_key + epsilon_ephemeral
++ Q_G/2^n + 2^-256 + epsilon_hash, capped at one.
+
+No numerical hardness bounds for those equations are supplied. This is not
+a full CCA, quantum-query, multi-target or leakage theorem. The ordinary note
+explains these distinctions without making them prerequisites to reading the
+construction. The existing bit-RAM enumeration account remains a named attack
+upper bound, with its separate weak actual-message-decoding premise. Tighter
+lattice attack accounts are future work, not a reason to inflate this result.
+
+The old unpriced quantum Core-SVP binding is retired from current graphs.
+Its statement and immutable historical revisions remain accessible as history;
+it is not presented as a standardized logical-gate estimate. No graph number,
+adapter parameter, native identity or resource publication is rewritten.
+
+Sources inspected
+
+NIST FIPS 203, including the current final-publication page and its potential
+updates spreadsheet: the two listed corrections concern an NTT explanation
+and a variable-name comment, not the parameters used here.
+https://csrc.nist.gov/pubs/fips/203/final
+https://nvlpubs.nist.gov/nistpubs/fips/nist.fips.203.pdf
+
+Kyber v3.02, especially the polynomial-degree rationale, public-equation
+hybrids and independent-rounding failure model; authors' failure calculator:
+https://pq-crystals.org/kyber/data/kyber-specification-round3-20210804.pdf
+https://github.com/pq-crystals/security-estimates/blob/master/Kyber_failure.py
+
+These sources motivate and delimit the local arguments. They do not endorse
+the reduced rings or automatically transfer full-KEM theorems to this family.
+
+Validation completed locally
+
+- The finite checker reproduces all six exact conditional bounds, checks
+  parameter sizes, hash-domain separation and factor/root identities, compares
+  NTT products to independent schoolbook products, and checks 72 synthetic
+  exchanges plus all 256 messages for one first-setting public key.
+- 222 targeted foundation/core/adapter/certificate tests passed. The later
+  expanded foundation suite passed all 14 tests, including normal publication,
+  exact current links, readable argument links, quantum-model retirement and
+  a negative test for overlapping G input domains.
+- All 71 note-section checks passed with the required existing native workers
+  configured. The first broad attempt omitted those environment paths and
+  failed fixture construction; this was not treated as a product regression.
+- Both desktop and mobile Chrome journeys passed for all five completed
+  foundations (RSA, finite-field DH, EC, Frodo and ML-KEM): map to ordinary
+  reader, default Human Explanation, accessible research details, no archived
+  warning or horizontal overflow, and no unintended POST. An initial fixture
+  used incorrect capitalization for the Research details button; correcting
+  that selector resolved both timeouts without changing application behavior.
+- The mobile readable-page screenshot was inspected. No wider UI redesign
+  or browser interaction with the user's own sessions is part of this work.
+- All 63 curated-limit, historical-package, runtime-evidence and release-policy
+  checks passed. The historical-package fixture now replays pre-adoption RSA/DH
+  revisions and map pins, then reapplies the foundations; it also verifies that
+  the historical importer refuses to overwrite newer revisions. Production
+  importer guards are unchanged. The exact source contract and both selective
+  generators pass; no release allowlist was broadened for the new checker.
+
+Reproduction
+
+  python scripts/check_mlkem_note.py --check
+  python scripts/package_scheme_foundations.py --check
+  python scripts/build_display_notes.py --guide-only --check
+
+The new ordinary AI-written note is research-ml-kem. Its exact selected revision
+and hash are in scheme_note_bindings.json; the map points to the same revision.
+Historical notes and revisions are retained. Authorship is not marked human,
+and local checks are not independent scientific admission. No production data
+change, push, deployment or fresh resource collection has occurred.

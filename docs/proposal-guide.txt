@@ -228,7 +228,7 @@ Requirements before approval
    private keys or credentials. No language or proof assistant is mandated.
 
 2. State a precise correctness guarantee and its premises.
-   Every admitted configuration must claim perfect honest agreement or honest
+   The usual target for each admitted configuration is perfect honest agreement or honest
    disagreement/rejection probability at most 2^-128. State the probability
    experiment, parameter coverage, conditioning and setup assumptions. An average
    over fresh keys is not a worst-case-per-key or adversarial-ciphertext claim.
@@ -241,12 +241,14 @@ Requirements before approval
    every premise is not required. Motivate independently assessable premises:
    merely assuming the desired conclusion supplies no useful justification.
 
-   Statistical claims declare failure_bound_exponent as an integer b>=128,
+   Statistical claims declare failure_bound_exponent as an integer, normally b>=128,
    consistent with the claimed bound <=2^-b. Round fractional exponents down.
    Perfect claims use failure_bound "0" and omit the exponent. policy_id is
-   optional. Unknown or weaker correctness can be recorded in an intake draft,
-   but cannot receive new approval or admission. Do not repair a weak argument
-   by changing its numerical label.
+   optional. Occasional exceptions require separate, documented manual review of
+   the exact construction and configurations. Keep the actual bound, assumptions
+   and reliability/security tradeoff visible; an exception does not establish
+   the usual target or waive normal review. Unknown correctness remains
+   draft-only. Do not repair a weak argument by changing its numerical label.
 
    Tests can expose errors but cannot establish such a rare-event bound. A
    calculation in an ideal model does not establish its transfer to concrete

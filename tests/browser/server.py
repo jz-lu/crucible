@@ -38,14 +38,23 @@ class PresentationPreviewSettings(Settings):
         return f"crucible_preview_{urlsplit(self.origins[0]).port}"
 
 
-def main(*, presentation_preview=False, port=8029, review_queue_fixtures=False):
+def main(*, presentation_preview=False, port=8029, review_queue_fixtures=False, participation_policy_fixtures=False):
     # Keep the current portable release and its declared record-comparison
     # sources together. Record pages must be able to resolve v2/v3 receipts.
     # Native pin checks are not bypassed or altered in application code.
-    if not presentation_preview:
+    if participation_policy_fixtures:
+        families = {'rsa-kem', 'teaching-dh-kem', 'dhkem-x25519', 'ml-kem', 'frodokem'}
+        registry.CURRENT = {key: value for key, value in registry.CURRENT.items() if key in families}
+        registry.ADAPTERS = {key: value for key, value in registry.ADAPTERS.items()
+                            if key[0] in {'rsa-kem', 'teaching-dh-kem'} or registry.CURRENT.get(key[0]) == key[1]}
+    elif not presentation_preview:
         registry.ADAPTERS = {(adapter.SCHEME_ID, adapter.SCHEME_VERSION): adapter
-                             for adapter in (kem, dh_v3, dh_v4)}
-        registry.CURRENT = {dh_v4.SCHEME_ID: dh_v4.SCHEME_VERSION}
+                             for adapter in (kem, dh_v3, dh_v4, registry.lattice_frodo_v3)}
+        registry.CURRENT = {adapter.SCHEME_ID: adapter.SCHEME_VERSION for adapter in (dh_v4, registry.lattice_frodo_v3)}
+        # Historical synthetic browser journeys still exercise issuance. This
+        # fixture-only override is not used by previews or participation tests.
+        from crucible import challenge_safety
+        challenge_safety.LOCKED_SCHEMES = frozenset()
     with tempfile.TemporaryDirectory(prefix="crucible-browser-checks-") as tmp:
         queue_reviewer_id = str(uuid4())
         outbox = Path(os.environ.get("CRUCIBLE_BROWSER_OUTBOX", tmp + "/outbox"))
@@ -158,7 +167,9 @@ def main(*, presentation_preview=False, port=8029, review_queue_fixtures=False):
         (outbox / "invitation.json").write_text(json.dumps({"invitation_url": preview_link,
             "email": preview_invitation.email, "expires_at": preview_invitation.expires_at}))
         (outbox / "signup.json").write_text(json.dumps({"url": signup_url}))
-        print("Disposable browser fixture ready; " + ("full current catalogue and hosted note presentation." if presentation_preview else "portable DH catalogue only."), flush=True)
+        print("Disposable browser fixture ready; " + ("full current catalogue and hosted note presentation." if presentation_preview else
+              "current portable catalogue with real participation policy." if participation_policy_fixtures else
+              "synthetic DH/Frodo lifecycle catalogue."), flush=True)
         print("Local test invitation and verification emails: " + str(outbox), flush=True)
         try:
             uvicorn.run(app, host="127.0.0.1", port=port, access_log=False, log_level="warning", proxy_headers=False)
@@ -172,8 +183,10 @@ if __name__ == "__main__":
     parser.add_argument("--port", type=int, default=8029)
     parser.add_argument("--review-queue-fixtures", action="store_true",
                         help="Seed synthetic publication requests for automated pagination checks.")
+    parser.add_argument("--participation-policy-fixtures", action="store_true",
+                        help="Use current portable adapters and the real participation locks.")
     args = parser.parse_args()
     if not 1024 <= args.port <= 65535:
         parser.error("Choose an unprivileged loopback port.")
     main(presentation_preview=args.presentation_preview, port=args.port,
-         review_queue_fixtures=args.review_queue_fixtures)
+         review_queue_fixtures=args.review_queue_fixtures, participation_policy_fixtures=args.participation_policy_fixtures)

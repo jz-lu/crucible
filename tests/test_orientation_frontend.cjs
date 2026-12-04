@@ -300,4 +300,18 @@ test('a late replacement target cannot reset a new page to the top a second time
  app.document.querySelector('.catalogue-heading').hidden=true;app.addTarget('.catalogue-heading',{left:20,top:900,right:400,bottom:980,width:380,height:80});
  app.mutate();app.frame();app.frame();app.expire();assert.equal(top.length,1);app.controller.cancel();closed(app);
 });
+test('a late target does not move the page or guide once a reader aims at Next',()=>{
+ for(const type of ['pointerenter','pointerdown','pointermove','focusin']){
+  const app=harness({targets:false});app.controller.start();
+  const card=app.document.querySelector('.orientation-card'),control=app.button('Next'),scrolls=[];
+  app.window.scrollTo=value=>scrolls.push(value);app.window.scrollBy=value=>scrolls.push(value);
+  card.dispatchEvent({type,target:control,button:0,pointerId:7,clientX:30,clientY:140});
+  app.addTarget('.catalogue-heading',{left:20,top:900,right:400,bottom:980,width:380,height:80});
+  app.mutate();
+  assert.deepEqual(scrolls,[],type+' must not start a late automatic reveal');
+  assert.equal(app.layouts.at(-1).target,app.document.querySelector('.catalogue-heading'),'The highlight still follows the loaded target');
+  control.click();assert.equal(app.document.querySelector('.orientation-progress').textContent,'2 / 4');
+  app.controller.cancel();closed(app);
+ }
+});
 console.log(`${passed} orientation frontend tests passed`);

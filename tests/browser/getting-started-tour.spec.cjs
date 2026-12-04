@@ -1,4 +1,26 @@
-const {test,expect,signIn,useDataSaver}=require('./helpers.cjs');
+const {test,expect,signIn,useDataSaver,holdResponse}=require('./helpers.cjs');
+
+test('a map arriving during a guide click cannot move Next away from the pointer',async({page})=>{
+ await useDataSaver(page);
+ const held=await holdResponse(page,url=>url.pathname==='/map/catalogue.js');
+ try {
+  await page.goto('/#scheme/frodokem/anchor-research-v3');await signIn(page,'alice',{navigate:false});
+  await page.locator('#how-it-works').click();
+  const card=page.locator('.orientation-card'),next=card.locator('.guide-next');
+  await card.getByRole('combobox',{name:'Jump to a guide section'}).selectOption({label:'Scheme map'});
+  await expect(card.locator('.orientation-title')).toHaveText('Scheme map');
+  await held.arrived;await next.hover();
+  const before=await next.boundingBox();await page.mouse.down();
+  held.release();await held.delivered;
+  await expect(page.locator('.nb-map-panel .orientation-target')).toBeVisible();
+  const after=await next.boundingBox();
+  expect(Math.abs(after.x-before.x)).toBeLessThan(1);
+  expect(Math.abs(after.y-before.y)).toBeLessThan(1);
+  await page.mouse.up();
+  await expect(card.locator('.orientation-title')).toHaveText('Continue with this scheme');
+  await expect(next).toHaveText('Finish');await next.click();await expect(card).toHaveCount(0);
+ } finally {held.release();await held.remove();}
+});
 
 // Read-only synthetic bounty, confined to this disposable browser test. The
 // walkthrough must never create a task, spend allowance or submit a solution.
@@ -36,7 +58,7 @@ for(const width of [1440,390])test('guide sections can be skipped and revisited 
  await menu.selectOption('1');await expect(title).toHaveText('Add a note');await expect(page).toHaveURL(/#notebook$/);expect(writes).toEqual([]);
 });
 
-for(const [width,height] of [[1440,1000],[390,844],[320,780]])test('the introductory tour uses the fixed DH example and preserves its controls at '+width+'px',async({page},testInfo)=>{
+for(const [width,height] of [[1440,1000],[390,844],[320,780]])test('the introductory tour uses the fixed Frodo example and preserves its controls at '+width+'px',async({page},testInfo)=>{
  test.setTimeout(75000);await tourBounty(page);
  await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await useDataSaver(page);
  await page.goto('/#home');await signIn(page,'discoverydesktop',{navigate:false});
@@ -55,7 +77,7 @@ for(const [width,height] of [[1440,1000],[390,844],[320,780]])test('the introduc
  })).toBe(true);
  await next.click();await expect(title).toHaveText('Schemes');await expect(next).toBeEnabled();
  await next.click();await expect(title).toHaveText('Establishing a shared secret');
- expect(new URL(page.url()).hash).toMatch(/^#scheme\/teaching-dh-kem\//);
+ expect(new URL(page.url()).hash).toMatch(/^#scheme\/frodokem\//);
  await expect(card.locator('strong')).toHaveText(['public key','private key','shared secret','ciphertext']);
  await page.keyboard.press('Escape');await expect(card).toHaveClass(/is-minimized/);await card.getByRole('button',{name:'Continue guide',exact:true}).click();
  await expect(title).toHaveText('Establishing a shared secret');

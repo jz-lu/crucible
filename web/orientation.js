@@ -75,6 +75,15 @@
     function cancel() { stop(); }
     function pagehide() { stop(false,'pagehide'); }
     function refreshCopy() { if (active && !minimized) place(); }
+    function holdControlPosition() {
+      if (!active || minimized || mode !== 'tour' || placement.manual) return;
+      const box = card.getBoundingClientRect();
+      // Once someone aims at a guide control, a late target must not move it
+      // between pointer down and up. The next explicit step resets placement.
+      placement.position = {x:box.left,y:box.top};
+      placement.manual = true; placement.fixed = true;
+      placement.preparing = false; placement.stationary = true;
+    }
     function pageKeydown(event) {
       if (!active || minimized || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
       const editing = /^(INPUT|TEXTAREA|SELECT)$/.test(event.target?.tagName) || ['[contenteditable="true"]','[role="slider"]','[role="tablist"]','.scheme-controls','#overview-stage-control'].some(selector => event.target?.closest?.(selector));
@@ -261,7 +270,8 @@
         if (target !== candidate) {
           target?.classList.remove('orientation-target'); target = candidate || null; target?.classList.add('orientation-target');
           const start = card.getBoundingClientRect?.() || {left:16,top:16};
-          placement = {position:placement.position || {x:start.left,y:start.top},fixed:true,preparing:true};
+          const held = placement.manual === true;
+          placement = {position:placement.position || {x:start.left,y:start.top},fixed:true,preparing:!held,manual:held};
           viewportSize = null; scrollPosition = null;
           resizeObserver?.disconnect(); resizeObserver?.observe(card);
           if (target) resizeObserver?.observe(presentation.anchor?.(target) || target);
@@ -295,7 +305,7 @@
             if (Math.abs(delta) > 2) window.scrollBy?.({top:delta,behavior:'instant'});
             place(); revealing = false;
           };
-          if (candidate && pageChanged && !pageTopShown) {
+          if (candidate && pageChanged && !pageTopShown && !placement.manual) {
             pageTopShown = true;
             window.scrollTo?.({top:0,left:0,behavior:'instant'});
           }
@@ -404,6 +414,10 @@
       dialog.addEventListener('click',event => { if (event.target === dialog) setMinimized(true); });
       const overviewActions = node('div','orientation-overview-actions'); overviewActions.append(begin);
       const interactiveControl = element => ['button','a','input','textarea','select','summary','[contenteditable="true"]'].some(selector => element?.closest?.(selector));
+      card.addEventListener('pointerenter',holdControlPosition);
+      card.addEventListener('pointerdown',holdControlPosition,true);
+      card.addEventListener('pointermove',event => { if (interactiveControl(event.target)) holdControlPosition(); },true);
+      card.addEventListener('focusin',event => { if (interactiveControl(event.target)) holdControlPosition(); });
       const setPosition = (x,y) => { placement.manual = true; placement.fixed = true; placement.stationary = true; placement.position = {x,y}; place(); };
       card.title = 'Drag this box to move it. Alt + arrow keys also move it.';
       card.setAttribute('aria-keyshortcuts','Alt+ArrowLeft Alt+ArrowRight Alt+ArrowUp Alt+ArrowDown');

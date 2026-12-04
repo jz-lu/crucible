@@ -1,0 +1,135 @@
+ELLIPTIC-CURVE FOUNDATION REVIEW — 3 DECEMBER 2026
+
+Decision
+
+Retain curve-compressed-v2 as a research family of growing prime-order curves,
+with full-range nonzero scalars. The basic construction and progression are
+defensible. Changing the actual field/group size is preferable here to exposing
+progressively more bits of a secret on one fixed deployment curve. No parameter,
+implementation, challenge identity or numerical graph account changes in this
+foundation batch.
+
+This is not a decision that these are the best possible deployment curves. The
+human name is Elliptic-curve Diffie–Hellman; the historical dhkem-x25519 identifier
+does not make this release X25519. Named P-256 or X25519 constructions would be
+separate reference instances, retaining their actual algorithms and encodings.
+
+The public rule varies the field size, keeps a=-3, derives b from a disclosed
+seed/counter, and accepts a prime-order nonsingular curve with specific anomaly
+and low-embedding-degree exclusions. This is a deterministic construction,
+not uniform sampling over curves or a proof of exhaustive cryptanalytic safety.
+The current 50-entry table, 40-byte expansion and 300-bit certificate verifier
+are finite implementation choices. Extending the family needs a reviewed new
+release; the present code is not described as an unbounded family generator.
+
+Literature context
+
+Certicom ECC Challenge, sections 3.2–3.3, studies distinct curves at increasing
+group sizes. Its old generation method and fixed targets are not imported as
+the experiment here. RFC7748 Appendix A illustrates stricter production-curve
+selection and implementation considerations. SEC1 v2.0 sections 2.3.3–2.3.4
+describe the nonidentity compressed point format used here.
+
+https://www.certicom.com/content/dam/certicom/images/pdfs/cert_ecc_challenge.pdf
+https://www.rfc-editor.org/rfc/rfc7748#appendix-A
+https://www.secg.org/sec1-v2.pdf
+
+The existing k>100 embedding-degree check is weaker than RFC7748's relative
+threshold k>(q-1)/100. The full-point membership checks and prime group order
+also give a different validation setting from an x-only Montgomery interface;
+twist-handling requirements cannot simply be copied between those settings.
+General-prime variable-time Python arithmetic is not a performance prediction
+for optimized P-256/X25519 deployment libraries.
+
+Exploratory stricter screens
+
+The retained ec-selection-20261203.json diagnostic records bounded Sage 10.1
+factorization attempts on all 50 curves. It completed 44 exact embedding-degree
+calculations and 42 CM field-discriminant calculations. Eight rows remain
+partially or wholly unresolved after their per-phase limits. A timeout is not
+a failed mathematical check, and those rows have not been assigned pass values.
+
+One computed relative embedding threshold fails: level42 has k=(q-1)/153, with
+a 211-bit embedding degree. That is not evidence of a useful pairing-transfer
+attack. Several small research curves have CM discriminants below 2^100, as one
+should expect when applying an absolute production-size cutoff to tiny curves;
+level19's 106-bit field is another such case. No curve is replaced or declared
+broken on these observations. The note explicitly avoids a SafeCurves/RFC7748
+certification or a numeric hardness lower bound.
+
+For each completed embedding record, Sage factored q-1 with proof=True and
+removed each prime factor from the candidate order only when the corresponding
+modular-power test equalled one. For each completed CM record, it factored
+4p-(p+1-q)^2 with proof=True and computed the fundamental discriminant from
+its squarefree part. The stored factors permit checking the completed records
+without repeating the search. This exploratory diagnostic is not an admission
+gate or a complete curve-selection audit.
+
+Correctness and security
+
+The exact primality certificates plus qG=O and Hasse's interval establish that
+the entire curve has prime order q. Nonzero scalars produce nonidentity points;
+compressed encoding is injective, and r(xG)=x(rG). Therefore every honest scalar
+pair agrees with mathematical failure zero. The argument needs no hardness or
+random-oracle assumption. Finite source tests are separate from that algebraic
+proof and do not establish full source-code refinement or side-channel safety.
+
+The confidentiality argument retains the precise passive, single-target CDH
+premise on each actual selected curve and the concrete-hash modeling premise.
+Its oracle simulation now uses a binary trie, avoiding the previous unnecessary
+quadratic scan of all prior queries. The finite sampler chooses among a power-
+of-two number M of query positions, so M<2Q for Q>0; it does not hide an unbounded
+rejection loop. Recovery is bounded by min(1,2^-256+M*epsilon+delta), with all
+simulation/extraction work included in the CDH budget. This is not a tight
+numeric security estimate, and the genuine query-extraction loss remains.
+
+The existing exact bit-RAM BSGS account and its analysis hash are retained.
+It is an attainable upper bound, not a competitive best-attack estimate. The
+quantum reference remains qualitative; no new logical-gate estimate is added.
+
+Ordinary notes and existing foundations
+
+The new EC foundation is an ordinary AI-written note, with short readable
+sections and full technical details. Current map and scheme arguments select
+its exact revision. Historical evidence notes remain readable at their original
+hashes, and the exact RAM account pin is retained by the new note.
+
+The existing RSA and finite-field DH notes already contain the intended prose
+and arguments. Their map links still selected archived landscape summaries.
+This batch appends only descriptive metadata to those existing note identities,
+then selects the new revisions for their current scheme/map links. No scientific
+text, old revision, published citation or numerical account is rewritten. The
+selective packager refuses an independently advanced source or map adoption.
+
+Validation
+
+scripts/check_ec_note.py checks all 50 exact parameter certificates, integer
+progression inequalities, full nonzero sampler bounds, and 250 deterministic
+scalar/KDF fixtures with independent transcript framing.
+
+Sage 10.1 independently recomputed all 50 curve orders, proved p/q primality and
+compared selected scalar products using scripts/check_ec_parameters.py. The
+maintained exhaustive first-curve compressed-domain check and frozen historical
+source checks also passed. These are mathematical/source checks, not a native
+worker qualification, live measurement run or deployment.
+
+Normal note/API and packaging checks include publication/readability, both
+security premises, unconditional correctness and all three retained graph
+arguments. Source release policy and historical identities remain protected.
+
+Completed checks for this checkpoint: 155 targeted package/quota/release/API
+tests; 107 EC arithmetic/profile tests; two independent frozen-source and
+exhaustive first-curve tests; all 50 Sage point counts/primality checks; and
+reverification of the completed stricter-screen arithmetic. The actual packaged
+RSA, finite-field DH, Frodo and EC bindings resolve through the private HTTP
+fixture, including their retained cross-note attack arguments.
+
+An attempted broader note-section suite could not initialize 68 fixtures because
+this isolated checkout lacks the complete pinned native-worker installation.
+That is not a full-suite pass or native qualification. Its one independent
+assertion failure assumed that the frozen RSA-4 authoring corpus should track
+CURRENT=RSA-5. The assertion now checks the exact historical release identities;
+the frozen science remains unchanged. The selected 155-test rerun passed.
+
+No push, deployment, production-data change or resource publication is included.
+The separate security/readiness audit and Christine's UI work remain separate.

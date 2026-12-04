@@ -1,0 +1,784 @@
+{
+  "title": "FrodoKEM",
+  "claim": "A shared key from noisy matrix equations: the construction, its dimension progression, and the arguments for agreement and secrecy.",
+  "conditions": "",
+  "body": "## The construction and the experiment\n\nThis note describes the exact research construction `frodokem@anchor-research-v3`.\nIt studies the salted FrodoKEM-640-SHAKE construction as its matrix dimension\nvaries. The endpoint uses the pinned published construction; the other dimensions\nare research instances. The purpose is to study noisy linear equations without\nadding polynomial-ring structure or reducing the message, seed or salt lengths.\n\nThe registered dimensions are \\(n=8,16,\\ldots,640\\). Fix \\(q=32768\\),\n\\(\\bar n=8\\), and the complete Frodo640 finite error distribution \\(\\chi\\).\nThe eight-step grid is the chosen implementation/research domain, not a claim\nthat every other dimension is mathematically invalid. Keys and ciphertexts have\n\\(16+15n\\) and \\(15n+152\\) bytes respectively. At \\(n=640\\) these are 9616 and\n9752 bytes. The message and shared key both have 128 bits; the public salt has\n256 bits. These sizes do not change at the smaller levels.\n\nUse matrices \\(A\\in\\mathbb Z_q^{n\\times n}\\),\n\\(S,E\\in\\mathbb Z^{n\\times8}\\),\n\\(S',E'\\in\\mathbb Z^{8\\times n}\\), and\n\\(E''\\in\\mathbb Z^{8\\times8}\\). The public key is a seed for \\(A\\) together\nwith \\(B=AS+E\\pmod q\\). For a message \\(M\\), encryption forms\n\\[\nB'=S'A+E'\\pmod q,\\qquad\nC=S'B+E''+\\operatorname{Encode}(M)\\pmod q.\n\\]\nThe secret matrix gives \\(\\operatorname{Decode}(C-B'S)\\). Each two-bit symbol\nis encoded as a multiple of 8192. The matrix \\(S\\) is serialized transposed;\nthis storage convention does not transpose the equation itself.\n\nKey generation consumes 64 fresh bytes: 16 fallback bytes, a 32-byte secret/noise\nseed, and a 16-byte input from which the public matrix seed is derived. The\nnoise expander input begins with 0x5f. Encapsulation consumes a fresh 16-byte\nmessage and a fresh 32-byte salt. SHAKE128 on the public-key digest, message and\nsalt returns 32 bytes of encryption seed and 16 bytes of intermediate key.\nThe encryption-noise input begins with 0x96. The final key hashes the complete\nciphertext, including salt, with the intermediate key. Decapsulation decodes,\nre-encrypts the whole message and salt, and uses the secret fallback if the\nciphertexts disagree. Malformed byte lengths reject before that operation.\n\nThe exact algorithm and byte framing are in `crucible/lattice_frodo_v3.py`;\nthe native counterpart is separately identified in the public implementation\nrepository. Its provenance and timings do not turn finite checks into a proof\nof native-code refinement or side-channel safety.\n\n### Why retain this progression?\n\nIncreasing n enlarges the noisy linear system while keeping its distributional\ningredients and transform fixed. Decreasing n improves the correctness bound;\nwe do not spend correctness to create a harder challenge. The published 640\nanchor gives the study a recognizable endpoint. There is no reason to discard\nit because one incomplete attack estimator reaches an arbitrary planning value\nat a smaller dimension. Nor does a monotone byte count prove monotone attack\ndifficulty. Joint optimization of q, noise, matrix shape and transforms is a\ndifferent research question. A result on a smaller dimension is not automatically\na result on the endpoint or on another reduced dimension.\n\n### Experiment, finite seeds and advantage convention\n\nThis original argument covers one fresh public key and honest encapsulation. A classical adversary sees pk,c and outputs one **complete encapsulator key**, with all preprocessing/hash work charged. There is no decapsulation, plaintext-checking, correctness-bit, timing or private-key oracle. It is not a CCA, quantum-query, multi-target or side-channel theorem.\n\nEpsilon_key and epsilon_ephemeral bound absolute differences of event probabilities for the exact distributions below, at the adversary's work plus ciphertext formation and lazy-oracle bookkeeping. No numerical bounds are established. The public seed and every correlation from shared finite-seed noise expansion remain in these distributions. They are seeded noisy-equation premises, not independent-sample LWE. Keeping a public seed while replacing its matrix by unrelated uniform data is invalid if its fixed expander remains available.\n\n### Hybrid proof of the target-message query bound\n\nIdealize the stated transform-hash roles only. Permit preprocessing after pk is shown but before c is released; presample hidden uniform M (and salt) at the outset. In a companion experiment draw independent encryption seed/key material, form c when requested, and answer transform queries with an unprogrammed lazy table. Couple to honest ideal-hash encapsulation only until the first target message/context query: before it, both transcripts match because the target value is fresh independent key material and seed. A pre-challenge target query is already a hit.\n\nIn the companion experiment, replace the public noisy vector/matrix by uniform, keeping the public seed marginal. This changes hit probability by at most epsilon_key: the distinguisher samples M, simulates encryption and the oracle tables, and tests whether M's context is queried. Then replace the pre-message ephemeral equations by uniform outputs, at cost epsilon_ephemeral. The second distinguisher adds Encode(M) and performs exact compression/packing. Uniform values plus a message remain uniform; later deterministic compression need not have uniform output. The ciphertext and oracle tables are now independent of M, so at most Q_G candidate queries hit with probability at most min(1,Q_G/|M|). This direct event comparison incurs no multiplicative query loss. The key-guess terms are derived below.\n\n### Concrete scope and operational limits\n\nCorrectness is not needed for this passive encapsulator-key argument; it is proved separately. This cannot justify dropping failure terms from CCA proofs. The specified transform random functions are consistent (including XOF prefixes), but fixed SHA3/SHAKE are not literally random oracles. A concrete inference adds epsilon_hash: an unproved, application-specific bound on excess recovery when those roles use their concrete functions. No universal fixed-hash/oracle indistinguishability claim is made.\n\nThe algebra assumes specified exact arithmetic, successful randomness and no faults/leakage. Tests support code correspondence without proving it. Resource aborts are availability events, separate from disagreement. Count them as non-winning attempts; conditional-on-issue success requires dividing a per-attempt bound by the issue probability, or defining both premise distributions in that same conditioned experiment. No negligible abort probability or correctness-conditioned retry is assumed.\n\n### Exact seeded problems and the salted transform\n\nFor epsilon_key use the actual (rho,B) distribution: keygen_dimension takes 64 random bytes; its middle 32-byte seed produces S,E, while the final 16-byte z produces rho=SHAKE128(z,16). A(rho) is the exact row-wise expansion. B=AS+E has shape n-by-8, with S stored transposed in the private byte encoding. Compare (rho,B) with (rho,U), U independent uniform of that shape. Thus the real marginal of the public seed is retained, even if its mapping from z is not a permutation.\n\nFor epsilon_ephemeral draw rho from that marginal, B uniform n-by-8, and a uniform 32-byte r. Apply the exact SHAKE128(0x96||r) finite-CDF sampling to obtain S',E',E''. Compare (rho,B,S'A+E',S'B+E'') with (rho,B,U',V'), uniform U' of shape 8-by-n and V' of shape 8-by-8. The eight ephemeral rows share one seed, so this is one joint distributional premise. No independent-column/row hybrid, Gaussian replacement or unaccounted factor 8 is assumed. With ideal independent samples, normal-form LWE motivates these distributions; a reduction from conventional LWE to the concrete finite-seed versions is not supplied.\n\nIn the transform G(H(pk)||M||salt) yields r||k with lengths 32+16 bytes, and F(ct||k) yields the 16-byte final K. At fixed n, G inputs have 64 bytes; F inputs have 15n+168 bytes; the public-key hash uses 16+15n, public-matrix inputs 18, and the two marked noise roles 33. Seed_A derivation uses 16. These lengths are distinct for registered n, and the two noise roles use distinct initial bytes. Idealize G and F domains only, consistently including arbitrary longer XOF reads. The other expansion functions stay concrete inside the two premises. A cross-profile theorem is not claimed.\n\nIn the companion experiment, sample r and k independently and answer G by an unprogrammed lazy table. Until the target message/context query, transcripts couple to honest ROM encapsulation. The two hybrids make the ciphertext, including the fixed public salt, independent of M, giving P[G-hit]<=epsilon_key+epsilon_ephemeral+Q_G/2^128. Before a G-hit, k is a uniform 128-bit value independent of ciphertext and all information used for the next candidate F input. A first-hit union bound gives P[F(ct||k)-hit before G-hit]<=Q_F/2^128. If neither hit occurs, one output guesses K with probability2^-128. Hence\n\\[\nP_{\\rm rec}^{\\rm ROM}\\le\\min(1,\\epsilon_{\\rm key}+\\epsilon_{\\rm ephemeral}+(Q_G+Q_F+1)2^{-128}).\n\\]\nThe public 256-bit salt is not added to message entropy: the attacker knows it. Add epsilon_hash only under the separately stated concrete-transform transfer premise. No epsilon bound or bit-security value has been evaluated here. This is not the published CCA theorem with its terms omitted; it is a separate passive-recovery proof.\n\nLiterature context: Glabush et al., FrodoKEM, CiC 2025, Appendix C.1.4 Theorem 3 gives an IND-CPA reduction for uniform-A, independent-error FrodoPKE. Appendix C.1.3 treats seeded public matrices, and the full transform analysis has additional hypotheses. Those results motivate the decomposition, but this note does not automatically import them for every reduced n or for fixed SHAKE. In particular, the proof's sample counts and the attack estimator's m=n+16 convention serve different purposes.\n\n### Honest agreement: a deterministic part\n\nExpand the decryption expression over the integers before reducing modulo q:\n\\[\nC-B'S=\\operatorname{Encode}(M)+Z\\pmod q,\n\\qquad Z=S'E-E'S+E''.\n\\]\nThe \\(S'AS\\) terms cancel. A sufficient condition for correct decoding of all\n64 symbols is \\(|Z_{ij}|<4096\\). This strict inequality is conservative at\nrounding ties and handles wraparound modulo 32768. Correct decoding makes\ndeterministic re-encryption reproduce the ciphertext and intermediate key,\nso the final shared keys agree. No hash collision-resistance premise is needed\nfor this implication.\n\nEvery sampled coefficient lies in [-12,12]. Thus\n\\(|Z_{ij}|\\le 288n+12\\). At n=8 this is 2316, strictly below 4096. This proves\nzero mathematical disagreement at the first level even for the concrete\nSHAKE implementation, for every permitted randomness string. The support bound\ndoes not establish perfect correctness at n=16 or above.\n\n### Why the ideal model supplies independent noise\n\nFor this argument only, model SHAKE128 as a random function from byte strings\nto infinite unbiased bit streams. One stream is assigned to each distinct\ninput; repeated calls return consistent prefixes. The probability space includes\nthat function and one fresh honest exchange, with no pre-existing transcript.\n\nFor each fixed registered n the input lengths are:\n\n| Role | Input bytes | Distinguishing prefix |\n| --- | ---: | --- |\n| Public-seed derivation | 16 | — |\n| Public-matrix row | 18 | Two-byte row number |\n| Key noise | 33 | 0x5f |\n| Encapsulation noise | 33 | 0x96 |\n| Public-key digest | 16+15n | — |\n| Encryption seed and intermediate key | 64 | — |\n| Final key | 15n+168 | — |\n\nAll lengths differ except the two noise domains, whose first bytes differ.\nThe first key-noise input has not been queried earlier. The first encapsulation-\nnoise input has also not been queried earlier, regardless of how its seed\ndepends on the public key and the first noise stream. In a random function,\nthe answer at this fresh, adaptively chosen input is uniform independently of\nthe earlier transcript. Disjoint 16-bit words in the two streams are therefore\nmutually independent. Applying the deterministic sampler gives exactly the\nindependent \\(\\chi\\) entries used below. A repeated encapsulation-noise call\nduring honest re-encryption intentionally returns the same stream.\n\nThis is a single-profile, single-fresh-exchange argument. It does not claim\nindependence after fixing SHAKE128 to its actual implementation, after conditioning\non an adversary's prior oracle transcript, or across many reused-key exchanges.\nThe ideal function is a conventional modeling assumption, not a theorem about\nthe one concrete SHAKE128 function. In particular, no separate assumption that\nthe desired rare tail is small is needed *within this model*.\n\n### The exact failure calculation\n\nFor a uniform 16-bit word w, use its low bit as the sign and let its magnitude\nbe the least j for which \\(\\lfloor w/2\\rfloor\\le c_j\\), with\n\\[\n(c_0,\\ldots,c_{12})=(4643,13363,20579,25843,29227,31145,32103,\n32525,32689,32745,32762,32766,32767).\n\\]\nThis defines the exact finite symmetric law \\(\\chi\\). Let\n\\(M_\\chi(r)=\\mathbb E[r^X]\\) and \\(M_\\times(r)=\\mathbb E[r^{XY}]\\), for\nindependent \\(X,Y\\sim\\chi\\). In each residual coordinate there are 2n\nindependent product terms and one independent error term. Symmetry handles\nthe minus signs. Chernoff's inequality on both tails and a union bound over\n64 coordinates give, at \\(r=1071/1024\\),\n\\[\n\\Pr[\\text{honest disagreement}]\n\\le128 M_\\chi(r)M_\\times(r)^{2n}r^{-4096}.\n\\]\nDifferent residual coordinates need not be independent; the union bound does\nnot require it. The probabilities in the moment-generating functions are exact\ninteger counts out of 65536 and 65536 squared. The certificate clears rational\ndenominators and compares integers, avoiding floating-point tail estimates.\n\nAt n=640 the certificate proves the expression is at most \\(2^{-133}\\).\nSince \\(M_\\times(r)\\ge1\\) by symmetry, the same bound holds for every smaller\nn. We also recompute each of the 80 registered certificates. For n=8 the\ndeterministic zero bound is stronger and needs no model premise.\n\n### Proposition: honest agreement in the stated model\n\nFor exact arithmetic and completed honest operations of\n`frodokem@anchor-research-v3`, n=8 has zero disagreement. At every registered\nn from 16 through 640, one fresh honest exchange has disagreement probability\nat most \\(2^{-133}\\) in the ideal-SHAKE experiment just defined. This averages\nover the ideal function and honest randomness; it is not a worst-secret-key\nor adversarial-ciphertext claim. It describes the mathematical algorithms,\nwithout a runtime cutoff. If an implementation can abort, this also bounds\nthe joint event that it completes and disagrees; a bound conditioned on\ncompletion must divide by the completion probability. No lower bound on\nthat probability is supplied here. Faults are outside this experiment.\n\nFor concrete SHAKE128, if an independently justified event-transfer error is\n\\(\\eta\\), the corresponding statistical conclusion is at most\n\\(2^{-133}+\\eta\\). This note supplies no numerical \\(\\eta\\). It does not\nequate finite-seed output with truly independent samples for a fixed function.\nThe previous note used a one-sided tail-domination premise to state a concrete\nconditional bound. That exact historical argument remains preserved; this\nnote instead exposes the ideal model and proves its sampling step.\n\n### Reproducing the evidence\n\n`python scripts/check_frodo_note.py --check` verifies the committed receipt in\n`docs/evidence/frodo-note-20261203.json`. It checks every 16-bit sampler input,\nall 80 parameter/encoding/domain descriptions and exact tail certificates,\n192 independently reconstructed residual identities, actual SHAKE call traces\nfor n=8,16,640, and the pinned published-anchor known-answer fixture.\n\nThe traces support correspondence between this description and the Python\nreference. They neither test a 2^-133 probability nor prove the idealization,\nthe security premises, native-code refinement or an absence of side channels.\nThe algebra and probability argument above supply the mathematical reasoning;\nthe receipt identifies the bounded computations actually performed.\n\n\n\n## Precise assumptions and retained attack claims\n\n### Hash-based key derivation\n\nFix public algorithms \\(\\mathsf{KG}\\), \\(\\mathsf{Enc}(pk,m,s;r)\\), and context \\(h\\). Sample a fresh \\(pk\\), uniform 128-bit \\(M\\) and independent 256-bit public salt \\(s\\). Set \\((r,k)=G(h(pk),M,s)\\) with lengths 256 and 128 bits; form \\(C=\\mathsf{Enc}(pk,M,s;r)\\) and target \\(K=F(C,k)\\in\\{0,1\\}^{128}\\). An attacker receives \\((pk,C)\\) and outputs one complete \\(K\\).\n\nLet \\(R_{G,F}(T)\\) be the supremum recovery probability over classical attackers of total work at most \\(T\\). Assume \\(R_{\\rm fixed}(T)\\le R_{\\rm random}(T)+\\delta_H\\). The ideal roles are independent consistent random functions; other roles stay fixed. No numerical \\(\\delta_H\\) is established.\n\n### The frozen classical lattice reference\n\nThe stated Gaussian approximation and BKZ/GSA/Core-SVP success and cost heuristics apply to the exact calibrated classical attack comparison.\n\n### Noisy public equations\n\nFix \\(q,n,k\\), a public matrix map \\(A:\\{0,1\\}^a\\to\\mathbb Z_q^{n\\times n}\\), and a public joint sampler \\(J:\\{0,1\\}^b\\to\\{0,1\\}^a\\times\\mathbb Z_q^{n\\times k}\\times\\mathbb Z_q^{n\\times k}\\). Draw \\((\\rho,S,E)=J(D)\\) from a uniform seed and independent uniform \\(U\\in\\mathbb Z_q^{n\\times k}\\). Compare\n\n\\[\n D_0=(\\rho,A(\\rho)S+E),\\qquad D_1=(\\rho,U).\n\\]\n\nThe \\((T,\\varepsilon_{\\rm key})\\) premise bounds every classical \\(T\\)-work distinguisher's absolute output-probability difference by \\(\\varepsilon_{\\rm key}\\). All columns and seed correlations belong to this one joint experiment.\n\n### Noisy encapsulation equations\n\nFix \\(q,n,k\\), a public seed law \\(P\\), matrix map \\(A\\), and joint sampler \\(N:\\{0,1\\}^b\\to(\\mathbb Z_q^{k\\times n})^2\\times\\mathbb Z_q^{k\\times k}\\). Draw \\(\\rho\\sim P\\), independent uniform \\(B\\in\\mathbb Z_q^{n\\times k}\\), and \\((S',E',E'')=N(D)\\) from an independent uniform seed. Compare\n\n\\[\n D_0=(\\rho,B,S'A(\\rho)+E',S'B+E''),\\quad D_1=(\\rho,B,U,V),\n\\]\n\nwith independent uniform \\(U\\in\\mathbb Z_q^{k\\times n}\\), \\(V\\in\\mathbb Z_q^{k\\times k}\\). The \\((T,\\varepsilon_{\\rm eph})\\) premise bounds every classical \\(T\\)-work distinguisher's absolute output-probability difference by \\(\\varepsilon_{\\rm eph}\\).\n\n### Passive shared-key recovery bound\n\nFor every registered native configuration of exact research release `frodokem@anchor-research-v3`, generate one fresh honest public key and one encapsulation. Let R be the supremum probability, among classical adversaries using at most T total computation work and the stated query budgets, of returning the complete 128-bit shared key in one output. Probability includes honest generation, encapsulation and the adversary's coins; condition on valid successful generation. Pre-challenge computation and designated hash queries count toward the same budgets.\n\n\\[R\\le\\min\\{1,\\epsilon_{\\rm key}+\\epsilon_{\\rm ephemeral}+(Q_G+Q_F+1)2^{-128}+\\epsilon_{\\rm hash}\\}.\\]\n\nThe native message is uniform 128 bits, and the independent uniform 256-bit salt is public. For \\(n\\in\\{8,16,\\ldots,640\\}\\), \\(q=32768\\), and native matrices with eight message columns, \\(\\epsilon_{\\rm key}\\) bounds the absolute distinguishing advantage between \\((\\rho,A(\\rho)S+E)\\) and \\((\\rho,U)\\); \\(\\epsilon_{\\rm ephemeral}\\) bounds it between \\((\\rho,B,S'A(\\rho)+E',S'B+E'')\\) and \\((\\rho,B,U',V')\\). In the second pair \\(B\\) is uniform; comparison values \\(U,U',V'\\) are independent uniform matrices of the required shapes. All public-seed marginals, expansions and joint finite-CDF sampling laws are the exact native ones, including shared-seed correlations. The budgets include the adversary, ciphertext formation and lazy-oracle bookkeeping. \\(Q_G,Q_F\\) bound queries to the transform and final-key hash roles. \\(\\epsilon_{\\rm hash}\\) bounds excess recovery for concrete \\(G,F\\) over independent consistent random functions at the same budgets.\n\nNo decapsulation, key-checking or leakage oracle is available. The bounds concern a single classical target; they do not assert CCA, quantum or multi-target security. The success/advantage bounds and hash-transfer slack are explicit parameters, not numerically certified small values.\n\n### The frozen classical lattice reference — stated conclusion\n\n**Unquantified reference.** Dimensions 136 through 640 have the minimum of pinned primal-uSVP and dual-hybrid estimates under a classical Core-SVP/GSA model. The estimator uses a moment-matched Gaussian approximation and its \\(m=n+16\\) sample convention.\n\nDimensions 8 through 128 are uncalibrated because of an unsupported regime or block-size floor. The endpoint's frozen value is about 141.912 modeled work bits, not a best-attack lower bound or full-KEM security. The 128-bit message space is reported separately: candidate re-encryptions and Core-SVP work are not interchangeable units.\n\n**Scope.** Exact research release frodokem@anchor-research-v3; classical model frodo-lwe-anchor-core-svp-v3 (heuristic-reference). Retain the source's qualifications; this is not converted into a current comparable bit-RAM estimate. This entry does not supply a complete quantified attack guarantee in the common computation model.\n\n### SHAKE expansion\n\nIn one fresh honest exchange at a fixed registered dimension, model SHAKE128 as a random function assigning an independent infinite unbiased bit stream to every distinct byte-string input, with consistent prefixes on repeated inputs. Probability includes this function and honest randomness. This is an ideal-XOF model, not a claim that the fixed concrete SHAKE function produces literally independent seeded samples. The fresh-input argument in Research details derives the independent finite-noise experiment within this model.\n\n",
+  "sections": [
+    {
+      "id": "construction",
+      "title": "A key hidden in noisy equations",
+      "body": "Ordinary linear equations are easy to solve. FrodoKEM adds small, carefully chosen errors so that an observer cannot simply solve the public equations to recover their hidden values. This is the idea behind **learning with errors**, usually shortened to LWE.\n\nThe recipient publishes a table of noisy equations and keeps the small numbers used to make it. The sender uses that public table to hide a fresh random message. The recipient's secret lets them remove the large terms and round away the remaining error. Both sides then derive the shared key from the same message and ciphertext.\n\nFrodo uses ordinary matrices. That makes it a useful comparison with schemes that use additional polynomial structure to reduce their key sizes.\n\nCrucible studies the salted, SHAKE-based construction, ending at **FrodoKEM-640-SHAKE**. The smaller levels use smaller matrices; they are research instances of this construction."
+    },
+    {
+      "id": "parameters",
+      "title": "What changes between levels",
+      "body": "The matrix dimension grows from 8 to 640 in steps of eight. Everything else stays fixed: the noise distribution, arithmetic modulus, 128-bit message and shared key, and 256-bit public salt.\n\nThis asks a fairly clean question: how do attacks and implementation costs change as the noisy linear system gets larger? Public keys and ciphertexts grow with the matrix. Level 80 reaches a published reference setting; it was not chosen merely because an estimator crossed a desired number.\n\nThe level number is a position in this experiment, not a number of security bits. These choices do not claim to minimize every cost at a given security level, and the smaller research instances do not inherit the endpoint's security assessment."
+    },
+    {
+      "id": "correctness",
+      "title": "Why the two keys agree",
+      "body": "The sender and recipient compute expressions whose large matrix terms cancel. What remains is the encoded message plus a small error:\n\\[\n\\text{recovered value}=\\text{encoded message}+\\text{error}.\n\\]\nRounding recovers the message whenever each error is smaller than the gap to a decoding boundary. The recipient then re-encrypts the message to check it and derives the same key.\n\nAt the first level, even the largest possible error is small enough. Agreement is therefore exact and does not depend on a cryptographic assumption.\n\nFor the other levels, an exact calculation bounds disagreement by \\(2^{-133}\\) **in the ideal-SHAKE model**. The different uses of SHAKE have distinct inputs, so this model gives the independent noise needed for the calculation. That independence is derived in Research details.\n\nSHAKE128 itself is one fixed algorithm, not a truly random function. The numerical bound is a model-based guarantee; this note does not claim to have proved that extraordinarily small failure probability for concrete SHAKE. Ordinary successful tests cannot establish it."
+    },
+    {
+      "id": "security",
+      "title": "What keeps the message hidden",
+      "body": "An attacker sees the public key, ciphertext and salt, but not the recipient's small secret matrix or the sender's random message.\n\nThe security argument has two mathematical ingredients: the noisy equations in the public key should be hard to distinguish from uniform values, and the sender's joint noisy equations should remain hard to distinguish after that replacement. Both use the actual seeded distributions of this construction. They are specific LWE-type questions, rather than an assumption that the finished KEM is secure.\n\nThe proof then considers the hashes used to derive the encryption coins and shared key. In an ideal-hash experiment, replacing the two noisy views leaves the attacker searching for a hidden 128-bit message or intermediate key. The public salt is visible and does not add secret entropy.\n\nResearch details give the precise passive key-recovery bound and its assumptions. At the small levels, the underlying problems are deliberately approachable; the note supplies no numerical lower bound on attack cost. It also does not turn this classical, one-challenge argument into a proof against quantum queries or active decryption attacks. The published construction's stronger security results have their own hypotheses."
+    },
+    {
+      "id": "noise-model",
+      "title": "SHAKE expansion",
+      "body": "The correctness calculation models each new SHAKE input as receiving an independent random bit stream. Asking again for the same input returns the same bits.\n\nThis is enough to derive the independent noise used in the proof: the key-generation and encapsulation noise inputs begin with different bytes, and the other SHAKE roles have different input lengths. The proof checks this for every registered dimension.\n\nThe assumption concerns the model of SHAKE. It is not an additional assertion that the desired failure bound happens to hold. Applying the numerical result to the concrete algorithm still requires accepting that idealization or bounding a transfer error."
+    },
+    {
+      "id": "security-key-premise",
+      "title": "Noisy public equations",
+      "body": "The first premise compares the real public key with one whose noisy matrix is replaced by uniformly random entries. The public matrix seed stays visible in both cases, and the observer can still expand it.\n\nIts difficulty depends on the exact dimension, small-secret distribution and available resources. Keeping the seed in the experiment matters: replacing the expanded matrix while leaving an inconsistent seed would describe a different problem."
+    },
+    {
+      "id": "security-ephemeral-premise",
+      "title": "Noisy encapsulation equations",
+      "body": "The second premise concerns the sender's two matrix products together, before the hidden message is added. They share secret values and one expansion seed, so the argument keeps them as a joint distribution.\n\nThe question is whether an observer can distinguish those noisy products from independent uniform matrices at the stated resource budget. It is not enough to justify each displayed component separately while ignoring their correlation."
+    },
+    {
+      "id": "security-bridge",
+      "title": "Hash-based key derivation",
+      "body": "The key-recovery argument treats the two transform-hash roles as ideal random functions with consistent answers. This makes it possible to account for an attacker trying candidate messages and intermediate keys.\n\nThe actual construction uses SHAKE128. Moving from the ideal-hash argument to a numerical claim about that fixed implementation requires an additional justified transfer bound. This note does not supply such a number. The separate correctness analysis also states its idealization explicitly."
+    },
+    {
+      "id": "attack",
+      "title": "Classical attack reference",
+      "body": "The existing graph records two families of lattice attacks: primal-uSVP and dual-hybrid, using a pinned estimator and its Core-SVP cost model. The calculation approximates the finite noise by a Gaussian with the same variance.\n\nIt covers dimensions 136 through 640. Smaller dimensions fall outside the estimator’s supported regime, so their values are left empty. At the published endpoint the recorded value is about 141.912 modeled work bits.\n\nThis is a reference for those modeled lattice attacks, not a lower bound on every possible attack or an estimate in Crucible’s bit-RAM model. In particular, the message and shared key still have 128 bits; a large lattice estimate does not make them longer. A comparable whole-scheme attack account remains to be developed."
+    }
+  ],
+  "statements": [
+    {
+      "id": "frodo-security-hash-model",
+      "label": "A-7",
+      "title": "Hash-based key derivation",
+      "location": {
+        "heading": "Hash-based key derivation"
+      }
+    },
+    {
+      "id": "frodo-classical-attack-model",
+      "label": "A-8",
+      "title": "The frozen classical lattice reference",
+      "location": {
+        "heading": "The frozen classical lattice reference"
+      }
+    },
+    {
+      "id": "frodo-seeded-key-equations",
+      "label": "A-10",
+      "title": "Noisy public equations",
+      "location": {
+        "heading": "Noisy public equations"
+      }
+    },
+    {
+      "id": "frodo-seeded-ephemeral-equations",
+      "label": "A-11",
+      "title": "Noisy encapsulation equations",
+      "location": {
+        "heading": "Noisy encapsulation equations"
+      }
+    },
+    {
+      "id": "claim-scheme-security",
+      "label": "Security claim",
+      "title": "Passive shared-key recovery bound",
+      "location": {
+        "heading": "Passive shared-key recovery bound"
+      }
+    },
+    {
+      "id": "claim-frodo-lwe-anchor-core-svp-v3",
+      "label": "Reference claim",
+      "title": "The frozen classical lattice reference — stated conclusion",
+      "location": {
+        "heading": "The frozen classical lattice reference — stated conclusion"
+      }
+    },
+    {
+      "id": "frodo-shake-correctness-model",
+      "title": "SHAKE expansion",
+      "location": {
+        "heading": "SHAKE expansion"
+      }
+    },
+    {
+      "id": "claim-scheme-correctness",
+      "location": {
+        "heading": "Proposition: honest agreement in the stated model"
+      }
+    }
+  ],
+  "arguments": [
+    {
+      "id": "scheme-security",
+      "title": "What keeps the message hidden",
+      "conclusion_statement": {
+        "statement_id": "claim-scheme-security"
+      },
+      "scope": "Classical complete-key recovery for one fresh salted honest encapsulation, without decapsulation or leakage; conditional on two exact seeded noisy-matrix advantage bounds and the stated G/F transform-hash model. No quantified security level, CCA, quantum, multi-target, or standard independent-LWE reduction is claimed.",
+      "status": "conditional",
+      "section_id": "security",
+      "dependencies": [
+        {
+          "statement": {
+            "statement_id": "frodo-seeded-key-equations"
+          },
+          "configuration_ids": [
+            "frodo-lwe-v3-tier-1",
+            "frodo-lwe-v3-tier-2",
+            "frodo-lwe-v3-tier-3",
+            "frodo-lwe-v3-tier-4",
+            "frodo-lwe-v3-tier-5",
+            "frodo-lwe-v3-tier-6",
+            "frodo-lwe-v3-tier-7",
+            "frodo-lwe-v3-tier-8",
+            "frodo-lwe-v3-tier-9",
+            "frodo-lwe-v3-tier-10",
+            "frodo-lwe-v3-tier-11",
+            "frodo-lwe-v3-tier-12",
+            "frodo-lwe-v3-tier-13",
+            "frodo-lwe-v3-tier-14",
+            "frodo-lwe-v3-tier-15",
+            "frodo-lwe-v3-tier-16",
+            "frodo-lwe-v3-tier-17",
+            "frodo-lwe-v3-tier-18",
+            "frodo-lwe-v3-tier-19",
+            "frodo-lwe-v3-tier-20",
+            "frodo-lwe-v3-tier-21",
+            "frodo-lwe-v3-tier-22",
+            "frodo-lwe-v3-tier-23",
+            "frodo-lwe-v3-tier-24",
+            "frodo-lwe-v3-tier-25",
+            "frodo-lwe-v3-tier-26",
+            "frodo-lwe-v3-tier-27",
+            "frodo-lwe-v3-tier-28",
+            "frodo-lwe-v3-tier-29",
+            "frodo-lwe-v3-tier-30",
+            "frodo-lwe-v3-tier-31",
+            "frodo-lwe-v3-tier-32",
+            "frodo-lwe-v3-tier-33",
+            "frodo-lwe-v3-tier-34",
+            "frodo-lwe-v3-tier-35",
+            "frodo-lwe-v3-tier-36",
+            "frodo-lwe-v3-tier-37",
+            "frodo-lwe-v3-tier-38",
+            "frodo-lwe-v3-tier-39",
+            "frodo-lwe-v3-tier-40",
+            "frodo-lwe-v3-tier-41",
+            "frodo-lwe-v3-tier-42",
+            "frodo-lwe-v3-tier-43",
+            "frodo-lwe-v3-tier-44",
+            "frodo-lwe-v3-tier-45",
+            "frodo-lwe-v3-tier-46",
+            "frodo-lwe-v3-tier-47",
+            "frodo-lwe-v3-tier-48",
+            "frodo-lwe-v3-tier-49",
+            "frodo-lwe-v3-tier-50",
+            "frodo-lwe-v3-tier-51",
+            "frodo-lwe-v3-tier-52",
+            "frodo-lwe-v3-tier-53",
+            "frodo-lwe-v3-tier-54",
+            "frodo-lwe-v3-tier-55",
+            "frodo-lwe-v3-tier-56",
+            "frodo-lwe-v3-tier-57",
+            "frodo-lwe-v3-tier-58",
+            "frodo-lwe-v3-tier-59",
+            "frodo-lwe-v3-tier-60",
+            "frodo-lwe-v3-tier-61",
+            "frodo-lwe-v3-tier-62",
+            "frodo-lwe-v3-tier-63",
+            "frodo-lwe-v3-tier-64",
+            "frodo-lwe-v3-tier-65",
+            "frodo-lwe-v3-tier-66",
+            "frodo-lwe-v3-tier-67",
+            "frodo-lwe-v3-tier-68",
+            "frodo-lwe-v3-tier-69",
+            "frodo-lwe-v3-tier-70",
+            "frodo-lwe-v3-tier-71",
+            "frodo-lwe-v3-tier-72",
+            "frodo-lwe-v3-tier-73",
+            "frodo-lwe-v3-tier-74",
+            "frodo-lwe-v3-tier-75",
+            "frodo-lwe-v3-tier-76",
+            "frodo-lwe-v3-tier-77",
+            "frodo-lwe-v3-tier-78",
+            "frodo-lwe-v3-tier-79",
+            "frodo-lwe-v3-tier-80"
+          ],
+          "use": "All80 exact dimensions; actual marginal seed_A and shared32-byte secret/error seed retained."
+        },
+        {
+          "statement": {
+            "statement_id": "frodo-seeded-ephemeral-equations"
+          },
+          "configuration_ids": [
+            "frodo-lwe-v3-tier-1",
+            "frodo-lwe-v3-tier-2",
+            "frodo-lwe-v3-tier-3",
+            "frodo-lwe-v3-tier-4",
+            "frodo-lwe-v3-tier-5",
+            "frodo-lwe-v3-tier-6",
+            "frodo-lwe-v3-tier-7",
+            "frodo-lwe-v3-tier-8",
+            "frodo-lwe-v3-tier-9",
+            "frodo-lwe-v3-tier-10",
+            "frodo-lwe-v3-tier-11",
+            "frodo-lwe-v3-tier-12",
+            "frodo-lwe-v3-tier-13",
+            "frodo-lwe-v3-tier-14",
+            "frodo-lwe-v3-tier-15",
+            "frodo-lwe-v3-tier-16",
+            "frodo-lwe-v3-tier-17",
+            "frodo-lwe-v3-tier-18",
+            "frodo-lwe-v3-tier-19",
+            "frodo-lwe-v3-tier-20",
+            "frodo-lwe-v3-tier-21",
+            "frodo-lwe-v3-tier-22",
+            "frodo-lwe-v3-tier-23",
+            "frodo-lwe-v3-tier-24",
+            "frodo-lwe-v3-tier-25",
+            "frodo-lwe-v3-tier-26",
+            "frodo-lwe-v3-tier-27",
+            "frodo-lwe-v3-tier-28",
+            "frodo-lwe-v3-tier-29",
+            "frodo-lwe-v3-tier-30",
+            "frodo-lwe-v3-tier-31",
+            "frodo-lwe-v3-tier-32",
+            "frodo-lwe-v3-tier-33",
+            "frodo-lwe-v3-tier-34",
+            "frodo-lwe-v3-tier-35",
+            "frodo-lwe-v3-tier-36",
+            "frodo-lwe-v3-tier-37",
+            "frodo-lwe-v3-tier-38",
+            "frodo-lwe-v3-tier-39",
+            "frodo-lwe-v3-tier-40",
+            "frodo-lwe-v3-tier-41",
+            "frodo-lwe-v3-tier-42",
+            "frodo-lwe-v3-tier-43",
+            "frodo-lwe-v3-tier-44",
+            "frodo-lwe-v3-tier-45",
+            "frodo-lwe-v3-tier-46",
+            "frodo-lwe-v3-tier-47",
+            "frodo-lwe-v3-tier-48",
+            "frodo-lwe-v3-tier-49",
+            "frodo-lwe-v3-tier-50",
+            "frodo-lwe-v3-tier-51",
+            "frodo-lwe-v3-tier-52",
+            "frodo-lwe-v3-tier-53",
+            "frodo-lwe-v3-tier-54",
+            "frodo-lwe-v3-tier-55",
+            "frodo-lwe-v3-tier-56",
+            "frodo-lwe-v3-tier-57",
+            "frodo-lwe-v3-tier-58",
+            "frodo-lwe-v3-tier-59",
+            "frodo-lwe-v3-tier-60",
+            "frodo-lwe-v3-tier-61",
+            "frodo-lwe-v3-tier-62",
+            "frodo-lwe-v3-tier-63",
+            "frodo-lwe-v3-tier-64",
+            "frodo-lwe-v3-tier-65",
+            "frodo-lwe-v3-tier-66",
+            "frodo-lwe-v3-tier-67",
+            "frodo-lwe-v3-tier-68",
+            "frodo-lwe-v3-tier-69",
+            "frodo-lwe-v3-tier-70",
+            "frodo-lwe-v3-tier-71",
+            "frodo-lwe-v3-tier-72",
+            "frodo-lwe-v3-tier-73",
+            "frodo-lwe-v3-tier-74",
+            "frodo-lwe-v3-tier-75",
+            "frodo-lwe-v3-tier-76",
+            "frodo-lwe-v3-tier-77",
+            "frodo-lwe-v3-tier-78",
+            "frodo-lwe-v3-tier-79",
+            "frodo-lwe-v3-tier-80"
+          ],
+          "use": "All80 dimensions, before message addition; the exact finite-CDF sampler shares one32-byte ephemeral seed."
+        },
+        {
+          "statement": {
+            "statement_id": "frodo-security-hash-model"
+          },
+          "configuration_ids": [
+            "frodo-lwe-v3-tier-1",
+            "frodo-lwe-v3-tier-2",
+            "frodo-lwe-v3-tier-3",
+            "frodo-lwe-v3-tier-4",
+            "frodo-lwe-v3-tier-5",
+            "frodo-lwe-v3-tier-6",
+            "frodo-lwe-v3-tier-7",
+            "frodo-lwe-v3-tier-8",
+            "frodo-lwe-v3-tier-9",
+            "frodo-lwe-v3-tier-10",
+            "frodo-lwe-v3-tier-11",
+            "frodo-lwe-v3-tier-12",
+            "frodo-lwe-v3-tier-13",
+            "frodo-lwe-v3-tier-14",
+            "frodo-lwe-v3-tier-15",
+            "frodo-lwe-v3-tier-16",
+            "frodo-lwe-v3-tier-17",
+            "frodo-lwe-v3-tier-18",
+            "frodo-lwe-v3-tier-19",
+            "frodo-lwe-v3-tier-20",
+            "frodo-lwe-v3-tier-21",
+            "frodo-lwe-v3-tier-22",
+            "frodo-lwe-v3-tier-23",
+            "frodo-lwe-v3-tier-24",
+            "frodo-lwe-v3-tier-25",
+            "frodo-lwe-v3-tier-26",
+            "frodo-lwe-v3-tier-27",
+            "frodo-lwe-v3-tier-28",
+            "frodo-lwe-v3-tier-29",
+            "frodo-lwe-v3-tier-30",
+            "frodo-lwe-v3-tier-31",
+            "frodo-lwe-v3-tier-32",
+            "frodo-lwe-v3-tier-33",
+            "frodo-lwe-v3-tier-34",
+            "frodo-lwe-v3-tier-35",
+            "frodo-lwe-v3-tier-36",
+            "frodo-lwe-v3-tier-37",
+            "frodo-lwe-v3-tier-38",
+            "frodo-lwe-v3-tier-39",
+            "frodo-lwe-v3-tier-40",
+            "frodo-lwe-v3-tier-41",
+            "frodo-lwe-v3-tier-42",
+            "frodo-lwe-v3-tier-43",
+            "frodo-lwe-v3-tier-44",
+            "frodo-lwe-v3-tier-45",
+            "frodo-lwe-v3-tier-46",
+            "frodo-lwe-v3-tier-47",
+            "frodo-lwe-v3-tier-48",
+            "frodo-lwe-v3-tier-49",
+            "frodo-lwe-v3-tier-50",
+            "frodo-lwe-v3-tier-51",
+            "frodo-lwe-v3-tier-52",
+            "frodo-lwe-v3-tier-53",
+            "frodo-lwe-v3-tier-54",
+            "frodo-lwe-v3-tier-55",
+            "frodo-lwe-v3-tier-56",
+            "frodo-lwe-v3-tier-57",
+            "frodo-lwe-v3-tier-58",
+            "frodo-lwe-v3-tier-59",
+            "frodo-lwe-v3-tier-60",
+            "frodo-lwe-v3-tier-61",
+            "frodo-lwe-v3-tier-62",
+            "frodo-lwe-v3-tier-63",
+            "frodo-lwe-v3-tier-64",
+            "frodo-lwe-v3-tier-65",
+            "frodo-lwe-v3-tier-66",
+            "frodo-lwe-v3-tier-67",
+            "frodo-lwe-v3-tier-68",
+            "frodo-lwe-v3-tier-69",
+            "frodo-lwe-v3-tier-70",
+            "frodo-lwe-v3-tier-71",
+            "frodo-lwe-v3-tier-72",
+            "frodo-lwe-v3-tier-73",
+            "frodo-lwe-v3-tier-74",
+            "frodo-lwe-v3-tier-75",
+            "frodo-lwe-v3-tier-76",
+            "frodo-lwe-v3-tier-77",
+            "frodo-lwe-v3-tier-78",
+            "frodo-lwe-v3-tier-79",
+            "frodo-lwe-v3-tier-80"
+          ],
+          "use": "All80 dimensions; G outputs32-byte seed plus16-byte intermediate key; F outputs16-byte final key. Concrete matrix/noise expanders remain inside the two seeded premises. No CCA or quantum claim."
+        }
+      ]
+    },
+    {
+      "id": "scheme-correctness",
+      "title": "Why the two keys agree",
+      "conclusion_statement": {
+        "statement_id": "claim-scheme-correctness"
+      },
+      "scope": "Exact mathematical algorithms. n=8 has zero disagreement for every allowed draw without a hash model. n=16..640 have at most 2^-133 disagreement per fresh exchange in the ideal-SHAKE model, averaged over the function and honest randomness. With resource aborts this bounds the joint completed-disagreement event, not the failure probability conditioned on completion. No bound for fixed concrete SHAKE, worst keys, prior oracle transcripts or faults is asserted.",
+      "status": "conditional",
+      "section_id": "correctness",
+      "dependencies": [
+        {
+          "statement": {
+            "statement_id": "frodo-shake-correctness-model"
+          },
+          "configuration_ids": [
+            "frodo-lwe-v3-tier-2",
+            "frodo-lwe-v3-tier-3",
+            "frodo-lwe-v3-tier-4",
+            "frodo-lwe-v3-tier-5",
+            "frodo-lwe-v3-tier-6",
+            "frodo-lwe-v3-tier-7",
+            "frodo-lwe-v3-tier-8",
+            "frodo-lwe-v3-tier-9",
+            "frodo-lwe-v3-tier-10",
+            "frodo-lwe-v3-tier-11",
+            "frodo-lwe-v3-tier-12",
+            "frodo-lwe-v3-tier-13",
+            "frodo-lwe-v3-tier-14",
+            "frodo-lwe-v3-tier-15",
+            "frodo-lwe-v3-tier-16",
+            "frodo-lwe-v3-tier-17",
+            "frodo-lwe-v3-tier-18",
+            "frodo-lwe-v3-tier-19",
+            "frodo-lwe-v3-tier-20",
+            "frodo-lwe-v3-tier-21",
+            "frodo-lwe-v3-tier-22",
+            "frodo-lwe-v3-tier-23",
+            "frodo-lwe-v3-tier-24",
+            "frodo-lwe-v3-tier-25",
+            "frodo-lwe-v3-tier-26",
+            "frodo-lwe-v3-tier-27",
+            "frodo-lwe-v3-tier-28",
+            "frodo-lwe-v3-tier-29",
+            "frodo-lwe-v3-tier-30",
+            "frodo-lwe-v3-tier-31",
+            "frodo-lwe-v3-tier-32",
+            "frodo-lwe-v3-tier-33",
+            "frodo-lwe-v3-tier-34",
+            "frodo-lwe-v3-tier-35",
+            "frodo-lwe-v3-tier-36",
+            "frodo-lwe-v3-tier-37",
+            "frodo-lwe-v3-tier-38",
+            "frodo-lwe-v3-tier-39",
+            "frodo-lwe-v3-tier-40",
+            "frodo-lwe-v3-tier-41",
+            "frodo-lwe-v3-tier-42",
+            "frodo-lwe-v3-tier-43",
+            "frodo-lwe-v3-tier-44",
+            "frodo-lwe-v3-tier-45",
+            "frodo-lwe-v3-tier-46",
+            "frodo-lwe-v3-tier-47",
+            "frodo-lwe-v3-tier-48",
+            "frodo-lwe-v3-tier-49",
+            "frodo-lwe-v3-tier-50",
+            "frodo-lwe-v3-tier-51",
+            "frodo-lwe-v3-tier-52",
+            "frodo-lwe-v3-tier-53",
+            "frodo-lwe-v3-tier-54",
+            "frodo-lwe-v3-tier-55",
+            "frodo-lwe-v3-tier-56",
+            "frodo-lwe-v3-tier-57",
+            "frodo-lwe-v3-tier-58",
+            "frodo-lwe-v3-tier-59",
+            "frodo-lwe-v3-tier-60",
+            "frodo-lwe-v3-tier-61",
+            "frodo-lwe-v3-tier-62",
+            "frodo-lwe-v3-tier-63",
+            "frodo-lwe-v3-tier-64",
+            "frodo-lwe-v3-tier-65",
+            "frodo-lwe-v3-tier-66",
+            "frodo-lwe-v3-tier-67",
+            "frodo-lwe-v3-tier-68",
+            "frodo-lwe-v3-tier-69",
+            "frodo-lwe-v3-tier-70",
+            "frodo-lwe-v3-tier-71",
+            "frodo-lwe-v3-tier-72",
+            "frodo-lwe-v3-tier-73",
+            "frodo-lwe-v3-tier-74",
+            "frodo-lwe-v3-tier-75",
+            "frodo-lwe-v3-tier-76",
+            "frodo-lwe-v3-tier-77",
+            "frodo-lwe-v3-tier-78",
+            "frodo-lwe-v3-tier-79",
+            "frodo-lwe-v3-tier-80"
+          ],
+          "use": "n=16..640: distinct fresh SHAKE input domains imply independent finite-CDF noise in the ideal model. n=8 uses a deterministic support bound and needs no model premise."
+        }
+      ]
+    },
+    {
+      "id": "frodo-lwe-anchor-core-svp-v3",
+      "title": "The frozen classical lattice reference",
+      "conclusion_statement": {
+        "statement_id": "claim-frodo-lwe-anchor-core-svp-v3"
+      },
+      "scope": "Exact research release frodokem@anchor-research-v3; classical model frodo-lwe-anchor-core-svp-v3 (heuristic-reference). Retain the source's qualifications; this is not converted into a current comparable bit-RAM estimate.",
+      "status": "incomplete",
+      "section_id": "attack",
+      "dependencies": [
+        {
+          "statement": {
+            "statement_id": "frodo-classical-attack-model"
+          },
+          "configuration_ids": [
+            "frodo-lwe-v3-tier-17",
+            "frodo-lwe-v3-tier-18",
+            "frodo-lwe-v3-tier-19",
+            "frodo-lwe-v3-tier-20",
+            "frodo-lwe-v3-tier-21",
+            "frodo-lwe-v3-tier-22",
+            "frodo-lwe-v3-tier-23",
+            "frodo-lwe-v3-tier-24",
+            "frodo-lwe-v3-tier-25",
+            "frodo-lwe-v3-tier-26",
+            "frodo-lwe-v3-tier-27",
+            "frodo-lwe-v3-tier-28",
+            "frodo-lwe-v3-tier-29",
+            "frodo-lwe-v3-tier-30",
+            "frodo-lwe-v3-tier-31",
+            "frodo-lwe-v3-tier-32",
+            "frodo-lwe-v3-tier-33",
+            "frodo-lwe-v3-tier-34",
+            "frodo-lwe-v3-tier-35",
+            "frodo-lwe-v3-tier-36",
+            "frodo-lwe-v3-tier-37",
+            "frodo-lwe-v3-tier-38",
+            "frodo-lwe-v3-tier-39",
+            "frodo-lwe-v3-tier-40",
+            "frodo-lwe-v3-tier-41",
+            "frodo-lwe-v3-tier-42",
+            "frodo-lwe-v3-tier-43",
+            "frodo-lwe-v3-tier-44",
+            "frodo-lwe-v3-tier-45",
+            "frodo-lwe-v3-tier-46",
+            "frodo-lwe-v3-tier-47",
+            "frodo-lwe-v3-tier-48",
+            "frodo-lwe-v3-tier-49",
+            "frodo-lwe-v3-tier-50",
+            "frodo-lwe-v3-tier-51",
+            "frodo-lwe-v3-tier-52",
+            "frodo-lwe-v3-tier-53",
+            "frodo-lwe-v3-tier-54",
+            "frodo-lwe-v3-tier-55",
+            "frodo-lwe-v3-tier-56",
+            "frodo-lwe-v3-tier-57",
+            "frodo-lwe-v3-tier-58",
+            "frodo-lwe-v3-tier-59",
+            "frodo-lwe-v3-tier-60",
+            "frodo-lwe-v3-tier-61",
+            "frodo-lwe-v3-tier-62",
+            "frodo-lwe-v3-tier-63",
+            "frodo-lwe-v3-tier-64",
+            "frodo-lwe-v3-tier-65",
+            "frodo-lwe-v3-tier-66",
+            "frodo-lwe-v3-tier-67",
+            "frodo-lwe-v3-tier-68",
+            "frodo-lwe-v3-tier-69",
+            "frodo-lwe-v3-tier-70",
+            "frodo-lwe-v3-tier-71",
+            "frodo-lwe-v3-tier-72",
+            "frodo-lwe-v3-tier-73",
+            "frodo-lwe-v3-tier-74",
+            "frodo-lwe-v3-tier-75",
+            "frodo-lwe-v3-tier-76",
+            "frodo-lwe-v3-tier-77",
+            "frodo-lwe-v3-tier-78",
+            "frodo-lwe-v3-tier-79",
+            "frodo-lwe-v3-tier-80"
+          ],
+          "use": "Dimensions 136..640 only; two selected attack families and stated resource conventions."
+        }
+      ]
+    }
+  ],
+  "tags": [
+    "literature",
+    "ai-written",
+    "lattices",
+    "learning-with-errors",
+    "correctness",
+    "security"
+  ],
+  "kind": "research-note",
+  "references": [
+    {
+      "id": "display-source-1e03c7542e50373f",
+      "title": "Pinned lattice-estimator",
+      "url": "https://github.com/malb/lattice-estimator/tree/53da5982597709ba0fdf94ea37a84d822310fd84",
+      "scope": "Primary source context for the exact release's named model or argument. Applicability, numerical evidence and limitations are stated in the pinned evidence note; citation is not certification."
+    },
+    {
+      "id": "frodo",
+      "title": "FrodoKEM · design and variants",
+      "url": "https://frodokem.org/",
+      "scope": "Plain-LWE design and named variants; no independent security certification."
+    },
+    {
+      "id": "display-source-3cef91f83a84a09b",
+      "title": "Pinned salted Frodo reference",
+      "url": "https://github.com/microsoft/PQCrypto-LWEKE/tree/a2f9dec8917ccc3464b3378d46b140fa7353320d",
+      "scope": "Primary source context for the exact release's named model or argument. Applicability, numerical evidence and limitations are stated in the pinned evidence note; citation is not certification."
+    },
+    {
+      "id": "display-source-1e5d9002db42448f",
+      "title": "FrodoKEM security analysis, appendices A and C",
+      "url": "https://cic.iacr.org/p/2/3/25/pdf",
+      "scope": "Primary source context for the exact release's named model or argument. Applicability, numerical evidence and limitations are stated in the pinned evidence note; citation is not certification."
+    },
+    {
+      "id": "display-source-8bf67ddbad636254",
+      "title": "FrodoKEM standard proposal, 2025-09-29",
+      "url": "https://frodokem.org/files/FrodoKEM_standard_proposal_20250929.pdf",
+      "scope": "Primary source context for the exact release's named model or argument. Applicability, numerical evidence and limitations are stated in the pinned evidence note; citation is not certification."
+    },
+    {
+      "title": "Frodo foundation arithmetic and call-domain checker",
+      "path": "scripts/check_frodo_note.py",
+      "sha256": "1178a86846557fc17183d50def6973e5ed03603f030c8a754c495d09e97901a5",
+      "scope": "Finite arithmetic and conformance checks; not a cryptographic proof of the fixed SHAKE implementation."
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "crucible/data/display_evidence/c0b40dcc55e6f4dc28a627b1b4a14d9efe083e0c7a95acbf61589f7ef7a3a8e0.json",
+      "sha256": "c0b40dcc55e6f4dc28a627b1b4a14d9efe083e0c7a95acbf61589f7ef7a3a8e0",
+      "url": "/api/protocol/evidence-note?scheme_id=frodokem&version=anchor-research-v3&evidence_sha256=c0b40dcc55e6f4dc28a627b1b4a14d9efe083e0c7a95acbf61589f7ef7a3a8e0&data=true",
+      "scope": "Immutable canonical JSON source snapshot; exact parameters, graph rows, claims and provenance."
+    }
+  ],
+  "extensions": {
+    "scheme_context": {
+      "scheme_id": "frodokem",
+      "version": "anchor-research-v3"
+    },
+    "source_refs": [
+      {
+        "id": "reading-draft",
+        "title": "Exact-release mathematical reading draft",
+        "path": "crucible/assumption_sheets.py",
+        "sha256": "b6a607483187da1b8dc8932afaf8abe29f7fface7fef08ba5088b186386071cf",
+        "scope": "Use this exact release entry. Editorial reading drafts are not independently accepted arguments."
+      },
+      {
+        "id": "graph-references",
+        "title": "Exact-release graph models",
+        "path": "crucible/security_references.py",
+        "sha256": "4714afbf86165b872a8b1704c07caad27296a5f8127009fca519f9f2a705d22c",
+        "scope": "Only exact graph_models IDs apply; missing values remain missing."
+      },
+      {
+        "id": "design",
+        "title": "Frodo640 endpoint restoration",
+        "path": "docs/frodo-anchor-ladder.txt",
+        "sha256": "01dd022ae3fed939cfd202fee4765f17755b4d2b26d7876987ab86dd371c4578",
+        "scope": "Current 80-profile path, superseding the earlier 592 endpoint."
+      },
+      {
+        "id": "certificate",
+        "title": "Frodo exact correctness certificate",
+        "path": "docs/lattice-frodo-correctness.json",
+        "sha256": "10be83dd9fe3096d494dae93a13806615efedf75d9614589e94b55b3aab02d1e",
+        "scope": "Support and independent-noise calculations, not concrete SHAKE transfer."
+      },
+      {
+        "id": "calibration",
+        "title": "Pinned lattice-estimator evidence",
+        "path": "docs/lattice-frodo-calibration.json",
+        "sha256": "2cc09becc57cc5f72e67d6e8c7ec9b6f9e10b0c2c6b14ca677accf2348096449",
+        "scope": "Frozen dimension-sweep estimates."
+      },
+      {
+        "id": "paper",
+        "title": "FrodoKEM security analysis",
+        "url": "https://cic.iacr.org/p/2/3/25/pdf",
+        "scope": "Published proofs and attack tables; exact application remains separate."
+      },
+      {
+        "id": "argument-frodo-code",
+        "title": "Exact salted Frodo research implementation",
+        "path": "crucible/lattice_frodo_v3.py",
+        "sha256": "9b89ce0ee1ee971f3f4455ed26477ebe8d878c667c88416af6bb14acd745f697",
+        "scope": "Finite-seed distributions, shapes, hash framing and complete decapsulation in the scoped argument."
+      },
+      {
+        "id": "argument-frodo-certificate",
+        "title": "Frodo exact integer certificate generator",
+        "path": "scripts/lattice_calibrate_frodo.py",
+        "sha256": "7f064aea3a23bb0b1833eab5e4ef8f09a4a7528f7ec7a7474927a3d1e905ddad",
+        "scope": "Independent finite-CDF tail calculation for any registered dimension, separate from optional estimator code."
+      },
+      {
+        "id": "argument-checker",
+        "title": "Reproducible lattice argument arithmetic",
+        "path": "scripts/check_scheme_lattice_arguments.py",
+        "sha256": "3933000cfeec9e2d499ed6c4ff49c7b9606ec2429843a7a09452141c6a6e6962",
+        "scope": "All certificates, all Frodo sampler words and six independent module equation fixtures; no verification of unproved premises."
+      },
+      {
+        "id": "argument-checker-evidence",
+        "title": "Pinned lattice argument calculation receipt",
+        "path": "docs/evidence/scheme-lattice-arguments-20261105.json",
+        "sha256": "845ff2fb87ba1acbed367ce99e056690086e66bfc529d87b7cb59df0449f6e37",
+        "scope": "Deterministic local evidence generated by the checked script; not independent scientific review."
+      },
+      {
+        "id": "formal-lwe-definition",
+        "title": "Regev: The Learning with Errors Problem, Section 1",
+        "url": "https://cims.nyu.edu/~regev/papers/lwesurvey.pdf",
+        "scope": "Standard independent-sample LWE definition for comparison only; does not prove the concrete seeded premises."
+      },
+      {
+        "id": "ram-source-common",
+        "title": "Reproducible bit-RAM account: crucible/attack_models/common.py",
+        "path": "crucible/attack_models/common.py",
+        "sha256": "0c1cefa286eaa540931c989ab1a6b6b3a1d9ba86d61dc2f6303d0f3925ef1393"
+      },
+      {
+        "id": "ram-source-classical",
+        "title": "Reproducible bit-RAM account: crucible/attack_models/classical.py",
+        "path": "crucible/attack_models/classical.py",
+        "sha256": "98f709c3caa103ae552ae4cb2f7484b8469690b0603ec9b252fddf7d8103fad6"
+      },
+      {
+        "id": "ram-source-lattice",
+        "title": "Reproducible bit-RAM account: crucible/attack_models/lattice.py",
+        "path": "crucible/attack_models/lattice.py",
+        "sha256": "f4ee01db4ed4d6b221d3226974e668713588a827e869db4fe4b10db470eba3a6"
+      },
+      {
+        "id": "ram-source-codes",
+        "title": "Reproducible bit-RAM account: crucible/attack_models/codes.py",
+        "path": "crucible/attack_models/codes.py",
+        "sha256": "7bc23052a4e1f619a66fff7945e436d739921bed8563da79d9fb1d446a294744"
+      },
+      {
+        "id": "ram-source-build_ram_attack_notes",
+        "title": "Reproducible bit-RAM account: scripts/build_ram_attack_notes.py",
+        "path": "scripts/build_ram_attack_notes.py",
+        "sha256": "86890c524f7ead22ba0df44e09e8cdf8a0e63d6863472624571e8ddd132a1e54"
+      },
+      {
+        "id": "ram-model-source-0",
+        "title": "NIST IR 8413-upd1, Appendix B: bit-operation RAM",
+        "url": "https://nvlpubs.nist.gov/nistpubs/ir/2022/NIST.IR.8413-upd1.pdf#page=90"
+      },
+      {
+        "id": "ram-model-source-1",
+        "title": "NIST Kyber512 FAQ (December 2023): gate-count and RAM conventions",
+        "url": "https://csrc.nist.gov/csrc/media/Projects/post-quantum-cryptography/documents/faq/Kyber-512-FAQ.pdf"
+      },
+      {
+        "id": "ram-model-source-2",
+        "title": "Bernstein–Chou: executable attacks, cost and success predictors",
+        "url": "https://iacr.org/submit/files/slides/2024/crypto/crypto2024/407/slides.pdf"
+      },
+      {
+        "id": "ram-attack-source-0",
+        "title": "Glabush et al., FrodoKEM: salted construction and finite noise law",
+        "url": "https://cic.iacr.org/p/2/3/25/pdf"
+      }
+    ],
+    "foundation": {
+      "generator": "crucible-scheme-foundations-v1",
+      "prepared_on": "2026-12-03",
+      "source_note": {
+        "id": "curated:display-evidence-frodokem-anchor-research-v3",
+        "revision": 3,
+        "content_sha256": "1fb9a417b346418730bd8aad2fbe2f5f92c1a178106556e601b2f7ae564813a2"
+      }
+    },
+    "research_note": {
+      "schema_version": 1,
+      "role": "scheme-description",
+      "origin": "crucible-compilation",
+      "scheme_ids": [
+        "frodokem"
+      ],
+      "prepared_by": "AI-written research prepared with Codex.",
+      "evidence_scope": "Authored arguments and explicit models; editorial inclusion is not independent scientific review."
+    }
+  }
+}

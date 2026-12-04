@@ -144,9 +144,13 @@ def check_admission(session, proposal_id, scheme_id, version):
                      'Every statistical profile must declare the exact reviewed common failure bound; stronger results may be recorded separately as evidence.')
     return {'status': 'binding-check-passed', 'proposal_id': record.id, 'revision': record.revision,
             'correctness_policy_id': specification['correctness'].get('policy_id'),
+            'correctness_admission_policy_id': correctness_policy.POLICY_ID,
             'correctness_policy_advisory': False,
             'correctness_claim_target_exponent': correctness_policy.FAILURE_EXPONENT,
+            'correctness_actual_failure_bound': specification['correctness']['failure_bound'],
+            'correctness_declared_failure_bound_exponent': specification['correctness'].get('failure_bound_exponent'),
+            'correctness_exception': correctness_policy.exception_for(specification),
             'correctness_evidence_kind': specification['correctness']['justification']['kind'],
             'content_sha256': digest, 'review_id': review.id, 'implementation_sha256': actual_hash,
             'scheme_id': scheme_id, 'version': version, 'profiles_checked': len(profiles),
-            'scope': 'Manual research review, configuration declarations and artifact/metadata bindings checked. Correctness guarantees remain claims under their stated dependencies, which may be conjectural. The common claimed failure goal of <=2^-128 or zero is declared; mathematical truth and model adequacy are not established by this binding check. Reviewers assess consistency and any rigorous contradiction; a proof gap alone is not a refutation. No execution, correctness/security certification, or activation performed.'}
+            'scope': 'Manual research review, configuration declarations and artifact/metadata bindings checked. Correctness guarantees remain claims under their stated dependencies, which may be conjectural. The usual failure target is <=2^-128 or zero; any recorded exception and the actual declared bound are reported separately, without asserting that the usual target is met. Mathematical truth and model adequacy are not established by this binding check. Reviewers assess consistency and any rigorous contradiction; a proof gap alone is not a refutation. No execution, correctness/security certification, or activation performed.'}

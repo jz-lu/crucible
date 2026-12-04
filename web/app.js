@@ -502,6 +502,7 @@ function exactProfileRecords(scheme, profile = null) {
   return scheme?.record_inheritance === false || profile?.record_inheritance === false || namedParameters(scheme, profile);
 }
 function profileLabel(profile, scheme = null) {
+  if (scheme && participationLocked(scheme)) return overviewParameterLabel(scheme, profile) || 'Parameter setting';
   return namedParameters(scheme, profile) ? profile?.profile_label || profile?.name || profileId(profile) :
     (profile?.stage_label && profile.stage_label.replace(/^Stage(?=\s)/, 'Level')) || (instanceSize(profile) == null ? profile?.native_parameter_label || profileId(profile) : 'Level ' + instanceSize(profile));
 }
@@ -510,6 +511,7 @@ function orderedProfiles(scheme) {
     (a.profile_order ?? 0) - (b.profile_order ?? 0) : instanceSize(a) - instanceSize(b));
 }
 function recoveredProfileIds(scheme) {
+  if (scheme && participationLocked(scheme)) return [];
   if (Array.isArray(scheme?.recovered_profile_ids)) return scheme.recovered_profile_ids;
   if (Array.isArray(scheme?.profile_recoveries)) return scheme.profile_recoveries.map(record => record.profile_id);
   return scheme?.largest_recovered_profile_id ? [scheme.largest_recovered_profile_id] : [];
@@ -544,8 +546,17 @@ function securityReferences(scheme, metric) {
   }
   const evidence = scheme?.security_references;
   const value = evidence?.metrics?.[metric];
-  return evidence?.format === 'crucible-security-references-v1' && evidence.scheme_id === scheme.id &&
-    String(evidence.version) === String(scheme.version) && Array.isArray(value?.models) && Array.isArray(value?.estimates) ? value : null;
+  if (!(evidence?.format === 'crucible-security-references-v1' && evidence.scheme_id === scheme.id &&
+    String(evidence.version) === String(scheme.version) && Array.isArray(value?.models) && Array.isArray(value?.estimates))) return null;
+  // Historical Core-SVP figures remain in the frozen evidence. Current quantum
+  // plots require the exact logical-circuit account validated above; they must
+  // not briefly fall back to a differently priced estimate while it loads.
+  if (metric === 'quantum') {
+    const qualitative = value.models.filter(model => model?.unit === 'Qualitative; no numerical work estimate');
+    return {explanation: value.estimates.length ? 'No quantum estimate in the logical-circuit model is available for this release.' : value.explanation,
+      models: qualitative, estimates: []};
+  }
+  return value;
 }
 function securityReference(scheme, profile, metric) {
   // Frozen release references remain intact. Later literature evidence is
@@ -611,6 +622,7 @@ function selectedScheme() {
 }
 function selectionKey() { return JSON.stringify([state.schemeId, state.schemeVersion, profileId()]); }
 function schemeRoute(scheme, profile, view = 'leaderboard') {
+  if (participationLocked(scheme)) return overviewRoute(scheme, profile);
   const query = new URLSearchParams({profile: profileId(profile), view});
   return '#challenge/' + encodeURIComponent(scheme.id) + '/' + encodeURIComponent(scheme.version) + '?' + query;
 }
@@ -983,6 +995,8 @@ function challengeReadPath(id, version, profile) {
 }
 function primeRouteChallenge(target) {
   if (!target) return;
+  const known = availableReleases().find(scheme => scheme.id === target.id && String(scheme.version) === String(target.version));
+  if (known && participationLocked(known)) return;
   const params = new URLSearchParams(window.location.hash.split('?')[1] || '');
   const profile = params.get('profile');
   if (params.get('view') !== 'challenge' || !profile || profile.length > 200) return;
@@ -2104,6 +2118,9 @@ function challengeGuideFormView(guide,challenge) {
     }};
 }
 function liveChallengeView(guide) {
+  const chosen = state.schemes.find(scheme => scheme.id === guide.schemeId);
+  if (chosen && participationLocked(chosen)) return {step:0,title:'Challenges restricted',copy:generationMessage(chosen),
+    action:'Choose another scheme',run:() => { startLiveGuide('challenge'); navigateTop('#challenge'); }};
   if (guide.introPhase === 'catalogue') {
     const first = [...document.querySelectorAll('.kem-name')].find(link => guideVisible(link) && link.dataset.guideScheme === guide.schemeId && link.dataset.guideVersion === guide.schemeVersion);
     return {step:0,title:'Start with a scheme.',copy:'Crucible is a shared workspace for developing and testing encryption. Notes hold the research; bounties are open tasks. We’ll try a challenge: recovering a hidden secret. Open a scheme—the method you’ll test.',target:first,
@@ -2113,7 +2130,7 @@ function liveChallengeView(guide) {
   if (guide.introPhase === 'stage') return {step:2,title:'Choose a level.',copy:'A level selects the scheme’s settings. Smaller levels make useful first attempts; larger ones usually demand more work. Level numbers compare settings within this scheme, not across different schemes.',target:guideControl('#tier-size-rail,#parameter-set-options'),action:'Use this level',disabled:state.challengeLoading,run:() => { guide.introPhase = 'challenge'; guide.challengeStep = 'intro'; saveLiveGuide(); renderLiveGuide(); }};
   if (guide.intro && !guide.challengeId && ['home','loading'].includes(state.screen)) return {step:2,title:'Your first challenge',copy:'Opening the challenge.',action:'Opening…',disabled:true};
   if (!guide.schemeId) {
-    const eligible = state.schemes.filter(scheme => orderedProfiles(scheme).length), suggested = eligible.find(scheme => scheme.id === 'teaching-dh-kem') || eligible[0];
+    const eligible = state.schemes.filter(scheme => orderedProfiles(scheme).length && !generationUnavailable(scheme)), suggested = tutorialScheme();
     const first = [...document.querySelectorAll('.kem-name')].find(link => guideVisible(link) && suggested && link.dataset.guideScheme === suggested.id && link.dataset.guideVersion === String(suggested.version));
     return {step:0,title:state.catalogueLoaded && !eligible.length ? 'No challenges available.' : 'Choose a scheme.',copy:'Start with a small challenge.',target:first,
       action:first ? 'Choose this scheme' : 'Browse schemes',run:() => first ? guideActivate(first) : navigateTop('#challenge')};
@@ -2428,19 +2445,23 @@ function gettingStartedSchemeSteps(route) {
   return steps;
 }
 function gettingStartedSteps() {
-  const scheme = state.schemes.find(item => item.id === 'teaching-dh-kem' && orderedProfiles(item).length);
+  const scheme = tutorialScheme();
   const catalogue = {...orientationPageSteps('#challenge')[0]};
   if (scheme) {
-    catalogue.body = 'Schemes are different ways to establish a shared secret. Their pages explain the construction, security assumptions, and resource costs.\n\nWe’ll use **Finite-field Diffie–Hellman** throughout this tour. Select **Next** to explore it.';
+    catalogue.body = 'Schemes are different ways to establish a shared secret. Their pages explain the construction, security assumptions, and resource costs.\n\nWe’ll use **'+scheme.name+'** throughout this tour. Select **Next** to explore it.';
     // The tour has a known next page: warm its read-only metadata now.
     if (browseWarmAllowed() && !navigator.connection?.saveData) {
       void Promise.allSettled([loadRelease(scheme.id, scheme.version), prepareResourceReport(scheme)]);
     }
-  } else catalogue.body = 'The tour’s Finite-field Diffie–Hellman example is temporarily unavailable. You can continue to the research tools or explore the catalogue yourself.';
+  } else catalogue.body = 'The tour’s challenge example is temporarily unavailable. You can continue to the research tools or explore the catalogue yourself.';
   return {total:12+gettingStartedResearchSteps().length,sections:gettingStartedSections,jump:gettingStartedJump,progress:gettingStartedProgress,steps:[
     ...orientationPageSteps('#home'), catalogue,
     ...(scheme ? gettingStartedSchemeSteps(overviewRoute(scheme)) : gettingStartedResearchSteps())
   ]};
+}
+function tutorialScheme() {
+  const available = state.schemes.filter(scheme => orderedProfiles(scheme).length && !generationUnavailable(scheme));
+  return available.find(scheme => scheme.id === 'frodokem') || available[0] || null;
 }
 function gettingStartedProgress(itinerary,index,total) {
   // Jumping over the scheme chapter should not renumber Notes or the ending.
@@ -2483,6 +2504,7 @@ function orientationChallengeSteps(route, includeRecords = false, continuation =
     body:'Successful recoveries are recorded here. You can see which levels have been solved, compare the methods and resources used, and find attacks to build on. **Be first to recover a new highest level to earn 100 points** on a scored release. Matching an existing record earns no challenge points. Your total appears in the points box in the menu bar.'};
   if (params.get('view') !== 'challenge') return [record];
   const step = (target,title,body,options = {}) => ({route,section:'challenges',target,title,body,interactive:true,interaction:'#panel-challenge,.scheme-challenge-controls',watch:'#panel-challenge',...options});
+  if (participationLocked()) return [{route:overviewRoute(selectedScheme()),section:'scheme',target:'#overview-safety',title:'Challenges restricted',body:generationMessage()}];
   const available = !generationUnavailable(selectedScheme()) || Boolean(state.challenge);
   const steps = [
     step('#scheme-title','The challenge page',() => 'This is the **challenge page** for '+(selectedScheme()?.name || 'this scheme')+'. The goal is to break the highest level you can, helping us assess the scheme’s security in practice.\n\nEach challenge gives you a public key and a ciphertext. Your task is to recover the shared secret.'),
@@ -2557,15 +2579,16 @@ function gettingStartedResearchSteps() {
   return [...notes,...orientationPageSteps('#people'),...(bountyFeatureAvailable() ? orientationBountySteps('#bounties',true) : [])];
 }
 function orientationSecurityCopy() {
-  const recoveries = '\n\n**Red vertical lines** mark parameter settings with a verified key recovery on Crucible. Each records a successful challenge instance; it does not measure the attack’s success rate.';
+  const recoveries = participationLocked() ? '' : '\n\n**Red vertical lines** mark parameter settings with a verified key recovery on Crucible. Each records a successful challenge instance; it does not measure the attack’s success rate.';
   if (state.overviewMetrics.security === 'quantum') {
     if (securityReferences(selectedScheme(),'quantum')?.format !== 'crucible-quantum-attack-comparison-v1') return 'This view is for the estimated work of a **quantum attack**. Some schemes do not yet have a numerical quantum estimate on Crucible; an empty chart does not mean zero security.\n\nWhere values are available, select a point to inspect its model and assumptions.';
     return 'This view estimates the work of a **quantum attack**. Its vertical axis counts **Toffoli gates** in a logical quantum circuit. Each extra bit on this scale means twice as many Toffoli gates.\n\nThe curve is an attack bound under the linked assumptions, not a prediction of how long a physical quantum computer would take. Faster attacks may exist.' + recoveries;
   }
-  return 'The graph measures attack work on a **logarithmic scale**. Each extra bit means twice as much computation in the stated RAM model—so 40 bits represents roughly a trillion basic operations.\n\nThe curve shows the estimated attack work at each level, based on the attacks analyzed on Crucible. These are reference bounds; faster attacks may exist.' + recoveries;
+  return 'The graph measures attack work on a **logarithmic scale**. Each extra bit means twice as much computation in the stated RAM model—so 40 bits represents roughly a trillion basic operations.\n\nThe curve shows the estimated attack work at each parameter setting, based on the attacks analyzed on Crucible. These are reference bounds; faster attacks may exist.' + recoveries;
 }
 function orientationPageSteps(route = window.location.hash || '#home') {
   const [path,query = ''] = route.split('?'), params = new URLSearchParams(query);
+  const routeScheme = availableReleases().find(candidate => overviewRoute(candidate) === path) || null;
   const section = path === '#home' ? 'welcome' : path === '#challenge' ? 'schemes' : path.startsWith('#scheme/') ? 'scheme' : path === '#people' ? 'leaderboard' : undefined;
   const step = (target,title,body,fallback) => ({route,section,target,title,body,...(fallback ? {fallback} : {})});
   const explainer = (target,title,body,fallback) => ({...step(target,title,body,fallback),interactive:true});
@@ -2586,10 +2609,10 @@ function orientationPageSteps(route = window.location.hash || '#home') {
   if (path.startsWith('#challenge/')) return orientationChallengeSteps(route);
   if (path.startsWith('#scheme/')) return [
     explainer('.overview-security-intro','Establishing a shared secret','In a KEM, one person creates a **public key** and a secret **private key** (key generation), then publishes the public key. The other uses the public key to create a **shared secret** and a **ciphertext** (encapsulation), then sends back the ciphertext. The first person uses their private key and the ciphertext to recover the same secret (decapsulation).\n\nAn attacker can see the public key and ciphertext, but shouldn’t be able to recover the shared secret.'),
-    explainer('#overview-stage-control','Parameters and levels',() => namedParameters(selectedScheme()) ? 'A scheme’s security depends on its parameters—for example, a modulus size or lattice dimension. This scheme has named **parameter sets**, each with different parameters.\n\nMove the slider to see how the parameters change.' : 'A scheme’s security depends on its parameters—for example, a modulus size or lattice dimension. Crucible organizes different parameters into **levels**, from lower to higher security.\n\nMove the slider to see how the parameters change.'),
+    explainer('#overview-stage-control',participationLocked(routeScheme) ? 'Parameters' : 'Parameters and levels',() => participationLocked() ? 'A scheme’s security depends on its parameters—for example, a modulus size or lattice dimension. Move the slider to explore the implemented parameter settings. The same setting applies to every figure.' : namedParameters(selectedScheme()) ? 'A scheme’s security depends on its parameters—for example, a modulus size or lattice dimension. This scheme has named **parameter sets**, each with different parameters.\n\nMove the slider to see how the parameters change.' : 'A scheme’s security depends on its parameters—for example, a modulus size or lattice dimension. Crucible organizes different parameters into **levels**, from lower to higher security.\n\nMove the slider to see how the parameters change.'),
     explainer('#overview-security-chart','Reading the security graph',orientationSecurityCopy),
     {...explainer('#overview-justifications','Security assumptions','A scheme’s **provable security** depends on assumptions about the underlying mathematics—for example, that a particular problem is hard to solve.\n\nClick an assumption for an explanation, or **How they’re used** to see how the scheme’s security follows from those assumptions.','#overview-assumptions'),links:{'How they’re used':'#overview-security-button,#overview-assumptions'}},
-    {...explainer(window.innerWidth < 800 ? '#overview-resource-charts .overview-card' : '#overview-resource-charts','Resource estimates',() => 'Moving to higher levels **improves security**, but may also mean more data to share or more computation.\n\nThese graphs show that tradeoff: public key and ciphertext sizes, and computation time, plotted against '+(state.overviewMetrics.security === 'quantum' ? 'the quantum attack work shown above' : 'the estimated attack work shown above')+'. Use the tabs to switch between the different costs.'),reveal:'#overview-resources',interaction:'#overview-resources'},
+    {...explainer(window.innerWidth < 800 ? '#overview-resource-charts .overview-card' : '#overview-resource-charts','Resource estimates',() => 'Larger parameters generally mean more attack work, but may also mean more data to share or more computation.\n\nThese graphs show that tradeoff: public key and ciphertext sizes, and computation time, plotted against '+(state.overviewMetrics.security === 'quantum' ? 'the quantum attack work shown above' : 'the estimated attack work shown above')+'. Use the tabs to switch between the different costs.'),reveal:'#overview-resources',interaction:'#overview-resources'},
     {...explainer('#overview-construction > summary','How it works','Read here for more details about the protocol that this scheme follows, and how we ensure that the key exchange is correct.'),reveal:'#overview-construction'}
   ];
   if (path === '#bounties' || path === '#notebook' && params.get('view') === 'bounties') return orientationBountySteps(route);
@@ -2615,9 +2638,12 @@ function orientationPageSteps(route = window.location.hash || '#home') {
 function orientationHelpSteps(route = window.location.hash || '#home') {
   const steps = orientationPageSteps(route);
   if (!route.split('?')[0].startsWith('#scheme/')) return steps;
+  const scheme = availableReleases().find(candidate => overviewRoute(candidate) === route.split('?')[0]);
+  const locked = participationLocked(scheme);
   return [...steps,...orientationPageSteps('#challenge?view=map'),
-    {route,section:'scheme',target:'#overview-challenges',title:'Continue with this scheme',interactive:true,
-      body:'You’re back on this scheme’s overview. Open **Solve a challenge** when you’re ready to try a recovery, or keep exploring its evidence and resource estimates.'}];
+    {route,section:'scheme',target:locked ? '#overview-safety' : '#overview-challenges',title:'Continue with this scheme',interactive:true,
+      body:locked ? 'You’re back on this scheme’s overview. Explore its construction, assumptions and resource estimates. '+generationMessage(scheme) :
+        'You’re back on this scheme’s overview. Open **Solve a challenge** when you’re ready to try a recovery, or keep exploring its evidence and resource estimates.'}];
 }
 function createGuideOverlay(maskId) {
   if (!document.createElementNS) return null;
@@ -3035,12 +3061,9 @@ function clearHomeHighlights() {
   for (const id of ['#home-featured-challenge','#home-bounty-list']) $(id).replaceChildren();
 }
 function featuredHomeScheme(timestamp = now()) {
-  const schemes = state.schemes.filter(scheme => orderedProfiles(scheme).length && !generationUnavailable(scheme))
-    .sort((a,b) => a.id.localeCompare(b.id) || String(a.version).localeCompare(String(b.version)));
-  // Monday-to-Monday UTC rotation, shared by all members. Only current,
-  // available releases participate; no synthetic targets or editorial claims.
-  const week = Math.floor((timestamp * 1000 - Date.UTC(1970,0,5)) / 604800000);
-  return schemes.length ? schemes[((week % schemes.length) + schemes.length) % schemes.length] : null;
+  // The introductory open family is an editorial choice, not a rotation into
+  // a less well-established construction or a participation-locked scheme.
+  return state.schemes.find(scheme => scheme.id === 'frodokem' && orderedProfiles(scheme).length && !generationUnavailable(scheme)) || null;
 }
 let weeklyPersonalProgress = null, weeklyPersonalLoad = null, weeklyPersonalEpoch = 0;
 let weeklyRewardTooltip = null;
@@ -3517,7 +3540,12 @@ function applyRoute(focus = false) {
       if (scheme && profile) {
         screen = 'scheme';
         invalid = false;
-        if (params.get('view') === 'protocol') {
+        if (participationLocked(scheme)) {
+          screen = 'overview';
+          path = overviewRoute(scheme);
+          query = new URLSearchParams({profile: profileId(profile)}).toString();
+          window.history.replaceState(window.history.state, '', path + '?' + query);
+        } else if (params.get('view') === 'protocol') {
           // Saved specification links now open the scheme explanation, keeping
           // the same release and exact parameter setting.
           screen = 'overview';
@@ -4055,7 +4083,8 @@ function isChallengeOpen() {
   return canSubmitChallenge(state.challenge);
 }
 function canSubmitChallenge(challenge) {
-  return Boolean(challenge && challenge.status === 'open' && !challenge.submission &&
+  return Boolean(challenge && !challenge.participation_locked && challenge.status === 'open' && !challenge.submission &&
+    !state.schemes.some(scheme => scheme.id === challenge.scheme_id && participationLocked(scheme)) &&
     Number.isFinite(challenge.ends_at) && now() < challenge.ends_at && sharedKeyBytes(challenge) !== null);
 }
 async function refreshRound() {
@@ -4294,15 +4323,22 @@ function renderCatalogue() {
       table.append(body);
     }
     const profiles = scheme.profiles || [];
-    const largest = profiles.find(profile => profileId(profile) === scheme.largest_recovered_profile_id);
+    const locked = participationLocked(scheme);
+    const largest = !locked && profiles.find(profile => profileId(profile) === scheme.largest_recovered_profile_id);
     const row = node('tr');
     const name = node('td');
     const link = node('a', scheme.name, 'kem-name');
+    if (locked) {
+      const icon = svgNode('svg', {viewBox:'0 0 16 16',class:'kem-lock',role:'img','aria-label':generationMessage(scheme)});
+      icon.append(svgNode('title', {}, generationMessage(scheme)),
+        svgNode('path', {d:'M5 7V4a3 3 0 0 1 6 0v3M3.5 7h9v7h-9z',fill:'none',stroke:'currentColor','stroke-width':'1.4','stroke-linejoin':'round'}));
+      link.prepend(icon);
+    }
     link.href = overviewRoute(scheme);
     link.dataset.guideScheme = scheme.id; link.dataset.guideVersion = String(scheme.version);
     link.addEventListener('click', event => {
       if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || liveGuide?.kind !== 'challenge' || liveGuide.challengeId) return;
-      const first = orderedProfiles(scheme)[0]; if (!first) return;
+      const first = orderedProfiles(scheme)[0]; if (!first || generationUnavailable(scheme)) return;
       event.preventDefault();
       Object.assign(liveGuide, {schemeId:scheme.id, schemeVersion:String(scheme.version), profileId:profileId(first)}); saveLiveGuide();
       navigateTop(overviewRoute(scheme, first));
@@ -4320,6 +4356,7 @@ function renderCatalogue() {
     }
     const progress = node('td');
     progress.dataset.label = 'Largest recovery';
+    if (!largest) progress.append(node('span', '—', 'kem-meta'));
     if (largest) {
       const record = node('a', profileLabel(largest, scheme), 'kem-progress');
       record.href = schemeRoute(scheme, largest, 'leaderboard');
@@ -4337,7 +4374,7 @@ function renderCatalogue() {
     } else firstCell.append(node('span', '—', 'kem-meta'));
     const participants = node('td');
     participants.dataset.label = 'Participants';
-    const count = participantCount(scheme);
+    const count = locked ? null : participantCount(scheme);
     participants.append(node('span', count === null ? '—' : count.toLocaleString('en-US'), 'kem-participants'));
     row.append(name, proposed, progress, firstCell, participants);
     body.append(row);
@@ -5476,13 +5513,14 @@ function assumptionTitle(premise) {
   return /^assumption\b/i.test(premise.label || '') ? name.replace(/^assumption\s*[:·]\s*/i, '') : name;
 }
 function assumptionScope(premise) {
+  const singular = participationLocked() ? 'Setting ' : 'Level ', plural = participationLocked() ? 'Settings ' : 'Levels ';
   const stages = Array.isArray(premise.stages) ? [...new Set(premise.stages)].filter(n => Number.isSafeInteger(n) && n > 0).sort((a,b) => a-b) : [];
   if (!stages.length) return '';
-  if (stages.length === 1) return 'Level ' + stages[0];
+  if (stages.length === 1) return singular + stages[0];
   const ranges = []; let start = stages[0], end = start;
   for (const n of stages.slice(1)) { if (n === end + 1) end = n; else { ranges.push(start === end ? String(start) : `${start}–${end}`); start = end = n; } }
   ranges.push(start === end ? String(start) : `${start}–${end}`);
-  return 'Levels ' + ranges.join(', ');
+  return plural + ranges.join(', ');
 }
 function assumptionLink(premise, origin, {expanded = false, definition = true, compactTitle = null, readingSource = null} = {}) {
   if (!exactNoteRoute(premise?.source)) return null;
@@ -5843,7 +5881,7 @@ const OVERVIEW_ASSUMPTION_USES = {
     titles: {"interval-cdh": "Diffie–Hellman", "hash-transfer": "SHA-256"},
     content_sha256: 'caf9972d071214627096b78a208c45c600be681a94cedfc564c27ebe2416a38b',
     security: {
-      'interval-cdh': 'This is what the argument relies on to hide the shared value. It limits an attacker’s chance of computing \\(g^{ab}\\) from \\(g^a\\) and \\(g^b\\), for this level’s range of secret exponents and the amount of computation allowed.',
+      'interval-cdh': 'This is what the argument relies on to hide the shared value. It limits an attacker’s chance of computing \\(g^{ab}\\) from \\(g^a\\) and \\(g^b\\), for this range of secret exponents and the amount of computation allowed.',
       'hash-transfer': 'Both parties hash the shared value to get the final key. This assumption connects the argument using an idealized hash to SHA-256 as used here, allowing for any extra chance of recovery introduced by the real hash.'
     }
   },
@@ -5851,7 +5889,7 @@ const OVERVIEW_ASSUMPTION_USES = {
     titles: {"rsa-inversion": "RSA inversion", "hash-transfer": "SHA-256"},
     content_sha256: '1415bea1dbc01932631a0ee062ebef8ee5a6a1813a8874620d30a1443f943cff',
     security: {
-      'rsa-inversion': 'The sender hides a random number by raising it to the public exponent modulo \\(N\\). This assumption limits an attacker’s chance of reversing that operation without the private key, for the keys generated at this level. Factoring \\(N\\) is one way to do it.',
+      'rsa-inversion': 'The sender hides a random number by raising it to the public exponent modulo \\(N\\). This assumption limits an attacker’s chance of reversing that operation without the private key, for the keys generated with these parameters. Factoring \\(N\\) is one way to do it.',
       'hash-transfer': 'The recovered number and public exchange are hashed into the shared key. This assumption connects the argument using an idealized hash to the actual SHA-256 calculation, allowing for any extra chance of recovering the key.'
     }
   },
@@ -5860,7 +5898,7 @@ const OVERVIEW_ASSUMPTION_USES = {
     titles: {"rsa-inversion": "RSA inversion", "hash-transfer": "SHA-256", "key-generation-validity": "Valid keys"},
     content_sha256: 'f864826c886dcb038a481e650cdaa210bf9aab5e83f371a878de9c459328f864',
     security: {
-      'rsa-inversion': 'The sender hides a random number by raising it to the public exponent modulo \\(N\\). This assumption limits an attacker’s chance of reversing that operation without the private key, for valid keys generated at this level. Factoring \\(N\\) is one way to do it.',
+      'rsa-inversion': 'The sender hides a random number by raising it to the public exponent modulo \\(N\\). This assumption limits an attacker’s chance of reversing that operation without the private key, for valid keys generated with these parameters. Factoring \\(N\\) is one way to do it.',
       'hash-transfer': 'Both parties use SHA-256 to derive the shared key from the sender’s random number. This assumption connects the argument using an idealized hash to that concrete calculation, allowing for any extra chance of recovering the key.',
       'key-generation-validity': 'The RSA argument needs the two hidden factors to be distinct primes and the private exponent to be valid. This assumption limits how often key generation breaks those requirements, so the security bound also accounts for faulty keys.'
     },
@@ -5872,7 +5910,7 @@ const OVERVIEW_ASSUMPTION_USES = {
     titles: {"ec-registered-cdh-budget": "Curve Diffie–Hellman", "ec-sha256-passive-transfer": "SHA-256"},
     content_sha256: '6279c772c442b6edfeac4507197fbe01cfc7bb61905a0c9fa78f78d7028ce6ce',
     security: {
-      'ec-registered-cdh-budget': 'The public key and ciphertext give an attacker two curve points, \\(aG\\) and \\(bG\\). This assumption limits their chance of finding the shared point \\(abG\\) with the computation allowed at this level.',
+      'ec-registered-cdh-budget': 'The public key and ciphertext give an attacker two curve points, \\(aG\\) and \\(bG\\). This assumption limits their chance of finding the shared point \\(abG\\) within the stated computation budget.',
       'ec-sha256-passive-transfer': 'The shared point and public exchange are hashed into the final key. This assumption connects the argument using an idealized hash to SHA-256 as used here, allowing for any extra advantage an attacker gets from the real hash.'
     }
   },
@@ -5983,7 +6021,7 @@ function updateOverviewSelection(scheme, profile, {route = false} = {}) {
   const slider = $('#overview-stage-slider');
   slider.dataset.release = releaseKey(scheme.id, scheme.version); slider.dataset.profile = profileId(profile);
   slider.value = String(index);
-  const label = profileLabel(profile, scheme), native = overviewParameterLabel(scheme, profile);
+  const label = profileLabel(profile, scheme), native = participationLocked(scheme) ? '' : overviewParameterLabel(scheme, profile);
   setText('#overview-stage-label', label);
   setText('#overview-stage-native', native);
   slider.setAttribute('aria-valuetext', [label,native].filter(Boolean).join(' · '));
@@ -6004,7 +6042,7 @@ function renderOverviewStageControl(scheme, entry, contextProfile = null) {
   slider.min = '0'; slider.max = String(Math.max(0, profiles.length - 1)); slider.disabled = profiles.length < 2;
   setText('#overview-stage-first', profiles.length ? profileLabel(profiles[0], scheme) : '');
   setText('#overview-stage-last', profiles.length > 1 ? profileLabel(profiles.at(-1), scheme) : '');
-  setText('#overview-stage-help', namedParameters(scheme)
+  setText('#overview-stage-help', participationLocked(scheme) ? 'Explore the scheme’s parameter settings. The same setting applies to every figure.' : namedParameters(scheme)
     ? 'Each position selects a named parameter set. These are distinct choices, not a common security scale.'
     : 'Each level selects a set of scheme parameters. The same setting applies to every figure.');
   if (changedRelease) { $('#overview-resources').open = true; $('#overview-construction').open = false; }
@@ -6102,6 +6140,7 @@ function svgNode(tag, attributes = {}, text) {
 // Stored resource reports and security-reference charts annotate the same
 // release-scoped recovery records. Named sets never inherit a numeric frontier.
 function overviewRecovery(scheme, values, named) {
+  if (participationLocked(scheme)) return {points:[], tier:null, label:'', meaning:''};
   const exact = exactProfileRecords(scheme), recoveredIds = new Set(recoveredProfileIds(scheme));
   const recorded = exact ? values.filter(point => recoveredIds.has(point.profileId)) :
     values.filter(point => point.profileId === scheme.largest_recovered_profile_id);
@@ -6169,7 +6208,7 @@ function renderOverviewChart(scheme, cardId) {
   const card = target.closest('.overview-card');
   const profiles = overviewProfiles(scheme);
   const named = namedParameters(scheme);
-  const axisLabel = named ? 'Parameter set' : 'Challenge level';
+  const axisLabel = participationLocked(scheme) ? 'Parameter setting' : named ? 'Parameter set' : 'Challenge level';
   const security = ['classical', 'quantum', 'ram'].includes(metric);
   const evidence = security ? securityReferences(scheme, metric) : null;
   const quantumBound = metric === 'quantum' && evidence?.format === 'crucible-quantum-attack-comparison-v1';
@@ -6187,6 +6226,9 @@ function renderOverviewChart(scheme, cardId) {
     descriptor.unit = singleModel.unit;
   } else if (polynomialQuantum) {
     descriptor.title = 'Quantum recovery';
+    descriptor.unit = 'Resource estimate pending';
+  } else if (metric === 'quantum') {
+    descriptor.title = 'Quantum attack work';
     descriptor.unit = 'Resource estimate pending';
   }
   if (descriptor.kind === 'timing' && values.some(point => point.value !== null) && Math.max(...values.map(point => point.value || 0)) < 1) {
@@ -6376,11 +6418,15 @@ function renderOverview(scheme, contextProfile = null) {
   applySchemeNoteLink(scheme); void loadNoteJustifications(scheme);
   renderOverviewIntroduction(scheme);
   const challengeLink = $('#overview-challenges');
-  challengeLink.hidden = !entry;
+  const locked = participationLocked(scheme);
+  challengeLink.hidden = !entry || locked;
+  $('#overview-agent-entry').hidden = locked;
+  $('#overview-safety').hidden = !locked;
+  if (locked) renderParticipationNotice($('#overview-safety'), scheme);
   challengeLink.href = entry ? schemeRoute(scheme, entry, 'challenge') : '#challenge';
-  $('#overview-generation-status').hidden = archived || !generationUnavailable(scheme);
+  $('#overview-generation-status').hidden = locked || archived || !generationUnavailable(scheme);
   setText('#overview-generation-status', generationUnavailable(scheme) ? generationMessage(scheme) : '');
-  const record = profiles.find(profile => profileId(profile) === scheme.largest_recovered_profile_id);
+  const record = !locked && profiles.find(profile => profileId(profile) === scheme.largest_recovered_profile_id);
   setText('#overview-progress', record ? `${namedParameters(scheme) ? 'Recovered parameter set' : 'Largest recovery'} · ${profileLabel(record, scheme)}` : '');
   $('#overview-progress').hidden = !record;
   if (!$('#overview-chart-security')) {
@@ -6702,9 +6748,18 @@ function renderChallengeRules(scheme, profile) {
   $('#protocol-solver-note').hidden = !scheme.educational || !solver.childElementCount;
 }
 function generationAdmission(scheme = selectedScheme()) {
+  if (scheme?.generation_admission?.reason === 'deployed_scheme') return scheme.generation_admission;
   const observed = state.generationAdmission;
   if (scheme?.id === state.schemeId && String(scheme.version) === state.schemeVersion && observed?.selection === selectionKey()) return observed.value;
   return scheme?.generation_admission || null;
+}
+function participationLocked(scheme = selectedScheme()) {
+  return generationAdmission(scheme)?.reason === 'deployed_scheme';
+}
+function renderParticipationNotice(target, scheme = selectedScheme()) {
+  if (target.childElementCount) return;
+  const icon = node('span', '🔒'); icon.setAttribute('aria-hidden', 'true');
+  target.append(icon, node('span', generationMessage(scheme)));
 }
 function generationUnavailable(scheme = selectedScheme()) {
   const admission = generationAdmission(scheme);
@@ -6712,6 +6767,7 @@ function generationUnavailable(scheme = selectedScheme()) {
     !(admission.admitted === null && admission.reason === 'profile_specific');
 }
 function generationMessage(scheme = selectedScheme()) {
+  if (participationLocked(scheme)) return 'Crucible does not host challenges for this scheme because it protects widely deployed systems.';
   return generationAdmission(scheme)?.reason === 'archived_release' ?
     'New instances use the current release. Existing challenges and recovery records remain available.' :
     'New instances for this release are not enabled in this beta. Existing challenges and recovery records remain available.';
@@ -6733,9 +6789,18 @@ function renderRecordChallengeAction() {
   const invitation = target.parentElement?.querySelector('.tier-record-invitation');
   if (invitation) invitation.textContent = 'No accepted recoveries yet.' + (unavailable ? '' : ' Set the first record for ' + profileLabel(profile, scheme) + '.');
   if (unavailable) target.append(node('p', generationMessage(scheme), 'field-hint'));
-  target.append(challenge);
+  if (!participationLocked(scheme)) target.append(challenge);
 }
 function renderChallenge() {
+  const locked = participationLocked();
+  if (locked) {
+    if ($('#agent-instructions').matches(':popover-open')) resetAgentInstructions();
+    if (state.screen === 'scheme') {
+      window.history.replaceState(window.history.state, '', overviewRoute(selectedScheme(), state.profile));
+      applyRoute();
+    }
+    return;
+  }
   if (state.agentInstructionsKey !== agentInstructionsKey()) resetAgentInstructions();
   $('#challenge-agent-workflow').hidden = !state.challenge;
   $('#use-agent').disabled = !state.user || !state.challenge || state.challengeLoading;
@@ -6858,7 +6923,7 @@ async function loadChallenge({retry = false, background = false} = {}) {
   const retained = background ? state.challenge : null;
   state.challenge = retry ? null : retained || cachedRead(key)?.challenge || null;
   if (!background) state.generationAdmission = null;
-  if (state.screen !== 'scheme' || !state.user || !selected) {
+  if (state.screen !== 'scheme' || !state.user || !selected || participationLocked()) {
     state.challengeLoading = false;
     renderChallenge();
     if (!state.user && state.challengeStartIntent?.awaitingSignIn &&

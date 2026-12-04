@@ -17,7 +17,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import Float, ForeignKey, Index, Integer, JSON, String, Text, UniqueConstraint, and_, func, or_, select
 from sqlalchemy.orm import Mapped, mapped_column
 
-from . import kem, registry
+from . import challenge_safety, kem, registry
 from .db import Base, Challenge, Submission, User
 from .legacy import teaching_dh_v1
 
@@ -161,6 +161,8 @@ def _validated_values(body, session, user_id, contribution_id=None):
         if not submission or submission.user_id != user_id:
             raise HTTPException(404, "Supporting recovery not found.")
         challenge = session.get(Challenge, submission.challenge_id)
+        if challenge and challenge_safety.locked(challenge.scheme_id):
+            raise HTTPException(404, "Supporting recovery not found.")
         if (not submission.correct or not challenge or challenge.user_id != user_id or
                 not challenge.issued_at <= submission.received_at < challenge.ends_at):
             raise HTTPException(422, "Only a correct, on-time recovery may be attached as checked instance evidence.")
@@ -178,7 +180,7 @@ def _verification(session, revision):
         return None
     submission = session.get(Submission, revision.verified_submission_id)
     challenge = session.get(Challenge, submission.challenge_id) if submission else None
-    if not submission or not submission.correct or not challenge:
+    if not submission or not submission.correct or not challenge or challenge_safety.locked(challenge.scheme_id):
         return None
     return {"submission_id": submission.id, "challenge_id": challenge.id,
             "scheme_id": challenge.scheme_id, "scheme_version": challenge.scheme_version, "profile_id": challenge.profile_id,
@@ -192,7 +194,7 @@ def _revision_data(session, revision):
               "artifact_url", "related_contribution_id")
     verification = _verification(session, revision)
     return {**{field: getattr(revision, field) for field in fields},
-            "submission_id": revision.verified_submission_id,
+            "submission_id": verification["submission_id"] if verification else None,
             "review_status": "unreviewed", "verification": verification}
 
 

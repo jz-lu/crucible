@@ -1,0 +1,55 @@
+CORRECTNESS POLICY V2 — LOCAL IMPLEMENTATION CHECKPOINT
+4 December 2026
+
+User decision
+
+Keep perfect agreement or honest failure <=2^-128 as the usual correctness
+comparison target. Permit occasional exceptions only after separate documented
+manual review; do not turn 127.9 or any other near miss into a new cutoff. Keep
+the actual result, assumptions, parameter scope and reliability/security tradeoff
+visible. Unknown correctness remains draft-only. The separate attack comparison
+standard remains at least 50% recovery of the full shared secret, including any
+justified amplification costs. No correctness exception changes that convention.
+
+Implementation
+
+crucible/correctness_policy.py defines policy v2 and an EMPTY trusted registry of
+exact-specification CorrectnessException decisions. A decision records its ID,
+canonical specification SHA-256, reviewer, date, rationale and evidence pointer.
+The specification carries the real bound, conservative exponent, probability
+space, parameter coverage and implementation source/closure. Changing it loses
+the match. Author-controlled flags and policy IDs cannot grant an exception.
+
+The ordinary independent proposal review, source identity, implementation closure,
+configuration coverage and exact per-profile bound checks are unchanged. Admission
+receipts retain their old fields and add the applied policy ID, actual bound,
+actual conservative exponent and any matching decision. No formula is evaluated.
+No database migration, new UI, automatic rounding tolerance or actual exception
+is introduced. Historical v1 declarations and omitted fields retain their bytes.
+
+Maintained schema/template, benchmark policy, agent pipeline and admission,
+reference-measurement and progression guidance now agree. The pipeline changes
+only correctness.admission-target, retains the existing wire formatting and is
+62,832 bytes (<65,536). The UI integration owner will append the agreed concise
+wording to its newer proposal guide, preserving its already committed AI-author
+revision. Do not replace that branch's guide or generated note history wholesale.
+The existing 128-target ML-KEM implementation and its scoped claim are unchanged.
+
+Validation actually run
+
+315 selected policy/specification/proposal/admission cases: 314 passed on the
+first correctly configured native-fixture run; one assertion still expected the
+old missing-exponent wording. Updated that assertion to the unchanged declaration
+requirement. Its entire five-case group then passed. No failed behavior is being
+hidden by a rerun. All 36 agent-pipeline/access/guidance checks also passed.
+
+New cases cover empty real registry, preserved v1/v2 hashes, missing declarations,
+authored waiver rejection, changed bounds/parameters/source/closure, required
+recorded evidence and dates, normal review checks, independent-review and source
+gates, exact per-profile bounds, and reporting 2^-127.9 honestly as exponent 127
+alongside the separate default 128. All grants in tests are synthetic fixtures.
+An earlier invocation lacked existing native backend environment paths and failed
+fixture initialization; it is not evidence of a policy/native implementation bug.
+
+No push, deployment, actual exception, production data change or resource
+publication occurred. The separate database resize remains with its owner.

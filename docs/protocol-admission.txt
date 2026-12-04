@@ -11,6 +11,8 @@ extensions are in scheme-reviews/admission-and-coverage-challenge.txt, section 8
 the immediate catalogue trial recommendation is in section 9. The current common
 correctness goal is a claimed honest disagreement probability at most 2^-128;
 conditional claims and their premises are reviewed under correctness-policy-v1.txt.
+Occasional exceptions require a separate exact-specification manual decision with
+the actual bound, assumptions and tradeoff retained. All normal review gates apply.
 See proposal-guide.txt for a concise entry point for people and agents.
 The local reference-worker pilot and current verification results are recorded
 in proposal-pipeline-validation-20261201.txt. That pilot does not replace this
@@ -80,14 +82,16 @@ supporting evidence, and the implementation hash from the specification:
   particular programming language or
   proof assistant is required.
 - Correctness: review a precise claimed guarantee (perfect agreement or an explicit
-  statistical failure bound at most 2^-128), probability scope, parameter coverage
+  statistical failure bound normally at most 2^-128), probability scope, parameter coverage
   and underlying assumptions. correctness.justification records statement, conditions, coverage
   and reasoning. Model-based and conjectural claims are eligible when the premises
   and unproved steps are explicit and independently motivated. Unknown correctness
-  and weaker bounds are draft-only. For new approval/admission, statistical claims
-  require a conservative integer failure_bound_exponent >=128, consistent with the
+  remains draft-only. Weaker known bounds require a separately recorded manual
+  exception for the exact specification and implementation. Statistical claims
+  require a conservative integer failure_bound_exponent, normally >=128, consistent with the
   declared bound and its scope; perfect claims state bound "0" and omit the exponent.
-  policy_id is optional. This is a required claimed goal, not proof certification.
+  policy_id is optional. The actual bound and any exception remain visible in the
+  admission receipt and ordinary scheme note. This is not proof certification.
   A reviewer can assess the claim without proving every assumption. Identify
   dependencies and what could support or refute them; never turn a conjecture
   into a verified badge. Assumptions must identify independently assessable

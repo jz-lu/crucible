@@ -1,0 +1,479 @@
+{
+  "title": "Streamlined NTRU Prime",
+  "claim": "A shared key from a rounded polynomial product: the construction, exact agreement and the hidden-input security argument.",
+  "conditions": "",
+  "body": "## Construction and parameter choices\n\nStreamlined NTRU Prime uses a public ratio of small polynomials. Rounding a product of that ratio with a fresh small polynomial conceals the input; the recipient's secret ratio reverses the operation. Hashes turn the recovered input into a **32-byte shared key**. This note describes the exact research release `sntrup@3`, not NTRU LPRime or the older sntrup4591761 transform. Crucible retains this reference family for study without hosting recovery challenges for it.\n\n### The ring and the small polynomials\n\nLet \\(R=\\mathbb Z[X]/(X^p-X-1)\\). Products reduce using \\(X^p=X+1\\); this is not a cyclic or negacyclic convolution. The prime degree \\(p\\) grows the actual polynomial space. A polynomial is small if each of its \\(p\\) coefficients is -1, 0 or 1. A short polynomial has exactly \\(w\\) nonzero coefficients. The mathematical sampler chooses its support uniformly among all \\(\\binom pw\\) possibilities and chooses every sign independently. There are \\(2^w\\binom pw\\) possible inputs. No shortened seed or restricted subset is substituted for this support.\n\nThe modulus \\(q>3\\) is prime, \\(X^p-X-1\\) is irreducible modulo \\(q\\), \\(2p\\ge3w\\), and \\(q\\ge16w+1\\). Consequently \\(R/qR\\) is a field, and every nonzero short polynomial has an inverse there. This algebraic property does not establish cryptographic hardness. Modulo 3 the quotient need not be a field, so key generation explicitly rejects a small \\(g\\) that is not invertible there. This is the specified invertibility rejection, not a retry based on whether an honest encapsulation agrees.\n\n### Key generation, encapsulation and recovery\n\nChoose a uniform short \\(f\\), and a uniform small \\(g\\) conditioned on having a modulo-3 inverse. Publish \\(h=g/(3f)\\bmod q\\); retain \\(f\\) and \\(g^{-1}\\bmod3\\). In particular, the public key has a quotient distribution, not the uniform distribution on field elements.\n\nThe sender samples a fresh short \\(r\\) and computes \\(c_0=\\operatorname{Round}(hr)\\). To round, lift each coefficient to \\([-(q-1)/2,(q-1)/2]\\) and subtract its centered residue in \\(\\{-1,0,1\\}\\) modulo 3. The registered \\(q\\equiv1\\pmod6\\) ensures that the centered endpoints themselves are multiples of 3. The core ciphertext therefore has a canonical compact encoding of those multiples.\n\nThe input polynomial is internal randomness, not an application message. Set \\(z=H_3(\\operatorname{SmallEncode}(r))\\), where \\(H_b(x)\\) is the first 32 bytes of SHA-512 on the byte \\(b\\) followed by \\(x\\). The confirmation is \\(d=H_2(z\\Vert H_4(pk))\\); the complete ciphertext is \\(C=\\operatorname{Encode}(c_0)\\Vert d\\); the key is \\(K=H_1(z\\Vert C)\\).\n\nThe recipient multiplies by \\(3f\\), lifts the result to centered integers, reduces modulo 3, and multiplies by \\(g^{-1}\\). It checks the recovered polynomial's weight and recomputes the complete ciphertext. A mismatch selects the prescribed rejection key using the private fallback value. On a correct honest input the original \\(r\\), confirmation and shared key are reproduced exactly. The details below prove that the integer lift cannot wrap for an admissible tuple.\n\n### What changes between the research settings\n\nThe current release fixes 27 tuples with independently checkable arithmetic conditions. Their degree, modulus and weight can all change. The existing selection was made to minimize public-key plus ciphertext bytes in a finite candidate pool under a pinned 2020 attack model. It is a model-dependent communication experiment, not a uniform degree progression or an exhaustive optimum. A later attack can change which tuple appears efficient without changing its mathematical correctness.\n\nThe endpoint \\((p,q,w)=(653,4621,288)\\) has the published sntrup653 algebra and byte formats: a 994-byte public key, an 897-byte complete ciphertext, a 1518-byte private key and a 32-byte shared key. The local exact-uniform samplers replace the original reference C implementation's near-uniform fixed-width mappings. This distinction is explicit; matching published decapsulation vectors does not establish equality of key-generation distributions. The mathematical uniform samplers are the ones in the specification.\n\nNo endpoint attack estimate is interpolated over the smaller tuples. The exact input count is a candidate-enumeration count, not a lower bound or a gate count. The historical free-memory lattice reference and the separate bit-RAM attack account have different units and retain their own assumptions. Published sntrup761, used in an OpenSSH hybrid, is a distinct parameter set, not another name for this endpoint. This note does not analyze the security of that composed protocol.\n\n### Native execution and what the proof covers\n\nThe pinned worker implements the 2020 encoding and transform with the documented sampler substitutions. Its parameter table, source, builder and native artifact identities are checked before and after operations. This is useful tamper and conformance evidence, not a constant-time audit or a formal refinement proof. The family remains a research implementation.\n\nAll agreement statements below hold for every allowed mathematical key/input, so resource-dependent completion cannot create an honest mathematical disagreement. For security, however, an absolute deadline may bias the distribution of completed outputs. A theorem using uniform mathematical generation does not automatically transfer that distribution to the timed worker. An application must use the actual completed distribution in its core-inversion premise, or charge an appropriate completion-probability/distribution bound. No negligible abort probability or absence of timing leakage is asserted here.\n\nThe security experiment has one fresh honest target and no decapsulation oracle, target-key checker or leakage channel. It should not be confused with proving the full CCA security of the implementation. Genuine cryptanalytic assumptions appear below as assumptions; deterministic agreement is derived from the construction.\n\n## Exact security and correctness argument\n\n### Statement and experiment\n\nFix one of the 27 registered configurations, not just an ordinal label. Key generation uses the exact research samplers: f and r have uniform size-w supports and independent uniform signs; g has ternary coefficients and is retried for the required mod-3 inverse. Use the specified mathematical generation experiment. For a time-bounded implementation, match the core-inversion premise to its completed-output distribution as explained above. No low-dimensional or short-seed substitution is made. The key-recovery adversary receives pk and one honest complete ciphertext, may perform classical public computations and oracle queries, and must output the entire 256-bit shared key. It receives neither decapsulation nor verification feedback. The probability is over honest draws, oracle tables and adversary randomness.\n\nDefine OW_core(T) as the maximum probability of recovering r from (pk,c0), where c0 is the canonical rounded-product ciphertext before confirmation, within budget T. This function is not evaluated here. The same definition includes algorithms that first recover equivalent private structure. The premise that OW_core(T) is small is parameter- and budget-specific; it is false at sufficiently large budgets and can already be false at small parameter settings.\n\n### Actual framing and reduction\n\nThe independent reference in crucible/ntru_reference.py defines, with H_b(x)=SHA512(byte(b)||x)[0:32],\n\n    u = SmallEncode(r)\n    z = H_3(u)\n    a = H_4(pk)\n    d = H_2(z || a)\n    C = c0 || d\n    K = H_1(z || C).\n\nThe idealized experiment replaces H_1,H_2,H_3 by independent random functions to 256 bits, independent of the key/core distribution and the public H_4 role. Distinct prefix bytes justify distinct domains, but idealization itself remains a visible premise. The claim does not replace the actual confirmation with direct hashing of r.\n\nGiven a core challenge (pk,c0), reduction B samples a uniform confirmation d, gives (pk,c0||d) to A, and implements the hash tables lazily. On every H_3 query u', B checks that u' is the canonical encoding of a valid weight-w ternary polynomial and that Round(h r') has exactly the observed canonical c0 encoding. If so B outputs r'. Honest correctness, proved below, makes core encryption injective for an honest pk, so this public check recognizes the unique r; it does not need the secret key or target shared secret. H_1/H_2 queries otherwise receive independent random answers. H_4(pk) is public and can be evaluated directly.\n\nHere Q counts the total number of H_1, H_2 and H_3 queries, including pre-challenge queries; it upper-bounds both prefix guesses and candidate checks.\n\nFor the coupling, imagine a fresh hidden uniform z=H_3(u). Until A queries the true u, the real confirmation can be programmed to d at H_2(z||a). The fake and real views agree unless A first guesses z as the prefix of an H_2 or H_1 query. In the hiding experiment z is independent of the view before this event; a union bound charges at most Q/2^256 for at most Q such classical queries. Hashing a different u and accidentally obtaining z is included when that value is subsequently used as such a prefix. A conservative two-game bound charges this bad event twice. Outside it, a first query for the true u is caught by B. Without either that query or a guessed H_1 target input, the target key is an unqueried uniform 256-bit value, so a final key guess succeeds with probability 2^-256. Consequently\n\n    Pr[A recovers K] <= min(1, OW_core(T_B) + (2Q+1)/2^256).\n\nT_B includes A, lazy-table bookkeeping and at most Q canonical decoding and public rounded-product checks. There is no claimed tight bit-RAM lower bound, numerical epsilon, quantum reduction or CCA theorem. The corresponding published CCA transform is a stronger literature result, not silently used to certify this research sampler/implementation. This elementary reduction is an independently authored, manually checked argument, not machine-verified proof.\n\n### Honest correctness without a cryptographic premise\n\nWork first in Z[x]/(x^p-x-1). A coefficient of a product of a weight-w ternary polynomial with any ternary polynomial receives at most two contributions from each of its w nonzero coefficients when x^p=x+1 folds the product of degree at most 2p-2. Thus its absolute value is at most 2w. This bounds 3fm by 6w and gr by 2w, giving 8w. For every frozen tuple q>=16w+1, so 8w<q/2. The field/ring parameter certificate supplies valid prime q and irreducibility; hence the nonzero f is invertible modulo q. Key generation separately obtains g inverse modulo 3.\n\nFor c=Round(hr)=hr+m modulo q, 3fc=gr+3fm modulo q. The coefficient bound makes centered lifting recover exactly the integer expression. Modulo 3 the 3fm term vanishes; multiplying by g inverse yields r. Its valid weight and canonical encoding pass re-encryption and confirmation, and both sides compute the same deterministic HashSession. No random-oracle behavior is needed for this equality. In particular, if two allowed inputs gave the same core ciphertext, the deterministic core decoder would recover both, impossible: this establishes the injectivity used above.\n\nThis is an algebraic guarantee for the specified algorithms, not functional verification of the C binary. Prime/irreducibility certificates, native/reference agreement and vectors are separate implementation evidence. Rejecting invalid keys and bounded generation aborts are outside the successful honest experiment; no agreement-conditioned resampling is permitted.\n\n### Attribution and reproduction\n\nConstruction and hash domains: NTRU Prime specification 2020-10-07, Sections 2 and 3; local exact sampler/tuple changes: docs/ntru-parameter-frontier.txt and scripts/build_ntru_frontier.py. The simple passive-key reduction above is authored here; it is not attributed as an upstream theorem. The coefficient argument expands the algebra used in docs/implementation-ntru-tiers.txt.\n\nRun `python -m pytest -q tests/test_ntru_frontier.py -k native_and_independent_python_agreement` for all 27 native/reference checks. These finite checks can expose implementation errors; they do not establish the hardness or random-oracle premises. The reference `crucible/ntru_reference.py` makes the exact framing and candidate check reproducible.\n\n### Transfer to concrete hashing\n\nThe inequalities above are mathematical claims in the specified ideal experiment. For the concrete hash roles, the separate premise bounds the concrete key-recovery probability by that ideal probability plus delta_hash(T,Q), for the explicitly declared algorithm and resource class. Add this term to the right side and cap at one. No small numerical value of delta_hash is proved here. This is an operational, construction-specific transfer premise; it does not assert that an adversary cannot distinguish a publicly computable fixed SHA function from a freshly sampled oracle by directly comparing their outputs. A generic collision-resistance statement would not justify the transfer.\n\nReproduce the finite parameter/coefficient/code checks with `python scripts/check_scheme_code_arguments.py`. The validation receipt `docs/evidence/scheme-code-arguments-20261105.json` records the current native checks and the two missing-fixture limitations explicitly.\n\n\n## Reproducible bit-RAM attack analysis\n\n## Shared computation model: crucible-bit-ram-v1\n\nThe program is uniform in public configuration inputs; no answer-dependent\nadvice is permitted. Its fixed-address bit registers support arbitrary Boolean\nfunctions of one or two bits at unit cost. Constants, fixed wiring and fixed bit\npermutations are free. A dynamically addressed bit read or write costs one;\ncomputing that address is additional charged arithmetic. This is a bit-RAM\nabstraction inspired by NIST's classical gate-count discussions, not the CAT\npure circuit metric and not a NIST-approved scheme classification.\n\nThe baseline has no memory-cap constraint. It measures neither physical latency\nnor energy. A pointer of b bits must be manipulated with the b-bit arithmetic\naccount. Loops use a public counter width and charge increment/comparison.\nInput generation for the honest challenger is outside the attack budget; all\nattacker initialization, candidate generation, verification and key derivation\nare inside. Randomness and any rejection sampling need explicit budgets or\ntheir own success-loss treatment. A counter on high-level Python operations is\nvalidation of the operation census, not a trace of exact elementary gates.\n\nPrimitive upper bounds, for width w: ADD/SUB/CMP=8w; MUX=3w;\nMODADD=24(w+1); MUL=16(w+1)^2; DIVMOD=64(w+1)^2;\nMODMUL=80(w+1)^2; LOOP(b)=16(b+1).\nMODPOW(w,e)=e(2 MODMUL(w)+MUX(w)+LOOP(e))+2w.\nAll bounds refer to schoolbook/ripple, restoring-division and double-and-add\nalgorithms. They deliberately upper-bound a particular implementation.\n\nSHA-256/SHA-512 follow FIPS180-4. The schedule uses two small sigmas and three\nword additions per expanded word. Each round uses two large sigmas, Ch, Maj,\nand seven additions. Eight final additions update the chaining value. Padding\nand block input/output are charged. SHA3/SHAKE follow FIPS202: Keccak-f[1600]\nuses at most193536 Boolean operations (24 rounds of8064), padded to200000\nfor control. Absorption and output transfers are additional. These are\nalgorithmic upper bounds, not claims about optimized hardware.\n\nEvery profile's complete attack is stopped within its reported budget. Its\nsuccess statement names the probability space and any unproved premises.\nThe resulting curve is a documented attack upper bound, not a proven security\nlevel and not necessarily the cheapest known attack. No 50%-success result is\ninferred simply by dividing cost by average success probability.\n\nPrimary specifications:\n- https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.180-4.pdf\n- https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.202.pdf\n\n\n## Reproduction\n\nFrom this source checkout:\n```text\npython scripts/build_ram_attack_notes.py --check\npython -m pytest tests/test_ram_common.py tests/test_ram_classical_attacks.py tests/test_ram_lattice_attacks.py tests/test_ram_code_attacks.py tests/test_ram_catalogue.py\n```\nThe generated `crucible/data/ram_attack_curves.json` retains integer cost components, parameters, assumptions and source-file hashes. No cryptographic-size attack is executed. Small examples check implementation paths; they do not verify heuristic premises at large sizes. No external model service or paid API is used.\n\n## Fixed-weight input enumeration\n\nWorked configuration: sntrup-v3-tier-27. The same algorithm and parameterized formulas generate the other rows below.\n\n### Why enumeration recovers the complete shared secret\n\nFix an honest key and any public encapsulation salt. Let F(x) be the deterministic\nciphertext produced by native input x and K(x) its derived key. Enumerate every\ninput and return K(x) for the first exact full-ciphertext match. This algorithm\ndoes not receive a correctness oracle or the challenge target key.\n\nSuppose an honest PKE decoder D fails to return x on at most a fraction delta of\nuniform native inputs. The good inputs are injective under F: D(F(x)) cannot\nequal two different x. A first-match attack can be wrong on at most all bad\ninputs, plus one good input for each bad first representative. There are at most\nas many such good inputs as bad inputs. Hence its key-recovery success is at\nleast 1-2*delta. The statement also holds after averaging over keys and salts.\nIt uses message recovery, not merely agreement of KEM outputs. No hash collision\nresistance or random-oracle premise is needed for this combinatorial lemma.\n\nThis is a full-space, worst-case work budget that achieves at least 1/2 success;\nit is not the minimum possible budget for 1/2 success. Early stopping only saves\nwork. Where every input decodes, success is exactly one in the mathematical\nimplementation. Operational faults are not a cryptanalytic assumption.\n\n### Exact NTRU account\nFor p=653,q=4621,w=288, enumerate all C(p,w)·2^w supports/signs without repetition. Decode h and cache Hash4(pk). Schoolbook multiplication computes h*r modulo(q,x^p−x−1), followed by the specified centered rounding and mixed-radix encoding. Each mixed-radix merge has inputs<2^14 and product<2^28; a28-bit account suffices. Hash3(smallencode(r)), Hash2(...||Hash4(pk)) and Hash1(...||ciphertext) use the pinned SHA512-prefix transform, with full hash cost counted despite truncation to32bytes. The certified q>=16w+1 bound and exact ring arithmetic give perfect native-r recovery, hence injectivity of the honest ciphertext map. No hash-collision premise is required.\n\n### Memory layout and control conventions\n\nPolynomial and matrix scalar slots and matrix row strides are padded to powers\nof two. An indexed slot address is the concatenation of the public-width index\nand a fixed intra-slot bit offset; bit transfers inside a scalar are unrolled.\nThe storage bound includes that padding. Loop/control allowances cover up to\neight counter increment/comparison pairs per compound step. Arithmetic\nsubroutines use the common register-level bounds; array reads/writes are charged\nseparately. The fixed13-entry Frodo CDF scan is unrolled. None of these costs\nare measured CPython instruction counts. The bounds specify an elementary\nimplementation; they are deliberately less optimized than production kernels.\n\n\nSuccess statement for this worked configuration: 1\n\n## Configuration results\n\nThese are upper bounds for the named baseline, not lower bounds on security. Exact integer accounts are in the generated artifact.\n\n| Configuration | log₂ work | log₂ stored bits |\n|---|---:|---:|\n| sntrup-v3-tier-1 | 27.030 | 13.623 |\n| sntrup-v3-tier-2 | 37.063 | 14.613 |\n| sntrup-v3-tier-3 | 40.009 | 14.042 |\n| sntrup-v3-tier-4 | 46.751 | 14.618 |\n| sntrup-v3-tier-5 | 66.556 | 14.629 |\n| sntrup-v3-tier-6 | 79.865 | 15.356 |\n| sntrup-v3-tier-7 | 86.634 | 15.362 |\n| sntrup-v3-tier-8 | 106.371 | 15.375 |\n| sntrup-v3-tier-9 | 119.122 | 15.377 |\n| sntrup-v3-tier-10 | 136.925 | 16.202 |\n| sntrup-v3-tier-11 | 172.571 | 16.212 |\n| sntrup-v3-tier-12 | 183.616 | 16.217 |\n| sntrup-v3-tier-13 | 196.444 | 16.220 |\n| sntrup-v3-tier-14 | 236.613 | 17.120 |\n| sntrup-v3-tier-15 | 243.073 | 17.123 |\n| sntrup-v3-tier-16 | 191.181 | 17.133 |\n| sntrup-v3-tier-17 | 345.123 | 17.143 |\n| sntrup-v3-tier-18 | 234.494 | 18.074 |\n| sntrup-v3-tier-19 | 523.163 | 18.088 |\n| sntrup-v3-tier-20 | 517.056 | 18.093 |\n| sntrup-v3-tier-21 | 699.397 | 18.101 |\n| sntrup-v3-tier-22 | 666.030 | 18.102 |\n| sntrup-v3-tier-23 | 502.766 | 19.056 |\n| sntrup-v3-tier-24 | 490.335 | 19.058 |\n| sntrup-v3-tier-25 | 879.786 | 19.060 |\n| sntrup-v3-tier-26 | 800.210 | 19.062 |\n| sntrup-v3-tier-27 | 962.346 | 19.066 |\n\n## Earlier source and provenance\n\nThese current derivations are locally authored research arguments, not independent scientific admission. They supersede the older narrative only within their stated scope. Earlier immutable curated revisions retain the older discussion; no history has been deleted. The original bundled evidence is also pinned below and remains reproducible from this source checkout.\n\nSource note: `curated:display-evidence-sntrup-3`, revision `2`, content SHA256 `d84b2839647e0fb2746d949d0ae7f9e92320eedce6dd8d640e032738d22a67ae`.\n\n```python\nfrom crucible import display_notes\nrecord = display_notes.document(display_notes.for_release('sntrup', '3'))\nassert record['content_sha256'] == 'd84b2839647e0fb2746d949d0ae7f9e92320eedce6dd8d640e032738d22a67ae'\nprint(record['content']['body'])\n```\n\n\n### Lattice-attack model\n\nThe stated nearest-plane success heuristic and rotation/equivalence approximation apply to the analyzed hybrid attack under its declared search and memory model.\n\n### Rounded-product inversion\n\nLet \\(R=\\mathbb Z[X]/(X^p-X-1)\\), with \\(q>3\\) prime and \\(X^p-X-1\\) irreducible modulo \\(q\\). Draw \\(f,r\\) independently and uniformly from ternary polynomials of weight \\(1\\le w\\le p\\); draw \\(g\\) uniformly from ternary polynomials, conditioned on invertibility modulo \\(3\\). Publish \\(h=g/(3f)\\bmod q\\) and \\(c=\\operatorname{Round}_q(hr)\\), where each centered coefficient is rounded to a multiple of \\(3\\). The claim is that every classical algorithm \\(A\\) using at most \\(T\\) bit-RAM work satisfies \\(\\Pr[A(h,c)=r]\\leq\\epsilon_{\\rm core}(T)\\). Parameters include the claimed success bound \\(\\epsilon_{\\rm core}\\); no numerical bound is asserted here.\n\n### Hash-based key derivation\n\nLet \\((P,r,c_0)\\) have a declared core-challenge distribution, with public-key bytes \\(P\\), input encoding \\(U(r)\\), and ciphertext bytes \\(c_0\\). Set \\(h_b(x)=\\operatorname{SHA512}(b\\Vert x)[0{:}32]\\), \\(z=h_3(U(r))\\), \\(d=h_2(z\\Vert h_4(P))\\), \\(C=c_0\\Vert d\\), and \\(K=h_1(z\\Vert C)\\). Let \\(p_{\\rm real}(T,Q)\\) be the greatest probability of recovering \\(K\\) from \\((P,C)\\) among classical algorithms with work \\(T\\) and at most \\(Q\\) designated hash calls. Define \\(p_{\\rm ideal}\\) with \\(h_1,h_2,h_3\\) replaced by independent random functions to 256 bits. The claim is \\(p_{\\rm real}(T,Q)\\le p_{\\rm ideal}(T,Q)+\\delta_{\\rm hash}(T,Q)\\); no small bound on the slack is proved.\n\n### Passive shared-key recovery bound\n\nFor every registered native configuration of exact research release `sntrup@3`, generate one fresh honest public key and one encapsulation. Let R be the supremum probability, among classical adversaries using at most T total computation work and the stated query budgets, of returning the complete 256-bit shared key in one output. Probability includes honest generation, encapsulation and the adversary's coins; condition on valid successful generation. Pre-challenge computation and designated hash queries count toward the same budgets.\n\n\\[R\\le\\min\\{1,\\epsilon_{\\rm core}(T_B)+(2Q+1)2^{-256}+\\delta_{\\rm hash}(T,Q)\\}.\\]\n\n\\(\\epsilon_{\\rm core}(T_B)\\) bounds the greatest success, at total work \\(T_B\\), of recovering the full fixed-weight polynomial \\(r\\) from \\((h,\\operatorname{Round}(hr))\\) under this release's exact key/input samplers, conditioned on successful generation. \\(Q\\) bounds total \\(H_1,H_2,H_3\\) queries. \\(T_B\\) includes the adversary, lazy-table bookkeeping and at most \\(Q\\) canonical decoding and public rounded-product checks. \\(\\delta_{\\rm hash}(T,Q)\\) bounds excess recovery when the concrete domain-separated 256-bit SHA-512 roles \\(H_1,H_2,H_3\\) replace independent random functions; the public \\(H_4\\) role remains fixed.\n\nNo decapsulation, key-checking or leakage oracle is available. The bounds concern a single classical target; they do not assert CCA, quantum or multi-target security. The success/advantage bounds and hash-transfer slack are explicit parameters, not numerically certified small values.\n\n### Honest key agreement\n\nFor every registered native configuration of exact research release `sntrup@3`, run honest \\((pk,sk)\\leftarrow\\mathsf{KeyGen}\\), \\((C,K)\\leftarrow\\mathsf{Encaps}(pk)\\) and \\(K'=\\mathsf{Decaps}(sk,C)\\) using its specified samplers, mathematical algorithms, exact arithmetic and canonical encodings. Condition on valid successful key generation and completed operations, never on agreement.\n\nThe claim is \\(\\Pr[K'\\ne K]\\le d\\), averaged over the honest keys and encapsulation randomness, with \\(d=0\\) for every allowed honest input in all 27 registered tuples.\n\nThese are mathematical statements about the specified algorithms. They exclude invalid inputs, entropy or implementation faults, runtime aborts and side channels; they do not certify native executable correctness.\n\n### The hybrid-inclusive classical reference — stated conclusion\n\n**Unquantified reference.** Fourteen configurations have references from a pinned reproduction of the authors'2020 classical sieving/free-memory model, including non-hybrid, simple-hybrid and meet-in-the-middle-hybrid routes. The first 13 small configurations remain uncalibrated.\n\nThe endpoint reference is about 129.233 modeled work bits. It is the best result in a bounded search, not a certified best-attack cost. The exact input count \\(2^w\\binom pw\\) counts candidate re-encryptions; it is not measured in Core-SVP work units. All 27 exact configurations retain their own identities.\n\n**Scope.** Exact research release sntrup@3; classical model ntruprime-20200927-hybrid-classical-free-memory-v1 (heuristic-reference). Retain the source's qualifications; this is not converted into a current comparable bit-RAM estimate. This entry does not supply a complete quantified attack guarantee in the common computation model.\n\n### Fixed-weight input enumeration — stated conclusion\n\nFor exact research release `sntrup@3`, use computation model `crucible-bit-ram-v1` and algorithm `ram-ntru-fixed-weight-input-enumeration-v1`. For each configuration j listed below, let W_j and M_j be the exact `work_bound` and `memory_bits` integers of its row in `crucible/data/ram_attack_curves.json`, release analysis SHA-256 `e666a58d5cb94dbf2ad8e5b5bcdc1b078582d2997ea22f1413ccbbb90c561053`. That account also pins the native parameter manifest and source implementations.\n\nThe stated attack, with all setup charged to one fresh honest challenge, uses at most \\(W_j\\) bit-RAM work and \\(M_j\\) bits of storage, and has \\(\\Pr[\\text{recover the complete shared key}]\\ge1/2\\). Probability is over that configuration's honest challenge and the attack's randomness. The argument records any premises separately with their exact configuration coverage.\n\n**Exact configurations.** `sntrup-v3-tier-1`, `sntrup-v3-tier-2`, `sntrup-v3-tier-3`, `sntrup-v3-tier-4`, `sntrup-v3-tier-5`, `sntrup-v3-tier-6`, `sntrup-v3-tier-7`, `sntrup-v3-tier-8`, `sntrup-v3-tier-9`, `sntrup-v3-tier-10`, `sntrup-v3-tier-11`, `sntrup-v3-tier-12`, `sntrup-v3-tier-13`, `sntrup-v3-tier-14`, `sntrup-v3-tier-15`, `sntrup-v3-tier-16`, `sntrup-v3-tier-17`, `sntrup-v3-tier-18`, `sntrup-v3-tier-19`, `sntrup-v3-tier-20`, `sntrup-v3-tier-21`, `sntrup-v3-tier-22`, `sntrup-v3-tier-23`, `sntrup-v3-tier-24`, `sntrup-v3-tier-25`, `sntrup-v3-tier-26`, `sntrup-v3-tier-27`.\n\nThis is an upper bound for this named attack in the stated model. It is neither a lower bound against all attacks nor a claim that this is the best known attack. Full text contains the model, method and reproduction instructions.\n\n## Foundation checks\n\nRun `python scripts/check_ntru_note.py --check` to reproduce all exact parameter certificates, independent polynomial-product comparisons, exhaustive tiny-ring support checks, every input at three synthetic tiny-ring keys, and the three published sntrup653 reference decapsulations. Run `python -m pytest -q tests/test_ntru_frontier.py` for the current native/reference and boundary tests. All use local synthetic or published data, not participant challenges. Neither command validates a cryptanalytic hardness premise.\n",
+  "sections": [
+    {
+      "id": "construction",
+      "title": "A secret hidden by rounding",
+      "body": "The recipient publishes a ratio of two small polynomials and keeps the ingredients secret. The sender multiplies this public ratio by a fresh small polynomial, then rounds the result. Rounding hides information; the recipient's secret makes it possible to recover what was hidden.\n\nBoth sides hash the recovered polynomial into the same **32-byte shared key**. A short confirmation checks that the recipient recovered the intended value.\n\nThis is **Streamlined NTRU Prime**, the quotient-based member of the NTRU Prime family. This note describes Crucible's research implementation and its connection to the published construction. It remains available for study without recovery challenges."
+    },
+    {
+      "id": "parameters",
+      "title": "Degrees, moduli and weights",
+      "body": "Three numbers describe a setting. The **degree** says how many coefficients a polynomial has. The **modulus** says how its coefficients wrap around. The **weight** says how many coefficients of a short polynomial are nonzero; those entries are independently +1 or -1.\n\nThese choices must fit together. The polynomial defining the ring must be irreducible modulo the chosen prime, and the modulus must be large enough to guarantee correct decoding. Thus every degree does not come with an equally convenient modulus.\n\nThe current research release contains 27 exact tuples, ending at the published **sntrup653** algebra and byte formats. Its smaller tuples were selected for compact communication under a specified attack model. That is a particular parameter-design experiment, not a universal scale of security or a claim that larger indices are always harder."
+    },
+    {
+      "id": "correctness",
+      "title": "Why the two keys agree",
+      "body": "The recipient's secret turns the rounded ciphertext into the original short polynomial plus an error term. The construction places a strict bound on that error. At every admitted tuple, it is too small to wrap around the modulus.\n\nReducing modulo 3 removes the rounding term, and a stored inverse recovers the original polynomial. The two sides then perform identical hash computations and obtain identical keys.\n\nThis gives **perfect honest agreement** for the mathematical construction. It needs no assumption that a rare error is unlikely, and no random-hash model. Tests check correspondence with the implementation; they do not turn native code into a formally verified program."
+    },
+    {
+      "id": "security",
+      "title": "What keeps the key hidden",
+      "body": "The central question is whether an attacker can recover the fresh short polynomial from the public ratio and its rounded product. Recovering the recipient's secret ingredients is one possible route, but an attack need not follow that route.\n\nThe note connects complete shared-key recovery to this underlying inversion problem, together with the hash model below. It supplies no numerical lower bound on attack cost. Small research settings can be easy, and exact decoding by the recipient is not evidence that decoding without the secret is hard.\n\nThe result concerns one honest encapsulation with public computation. A full chosen-ciphertext or quantum-security argument is a separate task."
+    },
+    {
+      "id": "core-hardness",
+      "title": "Rounded-product inversion",
+      "body": "The public polynomial has a particular structure: it is the ratio produced by the stated small-polynomial samplers. The hidden input is a uniformly chosen polynomial of the specified weight.\n\nThe assumption bounds the success of recovering that input from the public key and rounded product, at a stated work budget. The exact distribution matters: replacing the public ratio by an unrelated random polynomial would describe a different problem. No small numerical value is assumed silently."
+    },
+    {
+      "id": "hash-model",
+      "title": "Hash-based key derivation",
+      "body": "The construction uses separate hash purposes for the hidden input, ciphertext confirmation and shared key. The proof first models these as random functions that answer repeated inputs consistently.\n\nIn that model, an attacker who learns the key must either reveal a useful hidden-input query or make an unlikely hash guess. The proof accounts for the work needed to check candidate inputs. Applying this idealized argument to the fixed SHA-512 implementation is an explicit additional assumption, with any extra recovery advantage kept visible."
+    },
+    {
+      "id": "attack",
+      "title": "What the estimates measure",
+      "body": "The historical lattice reference evaluates several attacks under a 2020 model with free memory. It is a conditional comparison, not a current best-attack survey or a proof that no faster method exists.\n\nA separate account prices exhaustive input search in Crucible's bit-RAM model. It is an upper bound for a specified attack and can be very loose. Those two measures are not interchangeable, and neither should be presented as a measured implementation time."
+    },
+    {
+      "id": "ram-ntru-fixed-weight-input-enumeration-v1",
+      "title": "Trying every input",
+      "body": "One explicit attack tries every permitted support and sign pattern, recreates the ciphertext, and returns the key for the matching input. Exact honest decoding makes the core ciphertext map injective, so the true input is the unique match. The existing bit-RAM account charges the enumeration, polynomial arithmetic, encoding and hashing. This is a complete but potentially very inefficient attack, not a forecast of the best method."
+    },
+    {
+      "id": "evidence",
+      "title": "What has been checked",
+      "body": "All 27 tuples have exact prime and irreducibility checks. A separate polynomial calculation checks the arithmetic used by the proof, and the tiny-ring checks exhaust the stated input sets rather than sampling them.\n\nEvery current native setting has been compared with independent Python decapsulation, including rejection of a modified ciphertext. The endpoint also decapsulates three published sntrup653 test vectors correctly.\n\nThese are local arithmetic and conformance checks. They establish neither hardness nor a constant-time implementation. The Research details give the exact source identities, proof, assumptions and reproduction steps."
+    }
+  ],
+  "statements": [
+    {
+      "id": "ntru-hybrid-attack-model",
+      "label": "A-30",
+      "title": "Lattice-attack model",
+      "location": {
+        "heading": "Lattice-attack model"
+      }
+    },
+    {
+      "id": "ntru-exact-core-one-wayness",
+      "label": "A-31",
+      "title": "Rounded-product inversion",
+      "location": {
+        "heading": "Rounded-product inversion"
+      }
+    },
+    {
+      "id": "ntru-domain-separated-hash-model",
+      "label": "A-32",
+      "title": "Hash-based key derivation",
+      "location": {
+        "heading": "Hash-based key derivation"
+      }
+    },
+    {
+      "id": "claim-scheme-security",
+      "label": "Security claim",
+      "title": "Passive shared-key recovery bound",
+      "location": {
+        "heading": "Passive shared-key recovery bound"
+      }
+    },
+    {
+      "id": "claim-scheme-correctness",
+      "label": "Correctness claim",
+      "title": "Honest key agreement",
+      "location": {
+        "heading": "Honest key agreement"
+      }
+    },
+    {
+      "id": "claim-ntruprime-20200927-hybrid-classical-free-memory-v1",
+      "label": "Reference claim",
+      "title": "The hybrid-inclusive classical reference — stated conclusion",
+      "location": {
+        "heading": "The hybrid-inclusive classical reference — stated conclusion"
+      }
+    },
+    {
+      "id": "claim-ram-ntru-fixed-weight-input-enumeration-v1",
+      "label": "Attack claim",
+      "title": "Fixed-weight input enumeration — stated conclusion",
+      "location": {
+        "heading": "Fixed-weight input enumeration — stated conclusion"
+      }
+    }
+  ],
+  "arguments": [
+    {
+      "id": "scheme-security",
+      "title": "What keeps the key hidden",
+      "conclusion_statement": {
+        "statement_id": "claim-scheme-security"
+      },
+      "scope": "Classical complete shared-key recovery for one fresh honestly generated encapsulation, without a decapsulation oracle. The exact-distribution core recovery bound epsilon_core(T) is left explicit; no per-configuration hardness value or CCA claim is supplied.",
+      "status": "conditional",
+      "section_id": "security",
+      "dependencies": [
+        {
+          "statement": {
+            "statement_id": "ntru-exact-core-one-wayness"
+          },
+          "configuration_ids": [
+            "sntrup-v3-tier-1",
+            "sntrup-v3-tier-2",
+            "sntrup-v3-tier-3",
+            "sntrup-v3-tier-4",
+            "sntrup-v3-tier-5",
+            "sntrup-v3-tier-6",
+            "sntrup-v3-tier-7",
+            "sntrup-v3-tier-8",
+            "sntrup-v3-tier-9",
+            "sntrup-v3-tier-10",
+            "sntrup-v3-tier-11",
+            "sntrup-v3-tier-12",
+            "sntrup-v3-tier-13",
+            "sntrup-v3-tier-14",
+            "sntrup-v3-tier-15",
+            "sntrup-v3-tier-16",
+            "sntrup-v3-tier-17",
+            "sntrup-v3-tier-18",
+            "sntrup-v3-tier-19",
+            "sntrup-v3-tier-20",
+            "sntrup-v3-tier-21",
+            "sntrup-v3-tier-22",
+            "sntrup-v3-tier-23",
+            "sntrup-v3-tier-24",
+            "sntrup-v3-tier-25",
+            "sntrup-v3-tier-26",
+            "sntrup-v3-tier-27"
+          ],
+          "use": "The core problem is to recover the actual short polynomial from the public quotient and rounded product. Its difficulty depends on the exact tuple and key distribution; no numerical bound is supplied."
+        },
+        {
+          "statement": {
+            "statement_id": "ntru-domain-separated-hash-model"
+          },
+          "configuration_ids": [
+            "sntrup-v3-tier-1",
+            "sntrup-v3-tier-2",
+            "sntrup-v3-tier-3",
+            "sntrup-v3-tier-4",
+            "sntrup-v3-tier-5",
+            "sntrup-v3-tier-6",
+            "sntrup-v3-tier-7",
+            "sntrup-v3-tier-8",
+            "sntrup-v3-tier-9",
+            "sntrup-v3-tier-10",
+            "sntrup-v3-tier-11",
+            "sntrup-v3-tier-12",
+            "sntrup-v3-tier-13",
+            "sntrup-v3-tier-14",
+            "sntrup-v3-tier-15",
+            "sntrup-v3-tier-16",
+            "sntrup-v3-tier-17",
+            "sntrup-v3-tier-18",
+            "sntrup-v3-tier-19",
+            "sntrup-v3-tier-20",
+            "sntrup-v3-tier-21",
+            "sntrup-v3-tier-22",
+            "sntrup-v3-tier-23",
+            "sntrup-v3-tier-24",
+            "sntrup-v3-tier-25",
+            "sntrup-v3-tier-26",
+            "sntrup-v3-tier-27"
+          ],
+          "use": "The key and confirmation hashes are first modeled as consistent random functions. Applying that result to SHA-512 needs the separate, explicit hash-transfer premise."
+        }
+      ]
+    },
+    {
+      "id": "scheme-correctness",
+      "title": "Why the two keys agree",
+      "conclusion_statement": {
+        "statement_id": "claim-scheme-correctness"
+      },
+      "scope": "Zero mathematical honest disagreement for all 27 valid registered tuples, conditioned on successful key generation and execution of the specified algorithms. Runtime aborts, implementation faults and side channels are outside this experiment.",
+      "status": "unconditional",
+      "section_id": "correctness",
+      "dependencies": []
+    },
+    {
+      "id": "ntruprime-20200927-hybrid-classical-free-memory-v1",
+      "title": "The hybrid-inclusive classical reference",
+      "conclusion_statement": {
+        "statement_id": "claim-ntruprime-20200927-hybrid-classical-free-memory-v1"
+      },
+      "scope": "Exact research release sntrup@3; classical model ntruprime-20200927-hybrid-classical-free-memory-v1 (heuristic-reference). Retain the source's qualifications; this is not converted into a current comparable bit-RAM estimate.",
+      "status": "incomplete",
+      "section_id": "attack",
+      "dependencies": [
+        {
+          "statement": {
+            "statement_id": "ntru-hybrid-attack-model"
+          },
+          "configuration_ids": [
+            "sntrup-v3-tier-14",
+            "sntrup-v3-tier-15",
+            "sntrup-v3-tier-16",
+            "sntrup-v3-tier-17",
+            "sntrup-v3-tier-18",
+            "sntrup-v3-tier-19",
+            "sntrup-v3-tier-20",
+            "sntrup-v3-tier-21",
+            "sntrup-v3-tier-22",
+            "sntrup-v3-tier-23",
+            "sntrup-v3-tier-24",
+            "sntrup-v3-tier-25",
+            "sntrup-v3-tier-26",
+            "sntrup-v3-tier-27"
+          ],
+          "use": "Fourteen calibrated configurations; exact profile_ids are authoritative, including nondefault settings."
+        }
+      ]
+    },
+    {
+      "id": "ram-ntru-fixed-weight-input-enumeration-v1",
+      "title": "Fixed-weight input enumeration",
+      "conclusion_statement": {
+        "statement_id": "claim-ram-ntru-fixed-weight-input-enumeration-v1"
+      },
+      "scope": "Exact research release sntrup@3, under crucible-bit-ram-v1. The generated account specifies the registered configurations, work budget and complete-key success event. This is an upper bound for this attack, not a security lower bound or a best-known-attack claim.",
+      "status": "unconditional",
+      "section_id": "ram-ntru-fixed-weight-input-enumeration-v1",
+      "dependencies": []
+    }
+  ],
+  "tags": [
+    "literature",
+    "ai-written",
+    "lattices",
+    "ntru",
+    "correctness",
+    "security"
+  ],
+  "kind": "research-note",
+  "references": [
+    {
+      "id": "display-source-c653e86e468a1b2f",
+      "title": "NTRU Prime authors' estimator and warnings",
+      "url": "https://ntruprime.cr.yp.to/security.html",
+      "scope": "Primary source context for the exact release's named model or argument. Applicability, numerical evidence and limitations are stated in the pinned evidence note; citation is not certification."
+    },
+    {
+      "id": "display-source-5d231310eaa59615",
+      "title": "Pinned2020 estimator",
+      "url": "https://ntruprime.cr.yp.to/estimate-20200927.sage",
+      "scope": "Primary source context for the exact release's named model or argument. Applicability, numerical evidence and limitations are stated in the pinned evidence note; citation is not certification."
+    },
+    {
+      "id": "ntruprime",
+      "title": "NTRU Prime · specification (2020)",
+      "url": "https://ntruprime.cr.yp.to/nist/ntruprime-20201007.pdf",
+      "scope": "Distinction between quotient and product constructions; no current attack review."
+    },
+    {
+      "id": "display-source-869bd8c7b92b8c58",
+      "title": "NIST SP 800-227: KEM recommendations",
+      "url": "https://csrc.nist.gov/pubs/sp/800/227/final",
+      "scope": "Primary source context for the exact release's named model or argument. Applicability, numerical evidence and limitations are stated in the pinned evidence note; citation is not certification."
+    },
+    {
+      "id": "mlkem",
+      "title": "NIST FIPS 203 · ML-KEM",
+      "url": "https://csrc.nist.gov/pubs/fips/203/final",
+      "scope": "Named KEM and module-LWE basis; no review of the local ladder."
+    },
+    {
+      "id": "display-source-d3f80d0c3d92ab1d",
+      "title": "RFC 10024: hybrid key agreement for TLS 1.3",
+      "url": "https://www.rfc-editor.org/rfc/rfc10024.html",
+      "scope": "Primary source context for the exact release's named model or argument. Applicability, numerical evidence and limitations are stated in the pinned evidence note; citation is not certification."
+    },
+    {
+      "id": "display-source-e03f868acd576a84",
+      "title": "SUPERCOP: separate KEM operation benchmarks",
+      "url": "https://bench.cr.yp.to/call-kem.html",
+      "scope": "Primary source context for the exact release's named model or argument. Applicability, numerical evidence and limitations are stated in the pinned evidence note; citation is not certification."
+    },
+    {
+      "title": "NTRU Prime specification,2020-10-07",
+      "url": "https://ntruprime.cr.yp.to/nist/ntruprime-20201007.pdf"
+    },
+    {
+      "title": "NIST IR 8413-upd1, Appendix B: bit-operation RAM",
+      "url": "https://nvlpubs.nist.gov/nistpubs/ir/2022/NIST.IR.8413-upd1.pdf#page=90"
+    },
+    {
+      "title": "NIST Kyber512 FAQ (December 2023): gate-count and RAM conventions",
+      "url": "https://csrc.nist.gov/csrc/media/Projects/post-quantum-cryptography/documents/faq/Kyber-512-FAQ.pdf"
+    },
+    {
+      "title": "Bernstein–Chou: executable attacks, cost and success predictors",
+      "url": "https://iacr.org/submit/files/slides/2024/crypto/crypto2024/407/slides.pdf"
+    },
+    {
+      "title": "NTRU Prime specification, 2020-10-07, including perfect correctness",
+      "url": "https://ntruprime.cr.yp.to/nist/ntruprime-20201007/Supporting_Documentation/doc.pdf"
+    }
+  ],
+  "extensions": {
+    "scheme_context": {
+      "scheme_id": "sntrup",
+      "version": "3"
+    },
+    "ram_analysis_sha256": "e666a58d5cb94dbf2ad8e5b5bcdc1b078582d2997ea22f1413ccbbb90c561053",
+    "source_refs": [
+      {
+        "id": "reading-draft",
+        "title": "Exact-release mathematical reading draft",
+        "path": "crucible/assumption_sheets.py",
+        "sha256": "b6a607483187da1b8dc8932afaf8abe29f7fface7fef08ba5088b186386071cf",
+        "scope": "Use this exact release entry. Editorial reading drafts are not independently accepted arguments."
+      },
+      {
+        "id": "graph-references",
+        "title": "Exact-release graph models",
+        "path": "crucible/security_references.py",
+        "sha256": "4714afbf86165b872a8b1704c07caad27296a5f8127009fca519f9f2a705d22c",
+        "scope": "Only exact graph_models IDs apply; missing values remain missing."
+      },
+      {
+        "id": "frontier",
+        "title": "NTRU release 3 parameter and estimator review",
+        "path": "docs/ntru-parameter-frontier.txt",
+        "sha256": "7da1d92133c899a14735801605666a7d4d7a0c0af3243ecec72421a4cd9a9d52",
+        "scope": "Exact 27 profiles, sampler distinction and search boundaries."
+      },
+      {
+        "id": "correctness-source",
+        "title": "NTRU exact lifting argument",
+        "path": "docs/implementation-ntru-tiers.txt",
+        "sha256": "59ff725f201fa97e3cf17d6e1a973b789acd08fa7bf3bf2b2dac3ecb825c9762",
+        "scope": "Reusable algebra; current tuples and sampler identity come from release 3."
+      },
+      {
+        "id": "calibration",
+        "title": "Pinned estimator calibration",
+        "path": "docs/ntru-frontier-estimator-calibration.json",
+        "sha256": "a259e83ec086cd2236a87d8bda78de8adb006e9f52e1843f18c008dd27d96823",
+        "scope": "Calibration evidence, not exhaustive attack analysis."
+      },
+      {
+        "id": "specification",
+        "title": "NTRU Prime specification,2020-10-07",
+        "url": "https://ntruprime.cr.yp.to/nist/ntruprime-20201007.pdf",
+        "scope": "Core theorem and KEM encoding/confirmation; current tuple checks remain separate."
+      },
+      {
+        "id": "argument-check",
+        "path": "scripts/check_scheme_code_arguments.py",
+        "title": "Finite checks for the authored scheme arguments",
+        "sha256": "6dcff30557310b3ad57b09f99751238ed35c795ec80a490b56f39c2ab2b41563",
+        "scope": "Finite supporting evidence; no hardness or oracle-model proof."
+      },
+      {
+        "id": "argument-evidence",
+        "path": "docs/evidence/scheme-code-arguments-20261105.json",
+        "title": "Code-family argument validation receipt",
+        "sha256": "7301660d4d58a2882727384f6d738270abcf9f1aff7e42053b55735aecfc257e",
+        "scope": "Finite supporting evidence; no hardness or oracle-model proof."
+      },
+      {
+        "id": "ram-source-common",
+        "title": "Reproducible bit-RAM account: crucible/attack_models/common.py",
+        "path": "crucible/attack_models/common.py",
+        "sha256": "0c1cefa286eaa540931c989ab1a6b6b3a1d9ba86d61dc2f6303d0f3925ef1393"
+      },
+      {
+        "id": "ram-source-classical",
+        "title": "Reproducible bit-RAM account: crucible/attack_models/classical.py",
+        "path": "crucible/attack_models/classical.py",
+        "sha256": "98f709c3caa103ae552ae4cb2f7484b8469690b0603ec9b252fddf7d8103fad6"
+      },
+      {
+        "id": "ram-source-lattice",
+        "title": "Reproducible bit-RAM account: crucible/attack_models/lattice.py",
+        "path": "crucible/attack_models/lattice.py",
+        "sha256": "f4ee01db4ed4d6b221d3226974e668713588a827e869db4fe4b10db470eba3a6"
+      },
+      {
+        "id": "ram-source-codes",
+        "title": "Reproducible bit-RAM account: crucible/attack_models/codes.py",
+        "path": "crucible/attack_models/codes.py",
+        "sha256": "7bc23052a4e1f619a66fff7945e436d739921bed8563da79d9fb1d446a294744"
+      },
+      {
+        "id": "ram-source-build_ram_attack_notes",
+        "title": "Reproducible bit-RAM account: scripts/build_ram_attack_notes.py",
+        "path": "scripts/build_ram_attack_notes.py",
+        "sha256": "86890c524f7ead22ba0df44e09e8cdf8a0e63d6863472624571e8ddd132a1e54"
+      },
+      {
+        "id": "ram-model-source-0",
+        "title": "NIST IR 8413-upd1, Appendix B: bit-operation RAM",
+        "url": "https://nvlpubs.nist.gov/nistpubs/ir/2022/NIST.IR.8413-upd1.pdf#page=90"
+      },
+      {
+        "id": "ram-model-source-1",
+        "title": "NIST Kyber512 FAQ (December 2023): gate-count and RAM conventions",
+        "url": "https://csrc.nist.gov/csrc/media/Projects/post-quantum-cryptography/documents/faq/Kyber-512-FAQ.pdf"
+      },
+      {
+        "id": "ram-model-source-2",
+        "title": "Bernstein–Chou: executable attacks, cost and success predictors",
+        "url": "https://iacr.org/submit/files/slides/2024/crypto/crypto2024/407/slides.pdf"
+      },
+      {
+        "id": "ram-attack-source-0",
+        "title": "NTRU Prime specification, 2020-10-07, including perfect correctness",
+        "url": "https://ntruprime.cr.yp.to/nist/ntruprime-20201007/Supporting_Documentation/doc.pdf"
+      },
+      {
+        "id": "foundation-check_ntru_note",
+        "title": "Finite NTRU foundation checker",
+        "path": "scripts/check_ntru_note.py",
+        "sha256": "137a93ee6553df4f552b2c2896898ea9ecb59a6a960e67bd9bf4725c1db909cb",
+        "scope": "Finite algebra and reference conformance; not hardness or native refinement."
+      },
+      {
+        "id": "foundation-ntru-note-20261203",
+        "title": "Exact finite algebra and reference checks",
+        "path": "docs/evidence/ntru-note-20261203.json",
+        "sha256": "dc6c016d8fcc12dd8aab30508cad69211919c9fe8b13fe09b3b54b841ec85756",
+        "scope": "Finite algebra and reference conformance; not hardness or native refinement."
+      }
+    ],
+    "foundation": {
+      "generator": "crucible-scheme-foundations-v1",
+      "prepared_on": "2026-12-04",
+      "source_note": {
+        "id": "curated:display-evidence-sntrup-3",
+        "revision": 3,
+        "content_sha256": "a433e3a4fd0c5eadbe83500f69481c294b7e1a281f2ecdfad64592be16b26f42"
+      }
+    },
+    "research_note": {
+      "schema_version": 1,
+      "role": "scheme-description",
+      "origin": "crucible-compilation",
+      "scheme_ids": [
+        "sntrup"
+      ],
+      "prepared_by": "AI-written research prepared with Codex.",
+      "evidence_scope": "Authored construction and exact agreement argument, with scoped security premises; editorial inclusion is not independent scientific review."
+    }
+  },
+  "artifacts": [
+    {
+      "path": "crucible/data/display_evidence/a03c8f525f8660df8d05f4406ef8fa1df4b916c7481760bdc64720d6f2cd4a7e.json",
+      "sha256": "a03c8f525f8660df8d05f4406ef8fa1df4b916c7481760bdc64720d6f2cd4a7e",
+      "url": "/api/protocol/evidence-note?scheme_id=sntrup&version=3&evidence_sha256=a03c8f525f8660df8d05f4406ef8fa1df4b916c7481760bdc64720d6f2cd4a7e&data=true",
+      "scope": "Immutable canonical JSON source snapshot; exact parameters, graph rows, claims and provenance."
+    }
+  ]
+}

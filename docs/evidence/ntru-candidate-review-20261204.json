@@ -1,0 +1,840 @@
+{
+  "format": "crucible-ntru-natural-parameter-review-v1",
+  "native_qualified": false,
+  "profiles": [
+    {
+      "ciphertext_bytes": 35,
+      "historical_attack_diagnostic": {
+        "bits": null,
+        "nonhybrid_bits": null,
+        "reason": "Fewer than 40 available lattice samples",
+        "status": "outside-model-domain"
+      },
+      "independent_field_certificate": {
+        "gcd_xq_minus_x_is_one": true,
+        "p": 5,
+        "prime_p": true,
+        "prime_q": true,
+        "q": 79,
+        "x_to_qp_equals_x": true
+      },
+      "input_count": "40",
+      "p": 5,
+      "public_key_bytes": 4,
+      "q": 79,
+      "w": 2
+    },
+    {
+      "ciphertext_bytes": 57,
+      "historical_attack_diagnostic": {
+        "bits": null,
+        "nonhybrid_bits": null,
+        "reason": "Fewer than 40 available lattice samples",
+        "status": "outside-model-domain"
+      },
+      "independent_field_certificate": {
+        "gcd_xq_minus_x_is_one": true,
+        "p": 29,
+        "prime_p": true,
+        "prime_q": true,
+        "q": 313,
+        "x_to_qp_equals_x": true
+      },
+      "input_count": "212565749760",
+      "p": 29,
+      "public_key_bytes": 31,
+      "q": 313,
+      "w": 12
+    },
+    {
+      "ciphertext_bytes": 104,
+      "historical_attack_diagnostic": {
+        "bits": null,
+        "block_size": 40,
+        "force": 0,
+        "force_penalty_bits": -0.0,
+        "nonhybrid_bits": null,
+        "raw_bits": 11.6992500144,
+        "reason": "The asymptotic estimator reaches its minimum block size; this is not an estimated security level",
+        "samples": 40,
+        "scale": 1.0,
+        "status": "block-size-floor"
+      },
+      "independent_field_certificate": {
+        "gcd_xq_minus_x_is_one": true,
+        "p": 73,
+        "prime_p": true,
+        "prime_q": true,
+        "q": 691,
+        "x_to_qp_equals_x": true
+      },
+      "input_count": "2181111814630146428529807458304",
+      "p": 73,
+      "public_key_bytes": 87,
+      "q": 691,
+      "w": 32
+    },
+    {
+      "ciphertext_bytes": 132,
+      "historical_attack_diagnostic": {
+        "bits": null,
+        "block_size": 40,
+        "force": 0,
+        "force_penalty_bits": -0.0,
+        "nonhybrid_bits": null,
+        "raw_bits": 11.6992500144,
+        "reason": "The asymptotic estimator reaches its minimum block size; this is not an estimated security level",
+        "samples": 60,
+        "scale": 1.0,
+        "status": "block-size-floor"
+      },
+      "independent_field_certificate": {
+        "gcd_xq_minus_x_is_one": true,
+        "p": 97,
+        "prime_p": true,
+        "prime_q": true,
+        "q": 859,
+        "x_to_qp_equals_x": true
+      },
+      "input_count": "23716100164792380777757860825037629554688",
+      "p": 97,
+      "public_key_bytes": 119,
+      "q": 859,
+      "w": 42
+    },
+    {
+      "ciphertext_bytes": 146,
+      "historical_attack_diagnostic": {
+        "bits": null,
+        "block_size": 40,
+        "force": 0,
+        "force_penalty_bits": -0.0,
+        "nonhybrid_bits": null,
+        "raw_bits": 11.6992500144,
+        "reason": "The asymptotic estimator reaches its minimum block size; this is not an estimated security level",
+        "samples": 50,
+        "scale": 1.0,
+        "status": "block-size-floor"
+      },
+      "independent_field_certificate": {
+        "gcd_xq_minus_x_is_one": true,
+        "p": 101,
+        "prime_p": true,
+        "prime_q": true,
+        "q": 1543,
+        "x_to_qp_equals_x": true
+      },
+      "input_count": "1539224248761463880955459694305532811673600",
+      "p": 101,
+      "public_key_bytes": 134,
+      "q": 1543,
+      "w": 44
+    },
+    {
+      "ciphertext_bytes": 154,
+      "historical_attack_diagnostic": {
+        "bits": null,
+        "block_size": 40,
+        "force": 0,
+        "force_penalty_bits": -0.0,
+        "nonhybrid_bits": null,
+        "raw_bits": 11.6992500144,
+        "reason": "The asymptotic estimator reaches its minimum block size; this is not an estimated security level",
+        "samples": 70,
+        "scale": 1.0,
+        "status": "block-size-floor"
+      },
+      "independent_field_certificate": {
+        "gcd_xq_minus_x_is_one": true,
+        "p": 109,
+        "prime_p": true,
+        "prime_q": true,
+        "q": 1483,
+        "x_to_qp_equals_x": true
+      },
+      "input_count": "6449874719018413798346241194372198981928222720",
+      "p": 109,
+      "public_key_bytes": 144,
+      "q": 1483,
+      "w": 48
+    },
+    {
+      "ciphertext_bytes": 181,
+      "historical_attack_diagnostic": {
+        "attack": "non-hybrid",
+        "bits": 15.093511192773963,
+        "block_size": 51,
+        "nonhybrid_bits": 15.093511192773963,
+        "parameters": {
+          "bits": 15.093511192773963,
+          "block_size": 51,
+          "force": 7,
+          "force_penalty_bits": 0.17696742441396288,
+          "raw_bits": 15.093511192773963,
+          "samples": 130,
+          "scale": 1.2337837015547832,
+          "status": "scoped-reference"
+        },
+        "raw_bits": 15.093511192773963,
+        "status": "scoped-reference"
+      },
+      "independent_field_certificate": {
+        "gcd_xq_minus_x_is_one": true,
+        "p": 137,
+        "prime_p": true,
+        "prime_q": true,
+        "q": 1237,
+        "x_to_qp_equals_x": true
+      },
+      "input_count": "4784063277193596831790996731885298320718709275099932917760",
+      "p": 137,
+      "public_key_bytes": 176,
+      "q": 1237,
+      "w": 60
+    },
+    {
+      "ciphertext_bytes": 199,
+      "historical_attack_diagnostic": {
+        "attack": "non-hybrid",
+        "bits": 17.389818399837047,
+        "block_size": 59,
+        "nonhybrid_bits": 17.389818399837047,
+        "parameters": {
+          "bits": 17.389818399837047,
+          "block_size": 59,
+          "force": 7,
+          "force_penalty_bits": 0.13342462859704865,
+          "raw_bits": 17.389818399837047,
+          "samples": 140,
+          "scale": 1.2362059408549726,
+          "status": "scoped-reference"
+        },
+        "raw_bits": 17.389818399837047,
+        "status": "scoped-reference"
+      },
+      "independent_field_certificate": {
+        "gcd_xq_minus_x_is_one": true,
+        "p": 149,
+        "prime_p": true,
+        "prime_q": true,
+        "q": 1471,
+        "x_to_qp_equals_x": true
+      },
+      "input_count": "514088209875058296546372818247357410268348207901362038799073280",
+      "p": 149,
+      "public_key_bytes": 196,
+      "q": 1471,
+      "w": 65
+    },
+    {
+      "ciphertext_bytes": 254,
+      "historical_attack_diagnostic": {
+        "attack": "non-hybrid",
+        "bits": 27.506584762829608,
+        "block_size": 93,
+        "nonhybrid_bits": 27.506584762829608,
+        "parameters": {
+          "bits": 27.506584762829608,
+          "block_size": 93,
+          "force": 8,
+          "force_penalty_bits": 0.3058284793496065,
+          "raw_bits": 27.506584762829608,
+          "samples": 180,
+          "scale": 1.2303355193588774,
+          "status": "scoped-reference"
+        },
+        "raw_bits": 27.506584762829608,
+        "status": "scoped-reference"
+      },
+      "independent_field_certificate": {
+        "gcd_xq_minus_x_is_one": true,
+        "p": 193,
+        "prime_p": true,
+        "prime_q": true,
+        "q": 1753,
+        "x_to_qp_equals_x": true
+      },
+      "input_count": "7102806944706199191865140263503209185093888068635895009589147186284043393837301760",
+      "p": 193,
+      "public_key_bytes": 260,
+      "q": 1753,
+      "w": 85
+    },
+    {
+      "ciphertext_bytes": 324,
+      "historical_attack_diagnostic": {
+        "attack": "non-hybrid",
+        "bits": 31.48085368189261,
+        "block_size": 107,
+        "nonhybrid_bits": 31.48085368189261,
+        "parameters": {
+          "bits": 31.48085368189261,
+          "block_size": 107,
+          "force": 8,
+          "force_penalty_bits": 0.185359893372608,
+          "raw_bits": 31.48085368189261,
+          "samples": 210,
+          "scale": 1.2355835328567093,
+          "status": "scoped-reference"
+        },
+        "raw_bits": 31.48085368189261,
+        "status": "scoped-reference"
+      },
+      "independent_field_certificate": {
+        "gcd_xq_minus_x_is_one": true,
+        "p": 229,
+        "prime_p": true,
+        "prime_q": true,
+        "q": 3457,
+        "x_to_qp_equals_x": true
+      },
+      "input_count": "9210875736227875984039139829164837610431955488316669781246380056633332304821851773091790901477376",
+      "p": 229,
+      "public_key_bytes": 337,
+      "q": 3457,
+      "w": 100
+    },
+    {
+      "ciphertext_bytes": 330,
+      "historical_attack_diagnostic": {
+        "attack": "non-hybrid",
+        "bits": 32.357002897058855,
+        "block_size": 110,
+        "nonhybrid_bits": 32.357002897058855,
+        "parameters": {
+          "bits": 32.357002897058855,
+          "block_size": 110,
+          "force": 8,
+          "force_penalty_bits": 0.18406535745885488,
+          "raw_bits": 32.357002897058855,
+          "samples": 210,
+          "scale": 1.2340485472595735,
+          "status": "scoped-reference"
+        },
+        "raw_bits": 32.357002897058855,
+        "status": "scoped-reference"
+      },
+      "independent_field_certificate": {
+        "gcd_xq_minus_x_is_one": true,
+        "p": 233,
+        "prime_p": true,
+        "prime_q": true,
+        "q": 3529,
+        "x_to_qp_equals_x": true
+      },
+      "input_count": "603126544626227673652882363648272435720787243989373435621978687324242134630343988144740623557066752",
+      "p": 233,
+      "public_key_bytes": 344,
+      "q": 3529,
+      "w": 102
+    },
+    {
+      "ciphertext_bytes": 412,
+      "historical_attack_diagnostic": {
+        "attack": "non-hybrid",
+        "bits": 45.34651438084476,
+        "block_size": 155,
+        "nonhybrid_bits": 45.34651438084476,
+        "parameters": {
+          "bits": 45.34651438084476,
+          "block_size": 155,
+          "force": 7,
+          "force_penalty_bits": 0.011920575044762535,
+          "raw_bits": 45.34651438084476,
+          "samples": 260,
+          "scale": 1.2305331715581298,
+          "status": "scoped-reference"
+        },
+        "raw_bits": 45.34651438084476,
+        "status": "scoped-reference"
+      },
+      "independent_field_certificate": {
+        "gcd_xq_minus_x_is_one": true,
+        "p": 293,
+        "prime_p": true,
+        "prime_q": true,
+        "q": 3907,
+        "x_to_qp_equals_x": true
+      },
+      "input_count": "62498253750472951830689430597049943434511163262815464242055265852704679521872364818071867774605171048438860293467540595671040",
+      "p": 293,
+      "public_key_bytes": 438,
+      "q": 3907,
+      "w": 129
+    },
+    {
+      "ciphertext_bytes": 466,
+      "historical_attack_diagnostic": {
+        "attack": "mitm",
+        "bits": 61.98889326936991,
+        "block_size": 200,
+        "nonhybrid_bits": 62.56136867792151,
+        "parameters": {
+          "guessed_positions": 80,
+          "imax": 20,
+          "nearest_plane_log2_probability": -1.7833743575853682,
+          "samples": 320,
+          "search_probability": 0.6979654759496932
+        },
+        "raw_bits": 61.98889326936991,
+        "status": "scoped-reference"
+      },
+      "independent_field_certificate": {
+        "gcd_xq_minus_x_is_one": true,
+        "p": 353,
+        "prime_p": true,
+        "prime_q": true,
+        "q": 2719,
+        "x_to_qp_equals_x": true
+      },
+      "input_count": "2594087766037730128573828417925544134611365511456230581144912076127487493553326515606589952456668328906618873138048338061970292916073973442641301340160",
+      "p": 353,
+      "public_key_bytes": 504,
+      "q": 2719,
+      "w": 155
+    },
+    {
+      "ciphertext_bytes": 593,
+      "historical_attack_diagnostic": {
+        "attack": "non-hybrid",
+        "bits": 77.96181032715646,
+        "block_size": 266,
+        "nonhybrid_bits": 77.96181032715646,
+        "parameters": {
+          "bits": 77.96181032715646,
+          "block_size": 266,
+          "force": 9,
+          "force_penalty_bits": 0.16179773139645773,
+          "raw_bits": 77.96181032715646,
+          "samples": 360,
+          "scale": 1.232598168753319,
+          "status": "scoped-reference"
+        },
+        "raw_bits": 77.96181032715646,
+        "status": "scoped-reference"
+      },
+      "independent_field_certificate": {
+        "gcd_xq_minus_x_is_one": true,
+        "p": 433,
+        "prime_p": true,
+        "prime_q": true,
+        "q": 3931,
+        "x_to_qp_equals_x": true
+      },
+      "input_count": "52019703935121838923485681124357897085820332042830905506713600580602288695872818273895315591933354483044951180805504364161945720750855639099154964430571062380426110360104266237372006400",
+      "p": 433,
+      "public_key_bytes": 647,
+      "q": 3931,
+      "w": 190
+    },
+    {
+      "ciphertext_bytes": 660,
+      "historical_attack_diagnostic": {
+        "attack": "non-hybrid",
+        "bits": 78.8240910404979,
+        "block_size": 269,
+        "nonhybrid_bits": 78.8240910404979,
+        "parameters": {
+          "bits": 78.8240910404979,
+          "block_size": 269,
+          "force": 9,
+          "force_penalty_bits": 0.1466346936579078,
+          "raw_bits": 78.8240910404979,
+          "samples": 380,
+          "scale": 1.231159843615231,
+          "status": "scoped-reference"
+        },
+        "raw_bits": 78.8240910404979,
+        "status": "scoped-reference"
+      },
+      "independent_field_certificate": {
+        "gcd_xq_minus_x_is_one": true,
+        "p": 457,
+        "prime_p": true,
+        "prime_q": true,
+        "q": 6037,
+        "x_to_qp_equals_x": true
+      },
+      "input_count": "1628552708160945066851745838338423088233565572704567912659133913654725108359140584021206783298000213440793061777839972707420721698592852944327983773083425226373860112969629435248728563831424417792",
+      "p": 457,
+      "public_key_bytes": 718,
+      "q": 6037,
+      "w": 201
+    },
+    {
+      "ciphertext_bytes": 773,
+      "historical_attack_diagnostic": {
+        "attack": "non-hybrid",
+        "bits": 105.32969160034017,
+        "block_size": 359,
+        "nonhybrid_bits": 105.32969160034017,
+        "parameters": {
+          "bits": 105.32969160034017,
+          "block_size": 359,
+          "force": 10,
+          "force_penalty_bits": 0.3289227211001745,
+          "raw_bits": 105.32969160034017,
+          "samples": 460,
+          "scale": 1.2311158590902,
+          "status": "scoped-reference"
+        },
+        "raw_bits": 105.32969160034017,
+        "status": "scoped-reference"
+      },
+      "independent_field_certificate": {
+        "gcd_xq_minus_x_is_one": true,
+        "p": 557,
+        "prime_p": true,
+        "prime_q": true,
+        "q": 4759,
+        "x_to_qp_equals_x": true
+      },
+      "input_count": "15986273149688841137812088017069781970632849570782608453794271486240113516795247919635258928861367163509092817849461269642011250005721861203037831119066001466240570364521837060386064338886935447047141739567252766133621237335310988004556800",
+      "p": 557,
+      "public_key_bytes": 851,
+      "q": 4759,
+      "w": 245
+    },
+    {
+      "ciphertext_bytes": 838,
+      "historical_attack_diagnostic": {
+        "attack": "non-hybrid",
+        "bits": 120.27277904014369,
+        "block_size": 411,
+        "nonhybrid_bits": 120.27277904014369,
+        "parameters": {
+          "bits": 120.27277904014369,
+          "block_size": 411,
+          "force": 9,
+          "force_penalty_bits": 0.06298514218369344,
+          "raw_bits": 120.27277904014369,
+          "samples": 520,
+          "scale": 1.2302764920592364,
+          "status": "scoped-reference"
+        },
+        "raw_bits": 120.27277904014369,
+        "status": "scoped-reference"
+      },
+      "independent_field_certificate": {
+        "gcd_xq_minus_x_is_one": true,
+        "p": 613,
+        "prime_p": true,
+        "prime_q": true,
+        "q": 4363,
+        "x_to_qp_equals_x": true
+      },
+      "input_count": "26816435921367557485849919541048833661631734646886307348526733486942359781834567723722595707253904912306008510944709254482904576704763279640470130957834118829994422989218665995514862248091795424118740791012509158862535964890418156102404321159119545823914843176960",
+      "p": 613,
+      "public_key_bytes": 927,
+      "q": 4363,
+      "w": 270
+    },
+    {
+      "ciphertext_bytes": 897,
+      "historical_attack_diagnostic": {
+        "attack": "non-hybrid",
+        "bits": 129.2330884297,
+        "block_size": 441,
+        "nonhybrid_bits": 129.2330884297,
+        "parameters": {
+          "bits": 129.2330884297,
+          "block_size": 441,
+          "force": 10,
+          "force_penalty_bits": 0.24885702094000575,
+          "raw_bits": 129.2330884297,
+          "samples": 540,
+          "scale": 1.2294608875739295,
+          "status": "scoped-reference"
+        },
+        "raw_bits": 129.2330884297,
+        "status": "scoped-reference"
+      },
+      "independent_field_certificate": {
+        "gcd_xq_minus_x_is_one": true,
+        "p": 653,
+        "prime_p": true,
+        "prime_q": true,
+        "q": 4621,
+        "x_to_qp_equals_x": true
+      },
+      "input_count": "6171187020225164255472529897896607529709498535324661024399796768151495008941378979177623330711191250456265227782300580606321483918155524408517233207678505810467095897876440174789694904454194274100399126246421539064175161666920187275521757471528203449817956297706340722088607744000",
+      "p": 653,
+      "public_key_bytes": 994,
+      "q": 4621,
+      "w": 288
+    },
+    {
+      "ciphertext_bytes": 198,
+      "historical_attack_diagnostic": {
+        "attack": "non-hybrid",
+        "bits": 21.286099416096135,
+        "block_size": 72,
+        "nonhybrid_bits": 21.286099416096135,
+        "parameters": {
+          "bits": 21.286099416096135,
+          "block_size": 72,
+          "force": 8,
+          "force_penalty_bits": 0.2274493901761374,
+          "raw_bits": 21.286099416096135,
+          "samples": 150,
+          "scale": 1.2689587898180186,
+          "status": "scoped-reference"
+        },
+        "raw_bits": 21.286099416096135,
+        "status": "scoped-reference"
+      },
+      "independent_field_certificate": {
+        "gcd_xq_minus_x_is_one": true,
+        "p": 157,
+        "prime_p": true,
+        "prime_q": true,
+        "q": 1051,
+        "x_to_qp_equals_x": true
+      },
+      "input_count": "42182906589678733470361752094954437705274228474975958463833702400",
+      "p": 157,
+      "public_key_bytes": 198,
+      "q": 1051,
+      "w": 65
+    },
+    {
+      "ciphertext_bytes": 301,
+      "historical_attack_diagnostic": {
+        "attack": "non-hybrid",
+        "bits": 39.69232335929704,
+        "block_size": 135,
+        "nonhybrid_bits": 39.69232335929704,
+        "parameters": {
+          "bits": 39.69232335929704,
+          "block_size": 135,
+          "force": 10,
+          "force_penalty_bits": 0.20735456069703967,
+          "raw_bits": 39.69232335929704,
+          "samples": 200,
+          "scale": 1.3361082236051034,
+          "status": "scoped-reference"
+        },
+        "raw_bits": 39.69232335929704,
+        "status": "scoped-reference"
+      },
+      "independent_field_certificate": {
+        "gcd_xq_minus_x_is_one": true,
+        "p": 241,
+        "prime_p": true,
+        "prime_q": true,
+        "q": 1447,
+        "x_to_qp_equals_x": true
+      },
+      "input_count": "94684569681470524650685968613297900794494702820163505039520757536392775252749021783431825063936",
+      "p": 241,
+      "public_key_bytes": 317,
+      "q": 1447,
+      "w": 90
+    },
+    {
+      "ciphertext_bytes": 355,
+      "historical_attack_diagnostic": {
+        "attack": "non-hybrid",
+        "bits": 48.2071575217277,
+        "block_size": 164,
+        "nonhybrid_bits": 48.2071575217277,
+        "parameters": {
+          "bits": 48.2071575217277,
+          "block_size": 164,
+          "force": 10,
+          "force_penalty_bits": 0.24023246268770151,
+          "raw_bits": 48.2071575217277,
+          "samples": 240,
+          "scale": 1.3109746123593564,
+          "status": "scoped-reference"
+        },
+        "raw_bits": 48.2071575217277,
+        "status": "scoped-reference"
+      },
+      "independent_field_certificate": {
+        "gcd_xq_minus_x_is_one": true,
+        "p": 281,
+        "prime_p": true,
+        "prime_q": true,
+        "q": 1747,
+        "x_to_qp_equals_x": true
+      },
+      "input_count": "99251340808404995676463393705635588978905085257212366161365279432526314260906090581794554147822314183903412224000",
+      "p": 281,
+      "public_key_bytes": 379,
+      "q": 1747,
+      "w": 109
+    },
+    {
+      "ciphertext_bytes": 454,
+      "historical_attack_diagnostic": {
+        "attack": "mitm",
+        "bits": 62.07168187783684,
+        "block_size": 200,
+        "nonhybrid_bits": 62.83071318847257,
+        "parameters": {
+          "guessed_positions": 80,
+          "imax": 20,
+          "nearest_plane_log2_probability": -1.908055494364713,
+          "samples": 320,
+          "search_probability": 0.7185299064002704
+        },
+        "raw_bits": 62.07168187783684,
+        "status": "scoped-reference"
+      },
+      "independent_field_certificate": {
+        "gcd_xq_minus_x_is_one": true,
+        "p": 349,
+        "prime_p": true,
+        "prime_q": true,
+        "q": 2437,
+        "x_to_qp_equals_x": true
+      },
+      "input_count": "15360706424044646391516210645069438482317177492963917124064054640149384057115487249712017141252832489381880864139722245871828477099940915824857972736",
+      "p": 349,
+      "public_key_bytes": 491,
+      "q": 2437,
+      "w": 152
+    },
+    {
+      "ciphertext_bytes": 466,
+      "historical_attack_diagnostic": {
+        "attack": "mitm",
+        "bits": 63.11378278898054,
+        "block_size": 200,
+        "nonhybrid_bits": 63.43942432254071,
+        "parameters": {
+          "guessed_positions": 80,
+          "imax": 20,
+          "nearest_plane_log2_probability": -2.2407962887209516,
+          "samples": 320,
+          "search_probability": 0.4394466681342491
+        },
+        "raw_bits": 63.11378278898054,
+        "status": "scoped-reference"
+      },
+      "independent_field_certificate": {
+        "gcd_xq_minus_x_is_one": true,
+        "p": 353,
+        "prime_p": true,
+        "prime_q": true,
+        "q": 2719,
+        "x_to_qp_equals_x": true
+      },
+      "input_count": "423979242838953168786315107442762564693633683830530439094409245483803749858362627110219993115883388808994080697873700689583561216241731903664776847504179200",
+      "p": 353,
+      "public_key_bytes": 504,
+      "q": 2719,
+      "w": 169
+    },
+    {
+      "ciphertext_bytes": 538,
+      "historical_attack_diagnostic": {
+        "attack": "non-hybrid",
+        "bits": 75.77492717014617,
+        "block_size": 259,
+        "nonhybrid_bits": 75.77492717014617,
+        "parameters": {
+          "bits": 75.77492717014617,
+          "block_size": 259,
+          "force": 8,
+          "force_penalty_bits": 0.022283326906182756,
+          "raw_bits": 75.77492717014617,
+          "samples": 360,
+          "scale": 1.2411646313783509,
+          "status": "scoped-reference"
+        },
+        "raw_bits": 75.77492717014617,
+        "status": "scoped-reference"
+      },
+      "independent_field_certificate": {
+        "gcd_xq_minus_x_is_one": true,
+        "p": 409,
+        "prime_p": true,
+        "prime_q": true,
+        "q": 2833,
+        "x_to_qp_equals_x": true
+      },
+      "input_count": "246848607509112952187612398872182213064365554875578305681630406072865832759999506801434894635386868855930467720432213239585052172800751321396516626565209238072010156047073280",
+      "p": 409,
+      "public_key_bytes": 587,
+      "q": 2833,
+      "w": 177
+    },
+    {
+      "ciphertext_bytes": 604,
+      "historical_attack_diagnostic": {
+        "attack": "mitm",
+        "bits": 85.8107034815329,
+        "block_size": 280,
+        "nonhybrid_bits": 86.22275209375448,
+        "parameters": {
+          "guessed_positions": 120,
+          "imax": 25,
+          "nearest_plane_log2_probability": -0.9526793805243742,
+          "samples": 400,
+          "search_probability": 0.2779613348166604
+        },
+        "raw_bits": 85.8107034815329,
+        "status": "scoped-reference"
+      },
+      "independent_field_certificate": {
+        "gcd_xq_minus_x_is_one": true,
+        "p": 457,
+        "prime_p": true,
+        "prime_q": true,
+        "q": 3061,
+        "x_to_qp_equals_x": true
+      },
+      "input_count": "91244864963057721838014709649705430880019331824198874384698850341411303845764484178011465343253404459334150006409555432605003253742225375352504611379842789934675226758006833116478923949998080",
+      "p": 457,
+      "public_key_bytes": 662,
+      "q": 3061,
+      "w": 191
+    },
+    {
+      "ciphertext_bytes": 838,
+      "historical_attack_diagnostic": {
+        "attack": "non-hybrid",
+        "bits": 120.50853886971343,
+        "block_size": 412,
+        "nonhybrid_bits": 120.50853886971343,
+        "parameters": {
+          "bits": 120.50853886971343,
+          "block_size": 412,
+          "force": 8,
+          "force_penalty_bits": 0.006263721393439507,
+          "raw_bits": 120.50853886971343,
+          "samples": 520,
+          "scale": 1.2257450715349243,
+          "status": "scoped-reference"
+        },
+        "raw_bits": 120.50853886971343,
+        "status": "scoped-reference"
+      },
+      "independent_field_certificate": {
+        "gcd_xq_minus_x_is_one": true,
+        "p": 613,
+        "prime_p": true,
+        "prime_q": true,
+        "q": 4363,
+        "x_to_qp_equals_x": true
+      },
+      "input_count": "170703756902102382159491570527581641063130685070959690136003744216369679648789114467061146735138190234586967353205994345906859359394886112519263576195989209001048718427028697268822793079805521707275505059176980648444141735263479065538780187643351282961805654097920",
+      "p": 613,
+      "public_key_bytes": 927,
+      "q": 4363,
+      "w": 272
+    }
+  ],
+  "reference_specification_sha256": "48c4487d9ea78d884660a9f8d0198b0f8826ed25a8831d3394a0130dfe8e171d",
+  "scope": "Independent arithmetic checks for the candidate-only parameter study. Attack diagnostics were evaluated after selection in the retained 2020 model; not current best-attack costs or a security lower bound.",
+  "sources_sha256": {
+    "crucible/ntru_frontier_model.py": "3eefaf5179b00f1bb0ffe212ee06873ad6e28cd02743adbbea2a25d56970e8dc",
+    "crucible/ntru_reference.py": "a18478c044a538221d6255f6211487e39ed872a8eeb713df44ca6d612b41d0ed",
+    "docs/ntru-natural-parameters-20261204.json": "a9d3afc4bad6e18be8182387fda7fb49209b00d06328a535959892bd88e95085",
+    "scripts/check_ntru_candidates.py": "d9a7970e412384531ba0ddac2eee09cb77a00d98d1be4d79a39f3b2a88a27833",
+    "scripts/check_ntru_note.py": "137a93ee6553df4f552b2c2896898ea9ecb59a6a960e67bd9bf4725c1db909cb",
+    "scripts/ntru_natural_parameters.py": "fdd9213669f7987c4539f0681155d8035e9290b5fafacaaaf9fc8c229ef48826"
+  }
+}

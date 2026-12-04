@@ -12,6 +12,7 @@ from sqlalchemy import Boolean, Integer, JSON, String, and_, case, cast, column,
 from sqlalchemy.dialects.postgresql import JSONB
 
 from .db import Challenge, Method, Submission, User
+from . import challenge_safety
 from .scoring_awards import ADMISSION_POLICY_ID, ADMISSION_POINTS, ACTIVE_WEEK_POINTS, admission_points_relation
 
 
@@ -73,6 +74,8 @@ def enrolled_release(scheme_id, version):
 
 
 def eligible_record(scheme_id, version, profile_id, tier):
+    if challenge_safety.locked(scheme_id):
+        return False
     release = enrolled_release(scheme_id, version)
     return bool(release and release["version"] == version and type(tier) is int
                 and 1 <= tier <= min(release["max_tier"], len(release["progress_weights"])) and profile_id == f'{release["profile_prefix"]}{tier}')
@@ -107,6 +110,7 @@ def correct_receipts(user_ids=None):
              .join(Challenge, Challenge.id == Submission.challenge_id)
              .join(Method, Method.id == Submission.method_id)
              .where(Submission.correct.is_(True), Challenge.correctness_passed.is_(True),
+                    Challenge.scheme_id.not_in(challenge_safety.LOCKED_SCHEMES),
                     Submission.user_id == Challenge.user_id,
                     Submission.user_id == Method.user_id,
                     Submission.profile_id == Challenge.profile_id,
