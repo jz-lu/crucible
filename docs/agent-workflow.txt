@@ -312,6 +312,14 @@ the shared hourly deadline. get retrieves only the exact supplied instance; it
 does not silently substitute a new round. Existing workspace files are never
 overwritten. Use a fresh directory for each instance.
 
+On current servers, init reads the compact scheme index and only the selected
+release's details, including its exact stage-to-profile mapping. It checks that
+the release is still current before requesting an instance. The schemes command
+retains the full current and historical catalogue for inspection. get with an
+exact challenge ID does not read the catalogue. These reads retain bounded
+response sizes; an older client that reports a catalogue size-limit error should
+be replaced with the updated /api/agent/client download.
+
 A workspace contains:
   challenge.json             exact instance and frozen manifest
   protocol.json              scheme specification

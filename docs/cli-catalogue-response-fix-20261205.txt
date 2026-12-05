@@ -1,0 +1,58 @@
+CLI catalogue response regression — 5 December 2026
+
+The released client at website source 509f90f rejected the live /api/schemes
+response: 8,777,240 bytes exceeded MAX_CATALOGUE_RESPONSE=8,388,608. The response
+includes eight current schemes and their historical manifests. schemes and init
+therefore stopped during discovery. get --challenge-id has no catalogue read;
+the successful exact McEliece download/submission did not test this failure path.
+
+Fix
+- init uses existing navigation and exact-release projections. It fetches only
+  one full release, retains the authoritative stage/profile mapping and checks
+  response identities plus current_version before any issuance. Locks, existing
+  workspace protection, contract/source checks and exact download checks remain.
+- Old servers which ignore the projection query can return the original full
+  bounded response. Failed reads are not retried via a different API fallback.
+- schemes keeps its existing full JSON contract. Its catalogue-only limit is
+  16 MiB, leaving room for the current payload. Other reads/uploads, credentials,
+  endpoint permissions, challenge generation and the website UI are unchanged.
+
+Why this scope
+The existing projection APIs solve discovery without adding a new endpoint,
+inventing a stage mapping, truncating scientific records, or silently discarding
+historical releases. A larger limit alone would restore access but keep the
+unnecessary full download for init. An exact instance still uses get directly.
+The full catalogue remains finite; the native release check now enforces the
+actual response bytes plus 1 MiB of headroom for live progress. Future growth
+must be handled deliberately before that check passes again.
+
+Verification
+- Both new 9 MiB HTTP regressions failed with the old limit and pass with the
+  fix. Exact-limit acceptance and one-byte-over rejection are exercised.
+- Compact init is tested with stage, legacy tier and exact profile selectors;
+  it succeeds even when the full catalogue would exceed the new limit.
+- Wrong scheme/version, changed current release and participation locks stop
+  before issuance. Exact get is tested without any catalogue request.
+- Read-only live checks used the existing approved participant connection.
+  The new client selected classic-mceliece@rate-research-v2 via 316,217 bytes
+  of navigation metadata plus 422,922 bytes for that release: 739,139 total,
+  about 92% less than the full catalogue. No instance was issued or submitted.
+- The served client still matched SHA256
+  3ff3c85d7dfa6cff4a91d9012682bbe184a436076e3bea586987c2b9e290b1ad.
+  Local changes do not update that hosted download until normal release.
+- 163 CLI/proposal checks passed; 31 real API projection/note-proposal checks
+  passed, including bounded client selection for all eight current schemes.
+  The latter used unchanged retained native fixtures with their normal hash
+  checks. An earlier missing-fixture setup failure was resolved by supplying
+  those existing artifacts; no guard was relaxed. Source contract and diff
+  checks passed. Final CI/image/release gates have not been run for this patch.
+
+Release scope
+No database migration, maintenance mode, data edit or production deployment is
+part of this patch. Normal review, CI and native image gates still apply. Once
+released, agents with an already-downloaded copy need the updated client file;
+their existing approved connection and saved workspaces can be reused.
+
+Sanitized local receipts and before/after logs are retained in
+work/cli-catalogue-response-20261205 under the operator workspace. The captured
+beta catalogue and connection files are not committed or included in this PR.

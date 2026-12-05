@@ -30,7 +30,10 @@ MAX_RESPONSE = 2 * 1024 * 1024
 MAX_SOURCE_FILE = 5 * 1024 * 1024
 MAX_SOURCE_BYTES = 25 * 1024 * 1024
 MAX_SOURCE_WIRE = 32 * 1024 * 1024
-MAX_CATALOGUE_RESPONSE = 8 * 1024 * 1024
+# Current and historical profile manifests share this response (8.78 MB at the
+# December 2026 release). Keep a finite read budget with room for live progress;
+# the native catalogue regression checks actual uncompressed response bytes.
+MAX_CATALOGUE_RESPONSE = 16 * 1024 * 1024
 MAX_CHALLENGE_RESPONSE = 8 * 1024 * 1024
 # Up to 50 bounded specifications plus reviewer notes/evidence per history page.
 MAX_PROPOSAL_RESPONSE = 8 * 1024 * 1024
@@ -572,11 +575,38 @@ raise SystemExit("Implement the attack using the public challenge inputs first."
             "ends_at": challenge["ends_at"], "challenge_status": challenge["status"]}
 
 
-def init_workspace(client, args):
-    schemes = public_reference(client, "/api/schemes").get("schemes", [])
-    scheme = next((item for item in schemes if item.get("id") == args.scheme), None)
-    if scheme is None:
+def selected_scheme(client, identifier):
+    catalogue = public_reference(client, "/api/schemes?projection=navigation")
+    schemes = catalogue.get("schemes")
+    if not isinstance(schemes, list) or any(not isinstance(item, dict) for item in schemes):
+        raise ClientError("The server returned an invalid scheme index.")
+    matches = [item for item in schemes if item.get("id") == identifier]
+    if not matches:
         raise ClientError("Unknown scheme; use schemes to list available identifiers.")
+    if len(matches) != 1:
+        raise ClientError("The server returned duplicate scheme identifiers.")
+    scheme = matches[0]
+    require_challenge_participation(scheme)
+    if catalogue.get("projection") is None:
+        # Older servers ignore the projection query and return the full bounded
+        # catalogue. Reuse that response; never retry a failed read as a fallback.
+        return scheme
+    version = scheme.get("version")
+    if catalogue.get("projection") != "navigation" or not isinstance(version, str) or not version:
+        raise ClientError("The server returned an invalid scheme index.")
+    query = urlencode({"projection": "release", "scheme_id": identifier, "version": version})
+    detail = public_reference(client, "/api/schemes?" + query)
+    selected = detail.get("scheme")
+    if (detail.get("projection") != "release" or not isinstance(selected, dict)
+            or selected.get("id") != identifier or selected.get("version") != version):
+        raise ClientError("The server returned details for a different scheme or release.")
+    if detail.get("current_version") != version:
+        raise ClientError("The current scheme release changed. Run init again before requesting a challenge.")
+    return selected
+
+
+def init_workspace(client, args):
+    scheme = selected_scheme(client, args.scheme)
     require_challenge_participation(scheme)
     stage = getattr(args, "stage", None)
     if (args.tier is not None or stage is not None) and (scheme.get("selection_kind") == "parameter-set"
