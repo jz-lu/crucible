@@ -887,7 +887,6 @@ async function presentSignup(force = false) {
     if (!current()) return;
     setText('#auth-title', 'Join Crucible');
     setText('#auth-description', (link.single_use ? 'This invitation admits one person. ' : '') + 'Enter your email, then create an account or sign in. We’ll verify your email before you enter.');
-    setText('#auth-signup-expiry', 'Join by ' + signupExpiry(link.expires_at) + '. Your account keeps access after the link expires.');
     showAuthPanel('signup');$('#auth-signup-email').focus();
   } catch (error) {
     if (!current()) return;
