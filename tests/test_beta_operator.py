@@ -76,6 +76,33 @@ def deadline(s, seconds):
     return datetime.fromtimestamp(s.now[0] + seconds, timezone.utc).isoformat()
 
 
+def test_public_signup_is_separate_explicit_bounded_and_cannot_reopen(cli, capsys):
+    assert operator.main(["public-signup"]) == 1
+    capsys.readouterr()
+    assert operator.main(["public-signup", "--expires-at", deadline(cli, 8 * 86400)]) == 1
+    capsys.readouterr()
+    end = deadline(cli, 7 * 86400)
+    assert operator.main(["launch-link", "--expires-at", end]) == 0
+    private = json.loads(capsys.readouterr().out)
+    assert operator.main(["public-signup", "--expires-at", end]) == 0
+    public = json.loads(capsys.readouterr().out)
+    assert public['id'] == beta.PUBLIC_SIGNUP_ID and public['url'] != private['url']
+    cli.now[0] += 60
+    assert operator.main(["public-signup", "--expires-at", end]) == 0
+    assert json.loads(capsys.readouterr().out) == public
+    assert operator.main(["public-signup", "--expires-at", deadline(cli, 7 * 86400)]) == 1
+    capsys.readouterr()
+    for _ in range(2):
+        assert operator.main(["close-public-signup", "--reason", "Next deployment"]) == 0
+        closed = json.loads(capsys.readouterr().out)
+        assert closed['status'] == 'revoked' and closed['url'] is None
+    assert operator.main(["public-signup", "--expires-at", end]) == 0
+    assert json.loads(capsys.readouterr().out)['status'] == 'revoked'
+    assert operator.main(["launch-link"]) == 0
+    assert json.loads(capsys.readouterr().out) == private
+    assert not Path(cli.settings.mail_outbox_dir).exists()
+
+
 def test_launch_link_has_one_immutable_window_and_retries_recover_it(cli, capsys):
     end = deadline(cli, 6 * 86400)
     assert operator.main(["launch-link", "--expires-at", end]) == 0
