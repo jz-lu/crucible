@@ -829,6 +829,16 @@ function captureInvitation() {
     setError('#access-error', '');
   }
 }
+function publicSignupRoute() {
+  const signup = state.publicSignup;
+  if (state.access?.mode !== 'beta' || hasAccess() || ['revoked', 'suspended'].includes(state.access?.status) ||
+      !signup || !Number.isFinite(signup.expires_at) || signup.expires_at <= now()) return null;
+  try {
+    const url = new URL(signup.url);
+    return url.origin === siteOrigin() && url.pathname === '/' && !url.search &&
+      /^#signup\?token=crs_[A-Za-z0-9_-]{43}$/.test(url.hash) ? url.hash : null;
+  } catch (_) { return null; }
+}
 function renderAccessGate() {
   if (hasAccess()) {
     clearAcceptedInvitation();
@@ -841,16 +851,17 @@ function renderAccessGate() {
   if (state.screen !== 'access' && window.location.hash && !['#join', '#signup'].includes(window.location.hash.split('?')[0]) && !authenticationRoute()) state.returnRoute = window.location.hash;
   state.screen = 'access'; showWorkspace('access');
   const blocked = ['revoked', 'suspended'].includes(state.access?.status);
+  const publicSignup = Boolean(publicSignupRoute());
   if (isHomeRoute()) state.returnRoute = '#home';
   setText('#access-title', blocked ? 'Access unavailable' : 'Private beta');
   $('#access-title').setAttribute('aria-level', '2');
-  setText('#access-description', blocked ? 'Your beta access is not active. Contact the person who invited you.' : state.user ? 'Finish verifying your invitation email to enter.' : 'An invitation is required to join.');
+  setText('#access-description', blocked ? 'Your beta access is not active. Contact the person who invited you.' : state.user ? 'Verify your email to enter.' : publicSignup ? 'Create an account to join, or sign in.' : 'An invitation is required to join.');
   $('#access-auth-actions').hidden = Boolean(state.user) || blocked;
   $('#access-resume').hidden = !state.user || blocked;
   $('#access-pending-signout').hidden = !state.user;
   $('#access-continue').hidden = true;
   renderAuthMethods(); renderVerificationControls();
-  $('#access-request-join').hidden = Boolean(state.user) || blocked;
+  $('#access-request-join').hidden = Boolean(state.user) || blocked || publicSignup;
   if (window.location.hash.split('?')[0] === '#request-to-join' && !state.user && !blocked && !$('#join-request-dialog').open) openJoinRequest();
   document.title = 'Private beta — Crucible';
   if (state.signupToken && !blocked && state.signupPresented !== state.signupToken) void presentSignup();
@@ -1282,6 +1293,8 @@ function renderJoinApplication() {
 }
 function openJoinRequest() {
   if (state.user || hasAccess()) return;
+  const signup = publicSignupRoute();
+  if (signup && !joinApplication.requestId && !joinApplication.complete) { navigateTop(signup); return; }
   if (authDialog.open) authDialog.close();
   renderJoinApplication();
   if (!$('#join-request-dialog').open) openDialog($('#join-request-dialog'), $('#access-request-join'));
@@ -2068,6 +2081,8 @@ function openInvitationForm(trigger) {
   showAuthPanel('invitation', trigger);$('#auth-invitation-link').focus();
 }
 function openCreateAccount(trigger) {
+  const signup = publicSignupRoute();
+  if (signup && !state.invitationToken) { navigateTop(signup); return; }
   if (state.user) { void openPendingVerification(false);return; }
   if (passwordRegistrationAllowed()) { setAuthMode('register');openAuth(trigger);return; }
   openInvitationForm(trigger);
@@ -2081,7 +2096,11 @@ $('#auth-create-account').addEventListener('click', () => openCreateAccount($('#
 $('#auth-invitation-sign-in').addEventListener('click', () => signInExistingAccount($('#auth-invitation-sign-in')));
 $('#auth-another-invitation').addEventListener('click', () => { clearInvitation();openInvitationForm($('#auth-another-invitation')); });
 $('#auth-issue-signin').addEventListener('click', () => signInExistingAccount($('#auth-issue-signin')));
-$('#access-resume').addEventListener('click', () => { if (state.signupToken) void presentSignup(true);else void openPendingVerification(false); });
+$('#access-resume').addEventListener('click', () => {
+  if (state.signupToken) void presentSignup(true);
+  else if (publicSignupRoute() && !state.invitationToken) openCreateAccount($('#access-resume'));
+  else void openPendingVerification(false);
+});
 $('#access-pending-signout').addEventListener('click', () => { void logout(); });
 $('#auth-invitation-form').addEventListener('submit', event => {
   event.preventDefault();
@@ -4364,6 +4383,7 @@ function setSession(data) {
   document.body.removeAttribute('data-access-pending');
   $('.primary-nav').removeAttribute('inert');
   state.sessionRevision++;
+  state.publicSignup = data.public_signup || null;
   const previousId = state.user?.id;
   const previousCsrf = state.csrf;
   const previousReview = state.canReviewProposals;
@@ -8016,6 +8036,7 @@ function renderAuthMethods() {
   else $('#auth-password-options').removeAttribute('inert');
   $('#auth-existing-account').classList.remove('button-primary', 'button-quiet');
   $('#access-create-account').hidden = Boolean(state.user);
+  setText('#access-create-account', publicSignupRoute() ? 'Join' : 'Create an account');
   $('#access-github').hidden = true;$('#access-register').hidden = true;
   $('#access-sign-in').classList.add('button-primary');$('#access-sign-in').classList.remove('button-quiet');setText('#access-sign-in', 'Sign in');
   $('#auth-github').hidden = !github || password;

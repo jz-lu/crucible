@@ -16,7 +16,7 @@ from fastapi import HTTPException
 from crucible.beta_access import (AccountState, BetaInvitation, BetaMembership, BetaSignupInvitation,
                                  BetaSignupLink, create_invitation, create_signup_link, invalidate_invitation,
                                  invitation_status, revoke_signup_link, set_membership, set_suspension,
-                                 signup_link_data)
+                                 signup_link_data, PUBLIC_SIGNUP_ID)
 from crucible.config import load_settings
 from crucible.db import Database, User
 
@@ -26,16 +26,20 @@ LAUNCH_SIGNUP_ID = "172f41a6-3691-49ef-b8d4-8d6507b974f0"
 
 
 def launch_link(session, settings, now, expires_at=None):
+    return signup_window(session, settings, now, LAUNCH_SIGNUP_ID, "Crucible launch", expires_at)
+
+
+def signup_window(session, settings, now, identifier, label, expires_at=None):
     if expires_at is None:
-        link = session.get(BetaSignupLink, LAUNCH_SIGNUP_ID)
+        link = session.get(BetaSignupLink, identifier)
         if link is None:
-            raise ValueError("Create the launch link with --expires-at and an explicit timezone.")
+            raise ValueError("Create the signup window with --expires-at and an explicit timezone.")
     else:
         deadline = datetime.fromisoformat(expires_at)
         if deadline.tzinfo is None:
             raise ValueError("The signup deadline must include an explicit timezone.")
-        link = create_signup_link(session, settings, "Crucible launch", now,
-                                  request_id=LAUNCH_SIGNUP_ID, expires_at=deadline.timestamp())
+        link = create_signup_link(session, settings, label, now,
+                                  request_id=identifier, expires_at=deadline.timestamp())
         session.flush()
     result = signup_link_data(settings, link, now)
     if result["status"] != "available":
@@ -61,6 +65,10 @@ def main(argv=None):
     launch.add_argument("--expires-at", help="ISO-8601 deadline with timezone, at most seven days ahead; immutable")
     close_launch = sub.add_parser("close-launch-link", help="Permanently close the launch window; joined accounts keep access")
     close_launch.add_argument("--reason", required=True)
+    public = sub.add_parser("public-signup", help="Show or explicitly open the public Join window; its link is public")
+    public.add_argument("--expires-at", help="ISO-8601 deadline with timezone, at most seven days ahead; immutable")
+    close_public = sub.add_parser("close-public-signup", help="Permanently close public signup; joined accounts keep access")
+    close_public.add_argument("--reason", required=True)
     for action in ("grant", "revoke", "suspend", "restore"):
         command = sub.add_parser(action, help="Change access for one existing account")
         command.add_argument("handle")
@@ -78,6 +86,11 @@ def main(argv=None):
             elif args.action == "close-launch-link":
                 revoke_signup_link(session, LAUNCH_SIGNUP_ID, time.time(), reason="Operator: " + args.reason)
                 result = launch_link(session, settings, time.time())
+            elif args.action in {"public-signup", "close-public-signup"}:
+                if args.action == "close-public-signup":
+                    revoke_signup_link(session, PUBLIC_SIGNUP_ID, time.time(), reason="Operator: " + args.reason)
+                result = signup_window(session, settings, time.time(), PUBLIC_SIGNUP_ID, "Public signup",
+                                       getattr(args, "expires_at", None))
             elif args.action == "invite":
                 invitation, link = create_invitation(session, settings, args.email, time.time())
                 result = {"id": invitation.id, "expires_at": invitation.expires_at, "invitation_url": link}

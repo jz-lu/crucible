@@ -27,6 +27,10 @@ VERIFICATION_SECONDS = 600
 MAX_CODE_FAILURES = 10
 MAX_CODE_SENDS = 10
 RESEND_SECONDS = 60
+# This deliberately public window is separate from every private invitation and
+# launch link. Creating it requires the trusted operator command; reads never
+# create, renew or reopen it.
+PUBLIC_SIGNUP_ID = "6a38893a-bd65-45f6-8b44-80a3d7fc5bd7"
 _INVITATION = re.compile(r"^cri_[A-Za-z0-9_-]{43}$")
 _SIGNUP_LINK = re.compile(r"^crs_[A-Za-z0-9_-]{43}$")
 
@@ -320,6 +324,16 @@ def signup_link_data(settings, link, now):
             "expires_at": link.expires_at, "status": signup_link_status(link, now),
             "url": settings.origins[0] + "/#signup?token=" + raw
                    if hmac.compare_digest(token_hash(raw), link.token_hash) else None}
+
+
+def public_signup_data(session, settings, now):
+    if getattr(settings, "access_mode", "open") != "beta":
+        return None
+    link = session.get(BetaSignupLink, PUBLIC_SIGNUP_ID)
+    if link is None or link.single_use or signup_link_status(link, now) != "available":
+        return None
+    data = signup_link_data(settings, link, now)
+    return {"url": data["url"], "expires_at": data["expires_at"]} if data["url"] else None
 
 
 def create_signup_link(session, settings, label, now, *, actor_id=None, expires_in_days=7, request_id=None,

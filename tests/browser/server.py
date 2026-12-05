@@ -51,7 +51,7 @@ def stable_round_clock(*, wall_time=None, monotonic=time.monotonic):
 
 
 def main(*, presentation_preview=False, port=8029, review_queue_fixtures=False, participation_policy_fixtures=False,
-         stable_round=False):
+         stable_round=False, public_signup=False):
     if presentation_preview and stable_round:
         raise ValueError("Manual previews retain the real clock.")
     clock = stable_round_clock() if stable_round else time.time
@@ -182,6 +182,9 @@ def main(*, presentation_preview=False, port=8029, review_queue_fixtures=False, 
             signup = beta_access.create_signup_link(session, settings, "Browser signup fixture", now)
             session.flush()
             signup_url = beta_access.signup_link_data(settings, signup, now)["url"]
+            if public_signup:
+                beta_access.create_signup_link(session, settings, "Public signup", now,
+                                               request_id=beta_access.PUBLIC_SIGNUP_ID)
             prepared_links = []
             for width in (1440,390):
                 prepared = beta_access.create_signup_link(session,settings,f'Browser prepared link {width}',now,single_use=True)
@@ -211,9 +214,10 @@ if __name__ == "__main__":
                         help="Use current portable adapters and the real participation locks.")
     parser.add_argument("--stable-round-clock", action="store_true",
                         help="Start automated journeys inside a round with a progressing synthetic clock.")
+    parser.add_argument("--public-signup", action="store_true", help="Open a disposable public signup window.")
     args = parser.parse_args()
     if not 1024 <= args.port <= 65535:
         parser.error("Choose an unprivileged loopback port.")
     main(presentation_preview=args.presentation_preview, port=args.port,
          review_queue_fixtures=args.review_queue_fixtures, participation_policy_fixtures=args.participation_policy_fixtures,
-         stable_round=args.stable_round_clock)
+         stable_round=args.stable_round_clock, public_signup=args.public_signup)

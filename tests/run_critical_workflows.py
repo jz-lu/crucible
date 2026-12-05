@@ -12,6 +12,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 SUITES = (
+    "test_public_signup.py",
     "test_research_map.py",
     "test_feedback.py",
     "test_agent_pipeline.py",

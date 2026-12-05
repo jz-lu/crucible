@@ -1,0 +1,57 @@
+Temporary public signup — December 5, 2026
+
+For the announcement window, anyone may join after verifying their email.
+Keep CRUCIBLE_ACCESS_MODE=beta. Public signup admits ordinary participants;
+it does not expose member content anonymously or grant reviewer/admin rights.
+There is no migration, new provider, or infrastructure change.
+
+Activation (after the reviewed image is live)
+Run the maintained operator command with the existing protected production
+configuration, never with a developer database or secrets in command arguments:
+
+  python -m scripts.beta_access public-signup --expires-at ISO_TIMESTAMP
+
+Use an explicit UTC timestamp seven days from activation. Retain that exact
+timestamp for retries: a retry recovers the same window, and cannot extend it.
+The returned URL is deliberately public. No other launch, batch or recipient
+link is exposed. Record the actual activation/deadline in the release receipt.
+
+  python -m scripts.beta_access public-signup
+
+This inspects status, deadline and joined count. It never opens a new window.
+Anonymous/pending browser session responses advertise only this one window's
+URL and deadline while available. The normal Join button uses the existing
+recipient-bound invitation, account and email-verification flow. The public
+request-to-join entry redirects to Join; already-started request/status forms
+are retained. Existing invitations and request review records are not changed.
+
+Closure (required at the following deployment, if sooner than seven days)
+
+  python -m scripts.beta_access close-public-signup --reason 'Next deployment'
+
+This operator step is required for early closure; deployment alone does not
+close the window. The seven-day deadline is enforced automatically by the
+server without a scheduled job. Closure is idempotent and permanent for this
+window. Existing members keep access, but unredeemed derived invitations stop
+working immediately, including ones issued before closure. The site falls
+back to its existing invitation/request flow. Do not edit the stored deadline,
+reuse a different private campaign, or reopen a closed row to extend signup.
+Any later public window needs a deliberate reviewed change.
+
+Verification and operational scope
+- Fresh anonymous session: public_signup contains the public URL/deadline;
+  protected reads remain 401. Browser sessions remain no-store. Active users
+  incur no added signup lookup; the gate uses one primary-key lookup.
+- At 1440/390/320 px: Join -> email -> password account -> verification ->
+  member home passed on a disposable real server with local test mail.
+  Old request links and existing-member sign-in passed; layouts inspected.
+- Existing invitation, dialog cancellation and returning gate/reload Chrome
+  checks passed. Neutral first-frame copy makes no invitation-only claim.
+- 59 backend checks cover the public discovery, verification, unchanged beta
+  boundary, expiry/revocation, immutable retries and operator controls.
+  45 frontend checks cover signup, beta access and GitHub/recovery behavior.
+- Production activation and production SMTP delivery are not claimed by these
+  local checks. Final CI, normal native release gates and hosted verification
+  remain required. Do not create synthetic production accounts to test this.
+
+The notifications inbox and Feedback tutorial step remain future work.

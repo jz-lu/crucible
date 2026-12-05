@@ -409,6 +409,8 @@ def create_app(settings: Settings | None = None, *, clock=time.time, initialize=
     def session_payload(user, raw, session, *, access=None, auth=None):
         access = beta_access.access_payload(session, settings, user) if access is None else access
         return envelope(user={"id": user.id, "handle": user.handle} if user else None, access=access,
+                        public_signup=beta_access.public_signup_data(session, settings, clock())
+                            if not access["allowed"] and access["status"] in {"anonymous", "pending"} else None,
                         auth=github_auth.auth_payload(session, settings, user) if auth is None else auth,
                         capabilities={"curated_notes": access["allowed"] and not settings.local_note_corpus_only,
                                       "ram_attack_comparison": access["allowed"] and settings.note_justifications_available,
