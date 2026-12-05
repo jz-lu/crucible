@@ -852,8 +852,9 @@ function renderAccessGate() {
   state.screen = 'access'; showWorkspace('access');
   const blocked = ['revoked', 'suspended'].includes(state.access?.status);
   const publicSignup = Boolean(publicSignupRoute());
+  const gateTitle = blocked ? 'Access unavailable' : publicSignup ? 'Open beta' : 'Private beta';
   if (isHomeRoute()) state.returnRoute = '#home';
-  setText('#access-title', blocked ? 'Access unavailable' : 'Private beta');
+  setText('#access-title', gateTitle);
   $('#access-title').setAttribute('aria-level', '2');
   setText('#access-description', blocked ? 'Your beta access is not active. Contact the person who invited you.' : state.user ? 'Verify your email to enter.' : publicSignup ? 'Create an account to join, or sign in.' : 'An invitation is required to join.');
   $('#access-auth-actions').hidden = Boolean(state.user) || blocked;
@@ -863,7 +864,7 @@ function renderAccessGate() {
   renderAuthMethods(); renderVerificationControls();
   $('#access-request-join').hidden = Boolean(state.user) || blocked || publicSignup;
   if (window.location.hash.split('?')[0] === '#request-to-join' && !state.user && !blocked && !$('#join-request-dialog').open) openJoinRequest();
-  document.title = 'Private beta — Crucible';
+  document.title = gateTitle + ' — Crucible';
   if (state.signupToken && !blocked && state.signupPresented !== state.signupToken) void presentSignup();
   else if (state.invitationToken && !blocked && state.invitationPresented !== state.invitationToken) void presentInvitation();
 }

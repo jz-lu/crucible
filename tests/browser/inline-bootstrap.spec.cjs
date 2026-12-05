@@ -4,7 +4,7 @@ const http = require('node:http');
 // Serve the actual ASGI-rendered public document in two network chunks. Unlike
 // route.fulfill(), this lets Chromium genuinely parse the head before body bytes
 // exist. Everything stays in owned loopback contexts with synthetic data.
-for (const [hint,hash,layout,title] of [['gate','#challenge','gate','Private beta'],['workspace','#people','people','Leaderboard']]) {
+for (const [hint,hash,layout,title] of [['gate','#challenge','gate','Beta'],['workspace','#people','people','Leaderboard']]) {
   test(`inline bootstrap selects the ${hint} frame and starts one access read before body bytes arrive`,async({browser,request})=>{
     const fixture='http://127.0.0.1:8029';
     const response=await request.get(fixture+'/',{headers:{'Accept-Encoding':'identity'},maxRedirects:0});

@@ -185,12 +185,16 @@ for (const width of [1440,390]) {
     const pending=await holdResponse(page,url=>url.pathname==='/api/session');
     try {
       await page.reload({waitUntil:'domcontentloaded'});await pending.arrived;
-      await expect(page.locator('#access-title')).toHaveText('Private beta');
+      await expect(page.locator('#access-title')).toHaveText('Beta');
       await expect(page.locator('#access-loading-preview [data-pending-layout="gate"]')).toBeVisible();
       await expect(page.locator('#access-loading-preview .kem-table')).toBeHidden();
       await testInfo.attach('gate-geometry',{body:JSON.stringify({settled:settledParts,pending:await gateParts()},null,2),contentType:'application/json'});
       expect(await geometry(page.locator('#access-workspace'))).toEqual(before);
-      expect(await geometry(page.locator('#access-title'))).toEqual(heading);
+      // The neutral label is shorter; its centre, height and typography stay fixed.
+      const {x: settledX, width: settledWidth, ...settledHeading} = heading;
+      const {x: pendingX, width: pendingWidth, ...pendingHeading} = await geometry(page.locator('#access-title'));
+      expect(pendingHeading).toEqual(settledHeading);
+      expect(pendingX + pendingWidth / 2).toBe(settledX + settledWidth / 2);
       await expect(page.locator('#account-handle')).toBeHidden();
       await expect(page.locator('#catalogue-workspace')).toBeHidden();
       await expect(page.locator('#notebook-workspace')).toBeHidden();

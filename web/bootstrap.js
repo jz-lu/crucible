@@ -85,7 +85,7 @@
     if (/^#challenge\/[^/]+\/[^/]+$/.test(path)) return {page: 'list', title: 'Challenge'};
     if (path === '#reviews' || (path === '#propose' && params.get('review') === '1')) return {page: 'list', title: 'Review center'};
     const title = {'#propose': 'Propose a scheme', '#connect': 'Connect an agent',
-      '#join': 'Private beta', '#signup': 'Join Crucible', '#auth': 'Sign in', '#reset-password': 'Reset password'}[path];
+      '#join': 'Join Crucible', '#signup': 'Join Crucible', '#auth': 'Sign in', '#reset-password': 'Reset password'}[path];
     return {page: 'neutral', title: title || 'Crucible'};
   }
   function section(hash = window.location?.hash || '') {
@@ -145,7 +145,7 @@
     let hint;
     try { hint = window.sessionStorage.getItem(presentationKey); } catch {}
     const described = describe();
-    const route = described.page === 'home' ? {page: 'gate', title: 'Private beta'} : hint === 'gate' ? {page: 'gate', title: 'Private beta'} :
+    const route = described.page === 'home' ? {page: 'gate', title: 'Beta'} : hint === 'gate' ? {page: 'gate', title: 'Beta'} :
       hint !== 'workspace' && described.page === 'catalogue' ? {page: 'neutral', title: 'Crucible'} : described;
     root.setAttribute('data-pending-page', route.page);
     if (route.page === 'gate') root.setAttribute('data-beta-landing',
