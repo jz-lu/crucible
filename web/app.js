@@ -1918,11 +1918,14 @@ function createAgentHandoff({prompt,current = () => true,key = () => window.loca
   root.agentHandoffPlace = () => {
     if (!root.open || !root.isConnected) { openAgentHandoffs.delete(root); return; }
     const button = trigger.getBoundingClientRect(), width = Math.min(560,window.innerWidth-32);
-    panel.style.width = width+'px'; panel.style.maxHeight = Math.max(180,window.innerHeight-48)+'px';
-    const h = panel.getBoundingClientRect().height, below = window.innerHeight-button.bottom-16, above = button.top-16;
+    // The fixed header remains above the page's stacking context. Leave its
+    // full height clear so a tall prompt cannot hide Copy or Close beneath it.
+    const floor = Math.max(16,($('.site-header')?.getBoundingClientRect().bottom || 0)+12);
+    panel.style.width = width+'px'; panel.style.maxHeight = Math.max(0,window.innerHeight-floor-16)+'px';
+    const h = panel.getBoundingClientRect().height, below = window.innerHeight-button.bottom-16, above = button.top-floor;
     const top = below >= Math.min(h,320) || below >= above ? button.bottom+10 : button.top-h-10;
     panel.style.left = Math.max(16,Math.min(window.innerWidth-width-16,button.right-width))+'px';
-    panel.style.top = Math.max(16,Math.min(window.innerHeight-h-16,top))+'px';
+    panel.style.top = Math.max(floor,Math.min(window.innerHeight-h-16,top))+'px';
   };
   root.agentHandoffRefresh = () => {
     if (contextKey === key() && owned()) return;

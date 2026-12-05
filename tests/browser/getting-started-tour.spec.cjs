@@ -109,6 +109,17 @@ for(const [width,height] of [[1440,1000],[390,844],[320,780]])test('the introduc
  await expect.poll(()=>card.locator('.orientation-body').evaluate(body=>body.scrollHeight<=body.clientHeight+1)).toBe(true);
  await card.getByRole('button',{name:'Connect it to Crucible',exact:true}).click();await expect(card).toHaveClass(/is-minimized/);
  await expect(page.locator('#home-agent-entry .agent-workflow-panel')).toBeVisible();await expect(page.locator('#home-agent-entry pre')).toContainText('Help me understand how Crucible works');
+ const promptClearOfHeader=()=>page.locator('#home-agent-entry .agent-workflow-panel').evaluate(el=>{
+  const r=el.getBoundingClientRect(),h=document.querySelector('.site-header').getBoundingClientRect();
+  return r.top>=h.bottom&&r.bottom<=innerHeight-15;
+ });
+ await expect.poll(promptClearOfHeader).toBe(true);
+ await page.screenshot({path:testInfo.outputPath('Agent-prompt-clear-of-header.png')});
+ if(width===320){
+  await page.setViewportSize({width:844,height:390});await expect.poll(promptClearOfHeader).toBe(true);
+  await page.screenshot({path:testInfo.outputPath('Agent-prompt-short-viewport.png')});
+  await page.setViewportSize({width,height});await expect.poll(promptClearOfHeader).toBe(true);
+ }
  await page.locator('#home-agent-entry [aria-label="Close agent prompt"]').click();await card.getByRole('button',{name:'Continue guide',exact:true}).click();await expect(title).toHaveText('Welcome to Crucible');
  await expect(page.locator('html')).toHaveCSS('overscroll-behavior-y','none');
  await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));await page.mouse.move(4,4);await page.mouse.wheel(0,-1200);

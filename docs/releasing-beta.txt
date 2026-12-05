@@ -125,13 +125,11 @@ maintainer changing both the workflow and its verifier. Main protection and
 review remain necessary; no repository or provider permissions are broadened
 beyond read-only Actions access for the release job.
 
-Deferred owner setup
---------------------
-The owner has deferred main protection and the release-environment cutover;
-authorized main releases currently use the existing repository credential.
-When resuming that hardening, follow docs/github-main-protection.txt and store
+Release credentials
+-------------------
+Main protection and the release-environment cutover are active. Keep
 DIGITALOCEAN_REGISTRY_TOKEN only in the beta-release environment restricted
-to branch main; remove the old repository-level writer. It must have Registry Read and Update permission for
+to branch main. It must have Registry Read and Update permission for
 the existing private registry crucible-beta. It needs no app/database permissions.
 Each run exchanges this API token for fresh Docker credentials expiring in one
 hour, using the fixed DigitalOcean registry endpoint. Credentials live only in
@@ -147,11 +145,12 @@ renewal owner/date. Missing or expired reader access blocks that verification;
 it never falls back to the writer. The helper validates the Docker config shape
 and fixed registry, but cannot establish the provider-side scope from its JSON.
 The operator must provision read-only access. Candidate verification can remain
-disabled until this separate credential is ready; ordinary main releases keep
-the existing repository credential until the owner completes the cutover.
+disabled until this separate credential is ready; ordinary main releases use
+the beta-release environment credential.
 GitHub environment settings enforce the boundary, not the names written in YAML.
-This setup is required before claiming those additional protections; it is not
-a blocker for the separately authorized release under the existing controls.
+Preserve the main-only policy and required independent PR approval. Retiring
+the superseded provider token is still separately tracked; the replacement
+credential must not be revoked when completing that task.
 
 The workflow uses native Linux AMD64 GitHub runners and the exact reviewed app
 base recorded in deploy/release-runtime.json. The private base must be retained

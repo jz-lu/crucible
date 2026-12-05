@@ -27,6 +27,9 @@ Changes
   points-v14 policy. Historical policies and earning receipts are unchanged.
 - The existing last Getting Started step mentions Feedback in the account
   menu, keeping the 22-step sequence and existing positioning behavior.
+- Agent prompt panels stay below the fixed header, with their height bounded
+  to the remaining viewport. Copy and Close stay reachable on narrow phones
+  and after rotation to a short landscape viewport.
 - Release documentation now describes the active protected main/environment
   setup and the ordinary release path, rather than the superseded deferral.
 
@@ -45,7 +48,15 @@ Local verification
   Screenshots were inspected for layout. All mutations used disposable data.
 - PostgreSQL tests additionally exercise deletion with runtime grants and a
   competing admission request. They belong to the required CI PostgreSQL job;
-  they have not been claimed as locally executed without that service.
+  CI 47460001578 passed this job. They were not run against a live database.
+- That CI run passed every other gate except a 320px tour interaction: the
+  agent prompt's Close button was behind the header. The failure reproduced
+  locally before the placement fix. All three complete 1440/390/320px tour
+  cases then passed, including a 844x390 resize and unchanged click assertions;
+  before/after screenshots were inspected. Fourteen agent unit checks also pass.
+- Agent pipeline tests are now included in the mandatory workflow suite;
+  all 36 passed with that suite's disposable portable registry. This closes
+  a coverage gap that allowed the earlier scoring-guidance drift.
 - Exact source contract and diff checks pass. Final remote CI, image gates and
   hosted checks remain required; these local results are not a deployment receipt.
 
