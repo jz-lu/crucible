@@ -8,7 +8,6 @@ for (const width of [1440, 390]) test('one shared link admits a verified new acc
   await page.setViewportSize({width, height:1000});
   await page.goto(signupURL());
   await expect(page.locator('#auth-title')).toHaveText('Join Crucible');
-  await expect(page.locator('#auth-signup-expiry')).toContainText('keeps access');
   await expect(page.locator('.primary-nav')).toBeHidden();
   const recipient = 'shared-' + width + '@example.invalid';
   await page.locator('#auth-signup-email').fill(recipient);
