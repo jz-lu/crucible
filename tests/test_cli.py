@@ -82,6 +82,20 @@ def server(tmp_path):
                     return self.reply(state["pipeline_bytes"], state.get("pipeline_status", 200), raw=True)
                 return self.reply(state["pipeline"], state.get("pipeline_status", 200))
             if path == "/api/schemes":
+                if state.get("catalogue_projections"):
+                    query = parse_qs(urlsplit(self.path).query)
+                    full_scheme = {"id": "rsa-kem", "name": "RSA", "version": "3", "profiles": [manifest],
+                        "selection_kind": state.get("selection_kind", "tier"),
+                        "default_progression": state.get("default_progression"),
+                        "generation_admission": state.get("admission", {"admitted": True, "reason": None})}
+                    if query.get("projection") == ["navigation"]:
+                        compact = {**full_scheme, "default_progression": bool(full_scheme["default_progression"])}
+                        return self.reply({"projection": "navigation", "schemes": [compact]})
+                    if query.get("projection") == ["release"]:
+                        return self.reply({"projection": "release", "current_version": state.get("current_version", "3"),
+                            "scheme": {**full_scheme, **state.get("detail_override", {})}})
+                if "catalogue_bytes" in state:
+                    return self.reply(state["catalogue_bytes"], raw=True)
                 return self.reply({"schemes": [{"id": "rsa-kem", "name": "RSA", "version": "3", "profiles": [manifest],
                     "selection_kind": state.get("selection_kind", "tier"),
                     "default_progression": state.get("default_progression"),
@@ -89,6 +103,10 @@ def server(tmp_path):
                                    "padding": "x" * state.get("catalogue_padding", 0)})
             if self.headers.get("Authorization") != "Bearer " + TOKEN:
                 return self.reply({"detail": "Unauthorized"}, 401)
+            if path == "/api/me/points":
+                return self.reply({'account_points': state.get('account_points', {
+                    'user_id': '00000000-0000-4000-8000-000000000001', 'points': 200,
+                    'score_status': 'active', 'policy_id': 'crucible-points-v14'})})
             challenge = {"id": "challenge-1", "scheme_id": "rsa-kem", "scheme_version": "3",
                 "participation_locked": state.get("locked", False),
                 "status": "expired" if state["closed"] else "open", "ends_at": time.time() + 300,
@@ -219,6 +237,83 @@ def test_notebook_login_requests_explicit_scopes_without_agent_browser_use(serve
     assert TOKEN not in output.out + output.err and "crd_" not in output.out + output.err
 
 
+@pytest.mark.parametrize('options,scopes', [
+    (['--points'], cli.DEFAULT_SCOPES + ('points:read',)),
+    (['--points', '--notebook'], cli.DEFAULT_SCOPES + cli.NOTEBOOK_SCOPES + ('points:read',)),
+    (['--scope', 'points:read'], ('points:read',)),
+])
+def test_points_login_is_explicit_and_can_be_read_only(server, monkeypatch, capsys, options, scopes):
+    state, config, _ = server
+    monkeypatch.setattr(cli.time, 'sleep', lambda _: None)
+    monkeypatch.setattr(cli.webbrowser, 'open', lambda _: pytest.fail('No browser requested'))
+    assert invoke(server, 'login', '--no-browser', *options) == 0
+    output = capsys.readouterr()
+    assert state['requested_scopes'] == list(scopes)
+    assert cli.configuration(config)['servers'][state['origin']]['scopes'] == list(scopes)
+    assert TOKEN not in output.out + output.err and 'crd_' not in output.out + output.err
+    assert invoke(server, 'points') == 0
+    assert json.loads(capsys.readouterr().out)['account_points']['points'] == 200
+
+
+@pytest.mark.parametrize('field', ['offered_scopes', 'granted_scopes'])
+def test_points_login_refuses_changed_permissions_without_replacing_connection(server, monkeypatch, capsys, field):
+    state, config, _ = server
+    before = config.read_bytes()
+    monkeypatch.setattr(cli.time, 'sleep', lambda _: None)
+    state[field] = list(cli.DEFAULT_SCOPES)
+    assert invoke(server, 'login', '--points', '--no-browser') == 1
+    assert 'permissions' in json.loads(capsys.readouterr().out)['error']['message']
+    assert config.read_bytes() == before
+
+
+def test_points_login_rejects_ambiguous_scope_flags_before_contacting_server(server, capsys):
+    state, config, _ = server
+    before = config.read_bytes()
+    assert invoke(server, 'login', '--points', '--scope', 'points:read') == 1
+    assert 'not both' in json.loads(capsys.readouterr().out)['error']['message']
+    assert not state['requests'] and config.read_bytes() == before
+
+
+def test_points_is_one_authenticated_read_and_prints_only_the_total_contract(server, capsys):
+    state, config, _ = server
+    value = {'user_id': '00000000-0000-4000-8000-000000000001', 'points': 200,
+             'score_status': 'active', 'policy_id': 'crucible-points-v14'}
+    state['account_points'] = {**value, 'private_ignored': TOKEN}
+    before = config.read_bytes()
+    assert invoke(server, 'points') == 0
+    assert json.loads(capsys.readouterr().out) == {'account_points': value}
+    assert state['requests'] == [('GET', '/api/me/points', None, 'Bearer ' + TOKEN)]
+    assert config.read_bytes() == before
+    assert not state['issued'] and not state['answers'] and state['methods'] == 0
+
+
+@pytest.mark.parametrize('patch', [
+    {'points': -1}, {'points': True}, {'points': '200'}, {'points': 2.5},
+    {'score_status': ['active']}, {'score_status': 'unknown'}, {'policy_id': TOKEN},
+    {'user_id': TOKEN},
+])
+def test_invalid_points_response_is_not_reported_as_a_balance(server, capsys, patch):
+    state, _, _ = server
+    state['account_points'] = {'user_id': '00000000-0000-4000-8000-000000000001',
+        'points': 200, 'score_status': 'active', 'policy_id': 'crucible-points-v14', **patch}
+    assert invoke(server, 'points') == 1
+    output = capsys.readouterr()
+    assert json.loads(output.out)['error']['message'] == 'The server returned an invalid point total.'
+    assert TOKEN not in output.out + output.err
+
+
+def test_points_permission_error_explains_reconnection_and_does_not_retry(server, capsys):
+    state, config, _ = server
+    before = config.read_bytes()
+    state['error_status'] = 403
+    assert invoke(server, 'points') == 1
+    output = capsys.readouterr()
+    error = json.loads(output.out)['error']
+    assert error['code'] == 'http_403' and 'login --points --no-browser' in error['message']
+    assert TOKEN not in output.out + output.err
+    assert len(state['requests']) == 1 and config.read_bytes() == before
+
+
 @pytest.mark.parametrize("field", ["offered_scopes", "granted_scopes"])
 def test_explicit_login_refuses_a_changed_permission_set(server, monkeypatch, capsys, field):
     state, config, _ = server
@@ -316,9 +411,9 @@ def test_beta_catalogue_and_model_guide_use_connection_without_exposing_it(serve
     assert invoke(server, "init", "rsa-kem", "--tier", "1", "--path", root) == 0
     output = capsys.readouterr()
     assert TOKEN not in output.out + output.err
-    for path in (cli.AGENT_PIPELINE, "/api/schemes"):
+    for path in (cli.AGENT_PIPELINE, "/api/schemes", "/api/schemes?projection=navigation"):
         attempts = [row[3] for row in state["requests"] if row[1] == path]
-        assert attempts == [None, "Bearer " + TOKEN] * 2
+        assert attempts == [None, "Bearer " + TOKEN] * (2 if path == cli.AGENT_PIPELINE else 1)
     pipeline_read = next(i for i, row in enumerate(state["requests"]) if row[1] == cli.AGENT_PIPELINE)
     issue = next(i for i, row in enumerate(state["requests"]) if row[0] == "POST" and row[1] == "/api/challenges")
     assert pipeline_read < issue
@@ -402,6 +497,81 @@ def test_full_catalogue_has_separate_bounded_response_allowance(server, monkeypa
     monkeypatch.setattr(cli, "MAX_CHALLENGE_RESPONSE", 10)
     with pytest.raises(cli.ClientError, match="size limit"):
         client.request("/api/challenges/challenge-1/download")
+
+
+@pytest.mark.parametrize("action", ["schemes", "init"])
+def test_commands_accept_catalogue_above_former_eight_mib_limit(server, capsys, action):
+    state, _, root = server
+    # The live catalogue grew to 8,777,240 bytes when current and historical
+    # manifests were combined. Exercise the actual bounded HTTP read, not a
+    # mocked parsed response or the compressed transfer size.
+    state["catalogue_padding"] = 9 * 1024 * 1024
+    state["beta_required"] = True
+    state["default_progression"] = {"id": "fixture-progression", "stages": [
+        {"number": 1, "profile_id": state["manifest"]["id"]}]}
+    args = ("rsa-kem", "--stage", "1", "--path", root) if action == "init" else ()
+    assert invoke(server, action, *args) == 0
+    result = json.loads(capsys.readouterr().out)
+    if action == "init":
+        assert result["status"] == "ready" and result["stage"] == 1
+        assert cli.load_json(root / ".crucible.json")["challenge_id"] == "challenge-1"
+    else:
+        assert result["schemes"][0]["profiles"][0]["id"] == state["manifest"]["id"]
+        assert not state["issued"]
+
+
+@pytest.mark.parametrize("extra", [0, 1])
+def test_catalogue_response_limit_is_enforced_at_actual_byte_boundary(server, extra):
+    state, config, _ = server
+    prefix, suffix = b'{"schemes":[],"padding":"', b'"}'
+    state["catalogue_bytes"] = prefix + b"x" * (cli.MAX_CATALOGUE_RESPONSE + extra - len(prefix) - len(suffix)) + suffix
+    client = cli.Client(state["origin"], config)
+    if extra:
+        with pytest.raises(cli.ClientError, match="size limit"):
+            client.request("/api/schemes")
+    else:
+        assert client.request("/api/schemes")["schemes"] == []
+
+
+def test_exact_challenge_get_does_not_depend_on_catalogue_size(server, capsys):
+    state, _, root = server
+    state["catalogue_padding"] = cli.MAX_CATALOGUE_RESPONSE + 1
+    assert invoke(server, "get", "--challenge-id", "challenge-1", "--path", root) == 0
+    assert json.loads(capsys.readouterr().out)["challenge_id"] == "challenge-1"
+    assert all(urlsplit(path).path != "/api/schemes" for _, path, _, _ in state["requests"])
+    assert not state["issued"] and not state["answers"]
+
+
+@pytest.mark.parametrize("selector", [("--tier", "1"), ("--stage", "1"), ("--profile-id", "rsa-v3-tier-1")])
+def test_init_uses_small_index_and_only_selected_release(server, capsys, selector):
+    state, _, root = server
+    state.update(catalogue_projections=True, beta_required=True,
+        catalogue_padding=cli.MAX_CATALOGUE_RESPONSE + 1,
+        default_progression={"id": "fixture-progression", "stages": [{"number": 1, "profile_id": "rsa-v3-tier-1"}]})
+    assert invoke(server, "init", "rsa-kem", *selector, "--path", root) == 0
+    assert json.loads(capsys.readouterr().out)["profile_id"] == "rsa-v3-tier-1"
+    reads = [(path, auth) for method, path, _, auth in state["requests"] if urlsplit(path).path == "/api/schemes"]
+    assert reads == [(path, auth) for path in (
+        "/api/schemes?projection=navigation",
+        "/api/schemes?projection=release&scheme_id=rsa-kem&version=3") for auth in (None, "Bearer " + TOKEN)]
+    issued = [body for method, path, body, _ in state["requests"] if method == "POST" and path == "/api/challenges"]
+    assert issued == [{"scheme_id": "rsa-kem", "scheme_version": "3", "profile_id": "rsa-v3-tier-1"}]
+
+
+@pytest.mark.parametrize("change", ["scheme", "version", "current", "locked"])
+def test_init_projection_mismatch_or_lock_never_issues(server, capsys, change):
+    state, _, root = server
+    state["catalogue_projections"] = True
+    if change == "current":
+        state["current_version"] = "4"
+    else:
+        state["detail_override"] = {
+            "scheme": {"id": "other-scheme"}, "version": {"version": "4"},
+            "locked": {"generation_admission": {"admitted": False, "reason": "deployed_scheme"}},
+        }[change]
+    assert invoke(server, "init", "rsa-kem", "--tier", "1", "--path", root) == 1
+    assert not root.exists() and not state["issued"]
+    assert all(method == "GET" for method, _, _, _ in state["requests"])
 
 
 def test_named_profiles_require_exact_ids_and_never_present_ordinals_as_tiers(server, capsys):

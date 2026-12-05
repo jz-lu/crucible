@@ -30,7 +30,10 @@ MAX_RESPONSE = 2 * 1024 * 1024
 MAX_SOURCE_FILE = 5 * 1024 * 1024
 MAX_SOURCE_BYTES = 25 * 1024 * 1024
 MAX_SOURCE_WIRE = 32 * 1024 * 1024
-MAX_CATALOGUE_RESPONSE = 8 * 1024 * 1024
+# Current and historical profile manifests share this response (8.78 MB at the
+# December 2026 release). Keep a finite read budget with room for live progress;
+# the native catalogue regression checks actual uncompressed response bytes.
+MAX_CATALOGUE_RESPONSE = 16 * 1024 * 1024
 MAX_CHALLENGE_RESPONSE = 8 * 1024 * 1024
 # Up to 50 bounded specifications plus reviewer notes/evidence per history page.
 MAX_PROPOSAL_RESPONSE = 8 * 1024 * 1024
@@ -49,6 +52,7 @@ DEFAULT_SCOPES = ("challenges:read", "challenges:write", "methods:read", "method
                   "notes:read", "notes:rate")
 NOTEBOOK_SCOPES = ("notebook:read", "notebook:write", "notebook:publish")
 BOUNTY_SCOPES = ("bounties:read", "bounties:write", "bounties:spend")
+POINTS_SCOPES = ("points:read",)
 AGENT_PIPELINE = "/api/agent/pipeline"
 AGENT_GUIDANCE = "/api/agent/guidance/"
 PROPOSALS = "/api/protocol/proposals"
@@ -339,6 +343,10 @@ class Client:
                                  404: "This bounty or exact evidence is unavailable to this account.",
                                  409: "The bounty version, allowance or frozen request conflicts with recorded state. Preserve the retry file and inspect bounty status before preparing another operation.",
                                  422: "Check the exact task fields, note revision/hash, policy commitment and confirmed allowance amount."})
+            if parts.path == "/api/me/points":
+                messages[403] = ("Reading your point total requires points:read and active account access. "
+                    "If that permission is missing, run login --points --no-browser and approve the new connection. "
+                    "Include --notebook or explicit --scope values if you still need those permissions.")
             # Never echo a request body, candidate, token, or arbitrary server error text.
             raise ClientError(messages.get(error.code, "The server could not complete the request."),
                               "http_" + str(error.code), details) from None
@@ -358,10 +366,11 @@ class Client:
 
 
 def login(client, args):
-    requested = list(DEFAULT_SCOPES + NOTEBOOK_SCOPES) if args.notebook else None
+    requested = (list(DEFAULT_SCOPES + (NOTEBOOK_SCOPES if args.notebook else ())
+                      + (POINTS_SCOPES if args.points else ())) if args.notebook or args.points else None)
     if args.scope:
-        if args.notebook:
-            raise ClientError("Use either --notebook or explicit --scope values.")
+        if args.notebook or args.points:
+            raise ClientError("Use --notebook/--points or explicit --scope values, not both.")
         requested = list(dict.fromkeys(args.scope))
     body = {"label": args.label, **({"scopes": requested} if requested is not None else {})}
     start = client.request("/api/agent/connect/start", body, auth=False)
@@ -414,7 +423,7 @@ def login(client, args):
             raise ClientError("The server returned an invalid account identity.")
         scopes = result.get("scopes")
         if scopes is not None and (not isinstance(scopes, list) or any(
-                value not in DEFAULT_SCOPES + NOTEBOOK_SCOPES + BOUNTY_SCOPES for value in scopes)):
+                value not in DEFAULT_SCOPES + NOTEBOOK_SCOPES + BOUNTY_SCOPES + POINTS_SCOPES for value in scopes)):
             raise ClientError("The server returned unsupported permissions. No connection was saved.")
         config["servers"][client.server] = {"access_token": token, "expires_at": expiry, "handle": handle,
                                            **({"scopes": scopes} if scopes is not None else {})}
@@ -424,6 +433,19 @@ def login(client, args):
                 "handle": result.get("user", {}).get("handle"), "expires_at": expiry,
                 **({"scopes": scopes} if scopes is not None else {})}
     raise ClientError("Connection request expired. Run login to start again.", "authorization_expired")
+
+
+def own_points(client):
+    value = client.request("/api/me/points").get("account_points")
+    if (not isinstance(value, dict)
+            or not isinstance(value.get("user_id"), str)
+            or not re.fullmatch(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", value["user_id"])
+            or type(value.get("points")) is not int or value["points"] < 0
+            or value.get("score_status") not in ("active", "reviewer")
+            or not isinstance(value.get("policy_id"), str)
+            or not re.fullmatch(r"crucible-points-v[1-9][0-9]{0,9}", value["policy_id"])):
+        raise ClientError("The server returned an invalid point total.")
+    return {"account_points": {key: value[key] for key in ("user_id", "points", "score_status", "policy_id")}}
 
 
 def safe_id(value):
@@ -572,11 +594,38 @@ raise SystemExit("Implement the attack using the public challenge inputs first."
             "ends_at": challenge["ends_at"], "challenge_status": challenge["status"]}
 
 
-def init_workspace(client, args):
-    schemes = public_reference(client, "/api/schemes").get("schemes", [])
-    scheme = next((item for item in schemes if item.get("id") == args.scheme), None)
-    if scheme is None:
+def selected_scheme(client, identifier):
+    catalogue = public_reference(client, "/api/schemes?projection=navigation")
+    schemes = catalogue.get("schemes")
+    if not isinstance(schemes, list) or any(not isinstance(item, dict) for item in schemes):
+        raise ClientError("The server returned an invalid scheme index.")
+    matches = [item for item in schemes if item.get("id") == identifier]
+    if not matches:
         raise ClientError("Unknown scheme; use schemes to list available identifiers.")
+    if len(matches) != 1:
+        raise ClientError("The server returned duplicate scheme identifiers.")
+    scheme = matches[0]
+    require_challenge_participation(scheme)
+    if catalogue.get("projection") is None:
+        # Older servers ignore the projection query and return the full bounded
+        # catalogue. Reuse that response; never retry a failed read as a fallback.
+        return scheme
+    version = scheme.get("version")
+    if catalogue.get("projection") != "navigation" or not isinstance(version, str) or not version:
+        raise ClientError("The server returned an invalid scheme index.")
+    query = urlencode({"projection": "release", "scheme_id": identifier, "version": version})
+    detail = public_reference(client, "/api/schemes?" + query)
+    selected = detail.get("scheme")
+    if (detail.get("projection") != "release" or not isinstance(selected, dict)
+            or selected.get("id") != identifier or selected.get("version") != version):
+        raise ClientError("The server returned details for a different scheme or release.")
+    if detail.get("current_version") != version:
+        raise ClientError("The current scheme release changed. Run init again before requesting a challenge.")
+    return selected
+
+
+def init_workspace(client, args):
+    scheme = selected_scheme(client, args.scheme)
     require_challenge_participation(scheme)
     stage = getattr(args, "stage", None)
     if (args.tier is not None or stage is not None) and (scheme.get("selection_kind") == "parameter-set"
@@ -2266,14 +2315,15 @@ def parser():
         target.add_argument("--json", action="store_true", default=argparse.SUPPRESS if suppress else False, help="Print one machine-readable record")
     common(command)
     commands = command.add_subparsers(dest="action", required=True)
-    for name in ("login", "guide", "schemes", "source-usage", "init", "get", "run", "submit", "reproduce", "verify-reproduction"):
+    for name in ("login", "guide", "schemes", "source-usage", "points", "init", "get", "run", "submit", "reproduce", "verify-reproduction"):
         item = commands.add_parser(name)
         common(item, True)
         if name == "login":
             item.add_argument("--label", default="Crucible CLI")
             item.add_argument("--no-browser", action="store_true")
             item.add_argument("--notebook", action="store_true", help="Also request access to your own drafts, note writes and publication requests")
-            item.add_argument("--scope", action="append", choices=DEFAULT_SCOPES + NOTEBOOK_SCOPES + BOUNTY_SCOPES,
+            item.add_argument("--points", action="store_true", help="Also request read-only access to your own current point total")
+            item.add_argument("--scope", action="append", choices=DEFAULT_SCOPES + NOTEBOOK_SCOPES + BOUNTY_SCOPES + POINTS_SCOPES,
                               help="Request only these permissions; repeat for each scope")
         if name == "guide":
             item.add_argument("--resource", help="Read a guidance file named in the model pipeline contract")
@@ -2445,6 +2495,7 @@ def main(argv=None):
         elif args.action == "guide": result = agent_guidance(client, args.resource) if args.resource else agent_pipeline(client)
         elif args.action == "schemes": result = public_reference(client, "/api/schemes")
         elif args.action == "source-usage": result = client.request("/api/me/source-usage")
+        elif args.action == "points": result = own_points(client)
         elif args.action == "notes": result = notes_command(client, args)
         elif args.action == "notebook": result = notebook_command(client, args)
         elif args.action == "bounty": result = bounty_command(client, args)

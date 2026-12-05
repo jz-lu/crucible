@@ -13,7 +13,8 @@ from sqlalchemy import MetaData, event, func, select, text
 
 from crucible import beta_access, bounty_allowance as allowance
 from crucible.bounty_models import BountyAllowanceEvent, BountyAward, BountyWallet
-from test_bounties import make_system, opened, boost, submit, published, assess, body
+from test_bounties import make_system, opened, boost, submit, published, assess, body, create
+from test_bounties import test_private_draft_deletion_erases_all_terms_and_replays_without_recreation as deletion_lifecycle
 from test_bounties_migration import TABLES
 from test_notebook_numbers_postgresql import pg_tool, preserve_service_identifier
 from test_researcher_profiles_migration import snapshot
@@ -48,6 +49,35 @@ def test_different_tasks_cannot_double_spend_one_account(pg_system):
             BountyAllowanceEvent.user_id==supporter.identifier,BountyAllowanceEvent.kind=='grant'))==1
         assert session.scalar(select(func.sum(BountyAllowanceEvent.available_delta)).where(
             BountyAllowanceEvent.user_id==supporter.identifier))==4
+
+
+def test_draft_deletion_under_runtime_grants(pg_system):
+    deletion_lifecycle(pg_system[1])
+
+
+def test_draft_deletion_and_admission_are_serialized(pg_system):
+    _, system = pg_system
+    app, owner, *_ = system
+    value = create(owner)
+    path = '/api/bounties/' + value['bounty']['id']
+    admission = body(value, terms_sha256=value['bounty']['terms_sha256'], policy_id=value['policy']['id'], confirm_cost_units=1)
+    deletion = body(value)
+    barrier = Barrier(2, timeout=5)
+    def perform(item):
+        route, payload = item
+        barrier.wait()
+        return owner.post(path + route, payload)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        removed, admitted = list(pool.map(perform, [('/deletions', deletion), ('/admission-requests', admission)]))
+    assert sorted(response.status_code for response in (removed, admitted)) in ([200, 404], [200, 409])
+    if removed.status_code == 200:
+        assert owner.client.get(path).status_code == 404
+        with app.state.db.transaction() as session:
+            assert session.scalar(select(func.count()).select_from(BountyAllowanceEvent).where(BountyAllowanceEvent.task_id == value['bounty']['id'])) == 0
+    else:
+        current = owner.client.get(path).json()['bounty']
+        assert current['status'] == 'pending' and current['terms']['title'] == value['bounty']['title']
+        assert current['reservation']['status'] == 'held'
 
 
 def test_revocation_serializes_before_award_when_account_lock_is_held(pg_system):

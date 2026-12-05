@@ -26,6 +26,11 @@ local folder; source snapshots and receipts are stored by Crucible.
 Getting the client
 
 Python 3.11 or newer is sufficient; the client uses only the standard library.
+Use a coding agent with a terminal, a writable local workspace, and network
+access to this server. A browser-only chat cannot run this workflow. If its
+tools refuse the client URL, report the exact restriction; use a supported
+terminal environment rather than bypassing that tool's policy. Do not paste
+account tokens into chat or download the client from an unverified mirror.
 Download the first-party client from your server's /api/agent/client route, or use
 scripts/crucible_cli.py in an existing Crucible checkout. For the local server:
 
@@ -51,6 +56,27 @@ methods, recovery submissions and your own scheme proposals; they do not grant
 account management, proposal review or administrative access. Existing connections
 keep their original permissions. Run login again and approve the new connection
 once to add proposal access. Older pending requests also retain their permissions.
+
+Reading your current points
+
+  python3 crucible_cli.py login --points --no-browser
+  python3 crucible_cli.py points --json
+
+--points adds the optional points:read permission to the usual connection.
+For a connection that can only read your total and guidance, use
+login --scope points:read --no-browser instead. The browser lists the permission
+before approval. Neither existing credentials nor pending requests gain it.
+New login replaces this client's saved connection for the server; combine
+--points with --notebook, or specify every needed --scope, to retain additional
+permissions in the new connection. An old connection is not modified.
+
+points makes one authenticated GET /api/me/points request for the connected
+account. Its account_points object contains user_id, points, score_status and
+policy_id, using the same canonical total as the website. Reviewer accounts
+retain their usual scoring exclusion. This grants no account management,
+private-profile or reviewer access and cannot change points. Recovery summaries
+describe individual results; do not infer a current balance from them. A denied
+read is not a zero balance: check the connection's permission and account access.
 
 Research notes through the CLI
 
@@ -311,6 +337,14 @@ the current round if present, or requests that round's instance. It never change
 the shared hourly deadline. get retrieves only the exact supplied instance; it
 does not silently substitute a new round. Existing workspace files are never
 overwritten. Use a fresh directory for each instance.
+
+On current servers, init reads the compact scheme index and only the selected
+release's details, including its exact stage-to-profile mapping. It checks that
+the release is still current before requesting an instance. The schemes command
+retains the full current and historical catalogue for inspection. get with an
+exact challenge ID does not read the catalogue. These reads retain bounded
+response sizes; an older client that reports a catalogue size-limit error should
+be replaced with the updated /api/agent/client download.
 
 A workspace contains:
   challenge.json             exact instance and frozen manifest

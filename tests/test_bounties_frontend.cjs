@@ -61,6 +61,42 @@ let passed = 0, complete = false;
 async function test(name, run) {await run(); console.log('PASS ' + name); passed++;}
 process.once('beforeExit', () => {if (!complete && !process.exitCode) {console.error('Bounty checks did not finish'); process.exitCode = 1;}});
 (async () => {
+  await test('private drafts offer deletion, retain one retry identity and disappear after the receipt', async () => {
+    let attempts = 0, removed = false;
+    const draft = task(id, {status:'draft',capabilities:{delete:true,edit:true,request_admission:true}});
+    const f = fixture({responder:(url,body) => {
+      if (url.pathname.endsWith('/deletions')) {
+        attempts++; removed = true;
+        if (attempts === 1) return Promise.reject(Object.assign(Error('Reply lost'),{status:0}));
+        return {deleted:true,bounty_id:id,receipt:{action:'delete_draft',task_id:id,version:2}};
+      }
+      if (url.pathname === '/api/bounties/' + id) return {bounty:draft,policy};
+      if (url.pathname === '/api/bounties') return {bounties:removed?[]:[draft],pagination:{offset:0,limit:6,has_more:false},policy};
+    }});
+    try {
+      await f.show('status=mine&bounty=' + id);
+      assert.equal(button(f.host,'Withdraw proposal'),undefined);
+      click(f.host,'Delete draft');await flush();
+      assert.match(f.host.textContent,/Linked notes are kept/);
+      click(f.host,'Cancel');await flush();assert.equal(f.requests.filter(r=>r.body).length,0);
+      click(f.host,'Delete draft');await flush();submit(f.host);await flush();
+      assert.match(f.host.textContent,/Reply lost/);
+      submit(f.host);await flush();await f.routed();
+      assert.equal(attempts,2);assert.equal(f.host.querySelectorAll('.bty-card-open').length,0);
+      const writes=f.requests.filter(r=>r.body);
+      assert.deepEqual(writes[0].body,writes[1].body);
+      assert.equal(writes[0].body.expected_version,1);
+      assert.match(f.routes.at(-1),/#bounties\?status=mine$/);
+    } finally {f.close();}
+  });
+  await test('deletion ignores a receipt for another bounty and clears cached reads only after verification',async()=>{
+    const f=fixture({responder:(url,body)=>url.pathname.endsWith('/deletions')?{deleted:true,bounty_id:second,receipt:{action:'delete_draft',task_id:second,version:2}}:undefined});
+    try {
+      await f.client.detail(id);
+      await assert.rejects(f.client.remove(id,{expected_version:1,idempotency_key:crypto.randomUUID()}),/receipt could not be verified/);
+      assert.ok(f.client.cachedDetail(id));
+    }finally{f.close();}
+  });
   await test('solutions select a published owned note and preserve the exact pin on uncertain retry', async () => {
     let attempts = 0;
     const f = fixture({responder: (url, body) => {

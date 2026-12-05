@@ -435,8 +435,9 @@
       if (completedWrites.has(key)) {
         const receipt = completedWrites.get(key);
         for (const input of form.querySelectorAll('input, textarea, select, [data-source-control]')) input.disabled = true;
-        form.append(el('p', 'nb-notice', 'This request was saved while you were browsing.'), button('View bounty', () => {
-          completedWrites.delete(key); drafts.delete(key); change(receiptSelection(receipt.bounty), 'reader-title');
+        form.append(el('p', 'nb-notice', 'This request was saved while you were browsing.'), button(receipt.deleted ? 'Your bounties' : 'View bounty', () => {
+          completedWrites.delete(key); drafts.delete(key);
+          if (receipt.deleted) deleted(receipt); else change(receiptSelection(receipt.bounty), 'reader-title');
         }));
         return;
       }
@@ -497,6 +498,11 @@
     function saved(result, message) {
       selected = result.bounty; action = null; announce(message);
       change(receiptSelection(selected), 'reader-title');
+    }
+    function deleted(result) {
+      for (const key of drafts.keys()) if (key.endsWith(':' + result.bounty_id)) drafts.delete(key);
+      selected = null; action = null; announce('Bounty draft deleted.');
+      change({status:'mine', phase:'all', page:1, id:null, compose:false, detail:'brief'}, 'heading');
     }
     function updateProposalControls() {
       if (!proposalControls || !proposalControls.form.isConnected) return;
@@ -734,6 +740,14 @@
       formActions(form, key, 'Submit solution', () => mutate(key, () => ({...exactContext(task), contribution_note: solutionPin(draft), claim: 'solution', explanation: draft.values.explanation.trim()}), body => client.submit(task.id, body), result => { drafts.delete(key); saved(result, 'Solution submitted for independent review.'); }));
       return form;
     }
+    function deletionForm(task) {
+      const key = 'delete:' + task.id, draft = draftFor(key, {});
+      const panel = el('section', 'bty-action-panel'), form = el('form', 'nb-form bty-form');
+      panel.append(el('h3', '', 'Delete bounty draft'), el('p', 'bty-form-hint', 'This permanently deletes the unsubmitted draft and its saved versions. Linked notes are kept.'));
+      attachForm(form, {}, draft, key);
+      formActions(form, key, 'Delete draft', () => mutate(key, () => ({expected_version: task.version}), body => client.remove(task.id, body), deleted));
+      panel.append(button('Cancel', () => closeAction(task, 'delete')), form); return panel;
+    }
     function withdrawalForm(task) {
       const key = 'withdraw:' + task.id, draft = draftFor(key, {});
       const panel = el('section', 'bty-action-panel'), form = el('form', 'nb-form bty-form');
@@ -876,10 +890,11 @@
           const submit = button('Submit a solution', () => change({detail: 'contribute'}, 'contribution-note'), 'nb-link');
           submit.setAttribute('data-bounty-submit',''); actions.append(submit);
         }
-        if (task.capabilities.withdraw) actions.append(actionButton('Withdraw proposal', 'withdraw', () => showAction({bounty: task}, 'withdraw'), 'nb-link'));
+        if (task.capabilities.delete) actions.append(actionButton('Delete draft', 'delete', () => showAction({bounty: task}, 'delete'), 'nb-link'));
+        else if (task.capabilities.withdraw) actions.append(actionButton('Withdraw proposal', 'withdraw', () => showAction({bounty: task}, 'withdraw'), 'nb-link'));
         body.append(actions);
         if (action) {
-          const panel = action === 'withdraw' ? withdrawalForm(task) : confirmAction(task, action);
+          const panel = action === 'delete' ? deletionForm(task) : action === 'withdraw' ? withdrawalForm(task) : confirmAction(task, action);
           const heading = panel.querySelector('h3'); heading.tabIndex = -1; heading.dataset.bountyFocus = 'action-panel';
           body.append(panel);
         }

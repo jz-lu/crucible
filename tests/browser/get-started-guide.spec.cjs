@@ -50,8 +50,9 @@ test('a pending agent copy does not steal focus from another control',async({pag
 });
 test('an approved agent submits and the visible challenge updates even after closing the guide',async({page,context})=>{
  await context.grantPermissions(['clipboard-read','clipboard-write']);await start(page,'formsmobile');await next(page);await title(page,'Connect your agent.');const challenge=await page.evaluate(()=>({id:state.challenge.id,route:location.hash}));await next(page);await expect(page.locator('#participation-guide')).toBeHidden();
- const response=await page.request.post('/api/agent/connect/start',{data:{label:'Disposable journey agent',scopes:['challenges:read','methods:write','submissions:write']}});expect(response.ok()).toBe(true);const pending=await response.json();
+ const response=await page.request.post('/api/agent/connect/start',{data:{label:'Disposable journey agent',scopes:['challenges:read','methods:write','submissions:write','points:read']}});expect(response.ok()).toBe(true);const pending=await response.json();
  await page.goto('/#connect?code='+encodeURIComponent(pending.user_code));await expect(page.locator('[data-agent-decision=approve]')).toBeVisible();
+ await expect(page.locator('.agent-scope-list')).toContainText('Read your current point total');
  const before=await page.request.post('/api/agent/connect/poll',{data:{device_code:pending.device_code}});expect((await before.json()).access_token).toBeUndefined();
  await page.locator('[data-agent-decision=approve]').click();await expect(page.locator('#connect-content')).toContainText('Connection approved');
  const accepted=await page.request.post('/api/agent/connect/poll',{data:{device_code:pending.device_code}});const authorization=await accepted.json();expect(authorization.status).toBe('authorized');expect(typeof authorization.access_token).toBe('string');expect(await page.locator('body').textContent()).not.toContain(authorization.access_token);
@@ -64,6 +65,9 @@ test('an approved agent submits and the visible challenge updates even after clo
   await page.goto('/'+challenge.route);await expect(page.locator('#challenge-status')).toHaveText('Open');await expect(page.locator('#participation-guide')).toBeHidden();
   const submitted=await agent.post('/api/challenges/'+challenge.id+'/submit',{data:{candidate:solved.stdout.trim(),method_id:(await method.json()).method.id,compute:{hardware:'Disposable local test runner',workers:1,wall_seconds:1,precomputation:'None',peak_memory:'Not measured',notes:'UI integration test only; no benchmark claim.'},idempotency_key:randomUUID()}});expect(submitted.ok()).toBe(true);expect((await submitted.json()).submission.status).toBe('correct');
   await expect(page).toHaveURL(challenge.route.replace('view=challenge','view=leaderboard'),{timeout:12000});await expect(page.locator('#panel-leaderboard')).toBeVisible();await expect(page.locator('#tier-record')).toHaveAttribute('data-state','solved');
+  const points=await agent.get('/api/me/points');expect(points.ok()).toBe(true);
+  const browserPoints=await page.request.get('/api/me/points');expect(browserPoints.ok()).toBe(true);
+  expect((await points.json()).account_points).toEqual((await browserPoints.json()).account_points);
  } finally {await agent.dispose();}
  const headers=await page.evaluate(()=>({'Origin':location.origin,'X-CSRF-Token':state.csrf}));const revoked=await page.request.post('/api/agent/tokens/'+authorization.token.id+'/revoke',{headers,data:{}});expect(revoked.ok()).toBe(true);
 });

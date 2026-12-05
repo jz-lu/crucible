@@ -1,6 +1,8 @@
 """Small UI reads preserve the full catalogue's labels, provenance and progress."""
 from contextlib import contextmanager
 from copy import deepcopy
+from io import BytesIO
+from urllib.parse import urlsplit
 
 from fastapi.testclient import TestClient
 import pytest
@@ -9,6 +11,7 @@ from sqlalchemy import event
 from crucible import registry, scoring
 from crucible.db import Challenge
 from crucible.public_json import PROGRESS_FIELDS, catalogue_progress
+from scripts import crucible_cli
 from test_beta_boundary import private_app, connect
 from test_calibrated_api import current_system
 from test_people import add_user, receipt, registered_receipt
@@ -40,6 +43,10 @@ def test_navigation_has_all_authoritative_labels_and_only_compact_metadata(curre
     app, _, _ = current_system
     client = TestClient(app)
     full = client.get('/api/schemes', headers={'Accept-Encoding': 'identity'})
+    # The downloadable CLI still reads the full current + historical catalogue.
+    # Guard the actual uncompressed response with room for live progress, not
+    # a reserialized document or the much smaller gzip/navigation response.
+    assert len(full.content) + 1024 * 1024 <= crucible_cli.MAX_CATALOGUE_RESPONSE
     compact = client.get('/api/schemes?projection=navigation', headers={'Accept-Encoding': 'identity'})
     expected, result = full.json(), compact.json()
     assert result['projection'] == 'navigation'
@@ -90,6 +97,39 @@ def test_each_exact_release_matches_full_default_without_other_release_bodies(cu
         assert value['scheme'] == {key: item for key, item in expected.items() if key != 'previous_releases'}
         assert 'schemes' not in value and 'releases' not in value
         assert response.headers['cache-control'] == 'no-store'
+
+
+def test_cli_selects_every_current_release_through_real_bounded_api_responses(current_system, tmp_path):
+    api = TestClient(current_system[0])
+    calls = []
+
+    class ApiResponse(BytesIO):
+        def __init__(self, url, response):
+            super().__init__(response.content)
+            self.url, self.headers = url, response.headers
+
+    class ApiTransport:
+        def open(self, request, timeout):
+            assert request.get_method() == 'GET' and request.data is None
+            parts = urlsplit(request.full_url)
+            path = parts.path + ('?' + parts.query if parts.query else '')
+            calls.append(path)
+            response = api.get(path, headers={'Accept-Encoding': 'identity'})
+            assert response.status_code == 200
+            return ApiResponse(request.full_url, response)
+
+    client = crucible_cli.Client('http://127.0.0.1', tmp_path / 'unused-config.json')
+    client.opener = ApiTransport()
+    for identifier, version in registry.CURRENT.items():
+        selected = crucible_cli.selected_scheme(client, identifier)
+        assert (selected['id'], selected['version']) == (identifier, version)
+        assert 'previous_releases' not in selected
+        profile_ids = {profile['id'] for profile in selected['profiles']}
+        assert profile_ids == {profile['id'] for profile in registry.adapter_for(identifier, version).manifests()}
+        if selected['default_progression']:
+            assert {stage['profile_id'] for stage in selected['default_progression']['stages']} <= profile_ids
+    assert len(calls) == 2 * len(registry.CURRENT)
+    assert all(path.startswith('/api/schemes?projection=') for path in calls)
 
 
 def test_navigation_uses_cached_spine_and_keeps_two_live_queries(current_system, monkeypatch):

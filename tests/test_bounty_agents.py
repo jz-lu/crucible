@@ -29,6 +29,20 @@ def test_read_and_write_scopes_cannot_allocate_monthly_allowance(system):
     assert owner.client.get('/api/me/bounty-allowance').json()['allowance']['available_units'] == 10
 
 
+def test_draft_deletion_requires_write_scope_and_ownership(system):
+    app, owner, reviewer, solver, *_ = system
+    value = create(owner)
+    path = '/api/bounties/' + value['bounty']['id'] + '/deletions'
+    payload = body(value)
+    for scopes in (machine_auth.DEFAULT_SCOPES, ['bounties:read'], ['bounties:spend']):
+        assert agent(app, owner, scopes).post(path, json=payload).status_code == 403
+    assert agent(app, solver, ['bounties:write']).post(path, json=payload).status_code == 404
+    writer = agent(app, owner, ['bounties:write'])
+    first = writer.post(path, json=payload)
+    assert first.status_code == 200 and first.json()['deleted'] is True
+    assert writer.post(path, json=payload).json() == first.json()
+
+
 def test_spend_scope_authorizes_only_exact_allowance_operations(system):
     app, owner, *_ = system
     value = create(owner)

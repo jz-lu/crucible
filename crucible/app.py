@@ -806,8 +806,6 @@ def create_app(settings: Settings | None = None, *, clock=time.time, initialize=
         # Keep the session bootstrap lightweight. This small member-only read
         # uses the leaderboard's canonical totals without loading profile data.
         from . import scoring
-        if "authorization" in request.headers:
-            raise HTTPException(403, "Agent credentials cannot read browser account points.")
         with db.transaction() as session:
             user = user_for(request, session)
             participants, _ = scoring.score_relations(session.get_bind().dialect.name,

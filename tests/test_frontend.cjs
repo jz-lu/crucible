@@ -1357,6 +1357,7 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     assert.match(app.$('.tier-record-challenge').textContent, /Take on this configuration/);
     assert.equal(app.requests.find(request => request.url.pathname === '/api/leaderboard').url.searchParams.get('profile_id'), 'alpha-60');
     const instructions = app.sandbox.agentInstructions({id: 'exact-instance', ends_at: 100, public: {scheme_id: curated.id}});
+    assert.match(instructions, /terminal, Python 3\.11\+/);assert.match(instructions, /browser-only chat cannot run it/);assert.match(instructions, /do not bypass its policy/);
     assert.match(instructions, /--profile-id 'alpha-60'/);assert.doesNotMatch(instructions, /--stage null|Level 60/);
     app.$('#previous-size').click();await flush();
     assert.match(app.location.hash, /profile=alpha-36/);assertSelectedTier(app, 2);
