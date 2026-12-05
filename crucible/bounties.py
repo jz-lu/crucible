@@ -9,7 +9,7 @@ from uuid import UUID, uuid4
 
 from fastapi import HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, Field, field_validator
-from sqlalchemy import and_, func, or_, select
+from sqlalchemy import and_, delete, func, or_, select
 
 from . import beta_access, bounty_allowance as allowance, notebook, notebook_moderation, notebook_numbers, notebook_trash, protocol_proposals, research_reviews
 from .db import User
@@ -291,12 +291,14 @@ def register_routes(app, db, settings, clock, user_for, throttle):
         if not protocol_proposals.is_reviewer(settings, user):
             raise HTTPException(403, 'A configured reviewer is required.')
 
-    def task_for(session, user, identifier, *, lock=False, private_review=False):
+    def task_for(session, user, identifier, *, lock=False, private_review=False, deleted_receipt=False):
         query = select(BountyTask).where(BountyTask.id == str(identifier))
         if lock: query = query.with_for_update().execution_options(populate_existing=True)
         task = session.scalar(query)
         visible = task and (task.owner_id == user.id or task.status in PUBLIC_STATES or
                   (private_review and protocol_proposals.is_reviewer(settings, user) and task.reservation_id is not None))
+        if task and task.status == 'deleted':
+            visible = deleted_receipt and task.owner_id == user.id
         if not visible: raise HTTPException(404, 'Bounty not found.')
         return task
 
@@ -329,7 +331,8 @@ def register_routes(app, db, settings, clock, user_for, throttle):
         already_boosted = task.id in (boosted if boosted is not None else boosted_tasks(session, user, [task.id]))
         capabilities = {'edit': own and task.status in ('draft', 'changes_requested'),
                         'request_admission': own and task.status in ('draft', 'changes_requested'),
-                        'withdraw': own and task.status in ('draft', 'pending', 'changes_requested'),
+                        'delete': own and task.status == 'draft' and task.reservation_id is None,
+                        'withdraw': own and task.status in ('pending', 'changes_requested'),
                         'cancel': False,
                         'boost': task.status == 'open' and not own and not already_boosted,
                         'submit': task.status == 'open',
@@ -402,6 +405,8 @@ def register_routes(app, db, settings, clock, user_for, throttle):
         return result
 
     def response(session, user, task, request, effect=None):
+        if task.status == 'deleted':
+            return {'deleted': True, 'bounty_id': task.id, 'receipt': effect}
         result = {'bounty': task_data(session, user, task, detail=True, human='authorization' not in request.headers),
                   'policy': allowance.policy_data(allowance.current_policy(session, clock())),
                   'allowance': allowance.summary(session, user, settings, clock())}
@@ -442,7 +447,8 @@ def register_routes(app, db, settings, clock, user_for, throttle):
             if receipt:
                 if receipt.request_sha256 != commitment:
                     raise HTTPException(409, 'This identifier already belongs to a different bounty operation.')
-                return response(session, user, task_for(session, user, receipt.task_id, private_review=human), request, receipt.effect)
+                return response(session, user, task_for(session, user, receipt.task_id, private_review=human,
+                                deleted_receipt=action == 'delete_draft'), request, receipt.effect)
             task = task_for(session, user, identifier, lock=True, private_review=human) if identifier else None
             if task: version(task, body)
             now = clock()
@@ -487,7 +493,7 @@ def register_routes(app, db, settings, clock, user_for, throttle):
         with db.transaction() as session:
             user = account(request, session, human=review)
             if review: reviewer(user)
-            query = select(BountyTask)
+            query = select(BountyTask).where(BountyTask.status != 'deleted')
             if review:
                 pending = select(BountySubmission.task_id).where(BountySubmission.claim == 'solution',
                           BountySubmission.status.in_(('pending', 'qualified')))
@@ -549,7 +555,7 @@ def register_routes(app, db, settings, clock, user_for, throttle):
     def create_with_terms(session, user, body, now):
         if session.scalar(select(func.count()).select_from(BountyTask).where(BountyTask.owner_id == user.id,
                                    BountyTask.status.in_(('draft', 'pending', 'changes_requested')))) >= 100:
-            raise HTTPException(409, 'Finish or withdraw an existing draft before creating another.')
+            raise HTTPException(409, 'Finish or delete an existing draft before creating another.')
         task = BountyTask(id=str(uuid4()), owner_id=user.id, status='draft', version=1, revision=1,
                          terms_sha256='', title='', summary='', background_tags=[], scope=body.terms.scope,
                          reward_points=0, base_reward_points=0, sequence=0, created_at=now, updated_at=now)
@@ -609,6 +615,30 @@ def register_routes(app, db, settings, clock, user_for, throttle):
         def apply(session, user, task, now):
             return reserve_proposal(session, user, task, body, now)
         return mutation(request, body, task_id, 'request_admission', apply)
+
+    @app.post('/api/bounties/{task_id}/deletions')
+    def delete_draft(task_id: UUID, body: VersionInput, request: Request):
+        def apply(session, user, task, now):
+            owner_only(user, task)
+            # A private status alone never authorizes erasing submitted terms.
+            # The account/task locks also serialize admission and draft edits.
+            if (task.status != 'draft' or task.reservation_id is not None or task.policy_id is not None
+                    or task.qualified_submission_id is not None or task.reward_points or task.base_reward_points
+                    or any(session.scalar(select(model.task_id).where(model.task_id == task.id).limit(1))
+                           for model in (Event, BountySubmission, BountyDecision, BountyAward))):
+                raise HTTPException(409, 'Only a private bounty draft that has never been submitted can be deleted.')
+            session.execute(delete(BountyTerms).where(BountyTerms.task_id == task.id))
+            # Retain only the identity needed by idempotency receipts. No draft
+            # text, source-note references or readable revision remains. Replaying
+            # an old create/edit cannot recreate the removed draft.
+            task.title = task.summary = ''
+            task.background_tags = []
+            task.terms_sha256 = allowance.digest({})
+            task.scope = 1
+            task.status = 'deleted'
+            tick(task, now)
+            return task, {}
+        return mutation(request, body, task_id, 'delete_draft', apply)
 
     @app.post('/api/bounties/{task_id}/withdrawals')
     def withdraw_task(task_id: UUID, body: WithdrawalInput, request: Request):

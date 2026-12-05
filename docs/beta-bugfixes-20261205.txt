@@ -1,0 +1,64 @@
+Beta bug fixes — 5 December 2026
+
+This batch starts from deployed source 509f90f. It changes no schema, native
+implementation, scientific note, measurement, graph binding or provider setting.
+No recent unrelated contributor branch is included. It uses the ordinary
+protected-PR, exact-main CI, native-image and readiness-checked release path;
+no planned maintenance window or database cutover is required.
+
+Changes
+- Restore CLI schemes/init when the full catalogue exceeds 8 MiB. init now
+  reads navigation and only the selected exact release (739,139 bytes for live
+  McEliece instead of 8,777,240). The full schemes command retains its JSON
+  contract with a 16 MiB limit. Other limits and all authorization/identity
+  guards remain. See cli-catalogue-response-fix-20261205.txt.
+- Unsubmitted bounty drafts offer Delete draft instead of Withdraw proposal.
+  Confirmation deletes all saved terms and removes the draft from every list
+  and detail read. Linked notes remain. An opaque identity plus write receipt
+  is retained for safe retries; old create/edit retries cannot resurrect it.
+  Submitted or previously reviewed bounties cannot be deleted by this action.
+  Account/task locks, exact version, ownership, CSRF, membership and explicit
+  machine write scope are enforced. No allowance is allocated or refunded.
+  The legacy draft-withdrawal API is retained for older clients.
+- Agent prompts state their terminal, Python 3.11+, workspace and network
+  requirements. A tool refusing the URL remains an environment restriction
+  to diagnose, not a confirmed server failure; no authentication is weakened.
+- Agent pipeline revision 16 and scoring-policy.txt now point to the actual
+  points-v14 policy. Historical policies and earning receipts are unchanged.
+- The existing last Getting Started step mentions Feedback in the account
+  menu, keeping the 22-step sequence and existing positioning behavior.
+- Release documentation now describes the active protected main/environment
+  setup and the ordinary release path, rather than the superseded deferral.
+
+Local verification
+- CLI fix: 194 checks passed, including real response byte limits and exact
+  navigation/release selection for all eight current schemes.
+- Bounty/guidance/agent/CLI follow-ups: 128 Python checks passed. A first run
+  lacked local native fixtures; the maintained existing artifact paths resolved
+  those setup errors. A stale policy rule identified by the test was corrected.
+- Frontend: 53 bounty, 52 navigation, 14 agent and 34 orientation checks passed.
+- Chrome: nine focused cases passed, covering draft deletion and reload at
+  1440/390/320px, Feedback delivery/dismissal/failure, and final tour navigation.
+  A new test initially demanded visibility of an empty grid; the actual API and
+  interface were correct. It now verifies the completed list response and
+  active collection. Final shorter tour copy was checked again on a narrow phone.
+  Screenshots were inspected for layout. All mutations used disposable data.
+- PostgreSQL tests additionally exercise deletion with runtime grants and a
+  competing admission request. They belong to the required CI PostgreSQL job;
+  they have not been claimed as locally executed without that service.
+- Exact source contract and diff checks pass. Final remote CI, image gates and
+  hosted checks remain required; these local results are not a deployment receipt.
+
+Rollout checks
+Verify both domains' source/readiness and private denial, then the real hosted
+client's bounded navigation/release reads, pipeline revision/scoring guidance,
+and versioned asset hashes/cache validation. No synthetic live challenge,
+proposal, bounty, email or feedback submission is needed for these probes.
+Existing downloaded clients must be refreshed after release; their approved
+connection and saved workspaces can be reused.
+
+Separate follow-ups
+Daily resource automation remains OFF pending its own reviewed connector and
+hosted pilot. Provider-token retirement and unattended backup freshness alerts
+remain operator tasks. These changes do not claim to resolve a chat provider's
+URL-access restriction or to finish those operational projects.

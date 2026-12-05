@@ -22,14 +22,21 @@ policies may change these numbers forward in time. Earned score is separate
 from this allowance. Unused allowance expires at the UTC month boundary.
 Refunds return to the original month; a refund to an expired month does not
 create current spendable allowance. Changes requested keep the original
-proposal reservation; resubmission does not charge it again. Owners may withdraw
-a draft or pending proposal. Once admitted, a bounty cannot be cancelled by its
+proposal reservation; resubmission does not charge it again. Owners can delete
+private drafts that have never been submitted. Delete removes every saved draft
+version and its text; linked notes are kept. Only a minimal identity and write
+receipts remain so retries cannot recreate it. Use POST /api/bounties/{id}/deletions
+with expected_version and idempotency_key; an identical retry returns the same
+deletion receipt. Deleted drafts are absent from lists and detail reads.
+Submitted proposals can be withdrawn, preserving their review history. The old
+draft-withdrawal endpoint remains supported for existing clients.
+Once admitted, a bounty cannot be cancelled by its
 owner, including before anyone has boosted it or submitted a contribution.
 
 The default agent connection and login --notebook do not gain bounty access.
 Explicit scopes are:
 - bounties:read: board, exact task detail and your allowance/activity.
-- bounties:write: private drafts, draft revisions and contribution records;
+- bounties:write: private drafts, draft revisions/deletions and contribution records;
   also pre-admission owner withdrawals. These routes allocate no allowance.
 - bounties:spend: only admission requests and boosts, with explicit cost,
   policy, terms/version and idempotency commitments. It grants no read, edit or

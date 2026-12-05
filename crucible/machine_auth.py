@@ -145,7 +145,7 @@ def required_scope(method, path):
             return "notebook:write"
         if re.fullmatch(rf"/api/bounties/{_UUID}/(?:admission-requests|boosts)", path):
             return "bounties:spend"
-        if path == "/api/bounties" or re.fullmatch(rf"/api/bounties/{_UUID}/(?:revisions|withdrawals|submissions|cancellations)", path):
+        if path == "/api/bounties" or re.fullmatch(rf"/api/bounties/{_UUID}/(?:revisions|withdrawals|deletions|submissions|cancellations)", path):
             return "bounties:write"
         if path in {"/api/notebook/notes", "/api/notebook/import", "/api/notebook/locs"} or re.fullmatch(
                 rf"/api/notebook/notes/{_UUID}/(?:revisions|delete|restore)", path):

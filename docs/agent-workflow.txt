@@ -26,6 +26,11 @@ local folder; source snapshots and receipts are stored by Crucible.
 Getting the client
 
 Python 3.11 or newer is sufficient; the client uses only the standard library.
+Use a coding agent with a terminal, a writable local workspace, and network
+access to this server. A browser-only chat cannot run this workflow. If its
+tools refuse the client URL, report the exact restriction; use a supported
+terminal environment rather than bypassing that tool's policy. Do not paste
+account tokens into chat or download the client from an unverified mirror.
 Download the first-party client from your server's /api/agent/client route, or use
 scripts/crucible_cli.py in an existing Crucible checkout. For the local server:
 

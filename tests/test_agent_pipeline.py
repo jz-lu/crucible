@@ -296,7 +296,10 @@ def test_current_scoring_guidance_resolves_live_policy_without_old_formulas():
     from crucible.scoring_awards import ADMISSION_POLICY_ID, ADMISSION_POINTS, ACTIVE_WEEK_POINTS
 
     pipeline = json.loads((ROOT / "web/agent/pipeline.json").read_text())
-    assert agent_guidance.RESOURCES["scoring-policy.txt"][0] == "docs/scoring-v13.txt"
+    current_path = agent_guidance.RESOURCES["scoring-policy.txt"][0]
+    assert current_path == "docs/scoring-v14.txt"
+    assert f"Policy ID: {scoring.POLICY_ID}" in (ROOT / current_path).read_text()
+    assert scoring.POLICY_ID in next(r["role"] for r in pipeline["resources"] if r["id"] == "scoring-policy.txt")
     assert agent_guidance.RESOURCES["scoring-base.txt"] == agent_guidance.RESOURCES["scoring-policy.txt"]
     assert agent_guidance.RESOURCES["scheme-admission-policy.txt"][0] == "docs/scheme-admission-points-v2.txt"
     rules = {item["id"]: item for item in pipeline["rules"]}

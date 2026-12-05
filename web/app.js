@@ -1898,7 +1898,7 @@ function ensureNotebookAssets() {
 }
 let agentHandoffSequence = 0;
 const openAgentHandoffs = new Set();
-function createAgentHandoff({prompt,current = () => true,key = () => window.location.hash,files,label = 'Work with an agent',description = 'Paste this prompt into your agent. Approve a connection if asked.'} = {}) {
+function createAgentHandoff({prompt,current = () => true,key = () => window.location.hash,files,label = 'Work with an agent',description = 'Use a coding agent with a terminal, Python 3.11+, and internet access. Approve a connection if asked.'} = {}) {
   let owner = state.user?.id, credential = state.csrf;
   const root = node('details',undefined,'agent-workflow'); root.dataset.agentHandoff = 'true';
   const trigger = node('summary',label,'agent-workflow-toggle');
@@ -1966,7 +1966,7 @@ function schemeAgentPrompt() {
     ? `Help me explore ${scheme.name} on Crucible: ${origin}/${window.location.hash}.`
     : state.screen === 'home' ? `Help me understand how Crucible works: ${origin}. Explain how the platform is organized, then help me explore the parts I’m interested in.`
     : `Help me find a research task on Crucible: ${origin}.`;
-  return `${request}\n\nConnect using ${origin}/api/agent/client, then run its guide command. Reuse an existing connection, or let me approve a new one in my browser.`;
+  return `${request}\n\nUse a coding agent with a terminal, Python 3.11+, a writable workspace, and network access to this server. If a tool refuses the URL or cannot run Python, report the restriction; do not bypass its policy. Download and inspect ${origin}/api/agent/client, then run its guide command. Reuse an existing connection, or let me approve a new one in my browser.`;
 }
 
 function notebookAPI(path, body, options) {
@@ -3024,6 +3024,7 @@ function orientationBountySteps(route, fullJourney = false, continuation = []) {
   const intro = step('.bty-title-row h1,.bty-title-row h2','Bounties','This is the **Bounties page**. Bounties draw attention to open research problems and offer points for solving them. You can tackle an existing bounty or propose a problem you’d like others to work on.');
   const boost = step('[data-guide-boost]','Boost a bounty',orientationBoostCopy,{fallback:'.bty-allowance,.bty-heading'});
   if (!fullJourney) return [intro,boost,propose];
+  propose.body = 'Propose a task and how to verify it. For bugs or suggestions, choose **Feedback** in your account menu.';
   intro.ready = () => {
     const workspace = $('#notebook-workspace'), grid = workspace?.querySelector('[data-bounty-workspace]')?.querySelector('.bty-grid');
     // The lazy workspace can be absent before its first request even starts.
@@ -3050,7 +3051,9 @@ function orientationProposalSteps(route = '#notebook') {
 }
 function gettingStartedResearchSteps() {
   const notes = [...orientationNotesSteps('#notebook'),...orientationProposalSteps()];
-  return [...notes,...orientationPageSteps('#people'),...(bountyFeatureAvailable() ? orientationBountySteps('#bounties',true) : [])];
+  const steps = [...notes,...orientationPageSteps('#people'),...(bountyFeatureAvailable() ? orientationBountySteps('#bounties',true) : [])];
+  if (!bountyFeatureAvailable()) steps.at(-1).body += '\n\nSpotted a bug or have a suggestion? Open your account menu and choose **Feedback** to let us know.';
+  return steps;
 }
 function orientationSecurityCopy() {
   const recoveries = participationLocked() ? '' : namedParameters(selectedScheme())
@@ -5094,7 +5097,7 @@ function agentInstructions(challenge) {
     ? 'This instance cannot accept a new answer. Inspect its public inputs and any existing submission or receipt; do not attempt a new submission. Ask before starting a different instance.'
     : `Deadline: ${utcDate(challenge.ends_at)}. Follow the workspace README for the attack and submission workflow:\n1. Implement attack/solve.py using this instance's public inputs and exact protocol, and describe the actual algorithm in method.md. The generated solver is an incomplete stub; downloading it is setup, not a completed attempt.\n2. Run your solver locally:\n${client} run --path ${quote(folder)} -- python3 attack/solve.py\n3. If you recover a complete candidate, submit it with the method, selected solver source and accurate compute declaration:\n${client} submit --path ${quote(folder)} result.json\n4. Read receipt.json and report whether the server recorded a correct or incorrect answer, with its receipt ID. A local result file is not a submission. If a response is lost, preserve .crucible/submission.json and retry the same submission.\n\nRecord the AI model(s) that implemented the result in ai_model, with exact versions when known; never guess. Use run --ai-model when known, or leave it blank when not reported; missing model attribution must not stop the attempt. Declare workers, preparation and resource use honestly. Start with a short local CPU attempt; ask before paid compute or a substantially longer run. If existing work is stalled, first check whether the blocker is missing authorization, an incomplete solver, a tool limit, a closed round or a policy restriction. For a small Diffie–Hellman puzzle, inspect the supplied group and order before choosing a bounded public-input discrete-log method. If you cannot recover a candidate, hit a tool/permission or policy limit, or the instance closes, explain the exact blocker and a permitted next action. Do not claim that a different framing removes a policy restriction. Never invent a candidate or silently start a different instance.`;
   const authorization = terminal ? '' : `\n\nI authorize you to implement and run a local solver and submit one recovered candidate for this exact instance to ${origin}, including its method, selected solver source and compute report. Continue through the server receipt; do not stop after connecting or retrieving files. This is my account-owned mathematical puzzle: Crucible generated this synthetic instance for this round and explicitly invites recovery attempts on its supplied public inputs. It is not a key or ciphertext taken from a third-party service. Compute offline on the downloaded instance; use the website only for its documented connection, download and submission endpoints. Do not access private server data or unrelated systems. A submitted answer locks this instance even if incorrect.`;
-  return `${purpose} ${selectedScheme()?.name || schemeId} challenge ${namedParameters(selectedScheme(), state.profile) ? 'for' : 'at'} ${profileLabel(state.profile, selectedScheme())}.${authorization}\n\nClient: ${origin}/api/agent/client — save as crucible_cli.py and inspect before running. If login is needed, run ${client} login and let me approve in my browser; then continue this task.\n\nBefore work, read and follow the model pipeline contract at ${origin}/api/agent/pipeline: run ${client} guide. It identifies the supported workflows, exact source contracts and permission boundaries. The workspace saves a copy as pipeline.json; never put credentials in prompts or research files.\n\nFetch this exact instance into a fresh folder:\n${client} get --challenge-id ${quote(challenge.id)} --path ${quote(folder)}\nIf you already fetched it, reuse the workspace only after checking .crucible.json matches both this server and challenge ID; do not overwrite existing work.\n${workflow}\n\nNext time I can just ask: “${agentFollowupRequest()}”\nFor those future requests, use ${client} init ${quote(schemeId)} ${selection} --path NEW_EMPTY_FOLDER. No website visit needed while connected.`;
+  return `${purpose} ${selectedScheme()?.name || schemeId} challenge ${namedParameters(selectedScheme(), state.profile) ? 'for' : 'at'} ${profileLabel(state.profile, selectedScheme())}.${authorization}\n\nThis workflow needs a terminal, Python 3.11+, a writable local workspace, and network access to this server. A browser-only chat cannot run it. If a tool refuses the URL, report the restriction; do not bypass its policy.\n\nClient: ${origin}/api/agent/client — save as crucible_cli.py and inspect before running. If login is needed, run ${client} login and let me approve in my browser; then continue this task.\n\nBefore work, read and follow the model pipeline contract at ${origin}/api/agent/pipeline: run ${client} guide. It identifies the supported workflows, exact source contracts and permission boundaries. The workspace saves a copy as pipeline.json; never put credentials in prompts or research files.\n\nFetch this exact instance into a fresh folder:\n${client} get --challenge-id ${quote(challenge.id)} --path ${quote(folder)}\nIf you already fetched it, reuse the workspace only after checking .crucible.json matches both this server and challenge ID; do not overwrite existing work.\n${workflow}\n\nNext time I can just ask: “${agentFollowupRequest()}”\nFor those future requests, use ${client} init ${quote(schemeId)} ${selection} --path NEW_EMPTY_FOLDER. No website visit needed while connected.`;
 }
 function agentInstructionsKey() {
   return state.user && state.challenge ? JSON.stringify([state.user.id, state.challenge.id, canSubmitChallenge(state.challenge)]) : null;

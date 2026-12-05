@@ -261,3 +261,43 @@ for(const width of [1440,390])test('unavailable boosts stay compact with a reaso
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  }
 });
+
+for (const width of [1440, 390, 320]) test('an unsubmitted bounty draft can be deleted without withdrawal at ' + width + 'px', async ({page}, testInfo) => {
+  await page.setViewportSize({width,height:width === 1440 ? 1000 : 844});
+  await signIn(page, 'queueauthor'); await navigationAction(page, '#nav-bounties');
+  const panel = page.locator('[data-nb="bounties"]:visible');
+  await panel.getByRole('button', {name:'Propose a bounty',exact:true}).click();
+  for (const [label,value] of [
+    ['The task','Disposable private draft ' + width],
+    ['A short description','A private interface test, never submitted for review.'],
+    ['What counts as completion?','This is only synthetic draft content.'],
+    ['How will it be verified?','Delete the private draft and check that it stays deleted.']
+  ]) await panel.getByLabel(label,{exact:true}).fill(value);
+  const created = page.waitForResponse(r => new URL(r.url()).pathname === '/api/bounties' && r.request().method() === 'POST');
+  await panel.getByRole('button',{name:'Save draft',exact:true}).click();
+  const response = await created;expect(response.status()).toBe(200);
+  const saved = await response.json(), id = saved.bounty.id;
+  await expect(panel.getByRole('button',{name:'Withdraw proposal',exact:true})).toHaveCount(0);
+  await panel.getByRole('button',{name:'Delete draft',exact:true}).click();
+  const confirmation = panel.locator('.bty-action-panel');
+  await expect(confirmation).toContainText('Linked notes are kept.');
+  await confirmation.getByRole('button',{name:'Cancel',exact:true}).click();
+  await expect(panel.getByRole('heading',{name:saved.bounty.title,exact:true})).toBeVisible();
+  await panel.getByRole('button',{name:'Delete draft',exact:true}).click();
+  await confirmation.getByRole('button',{name:'Delete draft',exact:true}).scrollIntoViewIfNeeded();
+  await page.screenshot({path:testInfo.outputPath('Delete-draft-confirmation.png')});
+  const deleted = page.waitForResponse(r => new URL(r.url()).pathname === '/api/bounties/' + id + '/deletions');
+  await confirmation.getByRole('button',{name:'Delete draft',exact:true}).click();
+  const receipt = await deleted;expect(receipt.status()).toBe(200);
+  expect((await receipt.json()).deleted).toBe(true);
+  await expect(page).toHaveURL(/#bounties\?status=mine$/);
+  await expect(panel.locator('[data-bounty="' + id + '"]')).toHaveCount(0);
+  const reloaded = page.waitForResponse(r => new URL(r.url()).pathname === '/api/bounties' && new URL(r.url()).searchParams.get('status') === 'mine');
+  await page.reload();
+  const listing = await reloaded;expect(listing.status()).toBe(200);
+  expect((await listing.json()).bounties.some(item=>item.id===id)).toBe(false);
+  await expect(panel.getByRole('button',{name:'Your bounties',exact:true})).toHaveAttribute('aria-pressed','true');
+  await expect(panel.locator('[data-bounty="' + id + '"]')).toHaveCount(0);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth > innerWidth)).toBe(false);
+  await page.screenshot({path:testInfo.outputPath('Your-bounties-after-deletion.png')});
+});

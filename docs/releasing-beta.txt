@@ -5,8 +5,9 @@ Current operations entry point: docs/operations.txt.
 Cost/usage changes: update docs/operating-budget.txt in the same PR.
 
 Normal development uses a branch and pull request. The stable branch-protection
-check is "CI passed" in the CI workflow. A repository administrator must require
-it and protect main; write access alone cannot establish that rule. This check
+check is "CI passed" in the CI workflow. The active protect-main rule requires
+that check and one independent PR approval, with stale approvals dismissed.
+Write access alone cannot change that rule. This check
 means portable Python tests, migrations, the explicit critical research/account
 workflow gate, frontend regressions, disposable Chromium
 browser checks, actual SQLite/PostgreSQL 17 metadata-query parity, and the reviewed
@@ -37,12 +38,13 @@ both Publish and Promote. Candidate runs perform source/native verification with
 a separately provisioned pull-only registry credential; they cannot publish an
 image or update beta. Candidate publication requests fail before registry access.
 Non-main runs with Promote enabled, and all tag-ref runs, are blocked. Publication
-and promotion use reviewed main with the existing repository registry credential.
-The owner explicitly deferred main protection and the beta-release environment
-cutover until repository administration is available. Track that remaining work
-in docs/github-main-protection.txt; it does not block the other authorized fixes.
+and promotion use reviewed main and the beta-release environment credential.
+That environment permits only main. The replacement credential completed the
+4 December release, and the old repository-level secret was removed. Retirement
+of the superseded provider token remains a separately tracked operator task;
+see docs/github-main-protection.txt and the retained release receipt.
 Candidate/evidence checks require the optional reader secret and fail closed if
-it has not been provisioned. No environment binding is active before setup.
+it has not been provisioned. They use the separate beta-candidate environment.
 No app/database credentials or provider-update permissions are added.
 Pushes and merges never trigger this workflow. Moving beta can trigger an existing
 App Platform Autodeploy subscription; the workflow itself never edits an app,
@@ -50,14 +52,14 @@ its environment or its database.
 
 Prepare, review, then promote
 -----------------------------
-For an ordinary code-only release, complete local checks, push the finalized
-commit to main, and run Release beta with Publish enabled and Promote disabled.
-The push starts source CI; the release waits for that exact commit's result.
-It then builds and publishes one verified image. Hand the reviewable candidate
-and immutable release receipt to the owner. After their go-ahead, use the separate
-Promote published beta workflow with the successful main publication's run ID.
-That reuses the checked image and source evidence without rebuilding them.
-None of these preparation steps switches the live beta tag.
+For an ordinary code-only release, complete local checks, obtain the independent
+PR approval, pass CI and merge. Exact-main CI then runs. For an already authorized
+rollout, use Release beta with Publish and Promote enabled as in operations.txt.
+No maintenance flag or database cutover is needed for a compatible patch.
+Alternatively publish with Promote disabled to retain the checked image while
+awaiting a separate rollout decision. The later Promote published beta workflow
+takes that successful publication's run ID and reuses the image and source
+evidence without rebuilding them. Only promotion changes the live beta tag.
 
 For branch-only feedback, CI can also be dispatched directly. This runs all
 source/browser checks without starting a native image build. Use candidate

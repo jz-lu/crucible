@@ -148,6 +148,16 @@
       propose: body => write('/api/bounties/proposals', body),
       reviseProposal: (id, body) => write(detailPath(id) + '/proposals', body, id),
       admission: (id, body) => write(detailPath(id) + '/admission-requests', body, id),
+      remove: async (id, body) => {
+        if (!current()) throw Object.assign(Error('This session is no longer active.'), {status: 403});
+        const result = await api(detailPath(id) + '/deletions', body);
+        if (!current()) throw Object.assign(Error('This view is no longer active.'), {retired: true});
+        if (result?.deleted !== true || result.bounty_id !== id || result.receipt?.action !== 'delete_draft'
+            || result.receipt.task_id !== id || result.receipt.version !== body.expected_version + 1) {
+          throw Error('The bounty deletion receipt could not be verified.');
+        }
+        invalidateReads(); return result;
+      },
       withdraw: (id, body) => write(detailPath(id) + '/withdrawals', body, id),
       cancel: (id, body) => write(detailPath(id) + '/cancellations', body, id),
       boost: (id, body) => write(detailPath(id) + '/boosts', body, id),

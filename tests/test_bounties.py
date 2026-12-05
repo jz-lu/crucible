@@ -11,7 +11,7 @@ from crucible import beta_access, bounties, bounty_allowance as allowance, regis
 from crucible.app import create_app
 from crucible.bounty_models import (BountyAllowanceEvent as Event, BountyAward, BountyDecision,
                                    BountyPolicy, BountySubmission, BountyTask, BountyWallet,
-                                   BountyWriteReceipt)
+                                   BountyWriteReceipt, BountyTerms)
 from crucible.config import Settings
 from crucible.db import User
 from test_notebook import Actor, create as create_note, request_publication, approve, content
@@ -336,7 +336,8 @@ def test_pre_admission_withdrawal_remains_available(system,state):
     elif state=='changes_requested':
         value=decision(reviewer,request(owner,value),'changes_requested')
         value=owner.client.get('/api/bounties/'+value['bounty']['id']).json()
-    assert value['bounty']['capabilities']['withdraw'] is True
+    assert value['bounty']['capabilities']['withdraw'] is (state != 'draft')
+    assert value['bounty']['capabilities']['delete'] is (state == 'draft')
     assert value['bounty']['capabilities']['cancel'] is False
     path='/api/bounties/'+value['bounty']['id']+'/withdrawals'
     payload=body(value)
@@ -579,6 +580,76 @@ def test_revocation_private_drafts_and_csrf_are_enforced(system):
     solver=Actor(app,solver.identifier)
     assert solver.client.get('/api/bounties').status_code==403
     assert solver.post('/api/bounties',{'terms':terms(),'idempotency_key':str(uuid4())}).status_code==403
+
+
+def test_private_draft_deletion_erases_all_terms_and_replays_without_recreation(system):
+    app, owner, reviewer, solver, *_ = system
+    pin = published(owner, reviewer)
+    create_payload = {'terms': terms(title='Private draft to delete', source_notes=[pin]), 'idempotency_key': str(uuid4())}
+    value = post(owner, '/api/bounties', create_payload)
+    path = '/api/bounties/' + value['bounty']['id']
+    old = value
+    edit_payload = body(value, terms=terms(title='Private revised draft to delete', source_notes=[pin]))
+    value = post(owner, path + '/revisions', edit_payload)
+    assert value['bounty']['capabilities']['delete'] is True
+    assert value['bounty']['capabilities']['withdraw'] is False
+    before_allowance = available(owner)
+    with app.state.db.transaction() as session:
+        before_events = session.scalar(select(func.count()).select_from(Event))
+    post(owner, path + '/deletions', body(old), 409)
+    for actor in (reviewer, solver):
+        post(actor, path + '/deletions', body(value), 404)
+    assert owner.client.post(path + '/deletions', json=body(value)).status_code == 403
+    payload = body(value)
+    first = post(owner, path + '/deletions', payload)
+    assert first == {'deleted': True, 'bounty_id': value['bounty']['id'], 'receipt': first['receipt']}
+    assert first['receipt']['action'] == 'delete_draft'
+    assert first['receipt']['version'] == value['bounty']['version'] + 1
+    assert post(owner, path + '/deletions', payload) == first
+    for actor in (owner, reviewer, solver):
+        assert actor.client.get(path).status_code == 404
+        for status in ('mine', 'open', 'past'):
+            listed = actor.client.get('/api/bounties', params={'status': status}).json()['bounties']
+            assert all(row['id'] != first['bounty_id'] for row in listed)
+    # Replaying a lost create/edit or attempting a new mutation cannot resurrect it.
+    post(owner, '/api/bounties', create_payload, 404)
+    post(owner, path + '/revisions', edit_payload, 404)
+    for operation in ('revisions', 'withdrawals', 'deletions'):
+        post(owner, path + '/' + operation, body(value, **({'terms':terms()} if operation == 'revisions' else {})), 404)
+    assert owner.client.get('/api/notebook/notes/' + pin['note_id']).status_code == 200
+    assert available(owner) == before_allowance
+    with app.state.db.transaction() as session:
+        assert session.scalar(select(func.count()).select_from(Event)) == before_events
+        assert session.scalar(select(func.count()).select_from(BountyTerms).where(BountyTerms.task_id == first['bounty_id'])) == 0
+        retained = session.get(BountyTask, first['bounty_id'])
+        assert retained.status == 'deleted' and retained.title == retained.summary == ''
+        assert retained.background_tags == []
+        assert retained.terms_sha256 == allowance.digest({})
+        assert session.get(BountyWriteReceipt, (owner.identifier, payload['idempotency_key'])).effect == first['receipt']
+
+
+@pytest.mark.parametrize('state', ['pending', 'changes_requested', 'declined', 'open', 'withdrawn'])
+def test_submitted_bounty_cannot_be_deleted(system, state):
+    app, owner, reviewer, *_ = system
+    value = request(owner, create(owner))
+    path = '/api/bounties/' + value['bounty']['id']
+    if state in ('changes_requested', 'declined', 'open'):
+        value = decision(reviewer, value, 'approved' if state == 'open' else state)
+    elif state == 'withdrawn':
+        value = post(owner, path + '/withdrawals', body(value))
+    assert not value['bounty']['capabilities']['delete']
+    post(owner, path + '/deletions', body(value), 409)
+    with app.state.db.transaction() as session:
+        assert session.scalar(select(func.count()).select_from(BountyTerms).where(BountyTerms.task_id == value['bounty']['id'])) == 1
+
+
+def test_deletion_rejects_private_status_with_a_prior_submission(system):
+    app, owner, *_ = system
+    value = request(owner, create(owner))
+    # Defensive legacy-data check: private-looking records may have a history.
+    with app.state.db.transaction(write=True) as session:
+        session.get(BountyTask, value['bounty']['id']).status = 'draft'
+    post(owner, '/api/bounties/' + value['bounty']['id'] + '/deletions', body(value), 409)
 
 
 def test_private_admission_visibility_requires_human_review_context(system, monkeypatch):
