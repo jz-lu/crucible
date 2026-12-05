@@ -144,7 +144,10 @@ for(const [width,height] of [[1440,1000],[390,844],[320,780]])test('the introduc
   await next.click();await expect(title).toHaveText(name);await expect(card.locator('.orientation-progress')).toHaveText((index+4)+' / 22');
   await expect.poll(()=>card.evaluate(el=>{const r=el.getBoundingClientRect();return r.left>=0&&r.top>=0&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1&&document.documentElement.scrollWidth<=innerWidth;})).toBe(true);
   if(index===0){
-   const slider=page.locator('#overview-stage-slider');await slider.focus();await page.keyboard.press('Home');await page.keyboard.press('ArrowRight');selected=await slider.inputValue();expect(Number(selected)).toBeGreaterThan(0);
+   // The guide can describe a loading page; focus() alone does not wait for
+   // its hidden slider to become usable. Wait for the actual control first.
+   const slider=page.locator('#overview-stage-slider');await expect(slider).toBeVisible();await expect(slider).toBeEnabled();
+   await slider.focus();await page.keyboard.press('Home');await page.keyboard.press('ArrowRight');selected=await slider.inputValue();expect(Number(selected)).toBeGreaterThan(0);
    // The outline must keep following the panel after the initial target lookup
    // has stopped, including native details toggles and changes to long values.
    if(width===1440)await page.waitForTimeout(8250);

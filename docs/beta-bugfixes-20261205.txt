@@ -57,6 +57,12 @@ Local verification
 - Agent pipeline tests are now included in the mandatory workflow suite;
   all 36 passed with that suite's disposable portable registry. This closes
   a coverage gap that allowed the earlier scoring-guidance drift.
+- CI 47462277128 reached a separate tour-fixture race: focus() ran while the
+  slider's container was hidden and its maximum was still zero, before the
+  scheme had loaded. The retained trace shows ArrowRight going to the guide.
+  The test now waits for the visible, enabled slider before focusing it; the
+  existing level-change assertion is unchanged. No delay, retry or application
+  workaround is added for this test issue.
 - Exact source contract and diff checks pass. Final remote CI, image gates and
   hosted checks remain required; these local results are not a deployment receipt.
 
