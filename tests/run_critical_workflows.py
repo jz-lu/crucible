@@ -44,7 +44,7 @@ SUITES = (
     "test_submission_history.py",
     "test_reproduction.py", "test_reproduction_cli.py", "test_attack_recipes.py",
     "test_method_sources.py", "test_source_snapshots.py",
-    "test_note_ratings.py", "test_notebook_discovery.py", "test_machine_auth.py",
+    "test_note_ratings.py", "test_notebook_discovery.py", "test_machine_auth.py", "test_account_points.py",
     "test_researcher_profiles.py", "test_researcher_profiles_migration.py",
     "test_bounties.py", "test_bounties_migration.py",
     "test_bounty_independent_completion.py", "test_bounty_completion_migration.py",

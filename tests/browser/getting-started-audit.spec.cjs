@@ -40,7 +40,6 @@ for(const [width,height] of [[1440,900],[390,844],[320,640]])test('empty bountie
   await title.focus();await page.keyboard.press('ArrowRight');await expect(title).toHaveText(heading);await contained(page);
   await page.screenshot({path:testInfo.outputPath(heading.replaceAll(' ','-')+'.png')});
  }
- await expect(card).toContainText('For bugs or suggestions, choose Feedback in your account menu.');
  await title.focus();await page.keyboard.press('ArrowLeft');await expect(title).toHaveText('Submit a solution');
  const step=await card.locator('.orientation-progress').textContent();
  await page.keyboard.press('Escape');await expect(card).toHaveClass(/is-minimized/);

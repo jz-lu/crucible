@@ -57,6 +57,27 @@ account management, proposal review or administrative access. Existing connectio
 keep their original permissions. Run login again and approve the new connection
 once to add proposal access. Older pending requests also retain their permissions.
 
+Reading your current points
+
+  python3 crucible_cli.py login --points --no-browser
+  python3 crucible_cli.py points --json
+
+--points adds the optional points:read permission to the usual connection.
+For a connection that can only read your total and guidance, use
+login --scope points:read --no-browser instead. The browser lists the permission
+before approval. Neither existing credentials nor pending requests gain it.
+New login replaces this client's saved connection for the server; combine
+--points with --notebook, or specify every needed --scope, to retain additional
+permissions in the new connection. An old connection is not modified.
+
+points makes one authenticated GET /api/me/points request for the connected
+account. Its account_points object contains user_id, points, score_status and
+policy_id, using the same canonical total as the website. Reviewer accounts
+retain their usual scoring exclusion. This grants no account management,
+private-profile or reviewer access and cannot change points. Recovery summaries
+describe individual results; do not infer a current balance from them. A denied
+read is not a zero balance: check the connection's permission and account access.
+
 Research notes through the CLI
 
 Use the CLI for routine agent note work. A human authorizes a scoped connection

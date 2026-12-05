@@ -23,10 +23,17 @@ Changes
 - Agent prompts state their terminal, Python 3.11+, workspace and network
   requirements. A tool refusing the URL remains an environment restriction
   to diagnose, not a confirmed server failure; no authentication is weakened.
-- Agent pipeline revision 16 and scoring-policy.txt now point to the actual
+- Agent pipeline revision 17 and scoring-policy.txt now point to the actual
   points-v14 policy. Historical policies and earning receipts are unchanged.
-- The existing last Getting Started step mentions Feedback in the account
-  menu, keeping the 22-step sequence and existing positioning behavior.
+- Add opt-in points:read for GET /api/me/points and CLI points --json. It uses
+  the website's canonical own-account total and existing reviewer exclusion.
+  login --points asks for this additional permission; --scope points:read can
+  request only points and guidance. The browser names the permission before
+  approval. Old tokens, pending requests and default permissions do not expand;
+  account/reviewer controls and writes stay denied. Membership, suspension,
+  expiry and revocation still apply. The API remains private and no-store.
+- The suggested Feedback tour addition is deferred at the user's request.
+  This batch retains the existing 22-step tour and final Propose a bounty copy.
 - Agent prompt panels stay below the fixed header, with their height bounded
   to the remaining viewport. Copy and Close stay reachable on narrow phones
   and after rotation to a short landscape viewport.
@@ -41,10 +48,11 @@ Local verification
   those setup errors. A stale policy rule identified by the test was corrected.
 - Frontend: 53 bounty, 52 navigation, 14 agent and 34 orientation checks passed.
 - Chrome: nine focused cases passed, covering draft deletion and reload at
-  1440/390/320px, Feedback delivery/dismissal/failure, and final tour navigation.
+  1440/390/320px, existing Feedback delivery/dismissal/failure, and final tour navigation.
   A new test initially demanded visibility of an empty grid; the actual API and
   interface were correct. It now verifies the completed list response and
-  active collection. Final shorter tour copy was checked again on a narrow phone.
+  active collection. The temporary Feedback tour sentence was subsequently
+  removed, restoring the existing final step rather than adding an interaction.
   Screenshots were inspected for layout. All mutations used disposable data.
 - PostgreSQL tests additionally exercise deletion with runtime grants and a
   competing admission request. They belong to the required CI PostgreSQL job;
@@ -65,6 +73,18 @@ Local verification
   workaround is added for this test issue.
 - Exact source contract and diff checks pass. Final remote CI, image gates and
   hosted checks remain required; these local results are not a deployment receipt.
+- The earlier candidate341898b passed all required CI gates in47463699123 and
+  was independently approved. The user then requested points reading in this
+  same PR and deferred Feedback tour changes. Its approval does not cover the
+  expanded source; obtain renewed approval after final validation.
+- Points addition: 73 API/auth/guidance checks, 139 CLI checks, 70 additional
+  notebook/proposal/bounty-scope and guidance checks, and 15 frontend checks
+  passed. The new API tests failed before the implementation. Permissions
+  remain frozen across pending requests and existing connections; a new grant
+  cannot expand an older token. Four real Chrome cases passed: explicit agent
+  approval, submission and matching browser/agent balance; restored tour copy
+  at1440/390/320 and short-height reflow. Desktop/phone screenshots inspected.
+  All participant actions used disposable local data, not production.
 
 Rollout checks
 Verify both domains' source/readiness and private denial, then the real hosted

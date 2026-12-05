@@ -49,6 +49,16 @@ async function test(name, run) {await run();console.log('PASS '+name);passed++;}
     assert.match(text,/Request publication review/);
     assert.equal(writes(app).length,0);
   });
+  await test('points-only approval clearly describes a read and requires explicit confirmation', async () => {
+    const app = await createApp({schemes,user,hash:'#connect?code=ABCD-EFGH',responder:(url,options,envelope) => {
+      if(url.pathname==='/api/agent/connect/ABCD-EFGH')return envelope({connection:connection({scopes:['points:read']})});
+    }});
+    const list = app.$('#connect-content').querySelector('.agent-scope-list');
+    assert.equal(list.querySelectorAll('li').length,1);
+    assert.equal(list.textContent,'Read your current point total');
+    assert.equal(writes(app).length,0);
+    assert.ok(app.$('#connect-content').querySelector('[data-agent-decision="approve"]'));
+  });
   await test('expiry, denial and a mismatched preview never leave an approval button', async () => {
     for(const value of [connection({expires_at:0}),connection({status:'denied'}),connection({user_code:'WRNG-CODE'})]){
       const app=await createApp({schemes,user,hash:'#connect?code=ABCD-EFGH',responder:(url,options,envelope)=>url.pathname.startsWith('/api/agent/connect/')?envelope({connection:value}):undefined});

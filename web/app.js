@@ -3027,7 +3027,6 @@ function orientationBountySteps(route, fullJourney = false, continuation = []) {
   const intro = step('.bty-title-row h1,.bty-title-row h2','Bounties','This is the **Bounties page**. Bounties draw attention to open research problems and offer points for solving them. You can tackle an existing bounty or propose a problem you’d like others to work on.');
   const boost = step('[data-guide-boost]','Boost a bounty',orientationBoostCopy,{fallback:'.bty-allowance,.bty-heading'});
   if (!fullJourney) return [intro,boost,propose];
-  propose.body = 'Propose a task and how to verify it. For bugs or suggestions, choose **Feedback** in your account menu.';
   intro.ready = () => {
     const workspace = $('#notebook-workspace'), grid = workspace?.querySelector('[data-bounty-workspace]')?.querySelector('.bty-grid');
     // The lazy workspace can be absent before its first request even starts.
@@ -3054,9 +3053,7 @@ function orientationProposalSteps(route = '#notebook') {
 }
 function gettingStartedResearchSteps() {
   const notes = [...orientationNotesSteps('#notebook'),...orientationProposalSteps()];
-  const steps = [...notes,...orientationPageSteps('#people'),...(bountyFeatureAvailable() ? orientationBountySteps('#bounties',true) : [])];
-  if (!bountyFeatureAvailable()) steps.at(-1).body += '\n\nSpotted a bug or have a suggestion? Open your account menu and choose **Feedback** to let us know.';
-  return steps;
+  return [...notes,...orientationPageSteps('#people'),...(bountyFeatureAvailable() ? orientationBountySteps('#bounties',true) : [])];
 }
 function orientationSecurityCopy() {
   const recoveries = participationLocked() ? '' : namedParameters(selectedScheme())
@@ -4916,6 +4913,7 @@ const AGENT_SCOPE_LABELS = {
   'methods:write': 'Create attack methods and upload source files',
   'submissions:read': 'Read your submission receipts',
   'submissions:write': 'Submit recovered keys on your behalf',
+  'points:read': 'Read your current point total',
   'proposals:read': 'Read your private proposals and reviewer feedback',
   'proposals:write': 'Submit your proposals and revisions for human review',
   'notes:read': 'Read published and curated research notes and their reading priorities',

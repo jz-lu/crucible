@@ -103,6 +103,10 @@ def server(tmp_path):
                                    "padding": "x" * state.get("catalogue_padding", 0)})
             if self.headers.get("Authorization") != "Bearer " + TOKEN:
                 return self.reply({"detail": "Unauthorized"}, 401)
+            if path == "/api/me/points":
+                return self.reply({'account_points': state.get('account_points', {
+                    'user_id': '00000000-0000-4000-8000-000000000001', 'points': 200,
+                    'score_status': 'active', 'policy_id': 'crucible-points-v14'})})
             challenge = {"id": "challenge-1", "scheme_id": "rsa-kem", "scheme_version": "3",
                 "participation_locked": state.get("locked", False),
                 "status": "expired" if state["closed"] else "open", "ends_at": time.time() + 300,
@@ -231,6 +235,83 @@ def test_notebook_login_requests_explicit_scopes_without_agent_browser_use(serve
     assert state["requested_scopes"] == list(cli.DEFAULT_SCOPES + cli.NOTEBOOK_SCOPES)
     assert cli.configuration(config)["servers"][state["origin"]]["scopes"] == state["requested_scopes"]
     assert TOKEN not in output.out + output.err and "crd_" not in output.out + output.err
+
+
+@pytest.mark.parametrize('options,scopes', [
+    (['--points'], cli.DEFAULT_SCOPES + ('points:read',)),
+    (['--points', '--notebook'], cli.DEFAULT_SCOPES + cli.NOTEBOOK_SCOPES + ('points:read',)),
+    (['--scope', 'points:read'], ('points:read',)),
+])
+def test_points_login_is_explicit_and_can_be_read_only(server, monkeypatch, capsys, options, scopes):
+    state, config, _ = server
+    monkeypatch.setattr(cli.time, 'sleep', lambda _: None)
+    monkeypatch.setattr(cli.webbrowser, 'open', lambda _: pytest.fail('No browser requested'))
+    assert invoke(server, 'login', '--no-browser', *options) == 0
+    output = capsys.readouterr()
+    assert state['requested_scopes'] == list(scopes)
+    assert cli.configuration(config)['servers'][state['origin']]['scopes'] == list(scopes)
+    assert TOKEN not in output.out + output.err and 'crd_' not in output.out + output.err
+    assert invoke(server, 'points') == 0
+    assert json.loads(capsys.readouterr().out)['account_points']['points'] == 200
+
+
+@pytest.mark.parametrize('field', ['offered_scopes', 'granted_scopes'])
+def test_points_login_refuses_changed_permissions_without_replacing_connection(server, monkeypatch, capsys, field):
+    state, config, _ = server
+    before = config.read_bytes()
+    monkeypatch.setattr(cli.time, 'sleep', lambda _: None)
+    state[field] = list(cli.DEFAULT_SCOPES)
+    assert invoke(server, 'login', '--points', '--no-browser') == 1
+    assert 'permissions' in json.loads(capsys.readouterr().out)['error']['message']
+    assert config.read_bytes() == before
+
+
+def test_points_login_rejects_ambiguous_scope_flags_before_contacting_server(server, capsys):
+    state, config, _ = server
+    before = config.read_bytes()
+    assert invoke(server, 'login', '--points', '--scope', 'points:read') == 1
+    assert 'not both' in json.loads(capsys.readouterr().out)['error']['message']
+    assert not state['requests'] and config.read_bytes() == before
+
+
+def test_points_is_one_authenticated_read_and_prints_only_the_total_contract(server, capsys):
+    state, config, _ = server
+    value = {'user_id': '00000000-0000-4000-8000-000000000001', 'points': 200,
+             'score_status': 'active', 'policy_id': 'crucible-points-v14'}
+    state['account_points'] = {**value, 'private_ignored': TOKEN}
+    before = config.read_bytes()
+    assert invoke(server, 'points') == 0
+    assert json.loads(capsys.readouterr().out) == {'account_points': value}
+    assert state['requests'] == [('GET', '/api/me/points', None, 'Bearer ' + TOKEN)]
+    assert config.read_bytes() == before
+    assert not state['issued'] and not state['answers'] and state['methods'] == 0
+
+
+@pytest.mark.parametrize('patch', [
+    {'points': -1}, {'points': True}, {'points': '200'}, {'points': 2.5},
+    {'score_status': ['active']}, {'score_status': 'unknown'}, {'policy_id': TOKEN},
+    {'user_id': TOKEN},
+])
+def test_invalid_points_response_is_not_reported_as_a_balance(server, capsys, patch):
+    state, _, _ = server
+    state['account_points'] = {'user_id': '00000000-0000-4000-8000-000000000001',
+        'points': 200, 'score_status': 'active', 'policy_id': 'crucible-points-v14', **patch}
+    assert invoke(server, 'points') == 1
+    output = capsys.readouterr()
+    assert json.loads(output.out)['error']['message'] == 'The server returned an invalid point total.'
+    assert TOKEN not in output.out + output.err
+
+
+def test_points_permission_error_explains_reconnection_and_does_not_retry(server, capsys):
+    state, config, _ = server
+    before = config.read_bytes()
+    state['error_status'] = 403
+    assert invoke(server, 'points') == 1
+    output = capsys.readouterr()
+    error = json.loads(output.out)['error']
+    assert error['code'] == 'http_403' and 'login --points --no-browser' in error['message']
+    assert TOKEN not in output.out + output.err
+    assert len(state['requests']) == 1 and config.read_bytes() == before
 
 
 @pytest.mark.parametrize("field", ["offered_scopes", "granted_scopes"])

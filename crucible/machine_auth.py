@@ -34,7 +34,8 @@ LEGACY_SCOPES = ("challenges:read", "challenges:write", "methods:read", "methods
 DEFAULT_SCOPES = LEGACY_SCOPES + ("proposals:read", "proposals:write", "notes:read", "notes:rate")
 NOTEBOOK_SCOPES = ("notebook:read", "notebook:write", "notebook:publish")
 BOUNTY_SCOPES = ("bounties:read", "bounties:write", "bounties:spend")
-SCOPES = DEFAULT_SCOPES + NOTEBOOK_SCOPES + BOUNTY_SCOPES
+POINTS_SCOPES = ("points:read",)
+SCOPES = DEFAULT_SCOPES + NOTEBOOK_SCOPES + BOUNTY_SCOPES + POINTS_SCOPES
 ANONYMOUS_POST_PATHS = frozenset({"/api/agent/connect/start", "/api/agent/connect/poll"})
 _UUID = r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
 _TOKEN = re.compile(r"Bearer (cru_[A-Za-z0-9_-]{43})", re.IGNORECASE)
@@ -108,6 +109,8 @@ def required_scope(method, path):
         # applies only to the fixed documentation paths, never account data.
         return SCOPES
     if method == "GET":
+        if path == "/api/me/points":
+            return "points:read"
         if path in {"/api/notebook/statement-workflow/context", "/api/notebook/statement-workflow/targets",
                     "/api/notebook/statement-workflow/updates"} or re.fullmatch(
                 r"/api/notebook/statement-workflow/(?:targets/[a-z][a-z0-9-]{0,79}|updates/[0-9a-f-]{36})", path):
