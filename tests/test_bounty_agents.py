@@ -1,8 +1,10 @@
 """Explicit bounty scopes never inherit human review or default-token powers."""
 from uuid import uuid4
 
+import pytest
+
 from crucible import machine_auth
-from test_bounties import system, create, request, opened, body, terms, submit, published, allowance
+from test_bounties import system, create, request, opened, decision, body, terms, submit, published, allowance
 from test_notebook_agents import agent
 
 
@@ -85,9 +87,11 @@ def test_even_reviewer_agents_cannot_decide_or_discover_private_review_queue(sys
         assert machine_auth.required_scope('POST','/api/bounties/'+identifier+suffix) is None
 
 
-def test_reviewer_token_cannot_complete_a_claim_even_with_human_cookies(system):
-    app,owner,reviewer,solver,*_=system
-    value=submit(solver,opened(system),published(solver,reviewer))
+@pytest.mark.parametrize('also_poster', [False, True])
+def test_reviewer_token_cannot_complete_a_claim_even_with_human_cookies(system, also_poster):
+    app,owner,reviewer,solver,_,reviewer2,_=system
+    task=decision(reviewer2,request(reviewer,create(reviewer))) if also_poster else opened(system)
+    value=submit(solver,task,published(solver,reviewer))
     sid=value['receipt']['submission_id']
     client=agent(app,reviewer,machine_auth.BOUNTY_SCOPES)
     client.cookies.update(reviewer.client.cookies)

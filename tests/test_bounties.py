@@ -506,11 +506,12 @@ def test_poster_may_solve_own_admitted_bounty_but_needs_independent_review(syste
     assert value['bounty']['award']['submission_id'] == sid
 
 
-def test_proposal_owner_and_solver_cannot_supply_pipeline_approval(system):
+@pytest.mark.parametrize('choice', ['approved', 'declined'])
+def test_poster_and_solver_without_reviewer_role_cannot_review_solutions(system, choice):
     _,owner,reviewer,solver,*_=system
     value=submit(solver,opened(system),published(solver,reviewer));sid=value['receipt']['submission_id']
     path='/api/bounties/'+value['bounty']['id']+'/submissions/'+sid+'/decisions'
-    for actor in (owner,solver):post(actor,path,body(value,kind='pipeline',decision='approved',reason='Self review.'),403)
+    for actor in (owner,solver):post(actor,path,body(value,kind='pipeline',decision=choice,reason='No reviewer role.'),403)
 
 
 def test_retired_poster_decisions_do_not_change_the_task_or_journal(system):

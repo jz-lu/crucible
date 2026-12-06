@@ -738,7 +738,7 @@ process.once('beforeExit', () => {if (!complete && !process.exitCode) {console.e
       submissions: [submission], decisions: [{kind: 'poster', decision: 'approved', reason: 'An earlier recorded assessment.'}]}), policy} : undefined});
     try {
       await f.show('bounty=' + id + '&detail=contributions');
-      assert.match(f.host.textContent, /Awaiting independent review/);
+      assert.match(f.host.textContent, /Awaiting review/);
       assert.equal(button(f.host, 'Contributions'), undefined);
       assert.doesNotMatch(f.host.textContent, /Poster ·|Pipeline ·|pending|Record .* decision/);
       assert.equal(f.host.querySelector('form'), null, 'Legacy proposer capabilities must not restore an action.');
@@ -800,7 +800,7 @@ process.once('beforeExit', () => {if (!complete && !process.exitCode) {console.e
       assert.equal(writes[0].body.decision, 'approved');
       await f.show('bounty=' + id + '&detail=contributions');
       assert.match(f.host.textContent, /Awarded/);
-      assert.match(f.host.textContent, /Independent reviewer · approved/);
+      assert.match(f.host.textContent, /Reviewer · approved/);
       assert.doesNotMatch(f.host.querySelector('.bty-reader').textContent, /pending|Awaiting|Poster ·|Record reviewer decision/);
       assert.equal(f.host.querySelector('form'), null);
     } finally {f.close();}
@@ -815,7 +815,7 @@ process.once('beforeExit', () => {if (!complete && !process.exitCode) {console.e
       assert.equal(rows[0].querySelector('.bty-approvals'), null);
       assert.doesNotMatch(rows[0].textContent, /pending|Awaiting|review/i);
       assert.match(rows[1].textContent, /Approved; awaiting settlement/);
-      assert.match(rows[1].textContent, /Independent reviewer · approved/);
+      assert.match(rows[1].textContent, /Reviewer · approved/);
       assert.doesNotMatch(rows[1].textContent, /Poster|Qualified for completion review/);
     } finally {f.close();}
   });

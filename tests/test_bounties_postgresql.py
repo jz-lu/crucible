@@ -15,6 +15,10 @@ from crucible import beta_access, bounty_allowance as allowance
 from crucible.bounty_models import BountyAllowanceEvent, BountyAward, BountyWallet
 from test_bounties import make_system, opened, boost, submit, published, assess, body, create
 from test_bounties import test_private_draft_deletion_erases_all_terms_and_replays_without_recreation as deletion_lifecycle
+from test_bounty_independent_completion import (
+    test_configured_reviewer_can_assess_another_authors_solution_to_their_bounty as poster_review_lifecycle,
+    test_poster_review_settles_later_solution_only_after_earlier_claim_is_resolved as poster_review_settlement,
+)
 from test_bounties_migration import TABLES
 from test_notebook_numbers_postgresql import pg_tool, preserve_service_identifier
 from test_researcher_profiles_migration import snapshot
@@ -53,6 +57,15 @@ def test_different_tasks_cannot_double_spend_one_account(pg_system):
 
 def test_draft_deletion_under_runtime_grants(pg_system):
     deletion_lifecycle(pg_system[1])
+
+
+@pytest.mark.parametrize('choice', ['approved', 'declined'])
+def test_poster_review_under_runtime_grants(pg_system, choice):
+    poster_review_lifecycle(pg_system[1], choice)
+
+
+def test_poster_review_deferred_settlement_under_runtime_grants(pg_system):
+    poster_review_settlement(pg_system[1])
 
 
 def test_draft_deletion_and_admission_are_serialized(pg_system):

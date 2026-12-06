@@ -274,7 +274,7 @@
     function bountyReviewFlow() {
       const details = el('details','nb-workflow'); details.append(el('summary','','How bounty review works'));
       const steps = el('ol','nb-workflow-steps');
-      for (const [title,description] of [['Submit brief','Task and completion criteria.'],['Approval','Independent review.'],['Active bounty','Participants submit solution notes.'],['Award points','After independent completion review.']]) {
+      for (const [title,description] of [['Submit brief','Task and completion criteria.'],['Approval','Independent review.'],['Active bounty','Participants submit solution notes.'],['Award points','After a reviewer approves the solution.']]) {
         const step = el('li'); step.append(el('strong','',title),el('span','',description)); steps.append(step);
       }
       details.append(steps);
@@ -736,8 +736,8 @@
       form.append(sourceNotePicker(form, draft, key, {solution: true}));
       const fields = {explanation: field('What does it establish?', 'contribution-explanation', draft.values.explanation, {rows: 4, max: 6000})};
       attachForm(form, fields, draft, key);
-      form.append(el('p', 'bty-form-hint', 'Link the published note containing your solution. An independent reviewer checks it against the task criteria.'));
-      formActions(form, key, 'Submit solution', () => mutate(key, () => ({...exactContext(task), contribution_note: solutionPin(draft), claim: 'solution', explanation: draft.values.explanation.trim()}), body => client.submit(task.id, body), result => { drafts.delete(key); saved(result, 'Solution submitted for independent review.'); }));
+      form.append(el('p', 'bty-form-hint', 'Link the published note containing your solution. A reviewer checks it against the task criteria.'));
+      formActions(form, key, 'Submit solution', () => mutate(key, () => ({...exactContext(task), contribution_note: solutionPin(draft), claim: 'solution', explanation: draft.values.explanation.trim()}), body => client.submit(task.id, body), result => { drafts.delete(key); saved(result, 'Solution submitted for review.'); }));
       return form;
     }
     function deletionForm(task) {
@@ -772,13 +772,13 @@
       for (const item of submissions) {
         const row = el('article', 'bty-progress-item'); row.append(el('h3', '', item.claim === 'solution' ? 'Claimed solution' : 'Partial progress'));
         const author = el('a', 'bty-byline', item.author?.handle || 'Participant'); author.href = '#person/' + encodeURIComponent(item.author?.handle || '');
-        row.append(author, el('p', 'bty-meta', ({pending:'Awaiting independent review', qualified:'Approved; awaiting settlement', declined:'Not accepted', awarded:'Awarded', partial:'Partial progress'})[item.status] || item.status || ''), reference(item.contribution_note), el('p', 'bty-progress-summary', item.explanation || ''));
+        row.append(author, el('p', 'bty-meta', ({pending:'Awaiting review', qualified:'Approved; awaiting settlement', declined:'Not accepted', awarded:'Awarded', partial:'Partial progress'})[item.status] || item.status || ''), reference(item.contribution_note), el('p', 'bty-progress-summary', item.explanation || ''));
         const canReadFeedback = item.capabilities?.read_reviews === true;
         const value = canReadFeedback ? item.pipeline_decision : null;
         const status = typeof value === 'string' ? value : value?.decision;
         if (status) {
           const decisions = el('div', 'bty-approvals');
-          decisions.append(el('span', status === 'approved' ? 'bty-approved' : '', 'Independent reviewer · ' + status));
+          decisions.append(el('span', status === 'approved' ? 'bty-approved' : '', 'Reviewer · ' + status));
           row.append(decisions);
         }
         if (canReadFeedback) {
@@ -795,7 +795,7 @@
           }
         }
         if (reviewOnly && item.capabilities?.qualify) row.append(decisionForm(task, item));
-        else if (reviewOnly && ['open','frozen'].includes(task.status) && item.claim === 'solution' && item.status === 'pending') row.append(el('p', 'bty-form-hint', 'Another reviewer must assess this submission. The reviewer must be someone other than the bounty proposer and solver.'));
+        else if (reviewOnly && ['open','frozen'].includes(task.status) && item.claim === 'solution' && item.status === 'pending') row.append(el('p', 'bty-form-hint', 'Another reviewer must assess this submission. You cannot review your own solution.'));
         body.append(row);
       }
     }
