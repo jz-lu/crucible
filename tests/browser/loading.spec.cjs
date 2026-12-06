@@ -185,12 +185,18 @@ for (const width of [1440,390]) {
     const pending=await holdResponse(page,url=>url.pathname==='/api/session');
     try {
       await page.reload({waitUntil:'domcontentloaded'});await pending.arrived;
-      await expect(page.locator('#access-title')).toHaveText('Private beta');
+      await expect(page.locator('#access-title')).toHaveText('Beta');
       await expect(page.locator('#access-loading-preview [data-pending-layout="gate"]')).toBeVisible();
       await expect(page.locator('#access-loading-preview .kem-table')).toBeHidden();
       await testInfo.attach('gate-geometry',{body:JSON.stringify({settled:settledParts,pending:await gateParts()},null,2),contentType:'application/json'});
       expect(await geometry(page.locator('#access-workspace'))).toEqual(before);
-      expect(await geometry(page.locator('#access-title'))).toEqual(heading);
+      // The neutral label is shorter; allow only 1/64 CSS pixel of centre rounding.
+      // Height, vertical position and typography remain exact.
+      const {x: settledX, width: settledWidth, ...settledHeading} = heading;
+      const {x: pendingX, width: pendingWidth, ...pendingHeading} = await geometry(page.locator('#access-title'));
+      expect(pendingHeading).toEqual(settledHeading);
+      const centreDifference = (pendingX + pendingWidth / 2) - (settledX + settledWidth / 2);
+      expect(Math.abs(centreDifference)).toBeLessThanOrEqual(1 / 64);
       await expect(page.locator('#account-handle')).toBeHidden();
       await expect(page.locator('#catalogue-workspace')).toBeHidden();
       await expect(page.locator('#notebook-workspace')).toBeHidden();

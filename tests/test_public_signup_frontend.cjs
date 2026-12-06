@@ -18,7 +18,8 @@ function make(overrides={}) {
 (async () => {
   await test('Join reuses email verification without asking for an invitation', async () => {
     const app = await make();
-    assert.equal(app.$('#access-title').textContent,'Private beta');
+    assert.equal(app.$('#access-title').textContent,'Open beta');
+    assert.equal(app.document.title,'Open beta — Crucible');
     assert.equal(app.$('#access-request-join').hidden,true);
     assert.equal(app.$('#access-create-account').textContent,'Join');
     app.$('#access-create-account').click(); await flush();
@@ -61,6 +62,8 @@ function make(overrides={}) {
     const app = await make();
     app.sandbox.setSession(app.envelope({user:null,access:access('anonymous'),public_signup:null,csrf_token:'csrf'}));
     await flush();
+    assert.equal(app.$('#access-title').textContent,'Private beta');
+    assert.equal(app.document.title,'Private beta — Crucible');
     assert.equal(app.$('#access-request-join').hidden,false);
     assert.equal(app.$('#access-create-account').textContent,'Create an account');
   });

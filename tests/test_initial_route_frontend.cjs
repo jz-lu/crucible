@@ -165,7 +165,7 @@ test('public route descriptions select bounded known layouts without querying ac
     ['#challenge/test/v1', 'list', 'Challenge'], ['#reviews', 'list', 'Review center'],
     ['#propose?review=1', 'list', 'Review center'], ['#about', 'about', 'About us'],
     ['#propose', 'neutral', 'Propose a scheme'], ['#connect', 'neutral', 'Connect an agent'],
-    ['#join?token=synthetic-never-rendered', 'neutral', 'Private beta'], ['#auth?github=failed', 'neutral', 'Sign in'],
+    ['#join?token=synthetic-never-rendered', 'neutral', 'Join Crucible'], ['#auth?github=failed', 'neutral', 'Sign in'],
     ['#reset-password?token=synthetic-never-rendered', 'neutral', 'Reset password'],
     ['#unknown', 'neutral', 'Crucible'], ['x'.repeat(4097), 'neutral', 'Crucible']
   ];
@@ -272,17 +272,17 @@ test('the home page stays gated regardless of stored presentation hints', () => 
   for (const options of [{}, {storageBlocked: true}, {hint: 'unrecognized'}]) {
     const f = fixture(options);
     assert.equal(f.root.getAttribute('data-pending-page'), 'gate');
-    assert.equal(f.nodes.get('#access-title').textContent, 'Private beta');
+    assert.equal(f.nodes.get('#access-title').textContent, 'Beta');
     assert.equal(f.requests.length, 1);
   }
   const gate = fixture({hash: '#notebook', hint: 'gate'});
   assert.equal(gate.root.getAttribute('data-pending-page'), 'gate');
-  assert.equal(gate.nodes.get('#access-title').textContent, 'Private beta');
+  assert.equal(gate.nodes.get('#access-title').textContent, 'Beta');
   assert.equal(gate.nodes.get('#nav-notebook').getAttribute('aria-current'), null);
   assert.deepEqual(gate.requests.map(item => item.url), ['/api/session']);
   const workspace = fixture({hint: 'workspace'});
   assert.equal(workspace.root.getAttribute('data-pending-page'), 'gate');
-  assert.equal(workspace.nodes.get('#access-title').textContent, 'Private beta');
+  assert.equal(workspace.nodes.get('#access-title').textContent, 'Beta');
   assert.deepEqual(workspace.requests.map(item => item.url), ['/api/session']);
 });
 

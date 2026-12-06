@@ -6,7 +6,8 @@ const outbox = () => process.env.CRUCIBLE_BROWSER_OUTBOX;
 for (const width of [1440,390,320]) test('public Join verifies a new participant at '+width+'px', async ({page},testInfo) => {
   await page.setViewportSize({width,height:900});
   await page.goto('/#home');
-  await expect(page.locator('#access-title')).toHaveText('Private beta');
+  await expect(page.locator('#access-title')).toHaveText('Open beta');
+  await expect(page).toHaveTitle('Open beta — Crucible');
   await expect(page.locator('#access-request-join')).toBeHidden();
   await expect(page.locator('#access-create-account')).toHaveText('Join');
   await expect(page.locator('.primary-nav')).toBeHidden();

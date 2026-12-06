@@ -291,7 +291,7 @@ test('About access failure stays gated, retry respects an expired session and th
     await page.reload({waitUntil:'commit'}); await held.arrived;
     await expect(page.locator('html')).toHaveAttribute('data-pending-page','gate');
     await expect(page.locator('#about-workspace')).toBeHidden(); await expect(page.locator('#access-workspace')).toBeVisible();
-    await expect(page.locator('#access-title')).toHaveText('Private beta'); expect(reads).toEqual([]);
+    await expect(page.locator('#access-title')).toHaveText('Beta'); expect(reads).toEqual([]);
     held.app.release(); await held.app.delivered; held.session.release(); await held.session.delivered;
     await expect(page.locator('#access-create-account')).toBeVisible(); await expect(page.locator('#about-workspace')).toBeHidden();
     expect(reads).toEqual([]);
@@ -335,7 +335,7 @@ test('a remembered private gate suppresses the activity frame and performs no pr
   const startup=await holdAboutStartup(page),reads=trackProtectedReads(page);
   try {
     await page.reload({waitUntil:'commit'});await startup.arrived;
-    await expect(page.locator('html')).toHaveAttribute('data-pending-page','gate');await expect(page.locator('#access-title')).toHaveText('Private beta');
+    await expect(page.locator('html')).toHaveAttribute('data-pending-page','gate');await expect(page.locator('#access-title')).toHaveText('Beta');
     await expect(page.locator('#activity-frame')).toBeHidden();expect(reads).toEqual([]);
     startup.app.release();await startup.app.delivered;startup.session.release();await startup.session.delivered;
     await expect(page.locator('#access-sign-in')).toBeVisible();await expect(page.locator('#activity-workspace')).toBeHidden();expect(reads).toEqual([]);
