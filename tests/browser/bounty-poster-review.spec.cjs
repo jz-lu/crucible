@@ -41,27 +41,30 @@ for (const width of [1440, 390]) for (const choice of ['approved', 'declined']) 
         checks:{scope:true, verification:true, duplicates:true, ownership:true}});
     }, taskId);
 
-    await as('alice');
-    const pin = await page.evaluate(async title => {
-      const {note} = await api('/api/notebook/notes', {idempotency_key:crypto.randomUUID(), content:{
-        title:'Evidence for ' + title, claim:'Synthetic local workflow evidence.',
-        conditions:'No scientific claim.', body:'This is disposable browser test data.', tags:['fixture']}});
-      await api('/api/notebook/notes/' + note.id + '/publication-requests', {
-        revision:note.revision, content_sha256:note.content_sha256, idempotency_key:crypto.randomUUID()});
-      return {note_id:note.id, revision:note.revision, content_sha256:note.content_sha256};
-    }, title);
-    await as(admissionReviewer);
-    await page.evaluate(async pin => api('/api/notebook/notes/' + pin.note_id + '/publication-reviews', {
-      revision:pin.revision, content_sha256:pin.content_sha256, idempotency_key:crypto.randomUUID(),
-      decision:'approved', reason:'Explicitly synthetic fixture, not research certification.'}), pin);
-    await as('alice');
-    const submissionId = await page.evaluate(async ({taskId, pin}) => {
-      const {bounty:task} = await api('/api/bounties/' + taskId);
-      const saved = await api('/api/bounties/' + taskId + '/submissions', {
-        expected_version:task.version, terms_sha256:task.terms_sha256, contribution_note:pin,
-        claim:'solution', explanation:'Exact published fixture evidence.', idempotency_key:crypto.randomUUID()});
-      return saved.receipt.submission_id;
-    }, {taskId, pin});
+    async function submitSolution(evidenceTitle) {
+      await as('alice');
+      const pin = await page.evaluate(async title => {
+        const {note} = await api('/api/notebook/notes', {idempotency_key:crypto.randomUUID(), content:{
+          title, claim:'Synthetic local workflow evidence.',
+          conditions:'No scientific claim.', body:'This is disposable browser test data.', tags:['fixture']}});
+        await api('/api/notebook/notes/' + note.id + '/publication-requests', {
+          revision:note.revision, content_sha256:note.content_sha256, idempotency_key:crypto.randomUUID()});
+        return {note_id:note.id, revision:note.revision, content_sha256:note.content_sha256};
+      }, evidenceTitle);
+      await as(admissionReviewer);
+      await page.evaluate(async pin => api('/api/notebook/notes/' + pin.note_id + '/publication-reviews', {
+        revision:pin.revision, content_sha256:pin.content_sha256, idempotency_key:crypto.randomUUID(),
+        decision:'approved', reason:'Explicitly synthetic fixture, not research certification.'}), pin);
+      await as('alice');
+      return page.evaluate(async ({taskId, pin}) => {
+        const {bounty:task} = await api('/api/bounties/' + taskId);
+        const saved = await api('/api/bounties/' + taskId + '/submissions', {
+          expected_version:task.version, terms_sha256:task.terms_sha256, contribution_note:pin,
+          claim:'solution', explanation:'Exact published fixture evidence.', idempotency_key:crypto.randomUUID()});
+        return saved.receipt.submission_id;
+      }, {taskId, pin});
+    }
+    const submissionId = await submitSolution('Evidence for ' + title);
 
     await as(poster);
     await page.goto('/#reviews?section=bounties');
@@ -102,5 +105,24 @@ for (const width of [1440, 390]) for (const choice of ['approved', 'declined']) 
     const publicSubmission = publicRead.bounty.submissions.find(item => item.id === submissionId);
     expect(publicSubmission.pipeline_decision).toBeNull();
     expect(publicSubmission.review_history).toEqual([]);
+
+    if (choice === 'declined') {
+      // Finish this test's bounty through the real correction workflow. Leaving
+      // it open would contaminate later empty-board guide checks in this shard.
+      const revisedId = await submitSolution('Revised evidence for ' + title);
+      await as(poster);
+      await page.goto('/#reviews?section=bounties&bounty=' + taskId + '&detail=contributions');
+      await panel().getByLabel('Reason and evidence', {exact:true}).fill('The new exact evidence resolves the synthetic findings.');
+      const completedResponse = page.waitForResponse(response => new URL(response.url()).pathname ===
+        '/api/bounties/' + taskId + '/submissions/' + revisedId + '/decisions' && response.request().method() === 'POST');
+      await panel().getByRole('button', {name:'Record reviewer decision', exact:true}).click();
+      const response = await completedResponse;
+      expect(response.status()).toBe(200);
+      const completed = await response.json();
+      expect(completed.bounty.status).toBe('completed');
+      expect(completed.bounty.award.submission_id).toBe(revisedId);
+      expect(completed.bounty.submissions.find(item => item.id === submissionId).status).toBe('declined');
+      await expect(panel()).toContainText('Recorded award');
+    }
   });
 }
