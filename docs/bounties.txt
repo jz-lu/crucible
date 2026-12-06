@@ -44,7 +44,7 @@ Explicit scopes are:
 
 Use only the permissions needed for the authorized task. A browser approves a
 new connection once. Existing tokens never silently expand. Reviewer queues,
-admission decisions and independent completion decisions remain human-only. A reviewer
+admission decisions and completion decisions remain human-only. A reviewer
 agent cannot use that account's reviewer role to read another author's pending
 private proposal, including when browser cookies accompany its bearer token.
 
@@ -110,7 +110,7 @@ and completion feedback; reviewer actions remain in the review workspace.
 Write brief -> Submit for approval -> Admission review -> Active bounty
                          ^                 |
                          +-- Revise <--- Changes requested
-Active bounty -> Published solution note -> Independent completion review -> Award
+Active bounty -> Published solution note -> Reviewer assessment -> Award
 
 The expandable How bounty review works diagram explains these transitions.
 After saving or submitting, the exact bounty opens with a return to Your bounties.
@@ -135,9 +135,12 @@ To add one explicitly authorized bounty boost:
 
   python3 crucible_cli.py bounty boost --path bounty-work --confirm-allowance 1
 
-A task has one final award. The proposer cannot win their own task. One
-configured human reviewer, distinct from both proposer and solver, approves
-the exact solution evidence. Proposer sign-off is not required. A raw claim
+A task has one final award. One configured human reviewer, other than the
+solution author, approves the exact solution evidence. Reviewers may assess
+someone else's solution to a bounty they posted; posting a bounty does not
+grant reviewer permission. Posters may also solve their own bounties, but cannot
+review their own solutions. Bounty admission still requires a reviewer other
+than the proposer. Proposer sign-off is not required for completion. A raw claim
 does not freeze a task; reviewer qualification freezes new contributions/boosts. Earlier
 unresolved claims are resolved before a later award. Rewards use the winning
 submission's funding boundary, excluding the winner's own boosts. Later boosts

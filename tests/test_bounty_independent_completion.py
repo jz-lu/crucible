@@ -49,17 +49,80 @@ def test_poster_mutation_is_retired_and_only_independent_review_controls_are_off
         assert session.scalar(select(func.count()).select_from(BountyDecision).where(BountyDecision.kind == 'poster')) == 0
 
 
-@pytest.mark.parametrize('role', ['poster', 'solver'])
-def test_even_configured_reviewers_cannot_review_their_own_task_or_solution(system, role):
-    _, owner, reviewer, solver, _, reviewer2, _ = system
-    if role == 'poster':
-        value = decision(reviewer2, request(reviewer, create(reviewer)))
-        value = submit(solver, value, published(solver, reviewer2))
-        disallowed = reviewer
-    else:
-        value = submit(reviewer2, opened(system), published(reviewer2, reviewer))
-        disallowed = reviewer2
-    post(disallowed, decision_path(value), body(value, kind='pipeline', decision='approved', reason='Self review.'), 403)
+@pytest.mark.parametrize('choice', ['approved', 'declined'])
+def test_configured_reviewer_can_assess_another_authors_solution_to_their_bounty(system, choice):
+    app, outsider, poster, solver, _, reviewer2, _ = system
+    value = decision(reviewer2, request(poster, create(poster)))
+    value = submit(solver, value, published(solver, reviewer2))
+    path = '/api/bounties/' + value['bounty']['id']
+    detail = poster.client.get(path).json()['bounty']
+    assert detail['submissions'][0]['capabilities']['qualify'] is True
+    queue = poster.client.get('/api/bounties/review-queue', params={'kind': 'solutions'}).json()
+    assert value['bounty']['id'] in [item['id'] for item in queue['bounties']]
+    payload = body(value, kind='pipeline', decision=choice, reason='Private assessment of another author’s exact evidence.')
+    result = post(poster, decision_path(value), payload)
+    assert post(poster, decision_path(value), payload)['receipt'] == result['receipt']
+    assert result['bounty']['status'] == ('completed' if choice == 'approved' else 'open')
+    assert result['bounty']['submissions'][0]['status'] == ('awarded' if choice == 'approved' else 'declined')
+    assert solver.client.get(path).json()['bounty']['submissions'][0]['pipeline_decision']['reason'] == payload['reason']
+    public = outsider.client.get(path).json()['bounty']['submissions'][0]
+    assert public['pipeline_decision'] is None and public['review_history'] == []
+    with app.state.db.transaction() as session:
+        review = session.get(BountyDecision, result['receipt']['decision_id'])
+        assert review.actor_id == poster.identifier and review.kind == 'pipeline'
+        assert review.evidence_sha256 == value['bounty']['submissions'][0]['contribution_note']['content_sha256']
+        assert session.scalar(select(func.count()).select_from(BountyDecision).where(BountyDecision.kind == 'pipeline')) == 1
+        assert session.scalar(select(func.count()).select_from(BountyAward)) == (1 if choice == 'approved' else 0)
+        if choice == 'approved':
+            award = session.get(BountyAward, value['bounty']['id'])
+            assert award.user_id == solver.identifier and award.points == 100
+            assert award.pipeline_decision_id == review.id and award.poster_decision_id is None
+
+
+@pytest.mark.parametrize('also_poster', [False, True])
+@pytest.mark.parametrize('choice', ['approved', 'declined'])
+def test_configured_reviewer_cannot_review_their_own_solution(system, also_poster, choice):
+    app, _, reviewer, _, _, solver, _ = system
+    value = decision(reviewer, request(solver, create(solver))) if also_poster else opened(system)
+    value = submit(solver, value, published(solver, reviewer))
+    path = '/api/bounties/' + value['bounty']['id']
+    assert solver.client.get(path).json()['bounty']['submissions'][0]['capabilities']['qualify'] is False
+    post(solver, decision_path(value), body(value, kind='pipeline', decision=choice, reason='Self review.'), 403)
+    with app.state.db.transaction() as session:
+        assert session.get(BountyTask, value['bounty']['id']).version == value['bounty']['version']
+        assert session.get(BountySubmission, value['receipt']['submission_id']).status == 'pending'
+        assert session.scalar(select(func.count()).select_from(BountyAward)) == 0
+        assert session.scalar(select(func.count()).select_from(BountyDecision).where(BountyDecision.kind == 'pipeline')) == 0
+
+
+@pytest.mark.parametrize('choice', ['approved', 'changes_requested', 'declined'])
+def test_configured_reviewer_still_cannot_admit_their_own_bounty(system, choice):
+    app, _, poster, *_ = system
+    value = request(poster, create(poster))
+    task = value['bounty']
+    assert task['capabilities']['review_admission'] is False
+    post(poster, '/api/bounties/' + task['id'] + '/admission-decisions', body(value,
+        terms_sha256=task['terms_sha256'], decision=choice, reason='Self review.',
+        checks=dict(scope=True, verification=True, duplicates=True, ownership=True)), 403)
+    with app.state.db.transaction() as session:
+        stored = session.get(BountyTask, task['id'])
+        assert stored.status == 'pending' and stored.version == task['version']
+        assert session.scalar(select(func.count()).select_from(BountyDecision)) == 0
+
+
+def test_poster_review_settles_later_solution_only_after_earlier_claim_is_resolved(system):
+    _, _, poster, solver, supporter, reviewer2, _ = system
+    value = decision(reviewer2, request(poster, create(poster)))
+    value = submit(solver, value, published(solver, reviewer2))
+    first = value['receipt']['submission_id']
+    value = submit(supporter, value, published(supporter, reviewer2))
+    second = value['receipt']['submission_id']
+    value = assess(poster, value, 'pipeline', submission_id=second)
+    assert value['bounty']['status'] == 'frozen' and value['bounty']['award'] is None
+    value = assess(poster, value, 'pipeline', 'declined', submission_id=first)
+    assert value['bounty']['status'] == 'completed'
+    assert value['bounty']['award']['submission_id'] == second
+    assert value['bounty']['award']['user_id'] == supporter.identifier
 
 
 def test_later_qualified_claim_waits_and_settlement_refunds_only_late_boosts(system):

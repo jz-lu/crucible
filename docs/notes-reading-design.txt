@@ -172,8 +172,9 @@ batched into list reads. Legacy double ratings count once under support v2.
 Notes do not carry bounty contribution labels or backlinks. Ordinary bounty
 readers show the task and its sources, with a separate solution-submission
 action. Only the review workspace displays the submissions list. Task posters
-may submit solutions; approval still requires a reviewer distinct from both
-poster and solver. Existing partial records are preserved, but the human form
+may submit solutions; approval still requires a reviewer distinct from the
+solver. A configured reviewer may assess another person's solution to their
+own bounty. Existing partial records are preserved, but the human form
 offers solutions only.
 
 The ignored preview helper supplies Preview Researcher as display attribution

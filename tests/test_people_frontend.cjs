@@ -51,8 +51,9 @@ async function test(name, run) {await run(); passed++; console.log('PASS ' + nam
     for (const label of ['Record breakthroughs','Admitted schemes','Research bounties','Note upvotes','Bounty allowance']) assert.ok(dialog.textContent.includes(label));
     assert.match(dialog.textContent, /2,000 points/); assert.match(dialog.textContent, /100 per full active week/);
     assert.match(dialog.textContent, /When your new scheme goes live/);
-    assert.match(dialog.textContent, /independent reviewer approves the exact solution evidence/);
-    assert.match(dialog.textContent, /proposer sign-off is not required/);
+    assert.match(dialog.textContent, /a reviewer approves the exact solution evidence/);
+    assert.match(dialog.textContent, /Reviewers may assess solutions to bounties they posted, but cannot review their own solutions/);
+    assert.match(dialog.textContent, /Proposer sign-off is not required/);
     assert.match(dialog.textContent, /release marked Not scored earns 0 points/);
     dialog.querySelector('[data-close]').click();
     assert.equal(dialog.open, false); assert.equal(app.document.activeElement, trigger);

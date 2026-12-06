@@ -63,16 +63,17 @@ and retains its reservation. Open terms cannot be rewritten.
 
 A solver submits an exact independently published contribution-note revision and
 hash, with a scoped explanation and either partial contribution or solution
-claim. The note must belong to that solver. The owner cannot claim their own
-bounty. There is at most one active solution claim per account/task, and at most
+claim. The note must belong to that solver. The owner may solve their own
+bounty, with review by someone else. There is at most one active solution claim per account/task, and at most
 100 total contributions per pilot task. Claimed solutions record the current
 server-ordered reward boundary. Submission alone does not freeze the task.
 
-Independent reviewer qualification freezes the task and its provisional eligible
+Reviewer qualification freezes the task and its provisional eligible
 offer. An approved claim settles immediately when no earlier unresolved claim
 blocks it and all final checks pass. A later qualified claim retains its submitted
 offer while earlier claims are resolved; qualification alone does not refund
-allocations. The reviewer must be distinct from both proposer and solver; all involved
+allocations. The reviewer must be distinct from the solver, but may be the
+bounty proposer. Posting a bounty does not grant reviewer permission. All involved
 accounts must be active and the reviewer must still be configured. Completion requires no proposer sign-off.
 Agent tokens can never exercise reviewer authority. Historical proposer decisions
 remain readable audit records; new proposer-decision requests are refused.
@@ -131,7 +132,7 @@ POST .../admission-decisions: independent human admission decision.
 POST .../withdrawals: owned draft/pending-request withdrawal.
 POST .../boosts: explicitly spend the selected allowance units.
 POST .../submissions: exact contribution note and scoped claim.
-POST .../submissions/{id}/decisions: independent human reviewer decision
+POST .../submissions/{id}/decisions: human reviewer decision, not by the solution author
 (kind=pipeline). New kind=poster decisions return 410; historical records remain.
 POST .../cancellations: retained for old clients; new owner cancellation requests
 return 409 without changing the task, allowance or reward. capabilities.cancel
@@ -180,5 +181,6 @@ Local human-interface refinement, 26 November 2026
 The ordinary reader omits contributions/submissions; the reviewer workspace
 retains submission assessment. The human form submits a solution only. Existing
 partial records and compatible agent inputs are retained, without new points.
-Task owners can submit and receive an award. The reviewer remains independent
-of both poster and solver; admission is not completion approval.
+Task owners can submit and receive an award. The solution author cannot review
+their own solution. A configured reviewer may assess someone else's solution
+to their bounty; admission still requires a different reviewer.

@@ -3039,7 +3039,7 @@ function orientationBountySteps(route, fullJourney = false, continuation = []) {
   const params = new URLSearchParams(route.split('?')[1] || '');
   const step = (target,title,body,options = {}) => ({route,section:'bounties',target,title,body,interactive:true,interaction:'.bty-root',watch:'.bty-root',...options});
   const requirements = step('[data-bounty-requirements]','Bounty requirements','Read **Completion criteria** and **How it is verified** before starting. **Starting notes** links to useful research.',{fallback:'.bty-detail-heading,.bty-heading',contextTarget:'.bty-detail-heading',wideWidth:300});
-  const solution = step('[data-bounty-submit],.bty-contribution-form','Submit a solution','Publish your solution as a note, then link it here. An independent reviewer checks whether it meets the bounty’s requirements before the bounty is awarded.',{fallback:'.bty-detail-heading,.bty-heading'});
+  const solution = step('[data-bounty-submit],.bty-contribution-form','Submit a solution','Publish your solution as a note, then link it here. A reviewer checks whether it meets the bounty’s requirements before the bounty is awarded.',{fallback:'.bty-detail-heading,.bty-heading'});
   const propose = step('[data-bounty-propose]','Propose a bounty','Click **Propose a bounty** to describe the problem, completion criteria, and verification. Submit for approval when ready, or save a draft. **Your bounties** keeps your drafts, submissions, decisions, and feedback together.');
   if (params.get('compose')) return [step('.bty-composer','Propose a bounty','Describe the problem, completion criteria, and verification. Submit for approval when ready, or save a draft. Find it again in **Your bounties**.')];
   if (params.get('bounty')) return [requirements,solution];
@@ -3060,7 +3060,7 @@ function orientationBountySteps(route, fullJourney = false, continuation = []) {
     // An empty board or failed read must not strand the walkthrough or invent
     // a task. Keep the explanation useful until a real bounty is available.
     return [{...requirements,target:'.bty-heading'},
-      {...solution,target:'.bty-heading',body:'To solve a bounty, publish your solution as a note, then link it from the bounty’s **Submit a solution** button. An independent reviewer checks whether it meets the bounty’s requirements before the bounty is awarded.'},propose,...continuation];
+      {...solution,target:'.bty-heading',body:'To solve a bounty, publish your solution as a note, then link it from the bounty’s **Submit a solution** button. A reviewer checks whether it meets the bounty’s requirements before the bounty is awarded.'},propose,...continuation];
   };
   return [intro,boost,requirements,solution,propose,...continuation];
 }

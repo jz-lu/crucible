@@ -241,8 +241,8 @@ def refresh_outcome(session, task, settings, now):
     pipeline = current_decisions(session, qualified).get('pipeline')
     if pipeline is None or pipeline.decision != 'approved':
         return
-    if pipeline.actor_id in (task.owner_id, qualified.author_id):
-        raise HTTPException(409, 'Completion requires a reviewer independent of the poster and solver.')
+    if pipeline.actor_id == qualified.author_id:
+        raise HTTPException(409, 'Completion requires a reviewer other than the solution author.')
     if pipeline.actor_id not in beta_access.reviewer_ids(settings):
         raise HTTPException(409, 'An active configured reviewer must approve this exact contribution.')
     for identifier in (task.owner_id, qualified.author_id, pipeline.actor_id):
@@ -396,7 +396,7 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                 'pipeline_decision': decisions_data(decisions['pipeline']) if 'pipeline' in decisions else None,
                 'review_history': submission_history.get(row.id, []) if read_feedback else [],
                 'capabilities': {'accept': False, 'reject': False, 'read_reviews': read_feedback,
-                                 'qualify': review_reader and user.id not in (task.owner_id, row.author_id)
+                                 'qualify': review_reader and user.id != row.author_id
                                             and task.status in ('open', 'frozen') and row.claim == 'solution'
                                             and row.status in ('pending', 'qualified')}})
         award = session.get(BountyAward, task.id)
@@ -741,7 +741,7 @@ def register_routes(app, db, settings, clock, user_for, throttle):
     def assess(task_id: UUID, submission_id: UUID, body: DecisionInput, request: Request):
         def apply(session, user, task, now):
             if body.kind == 'poster':
-                raise HTTPException(410, 'Poster completion decisions are retired. An independent reviewer evaluates the contribution.')
+                raise HTTPException(410, 'Poster completion decisions are retired. A reviewer evaluates the contribution.')
             if task.status not in ('open', 'frozen'): raise HTTPException(409, 'This bounty cannot receive completion decisions.')
             record = session.get(BountySubmission, str(submission_id))
             if record is None or record.task_id != task.id: raise HTTPException(404, 'Contribution not found.')
@@ -749,8 +749,8 @@ def register_routes(app, db, settings, clock, user_for, throttle):
             if record.status == 'declined' and body.decision == 'approved':
                 raise HTTPException(409, 'A declined contribution needs a new exact evidence submission.')
             reviewer(user)
-            if user.id in (task.owner_id, record.author_id):
-                raise HTTPException(403, 'Pipeline approval requires a reviewer independent of poster and solver.')
+            if user.id == record.author_id:
+                raise HTTPException(403, 'You cannot review your own solution.')
             terms = terms_for(session, task)
             if terms.id != record.terms_id: raise HTTPException(409, 'The contribution refers to different task terms.')
             if body.decision == 'approved':
