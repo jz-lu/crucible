@@ -321,8 +321,12 @@ def test_current_scoring_guidance_resolves_live_policy_without_old_formulas():
     assert "stops future active-week" in rules["authority.author-retraction"]["instruction"]
     bounty = rules["scoring.bounty-settlement"]["instruction"]
     assert "10 units per month without rollover" in bounty
-    assert "human reviewer, distinct from proposer and solver" in bounty
+    assert "human reviewer other than the solution author" in bounty
+    assert "Reviewers may assess solutions to their own bounties" in bounty
+    assert "Bounty admission still requires a reviewer other than the proposer" in bounty
+    assert "distinct from proposer and solver" not in bounty
     assert "proposer sign-off is not required" in bounty
+    assert "Agents cannot approve admission or completion" in bounty
     assert "refunds are settled only at the final winning boundary" in bounty.casefold()
     capabilities = {item["id"]: item for item in pipeline["capabilities"]["current"]}
     assert "bounties:spend" in capabilities["agent-research-bounties"]["scope"]
