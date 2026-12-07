@@ -82,6 +82,39 @@ for(const width of [1440,390,320])test('own solution decision agrees across list
   expect(state.active.bounties.some(item=>item.id===id)).toBe(false);
   expect(state.closed.bounties.some(item=>item.id===id)).toBe(true);
   expect(state.detail.bounty.status).toBe('open');
+  const revised=await page.evaluate(async note=>{
+    const {note:next}=await api('/api/notebook/notes/'+note.id+'/revisions',{
+      expected_revision:note.revision,content_sha256:note.content_sha256,idempotency_key:crypto.randomUUID(),
+      content:{title:'Revised participant status evidence',claim:'Synthetic revised fixture only.',
+        conditions:'No research claim.',body:'Adds the requested reproducible inputs.',tags:['fixture']}});
+    await api('/api/notebook/notes/'+note.id+'/publication-requests',{
+      revision:next.revision,content_sha256:next.content_sha256,idempotency_key:crypto.randomUUID()});return next;
+  },note);
+  await as('queuereviewer');
+  await page.evaluate(note=>api('/api/notebook/notes/'+note.id+'/publication-reviews',{
+    revision:note.revision,content_sha256:note.content_sha256,idempotency_key:crypto.randomUUID(),
+    decision:'approved',reason:'Synthetic revised fixture only.'}),revised);
+  await as('alice');
+  const before=await page.evaluate(id=>api('/api/bounties/'+id),id);
+  expect(before.bounty.your_submission.status).toBe('declined');
+  expect(before.bounty.submissions).toHaveLength(1); // Publishing a revision is not a resubmission.
+  await page.evaluate(({value,note})=>api('/api/bounties/'+value.bounty.id+'/submissions',{
+    expected_version:value.bounty.version,terms_sha256:value.bounty.terms_sha256,
+    contribution_note:{note_id:note.id,revision:note.revision,content_sha256:note.content_sha256},
+    claim:'solution',explanation:'Revised evidence for this same bounty.',idempotency_key:crypto.randomUUID()}),{value:before,note:revised});
+  await page.goto('/#bounties?status=mine');
+  await expect(row).toContainText('Your solution · Awaiting review');await row.click();
+  const attempts=page.locator('.bty-progress-item');
+  await expect(attempts).toHaveCount(2);
+  await expect(attempts.first()).toContainText('Your latest solution');
+  await expect(attempts.first()).toContainText('Awaiting review');
+  await expect(attempts.first().locator('.bty-note-ref')).toContainText('Revised participant status evidence');
+  await expect(attempts.last().locator('.bty-note-ref')).toContainText('Participant status evidence');
+  await expect(attempts.first()).not.toContainText('Private fixture feedback');
+  await expect(attempts.last()).toContainText('Your earlier solution');
+  await expect(attempts.last()).toContainText('Private fixture feedback: add the missing reproducible inputs.');
+  await page.screenshot({path:info.outputPath('resubmission-history-'+width+'.png'),fullPage:true});
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   await as('bob');
   const other=await page.evaluate(id=>api('/api/bounties/'+id),id);
   expect(JSON.stringify(other)).not.toContain('Private fixture feedback');

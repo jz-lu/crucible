@@ -78,6 +78,34 @@ process.once('beforeExit', () => {if (!complete && !process.exitCode) {console.e
       assert.match(f.host.textContent,/Please address the missing proof/);
     } finally { f.close(); }
   });
+  await test('the latest own resubmission leads while earlier decisions and reviewer receipt order remain intact', async () => {
+    const old = {id:second,claim:'solution',status:'declined',author:{id:note,handle:'solver'},
+      contribution_note:pin,explanation:'Earlier attempt.',capabilities:{read_reviews:true},
+      pipeline_decision:{id:'decision',kind:'pipeline',decision:'declined',reason:'Earlier private feedback.'}};
+    const latest = {...old,id:'new',status:'pending',explanation:'Revised evidence.',pipeline_decision:null,contribution_note_title:'Revised note title',
+      contribution_note:{...pin,revision:3,content_sha256:'b'.repeat(64)}};
+    const other={...latest,id:'other',author:{id:'another-person',handle:'another_solver'},capabilities:{read_reviews:false}};
+    const value=task(id,{your_submission:{id:latest.id,claim:'solution',status:'pending'},submissions:[old,latest,other]});
+    for(const reviewOnly of [false,true]) {
+      const f=fixture({reviewOnly,responder:url=>url.pathname==='/api/bounties/'+id?{bounty:value,policy}:undefined});
+      try {
+        await f.show('status=mine&bounty='+id+'&detail=contributions');
+        const rows=f.host.querySelectorAll('.bty-progress-item');
+        assert.equal(rows.length,3);
+        if(!reviewOnly) {
+          assert.match(f.host.querySelector('.bty-detail-heading').textContent,/Bounty: Active/);
+          assert.match(rows[0].textContent,/Your latest solution.*Awaiting review.*Revised evidence/);
+          assert.match(rows[0].querySelector('.bty-note-ref').textContent,/Revised note title/);
+          assert.doesNotMatch(rows[0].textContent,/Not accepted|Earlier private feedback/);
+          assert.match(rows[1].textContent,/Claimed solutionanother_solver/);
+          assert.doesNotMatch(rows[1].textContent,/Your latest|Your earlier|Earlier private feedback/);
+          assert.match(rows[2].textContent,/Your earlier solution.*Not accepted/);
+          assert.match(rows[2].textContent,/Earlier private feedback/);
+        } else assert.match(rows[0].textContent,/Earlier attempt/);
+        assert.equal(value.submissions[0].id,old.id); // Rendering never mutates cached receipt order.
+      } finally {f.close();}
+    }
+  });
   await test('private drafts offer deletion, retain one retry identity and disappear after the receipt', async () => {
     let attempts = 0, removed = false;
     const draft = task(id, {status:'draft',capabilities:{delete:true,edit:true,request_admission:true}});

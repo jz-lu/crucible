@@ -59,6 +59,20 @@ reviewer queues keep their own parent/task semantics. Older submissions and
 exact decisions remain readable after a new submission; this is a summary,
 not a rewrite of history. The extra list lookup is batched, not per row.
 
+Resubmission follow-up: detail also returns the latest own submission summary
+from the already-loaded bounded rows. The participant reader leads with that
+attempt and labels earlier own attempts; reviewer receipt order is unchanged.
+The task badge explicitly says Bounty when the reader also has a submission.
+Source links show the exact published revision's title using the existing source
+authorization/read, not a later private revision. No new database query is
+required for either addition. An unavailable source exposes no title.
+
+Publishing an updated note does not implicitly resubmit. The browser regression
+checks publish revision 2 -> old decision still applies to submitted revision 1
+-> explicit resubmission -> Awaiting review -> old private feedback remains only
+with the old pin. Another participant cannot read that feedback. Separate API
+coverage tests submitting a new note and keeping a later private edit hidden.
+
 4. Private feedback for the author's agent
 Bounty solution feedback was already readable with bounties:read on the same
 author account. It is not part of the public contribution note. The original
@@ -143,6 +157,20 @@ both: Synthetic browser fixture password. In Your bounties, inspect pending,
 declined and awarded examples. In the administrator account, preview_pending
 shows the unfinished-registration action. No live credential is needed here.
 The approved production signup window remains December 12 at 05:28:17 UTC.
+
+Expanded local walkthrough: http://127.0.0.1:8095/preview/cases links directly to
+the real local draft, pending/returned proposal, pending/declined/awarded solution,
+published-but-unsubmitted revision, pending resubmission, partial contribution
+and approved-but-unsettled claim. It also links the reviewer perspective. The
+fixture index/seeder live in .local/preview-cases.py and its persistent
+.local/preview-data/cases-v2.json; they are not production application assets.
+All 39 case screens and six list screens were checked at 1440/390/320 pixels,
+with no page errors or horizontal overflow; representative screenshots were
+inspected. The final resubmission follow-up passed 95 backend tests, 55 component
+checks and three real Chrome revision/resubmission/privacy journeys. Evidence:
+.local/resubmission-{backend,frontend,browser}-final.log, resubmission-source-
+contract.log and workflow-case-visuals/. These supplement the prior broad gate;
+they do not claim new production or native verification.
 
 These edits introduce no database migration and are compatible with the current
 schema. A normal tested rolling release should need no planned maintenance page

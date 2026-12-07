@@ -771,14 +771,25 @@
       return form;
     }
     function paintContributions(body, task) {
-      const submissions = task.submissions || [];
+      const submissions = [...(task.submissions || [])];
+      const latestOwn = submissions.find(item => item.id === task.your_submission?.id);
+      // Show participants the current attempt first, retaining each older pin
+      // and private decision. Reviewers keep the server's receipt order.
+      if (!reviewOnly) {
+        submissions.reverse();
+        const currentIndex = submissions.findIndex(item => item.id === latestOwn?.id);
+        if (currentIndex > 0) submissions.unshift(...submissions.splice(currentIndex, 1));
+      }
       if (!submissions.length) body.append(el('p', 'bty-empty-progress', 'No contributions yet.'));
       for (const item of submissions) {
-        const row = el('article', 'bty-progress-item'); row.append(el('h3', '', item.claim === 'solution' ? 'Claimed solution' : 'Partial progress'));
+        const own = !reviewOnly && latestOwn?.author?.id && item.author?.id === latestOwn.author.id;
+        const title = own ? 'Your ' + (item.id === latestOwn.id ? 'latest ' : 'earlier ') + (item.claim === 'solution' ? 'solution' : 'contribution')
+          : item.claim === 'solution' ? 'Claimed solution' : 'Partial progress';
+        const row = el('article', 'bty-progress-item'); row.append(el('h3', '', title));
         const author = el('a', 'bty-byline', item.author?.handle || 'Participant'); author.href = '#person/' + encodeURIComponent(item.author?.handle || '');
         const outcome = statusBadge(item.status, 'bty-contribution-status');
         outcome.textContent = contributionStatuses[item.status] || item.status || '';
-        row.append(author, outcome, reference(item.contribution_note), el('p', 'bty-progress-summary', item.explanation || ''));
+        row.append(author, outcome, reference({...item.contribution_note, title:item.contribution_note_title}), el('p', 'bty-progress-summary', item.explanation || ''));
         const canReadFeedback = item.capabilities?.read_reviews === true;
         const value = canReadFeedback ? item.pipeline_decision : null;
         const status = typeof value === 'string' ? value : value?.decision;
@@ -845,7 +856,9 @@
       signature = nextSignature; reader.replaceChildren();
       reader.append(button('← ' + (reviewOnly ? 'Bounty reviews' : state.status === 'mine' ? 'Your bounties' : state.status === 'past' ? 'Past bounties' : 'Bounties'), () => change({id: '', detail: 'brief'}, task.id), 'nb-link bty-reader-back'));
       const article = el('article', 'bty-detail'), heading = el('div', 'bty-detail-heading'), title = el(reviewOnly ? 'h2' : 'h1', '', task.title); title.tabIndex = -1; title.dataset.bountyFocus = 'reader-title';
-      heading.append(statusBadge(task.status), title, el('p', 'bty-byline', 'Posted by ' + task.owner.handle));
+      const taskStatus = statusBadge(task.status);
+      if (task.your_submission) taskStatus.textContent = 'Bounty: ' + (statuses[task.status] || task.status);
+      heading.append(taskStatus, title, el('p', 'bty-byline', 'Posted by ' + task.owner.handle));
       const facts = el('div', 'bty-task-facts');
       if (['open','frozen','completed','cancelled'].includes(task.status)) facts.append(reward(task.reward_points));
       else if (['draft','pending'].includes(task.status)) facts.append(el('span','bty-form-hint',task.status === 'draft' ? 'Private draft · no allowance used' : 'Submitted for approval · not yet on the public board'));

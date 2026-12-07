@@ -361,6 +361,9 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                 result['sources'].append({**pin, 'unavailable': True})
         rows = list(session.scalars(select(BountySubmission).where(BountySubmission.task_id == task.id)
                                    .order_by(BountySubmission.receipt_order).limit(100)))
+        latest_own = next((row for row in reversed(rows) if row.author_id == user.id), None)
+        result['your_submission'] = ({key: getattr(latest_own, key) for key in ('id', 'claim', 'status', 'created_at')}
+                                     if latest_own else None)
         # The public outcome is not a grant to read a private review. Admission
         # feedback belongs to the bounty author; solution feedback belongs to
         # that solution's author. Reviewer tokens retain only author access.
@@ -387,11 +390,13 @@ def register_routes(app, db, settings, clock, user_for, throttle):
         for row in rows:
             author = session.get(User, row.author_id)
             pin = {'note_id': row.note_id, 'revision': row.note_revision, 'content_sha256': row.note_sha256}
-            try: source(session, user, NoteRef.model_validate(pin), published=True)
+            note_title = None
+            try: note_title = source(session, user, NoteRef.model_validate(pin), published=True)['title']
             except HTTPException: pin = {**pin, 'unavailable': True}
             read_feedback = review_reader or row.author_id == user.id
             decisions = current_decisions(session, row) if read_feedback else {}
             result['submissions'].append({'id': row.id, 'author': identity(author), 'contribution_note': pin,
+                'contribution_note_title': note_title,
                 'claim': row.claim, 'explanation': row.explanation, 'status': row.status, 'created_at': row.created_at,
                 'offered_reward_points': row.offered_reward_points, 'reward_boundary': row.reward_boundary,
                 'poster_decision': decisions_data(decisions['poster']) if 'poster' in decisions else None,

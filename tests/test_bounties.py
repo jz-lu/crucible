@@ -798,6 +798,7 @@ def test_withdrawn_exact_evidence_prevents_award_without_substituting_latest_rev
     detail=owner.client.get('/api/bounties/'+value['bounty']['id']).json()
     claim=next(row for row in detail['bounty']['submissions'] if row['id']==sid)
     assert claim['contribution_note']['unavailable']
+    assert claim['contribution_note_title'] is None
     with app.state.db.transaction() as session:assert session.scalar(select(func.count()).select_from(BountyAward))==0
 
 
