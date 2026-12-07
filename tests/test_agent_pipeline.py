@@ -327,6 +327,9 @@ def test_current_scoring_guidance_resolves_live_policy_without_old_formulas():
     assert "distinct from proposer and solver" not in bounty
     assert "proposer sign-off is not required" in bounty
     assert "Agents cannot approve admission or completion" in bounty
+    assert "only claimed complete solutions, not partial contributions" in bounty
+    assert "Review solutions in server receipt order" in bounty
+    assert "first approved solution receives the award immediately" in bounty
     assert "refunds are settled only at the final winning boundary" in bounty.casefold()
     capabilities = {item["id"]: item for item in pipeline["capabilities"]["current"]}
     assert "bounties:spend" in capabilities["agent-research-bounties"]["scope"]

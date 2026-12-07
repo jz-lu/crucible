@@ -9,7 +9,7 @@ from sqlalchemy import func, select
 from crucible import beta_access
 from crucible.bounty_models import BountyAllowanceEvent, BountyAward, BountyDecision, BountySubmission, BountyTask
 from test_bounties import (system, assess, available, body, boost, create, decision,
-                          opened, post, published, request, submit)
+                          opened, post, published, request, submit, historical_decision, historical_partial)
 
 
 def decision_path(value, submission_id=None):
@@ -117,15 +117,16 @@ def test_poster_review_settles_later_solution_only_after_earlier_claim_is_resolv
     first = value['receipt']['submission_id']
     value = submit(supporter, value, published(supporter, reviewer2))
     second = value['receipt']['submission_id']
-    value = assess(poster, value, 'pipeline', submission_id=second)
-    assert value['bounty']['status'] == 'frozen' and value['bounty']['award'] is None
+    post(poster, decision_path(value, second), body(value, kind='pipeline', decision='approved', reason='Out of order.'), 409)
     value = assess(poster, value, 'pipeline', 'declined', submission_id=first)
+    assert value['bounty']['status'] == 'open' and value['bounty']['award'] is None
+    value = assess(poster, value, 'pipeline', submission_id=second)
     assert value['bounty']['status'] == 'completed'
     assert value['bounty']['award']['submission_id'] == second
     assert value['bounty']['award']['user_id'] == supporter.identifier
 
 
-def test_later_qualified_claim_waits_and_settlement_refunds_only_late_boosts(system):
+def test_ordered_review_awards_immediately_and_refunds_only_late_boosts(system):
     app, owner, reviewer, solver, supporter, funder, _ = system
     value = submit(solver, opened(system), published(solver, reviewer))
     first = value['receipt']['submission_id']
@@ -133,10 +134,10 @@ def test_later_qualified_claim_waits_and_settlement_refunds_only_late_boosts(sys
     value = submit(supporter, value, published(supporter, reviewer))
     second = value['receipt']['submission_id']
     value = boost(reviewer, value)
-    value = assess(reviewer, value, 'pipeline', submission_id=second)
-    assert value['bounty']['status'] == 'frozen' and value['bounty']['award'] is None
-    assert value['bounty']['reward_points'] == 400 and available(funder) == 7 and available(reviewer) == 9
     value = assess(reviewer, value, 'pipeline', 'declined', submission_id=first)
+    assert value['bounty']['status'] == 'open' and value['bounty']['award'] is None
+    assert available(funder) == 7 and available(reviewer) == 9
+    value = assess(reviewer, value, 'pipeline', submission_id=second)
     assert value['bounty']['status'] == 'completed'
     assert value['bounty']['award']['submission_id'] == second
     assert value['bounty']['award']['points'] == 400 and available(funder) == 7 and available(reviewer) == 10
@@ -191,7 +192,7 @@ def test_later_qualified_claim_is_revalidated_when_another_reviewer_clears_the_q
     later_pin = published(supporter, reviewer)
     value = submit(supporter, value, later_pin)
     second = value['receipt']['submission_id']
-    value = assess(reviewer, value, 'pipeline', submission_id=second)
+    value = historical_decision(system, reviewer, value, second)
     if changed == 'reviewer-access':
         with app.state.db.transaction(write=True) as session:
             beta_access.set_membership(session, reviewer.identifier, 'revoked', app.state.clock())
@@ -241,4 +242,70 @@ def test_two_independent_reviewers_cannot_award_same_claim_twice(system):
     assert sorted(response.status_code for response in results) == [200, 409]
     with app.state.db.transaction() as session:
         assert session.scalar(select(func.count()).select_from(BountyAward)) == 1
+        assert session.scalar(select(func.count()).select_from(BountyDecision).where(BountyDecision.kind == 'pipeline')) == 1
+
+
+@pytest.mark.parametrize('choice', ['approved', 'declined'])
+def test_later_solution_cannot_be_reviewed_or_flagged_ahead_of_earlier_solution(system, choice):
+    app, _, reviewer, solver, other, *_ = system
+    value = submit(solver, opened(system), published(solver, reviewer))
+    first = value['receipt']['submission_id']
+    value = submit(other, value, published(other, reviewer))
+    second = value['receipt']['submission_id']
+    detail = reviewer.client.get('/api/bounties/' + value['bounty']['id']).json()['bounty']
+    assert [r['capabilities']['qualify'] for r in detail['submissions']] == [True, False]
+    assert [r['review_blocked_reason'] for r in detail['submissions']] == [None, 'earlier_submission']
+    payload = body(value, kind='pipeline', decision=choice, reason='Out-of-order assessment.', flag_author=choice == 'declined')
+    rejected = post(reviewer, decision_path(value, second), payload, 409)
+    assert 'earlier solution' in rejected['detail']
+    with app.state.db.transaction() as session:
+        assert session.get(BountyTask, value['bounty']['id']).version == value['bounty']['version']
+        assert session.scalar(select(func.count()).select_from(BountyDecision).where(BountyDecision.kind == 'pipeline')) == 0
+        assert session.scalar(select(func.count()).select_from(BountyAward)) == 0
+    result = assess(reviewer, value, 'pipeline', submission_id=first)
+    assert result['bounty']['status'] == 'completed'
+    assert result['bounty']['award']['submission_id'] == first
+    assert [s['status'] for s in result['bounty']['submissions']] == ['awarded', 'pending']
+    assert not any(s['capabilities']['qualify'] for s in result['bounty']['submissions'])
+
+
+def test_new_partial_submission_is_rejected_but_historical_receipt_replays(system):
+    app, _, reviewer, solver, *_ = system
+    value = opened(system)
+    pin = published(solver, reviewer)
+    path = '/api/bounties/' + value['bounty']['id'] + '/submissions'
+    payload = body(value, terms_sha256=value['bounty']['terms_sha256'], contribution_note=pin,
+                   claim='partial', explanation='This is incomplete supporting work.')
+    assert 'complete solution' in post(solver, path, payload, 422)['detail']
+    with app.state.db.transaction() as session:
+        assert session.get(BountyTask, value['bounty']['id']).version == value['bounty']['version']
+        assert session.scalar(select(func.count()).select_from(BountySubmission)) == 0
+    legacy, old_payload = historical_partial(system, solver, value, pin)
+    replay = post(solver, path, old_payload)
+    assert replay['receipt'] == legacy['receipt']
+    assert replay['bounty']['submissions'][0]['claim'] == 'partial'
+    assert not replay['bounty']['submissions'][0]['capabilities']['qualify']
+    with app.state.db.transaction() as session:
+        assert session.scalar(select(func.count()).select_from(BountySubmission)) == 1
+        assert session.scalar(select(func.count()).select_from(BountyAward)) == 0
+
+
+def test_simultaneous_approvals_cannot_skip_the_first_solution(system):
+    app, _, reviewer, solver, other, reviewer2, _ = system
+    value = submit(solver, opened(system), published(solver, reviewer))
+    first = value['receipt']['submission_id']
+    value = submit(other, value, published(other, reviewer))
+    second = value['receipt']['submission_id']
+    barrier = Barrier(2, timeout=10)
+    def review(item):
+        actor, identifier = item
+        payload = body(value, kind='pipeline', decision='approved', reason='Simultaneous independent review.')
+        barrier.wait()
+        return actor.post(decision_path(value, identifier), payload)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(review, [(reviewer, first), (reviewer2, second)]))
+    assert [result.status_code for result in results] == [200, 409]
+    with app.state.db.transaction() as session:
+        assert session.get(BountyAward, value['bounty']['id']).submission_id == first
+        assert session.get(BountySubmission, second).status == 'pending'
         assert session.scalar(select(func.count()).select_from(BountyDecision).where(BountyDecision.kind == 'pipeline')) == 1

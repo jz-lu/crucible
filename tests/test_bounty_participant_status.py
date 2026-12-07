@@ -1,6 +1,6 @@
 """Own solution state stays distinct from its still-open bounty."""
 import pytest
-from test_bounties import system, opened, published, submit, assess
+from test_bounties import system, opened, published, submit, assess, historical_decision, historical_partial
 from test_notebook_agents import agent
 from test_notebook import revise, content
 
@@ -49,10 +49,11 @@ def test_another_solvers_award_closes_activity_without_inventing_a_decision(syst
     app, owner, reviewer, winner, participant, *_ = system
     first = submit(winner, opened(system), published(winner, reviewer))
     first_id = first['receipt']['submission_id']
-    later = submit(participant, first, published(participant, reviewer), claim='partial' if state == 'partial' else 'solution')
+    pin = published(participant, reviewer)
+    later = historical_partial(system, participant, first, pin)[0] if state == 'partial' else submit(participant, first, pin)
     later_id = later['receipt']['submission_id']
     if state == 'qualified':
-        later = assess(reviewer, later, 'pipeline', submission_id=later_id)
+        later = historical_decision(system, reviewer, later, later_id)
     result = assess(reviewer, later, 'pipeline', submission_id=first_id)
     assert result['bounty']['status'] == 'completed'
     client = agent(app, participant, ['bounties:read'])

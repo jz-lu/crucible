@@ -18,6 +18,7 @@ from test_bounties import test_private_draft_deletion_erases_all_terms_and_repla
 from test_bounty_independent_completion import (
     test_configured_reviewer_can_assess_another_authors_solution_to_their_bounty as poster_review_lifecycle,
     test_poster_review_settles_later_solution_only_after_earlier_claim_is_resolved as poster_review_settlement,
+    test_simultaneous_approvals_cannot_skip_the_first_solution as ordered_review_race,
 )
 from test_bounties_migration import TABLES
 from test_notebook_numbers_postgresql import pg_tool, preserve_service_identifier
@@ -64,8 +65,12 @@ def test_poster_review_under_runtime_grants(pg_system, choice):
     poster_review_lifecycle(pg_system[1], choice)
 
 
-def test_poster_review_deferred_settlement_under_runtime_grants(pg_system):
+def test_poster_ordered_review_under_runtime_grants(pg_system):
     poster_review_settlement(pg_system[1])
+
+
+def test_ordered_review_race_under_runtime_grants(pg_system):
+    ordered_review_race(pg_system[1])
 
 
 def test_draft_deletion_and_admission_are_serialized(pg_system):

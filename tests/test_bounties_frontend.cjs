@@ -807,11 +807,11 @@ process.once('beforeExit', () => {if (!complete && !process.exitCode) {console.e
       try {
         await f.show('section=bounties&bounty='+id+'&detail=contributions');
         assert.equal(Boolean(button(f.host,'Submissions')),admitted);
-        if(admitted) assert.match(f.host.textContent,/No contributions yet/);
+        if(admitted) assert.match(f.host.textContent,/No solutions submitted yet/);
         else {
           assert.match(f.host.textContent,/Completion criteria/);
           assert.equal(button(f.host,'The task').getAttribute('aria-pressed'),'true');
-          assert.doesNotMatch(f.host.textContent,/No contributions yet/);
+          assert.doesNotMatch(f.host.textContent,/No solutions submitted yet/);
           if(status==='pending') assert.ok(f.host.querySelector('[name="admission-decision"]'));
         }
       }finally{f.close();}
@@ -891,7 +891,21 @@ process.once('beforeExit', () => {if (!complete && !process.exitCode) {console.e
       assert.equal(f.host.querySelector('form'), null);
     } finally {f.close();}
   });
-  await test('partial contributions have no pending approval and qualified claims show settlement separately', async () => {
+  await test('review controls are available only for the first pending solution with an accurate later-claim explanation', async () => {
+    const f = fixture({reviewOnly:true,responder:url=>url.pathname==='/api/bounties/'+id?{bounty:task(id,{submissions:[
+      {id:second,claim:'solution',status:'pending',contribution_note:pin,capabilities:{qualify:true}},
+      {id:note,claim:'solution',status:'pending',contribution_note:pin,review_blocked_reason:'earlier_submission',capabilities:{qualify:false}},
+    ]}),policy}:undefined});
+    try {
+      await f.show('bounty='+id+'&detail=contributions');
+      const rows=f.host.querySelectorAll('.bty-progress-item');
+      assert.ok(rows[0].querySelector('form')); assert.equal(rows[1].querySelector('form'),null);
+      assert.match(rows[0].textContent,/Approving this solution awards the bounty and closes it/);
+      assert.match(rows[1].textContent,/An earlier solution must be reviewed first/);
+      assert.doesNotMatch(rows[1].textContent,/your own solution|awaiting settlement/);
+    } finally {f.close();}
+  });
+  await test('historical partial contributions and old approvals stay truthful without offering new submissions', async () => {
     const f = fixture({reviewOnly: true, responder: url => url.pathname === '/api/bounties/' + id ? {bounty: task(id, {status: 'frozen', submissions: [
       {id: second, claim: 'partial', status: 'partial', contribution_note: pin},
       {id: note, claim: 'solution', status: 'qualified', contribution_note: pin, pipeline_decision: {decision: 'approved'}, capabilities: {read_reviews:true}}]}), policy} : undefined});
@@ -900,7 +914,9 @@ process.once('beforeExit', () => {if (!complete && !process.exitCode) {console.e
       const rows = f.host.querySelectorAll('.bty-progress-item');
       assert.equal(rows[0].querySelector('.bty-approvals'), null);
       assert.doesNotMatch(rows[0].textContent, /pending|Awaiting|review/i);
-      assert.match(rows[1].textContent, /Approved; awaiting settlement/);
+      assert.match(rows[1].textContent, /Previously approved/);
+      assert.match(rows[1].textContent, /earlier submission still needs review/);
+      assert.doesNotMatch(rows[1].textContent, /awaiting settlement/);
       assert.match(rows[1].textContent, /Reviewer · approved/);
       assert.doesNotMatch(rows[1].textContent, /Poster|Qualified for completion review/);
     } finally {f.close();}

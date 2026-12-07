@@ -141,6 +141,8 @@ class AdmissionDecisionInput(ReasonInput):
 
 class SubmissionInput(TermsVersionInput):
     contribution_note: NoteRef
+    # Parse historical partial receipts so exact retries remain readable. New
+    # partial submissions are rejected after the idempotency lookup.
     claim: Literal['solution', 'partial']
     explanation: str = Field(min_length=1, max_length=6000)
 
@@ -201,6 +203,14 @@ def current_decisions(session, submission):
     return {row.kind: row for row in rows}
 
 
+def next_solution(session, task):
+    """The task lock serializes decisions in immutable submission order."""
+    return session.scalar(select(BountySubmission.id).where(
+        BountySubmission.task_id == task.id, BountySubmission.claim == 'solution',
+        BountySubmission.status.in_(('pending', 'qualified')))
+        .order_by(BountySubmission.receipt_order).limit(1))
+
+
 def live_boosts(session, task):
     refunded = select(Event.original_event_id).where(Event.kind == 'refund', Event.original_event_id.is_not(None))
     return list(session.scalars(select(Event).where(Event.task_id == task.id, Event.kind == 'boost',
@@ -218,7 +228,11 @@ def refund_many(session, task, events, now):
 
 
 def refresh_outcome(session, task, settings, now):
-    """Qualifying evidence freezes an offer; raw claims cannot lock the board."""
+    """Award the first approved solution atomically; preserve legacy receipts.
+
+    New decisions must follow submission order, so an approval awards at once.
+    Older out-of-order approvals retain their recorded priority and checks.
+    """
     claims = list(session.scalars(select(BountySubmission).where(BountySubmission.task_id == task.id,
                   BountySubmission.claim == 'solution', BountySubmission.status.in_(('pending', 'qualified')))
                   .order_by(BountySubmission.receipt_order)))
@@ -387,6 +401,7 @@ def register_routes(app, db, settings, clock, user_for, throttle):
         result['decisions'] = [serialized for record, serialized in zip(decision_rows, journal)
                                if review_reader or record.kind == 'admission']
         result['submissions'] = []
+        next_review = next_solution(session, task) if review_reader else None
         for row in rows:
             author = session.get(User, row.author_id)
             pin = {'note_id': row.note_id, 'revision': row.note_revision, 'content_sha256': row.note_sha256}
@@ -395,6 +410,10 @@ def register_routes(app, db, settings, clock, user_for, throttle):
             except HTTPException: pin = {**pin, 'unavailable': True}
             read_feedback = review_reader or row.author_id == user.id
             decisions = current_decisions(session, row) if read_feedback else {}
+            reviewable = (review_reader and task.status in ('open', 'frozen')
+                          and row.claim == 'solution' and row.status in ('pending', 'qualified'))
+            blocked = ('own_solution' if user.id == row.author_id else
+                       'earlier_submission' if row.id != next_review else None) if reviewable else None
             result['submissions'].append({'id': row.id, 'author': identity(author), 'contribution_note': pin,
                 'contribution_note_title': note_title,
                 'claim': row.claim, 'explanation': row.explanation, 'status': row.status, 'created_at': row.created_at,
@@ -402,10 +421,9 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                 'poster_decision': decisions_data(decisions['poster']) if 'poster' in decisions else None,
                 'pipeline_decision': decisions_data(decisions['pipeline']) if 'pipeline' in decisions else None,
                 'review_history': submission_history.get(row.id, []) if read_feedback else [],
+                'review_blocked_reason': blocked,
                 'capabilities': {'accept': False, 'reject': False, 'read_reviews': read_feedback,
-                                 'qualify': review_reader and user.id != row.author_id
-                                            and task.status in ('open', 'frozen') and row.claim == 'solution'
-                                            and row.status in ('pending', 'qualified')}})
+                                 'qualify': reviewable and blocked is None}})
         award = session.get(BountyAward, task.id)
         result['award'] = ({'submission_id': award.submission_id, 'user_id': award.user_id,
                             'points': award.points, 'created_at': award.created_at} if award else None)
@@ -732,6 +750,8 @@ def register_routes(app, db, settings, clock, user_for, throttle):
     @app.post('/api/bounties/{task_id}/submissions')
     def submit(task_id: UUID, body: SubmissionInput, request: Request):
         def apply(session, user, task, now):
+            if body.claim != 'solution':
+                raise HTTPException(422, 'Submit only a claimed complete solution to the bounty. Partial work can be published as a note.')
             if task.status != 'open': raise HTTPException(409, 'This bounty is not accepting new contributions.')
             terms = terms_for(session, task)
             require_sources(session, user, terms)
@@ -742,7 +762,7 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                 raise HTTPException(409, 'This exact contribution has already been submitted to the bounty.')
             if session.scalar(select(func.count()).select_from(BountySubmission).where(BountySubmission.task_id == task.id)) >= 100:
                 raise HTTPException(409, 'This pilot task has reached its contribution limit; contact its steward.')
-            if body.claim == 'solution' and session.scalar(select(BountySubmission.id).where(BountySubmission.task_id == task.id,
+            if session.scalar(select(BountySubmission.id).where(BountySubmission.task_id == task.id,
                     BountySubmission.author_id == user.id, BountySubmission.claim == 'solution',
                     BountySubmission.status.in_(('pending', 'qualified')))):
                 raise HTTPException(409, 'Resolve your existing claimed solution before submitting another.')
@@ -750,8 +770,8 @@ def register_routes(app, db, settings, clock, user_for, throttle):
             tick(task, now)
             record = BountySubmission(id=str(uuid4()), task_id=task.id, terms_id=terms.id, author_id=user.id,
                      note_id=body.contribution_note.note_id, note_revision=body.contribution_note.revision,
-                     note_sha256=body.contribution_note.content_sha256, claim=body.claim, explanation=body.explanation,
-                     status='pending' if body.claim == 'solution' else 'partial', receipt_order=task.sequence,
+                     note_sha256=body.contribution_note.content_sha256, claim='solution', explanation=body.explanation,
+                     status='pending', receipt_order=task.sequence,
                      reward_boundary=boundary, offered_reward_points=task.reward_points, created_at=now)
             session.add(record)
             return task, {'submission_id': record.id, 'reward_boundary': boundary}
@@ -771,6 +791,10 @@ def register_routes(app, db, settings, clock, user_for, throttle):
             reviewer(user)
             if user.id == record.author_id:
                 raise HTTPException(403, 'You cannot review your own solution.')
+            if record.status not in ('pending', 'qualified'):
+                raise HTTPException(409, 'This submission already has a decision. New evidence requires a new submission.')
+            if next_solution(session, task) != record.id:
+                raise HTTPException(409, 'Review the earlier solution submission first. The first approved solution receives the award immediately.')
             terms = terms_for(session, task)
             if terms.id != record.terms_id: raise HTTPException(409, 'The contribution refers to different task terms.')
             if body.decision == 'approved':

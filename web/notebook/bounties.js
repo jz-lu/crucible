@@ -11,7 +11,7 @@
     result.hidden = !result.childElementCount; return result;
   }
   const statuses = {draft: 'Draft', submitted: 'Awaiting review', pending: 'Awaiting review', changes_requested: 'Changes requested', open: 'Active', under_review: 'Under assessment', frozen: 'Under assessment', completed: 'Completed', closed: 'Completed', withdrawn: 'Withdrawn', declined: 'Not accepted', cancelled: 'Cancelled'};
-  const contributionStatuses = {pending:'Awaiting review', qualified:'Approved; awaiting settlement', declined:'Not accepted', awarded:'Awarded', partial:'Partial contribution'};
+  const contributionStatuses = {pending:'Awaiting review', qualified:'Previously approved', declined:'Not accepted', awarded:'Awarded', partial:'Historical partial contribution'};
   const el = (tag, cls, text) => { const node = document.createElement(tag); if (cls) node.className = cls; if (text !== undefined) node.textContent = String(text); return node; };
   function button(text, action, cls = 'nb-button') {
     const node = el('button', cls, text); node.type = 'button'; node.addEventListener('click', action); return node;
@@ -71,7 +71,8 @@
       return {status:task.status,label,summary,description};
     }
     return {status:item.status,label:contributionStatuses[item.status] || item.status || '',
-      description:item.status === 'partial' ? 'Shared as partial work, without claiming to complete the bounty.' : ''};
+      description:item.status === 'partial' ? 'Shared under the earlier contribution rules; this was not a claim to solve the bounty.'
+        : item.status === 'qualified' ? 'Approved under the earlier review rules. An earlier submission still needs review.' : ''};
   }
   function reviewAlert() {
     const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -518,9 +519,9 @@
         throw error;
       }
     }
-    function saved(result, message) {
+    function saved(result, message, detail = 'brief') {
       selected = result.bounty; action = null; announce(message);
-      change(receiptSelection(selected), 'reader-title');
+      change({...receiptSelection(selected), detail}, 'reader-title');
     }
     function deleted(result) {
       for (const key of drafts.keys()) if (key.endsWith(':' + result.bounty_id)) drafts.delete(key);
@@ -759,7 +760,7 @@
       form.append(sourceNotePicker(form, draft, key, {solution: true}));
       const fields = {explanation: field('What does it establish?', 'contribution-explanation', draft.values.explanation, {rows: 4, max: 6000})};
       attachForm(form, fields, draft, key);
-      form.append(el('p', 'bty-form-hint', 'Link the published note containing your solution. A reviewer checks it against the task criteria.'));
+      form.append(el('p', 'bty-form-hint', 'Submit only a complete solution that meets every task criterion. Solutions are reviewed in submission order; the first approved solution receives the award.'));
       formActions(form, key, 'Submit solution', () => mutate(key, () => ({...exactContext(task), contribution_note: solutionPin(draft), claim: 'solution', explanation: draft.values.explanation.trim()}), body => client.submit(task.id, body), result => { drafts.delete(key); saved(result, 'Solution submitted for review.'); }));
       return form;
     }
@@ -786,7 +787,8 @@
       const fields = {decision: field('Decision', 'bounty-decision', draft.values.decision, {options: [['approved', 'Approve'], ['declined', 'Decline']]}), reason: field('Reason and evidence', 'bounty-decision-reason', draft.values.reason, {rows: 4, max: 6000})};
       attachForm(form, fields, draft, key);
       reviewAuthorFlag(form,draft,key,fields.decision.input);
-      formActions(form, key, 'Record reviewer decision', () => mutate(key, () => ({expected_version: task.version, kind, decision: draft.values.decision, reason: draft.values.reason.trim(),...(draft.values.decision==='declined'&&draft.values.flagAuthor?{flag_author:true}:{})}), body => client.decision(task.id, submission.id, body), result => { drafts.delete(key); saved(result, 'Decision recorded.'); }));
+      form.append(el('p', 'bty-form-hint', 'Review solutions in submission order. Approving this solution awards the bounty and closes it.'));
+      formActions(form, key, 'Record reviewer decision', () => mutate(key, () => ({expected_version: task.version, kind, decision: draft.values.decision, reason: draft.values.reason.trim(),...(draft.values.decision==='declined'&&draft.values.flagAuthor?{flag_author:true}:{})}), body => client.decision(task.id, submission.id, body), result => { drafts.delete(key); saved(result, 'Decision recorded.', result.bounty.status === 'completed' ? 'brief' : 'contributions'); }));
       return form;
     }
     function paintContributions(body, task) {
@@ -799,7 +801,7 @@
         const currentIndex = submissions.findIndex(item => item.id === latestOwn?.id);
         if (currentIndex > 0) submissions.unshift(...submissions.splice(currentIndex, 1));
       }
-      if (!submissions.length) body.append(el('p', 'bty-empty-progress', 'No contributions yet.'));
+      if (!submissions.length) body.append(el('p', 'bty-empty-progress', 'No solutions submitted yet.'));
       for (const item of submissions) {
         const own = !reviewOnly && latestOwn?.author?.id && item.author?.id === latestOwn.author.id;
         const title = own ? 'Your ' + (item.id === latestOwn.id ? 'latest ' : 'earlier ') + (item.claim === 'solution' ? 'solution' : 'contribution')
@@ -833,7 +835,8 @@
           }
         }
         if (reviewOnly && item.capabilities?.qualify) row.append(decisionForm(task, item));
-        else if (reviewOnly && ['open','frozen'].includes(task.status) && item.claim === 'solution' && item.status === 'pending') row.append(el('p', 'bty-form-hint', 'Another reviewer must assess this submission. You cannot review your own solution.'));
+        else if (reviewOnly && item.review_blocked_reason === 'earlier_submission') row.append(el('p', 'bty-form-hint', 'An earlier solution must be reviewed first.'));
+        else if (reviewOnly && item.review_blocked_reason === 'own_solution') row.append(el('p', 'bty-form-hint', 'Another reviewer must assess this submission. You cannot review your own solution.'));
         body.append(row);
       }
     }

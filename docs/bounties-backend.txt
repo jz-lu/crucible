@@ -62,27 +62,26 @@ Only an approved brief opens on the board. Requesting changes keeps it private
 and retains its reservation. Open terms cannot be rewritten.
 
 A solver submits an exact independently published contribution-note revision and
-hash, with a scoped explanation and either partial contribution or solution
-claim. The note must belong to that solver. The owner may solve their own
+hash, claiming a complete solution to every task criterion. Partial work can
+be published as a note, but cannot be submitted for this award. The note must
+belong to that solver. The owner may solve their own
 bounty, with review by someone else. There is at most one active solution claim per account/task, and at most
 100 total contributions per pilot task. Claimed solutions record the current
 server-ordered reward boundary. Submission alone does not freeze the task.
 
-Reviewer qualification freezes the task and its provisional eligible
-offer. An approved claim settles immediately when no earlier unresolved claim
-blocks it and all final checks pass. A later qualified claim retains its submitted
-offer while earlier claims are resolved; qualification alone does not refund
-allocations. The reviewer must be distinct from the solver, but may be the
+Reviewers decide solution submissions in server receipt order. The server
+refuses both approval and rejection of a later unresolved solution until the
+earlier one has a decision. Approval awards the bounty in the same transaction
+and closes it; new approvals do not wait for a separate settlement step.
+The reviewer must be distinct from the solver, but may be the
 bounty proposer. Posting a bounty does not grant reviewer permission. All involved
 accounts must be active and the reviewer must still be configured. Completion requires no proposer sign-off.
 Agent tokens can never exercise reviewer authority. Historical proposer decisions
 remain readable audit records; new proposer-decision requests are refused.
 
-An earlier unresolved claimed solution prevents settlement of a later claim.
-A later claim may be qualified, but cannot jump that queue. Rejections record
-reasons and can reopen a frozen task or restore a later claim's provisional offer.
-All allocations remain held until reviewer approval and ordering identify a final
-winner. Settlement atomically refunds post-winning-boundary allocations and the
+Rejection records private feedback and lets the next solution be reviewed.
+All allocations remain held until approval identifies the final winner.
+The award atomically refunds post-winning-boundary allocations and the
 winner's own boosts under the original-month rule, then awards eligible funding.
 The submission-time headline offer is retained separately because a solver's own
 boosts can never convert into that solver's earned points.
@@ -95,6 +94,12 @@ New awards have no proposer-decision ID; historical awards retain their original
 decision references without being rewritten or awarded again.
 All decisions, allocations and award history remain durable. No submitted code
 is executed, no scheme is admitted, and no challenge is deployed by this flow.
+
+Compatibility: old partial contributions remain readable and exact historical
+write receipts can be retried, but new partial submissions are refused. Earlier
+out-of-order approvals retain their evidence and priority; resolving the oldest
+claim may award an already approved successor after all original checks. This
+legacy path never creates a new out-of-order approval or rewrites an old award.
 
 Concurrency and authorization
 -----------------------------

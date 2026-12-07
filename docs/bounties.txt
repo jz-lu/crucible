@@ -123,8 +123,9 @@ To investigate an existing task:
     --bounty BOUNTY_UUID --path bounty-work
 
 The workspace contains the exact task snapshot and a contribution.json template.
-Fill contribution_note with an exact published note pin, claim with partial or
-solution, and explanation with what it establishes and its limitations. Saving
+Fill contribution_note with an exact published note pin, keep claim as solution,
+and explain how it meets every completion criterion. Submit only a claimed
+complete solution; partial work can still be published as an ordinary note. Saving
 and publishing the note use the separate notebook workflow and scopes.
 
   python3 crucible_cli.py bounty submit --path bounty-work \
@@ -140,12 +141,13 @@ solution author, approves the exact solution evidence. Reviewers may assess
 someone else's solution to a bounty they posted; posting a bounty does not
 grant reviewer permission. Posters may also solve their own bounties, but cannot
 review their own solutions. Bounty admission still requires a reviewer other
-than the proposer. Proposer sign-off is not required for completion. A raw claim
-does not freeze a task; reviewer qualification freezes new contributions/boosts. Earlier
-unresolved claims are resolved before a later award. Rewards use the winning
+than the proposer. Proposer sign-off is not required for completion. Solutions
+are reviewed in submission order; the server prevents reviewing a later solution
+first. The first approved solution receives the award immediately and closes
+the bounty. A submission alone does not close it. Rewards use the winning
 submission's funding boundary, excluding the winner's own boosts. Later boosts
 stay held during review and are refunded only when the final award determines
-which boundary won; qualification alone does not refund them. A reviewer must
+which boundary won. A reviewer must
 record a reason; no timeout, majority vote or agent approval creates an award.
 
 Durability and exact retries

@@ -238,12 +238,27 @@ def test_definite_rejection_can_be_corrected_but_unknown_outcomes_stay_frozen(co
     system,invoke,state,root,_,connect=connected_cli;value=opened(system);connect(system[3]);path=root/"evidence"
     assert invoke("init","--bounty",value["bounty"]["id"],"--path",path)==0;output(capsys)
     pin=published(system[3],system[2]);wrong={**pin,"content_sha256":"0"*64}
-    cli.save_json(path/"contribution.json",{"contribution_note":wrong,"claim":"partial","explanation":"A wrong pinned hash."})
+    cli.save_json(path/"contribution.json",{"contribution_note":wrong,"claim":"solution","explanation":"A wrong pinned hash."})
     assert invoke("submit","--path",path,"--file",path/"contribution.json")==1;output(capsys)
     assert "rejection" in cli.load_json(path/".bounty-request.json")
-    cli.save_json(path/"contribution.json",{"contribution_note":pin,"claim":"partial","explanation":"The corrected exact evidence."})
+    cli.save_json(path/"contribution.json",{"contribution_note":pin,"claim":"solution","explanation":"The corrected exact evidence."})
     assert invoke("submit","--path",path,"--file",path/"contribution.json")==0;output(capsys)
     assert count(system[0],BountySubmission)==1
+
+
+def test_submission_template_claims_complete_solution_and_partial_fails_before_write(connected_cli, capsys):
+    system, invoke, state, root, _, connect = connected_cli
+    value = opened(system); connect(system[3]); path = root / 'complete-solution'
+    assert invoke('init', '--bounty', value['bounty']['id'], '--path', path) == 0
+    output(capsys)
+    assert cli.load_json(path / 'contribution.json')['claim'] == 'solution'
+    pin = published(system[3], system[2])
+    cli.save_json(path / 'contribution.json', {'contribution_note':pin, 'claim':'partial', 'explanation':'Only one part.'})
+    before = len(posts(state))
+    assert invoke('submit', '--path', path, '--file', path / 'contribution.json') == 1
+    assert output(capsys)['error']['code'] == 'bounty_complete_solution_required'
+    assert len(posts(state)) == before and count(system[0], BountySubmission) == 0
+    assert not (path / '.bounty-request.json').exists()
 
 
 @pytest.mark.parametrize('change', ['account', 'scopes', 'token'])

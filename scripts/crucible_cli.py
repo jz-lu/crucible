@@ -2182,6 +2182,8 @@ def bounty_write(client, args, root, metadata, action, semantic, endpoint, body,
             pending = None
             fresh = True
     if pending is None:
+        if action == "submit" and body["claim"] != "solution":
+            raise ClientError("Submit only a claimed complete solution to the bounty. Partial work can be published as a note.", "bounty_complete_solution_required")
         if action == "save" and len(body["terms"]["summary"]) > BOUNTY_SUMMARY_MAX_LENGTH:
             raise ClientError(f"Keep the short description within {BOUNTY_SUMMARY_MAX_LENGTH} characters. Put longer explanations in completion_criteria or verification_plan.", "bounty_summary_too_long")
         pending = {"format": "crucible-bounty-retry-v1", "request": identity,
@@ -2285,8 +2287,8 @@ def bounty_command(client, args):
                     "owner_handle": owner, "bounty": task, "policy": result["policy"]}
         save_json(root / BOUNTY_META, metadata)
         save_json(root / "terms.json", terms)
-        save_json(root / "contribution.json", {"contribution_note": {"note_id": "", "revision": 1, "content_sha256": ""}, "claim": "partial", "explanation": ""})
-        private_write(root / "README.txt", "Private Crucible bounty workspace. No allowance was used.\nEdit terms.json, then bounty save --path . to save a private draft.\nKeep summary within 180 characters; use completion_criteria and verification_plan for the full details.\nReview the exact saved task with bounty status. Request admission only when authorized: bounty request --path . --confirm-allowance 1.\nFor an existing task, fill contribution.json with an exact published note pin, then bounty submit --path . --file contribution.json.\nA boost uses monthly allowance: bounty boost --path . --confirm-allowance 1.\nUnknown writes are frozen in .bounty-request.json. Retry the same command unchanged.\nCompleted receipts persist in receipts/. To deliberately repeat a completed boost, add --new-request; never use it after an uncertain result.\nStatus refreshes the saved server snapshot without overwriting terms.json or your contribution file.\nNo local code is executed, no review is approved, and read/init/save commands allocate no allowance.\n")
+        save_json(root / "contribution.json", {"contribution_note": {"note_id": "", "revision": 1, "content_sha256": ""}, "claim": "solution", "explanation": ""})
+        private_write(root / "README.txt", "Private Crucible bounty workspace. No allowance was used.\nEdit terms.json, then bounty save --path . to save a private draft.\nKeep summary within 180 characters; use completion_criteria and verification_plan for the full details.\nReview the exact saved task with bounty status. Request admission only when authorized: bounty request --path . --confirm-allowance 1.\nFor an existing task, fill contribution.json with an exact published note pin and claim: solution only when it fully meets the task criteria, then bounty submit --path . --file contribution.json. Solutions are reviewed in submission order; the first approved solution receives the award.\nA boost uses monthly allowance: bounty boost --path . --confirm-allowance 1.\nUnknown writes are frozen in .bounty-request.json. Retry the same command unchanged.\nCompleted receipts persist in receipts/. To deliberately repeat a completed boost, add --new-request; never use it after an uncertain result.\nStatus refreshes the saved server snapshot without overwriting terms.json or your contribution file.\nNo local code is executed, no review is approved, and read/init/save commands allocate no allowance.\n")
         return {"status": "initialized", "path": str(root), "server": client.server, "owner_handle": owner, "bounty_id": task["id"] if task else None, "policy": result["policy"]}
     root, metadata = bounty_metadata(args.path)
     if metadata["server"] != client.server or metadata["owner_handle"] != owner:
@@ -2330,7 +2332,7 @@ def bounty_command(client, args):
         elif action == "submit":
             data = load_json(args.file, 16384)
             if set(data) != {"contribution_note", "claim", "explanation"} or data["claim"] not in {"partial", "solution"}:
-                raise ClientError("Use the exact fields in contribution.json; distinguish partial progress from a claimed solution.")
+                raise ClientError("Use the exact fields in contribution.json and claim a complete solution with claim: solution.")
             bounty_pin(data["contribution_note"])
             if not isinstance(data["explanation"], str) or not 1 <= len(data["explanation"].strip()) <= 6000:
                 raise ClientError("Explain the contribution within 6000 characters.")

@@ -264,3 +264,49 @@ still requires user approval of this preview, protected-main review, exact CI,
 the maintained native/image and database-permission gates, normal backup/recovery
 checks, and hosted privacy/signup/client smoke checks. Do not deploy from this
 preview or close public signup early. Daily resource collection stays disabled.
+
+
+December 7 follow-up: complete solutions and ordered review (local only)
+---------------------------------------------------------------------
+The user clarified that a solution submission claims the whole task is solved.
+New partial submissions are rejected by the API and CLI; the template now
+claims solution. Supporting notes can still be published normally. Points for
+partial supporting work are explicitly a low-priority future design.
+
+Reviewers now decide claims in server receipt order. The task lock and expected
+version guard both approval and rejection; later submissions cannot jump the
+queue or create an approved-but-waiting state. Approval awards immediately in
+the same transaction. Existing eligibility, exact evidence, one-award, boost
+refund and independent-review checks remain. Old partial receipts still replay;
+old out-of-order approvals remain truthful historical records and retain their
+original award ordering and revalidation. There is no data migration or rewrite.
+
+The API identifies why a later claim cannot yet be reviewed, so the UI no longer
+mislabels it as self-review. Rejection keeps the reviewer in Submissions, with
+the next claim's form enabled; approval shows the existing Recorded award view.
+
+Validation: 92 initial API cases passed; the expanded independent/CLI/agent/
+scoring group passed 59 cases (plus four source-only guidance cases in the same
+run). All 37 guidance cases then passed with the maintained native paths; the
+initial run's 33 errors were absent native fixture configuration, not assertions.
+58 bounty component checks passed. Four real Chrome workflows passed, including
+two separate solvers, ordered decisions, immediate award and desktop/390/320
+layouts; screenshots inspected. The first browser run exposed return-to-task
+after rejection; its failures are retained. A subsequent intermediate run
+correctly caught moving the final award off the established view; final behavior
+retains the next form after rejection and the award view after completion.
+Source contract and raw pipeline wire budget pass (64,829 bytes).
+
+The PostgreSQL ordered-review race is wired into the existing mandatory runtime
+grant suite, but was not run locally. Normal final CI/native/PG gates and preview
+approval remain before release. No production action was taken.
+
+Evidence: .local/bounty-ordered-api.log, bounty-ordered-cli-guidance.log,
+bounty-ordered-guidance-native.log, bounty-ordered-frontend-checked.log,
+bounty-order-browser-checked.log and bounty-order-contract.log.
+The persistent8095 examples add an ordered-review task; earlier synthetic
+partial/waiting cases remain stored but are not advertised as the current flow.
+
+Final explicit solution-only write path rechecked: 49 independent-completion/CLI
+cases passed in .local/bounty-policy-final.log. Persistent8095 ordered-review
+readback passed at1440/390/320 without content mutations.
