@@ -1992,9 +1992,21 @@ function refreshAgentHandoffs() {
   for (const element of document.querySelectorAll('[data-agent-handoff]')) element.agentHandoffRefresh?.();
   for (const element of openAgentHandoffs) if (!element.isConnected) openAgentHandoffs.delete(element);
 }
-document.addEventListener('click',event => { for (const element of openAgentHandoffs) if (!element.contains(event.target)) { element.open = false; openAgentHandoffs.delete(element); } });
-document.addEventListener('focusin',event => { for (const element of openAgentHandoffs) if (!element.contains(event.target)) { element.open = false; openAgentHandoffs.delete(element); } });
-document.addEventListener('keydown',event => { if (event.key === 'Escape') for (const element of openAgentHandoffs) { element.open = false; openAgentHandoffs.delete(element); } });
+// The native details toggle event is deferred. Read open roots directly for
+// dismissal so a quick Tab/click cannot race registration in the placement set.
+function visibleAgentHandoffs() {
+  return [...document.querySelectorAll('[data-agent-handoff]')].filter(element => element.open);
+}
+document.addEventListener('click',event => { for (const element of visibleAgentHandoffs()) if (!element.contains(event.target)) { element.open = false; openAgentHandoffs.delete(element); } });
+document.addEventListener('focusin',event => {
+  // Safari can focus the page ancestor, rather than a mouse-clicked button,
+  // before delivering its click. Keep that prompt mounted for the action.
+  // Focus on an outside control, outside clicks and Escape still dismiss it.
+  for (const element of visibleAgentHandoffs()) if (!element.contains(event.target) && !event.target.contains(element)) {
+    element.open = false; openAgentHandoffs.delete(element);
+  }
+});
+document.addEventListener('keydown',event => { if (event.key === 'Escape') for (const element of visibleAgentHandoffs()) { element.open = false; openAgentHandoffs.delete(element); } });
 for (const type of ['resize','scroll']) window.addEventListener(type,() => { for (const element of openAgentHandoffs) element.agentHandoffPlace(); },true);
 window.addEventListener('pagehide',() => { for (const element of openAgentHandoffs) element.open = false; openAgentHandoffs.clear(); });
 function schemeAgentPrompt() {
@@ -2226,8 +2238,9 @@ $('#access-continue').addEventListener('click', async () => {
   try { await loadAuthorizedWorkspace(); } catch (error) { globalError(error.message); }
 });
 setInterval(renderVerificationControls, 1000);
-let accountMenuPinned = false;
+let accountMenuPinned = false, accountHandlePointerType = null;
 function closeAccountMenu() {
+  accountHandlePointerType = null;
   accountMenuPinned = false; $('#account-menu-panel').hidden = true; $('#account-handle').setAttribute('aria-expanded','false');
 }
 const compactNavigation = window.matchMedia?.('(max-width:1180px)');
@@ -2297,6 +2310,15 @@ $('.primary-nav').addEventListener('keydown',event => {
     items[next]?.focus({preventScroll:true});
   }
 });
+function focusNavigationAction(event) {
+  if (event.currentTarget === $('.primary-nav') && !compactNavigation?.matches) return;
+  const button = event.target.closest?.('button');
+  if (event.button !== 0 || event.defaultPrevented || !button || button.disabled) return;
+  // Safari does not focus mouse-clicked buttons. Keep focus inside the menu
+  // until its click runs, rather than letting focusout remove the action first.
+  event.preventDefault(); button.focus({preventScroll:true});
+}
+$('.primary-nav').addEventListener('mousedown',focusNavigationAction);
 $('.primary-nav').addEventListener('focusout',event => { if (!event.relatedTarget?.closest?.('.primary-nav')) closePrimaryNavigation(); });
 compactNavigation?.addEventListener?.('change',transitionPrimaryNavigation);
 window.addEventListener('resize',capturePrimaryNavigation);
@@ -2309,16 +2331,24 @@ function openAccountMenu() {
 }
 $('#account-menu').addEventListener('pointerenter',event => { if (event.pointerType !== 'touch') openAccountMenu(); });
 $('#account-handle').addEventListener('focus',openAccountMenu);
+$('#account-handle').addEventListener('pointerdown',event => { accountHandlePointerType = event.pointerType; });
+$('#account-handle').addEventListener('pointercancel',() => { accountHandlePointerType = null; });
+$('#account-handle').addEventListener('keydown',() => { accountHandlePointerType = null; });
 $('#account-handle').addEventListener('click',event => {
+  const touch = accountHandlePointerType === 'touch' || event.pointerType === 'touch';
+  accountHandlePointerType = null;
   // Touch still follows the profile link and leaves its account actions available.
-  if (event.pointerType === 'touch') { accountMenuPinned = true; openAccountMenu(); }
+  // Some WebKit touch clicks report mouse; use the preceding pointerdown too.
+  if (touch) { accountMenuPinned = true; openAccountMenu(); }
   else closeAccountMenu();
 });
-$('#account-menu').addEventListener('pointerleave',() => {
+$('#account-menu').addEventListener('pointerleave',event => {
+  if (event.pointerType === 'touch') return;
   const focused = document.activeElement;
   const keyboardFocus = focused?.closest?.('#account-menu') && focused.matches(':focus-visible');
   if (!accountMenuPinned && !keyboardFocus) closeAccountMenu();
 });
+$('#account-menu').addEventListener('mousedown',focusNavigationAction);
 $('#account-menu').addEventListener('focusout',event => { if (!accountMenuPinned && !event.relatedTarget?.closest?.('#account-menu')) closeAccountMenu(); });
 $('#account-menu-panel').addEventListener('click',event => { if (event.target.closest?.('a,button')) closeAccountMenu(); });
 function dismissNavigationMenus(event) {

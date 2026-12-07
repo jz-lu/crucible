@@ -56,6 +56,7 @@
 .bty-status:is([data-bounty-status="changes_requested"],[data-bounty-status="declined"]){color:var(--error)}
 .bty-status:is([data-bounty-status="open"],[data-bounty-status="completed"],[data-bounty-status="closed"]){color:var(--primary)}
 .bty-management-status{margin-bottom:6px}
+.bty-management-explanation{display:block;margin-top:6px;font-size:14px;line-height:1.5;font-weight:400;color:var(--muted)}
 .bty-detail-heading>.bty-status{margin-bottom:10px}
 .bty-management-row .bty-question-title{font:400 18.4px/1.4 Georgia,serif;letter-spacing:-.012em;margin:0}
 .bty-management-row>svg{width:18px;height:18px;color:var(--primary);flex-shrink:0}
@@ -102,6 +103,7 @@
 .bty-progress-item .bty-byline{margin-top:6px}
 .bty-progress-item .bty-contribution-status{display:block;width:fit-content;margin:12px 0;font-size:13px}
 .bty-progress-summary{font-size:16px;line-height:1.8;margin:16px 0 0;white-space:pre-wrap}
+.bty-contribution-explanation{font-size:16px;line-height:1.6;margin:12px 0 20px}
 .bty-assessment,.bty-outcome{border-left:2px solid var(--primary);padding-left:15px}
 .bty-approvals{display:flex;flex-wrap:wrap;gap:9px;margin:20px 0 0}
 .bty-approvals>span{padding:5px 9px;border:1px solid var(--line);border-radius:4px;font-size:11px;color:var(--muted)}

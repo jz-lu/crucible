@@ -107,7 +107,7 @@ process.once('beforeExit', () => {if (!complete && !process.exitCode) {console.e
     }
   });
   await test('another award closes the displayed review state without inventing a rejection', async () => {
-    for(const [status,label] of [['pending','Not reviewed'],['qualified','Approved'],['partial','Partial progress']]) {
+    for(const [status,label] of [['pending','Not reviewed'],['qualified','Approved, no award'],['partial','Partial contribution']]) {
       const contribution={id:second,claim:status==='partial'?'partial':'solution',status,author:{id:note,handle:'solver'},
         contribution_note:pin,capabilities:{read_reviews:true},pipeline_decision:null};
       const value=task(id,{status:'completed',your_submission:contribution,submissions:[contribution],capabilities:{submit:false}});
@@ -116,9 +116,13 @@ process.once('beforeExit', () => {if (!complete && !process.exitCode) {console.e
       try{
         await f.show('status=mine');
         const badge=f.host.querySelector('.bty-management-status');
-        assert.match(badge.textContent,new RegExp(label+' · bounty completed'));assert.equal(badge.classList.contains('nb-in-review'),false);
+        assert.match(badge.textContent,new RegExp(label));assert.equal(badge.classList.contains('nb-in-review'),false);
+        assert.match(f.host.querySelector('.bty-management-explanation').textContent,/Another solution received the award/);
         f.host.querySelector('.bty-management-row').click();await f.routed();
-        assert.equal(f.host.querySelector('.bty-contribution-status').textContent,label+' · bounty completed');
+        assert.equal(f.host.querySelector('.bty-contribution-status').textContent,label);
+        assert.match(f.host.querySelector('.bty-contribution-explanation').textContent,/Another solution received/);
+        if(status==='pending') assert.match(f.host.querySelector('.bty-contribution-explanation').textContent,/before this submission was reviewed/);
+        if(status==='partial') assert.match(f.host.querySelector('.bty-contribution-explanation').textContent,/without claiming to complete/);
         assert.doesNotMatch(f.host.querySelector('.bty-progress-item').textContent,/Awaiting review|awaiting settlement|Not accepted/);
         assert.equal(contribution.status,status);
       }finally{f.close();}
@@ -783,6 +787,7 @@ process.once('beforeExit', () => {if (!complete && !process.exitCode) {console.e
       await f.show('section=bounties&phase=solutions');assert.equal(f.requests.filter(r=>r.url.pathname==='/api/bounties/review-queue').at(-1).url.searchParams.get('kind'),'solutions');
       await f.show('section=bounties&bounty='+id);
       assert.equal(button(f.host,'Boost this bounty'),undefined);assert.equal(button(f.host,'Submit solution'),undefined);
+      assert.equal(button(f.host,'Submissions'),undefined);
       const flag=f.host.querySelector('[name="flag_author"]'),decision=f.host.querySelector('[name="admission-decision"]');
       assert.equal(flag.closest('label').hidden,true);
       decision.value='declined';decision.dispatchEvent({type:'input'});decision.dispatchEvent({type:'change'});assert.equal(flag.closest('label').hidden,false);
@@ -793,6 +798,24 @@ process.once('beforeExit', () => {if (!complete && !process.exitCode) {console.e
   await test('review UI consumes separate server capabilities and never displays editable base awards', async () => {
     const f = fixture({reviewOnly: true, responder: url => url.pathname === '/api/bounties/' + id ? {bounty: task(id, {status: 'pending', capabilities: {review_admission: true}}), policy} : undefined});
     try {await f.show('section=bounties&bounty=' + id); assert.match(f.host.textContent, /Admission review/); assert.equal(f.host.querySelector('[name="admission-base"]'), null); assert.equal(button(f.host, 'Boost this bounty'), undefined);} finally {f.close();}
+  });
+  await test('unadmitted review packets omit Submissions and stale tab links open the task', async () => {
+    for(const status of ['draft','pending','changes_requested','declined','withdrawn','open','frozen','completed','cancelled']) {
+      const admitted=['open','frozen','completed','cancelled'].includes(status);
+      const value=task(id,{status,capabilities:{read_reviews:true,review_admission:status==='pending'}});
+      const f=fixture({reviewOnly:true,responder:url=>url.pathname==='/api/bounties/'+id?{bounty:value,policy}:undefined});
+      try {
+        await f.show('section=bounties&bounty='+id+'&detail=contributions');
+        assert.equal(Boolean(button(f.host,'Submissions')),admitted);
+        if(admitted) assert.match(f.host.textContent,/No contributions yet/);
+        else {
+          assert.match(f.host.textContent,/Completion criteria/);
+          assert.equal(button(f.host,'The task').getAttribute('aria-pressed'),'true');
+          assert.doesNotMatch(f.host.textContent,/No contributions yet/);
+          if(status==='pending') assert.ok(f.host.querySelector('[name="admission-decision"]'));
+        }
+      }finally{f.close();}
+    }
   });
   await test('completion has no proposer action or pending signoff, while historical assessments remain readable', async () => {
     const submission = {id: second, claim: 'solution', status: 'pending', author: {handle: 'solver'}, contribution_note: pin,

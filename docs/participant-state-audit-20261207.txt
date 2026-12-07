@@ -160,6 +160,62 @@ feedback-discovery.log, browser-status-final.log, browser-signup-verified.log,
 browser-signup-spacing.log, preview-visual-final.log, preview-visuals/ and
 source-contract.log. Source tests are checked in; .local uses synthetic data.
 
+6. Safari copy and adjacent menu audit (December 7 follow-up)
+Reproduced the reported landing-page failure in real WebKit 26.5 with its native
+clipboard API: clicking Copy moved focus from the summary to the page ancestor;
+the global focus listener removed the prompt before the click was delivered.
+The fix tolerates ancestor focus while retaining dismissal on an outside control,
+outside click or Escape. Clipboard permission denial still selects the prompt
+for manual copying and never reports a successful copy.
+
+The related audit reproduced a keyboard-to-mouse account-menu failure with the
+same lost-click effect. Menu buttons now take focus before mouse activation.
+Touch checks found WebKit's compatibility click reported mouse after a touch
+pointerdown; hover leave retired the touch state before that click. The account
+handle now retains the initiating pointer type and ignores touch hover-leave,
+while cancellation, keyboard activation, account changes and dismissal clear it.
+Finally, dismissal reads currently open prompts directly: native details toggle
+registration is deferred and a quick focus change can precede that event.
+
+Browser checks: 10/10 Chrome and 10/10 WebKit, covering native clipboard
+writes for home, bounty composer, proposal and challenge prompts at 1440/390/320,
+denial/manual selection, late completion after navigation, outside focus/click,
+Escape, account/compact-navigation actions and a touch-emulated copy/Feedback
+flow. No clipboard permissions were granted by the tests. This is engine and
+emulated-touch coverage, not every physical Safari device/version.
+Evidence: .local/safari-related-{webkit,chromium}-final-2.log, screenshot/trace
+directories safari-results-*, and webkit-{copy,menu,touch}-before files. Original
+failures are retained. An initial new assertion incorrectly required the client
+URL in the deliberately shorter proposal prompt; it was corrected to check its
+actual proposal-guide contract. A temporary local test-server port collision
+was resolved by giving the two engines separate disposable ports. Neither was
+an application fix. Source contract passed with only the app.js overlay updated.
+
+User preview follow-up: the desktop Schemes -> Bounties press could flash a
+keyboard focus box in WebKit. Reproduced with a failing mouse-down assertion;
+limited forced button focus to actual dropdown menus. The desktop header keeps
+native pointer behavior and visible keyboard focus. Ten prior cases passed on
+the narrowed source; the eleventh passed in both engines after correcting its
+assumption that Safari's default Tab policy visits buttons. Retained logs:
+.local/nav-focus-before.log, nav-focus-{webkit,chromium}-final.log and
+safari-{webkit,chromium}-release-check.log. No global focus-style suppression.
+
+User bounty walkthrough follow-ups: pending/unadmitted review packets no longer
+show an empty Submissions tab; a stale direct tab URL displays the task and its
+admission form. Admitted bounties and real historical submissions retain the tab.
+The combined "Partial progress / Not reviewed · bounty completed" badges were
+replaced by a submission badge and a complete explanation: another solution
+received the award, whether this submission was reviewed, and whether the author
+claimed a complete solution. Partial contribution does not mean a reviewer
+awarded partial credit. API states, awards and private feedback are unchanged.
+57 bounty component checks passed, including closed-result descriptions and
+admission/read states. Final exact overlay changes also include bounties.js/CSS.
+Final real-Chrome walkthrough checked the nine closed-result screens, three
+pending-review packets and six list screens at 1440/390/320, with no page errors
+or horizontal overflow; inspected screenshots in .local/workflow-copy-final/.
+Five surrounding frontend suites passed 102 checks. No broader repeated gate
+or production-browser coverage is claimed by these final local UI corrections.
+
 Preview and next release
 http://127.0.0.1:8095 uses a separate persistent synthetic SQLite database and a
 local email outbox. Usernames: preview_author and preview_admin. Password for
@@ -189,6 +245,17 @@ evidence includes the three competing-solver outcomes on all three widths:
 GET route and stylesheet registered only in the loopback preview; production
 route policy is unchanged. The initial index 404 and inline-style rejection
 were corrected before delivery. Application case screens were unaffected.
+
+High-priority walkthrough: http://127.0.0.1:8095/preview/fixes contains all seven
+items, before/after copy, actual screenshots and direct local links. A fully
+verified preview_returning account demonstrates reused signup at
+signup-returning@example.invalid. Its password is the same synthetic one above.
+The feedback example was produced by the actual CLI over loopback HTTP with a
+synthetic bounties:read connection; the artifact contains no credential. Only
+explicitly allowlisted screenshots/evidence are served; config/DB paths are not.
+All seven sections and evidence links passed at 1440/390/320; local capture
+adaptations included creating an actual redeemed invitation rather than just
+seeding a verified mailbox, and respecting the password-only preview layout.
 
 These edits introduce no database migration and are compatible with the current
 schema. A normal tested rolling release should need no planned maintenance page

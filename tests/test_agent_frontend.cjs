@@ -223,6 +223,22 @@ async function test(name, run) {await run();console.log('PASS '+name);passed++;}
     assert.equal(app.requests.length,before);
     assert.equal(writes(app).length,0);
   });
+  await test('shared prompts survive ancestor focus during a pointer click but close on outside control focus', async () => {
+    const app=await createApp({schemes,user,hash:'#home'});
+    const root=app.$('#home-agent-entry').querySelector('.agent-workflow');
+    root.agentHandoffPlace=()=>{}; // This fixture tests focus, not browser layout.
+    root.open=true;root.dispatchEvent({type:'toggle'});await flush();
+    // WebKit sends focus to the focusable page ancestor when a mouse-clicked
+    // button does not take focus. This happens before the button's click.
+    app.document.dispatchEvent({type:'focusin',target:app.$('#home-workspace')});
+    assert.equal(root.open,true);
+    let copied='';app.sandbox.navigator.clipboard={writeText:async text=>{copied=text;}};
+    root.querySelector('.agent-copy').click();await flush();
+    assert.match(copied,/understand how Crucible works/);
+    assert.equal(root.querySelector('.agent-copy').textContent,'Copied');
+    app.document.dispatchEvent({type:'focusin',target:app.$('#site-brand')});
+    assert.equal(root.open,false);
+  });
   await test('source bundles link only through same-origin download endpoints', async () => {
     const app=await createApp({schemes});
     for(const [url,expected] of [['/api/methods/method-one/source/download',1],['https://untrusted.example/code',0],['javascript:alert(1)',0]]){
