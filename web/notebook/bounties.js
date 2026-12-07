@@ -56,6 +56,15 @@
     badge.classList.toggle('nb-in-review', ['submitted','pending','under_review','frozen'].includes(status));
     return badge;
   }
+  function contributionState(task, item) {
+    // A recorded approval/pending claim is historical once another solution
+    // receives the single award. Never invent a decline or promise more review.
+    if (['completed','cancelled'].includes(task.status) && ['pending','qualified','partial'].includes(item.status)) {
+      const label = {pending:'Not reviewed',qualified:'Approved',partial:'Partial progress'}[item.status];
+      return {status:task.status,label:label + ' · bounty ' + (task.status === 'completed' ? 'completed' : 'closed')};
+    }
+    return {status:item.status,label:contributionStatuses[item.status] || item.status || ''};
+  }
   function reviewAlert() {
     const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     icon.setAttribute('class', 'bty-review-alert'); icon.setAttribute('viewBox', '0 0 24 24');
@@ -235,8 +244,9 @@
           openTask.append(cardHeading, tags, el('span', 'bty-question-summary', item.summary));
           card.append(footer, openTask);
         } else {
-          const text = el('span'), badge = statusBadge(ownContribution?.status || item.status, 'bty-management-status');
-          if (ownContribution) badge.textContent = (ownContribution.claim === 'solution' ? 'Your solution · ' : 'Your contribution · ') + (contributionStatuses[ownContribution.status] || ownContribution.status);
+          const ownState = ownContribution ? contributionState(item, ownContribution) : null;
+          const text = el('span'), badge = statusBadge(ownState?.status || item.status, 'bty-management-status');
+          if (ownContribution) badge.textContent = (ownContribution.claim === 'solution' ? 'Your solution · ' : 'Your contribution · ') + ownState.label;
           text.append(badge, title);
           const next = ownContribution ? (ownContribution.status === 'declined' ? 'Read feedback' : 'View your contribution') : reviewOnly ? state.queue==='solutions'?'Review solutions':item.capabilities.review_admission?'Review proposal':'View proposal' : {draft:'Continue draft',pending:'View submission',changes_requested:'Read feedback & revise',declined:'Read decision',withdrawn:'View withdrawn proposal',completed:'View outcome'}[item.status] || 'View bounty';
           card.append(text, el('span','bty-next-step',next + ' →'));
@@ -787,8 +797,8 @@
           : item.claim === 'solution' ? 'Claimed solution' : 'Partial progress';
         const row = el('article', 'bty-progress-item'); row.append(el('h3', '', title));
         const author = el('a', 'bty-byline', item.author?.handle || 'Participant'); author.href = '#person/' + encodeURIComponent(item.author?.handle || '');
-        const outcome = statusBadge(item.status, 'bty-contribution-status');
-        outcome.textContent = contributionStatuses[item.status] || item.status || '';
+        const state = contributionState(task, item), outcome = statusBadge(state.status, 'bty-contribution-status');
+        outcome.textContent = state.label;
         row.append(author, outcome, reference({...item.contribution_note, title:item.contribution_note_title}), el('p', 'bty-progress-summary', item.explanation || ''));
         const canReadFeedback = item.capabilities?.read_reviews === true;
         const value = canReadFeedback ? item.pipeline_decision : null;

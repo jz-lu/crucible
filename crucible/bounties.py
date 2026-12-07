@@ -526,7 +526,8 @@ def register_routes(app, db, settings, clock, user_for, throttle):
             if phase != 'all':
                 if status != 'mine' or review:
                     raise HTTPException(422, 'Status filters apply to your bounty activity.')
-                activity_status = case((latest_own.c.id.is_not(None), latest_own.c.status), else_=BountyTask.status)
+                activity_status = case((BountyTask.status.in_(('completed', 'cancelled')), BountyTask.status),
+                                       (latest_own.c.id.is_not(None), latest_own.c.status), else_=BountyTask.status)
                 query = query.where(activity_status.in_(phases[phase]))
             order = {'concrete': BountyTask.scope.desc(), 'open': BountyTask.scope.asc(),
                      'points-high': BountyTask.reward_points.desc(), 'points-low': BountyTask.reward_points.asc()}[sort]

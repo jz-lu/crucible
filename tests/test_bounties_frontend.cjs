@@ -106,6 +106,24 @@ process.once('beforeExit', () => {if (!complete && !process.exitCode) {console.e
       } finally {f.close();}
     }
   });
+  await test('another award closes the displayed review state without inventing a rejection', async () => {
+    for(const [status,label] of [['pending','Not reviewed'],['qualified','Approved'],['partial','Partial progress']]) {
+      const contribution={id:second,claim:status==='partial'?'partial':'solution',status,author:{id:note,handle:'solver'},
+        contribution_note:pin,capabilities:{read_reviews:true},pipeline_decision:null};
+      const value=task(id,{status:'completed',your_submission:contribution,submissions:[contribution],capabilities:{submit:false}});
+      const f=fixture({responder:url=>url.pathname==='/api/bounties'?{bounties:[value],pagination:{offset:0,limit:6,has_more:false},policy}:
+        url.pathname==='/api/bounties/'+id?{bounty:value,policy}:undefined});
+      try{
+        await f.show('status=mine');
+        const badge=f.host.querySelector('.bty-management-status');
+        assert.match(badge.textContent,new RegExp(label+' · bounty completed'));assert.equal(badge.classList.contains('nb-in-review'),false);
+        f.host.querySelector('.bty-management-row').click();await f.routed();
+        assert.equal(f.host.querySelector('.bty-contribution-status').textContent,label+' · bounty completed');
+        assert.doesNotMatch(f.host.querySelector('.bty-progress-item').textContent,/Awaiting review|awaiting settlement|Not accepted/);
+        assert.equal(contribution.status,status);
+      }finally{f.close();}
+    }
+  });
   await test('private drafts offer deletion, retain one retry identity and disappear after the receipt', async () => {
     let attempts = 0, removed = false;
     const draft = task(id, {status:'draft',capabilities:{delete:true,edit:true,request_admission:true}});

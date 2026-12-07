@@ -73,6 +73,16 @@ checks publish revision 2 -> old decision still applies to submitted revision 1
 with the old pin. Another participant cannot read that feedback. Separate API
 coverage tests submitting a new note and keeping a later private edit hidden.
 
+A final competing-solver case reproduced another mismatch: an unreviewed or
+approved-but-unsettled claim stayed in Awaiting review after someone else won.
+Terminal bounty state now puts that activity in Finished or closed. The reader
+says Not reviewed / Approved / Partial progress with "bounty completed" instead
+of promising further review. Stored claim states and real decisions remain
+unchanged; no synthetic rejection or award is created. Three fail-before API
+regressions cover pending, qualified and partial contributions, with matching
+component and persistent local UI cases. Reviewer queues already excluded closed
+bounties and their receipt/award-priority logic remains unchanged.
+
 4. Private feedback for the author's agent
 Bounty solution feedback was already readable with bounties:read on the same
 author account. It is not part of the public contribution note. The original
@@ -164,13 +174,21 @@ published-but-unsubmitted revision, pending resubmission, partial contribution
 and approved-but-unsettled claim. It also links the reviewer perspective. The
 fixture index/seeder live in .local/preview-cases.py and its persistent
 .local/preview-data/cases-v2.json; they are not production application assets.
-All 39 case screens and six list screens were checked at 1440/390/320 pixels,
+All 48 case screens and six list screens were checked at 1440/390/320 pixels,
 with no page errors or horizontal overflow; representative screenshots were
-inspected. The final resubmission follow-up passed 95 backend tests, 55 component
+inspected. The resubmission follow-up passed 95 backend tests, 55 component
 checks and three real Chrome revision/resubmission/privacy journeys. Evidence:
 .local/resubmission-{backend,frontend,browser}-final.log, resubmission-source-
 contract.log and workflow-case-visuals/. These supplement the prior broad gate;
-they do not claim new production or native verification.
+they do not claim new production or native verification. The terminal-bounty
+follow-up adds three backend cases (98 distinct checks across those groups);
+its final focused run passed 34 backend and 56 component checks. See
+.local/closed-bounty-{before,after,frontend,source-contract}.log. Final screen
+evidence includes the three competing-solver outcomes on all three widths:
+.local/workflow-case-visuals-final-2.log. The local case index has its own exact
+GET route and stylesheet registered only in the loopback preview; production
+route policy is unchanged. The initial index 404 and inline-style rejection
+were corrected before delivery. Application case screens were unaffected.
 
 These edits introduce no database migration and are compatible with the current
 schema. A normal tested rolling release should need no planned maintenance page
