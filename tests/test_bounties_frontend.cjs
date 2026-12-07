@@ -795,6 +795,27 @@ process.once('beforeExit', () => {if (!complete && !process.exitCode) {console.e
       decision.value='approved';decision.dispatchEvent({type:'input'});decision.dispatchEvent({type:'change'});assert.equal(flag.checked,false);assert.equal(flag.closest('label').hidden,true);
     }finally{f.close();}
   });
+  await test('solution review queue labels the pending solutions, then keeps the task status distinct',async()=>{
+    const submission={id:second,claim:'solution',status:'pending',author:{id:note,handle:'solver'},
+      contribution_note:pin,capabilities:{qualify:true}};
+    const value=task(id,{submissions:[submission],pending_claim_count:1});
+    const f=fixture({reviewOnly:true,responder:url=>url.pathname==='/api/bounties/review-queue'
+      ? {bounties:[value],pagination:{offset:0,limit:6,has_more:false},policy}
+      : url.pathname==='/api/bounties/'+id?{bounty:value,policy}:undefined});
+    try {
+      await f.show('section=bounties&phase=solutions');
+      const badge=f.host.querySelector('.bty-management-status');
+      assert.equal(badge.textContent,'Solutions · Awaiting review');
+      assert.equal(badge.classList.contains('nb-in-review'),true);
+      f.host.querySelector('.bty-management-row').click();await f.routed();
+      assert.match(f.routes.at(-1),/phase=solutions.*detail=contributions/);
+      assert.equal(f.host.querySelector('.bty-detail-heading').querySelector('.bty-status').textContent,'Bounty: Active');
+      assert.equal(f.host.querySelector('.bty-contribution-status').textContent,'Awaiting review');
+      assert.ok(f.host.querySelector('[name="bounty-decision"]'));
+      assert.equal(button(f.host,'Submit a solution'),undefined);
+      assert.equal(button(f.host,'Boost this bounty'),undefined);
+    } finally {f.close();}
+  });
   await test('review UI consumes separate server capabilities and never displays editable base awards', async () => {
     const f = fixture({reviewOnly: true, responder: url => url.pathname === '/api/bounties/' + id ? {bounty: task(id, {status: 'pending', capabilities: {review_admission: true}}), policy} : undefined});
     try {await f.show('section=bounties&bounty=' + id); assert.match(f.host.textContent, /Admission review/); assert.equal(f.host.querySelector('[name="admission-base"]'), null); assert.equal(button(f.host, 'Boost this bounty'), undefined);} finally {f.close();}
@@ -831,7 +852,7 @@ process.once('beforeExit', () => {if (!complete && !process.exitCode) {console.e
       await f.show('bounty=' + id);
       assert.equal(f.host.querySelector('.bty-decision-history'),null);
       const review = fixture({reviewOnly:true,responder:url=>url.pathname==='/api/bounties/'+id ? {bounty:task(id,{capabilities:{read_reviews:true},decisions:[{kind:'poster',decision:'approved',reason:'An earlier recorded assessment.'}]}),policy}:undefined});
-      try {await review.show('bounty='+id+'&detail=reviews');assert.match(review.host.querySelector('.bty-review-history').textContent,/Historical proposer assessment · approvedAn earlier recorded assessment\./);} finally {review.close();}
+      try {await review.show('bounty='+id+'&detail=reviews');assert.match(review.host.querySelector('.bty-review-history').textContent,/Historical proposer assessmentApprovedAn earlier recorded assessment\./);} finally {review.close();}
       assert.equal(f.requests.filter(r => r.body).length, 0);
     } finally {f.close();}
   });
@@ -860,6 +881,30 @@ process.once('beforeExit', () => {if (!complete && !process.exitCode) {console.e
       assert.equal(button(f.host,'Reviews'),undefined);
       assert.equal((f.host.textContent.match(/Explain the missing experiment\./g)||[]).length,1);
       assert.match(f.host.textContent,/Reviewer feedback/);
+      assert.equal(f.host.querySelector('.bty-review-decision').textContent,'Not accepted');
+      assert.equal(f.host.querySelector('.bty-review-more'),null);
+      assert.equal(f.host.querySelector('.bty-approvals'),null);
+    }finally{f.close();}
+  });
+  await test('lengthy feedback has a safe excerpt and retains the complete exact text with its decision',async()=>{
+    const reason='The revised proof needs one more reproducible check.\n\n'+
+      'Please supply the exact input, the command, and its output. '.repeat(24)+'\n\n<img src=x onerror=alert(1)> is literal review text.';
+    const decision={id:'assessment',kind:'pipeline',decision:'declined',reason,created_at:1796601600};
+    const value=task(id,{submissions:[{id:second,claim:'solution',status:'declined',contribution_note:pin,
+      pipeline_decision:decision,review_history:[decision],capabilities:{read_reviews:true}}]});
+    const f=fixture({responder:url=>url.pathname==='/api/bounties/'+id?{bounty:value,policy}:undefined});
+    try{
+      await f.show('bounty='+id+'&detail=contributions');
+      const block=f.host.querySelector('.bty-review-feedback'),details=block.querySelector('details'),excerpt=block.querySelector('.bty-review-excerpt');
+      assert.equal(f.host.querySelectorAll('.bty-review-feedback').length,1);
+      assert.match(excerpt.textContent,/^The revised proof/);assert.ok(excerpt.textContent.length<=281);
+      assert.equal(block.querySelector('.bty-review-copy').textContent,reason);
+      assert.equal(block.querySelector('img'),null);
+      assert.equal(block.querySelector('time').getAttribute('datetime'),'2026-12-07T00:00:00.000Z');
+      details.open=true;details.dispatchEvent({type:'toggle'});
+      assert.equal(excerpt.hidden,true);assert.equal(details.querySelector('summary').textContent,'Show less');
+      details.open=false;details.dispatchEvent({type:'toggle'});
+      assert.equal(excerpt.hidden,false);assert.equal(details.querySelector('summary').textContent,'Read full review');
     }finally{f.close();}
   });
   await test('only the review workspace submits a pipeline decision and shows the resulting award without proposer approval', async () => {

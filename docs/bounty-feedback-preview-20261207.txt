@@ -1,0 +1,71 @@
+Bounty review and resubmission presentation — 7 December 2026
+
+Scope
+This is a local UI follow-up to the tested first-approved-complete-solution
+workflow at cdda38b. It does not change awards, review permissions, revision
+identity, private-feedback visibility or the submitted-solution API. The wider
+verification-first signup and account-deletion work remains separate and unfinished.
+No hosted data, account, configuration or deployment was changed.
+
+Presentation
+- Your bounties shows the latest own solution decision, rather than using the
+  active task status as if it were the solution's decision.
+- The reviewer solution queue says "Solutions · Awaiting review". The detail
+  page separately says "Bounty: Active" and labels each submitted attempt.
+- Participants see their latest attempt first. Reviewers retain receipt order;
+  only the earliest eligible unresolved solution offers a decision form.
+- Earlier declines and feedback remain attached to their exact submitted note
+  revision. Publishing a revised note alone does not create another submission.
+- Feedback is presented in a simple, themed section with a decision and date.
+  Short reviews appear in full. Long reviews show an opening excerpt and native
+  Read full review / Show less control. The complete text is retained verbatim,
+  rendered as text rather than HTML, and uses normal page scrolling when open.
+- The same presentation is used for bounty-proposal review history. Unrelated
+  participants do not receive a private review panel or the underlying feedback.
+
+Local review
+http://127.0.0.1:8096/preview/cases
+Participant: preview_author
+Reviewer: preview_admin
+Synthetic password for both: Synthetic browser fixture password
+
+The index links to private drafts; bounty proposals awaiting review, returned,
+declined or withdrawn; pending/declined/awarded solutions; a revised note that
+has not been resubmitted; a real resubmission with earlier feedback; long reviews;
+ordered reviewer decisions; and a later claim not reviewed after another winner.
+All are synthetic records created through the actual local workflows. The
+original 8095 preview and its data were preserved. The first copied 8096 data
+was retained separately; the final 8096 data has only current-policy examples.
+
+Implementation and verification
+web/notebook/bounties.js and bounties.css contain the UI changes. Only their
+exact overlay hashes were refreshed in deploy/release-runtime.json.
+60 production-component checks pass, including full-text retention, safe text
+rendering, short and long reviews, exact history and authorization visibility.
+14 distinct real-Chrome workflow cases pass across 1440, 390 and 320px:
+participant/reviewer transitions, task admission and revision, ordered approval
+and award, resubmission, private feedback, and account boundaries. Two new phone
+assertions initially inspected a retained hidden workspace; trace inspection
+confirmed the visible UI was correct. Scoping them to the visible workspace
+made all three exact resubmission cases pass, without changing the application.
+The initial solution-queue label regression failed before the patch and passed
+after it. No automatic test retries were used.
+The bounded source contract passes on a clean cdda38b archive plus only this
+bounty patch. This is not a claim that unfinished signup code or a final native
+release image has passed release gates.
+
+Retained local evidence (relative to work/registration-flow-20261207)
+.local/bounty-review-label-before.log
+.local/bounty-review-feedback-unit-final.log
+.local/bounty-feedback-browser.log
+.local/bounty-feedback-final.log
+.local/bounty-feedback-source-contract.json
+.local/feedback-preview-visuals/
+.local/feedback-current-inspection.log
+.local/review-preview.py
+.local/preview-cases.py
+.local/add-feedback-examples.py
+.local/inspect-feedback-preview.cjs
+
+Deployment remains on hold for the user's combined-preview review and the
+maintained release checks. This isolated UI patch contains no migration.

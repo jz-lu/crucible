@@ -93,7 +93,7 @@ for (const width of [1440, 390]) for (const choice of ['approved', 'declined']) 
     if (choice === 'approved') expect(result.bounty.award.points).toBe(100);
     else expect(result.bounty.award).toBeNull();
     await panel().getByRole('button', {name:'Submissions', exact:true}).click();
-    await expect(panel()).toContainText('Reviewer · ' + choice);
+    await expect(panel().locator('.bty-review-feedback .bty-review-decision')).toContainText(choice === 'approved' ? 'Approved' : 'Not accepted');
     await page.reload();
     await expect(panel()).toContainText(reason);
 

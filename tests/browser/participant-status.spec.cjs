@@ -31,6 +31,11 @@ for(const width of [1440,390,320])test('unfinished registration is hidden and sa
 
 for(const width of [1440,390,320])test('own solution decision agrees across list, filter and private feedback at '+width+'px',async({page},info)=>{
   await page.setViewportSize({width,height:900});
+  const feedback='Private fixture feedback: add the missing reproducible inputs.\n\n'+
+    'The note addresses the task, but its experiment does not yet let another person repeat the claimed result. '.repeat(6)+
+    '\n\nPlease include the inputs, the command used, the output and an explanation of how they satisfy each completion criterion.\n\n'+
+    'Revise and publish the evidence note, then submit that exact revision as a new solution. The earlier review stays with the earlier submission. '+
+    'This synthetic reference tests wrapping: '+('abcdef0123456789'.repeat(12))+'.';
   const as=async actor=>{await page.context().clearCookies();if(page.url().startsWith('http'))await page.reload();await signIn(page,actor);};
   await as('queueauthor');
   const bounty=await page.evaluate(async width=>{
@@ -61,9 +66,9 @@ for(const width of [1440,390,320])test('own solution decision agrees across list
     contribution_note:{note_id:note.id,revision:note.revision,content_sha256:note.content_sha256},
     claim:'solution',explanation:'Synthetic evidence for the requested fixture.',idempotency_key:crypto.randomUUID()}),{value:open,note});
   await as('queuereviewer');
-  await page.evaluate(value=>api('/api/bounties/'+value.bounty.id+'/submissions/'+value.receipt.submission_id+'/decisions',{
+  await page.evaluate(({value,feedback})=>api('/api/bounties/'+value.bounty.id+'/submissions/'+value.receipt.submission_id+'/decisions',{
     expected_version:value.bounty.version,kind:'pipeline',decision:'declined',
-    reason:'Private fixture feedback: add the missing reproducible inputs.',idempotency_key:crypto.randomUUID()}),submission);
+    reason:feedback,idempotency_key:crypto.randomUUID()}),{value:submission,feedback});
   await as('alice');
   await page.goto('/#bounties?status=mine');
   const row=page.locator('[data-bounty="'+bounty.bounty.id+'"]');
@@ -73,7 +78,19 @@ for(const width of [1440,390,320])test('own solution decision agrees across list
   await row.click();
   await expect(page.locator('.bty-contribution-status')).toContainText('Not accepted');
   await expect(page.locator('.bty-reader')).toContainText('Private fixture feedback: add the missing reproducible inputs.');
+  const review=page.locator('.bty-review-feedback');
+  await expect(review).toHaveCount(1);
+  await expect(review.locator('.bty-review-copy')).toBeHidden();
+  await expect(review.locator('.bty-review-excerpt')).toBeVisible();
   await page.screenshot({path:info.outputPath('solution-feedback-'+width+'.png'),fullPage:true});
+  await review.getByText('Read full review',{exact:true}).focus();await page.keyboard.press('Enter');
+  await expect(review.locator('.bty-review-copy')).toBeVisible();
+  expect(await review.locator('.bty-review-copy').textContent()).toBe(feedback);
+  await expect(review.locator('.bty-review-excerpt')).toBeHidden();
+  expect(await review.locator('.bty-review-copy').evaluate(node=>getComputedStyle(node).overflowY)).toBe('visible');
+  await page.screenshot({path:info.outputPath('solution-feedback-expanded-'+width+'.png'),fullPage:true});
+  await review.getByText('Show less',{exact:true}).click();
+  await expect(review.locator('.bty-review-copy')).toBeHidden();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   const id=bounty.bounty.id;
   const state=await page.evaluate(async id=>({
@@ -115,7 +132,22 @@ for(const width of [1440,390,320])test('own solution decision agrees across list
   await expect(attempts.last()).toContainText('Private fixture feedback: add the missing reproducible inputs.');
   await page.screenshot({path:info.outputPath('resubmission-history-'+width+'.png'),fullPage:true});
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  await as('queuereviewer');
+  await page.goto('/#reviews?section=bounties&phase=solutions');
+  const reviewRow=page.locator('[data-bounty="'+id+'"]');
+  await expect(reviewRow).toContainText('Solutions · Awaiting review');await reviewRow.click();
+  const reviewerPanel=page.locator('[data-nb="bounties"]:visible');
+  await expect(reviewerPanel.locator('.bty-detail-heading .bty-status')).toHaveText('Bounty: Active');
+  await expect(reviewerPanel.locator('.bty-progress-item')).toHaveCount(2);
+  await expect(reviewerPanel.locator('.bty-progress-item').first()).toContainText('Not accepted');
+  await expect(reviewerPanel.locator('.bty-progress-item').last()).toContainText('Awaiting review');
+  await expect(reviewerPanel.locator('.bty-progress-item').first().locator('form')).toHaveCount(0);
+  await expect(reviewerPanel.locator('.bty-progress-item').last().getByLabel('Reason and evidence',{exact:true})).toBeVisible();
+  await page.screenshot({path:info.outputPath('reviewer-resubmission-'+width+'.png'),fullPage:true});
   await as('bob');
   const other=await page.evaluate(id=>api('/api/bounties/'+id),id);
   expect(JSON.stringify(other)).not.toContain('Private fixture feedback');
+  await page.goto('/#bounties?bounty='+id+'&detail=contributions');
+  await expect(page.locator('[data-nb="bounties"]:visible .bty-progress-item')).toHaveCount(2);
+  await expect(page.locator('[data-nb="bounties"]:visible .bty-review-feedback')).toHaveCount(0);
 });

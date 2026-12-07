@@ -108,6 +108,16 @@
 .bty-approvals{display:flex;flex-wrap:wrap;gap:9px;margin:20px 0 0}
 .bty-approvals>span{padding:5px 9px;border:1px solid var(--line);border-radius:4px;font-size:11px;color:var(--muted)}
 .bty-approvals>.bty-approved{background:var(--light);color:var(--ink)}
+.bty-review-feedback{margin-top:22px;padding:18px 20px;border:1px solid var(--line);border-radius:5px;background:var(--paper);min-width:0}
+.bty-review-heading{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 16px}
+.bty-review-heading>h4{font:600 15px/1.6 var(--sans);color:var(--ink);margin:0}
+.bty-review-decision{font-size:13px;line-height:1.6;color:var(--muted)}
+.bty-review-date{display:block;font-size:12px;line-height:1.6;color:var(--muted);margin-top:2px}
+.bty-review-copy,.bty-review-excerpt{font-size:16px;line-height:1.75;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--text);margin:12px 0 0}
+.bty-review-more{margin-top:12px}
+.bty-review-more>summary{width:fit-content;font-size:14px;line-height:1.6;color:var(--primary);cursor:pointer}
+.bty-review-more>summary:hover{text-decoration:underline;text-underline-offset:3px}
+@media(max-width:430px){.bty-review-feedback{padding:15px 16px}}
 .bty-review-action{margin-top:22px}
 .bty-review-form{padding:18px;background:var(--paper);border-radius:6px}
 .bty-form-title{font:650 25px/1.25 var(--display);margin:0 0 22px;color:var(--ink)}

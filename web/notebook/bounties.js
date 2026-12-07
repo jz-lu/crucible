@@ -254,8 +254,10 @@
           card.append(footer, openTask);
         } else {
           const ownState = ownContribution ? contributionState(item, ownContribution) : null;
-          const text = el('span'), badge = statusBadge(ownState?.status || item.status, 'bty-management-status');
+          const solutionReview = reviewOnly && state.queue === 'solutions';
+          const text = el('span'), badge = statusBadge(solutionReview ? 'pending' : ownState?.status || item.status, 'bty-management-status');
           if (ownContribution) badge.textContent = (ownContribution.claim === 'solution' ? 'Your solution · ' : 'Your contribution · ') + ownState.label;
+          else if (solutionReview) badge.textContent = 'Solutions · Awaiting review';
           text.append(badge, title);
           if (ownState?.summary) text.append(el('span','bty-management-explanation',ownState.summary));
           const next = ownContribution ? (ownContribution.status === 'declined' ? 'Read feedback' : 'View your contribution') : reviewOnly ? state.queue==='solutions'?'Review solutions':item.capabilities.review_admission?'Review proposal':'View proposal' : {draft:'Continue draft',pending:'View submission',changes_requested:'Read feedback & revise',declined:'Read decision',withdrawn:'View withdrawn proposal',completed:'View outcome'}[item.status] || 'View bounty';
@@ -294,6 +296,34 @@
     }
     function section(title, text) {
       const node = el('section', 'bty-section'); node.append(el('h3', '', title), el('p', '', text || '')); return node;
+    }
+    function reviewFeedback(decision, title, headingLevel = 'h4') {
+      const node = el('section', 'bty-review-feedback'), header = el('div', 'bty-review-heading');
+      const heading = el(headingLevel, '', title); heading.id = 'bounty-review-' + ++fieldNumber;
+      node.setAttribute('aria-labelledby', heading.id);
+      const label = {approved:'Approved',declined:'Not accepted',changes_requested:'Changes requested'}[decision.decision]
+        || statuses[decision.decision] || String(decision.decision || '').replaceAll('_', ' ');
+      header.append(heading, el('span', 'bty-review-decision', label)); node.append(header);
+      if (Number.isFinite(decision.created_at)) {
+        const date = new Date(decision.created_at * 1000);
+        if (Number.isFinite(date.getTime())) {
+          const time = el('time', 'bty-review-date', date.toLocaleDateString('en-GB', {day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}));
+          time.setAttribute('datetime', date.toISOString()); node.append(time);
+        }
+      }
+      const text = String(decision.reason || ''), copy = el('p', 'bty-review-copy', text);
+      if (text.length > 900 || text.split('\n').length > 10) {
+        const cut = text.split(/\n\s*\n/)[0].split('\n').slice(0, 4).join('\n').slice(0, 280), boundary = cut.lastIndexOf(' ');
+        const excerpt = el('p', 'bty-review-excerpt', cut.length < text.length ? cut.slice(0, boundary > 180 ? boundary : cut.length).trimEnd() + '…' : text);
+        const details = el('details', 'bty-review-more'), summary = el('summary', '', 'Read full review');
+        details.append(summary, copy);
+        details.addEventListener('toggle', () => {
+          excerpt.hidden = details.open;
+          summary.textContent = details.open ? 'Show less' : 'Read full review';
+        });
+        node.append(excerpt, details);
+      } else node.append(copy);
+      return node;
     }
     function bountyReviewFlow() {
       const details = el('details','nb-workflow'); details.append(el('summary','','How bounty review works'));
@@ -816,7 +846,7 @@
         const canReadFeedback = item.capabilities?.read_reviews === true;
         const value = canReadFeedback ? item.pipeline_decision : null;
         const status = typeof value === 'string' ? value : value?.decision;
-        if (status) {
+        if (status && !(value && typeof value === 'object' && value.reason)) {
           const decisions = el('div', 'bty-approvals');
           decisions.append(el('span', status === 'approved' ? 'bty-approved' : '', 'Reviewer · ' + status));
           row.append(decisions);
@@ -831,7 +861,7 @@
           for (const decision of history.reverse()) {
             if (!decision.reason) continue;
             const title = decision.kind === 'poster' ? 'Historical proposer feedback' : 'Reviewer feedback';
-            row.append(section(title + (history.length > 1 ? ' · ' + (statuses[decision.decision] || decision.decision.replaceAll('_', ' ')) : ''), decision.reason));
+            row.append(reviewFeedback(decision, title));
           }
         }
         if (reviewOnly && item.capabilities?.qualify) row.append(decisionForm(task, item));
@@ -882,7 +912,7 @@
       reader.append(button('← ' + (reviewOnly ? 'Bounty reviews' : state.status === 'mine' ? 'Your bounties' : state.status === 'past' ? 'Past bounties' : 'Bounties'), () => change({id: '', detail: 'brief'}, task.id), 'nb-link bty-reader-back'));
       const article = el('article', 'bty-detail'), heading = el('div', 'bty-detail-heading'), title = el(reviewOnly ? 'h2' : 'h1', '', task.title); title.tabIndex = -1; title.dataset.bountyFocus = 'reader-title';
       const taskStatus = statusBadge(task.status);
-      if (task.your_submission) taskStatus.textContent = 'Bounty: ' + (statuses[task.status] || task.status);
+      if (task.your_submission || detail === 'contributions') taskStatus.textContent = 'Bounty: ' + (statuses[task.status] || task.status);
       heading.append(taskStatus, title, el('p', 'bty-byline', 'Posted by ' + task.owner.handle));
       const facts = el('div', 'bty-task-facts');
       if (['open','frozen','completed','cancelled'].includes(task.status)) facts.append(reward(task.reward_points));
@@ -911,7 +941,7 @@
         body.append(bountyReviewFlow());
         const history = el('section','bty-review-history'); history.append(el('h3','','Review history'));
         for (const decision of [...(task.decisions || [])].reverse()) {
-          const entry=section((({admission:'Admission review',poster:'Historical proposer assessment',pipeline:'Completion review'})[decision.kind] || 'Review') + ' · ' + (statuses[decision.decision] || decision.decision.replaceAll('_',' ')), decision.reason);
+          const entry=reviewFeedback(decision, ({admission:'Admission review',poster:'Historical proposer assessment',pipeline:'Completion review'})[decision.kind] || 'Review');
           history.append(entry);
         }
         if (!task.decisions?.length) history.append(el('p','bty-form-hint',task.status === 'pending' ? 'Your proposal is awaiting a reviewer. Their decision and feedback will appear here.' : 'No review decisions have been recorded.'));
