@@ -36,8 +36,9 @@ def _cached_release_name(scheme_id, version, adapter, provider, source_sha256):
         first_manifest=registry.presentation_manifests(adapter)[0])["name"]
 
 
-def _participants(session, reviewer_ids=()):
-    participants, _ = scoring.score_relations(session.get_bind().dialect.name, reviewer_ids=reviewer_ids)
+def _participants(session, reviewer_ids=(), *, settings=None):
+    participants, _ = scoring.score_relations(session.get_bind().dialect.name, reviewer_ids=reviewer_ids,
+        rank_eligible=beta_access.leaderboard_eligible_clause(settings) if settings else None)
     admissions = select(SchemeAdmissionCredit.user_id,
                         func.count().label("accepted_proposal_count")).group_by(
                             SchemeAdmissionCredit.user_id).subquery()
@@ -169,10 +170,11 @@ def register_routes(app, db, envelope, settings):
                include_records: bool = True):
         with db.transaction() as session:
             total = session.scalar(select(func.count()).select_from(User)
-                                   .where(User.id.not_in(beta_access.reviewer_ids(settings))))
-            participants = _participants(session, beta_access.reviewer_ids(settings))
+                                   .where(User.id.not_in(beta_access.reviewer_ids(settings)),
+                                          beta_access.leaderboard_eligible_clause(settings)))
+            participants = _participants(session, beta_access.reviewer_ids(settings), settings=settings)
             users = session.execute(select(participants)
-                                    .where(participants.c.is_reviewer.is_(False))
+                                    .where(participants.c.rank.is_not(None))
                                     .order_by(participants.c.points.desc(), participants.c.handle,
                                               participants.c.id).offset(offset).limit(limit)).all()
             rows = _summaries(session, users, reviewer_ids=beta_access.reviewer_ids(settings)) if include_records else [_headline(user) for user in users]
@@ -186,9 +188,10 @@ def register_routes(app, db, envelope, settings):
         if not re.fullmatch(r"[A-Za-z0-9_]{3,32}", handle):
             raise HTTPException(404, "Participant not found.")
         with db.transaction() as session:
-            participants = _participants(session, beta_access.reviewer_ids(settings))
+            participants = _participants(session, beta_access.reviewer_ids(settings), settings=settings)
             user = session.execute(select(participants)
-                                   .where(participants.c.handle == handle.lower())).first()
+                                   .where(participants.c.handle == handle.lower(), participants.c.id.in_(
+                                       select(User.id).where(beta_access.participant_visible_clause(settings))))).first()
             if user is None:
                 raise HTTPException(404, "Participant not found.")
             family_scores = _family_scores(session, [user.id], beta_access.reviewer_ids(settings))
@@ -226,7 +229,8 @@ def register_routes(app, db, envelope, settings):
         if not re.fullmatch(r"[A-Za-z0-9_]{3,32}", handle):
             raise HTTPException(404, "Participant not found.")
         with db.transaction() as session:
-            user_id = session.scalar(select(User.id).where(User.handle == handle.lower()))
+            user_id = session.scalar(select(User.id).where(User.handle == handle.lower(),
+                beta_access.participant_visible_clause(settings)))
             if user_id is None:
                 raise HTTPException(404, "Participant not found.")
             winners = milestones.winning_keys_for_user(session, user_id, reviewer_ids=beta_access.reviewer_ids(settings))

@@ -52,6 +52,32 @@ async function boot(responder,allowed=true){return createApp({user,hash:'#invita
   pages.$('#moderation-next').click();await flush();assert.equal(pages.$('#moderation-page').textContent,'Page 2 of 2');
   assert.equal(pages.$('#moderation-accounts-list').querySelectorAll('.moderation-account').length,2);
   pages.$('#moderation-previous').click();await flush();assert.equal(pages.$('#moderation-page').textContent,'Page 1 of 2');
+  const discardedBodies=[];let discarded=false;
+  const cleanup=await createApp({schemes:[],user,hash:'#reviews?section=accounts&status=pending',responder:(url,options,envelope)=>{
+    if(url.pathname==='/api/session')return envelope({user,csrf_token:'csrf',access,capabilities:{moderate_accounts:true}});
+    if(url.pathname==='/api/access/accounts')return {accounts:discarded?[]:[{...row,membership:'pending',can_discard_registration:true}],next_offset:null};
+    if(url.pathname.endsWith('/discard-registration')){
+      discardedBodies.push(JSON.parse(options.body));if(discardedBodies.length===1)throw new TypeError('Response lost');
+      discarded=true;return {discarded:true,user_id:row.id,released_handle:row.handle,replayed:true};
+    }
+  }});
+  let pendingCard=cleanup.$('#moderation-accounts-list').querySelector('.moderation-account');
+  cleanup.sandbox.rememberRead('people',{people:[{handle:'member'}]});
+  assert.equal(pendingCard.querySelector('.moderation-username').tagName,'SPAN');
+  [...pendingCard.querySelectorAll('button')].find(button=>button.textContent==='Discard registration').click();
+  let form=pendingCard.querySelector('.moderation-action-form');
+  assert.match(form.textContent,/Accounts that have joined or contributed cannot be discarded/);
+  assert.equal(form.querySelector('textarea'),null);
+  form.dispatchEvent(state);await flush();
+  assert.equal(discardedBodies.length,1);assert.deepEqual(Object.keys(discardedBodies[0]).sort(),['expected_handle','request_id']);
+  pendingCard=cleanup.$('#moderation-accounts-list').querySelector('.moderation-account');
+  form=pendingCard.querySelector('.moderation-action-form');
+  assert.match(form.textContent,/Retry same action/);
+  form.dispatchEvent(state);await flush();
+  assert.deepEqual(discardedBodies[1],discardedBodies[0]);assert.equal(discardedBodies[0].expected_handle,'member');
+  assert.equal(cleanup.sandbox.cachedRead('people'),null);
+  assert.match(cleanup.$('#moderation-status').textContent,/username is available again/);
+  assert.equal(cleanup.$('#moderation-accounts-list').querySelector('.moderation-account'),null);
   console.log('PASS history toggles during loading, ignores a collapsed late response, and reopens cached history; usernames link to profiles and status badges replace membership text');
   console.log('PASS private flags clear on account change, participants cannot read accounts, and uncertain actions retain their exact payload');
 })().catch(error=>{console.error(error);process.exitCode=1;});

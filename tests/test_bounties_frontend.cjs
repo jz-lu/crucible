@@ -61,6 +61,23 @@ let passed = 0, complete = false;
 async function test(name, run) {await run(); console.log('PASS ' + name); passed++;}
 process.once('beforeExit', () => {if (!complete && !process.exitCode) {console.error('Bounty checks did not finish'); process.exitCode = 1;}});
 (async () => {
+  await test('Your bounties shows the solution decision and opens its feedback, not the task status', async () => {
+    const submitted = {id:second,claim:'solution',status:'declined'};
+    const value = task(id,{your_submission:submitted,submissions:[{...submitted,author:{handle:'solver'},
+      contribution_note:pin,explanation:'A proposed result.',capabilities:{read_reviews:true},
+      pipeline_decision:{id:'decision',kind:'pipeline',decision:'declined',reason:'Please address the missing proof.'}}]});
+    const f = fixture({responder:url=>url.pathname==='/api/bounties'?{bounties:[value],pagination:{offset:0,limit:6,has_more:false},policy}:
+      url.pathname==='/api/bounties/'+id?{bounty:value,policy}:undefined});
+    try {
+      await f.show('status=mine');
+      assert.match(f.host.querySelector('.bty-management-status').textContent,/Your solution · Not accepted/);
+      assert.match(f.host.textContent,/Read feedback/);
+      f.host.querySelector('.bty-management-row').click();await f.routed();
+      assert.match(f.routes.at(-1),/detail=contributions/);
+      assert.equal(f.host.querySelector('.bty-contribution-status').textContent,'Not accepted');
+      assert.match(f.host.textContent,/Please address the missing proof/);
+    } finally { f.close(); }
+  });
   await test('private drafts offer deletion, retain one retry identity and disappear after the receipt', async () => {
     let attempts = 0, removed = false;
     const draft = task(id, {status:'draft',capabilities:{delete:true,edit:true,request_admission:true}});

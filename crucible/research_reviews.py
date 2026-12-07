@@ -343,6 +343,27 @@ def register_routes(app, db, settings, clock, user_for, throttle):
             user = account(request, session)
             return {'request': serialize(session, get_record(session, user, request_id), user)}
 
+    @app.get('/api/notebook/research-requests/{request_id}/feedback')
+    def own_feedback(request_id: UUID, request: Request):
+        # A participant may delegate reading their own decision, never the
+        # review queue or a reviewer's access to someone else's private packet.
+        with db.transaction() as session:
+            user = user_for(request, session)
+            record = session.get(ResearchRequest, str(request_id))
+            if record is None or record.author_id != user.id:
+                raise HTTPException(404, 'Research request not found.')
+            assessment = session.get(ResearchAssessment, record.id)
+            feedback = None
+            if assessment:
+                feedback = {key: getattr(assessment, key) for key in
+                    ('outcome', 'created_at', 'checks', 'findings', 'limitations', 'test_only_self_review')}
+                feedback['reviewer'] = {'handle': session.get(User, assessment.reviewer_id).handle}
+                feedback['effective'] = not assessment.test_only_self_review or (not settings.production and settings.allow_self_review)
+            return {'request_id': record.id, 'purpose': record.purpose, 'title': record.title,
+                'packet_sha256': packet_hash(record), 'sources': [
+                    {key: pin[key] for key in ('note_id', 'revision', 'content_sha256')} for pin in record.sources],
+                'assessment': feedback, 'scope': 'Private feedback for this request author; no review authority.'}
+
     @app.post('/api/notebook/research-requests/{request_id}/retraction')
     def retract_request(request_id: UUID, body: proposal_retractions.ResearchRetractionInput, request: Request):
         throttle(request, 'research-proposal-retraction', 20, 3600)

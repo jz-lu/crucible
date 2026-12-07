@@ -9,7 +9,7 @@ from uuid import UUID, uuid4
 
 from fastapi import HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, Field, field_validator
-from sqlalchemy import and_, delete, func, or_, select
+from sqlalchemy import and_, case, delete, func, or_, select
 
 from . import beta_access, bounty_allowance as allowance, notebook, notebook_moderation, notebook_numbers, notebook_trash, protocol_proposals, research_reviews
 from .db import User
@@ -321,7 +321,7 @@ def register_routes(app, db, settings, clock, user_for, throttle):
         return set(session.scalars(select(Event.task_id).where(Event.user_id == user.id,
             Event.kind == 'boost', Event.task_id.in_(identifiers))))
 
-    def task_data(session, user, task, *, detail=False, human=True, owners=None, pending_counts=None, boosted=None):
+    def task_data(session, user, task, *, detail=False, human=True, owners=None, pending_counts=None, boosted=None, own_submissions=None):
         owner = owners[task.owner_id] if owners is not None else session.get(User, task.owner_id)
         pending = pending_counts.get(task.id, 0) if pending_counts is not None else session.scalar(select(func.count()).select_from(BountySubmission).where(
             BountySubmission.task_id == task.id, BountySubmission.claim == 'solution',
@@ -342,6 +342,8 @@ def register_routes(app, db, settings, clock, user_for, throttle):
         result = {key: getattr(task, key) for key in ('id', 'title', 'summary', 'background_tags', 'scope', 'status', 'version',
                   'revision', 'terms_sha256', 'reward_points', 'created_at', 'updated_at')}
         result.update(owner=identity(owner), pending_claim_count=pending, capabilities=capabilities, boosted_by_you=already_boosted)
+        if own_submissions is not None:
+            result['your_submission'] = own_submissions.get(task.id)
         if not detail: return result
         terms = terms_for(session, task)
         result['terms'] = terms.terms
@@ -494,6 +496,7 @@ def register_routes(app, db, settings, clock, user_for, throttle):
             user = account(request, session, human=review)
             if review: reviewer(user)
             query = select(BountyTask).where(BountyTask.status != 'deleted')
+            latest_own = None
             if review:
                 pending = select(BountySubmission.task_id).where(BountySubmission.claim == 'solution',
                           BountySubmission.status.in_(('pending', 'qualified')))
@@ -501,17 +504,25 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                 solutions = and_(BountyTask.status.in_(('open', 'frozen')), BountyTask.id.in_(pending))
                 query = query.where(proposals if review_kind == 'proposals' else solutions if review_kind == 'solutions' else or_(proposals, solutions))
             elif status == 'mine':
+                own = select(BountySubmission.task_id, BountySubmission.id, BountySubmission.claim,
+                    BountySubmission.status, BountySubmission.created_at,
+                    func.row_number().over(partition_by=BountySubmission.task_id,
+                        order_by=BountySubmission.receipt_order.desc()).label('position'))\
+                    .where(BountySubmission.author_id == user.id).subquery()
+                latest_own = select(own).where(own.c.position == 1).subquery()
+                query = query.outerjoin(latest_own, latest_own.c.task_id == BountyTask.id)
                 contributions = select(BountySubmission.task_id).where(BountySubmission.author_id == user.id)
                 query = query.where(or_(BountyTask.owner_id == user.id,
                               and_(BountyTask.status.in_(PUBLIC_STATES), BountyTask.id.in_(contributions))))
             elif status == 'past': query = query.where(BountyTask.status.in_(('completed', 'cancelled')))
             else: query = query.where(BountyTask.status.in_(('open', 'frozen')))
-            phases = {'attention': ('draft', 'changes_requested'), 'pending': ('pending',),
-                      'active': ('open', 'frozen'), 'closed': ('completed', 'cancelled', 'withdrawn', 'declined')}
+            phases = {'attention': ('draft', 'changes_requested'), 'pending': ('pending', 'qualified'),
+                      'active': ('open', 'frozen', 'partial'), 'closed': ('completed', 'cancelled', 'withdrawn', 'declined', 'awarded')}
             if phase != 'all':
                 if status != 'mine' or review:
                     raise HTTPException(422, 'Status filters apply to your bounty activity.')
-                query = query.where(BountyTask.status.in_(phases[phase]))
+                activity_status = case((latest_own.c.id.is_not(None), latest_own.c.status), else_=BountyTask.status)
+                query = query.where(activity_status.in_(phases[phase]))
             order = {'concrete': BountyTask.scope.desc(), 'open': BountyTask.scope.asc(),
                      'points-high': BountyTask.reward_points.desc(), 'points-low': BountyTask.reward_points.asc()}[sort]
             ordering = (BountyTask.updated_at.desc(), BountyTask.id) if status == 'mine' and not review else (order, BountyTask.created_at, BountyTask.id)
@@ -522,8 +533,11 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                 BountySubmission.task_id.in_([t.id for t in displayed]), BountySubmission.claim == 'solution',
                 BountySubmission.status.in_(('pending', 'qualified'))).group_by(BountySubmission.task_id)).all())
             boosted = boosted_tasks(session, user, [task.id for task in displayed])
+            own_submissions = ({row.task_id: {key: getattr(row, key) for key in ('id', 'claim', 'status', 'created_at')}
+                for row in session.execute(select(latest_own).where(latest_own.c.task_id.in_([t.id for t in displayed])))}
+                if latest_own is not None else None)
             return {'bounties': [task_data(session, user, row, human='authorization' not in request.headers,
-                                           owners=owners, pending_counts=counts, boosted=boosted) for row in displayed],
+                                           owners=owners, pending_counts=counts, boosted=boosted, own_submissions=own_submissions) for row in displayed],
                     'pagination': {'offset': offset, 'limit': limit, 'has_more': len(rows) > limit},
                     'policy': allowance.policy_data(allowance.current_policy(session, clock()))}
 

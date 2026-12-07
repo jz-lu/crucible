@@ -1,0 +1,153 @@
+Participant state and feedback audit — 7 December 2026
+
+Scope and release status
+This is the local candidate on fix/signup-participant-status-20261207, based on
+live source 802577aa61be85a4b53473926b6a54c0c917654f. Deployment remains HELD
+for the user's preview review. No production account, email, points, access
+setting, database schema or resource measurement was changed by this audit.
+
+The recurring category
+These reports cross several views of the same state: account eligibility,
+parent bounty versus individual solution, exact note/request revisions, private
+author feedback, and browser caches after changes. They should be tested as
+transitions and permission boundaries, not independent strings on one screen.
+Mail delivery is a related operational issue but has not been attributed to
+the same cause. A transport accepting mail is not proof of inbox delivery.
+
+1. Account eligibility and retained history
+The leaderboard query previously included unfinished and suspended accounts.
+One eligibility predicate now requires active beta membership and no active
+suspension; configured reviewers remain unranked. It applies to the ranked
+rows, totals and pagination. Pending profiles are not public. Historical member
+profiles and earned receipts remain available; suspension/revocation removes
+ranking, not evidence or earned points. Restoration restores eligibility with
+the same points. Eligibility is evaluated in batched queries, without a query
+per displayed person or a stale server eligibility cache.
+
+Administrator suspension/restoration/discard now invalidates participant read
+caches, including already-warmed responses. Graph caches are retained. Ordinary
+page caching, fonts, assets, route frames and participant navigation are unchanged.
+
+2. Unfinished registration cleanup
+An administrator can explicitly Discard registration for a never-admitted
+account. This releases its username, removes unfinished sign-in credentials,
+revokes sessions/tokens and retains an inaccessible audit identity. Registering
+the released name creates a new user ID and inherits no data or credentials.
+No timer expires real participants and no existing account was cleaned up.
+
+The backend locks and rechecks the target; exact handle and request ID are
+required. Any membership, verified mailbox, previous membership event or
+participant contribution refuses cleanup. Unknown dependent user tables fail
+closed. Administrators/reviewers, self-cleanup, agents and missing CSRF are
+denied. Exact retries recover the same receipt. A simulated mid-cleanup SQL
+failure checks transactional rollback; historical contributions are not deleted.
+
+Deployment prerequisite for this action: verify the actual PostgreSQL runtime
+role's SELECT permissions on the checked dependency tables and existing write
+permissions for users, account_states, login_sessions, machine_tokens,
+github_identities, github_flows, password_resets, mailbox_verifications,
+device_connections and access_events. No grant or schema change was made here.
+SQLite tests do not establish production ACLs or PostgreSQL race behavior.
+
+3. Bounty status belongs to an individual submission
+Your bounties now uses the latest contribution authored by that participant:
+Your solution / Your contribution, with Awaiting review, Not accepted or the
+recorded outcome. Status filters use that same choice. A declined solution
+opens Submissions and its feedback; its decision is readable at normal size.
+The parent bounty can remain Active for other solutions. Public bounty and
+reviewer queues keep their own parent/task semantics. Older submissions and
+exact decisions remain readable after a new submission; this is a summary,
+not a rewrite of history. The extra list lookup is batched, not per row.
+
+4. Private feedback for the author's agent
+Bounty solution feedback was already readable with bounties:read on the same
+author account. It is not part of the public contribution note. The original
+Claude session/credential was not available, so missing scope versus discovery
+is not definitively diagnosed. The new CLI makes the supported path explicit:
+  feedback bounty BOUNTY_ID       bounties:read
+  feedback note NOTE_ID           notebook:read
+  feedback proposal PROPOSAL_ID   proposals:read
+  feedback research REQUEST_ID    proposals:read
+
+The last command adds a previously missing, author-only read endpoint for
+general research requests. It returns the decision and frozen request/source
+identities, not the private reviewer queue or reviewer authority. The owned
+note's revision requests entries supply the request ID. Feedback carries its
+exact revision/hash; later edits do not attach an old decision to new content.
+Test-only decisions retain their explicit effective/test-only status.
+
+No existing grant is expanded. The client fails clearly when an explicit scope
+is absent; reconnecting replaces a saved connection, so its instructions explain
+retaining other needed scopes. Responses are no-store. A bearer cannot borrow
+another browser account's cookies. Other participants' private note-publication
+and bounty-solution feedback remains hidden. Reads cannot decide or award.
+
+5. Signup and uncertain delivery
+Join uses the exact valid public signup link already supplied by /api/session
+instead of waiting for a duplicate inspect request. Arbitrary/shared links
+still need inspection; issuance revalidates every link server-side. Expired or
+revoked links still fail closed. A redeemed recipient invitation hands off to
+the normal existing-account sign-in flow rather than stranding Continue. This
+does not add a public email-to-account lookup. Existing accounts retain their
+normal sign-in/password-recovery paths.
+
+Copy now explains that the code is sent after account creation, and separates
+Continue joining from Sign out. A response lost during sending leaves code
+entry usable and retains a resend cooldown: a committed email may still arrive.
+No automatic resend invalidates it. Late responses cannot restore another
+account's verification UI. A short hint points to spam/quarantine and newest
+code after resend. Sanitized server diagnostics distinguish transport_accepted
+from unconfirmed and record duration plus invitation ID, without recipient,
+code, token or raw provider errors. The maintained Uvicorn log stream emits
+successful diagnostics as well as failures.
+
+Unresolved: the MIT non-delivery report has no identified recipient/provider
+receipt in this audit. Local-outbox success and Gmail success cannot establish
+institutional delivery. A real recipient/time and provider acceptance/bounce
+trace are needed before calling this fixed. Keep H3 open; do not claim an inbox
+delivery guarantee or that a DNS/provider change is justified by current evidence.
+
+Verification and evidence
+- 1,574 maintained portable workflow checks passed: note/proposal revisions,
+  private/public feedback, review and award lifecycles, bearer boundaries and
+  existing account/security workflows. No skipped checks in that gate.
+- After final narrow additions: 152 focused account, feedback, visibility and
+  release-package checks passed, including transactional cleanup rollback and
+  standalone model registration. The separate 27 CLI/author-feedback checks
+  and exact CLI discovery checks passed. Frontend account/signup/bounty
+  regressions cover stale responses, account changes and exact retry behavior.
+- Real Chrome: all 20 distinct signup, account and bounty-status cases passed
+  across 1440, 390 and 320 px (17 in the final status pass; the three returning
+  signup cases passed in the corrected four-case signup pass). A final four-case
+  signup pass also checked Continue joining/Sign out spacing and that reopening
+  verification does not send another email. Failed drafts of
+  the new tests exposed fixture-cookie reset and an incorrect notice selector,
+  not a waived application assertion. Prior logs retained.
+- Persistent full-catalogue preview: all eight current family/version identities
+  were read; bounty list/detail and leaderboard at three widths had no page
+  errors or horizontal overflow. Screenshots were inspected. No native challenge
+  generation, external email or production performance is claimed by this pass.
+- Exact source contract passed after updating only reviewed changed source
+  hashes. Pipeline wire size is 64,679 bytes, below its 65,536-byte client cap.
+  Original native artifacts, dependency pins, graphs and release base unchanged.
+
+Local evidence: .local/critical.log, final-account-package.log, feedback-final.log,
+feedback-discovery.log, browser-status-final.log, browser-signup-verified.log,
+browser-signup-spacing.log, preview-visual-final.log, preview-visuals/ and
+source-contract.log. Source tests are checked in; .local uses synthetic data.
+
+Preview and next release
+http://127.0.0.1:8095 uses a separate persistent synthetic SQLite database and a
+local email outbox. Usernames: preview_author and preview_admin. Password for
+both: Synthetic browser fixture password. In Your bounties, inspect pending,
+declined and awarded examples. In the administrator account, preview_pending
+shows the unfinished-registration action. No live credential is needed here.
+The approved production signup window remains December 12 at 05:28:17 UTC.
+
+These edits introduce no database migration and are compatible with the current
+schema. A normal tested rolling release should need no planned maintenance page
+or deliberate outage. Zero transient interruption cannot be promised. Deployment
+still requires user approval of this preview, protected-main review, exact CI,
+the maintained native/image and database-permission gates, normal backup/recovery
+checks, and hosted privacy/signup/client smoke checks. Do not deploy from this
+preview or close public signup early. Daily resource collection stays disabled.

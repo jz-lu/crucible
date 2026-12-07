@@ -4153,6 +4153,7 @@ dialog.assumption-reader { width: min(760px, calc(100% - 40px)); padding: 0; bor
 .auth-resend-line .text-button { font-size:12px; }
 .auth-verification-code { font-size:22px;letter-spacing:.24em;font-variant-numeric:tabular-nums; }
 #access-resume { margin-top:24px; }
+#access-pending-signout { display:block;margin:14px auto 0;padding:6px 12px; }
 #password-reset-back { margin-top:20px; }
 #auth-reset-sent-panel .dialog-description { margin-bottom:24px; }
 #auth-dialog input::placeholder { color:color-mix(in srgb,var(--muted) 80%,var(--surface));opacity:1; }

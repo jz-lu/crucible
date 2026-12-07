@@ -338,6 +338,9 @@ class Client:
                 messages.update({403: "Submitting a scheme note needs proposals:write and notebook:publish. Reconnect with login --notebook --no-browser using the note author's account.",
                                  409: "Publish this exact saved revision before submitting the proposal. Use notebook show to check publication and revision/hash; preserve the retry file if an earlier response was lost.",
                                  422: "Attach a valid KEM specification under extensions.kem_specification, and check the exact note revision/hash."})
+            if parts.path.startswith(NOTEBOOK + '/research-requests/') and parts.path.endswith('/feedback'):
+                messages.update({403: 'Reading your request feedback requires proposals:read and active account access.',
+                                 404: 'This research request is not owned by the connected account.'})
             if parts.path == "/api/bounties" or parts.path.startswith("/api/bounties/") or parts.path == "/api/me/bounty-allowance":
                 messages.update({403: "Bounty actions need the explicit matching scope and task permission. Awards require independent review; reviewers cannot approve their own contributions.",
                                  404: "This bounty or exact evidence is unavailable to this account.",
@@ -2215,6 +2218,40 @@ def bounty_write(client, args, root, metadata, action, semantic, endpoint, body,
     return {"status": "recorded", "receipt": receipt, "retry_file": str(path)}
 
 
+def own_feedback(client, args):
+    """Read the author's server-recorded feedback; never use reviewer powers."""
+    required = {'bounty': 'bounties:read', 'note': 'notebook:read',
+                'proposal': 'proposals:read', 'research': 'proposals:read'}[args.kind]
+    credential = configuration(client.config_path)['servers'].get(client.server, {})
+    handle, scopes = credential.get('handle'), credential.get('scopes')
+    if not isinstance(handle, str) or not re.fullmatch(r'[a-z0-9_]{3,32}', handle):
+        raise ClientError('Connect using the author\'s Crucible account.', 'login_required')
+    if not isinstance(scopes, list) or required not in scopes:
+        raise ClientError('Reading this feedback requires ' + required + '. Reconnect with login --scope ' + required +
+            ' --no-browser and approve the connection. Repeat --scope for other permissions you want to retain; login replaces the saved connection.', 'feedback_scope_required')
+    client.expected_handle = handle
+    identifier = notebook_id(args.identifier)
+    if args.kind == 'bounty':
+        result = client.request(BOUNTY_ROOT + '/' + identifier)
+        task = checked_bounty(result, identifier)
+        authored = [item for item in task.get('submissions', []) if item.get('author', {}).get('handle') == handle]
+        own_task = task.get('owner', {}).get('handle') == handle
+        if not own_task and not authored:
+            raise ClientError('This account did not propose this bounty or submit a contribution to it.', 'feedback_owner_mismatch')
+        return {'bounty_id': identifier, 'title': task['title'], 'bounty_status': task['status'],
+                'admission_feedback': task.get('decisions', []) if own_task else [], 'your_submissions': authored}
+    if args.kind == 'note':
+        result = client.request(NOTEBOOK + '/notes/' + identifier)
+        checked_notebook_note(result, identifier=identifier, owner=handle)
+        return result
+    if args.kind == 'research':
+        return client.request(NOTEBOOK + '/research-requests/' + identifier + '/feedback')
+    result = client.request(PROPOSALS + '/' + identifier)
+    if result.get('author', {}).get('handle') != handle:
+        raise ClientError('Use the proposal author\'s connected account to read private feedback.', 'feedback_owner_mismatch')
+    return result
+
+
 def bounty_command(client, args):
     action = "list" if args.bounty_action == "board" else args.bounty_action
     required = "bounties:spend" if action in {"request", "boost"} else "bounties:write" if action in {"save", "submit"} else "bounties:read"
@@ -2438,6 +2475,10 @@ def parser():
             item.add_argument("--file", required=True, help="Workspace JSON for import, or note content JSON for create/revise")
         if name in {"import", "create", "revise", "request-publication", "cancel-publication", "withdraw", "retract-publication", "delete", "restore"}:
             item.add_argument("--retry", help="Durable retry file; reuse unchanged after a lost response")
+    feedback = commands.add_parser('feedback', help='Read your private reviewer feedback, without browser automation')
+    common(feedback, True)
+    feedback.add_argument('kind', choices=('bounty', 'note', 'proposal', 'research'))
+    feedback.add_argument('identifier', help='Bounty, note, scheme proposal or general research-request UUID')
     bounty = commands.add_parser("bounty", help="Read research tasks, save drafts and explicitly allocate monthly allowance")
     common(bounty, True)
     actions = bounty.add_subparsers(dest="bounty_action", required=True)
@@ -2499,6 +2540,7 @@ def main(argv=None):
         elif args.action == "notes": result = notes_command(client, args)
         elif args.action == "notebook": result = notebook_command(client, args)
         elif args.action == "bounty": result = bounty_command(client, args)
+        elif args.action == "feedback": result = own_feedback(client, args)
         elif args.action == "init": result = init_workspace(client, args)
         elif args.action == "get": result = workspace(client, download_challenge(client, args.challenge_id), args.path)
         elif args.action == "run": result = run_solver(args)

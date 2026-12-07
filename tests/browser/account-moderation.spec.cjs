@@ -34,6 +34,7 @@ for(const width of [1440,390,320])test('reviewer flags, suspends and restores a 
     expect((await member.request.get(origin+'/api/access/accounts')).status()).toBe(403);
     await card.getByRole('button',{name:'Suspend account',exact:true}).click();await card.getByLabel('Reason for suspension (required)').fill('Synthetic test suspension');
     await card.getByRole('button',{name:'Confirm suspension',exact:true}).click();await expect(card).toContainText('Suspended');
+    expect((await page.evaluate(()=>api('/api/people?limit=100&include_records=false'))).people.some(person=>person.handle==='browser_bob')).toBe(false);
     expect((await member.request.get(origin+'/api/notebook/notes')).status()).toBe(401);
     // Access denial deliberately replaces the protected shell. Let that
     // navigation finish before testing a separate participant-initiated reload.
@@ -43,6 +44,7 @@ for(const width of [1440,390,320])test('reviewer flags, suspends and restores a 
     await page.screenshot({path:info.outputPath('suspended-account.png'),fullPage:true});
     await card.getByRole('button',{name:'Restore access',exact:true}).click();await card.getByRole('button',{name:'Confirm restoration',exact:true}).click();
     await expect(page.locator('#moderation-status')).toContainText('Suspension removed');
+    expect((await page.evaluate(()=>api('/api/people?limit=100&include_records=false'))).people.some(person=>person.handle==='browser_bob')).toBe(true);
     expect((await member.request.get(origin+'/api/notebook/notes')).status()).toBe(401);
     await signIn(member,'bob');expect((await member.request.get(origin+'/api/notebook/notes')).status()).toBe(200);
     await card.getByRole('button',{name:'Clear flag',exact:true}).click();

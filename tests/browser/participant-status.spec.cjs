@@ -1,0 +1,88 @@
+const {test,expect,signIn}=require('./helpers.cjs');
+const {randomUUID}=require('node:crypto');
+
+for(const width of [1440,390,320])test('unfinished registration is hidden and safely discarded at '+width+'px',async({page},info)=>{
+  await page.setViewportSize({width,height:900});
+  const handle='unfinished_'+width+'_'+randomUUID().slice(0,6);
+  await page.goto('/#home');
+  const pending=await page.evaluate(async handle=>api('/api/auth/register',{
+    handle,password:'Synthetic registration password',invitation_token:'cri_'+'v'.repeat(43)}),handle);
+  expect(pending.access.status).toBe('pending');
+  await page.context().clearCookies();await page.reload();await signIn(page,'queuereviewer');
+  const board=await page.evaluate(()=>api('/api/people?limit=100&include_records=false'));
+  expect(board.people.some(person=>person.handle===handle)).toBe(false);
+  await page.goto('/#reviews?section=accounts&status=pending&q='+handle);
+  const card=page.locator('.moderation-account').filter({hasText:'@'+handle});
+  await expect(card).toBeVisible();await expect(card.locator('a.moderation-username')).toHaveCount(0);
+  await card.getByRole('button',{name:'Discard registration',exact:true}).click();
+  await expect(card.locator('.moderation-action-form')).toContainText('Accounts that have joined or contributed cannot be discarded.');
+  await page.screenshot({path:info.outputPath('discard-registration-'+width+'.png'),fullPage:true});
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  await card.locator('.moderation-action-form').getByRole('button',{name:'Discard registration',exact:true}).click();
+  await expect(page.locator('#moderation-status')).toContainText('username is available again');
+  await expect(card).toHaveCount(0);
+  await page.reload();await expect(card).toHaveCount(0);
+  await page.context().clearCookies();await page.reload();await page.goto('/#home');
+  const replacement=await page.evaluate(async handle=>api('/api/auth/register',{
+    handle,password:'Another synthetic registration password',invitation_token:'cri_'+'v'.repeat(43)}),handle);
+  expect(replacement.access.status).toBe('pending');
+  expect(replacement.user.id).not.toBe(pending.user.id);
+});
+
+for(const width of [1440,390,320])test('own solution decision agrees across list, filter and private feedback at '+width+'px',async({page},info)=>{
+  await page.setViewportSize({width,height:900});
+  const as=async actor=>{await page.context().clearCookies();if(page.url().startsWith('http'))await page.reload();await signIn(page,actor);};
+  await as('queueauthor');
+  const bounty=await page.evaluate(async width=>{
+    let value=await api('/api/bounties',{idempotency_key:crypto.randomUUID(),terms:{
+      title:'Participant status fixture '+width,summary:'Synthetic list and feedback check.',background_tags:['fixture'],scope:4,
+      completion_criteria:'Document this isolated interface check.',verification_plan:'Inspect the exact synthetic note.',source_notes:[]}});
+    return api('/api/bounties/'+value.bounty.id+'/admission-requests',{
+      expected_version:value.bounty.version,terms_sha256:value.bounty.terms_sha256,policy_id:value.policy.id,
+      confirm_cost_units:1,idempotency_key:crypto.randomUUID()});
+  },width);
+  await as('queuereviewer');
+  const open=await page.evaluate(value=>api('/api/bounties/'+value.bounty.id+'/admission-decisions',{
+    expected_version:value.bounty.version,terms_sha256:value.bounty.terms_sha256,decision:'approved',
+    reason:'Explicitly synthetic interface fixture.',checks:{scope:true,verification:true,duplicates:true,ownership:true},idempotency_key:crypto.randomUUID()}),bounty);
+  await as('alice');
+  const note=await page.evaluate(async()=>{
+    const {note}=await api('/api/notebook/notes',{idempotency_key:crypto.randomUUID(),content:{
+      title:'Participant status evidence',claim:'Synthetic fixture only.',conditions:'No research claim.',body:'Isolated feedback workflow check.',tags:['fixture']}});
+    await api('/api/notebook/notes/'+note.id+'/publication-requests',{
+      revision:note.revision,content_sha256:note.content_sha256,idempotency_key:crypto.randomUUID()});return note;
+  });
+  await as('queuereviewer');
+  await page.evaluate(note=>api('/api/notebook/notes/'+note.id+'/publication-reviews',{
+    revision:note.revision,content_sha256:note.content_sha256,idempotency_key:crypto.randomUUID(),decision:'approved',reason:'Synthetic fixture only.'}),note);
+  await as('alice');
+  const submission=await page.evaluate(({value,note})=>api('/api/bounties/'+value.bounty.id+'/submissions',{
+    expected_version:value.bounty.version,terms_sha256:value.bounty.terms_sha256,
+    contribution_note:{note_id:note.id,revision:note.revision,content_sha256:note.content_sha256},
+    claim:'solution',explanation:'Synthetic evidence for the requested fixture.',idempotency_key:crypto.randomUUID()}),{value:open,note});
+  await as('queuereviewer');
+  await page.evaluate(value=>api('/api/bounties/'+value.bounty.id+'/submissions/'+value.receipt.submission_id+'/decisions',{
+    expected_version:value.bounty.version,kind:'pipeline',decision:'declined',
+    reason:'Private fixture feedback: add the missing reproducible inputs.',idempotency_key:crypto.randomUUID()}),submission);
+  await as('alice');
+  await page.goto('/#bounties?status=mine');
+  const row=page.locator('[data-bounty="'+bounty.bounty.id+'"]');
+  await expect(row).toContainText('Your solution');await expect(row).toContainText('Not accepted');
+  await expect(row).toContainText('Read feedback');
+  await page.screenshot({path:info.outputPath('solution-status-'+width+'.png'),fullPage:true});
+  await row.click();
+  await expect(page.locator('.bty-contribution-status')).toContainText('Not accepted');
+  await expect(page.locator('.bty-reader')).toContainText('Private fixture feedback: add the missing reproducible inputs.');
+  await page.screenshot({path:info.outputPath('solution-feedback-'+width+'.png'),fullPage:true});
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  const id=bounty.bounty.id;
+  const state=await page.evaluate(async id=>({
+    active:await api('/api/bounties?status=mine&phase=active'),closed:await api('/api/bounties?status=mine&phase=closed'),
+    detail:await api('/api/bounties/'+id)}),id);
+  expect(state.active.bounties.some(item=>item.id===id)).toBe(false);
+  expect(state.closed.bounties.some(item=>item.id===id)).toBe(true);
+  expect(state.detail.bounty.status).toBe('open');
+  await as('bob');
+  const other=await page.evaluate(id=>api('/api/bounties/'+id),id);
+  expect(JSON.stringify(other)).not.toContain('Private fixture feedback');
+});

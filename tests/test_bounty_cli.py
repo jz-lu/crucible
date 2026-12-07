@@ -11,7 +11,7 @@ from sqlalchemy import func, select
 from scripts import crucible_cli as cli
 from crucible import bounties, machine_auth
 from crucible.bounty_models import BountyTask, BountySubmission
-from test_bounties import system, terms, available, opened, decision, published, boost
+from test_bounties import system, terms, available, opened, decision, published, boost, submit, assess
 from test_notebook_agents import agent
 
 
@@ -46,6 +46,64 @@ def output(capsys): return json.loads(capsys.readouterr().out)
 def posts(state): return [item for item in state['requests'] if item[0]=='POST']
 def count(app,model):
     with app.state.db.transaction() as session:return session.scalar(select(func.count()).select_from(model))
+
+def test_feedback_reads_the_solver_decision_through_the_real_scoped_cli(connected_cli, capsys):
+    system, _, state, _, config, connect = connected_cli
+    app, _, reviewer, solver, other, *_ = system
+    value = submit(solver, opened(system), published(solver, reviewer))
+    assess(reviewer, value, 'pipeline', 'declined')
+    connect(solver, ['bounties:read'])
+    assert cli.main(['--config', str(config), '--json', 'feedback', 'bounty', value['bounty']['id']]) == 0
+    feedback = output(capsys)
+    assert feedback['bounty_status'] == 'open'
+    assert feedback['your_submissions'][0]['status'] == 'declined'
+    assert feedback['your_submissions'][0]['pipeline_decision']['reason']
+    assert feedback['your_submissions'][0]['review_history']
+    assert not posts(state)
+    connect(other, ['bounties:read'])
+    assert cli.main(['--config', str(config), '--json', 'feedback', 'bounty', value['bounty']['id']]) == 1
+    assert output(capsys)['error']['code'] == 'feedback_owner_mismatch'
+    connect(solver, ['bounties:write'])
+    before = len(state['requests'])
+    assert cli.main(['--config', str(config), '--json', 'feedback', 'bounty', value['bounty']['id']]) == 1
+    assert output(capsys)['error']['code'] == 'feedback_scope_required'
+    assert len(state['requests']) == before
+
+
+def test_feedback_note_and_both_proposal_workflows_use_actual_scoped_responses(connected_cli, capsys):
+    from test_notebook import create, request_publication, publication_body
+    from test_research_reviews import submit as submit_research, decision as research_decision
+    from test_protocol_proposals import submit as submit_scheme, review_body
+    system, _, state, _, config, connect = connected_cli
+    _, author, reviewer, _, other, *_ = system
+    note = create(author)
+    request_publication(author, note)
+    response = reviewer.post('/api/notebook/notes/' + note['id'] + '/publication-reviews',
+        publication_body(note, decision='changes_requested', reason='Clarify this private claim.'))
+    assert response.status_code == 200, response.text
+    research = submit_research(author, note)
+    response = reviewer.post('/api/notebook/research-requests/' + research['id'] + '/assessments',
+        research_decision(research, outcome='changes_requested', findings='Add the missing hypothesis.'))
+    assert response.status_code == 200, response.text
+    scheme = submit_scheme(author)
+    response = reviewer.post('/api/protocol/proposals/' + scheme['id'] + '/reviews',
+        review_body(scheme, decision='changes_requested', notes='Clarify the scheme parameters.'))
+    assert response.status_code == 200, response.text
+    connect(author, ['notebook:read', 'proposals:read'])
+    for kind, identifier, text in [('note', note['id'], 'Clarify this private claim.'),
+                                  ('research', research['id'], 'Add the missing hypothesis.'),
+                                  ('proposal', scheme['id'], 'Clarify the scheme parameters.')]:
+        assert cli.main(['--config', str(config), '--json', 'feedback', kind, identifier]) == 0
+        result = output(capsys)
+        assert text in json.dumps(result)
+        if kind == 'note':
+            assert research['id'] in json.dumps(result['note']['revisions'])
+    assert not posts(state)
+    connect(other, ['notebook:read', 'proposals:read'])
+    for kind, identifier in [('note', note['id']), ('research', research['id']), ('proposal', scheme['id'])]:
+        assert cli.main(['--config', str(config), '--json', 'feedback', kind, identifier]) == 1
+        assert output(capsys)['error']['code'] in {'http_404', 'feedback_owner_mismatch'}
+
 
 def init_draft(f,capsys):
     system,invoke,state,root,*_=f; path=root/'draft'

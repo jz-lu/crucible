@@ -230,7 +230,7 @@ def frontier_relations(dialect="sqlite", *, as_of=None):
     return achievements, ranked
 
 
-def score_relations(dialect="sqlite", *, as_of=None, reviewer_ids=()):
+def score_relations(dialect="sqlite", *, as_of=None, reviewer_ids=(), rank_eligible=None):
     """Each strict global frontier advance earns 100; repeat successes earn zero.
 
     Receipt ordering is server time, then ID. Reviewers establish factual
@@ -262,6 +262,7 @@ def score_relations(dialect="sqlite", *, as_of=None, reviewer_ids=()):
                             families.c.user_id).cte("score_recoveries")
     admissions = admission_points_relation(as_of).cte("score_admissions")
     is_reviewer = User.id.in_(reviewer_ids)
+    ranked_participant = ~is_reviewer if rank_eligible is None else and_(~is_reviewer, rank_eligible)
     def eligible_points(value):
         return case((is_reviewer, 0), else_=func.coalesce(value, 0))
     progress_total = eligible_points(recoveries.c.progress)
@@ -282,8 +283,8 @@ def score_relations(dialect="sqlite", *, as_of=None, reviewer_ids=()):
                            func.coalesce(admissions.c.active_weeks, 0).label("admission_active_weeks"),
                            eligible_points(admissions.c.weekly_points).label("admission_weekly_points"),
                            note_total.label("note_contributions"), bounty_total.label("bounty_points"), points.label("points"),
-                           case((is_reviewer, None), else_=func.rank().over(
-                               partition_by=is_reviewer, order_by=points.desc())).label("rank"))
+                           case((ranked_participant, func.rank().over(
+                               partition_by=ranked_participant, order_by=points.desc())), else_=None).label("rank"))
                     .outerjoin(recoveries, recoveries.c.user_id == User.id)
                     .outerjoin(admissions, admissions.c.user_id == User.id)
                     .outerjoin(notes, notes.c.user_id == User.id)

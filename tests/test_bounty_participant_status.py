@@ -1,0 +1,34 @@
+"""Own solution state stays distinct from its still-open bounty."""
+from test_bounties import system, opened, published, submit, assess
+from test_notebook_agents import agent
+
+
+def test_own_latest_submission_controls_activity_status_and_filters(system):
+    app, owner, reviewer, solver, other, *_ = system
+    value = submit(solver, opened(system), published(solver, reviewer))
+    first_id = value['receipt']['submission_id']
+    value = assess(reviewer, value, 'pipeline', 'declined')
+    identifier = value['bounty']['id']
+    client = agent(app, solver, ['bounties:read'])
+    def rows(phase='all'):
+        response = client.get('/api/bounties', params={'status': 'mine', 'phase': phase})
+        assert response.status_code == 200, response.text
+        return response.json()['bounties']
+    first = rows()[0]
+    assert first['status'] == 'open'
+    assert first['your_submission']['status'] == 'declined'
+    assert first['your_submission']['id'] == first_id
+    assert rows('closed')[0]['id'] == identifier
+    assert rows('active') == rows('pending') == []
+    poster = owner.client.get('/api/bounties?status=mine').json()['bounties'][0]
+    assert poster['your_submission'] is None and poster['status'] == 'open'
+    assert other.client.get('/api/bounties?status=mine').json()['bounties'] == []
+    value = submit(solver, value, published(solver, reviewer))
+    assert rows('pending')[0]['your_submission']['id'] == value['receipt']['submission_id']
+    assert rows('closed') == []
+    detail = client.get('/api/bounties/' + identifier).json()['bounty']
+    older = next(s for s in detail['submissions'] if s['id'] == first_id)
+    assert older['pipeline_decision']['decision'] == 'declined'
+    assert older['pipeline_decision']['reason'] and older['review_history']
+    foreign = agent(app, other, ['bounties:read']).get('/api/bounties/' + identifier).json()['bounty']
+    assert all(s['pipeline_decision'] is None and s['review_history'] == [] for s in foreign['submissions'])

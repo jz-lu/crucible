@@ -100,6 +100,7 @@
 .bty-progress-item:first-child{border-top:0;margin-top:0;padding-top:0}
 .bty-progress-item>h3{font:650 24px/1.25 var(--display);color:var(--ink);margin:0}
 .bty-progress-item .bty-byline{margin-top:6px}
+.bty-progress-item .bty-contribution-status{display:block;width:fit-content;margin:12px 0;font-size:13px}
 .bty-progress-summary{font-size:16px;line-height:1.8;margin:16px 0 0;white-space:pre-wrap}
 .bty-assessment,.bty-outcome{border-left:2px solid var(--primary);padding-left:15px}
 .bty-approvals{display:flex;flex-wrap:wrap;gap:9px;margin:20px 0 0}

@@ -27,6 +27,44 @@ function make(overrides={}) {
     assert.equal(app.$('#auth-title').textContent,'Join Crucible');
     assert.equal(app.$('#auth-signup-form').hidden,false);
     assert.equal(app.requests.some(r=>r.url.pathname === '/api/schemes'),false);
+    assert.equal(app.requests.some(r=>r.url.pathname === '/api/access/signup-links/inspect'),false);
+    assert.match(app.$('#auth-description').textContent,/create your account.*code after that/);
+  });
+  await test('a redeemed email leads to sign-in without creating or verifying another account', async () => {
+    const app = await make();
+    const original = app.sandbox.fetch;
+    app.sandbox.fetch = (path, options) => path === '/api/access/signup-links/invitations'
+      ? Promise.resolve({ok:false,status:410,json:async()=>({detail:{code:'invitation_redeemed',message:'Already used.'}})})
+      : original(path, options);
+    app.$('#access-create-account').click(); await flush();
+    app.$('#auth-signup-form').reportValidity = () => true;
+    app.$('#auth-signup-email').value = 'returning@example.org';
+    app.$('#auth-signup-form').dispatchEvent({type:'submit'}); await flush();
+    assert.equal(app.$('#auth-title').textContent,'Welcome back');
+    assert.equal(app.$('#auth-signup-form').hidden,true);
+    assert.equal(app.$('#auth-form').hidden,false);
+    assert.equal(app.$('#auth-signup-submit').disabled,false);
+    assert.equal(app.requests.some(r=>['/api/auth/register','/api/access/invitations/verify/start'].includes(r.url.pathname)),false);
+  });
+  await test('a public link revoked after session discovery still fails closed at issuance', async () => {
+    const app = await make();
+    const original = app.sandbox.fetch;
+    app.sandbox.fetch = (path, options) => path === '/api/access/signup-links/invitations'
+      ? Promise.resolve({ok:false,status:410,json:async()=>({detail:{code:'invitation_unavailable',message:'This signup link is no longer available.'}})})
+      : original(path, options);
+    app.$('#access-create-account').click(); await flush();
+    app.$('#auth-signup-form').reportValidity = () => true;
+    app.$('#auth-signup-email').value = 'new@example.org';
+    app.$('#auth-signup-form').dispatchEvent({type:'submit'}); await flush();
+    assert.match(app.$('#auth-signup-error').textContent,/no longer available/);
+    assert.equal(app.$('#auth-signup-submit').disabled,false);
+    assert.equal(app.requests.some(r=>r.url.pathname === '/api/auth/register'),false);
+  });
+  await test('separately shared signup links retain server inspection', async () => {
+    const app = await make({hash:'#signup?token=crs_' + 'b'.repeat(43)});
+    await flush();
+    assert.equal(app.requests.filter(r=>r.url.pathname === '/api/access/signup-links/inspect').length,1);
+    assert.equal(app.$('#auth-signup-form').hidden,false);
   });
   await test('old request entry points lead to public Join during the window', async () => {
     const app = await make({hash:'#request-to-join'}); await flush();

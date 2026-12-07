@@ -11,6 +11,7 @@
     result.hidden = !result.childElementCount; return result;
   }
   const statuses = {draft: 'Draft', submitted: 'Awaiting review', pending: 'Awaiting review', changes_requested: 'Changes requested', open: 'Active', under_review: 'Under assessment', frozen: 'Under assessment', completed: 'Completed', closed: 'Completed', withdrawn: 'Withdrawn', declined: 'Not accepted', cancelled: 'Cancelled'};
+  const contributionStatuses = {pending:'Awaiting review', qualified:'Approved; awaiting settlement', declined:'Not accepted', awarded:'Awarded', partial:'Partial progress'};
   const el = (tag, cls, text) => { const node = document.createElement(tag); if (cls) node.className = cls; if (text !== undefined) node.textContent = String(text); return node; };
   function button(text, action, cls = 'nb-button') {
     const node = el('button', cls, text); node.type = 'button'; node.addEventListener('click', action); return node;
@@ -214,7 +215,8 @@
       count.textContent = reviewOnly ? '' : state.status === 'mine' ? 'Your bounties' : state.status === 'past' ? 'Past bounties' : 'Active bounties';
       if (!result.bounties.length) entries.append(el('p', 'bty-no-results', reviewOnly ? state.queue==='solutions'?'No solution submissions awaiting review.':'No bounty proposals awaiting review.' : state.status === 'mine' ? state.phase === 'all' ? 'Your saved drafts, submitted proposals and contributions will appear here.' : 'No bounties match this status.' : state.status === 'past' ? 'No completed bounties yet.' : 'No active bounties yet.'));
       for (const item of result.bounties) {
-        const openTask = button('', () => change({id: item.id, detail: reviewOnly&&state.queue==='solutions'?'contributions':'brief'}, 'reader-title'), openBoard ? 'bty-card-open' : 'bty-management-row');
+        const ownContribution = !reviewOnly && state.status === 'mine' ? item.your_submission : null;
+        const openTask = button('', () => change({id: item.id, detail: ownContribution || reviewOnly&&state.queue==='solutions'?'contributions':'brief'}, 'reader-title'), openBoard ? 'bty-card-open' : 'bty-management-row');
         const card = openBoard ? el('article', 'nb-card bty-question') : openTask;
         card.dataset.bounty = item.id; openTask.dataset.bountyFocus = item.id;
         const title = el('span', 'bty-question-title', item.title);
@@ -233,8 +235,10 @@
           openTask.append(cardHeading, tags, el('span', 'bty-question-summary', item.summary));
           card.append(footer, openTask);
         } else {
-          const text = el('span'); text.append(statusBadge(item.status, 'bty-management-status'), title);
-          const next = reviewOnly ? state.queue==='solutions'?'Review solutions':item.capabilities.review_admission?'Review proposal':'View proposal' : {draft:'Continue draft',pending:'View submission',changes_requested:'Read feedback & revise',declined:'Read decision',withdrawn:'View withdrawn proposal',completed:'View outcome'}[item.status] || 'View bounty';
+          const text = el('span'), badge = statusBadge(ownContribution?.status || item.status, 'bty-management-status');
+          if (ownContribution) badge.textContent = (ownContribution.claim === 'solution' ? 'Your solution · ' : 'Your contribution · ') + (contributionStatuses[ownContribution.status] || ownContribution.status);
+          text.append(badge, title);
+          const next = ownContribution ? (ownContribution.status === 'declined' ? 'Read feedback' : 'View your contribution') : reviewOnly ? state.queue==='solutions'?'Review solutions':item.capabilities.review_admission?'Review proposal':'View proposal' : {draft:'Continue draft',pending:'View submission',changes_requested:'Read feedback & revise',declined:'Read decision',withdrawn:'View withdrawn proposal',completed:'View outcome'}[item.status] || 'View bounty';
           card.append(text, el('span','bty-next-step',next + ' →'));
         }
         entries.append(card);
@@ -772,7 +776,9 @@
       for (const item of submissions) {
         const row = el('article', 'bty-progress-item'); row.append(el('h3', '', item.claim === 'solution' ? 'Claimed solution' : 'Partial progress'));
         const author = el('a', 'bty-byline', item.author?.handle || 'Participant'); author.href = '#person/' + encodeURIComponent(item.author?.handle || '');
-        row.append(author, el('p', 'bty-meta', ({pending:'Awaiting review', qualified:'Approved; awaiting settlement', declined:'Not accepted', awarded:'Awarded', partial:'Partial progress'})[item.status] || item.status || ''), reference(item.contribution_note), el('p', 'bty-progress-summary', item.explanation || ''));
+        const outcome = statusBadge(item.status, 'bty-contribution-status');
+        outcome.textContent = contributionStatuses[item.status] || item.status || '';
+        row.append(author, outcome, reference(item.contribution_note), el('p', 'bty-progress-summary', item.explanation || ''));
         const canReadFeedback = item.capabilities?.read_reviews === true;
         const value = canReadFeedback ? item.pipeline_decision : null;
         const status = typeof value === 'string' ? value : value?.decision;

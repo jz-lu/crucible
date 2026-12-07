@@ -884,10 +884,15 @@ async function presentSignup(force = false) {
   const current = () => ownsDocument(lifecycle) && request === state.signupRequest && token === state.signupToken && account === state.user?.id && csrf === state.csrf && authDialog.open;
   setText('#auth-title', 'Checking signup link…');setText('#auth-description', '');showAuthPanel('signup-check');
   try {
-    const link = await api('/api/access/signup-links/inspect', {token});
+    // The session already validated this exact public link. Avoid another
+    // round trip before showing its form; issuance still checks it server-side.
+    // Separately shared links retain their own expiry/single-use inspection.
+    const knownPublicLink = publicSignupRoute() === '#signup?token=' + token;
+    const link = knownPublicLink ? {single_use: false} : await api('/api/access/signup-links/inspect', {token});
     if (!current()) return;
     setText('#auth-title', 'Join Crucible');
-    setText('#auth-description', (link.single_use ? 'This invitation admits one person. ' : '') + 'Enter your email, then create an account or sign in. We’ll verify your email before you enter.');
+    setText('#auth-description', (link.single_use ? 'This invitation admits one person. ' : '') +
+      (state.user ? 'Enter your email to receive a verification code.' : 'Enter your email, then create your account. We’ll email a verification code after that.'));
     showAuthPanel('signup');$('#auth-signup-email').focus();
   } catch (error) {
     if (!current()) return;
@@ -912,7 +917,13 @@ $('#auth-signup-form').addEventListener('submit', async event => {
     if (url.origin !== siteOrigin() || !/^#join\?token=cri_[A-Za-z0-9_-]{43}$/.test(url.hash)) throw new Error('The invitation could not be opened. Try again.');
     window.history.replaceState(null, '', url.hash);captureInvitation();
     await presentInvitation(true, true);
-  } catch (error) { if (current()) setError('#auth-signup-error', error.message); }
+  } catch (error) {
+    if (!current()) return;
+    if (error.code === 'invitation_redeemed' && !state.user) {
+      state.invitationIssue = error.code;
+      signInExistingAccount($('#auth-signup-signin'));
+    } else setError('#auth-signup-error', error.message);
+  }
   finally { if (current()) { state.signupBusy = false;$('#auth-signup-submit').disabled = false; } }
 });
 $('#auth-signup-signin').addEventListener('click', () => signInExistingAccount($('#auth-signup-signin')));
@@ -1467,7 +1478,7 @@ async function loadModerationAccounts() {
     for(const row of rows) {
       const card=node('article',undefined,'moderation-account');card.dataset.accountId=row.id;
       const heading=node('div',undefined,'moderation-heading'),title=node('h2');
-      const profile=node('a','@'+row.handle,'moderation-username');profile.href=personRoute(row.handle);title.append(profile);heading.append(title);
+      const profile=node(row.membership==='pending'?'span':'a','@'+row.handle,'moderation-username');if(row.membership!=='pending')profile.href=personRoute(row.handle);title.append(profile);heading.append(title);
       const badges=node('div',undefined,'moderation-badges');
       const badge=(label,kind)=>badges.append(node('span',label,'moderation-badge is-'+kind));
       if(row.suspended)badge('Suspended','suspended');
@@ -1488,6 +1499,10 @@ async function loadModerationAccounts() {
         const button=node('button',label,'text-button '+(row.suspended?'moderation-restore-button':'moderation-suspend-button'));
         button.setAttribute('aria-label',row.suspended?label:'Suspend account');button.type='button';button.disabled=moderationAccounts.busy;
         button.addEventListener('click',()=>openAccountModeration(card,row,row.suspended?'restore':'suspend'));actions.append(button);
+      }
+      if(row.can_discard_registration){
+        const button=node('button','Discard registration','text-button moderation-suspend-button');button.type='button';button.disabled=moderationAccounts.busy;
+        button.addEventListener('click',()=>openAccountModeration(card,row,'discard'));actions.append(button);
       }
       const historyButton=node('button','Show moderation history','text-button moderation-history-toggle'),history=node('div',undefined,'moderation-history');historyButton.type='button';
       history.id='moderation-history-'+row.id;history.hidden=true;history.setAttribute('role','region');history.setAttribute('aria-label','Moderation history for @'+row.handle);
@@ -1521,31 +1536,37 @@ async function loadModerationAccounts() {
 }
 function openAccountModeration(card,row,action) {
   card.querySelector('.moderation-action-form')?.remove();
-  const labels={flag:'Save flag',clear_flag:'Clear flag',suspend:'Confirm suspension',restore:'Confirm restoration'};
+  const labels={flag:'Save flag',clear_flag:'Clear flag',suspend:'Confirm suspension',restore:'Confirm restoration',discard:'Discard registration'};
   const pending=moderationAccounts.pending.get(row.id),draft=moderationAccounts.drafts.get(row.id);
   if(pending)action=pending.action;
   const form=node('form',undefined,'moderation-action-form');
-  form.append(node('h3',({flag:'Flag account',clear_flag:'Clear flag',suspend:'Suspend account',restore:'Restore access'}[action])+' · @'+row.handle));
+  form.append(node('h3',({flag:'Flag account',clear_flag:'Clear flag',suspend:'Suspend account',restore:'Restore access',discard:'Discard unfinished registration'}[action])+' · @'+row.handle));
   if(action==='suspend')form.append(node('p','This signs the account out, revokes its agent tokens and blocks access until restored.'));
   if(action==='restore')form.append(node('p','This removes the suspension. Revoked access stays revoked, and the person must sign in again.'));
-  const flagAction=['flag','clear_flag'].includes(action);
+  if(action==='discard')form.append(node('p','Release this username and remove the unfinished sign-in credentials. This cannot be undone; the person can start a new registration. Accounts that have joined or contributed cannot be discarded.'));
+  const flagAction=['flag','clear_flag','discard'].includes(action);
   const label=node('label',action==='suspend'?'Reason for suspension (required)':'Admin note (optional)');
   const note=node('textarea');note.id='moderation-note-'+row.id;label.setAttribute('for',note.id);note.maxLength=4000;note.rows=3;note.required=action==='suspend';
   note.value=pending?.note || (draft?.action===action?draft.note:action==='flag'?row.flag_note||'':'');note.disabled=Boolean(pending)||moderationAccounts.busy;
   note.addEventListener('input',()=>moderationAccounts.drafts.set(row.id,{action,note:note.value}));if(!flagAction)form.append(label,note);
-  const controls=node('div',undefined,'invitation-actions'),confirm=node('button',pending?'Retry same action':labels[action],'button button-small '+(action==='suspend'?'moderation-confirm-suspension':action==='restore'?'button-primary':'button-quiet'));confirm.type='submit';confirm.disabled=moderationAccounts.busy;
+  const controls=node('div',undefined,'invitation-actions'),confirm=node('button',pending?'Retry same action':labels[action],'button button-small '+(['suspend','discard'].includes(action)?'moderation-confirm-suspension':action==='restore'?'button-primary':'button-quiet'));confirm.type='submit';confirm.disabled=moderationAccounts.busy;
   const cancel=node('button','Cancel','text-button');cancel.type='button';cancel.disabled=Boolean(pending)||moderationAccounts.busy;cancel.addEventListener('click',()=>{moderationAccounts.drafts.delete(row.id);form.remove();});
-  controls.append(confirm,cancel);form.append(controls);form.addEventListener('submit',event=>{event.preventDefault();void submitAccountModeration(row.id,action,note.value);});card.append(form);
+  controls.append(confirm,cancel);form.append(controls);form.addEventListener('submit',event=>{event.preventDefault();void submitAccountModeration(row.id,action,note.value,row.handle);});card.append(form);
   if(!pending)(flagAction?confirm:note).focus();
 }
-async function submitAccountModeration(id,action,note) {
+async function submitAccountModeration(id,action,note,handle) {
   if(moderationAccounts.busy||!state.canModerateAccounts||!hasAccess())return;
-  const owner=moderationAccountOwner(),query=moderationAccounts.query;if(!moderationAccounts.pending.has(id))moderationAccounts.pending.set(id,{request_id:crypto.randomUUID(),action,note:note.trim()});
+  const owner=moderationAccountOwner(),query=moderationAccounts.query;if(!moderationAccounts.pending.has(id))moderationAccounts.pending.set(id,{request_id:crypto.randomUUID(),action,note:note.trim(),...(action==='discard'?{expected_handle:handle}:{})});
   const payload=moderationAccounts.pending.get(id);moderationAccounts.busy=true;setError('#moderation-error','');
   for(const control of $('#moderation-accounts-list').querySelectorAll('button,textarea'))control.disabled=true;
-  try {const receipt=await api('/api/access/accounts/'+encodeURIComponent(id)+'/moderation',payload);if(!owner())return;
+  try {const discarding=payload.action==='discard';const receipt=await api('/api/access/accounts/'+encodeURIComponent(id)+(discarding?'/discard-registration':'/moderation'),discarding?{request_id:payload.request_id,expected_handle:payload.expected_handle}:payload);if(!owner())return;
     moderationAccounts.pending.delete(id);moderationAccounts.drafts.delete(id);
-    if(moderationAccounts.query===query)setText('#moderation-status','@'+receipt.account.handle+': '+({flag:'Flagged.',clear_flag:'Flag cleared.',suspend:'Account suspended. Existing sessions and agent tokens have been revoked.',restore:'Suspension removed. Account access is '+receipt.account.membership+'.'}[payload.action]));
+    if(['suspend','restore','discard'].includes(payload.action))invalidateReadViews({resourceReports:false,activityKinds:[]});
+    if(discarding){
+      setText('#moderation-status','@'+receipt.released_handle+': Unfinished registration discarded. The username is available again.');
+      const [path,search='']=window.location.hash.split('?'),params=new URLSearchParams(search);
+      if(params.get('account')===id){params.delete('account');window.history.replaceState(null,'',path+'?'+params);}
+    } else if(moderationAccounts.query===query)setText('#moderation-status','@'+receipt.account.handle+': '+({flag:'Flagged.',clear_flag:'Flag cleared.',suspend:'Account suspended. Existing sessions and agent tokens have been revoked.',restore:'Suspension removed. Account access is '+receipt.account.membership+'.'}[payload.action]));
   }catch(error){if(owner()){if([400,403,404,409,422].includes(error.status))moderationAccounts.pending.delete(id);setError('#moderation-error',error.message+(moderationAccounts.pending.has(id)?' Retry the same action to recover its receipt.':''));}}
   finally{if(owner()){moderationAccounts.busy=false;if(accessPortalActive())await loadAccessPortal();}}
 }
@@ -2150,7 +2171,11 @@ function renderVerificationControls() {
 async function sendVerificationCode() {
   if (!state.user || !state.invitationToken || state.invitationBusy) return;
   const account = state.user.id, token = state.invitationToken, request = ++state.invitationRequest;
+  // A lost response may follow a committed send. Keep the cooldown rather
+  // than immediately replacing a code that is still on its way.
+  state.invitationResendAt = Math.max(state.invitationResendAt, Date.now() + 60000);
   state.invitationBusy = true;setError('#auth-verify-error', '');setError('#access-code-error', '');renderVerificationControls();
+  if (state.authPanel === 'verification') setText('#auth-description', 'Sending your verification code…');
   try {
     const data = await api('/api/access/invitations/verify/start', {token});
     if (request !== state.invitationRequest || state.user?.id !== account || state.invitationToken !== token) return;
@@ -2158,7 +2183,11 @@ async function sendVerificationCode() {
     $('#access-code').value = '';
     if (state.authPanel === 'verification') setText('#auth-description', 'Enter the code sent to ' + data.masked_recipient + '.');
   } catch (error) {
-    if (request === state.invitationRequest && state.user?.id === account && state.invitationToken === token && !showInvitationIssue(error)) setError('#auth-verify-error', error.message);
+    if (request === state.invitationRequest && state.user?.id === account && state.invitationToken === token && !showInvitationIssue(error)) {
+      if (state.authPanel === 'verification') setText('#auth-description', 'Enter your verification code when it arrives.');
+      setError('#auth-verify-error', error.status === 0 ?
+        'We couldn’t confirm the send. A code may still arrive; you can enter it here. Wait before requesting another.' : error.message);
+    }
   } finally {
     if (request === state.invitationRequest) { state.invitationBusy = false;renderVerificationControls(); }
   }

@@ -8,13 +8,15 @@ import base64
 import hashlib
 import hmac
 import math
+import logging
 import re
 import secrets
+import time
 from uuid import UUID, uuid4
 
 from fastapi import HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field, field_validator
-from sqlalchemy import Boolean, CheckConstraint, Float, ForeignKey, Integer, JSON, String, UniqueConstraint, delete, false, select, update
+from sqlalchemy import Boolean, CheckConstraint, Float, ForeignKey, Integer, JSON, String, UniqueConstraint, and_, delete, false, select, true, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -33,6 +35,9 @@ RESEND_SECONDS = 60
 PUBLIC_SIGNUP_ID = "6a38893a-bd65-45f6-8b44-80a3d7fc5bd7"
 _INVITATION = re.compile(r"^cri_[A-Za-z0-9_-]{43}$")
 _SIGNUP_LINK = re.compile(r"^crs_[A-Za-z0-9_-]{43}$")
+# The maintained Uvicorn runtime emits this INFO stream; an unconfigured root
+# logger would silently drop successful delivery diagnostics.
+_mail_log = logging.getLogger('uvicorn.error.verification_mail')
 
 
 class BetaMembership(Base):
@@ -135,6 +140,20 @@ class AccessEvent(Base):
     action: Mapped[str] = mapped_column(String(40))
     created_at: Mapped[float] = mapped_column(Float)
     details: Mapped[dict] = mapped_column(JSON)
+
+
+def participant_visible_clause(settings):
+    """Unfinished registrations are not public profiles. Retain past members' history."""
+    return (User.id.in_(select(BetaMembership.user_id))
+            if settings.access_mode == 'beta' else true())
+
+
+def leaderboard_eligible_clause(settings):
+    """Rank active participants, without erasing anyone's earned receipts."""
+    admitted = (User.id.in_(select(BetaMembership.user_id).where(BetaMembership.status == 'active'))
+                if settings.access_mode == 'beta' else true())
+    return and_(admitted, User.id.not_in(select(AccountState.user_id)
+                .where(AccountState.suspended_at.is_not(None))))
 
 
 def normalize_email(value):
@@ -630,10 +649,15 @@ def register_routes(app, db, settings, clock, account_for, throttle, issue_sessi
             _event(session, user.id, user.id, "mailbox_code_requested", now, invitation_id=invitation.id)
         # Deliver only after the committed challenge exists. Delivery failures do
         # not leak SMTP diagnostics or undo send/guess budgets.
+        started = time.monotonic()
         try:
             send_verification(settings, recipient, code)
         except DeliveryUnavailable as error:
+            _mail_log.warning('verification_mail invitation_id=%s outcome=unconfirmed duration_ms=%d',
+                              invitation.id, round((time.monotonic() - started) * 1000))
             raise HTTPException(503, str(error)) from None
+        _mail_log.info('verification_mail invitation_id=%s outcome=transport_accepted duration_ms=%d',
+                       invitation.id, round((time.monotonic() - started) * 1000))
         return {"status": "verification_sent", "masked_recipient": masked_email(recipient),
                 "expires_at": expiry, "resend_after_seconds": RESEND_SECONDS}
 
