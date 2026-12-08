@@ -269,7 +269,8 @@ jobs:
   browser-journeys:
     name: Isolated browser journey (${{ matrix.journey }})
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    # Participant checks install two browsers and run three suites on a cold worker.
+    timeout-minutes: ${{ matrix.journey == 'participant' && 25 || 10 }}
     strategy:
       fail-fast: false
       matrix:
