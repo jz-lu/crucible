@@ -609,7 +609,7 @@ def create_app(settings: Settings | None = None, *, clock=time.time, initialize=
 
     @app.post("/api/auth/register")
     def register(body: Credentials, request: Request):
-        if settings.registration_flow_enabled:
+        if settings.registration_flow_enabled and not settings.registration_rollout_compatibility:
             raise HTTPException(409, "Signup has changed. Refresh the page to verify your email before creating an account.")
         throttle(request, "register", 200 if settings.access_mode == "beta" else 5, 3600)
         with db.transaction() as session:

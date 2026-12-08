@@ -18,7 +18,8 @@ from test_api import Actor
 PASSWORD = "Synthetic local signup password"
 
 
-def test_mail_delivery_is_not_queued_behind_registration_cleanup(monkeypatch):
+@pytest.mark.parametrize('enabled,compatibility', [(True, False), (False, True), (True, True)])
+def test_mail_delivery_is_not_queued_behind_registration_cleanup(monkeypatch, enabled, compatibility):
     import asyncio
     import threading
     from types import SimpleNamespace
@@ -39,7 +40,8 @@ def test_mail_delivery_is_not_queued_behind_registration_cleanup(monkeypatch):
     monkeypatch.setattr(reg, 'dispatch_one', dispatch)
     monkeypatch.setattr(account_deletion, 'expire_legacy_registrations', lambda *args: 0)
     app = FastAPI()
-    reg.install_worker(app, object(), SimpleNamespace(registration_flow_enabled=True, mail_backend='local'), lambda: 0)
+    reg.install_worker(app, object(), SimpleNamespace(registration_flow_enabled=enabled,
+        registration_rollout_compatibility=compatibility, mail_backend='local'), lambda: 0)
 
     async def exercise():
         async with app.router.lifespan_context(app):
@@ -116,6 +118,89 @@ def verified(app, **kwargs):
 def complete(actor,body,handle="new_person",password=PASSWORD):
     request={**body,'request_id':str(uuid4()),'handle':handle,'password':password}
     return request,actor.post('/api/auth/registration/complete',request)
+
+
+def test_signup_survives_routing_between_activation_phases(signup_app):
+    """One browser's flow crosses replicas with different advertised forms."""
+    from fastapi.testclient import TestClient
+    app = signup_app
+    staged = create_app(replace(app.state.settings, registration_flow_enabled=False,
+        registration_rollout_compatibility=True), clock=lambda:app.test_now[0], initialize=False)
+    activating = create_app(replace(app.state.settings, registration_rollout_compatibility=True),
+        clock=lambda:app.test_now[0], initialize=False)
+    staged.test_now = activating.test_now = app.test_now
+    staged.test_token = activating.test_token = app.test_token
+    actor = Actor(activating)
+
+    def route(destination):
+        client = TestClient(destination)
+        client.cookies.update(actor.client.cookies)
+        actor.client.close()
+        actor.client = client
+
+    try:
+        assert actor.client.get('/api/session').json()['auth']['registration_flow'] is True
+        route(staged)
+        assert actor.client.get('/api/session').json()['auth']['registration_flow'] is False
+        _, flow, request, first = start(staged, actor=actor)
+        assert first['state'] == 'verify' and count(app, User) == 0
+        route(activating)
+        assert actor.post('/api/auth/registration/start', request).json() == first
+        email_code = code(staged, flow)
+        result = actor.post('/api/auth/registration/verify', {**flow, 'code':email_code})
+        assert result.status_code == 200 and result.json()['state'] == 'details'
+        route(staged)
+        request, completed = complete(actor, flow)
+        assert completed.status_code == 200 and completed.json()['access']['allowed']
+        # The normal final mode also understands flows/sessions created during
+        # staging. A lost successful reply can be retried without another user.
+        route(app)
+        actor.csrf = actor.client.get('/api/session').json()['csrf_token']
+        replay = actor.post('/api/auth/registration/complete', request)
+        assert replay.status_code == 200 and replay.json()['user'] == completed.json()['user']
+        assert count(app, User) == count(app, beta.BetaMembership) == 1
+    finally:
+        actor.client.close()
+        staged.state.db.engine.dispose()
+        activating.state.db.engine.dispose()
+
+
+@pytest.mark.parametrize('advertise', [False, True])
+def test_old_signup_form_remains_valid_only_during_explicit_compatibility(signup_app, advertise):
+    app = signup_app
+    temporary = create_app(replace(app.state.settings, registration_flow_enabled=advertise,
+        registration_rollout_compatibility=True), clock=lambda:app.test_now[0], initialize=False)
+    try:
+        with app.state.db.transaction(write=True) as session:
+            _, url = beta.create_invitation(session, app.state.settings, 'legacy@example.invalid', app.test_now[0])
+        actor = Actor(temporary)
+        response = actor.post('/api/auth/register', {'handle':'legacy_join', 'password':PASSWORD,
+            'invitation_token':url.split('token=',1)[1]})
+        assert response.status_code == 200 and response.json()['access']['allowed'] is False
+        assert count(app, beta.VerifiedMailbox) == 0  # Mailbox proof is still required.
+        actor.client.close()
+        final = Actor(app)
+        assert final.post('/api/auth/register', {'handle':'another', 'password':PASSWORD,
+            'invitation_token':url.split('token=',1)[1]}).status_code == 409
+        final.client.close()
+    finally:
+        temporary.state.db.engine.dispose()
+
+
+def test_disabled_registration_is_not_enabled_by_default(signup_app):
+    app = signup_app
+    disabled = create_app(replace(app.state.settings, registration_flow_enabled=False),
+        clock=lambda:app.test_now[0], initialize=False)
+    actor = Actor(disabled)
+    try:
+        assert actor.client.get('/api/session').json()['auth']['registration_flow'] is False
+        assert actor.post('/api/auth/registration/start', {'flow_id':str(uuid4()),
+            'binding':secrets.token_urlsafe(32), 'email':'disabled@example.invalid',
+            'admission_token':app.test_token}).status_code == 404
+        assert count(app, reg.RegistrationFlow) == 0
+    finally:
+        actor.client.close()
+        disabled.state.db.engine.dispose()
 
 
 def test_no_account_or_recipient_invitation_until_atomic_join(signup_app):

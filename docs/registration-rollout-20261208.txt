@@ -46,7 +46,7 @@ Prepared compatibility step; remaining image gate
 The current production entrypoint/preflight requires the exact migration head.
 An unchanged 0044 image cannot restart successfully after the database reaches
 0046. Do not call these migrations zero-downtime simply because they are additive.
-Draft PR98 prepares a narrowly scoped bridge from exact live source 802577a:
+PR98 prepares a narrowly scoped bridge from exact live source 802577a:
 https://github.com/jz-lu/crucible/pull/98. It accepts only checkout head 0044 with
 database 0044 or the exact source-pinned 0046 structure. Actual future migration
 files are tested outside its runtime chain; old-app reads/writes and restart pass
@@ -60,10 +60,10 @@ rollback after new features write data. The final 0046 application retains its
 ordinary exact-head check. Do not merge the bridge guard into the final candidate.
 
 The optional beta-candidate pull-only environment was unavailable in the current
-GitHub metadata check. There is no local Docker daemon. Native verification may
-therefore require the maintained protected-main release path after review, unless
-a separate read-only candidate environment is provisioned. Never expose the main
-writer credential to a branch to avoid this boundary.
+GitHub metadata check. The existing isolated native helper has the exact cached
+base, allowing an offline image rehearsal without registry credentials or a new
+service. The maintained protected-main release still runs its mandatory native
+gates. Never expose the main writer credential to a branch to avoid this boundary.
 
 Also verify request routing during the old/new transition: an old replica does
 not implement /api/auth/registration. DigitalOcean documents a rolling sequence:
@@ -71,6 +71,23 @@ the new healthy instance joins the load balancer before the old one is removed.
 Do not assume an atomic change of all request targets. Keep the old signup UI
 until the new endpoints are available throughout the serving pool, and prove the
 subsequent activation sequence too: a per-process flag can itself roll gradually.
+The explicit CRUCIBLE_REGISTRATION_ROLLOUT_COMPATIBILITY flag (default false)
+separates endpoint/worker availability from which form the session advertises:
+
+  A. Final image everywhere: compatibility=true, flow-enabled=false. The old
+     signup form remains visible; both protocols and the new mail worker exist.
+  B. After every replica is final: compatibility=true, flow-enabled=true. The new
+     form is advertised; either phase-A or phase-B replica can finish its flow.
+     Existing old forms still use the original mailbox-proof requirement.
+  C. After every replica advertises the new form: compatibility=false,
+     flow-enabled=true. New flows and retries continue; stale old account-creation
+     forms receive the normal explicit refresh response. Remove the temporary
+     compatibility setting in this phase, not the new signup setting.
+
+SQLite and PostgreSQL tests alternate one browser between these phases through
+start, verification, completion and lost-reply retry, producing one admitted
+account. Separate checks preserve old-form mailbox proof and disabled defaults.
+These are source/API evidence; the actual-image transition is checked separately.
 If bounded rolling evidence cannot be obtained, report the exact limitation;
 do not improvise on the live DB or promise uninterrupted signup. Any maintenance
 window needs a separate owner decision. Other site traffic need not be paused
@@ -91,8 +108,10 @@ Rollout sequence after preview/review approval
    this document. Confirm runtime grants for newly created tables.
 3. Deploy the tested bridge if using the rolling path, then run the two migrations
    once with bounded lock/statement timeouts. No automatic migration per replica.
-4. Promote the verified final image and enable CRUCIBLE_REGISTRATION_FLOW_ENABLED
-   only through the proved routing/activation sequence above.
+4. Promote the verified final image using phases A, B and C above; retain a receipt
+   for each completed deployment before starting the next. Do not expose the new
+   form during the bridge/final image overlap. The two flags must be changed only
+   through this proved routing/activation sequence.
    Preserve SMTP, OAuth, screening, public-signup and all other existing settings.
    In particular retain the approved signup deadline: 12 December 2026,
    05:28:17 UTC. Deploying does not close, extend or recreate that window.

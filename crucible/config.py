@@ -88,6 +88,9 @@ class Settings:
     smtp_starttls: bool = True
     github_login_enabled: bool = False
     registration_flow_enabled: bool = False
+    # Temporary rolling-deployment phase: serve both signup protocols while
+    # registration_flow_enabled independently chooses which form is advertised.
+    registration_rollout_compatibility: bool = False
     github_client_id: str = ""
     github_client_secret: str = field(default="", repr=False)
     publication_screening_mode: str = "disabled"
@@ -98,7 +101,8 @@ class Settings:
     note_presentation_bindings_path: str | None = None
 
     def __post_init__(self):
-        if type(self.registration_flow_enabled) is not bool:
+        if (type(self.registration_flow_enabled) is not bool
+                or type(self.registration_rollout_compatibility) is not bool):
             raise RuntimeError("Verification-first signup must be explicitly enabled or disabled.")
         if type(self.local_note_corpus_only) is not bool or (self.production and self.local_note_corpus_only):
             raise RuntimeError("The isolated notebook corpus is a development-only option.")
@@ -282,6 +286,9 @@ def load_settings() -> Settings:
     registration_enabled = os.getenv("CRUCIBLE_REGISTRATION_FLOW_ENABLED", "false")
     if registration_enabled not in {"true", "false"}:
         raise RuntimeError("CRUCIBLE_REGISTRATION_FLOW_ENABLED must be true or false.")
+    registration_compatibility = os.getenv("CRUCIBLE_REGISTRATION_ROLLOUT_COMPATIBILITY", "false")
+    if registration_compatibility not in {"true", "false"}:
+        raise RuntimeError("CRUCIBLE_REGISTRATION_ROLLOUT_COMPATIBILITY must be true or false.")
     # The reviewed, read-only corpus travels with the production image. An
     # explicit empty override disables it; local trial configuration stays opt-in.
     note_presentations = os.getenv("CRUCIBLE_NOTE_PRESENTATION_BINDINGS",
@@ -306,6 +313,7 @@ def load_settings() -> Settings:
                     smtp_password=os.getenv("CRUCIBLE_SMTP_PASSWORD", ""), smtp_starttls=tls == "true",
                     github_login_enabled=github_enabled == "true",
                     registration_flow_enabled=registration_enabled == "true",
+                    registration_rollout_compatibility=registration_compatibility == "true",
                     github_client_id=os.getenv("CRUCIBLE_GITHUB_CLIENT_ID", ""),
                     github_client_secret=os.getenv("CRUCIBLE_GITHUB_CLIENT_SECRET", ""),
                     publication_screening_mode=os.getenv("CRUCIBLE_PUBLICATION_SCREENING_MODE", "disabled"),

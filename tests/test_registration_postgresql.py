@@ -10,7 +10,8 @@ from sqlalchemy import select, text
 from crucible import beta_access as beta
 from crucible.db import User
 from test_beta_transfer import postgres
-from test_registration_flow import make_signup_app, verified, complete, count
+from test_registration_flow import (make_signup_app, verified, complete, count,
+    test_signup_survives_routing_between_activation_phases as activation_handoff)
 from test_account_deletion import joined, remove, body
 
 
@@ -20,6 +21,10 @@ def signup_pg(postgres, tmp_path, monkeypatch):
         database_url=postgres.url.render_as_string(hide_password=False), initialize=False)
     yield app
     app.state.db.engine.dispose()
+
+
+def test_activation_handoff_on_shared_postgresql(signup_pg):
+    activation_handoff(signup_pg)
 
 
 @pytest.mark.parametrize('collision', ['email', 'handle'])

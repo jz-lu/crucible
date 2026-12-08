@@ -373,7 +373,8 @@ def install_worker(app, db, settings, clock):
                         import logging
                         logging.getLogger(__name__).warning("Registration worker could not complete a cycle.")
                     await asyncio.sleep(0.1 if worked else 1)
-            tasks = [asyncio.create_task(run()), asyncio.create_task(maintenance())] if settings.registration_flow_enabled else []
+            ready = settings.registration_flow_enabled or settings.registration_rollout_compatibility
+            tasks = [asyncio.create_task(run()), asyncio.create_task(maintenance())] if ready else []
             try:
                 yield
             finally:
@@ -387,7 +388,7 @@ def install_worker(app, db, settings, clock):
 
 def register_routes(app, db, settings, clock, identity, issue_session, session_payload, password_operation, throttle):
     def enabled(request):
-        if not settings.registration_flow_enabled:
+        if not (settings.registration_flow_enabled or settings.registration_rollout_compatibility):
             raise HTTPException(404, "Not found.")
         if "authorization" in request.headers:
             raise HTTPException(403, "Use your browser to join.")
