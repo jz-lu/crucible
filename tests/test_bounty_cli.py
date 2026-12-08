@@ -70,6 +70,24 @@ def test_feedback_reads_the_solver_decision_through_the_real_scoped_cli(connecte
     assert len(state['requests']) == before
 
 
+@pytest.mark.parametrize('outcome', ['changes_requested', 'declined'])
+def test_feedback_reads_the_proposers_rejection_reasons(connected_cli, capsys, outcome):
+    from test_bounties import create, request
+    system,_,state,_,config,connect=connected_cli
+    _,author,reviewer,*_=system
+    value=decision(reviewer,request(author,create(author)),outcome)
+    connect(author,['bounties:read'])
+    assert cli.main(['--config',str(config),'--json','feedback','bounty',value['bounty']['id']])==0
+    feedback=output(capsys)
+    assert feedback['bounty_status']==outcome
+    review,=feedback['admission_feedback']
+    assert review['decision']==outcome
+    assert review['reason']=='The scoped brief and evidence have been reviewed.'
+    assert review['terms_revision']==1
+    assert feedback['your_submissions']==[]
+    assert not posts(state)
+
+
 def test_feedback_note_and_both_proposal_workflows_use_actual_scoped_responses(connected_cli, capsys):
     from test_notebook import create, request_publication, publication_body
     from test_research_reviews import submit as submit_research, decision as research_decision

@@ -17,7 +17,7 @@
   {
     "id": "implementation-code",
     "title": "If you have an implementation",
-    "body": "Code is welcome, and an implementation pull request is optional. A useful implementation makes the proposal easier to check; having a PR does not make the scientific claim stronger. Include its source version, dependencies, build and test instructions, and any measurements you have. State what remains unfinished.\n\nLink the PR in the specification's references and identify the exact code being assessed. Maintainers can help with repository integration after review. The schemes repository holds implementations and measurement tools; beta attack submissions stay on the website. Do not copy private research into a public PR."
+    "body": "Code is welcome, and an implementation pull request is optional. A useful implementation makes the proposal easier to check; having a PR does not make the scientific claim stronger. Include its source version, dependencies, build and test instructions, and any measurements you have. State what remains unfinished.\n\nLink the PR in the specification's references and identify the exact code being assessed. Maintainers can help with repository integration after review. The public schemes repository at https://github.com/countableclouds/crucible-schemes holds implementations, tests and measurement tools. You and your agent can read or clone it without a GitHub login; beta attack submissions stay on the website. Do not copy private research into a public PR."
   },
   {
     "id": "review-and-revision",
