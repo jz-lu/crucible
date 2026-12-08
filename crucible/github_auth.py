@@ -129,16 +129,18 @@ def _decrypt_invitation(settings, flow):
 def auth_payload(session, settings, user):
     identity = session.scalar(select(GitHubIdentity).where(GitHubIdentity.user_id == user.id)) if (
         settings.github_login_enabled and user) else None
-    return auth_summary(settings, user, identity)
+    mailbox = session.get(beta_access.VerifiedMailbox, user.id) if user else None
+    return auth_summary(settings, user, identity, mailbox)
 
 
-def auth_summary(settings, user, identity):
+def auth_summary(settings, user, identity, mailbox=None):
     """Public account options from the current request's freshly read identity."""
     if not settings.github_login_enabled or not user:
         identity = None
     return {"github_enabled": settings.github_login_enabled, "github_linked": identity is not None,
             "github_login": identity.github_login if identity else None,
             "password_enabled": bool(user and user.password_hash),
+            "email_verified": bool(user and mailbox),
             "password_recovery": settings.mail_backend != "disabled"}
 
 

@@ -8286,7 +8286,10 @@ function renderAccountSignIn() {
   if($('#account-github-row'))$('#account-github-row').hidden=!state.auth?.github_enabled;
   if($('#account-password-row')){
     $('#account-password-row').hidden=!state.auth?.password_recovery;
-    setText('#account-password-status',state.auth?.password_enabled?'Sign in with your email or username and password.':'Use an email verification link to add a password to this account.');
+    const verified=state.auth?.email_verified===true;
+    $('#account-password').hidden=!verified;
+    setText('#account-password-status',!verified?'A verified email address is required to add or reset a password. Contact support@crucible.fail for help.':
+      state.auth?.password_enabled?'Sign in with your email or username and password.':'Use an email verification link to add a password to this account.');
     setText('#account-password',state.auth?.password_enabled?'Reset password':'Add password');
   }
   setText('#account-github-status', linked ? 'Linked' + (state.auth.github_login ? ' as ' + state.auth.github_login : '') + '.' : 'Use GitHub to sign in to this same account.');
@@ -8480,7 +8483,7 @@ $('#github-handle-form').addEventListener('submit', async event => {
   } finally { state.githubCompleteBusy = false; $('#github-handle-submit').disabled = false; }
 });
 function openPasswordRecovery({forAccount=false}={}) {
-  if (!state.auth?.password_recovery) return;
+  if (!state.auth?.password_recovery || (forAccount && (!ownsViewedProfile() || !hasAccess() || state.auth.email_verified!==true))) return;
   $('#password-reset-request-form').reset();
   $('#password-reset-handle').value = forAccount?state.user.handle:$('#auth-handle').value.trim();
   setError('#password-reset-request-error', '');

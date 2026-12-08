@@ -587,12 +587,13 @@ def create_app(settings: Settings | None = None, *, clock=time.time, initialize=
                 machine_auth.request_identity(request, session, settings, clock)
             if raw and raw.isascii() and len(raw) <= 128:
                 row = session.execute(select(LoginSession, User, beta_access.BetaMembership,
-                        beta_access.AccountState, github_auth.GitHubIdentity)
+                        beta_access.AccountState, github_auth.GitHubIdentity, beta_access.VerifiedMailbox)
                     .select_from(LoginSession)
                     .outerjoin(User, User.id == LoginSession.user_id)
                     .outerjoin(beta_access.BetaMembership, beta_access.BetaMembership.user_id == User.id)
                     .outerjoin(beta_access.AccountState, beta_access.AccountState.user_id == User.id)
                     .outerjoin(github_auth.GitHubIdentity, github_auth.GitHubIdentity.user_id == User.id)
+                    .outerjoin(beta_access.VerifiedMailbox, beta_access.VerifiedMailbox.user_id == User.id)
                     .where(LoginSession.token_hash == token_hash(raw))).one_or_none()
             # Expiry is evaluated after a possibly slow checkout/read, exactly
             # as for a normal session lookup. Expired rows grant no identity.
@@ -602,7 +603,8 @@ def create_app(settings: Settings | None = None, *, clock=time.time, initialize=
             user = row.User if record else None
             access = beta_access.access_summary(settings, user,
                 row.BetaMembership if user else None, row.AccountState if user else None)
-            auth = github_auth.auth_summary(settings, user, row.GitHubIdentity if user else None)
+            auth = github_auth.auth_summary(settings, user, row.GitHubIdentity if user else None,
+                                           row.VerifiedMailbox if user else None)
             response.body = json.dumps(session_payload(user, raw, session, access=access, auth=auth)).encode()
             response.headers["content-length"] = str(len(response.body))
         return response

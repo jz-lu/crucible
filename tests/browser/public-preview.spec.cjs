@@ -53,7 +53,16 @@ for(const width of [1440,1280,390,320])test('current public preview, action noti
 });
 
 for(const width of [1440,390])test('preview pages and past bounties remain anonymous listings at '+width+'px',async({page},info)=>{
-  await page.setViewportSize({width,height:900});await signIn(page,'alice');
+  await page.setViewportSize({width,height:900});
+  await page.addInitScript(()=>Object.defineProperty(navigator,'connection',{
+    configurable:true,value:{saveData:true}
+  }));
+  await signIn(page,'alice');
+  // Settle the signed-in list before replacing the document. These fixtures
+  // fill its first page with public notes, so Alice's older private note is not
+  // a readiness marker. Save-Data prevents unrelated background page warmup.
+  await expect(page.locator('#nb-note-list').getByRole('heading').first()).toBeVisible();
+  await expect(page.locator('#nb-note-list')).not.toHaveAttribute('aria-busy','true');
   const calls=[],writes=[];
   page.on('request',request=>{const path=new URL(request.url()).pathname;if(path.startsWith('/api/'))calls.push(path);if(request.method()!=='GET')writes.push(path);});
   await page.goto('/preview#notebook');
