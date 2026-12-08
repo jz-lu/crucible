@@ -29,7 +29,7 @@ class AssignInput(BaseModel):
 def invitation_token(session, settings, row):
     source = session.get(beta.BetaSignupInvitation, row.id)
     if source:
-        return beta._signup_token(settings, 'signup-recipient', source.signup_link_id + '\0' + row.email, 'cri_')
+        return beta.signup_invitation_token(settings, source.signup_link_id, row)
     return beta._signup_token(settings, 'reviewer-invitation', row.id, 'cri_')
 
 

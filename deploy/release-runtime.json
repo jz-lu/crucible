@@ -1665,6 +1665,10 @@
     "session-notebook": [
       "test_session_read_performance.py",
       "test_notebook_read_performance.py"
+    ],
+    "registration-invitation": [
+      "test_beta_signup_links.py",
+      "test_registration_invitation_bridge.py"
     ]
   },
   "python_version": "3.13.17",
@@ -1929,7 +1933,7 @@
     "crucible/attack_models/rsa_nfs_square_root.py": "fd33fb562f98c7fa0d029ed52e5fcfe48f6c286616f0ec299f4db1f6467c415e",
     "crucible/attack_models/rsa_standard.py": "819ee16e2bbf2d30981f4c03f3612d1ca76bc82658e818cac3429ed03f203b6c",
     "crucible/attack_recipes.py": "031883271898cf60ff27330feee0696c9bb6ea5438d44d9514429a1b07011553",
-    "crucible/beta_access.py": "5f09e6a93b122024b2e73db38171973544e4f9c48a2ee40a8be1f1fe041a5066",
+    "crucible/beta_access.py": "43e194658cde28dfb6056360e7b4930da238f3f7585b102adee9b65635218cfc",
     "crucible/bounties.py": "673a62f2d55c7274ae2a056a24120159e2854ce03bbefb7fee2b21e87f5f937a",
     "crucible/bounty_allowance.py": "854d9edd06704daed73233868913232f68556c0f4163da0e601be0a261675d0b",
     "crucible/bounty_models.py": "78af4ef87fcef3644435c38fcef583af55bc937e89f6d61652327e6ba3d30fc0",
@@ -1937,7 +1941,7 @@
     "crucible/code_generators.py": "f7f21207c15145b15173dd574b3b9e1fc41705a7bc759b7721399abd81d86b43",
     "crucible/code_hqc_v4.py": "15491d7ec21b13bef28ff75fba4a64f75da1cb2ff9cfaf86c353326a4908a197",
     "crucible/code_mceliece_v2.py": "7a12741d08bcd522c5630d015fbe35d50f06357624a02737edd10a3f29743b17",
-    "crucible/config.py": "e38437725b3fbacba316bc7a3fc9288b4a5525a9c07c167048f346f9cb6b2a6b",
+    "crucible/config.py": "15335ad4ce4b545e3a9373a98c08435c81f58212f54bf4b29579db18141ea017",
     "crucible/correctness_policy.py": "b5f122a37a4a0d382e43e4a4bb0a3a62b171f4dd8b3de5c5f45a7a46446df238",
     "crucible/data/approved_beta_releases.json": "9a302ed3ca1bbb005f2c4c6025b2c1caf52c6b60f1fdbd57031b16094fdcba72",
     "crucible/data/code_native_builds/classic-mceliece-rate-research-v2.json": "e81f67419029f6dc37e9993b0f3ed869940a44efec1103e7a763695089298658",
@@ -2012,7 +2016,7 @@
     "crucible/download_limits.py": "eac27f59b3a99f2fcda19d0ca8e3cdb8c344820aaa890587bfeda35fe0b52ae0",
     "crucible/feedback.py": "9c0370f63076f59b044671a36d9b44421c491789a1fe8ab8bbd30f735778d3c6",
     "crucible/generation_policy.py": "6ed607486676e7c9efdcbc976e40df3809a822e2b455400a9097eef252e41124",
-    "crucible/invitations.py": "8b1e6ea12339080f9c82e127a5229c03032b163c753d12fbf054043afff85f35",
+    "crucible/invitations.py": "b9f94b3b35268e3692eb87543b55131b4d42c7171c75c6b07a24cc577735f443",
     "crucible/join_requests.py": "06df1238d328e4b69d24a09b6ffdcafdceff95b40b9e37d31d603a96b42c5d58",
     "crucible/machine_auth.py": "3d83bc5ebaaafc604ecc8441b691cd0e46b17e6058444619b93794a5c296c1b5",
     "crucible/mail_delivery.py": "8036c21097b41cd3438211dc6ee5a468e20f6c0044e90850b6b5b6017ef52df1",
@@ -2113,7 +2117,7 @@
     "docs/protocol-admission.txt": "5b17bb7e09763ea21b1a46fade34339a28dfd99d30bbb1d682665989b4355cf8",
     "docs/protocol-specification.txt": "2bda868a90e743b69a41f4e1707b9deb9ead5a07bf46a107ba022936c08c2629",
     "docs/reference-timings.txt": "e8998657fb4a60679969c9e0ec44005b256de90a1c1641f0bfc85e6a55b4da6b",
-    "docs/registration-schema-bridge-20261208.txt": "158ba0abfd3f231d96f7d65c8841d143d397c3da9ffdf2900d1ab6770da64217",
+    "docs/registration-schema-bridge-20261208.txt": "6afee512b1267e130f1b56e4757e65dbaccb744af6e064682ea00731b50110ba",
     "docs/scheme-admission-draft.txt": "70a1f0cd58bd3c6bd6d5246d3e2ade20ee4d219f89d8f8ae319cd808b49313d5",
     "docs/scheme-foundations-20261203.json": "a48729b19fce1cc3de1ccf610fa0b640a9a610fe39165f6ff0158509bf2a277b",
     "docs/scoring-v14.txt": "56b77b5188f213f7d07a931f3aa9b23c144956e9c60006789b97d69589a09cc4",

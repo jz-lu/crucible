@@ -2,7 +2,7 @@ REGISTRATION SCHEMA BRIDGE — PREPARATION ONLY
 ===========================================
 Base: current live source 802577aa61be85a4b53473926b6a54c0c917654f.
 No production configuration, migration, release or data operation performed.
-The owner has held deployment until tomorrow's review.
+The owner has authorized rollout preparation; protected review and release gates remain.
 
 Purpose
 -------
@@ -10,7 +10,18 @@ The old application uses schema0044. Additive migrations0045/0046 leave all its
 existing columns and records intact, but the exact-head startup preflight would
 otherwise prevent an old replica restarting after expansion. This bridge leaves
 the old application and UI unchanged while accepting exactly0044 or the reviewed
-0046 expansion. It adds no signup, deletion or registration-worker behavior.
+0046 expansion. It adds no new signup form, deletion or registration-worker behavior.
+
+Recipient invitation compatibility is staged too. The bridge reads both legacy
+recipient credentials and the final application's invitation-ID-bound v2 format.
+It initially continues issuing legacy credentials so original 0044 replicas can
+still retry them during the first rolling deployment. After all original replicas
+have retired, phase A sets CRUCIBLE_REGISTRATION_ROLLOUT_COMPATIBILITY=true on the
+bridge and waits for that deployment to finish BEFORE promoting the final image.
+Both serving versions then issue/read v2 credentials throughout their overlap.
+Existing legacy invitations remain unchanged and valid; retries never rotate
+tokens, reset verification budgets, extend expiry or grant membership.
+This flag does not widen the schema allowlist or enable new account features.
 
 The exception applies only when this checkout's own migration head is0044 and
 the database has the single head0046. A source-pinned structural contract checks
