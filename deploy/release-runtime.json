@@ -2144,7 +2144,7 @@
     "pyproject.toml": "2bfd5d00c62922112391813120173207c14ae1261583326b73dcc21dc04cd297",
     "requirements.lock": "cbf944ec9c97f9cda5015ac73cfd767cdf45f15316ea33fbd5a3cafe2ffb3671",
     "scripts/beta_access.py": "1667fd23960753184f5ff680576bbf4f8cf7c5a15f096d32408f6008948132cf",
-    "scripts/beta_preflight.py": "6cdfedbab98068852a6c977b15bc868c24ac37476228107deab804336ec55be8",
+    "scripts/beta_preflight.py": "5352fa1310a8ee7e63d604985e9c275d2ac5ef65b2600de29c35404d05e64141",
     "scripts/beta_transfer.py": "fc4a208bb85d4f36fb191e39643863c07ff980decb730ef3b1e1c64b8e3cb735",
     "scripts/build_code_candidates.py": "773ba26adad8c348d5004c407b260d4df622a588bc34e001443789bcd55bf749",
     "scripts/build_display_notes.py": "055c03934fb2a6caadaf19e0a4d9eaf619714670fc66ed1c641f41e27b7a77d9",

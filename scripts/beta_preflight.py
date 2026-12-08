@@ -91,7 +91,7 @@ def inspect_database(connection, settings, heads, runtime_pins):
     if actual != set(heads):
         from scripts.registration_schema_bridge import accepts_expansion
         if not accepts_expansion(connection, heads, actual):
-            return [result("database_schema", "fail", "Database schema does not match this checkout's migration head or its exact reviewed expansion.")]
+            return [result("database_schema", "fail", "Database schema does not match this checkout's migration head.")]
         checks = [result("database_schema", "pass", "Schema 0046 matches the reviewed 0044 compatibility bridge.")]
     else:
         checks = [result("database_schema", "pass", "Database schema matches this checkout's migration head.")]
