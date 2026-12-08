@@ -2093,6 +2093,10 @@ def check_bounty_pending(pending):
         else:
             contribution = semantic.get("contribution")
             keys = {"contribution_note", "claim", "explanation"}
+            if 'publish_private_solution' in body:
+                if body['publish_private_solution'] is not True or not isinstance(contribution, dict) or contribution.get('publish_private_solution') is not True:
+                    raise error
+                keys.add('publish_private_solution')
             if (set(semantic) != {"bounty_id", "contribution"} or not isinstance(contribution, dict)
                     or set(contribution) != keys or set(body) != keys | {"expected_version", "terms_sha256"}
                     or any(body[key] != contribution[key] for key in keys)
@@ -2258,6 +2262,8 @@ def bounty_command(client, args):
     action = "list" if args.bounty_action == "board" else args.bounty_action
     required = "bounties:spend" if action in {"request", "boost"} else "bounties:write" if action in {"save", "submit"} else "bounties:read"
     owner, scopes = bounty_identity(client, required)
+    if getattr(args, 'publish_private_solution', False) and 'notebook:publish' not in scopes:
+        raise ClientError('Submitting a private solution also requires notebook:publish permission.')
     if action == "list":
         return client.request(BOUNTY_ROOT + "?" + urlencode({"status": args.status, "sort": args.sort, "offset": args.offset, "limit": args.limit}))
     if action == "allowance":
@@ -2288,7 +2294,7 @@ def bounty_command(client, args):
         save_json(root / BOUNTY_META, metadata)
         save_json(root / "terms.json", terms)
         save_json(root / "contribution.json", {"contribution_note": {"note_id": "", "revision": 1, "content_sha256": ""}, "claim": "solution", "explanation": ""})
-        private_write(root / "README.txt", "Private Crucible bounty workspace. No allowance was used.\nEdit terms.json, then bounty save --path . to save a private draft.\nKeep summary within 180 characters; use completion_criteria and verification_plan for the full details.\nReview the exact saved task with bounty status. Request admission only when authorized: bounty request --path . --confirm-allowance 1.\nFor an existing task, fill contribution.json with an exact published note pin and claim: solution only when it fully meets the task criteria, then bounty submit --path . --file contribution.json. Solutions are reviewed in submission order; the first approved solution receives the award.\nA boost uses monthly allowance: bounty boost --path . --confirm-allowance 1.\nUnknown writes are frozen in .bounty-request.json. Retry the same command unchanged.\nCompleted receipts persist in receipts/. To deliberately repeat a completed boost, add --new-request; never use it after an uncertain result.\nStatus refreshes the saved server snapshot without overwriting terms.json or your contribution file.\nNo local code is executed, no review is approved, and read/init/save commands allocate no allowance.\n")
+        private_write(root / "README.txt", "Private Crucible bounty workspace. No allowance was used.\nEdit terms.json, then bounty save --path . to save a private draft.\nKeep summary within 180 characters; use completion_criteria and verification_plan for the full details.\nReview the exact saved task with bounty status. Request admission only when authorized: bounty request --path . --confirm-allowance 1.\nFor an existing task, fill contribution.json with an exact published note pin and claim: solution only when it fully meets the task criteria, then bounty submit --path . --file contribution.json. Solutions are reviewed in submission order; the first approved solution receives the award.\nA boost uses monthly allowance: bounty boost --path . --confirm-allowance 1.\nUnknown writes are frozen in .bounty-request.json. Retry the same command unchanged.\nCompleted receipts persist in receipts/. To deliberately repeat a completed boost, add --new-request; never use it after an uncertain result.\nStatus refreshes the saved server snapshot without overwriting terms.json or your contribution file.\nA private solution requires --publish-private-solution and notebook:publish permission. Submitting shares the exact version with reviewers; acceptance publishes it and awards the bounty. Deleting it first withdraws the submission.\nNo local code is executed, no review is approved, and read/init/save commands allocate no allowance.\n")
         return {"status": "initialized", "path": str(root), "server": client.server, "owner_handle": owner, "bounty_id": task["id"] if task else None, "policy": result["policy"]}
     root, metadata = bounty_metadata(args.path)
     if metadata["server"] != client.server or metadata["owner_handle"] != owner:
@@ -2337,6 +2343,8 @@ def bounty_command(client, args):
             if not isinstance(data["explanation"], str) or not 1 <= len(data["explanation"].strip()) <= 6000:
                 raise ClientError("Explain the contribution within 6000 characters.")
             data["explanation"] = data["explanation"].strip()
+            if args.publish_private_solution:
+                data['publish_private_solution'] = True
             body = {**context, **data}
             semantic = {"bounty_id": task["id"], "contribution": data}
             endpoint = BOUNTY_ROOT + "/" + task["id"] + "/submissions"
@@ -2499,7 +2507,9 @@ def parser():
             item.add_argument("--new-request", action="store_true", help="Deliberately start another completed operation; never abandon an uncertain write")
         if name in {"request", "boost"}:
             item.add_argument("--confirm-allowance", type=int, required=True, help="Exact allowance cost displayed in the saved policy; this command allocates it")
-        if name == "submit": item.add_argument("--file", required=True, help="Exact contribution-note pin, claim and explanation JSON")
+        if name == "submit":
+            item.add_argument("--file", required=True, help="Exact contribution-note pin, claim and explanation JSON")
+            item.add_argument('--publish-private-solution', action='store_true', help='Share the exact private solution with reviewers and publish it if accepted; requires notebook:publish')
     return command
 
 

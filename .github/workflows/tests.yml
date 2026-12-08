@@ -200,7 +200,8 @@ jobs:
     # Keep the tested distro stable across ubuntu-latest migrations.
     runs-on: ubuntu-24.04
     # Every shard has its own app/database; tests within it remain serial.
-    timeout-minutes: 18
+    # Cold runner dependency installs can take 13 minutes before tests start.
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -270,7 +271,7 @@ jobs:
     name: Isolated browser journey (${{ matrix.journey }})
     runs-on: ubuntu-24.04
     # Participant checks install two browsers and run three suites on a cold worker.
-    timeout-minutes: ${{ matrix.journey == 'participant' && 25 || 10 }}
+    timeout-minutes: ${{ matrix.journey == 'participant' && 35 || 20 }}
     strategy:
       fail-fast: false
       matrix:

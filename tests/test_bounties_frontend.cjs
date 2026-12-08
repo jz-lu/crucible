@@ -258,7 +258,7 @@ process.once('beforeExit', () => {if (!complete && !process.exitCode) {console.e
       const input = f.host.querySelector('[name="contribution-note"]');
       assert.equal(input.tagName, 'INPUT'); assert.equal(input.getAttribute('role'), 'combobox');
       fill(f.host, 'contribution-explanation', 'Meets the completion criteria.');
-      submit(f.host); await flush(); assert.match(f.host.textContent, /Choose your published solution note/);
+      submit(f.host); await flush(); assert.match(f.host.textContent, /Choose your solution note/);
       assert.equal(f.requests.filter(r => r.body).length, 0);
       input.focus(); input.dispatchEvent({type: 'focus'}); await flush();
       const options = sourceOptions(f); assert.equal(options.length, 2); assert.equal(options[1].disabled, true);

@@ -532,12 +532,12 @@ def test_earlier_unresolved_claim_blocks_later_award_until_recorded_rejection(sy
     assert value['bounty']['award']['submission_id']==second
 
 
-def test_only_one_active_claim_and_no_unpublished_claim(system):
+def test_only_one_active_claim_and_private_solution_requires_consent(system):
     _,owner,reviewer,solver,*_=system
     value=opened(system);note=create_note(solver)
     pin={'note_id':note['id'],'revision':note['revision'],'content_sha256':note['content_sha256']}
     path='/api/bounties/'+value['bounty']['id']+'/submissions'
-    post(solver,path,body(value,terms_sha256=value['bounty']['terms_sha256'],contribution_note=pin,claim='solution',explanation='A result.'),409)
+    post(solver,path,body(value,terms_sha256=value['bounty']['terms_sha256'],contribution_note=pin,claim='solution',explanation='A result.'),422)
     value=submit(solver,value,published(solver,reviewer))
     post(solver,path,body(value,terms_sha256=value['bounty']['terms_sha256'],contribution_note=published(solver,reviewer),claim='solution',explanation='Another result.'),409)
 

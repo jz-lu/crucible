@@ -111,6 +111,8 @@ def purge_revisions(session, note, identifiers):
 
     if not identifiers:
         return
+    from .bounty_solutions import erase_private_submissions
+    erase_private_submissions(session, note, identifiers)
     revision_ids = select(notebook.NotebookRevision.id).where(
         notebook.NotebookRevision.note_id == note.id, notebook.NotebookRevision.id.in_(identifiers))
     session.execute(update(notebook.NotebookPublication).where(

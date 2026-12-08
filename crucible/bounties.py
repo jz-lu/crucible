@@ -142,6 +142,7 @@ class AdmissionDecisionInput(ReasonInput):
 
 class SubmissionInput(TermsVersionInput):
     contribution_note: NoteRef
+    publish_private_solution: bool = Field(default=False, strict=True)
     # Parse historical partial receipts so exact retries remain readable. New
     # partial submissions are rejected after the idempotency lookup.
     claim: Literal['solution', 'partial']
@@ -159,6 +160,7 @@ class DecisionInput(ReasonInput):
     kind: Literal['poster', 'pipeline']
     decision: Literal['approved', 'declined']
     flag_author: bool = Field(default=False, strict=True)
+    publish_private_solution: bool = Field(default=False, strict=True)
 
 
 def source(session, user, ref, *, published=False, owned=False):
@@ -436,7 +438,16 @@ def register_routes(app, db, settings, clock, user_for, throttle):
             author = session.get(User, row.author_id)
             pin = {'note_id': row.note_id, 'revision': row.note_revision, 'content_sha256': row.note_sha256}
             note_title = None
-            try: note_title = source(session, user, NoteRef.model_validate(pin), published=True)['title']
+            from . import bounty_solutions
+            consented = bounty_solutions.consent_for(session, row)
+            shared_for_review = bool(consented and review_reader and task.status in ('open', 'frozen')
+                                    and row.status in ('pending', 'partial'))
+            private_solution = False
+            try:
+                note_title = source(session, author if shared_for_review else user, NoteRef.model_validate(pin),
+                                    published=not (shared_for_review or row.author_id == user.id))['title']
+                if consented:
+                    private_solution = not bounty_solutions.resolve(session, author, pin)[3]
             except HTTPException: pin = {**pin, 'unavailable': True}
             if latest_own is not None and latest_own.id == row.id:
                 result['your_submission']['note_title'] = note_title
@@ -448,6 +459,7 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                        'earlier_submission' if row.id != next_review else None) if reviewable else None
             result['submissions'].append({'id': row.id, 'author': identity(author), 'contribution_note': pin,
                 'contribution_note_title': note_title,
+                'will_publish_on_acceptance': shared_for_review and private_solution and not pin.get('unavailable'),
                 **submission_summary(row), 'explanation': row.explanation,
                 'offered_reward_points': row.offered_reward_points, 'reward_boundary': row.reward_boundary,
                 'poster_decision': decisions_data(decisions['poster']) if 'poster' in decisions else None,
@@ -483,8 +495,10 @@ def register_routes(app, db, settings, clock, user_for, throttle):
         wants_flag=getattr(body,'flag_author',False)
         if wants_flag and getattr(body,'decision',None) not in ('changes_requested','declined'):
             raise HTTPException(422,'An author flag requires a negative review decision.')
+        excluded = {'idempotency_key'} | ({'flag_author'} if not wants_flag else set())
+        if not getattr(body, 'publish_private_solution', False): excluded.add('publish_private_solution')
         commitment = allowance.digest({'action': action, 'task_id': str(identifier) if identifier else None,
-                         'body': body.model_dump(mode='json', exclude={'idempotency_key'} | ({'flag_author'} if not wants_flag else set()))})
+                         'body': body.model_dump(mode='json', exclude=excluded)})
         with db.transaction(write=True) as session:
             if identifier is not None:
                 # Every existing-task writer takes its actor and owner first:
@@ -515,6 +529,11 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                 list(session.scalars(select(User).where(User.id.in_(sorted(participants))).order_by(User.id)
                                      .with_for_update().execution_options(populate_existing=True)))
             user = account(request, session, True, human=human)
+            if getattr(body, 'publish_private_solution', False) and 'authorization' in request.headers:
+                from . import machine_auth
+                credential = machine_auth.request_identity(request, session, settings, clock, mutation=True)
+                if 'notebook:publish' not in credential.scopes:
+                    raise HTTPException(403, 'Submitting a private solution also requires notebook:publish permission.')
             if identifier is not None and user.id != observed.id:
                 raise HTTPException(403,'Your session changed. Refresh and try again.')
             receipt = session.get(BountyWriteReceipt, (user.id, str(body.idempotency_key)))
@@ -841,7 +860,9 @@ def register_routes(app, db, settings, clock, user_for, throttle):
             if task.status != 'open': raise HTTPException(409, 'This bounty is not accepting new contributions.')
             terms = terms_for(session, task)
             require_sources(session, user, terms)
-            source(session, user, body.contribution_note, published=True, owned=True)
+            from . import bounty_solutions
+            consent = bounty_solutions.submission_consent(session, user, terms, body.contribution_note.model_dump(),
+                                                         enabled=body.publish_private_solution)
             if session.scalar(select(BountySubmission.id).where(BountySubmission.task_id == task.id,
                     BountySubmission.author_id == user.id, BountySubmission.note_id == body.contribution_note.note_id,
                     BountySubmission.note_revision == body.contribution_note.revision)):
@@ -859,7 +880,8 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                      status='pending', receipt_order=task.sequence,
                      reward_boundary=boundary, offered_reward_points=task.reward_points, created_at=now)
             session.add(record)
-            return task, {'submission_id': record.id, 'reward_boundary': boundary}
+            return task, {'submission_id': record.id, 'reward_boundary': boundary,
+                          **({'solution_publication_consent':consent} if consent else {})}
         return mutation(request, body, task_id, 'submit', apply)
 
     @app.post('/api/bounties/{task_id}/submissions/{submission_id}/decisions')
@@ -868,7 +890,7 @@ def register_routes(app, db, settings, clock, user_for, throttle):
             if body.kind == 'poster':
                 raise HTTPException(410, 'Poster completion decisions are retired. A reviewer evaluates the contribution.')
             if task.status not in ('open', 'frozen'): raise HTTPException(409, 'This bounty cannot receive completion decisions.')
-            record = session.get(BountySubmission, str(submission_id))
+            record = session.get(BountySubmission, str(submission_id), populate_existing=True)
             if record is None or record.task_id != task.id: raise HTTPException(404, 'Contribution not found.')
             if record.status == 'declined' and body.decision == 'approved':
                 raise HTTPException(409, 'A declined contribution needs a new exact evidence submission.')
@@ -881,12 +903,14 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                 raise HTTPException(409, 'Review the earlier solution submission first. The first approved solution receives the award immediately.')
             terms = terms_for(session, task)
             if terms.id != record.terms_id: raise HTTPException(409, 'The contribution refers to different task terms.')
+            decision_id, published_solution = str(uuid4()), False
             if body.decision == 'approved':
                 require_sources(session, user, terms)
-                source(session, user, NoteRef(note_id=record.note_id, revision=record.note_revision,
-                                             content_sha256=record.note_sha256), published=True)
+                from . import bounty_solutions
+                published_solution = bounty_solutions.approve(session, settings, session.get(User, record.author_id),
+                    user, record, terms, decision_id, now, enabled=body.publish_private_solution)
             tick(task, now)
-            decision = BountyDecision(id=str(uuid4()), task_id=task.id, submission_id=record.id, terms_id=terms.id,
+            decision = BountyDecision(id=decision_id, task_id=task.id, submission_id=record.id, terms_id=terms.id,
                        evidence_sha256=record.note_sha256, actor_id=user.id, kind=body.kind,
                        decision=body.decision, reason=body.reason, checks={}, task_version=task.version, created_at=now)
             session.add(decision)
@@ -897,7 +921,8 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                 record_review_flag(session,record.author_id,user,now,kind='bounty_solution',record_id=record.id,decision_id=decision.id)
             session.flush()
             refresh_outcome(session, task, settings, now)
-            return task, {'decision_id': decision.id, 'submission_id': record.id}
+            return task, {'decision_id': decision.id, 'submission_id': record.id,
+                          **({'published_solution':bounty_solutions.pin(record)} if published_solution else {})}
         return mutation(request, body, task_id, 'assess:' + str(submission_id), apply, human=True)
 
     @app.post('/api/bounties/{task_id}/closures')

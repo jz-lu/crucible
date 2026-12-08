@@ -26,6 +26,7 @@ from test_bounty_closure import (
     test_closure_and_award_cannot_both_win_the_same_task_version as closure_award_race,
 )
 from test_bounties_migration import TABLES
+import test_bounty_private_solutions as private_solutions
 from test_notebook_numbers_postgresql import pg_tool, preserve_service_identifier
 from test_researcher_profiles_migration import snapshot
 from test_researcher_profiles_postgresql import postgres, assert_original_unchanged
@@ -63,6 +64,41 @@ def test_different_tasks_cannot_double_spend_one_account(pg_system):
 
 def test_draft_deletion_under_runtime_grants(pg_system):
     deletion_lifecycle(pg_system[1])
+
+
+def test_private_solution_publication_points_and_visibility_under_runtime_grants(pg_system):
+    private_solutions.test_acceptance_publishes_exact_private_solution_and_awards_once(pg_system[1])
+
+
+@pytest.mark.parametrize('change',['delete_note','delete_account','cancel_publication'])
+def test_private_solution_removal_under_runtime_grants(pg_system,change):
+    private_solutions.test_removed_private_solution_cannot_be_accepted_or_restored(pg_system[1],change)
+
+
+def test_private_solution_deletion_and_acceptance_serialize(pg_system):
+    from crucible import notebook
+    _,system=pg_system
+    app,poster,reviewer,solver,reader,*_=system
+    note=private_solutions.create(solver)
+    _,value=private_solutions.private_submission(system,note)
+    path,payload=private_solutions.approval(value)
+    barrier=Barrier(2,timeout=5)
+    def accept():
+        barrier.wait()
+        return reviewer.post(path,payload)
+    def erase():
+        barrier.wait()
+        return solver.post('/api/notebook/notes/'+note['id']+'/delete',
+                           private_solutions.publication_body(note,permanent=True))
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        accepted,deleted=pool.submit(accept),pool.submit(erase)
+        accepted,deleted=accepted.result(timeout=15),deleted.result(timeout=15)
+    assert (accepted.status_code,deleted.status_code) in {(200,409),(404,200),(409,200),(410,200)},(accepted.text,deleted.text)
+    with app.state.db.transaction() as session:
+        published=session.scalar(select(notebook.NotebookPublication.id).where(notebook.publication_screening.published_history_clause()))
+        assert bool(published)==(accepted.status_code==200)
+        assert bool(session.get(BountyAward,value['bounty']['id']))==bool(published)
+    assert reader.client.get(private_solutions.note_path(note)).status_code==(200 if published else 404)
 
 
 @pytest.mark.parametrize('choice', ['approved', 'declined'])

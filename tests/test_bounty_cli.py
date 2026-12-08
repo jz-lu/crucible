@@ -173,6 +173,35 @@ def test_admission_is_explicit_and_reuses_one_spend_receipt(connected_cli,capsys
     assert available(poster)==9
 
 
+def test_private_solution_cli_consent_scope_and_retry_are_bound(connected_cli,capsys):
+    from test_bounty_private_solutions import create, pin, note_path, approval
+    system,invoke,state,root,_,connect=connected_cli
+    app,poster,reviewer,solver,reader,*_=system
+    value=opened(system);note=create(solver);connect(solver)
+    path=root/'private-solution'
+    assert invoke('init','--bounty',value['bounty']['id'],'--path',path)==0;output(capsys)
+    cli.save_json(path/'contribution.json',{'contribution_note':pin(note),'claim':'solution','explanation':'A complete private solution.'})
+    args=('submit','--path',path,'--file',path/'contribution.json','--publish-private-solution')
+    before=len(posts(state))
+    assert invoke(*args)==1;assert 'notebook:publish' in output(capsys)['error']['message']
+    assert len(posts(state))==before
+    connect(solver,[*machine_auth.BOUNTY_SCOPES,'notebook:publish'])
+    state['lose_once']=True
+    assert invoke(*args)==1;assert output(capsys)['error']['code']=='network_error'
+    before=len(posts(state))
+    assert invoke(*args[:-1])==1;assert output(capsys)['error']['code']=='bounty_retry_changed'
+    assert len(posts(state))==before
+    assert invoke(*args)==0;result=output(capsys)
+    assert posts(state)[-1]==posts(state)[-2]
+    assert json.loads(posts(state)[-1][2])['publish_private_solution'] is True
+    assert reader.client.get(note_path(note)).status_code==404
+    task=cli.load_json(path/cli.BOUNTY_META)['bounty']
+    url,payload=approval({'bounty':task,'receipt':result['receipt']['effect']})
+    response=reviewer.post(url,payload)
+    assert response.status_code==200,response.text
+    assert reader.client.get(note_path(note)).status_code==200
+
+
 def test_boost_retries_across_status_refresh_but_cannot_boost_twice(connected_cli,capsys):
     system,invoke,state,root,_,connect=connected_cli;app,poster,reviewer,solver,supporter,*_=system
     value=opened(system);connect(supporter);path=root/'existing'

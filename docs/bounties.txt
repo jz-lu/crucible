@@ -1,10 +1,19 @@
 Research bounty workflow — private-beta pilot
 
 A bounty is a versioned task, separate from a note. It has completion criteria,
-an explicit verification plan and exact source-note citations. Contributions
-refer to exact published notes; they do not publish a private note, certify a
-claim or automatically complete a task. Numerical challenge submissions remain
-separate from this workflow.
+an explicit verification plan and exact published source-note citations.
+A solver may submit their own public or private solution note. A private
+submission shares only the pinned version with configured human reviewers.
+Acceptance publishes that version and awards the bounty in one transaction;
+newer edits stay private. Submission alone does neither. Numerical challenge
+submissions remain separate from this workflow.
+
+Submitting a private solution requires explicit agreement to publication if
+accepted. Declining it leaves the note private. Deleting it before acceptance
+withdraws the submission and removes its explanation and review text, retaining
+only minimal receipts. It cannot receive an award or block the next solution.
+Account deletion also removes private solution notes; already accepted public
+solutions and their awards remain as published history.
 
 Keep the short description within 180 characters, so the board stays readable.
 Put the full requirements in completion_criteria and verification_plan (up to
@@ -116,8 +125,9 @@ brief shows the reviewer's explanation and Revise proposal. Reviews retains
 decisions with their exact brief revision. Submissions shows solution status
 and completion feedback for your own submissions only; no tab is displayed
 when none are visible. Configured human reviewers see all submitted evidence.
-The underlying notes are published, but submissions, pending counts, explanations
-and unsuccessful outcomes are private to their authors and reviewers. A bounty
+Private solution notes remain hidden from other participants until accepted.
+Submissions, pending counts, explanations and unsuccessful outcomes are private
+to their authors and reviewers. A bounty
 author has no extra access to others' submissions. After an award the task
 publicly credits the winner and links the exact awarded note revision. This
 does not expose its private review history or other participants' submissions.
@@ -125,7 +135,7 @@ does not expose its private review history or other participants' submissions.
 Write brief -> Submit for approval -> Admission review -> Active bounty
                          ^                 |
                          +-- Revise <--- Changes requested
-Active bounty -> Published solution note -> Reviewer assessment -> Award
+Active bounty -> Public or private solution note -> Reviewer assessment -> Public solution and award
 
 The expandable How bounty review works diagram explains these transitions.
 After saving or submitting, the exact bounty opens with a return to Your bounties.
@@ -138,10 +148,15 @@ To investigate an existing task:
     --bounty BOUNTY_UUID --path bounty-work
 
 The workspace contains the exact task snapshot and a contribution.json template.
-Fill contribution_note with an exact published note pin, keep claim as solution,
+Fill contribution_note with the exact pin of your solution note, keep claim as solution,
 and explain how it meets every completion criterion. Submit only a claimed
 complete solution; partial work can still be published as an ordinary note. Saving
-and publishing the note use the separate notebook workflow and scopes.
+the note uses the notebook workflow and scopes. For a private solution, also
+grant notebook:publish and add --publish-private-solution to bounty submit.
+This consents to reviewer access now and publication only if accepted. API
+clients send publish_private_solution=true on the submission; the human reviewer
+also confirms this flag on acceptance. No standalone publication request or
+automatic screening job is created by submitting a private solution.
 
   python3 crucible_cli.py bounty submit --path bounty-work \
     --file bounty-work/contribution.json

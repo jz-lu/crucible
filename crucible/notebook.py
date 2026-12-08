@@ -952,10 +952,12 @@ def register_routes(app, db, settings, clock, user_for, throttle):
         permitted = [NotebookNote.author_id == user.id, approved_clause()]
         if review and protocol_proposals.is_reviewer(settings, user):
             from .account_deletion import deleted_ids
+            from .bounty_solutions import reviewable_clause
             # Deleted accounts retain only published bodies. Private review
             # shells are audit receipts, never readable notebook revisions.
-            permitted.append(and_(NotebookPublication.id.is_not(None),
-                                  NotebookNote.author_id.not_in(deleted_ids())))
+            permitted.append(and_(or_(NotebookPublication.id.is_not(None),
+                reviewable_clause(NotebookNote.id, NotebookRevision.revision, NotebookRevision.content_sha256,
+                                  NotebookNote.author_id)), NotebookNote.author_id.not_in(deleted_ids())))
         # Permanent deletion can retain content-free revision shells for audit
         # FKs. They are not readable notes, including through legacy trash URLs.
         query = query.where(or_(*permitted), NotebookNote.latest_revision > 0)

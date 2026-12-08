@@ -109,7 +109,8 @@
             note.number != null && (!Number.isSafeInteger(note.number) || note.number < 1)) throw Error('The note search response could not be verified.');
         ids.add(note.id);
         notes.push({note_id: note.id, revision: note.revision, content_sha256: note.content_sha256,
-          number: note.number ?? null, title: revision.content.title, publication_status: note.publication_status});
+          number: note.number ?? null, title: revision.content.title, publication_status: note.publication_status,
+          can_submit_private_solution: note.can_edit === true && ['private','submitted','cancelled'].includes(note.publication_status)});
       }
       return {notes, next_after: value.next_after};
     }

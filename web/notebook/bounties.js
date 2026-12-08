@@ -61,6 +61,7 @@
   }
   function contributionState(task, item) {
     const status = item.status === 'partial' ? 'pending' : item.status;
+    if (status === 'withdrawn') return {status, label:'Withdrawn', description:'The private solution note was deleted. This submission cannot receive an award.'};
     // A recorded approval/pending claim is historical once another solution
     // receives the single award. Never invent a decline or promise more review.
     if (['completed','closed','cancelled'].includes(task.status) && ['pending','qualified'].includes(status)) {
@@ -379,7 +380,7 @@
       input.setAttribute('aria-haspopup', 'listbox'); input.setAttribute('aria-expanded', 'false');
       label.setAttribute('for', identifier); label.textContent = solution ? 'Solution note' : 'Source-note citations';
       const tags = el('div', 'bty-source-tags'); tags.setAttribute('role', 'list'); tags.setAttribute('aria-label', solution ? 'Selected solution note' : 'Selected source notes');
-      const help = el('p', 'bty-note-picker-help', solution ? 'Choose one of your published notes.' : 'Select up to 12 notes. Source notes must be published before you submit the bounty for review.');
+      const help = el('p', 'bty-note-picker-help', solution ? 'Choose one of your notes. A private solution is shared only with reviewers until acceptance publishes this exact version and awards the bounty. Later edits stay private.' : 'Select up to 12 notes. Source notes must be published before you submit the bounty for review.');
       help.id = identifier + '-help'; input.setAttribute('aria-describedby', help.id);
       const popup = el('div', 'bty-note-dropdown'), list = el('div', 'bty-note-options'), status = el('p', 'bty-note-search-status');
       popup.hidden = true; list.id = identifier + '-options'; list.setAttribute('role', 'listbox'); list.setAttribute('aria-label', solution ? 'Your notes' : 'Source notes');
@@ -422,7 +423,7 @@
       }
       function choose(note, row) {
         if (!editable() || popup.hidden || !row.isConnected || (!solution && draft.values.sources.length >= 12) ||
-            draft.values.sources.some(pin => pin.note_id === note.note_id) || note.publication_status !== 'approved') return;
+            draft.values.sources.some(pin => pin.note_id === note.note_id) || (note.publication_status !== 'approved' && !(solution && note.can_submit_private_solution))) return;
         if (solution) draft.values.sources = [{...note}]; else draft.values.sources.push({...note}); draft.dirty = true; draft.sourceQuery = ''; input.value = '';
         paintTags(); input.focus({preventScroll: true}); if (solution) close(); else void load();
       }
@@ -433,9 +434,9 @@
           const row = button('', () => choose(note, row), 'bty-note-option'); row.setAttribute('role', 'option'); row.tabIndex = -1;
           row.setAttribute('aria-label', noteLabel(note) + ' ' + (note.title || 'Untitled note') + ', revision ' + note.revision);
           row.id = identifier + '-option-' + rows.length; row.setAttribute('aria-selected', 'false'); row.dataset.sourceControl = 'true';
-          row.disabled = input.disabled || (!solution && draft.values.sources.length >= 12) || note.publication_status !== 'approved';
+          row.disabled = input.disabled || (!solution && draft.values.sources.length >= 12) || (note.publication_status !== 'approved' && !(solution && note.can_submit_private_solution));
           const name = el('span', 'bty-note-option-title'); name.append(el('strong', '', noteLabel(note)), el('span', '', note.title || 'Untitled note'));
-          row.append(name, el('small', '', note.publication_status !== 'approved' ? 'Publish this note before submitting' : solution ? 'Published' : 'Revision ' + note.revision));
+          row.append(name, el('small', '', note.publication_status !== 'approved' ? solution && note.can_submit_private_solution ? 'Private · publishes if accepted' : 'Publish this note before submitting' : solution ? 'Published' : 'Revision ' + note.revision));
           row.addEventListener('pointerdown', event => event.preventDefault());
           row.addEventListener('pointermove', () => { if (!row.disabled) highlight(rows.indexOf(row)); });
           rows.push(row); list.append(row);
@@ -803,7 +804,7 @@
       } catch (error) { if (present() && token === request && !error.retired) announce(error.message, true); }
     }
     function solutionPin(draft) {
-      if (draft.values.sources.length !== 1) throw Error('Choose your published solution note.');
+      if (draft.values.sources.length !== 1) throw Error('Choose your solution note.');
       const {note_id, revision, content_sha256} = draft.values.sources[0];
       return {note_id, revision, content_sha256};
     }
@@ -814,7 +815,7 @@
       const fields = {explanation: field('What does it establish?', 'contribution-explanation', draft.values.explanation, {rows: 4, max: 6000})};
       attachForm(form, fields, draft, key);
       form.append(el('p', 'bty-form-hint', 'Submit only a complete solution that meets every task criterion. Solutions are reviewed in submission order; the first approved solution receives the award.'));
-      form.append(el('p', 'bty-form-hint', 'Your submission and feedback are visible only to you and reviewers. The note itself is public; an awarded solution is linked from the bounty.'));
+      form.append(el('p', 'bty-form-hint', 'Your submission and feedback are visible only to you and reviewers. Submitting a private note authorizes publication of this exact version if accepted. The awarded solution becomes public and is linked from the bounty. Deleting it before acceptance withdraws the submission.'));
       const ownerRoute = route(), ownerRequest = request;
       const current = () => present() && form.isConnected && route() === ownerRoute && request === ownerRequest;
       const refreshTask = async () => {
@@ -839,7 +840,8 @@
         }
         const attemptedVersion = task.version;
         try {
-          await mutate(key, () => ({...exactContext(task), contribution_note: solutionPin(draft), claim: 'solution', explanation: draft.values.explanation.trim()}),
+          await mutate(key, () => ({...exactContext(task), contribution_note: solutionPin(draft), claim: 'solution', explanation: draft.values.explanation.trim(),
+            ...(draft.values.sources[0]?.can_submit_private_solution ? {publish_private_solution:true} : {})}),
             body => client.submit(task.id, body), result => { drafts.delete(key); saved(result, 'Solution submitted for review.', 'contributions', {status:'solutions',phase:'all',page:1}); });
         } catch (failure) {
           // Only a definite rejection permits a fresh request. Lost replies
@@ -907,7 +909,9 @@
       attachForm(form, fields, draft, key);
       reviewAuthorFlag(form,draft,key,fields.decision.input);
       form.append(el('p', 'bty-form-hint', 'Review solutions in submission order. Approving this solution awards the bounty and marks it completed.'));
-      formActions(form, key, 'Record reviewer decision', () => mutate(key, () => ({expected_version: task.version, kind, decision: draft.values.decision, reason: draft.values.reason.trim(),...(draft.values.decision==='declined'&&draft.values.flagAuthor?{flag_author:true}:{})}), body => client.decision(task.id, submission.id, body), result => { drafts.delete(key); saved(result, 'Decision recorded.', result.bounty.status === 'completed' ? 'brief' : 'contributions'); }));
+      if (submission.will_publish_on_acceptance) form.append(el('p','bty-form-hint','Acceptance also publishes this exact private solution. Review the note for publication as well as whether it solves the bounty.'));
+      formActions(form, key, 'Record reviewer decision', () => mutate(key, () => ({expected_version: task.version, kind, decision: draft.values.decision, reason: draft.values.reason.trim(),...(draft.values.decision==='declined'&&draft.values.flagAuthor?{flag_author:true}:{}),
+        ...(draft.values.decision==='approved'&&submission.will_publish_on_acceptance?{publish_private_solution:true}:{})}), body => client.decision(task.id, submission.id, body), result => { drafts.delete(key); saved(result, 'Decision recorded.', result.bounty.status === 'completed' ? 'brief' : 'contributions'); }));
       return form;
     }
     function paintContributions(body, task) {

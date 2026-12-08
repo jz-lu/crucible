@@ -3089,7 +3089,7 @@
       const revision = latestRevision(note);
       const container = openDialog('Delete note?'), present = dialogGuard();
       container.append(el('p', 'nb-hint', revision.content.title),
-        el('p', 'nb-hint', 'Permanently delete this private note and all its saved revisions. Pending publish requests are cancelled and note content is erased. Minimal audit and usage records remain. Submitted review records remain as history. This cannot be undone.'));
+        el('p', 'nb-hint', 'Permanently delete this private note and all its saved revisions. Pending publish requests are cancelled and note content is erased. Private bounty solutions using it are withdrawn and their submission and review text is removed. Minimal audit and usage records remain. This cannot be undone.'));
       const error = el('p', 'nb-error'); error.setAttribute('role', 'alert');
       const pending = {revision:revision.revision, content_sha256:revision.content_sha256,
         permanent:true, idempotency_key:crypto.randomUUID()};
