@@ -1,5 +1,6 @@
 """The local math asset mount must not expose adjacent application files."""
 import re
+import shutil
 
 import pytest
 from fastapi.testclient import TestClient
@@ -51,14 +52,17 @@ def test_math_mount_rejects_traversal_and_directory_listing(math_client, path):
 
 
 def test_math_mount_rejects_symlinks_outside_the_distribution(tmp_path, monkeypatch):
-    from crucible.public_assets import PUBLIC_FILES
-    for url in (*PUBLIC_FILES, '/index.html'):
-        asset = tmp_path / 'web' / url.lstrip('/')
+    from crucible.public_assets import PUBLIC_FILES, PREVIEW_STYLES
+    # The public snapshot also builds the preview from the shared site shell.
+    paths = [url.lstrip('/') for url in PUBLIC_FILES]
+    paths.extend((*PREVIEW_STYLES.values(), 'index.html', 'preview.html'))
+    for path in paths:
+        asset = tmp_path / 'web' / path
         asset.parent.mkdir(parents=True, exist_ok=True)
-        asset.write_text('synthetic public asset')
-    (tmp_path / 'web/index.html').write_text('<script src="/bootstrap.js" async></script><link rel="stylesheet" href="/styles.css">')
+        shutil.copyfile(ROOT / 'web' / path, asset)
     vendor = tmp_path / "web" / "vendor" / "katex"
     vendor.mkdir(parents=True)
+    (vendor / 'present.txt').write_text('public distribution file')
     private = tmp_path / "private.txt"
     private.write_text("private test content")
     (vendor / "escape.txt").symlink_to(private)
@@ -67,6 +71,9 @@ def test_math_mount_rejects_symlinks_outside_the_distribution(tmp_path, monkeypa
                         origins=("http://testserver",), rate_limits=False)
     app = application.create_app(settings, initialize=True)
     with TestClient(app) as client:
+        available = client.get('/vendor/katex/present.txt')
+        assert available.status_code == 200
+        assert available.text == 'public distribution file'
         response = client.get("/vendor/katex/escape.txt")
         assert response.status_code == 404
         assert "private test content" not in response.text
