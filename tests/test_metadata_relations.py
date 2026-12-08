@@ -82,6 +82,46 @@ def test_metadata_bindings_refresh_without_reusing_stale_rows(connection):
         assert normalized(connection.execute(query)) == normalized(rows)
 
 
+def test_review_queue_excludes_erased_and_deleted_sources_in_both_dialects(connection):
+    from crucible import notebook, notebook_trash, research_reviews as reviews
+    Base.metadata.create_all(connection)
+    with Session(bind=connection, join_transaction_mode='create_savepoint') as session:
+        owner = str(uuid4())
+        session.add(User(id=owner, handle='queue_fixture', password_hash=None, created_at=1.0))
+        session.flush()
+        notes = {}
+        for name in ['active', 'tombstone', 'soft', 'restored']:
+            identifier = notes[name] = str(uuid4())
+            session.add(notebook.NotebookNote(id=identifier, author_id=owner, created_at=1.0,
+                latest_revision=0 if name == 'tombstone' else 1, idempotency_key=str(uuid4()), request_sha256='0'*64))
+        session.flush()
+        for name in ['soft', 'restored']:
+            session.add(notebook_trash.NotebookDeletion(id=str(uuid4()), note_id=notes[name], author_id=owner,
+                revision=1, content_sha256='1'*64, deleted_at=2.0, idempotency_key=str(uuid4()),
+                restored_at=3.0 if name == 'restored' else None))
+        active = {'note_id': notes['active']}
+        cases = {
+            'active_missing_marker': [active],
+            'active_false_marker': [{**active, 'content_erased': False}],
+            'active_null_marker': [{**active, 'content_erased': None}],
+            'erased_live_note': [{**active, 'content_erased': True}],
+            'tombstone': [{'note_id': notes['tombstone']}],
+            'soft': [{'note_id': notes['soft']}],
+            'restored': [{'note_id': notes['restored']}],
+            'curated': [{'note_id': 'curated:fixture'}],
+            'eighth_source_deleted': [active]*7 + [{'note_id': notes['soft']}],
+            'eighth_source_erased': [active]*7 + [{**active, 'content_erased': True}],
+        }
+        for title, sources in cases.items():
+            session.add(reviews.ResearchRequest(id=str(uuid4()), author_id=owner, created_at=4.0,
+                purpose='source_check', title=title, question='Synthetic queue fixture', sources=sources,
+                idempotency_key=str(uuid4()), request_sha256='2'*64))
+        session.flush()
+        query = select(reviews.ResearchRequest.title).where(reviews.sources_not_deleted_clause(reviews.ResearchRequest.sources))
+        assert set(session.scalars(query)) == {'active_missing_marker', 'active_false_marker',
+            'active_null_marker', 'restored', 'curated'}
+
+
 def test_large_profile_relation_has_bounded_sql_shape(connection):
     fields = (column('scheme', String), column('profile', String), column('tier', Integer))
     rows = tuple(('scheme', f'profile-{n}', n) for n in range(1466))
