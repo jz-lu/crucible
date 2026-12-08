@@ -5,6 +5,13 @@ async function home(page){
   await page.goto('/#home');await signIn(page,'alice',{navigate:false});
 }
 async function trackNativeCopies(page){
+  // Exercise the actual permitted Clipboard API independently of the Linux
+  // headless browser's default permission policy. Denial/fallback is tested
+  // separately below; WebKit uses its native user-gesture permission path.
+  if(page.context().browser().browserType().name()==='chromium'){
+    await page.context().grantPermissions(['clipboard-write'],{origin:new URL(page.url()).origin});
+  }
+  await page.bringToFront();
   await page.evaluate(()=>{
     window.completedPromptCopies=[];
     const native=navigator.clipboard.writeText.bind(navigator.clipboard);

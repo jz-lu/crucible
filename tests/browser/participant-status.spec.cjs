@@ -1,7 +1,7 @@
 const {test,expect,signIn}=require('./helpers.cjs');
 const {randomUUID}=require('node:crypto');
 
-for(const width of [1440,390,320])test('unfinished registration is hidden and safely discarded at '+width+'px',async({page},info)=>{
+for(const width of [1440,390,320])test('a legacy unfinished registration is hidden and can be deliberately deleted at '+width+'px',async({page},info)=>{
   await page.setViewportSize({width,height:900});
   const handle='unfinished_'+width+'_'+randomUUID().slice(0,6);
   await page.goto('/#home');
@@ -14,12 +14,12 @@ for(const width of [1440,390,320])test('unfinished registration is hidden and sa
   await page.goto('/#reviews?section=accounts&status=pending&q='+handle);
   const card=page.locator('.moderation-account').filter({hasText:'@'+handle});
   await expect(card).toBeVisible();await expect(card.locator('a.moderation-username')).toHaveCount(0);
-  await card.getByRole('button',{name:'Discard registration',exact:true}).click();
-  await expect(card.locator('.moderation-action-form')).toContainText('Accounts that have joined or contributed cannot be discarded.');
-  await page.screenshot({path:info.outputPath('discard-registration-'+width+'.png'),fullPage:true});
+  await card.getByRole('button',{name:'Delete account',exact:true}).click();
+  await page.locator('#account-delete-confirmation').fill(handle);
+  await page.screenshot({path:info.outputPath('delete-legacy-registration-'+width+'.png'),fullPage:true});
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
-  await card.locator('.moderation-action-form').getByRole('button',{name:'Discard registration',exact:true}).click();
-  await expect(page.locator('#moderation-status')).toContainText('username is available again');
+  await page.locator('#account-delete-submit').click();
+  await expect(page.locator('#account-delete-dialog')).toBeHidden();
   await expect(card).toHaveCount(0);
   await page.reload();await expect(card).toHaveCount(0);
   await page.context().clearCookies();await page.reload();await page.goto('/#home');

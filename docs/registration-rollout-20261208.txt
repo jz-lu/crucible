@@ -35,18 +35,37 @@ identical Join retries, cancel-vs-Join, deletion-vs-note writes, non-owner runti
 grants, and old-column session writes on the expanded PostgreSQL schema.
 These establish data/route behavior, not old-image startup compatibility.
 
-Unresolved release gate: rolling startup
----------------------------------------
+Prepared compatibility step; remaining image gate
+------------------------------------------------
 The current production entrypoint/preflight requires the exact migration head.
 An unchanged 0044 image cannot restart successfully after the database reaches
 0046. Do not call these migrations zero-downtime simply because they are additive.
-Before an uninterrupted rollout, prepare a narrowly reviewed compatibility image
-that accepts ONLY the explicitly tested 0044 and 0046 schemas, retain it as the
-rollback image, and execute the real old/bridge/final image startup and overlapping
-read/write checks on disposable PostgreSQL. Keep the new signup behavior disabled
-in the bridge. Do not relax the general exact-head guard or accept arbitrary
-future schemas. If this evidence cannot be obtained, report the exact limitation
-and agree a brief maintenance window rather than improvising on the live DB.
+Draft PR98 prepares a narrowly scoped bridge from exact live source 802577a:
+https://github.com/jz-lu/crucible/pull/98. It accepts only checkout head 0044 with
+database 0044 or the exact source-pinned 0046 structure. Actual future migration
+files are tested outside its runtime chain; old-app reads/writes and restart pass
+on disposable PostgreSQL. All other preflight checks remain enforced.
+
+These source checks are not native-image or provider cutover evidence. Before
+claiming an uninterrupted rollout, execute the real old/bridge/final image
+startup and overlapping reads/writes on disposable PostgreSQL. The bridge has
+no new signup/deletion behavior; it is a transition image, not an unconditional
+rollback after new features write data. The final 0046 application retains its
+ordinary exact-head check. Do not merge the bridge guard into the final candidate.
+
+The optional beta-candidate pull-only environment was unavailable in the current
+GitHub metadata check. There is no local Docker daemon. Native verification may
+therefore require the maintained protected-main release path after review, unless
+a separate read-only candidate environment is provisioned. Never expose the main
+writer credential to a branch to avoid this boundary.
+
+Also verify request routing during the old/new transition: an old replica does
+not implement /api/registration. Either prove the provider changes the complete
+request-serving version atomically, or retain the old signup UI until all request
+targets implement the new endpoints and then activate deliberately. A per-process
+feature flag by itself does not prove a mixed-version signup is safe. If bounded
+rolling evidence cannot be obtained, report the exact limitation and agree a
+brief maintenance window rather than improvising on the live DB.
 
 Rollout sequence after preview/review approval
 --------------------------------------------
@@ -57,7 +76,8 @@ Rollout sequence after preview/review approval
    this document. Confirm runtime grants for newly created tables.
 3. Deploy the tested bridge if using the rolling path, then run the two migrations
    once with bounded lock/statement timeouts. No automatic migration per replica.
-4. Promote the verified final image with CRUCIBLE_REGISTRATION_FLOW_ENABLED=true.
+4. Promote the verified final image and enable CRUCIBLE_REGISTRATION_FLOW_ENABLED
+   only through the proved routing/activation sequence above.
    Preserve SMTP, OAuth, screening, public-signup and all other existing settings.
    In particular retain the approved signup deadline: 12 December 2026,
    05:28:17 UTC. Deploying does not close, extend or recreate that window.
@@ -77,7 +97,7 @@ off in the NEW schema-aware image is a feature fallback; it does not erase newly
 joined users. Do not roll back blindly to the old 0044 image: besides startup,
 new recipient invitation tokens now bind the invitation ID to prevent reuse.
 Do not downgrade with active/completed flows or restore an old snapshot over
-new participant writes. Use the tested compatibility image or a forward fix;
+new participant writes. Use a schema-aware final image fallback or a forward fix;
 data restoration is a separate, explicit recovery decision.
 
 Current limits

@@ -195,6 +195,10 @@
             if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
             event.preventDefault();
             if (checkContext() && visible(control)) {
+              // The forwarded control click owns this action. Letting the
+              // original guide click bubble would immediately dismiss the
+              // prompt it just opened as an outside click.
+              event.stopPropagation();
               // Leave room for the actual agent prompt; Continue guide keeps
               // the reader's place without initiating an agent connection.
               if (!href) setMinimized(true);

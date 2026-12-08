@@ -2113,7 +2113,7 @@
     "docs/ladder-principles.txt": "27a9eade5b32c192291bc127c801384c3db51f89e44a87974089e13880a1a6d2",
     "docs/launch-note-candidates/proposal-acceptance.txt": "0b9a00e510774143b8483be8576962f868ea73d8044dc63568a0e87da71c3773",
     "docs/mceliece-scaling-precedents-20261204.txt": "677d10826401815a81ef79aeff32968e27e9f89608b6f7b015d9efd9faaef3e6",
-    "docs/next-release-review-20261208.txt": "d4a798d4bb556a95e2555dd042eed76535d5fb3dee570a1e2ed4a0318ec1c88c",
+    "docs/next-release-review-20261208.txt": "bab04276cf2871069c055853d9545a192db5557c997603a9a98f9aa836664903",
     "docs/note-proposal-lifecycle-20261204.txt": "baaac7e6a7e70489191bde7154116272479cefa97db839638634cf6ffde668c7",
     "docs/note-requests.txt": "16f89029945c906514d4f9f6b90e8d35fa0d7d782296029ddf4e3ac5d04bab56",
     "docs/ntru-natural-implementation-20261204.txt": "ed9f880eca1533af4330b9917f5a135b1307a9fe27b9c4436699da86c22b13cd",
@@ -2126,7 +2126,7 @@
     "docs/protocol-specification.txt": "2bda868a90e743b69a41f4e1707b9deb9ead5a07bf46a107ba022936c08c2629",
     "docs/reference-timings.txt": "e8998657fb4a60679969c9e0ec44005b256de90a1c1641f0bfc85e6a55b4da6b",
     "docs/registration-flow-implementation.txt": "6940f66f57c3b657dc3c90a560e710caa32f1b0166c0050f53e0cf186827d15b",
-    "docs/registration-rollout-20261208.txt": "adeda4e8f0031f732dc39c97575d8690c6c7f4277c55c83640e80b30f599c758",
+    "docs/registration-rollout-20261208.txt": "a627a02b2030e87752b9e42c13e0e5f3ff8f2b0b4252f1a15a9cda474e25319f",
     "docs/scheme-admission-draft.txt": "70a1f0cd58bd3c6bd6d5246d3e2ade20ee4d219f89d8f8ae319cd808b49313d5",
     "docs/scheme-foundations-20261203.json": "a48729b19fce1cc3de1ccf610fa0b640a9a610fe39165f6ff0158509bf2a277b",
     "docs/scoring-v14.txt": "56b77b5188f213f7d07a931f3aa9b23c144956e9c60006789b97d69589a09cc4",
@@ -2258,7 +2258,7 @@
     "web/app.js": "44ef8463a5c8bd1c36c15885ca36c7a6ebe5c01d56d48d56f4dc32618a148e11",
     "web/assumptions.js": "c8624a346257f5ec48451a8e2225b9db9fef9a955a1445f6d42d24f531ba50cb",
     "web/bootstrap.js": "8b737828a2360c4a3c4181a7d7c66057b1229f10c79d792bee1c649b54e37e48",
-    "web/index.html": "495153511d6593b37591a05de48227fc663b0ecf024088dd19fe3b7c581a8de0",
+    "web/index.html": "c73bc6660149c21b89362287bac0fccedf137956dd6df78161dd5ff1528f3061",
     "web/map/app.js": "90b2fb525f98b962ff674aa07897b1f4f47aa1dc51a0dda0948276a0b07e4840",
     "web/map/catalogue.js": "1336568e716815e42cc2405c45a55cc5f1ee0ee5f911e2518d7e084ad90faead",
     "web/map/catalogue.json": "adf5631139a0736188bddd32697068b06eb7f2b44b650d12cb29454869af0712",
@@ -2277,13 +2277,13 @@
     "web/notebook/notebook.js": "36857581063290966416dcd0856d2d0d0b688b51d5d03d9fd67c918c6aef6b20",
     "web/notebook/request-types.json": "c61618b5655b17aa004cc4a5a54678d188278bbbabb39cb533f1eed5d34da283",
     "web/notebook/store.js": "c7a0e3f41052c99d7df900e6f91a4b8e81851198b5f6e8e5f4edd6c491eb2041",
-    "web/orientation.js": "ecbdd0aa27cece4ed3d06311e7ea8fdcab65284014876840f77b4ec604d52164",
+    "web/orientation.js": "05d57bee8d9e42673af71f911949f0cb1c7b201ed7309860ce4cbb8f99c021d3",
     "web/preview.css": "ebb0ac8c116fc423fab96e177e21be31287f6d7def8af498cf78ccc249d480ac",
     "web/preview.html": "e505fce14919d323c7c81f810bb1dda30f68c16120a9c47662528a9e95770e2f",
     "web/preview.js": "1679f1c7b4451b0edb82177db71a279ff50f237378eec5fecb4f69b2da19fb8b",
     "web/proposal-retractions.js": "c7bf4cfcb681b09d2bdf308a4cbf5a66f641db62b6b0cabe73ba877c92e271d8",
     "web/registration.js": "9c1e20f146f64ea57fcba0c9c5c5a51f399788359e3a4091fab611dc3686b111",
     "web/resource-metrics.js": "c9266ee0d6b09d532db94dffc9e16477010d1c577cdffcf956a8048b5bd563d7",
-    "web/styles.css": "c546ec615fe3779b1a569f38e02bb52bb23e993b7d989215ee9411ff53fcf235"
+    "web/styles.css": "945330c1f611605510eeadecaf9d399590f7eb32468d1877fb183b1808efb1a2"
   }
 }

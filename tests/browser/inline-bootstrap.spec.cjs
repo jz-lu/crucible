@@ -5,8 +5,8 @@ const http = require('node:http');
 // route.fulfill(), this lets Chromium genuinely parse the head before body bytes
 // exist. Everything stays in owned loopback contexts with synthetic data.
 for (const [hint,hash,layout,title] of [['gate','#challenge','gate','Beta'],['workspace','#people','people','Leaderboard']]) {
-  test(`inline bootstrap selects the ${hint} frame and starts one access read before body bytes arrive`,async({browser,request})=>{
-    const fixture='http://127.0.0.1:8029';
+  test(`inline bootstrap selects the ${hint} frame and starts one access read before body bytes arrive`,async({browser,request,baseURL})=>{
+    const fixture=baseURL;
     const response=await request.get(fixture+'/',{headers:{'Accept-Encoding':'identity'},maxRedirects:0});
     expect(response.status()).toBe(200);
     const html=await response.text(),split=html.indexOf('<body');expect(split).toBeGreaterThan(0);
@@ -22,7 +22,7 @@ for (const [hint,hash,layout,title] of [['gate','#challenge','gate','Beta'],['wo
     await new Promise(done=>server.listen(0,'127.0.0.1',done));
     const origin='http://127.0.0.1:'+server.address().port;
     const context=await browser.newContext({viewport:{width:390,height:1000},serviceWorkers:'block'});
-    const allowed=new Set(['/','/app.js','/math.js','/assumptions.js','/orientation.js','/proposal-retractions.js','/proposal-implementation.js','/resource-metrics.js','/graph-points.js','/assets/crucible-logo.png','/api/session',
+    const allowed=new Set(['/','/app.js','/math.js','/assumptions.js','/orientation.js','/registration.js','/proposal-retractions.js','/proposal-implementation.js','/resource-metrics.js','/graph-points.js','/assets/crucible-logo.png','/api/session',
       '/assets/crucible-mark.svg','/assets/crucible-icon-light.svg','/assets/crucible-icon-dark.svg',
       '/vendor/resi/cardo-normal-400-latin.woff2',
       '/vendor/resi/cardo-normal-700-latin.woff2','/vendor/resi/plex-sans-normal-100-700-latin.woff2']);

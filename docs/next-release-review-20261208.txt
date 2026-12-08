@@ -35,7 +35,8 @@ Suggested ten-minute review
    earliest unresolved complete claim may be approved; that approval awards it.
    Submission feedback remains private to its author and authorized reviewers.
    Public readers can reach the exact published winning note, not other attempts.
-6. Inspect account controls with synthetic accounts only. Suspension removes
+6. Use a fresh throwaway account created on 8097 to try self-deletion; keep the
+   persistent preview_author/preview_admin examples intact. Suspension removes
    rankings; deletion needs recent sign-in and deliberate username confirmation.
    Unused accounts are removed; referenced work says Deleted account without a
    profile link. The released email can create a distinct account, not inherit it.
@@ -71,8 +72,25 @@ preview-final-smoke.json and registration-source-contract.log.
 The broader PG bounty fixture requires its fixed CI service; its 12 local skips
 are not claimed as passes. The required CI gate must execute those tests.
 
+The first full PR97 CI attempt also exposed a mobile public-gate height change
+and a forwarded tour click that immediately dismissed its agent prompt. Both
+were reproduced and corrected without redesigning either view. Old browser
+fixtures were aligned with private solution submissions, the Delete account
+control, arrow-free labels and the extra deferred registration script. A legacy
+PostgreSQL profile fixture now upgrades before using the current ORM; its
+separate historical-migration assertions remain intact. Exact final CI status
+is on the PR; do not count the first failed attempt as a release pass.
+
+The new registration module is 14.3 KB raw / 4.0 KB gzip. The main application
+script grows by 4.5 KB gzip. Existing cache, 304, inline-style and loading-frame
+checks remain enabled; local timing does not establish live mail delivery speed.
+
 Still required before rollout
 -----------------------------
+Draft feature PR97: https://github.com/jz-lu/crucible/pull/97.
+Separate compatibility bridge PR98: https://github.com/jz-lu/crucible/pull/98.
+Neither is merged or deployed. Independent review is still required.
+
 Final reviewed PR/CI, exact native-image/startup checks, fresh recovery evidence,
 and the migration compatibility sequence in registration-rollout-20261208.txt.
 The current exact-head startup rule means additive schema alone does not establish

@@ -180,6 +180,7 @@ html[data-pending-page=gate] body[data-access-pending=true] .account-actions > [
 html[data-pending-page=gate] body[data-access-pending=true] #auth-button { display: block!important; }
 .pending-gate-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
 .pending-gate-actions .button { min-height:48px; color: transparent; background: var(--line); border-color: var(--line); cursor: default; }
+.pending-gate-actions .text-button { color:transparent;cursor:default; }
 .pending-list-row { min-height: 89px; padding: 22px 3px; border-bottom: 1px solid var(--line); }
 .pending-list-row .catalogue-placeholder + .catalogue-placeholder { height: 10px; width: 25%; margin-top: 13px; }
 html[data-pending-page=chart] .pending-page-preview[data-pending-layout=chart] { display:block; }

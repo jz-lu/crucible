@@ -148,6 +148,9 @@ def test_pg17_migration_preserves_0023_data_and_applies_owner_runtime_grants(pos
 
 @pytest.mark.parametrize('same_request', [False, True], ids=['competing-revisions', 'identical-retry'])
 def test_pg17_runtime_profile_writes_lock_account_and_preserve_original_data(postgres, monkeypatch, same_request):
+    # Keep the historical 0023 -> 0024/grants test above unchanged. This case
+    # runs today's authentication path, so it needs today's session columns.
+    command.upgrade(postgres.config, 'head')
     # Existing real portable adapter, with its normal artifact checks; no native
     # checks are bypassed or claimed by this database-specific fixture.
     monkeypatch.setattr(registry, 'ADAPTERS', {(dh_v4.SCHEME_ID, dh_v4.SCHEME_VERSION): dh_v4})

@@ -154,12 +154,23 @@ def test_only_explicit_loopback_entry_creates_synthetic_sessions(preview):
     assert response.headers["location"] == "/#notebook?note=" + guide
 
 
-def test_normal_application_does_not_gain_a_preview_entry(preview):
+def test_normal_application_preview_cannot_create_a_synthetic_persona(preview):
     preview_app, settings, _ = preview
     ordinary = create_app(replace(settings, local_note_corpus_only=False, local_note_bindings_path=None))
     try:
-        assert client(ordinary).get("/preview").status_code == 404
-        assert ordinary.state.access_policy.audience("GET", "/preview") is None
-        assert preview_app.state.access_policy.audience("GET", "/preview") is None
+        browser = client(ordinary)
+        with ordinary.state.db.transaction() as session:
+            before = session.scalar(select(func.count()).select_from(LoginSession))
+        response = browser.get("/preview?persona=reviewer&trial=1")
+        assert response.status_code == 200
+        assert 'data-public-preview' in response.text
+        assert 'set-cookie' not in response.headers
+        assert settings.cookie_name not in browser.cookies
+        with ordinary.state.db.transaction() as session:
+            assert session.scalar(select(func.count()).select_from(LoginSession)) == before
+        # The public static demo is distinct from the explicit loopback-only
+        # persona entry. Its parameters cannot grant either fixture identity.
+        assert ordinary.state.access_policy.audience("GET", "/preview") == 'public'
+        assert preview_app.state.access_policy.audience("GET", "/preview") == 'public'
     finally:
         ordinary.state.db.engine.dispose()
