@@ -3659,15 +3659,13 @@ function featuredHomeScheme(timestamp = now()) {
 let weeklyPersonalProgress = null, weeklyPersonalLoad = null, weeklyPersonalEpoch = 0;
 // Feature explanations live in the top layer so the cards' clipping and
 // decorative effects cannot hide them. Links keep their normal click behavior.
-let homeFeatureHint = null, homeFeatureHintTimer = null;
+let homeFeatureHint = null;
 function closeHomeFeatureHint() {
-  clearTimeout(homeFeatureHintTimer);
   if (homeFeatureHint?.tip.matches(':popover-open')) homeFeatureHint.tip.hidePopover();
   homeFeatureHint = null;
 }
 for (const [areaSelector, anchorSelector, tipSelector] of [
   ['.home-propose-bounty','.home-propose-bounty','#home-propose-bounty-hint'],
-  ['#home-bounties','.home-feature-explain','#home-bounties-hint'],
   ['#home-weekly','.home-feature-explain','#home-challenge-hint']
 ]) {
   const area = $(areaSelector), tip = $(tipSelector);
@@ -3675,27 +3673,23 @@ for (const [areaSelector, anchorSelector, tipSelector] of [
   let dismissed = false;
   const show = () => {
     if (dismissed || !tip.showPopover || !guideVisible(anchor)) return;
-    clearTimeout(homeFeatureHintTimer);
     if (homeFeatureHint?.tip === tip) return;
     closeHomeFeatureHint(); closeWeeklyRewardTooltip();
     tip.showPopover(); homeFeatureHint = {area,anchor,tip,show,dismiss:()=>{dismissed=true;}};
     const box = tip.getBoundingClientRect(), target = anchor.getBoundingClientRect(), edge = 12;
     const floor = ($('.site-header')?.getBoundingClientRect().bottom || 0)+edge;
     tip.style.left = Math.max(edge,Math.min(innerWidth-box.width-edge,target.left))+'px';
-    const above = target.top-box.height-10;
-    tip.style.top = Math.max(floor,Math.min(innerHeight-box.height-edge,above >= floor ? above : target.bottom+10))+'px';
+    const above = target.top-box.height-8, below = target.bottom+8;
+    const placement = anchor.classList.contains('home-propose-bounty') && below+box.height <= innerHeight-edge
+      ? below : above >= floor ? above : below;
+    tip.style.top = Math.max(floor,Math.min(innerHeight-box.height-edge,placement))+'px';
   };
-  const leave = () => {
-    dismissed = false;
-    clearTimeout(homeFeatureHintTimer);
-    homeFeatureHintTimer = setTimeout(()=>{
-      if (homeFeatureHint?.tip === tip && document.activeElement !== anchor) closeHomeFeatureHint();
-    },120);
-  };
-  area.addEventListener('pointerenter',event=>{if(event.pointerType !== 'touch')show();});
-  area.addEventListener('pointerleave',leave);
-  tip.addEventListener('pointerenter',()=>clearTimeout(homeFeatureHintTimer));
-  tip.addEventListener('pointerleave',leave);
+  anchor.addEventListener('pointerenter',event=>{if(event.pointerType !== 'touch'){dismissed=false;show();}});
+  anchor.addEventListener('pointerleave',event=>{
+    if(event.pointerType === 'touch')return;
+    dismissed=true;
+    if(homeFeatureHint?.tip === tip)closeHomeFeatureHint();
+  });
   anchor.addEventListener('focus',()=>{
     dismissed=false;show();
     // Keyboard focus can scroll an off-screen title after the focus callback.
@@ -3712,8 +3706,8 @@ document.addEventListener('pointerdown',event=>{
 },true);
 for (const type of ['scroll','resize']) window.addEventListener(type,()=>{
   const hint=homeFeatureHint; closeHomeFeatureHint();
-  if (hint && document.activeElement===hint.anchor) requestAnimationFrame(()=>{
-    if(document.activeElement===hint.anchor)hint.show();
+  if (hint && (document.activeElement===hint.anchor || hint.anchor.matches(':hover'))) requestAnimationFrame(()=>{
+    if(document.activeElement===hint.anchor || hint.anchor.matches(':hover'))hint.show();
   });
 },true);
 for (const type of ['hashchange','pagehide']) window.addEventListener(type,closeHomeFeatureHint,true);
@@ -3898,7 +3892,7 @@ function renderHomeHighlights() {
   for (const [target, result, label] of [[challenge,schemes,'Challenge unavailable.'],[list,bounties,'Bounties unavailable.']]) {
     target.setAttribute('aria-busy','false');
     if (result.status === 'rejected') {
-      const retry = node('button','Retry','text-button'); retry.type = 'button'; retry.addEventListener('click',() => { void loadHomeHighlights({refresh:true}); });
+      const retry = node('button','Try again','button button-small button-quiet home-highlight-retry'); retry.type = 'button'; retry.addEventListener('click',() => { void loadHomeHighlights({refresh:true}); });
       target.append(node('p',label,'home-highlight-status'),retry);
     }
   }

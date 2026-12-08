@@ -157,6 +157,44 @@ preview-history-after.log, preview-history-check.json and preview-history-final.
 The old exact-source CI receipts do not cover the final follow-up candidate. Run
 the required exact-source checks again before any release.
 
+8 December home explanations and allowance recovery
+--------------------------------------------------
+Only Propose a bounty explains bounties; Top bounties is an ordinary heading.
+Challenge of the week explains challenges only from its heading text, with a
+normal cursor. Both descriptions use the owner's short wording and disappear
+synchronously when the pointer leaves their original trigger. Keyboard focus,
+Escape and phone taps remain supported. Compact descriptions stay within the
+viewport; the bounty description prefers the space below its button.
+
+The 8097 signup demo was missing its initial bounty policy, unlike 8096. A private
+SQLite snapshot was retained before inserting the same initial policy; all other
+table counts are unchanged. Its local launcher now seeds that policy idempotently.
+The running demo reads a ready 10-of-10 allowance and opens the bounty composer;
+its empty active board is correct. No production configuration or data changed.
+
+A separate frontend defect could leave Allowance unavailable visible after a
+successful retry returned the same balance. The render identity now includes
+failure state. A failed allowance read retains its label with a compact Try again
+action, and a successful retry restores the balance. Bounty-list 503s use concise
+user-facing copy; home retry controls use the site's normal button styling.
+Recovery tests assert that these actions perform reads only.
+
+51 home and 64 bounty frontend checks passed. Five focused Chrome cases cover
+desktop/390/320 explanations and desktop/320 error recovery; three Safari-engine
+cases cover hover, focus, dismissal and navigation. Screenshots were inspected.
+Evidence: home-hints-frontend.log, allowance-recovery-frontend.log,
+home-hints-review.log and screenshots, home-hints-webkit.log,
+signup-allowance-repair-20261208.json, signup-bounties-smoke.json.
+
+CI48012694577 at 9aca343 still reproduced the narrow Chromium signup wrap despite
+the earlier local gutter probe. Its retained screenshot shows the browser's
+intrinsic dialog maximum constraining the declared width. The auth dialog now
+explicitly applies its existing 12px viewport gutter to max-width as well as width;
+it does not change other dialogs or weaken the same-row assertion. The old failed
+CI remains evidence, not a release pass. Exact follow-up CI must verify Linux.
+Evidence: pr97-9aca343-participant-ci.log and retained synthetic trace,
+signup-width-diagnosis.json, registration-maxwidth-final.log and screenshots.
+
 Still required before rollout
 -----------------------------
 Draft feature PR97: https://github.com/jz-lu/crucible/pull/97.

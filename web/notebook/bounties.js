@@ -172,10 +172,20 @@
     function updateAllowance() {
       updateAllowanceActions();
       updateProposalControls();
-      const stamp = JSON.stringify(allowance);
+      const stamp = JSON.stringify({allowance, allowanceFailed});
       if (allowanceNode.dataset.stamp === stamp) return;
       allowanceNode.dataset.stamp = stamp; allowanceNode.replaceChildren();
-      if (reviewOnly || !allowance) return;
+      if (reviewOnly) return;
+      if (allowanceFailed) {
+        allowanceNode.title = '';
+        const recovery = el('span', 'bty-allowance-recovery');
+        const retry = button('Try again', () => { void loadAllowance(true); }, 'text-button bty-allowance-retry');
+        retry.setAttribute('aria-label', 'Retry loading bounty allowance');
+        recovery.append(el('span', '', 'Unavailable'), retry);
+        allowanceNode.append(el('span', '', 'Monthly bounty allowance'), recovery);
+        return;
+      }
+      if (!allowance) return;
       allowanceNode.append(el('span', '', 'Monthly bounty allowance'), el('strong', '', `${allowance.available_units} of ${allowance.monthly_units} remaining`));
       allowanceNode.title = 'Unused allowance expires at the end of each UTC calendar month. Refunds return to their original month.';
       if (allowance.policy_status === 'pending') allowanceNode.append(el('small', '', 'Allocation policy pending'));
@@ -204,7 +214,7 @@
       const token = request;
       allowanceFailed = false;
       try { const result = await client.allowance({refresh}); if (present() && token === request) { allowance = result.allowance; policy = result.policy || policy; updateAllowance(); } }
-      catch (error) { if (present() && token === request && !error.retired) { allowanceFailed = true; allowanceNode.textContent = 'Allowance unavailable'; updateProposalControls(); } }
+      catch (error) { if (present() && token === request && !error.retired) { allowanceFailed = true; updateAllowance(); } }
     }
     function placeholder(target, list = false) {
       target.setAttribute('aria-busy', 'true'); target.replaceChildren();
@@ -218,7 +228,7 @@
       const keep = retained && ![401, 403, 404, 410].includes(error?.status);
       if (!keep) target.replaceChildren();
       const message = el('div', 'bty-error bty-read-error'); message.setAttribute('role', 'alert');
-      message.append(el('p', '', keep ? 'Refresh failed. Previously loaded information remains visible.' : error.message || 'Bounties could not be retrieved.'), button('Try again', retry));
+      message.append(el('p', '', keep ? 'Refresh failed. Previously loaded information remains visible.' : error.status === 503 ? 'Bounties are temporarily unavailable. Please try again.' : error.message || 'Bounties could not be retrieved.'), button('Try again', retry));
       target.append(message);
     }
     function listOptions() { return {status: state.status, sort: state.sort, phase:state.phase, page: state.page, review: reviewOnly, reviewKind:state.queue}; }

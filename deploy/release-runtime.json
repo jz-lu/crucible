@@ -2120,7 +2120,7 @@
     "docs/ladder-principles.txt": "27a9eade5b32c192291bc127c801384c3db51f89e44a87974089e13880a1a6d2",
     "docs/launch-note-candidates/proposal-acceptance.txt": "0b9a00e510774143b8483be8576962f868ea73d8044dc63568a0e87da71c3773",
     "docs/mceliece-scaling-precedents-20261204.txt": "677d10826401815a81ef79aeff32968e27e9f89608b6f7b015d9efd9faaef3e6",
-    "docs/next-release-review-20261208.txt": "91cdd637d44e2370ea9add5f6e8300388df66db60ce02a8d7f27ed47bb77d292",
+    "docs/next-release-review-20261208.txt": "43151d887de3dc3a046d414eef686a9f69b2812b4f5a5919822c5b64a1780a16",
     "docs/note-proposal-lifecycle-20261204.txt": "baaac7e6a7e70489191bde7154116272479cefa97db839638634cf6ffde668c7",
     "docs/note-requests.txt": "16f89029945c906514d4f9f6b90e8d35fa0d7d782296029ddf4e3ac5d04bab56",
     "docs/ntru-natural-implementation-20261204.txt": "ed9f880eca1533af4330b9917f5a135b1307a9fe27b9c4436699da86c22b13cd",
@@ -2262,10 +2262,10 @@
     "scripts/study_hqc_correctness.py": "6be78ba74cea7ee9bff9e63479747afb61353be80ce709cb96d70a50d9b15bc1",
     "scripts/verify_tii254_key.py": "09d2230fd5c44a33935ef4d4d2e6698df35f53074b84f7e3817d76346baaa98f",
     "web/agent/pipeline.json": "90b976a54aa963ffee45bfcdc71a706878072df9a359af800a4f51cda43d9919",
-    "web/app.js": "4b4de7421dab12e62eaa3ef1ed67cfc1a960176a13c922389271ab9c1ceb509e",
+    "web/app.js": "b445d214beaf9cfbc0ade88e37139b51287bf2d880e19a4146179b59104d594e",
     "web/assumptions.js": "c8624a346257f5ec48451a8e2225b9db9fef9a955a1445f6d42d24f531ba50cb",
     "web/bootstrap.js": "8b737828a2360c4a3c4181a7d7c66057b1229f10c79d792bee1c649b54e37e48",
-    "web/index.html": "17af30cfe23e95edf063cd06cde66ed595e539ffd23faec269b4bcdabb0fac0f",
+    "web/index.html": "416c72c3b38434309e42e3f1204b5c0c7d490b421086e7874ebdbc740652095a",
     "web/map/app.js": "90b2fb525f98b962ff674aa07897b1f4f47aa1dc51a0dda0948276a0b07e4840",
     "web/map/catalogue.js": "1336568e716815e42cc2405c45a55cc5f1ee0ee5f911e2518d7e084ad90faead",
     "web/map/catalogue.json": "adf5631139a0736188bddd32697068b06eb7f2b44b650d12cb29454869af0712",
@@ -2279,7 +2279,7 @@
     "web/math.js": "9ea4b3eea6ef61f44aa10d44b073cd830ea6f8e12cb7a41a3266fc23e0ed48ff",
     "web/notebook/bounties-api.js": "e7ca61ca7004697ded772ae27e4fc0dd9a6cd0b1e969aae3f6facf5c33dedd88",
     "web/notebook/bounties.css": "4bec72ea4de58786f5859432eaad727dfbc66aea76054002c2c8223dd8db0849",
-    "web/notebook/bounties.js": "bed997c09071a2f9ae258375972eac4b51ed58be67732fe338c834e555d5f31f",
+    "web/notebook/bounties.js": "e360da56ff0856dd651084297d0ddbe2d56c5ff8e8874c0cfa36cd32262cae1f",
     "web/notebook/notebook.css": "e15b384eeabc941179682c0e8e5afa52ea846bbfafd2cd097126de0f58400063",
     "web/notebook/notebook.js": "36857581063290966416dcd0856d2d0d0b688b51d5d03d9fd67c918c6aef6b20",
     "web/notebook/request-types.json": "c61618b5655b17aa004cc4a5a54678d188278bbbabb39cb533f1eed5d34da283",
@@ -2291,6 +2291,6 @@
     "web/proposal-retractions.js": "c7bf4cfcb681b09d2bdf308a4cbf5a66f641db62b6b0cabe73ba877c92e271d8",
     "web/registration.js": "e10bb0184d26417bcf961120e172cc7a2d608c03596c7bdd7f035f922d404980",
     "web/resource-metrics.js": "c9266ee0d6b09d532db94dffc9e16477010d1c577cdffcf956a8048b5bd563d7",
-    "web/styles.css": "d4ea46b6921ac38d4db32a5bc2ffe1df44e5d63ca5d691cc75351a73d1901a53"
+    "web/styles.css": "1a9f64ab995687c452394f3b675b8ca13b98c853500cd2b75c75c69ac4471cf4"
   }
 }

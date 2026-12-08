@@ -418,6 +418,22 @@ process.once('beforeExit', () => {if (!complete && !process.exitCode) {console.e
       assert.equal(f.requests.filter(r => r.body).length, 0);
     } finally { f.close(); }
   });
+  await test('allowance retry clears the failure even when the recovered balance is unchanged', async () => {
+    let broken = false;
+    const f = fixture({responder: url => url.pathname === '/api/me/bounty-allowance' && broken
+      ? Promise.reject(Object.assign(Error('The monthly bounty allowance policy is unavailable.'), {status: 503})) : undefined});
+    try {
+      await f.show(''); await flush();
+      assert.match(f.host.querySelector('.bty-allowance').textContent, /10 of 10 remaining/);
+      broken = true; f.client.invalidateReads(); await f.show('status=past'); await flush();
+      const allowance = f.host.querySelector('.bty-allowance');
+      assert.match(allowance.textContent, /Monthly bounty allowanceUnavailableTry again/);
+      broken = false; click(allowance, 'Try again'); await flush();
+      assert.match(allowance.textContent, /10 of 10 remaining/);
+      assert.doesNotMatch(allowance.textContent, /Unavailable|Try again/);
+      assert.equal(f.requests.filter(r => r.body).length, 0);
+    } finally { f.close(); }
+  });
   await test('a failed fresh allowance read can be retried without spending or leaving controls disabled', async () => {
     let reads = 0;
     const f = fixture({responder: url => url.pathname === '/api/me/bounty-allowance' && ++reads === 2
