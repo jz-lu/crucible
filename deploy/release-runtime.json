@@ -1891,6 +1891,7 @@
   "reviewed_overlay_files": {
     "crucible/access_policy.py": "a94df72ce988c3e0deb0ae47026700f8d96fd8ebc5e642efb35551c2c6f3cb40",
     "crucible/account_moderation.py": "30ee75227951547a06eae51c209ceb3d2adee5917f6da6a5ac37d82572d296cf",
+    "crucible/agent_guidance.py": "1433021dd3a8234e9fa78c8be432aea0a5d5ee50646463877e514ffcad8744e1",
     "crucible/app.py": "c6e28d3ebbf01d48d63113790e56342cdfee8bfeed800ba8c6cf02941ba129e6",
     "crucible/app_platform.py": "7599115606516508a61cb1402de69fcdcef5c9475212034d1b176eda32ded6f4",
     "crucible/attack_models/__init__.py": "d9099342262d5722c6ec57114f7153b88cbc73ee5ae089ad71beb29e83b1b6cd",
@@ -2112,6 +2113,7 @@
     "docs/protocol-admission.txt": "5b17bb7e09763ea21b1a46fade34339a28dfd99d30bbb1d682665989b4355cf8",
     "docs/protocol-specification.txt": "2bda868a90e743b69a41f4e1707b9deb9ead5a07bf46a107ba022936c08c2629",
     "docs/reference-timings.txt": "e8998657fb4a60679969c9e0ec44005b256de90a1c1641f0bfc85e6a55b4da6b",
+    "docs/registration-schema-bridge-20261208.txt": "158ba0abfd3f231d96f7d65c8841d143d397c3da9ffdf2900d1ab6770da64217",
     "docs/scheme-admission-draft.txt": "70a1f0cd58bd3c6bd6d5246d3e2ade20ee4d219f89d8f8ae319cd808b49313d5",
     "docs/scheme-foundations-20261203.json": "a48729b19fce1cc3de1ccf610fa0b640a9a610fe39165f6ff0158509bf2a277b",
     "docs/scoring-v14.txt": "56b77b5188f213f7d07a931f3aa9b23c144956e9c60006789b97d69589a09cc4",
@@ -2142,7 +2144,7 @@
     "pyproject.toml": "2bfd5d00c62922112391813120173207c14ae1261583326b73dcc21dc04cd297",
     "requirements.lock": "cbf944ec9c97f9cda5015ac73cfd767cdf45f15316ea33fbd5a3cafe2ffb3671",
     "scripts/beta_access.py": "1667fd23960753184f5ff680576bbf4f8cf7c5a15f096d32408f6008948132cf",
-    "scripts/beta_preflight.py": "8511519397e79bbfc0e179b77a670507a19c4a558c46a75cd4de80880ed404d3",
+    "scripts/beta_preflight.py": "6cdfedbab98068852a6c977b15bc868c24ac37476228107deab804336ec55be8",
     "scripts/beta_transfer.py": "fc4a208bb85d4f36fb191e39643863c07ff980decb730ef3b1e1c64b8e3cb735",
     "scripts/build_code_candidates.py": "773ba26adad8c348d5004c407b260d4df622a588bc34e001443789bcd55bf749",
     "scripts/build_display_notes.py": "055c03934fb2a6caadaf19e0a4d9eaf619714670fc66ed1c641f41e27b7a77d9",
@@ -2228,6 +2230,8 @@
     "scripts/qualify_hqc_ring_reference.py": "1f86250209a34d5a22b071045a9810a86df4be1ce98e15d28ed7ba7aa857d3bf",
     "scripts/qualify_mceliece_rate_reference.py": "1781c1ab12625b80f7d5ee6e3eb252cd16dc314e218750875240e1c2edff7e11",
     "scripts/reference_benchmark_adapters.py": "328b32291ecefec9e79ae934ff19f1c2e47d57d1c26b0210e1c5226311d7d6c6",
+    "scripts/registration_schema_bridge.json": "cd790dc659fd17f732804ae044a5a06454486bc4d087b17e1473833534628304",
+    "scripts/registration_schema_bridge.py": "669aef0a50e3a83a43fa06d185b298a5e4c15599102070ad4302207513f768d3",
     "scripts/requirements-mceliece-screen.txt": "d57bba561d3125795e3427205da0783fc522d892a0add2319c92c62bf60da0da",
     "scripts/retire_locked_challenges.py": "e59d49982267963594b5ea4b1a70ebd5c67a4e728802e00f1823ab0a774ec655",
     "scripts/retire_scheme_credit.py": "9d9002c09fd14b518d7dc74b819242918d1867789258f7da508bb2b46e11a905",
@@ -2261,7 +2265,6 @@
     "web/notebook/store.js": "c7a0e3f41052c99d7df900e6f91a4b8e81851198b5f6e8e5f4edd6c491eb2041",
     "web/orientation.js": "4017e6ccd2ba7a3b4e800b2e932eded12a264c03d233874e2f1c12f9b316ae65",
     "web/resource-metrics.js": "c9266ee0d6b09d532db94dffc9e16477010d1c577cdffcf956a8048b5bd563d7",
-    "web/styles.css": "8f61b741d212d52db73a0f56dd744ca2ec72ac5d0c24682b43c3d2faaee6a6c5",
-    "crucible/agent_guidance.py": "1433021dd3a8234e9fa78c8be432aea0a5d5ee50646463877e514ffcad8744e1"
+    "web/styles.css": "8f61b741d212d52db73a0f56dd744ca2ec72ac5d0c24682b43c3d2faaee6a6c5"
   }
 }

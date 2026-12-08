@@ -89,8 +89,12 @@ def inspect_database(connection, settings, heads, runtime_pins):
     """Called only inside a PostgreSQL READ ONLY transaction with timeouts."""
     actual = set(connection.execute(text("SELECT version_num FROM alembic_version")).scalars())
     if actual != set(heads):
-        return [result("database_schema", "fail", "Database schema does not match this checkout's migration head.")]
-    checks = [result("database_schema", "pass", "Database schema matches this checkout's migration head.")]
+        from scripts.registration_schema_bridge import accepts_expansion
+        if not accepts_expansion(connection, heads, actual):
+            return [result("database_schema", "fail", "Database schema does not match this checkout's migration head or its exact reviewed expansion.")]
+        checks = [result("database_schema", "pass", "Schema 0046 matches the reviewed 0044 compatibility bridge.")]
+    else:
+        checks = [result("database_schema", "pass", "Database schema matches this checkout's migration head.")]
     for label, identifiers in (("reviewer_membership", settings.reviewer_ids),
                                ("administrator_membership", settings.access_admin_ids)):
         if not identifiers:

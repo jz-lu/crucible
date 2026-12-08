@@ -1,0 +1,49 @@
+REGISTRATION SCHEMA BRIDGE — PREPARATION ONLY
+===========================================
+Base: current live source 802577aa61be85a4b53473926b6a54c0c917654f.
+No production configuration, migration, release or data operation performed.
+The owner has held deployment until tomorrow's review.
+
+Purpose
+-------
+The old application uses schema0044. Additive migrations0045/0046 leave all its
+existing columns and records intact, but the exact-head startup preflight would
+otherwise prevent an old replica restarting after expansion. This bridge leaves
+the old application and UI unchanged while accepting exactly0044 or the reviewed
+0046 expansion. It adds no signup, deletion or registration-worker behavior.
+
+The exception applies only when this checkout's own migration head is0044 and
+the database has the single head0046. A source-pinned structural contract checks
+all columns/types/nullability/defaults, primary/foreign keys and unique constraints
+of the four affected tables. Intermediate0045, other versions, multiple heads,
+other checkout heads and changed table structures do not pass the exception.
+There is no environment override or general minimum-version acceptance.
+All membership/native/implementation-history preflight checks remain unchanged.
+
+Evidence
+--------
+Retained test fixtures are byte-identical to migrations0045/0046 in the reviewed
+feature candidate8ab68d6; their hashes are in scripts/registration_schema_bridge.json.
+They are outside this checkout's runtime migration directory: normal migrate
+still ends at0044. Tests run the actual retained migration files, not handwritten
+equivalent DDL.39 local checks passed, including an actual disposable PostgreSQL17
+old-app session/note write before and after expansion and restart, unknown-schema
+refusal, read-only inspection and the existing preflight tests.
+
+Remaining release gate
+----------------------
+These are source/application checks, not final image or provider rollout proof.
+Before use, verify the exact native bridge image and its real production entrypoint
+on both0044 and0046, then the final image on0046 with overlapping reads/writes.
+Retain both image/source identities, fresh tested recovery evidence and migration
+lock/statement budgets. Preserve the existing public-signup deadline.
+No read-only candidate registry environment was available through the current
+GitHub metadata check; the protected main release environment remains separate.
+Do not give a candidate branch the production writer credential to bypass that.
+
+The bridge is for the schema transition, not an unconditional rollback after
+new signup/deletion behavior has written data. After feature activation, use the
+schema-aware final image with its feature flag disabled or a tested forward fix.
+Never downgrade live registration flows or restore over newer participant work.
+The final0046 application should retain exact-head acceptance; remove this finite
+bridge after the rollout/recovery window is deliberately closed.
