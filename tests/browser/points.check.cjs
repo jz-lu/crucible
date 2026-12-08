@@ -15,7 +15,7 @@ for (const width of [1440, 390]) test(`real awards agree on Leaderboard and prof
   await page.goto('/#people');
   await page.locator('#access-sign-in').click();
   if (await page.locator('#auth-password-summary').isVisible()) await page.locator('#auth-password-summary').click();
-  await page.locator('#auth-form').getByLabel('Crucible username', {exact: true}).fill('solver');
+  await page.locator('#auth-form').getByLabel('Email or username', {exact: true}).fill('solver');
   await page.locator('#auth-form').getByLabel('Password', {exact: true}).fill('Synthetic points fixture password');
   await page.locator('#auth-submit').click();
   await expect(page.locator('#account-handle')).toHaveAttribute('href', '#person/solver');

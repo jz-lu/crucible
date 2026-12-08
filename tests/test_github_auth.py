@@ -16,7 +16,7 @@ from alembic.config import Config
 from fastapi.testclient import TestClient
 import httpx
 import pytest
-from sqlalchemy import delete, inspect, select, text
+from sqlalchemy import MetaData, Table, delete, inspect, select, text
 
 from crucible import beta_access as beta, github_auth as github
 from crucible.app import create_app
@@ -767,14 +767,15 @@ def test_github_migration_preserves_existing_identity_and_rejects_destructive_do
     config.set_main_option("script_location", str(root / "migrations"))
     command.upgrade(config, "0020")
     db = Database(url)
+    legacy_sessions = Table('login_sessions', MetaData(), autoload_with=db.engine)
     try:
         with db.transaction(write=True) as session:
             session.add(User(id="retained", handle="retained", password_hash="original-password-hash", created_at=1))
             session.flush()
-            session.add(LoginSession(token_hash="a" * 64, user_id="retained", expires_at=12345))
+            session.execute(legacy_sessions.insert().values(token_hash="a" * 64, user_id="retained", expires_at=12345))
         def snapshot():
             with db.engine.connect() as connection:
-                return [tuple(row) for row in connection.execute(text("SELECT * FROM users"))], [tuple(row) for row in connection.execute(text("SELECT * FROM login_sessions"))]
+                return [tuple(row) for row in connection.execute(text("SELECT * FROM users"))], [tuple(row) for row in connection.execute(select(legacy_sessions))]
         before = snapshot()
         command.upgrade(config, "head")
         command.check(config)

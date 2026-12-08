@@ -51,7 +51,7 @@ def stable_round_clock(*, wall_time=None, monotonic=time.monotonic):
 
 
 def main(*, presentation_preview=False, port=8029, review_queue_fixtures=False, participation_policy_fixtures=False,
-         stable_round=False, public_signup=False):
+         stable_round=False, public_signup=False, registration_flow=False):
     if presentation_preview and stable_round:
         raise ValueError("Manual previews retain the real clock.")
     clock = stable_round_clock() if stable_round else time.time
@@ -84,6 +84,7 @@ def main(*, presentation_preview=False, port=8029, review_queue_fixtures=False, 
                             reviewer_ids=(review_only_id,), access_admin_ids=(queue_reviewer_id,),
                             mail_backend="local", mail_outbox_dir=str(outbox),
                             mail_from="Crucible preview <preview@example.invalid>",
+                            registration_flow_enabled=registration_flow,
                             github_login_enabled=True, github_client_id="synthetic-browser-client",
                             github_client_secret="synthetic-browser-provider-secret")
         app = create_app(settings, clock=clock, initialize=True)
@@ -215,9 +216,10 @@ if __name__ == "__main__":
     parser.add_argument("--stable-round-clock", action="store_true",
                         help="Start automated journeys inside a round with a progressing synthetic clock.")
     parser.add_argument("--public-signup", action="store_true", help="Open a disposable public signup window.")
+    parser.add_argument("--registration-flow", action="store_true", help="Test verification-first signup on disposable data.")
     args = parser.parse_args()
     if not 1024 <= args.port <= 65535:
         parser.error("Choose an unprivileged loopback port.")
     main(presentation_preview=args.presentation_preview, port=args.port,
          review_queue_fixtures=args.review_queue_fixtures, participation_policy_fixtures=args.participation_policy_fixtures,
-         stable_round=args.stable_round_clock, public_signup=args.public_signup)
+         stable_round=args.stable_round_clock, public_signup=args.public_signup, registration_flow=args.registration_flow)

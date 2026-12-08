@@ -29,6 +29,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Mapped, mapped_column
 
 from . import beta_access
+from . import registration as registration_flows
 from .db import Base, LoginSession, User
 from .schemas import Input
 from .security import mac, token_hash, verify_password
@@ -68,7 +69,8 @@ class GitHubFlow(Base):
 
 
 class Start(Input):
-    mode: Literal["login", "link"] = "login"
+    mode: Literal["login", "link", "signup"] = "login"
+    registration: registration_flows.FlowInput | None = None
     invitation_token: str | None = Field(default=None, min_length=32, max_length=128)
     return_route: str = Field(default="#challenge", max_length=2048)
     password: SecretStr | None = Field(default=None, max_length=128)
@@ -140,7 +142,7 @@ def auth_summary(settings, user, identity):
             "password_recovery": settings.mail_backend != "disabled"}
 
 
-def _provider_json(client, method, url, deadline, **kwargs):
+def _provider_json(client, method, url, deadline, *, expected_type=dict, **kwargs):
     try:
         with client.stream(method, url, **kwargs) as response:
             if response.status_code != 200 or response.headers.get("content-encoding", "identity") != "identity":
@@ -151,14 +153,14 @@ def _provider_json(client, method, url, deadline, **kwargs):
                     raise ProviderFailure()
                 data.extend(chunk)
             value = json.loads(bytes(data))
-            if type(value) is not dict:
+            if type(value) is not expected_type:
                 raise ProviderFailure()
             return value
     except (httpx.HTTPError, httpx.StreamError, ValueError, UnicodeError, RecursionError):
         raise ProviderFailure() from None
 
 
-def fetch_identity(settings, code, verifier):
+def fetch_identity(settings, code, verifier, *, verified_emails=False):
     """Fixed HTTPS endpoints, bounded IO, no redirects/proxies/token storage."""
     deadline = time.monotonic() + 15
     with httpx.Client(timeout=httpx.Timeout(5.0, connect=3.0), follow_redirects=False, trust_env=False,
@@ -168,18 +170,44 @@ def fetch_identity(settings, code, verifier):
             data={"client_id": settings.github_client_id, "client_secret": settings.github_client_secret,
                   "code": code, "code_verifier": verifier, "redirect_uri": settings.github_callback_url})
         access, kind = token.get("access_token"), token.get("token_type")
-        if ("error" in token or type(kind) is not str or kind.lower() != "bearer" or token.get("scope") != ""
+        # Existing grants can retain user:email after signup. Accept only the
+        # two explicit identity scopes; never accept repository/organisation access.
+        scope = token.get("scope")
+        if ("error" in token or type(kind) is not str or kind.lower() != "bearer" or scope not in {"", "user:email"}
                 or type(access) is not str or not 20 <= len(access) <= 512
                 or not re.fullmatch(r"[A-Za-z0-9_-]+", access)):
             raise ProviderFailure()
         profile = _provider_json(client, "GET", "https://api.github.com/user", deadline,
             headers={"Accept": "application/vnd.github+json", "Authorization": "Bearer " + access,
                      "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "Crucible-sign-in"})
+        emails = []
+        if verified_emails and scope == "user:email":
+            try:
+                addresses = _provider_json(client, "GET", "https://api.github.com/user/emails?per_page=100", deadline,
+                    expected_type=list, headers={"Accept": "application/vnd.github+json", "Authorization": "Bearer " + access,
+                        "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "Crucible-sign-in"})
+                if len(addresses) > 100:
+                    raise ProviderFailure()
+                for row in sorted(addresses, key=lambda row: not (isinstance(row, dict) and row.get("primary") is True)):
+                    if not isinstance(row, dict) or row.get("verified") is not True:
+                        continue
+                    try:
+                        address = beta_access.normalize_email(row.get("email"))
+                    except (ValueError, TypeError):
+                        continue
+                    if address.rsplit("@", 1)[1] in {"users.noreply.github.com", "noreply.github.com"}:
+                        continue
+                    if address not in emails:
+                        emails.append(address)
+            except ProviderFailure:
+                # Identity proof succeeded. Fall back to our own mailbox code
+                # rather than inventing verification or blocking the signup.
+                emails = []
     number, login = profile.get("id"), profile.get("login")
     if (type(number) is not int or not 1 <= number <= 2**63 - 1 or profile.get("type") != "User"
             or type(login) is not str or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9-]{0,38}", login)):
         raise ProviderFailure()
-    return str(number), login
+    return (str(number), login, emails) if verified_emails else (str(number), login)
 
 
 def _binding(request, settings):
@@ -240,6 +268,10 @@ def register_routes(app, db, settings, clock, identity, issue_session, session_p
     @app.post("/api/auth/github/start")
     def start(body: Start, request: Request):
         enabled(request)
+        if body.mode == "signup" and (not settings.registration_flow_enabled or body.registration is None):
+            raise HTTPException(409, "Start signup before connecting GitHub.")
+        if body.mode != "signup" and body.registration is not None:
+            raise HTTPException(422, "Signup context is only valid for a new signup.")
         throttle(request, "github-start", 20, 900)
         expected_user_id, expected_password = None, None
         if body.mode == "link":
@@ -263,6 +295,7 @@ def register_routes(app, db, settings, clock, identity, issue_session, session_p
                 if user.id != expected_user_id or user.password_hash != expected_password:
                     raise HTTPException(409, "Your credentials changed. Restart GitHub linking.")
                 previous = identity(request, session, mutation=True)
+            signup = registration_flows.github_start(session, settings, body.registration, previous, clock()) if body.mode == "signup" else None
             # Invitation context must not block authentication of an existing
             # GitHub identity. Creation still validates it after OAuth and again
             # in the account-creation transaction. Merely opening/signing in
@@ -285,8 +318,11 @@ def register_routes(app, db, settings, clock, identity, issue_session, session_p
                 invitation_id=invitation.id if invitation else None,
                 invitation_encrypted=_encrypt_invitation(settings, identifier, invitation_token) if invitation_token else None,
                 return_route=body.return_route, result_session_hash=None))
+            if signup:
+                session.flush()
+                session.add(registration_flows.RegistrationOAuth(state_hash=identifier, flow_id=signup.id))
         query = {"client_id": settings.github_client_id, "redirect_uri": settings.github_callback_url,
-                 "scope": "", "state": state, "code_challenge": _b64(hashlib.sha256(_verifier(settings, state).encode()).digest()),
+                 "scope": "user:email" if body.mode == "signup" else "", "state": state, "code_challenge": _b64(hashlib.sha256(_verifier(settings, state).encode()).digest()),
                  "code_challenge_method": "S256", "allow_signup": "false", "prompt": "select_account"}
         response = JSONResponse({"authorization_url": "https://github.com/login/oauth/authorize?" + urlencode(query)})
         response.set_cookie(settings.github_cookie_name, state + "." + binding, max_age=FLOW_SECONDS,
@@ -315,12 +351,28 @@ def register_routes(app, db, settings, clock, identity, issue_session, session_p
             if len(codes) != 1 or not re.fullmatch(r"[A-Za-z0-9_-]{1,512}", codes[0]):
                 return redirect("failed")
             try:
-                github_id, github_login = fetch_identity(settings, codes[0], _verifier(settings, state))
+                if flow.mode == "signup":
+                    github_id, github_login, verified_emails = fetch_identity(settings, codes[0], _verifier(settings, state), verified_emails=True)
+                else:
+                    github_id, github_login = fetch_identity(settings, codes[0], _verifier(settings, state))
+                    verified_emails = []
             except ProviderFailure:
                 return redirect("failed")
             response = redirect("complete")
             with db.transaction(write=True) as session:
                 flow = _flow(session, request, settings, clock())
+                signup = None
+                if flow.mode == "signup":
+                    association = session.get(registration_flows.RegistrationOAuth, flow.state_hash)
+                    if association is None:
+                        return redirect("expired")
+                    # Same order as starting another provider flow: registration,
+                    # then GitHub flow. Never reverse these two row locks.
+                    signup = session.scalar(select(registration_flows.RegistrationFlow)
+                        .where(registration_flows.RegistrationFlow.id == association.flow_id).with_for_update())
+                    if signup is None or signup.session_hash != flow.original_session_hash:
+                        return redirect("expired")
+                    registration_flows._pending(signup, clock())
                 linked = session.get(GitHubIdentity, github_id)
                 user_id = flow.original_user_id if flow.mode == "link" else linked.user_id if linked else None
                 user = beta_access.lock_user(session, user_id) if user_id else None
@@ -347,6 +399,10 @@ def register_routes(app, db, settings, clock, identity, issue_session, session_p
                     flow.status = "linked"
                     response = redirect("linked")
                 elif linked is None:
+                    if signup:
+                        registration_flows.github_result(session, settings, signup, github_id, github_login, verified_emails, clock())
+                        flow.github_user_id, flow.github_login, flow.status = github_id, github_login, "signup_pending"
+                        return redirect("finish-signup")
                     try:
                         _invitation_available(session, settings, flow, clock())
                     except HTTPException as error:
@@ -360,6 +416,8 @@ def register_routes(app, db, settings, clock, identity, issue_session, session_p
                     return redirect("choose-handle")
                 else:
                     flow.status = "complete"
+                    if signup:
+                        signup.state, signup.encrypted, signup.expires_at = "cancelled", None, clock()
                 linked.github_login, linked.last_login_at = github_login, clock()
                 flow.github_user_id, flow.github_login = github_id, github_login
                 if ((flow.invitation_id is None and flow.invitation_encrypted is None)
@@ -397,6 +455,9 @@ def register_routes(app, db, settings, clock, identity, issue_session, session_p
             if current.user_id:
                 beta_access.require_not_suspended(session, session.get(User, current.user_id))
             result = {"pending": flow.status == "pending", "return_route": flow.return_route}
+            if flow.status == "signup_pending":
+                association = session.get(registration_flows.RegistrationOAuth, flow.state_hash)
+                result["registration_flow"] = association.flow_id if association else None
             if flow.status in {"pending", "complete", "linked"}:
                 result.update(github_login=flow.github_login, invitation_token=_decrypt_invitation(settings, flow))
             if flow.status == "pending":
@@ -407,6 +468,8 @@ def register_routes(app, db, settings, clock, identity, issue_session, session_p
     @app.post("/api/auth/github/complete")
     def complete(body: Complete, request: Request):
         enabled(request)
+        if settings.registration_flow_enabled:
+            raise HTTPException(409, "Signup has changed. Refresh the page and finish email verification before joining.")
         throttle(request, "github-complete", 20, 900)
         response = JSONResponse({})
         try:

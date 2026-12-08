@@ -50,18 +50,21 @@ for(const width of [1440,390]) {
    const password=page.locator('#auth-password-summary');
    await expect(password).not.toHaveClass(/\bbutton\b/);await expect(password).toHaveCSS('border-top-width','0px');
    await expect(password).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
-   const githubArrow=page.locator('#auth-github .auth-choice-arrow'),passwordArrow=password.locator('.auth-choice-arrow');
-   await expect(passwordArrow).toHaveText('→');
-   await expect(passwordArrow).toHaveCSS('opacity','1');await expect(githubArrow).toHaveCSS('opacity','1');
+   await expect(password).toHaveText('Continue with password');
+   await expect(page.locator('#auth-github')).toHaveText('Continue with GitHub');
    const smaller=await password.evaluate(element=>parseFloat(getComputedStyle(element).fontSize)<parseFloat(getComputedStyle(document.querySelector('#auth-github')).fontSize));
    expect(smaller).toBe(true);
    await expect(password).toHaveCSS('font-size','11px');
    await page.screenshot({path:testInfo.outputPath('continue-panel-'+width+'.png'),fullPage:true});
-   await page.locator('#auth-github').hover();await expect(githubArrow).toHaveCSS('opacity','1');await expect(passwordArrow).toHaveCSS('opacity','1');
-   await password.hover();await expect(passwordArrow).toHaveCSS('opacity','1');await expect(githubArrow).toHaveCSS('opacity','1');
-   await expect(passwordArrow).toHaveCSS('text-decoration-line','none');
+   await page.locator('#auth-github').hover();
+   const centers=await page.locator('#auth-github').evaluate(element=>{const a=element.getBoundingClientRect(),b=element.querySelector('.auth-choice-copy').getBoundingClientRect();return Math.abs(a.x+a.width/2-b.x-b.width/2);});
+   expect(centers).toBeLessThan(1);
+   // The password option is an intentionally left-aligned text control.
+   await password.hover();
+   const start=await password.locator('.auth-choice-copy').boundingBox(),primary=await page.locator('#auth-github').boundingBox();
+   expect(Math.abs(start.x-primary.x)).toBeLessThan(1);
    await page.screenshot({path:testInfo.outputPath('password-hover-'+width+'.png'),fullPage:true});
-   await page.locator('#auth-title').hover();await expect(passwordArrow).toHaveCSS('opacity','1');
+   await page.locator('#auth-title').hover();
    await password.press('Enter');await expect(page.locator('#auth-form')).toBeVisible();
    await page.locator('#auth-methods-back').click();await expect(page.locator('#auth-github')).toBeVisible();
    await page.keyboard.press('Escape');await expect(page.locator('#access-sign-in')).toBeFocused();

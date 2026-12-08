@@ -1,0 +1,84 @@
+NEXT RELEASE — LOCAL REVIEW
+===========================
+Deployment is held until the owner's review tomorrow. Nothing in this packet
+changes the live site or its signup deadline.
+
+Start here
+----------
+Combined real-site examples: http://127.0.0.1:8096/preview/cases
+Public synthetic preview:    http://127.0.0.1:8096/preview
+Signup walkthrough:         http://127.0.0.1:8097/preview/signup
+Local verification inbox:   http://127.0.0.1:8097/preview/inbox
+
+The examples are persistent: earlier manual edits/decisions have been retained.
+For the 8096 participant/reviewer examples, sign in as preview_author or
+preview_admin with the synthetic password “Synthetic browser fixture password”.
+Use the site's account menu to sign out before changing roles. These credentials
+work only in the local demo. No real email is sent by either local server.
+
+Suggested ten-minute review
+---------------------------
+1. Open the public preview while signed out. Browse its six pages, switch theme,
+   and try phone width. Content is labelled as examples; Join/Sign in/Leave work.
+2. Use 8097's Join with a fresh example.invalid address. The local inbox supplies
+   its code. Verify first, then choose username/password and click Join. There
+   is no pending participant account or reserved handle before that last step.
+   Refresh during verification, try a wrong code, and close/reopen the form.
+3. Sign out and sign in with either email or username. The instructions page
+   also gives a persistent returning-account example. Joining with that email
+   guides its verified owner back to sign-in instead of creating a duplicate.
+4. On 8096 compare Your bounties with Your solutions. Open a draft, an admission
+   review, a declined solution, a revised/resubmitted solution and an award.
+   Status and private review text must describe the selected attempt, not the
+   active/completed state of its parent bounty. Long feedback supports math.
+5. As preview_admin, inspect admission and solution review separately. Only the
+   earliest unresolved complete claim may be approved; that approval awards it.
+   Submission feedback remains private to its author and authorized reviewers.
+   Public readers can reach the exact published winning note, not other attempts.
+6. Inspect account controls with synthetic accounts only. Suspension removes
+   rankings; deletion needs recent sign-in and deliberate username confirmation.
+   Unused accounts are removed; referenced work says Deleted account without a
+   profile link. The released email can create a distinct account, not inherit it.
+
+Other intentional changes included
+----------------------------------
+- Safari-safe copy-prompt fallback; clear agent access to the author's feedback.
+- Draft bounty deletion; complete-solution-only submissions and ordered review.
+- A reviewer can close an obsolete bounty with a visible reason, without calling
+  it rejected or inventing an award. It moves to Past bounties.
+- Clear disabled state while a claimed solution is already awaiting review.
+- Consistent compact solution/review entries, closed-reason spacing and long
+  Markdown/math feedback; unnecessary forward arrows removed, Back preserved.
+- Home explanations distinguish bounties from numerical challenges.
+- Public/loading frames, account/cache invalidation and existing navigation kept.
+
+Validation retained locally
+---------------------------
+The final broad local run passed 1,634 critical workflow checks and all 96
+standalone frontend test files. Signup, account deletion and public preview
+passed 34 real Chrome/WebKit cases at desktop, 390px and 320px, plus short-height
+and interrupted-response cases. PostgreSQL passed seven new signup/deletion/
+schema checks and eight existing authentication/deadline checks. Extra historical
+migration and release/cache checks are recorded beside the full logs.
+
+Earlier affected bounty/browser journeys and screenshots are described in
+docs/bounty-feedback-preview-20261207.txt. Current evidence is under .local/:
+registration-combined-critical-final.log, registration-combined-frontend-final.log,
+registration-engines-combined-final.log, registration-engines-results/,
+registration-pg-rollout.log, registration-shared-pg-gates.log,
+registration-release-checks.log, auth-historical-migrations-final-portable.log,
+preview-final-smoke.json and registration-source-contract.log.
+The broader PG bounty fixture requires its fixed CI service; its 12 local skips
+are not claimed as passes. The required CI gate must execute those tests.
+
+Still required before rollout
+-----------------------------
+Final reviewed PR/CI, exact native-image/startup checks, fresh recovery evidence,
+and the migration compatibility sequence in registration-rollout-20261208.txt.
+The current exact-head startup rule means additive schema alone does not establish
+an uninterrupted rollout. Actual provider mail/OAuth and hosted cache/private-
+access probes happen through the maintained release procedure. No new cloud
+service or paid resource is needed. The deployment itself remains on hold.
+
+Lower-priority ideas stay on the standing TODO list, not in this release:
+notifications, multi-author bounty awards, hosted staging and further tour work.

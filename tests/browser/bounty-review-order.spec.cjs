@@ -54,28 +54,48 @@ for (const width of [1440,390,320]) test(`solutions are reviewed in order and ap
   await as('queuereviewer');
   await page.goto('/#reviews?section=bounties&bounty='+taskId+'&detail=contributions');
   const rows=()=>panel().locator('.bty-progress-item');
+  const submission=index=>panel().locator('[data-bounty-submission="'+ids[index]+'"]');
   await expect(rows()).toHaveCount(2);
-  await expect(rows().nth(0).locator('form')).toBeVisible();
-  await expect(rows().nth(1).locator('form')).toHaveCount(0);
-  await expect(rows().nth(1)).toContainText('An earlier solution must be reviewed first.');
-  await expect(rows().nth(1)).not.toContainText('your own solution');
+  await expect(rows().first()).toHaveAttribute('data-bounty-submission',ids[0]);
+  await expect(submission(0).locator('form')).toBeVisible();
+  await expect(submission(1).locator('form')).toHaveCount(0);
+  await expect(submission(1)).toContainText('An earlier solution must be reviewed first.');
+  await expect(submission(1)).not.toContainText('your own solution');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   await page.screenshot({path:info.outputPath('Ordered-review.png'),fullPage:true});
   for(const [index,choice] of [[0,'declined'],[1,'approved']]){
-    await rows().nth(index).getByLabel('Decision',{exact:true}).selectOption(choice);
-    await rows().nth(index).getByLabel('Reason and evidence',{exact:true}).fill('Private synthetic '+choice+' review.');
+    await submission(index).getByLabel('Decision',{exact:true}).selectOption(choice);
+    await submission(index).getByLabel('Reason and evidence',{exact:true}).fill('Private synthetic '+choice+' review.');
     const pending=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/bounties/'+taskId+'/submissions/'+ids[index]+'/decisions'&&r.request().method()==='POST');
-    await rows().nth(index).getByRole('button',{name:'Record reviewer decision',exact:true}).click();
+    await submission(index).getByRole('button',{name:'Record reviewer decision',exact:true}).click();
     const response=await pending;expect(response.status()).toBe(200);
     const result=await response.json();
     expect(result.bounty.status).toBe(index===0?'open':'completed');
-    if(index===0)await expect(rows().nth(1).locator('form')).toBeVisible();
+    if(index===0){
+      await expect(submission(1).locator('form')).toBeVisible();
+      await expect(rows().first()).toHaveAttribute('data-bounty-submission',ids[1]);
+      await expect(rows().last()).toHaveAttribute('data-bounty-submission',ids[0]);
+      await expect(panel().locator('.bty-submission-history-label')).toHaveText('Previous submissions');
+    }
     else{expect(result.bounty.award.submission_id).toBe(ids[1]);expect(result.bounty.award.points).toBe(100);}
   }
   await expect(panel()).toContainText('Recorded award');
   await expect(panel()).not.toContainText('awaiting settlement');
   await expect(panel().getByRole('button',{name:'Record reviewer decision',exact:true})).toHaveCount(0);
   await page.screenshot({path:info.outputPath('Immediate-award.png'),fullPage:true});
+  await as('queueauthor');
+  // Owning the bounty does not reveal either solver's claim or private review.
+  await page.goto('/#bounties?bounty='+taskId+'&detail=contributions');
+  await expect(panel().getByRole('button',{name:'Submissions',exact:true})).toHaveCount(0);
+  await expect(panel().locator('.bty-progress-item')).toHaveCount(0);
+  await expect(panel()).not.toContainText('Private synthetic');
+  const awardedNote=panel().getByRole('link',{name:'View solution',exact:true});
+  await expect(awardedNote).toBeVisible();
+  await expect(awardedNote).toHaveAttribute('href',/#notebook\?note=[^&]+&revision=1&sha256=[a-f0-9]{64}$/);
+  await expect(awardedNote.locator('small')).toHaveCount(0);
+  await page.screenshot({path:info.outputPath('Public-winning-note.png'),fullPage:true});
+  await awardedNote.click();
+  await expect(page.locator('.nb-full-title:visible')).toHaveText('Ordered solution bob '+width);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   expect(errors).toEqual([]);
 });

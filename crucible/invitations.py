@@ -1,4 +1,5 @@
 """Account-owned reviewer invitations; mail is never sent inside a transaction."""
+from .account_identity import display_handle
 from uuid import UUID, uuid4
 
 from fastapi import HTTPException, Query, Request
@@ -29,7 +30,7 @@ class AssignInput(BaseModel):
 def invitation_token(session, settings, row):
     source = session.get(beta.BetaSignupInvitation, row.id)
     if source:
-        return beta._signup_token(settings, 'signup-recipient', source.signup_link_id + '\0' + row.email, 'cri_')
+        return beta.signup_invitation_token(settings, source.signup_link_id, row)
     return beta._signup_token(settings, 'reviewer-invitation', row.id, 'cri_')
 
 
@@ -50,7 +51,7 @@ def invitation_data(session, invitation, delivery, now):
             status = beta.signup_link_status(parent,now)
     return {"id": invitation.id, "email": invitation.email, "created_at": invitation.created_at,
             "expires_at": invitation.expires_at, "status": status,
-            "joined_at": invitation.redeemed_at, "joined_handle": joined.handle if joined else None,
+            "joined_at": invitation.redeemed_at, "joined_handle": display_handle(joined.handle if joined else None),
             "delivery": delivery_data(delivery, now)}
 
 

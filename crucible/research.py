@@ -5,6 +5,7 @@ attach owned successful submissions as narrowly scoped evidence. An attached
 receipt says nothing about the method, resource estimates, novelty, or the
 finding's general claim. Successful runs never create findings automatically.
 """
+from .account_identity import display_handle
 import base64
 import json
 import math
@@ -203,7 +204,7 @@ def _record_data(session, record, revision=None, author=None, *, history=False, 
         revision = session.scalar(select(ContributionRevision).where(ContributionRevision.contribution_id == record.id)
                                   .order_by(ContributionRevision.revision.desc()).limit(1))
     author = author or session.get(User, record.author_id)
-    result = {"id": record.id, "author": {"id": author.id, "handle": author.handle},
+    result = {"id": record.id, "author": {"id": author.id, "handle": display_handle(author.handle)},
               "created_at": record.created_at, "updated_at": revision.created_at,
               "editable": True, "latest": _revision_data(session, revision)}
     if history:

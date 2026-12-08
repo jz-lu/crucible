@@ -116,7 +116,7 @@ for (const [width,category,label] of [[1440,'spam','Possible spam or off-topic c
     const row=page.locator('#review-notebook-workspace [data-review-group="returned"] .nb-review-entry').filter({hasText:saved.revisions[0].content.title});
     await expect(row.locator('.nb-review-tag-status')).toHaveText('Changes requested');
     await expect(row.locator('.nb-review-tag-category')).toHaveText(category==='spam'?'Spam':'Privacy / credentials');
-    await row.getByRole('link',{name:'View feedback →',exact:true}).click();
+    await row.getByRole('link',{name:'View feedback',exact:true}).click();
     const reader=page.locator('#review-notebook-workspace [data-nb="full"]:visible');
     await expect(reader.locator('.nb-publication-feedback')).toContainText('Waiting for the author to revise and resubmit.');
     await expect(reader.locator('[data-publication-status="changes_requested"]')).toHaveCount(1);
@@ -210,7 +210,7 @@ for (const width of [1440,390]) test(`human-attention requests retain cached sum
   const root=page.locator('#review-notebook-workspace [data-review-group="attention"]'),list=root.locator('[data-nb="list"]');
   const row=list.locator('.nb-entry').filter({hasText:'Queueauthor browser-only private note'});
   await expect(row).toBeVisible();
-  await expect(row.getByRole('link',{name:'Review note →',exact:true})).toBeVisible();
+  await expect(row.getByRole('link',{name:'Review note',exact:true})).toBeVisible();
   await row.evaluate(element=>{window.queueRowForTest=element;});
   expect(requests.filter(request=>request.url.pathname==='/api/notebook/notes/'+candidate.id)).toHaveLength(0);
   const holds=[];
@@ -238,7 +238,7 @@ for (const width of [1440,390]) test(`human-attention requests retain cached sum
     await expect(row.locator('.nb-title')).toBeFocused();
 
     for(let visit=0;visit<2;visit++){
-      const reader=await holdReader();await row.getByRole('link',{name:'Review note →',exact:true}).click();
+      const reader=await holdReader();await row.getByRole('link',{name:'Review note',exact:true}).click();
       await reader.arrived;
       const full=root.locator('[data-nb="full"]');await expect(full).toBeVisible();
       await expect(full.locator('.nb-publication-review')).toHaveCount(0);

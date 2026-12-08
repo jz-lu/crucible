@@ -10,7 +10,7 @@ import pytest
 from fastapi.testclient import TestClient
 from starlette.requests import Request
 
-from crucible.public_assets import CRITICAL_FONTS, PUBLIC_FILES, PublicAssets
+from crucible.public_assets import CRITICAL_FONTS, PUBLIC_FILES, PREVIEW_STYLES, PublicAssets
 from test_beta_boundary import private_app
 
 
@@ -142,11 +142,7 @@ def test_version_query_cannot_cache_or_bypass_private_routes(private_app):
 
 
 def test_content_change_changes_url_and_development_sees_edits(tmp_path):
-    for url in PUBLIC_FILES:
-        path = tmp_path / url.lstrip('/')
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(b'old')
-    (tmp_path / 'index.html').write_text('<script src="/bootstrap.js" async></script><script src="/app.js"></script><link rel="stylesheet" href="/styles.css">')
+    small_public_root(tmp_path)
     assets = PublicAssets(tmp_path)
     request = Request({'type': 'http', 'path': '/', 'method': 'GET', 'query_string': b'', 'headers': []})
     first = assets.response(request)
@@ -203,9 +199,19 @@ def small_public_root(tmp_path, css=b'body{color:navy}\n'):
         path = tmp_path / url.lstrip('/')
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(css if url == '/styles.css' else b'public fixture')
+    for source in PREVIEW_STYLES.values():
+        path = tmp_path / source
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text('/* Shared preview fixture styles. */')
+    from crucible.config import ROOT
+    (tmp_path / 'preview.html').write_bytes((ROOT / 'web/preview.html').read_bytes())
     (tmp_path / 'index.html').write_text('<!-- critical-canvas -->'
         '<script src="/bootstrap.js" async></script><script src="/app.js" defer></script>'
-        '<link rel="stylesheet" href="/styles.css">')
+        '<link rel="stylesheet" href="/styles.css">'
+        '<svg class="brand-filter-definitions"></svg><header class="site-header">'
+        '<nav class="primary-nav">' + ''.join('<button id="'+identifier+'"></button>' for identifier in
+        ('nav-challenge','nav-bounties','nav-notebook','nav-about','nav-people','nav-menu-people')) +
+        '</nav></header><section id="about-workspace"></section><footer class="site-footer"></footer>')
     return tmp_path
 
 
@@ -325,7 +331,7 @@ def test_bootstrap_edit_updates_html_policy_and_etag_but_not_frozen_snapshot(tmp
     assert embedded_bootstrap(new_asset) == b'window.fixture = "new bootstrap";\n'
     assert frozen.response(asset_request('/')).body == before.body
     assert frozen._snapshot['/'].content_security_policy == old_asset.content_security_policy
-    assert set(frozen._snapshot) == set(PUBLIC_FILES) | {'/'}
+    assert set(frozen._snapshot) == set(PUBLIC_FILES) | set(PREVIEW_STYLES) | {'/', '/preview'}
 
 
 def test_inline_css_normalizes_html_line_endings_before_hashing(tmp_path):
@@ -371,7 +377,7 @@ def test_css_edit_updates_development_html_policy_and_etag_but_not_frozen_snapsh
     assert frozen.response(asset_request('/')).body == before.body
     assert frozen._snapshot['/'].content_security_policy == old_asset.content_security_policy
     assert b'PRIVATE_NOTE_SENTINEL' not in after.body
-    assert set(frozen._snapshot) == set(PUBLIC_FILES) | {'/'}
+    assert set(frozen._snapshot) == set(PUBLIC_FILES) | set(PREVIEW_STYLES) | {'/', '/preview'}
 
 
 def test_critical_canvas_matches_base_typography_with_one_exact_csp_hash(frozen_public_assets):

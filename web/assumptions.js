@@ -116,7 +116,7 @@
         const note = scheme.evidence_note;
         if (typeof note?.id === 'string' && note.id.startsWith('curated:') && Number.isSafeInteger(note.revision) &&
             note.revision > 0 && /^[a-f0-9]{64}$/.test(note.content_sha256 || '')) {
-          const link = el('a', 'Supporting research note →', 'assumption-permalink');
+          const link = el('a', 'Supporting research note', 'assumption-permalink');
           link.href = '#notebook?' + new URLSearchParams({note: note.id, revision: note.revision, sha256: note.content_sha256});
           body.append(link);
         }

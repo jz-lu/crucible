@@ -171,7 +171,7 @@ async function test(name,fn){await fn();console.log('PASS '+name);passed++;}
     const app=await boot();const interaction=graph(app);interaction.event('click',1);
     assert.deepEqual(sourceLinks(app).map(a=>a.textContent.replace(/↗$/, '')),['Attack specification','A-2','A-10']);
     const link=sourceLinks(app)[0];
-    assert.equal(link.querySelector('[aria-hidden="true"]').textContent, '↗');
+    assert.equal(link.textContent, 'Attack specification');
     const query=new URLSearchParams(new URL(link.href,'https://example.org/').hash.slice('#notebook?'.length));
     assert.equal(query.get('note'),pin('attack-one').id);
     assert.equal(query.get('revision'),'4');

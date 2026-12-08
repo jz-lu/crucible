@@ -330,7 +330,9 @@ def test_current_scoring_guidance_resolves_live_policy_without_old_formulas():
     assert "only claimed complete solutions, not partial contributions" in bounty
     assert "Review solutions in server receipt order" in bounty
     assert "first approved solution receives the award immediately" in bounty
-    assert "refunds are settled only at the final winning boundary" in bounty.casefold()
+    assert "final winning boundary" in bounty.casefold()
+    assert "close an obsolete bounty with a public reason" in bounty
+    assert "Agents cannot close bounties" in bounty
     capabilities = {item["id"]: item for item in pipeline["capabilities"]["current"]}
     assert "bounties:spend" in capabilities["agent-research-bounties"]["scope"]
     assert "human-only" in capabilities["agent-research-bounties"]["scope"]

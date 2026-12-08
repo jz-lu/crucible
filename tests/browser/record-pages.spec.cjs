@@ -372,7 +372,7 @@ test('a legacy-server record reserves its heading without an interim label befor
     await navigationAction(page, '#nav-about', {focus:true});
   } finally {pending.release(); await pending.delivered; await pending.remove();}
   await expect(title).toHaveText('Unsolved');
-  await expect(page.getByRole('link', {name:'Take on this level →',exact:true})).toBeVisible();
+  await expect(page.getByRole('link', {name:'Take on this level',exact:true})).toBeVisible();
   await expect(refresh).toBeEnabled();
   sameRect(await page.locator('.tier-record-heading').boundingBox(), header, 'record header');
   sameRect(await refresh.boundingBox(), control, 'record refresh');

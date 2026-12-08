@@ -233,7 +233,7 @@
         const choice = node('button','orientation-feature'+(feature.featured ? ' is-featured' : '')+(feature.action === 'points' ? ' orientation-points' : '')); choice.type = 'button';
         const icon = featureIcon(feature.icon);
         const copy = node('span','orientation-feature-copy'); copy.append(node('strong','',feature.title),node('span','',feature.body));
-        const arrow = node('span','orientation-feature-arrow','→'); arrow.setAttribute('aria-hidden','true'); choice.append(icon,copy,arrow);
+        choice.append(icon,copy);
         choice.addEventListener('click',() => {
           if (!checkContext()) return;
           if (feature.action) { stop(false,'action'); actions[feature.action](); return; }

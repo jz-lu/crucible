@@ -23,6 +23,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 from .db import Base, LoginSession, User
 from .mail_delivery import DeliveryUnavailable, send_verification
 from .security import token_hash
+from .account_identity import DELETED_PREFIX, deleted_handle
 
 INVITATION_SECONDS = 7 * 86400
 VERIFICATION_SECONDS = 600
@@ -144,15 +145,15 @@ class AccessEvent(Base):
 
 def participant_visible_clause(settings):
     """Unfinished registrations are not public profiles. Retain past members' history."""
-    return (User.id.in_(select(BetaMembership.user_id))
-            if settings.access_mode == 'beta' else true())
+    return and_(~User.handle.startswith(DELETED_PREFIX, autoescape=True),
+                User.id.in_(select(BetaMembership.user_id)) if settings.access_mode == 'beta' else true())
 
 
 def leaderboard_eligible_clause(settings):
     """Rank active participants, without erasing anyone's earned receipts."""
     admitted = (User.id.in_(select(BetaMembership.user_id).where(BetaMembership.status == 'active'))
                 if settings.access_mode == 'beta' else true())
-    return and_(admitted, User.id.not_in(select(AccountState.user_id)
+    return and_(~User.handle.startswith(DELETED_PREFIX, autoescape=True), admitted, User.id.not_in(select(AccountState.user_id)
                 .where(AccountState.suspended_at.is_not(None))))
 
 
@@ -227,6 +228,8 @@ def browser_account(session, raw, clock, *, require_membership=False):
 def require_not_suspended(session, user, *, mutation=False):
     if user is None:
         raise HTTPException(401, "Sign in to continue.")
+    if deleted_handle(user.handle):
+        raise HTTPException(401, "This account was deleted.")
     if mutation:
         user = lock_user(session, user.id)
         if user is None:
@@ -428,12 +431,25 @@ def assign_signup_link(session, settings, identifier, email, now, *, actor_id=No
     return link, invitation, url
 
 
+def signup_invitation_token(settings, link_id, invitation):
+    """New recipient credentials include their immutable invitation identity.
+
+    Keep old invitations readable without ever reissuing their token after an
+    account deletion frees the same address under the same public signup link.
+    """
+    raw = _signup_token(settings, "signup-recipient-v2", link_id + "\0" + invitation.id + "\0" + invitation.email, "cri_")
+    if hmac.compare_digest(invitation.token_hash, token_hash(raw)):
+        return raw
+    legacy = _signup_token(settings, "signup-recipient", link_id + "\0" + invitation.email, "cri_")
+    return legacy if hmac.compare_digest(invitation.token_hash, token_hash(legacy)) else raw
+
+
 def invitation_for_signup_link(session, settings, link, email, now, *, _identifier=None):
-    raw = _signup_token(settings, "signup-recipient", link.id + "\0" + email, "cri_")
     source = session.scalar(select(BetaSignupInvitation).where(
         BetaSignupInvitation.signup_link_id == link.id, BetaSignupInvitation.email == email))
     if source:
         invitation = session.get(BetaInvitation, source.invitation_id)
+        raw = signup_invitation_token(settings, link.id, invitation)
         if not hmac.compare_digest(invitation.token_hash, token_hash(raw)):
             raise invitation_error()
         # Retries never reset email/guess limits or extend the deadline.
@@ -442,7 +458,9 @@ def invitation_for_signup_link(session, settings, link, email, now, *, _identifi
         return invitation, settings.origins[0] + "/#join?token=" + raw
     # The caller requests this invitation; the parent records its administrator.
     # Avoid taking an administrator User FK lock after the parent link lock.
-    invitation, url = create_invitation(session, settings, email, now, _token=raw, _identifier=_identifier)
+    identifier = _identifier or str(uuid4())
+    raw = _signup_token(settings, "signup-recipient-v2", link.id + "\0" + identifier + "\0" + email, "cri_")
+    invitation, url = create_invitation(session, settings, email, now, _token=raw, _identifier=identifier)
     invitation.expires_at = link.expires_at
     session.flush()
     session.add(BetaSignupInvitation(invitation_id=invitation.id, signup_link_id=link.id, email=email))
@@ -504,7 +522,8 @@ def revoke_credentials(session, user_id, now):
 def set_membership(session, user_id, status, now, *, actor_id=None, reason=""):
     if status not in {"active", "revoked"}:
         raise ValueError("Unsupported membership status.")
-    if lock_user(session, user_id) is None:
+    user = lock_user(session, user_id)
+    if user is None or deleted_handle(user.handle):
         raise HTTPException(404, "Account not found.")
     membership = session.get(BetaMembership, user_id, populate_existing=True)
     if membership is None:
@@ -518,7 +537,8 @@ def set_membership(session, user_id, status, now, *, actor_id=None, reason=""):
 
 
 def set_suspension(session, user_id, suspended, now, *, actor_id=None, reason=""):
-    if lock_user(session, user_id) is None:
+    user = lock_user(session, user_id)
+    if user is None or deleted_handle(user.handle):
         raise HTTPException(404, "Account not found.")
     state = session.get(AccountState, user_id, populate_existing=True)
     if state is None:

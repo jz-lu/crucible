@@ -13,7 +13,7 @@ from alembic import command
 from alembic.config import Config
 from fastapi.testclient import TestClient
 import pytest
-from sqlalchemy import event, func, inspect, select
+from sqlalchemy import MetaData, Table, event, func, inspect, select
 
 from crucible import beta_access, notebook
 from crucible.app import create_app
@@ -623,16 +623,17 @@ def test_notebook_migration_preserves_existing_accounts_and_sessions(tmp_path, m
     config.set_main_option("script_location", str(root / "migrations"))
     command.upgrade(config, "0010")
     db = Database(url)
+    old_sessions = Table('login_sessions', MetaData(), autoload_with=db.engine)
     try:
         with db.transaction(write=True) as session:
             user = User(id=str(uuid4()), handle="preserved", password_hash="unchanged-fixture", created_at=1.0)
             session.add(user)
             session.flush()
-            session.add(LoginSession(token_hash="a" * 64, user_id=user.id, expires_at=100.0))
+            session.execute(old_sessions.insert().values(token_hash="a" * 64, user_id=user.id, expires_at=100.0))
         def existing():
             with db.engine.connect() as connection:
-                return {model.__tablename__: [dict(row) for row in connection.execute(select(model.__table__)).mappings()]
-                        for model in (User, LoginSession)}
+                return {table.name: [dict(row) for row in connection.execute(select(table)).mappings()]
+                        for table in (User.__table__, old_sessions)}
         before = existing()
         command.upgrade(config, "head")
         command.check(config)

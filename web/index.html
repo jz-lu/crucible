@@ -22,6 +22,7 @@
     <script src="/resource-metrics.js" defer></script>
     <script src="/graph-points.js" defer></script>
     <script src="/orientation.js" defer></script>
+    <script src="/registration.js" defer></script>
     <script src="/app.js" defer>
     </script>
     <link rel="stylesheet" href="/styles.css">
@@ -159,7 +160,8 @@
                   <p id="home-intro-label" class="home-new-label">New to Crucible? <span class="home-start-hint">Start with a guided challenge.</span></p>
                 </div>
                 <div id="home-bounty-invitation" class="home-bounty-invitation" hidden>
-                  <a class="button home-propose-bounty" href="#bounties?compose=bounty" aria-describedby="home-bounty-invitation-copy">Propose a bounty</a>
+                  <a class="button home-propose-bounty" href="#bounties?compose=bounty" aria-describedby="home-propose-bounty-hint">Propose a bounty</a>
+                  <span id="home-propose-bounty-hint" class="home-feature-hint" role="tooltip" popover="manual">Bounties offer points for complete solutions to research tasks, such as analysing a scheme or improving Crucible. Propose a task and explain what a successful solution should establish.</span>
                   <p id="home-bounty-invitation-copy">Bring attention to problems you think are important.</p>
                 </div>
                 <div id="home-agent-entry" hidden></div>
@@ -169,11 +171,13 @@
           </div>
           <div id="home-highlights" class="home-highlights">
             <section id="home-bounties" class="home-bounties" aria-labelledby="home-bounties-title">
-              <div class="home-section-heading"><h2 id="home-bounties-title"><svg class="home-bounty-icon" viewBox="0 0 40 40" aria-hidden="true"><path d="M14 7l3 7h8l3-7c-4 2-10 2-14 0zM16 15C12 19 7 23 7 29c0 5 5 7 13 7s13-2 13-7c0-6-5-10-9-14M15 15h11"/><path d="M20 21l1.5 3 3.5.5-2.5 2.5.6 3.5-3.1-1.7-3.1 1.7.6-3.5-2.5-2.5 3.5-.5z"/></svg>Top bounties</h2><a href="#bounties?sort=points-high" aria-label="View all bounties"><span class="home-view-word">View </span>all <span class="action-arrow" aria-hidden="true">→</span></a></div>
+              <div class="home-section-heading"><h2 id="home-bounties-title"><svg class="home-bounty-icon" viewBox="0 0 40 40" aria-hidden="true"><path d="M14 7l3 7h8l3-7c-4 2-10 2-14 0zM16 15C12 19 7 23 7 29c0 5 5 7 13 7s13-2 13-7c0-6-5-10-9-14M15 15h11"/><path d="M20 21l1.5 3 3.5.5-2.5 2.5.6 3.5-3.1-1.7-3.1 1.7.6-3.5-2.5-2.5 3.5-.5z"/></svg><button class="home-feature-explain" type="button" aria-describedby="home-bounties-hint">Top bounties</button></h2><a href="#bounties?sort=points-high" aria-label="View all bounties"><span class="home-view-word">View </span>all</a></div>
+              <span id="home-bounties-hint" class="home-feature-hint" role="tooltip" popover="manual">Bounties offer points for complete solutions to research tasks, such as analysing a scheme or improving Crucible. Submit a note explaining your solution for a reviewer to assess.</span>
               <div id="home-bounty-list" aria-busy="true"><div class="home-highlight-frame" aria-hidden="true"></div></div>
             </section>
             <section id="home-weekly" class="home-weekly" aria-labelledby="home-weekly-title">
-              <div class="home-section-heading"><h2 id="home-weekly-title"><svg class="home-challenge-icon" viewBox="0 0 40 40" aria-hidden="true"><circle cx="19" cy="21" r="13"/><circle cx="19" cy="21" r="6"/><path d="m19 21 15-15M28 6h6v6"/><circle class="challenge-icon-center" cx="19" cy="21" r="2"/></svg>Challenge of the week</h2><a href="#challenge" aria-label="View all challenges"><span class="home-view-word">View </span>all <span class="action-arrow" aria-hidden="true">→</span></a></div>
+              <div class="home-section-heading"><h2 id="home-weekly-title"><svg class="home-challenge-icon" viewBox="0 0 40 40" aria-hidden="true"><circle cx="19" cy="21" r="13"/><circle cx="19" cy="21" r="6"/><path d="m19 21 15-15M28 6h6v6"/><circle class="challenge-icon-center" cx="19" cy="21" r="2"/></svg><button class="home-feature-explain" type="button" aria-describedby="home-challenge-hint">Challenge of the week</button></h2><a href="#challenge" aria-label="View all challenges"><span class="home-view-word">View </span>all</a></div>
+              <span id="home-challenge-hint" class="home-feature-hint" role="tooltip" popover="manual">Challenges ask you to recover a secret key from a generated cryptographic instance. Choose a level and try an attack; advancing the community's recovery record earns points.</span>
               <div id="home-featured-challenge" aria-busy="true"><div class="home-highlight-frame" aria-hidden="true"></div></div>
             </section>
           </div>
@@ -258,9 +262,9 @@
             <section data-notebook-panel="bounties" class="nb-bounties-panel">
               <div class="bty-root bty-shell-frame" aria-busy="true">
                 <div class="bty-heading"><div class="bty-title-row"><h1>Bounties</h1></div><div class="bty-heading-actions"><span class="bty-allowance"></span><button class="nb-button nb-primary" type="button" disabled>Propose a bounty</button></div></div>
-                <nav class="bty-collections" aria-label="Bounty collections"><button class="bty-collection" data-bounty-frame-kind="open" type="button" aria-pressed="true" disabled>Active bounties</button><button class="bty-collection" data-bounty-frame-kind="mine" type="button" aria-pressed="false" disabled>Your bounties</button><button class="bty-collection" data-bounty-frame-kind="past" type="button" aria-pressed="false" disabled>Past bounties</button></nav>
-                <div class="bty-personal-intro" hidden><p>Your proposals and contributions, with the most recently updated first. Open a bounty to see feedback and its next step.</p><details class="nb-workflow"><summary>How bounty review works</summary></details></div>
-                <div class="bty-list-heading"><span class="bty-count"></span><label class="nb-field bty-sort" data-bounty-frame-sort><span>Sort by</span><select data-frame-select="sort" disabled><option value="points-high">Highest points first</option><option value="points-low">Lowest points first</option></select></label><label class="nb-field bty-sort" data-bounty-frame-phase hidden><span>Status</span><select data-frame-select="phase" disabled><option value="all">All statuses</option><option value="attention">Needs your attention</option><option value="pending">Awaiting review</option><option value="active">Active</option><option value="closed">Finished or closed</option></select></label></div>
+                <nav class="bty-collections" aria-label="Bounty collections"><button class="bty-collection" data-bounty-frame-kind="open" type="button" aria-pressed="true" disabled>Active bounties</button><button class="bty-collection" data-bounty-frame-kind="mine" type="button" aria-pressed="false" disabled>Your bounties</button><button class="bty-collection" data-bounty-frame-kind="solutions" type="button" aria-pressed="false" disabled>Your solutions</button><button class="bty-collection" data-bounty-frame-kind="past" type="button" aria-pressed="false" disabled>Past bounties</button></nav>
+                <div class="bty-personal-intro" hidden><p>Your bounty drafts, proposals and admitted bounties, with the most recently updated first.</p><details class="nb-workflow"><summary>How bounty review works</summary></details></div>
+                <div class="bty-list-heading"><span class="bty-count"></span><label class="nb-field bty-sort" data-bounty-frame-sort><span>Sort by</span><select data-frame-select="sort" disabled><option value="points-high">Highest points first</option><option value="points-low">Lowest points first</option></select></label><label class="nb-field bty-sort" data-bounty-frame-phase hidden><span>Status</span><select data-frame-select="phase" disabled><option value="all">All statuses</option><option value="draft">Drafts</option><option value="pending">Awaiting review</option><option value="changes_requested">Changes requested</option><option value="active">Active</option><option value="completed">Completed</option><option value="closed_bounty">Closed</option><option value="declined">Not accepted</option><option value="withdrawn">Withdrawn</option><option value="cancelled">Cancelled</option></select></label></div>
                 <div class="bty-grid" data-bounty-frame-entries aria-hidden="true"><div class="bty-pending"></div><div class="bty-pending"></div><div class="bty-pending"></div></div>
                 <span class="sr-only" role="status">Bounties</span>
               </div>
@@ -281,7 +285,7 @@
             </div>
             <div class="activity-section">
               <h2 class="activity-section-title">Challenge attempts</h2>
-              <div class="activity-section-heading" hidden><span class="text-button" data-activity-frame-link><span data-activity-frame-label></span> <span class="action-arrow" data-direction="forward">→</span></span></div>
+              <div class="activity-section-heading" hidden><span class="text-button" data-activity-frame-link data-activity-frame-label></span><span class="text-button" data-activity-frame-solutions hidden>All your solutions</span></div>
               <div class="activity-list"><div class="history-preview">
                 <div class="activity-row-heading"><span class="history-item-copy"><span class="history-item-title"><span class="catalogue-placeholder"></span></span><span class="history-item-meta"><span class="catalogue-placeholder"></span></span></span><span class="activity-marker">+</span></div>
                 <div class="activity-row-heading"><span class="history-item-copy"><span class="history-item-title"><span class="catalogue-placeholder"></span></span><span class="history-item-meta"><span class="catalogue-placeholder"></span></span></span><span class="activity-marker">+</span></div>
@@ -320,12 +324,13 @@
         </div>
         <div id="access-auth-actions" class="access-actions" hidden>
           <button id="access-create-account" class="button button-quiet" type="button" hidden>Create an account</button>
-          <button id="access-github" class="button button-primary auth-hover-choice" type="button" hidden><span class="auth-choice-copy"><span id="access-github-label">Continue with GitHub</span><span class="auth-choice-arrow" aria-hidden="true">→</span></span></button>
+          <button id="access-github" class="button button-primary auth-hover-choice" type="button" hidden><span class="auth-choice-copy"><span id="access-github-label">Continue with GitHub</span></span></button>
           <button id="access-sign-in" class="button button-primary" type="button">Sign in</button>
+          <a id="access-preview" class="text-button" href="/preview">See a preview</a>
           <button id="access-register" class="button button-quiet" type="button" hidden>Create account with a password</button>
         </div>
         <button id="access-existing-account" class="text-button auth-existing-account" type="button" hidden>Already joined? Sign in</button>
-        <button id="access-resume" class="button button-primary" type="button" hidden>Continue joining <span class="action-arrow" aria-hidden="true">→</span></button>
+        <button id="access-resume" class="button button-primary" type="button" hidden>Continue joining</button>
         <button id="access-pending-signout" class="text-button auth-back" type="button" hidden>Sign out</button>
         <button id="access-continue" class="button button-primary" type="button" hidden>Continue to Crucible</button>
         <p id="access-error" class="form-error" role="alert" hidden></p>
@@ -432,18 +437,18 @@
           <div id="history-content" class="activity-list" aria-live="polite"></div>
         </section>
         <section id="activity-bounties-section" class="activity-section" aria-labelledby="activity-tab-bounties" hidden>
-          <div class="activity-section-heading"><a class="text-button" href="#bounties?status=mine">All your bounties →</a></div>
+          <div class="activity-section-heading"><a class="text-button" href="#bounties?status=mine">All your bounties</a><a class="text-button" href="#bounties?status=solutions">All your solutions</a></div>
           <div id="activity-bounties" class="activity-list" aria-live="polite"></div>
         </section>
         <section id="activity-notes-section" class="activity-section" aria-labelledby="activity-tab-notes" hidden>
-          <div class="activity-section-heading"><a class="text-button" href="#notebook?filter=mine">All your notes →</a></div>
+          <div class="activity-section-heading"><a class="text-button" href="#notebook?filter=mine">All your notes</a></div>
           <div id="activity-notes" class="activity-list" aria-live="polite"></div>
         </section>
         <nav id="activity-pagination" class="activity-pagination" aria-label="Activity pages" hidden>
           <button id="activity-previous" class="text-button" type="button" disabled>← Previous</button>
           <label class="sr-only" for="activity-page-select">Activity page</label>
           <select id="activity-page-select" aria-label="Activity page"><option value="0">Page 1</option></select>
-          <button id="activity-next" class="text-button" type="button" disabled>Next →</button>
+          <button id="activity-next" class="text-button" type="button" disabled>Next</button>
         </nav>
         <section id="activity-proposals-section" class="activity-section" aria-labelledby="activity-proposals-title" hidden>
           <h2 id="activity-proposals-title" class="activity-section-title">Scheme proposals</h2>
@@ -452,7 +457,7 @@
             <button id="activity-proposals-previous" class="text-button" type="button" disabled>← Previous</button>
             <label class="sr-only" for="activity-proposals-page-select">Scheme proposal page</label>
             <select id="activity-proposals-page-select" aria-label="Scheme proposal page"><option value="0">Page 1</option></select>
-            <button id="activity-proposals-next" class="text-button" type="button" disabled>Next →</button>
+            <button id="activity-proposals-next" class="text-button" type="button" disabled>Next</button>
           </nav>
         </section>
       </section>
@@ -519,6 +524,13 @@
                 <a class="text-button" href="#notebook?files=1">Manage notebook files</a>
               </div>
             </details>
+            <details id="account-delete-option" class="profile-account-option" hidden>
+              <summary>Delete account</summary>
+              <div class="profile-account-body">
+                <p class="field-hint">Remove your login, email and profile. Published and submitted work remains under “Deleted account.”</p>
+                <button id="account-delete-open" class="text-button moderation-suspend-button" type="button">Delete my account</button>
+              </div>
+            </details>
           </div>
         </section>
       </section>
@@ -544,7 +556,7 @@
             <div class="overview-entry-actions">
               <details id="overview-safety" class="participation-notice" hidden></details>
               <div id="overview-agent-entry"></div>
-              <a id="overview-challenges" class="button button-primary" href="#challenge">Solve a challenge <span class="action-arrow" aria-hidden="true">→</span></a>
+              <a id="overview-challenges" class="button button-primary" href="#challenge">Solve a challenge</a>
             </div>
             <p id="overview-progress"></p>
             <p id="overview-generation-status" class="field-hint" hidden></p>
@@ -592,7 +604,7 @@
               <ol id="overview-exchange-steps" class="overview-exchange-steps"></ol>
               <h3>Why the keys agree</h3>
               <p id="overview-agreement-description"></p>
-              <a id="overview-correctness-button" class="overview-assumptions-link" href="#challenge" aria-label="Read correctness argument">Explore why the keys agree →</a>
+              <a id="overview-correctness-button" class="overview-assumptions-link" href="#challenge" aria-label="Read correctness argument">Explore why the keys agree</a>
               <details id="overview-correctness-details" class="overview-correctness-details">
                 <summary>Correctness details</summary>
                 <p id="overview-correctness-setting" class="field-hint"></p>
@@ -668,13 +680,12 @@
                     <button id="advance-size" class="next-instance-button is-concealed" type="button" disabled aria-hidden="true">
                       <span id="advance-size-label">Go to next unsolved level</span>
                       <strong id="advance-size-value">—</strong>
-                      <span class="action-arrow" aria-hidden="true">→</span>
                     </button>
                   </div>
                   <div id="tier-size-jump" class="size-jump" hidden>
                     <label for="profile-select">Jump to</label>
                     <input id="profile-select" type="number" step="1" inputmode="numeric" autocomplete="off" placeholder="Level" aria-describedby="profile-note profile-error" disabled>
-                    <button id="jump-size" class="text-button" type="button" aria-label="Go to entered level" disabled>Go <span class="action-arrow" aria-hidden="true">→</span></button>
+                    <button id="jump-size" class="text-button" type="button" aria-label="Go to entered level" disabled>Go</button>
                   </div>
                   <p id="profile-error" class="size-error" role="alert" hidden></p>
                 </div>
@@ -743,9 +754,6 @@
             </div>
             <button id="issue-button" class="button button-primary" type="button">
               Sign in to begin
-              <span aria-hidden="true">
-                →
-              </span>
             </button>
           </div>
           <div id="challenge-active" hidden>
@@ -783,7 +791,7 @@
                     <a id="download-button" class="button button-quiet" href="#" download>Download challenge JSON <span aria-hidden="true">↓</span></a>
                     <button id="copy-instance" class="text-button" type="button">Copy challenge JSON</button>
                   </div>
-                  <button id="open-submission" class="button button-quiet" type="button">Upload a result or enter a key <span aria-hidden="true">→</span></button>
+                  <button id="open-submission" class="button button-quiet" type="button">Upload a result or enter a key</button>
                 </div>
               </section>
             </div>
@@ -916,13 +924,13 @@
               <h2 id="proposal-start-title">Prepare your proposal</h2>
               <p>See what to include, how review works, and what it takes to become a live challenge.</p>
             </div>
-            <a id="proposal-read-guide" class="button button-quiet" href="#notebook?note=curated%3Aproposal-advice&amp;from=propose">Read the proposal guide <span aria-hidden="true">→</span></a>
+            <a id="proposal-read-guide" class="button button-quiet" href="#notebook?note=curated%3Aproposal-advice&amp;from=propose">Read the proposal guide</a>
           </section>
           <div class="proposal-entry-options">
             <section class="proposal-entry-option">
               <h2>Write your proposal</h2>
               <p>A saved note is the starting point for review. Explain your construction and the evidence behind its claims.</p>
-              <button id="proposal-write-note" class="button button-primary" type="button">Write a proposal note <span class="action-arrow" aria-hidden="true">→</span></button>
+              <button id="proposal-write-note" class="button button-primary" type="button">Write a proposal note</button>
             </section>
             <section class="proposal-entry-option">
               <h2>Develop it with an agent</h2>
@@ -974,7 +982,7 @@
           <div id="proposal-detail-actions" class="recovery-import-actions" hidden>
             <button id="proposal-revise-agent" class="button button-quiet agent-workflow-toggle" type="button" aria-controls="proposal-revise-agent-instructions" aria-expanded="false" hidden>Work with an agent</button>
             <button id="download-proposal" class="text-button" type="button">Download specification ↓</button>
-            <a id="revise-proposal" class="text-button" href="#propose">Upload a revised specification →</a>
+            <a id="revise-proposal" class="text-button" href="#propose">Upload a revised specification</a>
           </div>
           <section id="proposal-revise-agent-instructions" class="agent-instructions" aria-labelledby="proposal-revise-agent-title" hidden>
             <div class="agent-instructions-heading">
@@ -1133,10 +1141,22 @@
         </a>
       </footer>
     </main>
+    <dialog id="account-delete-dialog" class="account-delete-dialog" aria-labelledby="account-delete-title" aria-describedby="account-delete-explanation">
+      <div class="dialog-heading"><h2 id="account-delete-title">Delete account</h2><button id="account-delete-close" class="text-button" type="button" data-close>Cancel</button></div>
+      <p id="account-delete-explanation">The login, email and profile will be removed, and all connected agents signed out. Published or submitted work and its review history stay under “Deleted account,” without a profile link.</p>
+      <p class="field-hint">Private notes and bounty drafts that have never been submitted are removed unless referenced by other work. Existing exports, quotations and retained backups are not erased. A new account starts separately.</p>
+      <form id="account-delete-form">
+        <label for="account-delete-confirmation" id="account-delete-confirm-label">Type the username to confirm</label>
+        <input id="account-delete-confirmation" autocomplete="off" autocapitalize="none" spellcheck="false" required maxlength="32">
+        <p id="account-delete-error" class="form-error" role="alert" hidden></p>
+        <button id="account-delete-reauth" class="text-button" type="button" hidden>Sign out and sign in again</button>
+        <div class="account-delete-actions"><button id="account-delete-submit" class="button button-danger" type="submit" disabled>Delete account</button></div>
+      </form>
+    </dialog>
     <dialog id="challenge-start-dialog" class="challenge-start-dialog" aria-labelledby="challenge-start-title" aria-describedby="challenge-start-description">
       <div class="dialog-top"><h2 id="challenge-start-title">Want a guide?</h2><button class="icon-button" type="button" data-close aria-label="Close challenge choices">×</button></div>
       <p id="challenge-start-description">A little help, or straight to the challenge.</p>
-      <div class="challenge-start-choices"><button id="challenge-start-guided" class="button button-primary" type="button">Guide me</button><button id="challenge-start-own" class="text-button" type="button">Jump in <span class="action-arrow" aria-hidden="true">→</span></button></div>
+      <div class="challenge-start-choices"><button id="challenge-start-guided" class="button button-primary" type="button">Guide me</button><button id="challenge-start-own" class="text-button" type="button">Jump in</button></div>
     </dialog>
     <dialog id="join-request-dialog" class="join-request-dialog" aria-labelledby="join-request-title">
       <div class="dialog-heading"><h2 id="join-request-title">Request to join Crucible</h2><button id="join-request-close" class="text-button" type="button" data-close aria-label="Close request to join">Close</button></div>
@@ -1171,11 +1191,11 @@
       </p>
       <div id="auth-sign-in-methods">
         <p id="auth-invitation-notice" class="auth-invitation-notice" role="status" hidden></p>
-        <button id="auth-github" class="button button-primary full-width auth-method github-sign-in auth-hover-choice" type="button" hidden><span class="auth-choice-copy"><span id="auth-github-label">Continue with GitHub</span><span class="auth-choice-arrow" aria-hidden="true">→</span></span></button>
+        <button id="auth-github" class="button button-primary full-width auth-method github-sign-in auth-hover-choice" type="button" hidden><span class="auth-choice-copy"><span id="auth-github-label">Continue with GitHub</span></span></button>
         <p id="auth-github-error" class="form-error" role="alert" hidden></p>
         <button id="auth-github-password" class="button button-quiet full-width" type="button" hidden>Sign in with a Crucible password</button>
         <details id="auth-password-options" class="auth-password-options sole-method" open>
-          <summary id="auth-password-summary" class="auth-password-summary auth-hover-choice"><span class="auth-choice-copy"><span class="auth-choice-label">Continue with password</span><span class="auth-choice-arrow" aria-hidden="true">→</span></span></summary>
+          <summary id="auth-password-summary" class="auth-password-summary auth-hover-choice"><span class="auth-choice-copy"><span class="auth-choice-label">Continue with password</span></span></summary>
           <div id="auth-mode-switch" class="auth-switch" role="group" aria-label="Account action">
             <button id="login-mode" type="button" class="selected" aria-pressed="true">
               Sign in
@@ -1187,9 +1207,9 @@
           <form id="auth-form" novalidate>
             <div class="form-field">
               <label id="auth-handle-label" for="auth-handle">
-                Crucible username
+                Email or username
               </label>
-              <input id="auth-handle" name="handle" required autocomplete="username" minlength="3" maxlength="32" pattern="[A-Za-z0-9_]+" autocapitalize="none" spellcheck="false" placeholder="Your Crucible username">
+              <input id="auth-handle" name="handle" required autocomplete="username" minlength="3" maxlength="254" autocapitalize="none" spellcheck="false" placeholder="Email or username">
               <p id="auth-handle-error" class="form-error" role="alert" hidden></p>
               <p id="auth-handle-hint" class="field-hint" hidden>
                 Use 3–32 letters, numbers or underscores. No spaces.
@@ -1209,9 +1229,6 @@
             </p>
             <button id="auth-submit" class="button button-primary full-width" type="submit">
               Sign in
-              <span aria-hidden="true">
-                →
-              </span>
             </button>
           </form>
           <button id="auth-forgot-password" class="text-button auth-forgot-password" type="button" hidden>Forgot your password?</button>
@@ -1224,7 +1241,7 @@
           <p id="access-account" hidden></p>
           <form id="access-code-form" novalidate>
             <div class="form-field"><label for="access-code">Verification code</label><input id="access-code" class="auth-verification-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="00000000" aria-describedby="access-code-error" required><p id="access-code-error" class="form-error" role="alert" hidden></p></div>
-            <button id="access-redeem" class="button button-primary full-width" type="submit">Verify and continue <span class="action-arrow" aria-hidden="true">→</span></button>
+            <button id="access-redeem" class="button button-primary full-width" type="submit">Verify and continue</button>
           </form>
           <p class="auth-resend-line">Didn't get it? <button id="access-send-code" class="text-button" type="button">Resend code</button></p>
           <p class="field-hint">Check spam or your email provider’s quarantine. If you resend, use the newest code.</p>
@@ -1232,9 +1249,9 @@
           <p id="auth-verify-error" class="form-error" role="alert" hidden></p>
         </div>
       </div>
-      <div id="auth-joined-panel" class="auth-single-action" hidden><button id="auth-enter" class="button button-primary full-width" type="button">Enter Crucible <span class="action-arrow" aria-hidden="true">→</span></button></div>
+      <div id="auth-joined-panel" class="auth-single-action" hidden><button id="auth-enter" class="button button-primary full-width" type="button">Enter Crucible</button></div>
       <div id="auth-invitation-issue-panel" class="auth-single-action" hidden>
-        <button id="auth-another-invitation" class="button button-primary full-width" type="button">Use another invitation <span class="action-arrow" aria-hidden="true">→</span></button>
+        <button id="auth-another-invitation" class="button button-primary full-width" type="button">Use another invitation</button>
         <button id="auth-issue-signin" class="text-button auth-back" type="button">Already have an account? Sign in</button>
       </div>
       <form id="auth-invitation-form" hidden>
@@ -1246,13 +1263,53 @@
         <button class="button button-primary full-width" type="submit">Continue</button>
         <button id="auth-invitation-sign-in" class="text-button auth-back" type="button">Already have an account? Sign in</button>
       </form>
+      <section id="registration-panel" hidden>
+        <button id="registration-github" class="button full-width" type="button" hidden>Continue with GitHub</button>
+        <p id="registration-divider" class="auth-divider" hidden>or use email</p>
+        <form id="registration-email-form">
+          <div class="form-field">
+            <label for="registration-email">Email address</label>
+            <input id="registration-email" name="email" type="email" autocomplete="email" required maxlength="254" autocapitalize="none" spellcheck="false">
+          </div>
+          <button id="registration-send" class="button button-primary full-width" type="submit">Send verification code</button>
+        </form>
+        <form id="registration-code-form" novalidate hidden>
+          <div class="form-field">
+            <label for="registration-code">Verification code</label>
+            <input id="registration-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" required maxlength="16" autocapitalize="none" spellcheck="false" aria-describedby="registration-status">
+          </div>
+          <button id="registration-verify" class="button button-primary full-width" type="submit">Continue</button>
+          <button id="registration-resend" class="text-button auth-back" type="button">Resend code</button>
+        </form>
+        <form id="registration-details-form" hidden>
+          <p id="registration-identity" class="field-hint"></p>
+          <div class="form-field">
+            <label for="registration-handle">Crucible username</label>
+            <input id="registration-handle" name="username" autocomplete="username" required minlength="3" maxlength="32" pattern="[A-Za-z0-9_]+" autocapitalize="none" spellcheck="false" aria-describedby="registration-handle-hint">
+            <p id="registration-handle-hint" class="field-hint">3–32 letters, numbers or underscores.</p>
+          </div>
+          <div id="registration-password-field" class="form-field">
+            <label for="registration-password">Password</label>
+            <div class="auth-password-row"><input id="registration-password" name="password" type="password" autocomplete="new-password" required minlength="12" maxlength="128" aria-describedby="registration-password-hint"><button type="button" class="text-button auth-password-show" data-show-password="registration-password" aria-label="Show password">Show</button></div>
+            <p id="registration-password-hint" class="field-hint">Use at least 12 characters.</p>
+          </div>
+          <button id="registration-join" class="button button-primary full-width" type="submit">Join</button>
+        </form>
+        <div id="registration-outcome" hidden></div>
+        <p id="registration-status" class="field-hint" role="status" hidden></p>
+        <p id="registration-error" class="form-error" role="alert" hidden></p>
+        <p id="registration-reference" class="field-hint" hidden></p>
+        <button id="registration-change-email" class="text-button auth-back" type="button" hidden>Use a different email</button>
+        <button id="registration-restart" class="button button-primary full-width" type="button" hidden>Start again</button>
+        <button id="registration-signin" class="text-button auth-back" type="button">Already joined? Sign in</button>
+      </section>
       <form id="auth-signup-form" hidden>
         <div class="form-field">
           <label for="auth-signup-email">Email address</label>
           <input id="auth-signup-email" name="email" type="email" required autocomplete="email" maxlength="254" autocapitalize="none" spellcheck="false">
         </div>
         <p id="auth-signup-error" class="form-error" role="alert" hidden></p>
-        <button id="auth-signup-submit" class="button button-primary full-width" type="submit">Continue <span class="action-arrow" aria-hidden="true">→</span></button>
+        <button id="auth-signup-submit" class="button button-primary full-width" type="submit">Continue</button>
         <button id="auth-signup-signin" class="text-button auth-back" type="button">Already joined? Sign in</button>
       </form>
       <form id="github-link-form" hidden>
@@ -1277,16 +1334,16 @@
       </form>
       <form id="password-reset-request-form" hidden>
         <div class="form-field">
-          <label for="password-reset-handle">Crucible username</label>
-          <input id="password-reset-handle" name="handle" required autocomplete="username" minlength="3" maxlength="32" pattern="[A-Za-z0-9_]+" autocapitalize="none" spellcheck="false">
+          <label for="password-reset-handle">Email or username</label>
+          <input id="password-reset-handle" name="handle" required autocomplete="username" minlength="3" maxlength="254" autocapitalize="none" spellcheck="false">
         </div>
         <p id="password-reset-request-error" class="form-error" role="alert" hidden></p>
         <button id="password-reset-request-submit" class="button button-primary full-width" type="submit">Send reset link</button>
         <button class="text-button auth-back" type="button" id="password-reset-request-back">Back to sign in</button>
       </form>
-      <div id="auth-reset-sent-panel" class="auth-single-action" hidden><p id="password-reset-request-status" class="dialog-description" role="status"></p><button id="auth-reset-sent-signin" class="button button-primary full-width" type="button">Back to sign in <span class="action-arrow" aria-hidden="true">→</span></button></div>
-      <div id="auth-reset-complete-panel" class="auth-single-action" hidden><button id="auth-reset-complete-signin" class="button button-primary full-width" type="button">Sign in <span class="action-arrow" aria-hidden="true">→</span></button></div>
-      <div id="auth-reset-invalid-panel" class="auth-single-action" hidden><button id="auth-reset-request-again" class="button button-primary full-width" type="button">Request a new link <span class="action-arrow" aria-hidden="true">→</span></button><button id="auth-reset-invalid-signin" class="text-button auth-back" type="button">Back to sign in</button></div>
+      <div id="auth-reset-sent-panel" class="auth-single-action" hidden><p id="password-reset-request-status" class="dialog-description" role="status"></p><button id="auth-reset-sent-signin" class="button button-primary full-width" type="button">Back to sign in</button></div>
+      <div id="auth-reset-complete-panel" class="auth-single-action" hidden><button id="auth-reset-complete-signin" class="button button-primary full-width" type="button">Sign in</button></div>
+      <div id="auth-reset-invalid-panel" class="auth-single-action" hidden><button id="auth-reset-request-again" class="button button-primary full-width" type="button">Request a new link</button><button id="auth-reset-invalid-signin" class="text-button auth-back" type="button">Back to sign in</button></div>
       <form id="password-reset-form" novalidate hidden>
         <div class="form-field">
           <label for="password-reset-new">New password</label>
@@ -1455,9 +1512,6 @@
             </span>
             <button id="submit-answer" class="button button-primary" type="submit">
               Submit this answer
-              <span aria-hidden="true">
-                →
-              </span>
             </button>
           </div>
         </div>
@@ -1691,9 +1745,6 @@
           </span>
           <button id="save-finding" class="button button-primary" type="submit">
             Publish finding
-            <span aria-hidden="true">
-              →
-            </span>
           </button>
         </div>
       </form>

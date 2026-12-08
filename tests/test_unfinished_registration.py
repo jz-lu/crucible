@@ -30,7 +30,9 @@ def discard(s, identifier, *, key=None, handle='unfinished', actor='alice'):
 
 def test_discard_releases_only_username_and_credentials_and_replays_exactly(system):
     s = system; identifier = pending(s); key = str(uuid4())
-    assert get(s, '/api/access/accounts/' + identifier).json()['account']['can_discard_registration']
+    controls = get(s, '/api/access/accounts/' + identifier).json()['account']
+    assert controls['can_discard_registration'] is False  # Superseded in the UI by account deletion.
+    assert controls['can_delete'] is True
     result = discard(s, identifier, key=key)
     assert result.status_code == 200, result.text
     assert result.json()['released_handle'] == 'unfinished'

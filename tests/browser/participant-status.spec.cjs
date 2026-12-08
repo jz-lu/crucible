@@ -30,9 +30,22 @@ for(const width of [1440,390,320])test('unfinished registration is hidden and sa
 });
 
 for(const width of [1440,390,320])test('own solution decision agrees across list, filter and private feedback at '+width+'px',async({page},info)=>{
+  // This full handoff signs into several separate accounts and republishes a
+  // revision. Keep individual assertions bounded; allow the whole journey the
+  // same budget as the ordered-review journey.
+  test.setTimeout(120000);
   await page.setViewportSize({width,height:900});
   const feedback='Private fixture feedback: add the missing reproducible inputs.\n\n'+
-    'The note addresses the task, but its experiment does not yet let another person repeat the claimed result. '.repeat(6)+
+    'The note addresses the task, but its experiment does not yet let another person repeat the claimed result. '.repeat(3)+
+    String.raw`\n\n## Probability calculation
+For \(r\) independent trials with failure probability \(p\), account for the full repetition cost:
+\[
+\Pr[\text{all trials fail}] = p^r, \qquad W_{\mathrm{total}} = r W_{\mathrm{trial}} + W_{\mathrm{preparation}}.
+\]
+- State the independence premise and which quantity is actually measured.
+- Retain the exact inputs and the command python verify.py --seed 12.
+
+The literal input <img src=x onerror=alert(1)> and [unsafe link](javascript:alert(1)) must not become executable content.`.replace(/^\\n\\n/,'\n\n')+
     '\n\nPlease include the inputs, the command used, the output and an explanation of how they satisfy each completion criterion.\n\n'+
     'Revise and publish the evidence note, then submit that exact revision as a new solution. The earlier review stays with the earlier submission. '+
     'This synthetic reference tests wrapping: '+('abcdef0123456789'.repeat(12))+'.';
@@ -71,9 +84,13 @@ for(const width of [1440,390,320])test('own solution decision agrees across list
     reason:feedback,idempotency_key:crypto.randomUUID()}),{value:submission,feedback});
   await as('alice');
   await page.goto('/#bounties?status=mine');
+  await expect(page.locator('[data-bounty="'+bounty.bounty.id+'"]')).toHaveCount(0);
+  await page.getByRole('button',{name:'Your solutions',exact:true}).click();
   const row=page.locator('[data-bounty="'+bounty.bounty.id+'"]');
-  await expect(row).toContainText('Your solution');await expect(row).toContainText('Not accepted');
+  await expect(row).toContainText('Not accepted');
   await expect(row).toContainText('Read feedback');
+  await expect(row.locator('.bty-question-title')).toHaveText('Participant status evidence');
+  await expect(row.locator('.bty-management-context')).toContainText('Participant status fixture '+width);
   await page.screenshot({path:info.outputPath('solution-status-'+width+'.png'),fullPage:true});
   await row.click();
   await expect(page.locator('.bty-contribution-status')).toContainText('Not accepted');
@@ -85,7 +102,13 @@ for(const width of [1440,390,320])test('own solution decision agrees across list
   await page.screenshot({path:info.outputPath('solution-feedback-'+width+'.png'),fullPage:true});
   await review.getByText('Read full review',{exact:true}).focus();await page.keyboard.press('Enter');
   await expect(review.locator('.bty-review-copy')).toBeVisible();
-  expect(await review.locator('.bty-review-copy').textContent()).toBe(feedback);
+  const recorded=await page.evaluate(id=>api('/api/bounties/'+id),bounty.bounty.id);
+  expect(recorded.bounty.submissions[0].pipeline_decision.reason).toBe(feedback);
+  await expect(review.locator('.katex')).toHaveCount(3);
+  expect(await review.locator('.katex-display>.katex>.katex-html').evaluate(node=>getComputedStyle(node).whiteSpace)).toBe('nowrap');
+  await expect(review.locator('.bty-review-copy ul li')).toHaveCount(2);
+  await expect(review.locator('img,script,a[href^="javascript:"]')).toHaveCount(0);
+  expect(await review.locator('.bty-review-copy').evaluate(node=>node.scrollWidth<=node.clientWidth+1)).toBe(true);
   await expect(review.locator('.bty-review-excerpt')).toBeHidden();
   expect(await review.locator('.bty-review-copy').evaluate(node=>getComputedStyle(node).overflowY)).toBe('visible');
   await page.screenshot({path:info.outputPath('solution-feedback-expanded-'+width+'.png'),fullPage:true});
@@ -115,39 +138,73 @@ for(const width of [1440,390,320])test('own solution decision agrees across list
   const before=await page.evaluate(id=>api('/api/bounties/'+id),id);
   expect(before.bounty.your_submission.status).toBe('declined');
   expect(before.bounty.submissions).toHaveLength(1); // Publishing a revision is not a resubmission.
-  await page.evaluate(({value,note})=>api('/api/bounties/'+value.bounty.id+'/submissions',{
+  await page.goto('/#bounties?bounty='+id+'&detail=contribute');
+  const form=page.locator('[data-nb="bounties"]:visible .bty-contribution-form');
+  await form.getByLabel('Solution note',{exact:true}).fill('Revised participant status evidence');
+  await form.getByRole('option',{name:'#'+String(revised.number).padStart(4,'0')+' Revised participant status evidence, revision '+revised.revision,exact:true}).click();
+  await form.getByLabel('What does it establish?',{exact:true}).fill('Revised evidence for this same bounty.');
+  // Advance the version after the form opens, as a separate review/boost/claim
+  // can. The fresh submission must retain its exact pin and use current terms.
+  const boosted=await page.evaluate(value=>api('/api/bounties/'+value.bounty.id+'/boosts',{
     expected_version:value.bounty.version,terms_sha256:value.bounty.terms_sha256,
-    contribution_note:{note_id:note.id,revision:note.revision,content_sha256:note.content_sha256},
-    claim:'solution',explanation:'Revised evidence for this same bounty.',idempotency_key:crypto.randomUUID()}),{value:before,note:revised});
-  await page.goto('/#bounties?status=mine');
-  await expect(row).toContainText('Your solution · Awaiting review');await row.click();
+    policy_id:value.policy.id,confirm_cost_units:1,units:1,idempotency_key:crypto.randomUUID()}),before);
+  const submittedResponse=page.waitForResponse(response=>new URL(response.url()).pathname==='/api/bounties/'+id+'/submissions'&&response.request().method()==='POST');
+  await form.getByRole('button',{name:'Submit solution',exact:true}).click();
+  const posted=await submittedResponse;expect(posted.status()).toBe(200);
+  expect(posted.request().postDataJSON().expected_version).toBe(boosted.bounty.version);
+  expect(posted.request().postDataJSON().contribution_note).toEqual({note_id:revised.id,revision:revised.revision,content_sha256:revised.content_sha256});
+  await expect(page.locator('[data-nb="bounties"]:visible .bty-progress-item')).toHaveCount(2);
+  await page.getByRole('button',{name:'The task',exact:true}).click();
+  const notice=page.locator('[data-nb="bounties"]:visible .bty-submission-notice');
+  await expect(notice).toContainText('Your solution is awaiting review.');
+  await expect(notice.getByRole('button',{name:'Solution already submitted',exact:true})).toBeDisabled();
+  await expect(page.getByRole('button',{name:'Submit a solution',exact:true})).toHaveCount(0);
+  await page.screenshot({path:info.outputPath('solution-already-submitted-'+width+'.png'),fullPage:true});
+  await notice.getByRole('button',{name:'View your solution',exact:true}).click();
+  await expect(page.locator('[data-nb="bounties"]:visible .bty-progress-item')).toHaveCount(2);
+  await page.goto('/#bounties?status=solutions');
+  await expect(row).toContainText('Awaiting review');
+  await expect(row.locator('.bty-question-title')).toHaveText('Revised participant status evidence');await row.click();
   const attempts=page.locator('.bty-progress-item');
   await expect(attempts).toHaveCount(2);
-  await expect(attempts.first()).toContainText('Your latest solution');
+  await expect(attempts.first().locator('.bty-submission-meta')).toContainText('Revision 2');
   await expect(attempts.first()).toContainText('Awaiting review');
   await expect(attempts.first().locator('.bty-note-ref')).toContainText('Revised participant status evidence');
   await expect(attempts.last().locator('.bty-note-ref')).toContainText('Participant status evidence');
   await expect(attempts.first()).not.toContainText('Private fixture feedback');
-  await expect(attempts.last()).toContainText('Your earlier solution');
+  await expect(attempts.last().locator('.bty-submission-meta')).toContainText('Revision 1');
   await expect(attempts.last()).toContainText('Private fixture feedback: add the missing reproducible inputs.');
   await page.screenshot({path:info.outputPath('resubmission-history-'+width+'.png'),fullPage:true});
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   await as('queuereviewer');
   await page.goto('/#reviews?section=bounties&phase=solutions');
   const reviewRow=page.locator('[data-bounty="'+id+'"]');
+  const reviewList=page.locator('[data-nb="bounties"]:visible');
+  await expect(reviewList.locator('.bty-management-row').first()).toBeVisible();
+  // Earlier unresolved fixtures remain ahead of this new submission. Follow
+  // the real queue pages rather than assuming every new task is on page one.
+  for(let pageNumber=1;pageNumber<10&&!(await reviewRow.count());pageNumber++){
+    const pagination=reviewList.locator('.bty-pagination'),next=pagination.getByRole('button',{name:'Next',exact:true});
+    await expect(next).toBeEnabled();const before=await pagination.locator('span').textContent();
+    await next.click();await expect(pagination.locator('span')).not.toHaveText(before);
+    await expect(reviewList.locator('.bty-management-row').first()).toBeVisible();
+  }
   await expect(reviewRow).toContainText('Solutions · Awaiting review');await reviewRow.click();
   const reviewerPanel=page.locator('[data-nb="bounties"]:visible');
   await expect(reviewerPanel.locator('.bty-detail-heading .bty-status')).toHaveText('Bounty: Active');
   await expect(reviewerPanel.locator('.bty-progress-item')).toHaveCount(2);
-  await expect(reviewerPanel.locator('.bty-progress-item').first()).toContainText('Not accepted');
-  await expect(reviewerPanel.locator('.bty-progress-item').last()).toContainText('Awaiting review');
-  await expect(reviewerPanel.locator('.bty-progress-item').first().locator('form')).toHaveCount(0);
-  await expect(reviewerPanel.locator('.bty-progress-item').last().getByLabel('Reason and evidence',{exact:true})).toBeVisible();
+  await expect(reviewerPanel.locator('.bty-progress-item').last()).toContainText('Not accepted');
+  await expect(reviewerPanel.locator('.bty-progress-item').first()).toContainText('Awaiting review');
+  await expect(reviewerPanel.locator('.bty-progress-item').last().locator('form')).toHaveCount(0);
+  await expect(reviewerPanel.locator('.bty-progress-item').first().getByLabel('Reason and evidence',{exact:true})).toBeVisible();
   await page.screenshot({path:info.outputPath('reviewer-resubmission-'+width+'.png'),fullPage:true});
   await as('bob');
   const other=await page.evaluate(id=>api('/api/bounties/'+id),id);
   expect(JSON.stringify(other)).not.toContain('Private fixture feedback');
+  expect(other.bounty.submissions).toEqual([]);expect(other.bounty.pending_claim_count).toBeNull();
   await page.goto('/#bounties?bounty='+id+'&detail=contributions');
-  await expect(page.locator('[data-nb="bounties"]:visible .bty-progress-item')).toHaveCount(2);
+  await expect(page.locator('[data-nb="bounties"]:visible .bty-detail-heading')).toBeVisible();
+  await expect(page.locator('[data-nb="bounties"]:visible .bty-progress-item')).toHaveCount(0);
+  await expect(page.locator('[data-nb="bounties"]:visible').getByRole('button',{name:'Submissions',exact:true})).toHaveCount(0);
   await expect(page.locator('[data-nb="bounties"]:visible .bty-review-feedback')).toHaveCount(0);
 });

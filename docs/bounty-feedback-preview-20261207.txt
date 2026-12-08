@@ -69,3 +69,136 @@ Retained local evidence (relative to work/registration-flow-20261207)
 
 Deployment remains on hold for the user's combined-preview review and the
 maintained release checks. This isolated UI patch contains no migration.
+
+Later local revision — privacy, collections and closure (7 December)
+-------------------------------------------------------------------
+This supersedes the original scope/collection description above; that earlier
+section and its evidence describe committed 00dac91 only.
+
+Your bounties now contains authored tasks; Your solutions contains submitted
+claims. Each list has context-specific statuses and filters. Claims are compact
+entries: participants see newest first, reviewers see unresolved claims in
+receipt order above prior decisions. Legacy partial records use the same
+solution workflow without rewriting evidence, receipts or prior awards.
+
+Only a solution's author and human reviewers receive its submission or feedback.
+Other participants, including the bounty proposer, receive no competing claims
+or pending count. Reviewer-owned agent credentials retain author-only access.
+Submissions appears only when that viewer has readable submissions. Notes keep
+their own publication policy; an award publicly links its exact winning note
+and credits the author without exposing the private claims/reviews. Moderation
+can make the note unavailable without erasing its recorded award.
+
+Reviewers can close an obsolete admitted bounty with a public reason. It moves
+to Past without awarding it, inventing rejection decisions or rewriting claims.
+Unspent boosts return to their original monthly allowance; admission allocation
+remains consumed. Only the human review route can close; stale versions and
+uncertain/repeated requests preserve the normal locking/idempotency rules.
+
+Validation: 136 distinct bounty API/CLI cases pass (135 in the final broad run,
+then all 7 participant cases after correcting its owner-only notebook-agent
+expectation). 63 bounty-component, 24 activity, 7 bootstrap, 6 navigation and
+4 notebook-integration checks pass. Four static agent contract checks pass.
+17 real Chrome cases pass for review/closure/privacy/reload frames; the additional
+winning-note traversal passes at 1440/390/320. Its first test selector omitted
+the displayed revision/hash; the retained screenshot established the link was
+present, and the final test follows the exact link into the ordinary reader.
+New PostgreSQL race cases are prepared but not run here. The broad guidance
+fixture needed native artifacts not configured for that run; no native release
+gate or final runtime/source-hash verification is claimed for this dirty batch.
+
+Current evidence: .local/bounty-privacy-api-final.log,
+.local/bounty-participant-privacy-final.log, .local/bounty-privacy-browser.log,
+.local/bounty-public-award-final.log, .local/bounty-privacy-frontend-final.log,
+.local/bounty-agent-guide-final.log, .local/bounty-activity-final.log,
+.local/bounty-bootstrap-final.log, .local/bounty-navigation-final.log and
+.local/bounty-notebook-final.log. Screenshot directories have matching prefixes.
+The persistent 8096 preview was restarted with these rules; old records remain.
+The case index adds a closed task and an unrelated-reader winning-note example.
+
+Signup, public preview and account lifecycle remain a separate unfinished local
+implementation. No production writes, real emails, pushes or deployment.
+
+Visual and control-flow pass — 7 December, local only
+---------------------------------------------------
+The final pass covers participant and separate reviewer views at 1440, 390 and
+320 pixels. The preserved preview was read without resetting user-edited test
+records. One old example labelled pending has already been awarded during manual
+testing; its award is retained. Fresh disposable journeys test the actual pending
+state instead of treating that changed example as an application failure.
+
+Additional fixes:
+- Your solutions and My activity use the exact submitted note title, with the
+  bounty title as context. A later unpublished edit cannot replace that title.
+  List titles are projected in the existing bounded query, not fetched per row.
+- The public award uses a compact View solution link, retaining exact revision
+  and content hash in its destination. No receipt identifier is shown as copy.
+- Declined admission reviews have no attention icon. Changes requested keeps the
+  actionable hint. Solution decisions remain visibly separate from bounty state.
+- The closure reason has balanced space before the task text. Reviewer decision
+  forms have space after the submitted explanation, including on narrow phones.
+- Decorative forward arrows have been removed from action labels throughout the
+  main application, initial frames, notes, map and guide choices. Their unused
+  grid columns and positioning rules are removed too. Back links, level steppers,
+  citation icons and directional relationships retain their actual meaning.
+
+The persistent walkthrough captured 72 views, including drafts, returned bounty
+proposals, awaiting-review solutions, declined solutions, revised-but-not-
+resubmitted notes, resubmitted exact revisions, awards, closures, long math
+feedback and the unrelated participant's public view. Screenshots and assertions
+are under .local/feedback-preview-audit-final. No horizontal document overflow or
+uncaught browser error was observed. Full-document screenshots taken while
+scrolled can place sticky page chrome at the captured scroll offset; viewport
+and top-of-document captures are retained separately to assess real overlap.
+
+The shared browser sign-in helper was updated to the implemented Email or
+username label. The first control-flow rerun stopped at that old test locator,
+not at an application action; its evidence remains in bounty-control-flow-final.
+No sign-in behavior was changed to satisfy the fixture.
+
+Further affected-action and disposable workflow checks are recorded separately
+in .local/bounty-actions-browser-final.log and .local/action-labels-frontend.log.
+Only their final completed results should be treated as passed. This local audit
+is not a PostgreSQL, production-mail, provider-login or final-release claim.
+My activity now links separately to All your bounties and All your solutions;
+otherwise its mixed activity list led only to authored tasks, hiding the obvious
+route to the participant's solution collection. The initial page frame includes
+both links in the same positions.
+
+Final follow-up results
+-----------------------
+The 13 affected real-Chrome cases in bounty-actions-browser-followup.log pass:
+desktop/phone sign-in label alignment, both featured-opportunity views, the full
+decline/revise/publish/resubmit/separate-reviewer flow at 1440/390/320, and six
+activity loading-frame transitions. The preceding browser run also passed 20
+unaffected closure, ordered-award, hints, guide, motion and pending-account cases.
+Its six initial failures are retained, not counted as passes: two alignment
+assertions incorrectly expected the deliberately left-aligned password option
+to be centered; the animation assertion compared event-dispatch timestamps
+rather than the animation timeline; three full multi-account journeys exceeded
+their overall 45-second budget. Final assertions keep actual text geometry,
+the common animation timeline and all workflow/privacy checks. Only the long
+journey's overall budget changes to 120 seconds; action/assertion limits remain.
+
+The affected frontend suites also passed. Publication-queue scenarios that
+previously booted five to seven independent page fixtures inside one five-second
+test were split into independently named cases with the same per-case limit and
+unchanged assertions. Earlier cases passed in publication-queue-scenarios-final;
+the final 12 draft/permission scenarios passed in publication-queue-final-drafts.
+There was no product-code change for those test scheduling failures. All seven
+changed UI scripts pass syntax checks. Final screenshots confirm both activity
+collection links and the reviewer form's spacing at desktop/phone widths.
+Final activity and bootstrap suites pass in activity-links-verified.log and
+activity-bootstrap-final.log. The first activity follow-up used a descendant
+selector unsupported by its small DOM double; scoping the same link query to
+the section fixed the fixture. Real-browser geometry/navigation already passed.
+
+All evidence is local and synthetic. Current persistent walkthrough:
+http://127.0.0.1:8096/preview/cases . Its user-edited examples remain intact.
+The separate signup demo is http://127.0.0.1:8097/preview/signup ; verification-
+first signup, the public participant preview, automatic legacy-pending cleanup
+and account deletion are now implemented and locally verified in the combined
+candidate. See docs/next-release-review-20261208.txt for the current walkthrough,
+test evidence and remaining release gates. Deployment is held for tomorrow's
+review; the migration/startup rehearsal is still a distinct release requirement.
+Neither preview is a deployment or an authorization to touch production data.

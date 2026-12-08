@@ -3,6 +3,7 @@
 Progress is append-only and separate from approval, admission, deployment and
 points. Evidence links are recorded, never fetched or executed by this service.
 """
+from .account_identity import display_handle
 import base64
 import json
 import math
@@ -199,12 +200,12 @@ def _serialize(session, state, *, history=True):
     result = {key: state[key] for key in ("kind", "target_id", "title", "url", "decision_id", "decision_sha256", "source_revision", "eligible", "can_update", "superseded")}
     result.update(status="retracted" if state["retracted"] else latest.status if latest else state["base_status"],
                   head_event_id=latest.id if latest else None, updated_at=latest.created_at if latest else None,
-                  actor={"handle": rows[0][1]} if rows else None, scope=SCOPE)
+                  actor={"handle": display_handle(rows[0][1])} if rows else None, scope=SCOPE)
     result["history_url"] = f'/api/proposal-implementations/{state["kind"]}/{state["target_id"]}' + (
         '?decision_id=' + state['decision_id'] if state['decision_id'] else '')
     if history:
         result["events"] = [{"id": event.id, "status": event.status, "summary": event.summary,
-                             "evidence": event.evidence, "created_at": event.created_at, "actor": {"handle": handle}}
+                             "evidence": event.evidence, "created_at": event.created_at, "actor": {"handle": display_handle(handle)}}
                             for event, handle in reversed(rows)]
     return result
 
@@ -298,7 +299,7 @@ def compact(session, kind, record, *, revision=None):
         .where(_event_filter(kind, identity)).order_by(ImplementationEvent.sequence.desc()).limit(1)).first()
     return {"kind": kind, "target_id": record.id, "decision_id": identity,
             "status": row[0].status if row else "awaiting_implementation", "head_event_id": row[0].id if row else None,
-            "updated_at": row[0].created_at if row else None, "actor": {"handle": row[1]} if row else None}
+            "updated_at": row[0].created_at if row else None, "actor": {"handle": display_handle(row[1])} if row else None}
 
 
 def for_record(session, kind, record, user, settings, *, history=True):
@@ -333,7 +334,7 @@ def decorate_requests(session, records):
         event, handle = heads.get((kind, identity), (None, None))
         record["implementation"] = {"kind": kind, "target_id": record["id"], "decision_id": identity,
             "status": event.status if event else "awaiting_implementation", "head_event_id": event.id if event else None,
-            "updated_at": event.created_at if event else None, "actor": {"handle": handle} if event else None}
+            "updated_at": event.created_at if event else None, "actor": {"handle": display_handle(handle)} if event else None}
 
 
 def _cursor(value):
@@ -431,9 +432,9 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                 event, handle = heads.get((row["kind"], row["decision_id"]), (None, None))
                 items.append({"kind": row["kind"], "target_id": row["target_id"], "title": row["title"],
                     "url": ("/#propose?proposal=" if row["kind"] == "scheme" else "/#notebook?research_request=") + row["target_id"],
-                    "decision_id": row["decision_id"], "source_revision": row["revision"], "author": {"handle": row["author_handle"]},
+                    "decision_id": row["decision_id"], "source_revision": row["revision"], "author": {"handle": display_handle(row["author_handle"])},
                     "status": event.status if event else "awaiting_implementation", "head_event_id": event.id if event else None,
-                    "updated_at": event.created_at if event else None, "actor": {"handle": handle} if event else None,
+                    "updated_at": event.created_at if event else None, "actor": {"handle": display_handle(handle)} if event else None,
                     "eligible": True, "can_update": False, "superseded": False, "scope": SCOPE})
             last = page[-1] if len(rows) > limit else None
             cursor = base64.urlsafe_b64encode(json.dumps([last["decided_at"], last["kind"], last["target_id"]]).encode()).decode().rstrip("=") if last else None

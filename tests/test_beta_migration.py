@@ -6,7 +6,7 @@ from uuid import uuid4
 
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import func, inspect, select
+from sqlalchemy import MetaData, Table, func, inspect, select
 
 from crucible import beta_access as beta
 from crucible.db import Database, LoginSession, User
@@ -32,6 +32,7 @@ def test_beta_migration_preserves_existing_accounts_sessions_and_agent_credentia
     config.set_main_option("script_location", str(root / "migrations"))
     command.upgrade(config, "0008")
     db = Database(url)
+    old_sessions = Table('login_sessions', MetaData(), autoload_with=db.engine)
     user_id, token_id, device_id = [str(uuid4()) for _ in range(3)]
     password = "Synthetic migration fixture only"
     encoded = passwords.hash(password)
@@ -43,7 +44,7 @@ def test_beta_migration_preserves_existing_accounts_sessions_and_agent_credentia
         with db.transaction(write=True) as session:
             session.add(User(id=user_id, handle="preserved_beta_user", password_hash=encoded, created_at=now))
             session.flush()
-            session.add(LoginSession(token_hash=browser_digest, user_id=user_id, expires_at=expiry))
+            session.execute(old_sessions.insert().values(token_hash=browser_digest, user_id=user_id, expires_at=expiry))
             session.add(MachineToken(id=token_id, user_id=user_id, token_hash=agent_digest,
                 label="Existing CLI connection", scopes=["challenges:read", "challenges:write"],
                 created_at=now, expires_at=expiry, revoked_at=None))
@@ -55,8 +56,8 @@ def test_beta_migration_preserves_existing_accounts_sessions_and_agent_credentia
 
         def snapshots():
             with db.engine.connect() as connection:
-                return {model.__tablename__: [dict(row) for row in connection.execute(select(model.__table__)).mappings()]
-                        for model in (User, LoginSession, MachineToken, DeviceConnection)}
+                return {table.name: [dict(row) for row in connection.execute(select(table)).mappings()]
+                        for table in (User.__table__, old_sessions, MachineToken.__table__, DeviceConnection.__table__)}
 
         before = snapshots()
         command.upgrade(config, "head")

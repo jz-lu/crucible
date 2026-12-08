@@ -6,8 +6,8 @@ const profile = tier => ({id:'alpha-'+tier,instance_size:tier,name:'Fixture tier
 const previous = {id:'fixture-alpha',version:'3',name:'Original Alpha',profiles:[profile(20),profile(30)],protocol:{}};
 const scheme = {id:'fixture-alpha',version:'4',name:'Current Alpha',summary:'Fixture',educational:false,
   profiles:[profile(20),profile(30)],previous_releases:[previous],largest_recovered_profile_id:'alpha-30',next_profile_id:'alpha-20',protocol:{},
-  first_recovery:{submission_id:'public-first',handle:'archived-solver',scheme_version:'3',profile_id:'alpha-30',received_at:100}};
-const receipt = (overrides = {}) => ({id:'public-first',challenge_id:'original-challenge',handle:'archived-solver',status:'correct',
+  first_recovery:{submission_id:'public-first',handle:'archived_solver',scheme_version:'3',profile_id:'alpha-30',received_at:100}};
+const receipt = (overrides = {}) => ({id:'public-first',challenge_id:'original-challenge',handle:'archived_solver',status:'correct',
   scheme_id:scheme.id,scheme_version:'3',profile_id:'alpha-30',instance_size:30,received_at:100,elapsed_seconds:12,
   method:{id:'method-pinned-v1',name:'Pinned original method',pseudocode:'<script>literal_method_text()</script>\nUse the original immutable parameters.'},
   compute:{hardware:'Original CPU',workers:4,wall_seconds:2,precomputation:'Original preparation',peak_memory:'2 KiB',notes:'Original compute note'},...overrides});
@@ -24,7 +24,7 @@ async function boot({user=owner, hook, history=[summary(privateReceipt),summary(
       const overridden=await hook(url,options,envelope);
       if (overridden!==undefined) return overridden;
     }
-    if (url.pathname==='/api/people/archived-solver') return envelope({person:{handle:'archived-solver',points:0,schemes_recovered:1,correct_submission_count:1,records:[],recent_recoveries:[{scheme_id:scheme.id,scheme_name:'Original Alpha',scheme_version:'3',tier:30,submission_id:'public-first',received_at:100,is_current:false}]}});
+    if (url.pathname==='/api/people/archived_solver') return envelope({person:{handle:'archived_solver',points:0,schemes_recovered:1,correct_submission_count:1,records:[],recent_recoveries:[{scheme_id:scheme.id,scheme_name:'Original Alpha',scheme_version:'3',tier:30,submission_id:'public-first',received_at:100,is_current:false}]}});
     if (url.pathname==='/api/me/submissions') return envelope({submissions:history});
     if (url.pathname==='/api/submissions/public-first') return envelope({submission:receipt()});
     if (url.pathname==='/api/submissions/owner-incorrect') return envelope({submission:receipt(privateReceipt)});
@@ -85,7 +85,7 @@ async function test(name,run) {await run();console.log('PASS '+name);passed++;}
     assert.equal(detailCalls(app)[0].options.method,'GET');
     assert.equal(app.location.hash,hash);
     assert.equal(app.$('#recovery-title').textContent,'Pinned original method');
-    assert.match(app.$('#recovery-context').textContent,/archived-solver.*Original Alpha.*Level 30.*version 3/);
+    assert.match(app.$('#recovery-context').textContent,/archived_solver.*Original Alpha.*Level 30.*version 3/);
     assert.doesNotMatch(app.$('#recovery-context').textContent,/Current Alpha|version 4|Level 20/);
     assert.equal(app.$('#recovery-eyebrow').textContent,'Recorded recovery');
     assert.equal(fact(app,'Result'),'Recovered');
@@ -216,7 +216,7 @@ async function test(name,run) {await run();console.log('PASS '+name);passed++;}
     assert.equal(fact(app,'Result'),'Incorrect');
   });
   await test('account changes discard pending detail fetches and clear private activity and details',async()=>{
-    for (const nextUser of [null,{id:99,handle:'another-account'}]) {
+    for (const nextUser of [null,{id:99,handle:'another_account'}]) {
       let changed=false;
       const pending=deferred();
       const app=await boot({hook:(url,options,envelope)=>url.pathname==='/api/me/submissions' && changed ? envelope({submissions:[]}) : url.pathname==='/api/submissions/owner-incorrect' ? pending.promise.then(()=>envelope({submission:receipt(privateReceipt)})) : undefined});

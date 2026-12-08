@@ -79,8 +79,10 @@
       return task;
     }
     function listPath({status = 'open', sort = 'points-high', phase = 'all', page = 1, review = false, reviewKind = 'all'} = {}) {
+      const personal = ['mine','solutions'].includes(status);
       return (review ? '/api/bounties/review-queue?' : '/api/bounties?') + new URLSearchParams({
-        ...(review ? {kind:reviewKind} : {status, sort, ...(status === 'mine' && phase !== 'all' ? {phase} : {})}), offset: String((page - 1) * 6), limit: '6'});
+        ...(review ? {kind:reviewKind} : {status:personal?'mine':status, sort,
+          ...(personal ? {participation:status==='mine'?'proposed':'solutions', ...(phase !== 'all' ? {phase} : {})} : {})}), offset: String((page - 1) * 6), limit: '6'});
     }
     function validateList(value) {
       if (!Array.isArray(value?.bounties) || value.bounties.length > 6 ||
@@ -160,6 +162,7 @@
       },
       withdraw: (id, body) => write(detailPath(id) + '/withdrawals', body, id),
       cancel: (id, body) => write(detailPath(id) + '/cancellations', body, id),
+      close: (id, body) => write(detailPath(id) + '/closures', body, id),
       boost: (id, body) => write(detailPath(id) + '/boosts', body, id),
       submit: (id, body) => write(detailPath(id) + '/submissions', body, id),
       admissionDecision: (id, body) => write(detailPath(id) + '/admission-decisions', body, id),

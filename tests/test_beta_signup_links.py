@@ -81,6 +81,27 @@ def test_retries_keep_same_invitation_deadline_and_send_guess_budgets(beta_syste
     assert s.post("/api/access/invitations/verify/start", {"token": child}).status_code == 429
 
 
+def test_existing_recipient_tokens_remain_usable_after_identity_bound_token_upgrade(beta_system):
+    from crucible.invitations import invitation_token
+    from crucible.security import token_hash
+    s = beta_system
+    link, token, _ = create(s)
+    current = claim(s, token)
+    legacy = beta._signup_token(s.settings, 'signup-recipient', link['id'] + '\0alice@example.org', 'cri_')
+    assert legacy != current
+    with s.db.transaction(write=True) as session:
+        invitation = session.scalar(select(beta.BetaInvitation).where(beta.BetaInvitation.token_hash == token_hash(current)))
+        invitation.token_hash = token_hash(legacy)
+        deadline = invitation.expires_at
+    assert claim(s, token) == legacy
+    with s.db.transaction() as session:
+        invitation = beta.validate_registration_invitation(session, legacy, s.now[0])
+        assert invitation_token(session, s.settings, invitation) == legacy
+        assert invitation.expires_at == deadline
+    _, code, _, _ = start(s, legacy)
+    assert redeem(s, legacy, code).status_code == 200
+
+
 @pytest.mark.parametrize("close", ["expire", "revoke"])
 def test_closed_parent_invalidates_pending_registration_and_verification(beta_system, close):
     s = beta_system

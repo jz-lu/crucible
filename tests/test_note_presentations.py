@@ -123,9 +123,17 @@ def test_hosted_curated_arguments_retain_canonical_context_and_no_trial_controls
     assert capabilities["curated_notes"] and capabilities["note_justifications"] and capabilities["ram_attack_comparison"]
     assert not capabilities["local_note_justifications"] and not capabilities["statement_workflow_trial"]
     assert not any(route.path.startswith("/api/notebook/statement-workflow") for route in app.routes)
-    for path in ("/preview?persona=reviewer", "/api/notebook/statement-workflow/targets"):
-        response = reviewer.client.get(path)
-        assert response.status_code == 404 and "set-cookie" not in response.headers
+    # The real public preview ignores old development persona parameters and
+    # never installs the former reviewer trial or switches the account.
+    response = reviewer.client.get('/preview?persona=reviewer')
+    assert response.status_code == 200 and 'set-cookie' not in response.headers
+    assert response.content == reviewer.client.get('/preview').content
+    from crucible.public_preview import Document
+    preview = Document(response.text).root
+    assert preview.find(lambda node: node.attrs.get('id') in {'account-menu', 'statement-workflow'}) is None
+    assert preview.find(lambda node: '/api/notebook/statement-workflow' in (node.attrs.get('href') or '')) is None
+    response = reviewer.client.get('/api/notebook/statement-workflow/targets')
+    assert response.status_code == 404 and 'set-cookie' not in response.headers
     for path in ("/api/notebook/statement-workflow/updates", "/api/notebook/statement-workflow/updates/" + str(uuid4()) + "/review"):
         assert reviewer.post(path, {}).status_code == 404
 

@@ -38,7 +38,7 @@ async function appWith({hash = '#challenge', signedIn = null, status, config = a
     assert.ok(app.$('#auth-password-options').classList.contains('sole-method'));
     assert.equal(app.$('#auth-github').hidden, true);
     assert.equal(app.$('#auth-forgot-password').hidden, true);
-    assert.equal(app.$('#auth-handle-label').textContent, 'Crucible username');
+    assert.equal(app.$('#auth-handle-label').textContent, 'Email or username');
     assert.equal(app.$('#auth-handle-hint').hidden, true);
     assert.equal(app.$('#auth-password-hint').hidden, true);
   });
@@ -357,7 +357,7 @@ async function appWith({hash = '#challenge', signedIn = null, status, config = a
     assert.equal(app.$('#auth-github-error').hidden,true);
     assert.equal(app.$('#auth-github-error').textContent,'');
     await flush();
-    assert.equal(app.$('#auth-error').textContent,'Username or password is incorrect.');
+    assert.equal(app.$('#auth-error').textContent,'Email, username or password is incorrect.');
     assert.equal(app.$('#auth-github-error').hidden,true);
     assert.equal(app.$('#auth-dialog').open,true);assert.equal(state(app).user,null);
     assert.deepEqual(attempts,[{path:'/api/auth/login',method:'POST',body:{handle:'alice',password:'incorrect fixture password'}}]);

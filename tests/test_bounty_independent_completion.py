@@ -39,7 +39,11 @@ def test_poster_mutation_is_retired_and_only_independent_review_controls_are_off
     value = submit(solver, opened(system), published(solver, reviewer))
     task_path = '/api/bounties/' + value['bounty']['id']
     for actor in (owner, solver, reviewer):
-        capabilities = actor.client.get(task_path).json()['bounty']['submissions'][0]['capabilities']
+        rows = actor.client.get(task_path).json()['bounty']['submissions']
+        if actor is owner:
+            assert rows == []
+            continue
+        capabilities = rows[0]['capabilities']
         assert capabilities['accept'] is False and capabilities['reject'] is False
         assert capabilities['qualify'] == (actor is reviewer)
     for choice in ('approved', 'declined'):
@@ -65,8 +69,8 @@ def test_configured_reviewer_can_assess_another_authors_solution_to_their_bounty
     assert result['bounty']['status'] == ('completed' if choice == 'approved' else 'open')
     assert result['bounty']['submissions'][0]['status'] == ('awarded' if choice == 'approved' else 'declined')
     assert solver.client.get(path).json()['bounty']['submissions'][0]['pipeline_decision']['reason'] == payload['reason']
-    public = outsider.client.get(path).json()['bounty']['submissions'][0]
-    assert public['pipeline_decision'] is None and public['review_history'] == []
+    public = outsider.client.get(path).json()['bounty']
+    assert public['submissions'] == [] and public['pending_claim_count'] is None
     with app.state.db.transaction() as session:
         review = session.get(BountyDecision, result['receipt']['decision_id'])
         assert review.actor_id == poster.identifier and review.kind == 'pipeline'
@@ -283,11 +287,13 @@ def test_new_partial_submission_is_rejected_but_historical_receipt_replays(syste
     legacy, old_payload = historical_partial(system, solver, value, pin)
     replay = post(solver, path, old_payload)
     assert replay['receipt'] == legacy['receipt']
-    assert replay['bounty']['submissions'][0]['claim'] == 'partial'
+    assert replay['bounty']['submissions'][0]['claim'] == 'solution'
+    assert replay['bounty']['submissions'][0]['status'] == 'pending'
     assert not replay['bounty']['submissions'][0]['capabilities']['qualify']
     with app.state.db.transaction() as session:
         assert session.scalar(select(func.count()).select_from(BountySubmission)) == 1
         assert session.scalar(select(func.count()).select_from(BountyAward)) == 0
+        assert session.get(BountySubmission,legacy['receipt']['submission_id']).claim == 'partial'
 
 
 def test_simultaneous_approvals_cannot_skip_the_first_solution(system):

@@ -129,7 +129,7 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     await app.sandbox.openSubmission();
     assert.equal(vm.runInContext('state.submissionChallenge.id', app.sandbox), 'old-instance');
     assert.equal(vm.runInContext('JSON.stringify(state.pendingAttempt)', app.sandbox), pending);
-    assert.equal(app.$('#submit-answer').textContent, 'Retry the same answer →');
+    assert.equal(app.$('#submit-answer').textContent, 'Retry the same answer');
     assert.equal(posts(app).length, 0);
     vm.runInContext('state.round = null', app.sandbox);
     app.sandbox.updateClock();

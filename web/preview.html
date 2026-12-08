@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en" data-public-preview>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#ebede6">
+  <meta name="robots" content="noindex">
+  <title>Crucible — Preview</title>
+  <link id="site-icon" rel="icon" href="/assets/crucible-icon-light.svg" data-icon-light="/assets/crucible-icon-light.svg" data-icon-dark="/assets/crucible-icon-dark.svg">
+  <!-- critical-canvas -->
+  <script src="/bootstrap.js" async></script>
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/preview/notebook.css">
+  <link rel="stylesheet" href="/preview/bounties.css">
+  <link rel="stylesheet" href="/preview.css">
+  <script src="/preview.js" defer></script>
+</head>
+<body>
+  <!-- shared-brand -->
+  <!-- shared-header -->
+  <aside class="preview-banner" aria-label="Preview information">
+    <p><strong>Preview</strong> — example content. Join to take part.</p>
+    <div class="preview-banner-actions">
+      <a class="button button-primary" href="/?entry=join#home">Join</a>
+      <a class="text-button" href="/?entry=signin#home">Sign in</a>
+      <a class="text-button" href="/#home">Leave preview</a>
+    </div>
+  </aside>
+  <main id="preview-content" class="page-shell preview-shell" tabindex="-1"></main>
+  <noscript><p class="page-shell">Enable JavaScript to browse the example pages. You can still use Join or Sign in above.</p></noscript>
+  <div class="page-shell"><!-- shared-footer --></div>
+
+  <template id="preview-home">
+    <section aria-labelledby="preview-home-title">
+      <h1 id="preview-home-title" class="preview-home-title">Building confidence in cryptography, together.</h1>
+      <div class="preview-home-entry">
+        <button class="button button-primary" disabled>Propose a scheme</button>
+        <button class="button button-quiet" disabled>Propose a bounty</button>
+      </div>
+      <div class="home-highlights">
+        <section class="home-bounties">
+          <div class="home-section-heading"><h2>Top bounties</h2></div>
+          <div class="home-bounty"><span class="home-bounty-rank">1</span><div class="home-bounty-copy"><h3>Explain a decoding algorithm</h3></div><span class="bty-points">200 pts</span></div>
+          <div class="home-bounty"><span class="home-bounty-rank">2</span><div class="home-bounty-copy"><h3>Check a correctness argument</h3></div><span class="bty-points">150 pts</span></div>
+          <div class="home-bounty"><span class="home-bounty-rank">3</span><div class="home-bounty-copy"><h3>Compare two implementations</h3></div><span class="bty-points">100 pts</span></div>
+        </section>
+        <section class="home-weekly">
+          <div class="home-section-heading"><h2>Challenge of the week</h2></div>
+          <div class="weekly-challenge-card home-weekly-card">
+            <div class="home-weekly-top"><h3>FrodoKEM</h3></div>
+            <p class="home-feature-summary">Recover a shared secret from a small, synthetic cryptographic instance.</p>
+            <p class="home-weekly-reward-note">Example challenge · Level 1</p>
+            <button class="button button-quiet" disabled>Try challenge</button>
+          </div>
+        </section>
+      </div>
+    </section>
+  </template>
+
+  <template id="preview-challenge">
+    <section class="catalogue-workspace" aria-labelledby="preview-schemes-title">
+      <div class="catalogue-heading"><div class="catalogue-title-line"><h1 id="preview-schemes-title">Schemes</h1></div><div class="catalogue-actions"><button class="text-button" disabled>All schemes (map)</button><button class="button button-primary" disabled>Propose a scheme</button></div></div>
+      <p class="preview-sample-note">Explore constructions and compare their resources. This preview shows example activity, not live records.</p>
+      <div class="kem-table-wrap"><table class="kem-table">
+        <thead><tr><th scope="col">Key encapsulation</th><th scope="col">Best recovery</th><th scope="col">Recovered by</th><th scope="col">Proposed by</th><th scope="col">Participants</th></tr></thead>
+        <tbody>
+          <tr class="kem-group-row"><th colspan="5" scope="rowgroup">Lattice-based</th></tr>
+          <tr><td><span class="kem-name">FrodoKEM</span></td><td data-label="Best recovery">Level 1</td><td data-label="Recovered by">Example researcher</td><td data-label="Proposed by">—</td><td data-label="Participants">3</td></tr>
+          <tr><td><span class="kem-name">ML-KEM</span></td><td data-label="Best recovery">Reference only</td><td data-label="Recovered by">—</td><td data-label="Proposed by">—</td><td data-label="Participants">—</td></tr>
+          <tr><td><span class="kem-name">NTRU</span></td><td data-label="Best recovery">Reference only</td><td data-label="Recovered by">—</td><td data-label="Proposed by">—</td><td data-label="Participants">—</td></tr>
+          <tr class="kem-group-row"><th colspan="5" scope="rowgroup">Code-based</th></tr>
+          <tr><td><span class="kem-name">Classic McEliece</span></td><td data-label="Best recovery">Level 1</td><td data-label="Recovered by">Example researcher</td><td data-label="Proposed by">—</td><td data-label="Participants">2</td></tr>
+          <tr><td><span class="kem-name">HQC</span></td><td data-label="Best recovery">—</td><td data-label="Recovered by">—</td><td data-label="Proposed by">—</td><td data-label="Participants">0</td></tr>
+          <tr class="kem-group-row"><th colspan="5" scope="rowgroup">Number-theoretic</th></tr>
+          <tr><td><span class="kem-name">RSA key encapsulation</span></td><td data-label="Best recovery">Reference only</td><td data-label="Recovered by">—</td><td data-label="Proposed by">—</td><td data-label="Participants">—</td></tr>
+          <tr><td><span class="kem-name">Finite-field Diffie–Hellman</span></td><td data-label="Best recovery">Reference only</td><td data-label="Recovered by">—</td><td data-label="Proposed by">—</td><td data-label="Participants">—</td></tr>
+          <tr><td><span class="kem-name">Elliptic-curve Diffie–Hellman</span></td><td data-label="Best recovery">Reference only</td><td data-label="Recovered by">—</td><td data-label="Proposed by">—</td><td data-label="Participants">—</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+  </template>
+
+  <template id="preview-bounties">
+    <section class="nb-root nb-bounties-panel" aria-labelledby="preview-bounties-title">
+      <div class="bty-root">
+      <div class="nb-heading bty-heading"><h1 id="preview-bounties-title">Bounties</h1><button class="nb-button nb-primary" disabled>Propose a bounty</button></div>
+      <p class="preview-sample-note">Research tasks with points for an accepted solution. These are illustrative examples.</p>
+      <div class="bty-collections"><button class="bty-collection" aria-pressed="true" disabled>Active bounties</button><button class="bty-collection" disabled>Past bounties</button></div>
+      <div class="bty-grid">
+        <article class="nb-card bty-question"><button class="bty-card-open" disabled><h2 class="bty-question-title">Explain a decoding algorithm</h2><p class="bty-question-summary">Give a worked example of decoding a small binary linear code, with a clear correctness argument.</p></button><span class="bty-points">200 pts</span></article>
+        <article class="nb-card bty-question"><button class="bty-card-open" disabled><h2 class="bty-question-title">Check a correctness argument</h2><p class="bty-question-summary">Trace how the noise bound ensures that encapsulation and decapsulation agree.</p></button><span class="bty-points">150 pts</span></article>
+        <article class="nb-card bty-question"><button class="bty-card-open" disabled><h2 class="bty-question-title">Compare two implementations</h2><p class="bty-question-summary">Measure the same operations and explain the tradeoffs under a shared machine model.</p></button><span class="bty-points">100 pts</span></article>
+      </div>
+      </div>
+    </section>
+  </template>
+
+  <template id="preview-notebook">
+    <section class="nb-root preview-note-list" aria-labelledby="preview-notes-title">
+      <div class="nb-heading"><h1 id="preview-notes-title">Notes</h1><button class="nb-button nb-primary" disabled>Write a note</button></div>
+      <div data-nb="library">
+      <p class="preview-sample-note">Notes hold constructions, arguments and research ideas. The entries below are examples.</p>
+      <div class="nb-list">
+        <article class="nb-entry"><h2><button class="nb-title" disabled>Why the two keys agree</button></h2><div class="nb-preview"><div class="nb-tags"><span class="nb-tag">Correctness</span></div><p class="nb-claim">A small worked example of encapsulation and decapsulation, showing exactly where the noise bound is used.</p></div></article>
+        <article class="nb-entry"><h2><button class="nb-title" disabled>From a decoding problem to a shared secret</button></h2><div class="nb-preview"><div class="nb-tags"><span class="nb-tag">Code-based cryptography</span></div><p class="nb-claim">The public problem, the secret information needed to solve it, and how a key encapsulation mechanism connects them.</p></div></article>
+        <article class="nb-entry"><h2><button class="nb-title" disabled>Measuring implementation costs</button></h2><div class="nb-preview"><div class="nb-tags"><span class="nb-tag">Resource estimates</span></div><p class="nb-claim">What a timing measurement tells us, which machine settings matter, and how to interpret variation between runs.</p></div></article>
+      </div>
+      </div>
+    </section>
+  </template>
+
+  <template id="preview-people">
+    <section class="people-workspace" aria-labelledby="preview-people-title">
+      <div class="workspace-heading"><h1 id="preview-people-title">Leaderboard</h1></div>
+      <p class="preview-sample-note">Example participants and scores. These are not real accounts or awards.</p>
+      <div class="people-table-wrap people-ranking is-ranked"><table class="people-table"><thead><tr><th scope="col">Rank</th><th scope="col">Participant</th><th scope="col">Points</th><th scope="col">Accepted scheme proposals</th></tr></thead><tbody>
+        <tr><td data-label="Rank">1</td><td data-label="Participant"><span class="person-link">Example researcher</span></td><td data-label="Points">350</td><td data-label="Accepted scheme proposals">1</td></tr>
+        <tr><td data-label="Rank">2</td><td data-label="Participant"><span class="person-link">Example contributor</span></td><td data-label="Points">200</td><td data-label="Accepted scheme proposals">0</td></tr>
+        <tr><td data-label="Rank">3</td><td data-label="Participant"><span class="person-link">Example solver</span></td><td data-label="Points">100</td><td data-label="Accepted scheme proposals">0</td></tr>
+      </tbody></table></div>
+    </section>
+  </template>
+  <template id="preview-about"><!-- shared-about --></template>
+</body>
+</html>

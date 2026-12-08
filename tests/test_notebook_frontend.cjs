@@ -1362,7 +1362,7 @@ let passed=0;const selectedTests=process.env.CRUCIBLE_NOTE_TEST_PATTERN?new RegE
   assert.equal(modified.defaultPrevented,undefined);assert.equal(app.q('full').hidden,true);
   title.click();await app.whenNavigated();
   assert.equal(app.requests.at(-1).url,'/api/notebook/notes/note-one');
-  byText(app.q('full'),'Read community revision 1 →').click();await app.whenNavigated();
+  byText(app.q('full'),'Read community revision 1').click();await app.whenNavigated();
   assert.equal(app.requests.at(-1).url,'/api/notebook/notes/note-one?revision=1');
   assert.match(app.q('full').textContent,/Approved original/);assert.doesNotMatch(app.q('full').textContent,/PRIVATE FUTURE/);
  });
@@ -1593,9 +1593,9 @@ let passed=0;const selectedTests=process.env.CRUCIBLE_NOTE_TEST_PATTERN?new RegE
   let shown=note({revisions:[rev]});
   const app=await bootWithReaderTools({respond:url=>url.startsWith('/api/notebook/notes/note-one')?{note:shown}:undefined});
   await app.show('note-one');assert.match(app.q('full').textContent,/Awaiting review/);
-  assert.ok(byText(app.q('full'),'Review & history →'));assert.equal(byText(app.q('full'),'Submit for scheme review'),undefined);
+  assert.ok(byText(app.q('full'),'Review & history'));assert.equal(byText(app.q('full'),'Submit for scheme review'),undefined);
   shown={...shown,can_edit:false,can_review:false,owner:{id:2,handle:'other'}};await app.show('note-one');
-  assert.equal(byText(app.q('full'),'Review & history →'),undefined);assert.equal(byText(app.q('full'),'Edit note'),undefined);
+  assert.equal(byText(app.q('full'),'Review & history'),undefined);assert.equal(byText(app.q('full'),'Edit note'),undefined);
  });
  await test('moderator withdrawal pins the revision and retries an uncertain decision',async()=>{
   let shown=note({can_edit:false,can_review:true,can_moderate:true,owner:{id:2,handle:'bob'},revisions:[{...revision(1,'Shared claim','approved'),publication:{scope:'Approval permits community access.'}}]}),attempts=0;
@@ -1842,7 +1842,7 @@ let passed=0;const selectedTests=process.env.CRUCIBLE_NOTE_TEST_PATTERN?new RegE
  await test('a pinned curated reader explicitly offers its newer published revision without replacing the citation',async()=>{
   const source=curatedFixture('revision-trail','Published explanation',2),app=await boot({researchWorkspace:{...emptyResearch,notes:[source]}});
   await app.show('curated:revision-trail',1);const title=app.q('full').querySelector('.nb-full-title');assert.equal(title.textContent,'Published explanation 1');
-  const newer=byText(app.q('full'),'Newer published revision 2 →');assert.ok(newer);assert.equal(app.requests.some(row=>row.body),false);
+  const newer=byText(app.q('full'),'Newer published revision 2');assert.ok(newer);assert.equal(app.requests.some(row=>row.body),false);
   app.q('full').querySelector('.nb-number-label').click();assert.equal(app.q('dialog').open,false);
   newer.click();await app.whenNavigated();assert.equal(app.q('full').querySelector('.nb-full-title').textContent,'Published explanation 2');assert.match(app.location.hash,/revision=2&sha256=[a-f0-9]{64}$/);
  });
@@ -1992,7 +1992,7 @@ let passed=0;const selectedTests=process.env.CRUCIBLE_NOTE_TEST_PATTERN?new RegE
   assert.match(app.q('full').textContent,/Proposal/);
   assert.equal(app.q('full').querySelector('.nb-requests').open,false);
   assert.match(app.q('full').querySelector('.nb-request-row').textContent,/Accepted/);
-  byText(app.q('full'),'View request →').click();assert.equal(app.location.hash,'#notebook?research_request=r');
+  byText(app.q('full'),'View request').click();assert.equal(app.location.hash,'#notebook?research_request=r');
   await app.show('note-one',2);assert.equal(app.q('full').querySelectorAll('.nb-request-label').length,0);
  });
  await test('marked proposals use a compact confirmation and submit the exact note without loading another form',async()=>{

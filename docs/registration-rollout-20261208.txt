@@ -1,0 +1,88 @@
+REGISTRATION / ACCOUNT CONTROLS — RELEASE RECORD
+================================================
+Prepared locally, 8 December 2026. No production operation has been performed.
+Owner instruction on 8 December: hold deployment until tomorrow's local review.
+Prepare source, review/CI, image checks and the release packet; do not promote,
+migrate production, change its configuration or open/close signup beforehand.
+Use with docs/operations.txt and docs/schema-change-template.txt, not instead of
+their exact-source, native-image, backup, approval and hosted verification gates.
+
+Scope
+-----
+The combined candidate includes verification-first signup, email-or-username
+sign-in/recovery, the synthetic public preview, self/admin account deletion,
+automatic expiry of old unused registrations, and the reviewed bounty/UI fixes.
+No new VM, database, mail provider or paid service is required by this design.
+GitHub signup additionally requests user:email; existing linked identities still
+authenticate by their numeric GitHub ID. A verified email never merges accounts.
+
+Schema and existing accounts
+---------------------------
+0044 -> 0045 -> 0046. Three new temporary-flow/outbox tables, their indexes and
+foreign keys; one nullable login_sessions.authenticated_at column. No application
+history is backfilled or rewritten. Old sessions have NULL authentication time:
+they stay usable but must sign in again before irreversible account deletion.
+New mail delivery and cleanup run in separate bounded background tasks. Delivery
+claims use database leases; no database transaction waits for SMTP. A transport
+acceptance receipt is not proof that a recipient's inbox received the message.
+
+Local evidence
+--------------
+tests/test_registration_migration.py preserves every seeded old-table value,
+checks upgrade/downgrade and refuses a destructive downgrade with live flows.
+tests/test_registration_postgresql.py checks concurrent email/handle claims,
+identical Join retries, cancel-vs-Join, deletion-vs-note writes, non-owner runtime
+grants, and old-column session writes on the expanded PostgreSQL schema.
+These establish data/route behavior, not old-image startup compatibility.
+
+Unresolved release gate: rolling startup
+---------------------------------------
+The current production entrypoint/preflight requires the exact migration head.
+An unchanged 0044 image cannot restart successfully after the database reaches
+0046. Do not call these migrations zero-downtime simply because they are additive.
+Before an uninterrupted rollout, prepare a narrowly reviewed compatibility image
+that accepts ONLY the explicitly tested 0044 and 0046 schemas, retain it as the
+rollback image, and execute the real old/bridge/final image startup and overlapping
+read/write checks on disposable PostgreSQL. Keep the new signup behavior disabled
+in the bridge. Do not relax the general exact-head guard or accept arbitrary
+future schemas. If this evidence cannot be obtained, report the exact limitation
+and agree a brief maintenance window rather than improvising on the live DB.
+
+Rollout sequence after preview/review approval
+--------------------------------------------
+1. Freeze the combined source; pass required PR and exact-main CI, native and
+   startup checks. Record immutable final/bridge image and source identities.
+2. Retain a fresh encrypted backup and successful restore/hash/fingerprint proof.
+   Use the existing private operator configuration without copying secrets into
+   this document. Confirm runtime grants for newly created tables.
+3. Deploy the tested bridge if using the rolling path, then run the two migrations
+   once with bounded lock/statement timeouts. No automatic migration per replica.
+4. Promote the verified final image with CRUCIBLE_REGISTRATION_FLOW_ENABLED=true.
+   Preserve SMTP, OAuth, screening, public-signup and all other existing settings.
+   In particular retain the approved signup deadline: 12 December 2026,
+   05:28:17 UTC. Deploying does not close, extend or recreate that window.
+5. Verify both domains' exact revision, health, private denial, cache/304/gzip and
+   loading frames. Check existing password/GitHub sign-in, provider callback,
+   actual authorized test-mail delivery, one new signup, password recovery and
+   account switching. Confirm pending setup is absent from accounts/leaderboards.
+   Check published history/private feedback and the approved bounty workflows.
+   Do not test deletion against real participant accounts.
+6. Retain sanitized receipts. Observe mail backlog/attempt states, request errors,
+   DB lock waits and existing screening health; never log codes or credentials.
+
+Recovery
+--------
+Keep expanded schema and participant history. Turning registration_flow_enabled
+off in the NEW schema-aware image is a feature fallback; it does not erase newly
+joined users. Do not roll back blindly to the old 0044 image: besides startup,
+new recipient invitation tokens now bind the invitation ID to prevent reuse.
+Do not downgrade with active/completed flows or restore an old snapshot over
+new participant writes. Use the tested compatibility image or a forward fix;
+data restoration is a separate, explicit recovery decision.
+
+Current limits
+--------------
+Browser/API tests use local synthetic mail and intercepted GitHub responses.
+They do not prove institutional inbox delivery or the live OAuth configuration.
+No production backup, migration, environment change or promotion is claimed here.
+The persistent 8096/8097 previews are development fixtures, not a staging service.

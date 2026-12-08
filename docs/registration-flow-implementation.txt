@@ -1,0 +1,71 @@
+Registration redesign — implementation and review checklist
+===========================================================
+Base: cdda38b. Local implementation authorized 7 December 2026.
+Design: outputs/crucible-signup-signin-design-20261207.txt in the operator workspace.
+This work remains local: no deployment, provider configuration, real email, or
+real-account deletion. Implement and test account deletion only on disposable
+fixtures. Keep the existing public-signup deadline unchanged.
+
+Invariants
+----------
+1. Before final Join there is no User, membership, reserved handle, participant
+   session, permanent provider identity, or reviewer-queue item. A browser-bound,
+   per-tab temporary flow holds the minimum encrypted proof material.
+2. Email proof precedes credentials. Username/password are submitted only at final
+   Join. Argon2 runs outside the database transaction. Admission and unique email,
+   username and provider identity are rechecked atomically before creation.
+3. A lost Join response can recover the same completed request briefly. It cannot
+   recreate a logged-out/revoked session, revive deleted/suspended access, extend
+   admission, or change the submitted credentials. Different payloads conflict.
+4. Resending an unexpired code preserves its value, expiry and guess budget.
+   Codes/mail are encrypted at rest, delivered outside database transactions with
+   a total deadline, and never logged. A transport receipt is not inbox delivery.
+5. Expired/cancelled setup is automatically purged; no operator cleanup is needed
+   for new flows. Existing incomplete registrations are a separate compatibility
+   case. No broad deletion of existing accounts or contribution history.
+6. Public signup, personal invitations and approved applications retain their
+   separate authorities. Existing verified mailboxes/provider IDs never merge
+   accounts. Suspensions/revocations cannot be undone by joining again.
+7. New flow activation retires old fresh-account creation endpoints, while old
+   pending users can still finish their existing invitation. Flag and additive
+   migration allow preparation before a coordinated release, not silent fallback.
+8. A public preview contains only explicit synthetic fixtures. It grants no
+   member API access and shares no account cache. Ordinary account sign-in and
+   password recovery remain functional independently of preview/signup.
+9. Participant deletion is deliberate and requires fresh proof. It revokes all
+   credentials and hides rankings; published citations and award/review history
+   retain a minimal non-login identity. Private payload retention is explicit.
+
+Owner clarification (7 December): administrators may also delete accounts.
+Completely remove unused accounts; preserve published notes/submissions/awards
+under plain “Deleted account” text, without a profile link or readable profile.
+Release verified email addresses for reuse. Do not confuse a fresh account with
+the deleted identity or transfer its contributions, points or old credentials.
+
+User-facing acceptance checks
+-----------------------------
+Email/code/form immediately acknowledge work; no SMTP wait behind a Join button.
+Clear labels and inline errors; keyboard, paste, autofill and password managers.
+Slow/reordered responses and repeat clicks do not reset input or duplicate writes.
+Refresh/back/change address/resend/expiry/cancel are understandable and recoverable.
+Existing users get sign-in/recovery, not a second account or a dead Continue button.
+Mobile controls stay reachable; no layout shift, overflow, stale toast or false
+success message. Retain the site's current typography/buttons/spacing.
+
+Validation before local handoff
+-------------------------------
+Disposable API tests: admission races, unique constraints, cross-tab/session/CSRF,
+lost responses, expiry/cancellation/cleanup, mail failure/lease recovery, quota
+accounting, old pending compatibility, deletion and all credential revocations.
+PostgreSQL: lock order, runtime grants and concurrent final joins/deletion.
+Real Chrome and WebKit: happy path plus expired/incorrect code, busy network,
+returning password/GitHub user, multi-tab, preview boundaries and account deletion.
+Migration upgrade/rollback guard; existing login/bounty/note/reviewer and caching
+regressions; exact combined source contract. No claim of literally bugless software.
+
+Release preparation
+-------------------
+See docs/registration-rollout-20261208.txt for the additive schema, exact-head
+startup constraint, compatibility-image requirement for an uninterrupted rollout,
+feature flag, retained signup deadline and recovery boundaries. The local preview
+and passing route tests do not by themselves authorize a production migration.

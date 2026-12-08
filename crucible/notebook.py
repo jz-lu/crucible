@@ -3,6 +3,7 @@
 Authored text and imported metadata are evidence supplied by their author. They
 cannot grant review authority, publish a revision, or change a live challenge.
 """
+from .account_identity import display_handle
 from . import notebook_visibility, notebook_author_withdrawal
 import base64
 import binascii
@@ -935,7 +936,7 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                 "scope": "Publication makes this exact revision readable to eligible Crucible participants. It does not certify mathematics or activate a scheme."}
             if with_feedback:
                 data["publication"].update(reason=publication.reason,
-                    reviewer={"handle": reviewer_handle} if reviewer_handle is not None else None)
+                    reviewer={"handle": display_handle(reviewer_handle)} if reviewer_handle is not None else None)
         if withdrawal:
             data["publication_status"] = "withdrawn"
             data["moderation"] = notebook_moderation.audit_data(withdrawal)
@@ -1070,7 +1071,7 @@ def register_routes(app, db, settings, clock, user_for, throttle):
         return {"id": note.id, "number": session.scalar(select(notebook_numbers.NotebookNumber.number)
                     .where(notebook_numbers.NotebookNumber.note_id == note.id)),
                 **(notebook_review_drafts.draft_data(session, publications.get(chosen.id), user.id, chosen.content_sha256) if screening_reviewer and not summary else {}),
-                "owner": {"id": owner.id, "handle": owner.handle}, "can_edit": user.id == owner.id and deletion is None and edit_lock is None and author_withdrawal is None,
+                "owner": {"id": owner.id, "handle": display_handle(owner.handle)}, "can_edit": user.id == owner.id and deletion is None and edit_lock is None and author_withdrawal is None,
                 "author_withdrawal": {'created_at': author_withdrawal.created_at} if author_withdrawal else None,
                 **({"edit_lock": edit_lock, "document_type_locked": note_mutation_policy.fixed_identity(session, note.id) is not None} if user.id == owner.id else {}),
                 **({"author_flagged":owner.id in publication_screening.flagged_authors(session, [owner.id])} if screening_reviewer else {}),
@@ -1463,7 +1464,7 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                 content = {"title": title, "claim": claim, "tags": tags or []}
                 if kind is not None:
                     content["kind"] = kind
-                records.append({"id": note.id, "number": note_number, "owner": {"id": note.author_id, "handle": handle},
+                records.append({"id": note.id, "number": note_number, "owner": {"id": note.author_id, "handle": display_handle(handle)},
                     "archive_reason": publication_archive_reason(note.id, number, digest),
                     "can_edit": user.id == note.author_id and deleted is None and note.id not in closed_notes,
                     "author_withdrawal": author_withdrawals.get(note.id),
@@ -1880,7 +1881,7 @@ def register_routes(app, db, settings, clock, user_for, throttle):
             if withdrawal:
                 current["moderation"] = notebook_moderation.audit_data(withdrawal)
             proposals = proposal_records(linked)
-            records.append({"id": note.id, "number": note_number, "owner": {"id": note.author_id, "handle": handle},
+            records.append({"id": note.id, "number": note_number, "owner": {"id": note.author_id, "handle": display_handle(handle)},
                 "author_flagged":note.author_id in flagged,
                 "can_edit": user.id == note.author_id and deletion is None,
                 "can_delete": False,  # Every row already has publication review history.

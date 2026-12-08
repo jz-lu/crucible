@@ -4,6 +4,7 @@ The score policy enrolls exact releases. No archived tier is rewritten.
 All queries select explicit public fields; detailed evidence remains at the
 existing challenge and submission endpoints under their own access rules.
 """
+from .account_identity import display_handle
 import re
 from functools import lru_cache
 
@@ -73,7 +74,7 @@ def _record(row):
 
 def _headline(user):
     """Small leaderboard contract, without placeholder record/count values."""
-    return {"handle": user.handle, "points": user.points, "rank": user.rank,
+    return {"handle": display_handle(user.handle), "points": user.points, "rank": user.rank,
             "score_status": "reviewer" if user.is_reviewer else "active",
             "score_breakdown": {"progress": user.progress, "early_recovery": user.early_recovery,
                                 "scheme_contributions": user.scheme_contributions,

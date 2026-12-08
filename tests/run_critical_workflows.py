@@ -13,6 +13,8 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 SUITES = (
     "test_public_signup.py",
+    "test_registration_flow.py", "test_registration_github.py", "test_login_identifiers.py",
+    "test_account_deletion.py", "test_registration_migration.py", "test_public_preview.py",
     "test_participant_visibility.py", "test_unfinished_registration.py", "test_author_feedback.py",
     "test_bounty_participant_status.py",
     "test_session_read_performance.py", "test_notebook_read_performance.py",
@@ -26,6 +28,7 @@ SUITES = (
     "test_machine_proposals.py", "test_machine_resources.py", "test_proposal_notes.py", "test_proposal_mvp.py", "test_publish_and_submit.py", "test_proposal_legacy_receipts.py", "test_cli_note_proposals.py", "test_note_requests.py",
     "test_protocol_proposals.py", "test_protocol_admission.py",
     "test_research_reviews.py", "test_proposal_retractions.py",
+    "test_proposal_retractions_migration.py",
     "test_proposal_implementation.py",
     "test_proposal_case_lifecycle.py", "test_note_author_withdrawal.py", "test_note_author_withdrawal_migration.py",
     "test_notebook.py", "test_notebook_capacity.py", "test_curated_notebook_limits.py", "test_notebook_storage_migration.py",

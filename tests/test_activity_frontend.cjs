@@ -14,7 +14,7 @@ async function boot({hash='#activity',hook,features}={}) {
     const overridden=await hook?.(url,options,envelope);if(overridden!==undefined)return overridden;
     if(url.pathname==='/api/me/submissions')return envelope({submissions:[submission],next_after:null});
     if(url.pathname==='/api/notebook/notes')return envelope({notes:url.searchParams.get('activity')==='scheme_proposals'?[note('scheme',['proposal','scheme-description'])]:[note('attack',['attack-analysis'])],next_after:null});
-    if(url.pathname==='/api/bounties')return envelope(bountyPage([task('own'),task('contributed',{owner:{id:'bob'}})]));
+    if(url.pathname==='/api/bounties')return envelope(bountyPage([task('own'),task('contributed',{owner:{id:'bob'},your_submission:{id:'solution',status:'declined',claim:'solution',note_title:'Exact submitted evidence'}})]));
   }});if(features)app.window.CrucibleFeatures=features;return app;
 }
 const select=(app,kind)=>app.navigate('#activity?kind='+kind);
@@ -97,8 +97,13 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
  await test('bounties retain authorship and contribution context with stable full-detail routes',async()=>{
   const app=await boot();await select(app,'bounties');
   assert.equal(app.$('#activity-schemes-section').hidden,true);assert.equal(app.$('#activity-bounties-section').hidden,false);
-  assert.match(rows(app,'bounties')[0].textContent,/Proposed by you/);assert.equal(rows(app,'bounties')[0].querySelector('.activity-preview'),null);assert.match(rows(app,'bounties')[1].textContent,/You contributed/);
+  assert.match(rows(app,'bounties')[0].textContent,/Proposed by you/);assert.equal(rows(app,'bounties')[0].querySelector('.activity-preview'),null);assert.match(rows(app,'bounties')[1].textContent,/You submitted a solution/);
   assert.equal(rows(app,'bounties')[0].querySelector('a.activity-toggle').href,'#bounties?status=mine&bounty=own');
+  assert.equal(rows(app,'bounties')[1].querySelector('a.activity-toggle').href,'#bounties?status=solutions&bounty=contributed&detail=contributions');
+  assert.match(rows(app,'bounties')[1].textContent,/Not accepted/);
+  assert.equal(rows(app,'bounties')[1].querySelector('.history-item-title').textContent,'Exact submitted evidence');
+  assert.match(rows(app,'bounties')[1].textContent,/Bounty: Bounty contributed/);
+  assert.equal(app.$('#activity-bounties-section').querySelector('a[href="#bounties?status=solutions"]').textContent,'All your solutions');
  });
  await test('cold rows use an inert quiet placeholder and failures retry only the selected list',async()=>{
   const held=deferred();let hold=true;const app=await boot({hash:'#activity?kind=notes',hook:url=>hold&&url.pathname==='/api/notebook/notes'?held.promise:undefined});
@@ -243,7 +248,7 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
     envelope({notes:[note('returned',[],{publication_status:'changes_requested'})],next_after:null}):url.pathname==='/api/bounties'?
     envelope(bountyPage([task('review',{status:'under_review'}),task('declined',{status:'declined'})])):undefined});
   assert.match(rows(app,'notes')[0].textContent,/Changes requested/);await select(app,'bounties');
-  assert.match(rows(app,'bounties')[0].textContent,/Under assessment/);assert.match(rows(app,'bounties')[1].textContent,/Not admitted/);
+  assert.match(rows(app,'bounties')[0].textContent,/Under assessment/);assert.match(rows(app,'bounties')[1].textContent,/Not accepted/);
  });
  await test('expired rows move focus to a connected category control while their replacement is pending',async()=>{
   const held=deferred();let slow=false;const app=await boot({hash:'#activity?kind=notes',hook:url=>slow&&url.pathname==='/api/notebook/notes'?held.promise:undefined});

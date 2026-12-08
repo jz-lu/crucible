@@ -95,8 +95,11 @@ decision references without being rewritten or awarded again.
 All decisions, allocations and award history remain durable. No submitted code
 is executed, no scheme is admitted, and no challenge is deployed by this flow.
 
-Compatibility: old partial contributions remain readable and exact historical
-write receipts can be retried, but new partial submissions are refused. Earlier
+Compatibility: all prior submissions now follow the solution-review workflow,
+including records formerly marked partial. Their original claim, exact evidence
+and write receipts remain stored unchanged; reads expose solution/pending and
+place them in the original receipt order. Reading never grants an award. Exact
+historical write receipts can be retried; new partial submissions are refused. Earlier
 out-of-order approvals retain their evidence and priority; resolving the oldest
 claim may award an already approved successor after all original checks. This
 legacy path never creates a new out-of-order approval or rewrites an old award.
@@ -124,12 +127,20 @@ API overview
 ------------
 GET /api/bounties: bounded board, stable sort and pagination. status=open shows
 open/frozen tasks; mine shows owned tasks plus public tasks the caller contributed
-to; past shows completed/cancelled tasks. Sort is concrete, open, points-high or
+to; past shows completed/closed/cancelled tasks. With status=mine, participation
+may be proposed (only owned tasks), solutions (only public tasks with an own
+submission), or all (backward-compatible mixed activity). Personal phase filters
+apply before pagination and use task state for proposed, latest own solution
+state for solutions. closed_bounty means exactly the new closed task state;
+the older phase=closed grouping remains an API compatibility alias.
+Sort is concrete, open, points-high or
 points-low. The default page has 6 rows, maximum 25. Briefs are not fetched by the
 board. Owner and pending-claim summary reads are batched.
 GET /api/bounties/{id}: exact brief, sources, contributions, decisions and award.
 GET /api/me/bounty-allowance: current allowance and up to 50 own journal events.
-GET /api/bounties/review-queue: configured human reviewer queue.
+GET /api/bounties/review-queue: configured human reviewer queue; kind=proposals,
+solutions, or active. Active includes admitted tasks without submissions, so
+reviewers can manage an obsolete bounty before anyone submits a solution.
 POST /api/bounties: free draft.
 POST /api/bounties/{id}/revisions: owned draft or requested revision.
 POST .../admission-requests: explicitly reserve the posting unit.
@@ -143,6 +154,16 @@ POST .../cancellations: retained for old clients; new owner cancellation request
 return 409 without changing the task, allowance or reward. capabilities.cancel
 is always false. Exact retries of a successful historical cancellation still
 return its recorded receipt; historical cancelled tasks remain readable.
+POST .../closures: configured human reviewer only, expected_version, nonempty
+public reason and idempotency_key. Under the task lock, only an open/frozen,
+unawarded task can close. Store a closure decision, refund all unrefunded boosts
+to their original month, clear active qualification and mark closed. Initial
+admission allowance stays consumed. Original submissions/decisions/terms and
+award records are never rewritten. Public detail exposes only closure id,
+reason and date, separately from private admission/solution feedback. Existing
+pending submissions remain historically pending; UI shows Not reviewed with
+closed context. Closure/approval races can have only one successful transition.
+No automatic reopening or points reversal is provided.
 
 Initial operating limits
 ------------------------
@@ -182,10 +203,22 @@ code rollback after migration must use an image whose startup schema check
 accepts the resulting schema. Keeping old account data does not by itself make
 an older strict-schema image a compatible rollback.
 
-Local human-interface refinement, 26 November 2026
+Historical human-interface refinement, 26 November 2026 (superseded below)
 The ordinary reader omits contributions/submissions; the reviewer workspace
 retains submission assessment. The human form submits a solution only. Existing
 partial records and compatible agent inputs are retained, without new points.
 Task owners can submit and receive an award. The solution author cannot review
 their own solution. A configured reviewer may assess someone else's solution
 to their bounty; admission still requires a different reviewer.
+
+Current refinement, 7 December 2026
+Your bounties and Your solutions are separate personal collections. The underlying
+notes remain public, but submitted claims, statuses, explanations and reviews are
+limited to the solution author and configured human reviewers. Non-reviewers
+receive only their own submissions; pending_claim_count is null. Reviewer-owned
+agent credentials also receive only their own submissions, never reviewer scope.
+A bounty author has no extra solution access. Public award data adds the winner
+and exact solution_note citation, respecting subsequent moderation withdrawals;
+no failed/pending peer submissions are exposed. Reviewers see
+unresolved solutions oldest-first, resolved history newest-first. All prior
+submissions are treated as solutions, including the former partial category.

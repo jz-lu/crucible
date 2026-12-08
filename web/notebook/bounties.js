@@ -2,7 +2,10 @@
 (() => {
   'use strict';
   const sorts = {'points-high': 'Highest points first', 'points-low': 'Lowest points first'};
-  const phases = {all:'All statuses', attention:'Needs your attention', pending:'Awaiting review', active:'Active', closed:'Finished or closed'};
+  const bountyPhases = {all:'All statuses', draft:'Drafts', pending:'Awaiting review', changes_requested:'Changes requested', active:'Active', completed:'Completed', closed_bounty:'Closed', declined:'Not accepted', withdrawn:'Withdrawn', cancelled:'Cancelled'};
+  const solutionPhases = {all:'All statuses', pending:'Awaiting review', declined:'Not accepted', awarded:'Awarded', not_reviewed:'Not reviewed', approved_no_award:'Approved, no award'};
+  const personalView = status => ['mine', 'solutions'].includes(status);
+  const collectionLabel = status => ({mine:'Your bounties', solutions:'Your solutions', past:'Past bounties', open:'Active bounties'})[status];
   const workTags = ['Construction', 'Implementation', 'Stress-test', 'Theory'];
   const workTag = tag => workTags.find(label => label.toLowerCase() === String(tag).trim().toLowerCase());
   function taskTags(tags, primary = false) {
@@ -10,8 +13,8 @@
     for (const tag of [...new Set(tags.map(value => primary ? workTag(value) : !workTag(value) && value).filter(Boolean))]) result.append(el('span', '', tag));
     result.hidden = !result.childElementCount; return result;
   }
-  const statuses = {draft: 'Draft', submitted: 'Awaiting review', pending: 'Awaiting review', changes_requested: 'Changes requested', open: 'Active', under_review: 'Under assessment', frozen: 'Under assessment', completed: 'Completed', closed: 'Completed', withdrawn: 'Withdrawn', declined: 'Not accepted', cancelled: 'Cancelled'};
-  const contributionStatuses = {pending:'Awaiting review', qualified:'Previously approved', declined:'Not accepted', awarded:'Awarded', partial:'Historical partial contribution'};
+  const statuses = {draft: 'Draft', submitted: 'Awaiting review', pending: 'Awaiting review', changes_requested: 'Changes requested', open: 'Active', under_review: 'Under assessment', frozen: 'Under assessment', completed: 'Completed', closed: 'Closed', withdrawn: 'Withdrawn', declined: 'Not accepted', cancelled: 'Cancelled'};
+  const contributionStatuses = {pending:'Awaiting review', qualified:'Previously approved', declined:'Not accepted', awarded:'Awarded'};
   const el = (tag, cls, text) => { const node = document.createElement(tag); if (cls) node.className = cls; if (text !== undefined) node.textContent = String(text); return node; };
   function button(text, action, cls = 'nb-button') {
     const node = el('button', cls, text); node.type = 'button'; node.addEventListener('click', action); return node;
@@ -57,22 +60,20 @@
     return badge;
   }
   function contributionState(task, item) {
+    const status = item.status === 'partial' ? 'pending' : item.status;
     // A recorded approval/pending claim is historical once another solution
     // receives the single award. Never invent a decline or promise more review.
-    if (['completed','cancelled'].includes(task.status) && ['pending','qualified','partial'].includes(item.status)) {
+    if (['completed','closed','cancelled'].includes(task.status) && ['pending','qualified'].includes(status)) {
       const completed = task.status === 'completed';
-      const label = {pending:'Not reviewed',qualified:'Approved, no award',partial:'Partial contribution'}[item.status];
-      const summary = completed ? 'Another solution received the award.' : 'The bounty was cancelled.';
-      const description = item.status === 'pending'
-        ? completed ? 'Another solution received the bounty award before this submission was reviewed.' : 'The bounty was cancelled before this submission was reviewed.'
-        : item.status === 'qualified'
-          ? summary + ' This submission was approved but did not receive the bounty award.'
-          : 'Shared as partial work, without claiming to complete the bounty. ' + summary;
+      const label = {pending:'Not reviewed',qualified:'Approved, no award'}[status];
+      const summary = completed ? 'Another solution received the award.' : task.status === 'closed' ? 'The bounty was closed without an award.' : 'The bounty was cancelled.';
+      const description = status === 'pending'
+        ? completed ? 'Another solution received the bounty award before this submission was reviewed.' : summary + ' This submission was not reviewed.'
+        : summary + ' This submission was approved but did not receive the bounty award.';
       return {status:task.status,label,summary,description};
     }
-    return {status:item.status,label:contributionStatuses[item.status] || item.status || '',
-      description:item.status === 'partial' ? 'Shared under the earlier contribution rules; this was not a claim to solve the bounty.'
-        : item.status === 'qualified' ? 'Approved under the earlier review rules. An earlier submission still needs review.' : ''};
+    return {status,label:contributionStatuses[status] || status || '',
+      description:status === 'qualified' ? 'Approved under the earlier review rules. An earlier submission still needs review.' : ''};
   }
   function reviewAlert() {
     const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -82,11 +83,11 @@
     path.setAttribute('d', 'M12 3 2 21h20L12 3ZM12 9v5m0 3h.01'); icon.append(path);
     return icon;
   }
-  function reference(pin) {
+  function reference(pin, compact = false) {
     const number = pin.note_number ?? pin.number;
-    const link = el(pin.unavailable ? 'span' : 'a', 'bty-note-ref', pin.unavailable ? 'Unavailable note' : pin.title || (Number.isInteger(number) ? '#' + String(number).padStart(4, '0') : 'Research note'));
+    const link = el(pin.unavailable ? 'span' : 'a', compact ? 'nb-link' : 'bty-note-ref', pin.unavailable ? 'Unavailable note' : pin.title || (Number.isInteger(number) ? '#' + String(number).padStart(4, '0') : 'Research note'));
     if (!pin.unavailable) link.href = '#notebook?' + new URLSearchParams({note: pin.note_id, revision: String(pin.revision), sha256: pin.content_sha256});
-    link.append(el('small', '', 'Revision ' + pin.revision + ' · ' + pin.content_sha256.slice(0, 12))); return link;
+    if (!compact) link.append(el('small', '', 'Revision ' + pin.revision + ' · ' + pin.content_sha256.slice(0, 12))); return link;
   }
   function mount(host, {api, navigate, agentHandoff, current = () => true, canWarm = () => true, settleScroll = () => {}, reviewOnly = false, client: suppliedClient}) {
     const client = suppliedClient || window.CrucibleBountyAPI.createClient(api, current);
@@ -108,14 +109,14 @@
     const board = el('section'), listHeading = el('div', 'bty-list-heading'), count = el('span', 'bty-count');
     const reviewQueues=el('nav','review-proposal-phases bty-review-queues');reviewQueues.setAttribute('aria-label','Bounty review queues');
     const queueLinks=new Map();
-    for(const [queue,label] of [['proposals','Bounty proposals'],['solutions','Solution submissions']]) {
-      const link=el('a','',label);link.href='#reviews?'+new URLSearchParams({section:'bounties',...(queue==='solutions'?{phase:queue}:{})});
+    for(const [queue,label] of [['proposals','Bounty proposals'],['solutions','Solution submissions'],['active','Active bounties']]) {
+      const link=el('a','',label);link.href='#reviews?'+new URLSearchParams({section:'bounties',...(queue!=='proposals'?{phase:queue}:{})});
       link.addEventListener('click',event=>{event.preventDefault();change({queue,id:'',detail:'brief',page:1},'heading');});
       queueLinks.set(queue,link);reviewQueues.append(link);
     }
     const sortField = field('Sort by', 'bounty-sort', 'points-high', {options: Object.entries(sorts), required:false}); sortField.wrap.classList.add('bty-sort');
     sortField.input.addEventListener('change', () => change({sort: sortField.input.value, page: 1}, 'bounty-sort'));
-    const phaseField = field('Status', 'bounty-phase', 'all', {options:Object.entries(phases),required:false}); phaseField.wrap.classList.add('bty-sort');
+    const phaseField = field('Status', 'bounty-phase', 'all', {options:Object.entries(bountyPhases),required:false}); phaseField.wrap.classList.add('bty-sort');
     phaseField.input.addEventListener('change', () => change({phase:phaseField.input.value,page:1}, 'bounty-phase'));
     listHeading.append(count, sortField.wrap, phaseField.wrap);
     const entries = el('div', 'bty-grid'), pagination = el('nav', 'bty-pagination'); pagination.setAttribute('aria-label', 'Bounty pages');
@@ -123,19 +124,20 @@
     const collection = status => change({status,phase:'all',page:1}, 'heading');
     const open = button('Active bounties', () => collection('open'), 'bty-collection');
     const mine = button('Your bounties', () => collection('mine'), 'bty-collection');
+    const solutions = button('Your solutions', () => collection('solutions'), 'bty-collection');
     const past = button('Past bounties', () => collection('past'), 'bty-collection');
     const personal = el('div','bty-personal-intro');
-    personal.append(el('p','','Your proposals and contributions, with the most recently updated first. Open a bounty to see feedback and its next step.'), bountyReviewFlow());
-    secondary.append(open, mine, past); board.append(reviewQueues, secondary, personal, listHeading, entries, pagination);
+    const personalCopy = el('p'), personalFlow = bountyReviewFlow(); personal.append(personalCopy, personalFlow);
+    secondary.append(open, mine, solutions, past); board.append(reviewQueues, secondary, personal, listHeading, entries, pagination);
     const reader = el('section', 'bty-reader'), composer = el('section', 'bty-composer'); reader.hidden = composer.hidden = true;
     const boostDialog = el('dialog', 'nb-dialog bty-boost-dialog'); boostDialog.setAttribute('aria-label', 'Boost bounty');
     root.append(heading, notice, board, reader, composer, boostDialog);
     function announce(text, error = false) { notice.replaceChildren(); notice.classList.toggle('nb-sr-only', !error); if (text) notice.append(el('p', error ? 'bty-error' : 'nb-notice', text)); }
     function route(next = state) {
       const params = new URLSearchParams(reviewOnly ? {section: 'bounties'} : {});
-      if(reviewOnly && next.queue==='solutions')params.set('phase','solutions');
+      if(reviewOnly && next.queue && next.queue!=='proposals')params.set('phase',next.queue);
       if (next.status && next.status !== 'open') params.set('status', next.status);
-      if (next.status === 'mine' && next.phase && next.phase !== 'all') params.set('phase',next.phase);
+      if (personalView(next.status) && next.phase && next.phase !== 'all') params.set('phase',next.phase);
       if (next.sort && next.sort !== 'points-high') params.set('sort', next.sort);
       if (next.page > 1) params.set('page', String(next.page));
       if (next.id) params.set('bounty', next.id);
@@ -230,14 +232,14 @@
       const openBoard = state.status === 'open' && !reviewOnly;
       entries.classList.toggle('bty-grid', openBoard); entries.classList.toggle('bty-management-list', !openBoard);
       count.hidden = reviewOnly;
-      count.textContent = reviewOnly ? '' : state.status === 'mine' ? 'Your bounties' : state.status === 'past' ? 'Past bounties' : 'Active bounties';
-      if (!result.bounties.length) entries.append(el('p', 'bty-no-results', reviewOnly ? state.queue==='solutions'?'No solution submissions awaiting review.':'No bounty proposals awaiting review.' : state.status === 'mine' ? state.phase === 'all' ? 'Your saved drafts, submitted proposals and contributions will appear here.' : 'No bounties match this status.' : state.status === 'past' ? 'No completed bounties yet.' : 'No active bounties yet.'));
+      count.textContent = reviewOnly ? '' : collectionLabel(state.status);
+      if (!result.bounties.length) entries.append(el('p', 'bty-no-results', reviewOnly ? state.queue==='active'?'No active bounties.':state.queue==='solutions'?'No solution submissions awaiting review.':'No bounty proposals awaiting review.' : personalView(state.status) ? state.phase !== 'all' ? 'No entries match this status.' : state.status === 'mine' ? 'Your saved drafts and bounty proposals will appear here.' : 'Your submitted solutions will appear here.' : state.status === 'past' ? 'No past bounties yet.' : 'No active bounties yet.'));
       for (const item of result.bounties) {
-        const ownContribution = !reviewOnly && state.status === 'mine' ? item.your_submission : null;
+        const ownContribution = !reviewOnly && state.status === 'solutions' ? item.your_submission : null;
         const openTask = button('', () => change({id: item.id, detail: ownContribution || reviewOnly&&state.queue==='solutions'?'contributions':'brief'}, 'reader-title'), openBoard ? 'bty-card-open' : 'bty-management-row');
         const card = openBoard ? el('article', 'nb-card bty-question') : openTask;
         card.dataset.bounty = item.id; openTask.dataset.bountyFocus = item.id;
-        const title = el('span', 'bty-question-title', item.title);
+        const title = el('span', 'bty-question-title', ownContribution ? ownContribution.note_title || 'Submitted solution' : item.title);
         if (openBoard) {
           const cardHeading = el('span', 'nb-title-copy bty-card-heading'); cardHeading.append(title);
           const tags = taskTags(item.background_tags, true);
@@ -256,12 +258,13 @@
           const ownState = ownContribution ? contributionState(item, ownContribution) : null;
           const solutionReview = reviewOnly && state.queue === 'solutions';
           const text = el('span'), badge = statusBadge(solutionReview ? 'pending' : ownState?.status || item.status, 'bty-management-status');
-          if (ownContribution) badge.textContent = (ownContribution.claim === 'solution' ? 'Your solution · ' : 'Your contribution · ') + ownState.label;
+          if (ownContribution) badge.textContent = ownState.label;
           else if (solutionReview) badge.textContent = 'Solutions · Awaiting review';
           text.append(badge, title);
+          if (ownContribution) text.append(el('span','bty-management-context','Bounty: ' + item.title));
           if (ownState?.summary) text.append(el('span','bty-management-explanation',ownState.summary));
-          const next = ownContribution ? (ownContribution.status === 'declined' ? 'Read feedback' : 'View your contribution') : reviewOnly ? state.queue==='solutions'?'Review solutions':item.capabilities.review_admission?'Review proposal':'View proposal' : {draft:'Continue draft',pending:'View submission',changes_requested:'Read feedback & revise',declined:'Read decision',withdrawn:'View withdrawn proposal',completed:'View outcome'}[item.status] || 'View bounty';
-          card.append(text, el('span','bty-next-step',next + ' →'));
+          const next = ownContribution ? (ownContribution.status === 'declined' ? 'Read feedback' : 'View your solution') : reviewOnly ? state.queue==='active'?'View bounty':state.queue==='solutions'?'Review solutions':item.capabilities.review_admission?'Review proposal':'View proposal' : {draft:'Continue draft',pending:'View submission',changes_requested:'Read feedback & revise',declined:'Read decision',withdrawn:'View withdrawn proposal',completed:'View outcome',closed:'Read closure reason'}[item.status] || 'View bounty';
+          card.append(text, el('span','bty-next-step',next));
         }
         entries.append(card);
       }
@@ -297,7 +300,7 @@
     function section(title, text) {
       const node = el('section', 'bty-section'); node.append(el('h3', '', title), el('p', '', text || '')); return node;
     }
-    function reviewFeedback(decision, title, headingLevel = 'h4') {
+    function reviewFeedback(decision, title, headingLevel = 'h4', expandedLabel = 'Read full review') {
       const node = el('section', 'bty-review-feedback'), header = el('div', 'bty-review-heading');
       const heading = el(headingLevel, '', title); heading.id = 'bounty-review-' + ++fieldNumber;
       node.setAttribute('aria-labelledby', heading.id);
@@ -311,18 +314,28 @@
           time.setAttribute('datetime', date.toISOString()); node.append(time);
         }
       }
-      const text = String(decision.reason || ''), copy = el('p', 'bty-review-copy', text);
+      const text = String(decision.reason || ''), copy = el('div', 'bty-review-copy');
+      const render = (target, source) => {
+        if (window.CrucibleMath?.markdown) window.CrucibleMath.markdown(target, source);
+        else target.replaceChildren(el('p', '', source));
+      };
+      // Use the same bounded, inert Markdown/TeX renderer as notes. Only format
+      // a lengthy review once it is opened; closed histories need no math load.
+      let formatted = false;
+      const format = () => { if (!formatted) {render(copy, text); formatted = true;} };
       if (text.length > 900 || text.split('\n').length > 10) {
         const cut = text.split(/\n\s*\n/)[0].split('\n').slice(0, 4).join('\n').slice(0, 280), boundary = cut.lastIndexOf(' ');
         const excerpt = el('p', 'bty-review-excerpt', cut.length < text.length ? cut.slice(0, boundary > 180 ? boundary : cut.length).trimEnd() + '…' : text);
-        const details = el('details', 'bty-review-more'), summary = el('summary', '', 'Read full review');
+        copy.textContent = text;
+        const details = el('details', 'bty-review-more'), summary = el('summary', '', expandedLabel);
         details.append(summary, copy);
         details.addEventListener('toggle', () => {
+          if (details.open) format();
           excerpt.hidden = details.open;
-          summary.textContent = details.open ? 'Show less' : 'Read full review';
+          summary.textContent = details.open ? 'Show less' : expandedLabel;
         });
         node.append(excerpt, details);
-      } else node.append(copy);
+      } else {format(); node.append(copy);}
       return node;
     }
     function bountyReviewFlow() {
@@ -549,9 +562,9 @@
         throw error;
       }
     }
-    function saved(result, message, detail = 'brief') {
+    function saved(result, message, detail = 'brief', collection = {}) {
       selected = result.bounty; action = null; announce(message);
-      change({...receiptSelection(selected), detail}, 'reader-title');
+      change({...receiptSelection(selected), ...collection, detail}, 'reader-title');
     }
     function deleted(result) {
       for (const key of drafts.keys()) if (key.endsWith(':' + result.bounty_id)) drafts.delete(key);
@@ -680,7 +693,7 @@
       if (!options.modal) panel.append(el('h3', '', kind === 'boost' ? 'Confirm bounty boost' : 'Submit for review?'));
       panel.append(el('p', 'bty-form-hint', text));
       if (kind === 'admission' && !recovering) panel.append(el('p','bty-form-hint','Declining or withdrawing returns the allowance to its original month.'));
-      if (task.pending_claim_count > 0 && kind === 'boost') panel.append(el('p', 'bty-form-hint', 'A solution is awaiting assessment. Your boost will return to its original month if an earlier submission receives the award; expired allowance cannot be spent.'));
+      if (kind === 'boost') panel.append(el('p', 'bty-form-hint', 'If a solution submitted before your boost receives the award, your boost allowance returns to its original month; expired allowance cannot be spent.'));
       const cancel = button('Cancel', () => options.close ? options.close() : closeAction(task, kind));
       const canConfirm = !insufficient && (recovering || policy?.status === 'ready' && Number.isSafeInteger(cost));
       if (!options.modal || !canConfirm) panel.append(cancel);
@@ -791,8 +804,64 @@
       const fields = {explanation: field('What does it establish?', 'contribution-explanation', draft.values.explanation, {rows: 4, max: 6000})};
       attachForm(form, fields, draft, key);
       form.append(el('p', 'bty-form-hint', 'Submit only a complete solution that meets every task criterion. Solutions are reviewed in submission order; the first approved solution receives the award.'));
-      formActions(form, key, 'Submit solution', () => mutate(key, () => ({...exactContext(task), contribution_note: solutionPin(draft), claim: 'solution', explanation: draft.values.explanation.trim()}), body => client.submit(task.id, body), result => { drafts.delete(key); saved(result, 'Solution submitted for review.'); }));
+      form.append(el('p', 'bty-form-hint', 'Your submission and feedback are visible only to you and reviewers. The note itself is public; an awarded solution is linked from the bounty.'));
+      const ownerRoute = route(), ownerRequest = request;
+      const current = () => present() && form.isConnected && route() === ownerRoute && request === ownerRequest;
+      const refreshTask = async () => {
+        const result = await client.detail(task.id, {refresh: true});
+        if (!current()) return null;
+        if (!result.bounty.capabilities.submit) {
+          signature = ''; nextFocus = 'reader-title'; paintDetail(result); return null;
+        }
+        if (result.bounty.terms_sha256 !== task.terms_sha256) {
+          throw Error('The task requirements changed. Your draft is saved; open The task to review them before submitting.');
+        }
+        task = result.bounty;
+        return result;
+      };
+      formActions(form, key, 'Submit solution', async () => {
+        // A review, boost or another participant's claim can advance the task
+        // version without changing this solution. Check current eligibility
+        // before creating a new write, retaining the exact evidence selection.
+        if (!pendingWrites.has(key) && !completedWrites.has(key)) {
+          solutionPin(draft);
+          if (!await refreshTask()) return;
+        }
+        const attemptedVersion = task.version;
+        try {
+          await mutate(key, () => ({...exactContext(task), contribution_note: solutionPin(draft), claim: 'solution', explanation: draft.values.explanation.trim()}),
+            body => client.submit(task.id, body), result => { drafts.delete(key); saved(result, 'Solution submitted for review.', 'contributions', {status:'solutions',phase:'all',page:1}); });
+        } catch (failure) {
+          // Only a definite rejection permits a fresh request. Lost replies
+          // keep their original idempotency key and payload for receipt recovery.
+          if (failure.status === 409 && !pendingWrites.has(key) && current()) {
+            client.invalidateReads();
+            let refreshed;
+            try { refreshed = await refreshTask(); }
+            catch (readFailure) {
+              if (readFailure.retired || !current()) return;
+              throw readFailure;
+            }
+            if (!refreshed) return;
+            if (task.version !== attemptedVersion) throw Error('The bounty was updated while you submitted. Your draft is saved; select Submit solution again.');
+          }
+          throw failure;
+        }
+      });
       return form;
+    }
+    function submissionNotice({link = true} = {}) {
+      const notice = el('div', 'bty-submission-notice');
+      const hint = el('p', 'bty-form-hint', 'Your solution is awaiting review.');
+      hint.id = 'bounty-submission-hint-' + ++fieldNumber;
+      if (link) {
+        hint.append(el('span', '', ' '), button('View your solution', () => change({detail:'contributions'}, 'reader-title'), 'nb-link'));
+      }
+      const submitted = button('Solution already submitted', () => {}, 'nb-link');
+      submitted.disabled = true; submitted.setAttribute('aria-describedby', hint.id);
+      submitted.setAttribute('data-bounty-submit', '');
+      notice.append(hint, submitted);
+      return notice;
     }
     function deletionForm(task) {
       const key = 'delete:' + task.id, draft = draftFor(key, {});
@@ -810,6 +879,16 @@
       formActions(form, key, 'Confirm withdrawal', () => mutate(key, () => ({expected_version: task.version}), body => client.withdraw(task.id, body), result => { drafts.delete(key); saved(result, 'Bounty proposal withdrawn.'); }));
       panel.append(button('Cancel', () => closeAction(task, 'withdraw')), form); return panel;
     }
+    function closureForm(task) {
+      const key = 'close:' + task.id, draft = draftFor(key, {reason:''});
+      const panel = el('section', 'bty-action-panel'), form = el('form', 'nb-form bty-form');
+      panel.append(el('h3', '', 'Close bounty'), el('p', 'bty-form-hint', 'Move this bounty to Past bounties and stop submissions, boosts and awards. Existing work and feedback are kept. Boost allowance returns to its original month; expired allowance cannot be spent.'));
+      if (task.pending_claim_count) panel.append(el('p', 'bty-form-hint', task.pending_claim_count + ' unresolved submission(s) will receive no award. Closure does not record a rejection of their work.'));
+      const fields = {reason:field('Public reason for closing', 'closure-reason', draft.values.reason, {rows:4,max:6000})};
+      form.append(fields.reason.wrap); attachForm(form, fields, draft, key);
+      formActions(form, key, 'Confirm closure', () => mutate(key, () => ({expected_version:task.version,reason:draft.values.reason.trim()}), body => client.close(task.id, body), result => { drafts.delete(key); saved(result, 'Bounty closed.'); }));
+      panel.append(button('Cancel', () => closeAction(task, 'close')), form); return panel;
+    }
     function decisionForm(task, submission) {
       const kind = 'pipeline';
       const key = 'decision:' + task.id + ':' + submission.id + ':' + kind;
@@ -817,32 +896,40 @@
       const fields = {decision: field('Decision', 'bounty-decision', draft.values.decision, {options: [['approved', 'Approve'], ['declined', 'Decline']]}), reason: field('Reason and evidence', 'bounty-decision-reason', draft.values.reason, {rows: 4, max: 6000})};
       attachForm(form, fields, draft, key);
       reviewAuthorFlag(form,draft,key,fields.decision.input);
-      form.append(el('p', 'bty-form-hint', 'Review solutions in submission order. Approving this solution awards the bounty and closes it.'));
+      form.append(el('p', 'bty-form-hint', 'Review solutions in submission order. Approving this solution awards the bounty and marks it completed.'));
       formActions(form, key, 'Record reviewer decision', () => mutate(key, () => ({expected_version: task.version, kind, decision: draft.values.decision, reason: draft.values.reason.trim(),...(draft.values.decision==='declined'&&draft.values.flagAuthor?{flag_author:true}:{})}), body => client.decision(task.id, submission.id, body), result => { drafts.delete(key); saved(result, 'Decision recorded.', result.bounty.status === 'completed' ? 'brief' : 'contributions'); }));
       return form;
     }
     function paintContributions(body, task) {
-      const submissions = [...(task.submissions || [])];
-      const latestOwn = submissions.find(item => item.id === task.your_submission?.id);
-      // Show participants the current attempt first, retaining each older pin
-      // and private decision. Reviewers keep the server's receipt order.
-      if (!reviewOnly) {
-        submissions.reverse();
-        const currentIndex = submissions.findIndex(item => item.id === latestOwn?.id);
-        if (currentIndex > 0) submissions.unshift(...submissions.splice(currentIndex, 1));
-      }
+      const records = [...(task.submissions || [])];
+      // Put the next review first, keeping resolved/history entries below the
+      // queue. Participant readers retain ordinary newest-first history.
+      const waiting = reviewOnly && ['open','frozen'].includes(task.status)
+        ? records.filter(item => item.claim === 'solution' && ['pending','qualified'].includes(item.status)) : [];
+      const waitingIds = new Set(waiting.map(item => item.id));
+      const previous = records.filter(item => !waitingIds.has(item.id)).reverse();
+      const submissions = reviewOnly ? [...waiting, ...previous] : records.reverse();
       if (!submissions.length) body.append(el('p', 'bty-empty-progress', 'No solutions submitted yet.'));
       for (const item of submissions) {
-        const own = !reviewOnly && latestOwn?.author?.id && item.author?.id === latestOwn.author.id;
-        const title = own ? 'Your ' + (item.id === latestOwn.id ? 'latest ' : 'earlier ') + (item.claim === 'solution' ? 'solution' : 'contribution')
-          : item.claim === 'solution' ? 'Claimed solution' : 'Partial contribution';
-        const row = el('article', 'bty-progress-item'); row.append(el('h3', '', title));
-        const author = el('a', 'bty-byline', item.author?.handle || 'Participant'); author.href = '#person/' + encodeURIComponent(item.author?.handle || '');
+        if (reviewOnly && waiting.length && item === previous[0]) body.append(el('p', 'bty-submission-history-label', 'Previous submissions'));
+        const row = el('article', 'bty-progress-item'), heading = el('div', 'bty-submission-heading'), title = el('h3');
+        row.dataset.bountySubmission = item.id;
+        const note = reference({...item.contribution_note, title:item.contribution_note_title});
+        note.querySelector('small')?.remove(); title.append(note);
+        const active=/^[A-Za-z0-9_]{3,32}$/.test(item.author?.handle||'');
+        const author = el(active?'a':'span', 'bty-byline', item.author?.handle || 'Participant'); if(active)author.href = '#person/' + encodeURIComponent(item.author.handle);
         const state = contributionState(task, item), outcome = statusBadge(state.status, 'bty-contribution-status');
         outcome.textContent = state.label;
-        row.append(author, outcome);
+        heading.append(title, outcome);
+        const meta = el('div', 'bty-submission-meta');
+        meta.append(author, el('span', '', 'Revision ' + item.contribution_note.revision));
+        if (Number.isFinite(item.created_at)) {
+          const date = new Date(item.created_at * 1000), time = el('time', '', date.toLocaleDateString(undefined, {year:'numeric',month:'short',day:'numeric'}));
+          time.dateTime = date.toISOString(); meta.append(time);
+        }
+        row.append(heading, meta);
         if (state.description) row.append(el('p','bty-contribution-explanation',state.description));
-        row.append(reference({...item.contribution_note, title:item.contribution_note_title}), el('p', 'bty-progress-summary', item.explanation || ''));
+        if (item.explanation) row.append(el('p', 'bty-progress-summary', item.explanation));
         const canReadFeedback = item.capabilities?.read_reviews === true;
         const value = canReadFeedback ? item.pipeline_decision : null;
         const status = typeof value === 'string' ? value : value?.decision;
@@ -901,15 +988,19 @@
     function paintDetail(result) {
       const task = result.bounty; selected = task; policy = result.policy || policy; reader.removeAttribute('aria-busy');
       const canReadReviews = task.capabilities?.read_reviews === true;
-      const showSubmissions = Boolean(task.submissions?.length) || reviewOnly && ['open','frozen','completed','cancelled'].includes(task.status);
-      const detail = state.detail === 'reviews' && !canReadReviews || state.detail === 'contributions' && !showSubmissions ? 'brief' : state.detail;
+      const showSubmissions = Boolean(task.submissions?.length);
+      const recoveringSubmission = pendingWrites.has('contribute:' + task.id) || completedWrites.has('contribute:' + task.id);
+      const submissionBlocked = task.submit_blocked_reason === 'awaiting_review' && !recoveringSubmission;
+      const detail = state.detail === 'reviews' && !canReadReviews || state.detail === 'contributions' && !showSubmissions ? 'brief'
+        : state.detail === 'contribute' && submissionBlocked && showSubmissions ? 'contributions'
+        : state.detail === 'contribute' && !task.capabilities.submit && !recoveringSubmission ? 'brief' : state.detail;
       reader.querySelectorAll('.bty-read-error').forEach(node => node.remove());
       const nextSignature = JSON.stringify([state.detail, task, policy, action]);
       if (signature === nextSignature && reader.childElementCount) { focusAfter(); return; }
       // A quiet read must never overwrite an unsaved or uncertain decision.
       if (reader.querySelector('form') && signature && action === null && state.detail !== 'contribute') return;
       signature = nextSignature; reader.replaceChildren();
-      reader.append(button('← ' + (reviewOnly ? 'Bounty reviews' : state.status === 'mine' ? 'Your bounties' : state.status === 'past' ? 'Past bounties' : 'Bounties'), () => change({id: '', detail: 'brief'}, task.id), 'nb-link bty-reader-back'));
+      reader.append(button('← ' + (reviewOnly ? 'Bounty reviews' : state.status === 'open' ? 'Bounties' : collectionLabel(state.status)), () => change({id: '', detail: 'brief'}, task.id), 'nb-link bty-reader-back'));
       const article = el('article', 'bty-detail'), heading = el('div', 'bty-detail-heading'), title = el(reviewOnly ? 'h2' : 'h1', '', task.title); title.tabIndex = -1; title.dataset.bountyFocus = 'reader-title';
       const taskStatus = statusBadge(task.status);
       if (task.your_submission || detail === 'contributions') taskStatus.textContent = 'Bounty: ' + (statuses[task.status] || task.status);
@@ -920,7 +1011,7 @@
       if (facts.childElementCount) heading.append(facts);
       heading.append(taskTags(task.background_tags, true), taskTags(task.background_tags));
       const latestAdmission = (task.decisions || []).filter(row => row.kind === 'admission').at(-1);
-      const needsReviewAttention = ['changes_requested','declined'].includes(task.status) && Boolean(latestAdmission);
+      const needsReviewAttention = task.status === 'changes_requested' && Boolean(latestAdmission);
       const tabs = el('nav', 'bty-detail-tabs'); tabs.setAttribute('aria-label', 'Bounty information');
       for (const [name, label] of [['brief', 'The task'], ['notes', 'Starting notes'], ...(canReadReviews ? [['reviews','Reviews']] : []), ...(showSubmissions ? [['contributions', 'Submissions']] : [])]) {
         const tab = button(label, () => change({detail: name}, name), 'nb-link'); tab.dataset.bountyFocus = name;
@@ -932,6 +1023,10 @@
         tab.setAttribute('aria-pressed', String(detail === name || name === 'contributions' && detail === 'contribute')); tabs.append(tab);
       }
       const body = el('div', 'bty-detail-body'); article.append(heading, tabs, body); reader.append(article);
+      if (task.closure) {
+        const closure = reviewFeedback({...task.closure, decision:'closed'}, 'Why this bounty was closed', 'h3', 'Read full reason');
+        closure.classList.add('bty-closure'); body.append(closure);
+      }
       if (detail === 'notes') {
         const pins = task.sources || task.terms.source_notes || [];
         pins.forEach(pin => body.append(reference(pin)));
@@ -948,8 +1043,11 @@
         body.append(history);
         if (!reviewOnly && task.status === 'changes_requested' && task.capabilities.edit) body.append(button('Revise proposal', () => change({compose:true},'bounty-title'),'nb-button nb-primary'));
       }
-      else if (!reviewOnly && detail === 'contribute' && task.capabilities.submit) body.append(contributionForm(task));
-      else if (detail === 'contributions') paintContributions(body, task);
+      else if (!reviewOnly && detail === 'contribute' && (task.capabilities.submit || recoveringSubmission)) body.append(contributionForm(task));
+      else if (detail === 'contributions') {
+        if (!reviewOnly && state.detail === 'contribute' && submissionBlocked) body.append(submissionNotice({link:false}));
+        paintContributions(body, task);
+      }
       else {
         const requirements = el('div'); requirements.setAttribute('data-bounty-requirements','');
         requirements.append(section('Completion criteria', task.terms.completion_criteria), section('How it is verified', task.terms.verification_plan));
@@ -964,6 +1062,7 @@
           const submit = button('Submit a solution', () => change({detail: 'contribute'}, 'contribution-note'), 'nb-link');
           submit.setAttribute('data-bounty-submit',''); actions.append(submit);
         }
+        else if (submissionBlocked) actions.append(submissionNotice());
         if (task.capabilities.delete) actions.append(actionButton('Delete draft', 'delete', () => showAction({bounty: task}, 'delete'), 'nb-link'));
         else if (task.capabilities.withdraw) actions.append(actionButton('Withdraw proposal', 'withdraw', () => showAction({bounty: task}, 'withdraw'), 'nb-link'));
         body.append(actions);
@@ -975,9 +1074,26 @@
         }
         if (reviewOnly && task.capabilities.review_admission) body.append(admissionReview(task));
         else if (reviewOnly && task.status === 'pending') body.append(el('p', 'bty-form-hint', 'Another reviewer must decide. Bounty proposers cannot review their own proposals.'));
+        const recoveringClosure = pendingWrites.has('close:' + task.id) || completedWrites.has('close:' + task.id);
+        if (reviewOnly && (task.capabilities.close || recoveringClosure)) {
+          body.append(actionButton(recoveringClosure ? 'Resolve closure request' : 'Close bounty', 'close', () => showAction({bounty:task}, 'close'), 'nb-link'));
+          if (action === 'close') {
+            const panel = closureForm(task), heading = panel.querySelector('h3');
+            heading.tabIndex = -1; heading.dataset.bountyFocus = 'action-panel'; body.append(panel);
+          }
+        }
         if (task.award) {
-          const winner = task.submissions?.find(item => item.id === task.award.submission_id)?.author;
-          body.append(section('Recorded award', `${task.award.points} points${winner ? ' · ' + winner.handle : ''}`));
+          const winner = task.award.author || task.submissions?.find(item => item.id === task.award.submission_id)?.author;
+          const award = section('Recorded award', `${task.award.points} points${winner ? ' · ' + winner.handle : ''}`);
+          const pin = task.award.solution_note;
+          if (pin) {
+            if (pin.unavailable) award.append(el('p','bty-form-hint','The awarded note is no longer available.'));
+            else {
+              const link = reference({...pin,title:'View solution'}, true);link.classList.add('bty-awarded-solution');
+              award.append(link);
+            }
+          }
+          body.append(award);
         }
       }
       focusAfter();
@@ -990,7 +1106,7 @@
         if (state.compose) placeholder(composer);
         else if (cached && !reviewOnly) paintDetail(cached);
         else { signature = ''; placeholder(reader); }
-        const result = await client.detail(id, {refresh: reviewOnly || state.compose});
+        const result = await client.detail(id, {refresh: reviewOnly || state.compose || ['contribute','contributions'].includes(state.detail)});
         if (!present() || token !== request || state.id !== id) return;
         if (state.compose && result.bounty.capabilities.edit) { selected = result.bounty; policy = result.policy || policy; proposalForm(selected); }
         else paintDetail(result);
@@ -999,13 +1115,14 @@
     async function show(params) {
       if (!owns()) return;
       active = true; request++; clearTimeout(pageTimer); pageTimer = null;
-      const next = {status: ['mine', 'past'].includes(params.get('status')) ? params.get('status') : 'open', sort: Object.hasOwn(sorts, params.get('sort')) ? params.get('sort') : 'points-high', page: Math.max(1, Math.min(1000, parseInt(params.get('page'), 10) || 1)), id: params.get('bounty') || '', detail: ['notes', 'contribute', 'reviews', 'contributions'].includes(params.get('detail')) ? params.get('detail') : 'brief', compose: !reviewOnly && params.get('compose') === 'bounty'};
-      next.phase = next.status === 'mine' && Object.hasOwn(phases,params.get('phase')) ? params.get('phase') : 'all';
-      next.queue=params.get('phase')==='solutions'?'solutions':'proposals';
+      const next = {status: ['mine', 'solutions', 'past'].includes(params.get('status')) ? params.get('status') : 'open', sort: Object.hasOwn(sorts, params.get('sort')) ? params.get('sort') : 'points-high', page: Math.max(1, Math.min(1000, parseInt(params.get('page'), 10) || 1)), id: params.get('bounty') || '', detail: ['notes', 'contribute', 'reviews', 'contributions'].includes(params.get('detail')) ? params.get('detail') : 'brief', compose: !reviewOnly && params.get('compose') === 'bounty'};
+      const phases = next.status === 'solutions' ? solutionPhases : bountyPhases;
+      next.phase = personalView(next.status) && Object.hasOwn(phases,params.get('phase')) ? params.get('phase') : 'all';
+      next.queue=['solutions','active'].includes(params.get('phase'))?params.get('phase'):'proposals';
       if(reviewOnly&&next.detail==='contribute')next.detail='contributions';
       if (JSON.stringify(next) !== JSON.stringify(state)) { signature = ''; action = null; closeBoostDialog(true); }
       state = next;
-      count.textContent = reviewOnly ? '' : state.status === 'mine' ? 'Your bounties' : state.status === 'past' ? 'Past bounties' : 'Active bounties';
+      count.textContent = reviewOnly ? '' : collectionLabel(state.status);
       entries.classList.toggle('bty-grid', state.status === 'open' && !reviewOnly);
       entries.classList.toggle('bty-management-list', state.status !== 'open' || reviewOnly);
       const inReader = Boolean(state.id) && !state.compose;
@@ -1016,8 +1133,15 @@
       for(const [queue,link] of queueLinks){if(queue===state.queue)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');}
       listHeading.hidden = reviewOnly;
       propose.hidden = reviewOnly; secondary.hidden = reviewOnly; sortField.wrap.hidden = reviewOnly || state.status !== 'open'; sortField.input.value = state.sort;
-      personal.hidden = reviewOnly || state.status !== 'mine'; phaseField.wrap.hidden = reviewOnly || state.status !== 'mine'; phaseField.input.value = state.phase;
-      for (const [name,control] of [['open',open],['mine',mine],['past',past]]) control.setAttribute('aria-pressed',String(state.status === name));
+      personal.hidden = reviewOnly || !personalView(state.status); phaseField.wrap.hidden = personal.hidden;
+      personalCopy.textContent = state.status === 'solutions' ? 'Your submitted solutions, grouped by bounty. Open an entry to see its submissions and feedback.' : 'Your bounty drafts, proposals and admitted bounties, with the most recently updated first.';
+      personalFlow.hidden = state.status === 'solutions';
+      if (phaseField.input.dataset.collection !== state.status) {
+        phaseField.input.replaceChildren(...Object.entries(phases).map(([value,label]) => {const option = el('option','',label); option.value = value; return option;}));
+        phaseField.input.dataset.collection = state.status;
+      }
+      phaseField.input.value = state.phase;
+      for (const [name,control] of [['open',open],['mine',mine],['solutions',solutions],['past',past]]) control.setAttribute('aria-pressed',String(state.status === name));
       void loadAllowance();
       if (state.compose && !state.id) proposalForm();
       else if (state.id) await loadDetail();

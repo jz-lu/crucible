@@ -4,6 +4,7 @@ Packets are private to the requester and configured reviewers. Authored tags or
 imported note metadata cannot create an assessment. Source bodies are captured by
 the server from accessible revisions, never accepted as caller-supplied evidence.
 """
+from .account_identity import display_handle
 import json
 from typing import Literal
 from uuid import UUID, uuid4
@@ -199,7 +200,7 @@ def register_routes(app, db, settings, clock, user_for, throttle):
         if assessment:
             decision = {key: getattr(assessment, key) for key in ('outcome', 'created_at', 'checks', 'findings', 'limitations', 'test_only_self_review')}
             reviewer = session.get(User, assessment.reviewer_id)
-            decision['reviewer'] = {'handle': reviewer.handle}
+            decision['reviewer'] = {'handle': display_handle(reviewer.handle)}
             decision['effective'] = not assessment.test_only_self_review or (not settings.production and settings.allow_self_review)
         return {'id': record.id, 'purpose': record.purpose, 'title': record.title, 'retired': retired,
                 **({'proposal_case': case} if case else {}),
@@ -357,7 +358,7 @@ def register_routes(app, db, settings, clock, user_for, throttle):
             if assessment:
                 feedback = {key: getattr(assessment, key) for key in
                     ('outcome', 'created_at', 'checks', 'findings', 'limitations', 'test_only_self_review')}
-                feedback['reviewer'] = {'handle': session.get(User, assessment.reviewer_id).handle}
+                feedback['reviewer'] = {'handle': display_handle(session.get(User, assessment.reviewer_id).handle)}
                 feedback['effective'] = not assessment.test_only_self_review or (not settings.production and settings.allow_self_review)
             return {'request_id': record.id, 'purpose': record.purpose, 'title': record.title,
                 'packet_sha256': packet_hash(record), 'sources': [

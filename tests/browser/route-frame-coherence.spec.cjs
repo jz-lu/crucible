@@ -25,12 +25,14 @@ for (const width of [1440,390]) for (const kind of ['schemes','notes','bounties'
       await page.goto('/#activity?kind='+kind); await session.arrived;
       const title=await geometry(page.locator('#access-title')), tabs=await geometry(initialRoot.locator('.activity-tabs'));
       const link=kind==='schemes'?null:await geometry(initialRoot.locator('[data-activity-frame-link]'));
+      const solutionsLink=kind==='bounties'?await geometry(initialRoot.locator('[data-activity-frame-solutions]')):null;
       await expect(initialRoot.locator('[aria-pressed="true"]')).toHaveText(kind[0].toUpperCase()+kind.slice(1));
       await page.screenshot({path:testInfo.outputPath('session-pending.png'),fullPage:true});
       session.release();await session.delivered;await data.arrived;
       sameBox(await geometry(readyRoot.locator('#activity-title')),title,'activity title');
       sameBox(await geometry(readyRoot.locator('.activity-tabs')),tabs,'activity tabs');
-      if(link) sameBox(await geometry(readyRoot.locator(`#activity-${kind}-section .activity-section-heading a`)),link,'activity collection link');
+      if(link) sameBox(await geometry(readyRoot.locator(`#activity-${kind}-section .activity-section-heading a`).first()),link,'activity collection link');
+      if(solutionsLink) sameBox(await geometry(readyRoot.getByRole('link',{name:'All your solutions',exact:true})),solutionsLink,'activity solutions link');
       await expect(readyRoot.locator('#activity-tab-'+kind)).toHaveAttribute('aria-pressed','true');
       data.release(); await data.delivered;
       const target=readyRoot.locator(kind==='schemes'?'#history-content':'#activity-'+kind);
@@ -99,24 +101,25 @@ async function controls(root) {
       placeholder:e.getAttribute('placeholder'), pressed:e.getAttribute('aria-pressed')})));
 }
 
-for (const width of [1440, 390]) for (const status of ['open','mine','past']) {
+for (const width of [1440, 390]) for (const status of ['open','mine','solutions','past']) {
   test(`bounties ${status} keeps its selected ${width}px collection through reload`, async ({page}, testInfo) => {
     await page.setViewportSize({width,height:1000});
     await useDataSaver(page); await signIn(page); await page.goto('about:blank');
     const session = await holdResponse(page, u => u.pathname === '/api/session');
     const script = await holdResponse(page, u => u.pathname === '/notebook/bounties.js');
-    const data = await holdResponse(page, u => u.pathname === '/api/bounties' && u.searchParams.get('status') === status);
+    const data = await holdResponse(page, u => u.pathname === '/api/bounties' && u.searchParams.get('status') === (status==='solutions'?'mine':status) && (status!=='solutions'||u.searchParams.get('participation')==='solutions'));
     const frame = page.locator('#notebook-frame-template [data-notebook-panel="bounties"]');
     const panel = page.locator('#notebook-workspace [data-nb="bounties"]');
-    const query = new URLSearchParams({status, ...(status === 'mine' ? {phase:'attention'} : {sort:'points-low'})});
+    const query = new URLSearchParams({status, ...(status === 'mine' ? {phase:'draft'} : status==='solutions'?{phase:'pending'}:{sort:'points-low'})});
     try {
       await page.goto('/#bounties?' + query); await session.arrived;
       await expect(frame.locator('.bty-collections')).toBeVisible();
       const initial = {};
       for (const selector of ['.bty-heading','.bty-collections','.bty-list-heading']) initial[selector] = await geometry(frame.locator(selector));
       const copy = await controls(frame);
-      expect(copy.some(c => c.text === (status === 'mine' ? 'Your bounties' : status === 'past' ? 'Past bounties' : 'Active bounties') && c.pressed === 'true')).toBe(true);
-      await expect(frame.locator('.bty-count')).toHaveText(status === 'mine' ? 'Your bounties' : status === 'past' ? 'Past bounties' : 'Active bounties');
+      const label={open:'Active bounties',mine:'Your bounties',solutions:'Your solutions',past:'Past bounties'}[status];
+      expect(copy.some(c => c.text === label && c.pressed === 'true')).toBe(true);
+      await expect(frame.locator('.bty-count')).toHaveText(label);
       expect(await frame.locator('button,select').evaluateAll(es => es.every(e => e.disabled))).toBe(true);
       await page.screenshot({path:testInfo.outputPath('session-pending.png'),fullPage:true});
       session.release(); await session.delivered; await script.arrived;

@@ -22,6 +22,7 @@ from crucible import generation  # Register non-secret generation outcome eviden
 from crucible import method_sources  # Register immutable uploaded method source bundles.
 from crucible import beta_access  # Register invitations, membership and verified mailboxes.
 from crucible import join_requests  # Verified applications and notification outbox.
+from crucible import registration  # Temporary signup proof and bounded verification mail.
 from crucible import account_moderation  # Private reviewer moderation history.
 from crucible import notebook  # Register durable notes, immutable revisions and publication decisions.
 from crucible import implementation_builds  # Register explicit reviewed builds without changing release pins.
@@ -37,7 +38,7 @@ config.set_main_option("sqlalchemy.url", load_settings().database_url.replace("%
 # Interpret the config file for Python logging.
 # This line sets up loggers basically.
 if config.config_file_name is not None:
-    fileConfig(config.config_file_name)
+    fileConfig(config.config_file_name, disable_existing_loggers=False)
 
 # add your model's MetaData object here
 # for 'autogenerate' support

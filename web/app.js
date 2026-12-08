@@ -39,6 +39,7 @@ let documentEpoch = 0, documentRetired = false, initializationRequest = 0;
 let newcomerOrientation = null, orientationSuspended = false, orientationReturnRoute = null;
 let accountPoints = null, accountPointsLoad = null, accountPointsEpoch = 0, accountPointsAt = 0, accountPointsTimer = null;
 let initializationPending = false, resumeInitialization = false;
+let registrationController = null;
 const researcherEditor = {account: null, request: 0, base: null, pending: null, open: false, busy: false, loading: false, conflict: false, contextRequired: false, guarded: false};
 function ownsDocument(epoch) { return !documentRetired && documentEpoch === epoch; }
 window.addEventListener('pagehide', () => {
@@ -589,7 +590,7 @@ function securityReference(scheme, profile, metric) {
 function supportingNoteLink(note) {
   if (typeof note?.id !== 'string' || !note.id.startsWith('curated:') || !Number.isSafeInteger(note.revision) ||
       note.revision < 1 || !/^[a-f0-9]{64}$/.test(note.content_sha256 || '')) return null;
-  const link = node('a', 'Supporting research note →', 'text-button');
+  const link = node('a', 'Supporting research note', 'text-button');
   link.href = '#notebook?' + new URLSearchParams({note: note.id, revision: note.revision, sha256: note.content_sha256});
   return link;
 }
@@ -714,6 +715,7 @@ function markHistoryRoute() {
 }
 if ('scrollRestoration' in window.history) window.history.scrollRestoration = 'auto';
 markHistoryRoute();
+function validPersonHandle(handle) { return typeof handle === 'string' && /^[A-Za-z0-9_]{3,32}$/.test(handle); }
 function personRoute(handle) { return '#person/' + encodeURIComponent(handle); }
 function profileRouteBelongsTo(user) {
   const match = window.location.hash.split('?')[0].match(/^#person\/([^/]+)$/);
@@ -782,6 +784,9 @@ async function presentInvitation(force = false, sendVerification = false) {
   const token = state.invitationToken, account = state.user?.id;
   if (!token || hasAccess() || (!force && state.invitationPresented === token)) return;
   state.invitationPresented = token;
+  if (state.auth?.registration_flow && !state.user && registrationController) {
+    await registrationController.open(token);return;
+  }
   const inspection = ++state.invitationInspection;
   setText('#auth-title', 'Checking invitation…'); setText('#auth-description', '');
   showAuthPanel('invitation-check');
@@ -880,6 +885,9 @@ async function presentSignup(force = false) {
   const token = state.signupToken, account = state.user?.id, csrf = state.csrf, lifecycle = documentEpoch;
   if (!token || hasAccess() || (!force && state.signupPresented === token)) return;
   state.signupPresented = token;
+  if (state.auth?.registration_flow && !state.user && registrationController) {
+    await registrationController.open(token);return;
+  }
   const request = ++state.signupRequest;
   const current = () => ownsDocument(lifecycle) && request === state.signupRequest && token === state.signupToken && account === state.user?.id && csrf === state.csrf && authDialog.open;
   setText('#auth-title', 'Checking signup link…');setText('#auth-description', '');showAuthPanel('signup-check');
@@ -1500,9 +1508,9 @@ async function loadModerationAccounts() {
         button.setAttribute('aria-label',row.suspended?label:'Suspend account');button.type='button';button.disabled=moderationAccounts.busy;
         button.addEventListener('click',()=>openAccountModeration(card,row,row.suspended?'restore':'suspend'));actions.append(button);
       }
-      if(row.can_discard_registration){
-        const button=node('button','Discard registration','text-button moderation-suspend-button');button.type='button';button.disabled=moderationAccounts.busy;
-        button.addEventListener('click',()=>openAccountModeration(card,row,'discard'));actions.append(button);
+      if(row.can_delete){
+        const button=node('button','Delete account','text-button moderation-suspend-button');button.type='button';button.disabled=moderationAccounts.busy;
+        button.addEventListener('click',()=>openAccountDeletion(row,button));actions.append(button);
       }
       const historyButton=node('button','Show moderation history','text-button moderation-history-toggle'),history=node('div',undefined,'moderation-history');historyButton.type='button';
       history.id='moderation-history-'+row.id;history.hidden=true;history.setAttribute('role','region');history.setAttribute('aria-label','Moderation history for @'+row.handle);
@@ -1626,7 +1634,10 @@ async function loadParticipantInvitations() {
       if(!joined)content.append(node('p',invitationDeliveryLabel(row),'field-hint invitation-delivery'+(['failed','unknown'].includes(row.delivery?.status)?' is-error':'')));
       card.append(content);
       const actions = node('div', undefined, 'invitation-actions');
-      if (row.joined_handle && state.canModerateAccounts) { const link=node('a','@'+row.joined_handle,'text-button');link.setAttribute('aria-label','Manage @'+row.joined_handle);link.href='#reviews?section=accounts&q='+encodeURIComponent(row.joined_handle)+'&status=all';actions.append(link); }
+      if (row.joined_handle && state.canModerateAccounts) {
+        const valid=validPersonHandle(row.joined_handle),link=node(valid?'a':'span',(valid?'@':'')+row.joined_handle,'text-button');
+        if(valid){link.setAttribute('aria-label','Manage @'+row.joined_handle);link.href='#reviews?section=accounts&q='+encodeURIComponent(row.joined_handle)+'&status=all';}actions.append(link);
+      }
       if (['available','expired'].includes(row.status)) {
         if (row.delivery && row.status === 'available') {
           const resend = node('button', participantInvitations.resends.has('resend:'+row.id) ? 'Retry same resend' : 'Resend email', 'text-button');
@@ -1731,7 +1742,7 @@ function showReviewProposals() {
           for (const record of result.records) {
             const link = node('a', undefined, 'proposal-list-entry');
             link.href = reviewerRoute('proposals', kind === 'schemes' ? {proposal:record.id} : {research_request:record.id});
-            link.append(node('span', record.title, 'proposal-list-name'), node('span', record.meta, 'proposal-list-meta'),node('span','Review proposal →','review-entry-open')); target.append(link);
+            link.append(node('span', record.title, 'proposal-list-name'), node('span', record.meta, 'proposal-list-meta'),node('span','Review proposal','review-entry-open')); target.append(link);
           }
           if (!result.records.length) showEmpty(target, kind === 'schemes' ? 'No scheme proposals awaiting review.' : 'No proposed changes awaiting review.');
         });
@@ -3631,6 +3642,7 @@ async function startGettingStarted() {
 }
 $('#home-get-started').addEventListener('click',startGettingStarted);
 function clearHomeHighlights() {
+  closeHomeFeatureHint();
   homeIntroEpoch++;
   weeklyPersonalEpoch++; weeklyPersonalProgress = null; weeklyPersonalLoad = null;
   $('#home-get-started').disabled = false; $('#home-get-started').setAttribute('aria-busy','false');
@@ -3645,6 +3657,66 @@ function featuredHomeScheme(timestamp = now()) {
   return state.schemes.find(scheme => scheme.id === 'frodokem' && orderedProfiles(scheme).length && !generationUnavailable(scheme)) || null;
 }
 let weeklyPersonalProgress = null, weeklyPersonalLoad = null, weeklyPersonalEpoch = 0;
+// Feature explanations live in the top layer so the cards' clipping and
+// decorative effects cannot hide them. Links keep their normal click behavior.
+let homeFeatureHint = null, homeFeatureHintTimer = null;
+function closeHomeFeatureHint() {
+  clearTimeout(homeFeatureHintTimer);
+  if (homeFeatureHint?.tip.matches(':popover-open')) homeFeatureHint.tip.hidePopover();
+  homeFeatureHint = null;
+}
+for (const [areaSelector, anchorSelector, tipSelector] of [
+  ['.home-propose-bounty','.home-propose-bounty','#home-propose-bounty-hint'],
+  ['#home-bounties','.home-feature-explain','#home-bounties-hint'],
+  ['#home-weekly','.home-feature-explain','#home-challenge-hint']
+]) {
+  const area = $(areaSelector), tip = $(tipSelector);
+  const anchor = area.matches(anchorSelector) ? area : area.querySelector(anchorSelector);
+  let dismissed = false;
+  const show = () => {
+    if (dismissed || !tip.showPopover || !guideVisible(anchor)) return;
+    clearTimeout(homeFeatureHintTimer);
+    if (homeFeatureHint?.tip === tip) return;
+    closeHomeFeatureHint(); closeWeeklyRewardTooltip();
+    tip.showPopover(); homeFeatureHint = {area,anchor,tip,show,dismiss:()=>{dismissed=true;}};
+    const box = tip.getBoundingClientRect(), target = anchor.getBoundingClientRect(), edge = 12;
+    const floor = ($('.site-header')?.getBoundingClientRect().bottom || 0)+edge;
+    tip.style.left = Math.max(edge,Math.min(innerWidth-box.width-edge,target.left))+'px';
+    const above = target.top-box.height-10;
+    tip.style.top = Math.max(floor,Math.min(innerHeight-box.height-edge,above >= floor ? above : target.bottom+10))+'px';
+  };
+  const leave = () => {
+    dismissed = false;
+    clearTimeout(homeFeatureHintTimer);
+    homeFeatureHintTimer = setTimeout(()=>{
+      if (homeFeatureHint?.tip === tip && document.activeElement !== anchor) closeHomeFeatureHint();
+    },120);
+  };
+  area.addEventListener('pointerenter',event=>{if(event.pointerType !== 'touch')show();});
+  area.addEventListener('pointerleave',leave);
+  tip.addEventListener('pointerenter',()=>clearTimeout(homeFeatureHintTimer));
+  tip.addEventListener('pointerleave',leave);
+  anchor.addEventListener('focus',()=>{
+    dismissed=false;show();
+    // Keyboard focus can scroll an off-screen title after the focus callback.
+    requestAnimationFrame(()=>{if(document.activeElement===anchor)show();});
+  });
+  anchor.addEventListener('blur',()=>{dismissed=false;closeHomeFeatureHint();});
+  if (anchor.tagName === 'BUTTON') anchor.addEventListener('click',()=>{dismissed=false;show();});
+}
+document.addEventListener('keydown',event=>{
+  if (event.key === 'Escape' && homeFeatureHint) {homeFeatureHint.dismiss();closeHomeFeatureHint();}
+});
+document.addEventListener('pointerdown',event=>{
+  if (homeFeatureHint && !homeFeatureHint.tip.contains(event.target) && event.target !== homeFeatureHint.anchor) closeHomeFeatureHint();
+},true);
+for (const type of ['scroll','resize']) window.addEventListener(type,()=>{
+  const hint=homeFeatureHint; closeHomeFeatureHint();
+  if (hint && document.activeElement===hint.anchor) requestAnimationFrame(()=>{
+    if(document.activeElement===hint.anchor)hint.show();
+  });
+},true);
+for (const type of ['hashchange','pagehide']) window.addEventListener(type,closeHomeFeatureHint,true);
 let weeklyRewardTooltip = null;
 function closeWeeklyRewardTooltip() {
   if (weeklyRewardTooltip?.explanation.matches(':popover-open')) weeklyRewardTooltip.explanation.hidePopover();
@@ -3659,6 +3731,7 @@ function positionWeeklyRewardTooltip(reward, explanation) {
 }
 function showWeeklyRewardTooltip(reward, explanation) {
   if (!reward.isConnected || !explanation.showPopover || !guideVisible(reward)) return;
+  closeHomeFeatureHint();
   closeWeeklyRewardTooltip();
   explanation.showPopover(); weeklyRewardTooltip = {reward,explanation};
   positionWeeklyRewardTooltip(reward,explanation);
@@ -3806,7 +3879,7 @@ function createWeeklyChallengeCard(scheme, {compact = false} = {}) {
   marker.setAttribute('aria-hidden','true'); marker.title = community.textContent;
   marker.hidden = frontier < 0; marker.style.left = (100*(frontier+1)/profiles.length)+'%';
   track.append(fill,marker); progress.append(labels,track); link.append(progress);
-  const action = node('span',undefined,'weekly-challenge-action'); action.append(node('span','Try challenge'),node('span','→','action-arrow')); link.append(action);
+  const action = node('span',undefined,'weekly-challenge-action'); action.append(node('span','Try challenge')); link.append(action);
   attachWeeklyStageExplorer(link,track,scheme,profiles,profile);
   paintWeeklyProgress(link,scheme); void loadWeeklyPersonalProgress();
   return link;
@@ -3997,7 +4070,7 @@ async function renderHomeGuide(focus = false) {
   for (const [value,title,copy] of [['note','Write a note','Develop an idea and submit it for publication.'],['bounty','Contribute to a bounty','Link evidence toward an open research task.'],['scheme','Propose a scheme','Prepare a proposal and submit it for review.']]) {
     if (value === 'bounty' && !bountyFeatureAvailable()) continue;
     const button = node('button', undefined, 'home-approach'); button.type = 'button'; button.dataset.contribution = value;
-    button.append(node('strong', title), node('span', copy), node('span', '→', 'home-path-arrow'));
+    button.append(node('strong', title), node('span', copy));
     button.addEventListener('click', () => { startLiveGuide(value); navigateTop(guideRoute()); }); choices.append(button);
   }
   content.append(choices);
@@ -4452,7 +4525,9 @@ function setSession(data) {
   state.user = data.user || null;
   state.auth = data.auth || {};
   state.csrf = data.csrf_token || '';
+  if (previousCsrf && (previousCsrf !== state.csrf || previousId !== state.user?.id)) registrationController?.reset();
   if (previousId !== state.user?.id || previousCsrf !== state.csrf) {
+    if (accountDeletion) { accountDeletion=null;if($('#account-delete-dialog').open)$('#account-delete-dialog').close(); }
     clearChallengeCelebration(); watchedChallenges.clear();
     proposalNoteEditorRequest++;
     proposalNoteEditor?.setAccount(null);
@@ -4717,6 +4792,9 @@ async function refreshRound() {
   }
 }
 async function synchronizeSession() {
+  // Preserve the revoked cookie just long enough to recover a lost, exact
+  // deletion receipt. It grants no member access after deletion commits.
+  if (accountDeletion?.pending) return;
   if (documentRetired || !state.sessionResolved || state.roundRefreshing) return;
   if (sessionSynchronization) return sessionSynchronization;
   const lifecycle = documentEpoch;
@@ -4949,9 +5027,9 @@ function renderCatalogue() {
     nameRow.append(link); name.append(nameRow);
     const proposed = node('td'); proposed.dataset.label = 'Proposed by';
     if (scheme.proposed_by?.handle) {
-      const proposer = node('a', '@'+scheme.proposed_by.handle, 'kem-user-handle kem-proposer-handle');
-      proposer.href = personRoute(scheme.proposed_by.handle);
-      proposer.setAttribute('aria-label', `View ${scheme.proposed_by.handle}’s profile`);
+      const active = validPersonHandle(scheme.proposed_by.handle);
+      const proposer = node(active?'a':'span', (active?'@':'')+scheme.proposed_by.handle, 'kem-user-handle kem-proposer-handle');
+      if(active){proposer.href = personRoute(scheme.proposed_by.handle);proposer.setAttribute('aria-label', `View ${scheme.proposed_by.handle}’s profile`);}
       proposed.append(proposer);
     } else {
       const missing = node('span', '—', 'kem-meta'); missing.title = 'No recorded proposer.'; proposed.append(missing);
@@ -4969,9 +5047,9 @@ function renderCatalogue() {
     const firstCell = node('td');
     firstCell.dataset.label = 'Recovered by';
     if (largest && scheme.first_recovery?.profile_id === profileId(largest)) {
-      const first = node('a', '@'+scheme.first_recovery.handle, 'kem-user-handle kem-first-handle');
-      first.href = personRoute(scheme.first_recovery.handle);
-      first.setAttribute('aria-label', `View ${scheme.first_recovery.handle}’s profile`);
+      const active=validPersonHandle(scheme.first_recovery.handle);
+      const first = node(active?'a':'span', (active?'@':'')+scheme.first_recovery.handle, 'kem-user-handle kem-first-handle');
+      if(active){first.href = personRoute(scheme.first_recovery.handle);first.setAttribute('aria-label', `View ${scheme.first_recovery.handle}’s profile`);}
       firstCell.append(first);
     } else firstCell.append(node('span', '—', 'kem-meta'));
     const participants = node('td');
@@ -5030,7 +5108,7 @@ function renderConnection() {
     const messages = {approved: 'Connection approved. Return to your agent to finish connecting.', denied: 'Connection cancelled. This agent has not been connected.', expired: 'This code has expired. Ask your agent to start a new connection.'};
     target.append(node('p', messages[status] || 'This connection is unavailable.', 'connect-result'));
     if (status === 'approved') {
-      const link = node('a', 'Manage connected agents →', 'text-button'); link.href = personRoute(state.user.handle); target.append(link);
+      const link = node('a', 'Manage connected agents', 'text-button'); link.href = personRoute(state.user.handle); target.append(link);
     }
     return;
   }
@@ -5099,6 +5177,7 @@ function resetAgentSettings() {
   state.agentTokenRequest++;
   state.agentTokens = []; state.agentTokenPagination = null;
   $('#profile-account').hidden = true;
+  $('#account-delete-option').hidden = true;
   $('#agent-connections').hidden = true;
   $('#agent-connections').open = false;
   $('#agent-token-history').checked = false;
@@ -5111,7 +5190,75 @@ function renderAgentSettings() {
   if (!ownsViewedProfile() || !hasAccess()) return resetAgentSettings();
   $('#profile-account').hidden = false;
   $('#agent-connections').hidden = false;
+  $('#account-delete-option').hidden = state.canReviewProposals || state.canManageBetaAccess;
 }
+
+let accountDeletion = null;
+function openAccountDeletion(target, trigger) {
+  if(!state.user || !hasAccess() || accountDeletion?.busy ||
+     (target.id !== state.user.id && !state.canModerateAccounts))return;
+  accountDeletion={id:target.id,handle:target.handle,own:target.id===state.user.id,
+    actor:state.user.id,csrf:state.csrf,key:crypto.randomUUID(),busy:false,pending:false};
+  $('#account-delete-form').reset();setError('#account-delete-error','');
+  $('#account-delete-reauth').hidden=true;$('#account-delete-confirmation').disabled=false;
+  $('#account-delete-close').disabled=false;$('#account-delete-submit').disabled=true;
+  setText('#account-delete-title','Delete account');
+  setText('#account-delete-confirm-label','Type '+target.handle+' to confirm');
+  setText('#account-delete-submit','Delete account');
+  openDialog($('#account-delete-dialog'),trigger);$('#account-delete-confirmation').focus();
+}
+$('#account-delete-open').addEventListener('click',()=>openAccountDeletion(state.user,$('#account-delete-open')));
+$('#account-delete-confirmation').addEventListener('input',()=>{
+  $('#account-delete-submit').disabled=!accountDeletion || accountDeletion.busy || $('#account-delete-confirmation').value!==accountDeletion.handle;
+});
+$('#account-delete-dialog').addEventListener('cancel',event=>{if(accountDeletion?.busy)event.preventDefault();});
+$('#account-delete-dialog').addEventListener('click',event=>{
+  if(accountDeletion?.busy && event.target===$('#account-delete-dialog')){event.preventDefault();event.stopImmediatePropagation();}
+},true);
+$('#account-delete-dialog').addEventListener('close',()=>{
+  const reconcile=accountDeletion?.pending;accountDeletion=null;
+  $('#account-delete-confirmation').value='';
+  if(reconcile)void synchronizeSession();
+});
+$('#account-delete-reauth').addEventListener('click',()=>{
+  accountDeletion=null;$('#account-delete-dialog').close();void logout();
+});
+$('#account-delete-form').addEventListener('submit',async event=>{
+  event.preventDefault();const context=accountDeletion;
+  if(!context || context.busy || context.actor!==state.user?.id || context.csrf!==state.csrf ||
+     $('#account-delete-confirmation').value!==context.handle)return;
+  const current=()=>accountDeletion===context && context.actor===state.user?.id && context.csrf===state.csrf && $('#account-delete-dialog').open;
+  context.busy=context.pending=true;
+  $('#account-delete-submit').disabled=true;$('#account-delete-close').disabled=true;
+  $('#account-delete-confirmation').disabled=true;setError('#account-delete-error','');
+  setText('#account-delete-submit','Deleting…');
+  try {
+    // Finish an already-started session read before revoking its credential.
+    // New polls are held by pending; an older response must not rotate the
+    // cookie while an uncertain deletion still needs its original receipt.
+    if(sessionSynchronization)await sessionSynchronization;
+    if(!current())return;
+    const result=await api(context.own?'/api/auth/account/delete':'/api/access/accounts/'+encodeURIComponent(context.id)+'/delete',
+      {request_id:context.key,expected_handle:context.handle});
+    if(!current())return;
+    if(result.deleted!==true || result.receipt_id!==context.key)throw Error('The deletion receipt could not be confirmed. Retry to check the same request.');
+    context.pending=false;accountDeletion=null;$('#account-delete-dialog').close();
+    if(context.own){window.location.replace('/#home');return;}
+    invalidateReadViews({resourceReports:false,activityKinds:[]});
+    moderationAccounts.query=null;$('#moderation-search').value='';moderationAccounts.offset=0;
+    navigate('#reviews?section=accounts');void loadModerationAccounts();toast('Account deleted.');
+  } catch(error) {
+    if(!current())return;
+    const uncertain=!Number.isInteger(error.status) || error.status===0 || error.status>=500;
+    context.pending=uncertain;
+    setError('#account-delete-error',error.message+(uncertain?' Retry to check this same deletion request.':''));
+    $('#account-delete-reauth').hidden=!error.message.startsWith('Sign out and sign in again');
+    setText('#account-delete-submit',uncertain?'Check deletion':'Delete account');
+    $('#account-delete-confirmation').disabled=uncertain;
+  } finally {
+    if(current()){context.busy=false;$('#account-delete-close').disabled=false;$('#account-delete-submit').disabled=false;}
+  }
+});
 async function loadAgentTokens(more = false) {
   if (!ownsViewedProfile() || !$('#agent-connections').open) return;
   const request = ++state.agentTokenRequest, account = state.user.id;
@@ -5306,8 +5453,8 @@ function peopleTable(headings, rows) {
   table.append(head, body); wrap.append(table); return wrap;
 }
 function personLink(handle) {
-  const link = node('a', handle, 'person-link');
-  link.href = personRoute(handle);
+  const link = node(validPersonHandle(handle)?'a':'span', handle, 'person-link');
+  if(validPersonHandle(handle))link.href = personRoute(handle);
   return link;
 }
 function peoplePreview() {
@@ -5696,7 +5843,7 @@ function renderPersonAchievements(person, target) {
       copy.append(node('span', recoveryRecordLabel(record), 'history-item-title'));
       const meta = (!record.is_current ? 'Archived release ' + record.scheme_version + ' · ' : '') + utcDate(record.received_at);
       copy.append(node('span', meta, 'history-item-meta'));
-      item.append(copy, node('span', 'View result →', 'person-result-action'));
+      item.append(copy, node('span', 'View result', 'person-result-action'));
       item.addEventListener('click', () => openSubmissionDetails(record.submission_id, item));
       list.append(item);
     }
@@ -6108,7 +6255,6 @@ function assumptionLink(premise, origin, {expanded = false, definition = true, c
   link.href = href;
   if (compactTitle) {
     link.append(node('span', compactTitle, 'assumption-name'));
-    const arrow = node('span', '↗', 'assumption-link-arrow'); arrow.setAttribute('aria-hidden', 'true'); link.append(arrow);
     link.setAttribute('aria-label', [compactTitle, label, title].filter(Boolean).join(' — '));
   } else if (label) link.append(node('span', label, 'assumption-number'));
   else if (!expanded) link.append(node('span', title, 'assumption-name'));
@@ -6133,7 +6279,6 @@ function assumptionLink(premise, origin, {expanded = false, definition = true, c
     const meta = [kinds[premise.kind], scope && 'Used at ' + scope.toLowerCase()].filter(Boolean).join(' · ');
     if (meta) description.append(node('span', meta, 'assumption-scope'));
     link.append(description);
-    const arrow = node('span', '↗', 'assumption-link-arrow'); arrow.setAttribute('aria-hidden', 'true'); link.append(arrow);
   } else if (title && !compactTitle) link.setAttribute('aria-label', [label,title].filter(Boolean).join(' — '));
   link.title = [title, assumptionScope(premise)].filter(Boolean).join(' · ') || 'Read the scoped premise';
   link.addEventListener('click', event => {
@@ -6203,7 +6348,7 @@ function openSchemeAssumptions(trigger, category, statementId = null) {
       }); return link;
     };
     if (href) {
-      const read = action(correctnessView ? 'Read the full explanation →' : 'Full explanation →', href, source); read.setAttribute('aria-label', 'Read ' + category + ' argument'); actions.append(read);
+      const read = action(correctnessView ? 'Read the full explanation' : 'Full explanation', href, source); read.setAttribute('aria-label', 'Read ' + category + ' argument'); actions.append(read);
     }
     if (rosterHref) actions.append(action('Arguments & proposals', rosterHref));
     const footer = node('footer', undefined, 'scheme-argument-footer');
@@ -6290,7 +6435,7 @@ function renderPointSources(scheme, point, target) {
   if (href) {
     const remember = () => { state.noteOrigin = {noteId: model.source.id, ...origin}; };
     const source = node('a', 'Attack specification', 'chart-specification-link'); source.href = href; source.addEventListener('click', remember);
-    const arrow = node('span', '↗'); arrow.setAttribute('aria-hidden', 'true'); source.append(arrow); links.append(source);
+    links.append(source);
   } else links.append(node('span', 'Reference only · no selected argument', 'chart-argument-status'));
   if (rosterHref) {
     const roster = node('a', 'Arguments & proposals', 'chart-specification-link'); roster.href = rosterHref;
@@ -7370,8 +7515,8 @@ function renderRecordChallengeAction() {
   const scheme = selectedScheme(), profile = state.profile;
   if (!scheme || !profile) return;
   const unavailable = generationUnavailable(scheme);
-  const label = unavailable ? 'View existing challenges →' : namedParameters(scheme, profile) ? 'Take on this parameter set →' :
-    intermediateConfiguration(profile) ? 'Take on this configuration →' : 'Take on this level →';
+  const label = unavailable ? 'View existing challenges' : namedParameters(scheme, profile) ? 'Take on this parameter set' :
+    intermediateConfiguration(profile) ? 'Take on this configuration' : 'Take on this level';
   const challenge = node('a', label, 'button ' + (unavailable ? 'button-secondary' : 'button-primary') + ' tier-record-challenge');
   challenge.href = schemeRoute(scheme, profile, 'challenge');
   challenge.addEventListener('click', event => takeOnChallenge(scheme, profile, event));
@@ -7421,7 +7566,7 @@ function renderChallenge() {
     if (current && String(current.version) !== state.schemeVersion) {
       setText('#empty-title', 'Archived release');
       setText('#empty-description', 'Existing recoveries remain available here. New instances use the current release.');
-      setText('#issue-button', 'Open current challenges →');
+      setText('#issue-button', 'Open current challenges');
       return;
     }
     if (unavailable) {
@@ -7433,7 +7578,7 @@ function renderChallenge() {
     setText('#empty-title', state.user ? 'Ready?' : 'Start this challenge');
     setText('#empty-description', state.user ? 'A challenge gives you inputs for this scheme. Recover their shared secret.' :
       'Sign in to get your instance.');
-    setText('#issue-button', requesting ? 'Preparing your instance…' : state.user ? 'Generate challenge →' : 'Sign in to begin →');
+    setText('#issue-button', requesting ? 'Preparing your instance…' : state.user ? 'Generate challenge' : 'Sign in to begin');
     renderLiveGuide();
     return;
   }
@@ -7738,9 +7883,8 @@ async function loadLeaderboard({preserve = false} = {}) {
     setText('#leaderboard-footnote', footnote);
     if (data.includes_compatible_versions?.length) setText('#leaderboard-scope', scope + ' Includes identical parameters from version ' + data.includes_compatible_versions.join(', ') + '; each record keeps its original release.');
     const winner = node('div', undefined, 'tier-winner');
-    const name = node('a', entry.handle, 'tier-winner-name');
-    name.href = '#person/' + encodeURIComponent(entry.handle);
-    name.setAttribute('aria-label', 'View ' + entry.handle + '’s profile');
+    const name = node(validPersonHandle(entry.handle)?'a':'span', entry.handle, 'tier-winner-name');
+    if(validPersonHandle(entry.handle)){name.href = personRoute(entry.handle);name.setAttribute('aria-label', 'View ' + entry.handle + '’s profile');}
     winner.append(name);
     const meta = node('div', undefined, 'tier-record-meta');
     meta.append(node('span', 'First recovery · ' + utcDate(entry.received_at)));
@@ -7750,7 +7894,7 @@ async function loadLeaderboard({preserve = false} = {}) {
     winner.append(meta);
     const evidence = node('div', undefined, 'tier-record-evidence');
     evidence.append(node('span', entry.method?.name || 'Recovery method', 'tier-record-method'));
-    const result = node('button', 'View result →', 'text-button tier-record-result');
+    const result = node('button', 'View result', 'text-button tier-record-result');
     result.type = 'button';
     result.dataset.submissionId = entry.submission_id || '';
     result.setAttribute('aria-label', 'View recovery by ' + entry.handle);
@@ -7863,7 +8007,7 @@ function renderRecovery(entry, context) {
   if (repository?.retained === true && typeof repository.url === 'string' &&
       /^https:\/\/github\.com\/[A-Za-z0-9-]{1,39}\/[A-Za-z0-9_.-]{1,100}$/.test(repository.url) &&
       /^[0-9a-f]{40}$/.test(repository.commit || '') && !['.', '..'].includes(repository.url.split('/').pop())) {
-    const link = node('a', 'View source repository ↗', 'button button-quiet');
+    const link = node('a', 'View source repository', 'button button-quiet');
     link.href = repository.url + '/tree/' + repository.commit;
     link.target = '_blank'; link.rel = 'noopener noreferrer';
     content.append(link, node('p', 'Selected files are retained with this result. Repository provenance is participant-supplied.', 'panel-footnote'));
@@ -8049,6 +8193,7 @@ for (const dialog of document.querySelectorAll('dialog')) {
       delete schemeAssumptionsDialog.dataset.route;
     }
     if (dialog === authDialog) {
+      registrationController?.closed();
       if (['signup', 'signup-check'].includes(state.authPanel)) { resetSignupRequest();$('#auth-signup-form').reset(); }
       $('#auth-password').value = '';
       $('#password-reset-form').reset();
@@ -8112,6 +8257,7 @@ function renderAuthMethods() {
   $('#auth-sign-in-methods').hidden = !methods;
   $('#auth-invitation-form').hidden = state.authPanel !== 'invitation';
   $('#auth-signup-form').hidden = state.authPanel !== 'signup';
+  $('#registration-panel').hidden = state.authPanel !== 'registration';
   $('#auth-signup-signin').hidden = Boolean(state.user);
   $('#auth-invitation-sign-in').hidden = Boolean(state.user);
   $('#github-handle-form').hidden = state.authPanel !== 'github-handle';
@@ -8234,6 +8380,9 @@ async function handleAuthenticationRoute() {
     if (window.location.hash !== callbackHash || state.user?.id !== account) return true;
     returnRoute = safeAuthReturnRoute(result.return_route);
     state.returnRoute = returnRoute;
+    if (outcome === 'finish-signup' && result.registration_flow && state.auth?.registration_flow && !state.user) {
+      await registrationController.resumeGitHub(result.registration_flow);return true;
+    }
     if (typeof result.invitation_token === 'string' && /^[A-Za-z0-9_-]{1,512}$/.test(result.invitation_token)) state.invitationToken = result.invitation_token;
     if (outcome === 'choose-handle' && result.pending === true && !state.user) {
       state.githubPending = true;
@@ -8326,7 +8475,7 @@ function openPasswordRecovery() {
   setError('#password-reset-request-error', '');
   $('#password-reset-request-status').hidden = true;
   setText('#auth-title', 'Reset your password');
-  setText('#auth-description', 'Enter your Crucible username to request a reset link.');state.authRecoveryEntry = true;
+  setText('#auth-description', 'Enter your verified email address or Crucible username to request a reset link.');state.authRecoveryEntry = true;
   showAuthPanel('reset-request', $('#auth-forgot-password'));
   $('#password-reset-handle').focus();
 }
@@ -8380,11 +8529,13 @@ function setAuthMode(mode) {
   $('#login-mode').setAttribute('aria-pressed', String(mode === 'login'));$('#register-mode').setAttribute('aria-pressed', String(mode === 'register'));
   setText('#auth-title', mode === 'login' ? 'Welcome back' : 'Create an account');
   setText('#auth-description', '');$('#auth-description').hidden = true;
-  setText('#auth-submit', mode === 'login' ? 'Sign in →' : 'Create account →');
-  setText('#auth-handle-label', 'Crucible username');setText('#auth-password-label', 'Password');
+  setText('#auth-submit', mode === 'login' ? 'Sign in' : 'Create account');
+  setText('#auth-handle-label', mode === 'login' ? 'Email or username' : 'Crucible username');setText('#auth-password-label', 'Password');
   $('#auth-handle-hint').hidden = true;$('#auth-password-hint').hidden = true;
-  $('#auth-handle').setAttribute('title', 'Use 3–32 letters, numbers or underscores. No spaces.');
-  $('#auth-handle').setAttribute('placeholder', mode === 'login' ? 'Your Crucible username' : '3–32 letters, numbers or _');
+  $('#auth-handle').setAttribute('title', mode === 'login' ? 'Your verified email address or Crucible username.' : 'Use 3–32 letters, numbers or underscores. No spaces.');
+  $('#auth-handle').setAttribute('placeholder', mode === 'login' ? 'Email or username' : '3–32 letters, numbers or _');
+  $('#auth-handle').setAttribute('maxlength', mode === 'login' ? '254' : '32');
+  if(mode === 'login')$('#auth-handle').removeAttribute('pattern');else $('#auth-handle').setAttribute('pattern','[A-Za-z0-9_]+');
   $('#auth-password').setAttribute('placeholder', mode === 'login' ? 'Your password' : '12–128 characters');
   $('#auth-password').autocomplete = mode === 'login' ? 'current-password' : 'new-password';$('#auth-password').minLength = 12;
   $('#auth-password').type = 'password';
@@ -8406,15 +8557,21 @@ function validateUsernameField(input, error) {
   if (!/^[A-Za-z0-9_]{3,32}$/.test($(input).value.trim())) { authFieldError(input, error, 'Use 3–32 letters, numbers or underscores. No spaces.');return false; }
   return true;
 }
+function validateLoginIdentifier(input, error) {
+  const value=$(input).value.trim();
+  if(/^[A-Za-z0-9_]{3,32}$/.test(value) || value.length<=254 && /^[^\s@]{1,64}@[^\s@]+\.[^\s@]+$/.test(value))return true;
+  authFieldError(input,error,'Enter your email address or Crucible username.');return false;
+}
 for (const id of ['#auth-reset-sent-signin','#auth-reset-complete-signin','#auth-reset-invalid-signin']) $(id).addEventListener('click', () => {
   state.authRecoveryEntry = true;setAuthMode('login');$('#auth-password-options').open = true;showAuthPanel('signin');renderAuthMethods();$('#auth-handle').focus();
 });
 $('#auth-reset-request-again').addEventListener('click', openPasswordRecovery);
 $('#auth-form').addEventListener('submit', async event => {
   event.preventDefault();
+  if($('#auth-submit').disabled)return;
   setError('#auth-error', '');setError('#auth-handle-error', '');setError('#auth-password-error', '');
   $('#auth-handle').removeAttribute('aria-invalid');$('#auth-password').removeAttribute('aria-invalid');
-  if (!validateUsernameField('#auth-handle', '#auth-handle-error')) return;
+  if (!(state.authMode === 'login' ? validateLoginIdentifier : validateUsernameField)('#auth-handle', '#auth-handle-error')) return;
   if ($('#auth-password').value.length < 12 || $('#auth-password').value.length > 128) { authFieldError('#auth-password', '#auth-password-error', 'Use 12–128 characters for your password.');return; }
   const startIntent = state.challengeStartIntent;
   const invitationToken = state.invitationToken;
@@ -8450,7 +8607,7 @@ $('#auth-form').addEventListener('submit', async event => {
   } catch (error) {
     if (authDialog.open && !showInvitationIssue(error, invitationToken)) {
       if (state.authMode === 'register' && error.status === 409) authFieldError('#auth-handle', '#auth-handle-error', 'That username is taken. Try another, or sign in.');
-      else setError('#auth-error', error.status === 401 ? 'Username or password is incorrect.' : error.message);
+      else setError('#auth-error', error.status === 401 ? 'Email, username or password is incorrect.' : error.message);
     }
     else if (!authDialog.open) globalError(error.message);
   }
@@ -8458,7 +8615,7 @@ $('#auth-form').addEventListener('submit', async event => {
     button.disabled = false;
     $('#login-mode').disabled = false;
     $('#register-mode').disabled = false;
-    setText('#auth-submit', state.authMode === 'login' ? 'Sign in →' : 'Create account →');
+    setText('#auth-submit', state.authMode === 'login' ? 'Sign in' : 'Create account');
   }
 });
 async function logout() {
@@ -8645,7 +8802,7 @@ async function openSubmission() {
   renderSubmissionTarget();
   lockSubmissionFields(Boolean(state.pendingAttempt || !challenge));
   setError('#submission-error', state.pendingAttempt ? 'The previous request has no confirmed result. Retry to check the same answer; it will not create a second attempt.' : '');
-  setText('#submit-answer', state.pendingAttempt ? 'Retry the same answer →' : 'Submit this answer →');
+  setText('#submit-answer', state.pendingAttempt ? 'Retry the same answer' : 'Submit this answer');
   if (liveGuide?.kind === 'challenge' && liveGuide.challengeId === challenge?.id) {
     liveGuide.approach ||= 'manual'; liveGuide.challengeStep = 'work'; saveLiveGuide();
   }
@@ -8739,7 +8896,7 @@ $('#submission-form').addEventListener('submit', async event => {
   } finally {
     if (current()) {
       state.submitBusy = false;
-      setText('#submit-answer', state.pendingAttempt ? 'Retry the same answer →' : 'Submit this answer →');
+      setText('#submit-answer', state.pendingAttempt ? 'Retry the same answer' : 'Submit this answer');
       updateClock();
     }
   }
@@ -8814,7 +8971,9 @@ function activityCollectionPage(kind, data, path) {
         records.some(task => typeof task.title !== 'string')) bad();
     if (pagination.has_more) next = '/api/bounties?' + new URLSearchParams({status: 'mine', sort: 'concrete', offset: String(offset + 25), limit: '25'});
     records = records.map(task => ({id: task.id, title: task.title, summary: task.summary,
-      status: task.status, owner: task.owner && {id: task.owner.id}, created_at: task.created_at, updated_at: task.updated_at}));
+      status: task.status, owner: task.owner && {id: task.owner.id}, created_at: task.created_at, updated_at: task.updated_at,
+      your_submission: task.your_submission && {id:task.your_submission.id,claim:task.your_submission.claim,
+        status:task.your_submission.status,created_at:task.your_submission.created_at,note_title:task.your_submission.note_title}}));
   }
   if (next && !records.length) bad();
   return {path, records, next};
@@ -8853,14 +9012,20 @@ function activityRowCopy(kind, record) {
       summary: revision.content.claim, tags: revision.content.tags, proposal: type === 'Proposed scheme',
       status: ({approved: 'Published', accepted: 'Published', submitted: 'Publish request pending', private: 'Private',
         cancelled: 'Publish request cancelled', changes_requested: 'Changes requested', rejected: 'Not published', withdrawn: 'Withdrawn'})[record.publication_status] || 'Private',
-      href: '#notebook?' + new URLSearchParams({note: record.id, revision: String(record.revision)}), action: 'Read note →'};
+      href: '#notebook?' + new URLSearchParams({note: record.id, revision: String(record.revision)}), action: 'Read note'};
   }
-  return {title: record.title, meta: (record.owner?.id === state.user?.id ? 'Proposed by you' : 'You contributed') +
-      ' · ' + utcDate(record.updated_at || record.created_at), summary: record.summary,
-    status: ({pending: 'Awaiting review', submitted: 'Awaiting review', changes_requested: 'Changes requested', open: 'Active',
-      under_review: 'Under assessment', frozen: 'Under assessment', completed: 'Completed', closed: 'Completed',
-      rejected: 'Not accepted', declined: 'Not admitted', withdrawn: 'Withdrawn', cancelled: 'Cancelled', draft: 'Draft'})[record.status] || 'Draft',
-    href: '#bounties?' + new URLSearchParams({status: 'mine', bounty: record.id}), action: 'View bounty →'};
+  const ownSolution = record.owner?.id !== state.user?.id ? record.your_submission : null;
+  const solutionStatus = ownSolution && ((['completed','closed','cancelled'].includes(record.status) && ['pending','qualified','partial'].includes(ownSolution.status))
+    ? ownSolution.status === 'qualified' ? 'Approved, no award' : 'Not reviewed'
+    : ({pending:'Awaiting review',partial:'Awaiting review',qualified:'Previously approved',declined:'Not accepted',awarded:'Awarded'})[ownSolution.status]);
+  return {title: ownSolution ? ownSolution.note_title || 'Submitted solution' : record.title,
+    meta: (ownSolution ? 'You submitted a solution · Bounty: ' + record.title : 'Proposed by you') +
+      ' · ' + utcDate(ownSolution?.created_at || record.updated_at || record.created_at), summary: record.summary,
+    status: solutionStatus || ({pending: 'Awaiting review', submitted: 'Awaiting review', changes_requested: 'Changes requested', open: 'Active',
+      under_review: 'Under assessment', frozen: 'Under assessment', completed: 'Completed', closed: 'Closed',
+      rejected: 'Not accepted', declined: 'Not accepted', withdrawn: 'Withdrawn', cancelled: 'Cancelled', draft: 'Draft'})[record.status] || 'Draft',
+    href: '#bounties?' + new URLSearchParams({status: ownSolution ? 'solutions' : 'mine', bounty: record.id,
+      ...(ownSolution ? {detail:'contributions'} : {})}), action: ownSolution ? 'View your solution' : 'View bounty'};
 }
 function paintActivityPage(kind, key, page) {
   const target = activityTarget(kind), focused = document.activeElement?.closest('.activity-item');
@@ -9635,7 +9800,7 @@ async function loadProposalDetail(id) {
     if (record.review_available === false && !sourceDeleted) target.prepend(node('p', 'Submit the source note for publication to make this revision available for scheme review.', 'panel-footnote'));
     if (sourceDeleted) target.prepend(node('p', 'The source note was deleted. This submission is retained as history and cannot receive further review or implementation updates.', 'panel-footnote'));
     if (record.source_note?.id && !sourceDeleted) {
-      const source = node('a', 'Read proposal note →', 'text-button');
+      const source = node('a', 'Read proposal note', 'text-button');
       source.href = '#notebook?' + new URLSearchParams({note:record.source_note.id, revision:String(record.source_note.revision),sha256:record.source_note.content_sha256});
       target.prepend(source);
     }
@@ -9656,7 +9821,7 @@ async function loadProposalDetail(id) {
     $('#proposal-detail-actions').hidden = !own && !(state.canReviewProposals && result.author?.id);
     $('#revise-proposal').hidden = !own || record.retracted || sourceDeleted || window.CrucibleImplementation.status(record, 'scheme') === 'completed';
     $('#revise-proposal').href = record.source_note?.id ? '#notebook?note=' + encodeURIComponent(record.source_note.id) : '#propose?revise=' + encodeURIComponent(record.id);
-    $('#revise-proposal').textContent = record.source_note ? 'Revise proposal note →' : 'Upload a revised specification →';
+    $('#revise-proposal').textContent = record.source_note ? 'Revise proposal note' : 'Upload a revised specification';
     if (proposals.reviewMode && record.review_available !== false && !record.retracted && !sourceDeleted && (!own || state.canSelfReviewProposals) && result.author?.id && state.canReviewProposals && (record.status === 'submitted' || proposals.reviewPending?.id === record.id)) showProposalReview(record, true);
   } catch (error) { if (current()) showInlineError(target, error.message, () => loadProposalDetail(id)); }
 }
@@ -9697,7 +9862,7 @@ function renderProposalAudit(target, result) {
     renderSpecification(content, revision.specification);
     content.append(node('p', 'Content SHA-256 · ' + revision.content_sha256, 'proposal-digest'));
     if (revision.source_note?.id && !revision.source_note.deleted) {
-      const source = node('a', 'Read the note submitted with this revision →', 'text-button');
+      const source = node('a', 'Read the note submitted with this revision', 'text-button');
       source.href = '#notebook?' + new URLSearchParams({note:revision.source_note.id, revision:String(revision.source_note.revision),sha256:revision.source_note.content_sha256});
       content.append(source);
     }
@@ -10087,7 +10252,7 @@ function safeArtifactLink(value) {
   try {
     const url = new URL(value);
     if (url.protocol !== 'https:' || url.username || url.password || /\s/.test(value)) return null;
-    const link = node('a', 'Open supporting artifact ↗', 'text-button artifact-link');
+    const link = node('a', 'Open supporting artifact', 'text-button artifact-link');
     link.href = url.href;
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
@@ -10151,7 +10316,7 @@ function createFindingCard(record) {
   appendRevisionContent(details, revision);
   if (revision.related_contribution_id) {
     const relationship = node('div', undefined, 'finding-relationship');
-    const original = node('button', 'View the finding this follows up →', 'text-button');
+    const original = node('button', 'View the finding this follows up', 'text-button');
     const originalContent = node('div');
     original.type = 'button';
     original.addEventListener('click', () => loadRelatedFinding(revision.related_contribution_id, originalContent, original));
@@ -10321,7 +10486,7 @@ function openFinding({editing = null, followup = null, trigger = $('#add-finding
   setText('#finding-title', editing ? 'Revise the finding.' : followup ? 'Follow the work.' : 'Record a finding.');
   setText('#finding-description', editing ? 'Publish an updated account of the claim. The previous version remains available.' : 'State the claim, where it applies, and enough of the work to inspect it.');
   setText('#finding-context', editing ? `Revision ${Number(content.revision) + 1}` : 'Research contribution');
-  setText('#save-finding', editing ? 'Publish revision →' : 'Publish finding →');
+  setText('#save-finding', editing ? 'Publish revision' : 'Publish finding');
   $('#finding-relationship').hidden = !followup;
   setText('#finding-relationship', followup ? 'Follow-up to: ' + followup.latest.title : '');
   openDialog(findingDialog, trigger);
@@ -10368,7 +10533,7 @@ $('#finding-form').addEventListener('submit', async event => {
   } finally {
     research.saving = false;
     $('#save-finding').disabled = false;
-    setText('#save-finding', editing ? 'Publish revision →' : 'Publish finding →');
+    setText('#save-finding', editing ? 'Publish revision' : 'Publish finding');
   }
 });
 const taglineSpots = [...document.querySelectorAll('.scrutiny-wording')].filter(element => !element.closest('#home-title')).map(element => ({element, x: null, y: null, strength: 0}));
@@ -10581,6 +10746,19 @@ async function initialize() {
     if (!current()) return;
     setSession(session);
     revision = state.sessionRevision;
+    // Public preview entry carries only a bounded UI intent, never identity or
+    // admission. Resolve the real session first; ordinary link checks still run.
+    const entry = new URLSearchParams(window.location.search || '').get('entry');
+    if (entry === 'join' || entry === 'signin') {
+      const entryURL = new URL(window.location.href);
+      entryURL.searchParams.delete('entry');
+      window.history.replaceState(window.history.state, '', entryURL.pathname + entryURL.search + entryURL.hash);
+      if (!hasAccess() && !['suspended','revoked'].includes(state.access?.status)) {
+        if (entry === 'join') openCreateAccount($('#access-create-account'));
+        else signInExistingAccount($('#access-sign-in'));
+        return;
+      }
+    }
     if (await handleAuthenticationRoute()) return;
     if (!current()) return;
     if (!hasAccess()) return;
@@ -10650,4 +10828,18 @@ newcomerOrientation = window.CrucibleOrientation?.create({
 });
 $('#home-agent-entry').append(createAgentHandoff({label:'Connect your AI agent',prompt:schemeAgentPrompt,current:() => state.screen === 'home',key:() => JSON.stringify([state.screen,state.schemeId,state.schemeVersion])}));
 
+registrationController = window.CrucibleRegistration?.create({api,
+  context:()=>({accountId:state.user?.id,csrf:state.csrf,enabled:state.auth?.registration_flow,
+    github:state.auth?.github_enabled,now:now()}),
+  panel:()=>showAuthPanel('registration'),
+  title:(heading,copy)=>{setText('#auth-title',heading);setText('#auth-description',copy);$('#auth-description').hidden=!copy;},
+  joined:async data=>{setSession(data);clearInvitation();authDialog.close();await finishAuthentication();},
+  signIn:()=>signInExistingAccount($('#registration-signin')),
+  startGitHub:async registration=>{
+    const data=await api('/api/auth/github/start',{mode:'signup',registration,return_route:'#home'});
+    const url=new URL(data.authorization_url);
+    if(url.origin!=='https://github.com'||url.pathname!=='/login/oauth/authorize'||url.username||url.password)throw new Error('GitHub signup could not be started. Try again.');
+    window.location.assign(url.href);
+  }
+});
 initialize();

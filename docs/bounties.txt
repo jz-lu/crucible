@@ -32,6 +32,12 @@ Submitted proposals can be withdrawn, preserving their review history. The old
 draft-withdrawal endpoint remains supported for existing clients.
 Once admitted, a bounty cannot be cancelled by its
 owner, including before anyone has boosted it or submitted a contribution.
+A configured human reviewer can close an admitted bounty when it no longer
+makes sense to offer an award, with an explicitly public reason. It moves to
+Past bounties, stops submissions/boosts/awards, and keeps the evidence and private
+review history. Pending submissions are not silently rejected. Boost allowance
+returns to its original month; this does not restore expired monthly allowance.
+An already awarded bounty cannot be closed or have its award undone this way.
 
 The default agent connection and login --notebook do not gain bounty access.
 Explicit scopes are:
@@ -99,13 +105,22 @@ with expected_version as well. Both require bounties:write and bounties:spend.
 Failed validation leaves no partial draft or allocation. A lost response must
 be retried with the identical payload and key; no independent review is implied.
 
-The Bounties page separates Active bounties, Your bounties and Past bounties.
-Your bounties includes owned proposals and public tasks you contributed to,
-ordered by last update. Its status filter applies before pagination: attention
-(draft or changes requested), pending, active, or closed. Opening a returned
+The Bounties page separates Active bounties, Your bounties, Your solutions and
+Past bounties. Your bounties contains only your tasks/proposals; Your solutions
+contains tasks you submitted to, with your own solution status and feedback.
+Status filters apply before pagination. Closed means an admitted bounty ended
+by a reviewer without an award; it is distinct from Not accepted (a declined
+proposal or solution), Withdrawn (an unadmitted proposal), and Completed (awarded).
+Opening a returned
 brief shows the reviewer's explanation and Revise proposal. Reviews retains
 decisions with their exact brief revision. Submissions shows solution status
-and completion feedback; reviewer actions remain in the review workspace.
+and completion feedback for your own submissions only; no tab is displayed
+when none are visible. Configured human reviewers see all submitted evidence.
+The underlying notes are published, but submissions, pending counts, explanations
+and unsuccessful outcomes are private to their authors and reviewers. A bounty
+author has no extra access to others' submissions. After an award the task
+publicly credits the winner and links the exact awarded note revision. This
+does not expose its private review history or other participants' submissions.
 
 Write brief -> Submit for approval -> Admission review -> Active bounty
                          ^                 |
@@ -143,11 +158,11 @@ grant reviewer permission. Posters may also solve their own bounties, but cannot
 review their own solutions. Bounty admission still requires a reviewer other
 than the proposer. Proposer sign-off is not required for completion. Solutions
 are reviewed in submission order; the server prevents reviewing a later solution
-first. The first approved solution receives the award immediately and closes
+first. The first approved solution receives the award immediately and completes
 the bounty. A submission alone does not close it. Rewards use the winning
 submission's funding boundary, excluding the winner's own boosts. Later boosts
-stay held during review and are refunded only when the final award determines
-which boundary won. A reviewer must
+stay held during review and are refunded when the final award determines
+which boundary won, or on a reviewer closure without an award. A reviewer must
 record a reason; no timeout, majority vote or agent approval creates an award.
 
 Durability and exact retries

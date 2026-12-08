@@ -1,0 +1,158 @@
+"""Real signup/callback boundaries with synthetic, bounded provider replies."""
+from dataclasses import replace
+import json
+import secrets
+from urllib.parse import parse_qs, urlsplit
+from uuid import uuid4
+
+import httpx
+import pytest
+from sqlalchemy import select
+
+from crucible import beta_access as beta, github_auth as github, registration as reg
+from crucible.app import create_app
+from crucible.db import User
+from test_api import Actor
+from test_github_auth import system as github_system, callback, status, local_user, ACCESS
+from test_registration_flow import count, code, complete
+
+
+@pytest.fixture
+def signup(github_system):
+    system = github_system
+    system.app.state.db.engine.dispose()
+    system.settings = replace(system.settings, registration_flow_enabled=True)
+    system.app = create_app(system.settings, clock=lambda:system.now[0])
+    system.db = system.app.state.db
+    system.app.test_now = system.now
+    with system.db.transaction(write=True) as session:
+        record = beta.create_signup_link(session, system.settings, 'Synthetic signup', system.now[0],
+                                         request_id=beta.PUBLIC_SIGNUP_ID)
+        system.token_value = beta.signup_link_data(system.settings, record, system.now[0])['url'].split('token=')[1]
+    system.token['scope'] = 'user:email'
+    system.emails = [{'email':'primary@example.invalid', 'primary':True, 'verified':True}]
+    def provider(request):
+        url = str(request.url)
+        if url == 'https://github.com/login/oauth/access_token':
+            value = system.token
+        else:
+            assert request.headers['authorization'] == 'Bearer '+ACCESS
+            if url == 'https://api.github.com/user':
+                value = system.profile
+            else:
+                assert url == 'https://api.github.com/user/emails?per_page=100'
+                value = system.emails
+        return httpx.Response(200, stream=httpx.ByteStream(json.dumps(value).encode()))
+    system.response_override = provider
+    yield system
+
+
+def start(system, token=None):
+    actor = Actor(system.app)
+    body = {'flow_id':str(uuid4()), 'binding':secrets.token_urlsafe(32)}
+    response = actor.post('/api/auth/registration/start', {**body,'method':'github',
+        'admission_token':token or system.token_value})
+    assert response.status_code == 200, response.text
+    assert response.json()['state'] == 'github'
+    return actor, body, authorize(actor, body)
+
+
+def authorize(actor, body):
+    response = actor.post('/api/auth/github/start', {'mode':'signup', 'registration':body,'return_route':'#home'})
+    assert response.status_code == 200, response.text
+    query = parse_qs(urlsplit(response.json()['authorization_url']).query)
+    assert query['scope'] == ['user:email'] and query['code_challenge_method'] == ['S256']
+    return query
+
+
+def finish(system, actor, body, query):
+    assert status(callback(system, actor, query)) == 'finish-signup'
+    pending = actor.client.get('/api/auth/github/pending').json()
+    assert pending['registration_flow'] == body['flow_id']
+    result = actor.post('/api/auth/registration/status', body)
+    assert result.status_code == 200, result.text
+    return result.json()
+
+
+def test_verified_github_identity_creates_nothing_until_final_join(signup):
+    system = signup
+    actor, body, query = start(system)
+    result = finish(system, actor, body, query)
+    assert result['state'] == 'details' and result['email'] == 'primary@example.invalid'
+    assert result['suggested_handle'] == 'github_person'
+    for model in (User, github.GitHubIdentity, beta.VerifiedMailbox, beta.BetaInvitation, reg.RegistrationMail):
+        assert count(system.app, model) == 0
+    response = complete(actor, body, handle='chosen_handle', password=None)[1]
+    assert response.status_code == 200, response.text
+    user = response.json()['user']
+    with system.db.transaction() as session:
+        assert session.get(User, user['id']).password_hash is None
+        assert session.get(github.GitHubIdentity, '123456').user_id == user['id']
+        assert session.get(beta.VerifiedMailbox, user['id']).email == 'primary@example.invalid'
+
+
+@pytest.mark.parametrize('emails', [[],
+    [{'email':'unverified@example.invalid','verified':False,'primary':True}],
+    [{'email':'123@users.noreply.github.com','verified':True,'primary':True}],
+    [{'email':42,'verified':True}], ['invalid provider row']])
+def test_github_without_usable_proof_requires_our_code(signup, emails):
+    system=signup;system.emails=emails
+    actor, body, query=start(system)
+    assert finish(system, actor, body, query)['state']=='email'
+    assert complete(actor, body, password=None)[1].status_code==409
+    request={**body,'email':'fallback@example.invalid','request_id':str(uuid4())}
+    assert actor.post('/api/auth/registration/email',request).json()['state']=='verify'
+    assert actor.post('/api/auth/registration/email',request).json()['state']=='verify'
+    changed=actor.post('/api/auth/registration/email',{**request,'email':'different@example.invalid'})
+    assert changed.status_code==409 and 'another email' in changed.json()['detail']
+    assert actor.post('/api/auth/registration/verify',{**body,'code':code(system.app,body)}).json()['state']=='details'
+    assert complete(actor,body,password=None)[1].status_code==200
+
+
+def test_personal_invitation_requires_its_exact_mailbox_not_the_github_primary(signup):
+    system=signup
+    with system.db.transaction(write=True) as session:
+        _,url=beta.create_invitation(session,system.settings,'invited@example.invalid',system.now[0])
+    actor,body,query=start(system,url.split('token=')[1])
+    result=finish(system,actor,body,query)
+    assert result['state']=='email' and result['email']=='invited@example.invalid'
+    wrong=actor.post('/api/auth/registration/email',{**body,'email':'primary@example.invalid','request_id':str(uuid4())})
+    assert wrong.status_code==400 and count(system.app,User)==0
+    assert actor.post('/api/auth/registration/email',{**body,'email':'invited@example.invalid','request_id':str(uuid4())}).status_code==200
+    assert actor.post('/api/auth/registration/verify',{**body,'code':code(system.app,body)}).json()['state']=='details'
+    assert complete(actor,body,password=None)[1].status_code==200
+
+
+def test_existing_verified_email_never_links_an_unrelated_github_account(signup):
+    system=signup
+    identifier=local_user(system)
+    with system.db.transaction(write=True) as session:
+        session.add(beta.VerifiedMailbox(user_id=identifier,email='primary@example.invalid',verified_at=system.now[0]))
+    actor,body,query=start(system)
+    assert finish(system,actor,body,query)['state']=='existing_account'
+    assert complete(actor,body,password=None)[1].status_code==409
+    assert count(system.app,User)==1 and count(system.app,github.GitHubIdentity)==0
+
+
+def test_existing_numeric_github_identity_signs_in_without_a_duplicate(signup):
+    system=signup
+    identifier=local_user(system,linked_id='123456')
+    system.profile['login']='renamed-person'
+    actor,body,query=start(system)
+    result=callback(system,actor,query)
+    assert result.status_code==303 and result.headers['location']=='/#home'
+    assert actor.client.get('/api/session').json()['user']['id']==identifier
+    assert count(system.app,User)==1 and count(system.app,beta.BetaInvitation)==0
+    with system.db.transaction() as session:
+        assert session.get(reg.RegistrationFlow,body['flow_id']).state=='cancelled'
+
+
+def test_denied_provider_can_restart_without_creating_accounts_or_stale_associations(signup):
+    system=signup
+    actor,body,query=start(system)
+    assert status(callback(system,actor,query,error='access_denied'))=='denied'
+    second=authorize(actor,body)
+    assert second['state']!=query['state']
+    assert count(system.app,reg.RegistrationOAuth)==1
+    assert finish(system,actor,body,second)['state']=='details'
+    assert count(system.app,User)==0

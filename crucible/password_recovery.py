@@ -13,6 +13,7 @@ from . import beta_access
 from .db import Base, LoginSession, User
 from .mail_delivery import DeliveryUnavailable, send_password_reset
 from .security import mac, passwords, token_hash
+from .account_identifiers import LoginIdentifier, user_query
 
 RESET_SECONDS = 1800
 RESEND_SECONDS = 60
@@ -31,14 +32,8 @@ class PasswordReset(Base):
     consumed_at: Mapped[float | None] = mapped_column(Float, nullable=True)
 
 
-class ResetStart(BaseModel):
-    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
-    handle: str = Field(min_length=3, max_length=32, pattern=r"^[A-Za-z0-9_]+$")
-
-    @field_validator("handle")
-    @classmethod
-    def normalize(cls, value):
-        return value.lower()
+class ResetStart(LoginIdentifier):
+    pass
 
 
 class ResetComplete(BaseModel):
@@ -83,7 +78,7 @@ def register_routes(app, db, settings, clock, identity, issue_session,
             raise HTTPException(503, "Password recovery is not configured. Contact the operator.")
         with db.transaction(write=True) as session:
             identity(request, session, mutation=True)
-            user = session.scalar(select(User).where(User.handle == body.handle).with_for_update())
+            user = session.scalar(user_query(body.handle).with_for_update(of=User))
             mailbox = session.get(beta_access.VerifiedMailbox, user.id) if user else None
             if not user or not user.password_hash or not mailbox:
                 return GENERIC_RESULT

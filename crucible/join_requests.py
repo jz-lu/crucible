@@ -15,6 +15,7 @@ from . import beta_access as beta
 from .db import Base, User
 from .invitations import invitation_data, invitation_token
 from .security import token_hash
+from .account_identity import display_handle
 from .mail_delivery import DeliveryUnavailable, send_join_code, send_join_notification, send_join_decline, send_invitation
 
 
@@ -345,7 +346,7 @@ def register_routes(app, db, settings, clock, identity, account_for, throttle):
         invitation = session.get(beta.BetaInvitation, row.invitation_id) if row.invitation_id else None
         notifications = session.scalars(select(JoinNotification).where(JoinNotification.request_id == row.id)).all()
         return {key:getattr(row,key) for key in ('id','name','email','institution','role','about','created_at','verified_at','status','reviewed_at','invitation_id')} | {
-            'reviewed_by':actor.handle if actor else None,
+            'reviewed_by':display_handle(actor.handle) if actor else None,
             'invitation_status':beta.invitation_status(invitation, clock()) if invitation else None,
             'joined_at':invitation.redeemed_at if invitation else None,
             'notifications':{'pending':sum(item.status in {'pending','sending'} for item in notifications),
