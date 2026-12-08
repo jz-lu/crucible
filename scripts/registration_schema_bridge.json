@@ -1,0 +1,260 @@
+{
+  "expanded_head": "0046",
+  "format": "crucible-registration-schema-bridge-v1",
+  "migration_sha256": {
+    "0045_registration_flows.py": "954bb1e99dce2bfa72ff9c4cc53cac8d6b4b76a7d6aba53a7d90ed5c58671d8e",
+    "0046_session_authentication_time.py": "aee47f425a2d674944eb49376197c225820228bdddc6fece6a50ee5f6bc5462d"
+  },
+  "old_head": "0044",
+  "tables": {
+    "login_sessions": {
+      "columns": {
+        "authenticated_at": [
+          "float",
+          null,
+          true
+        ],
+        "expires_at": [
+          "float",
+          null,
+          false
+        ],
+        "token_hash": [
+          "string",
+          64,
+          false
+        ],
+        "user_id": [
+          "string",
+          36,
+          true
+        ]
+      },
+      "foreign_keys": [
+        [
+          "user_id",
+          "users",
+          "id",
+          null
+        ]
+      ],
+      "primary_key": [
+        "token_hash"
+      ],
+      "unique": []
+    },
+    "registration_flows": {
+      "columns": {
+        "binding_hash": [
+          "string",
+          64,
+          false
+        ],
+        "code_expires_at": [
+          "float",
+          null,
+          true
+        ],
+        "code_mac": [
+          "string",
+          64,
+          true
+        ],
+        "completed_at": [
+          "float",
+          null,
+          true
+        ],
+        "completed_user_id": [
+          "string",
+          36,
+          true
+        ],
+        "completion_hash": [
+          "string",
+          64,
+          true
+        ],
+        "completion_id": [
+          "string",
+          36,
+          true
+        ],
+        "created_at": [
+          "float",
+          null,
+          false
+        ],
+        "encrypted": [
+          "text",
+          null,
+          true
+        ],
+        "expires_at": [
+          "float",
+          null,
+          false
+        ],
+        "generation": [
+          "integer",
+          null,
+          false
+        ],
+        "guesses": [
+          "integer",
+          null,
+          false
+        ],
+        "id": [
+          "string",
+          36,
+          false
+        ],
+        "last_send_id": [
+          "string",
+          36,
+          true
+        ],
+        "last_sent_at": [
+          "float",
+          null,
+          true
+        ],
+        "mailbox_key": [
+          "string",
+          64,
+          true
+        ],
+        "request_hash": [
+          "string",
+          64,
+          false
+        ],
+        "session_hash": [
+          "string",
+          64,
+          false
+        ],
+        "session_receipt": [
+          "text",
+          null,
+          true
+        ],
+        "state": [
+          "string",
+          24,
+          false
+        ],
+        "verified_at": [
+          "float",
+          null,
+          true
+        ]
+      },
+      "foreign_keys": [
+        [
+          "completed_user_id",
+          "users",
+          "id",
+          null
+        ]
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "unique": []
+    },
+    "registration_mail": {
+      "columns": {
+        "attempts": [
+          "integer",
+          null,
+          false
+        ],
+        "available_at": [
+          "float",
+          null,
+          false
+        ],
+        "flow_id": [
+          "string",
+          36,
+          false
+        ],
+        "generation": [
+          "integer",
+          null,
+          false
+        ],
+        "id": [
+          "string",
+          36,
+          false
+        ],
+        "lease_id": [
+          "string",
+          36,
+          true
+        ],
+        "lease_until": [
+          "float",
+          null,
+          true
+        ],
+        "state": [
+          "string",
+          16,
+          false
+        ]
+      },
+      "foreign_keys": [
+        [
+          "flow_id",
+          "registration_flows",
+          "id",
+          null
+        ]
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "unique": []
+    },
+    "registration_oauth": {
+      "columns": {
+        "flow_id": [
+          "string",
+          36,
+          false
+        ],
+        "state_hash": [
+          "string",
+          64,
+          false
+        ]
+      },
+      "foreign_keys": [
+        [
+          "flow_id",
+          "registration_flows",
+          "id",
+          "CASCADE"
+        ],
+        [
+          "state_hash",
+          "github_flows",
+          "state_hash",
+          "CASCADE"
+        ]
+      ],
+      "primary_key": [
+        "state_hash"
+      ],
+      "unique": [
+        [
+          "flow_id"
+        ]
+      ]
+    }
+  }
+}

@@ -9,6 +9,7 @@ CHECKS = (
     'test_github_auth.py::test_real_pg_concurrent_signup_for_same_provider_cannot_create_duplicate_accounts',
     'test_password_recovery_races.py::test_real_pg_concurrent_reset_completion_has_one_winner',
     'test_database_boundaries_postgresql.py',
+    'test_registration_schema_bridge.py::test_real_pg_old_app_continues_and_restarts_after_exact_expansion',
 )
 
 

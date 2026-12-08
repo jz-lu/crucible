@@ -409,12 +409,21 @@ def assign_signup_link(session, settings, identifier, email, now, *, actor_id=No
     return link, invitation, url
 
 
+def signup_invitation_token(settings, link_id, invitation):
+    """Read either exact recipient format during the bridge/final overlap."""
+    raw = _signup_token(settings, "signup-recipient-v2", link_id + "\0" + invitation.id + "\0" + invitation.email, "cri_")
+    if hmac.compare_digest(invitation.token_hash, token_hash(raw)):
+        return raw
+    legacy = _signup_token(settings, "signup-recipient", link_id + "\0" + invitation.email, "cri_")
+    return legacy if hmac.compare_digest(invitation.token_hash, token_hash(legacy)) else raw
+
+
 def invitation_for_signup_link(session, settings, link, email, now, *, _identifier=None):
-    raw = _signup_token(settings, "signup-recipient", link.id + "\0" + email, "cri_")
     source = session.scalar(select(BetaSignupInvitation).where(
         BetaSignupInvitation.signup_link_id == link.id, BetaSignupInvitation.email == email))
     if source:
         invitation = session.get(BetaInvitation, source.invitation_id)
+        raw = signup_invitation_token(settings, link.id, invitation)
         if not hmac.compare_digest(invitation.token_hash, token_hash(raw)):
             raise invitation_error()
         # Retries never reset email/guess limits or extend the deadline.
@@ -423,7 +432,14 @@ def invitation_for_signup_link(session, settings, link, email, now, *, _identifi
         return invitation, settings.origins[0] + "/#join?token=" + raw
     # The caller requests this invitation; the parent records its administrator.
     # Avoid taking an administrator User FK lock after the parent link lock.
-    invitation, url = create_invitation(session, settings, email, now, _token=raw, _identifier=_identifier)
+    identifier = _identifier or str(uuid4())
+    if getattr(settings, 'registration_rollout_compatibility', False):
+        raw = _signup_token(settings, "signup-recipient-v2", link.id + "\0" + identifier + "\0" + email, "cri_")
+    else:
+        # Original 0044 replicas must still read new invitations while this
+        # bridge rolls out. Phase A switches issuance after they have retired.
+        raw = _signup_token(settings, "signup-recipient", link.id + "\0" + email, "cri_")
+    invitation, url = create_invitation(session, settings, email, now, _token=raw, _identifier=identifier)
     invitation.expires_at = link.expires_at
     session.flush()
     session.add(BetaSignupInvitation(invitation_id=invitation.id, signup_link_id=link.id, email=email))
