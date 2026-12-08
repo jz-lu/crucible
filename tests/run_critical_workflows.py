@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SUITES = (
     "test_public_signup.py",
     "test_registration_flow.py", "test_registration_github.py", "test_login_identifiers.py",
-    "test_account_deletion.py", "test_registration_migration.py", "test_public_preview.py",
+    "test_account_deletion.py", "test_registration_migration.py", "test_public_preview.py", "test_math_assets.py",
     "test_participant_visibility.py", "test_unfinished_registration.py", "test_author_feedback.py",
     "test_bounty_participant_status.py",
     "test_session_read_performance.py", "test_notebook_read_performance.py",
