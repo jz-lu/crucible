@@ -76,17 +76,18 @@ def test_shared_assets_are_account_neutral_and_errors_remain_uncacheable(private
         unchanged = member.get(url, headers={**headers, 'If-None-Match': public.headers['etag']})
         assert head.status_code == 200 and unchanged.status_code == 304
         assert not head.content and not unchanged.content
-        for response in (head, unchanged):
+        for response in (public, signed_in, head, unchanged):
             assert response.headers['cache-control'] == public.headers['cache-control']
-            assert response.headers['vary'] == 'Accept-Encoding'
+            assert response.headers['vary'] == 'Accept-Encoding, Authorization'
             assert 'set-cookie' not in response.headers
     for headers, status in (({'Authorization': 'Bearer invalid'}, 401),
                             (credential(private_app), 403),
                             ({'Accept-Encoding': 'identity;q=0,gzip;q=0'}, 406)):
-        error = member.get(url, headers=headers)
-        assert error.status_code == status
-        assert error.headers['cache-control'] == 'no-store'
-        assert 'etag' not in error.headers
+        for method in ('GET', 'HEAD'):
+            error = member.request(method, url, headers={**headers, 'If-None-Match': public.headers['etag']})
+            assert error.status_code == status
+            assert error.headers['cache-control'] == 'no-store'
+            assert 'etag' not in error.headers
     version = url.split('v=')[1]
     for query in ('v=wrong', 'v=wrong&v=' + version, 'v=' + version + '&v=wrong'):
         assert anonymous.get('/app.js?' + query).headers['cache-control'] == 'private, no-cache'
@@ -462,7 +463,7 @@ def test_critical_canvas_matches_base_typography_with_one_exact_csp_hash(frozen_
 ])
 def test_public_encoding_preferences(frozen_public_assets, header, expected):
     response = frozen_public_assets.response(asset_request(encoding=header))
-    assert response.headers['vary'] == 'Accept-Encoding'
+    assert response.headers['vary'] == ('Accept-Encoding' if expected is None else 'Accept-Encoding, Authorization')
     if expected is None:
         assert response.status_code == 406
         assert response.headers['cache-control'] == 'no-store'
@@ -491,7 +492,7 @@ def test_public_gzip_bytes_etags_and_versions(frozen_public_assets, path):
             headers=[(b'if-none-match', ('W/' + tag).encode())]))
         assert unchanged.status_code == 304 and unchanged.body == b''
         assert unchanged.headers['etag'] == tag
-        assert unchanged.headers['vary'] == 'Accept-Encoding'
+        assert unchanged.headers['vary'] == 'Accept-Encoding, Authorization'
         assert 'content-length' not in unchanged.headers
         assert unchanged.headers.get('content-encoding') == representation.headers.get('content-encoding')
         other = compressed if encoding == 'identity' else plain

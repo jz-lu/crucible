@@ -300,7 +300,10 @@ class PublicAssets:
         headers = {
             'Cache-Control': cache_control,
             'ETag': etag,
-            'Vary': 'Accept-Encoding',
+            # The bytes are public, but Authorization requests are rejected by
+            # the request boundary. A cached anonymous 200 must not mask that
+            # response. Keep the same key dimensions on GET, HEAD and 304.
+            'Vary': 'Accept-Encoding, Authorization',
         }
         if encoding == 'gzip':
             headers['Content-Encoding'] = 'gzip'

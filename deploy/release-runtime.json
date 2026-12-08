@@ -2055,7 +2055,7 @@
     "crucible/protocol_admission.py": "a4c1e37d0f6c21ae4ed1d32e0c17eaafd4ba610520bebbf5adaacd19568869c7",
     "crucible/protocol_proposals.py": "12a62de4b8c2bdc9aca3cefb3b906e57d1e4b84acdfc759f7c6f7620828748cb",
     "crucible/protocol_specs.py": "1816c322e79bc4c91c43f80081453ca1b6d59ec2d33960f4cfbdcbbac7bb3fe8",
-    "crucible/public_assets.py": "834fdd9061dd411c7e460615f0a4ce089a8b0b953fa788b6f13e43ba8e2f0e01",
+    "crucible/public_assets.py": "064085cb4ca27bd6ae017a9236bb85316e1f2b3a4365c816d401cdd2c37a34ed",
     "crucible/public_json.py": "716dd87080059d8330eb371cd5b42818c9e119a3386b3a8baa2cec41f88f642e",
     "crucible/public_preview.py": "8f30a4508a7be32c303e30ca9b58eac7971c73fa113d4ac05a8faac0a33be69b",
     "crucible/public_preview_data.py": "09d0be728ecc7f19d1041a2bce2e197245a0fcf9c9ff034ce58d0725e2c086e8",
