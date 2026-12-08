@@ -1642,7 +1642,7 @@ let passed=0;const selectedTests=process.env.CRUCIBLE_NOTE_TEST_PATTERN?new RegE
  });
  await test('passages count source lines and cite headings, prose and fenced code without changing content',async()=>{
   const hash='a'.repeat(64),body='# A statement\n\nA formula $x^2$.\n\n```python\nprint("<script>literal</script>")\n```\n\nA second statement.';
-  const saved=note({content_sha256:hash,content:{...content(),body}});
+  const saved=note({publication_status:'approved',content_sha256:hash,content:{...content(),body}});
   const app=await boot({respond:url=>url.startsWith('/api/notebook/notes/note-one')?{note:saved}:undefined});
   await app.show('note-one',1);
   const blocks=app.q('full').querySelectorAll('.nb-passage');
@@ -1712,14 +1712,14 @@ let passed=0;const selectedTests=process.env.CRUCIBLE_NOTE_TEST_PATTERN?new RegE
   assert.ok(app.requests.every(row=>!row.url.includes('prior')));
  });
  await test('review tools retain exact-revision citations independently of the number label',async()=>{
-  const hash='a'.repeat(64), saved=note({number:1,content_sha256:hash});
+  const hash='a'.repeat(64), saved=note({number:1,content_sha256:hash,publication_status:'approved'});
   const app=await bootWithReaderTools({respond:url=>url.startsWith('/api/notebook/notes/note-one')?{note:saved}:undefined});
   await app.show('note-one',1);assert.ok(byText(app.q('full'),'Cite this note'));
   const before=app.requests.length;let copied;app.sandbox.navigator.clipboard={writeText:async value=>{copied=value;}};
   byText(app.q('full'),'Cite this note').click();byText(app.q('dialog-body'),'Copy citation JSON').click();await flush();
   const reference=JSON.parse(copied);assert.equal(reference.title,'#0001 · Private claim · revision 1');
   assert.equal(reference.url,'/#notebook?note=note-one&revision=1&sha256='+hash);
-  assert.equal(app.requests.length,before);assert.match(app.q('dialog-body').textContent,/does not change who can read/);
+  assert.equal(app.requests.length,before);assert.match(app.q('dialog-body').textContent,/points to this published version/);
  });
  await test('citations render inert external sources and exact note links without prefetching',async()=>{
   const refs=[{title:'Primary paper',url:'https://example.org/paper#theorem-2',scope:'Theorem 2, correctness only.'},
@@ -2069,7 +2069,8 @@ let passed=0;const selectedTests=process.env.CRUCIBLE_NOTE_TEST_PATTERN?new RegE
   assert.equal(task.request_guidance_url,'http://127.0.0.1:8000/api/agent/guidance/request-types.json');
   assert.equal(task.source_content.body,'Argument as text');
   assert.equal(task.return_format.format,'crucible-theory-local-v1');
-  assert.match(task.source_reference.url,/note=note-one&revision=1&sha256=hash-1/);
+  assert.equal(task.source_reference,null);
+  assert.match(task.instruction,/plain text without a link until it is published/);
   assert.equal(app.requests.some(r=>r.body),false);
  });
  await test('a delayed contract download cannot appear after switching account',async()=>{

@@ -12,7 +12,7 @@ from crucible.machine_auth import MachineToken
 from crucible.security import token_hash
 from test_api import Actor
 from test_registration_flow import signup_app, verified, complete, count, PASSWORD
-from test_notebook import create, content, request_publication, approve
+from test_notebook import create, content, revise, request_publication, approve
 
 
 def joined(app, handle='participant', email='person@example.invalid'):
@@ -140,17 +140,164 @@ def test_published_history_survives_without_old_profile_or_new_account_access(si
         'idempotency_key': str(uuid4())}).status_code in (403, 404)
 
 
-def test_unpublished_but_submitted_note_is_not_erased(signup_app):
+def test_unpublished_submitted_note_is_erased_and_cannot_be_reviewed(signup_app):
     app = signup_app
     reviewer, author = admin(app), joined(app)
     submitted = request_publication(author, create(author, content(title='Submitted for review')))
     result = remove(author)
     assert result.status_code == 200, result.text
-    row = reviewer.client.get('/api/notebook/notes/' + submitted['id']).json()['note']
-    assert row['revisions'][0]['content']['title'] == 'Submitted for review'
-    assert row['owner']['handle'] == 'Deleted account'
+    assert reviewer.client.get('/api/notebook/notes/' + submitted['id']).status_code == 404
+    with app.state.db.transaction() as session:
+        row = session.scalar(select(notebook.NotebookRevision).where(notebook.NotebookRevision.note_id == submitted['id']))
+        assert row.content == {} and row.storage_bytes == 0
+        publication = session.scalar(select(notebook.NotebookPublication).where(notebook.NotebookPublication.revision_id == row.id))
+        assert publication.decision == 'cancelled' and publication.reason is None
     fresh = joined(app)
     assert fresh.client.get('/api/notebook/notes/' + submitted['id']).status_code == 404
+
+
+@pytest.mark.parametrize('mode', ['self', 'admin'])
+def test_references_never_prevent_private_note_erasure(signup_app, mode, monkeypatch):
+    from test_notebook_graph import graph, reference
+    app = signup_app
+    reviewer, author = admin(app), joined(app)
+    private = create(author, content(title='Private premise', body='ERASE_PRIVATE_PREMISE'))
+    # Seed history authored before the public-target rule. The real validator
+    # is restored before deletion; new private links are tested separately.
+    from crucible import notebook_link_policy
+    with monkeypatch.context() as legacy:
+        legacy.setattr(notebook_link_policy, 'validate', lambda *a, **k: None)
+        legacy.setattr(notebook_link_policy, 'require_published', lambda *a, **k: None)
+        linked = create(author, content(title='Private follow-up', body='ERASE_PRIVATE_FOLLOWUP',
+                                        references=[reference(private)]))
+        public = create(author, content(title='Published account', references=[reference(private)]))
+        request_publication(author, public)
+        approve(reviewer, public)
+    result = (remove(author) if mode == 'self' else reviewer.post(
+        '/api/access/accounts/' + author.user['id'] + '/delete', body(author)))
+    assert result.status_code == 200, result.text
+    with app.state.db.transaction() as session:
+        for note in (private, linked):
+            assert session.get(notebook.NotebookNote, note['id']).latest_revision == 0
+            assert session.scalars(select(notebook.NotebookRevision).where(
+                notebook.NotebookRevision.note_id == note['id'])).all() == []
+    for note in (private, linked):
+        assert reviewer.client.get('/api/notebook/notes/' + note['id']).status_code == 404
+    retained = reviewer.client.get('/api/notebook/notes/' + public['id']).json()['note']
+    assert retained['content_sha256'] == public['content_sha256']
+    assert retained['owner']['handle'] == 'Deleted account'
+    assert graph(reviewer, public).json()['links'] == []
+
+
+def test_private_revisions_are_erased_without_changing_published_revisions(signup_app):
+    app = signup_app
+    reviewer, author = admin(app), joined(app)
+    public = create(author, content(title='Published result', body='Retain this published result.'))
+    request_publication(author, public)
+    approve(reviewer, public)
+    private = revise(author, public, content(title='Private next draft', body='ERASE_PRIVATE_NEXT_DRAFT'))
+    result = remove(author)
+    assert result.status_code == 200, result.text
+    with app.state.db.transaction() as session:
+        rows = session.scalars(select(notebook.NotebookRevision).where(
+            notebook.NotebookRevision.note_id == public['id'])).all()
+        assert [(row.revision, row.content_sha256) for row in rows] == [
+            (public['revision'], public['content_sha256'])]
+    retained = reviewer.client.get('/api/notebook/notes/' + public['id']).json()['note']
+    assert retained['content_sha256'] == public['content_sha256']
+    assert reviewer.client.get('/api/notebook/notes/' + private['id'] +
+                               '?revision=' + str(private['revision'])).status_code == 404
+
+
+def test_deletion_erases_private_frozen_copies_but_preserves_packet_commitment(signup_app):
+    from crucible import research_reviews as reviews
+    from test_research_reviews import submit, decision
+    author, reviewer = joined(signup_app), admin(signup_app)
+    public = create(author)
+    request_publication(author,public);approve(reviewer,public)
+    private = revise(author,public,content(title='ERASE_PRIVATE_COPY',body='Unpublished evidence text'))
+    packet = submit(author,private)
+    result = remove(author)
+    assert result.status_code == 200, result.text
+    with signup_app.state.db.transaction() as session:
+        record = session.get(reviews.ResearchRequest,packet['id'])
+        assert record.sources[0]['content'] == {}
+        assert record.sources[0]['content_erased'] is True
+        assert reviews.packet_hash(record) == packet['packet_sha256']
+    read = reviewer.client.get('/api/notebook/research-requests/'+packet['id'])
+    assert read.status_code == 200, read.text
+    assert read.json()['request']['sources'] == []
+    assert 'ERASE_PRIVATE_COPY' not in read.text
+    denied = reviewer.post('/api/notebook/research-requests/'+packet['id']+'/assessments',decision(packet))
+    assert denied.status_code == 409, denied.text
+
+
+def test_withdrawn_publication_remains_history_while_new_private_revision_is_erased(signup_app):
+    from test_notebook_moderation import withdraw
+    author, reviewer = joined(signup_app), admin(signup_app)
+    reader = joined(signup_app, 'reader', 'reader@example.invalid')
+    public = create(author, content(body='Formerly published audit evidence.'))
+    request_publication(author, public); approve(reviewer, public)
+    private = revise(author, public, content(body='ERASE_NEVER_PUBLISHED'))
+    response = withdraw(reviewer, public)
+    assert response.status_code == 200, response.text
+    assert remove(author).status_code == 200
+    with signup_app.state.db.transaction() as session:
+        rows = session.scalars(select(notebook.NotebookRevision).where(
+            notebook.NotebookRevision.note_id == public['id'])).all()
+        assert [(row.revision, row.content_sha256) for row in rows] == [
+            (public['revision'], public['content_sha256'])]
+        assert rows[0].content['body'] == 'Formerly published audit evidence.'
+    # Account deletion must not undo the moderation withdrawal.
+    assert reader.client.get('/api/notebook/notes/' + public['id']).status_code == 410
+
+
+def test_legacy_private_scheme_copies_are_erased_with_the_note(signup_app):
+    from crucible import protocol_proposals as proposals
+    from published_note_fixtures import legacy_scheme_fixture
+    from test_proposal_notes import scheme_content
+    author, reviewer = joined(signup_app), admin(signup_app)
+    private = create(author, scheme_content())
+    proposal = legacy_scheme_fixture(author, private)
+    public = create(author, scheme_content())
+    request_publication(author, public); approve(reviewer, public)
+    public_proposal = legacy_scheme_fixture(author, public)
+    assert remove(author).status_code == 200
+    with signup_app.state.db.transaction() as session:
+        record = session.get(proposals.ProtocolProposal, proposal['id'])
+        frozen = session.scalar(select(proposals.ProtocolProposalRevision).where(
+            proposals.ProtocolProposalRevision.proposal_id == proposal['id']))
+        assert record.specification == frozen.specification == {}
+        assert record.content_sha256 == frozen.content_sha256 == proposal['content_sha256']
+        shell = session.scalar(select(notebook.NotebookRevision).where(
+            notebook.NotebookRevision.note_id == private['id']))
+        assert shell.content == {} and shell.content_sha256 == private['content_sha256']
+        retained = session.get(proposals.ProtocolProposal, public_proposal['id'])
+        assert retained.specification == public_proposal['specification']
+    assert reviewer.client.get('/api/protocol/proposals/' + proposal['id']).status_code == 404
+
+
+def test_late_automatic_screening_cannot_restore_deleted_private_content(signup_app):
+    from types import SimpleNamespace
+    from crucible import publication_screening_worker as worker
+    from crucible.publication_screening_models import ScreeningJob, AutomaticPublication
+    from test_publication_screening_integration import SyntheticProvider, request, configure
+    app = signup_app
+    author = joined(app)
+    object.__setattr__(app.state.settings, 'publication_screening_mode', 'automatic')
+    system = SimpleNamespace(app=app, now=app.test_now)
+    configure(system)
+    note = create(author,content(title='Private screening draft',body='ERASE_LATE_SCREENING'))
+    assert request(author,note).status_code == 200
+    def delete_during_provider_call():
+        removed = remove(author)
+        assert removed.status_code == 200, removed.text
+    worker.run_once(app.state.db,app.state.settings,SyntheticProvider(callback=delete_during_provider_call),clock=app.state.clock)
+    with app.state.db.transaction() as session:
+        assert session.scalar(select(func.count()).select_from(AutomaticPublication)) == 0
+        assert session.get(notebook.NotebookNote,note['id']).latest_revision == 0
+        assert all(row.content == {} for row in session.scalars(select(notebook.NotebookRevision)))
+        assert session.scalar(select(ScreeningJob)).status == 'cancelled'
 
 
 def test_admin_can_remove_unused_or_suspended_accounts_but_not_self_or_configured_roles(signup_app):
@@ -216,3 +363,24 @@ def test_automatic_legacy_cleanup_only_expires_inactive_never_admitted_accounts(
         assert session.get(User, cases['expired']) is None
         assert all(session.get(User, uid) is not None for name, uid in cases.items() if name != 'expired')
     assert deletion.expire_legacy_registrations(app.state.db, app.state.settings, now) == 0
+
+
+def test_cleanup_passes_retained_history_and_keeps_each_sweep_bounded(signup_app):
+    from crucible.db import Method
+    app, now = signup_app, signup_app.test_now[0]
+    protected = [str(uuid4()) for _ in range(100)]
+    unused = [str(uuid4()) for _ in range(101)]
+    with app.state.db.transaction(write=True) as session:
+        session.add_all(User(id=uid, handle='retained_' + str(index), created_at=now - 10 * 86400)
+                        for index, uid in enumerate(protected))
+        session.add_all(User(id=uid, handle='unused_' + str(index), created_at=now - 8 * 86400)
+                        for index, uid in enumerate(unused))
+        session.flush()
+        session.add_all(Method(id=str(uuid4()), user_id=uid, name='Retained method',
+                               pseudocode='Participant history', created_at=now) for uid in protected)
+    assert deletion.expire_legacy_registrations(app.state.db, app.state.settings, now) == 100
+    assert deletion.expire_legacy_registrations(app.state.db, app.state.settings, now) == 1
+    assert deletion.expire_legacy_registrations(app.state.db, app.state.settings, now) == 0
+    with app.state.db.transaction() as session:
+        assert set(session.scalars(select(User.id))) == set(protected)
+        assert session.scalar(select(func.count()).select_from(Method)) == 100

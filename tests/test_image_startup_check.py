@@ -98,7 +98,7 @@ def test_registration_and_account_boundaries_are_required_in_the_built_image():
     contract = json.loads((ROOT / 'deploy/release-runtime.json').read_text())
     assert set(contract['native_test_batches']['registration-account']) == {
         'test_registration_flow.py', 'test_registration_github.py',
-        'test_login_identifiers.py', 'test_account_deletion.py',
+        'test_login_identifiers.py', 'test_account_deletion.py', 'test_notebook_link_policy.py',
     }
 
 

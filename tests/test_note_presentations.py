@@ -209,7 +209,9 @@ def test_hosted_external_statement_sources_obey_the_same_publication_boundary(ho
     value = content()
     value["arguments"][0]["dependencies"][0]["statement"].update(
         note_id=premise["id"], revision=premise["revision"], content_sha256=premise["content_sha256"])
-    note = create(owner, value); publish(owner, reviewer, note)
+    from published_note_fixtures import historical_private_links
+    with historical_private_links():
+        note = create(owner, value); publish(owner, reviewer, note)
     manifest.write_text(json.dumps(binding(note)))
     assert owner.client.get(binding_url()).status_code == 404
     publish(owner, reviewer, premise)

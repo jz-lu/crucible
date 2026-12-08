@@ -1,6 +1,7 @@
 REGISTRATION / ACCOUNT CONTROLS — RELEASE RECORD
 ================================================
-Prepared locally, 8 December 2026. No production operation has been performed.
+Prepared locally, 8 December 2026. No live application, schema or configuration
+change has been performed.
 Owner instruction on 8 December: preview/login approved; finish the bounty check
 and proceed with deployment through the maintained review and release gates.
 The earlier hold for local review is lifted. Independent PR approval, exact-source
@@ -74,8 +75,10 @@ subsequent activation sequence too: a per-process flag can itself roll gradually
 The explicit CRUCIBLE_REGISTRATION_ROLLOUT_COMPATIBILITY flag (default false)
 separates endpoint/worker availability from which form the session advertises:
 
-  A. Final image everywhere: compatibility=true, flow-enabled=false. The old
-     signup form remains visible; both protocols and the new mail worker exist.
+  A. Apply compatibility=true, flow-enabled=false to the bridge first and wait
+     for that configuration rollout to complete; then promote the final image
+     with the same settings. The old signup form remains visible throughout;
+     once every replica is final, both protocols and the new mail worker exist.
   B. After every replica is final: compatibility=true, flow-enabled=true. The new
      form is advertised; either phase-A or phase-B replica can finish its flow.
      Existing old forms still use the original mailbox-proof requirement.
@@ -144,5 +147,42 @@ Current limits
 --------------
 Browser/API tests use local synthetic mail and intercepted GitHub responses.
 They do not prove institutional inbox delivery or the live OAuth configuration.
-No production backup, migration, environment change or promotion is claimed here.
+The encrypted predeployment recovery bundle and disposable restore were verified
+in the operator workspace. Refresh recovery evidence immediately before cutover.
+No production migration, environment change or promotion is claimed here.
 The persistent 8096/8097 previews are development fixtures, not a staging service.
+
+8 December independent review corrections
+-----------------------------------------
+PR97 now tolerates the old HTML shell when new JavaScript arrives during a roll.
+New optional controls do not interrupt sign-in, profile or sign-out. Bound GitHub
+signup resumes even when /api/session reaches a phase-A replica advertising the
+old form; the flag controls new signup entry, not an already bound continuation.
+Browser regressions retain hash-pinned 802577a HTML/JavaScript and exercise all
+four old/new combinations plus both callback advertising states in two engines.
+
+The expired legacy-registration sweep filters accounts with retained history
+before its LIMIT 100, then rechecks eligibility under the account lock. A fixture
+with 100 older protected accounts and 101 later unused accounts proves progress
+across bounded sweeps without deleting the protected history.
+
+PR98 separately rejects standalone unique indexes and PostgreSQL REAL timestamp
+columns. It requires the exact additive DOUBLE PRECISION schema. Its previous
+image receipts are historical; revised image, exact-source CI and independent
+approval must be checked again. Neither PR may bypass protected-main review.
+
+Account deletion now erases unpublished note text even when it is referenced,
+including frozen research packets and legacy scheme-specification copies. Audit
+identities, hashes and decisions remain; published revisions keep their existing
+withdrawal/moderation restrictions. Stored imports are removed. Unsubmitted
+bounty drafts are removed when no submitted/financial history requires retention.
+Existing exports, other authors' quotations and separately retained recovery
+backups are outside this account action. The dialog states that boundary.
+
+New explicit note citations, Markdown links, definition/argument pins, imports
+and citation allocation require an exact published target, even from a private
+source. Local anchors and informal text mentions remain allowed. Publication
+checks old indexed references without loading bodies into metadata-only request
+paths; human/automatic approval revalidates the full source before visibility.
+Required regressions include publication/list query budgets, private-copy erasure,
+late screening completion, PostgreSQL serialization and existing bounty workflows.

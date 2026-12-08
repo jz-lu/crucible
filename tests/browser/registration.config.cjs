@@ -1,6 +1,6 @@
 const base=require('./playwright.config.cjs');
 module.exports={...base,
-  testMatch:['registration-flow.spec.cjs','registration-races.spec.cjs','account-deletion.spec.cjs','public-preview.spec.cjs'],
+  testMatch:['registration-flow.spec.cjs','registration-races.spec.cjs','registration-rollout.spec.cjs','account-deletion.spec.cjs','public-preview.spec.cjs'],
   testIgnore:[],
   outputDir:'registration-results',reporter:[['list']],
   projects:[

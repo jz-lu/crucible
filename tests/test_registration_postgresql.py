@@ -27,6 +27,31 @@ def test_activation_handoff_on_shared_postgresql(signup_pg):
     activation_handoff(signup_pg)
 
 
+def test_private_frozen_copy_erasure_on_postgresql(signup_pg):
+    from test_account_deletion import test_deletion_erases_private_frozen_copies_but_preserves_packet_commitment
+    test_deletion_erases_private_frozen_copies_but_preserves_packet_commitment(signup_pg)
+
+
+def test_late_screening_cannot_restore_deleted_content_on_postgresql(signup_pg):
+    from test_account_deletion import test_late_automatic_screening_cannot_restore_deleted_private_content
+    test_late_automatic_screening_cannot_restore_deleted_private_content(signup_pg)
+
+
+def test_cleanup_progress_on_postgresql(signup_pg):
+    from test_account_deletion import test_cleanup_passes_retained_history_and_keeps_each_sweep_bounded
+    test_cleanup_passes_retained_history_and_keeps_each_sweep_bounded(signup_pg)
+
+
+def test_private_scheme_copy_erasure_on_postgresql(signup_pg):
+    from test_account_deletion import test_legacy_private_scheme_copies_are_erased_with_the_note
+    test_legacy_private_scheme_copies_are_erased_with_the_note(signup_pg)
+
+
+def test_published_withdrawal_history_survives_deletion_on_postgresql(signup_pg):
+    from test_account_deletion import test_withdrawn_publication_remains_history_while_new_private_revision_is_erased
+    test_withdrawn_publication_remains_history_while_new_private_revision_is_erased(signup_pg)
+
+
 @pytest.mark.parametrize('collision', ['email', 'handle'])
 def test_concurrent_joins_create_exactly_one_complete_account(signup_pg, collision):
     app = signup_pg

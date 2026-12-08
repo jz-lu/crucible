@@ -29,7 +29,7 @@ def discarded_ids():
                                                 beta.AccessEvent.user_id.is_not(None))
 
 
-def check_unused(session, user_id):
+def history_queries(user_id):
     # These are registration credentials/audits, not participant contributions.
     # Unknown/new dependent tables fail closed rather than silently losing work.
     allowed = {
@@ -43,12 +43,15 @@ def check_unused(session, user_id):
     for table in Base.metadata.sorted_tables:
         columns = [fk.parent for fk in table.foreign_keys if fk.target_fullname == 'users.id'
                    and fk.parent.name not in allowed.get(table.name, set())]
-        if columns and session.scalar(select(1).select_from(table).where(
-                or_(*(column == user_id for column in columns))).limit(1)) is not None:
-            raise HTTPException(409, 'This account has membership or participant history. It cannot be discarded as an unfinished registration.')
-    if session.scalar(select(1).select_from(beta.AccessEvent).where(beta.AccessEvent.user_id == user_id,
-            beta.AccessEvent.action == 'membership_granted').limit(1)) is not None:
-        raise HTTPException(409, 'This account previously joined. Its registration cannot be discarded.')
+        if columns:
+            yield select(1).select_from(table).where(or_(*(column == user_id for column in columns)))
+    yield select(1).select_from(beta.AccessEvent).where(beta.AccessEvent.user_id == user_id,
+        beta.AccessEvent.action == 'membership_granted')
+
+
+def check_unused(session, user_id):
+    if any(session.scalar(query.limit(1)) is not None for query in history_queries(user_id)):
+        raise HTTPException(409, 'This account has membership or participant history. It cannot be discarded as an unfinished registration.')
 
 
 def register_route(app, db, settings, clock, reviewer, throttle):

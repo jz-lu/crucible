@@ -14,7 +14,7 @@ from test_proposal_notes import scheme_content, submit as submit_scheme
 from test_research_reviews import submit as submit_research, request_body, decision
 from test_notebook_visibility import retract
 from test_protocol_proposals import review_body
-from published_note_fixtures import publish_fixture
+from published_note_fixtures import publish_fixture, historical_private_links
 
 
 def delete(actor, note, body=None):
@@ -41,7 +41,8 @@ def test_permanent_delete_erases_all_revisions_preserves_number_and_cannot_resto
     app, owner, _, reader, _ = system
     first = create(owner, content(title="Disposable draft", body="PRIVATE_OLD_BODY"))
     latest = revise(owner, first, content(title="Disposable revised draft", body="PRIVATE_NEW_BODY"))
-    citing = create(owner, content(references=[reference(first)]))
+    with historical_private_links():
+        citing = create(owner, content(references=[reference(first)]))
     path = "/api/notebook/notes/" + first["id"]
     assert graph(owner, citing).json()["links"]
     assert delete(owner, first).status_code == 409

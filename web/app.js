@@ -1508,7 +1508,7 @@ async function loadModerationAccounts() {
         button.setAttribute('aria-label',row.suspended?label:'Suspend account');button.type='button';button.disabled=moderationAccounts.busy;
         button.addEventListener('click',()=>openAccountModeration(card,row,row.suspended?'restore':'suspend'));actions.append(button);
       }
-      if(row.can_delete){
+      if(row.can_delete && $('#account-delete-dialog')){
         const button=node('button','Delete account','text-button moderation-suspend-button');button.type='button';button.disabled=moderationAccounts.busy;
         button.addEventListener('click',()=>openAccountDeletion(row,button));actions.append(button);
       }
@@ -3669,7 +3669,9 @@ for (const [areaSelector, anchorSelector, tipSelector] of [
   ['#home-weekly','.home-feature-explain','#home-challenge-hint']
 ]) {
   const area = $(areaSelector), tip = $(tipSelector);
-  const anchor = area.matches(anchorSelector) ? area : area.querySelector(anchorSelector);
+  const anchor = area?.matches(anchorSelector) ? area : area?.querySelector(anchorSelector);
+  // A rolling release may pair this script with the preceding HTML shell.
+  if (!anchor || !tip) continue;
   let dismissed = false;
   const show = () => {
     if (dismissed || !tip.showPopover || !guideVisible(anchor)) return;
@@ -5171,7 +5173,7 @@ function resetAgentSettings() {
   state.agentTokenRequest++;
   state.agentTokens = []; state.agentTokenPagination = null;
   $('#profile-account').hidden = true;
-  $('#account-delete-option').hidden = true;
+  if ($('#account-delete-option')) $('#account-delete-option').hidden = true;
   $('#agent-connections').hidden = true;
   $('#agent-connections').open = false;
   $('#agent-token-history').checked = false;
@@ -5184,12 +5186,12 @@ function renderAgentSettings() {
   if (!ownsViewedProfile() || !hasAccess()) return resetAgentSettings();
   $('#profile-account').hidden = false;
   $('#agent-connections').hidden = false;
-  $('#account-delete-option').hidden = state.canReviewProposals || state.canManageBetaAccess;
+  if ($('#account-delete-option')) $('#account-delete-option').hidden = state.canReviewProposals || state.canManageBetaAccess;
 }
 
 let accountDeletion = null;
 function openAccountDeletion(target, trigger) {
-  if(!state.user || !hasAccess() || accountDeletion?.busy ||
+  if(!$('#account-delete-dialog') || !state.user || !hasAccess() || accountDeletion?.busy ||
      (target.id !== state.user.id && !state.canModerateAccounts))return;
   accountDeletion={id:target.id,handle:target.handle,own:target.id===state.user.id,
     actor:state.user.id,csrf:state.csrf,key:crypto.randomUUID(),busy:false,pending:false};
@@ -5201,23 +5203,23 @@ function openAccountDeletion(target, trigger) {
   setText('#account-delete-submit','Delete account');
   openDialog($('#account-delete-dialog'),trigger);$('#account-delete-confirmation').focus();
 }
-$('#account-delete-open').addEventListener('click',()=>openAccountDeletion(state.user,$('#account-delete-open')));
-$('#account-delete-confirmation').addEventListener('input',()=>{
+$('#account-delete-open')?.addEventListener('click',()=>openAccountDeletion(state.user,$('#account-delete-open')));
+$('#account-delete-confirmation')?.addEventListener('input',()=>{
   $('#account-delete-submit').disabled=!accountDeletion || accountDeletion.busy || $('#account-delete-confirmation').value!==accountDeletion.handle;
 });
-$('#account-delete-dialog').addEventListener('cancel',event=>{if(accountDeletion?.busy)event.preventDefault();});
-$('#account-delete-dialog').addEventListener('click',event=>{
+$('#account-delete-dialog')?.addEventListener('cancel',event=>{if(accountDeletion?.busy)event.preventDefault();});
+$('#account-delete-dialog')?.addEventListener('click',event=>{
   if(accountDeletion?.busy && event.target===$('#account-delete-dialog')){event.preventDefault();event.stopImmediatePropagation();}
 },true);
-$('#account-delete-dialog').addEventListener('close',()=>{
+$('#account-delete-dialog')?.addEventListener('close',()=>{
   const reconcile=accountDeletion?.pending;accountDeletion=null;
   $('#account-delete-confirmation').value='';
   if(reconcile)void synchronizeSession();
 });
-$('#account-delete-reauth').addEventListener('click',()=>{
+$('#account-delete-reauth')?.addEventListener('click',()=>{
   accountDeletion=null;$('#account-delete-dialog').close();void logout();
 });
-$('#account-delete-form').addEventListener('submit',async event=>{
+$('#account-delete-form')?.addEventListener('submit',async event=>{
   event.preventDefault();const context=accountDeletion;
   if(!context || context.busy || context.actor!==state.user?.id || context.csrf!==state.csrf ||
      $('#account-delete-confirmation').value!==context.handle)return;
@@ -8251,7 +8253,7 @@ function renderAuthMethods() {
   $('#auth-sign-in-methods').hidden = !methods;
   $('#auth-invitation-form').hidden = state.authPanel !== 'invitation';
   $('#auth-signup-form').hidden = state.authPanel !== 'signup';
-  $('#registration-panel').hidden = state.authPanel !== 'registration';
+  if ($('#registration-panel')) $('#registration-panel').hidden = state.authPanel !== 'registration';
   $('#auth-signup-signin').hidden = Boolean(state.user);
   $('#auth-invitation-sign-in').hidden = Boolean(state.user);
   $('#github-handle-form').hidden = state.authPanel !== 'github-handle';
@@ -8374,7 +8376,7 @@ async function handleAuthenticationRoute() {
     if (window.location.hash !== callbackHash || state.user?.id !== account) return true;
     returnRoute = safeAuthReturnRoute(result.return_route);
     state.returnRoute = returnRoute;
-    if (outcome === 'finish-signup' && result.registration_flow && state.auth?.registration_flow && !state.user) {
+    if (outcome === 'finish-signup' && result.registration_flow && registrationController && !state.user) {
       await registrationController.resumeGitHub(result.registration_flow);return true;
     }
     if (typeof result.invitation_token === 'string' && /^[A-Za-z0-9_-]{1,512}$/.test(result.invitation_token)) state.invitationToken = result.invitation_token;

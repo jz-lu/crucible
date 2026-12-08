@@ -951,7 +951,11 @@ def register_routes(app, db, settings, clock, user_for, throttle):
             NotebookPublication, NotebookPublication.revision_id == NotebookRevision.id)
         permitted = [NotebookNote.author_id == user.id, approved_clause()]
         if review and protocol_proposals.is_reviewer(settings, user):
-            permitted.append(NotebookPublication.id.is_not(None))
+            from .account_deletion import deleted_ids
+            # Deleted accounts retain only published bodies. Private review
+            # shells are audit receipts, never readable notebook revisions.
+            permitted.append(and_(NotebookPublication.id.is_not(None),
+                                  NotebookNote.author_id.not_in(deleted_ids())))
         # Permanent deletion can retain content-free revision shells for audit
         # FKs. They are not readable notes, including through legacy trash URLs.
         query = query.where(or_(*permitted), NotebookNote.latest_revision > 0)
@@ -1612,6 +1616,8 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                 if existing.request_sha256 != commitment:
                     raise HTTPException(409, "This save identifier was already used for different content.")
                 return {"note": note_data(session, existing, user, recent_revisions(session, existing, 1), selected=1, agent="authorization" in request.headers)}
+            from .notebook_link_policy import validate
+            validate(session, settings, content, author_id=user.id)
             check_capacity(session, user)
             now = clock()
             note = NotebookNote(id=str(uuid4()), author_id=user.id, created_at=now, latest_revision=1,
@@ -1645,6 +1651,8 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                 raise HTTPException(409, "This note changed. Reload the latest revision before saving; your draft has not been overwritten.")
             from .note_mutation_policy import ensure_revision
             ensure_revision(session, note.id, content)
+            from .notebook_link_policy import validate
+            validate(session, settings, content, author_id=user.id)
             if note.latest_revision >= MAX_REVISIONS:
                 raise HTTPException(409, "The revision number cannot be represented. Existing history remains saved; contact the operator.")
             revision = NotebookRevision(id=str(uuid4()), note_id=note.id, revision=note.latest_revision + 1,
@@ -1750,6 +1758,8 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                     content = _content({key: item for key, item in source.items() if key in CONTENT_FIELDS})
                     from .note_mutation_policy import ensure_revision
                     ensure_revision(session, note.id, content)
+                    from .notebook_link_policy import validate
+                    validate(session, settings, content, author_id=user.id)
                     revision = NotebookRevision(id=str(uuid4()), note_id=note.id, revision=source["revision"],
                         created_at=clock(), content=content, content_sha256=_hash(content), source_revision=source,
                         idempotency_key=str(uuid4()), request_sha256=_hash(source))
@@ -2060,6 +2070,9 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                     raise HTTPException(409, "The review must name the submitted revision's exact content hash.")
                 if publication.decision is not None:
                     raise HTTPException(409, "This revision already has a publication decision. Review a newly submitted revision instead.")
+                if body.decision == 'approved':
+                    from .notebook_link_policy import validate
+                    validate(session, settings, target.content, author_id=note.author_id)
                 publication.decision = body.decision
                 publication.decision_source = "human"
                 publication.reviewer_id = user.id

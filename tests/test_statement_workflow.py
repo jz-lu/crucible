@@ -12,6 +12,7 @@ from crucible.app import create_app
 from crucible.config import Settings
 from crucible.db import User
 from test_notebook import Actor, ORIGIN, create, revise, content, publication_body, system
+from published_note_fixtures import historical_private_links
 
 ROOT = "/api/notebook/statement-workflow"
 
@@ -294,9 +295,10 @@ def test_external_dependency_and_normative_definition_must_be_published(trial):
     _, owner, reviewer, reader = trial
     definition = create(owner, content(title="Private sampler definition"))
     premise_value = content(statements=[{**block(), "definitions": [pin(definition)]}])
-    premise = create(owner, premise_value)
-    attack = create(owner, content(arguments=[argument(premise)]))
-    publish(owner, reviewer, premise); publish(owner, reviewer, attack)
+    with historical_private_links():
+        premise = create(owner, premise_value)
+        attack = create(owner, content(arguments=[argument(premise)]))
+        publish(owner, reviewer, premise); publish(owner, reviewer, attack)
     record = propose(owner, proposal(attack))
     response = reviewer.post(ROOT + "/updates/" + record["id"] + "/review", review_body(record))
     assert response.status_code == 404
@@ -573,7 +575,8 @@ def test_unstructured_reference_metadata_cannot_break_context_browsing(trial):
             {"url": "/#notebook?note=x", "relation": {"not": "a relation"}},
             {"url": "http://[invalid/#notebook?note=x", "relation": "supports"},
             {"url": "/#notebook?" + "&".join(f"x{i}=y" for i in range(12)), "relation": "supports"}]):
-        other = create(owner, content(references=metadata)); publish(owner, reviewer, other)
+        with historical_private_links():
+            other = create(owner, content(references=metadata)); publish(owner, reviewer, other)
     response = reader.client.get(context(note))
     assert response.status_code == 200, response.text
     assert response.json()["related_research"] == []

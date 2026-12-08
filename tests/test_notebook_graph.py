@@ -11,6 +11,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import event, inspect, select, text
 
 from crucible import notebook, notebook_graph
+from published_note_fixtures import historical_private_links
 from test_notebook import (system, content, create, revise, request_publication,
                            approve, publication_body, import_workspace)
 
@@ -36,12 +37,13 @@ def test_passage_locator_keeps_exact_revision_edge_and_original_authored_url(sys
     target = create(owner, content(body="## Premise A\nA stated unproved premise.\n\n## Premise B\nAnother premise."))
     link = reference(target, "challenges")
     link["url"] += "&location=L2"
-    source = create(owner, content(references=[link]))
+    with historical_private_links():
+        source = create(owner, content(references=[link]))
+        publish(owner, reviewer, source)
     assert source["revisions"][0]["content"]["references"] == [link]
     edge = graph(owner, source).json()["links"][0]
     assert edge["target"]["revision"] == target["revision"]
     assert edge["target"]["content_sha256"] == target["content_sha256"]
-    publish(owner, reviewer, source)
     # Publishing the citation never reveals its private target.
     assert graph(reader, source).json()["links"] == []
     publish(owner, reviewer, target)
@@ -67,9 +69,9 @@ def test_exact_revision_chain_can_revisit_a_note_without_a_cycle(system):
     first = create(owner, content(title="Construction, version one"))
     publish(owner, reviewer, first)
     critique = create(owner, content(title="A counterexample", references=[reference(first, "challenges")]))
+    publish(owner, reviewer, critique)
     corrected = revise(owner, first, content(title="Construction, corrected", references=[reference(critique, "responds_to")]))
-    for note in (critique, corrected):
-        publish(owner, reviewer, note)
+    publish(owner, reviewer, corrected)
     assert graph(reader, first).json()["links"] == []
     edge = graph(reader, critique).json()["links"][0]
     assert edge["target"]["revision"] == 1
@@ -85,8 +87,9 @@ def test_exact_revision_chain_can_revisit_a_note_without_a_cycle(system):
 def test_graph_discloses_neither_private_targets_nor_private_backlinks(system):
     app, owner, reviewer, reader, _ = system
     hidden = create(owner, content(title="PRIVATE source"))
-    shared = create(owner, content(title="Public observation", references=[reference(hidden)]))
-    publish(owner, reviewer, shared)
+    with historical_private_links():
+        shared = create(owner, content(title="Public observation", references=[reference(hidden)]))
+        publish(owner, reviewer, shared)
     followup = create(owner, content(title="PRIVATE follow-up", references=[reference(shared, "supports")]))
     for actor in (reader, reviewer):
         outgoing = graph(actor, shared).json()
@@ -109,8 +112,8 @@ def test_graph_discloses_neither_private_targets_nor_private_backlinks(system):
 def test_withdrawal_removes_graph_edges_and_does_not_replace_exact_pins(system):
     _, owner, reviewer, reader, _ = system
     first = create(owner)
-    response = create(owner, content(title="Response", references=[reference(first)]))
     publish(owner, reviewer, first)
+    response = create(owner, content(title="Response", references=[reference(first)]))
     publish(owner, reviewer, response)
     later = revise(owner, response, content(title="PRIVATE later version"))
     assert graph(reader, first, "incoming").json()["links"][0]["source"]["revision"] == 1
@@ -136,7 +139,8 @@ def test_legacy_external_and_wrong_hash_citations_cannot_fabricate_graph_edges(s
         reference(target, url=reference(target)["url"] + "&note=other"),
         reference(target, url=reference(target)["url"].replace(target["content_sha256"], "a" * 64)),
         reference(target, url=f'/#notebook?note={target["id"]}&revision=1'), correct]
-    source = create(owner, content(references=values))
+    with historical_private_links():
+        source = create(owner, content(references=values))
     links = graph(owner, source).json()["links"]
     assert len(links) == 1 and links[0]["relation"] == "cites"
     assert links[0]["target"]["title"] == target["revisions"][0]["content"]["title"]
@@ -155,7 +159,7 @@ def test_curated_revisions_are_exact_graph_targets(system):
 
 
 def test_import_forward_references_keep_original_bytes_and_resolve_saved_ids(system):
-    app, owner, *_ = system
+    app, owner, reviewer, *_ = system
     target_content = content(title="Imported target")
     target = {"id": "local-target", "revision": 1, "content_sha256": notebook._hash(target_content)}
     source_content = content(title="Imported follow-up", references=[reference(target)])
@@ -163,7 +167,9 @@ def test_import_forward_references_keep_original_bytes_and_resolve_saved_ids(sys
         {"id": "local-source", "revisions": [{**source_content, "revision": 1, "createdAt": 1000}]},
         {"id": "local-target", "revisions": [{**target_content, "revision": 1, "createdAt": 1000}]}]}
     original = deepcopy(workspace)
-    result = import_workspace(owner, workspace)
+    assert import_workspace(owner, workspace).status_code == 422
+    with historical_private_links():
+        result = import_workspace(owner, workspace)
     assert result.status_code == 200, result.text
     mapping = result.json()["id_map"]
     source = owner.client.get("/api/notebook/notes/" + mapping["local-source"]).json()["note"]
@@ -173,6 +179,8 @@ def test_import_forward_references_keep_original_bytes_and_resolve_saved_ids(sys
     exported = owner.client.get("/api/notebook/export").json()
     assert next(item for item in exported["notes"] if item["id"] == source["id"])["revisions"] == original["notes"][0]["revisions"]
     # Editing an imported note still resolves its inherited local references.
+    imported_target = owner.client.get('/api/notebook/notes/' + mapping['local-target']).json()['note']
+    publish(owner, reviewer, imported_target)
     changed = revise(owner, source, {**source_content, "title": "Edited follow-up"})
     assert graph(owner, changed).json()["links"][0]["target"]["note_id"] == mapping["local-target"]
     with app.state.db.transaction() as session:
@@ -215,7 +223,8 @@ def test_graph_pages_visible_backlinks_without_loading_unrelated_note_bodies(sys
 def test_migration_backfills_references_without_touching_original_records(system, monkeypatch, tmp_path):
     app, owner, *_ = system
     first = create(owner)
-    second = create(owner, content(references=[reference(first, "challenges")]))
+    with historical_private_links():
+        second = create(owner, content(references=[reference(first, "challenges")]))
     root = Path(__file__).resolve().parents[1]
     for name in tuple(os.environ):
         if name == "DATABASE_URL" or name.startswith("CRUCIBLE_"):

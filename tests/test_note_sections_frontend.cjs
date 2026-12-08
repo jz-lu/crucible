@@ -12,6 +12,7 @@ const source = () => ({title:'A readable research note',claim:'An exact scoped r
   extensions:{authored:'retained'},references:[]});
 const note = (content=source()) => ({id:'note-one',number:7,owner:user,can_edit:true,can_review:false,revision:1,content_sha256:hash,
   publication_status:'private',revisions:[{revision:1,content_sha256:hash,content,publication_status:'private',created_at:100}]});
+const publishedNote = (content=source()) => {const record=note(content);record.publication_status=record.revisions[0].publication_status='approved';return record;};
 const query = (section, more={}) => new URLSearchParams({note:'note-one',revision:'1',sha256:hash,...(section?{note_section:section}:{}),...more});
 const byText = (root,label) => root.querySelectorAll('button').find(button=>button.textContent===label);
 async function boot({record=note(),params=new URLSearchParams({note:'note-one'}),respond,reviewOnly=false,curatedNotesAvailable=()=>true,noteOrigin}={}) {
@@ -51,6 +52,8 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
     assert.match(technical.textContent,/Complete derivation.*Original technical text.*Exact code/s);
     assert.doesNotMatch(full.textContent,/No readable explanation has been added/);
     assert.ok(byText(full,'Edit'));assert.ok(byText(full,'Publish'));assert.ok(full.querySelector('.nb-number-label'));assert.equal(byText(full,'Cite this note'),undefined);
+    assert.equal(full.querySelectorAll('.nb-section-cite').length,0);
+    assert.ok(full.querySelectorAll('.nb-passage-link').every(button=>button.hidden));
   });
   await test('ordinary body uses safe Markdown and preserves adjacent source-line destinations',async()=>{
     const content=source();delete content.sections;
@@ -77,7 +80,7 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
     const content=source(),title='A-25 · At most one eighth of inputs fail';
     content.sections[0].title=title;
     content.extensions.assumptions=[{section_id:'idea',label:'A-25',status:'unproved'}];
-    const app=await boot({record:note(content),params:query('idea')});
+    const app=await boot({record:publishedNote(content),params:query('idea')});
     const block=app.q('full').querySelector('.nb-readable-section'),heading=block.querySelector('h2');
     assert.equal(heading.textContent,title);
     assert.equal(heading.querySelectorAll('.nb-assumption-label').length,0);
@@ -125,7 +128,7 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
     }
   });
   await test('Cite section emits a portable exact citation without reviewer navigation options',async()=>{
-    const app=await boot({params:query('limits')});app.q('full').querySelector('.nb-section-cite').click();
+    const app=await boot({record:publishedNote(),params:query('limits')});app.q('full').querySelector('.nb-section-cite').click();
     assert.equal(app.q('dialog-title').textContent,'Cite this section');
     const link=app.root.querySelector('[name="citation-link"]').value;
     assert.match(link,/revision=1&sha256=a{64}&note_section=idea$/);

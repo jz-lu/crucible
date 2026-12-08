@@ -40,7 +40,16 @@ Invariants
    access or account cache is shared. Sign-in and recovery remain independent.
 9. Participant deletion is deliberate and requires fresh proof. It revokes all
    credentials and hides rankings; published citations and award/review history
-   retain a minimal non-login identity. Private payload retention is explicit.
+   retain a minimal non-login identity. Unpublished note bodies, import archives,
+   frozen research-review copies and legacy scheme-specification copies are
+   erased, including when older records reference them. Required audit shells
+   retain identifiers and commitments only. Previously published revisions keep
+   their existing moderation/withdrawal restrictions.
+10. New explicit Crucible links must target an already published exact revision,
+    even when the source is still a private draft. This includes structured
+    citations, Markdown links, definition/dependency pins, imports and new locs.
+    Local anchors inside the same revision and informal plain-text mentions of
+    another private draft remain valid. Publication rechecks older drafts.
 
 Owner clarification (7 December): administrators may also delete accounts.
 Completely remove unused accounts; preserve published notes/submissions/awards

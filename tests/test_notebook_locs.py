@@ -9,6 +9,7 @@ from sqlalchemy import func, select
 from crucible import notebook, notebook_graph, notebook_locs
 from test_statement_workflow import trial, create, revise, content, publish, pin, context
 from test_note_ratings import agent
+from published_note_fixtures import historical_private_links
 
 
 def source(owner):
@@ -25,6 +26,14 @@ def allocate(actor, note, passage='p1-b-1-4'):
     return response.json()
 
 
+def legacy_loc(actor, note):
+    """Existing private locs remain resolvable, but cannot be newly allocated."""
+    with actor.app.state.db.transaction(write=True) as session:
+        row = notebook_locs.ensure(session, notebook_locs.PassagePin(**target(note)))
+        code = 'P.' + str(row.number)
+    return actor.client.get('/api/notebook/locs/' + code).json()
+
+
 def count(app):
     with app.state.db.transaction() as session:
         return session.scalar(select(func.count()).select_from(notebook_locs.NotebookLoc))
@@ -35,7 +44,7 @@ def test_reads_do_not_allocate_and_citation_preserves_authored_source(trial):
     note = source(owner)
     before = owner.client.get('/api/notebook/notes/' + note['id'] + '?include_passages=true').json()['note']
     assert before['passage_locs'] == {} and count(app) == 0
-    assert reader.post('/api/notebook/locs', target(note)).status_code == 404
+    assert reader.post('/api/notebook/locs', target(note)).status_code == 422
     publish(owner, reviewer, note)
     # Someone other than the author can give an existing passage its loc.
     saved = allocate(reader, note)
@@ -53,22 +62,22 @@ def test_reads_do_not_allocate_and_citation_preserves_authored_source(trial):
 
 def test_loc_stays_at_old_revision_even_when_heading_moves_or_is_identical(trial):
     _, owner, reviewer, reader = trial
-    note = source(owner); saved = allocate(owner, note)
+    note = source(owner); saved = legacy_loc(owner, note)
     new = revise(owner, note, content(body='Intro changed.\n## Premise\nA precise premise.\n### Scope\nA limited domain.\n## Result\nA separate conclusion.'))
     assert owner.client.get('/api/notebook/locs/' + saved['loc']).json()['reference'] == target(note)
+    publish(owner, reviewer, new)
     next_loc = allocate(owner, new, 'p1-b-2-5')
     assert next_loc['loc'] != saved['loc']
     assert reader.client.get('/api/notebook/locs/' + saved['loc']).status_code == 404
-    publish(owner, reviewer, new)
     assert reader.client.get('/api/notebook/locs/' + next_loc['loc']).status_code == 200
     assert reader.client.get('/api/notebook/locs/' + saved['loc']).status_code == 404
 
 
 def test_loc_scopes_csrf_and_invalid_ranges(trial):
     app, owner, reviewer, reader = trial
-    note = source(owner); saved = allocate(owner, note)
+    note = source(owner); saved = legacy_loc(owner, note)
     assert owner.client.post('/api/notebook/locs', json=target(note)).status_code == 403
-    assert owner.post('/api/notebook/locs', {**target(note), 'content_sha256': '0'*64}).status_code == 409
+    assert owner.post('/api/notebook/locs', {**target(note), 'content_sha256': '0'*64}).status_code == 422
     assert owner.post('/api/notebook/locs', target(note, 'p1-b-1-3')).status_code == 422
     assert count(app) == 1
     with agent(owner, ('notes:read',)) as scoped:
@@ -76,7 +85,7 @@ def test_loc_scopes_csrf_and_invalid_ranges(trial):
         assert scoped.post('/api/notebook/locs', json=target(note)).status_code == 403
     with agent(owner, ('notes:read', 'notebook:read', 'notebook:write')) as scoped:
         assert scoped.get('/api/notebook/locs/' + saved['loc']).status_code == 200
-        assert scoped.post('/api/notebook/locs', json=target(note)).status_code == 200
+        assert scoped.post('/api/notebook/locs', json=target(note)).status_code == 422
     publish(owner, reviewer, note)
     with agent(reader, ('notes:read',)) as scoped:
         assert scoped.get('/api/notebook/locs/' + saved['loc']).status_code == 200
@@ -104,15 +113,16 @@ def test_loc_allocation_races_are_idempotent(trial):
 
 
 def test_loc_survives_deletion_as_unavailable_and_is_never_reused(trial):
-    app, owner, _, reader = trial
-    note = source(owner); saved = allocate(owner, note)
+    app, owner, reviewer, reader = trial
+    note = source(owner); saved = legacy_loc(owner, note)
     result = owner.post('/api/notebook/notes/' + note['id'] + '/delete', {
         'revision':note['revision'], 'content_sha256':note['content_sha256'], 'permanent':True, 'idempotency_key':str(uuid4())})
     assert result.status_code == 200, result.text
     for actor in (owner, reader):
         assert actor.client.get('/api/notebook/locs/' + saved['loc']).status_code == 404
     assert count(app) == 1
-    next_loc = allocate(owner, source(owner))
+    later = source(owner); publish(owner,reviewer,later)
+    next_loc = allocate(owner, later)
     assert next_loc['loc'] != saved['loc']
 
 
@@ -143,12 +153,14 @@ def test_exported_loc_cannot_retarget_another_installations_same_number(tmp_path
             directory = tmp_path / name; directory.mkdir()
             fixture = trial.__wrapped__(directory); fixtures.append(fixture)
         a, b = [next(fixture) for fixture in fixtures]
-        first = source(a[1]); original = allocate(a[1], first)
+        first = source(a[1]); publish(a[1],a[2],first); original = allocate(a[1], first)
         cited = create(a[1], content(references=[{'title':'Exact premise','url':original['url'],'relation':'supports'}]))
         archive = a[1].client.get('/api/notebook/export', params={'note_id':cited['id']}).json()
-        second = source(b[1]); unrelated = allocate(b[1], second)
+        second = source(b[1]); publish(b[1],b[2],second); unrelated = allocate(b[1], second)
         assert original['loc'] == unrelated['loc'] == 'P.1'
-        imported = import_workspace(b[1], archive)
+        assert import_workspace(b[1], archive).status_code == 422
+        with historical_private_links():
+            imported = import_workspace(b[1], archive)
         assert imported.status_code == 200, imported.text
         with b[0].state.db.transaction() as session:
             assert session.scalar(select(func.count()).select_from(notebook_graph.NotebookReference)) == 0

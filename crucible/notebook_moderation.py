@@ -62,7 +62,8 @@ def packet_is_withheld(session, record, user, settings):
     from . import notebook, protocol_proposals, notebook_visibility, notebook_trash
     # Deleting a source must not make its frozen copy a second readable note,
     # including for its author or a reviewer. Historical packet hashes remain.
-    if notebook_trash.sources_deleted(session, [source['note_id'] for source in record.sources]):
+    if (any(source.get('content_erased') for source in record.sources) or
+            notebook_trash.sources_deleted(session, [source['note_id'] for source in record.sources])):
         return True
     if protocol_proposals.is_reviewer(settings, user):
         return False

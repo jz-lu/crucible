@@ -84,47 +84,53 @@ def _remove_credentials(session, target, now):
     target.password_hash = None
 
 
-def _purge_unsent_drafts(session, target, now):
-    """Remove unsubmitted text only; published/submitted/cited revisions survive."""
-    from . import notebook, notebook_graph, notebook_trash
+def _purge_private_work(session, settings, target, now, control):
+    """Erase private notebook bodies even when older work references them."""
+    from . import notebook, notebook_trash, notebook_publication_lifecycle, publication_screening_jobs
     from .bounty_models import BountyTask, BountyTerms, BountySubmission, BountyDecision, BountyAward
     from .bounty_allowance import Event
     from . import bounty_allowance
-    # Lock identities in deterministic order, after the account lock. Any
-    # referenced revision is retained, including a private submitted solution.
+    # Import archives and source metadata are private copies, not publication
+    # records. Removing the account also removes those recoverable copies.
+    session.execute(delete(notebook.NotebookImport).where(notebook.NotebookImport.author_id == target.id))
+    # The caller holds control→account; note identities precede publications.
     for note in session.scalars(select(notebook.NotebookNote).where(
             notebook.NotebookNote.author_id == target.id, notebook.NotebookNote.latest_revision > 0)
             .order_by(notebook.NotebookNote.id).with_for_update()):
-        revisions = select(notebook.NotebookRevision.id).where(notebook.NotebookRevision.note_id == note.id)
-        retained = session.scalar(select(1).select_from(notebook_graph.NotebookReference).where(
-            notebook_graph.NotebookReference.target_note_id == note.id).limit(1)) is not None
-        if retained:
-            continue
-        for table in Base.metadata.sorted_tables:
-            clauses = []
-            for fk in table.foreign_keys:
-                if fk.target_fullname == 'notebook_revisions.id' and not (
-                        table.name == notebook_graph.NotebookReference.__tablename__ and fk.parent.name == 'source_revision_id'):
-                    clauses.append(fk.parent.in_(revisions))
-                if fk.target_fullname == 'notebook_notes.id' and table.name not in {
-                        'notebook_revisions', 'notebook_numbers', 'notebook_deletions'}:
-                    clauses.append(fk.parent == note.id)
-            if clauses and session.scalar(select(1).select_from(table).where(or_(*clauses)).limit(1)) is not None:
-                retained = True
-                break
-        if retained:
-            continue
-        latest = session.scalar(select(notebook.NotebookRevision).where(
-            notebook.NotebookRevision.note_id == note.id, notebook.NotebookRevision.revision == note.latest_revision))
+        revision = notebook.NotebookRevision
+        revisions = session.execute(select(revision.id, revision.revision, revision.content_sha256).where(
+            revision.note_id == note.id)).all()
+        latest = next((row for row in revisions if row.revision == note.latest_revision), None)
         if latest is None:
             raise HTTPException(409, 'A draft has inconsistent history. Contact support before deleting this account.')
-        old = notebook_trash.active(session, note.id)
-        if old:
-            old.restored_at = now
-            session.flush()
-        session.add(notebook_trash.NotebookDeletion(id=str(uuid4()), note_id=note.id, author_id=target.id,
-            revision=latest.revision, content_sha256=latest.content_sha256, deleted_at=now, idempotency_key=str(uuid4())))
-        notebook_trash.purge_content(session, note)
+        public = set(session.scalars(select(revision.id).join(notebook.NotebookPublication,
+            notebook.NotebookPublication.revision_id == revision.id).where(revision.note_id == note.id,
+                notebook.publication_screening.published_history_clause(
+                    allow_development=not settings.production and settings.allow_self_review))))
+        private = [row.id for row in revisions if row.id not in public]
+        publications = list(session.scalars(select(notebook.NotebookPublication).where(
+            notebook.NotebookPublication.revision_id.in_(private))
+            .order_by(notebook.NotebookPublication.id).with_for_update()))
+        for publication in publications:
+            if publication.decision is None:
+                notebook_publication_lifecycle.cancel(session, publication, now=now, key=str(uuid4()),
+                    commitment=notebook._hash({'action': 'delete-account', 'user_id': target.id,
+                                               'publication_id': publication.id}))
+        publication_screening_jobs.cancel_publications(session, [row.id for row in publications],
+            control=control, now=now, erase_results=True)
+        notebook_trash.purge_revisions(session, note, private)
+        note.source_metadata = None
+        if public:
+            note.latest_revision = max(row.revision for row in revisions if row.id in public)
+        else:
+            old = notebook_trash.active(session, note.id)
+            if old:
+                old.restored_at = now
+                session.flush()
+            session.add(notebook_trash.NotebookDeletion(id=str(uuid4()), note_id=note.id, author_id=target.id,
+                revision=latest.revision, content_sha256=latest.content_sha256,
+                deleted_at=now, idempotency_key=str(uuid4())))
+            note.latest_revision = 0
     for task in session.scalars(select(BountyTask).where(BountyTask.owner_id == target.id,
             BountyTask.status == 'draft').order_by(BountyTask.id).with_for_update()):
         if (task.reservation_id or task.policy_id or task.qualified_submission_id or task.reward_points or task.base_reward_points
@@ -141,13 +147,13 @@ def _purge_unsent_drafts(session, target, now):
         task.updated_at = now
 
 
-def erase(session, settings, target, now):
+def erase(session, settings, target, now, *, control):
     if target.id in beta.reviewer_ids(settings):
         raise HTTPException(403, 'Remove this account’s configured reviewer or administrator role before deleting it.')
     if deleted_handle(target.handle):
         raise HTTPException(410, 'This account was already deleted.')
     _remove_credentials(session, target, now)
-    _purge_unsent_drafts(session, target, now)
+    _purge_private_work(session, settings, target, now, control)
     for model in (beta.BetaMembership, beta.AccountState):
         session.execute(delete(model).where(model.user_id == target.id))
     # Retain operational receipts without their former account association.
@@ -187,11 +193,16 @@ def expire_legacy_registrations(db, settings, now):
             User.id.not_in(select(beta.AccountState.user_id)),
             User.id.not_in(select(beta.VerifiedMailbox.user_id)),
             User.id.not_in(select(AccountModerationEvent.user_id)),
+            # Filter retained history before LIMIT; otherwise the same oldest
+            # 100 protected accounts permanently starve all later candidates.
+            *(~query.exists() for query in unfinished_registration.history_queries(User.id)),
             User.id.not_in(select(LoginSession.user_id).where(LoginSession.user_id.is_not(None), LoginSession.expires_at > now)))
             .order_by(User.created_at, User.id).limit(100)))
     count = 0
     for identifier in identifiers:
         with db.transaction(write=True) as session:
+            from .publication_screening_jobs import lock_for_cancellation
+            control = lock_for_cancellation(session)
             target = beta.lock_user(session, identifier)
             if target is None or deleted_handle(target.handle) or target.id in beta.reviewer_ids(settings):
                 continue
@@ -206,7 +217,7 @@ def expire_legacy_registrations(db, settings, now):
                 unfinished_registration.check_unused(session, identifier)
             except HTTPException:
                 continue
-            result = erase(session, settings, target, now)
+            result = erase(session, settings, target, now, control=control)
             session.add(beta.AccessEvent(id=str(uuid4()), user_id=None, actor_id=None,
                 action='unused_registration_expired', created_at=now,
                 details={'target': identifier, 'retention': result, 'inactive_days': 7}))
@@ -253,12 +264,15 @@ def register_routes(app, db, settings, clock, identity, account_for, throttle):
                         and hmac.compare_digest(details.get('commitment', ''), commitment(details.get('target'), body))):
                     return response(details['retention'], key, own=True)
                 raise HTTPException(409, 'This deletion request ID was already used.')
+            from .publication_screening_jobs import lock_for_cancellation
+            account_for(request, session)
+            control = lock_for_cancellation(session)
             actor = account_for(request, session, mutation=True)
             recent(identity(request, session, mutation=True))
             if actor.handle != body.expected_handle:
                 raise HTTPException(409, 'The signed-in account changed. Read it again before deleting.')
             target_id = actor.id
-            result = erase(session, settings, actor, clock())
+            result = erase(session, settings, actor, clock(), control=control)
             session.add(beta.AccessEvent(id=key, user_id=None, actor_id=None, action=ACTION,
                 created_at=clock(), details={'mode': 'self', 'target': target_id, 'retention': result,
                     'credential': token_hash(raw), 'commitment': commitment(target_id, body)}))
@@ -272,6 +286,8 @@ def register_routes(app, db, settings, clock, identity, account_for, throttle):
         throttle(request, 'account-delete-admin', 20, 3600, account_id=actor_id)
         target_id, key = str(user_id), str(body.request_id)
         with db.transaction(write=True) as session:
+            from .publication_screening_jobs import lock_for_cancellation
+            control = lock_for_cancellation(session)
             for identifier in sorted({actor_id, target_id}):
                 beta.lock_user(session, identifier)
             actor = account_for(request, session, mutation=True)
@@ -291,7 +307,7 @@ def register_routes(app, db, settings, clock, identity, account_for, throttle):
                 raise HTTPException(404, 'Account not found.')
             if target.handle != body.expected_handle:
                 raise HTTPException(409, 'The account changed. Read it again before deleting.')
-            result = erase(session, settings, target, clock())
+            result = erase(session, settings, target, clock(), control=control)
             session.add(beta.AccessEvent(id=key, user_id=None, actor_id=actor.id, action=ACTION,
                 created_at=clock(), details={'mode': 'admin', 'target': target_id,
                     'commitment': digest, 'retention': result}))

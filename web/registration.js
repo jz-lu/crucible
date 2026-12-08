@@ -3,6 +3,7 @@
   'use strict';
   window.CrucibleRegistration = {create({api,context,panel,title,joined,signIn,startGitHub}) {
     const $=id=>document.getElementById(id), storageKey='crucible.registration.v1';
+    if (!$('registration-panel')) return null;
     let flow=null,result=null,busy=false,epoch=0,timer=null,completion=null,startRequest=null,resendRequest=null,pollRequest=null;
     const controls=()=>[...$('registration-panel').querySelectorAll('button,input')];
     const bound=()=>({flow_id:flow.flow_id,binding:flow.binding});
@@ -34,14 +35,14 @@
       const step=result?.state==='github'?'email':result?.state||'email';
       for(const [id,visible] of [['registration-email-form',step==='email'],['registration-code-form',step==='verify'],
         ['registration-details-form',step==='details'],['registration-outcome',['existing_account','access_unavailable','complete','expired','cancelled'].includes(step)]])$(id).hidden=!visible;
-      $('registration-github').hidden=step!=='email'||!context().github||Boolean(result?.github_login);
+      $('registration-github').hidden=step!=='email'||!context().github||!context().enabled||Boolean(result?.github_login);
       $('registration-divider').hidden=$('registration-github').hidden;
       $('registration-status').hidden=true;
       $('registration-secondary-actions').hidden=step==='access_unavailable';
       $('registration-resend').hidden=step!=='verify';
       $('registration-change-email').hidden=!['verify','details'].includes(step);
       $('registration-signin').hidden=step==='access_unavailable';
-      $('registration-restart').hidden=!['expired','cancelled'].includes(step);
+      $('registration-restart').hidden=!context().enabled||!['expired','cancelled'].includes(step);
       $('registration-password-field').hidden=result?.method==='github';
       $('registration-password').required=result?.method!=='github';
       if(step==='email')title('Join Crucible',result?.github_login?'GitHub connected as '+result.github_login+'. Verify a contact email to finish joining.':'Verify your email, then choose a username and password.');
@@ -91,9 +92,11 @@
     // An in-flight delivery read must never roll back a later code/Join result.
     const begin=()=>{epoch++;stop();const stamp=snapshot();busy=true;message();render();return stamp;};
     async function open(token,{resume=true}={}) {
-      if(!context().enabled||context().accountId)return;
-      stop();epoch++;busy=false;completion=null;startRequest=null;resendRequest=null;message();
       const saved=resume?load():null;
+      // The flag advertises new signup. A browser-bound flow must continue
+      // when the session read lands on a compatibility-phase replica.
+      if(context().accountId||(!context().enabled&&saved?.token!==token))return;
+      stop();epoch++;busy=false;completion=null;startRequest=null;resendRequest=null;message();
       flow=saved?.token===token?saved:null;result=null;
       $('registration-code-form').reset();$('registration-details-form').reset();
       clearSecrets();
@@ -110,14 +113,18 @@
         if(data.state==='email'){$('registration-email').value=data.email||'';$('registration-email').focus();}
       }catch(error){
         if(!current(stamp)||!active())return;
-        if([401,403,404,409].includes(error.status)){flow=makeFlow(token);save();result=null;}
-        message('Your previous signup could not be resumed. Enter your email to start again.');
+        if([401,403,404,409].includes(error.status)){
+          flow=context().enabled?makeFlow(token):null;save();result=context().enabled?null:{state:'expired'};
+        }
+        message(context().enabled?'Your previous signup could not be resumed. Enter your email to start again.':
+          'Your previous signup could not be resumed. Please try joining again shortly.');
       }finally{if(current(stamp)){busy=false;render();tick();}}
     }
     $('registration-email-form').addEventListener('submit',async event=>{
       event.preventDefault();if(busy||!flow||!$('registration-email-form').reportValidity())return;
       const email=$('registration-email').value.trim();
       const contact=flow.method==='github'&&Boolean(result?.github_login);
+      if(!context().enabled&&!contact){message('New signup is temporarily unavailable. Please try again shortly.');return;}
       if(flow.method==='github'&&!contact){flow=makeFlow(flow.token);result=null;startRequest=null;}
       if(startRequest&&startRequest.email!==email){if(!contact)flow=makeFlow(flow.token);startRequest=null;}
       startRequest||=contact?{...bound(),email,request_id:crypto.randomUUID()}:{...bound(),admission_token:flow.token,email,method:'email'};
@@ -170,8 +177,10 @@
     });
     async function restart(){
       if(busy||completion||!flow)return;
+      const contactChange=result?.method==='github'&&['verify','details'].includes(result.state);
+      if(!context().enabled&&!contactChange){message('Changing email is temporarily unavailable. Please try again shortly.');return;}
       const token=flow.token,stamp=begin();
-      if(result?.method==='github'&&['verify','details'].includes(result.state)){
+      if(contactChange){
         try{
           const data=await api('/api/auth/registration/change-email',bound());
           if(current(stamp)){result=data;completion=startRequest=resendRequest=null;busy=false;render();$('registration-email').value=data.email||'';$('registration-email').focus();}
@@ -186,7 +195,7 @@
     $('registration-restart').addEventListener('click',restart);
     $('registration-signin').addEventListener('click',()=>{closed();signIn();});
     $('registration-github').addEventListener('click',async()=>{
-      if(busy||!flow)return;
+      if(busy||!flow||!context().enabled)return;
       if(flow.method!=='github'||result?.state!=='github')flow=makeFlow(flow.token,'github');
       save();const stamp=begin();
       try{

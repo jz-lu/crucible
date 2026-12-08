@@ -1,0 +1,8 @@
+{
+  "source": "802577aa61be85a4b53473926b6a54c0c917654f",
+  "description": "The exact web shell and application script retained by bridge PR98. Compressed solely to keep the mixed-version regression fixtures small.",
+  "files": {
+    "index.html": "58a7c2652259636aafa694ba93f8115f23cc17805351b26e8361326f5e476830",
+    "app.js": "de438e5ca29d0a798f46dacad2629e491bc15cb315aeb9bc70ff40ff8d10f98f"
+  }
+}

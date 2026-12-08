@@ -302,10 +302,20 @@ def run_once(db, settings, provider, *, clock=time.time):
     try:
         auto_return = (bool(verdict['concerns']) and not verdict['limitations'] and
             all(item['category'] in AUTO_RETURN_CATEGORIES for item in verdict['concerns']))
+        def publish(session, job, receipt, now):
+            from fastapi import HTTPException
+            from .notebook_link_policy import validate
+            try:
+                _, revision = _target(session, job)
+                validate(session, settings, revision.content, author_id=job.author_id)
+            except (_Unavailable, HTTPException):
+                return False
+            return _publish(session, job, receipt, now)
+
         status = jobs.finish(db, lease, verdict=verdict['outcome'], result=result,
             model_id=response.model, actual_cost_micro_usd=actual_cost, policy=policy,
             enabled=enabled, automatic=(settings.publication_screening_mode == 'automatic'),
-            now=clock(), publish=_publish, content_sha256=prepared.content_sha256,
+            now=clock(), publish=publish, content_sha256=prepared.content_sha256,
             full_coverage=True, clock=clock, request_changes=_request_changes,
             manual_review=verdict['outcome'] == 'human_review_needed' and not auto_return)
         return {'status': status, 'job_id': lease.job_id}

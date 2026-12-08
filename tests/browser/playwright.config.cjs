@@ -8,7 +8,7 @@ module.exports = defineConfig({
   testMatch: '*.spec.cjs',
   // Verification-first signup needs its own enabled, disposable admission
   // window. registration.config.cjs runs these against both browser engines.
-  testIgnore: ['registration-flow.spec.cjs','registration-races.spec.cjs','account-deletion.spec.cjs','public-preview.spec.cjs'],
+  testIgnore: ['registration-flow.spec.cjs','registration-races.spec.cjs','registration-rollout.spec.cjs','account-deletion.spec.cjs','public-preview.spec.cjs'],
   fullyParallel: false,
   workers: 1,
   retries: 0,
