@@ -1,6 +1,8 @@
 """Public preview metadata must never become an anonymous member session."""
 import re
+from uuid import uuid4
 
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import event
 
@@ -28,7 +30,7 @@ def test_preview_reads_no_database_and_keeps_private_endpoints_private(private_a
     assert client.get('/preview', headers={'If-None-Match': response.headers['etag']}).status_code == 304
     parsed = Document(response.text).root
     assert parsed.find(lambda n: n.attrs.get('id') == 'account-menu') is None
-    for name in ('home', 'challenge', 'bounties', 'notebook', 'about'):
+    for name in ('home', 'challenge', 'bounties', 'notebook', 'about', 'people'):
         assert parsed.find(lambda n: n.tag == 'template' and n.attrs.get('id') == 'preview-' + name)
     scripts = []
     def inspect(node):
@@ -123,3 +125,116 @@ def test_preview_excludes_withdrawn_hidden_deleted_and_archived_publications(sys
     assert result.status_code == 200, result.text
     titles = [n['title'] for n in result.json()['notes']['items'] if n['title'].startswith('Only ')]
     assert titles == ['Only kept']
+    for offset in (0, 1, 50):
+        page = TestClient(app).get('/api/preview/notes', params={'limit': 1, 'offset': offset})
+        assert page.status_code == 200
+        assert not any('Only '+state in page.text for state in ('hidden', 'unsafe', 'withdrawn', 'deleted', 'archived'))
+
+
+def test_preview_notes_pages_merge_curated_and_published_metadata_without_gaps(system, monkeypatch):
+    from crucible import notebook
+    app, owner, reviewer, *_, now = system
+    expected = []
+    for index in range(7):
+        now[0] += 10
+        note = create(owner, content(title='Page note '+str(index), body='BODY NEVER IN LISTING'))
+        request_publication(owner, note); approve(reviewer, note)
+        expected.append({'id': note['id'], 'title': 'Page note '+str(index), 'published_at': now[0]})
+    curated = []
+    for index, shift in enumerate((-100, -45, -30, -30, 100)):
+        record = {'id': 'curated:preview-'+str(index), 'created_at': now[0]+shift,
+                  'revisions': [{'revision': 1, 'content_sha256': str(index)*64,
+                      'content': content(title='Curated page '+str(index))}]}
+        curated.append(record)
+        expected.append({'id': record['id'], 'title': record['revisions'][0]['content']['title'],
+                         'published_at': record['created_at']})
+    monkeypatch.setattr(notebook, 'curated_collection', lambda **kwargs: curated)
+    expected.sort(key=lambda row: (-row['published_at'], row['id']))
+    anonymous = TestClient(app)
+    seen = []
+    for offset in range(0, len(expected)+4, 2):
+        response = anonymous.get('/api/preview/notes', params={'limit': 2, 'offset': offset})
+        assert response.status_code == 200, response.text
+        assert response.headers['cache-control'] == 'no-store' and 'set-cookie' not in response.headers
+        result = response.json()
+        titles = [row['title'] for row in result['items']]
+        assert titles == [row['title'] for row in expected[offset:offset+2]]
+        assert result['pagination'] == {'limit': 2, 'offset': offset, 'has_more': offset+2 < len(expected)}
+        assert all(set(row) == {'title', 'tags', 'author', 'published_at', 'upvotes'} for row in result['items'])
+        assert 'BODY NEVER' not in response.text
+        seen.extend(titles)
+    assert seen == [row['title'] for row in expected]
+
+
+def test_preview_past_bounties_are_public_metadata_with_bounded_pages(system):
+    from crucible.bounty_models import BountyTask
+    app, owner, reviewer, *_ = system
+    expected = []
+    for state in ('open', 'frozen', 'completed', 'closed', 'cancelled', 'draft', 'pending', 'deleted', 'declined', 'withdrawn'):
+        task = bounty(owner, title='Listing state '+state)['bounty']
+        with app.state.db.transaction(write=True) as session:
+            session.get(BountyTask, task['id']).status = state
+        if state in ('completed', 'closed', 'cancelled'):
+            expected.append((task['id'], task['title']))
+    expected.sort()
+    anonymous = TestClient(app)
+    for offset in range(4):
+        url = '/api/preview/bounties?status=past&limit=1&offset='+str(offset)
+        response = anonymous.get(url)
+        assert response.status_code == 200, response.text
+        assert response.json() == owner.client.get(url).json() == reviewer.client.get(url).json()
+        result = response.json()
+        assert [item['title'] for item in result['items']] == [item[1] for item in expected[offset:offset+1]]
+        assert result['pagination']['has_more'] is (offset < 2)
+        assert all(set(row) == {'title', 'summary', 'background_tags', 'reward_points', 'status'} for row in result['items'])
+    active = anonymous.get('/api/preview/bounties').json()
+    assert {row['status'] for row in active['items']} == {'open', 'frozen'}
+
+
+def test_preview_leaderboard_matches_member_ranks_and_excludes_ineligible_accounts(system):
+    from crucible import beta_access as beta
+    from crucible.account_identity import DELETED_PREFIX
+    from crucible.db import User
+    app, owner, reviewer, *_ = system
+    with app.state.db.transaction(write=True) as session:
+        for state in ('pending', 'revoked', 'suspended', 'deleted'):
+            identifier = str(uuid4())
+            session.add(User(id=identifier, handle=(DELETED_PREFIX if state == 'deleted' else '')+state,
+                             created_at=1, password_hash='PRIVATE PASSWORD HASH'))
+            session.flush()
+            if state != 'pending':
+                session.add(beta.BetaMembership(user_id=identifier,
+                    status='revoked' if state == 'revoked' else 'active', updated_at=1))
+            if state == 'suspended':
+                session.add(beta.AccountState(user_id=identifier, suspended_at=1, reason='PRIVATE MODERATION'))
+    member = owner.client.get('/api/people?include_records=false').json()['people']
+    keys = {'handle', 'rank', 'points', 'accepted_proposal_count'}
+    expected = [{key: row[key] for key in keys} for row in member]
+    anonymous = TestClient(app)
+    seen = []
+    for offset in range(0, len(expected)+2, 2):
+        url = '/api/preview/people?limit=2&offset='+str(offset)
+        response = anonymous.get(url)
+        assert response.status_code == 200, response.text
+        assert response.json() == owner.client.get(url).json() == reviewer.client.get(url).json()
+        assert 'set-cookie' not in response.headers and response.headers['cache-control'] == 'no-store'
+        result = response.json()
+        assert all(set(row) == keys for row in result['items'])
+        assert result['items'] == expected[offset:offset+2]
+        assert result['pagination']['has_more'] is (offset+2 < len(expected))
+        seen.extend(result['items'])
+    assert seen and seen == expected
+    assert not any(row['handle'] in ('pending', 'revoked', 'suspended', 'deleted', 'reviewer', 'reviewer2') for row in seen)
+    assert anonymous.get('/api/people/'+seen[0]['handle']).status_code == 401
+
+
+@pytest.mark.parametrize('section', ['notes', 'bounties', 'people'])
+def test_preview_page_bounds_and_methods_are_closed(private_app, section):
+    anonymous = TestClient(private_app)
+    path = '/api/preview/'+section
+    for query in ({'limit': 0}, {'limit': 101}, {'limit': 'bad'}, {'offset': -1}):
+        assert anonymous.get(path, params=query).status_code == 422
+    assert anonymous.post(path, json={}).status_code == 404
+    assert anonymous.get(path+'/private-id').status_code == 404
+    if section == 'bounties':
+        assert anonymous.get(path, params={'status': 'mine'}).status_code == 422

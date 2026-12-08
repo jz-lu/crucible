@@ -87,9 +87,10 @@ def document(index, template):
     parsed = Document(index).root
     by_id = lambda identifier: parsed.find(lambda n: n.attrs.get('id') == identifier)
     by_class = lambda value: parsed.find(lambda n: value in (n.attrs.get('class') or '').split())
-    header, about, footer, definitions, home, schemes = (by_class('site-header'), by_id('about-workspace'),
-        by_class('site-footer'), by_class('brand-filter-definitions'), by_id('home-workspace'), by_id('catalogue-workspace'))
-    if any(node is None for node in (header, about, footer, definitions, home, schemes)):
+    header, about, footer, definitions, home, schemes, people = (by_class('site-header'), by_id('about-workspace'),
+        by_class('site-footer'), by_class('brand-filter-definitions'), by_id('home-workspace'),
+        by_id('catalogue-workspace'), by_id('people-workspace'))
+    if any(node is None for node in (header, about, footer, definitions, home, schemes, people)):
         raise RuntimeError('Public preview cannot locate the shared site shell.')
     header.remove(lambda n: n.attrs.get('id') in {'account-menu', 'auth-button', 'how-it-works', 'nav-research'})
     nav = by_class('primary-nav')
@@ -97,10 +98,9 @@ def document(index, template):
     nav.attrs.pop('inert', None)
     by_id('nav-people').attrs.pop('hidden', None)
     for identifier, route in {'nav-challenge': 'challenge', 'nav-bounties': 'bounties',
-                             'nav-notebook': 'notebook', 'nav-about': 'about'}.items():
+                             'nav-notebook': 'notebook', 'nav-about': 'about',
+                             'nav-people': 'people', 'nav-menu-people': 'people'}.items():
         by_id(identifier).attrs['data-preview-route'] = route
-    for identifier in ('nav-people', 'nav-menu-people'):
-        by_id(identifier).attrs['data-preview-action'] = ''
     by_class('brand').attrs['data-preview-route'] = 'home'
     for parent, cls in ((by_class('header-inner'), 'preview-entry-controls'),
                         (by_id('primary-nav-panel'), 'preview-mobile-entry')):
@@ -113,15 +113,18 @@ def document(index, template):
             parent.children.insert(parent.children.index(by_class('header-tools')), controls)
         else:
             parent.children.append(controls)
-    for node in (about, home, schemes):
+    for node in (about, home, schemes, people):
         node.attrs.pop('hidden', None)
         node.attrs.pop('tabindex', None)
         _preview_controls(node)
+    people.remove(lambda n: n.attrs.get('id') == 'more-people')
+    by_id('refresh-people').attrs['data-preview-refresh'] = 'people'
+    by_id('people-content').attrs['aria-busy'] = 'true'
     home.find(lambda n: n.attrs.get('id') == 'home-bounty-invitation').attrs.pop('hidden', None)
     home.attrs['data-arrival'] = 'settled'
     _preview_controls(footer)
     for marker, node in (('header', header), ('about', about), ('footer', footer), ('brand', definitions),
-                         ('home', home), ('schemes', schemes)):
+                         ('home', home), ('schemes', schemes), ('people', people)):
         token = '<!-- shared-' + marker + ' -->'
         if template.count(token) != 1:
             raise RuntimeError('Public preview must have one ' + marker + ' fragment.')

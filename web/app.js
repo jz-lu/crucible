@@ -1574,7 +1574,7 @@ async function submitAccountModeration(id,action,note,handle) {
       setText('#moderation-status','@'+receipt.released_handle+': Unfinished registration discarded. The username is available again.');
       const [path,search='']=window.location.hash.split('?'),params=new URLSearchParams(search);
       if(params.get('account')===id){params.delete('account');window.history.replaceState(null,'',path+'?'+params);}
-    } else if(moderationAccounts.query===query)setText('#moderation-status','@'+receipt.account.handle+': '+({flag:'Flagged.',clear_flag:'Flag cleared.',suspend:'Account suspended. Existing sessions and agent tokens have been revoked.',restore:'Suspension removed. Account access is '+receipt.account.membership+'.'}[payload.action]));
+    } else if(moderationAccounts.query===query)setText('#moderation-status',['flag','clear_flag'].includes(payload.action)?'':'@'+receipt.account.handle+': '+({suspend:'Account suspended. Existing sessions and agent tokens have been revoked.',restore:'Suspension removed. Account access is '+receipt.account.membership+'.'}[payload.action]));
   }catch(error){if(owner()){if([400,403,404,409,422].includes(error.status))moderationAccounts.pending.delete(id);setError('#moderation-error',error.message+(moderationAccounts.pending.has(id)?' Retry the same action to recover its receipt.':''));}}
   finally{if(owner()){moderationAccounts.busy=false;if(accessPortalActive())await loadAccessPortal();}}
 }

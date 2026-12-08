@@ -8,6 +8,7 @@ from starlette.routing import Mount
 
 PUBLIC = {
     ("GET", "/api/preview"),
+    ("GET", "/api/preview/notes"), ("GET", "/api/preview/bounties"), ("GET", "/api/preview/people"),
     ("POST", "/api/auth/account/delete"),
     ("GET", "/preview"), ("GET", "/preview.js"), ("GET", "/preview.css"),
     ("GET", "/preview/notebook.css"), ("GET", "/preview/bounties.css"),

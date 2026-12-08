@@ -823,6 +823,9 @@ def create_app(settings: Settings | None = None, *, clock=time.time, initialize=
         return catalogue_response(snapshot(db, settings, scheme_catalogue(projection="navigation")),
                                   request.headers.get("accept-encoding"))
 
+    from .public_preview_data import register_routes as register_preview_routes
+    register_preview_routes(app, db, settings, throttle)
+
     @app.get("/api/me/points")
     def own_points(request: Request):
         # Keep the session bootstrap lightweight. This small member-only read

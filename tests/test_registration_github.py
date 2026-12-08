@@ -91,6 +91,46 @@ def test_verified_github_identity_creates_nothing_until_final_join(signup):
         assert session.get(beta.VerifiedMailbox, user['id']).email == 'primary@example.invalid'
 
 
+@pytest.mark.parametrize('stage', ['start', 'callback', 'join'])
+@pytest.mark.parametrize('closure', ['expired', 'revoked'])
+def test_verified_github_email_cannot_bypass_closed_public_signup(signup, stage, closure):
+    system = signup
+    if stage != 'start':
+        actor, body, query = start(system)
+        if stage == 'join':
+            assert finish(system, actor, body, query)['state'] == 'details'
+    with system.db.transaction(write=True) as session:
+        link = session.get(beta.BetaSignupLink, beta.PUBLIC_SIGNUP_ID)
+        if closure == 'expired':
+            link.expires_at = system.now[0] - 1
+        else:
+            link.revoked_at = system.now[0]
+    if stage == 'start':
+        actor = Actor(system.app)
+        result = actor.post('/api/auth/registration/start', {'flow_id': str(uuid4()),
+            'binding': secrets.token_urlsafe(32), 'method': 'github', 'admission_token': system.token_value})
+        assert result.status_code == 403
+    elif stage == 'callback':
+        result = callback(system, actor, query)
+        assert result.status_code == 403 or result.status_code == 303 and status(result) != 'finish-signup'
+        assert complete(actor, body, password=None)[1].status_code != 200
+    else:
+        assert complete(actor, body, password=None)[1].status_code == 403
+    for model in (User, github.GitHubIdentity, beta.VerifiedMailbox, beta.BetaMembership):
+        assert count(system.app, model) == 0
+
+
+def test_closed_public_signup_still_accepts_a_valid_personal_github_invitation(signup):
+    system = signup
+    with system.db.transaction(write=True) as session:
+        session.get(beta.BetaSignupLink, beta.PUBLIC_SIGNUP_ID).expires_at = system.now[0] - 1
+        _, url = beta.create_invitation(session, system.settings, 'primary@example.invalid', system.now[0])
+    actor, body, query = start(system, url.split('token=')[1])
+    assert finish(system, actor, body, query)['state'] == 'details'
+    result = complete(actor, body, password=None)[1]
+    assert result.status_code == 200 and result.json()['access']['allowed'] is True
+
+
 @pytest.mark.parametrize('emails', [[],
     [{'email':'unverified@example.invalid','verified':False,'primary':True}],
     [{'email':'123@users.noreply.github.com','verified':True,'primary':True}],

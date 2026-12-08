@@ -213,7 +213,9 @@ def small_public_root(tmp_path, css=b'body{color:navy}\n'):
         ('nav-challenge','nav-bounties','nav-notebook','nav-about','nav-people','nav-menu-people')) +
         '</div></nav><div class="header-tools"><div class="account-actions"></div></div></div></header><section id="about-workspace"></section>'
         '<section id="home-workspace"><div id="home-bounty-invitation" hidden></div></section>'
-        '<section id="catalogue-workspace"></section><footer class="site-footer"></footer>')
+        '<section id="catalogue-workspace"></section><section id="people-workspace">'
+        '<button id="refresh-people"></button><div id="people-content"></div></section>'
+        '<footer class="site-footer"></footer>')
     return tmp_path
 
 
