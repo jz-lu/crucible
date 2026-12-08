@@ -1944,7 +1944,7 @@
     "crucible/bounties.py": "f397a321a29925091701d17624f81cc25be1b00cae934edd543435356024e4bd",
     "crucible/bounty_allowance.py": "854d9edd06704daed73233868913232f68556c0f4163da0e601be0a261675d0b",
     "crucible/bounty_models.py": "78af4ef87fcef3644435c38fcef583af55bc937e89f6d61652327e6ba3d30fc0",
-    "crucible/bounty_solutions.py": "ef1ed876d799167ed5ade0d7d466673f9f9a68aa18163e679323fb3291e94321",
+    "crucible/bounty_solutions.py": "4371f8e6f35c792be5738469c6381736b2363fad8432211daf8568ac7464ed34",
     "crucible/challenge_safety.py": "a031a360cf0e5c7829810d83ca58d5af15ef256a42a1f696eff653ad7d91ba70",
     "crucible/code_generators.py": "f7f21207c15145b15173dd574b3b9e1fc41705a7bc759b7721399abd81d86b43",
     "crucible/code_hqc_v4.py": "15491d7ec21b13bef28ff75fba4a64f75da1cb2ff9cfaf86c353326a4908a197",

@@ -61,6 +61,10 @@ def resolve(session, author, reference):
         ensure_identity(session, note.id, revision.content)
         if session.get(notebook_moderation.PublicationWithdrawal, revision.id):
             raise HTTPException(409, 'A moderator withdrew this note. Submit a revised solution.')
+        if publication and publication.decision == 'approved' and not session.scalar(
+                select(nb.NotebookPublication.id).where(nb.NotebookPublication.id == publication.id,
+                    nb.publication_screening.published_history_clause())):
+            raise HTTPException(409, 'This note has no trusted publication receipt. Submit a revised solution.')
         if publication and publication.decision in ('changes_requested', 'declined'):
             raise HTTPException(409, 'Address the note publication feedback in a revised solution.')
     return note, revision, publication, published

@@ -452,7 +452,8 @@ def test_automated_publication_is_valid_evidence_but_does_not_award_a_bounty(scr
     assert value['bounty']['status'] == 'completed' and value['bounty']['award']['points'] == 100
 
 
-def test_automated_label_without_a_receipt_cannot_supply_bounty_evidence(screened):
+@pytest.mark.parametrize('consent', [False, True])
+def test_automated_label_without_a_receipt_cannot_supply_bounty_evidence(screened, consent):
     from test_bounties import body, opened
     task = opened(bounty_system(screened))
     saved = create(screened.solver)
@@ -464,12 +465,14 @@ def test_automated_label_without_a_receipt_cannot_supply_bounty_evidence(screene
         record.reviewed_at = screened.now[0]
     response = screened.solver.post(f'/api/bounties/{task["bounty"]["id"]}/submissions', body(task,
         terms_sha256=task['bounty']['terms_sha256'], contribution_note=pin(saved), claim='solution',
-        explanation='A bare label is not authenticated publication provenance.'))
+        explanation='A bare label is not authenticated publication provenance.',
+        **({'publish_private_solution':True} if consent else {})))
     assert response.status_code == 409, response.text
     assert counts(screened, (BountyAward,)) == {'bounty_awards': 0}
 
 
-def test_development_self_review_is_preserved_and_excluded_from_bounty_evidence(screened):
+@pytest.mark.parametrize('consent', [False, True])
+def test_development_self_review_is_preserved_and_excluded_from_bounty_evidence(screened, consent):
     from test_bounties import body, opened
     task = opened(bounty_system(screened))
     app = create_app(replace(screened.app.state.settings, allow_self_review=True), clock=lambda: screened.now[0])
@@ -487,7 +490,8 @@ def test_development_self_review_is_preserved_and_excluded_from_bounty_evidence(
         assert publication(screened, saved) == row
         response = author.post(f'/api/bounties/{task["bounty"]["id"]}/submissions', body(task,
             terms_sha256=task['bounty']['terms_sha256'], contribution_note=pin(saved), claim='solution',
-            explanation='Development self review cannot become independently published evidence.'))
+            explanation='Development self review cannot become independently published evidence.',
+            **({'publish_private_solution':True} if consent else {})))
         assert response.status_code == 409, response.text
         assert counts(screened, (AutomaticPublication, BountyAward)) == {
             'notebook_automatic_publications': 0, 'bounty_awards': 0}
