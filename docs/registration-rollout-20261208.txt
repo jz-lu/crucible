@@ -88,6 +88,12 @@ SQLite and PostgreSQL tests alternate one browser between these phases through
 start, verification, completion and lost-reply retry, producing one admitted
 account. Separate checks preserve old-form mailbox proof and disabled defaults.
 These are source/API evidence; the actual-image transition is checked separately.
+GitHub signup must use the same temporary compatibility flag: new authorization
+starts are accepted in phase A, and the old completion endpoint remains usable
+in phase B. Regression tests alternate the real browser session and callback
+between phases A/B, retry Join in phase C, and retain mailbox proof for legacy
+signup. With compatibility removed, stale legacy completion is still refused;
+with both settings disabled, new GitHub signup remains unavailable.
 If bounded rolling evidence cannot be obtained, report the exact limitation;
 do not improvise on the live DB or promise uninterrupted signup. Any maintenance
 window needs a separate owner decision. Other site traffic need not be paused

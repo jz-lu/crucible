@@ -156,3 +156,96 @@ def test_denied_provider_can_restart_without_creating_accounts_or_stale_associat
     assert count(system.app,reg.RegistrationOAuth)==1
     assert finish(system,actor,body,second)['state']=='details'
     assert count(system.app,User)==0
+
+
+@pytest.mark.parametrize('start_staged', [False, True])
+def test_github_signup_survives_routing_between_activation_phases(signup, start_staged):
+    """OAuth starts and returns on either replica during form activation."""
+    from fastapi.testclient import TestClient
+    system = signup
+    staged = create_app(replace(system.settings, registration_flow_enabled=False,
+        registration_rollout_compatibility=True), clock=lambda:system.now[0])
+    activating = create_app(replace(system.settings, registration_rollout_compatibility=True),
+        clock=lambda:system.now[0])
+    actor = Actor(activating)
+
+    def route(app):
+        client = TestClient(app)
+        client.cookies.update(actor.client.cookies)
+        actor.client.close()
+        actor.client = client
+
+    try:
+        assert actor.client.get('/api/session').json()['auth']['registration_flow'] is True
+        body = {'flow_id':str(uuid4()), 'binding':secrets.token_urlsafe(32)}
+        response = actor.post('/api/auth/registration/start', {**body, 'method':'github',
+            'admission_token':system.token_value})
+        assert response.status_code == 200 and response.json()['state'] == 'github'
+        route(staged if start_staged else activating)
+        assert actor.client.get('/api/session').json()['auth']['registration_flow'] is not start_staged
+        query = authorize(actor, body)
+        route(activating if start_staged else staged)
+        assert finish(system, actor, body, query)['state'] == 'details'
+        assert count(system.app, User) == count(system.app, github.GitHubIdentity) == 0
+        route(staged)
+        request, joined = complete(actor, body, handle='rolling_github', password=None)
+        assert joined.status_code == 200 and joined.json()['access']['allowed']
+        route(system.app)
+        actor.csrf = actor.client.get('/api/session').json()['csrf_token']
+        replay = actor.post('/api/auth/registration/complete', request)
+        assert replay.status_code == 200 and replay.json()['user'] == joined.json()['user']
+        assert count(system.app, User) == count(system.app, beta.BetaMembership) == 1
+        assert count(system.app, github.GitHubIdentity) == count(system.app, beta.VerifiedMailbox) == 1
+    finally:
+        actor.client.close()
+        staged.state.db.engine.dispose()
+        activating.state.db.engine.dispose()
+
+
+@pytest.mark.parametrize('advertise', [False, True])
+def test_legacy_github_signup_only_completes_during_explicit_compatibility(signup, advertise):
+    from fastapi.testclient import TestClient
+    from test_github_auth import invitation, start as legacy_start
+    system = signup
+    temporary = create_app(replace(system.settings, registration_flow_enabled=advertise,
+        registration_rollout_compatibility=True), clock=lambda:system.now[0])
+    actor = Actor(temporary)
+    try:
+        _, token = invitation(system)
+        query = legacy_start(system, actor, invitation_token=token)
+        assert status(callback(system, actor, query)) == 'choose-handle'
+        # Final mode refuses the stale protocol without consuming its proof.
+        final = TestClient(system.app)
+        final.cookies.update(actor.client.cookies)
+        with final:
+            rejected = final.post('/api/auth/github/complete', json={'handle':'legacy_github'},
+                headers={'Origin':'http://testserver', 'X-CSRF-Token':actor.csrf})
+            assert rejected.status_code == 409
+        assert count(system.app, User) == 0
+        response = actor.post('/api/auth/github/complete', {'handle':'legacy_github'})
+        assert response.status_code == 200, response.text
+        assert response.json()['access']['allowed'] is False
+        assert count(system.app, beta.VerifiedMailbox) == 0
+        assert count(system.app, User) == count(system.app, github.GitHubIdentity) == 1
+    finally:
+        actor.client.close()
+        temporary.state.db.engine.dispose()
+
+
+def test_disabled_new_github_signup_still_refuses_a_staged_flow(signup):
+    from fastapi.testclient import TestClient
+    system = signup
+    actor, body, _ = start(system)
+    disabled = create_app(replace(system.settings, registration_flow_enabled=False),
+        clock=lambda:system.now[0])
+    client = TestClient(disabled)
+    client.cookies.update(actor.client.cookies)
+    actor.client.close()
+    actor.client = client
+    try:
+        response = actor.post('/api/auth/github/start', {'mode':'signup', 'registration':body})
+        assert response.status_code == 409
+        assert count(system.app, User) == 0
+    finally:
+        actor.client.close()
+        disabled.state.db.engine.dispose()

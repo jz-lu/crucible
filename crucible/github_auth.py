@@ -268,7 +268,10 @@ def register_routes(app, db, settings, clock, identity, issue_session, session_p
     @app.post("/api/auth/github/start")
     def start(body: Start, request: Request):
         enabled(request)
-        if body.mode == "signup" and (not settings.registration_flow_enabled or body.registration is None):
+        # A new-form browser can reach a replica still advertising the old form
+        # during activation, just as it can for the email registration routes.
+        signup_ready = settings.registration_flow_enabled or settings.registration_rollout_compatibility
+        if body.mode == "signup" and (not signup_ready or body.registration is None):
             raise HTTPException(409, "Start signup before connecting GitHub.")
         if body.mode != "signup" and body.registration is not None:
             raise HTTPException(422, "Signup context is only valid for a new signup.")
@@ -468,7 +471,7 @@ def register_routes(app, db, settings, clock, identity, issue_session, session_p
     @app.post("/api/auth/github/complete")
     def complete(body: Complete, request: Request):
         enabled(request)
-        if settings.registration_flow_enabled:
+        if settings.registration_flow_enabled and not settings.registration_rollout_compatibility:
             raise HTTPException(409, "Signup has changed. Refresh the page and finish email verification before joining.")
         throttle(request, "github-complete", 20, 900)
         response = JSONResponse({})
