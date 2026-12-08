@@ -1076,7 +1076,9 @@
         else if (reviewOnly && task.status === 'pending') body.append(el('p', 'bty-form-hint', 'Another reviewer must decide. Bounty proposers cannot review their own proposals.'));
         const recoveringClosure = pendingWrites.has('close:' + task.id) || completedWrites.has('close:' + task.id);
         if (reviewOnly && (task.capabilities.close || recoveringClosure)) {
-          body.append(actionButton(recoveringClosure ? 'Resolve closure request' : 'Close bounty', 'close', () => showAction({bounty:task}, 'close'), 'nb-link'));
+          const reviewActions = el('div', 'bty-actions');
+          reviewActions.append(actionButton(recoveringClosure ? 'Resolve closure request' : 'Close bounty', 'close', () => showAction({bounty:task}, 'close')));
+          body.append(reviewActions);
           if (action === 'close') {
             const panel = closureForm(task), heading = panel.querySelector('h3');
             heading.tabIndex = -1; heading.dataset.bountyFocus = 'action-panel'; body.append(panel);

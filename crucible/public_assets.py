@@ -3,7 +3,8 @@
 The HTML shell always revalidates. Its content-addressed asset URLs let the
 browser reuse identical code across visits without serving old code on deploy.
 No notebook data, map, API, or user-owned files enter the public inventory. Two
-fixed CSS aliases style the synthetic public preview. A separate
+fixed CSS aliases style the read-only public preview. Its dynamic listing
+projection is separate and no-store. A separate
 fixed protected inventory compresses bundled map/notebook files only; admission
 still runs for every request and responses remain no-store.
 """

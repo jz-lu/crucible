@@ -696,15 +696,19 @@ def create_app(settings: Settings | None = None, *, clock=time.time, initialize=
                 or projection != "release" and (scheme_id is not None or version is not None)
                 or projection == "release" and (not scheme_id or not version)):
             raise HTTPException(422, "Choose a navigation projection, an exact release, or the existing catalogue/progress view.")
+        return catalogue_response(scheme_catalogue(progress_only, projection, scheme_id, version),
+                                  request.headers.get("accept-encoding"))
+
+    def scheme_catalogue(progress_only=False, projection=None, scheme_id=None, version=None):
         if projection == "map":
             # Graph layout is bundled separately. Its action links need only
             # current release identities, never all profile labels/live scores.
-            return catalogue_response(envelope(projection="map", schemes=[
+            return envelope(projection="map", schemes=[
                 {"id": identifier, "version": version,
                  **({'generation_admission': {'admitted': False, 'reason': challenge_safety.REASON}}
                     if challenge_safety.locked(identifier) else {})}
                 for identifier, version in registry.CURRENT.items()],
-                catalogue_revision=registry.catalogue_revision()), request.headers.get("accept-encoding"))
+                catalogue_revision=registry.catalogue_revision())
         if projection == "release":
             releases = [catalogue_note_metadata(registry.descriptor(adapter_for(version, scheme_id)))]
             catalogue = None
@@ -810,7 +814,14 @@ def create_app(settings: Settings | None = None, *, clock=time.time, initialize=
             document.update(projection="progress", releases=catalogue_progress(catalogue))
         else:
             document["schemes"] = catalogue
-        return catalogue_response(envelope(**document), request.headers.get("accept-encoding"))
+        return envelope(**document)
+
+    @app.get("/api/preview")
+    def preview_listing(request: Request):
+        from .public_preview_data import snapshot
+        throttle(request, "public-preview", 60, 60)
+        return catalogue_response(snapshot(db, settings, scheme_catalogue(projection="navigation")),
+                                  request.headers.get("accept-encoding"))
 
     @app.get("/api/me/points")
     def own_points(request: Request):

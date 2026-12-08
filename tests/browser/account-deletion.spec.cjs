@@ -3,9 +3,11 @@ const fs=require('node:fs/promises'),path=require('node:path'),crypto=require('n
 
 async function join(page,handle,email){
   await page.goto('/?entry=join#home');
-  await page.locator('#registration-email').fill(email);await page.locator('#registration-send').click();
+  await page.locator('#registration-email').fill(email);
+  const sent=page.waitForRequest(request=>new URL(request.url()).pathname==='/api/auth/registration/start'&&request.method()==='POST');
+  await page.locator('#registration-send').click();
   await expect(page.locator('#registration-code')).toBeVisible();
-  const reference=(await page.locator('#registration-reference').textContent()).match(/Signup ([a-f0-9]{8})/)[1];
+  const reference=(await sent).postDataJSON().flow_id.slice(0,8);
   let code;
   await expect.poll(async()=>{
     for(const name of (await fs.readdir(process.env.CRUCIBLE_BROWSER_OUTBOX)).filter(x=>x.endsWith('.eml'))){

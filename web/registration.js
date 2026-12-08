@@ -37,7 +37,8 @@
       $('registration-github').hidden=step!=='email'||!context().github||Boolean(result?.github_login);
       $('registration-divider').hidden=$('registration-github').hidden;
       $('registration-status').hidden=true;
-      $('registration-reference').hidden=step!=='verify';
+      $('registration-secondary-actions').hidden=step==='access_unavailable';
+      $('registration-resend').hidden=step!=='verify';
       $('registration-change-email').hidden=!['verify','details'].includes(step);
       $('registration-signin').hidden=step==='access_unavailable';
       $('registration-restart').hidden=!['expired','cancelled'].includes(step);
@@ -47,14 +48,13 @@
       if(step==='verify'){
         title('Check your email','Enter the eight-digit code for '+result.email+'.');
         const delivery=result.code_expires_at<=context().now?'expired':result.delivery;
-        $('registration-status').textContent=delivery==='accepted'?'Email accepted by the mail server. Check your inbox and spam folder.':
+        $('registration-status').textContent=delivery==='accepted'?'Check your inbox and spam folder.':
           delivery==='unconfirmed'?'We couldn’t confirm delivery. If a code arrives, it still works; otherwise try Resend.':
-          delivery==='expired'?'This code has expired. Request another code to continue.':'Sending your code… You can enter it as soon as it arrives.';
+          delivery==='expired'?'This code has expired. Request another code to continue.':'Sending your code…';
         $('registration-status').hidden=false;
-        $('registration-reference').textContent='Signup '+flow.flow_id.slice(0,8)+'. No account has been created yet.';
       }
       if(step==='details'){
-        title('Finish joining','Email verified: '+result.email+'. Your account is created when you click Join.');
+        title('Finish joining','Email verified: '+result.email+'.');
         if(result.method==='github')$('registration-identity').textContent='Sign in with GitHub as '+result.github_login+'.';
         else $('registration-identity').textContent='';
       }
@@ -66,7 +66,7 @@
       for(const id of ['registration-handle','registration-password','registration-change-email'])$(id).disabled=busy||Boolean(completion);
       const wait=Math.max(0,Math.ceil((result?.resend_at||0)-context().now));
       $('registration-resend').disabled=busy||wait>0;
-      $('registration-resend').textContent=wait>0?'Resend in '+wait+'s':'Resend code';
+      $('registration-resend').textContent=wait>0?'Resend code ('+wait+'s)':'Resend code';
       $('registration-join').textContent=busy&&step==='details'?'Joining…':completion?'Retry Join':'Join';
       $('registration-send').textContent=busy&&step==='email'?'Starting verification…':'Send verification code';
       $('registration-verify').textContent=busy&&step==='verify'?'Checking code…':'Continue';

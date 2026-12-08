@@ -2189,7 +2189,7 @@ function renderVerificationControls() {
   $('#access-redeem').disabled = state.invitationBusy;
   const seconds = Math.max(0, Math.ceil((state.invitationResendAt - Date.now()) / 1000));
   $('#access-send-code').disabled = state.invitationBusy || seconds > 0;
-  setText('#access-send-code', seconds ? 'Resend in ' + Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0') : 'Resend code');
+  setText('#access-send-code', seconds ? 'Resend code (' + seconds + 's)' : 'Resend code');
 }
 async function sendVerificationCode() {
   if (!state.user || !state.invitationToken || state.invitationBusy) return;

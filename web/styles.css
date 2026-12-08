@@ -4135,7 +4135,7 @@ dialog.assumption-reader { width: min(760px, calc(100% - 40px)); padding: 0; bor
 #auth-dialog input { font-size:14px;line-height:1.5;padding:11px 12px; }
 #auth-dialog .auth-password-row input { padding-right:54px; }
 #auth-dialog .button-primary { min-height:48px;font-size:14px; }
-#auth-dialog .dialog-description { font-size:14px;line-height:1.7; }
+#auth-dialog .dialog-description { font-size:14px;line-height:1.7;overflow-wrap:anywhere; }
 #auth-dialog #auth-forgot-password { font-size:13px;font-weight:400;margin-top:8px; }
 #auth-dialog .auth-entry-title { white-space:normal; }
 #auth-dialog .form-error { margin:7px 0 0;font-size:12px;line-height:1.6; }
@@ -4180,7 +4180,16 @@ dialog.assumption-reader { width: min(760px, calc(100% - 40px)); padding: 0; bor
 .auth-password-options.sole-method { margin-top: 0; }
 #auth-description[hidden] + #auth-sign-in-methods .auth-password-options.sole-method { margin-top: 24px; }
 .auth-forgot-password,.auth-back { margin-top: 16px; font-size: 13px; }
-#registration-panel > .auth-back { display:block;text-align:left; }
+#registration-code-form .form-field { margin-bottom:0; }
+.registration-code-entry { display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px; }
+#auth-dialog .registration-code-entry input { height:48px; }
+#registration-status { margin:10px 0 0; }
+.registration-resend { display:block;min-height:32px;margin-top:4px;font-size:13px; }
+.registration-secondary-actions { display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;margin-top:12px; }
+.registration-secondary-actions .text-button { min-height:32px;margin:0;font-size:13px; }
+@media (max-width:380px) {
+  #auth-dialog:has(#registration-panel:not([hidden])) { padding-inline:24px; }
+}
 #github-link-form,#github-handle-form,#password-reset-request-form,#password-reset-form { margin-top: 24px; }
 #github-link-form > .field-hint,#github-handle-form > .field-hint { margin: 14px 0; }
 #github-handle-form .text-button { font-size: inherit; }

@@ -7,6 +7,7 @@ ownership, reviewer permissions, CSRF and authorization inside write transaction
 from starlette.routing import Mount
 
 PUBLIC = {
+    ("GET", "/api/preview"),
     ("POST", "/api/auth/account/delete"),
     ("GET", "/preview"), ("GET", "/preview.js"), ("GET", "/preview.css"),
     ("GET", "/preview/notebook.css"), ("GET", "/preview/bounties.css"),

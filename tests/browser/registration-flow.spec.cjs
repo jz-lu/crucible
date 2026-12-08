@@ -18,11 +18,12 @@ async function begin(page,email){
   await expect(page.locator('#registration-email')).toBeVisible();
   await expect(page.locator('#registration-password')).toBeHidden();
   await page.locator('#registration-email').fill(email);
+  const sent=page.waitForRequest(request=>new URL(request.url()).pathname==='/api/auth/registration/start'&&request.method()==='POST');
   await page.locator('#registration-send').click();
   await expect(page.locator('#registration-code')).toBeVisible();
   const state=await page.evaluate(()=>fetch('/api/session',{cache:'no-store'}).then(r=>r.json()));
   expect(state.user).toBeNull();expect(state.access.allowed).toBe(false);
-  const reference=(await page.locator('#registration-reference').textContent()).match(/Signup ([a-f0-9]{8})/)[1];
+  const reference=(await sent).postDataJSON().flow_id.slice(0,8);
   return verificationCode(email,reference);
 }
 for(const width of [1440,390,320])test('verification before account, resumable code, and returning-user guidance at '+width+'px',async({page},info)=>{
@@ -30,6 +31,19 @@ for(const width of [1440,390,320])test('verification before account, resumable c
   const suffix=crypto.randomUUID().replaceAll('-','').slice(0,10),email='join_'+suffix+'@example.invalid',handle='join_'+suffix;
   const code=await begin(page,email);
   await page.reload();await expect(page.locator('#registration-code')).toBeVisible();
+  await expect(page.locator('#registration-resend')).toHaveText(/^Resend code \(\d+s\)$/);
+  await expect(page.locator('#registration-resend')).toBeDisabled();
+  expect(await page.locator('#auth-description').evaluate(element=>element.scrollWidth>element.clientWidth)).toBe(false);
+  const codeBox=await page.locator('#registration-code').boundingBox(),continueBox=await page.locator('#registration-verify').boundingBox();
+  expect(Math.abs(codeBox.y-continueBox.y)).toBeLessThan(1);
+  expect(codeBox.x+codeBox.width).toBeLessThan(continueBox.x);
+  const changeBox=await page.locator('#registration-change-email').boundingBox(),signinBox=await page.locator('#registration-signin').boundingBox();
+  expect(Math.abs(changeBox.y-signinBox.y)).toBeLessThan(1);
+  expect(changeBox.x+changeBox.width).toBeLessThan(signinBox.x);
+  expect(signinBox.x-changeBox.x-changeBox.width).toBeLessThanOrEqual(16);
+  const resendBox=await page.locator('#registration-resend').boundingBox();
+  expect(resendBox.y).toBeGreaterThanOrEqual(changeBox.y+changeBox.height);
+  await page.screenshot({path:info.outputPath('check-email-'+width+'.png')});
   await page.locator('#registration-code').fill(code.slice(0,4)+' '+code.slice(4));
   await page.locator('#registration-verify').click();
   await expect(page.locator('#registration-handle')).toBeFocused();
@@ -39,7 +53,9 @@ for(const width of [1440,390,320])test('verification before account, resumable c
   await page.locator('#registration-password').fill('Synthetic complete signup password');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)).toBe(false);
   const alternate=await page.locator('#registration-change-email').boundingBox(),signin=await page.locator('#registration-signin').boundingBox();
-  expect(signin.y).toBeGreaterThanOrEqual(alternate.y+alternate.height+8);
+  expect(Math.abs(alternate.y-signin.y)).toBeLessThan(1);
+  expect(alternate.x+alternate.width).toBeLessThan(signin.x);
+  expect(signin.x-alternate.x-alternate.width).toBeLessThanOrEqual(16);
   const show=page.locator('[data-show-password="registration-password"]');
   await show.click();await expect(page.locator('#registration-password')).toHaveAttribute('type','text');
   await show.click();await expect(page.locator('#registration-password')).toHaveAttribute('type','password');

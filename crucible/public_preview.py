@@ -1,8 +1,7 @@
-"""A public, synthetic document. Never queries accounts or the private API.
+"""Share actual site markup without loading member controllers or credentials.
 
-Share the actual site's header, About copy, footer and styles. Only explicitly
-authored example templates supply research/activity content; member controllers
-and account caches are absent from this document.
+Current listing metadata comes from the separate, explicitly public projection.
+All record/action controls are preview notices, never member navigation.
 """
 from functools import lru_cache
 from html import escape
@@ -63,7 +62,7 @@ class Document(HTMLParser):
         self.stack[-1].children.append(data)
 
 
-def _inert(node):
+def _preview_controls(node):
     if node.tag in {'script', 'iframe', 'object', 'embed', 'form'}:
         raise RuntimeError('Unexpected executable content in shared public preview fragment.')
     for key in tuple(node.attrs):
@@ -72,12 +71,15 @@ def _inert(node):
     if node.tag == 'a':
         for name in ('href', 'target', 'download'):
             node.attrs.pop(name, None)
-        node.attrs.update({'aria-disabled': 'true', 'tabindex': '-1'})
+        node.attrs.update({'href': '#preview-only', 'data-preview-action': ''})
     if node.tag in {'button', 'input', 'select', 'textarea'}:
-        node.attrs['disabled'] = None
+        node.attrs.pop('disabled', None)
+        node.attrs['data-preview-action'] = ''
+    if node.tag in {'input', 'textarea'}:
+        node.attrs['readonly'] = None
     for child in node.children:
         if isinstance(child, Element):
-            _inert(child)
+            _preview_controls(child)
 
 
 @lru_cache(maxsize=2)
@@ -85,9 +87,9 @@ def document(index, template):
     parsed = Document(index).root
     by_id = lambda identifier: parsed.find(lambda n: n.attrs.get('id') == identifier)
     by_class = lambda value: parsed.find(lambda n: value in (n.attrs.get('class') or '').split())
-    header, about, footer, definitions = (by_class('site-header'), by_id('about-workspace'),
-                                        by_class('site-footer'), by_class('brand-filter-definitions'))
-    if any(node is None for node in (header, about, footer, definitions)):
+    header, about, footer, definitions, home, schemes = (by_class('site-header'), by_id('about-workspace'),
+        by_class('site-footer'), by_class('brand-filter-definitions'), by_id('home-workspace'), by_id('catalogue-workspace'))
+    if any(node is None for node in (header, about, footer, definitions, home, schemes)):
         raise RuntimeError('Public preview cannot locate the shared site shell.')
     header.remove(lambda n: n.attrs.get('id') in {'account-menu', 'auth-button', 'how-it-works', 'nav-research'})
     nav = by_class('primary-nav')
@@ -95,13 +97,31 @@ def document(index, template):
     nav.attrs.pop('inert', None)
     by_id('nav-people').attrs.pop('hidden', None)
     for identifier, route in {'nav-challenge': 'challenge', 'nav-bounties': 'bounties',
-                             'nav-notebook': 'notebook', 'nav-about': 'about',
-                             'nav-people': 'people', 'nav-menu-people': 'people'}.items():
+                             'nav-notebook': 'notebook', 'nav-about': 'about'}.items():
         by_id(identifier).attrs['data-preview-route'] = route
-    about.attrs.pop('hidden', None)
-    about.attrs.pop('tabindex', None)
-    _inert(about)
-    for marker, node in (('header', header), ('about', about), ('footer', footer), ('brand', definitions)):
+    for identifier in ('nav-people', 'nav-menu-people'):
+        by_id(identifier).attrs['data-preview-action'] = ''
+    by_class('brand').attrs['data-preview-route'] = 'home'
+    for parent, cls in ((by_class('header-inner'), 'preview-entry-controls'),
+                        (by_id('primary-nav-panel'), 'preview-mobile-entry')):
+        controls = Element('div', [('class', cls)])
+        for title, href in (('Join', '/?entry=join#home'), ('Sign in', '/?entry=signin#home'), ('Leave preview', '/#home')):
+            link = Element('a', [('class', 'button button-small ' + ('button-primary' if title == 'Join' else 'button-quiet')),
+                                ('href', href), ('data-preview-exit', '')])
+            link.children.append(title); controls.children.append(link)
+        if cls == 'preview-entry-controls':
+            parent.children.insert(parent.children.index(by_class('header-tools')), controls)
+        else:
+            parent.children.append(controls)
+    for node in (about, home, schemes):
+        node.attrs.pop('hidden', None)
+        node.attrs.pop('tabindex', None)
+        _preview_controls(node)
+    home.find(lambda n: n.attrs.get('id') == 'home-bounty-invitation').attrs.pop('hidden', None)
+    home.attrs['data-arrival'] = 'settled'
+    _preview_controls(footer)
+    for marker, node in (('header', header), ('about', about), ('footer', footer), ('brand', definitions),
+                         ('home', home), ('schemes', schemes)):
         token = '<!-- shared-' + marker + ' -->'
         if template.count(token) != 1:
             raise RuntimeError('Public preview must have one ' + marker + ' fragment.')

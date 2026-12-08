@@ -2,7 +2,7 @@ Registration redesign — implementation and review checklist
 ===========================================================
 Base: cdda38b. Local implementation authorized 7 December 2026.
 Design: outputs/crucible-signup-signin-design-20261207.txt in the operator workspace.
-This work remains local: no deployment, provider configuration, real email, or
+This work is a review candidate: no deployment, provider configuration, real email, or
 real-account deletion. Implement and test account deletion only on disposable
 fixtures. Keep the existing public-signup deadline unchanged.
 
@@ -29,9 +29,15 @@ Invariants
 7. New flow activation retires old fresh-account creation endpoints, while old
    pending users can still finish their existing invitation. Flag and additive
    migration allow preparation before a coordinated release, not silent fallback.
-8. A public preview contains only explicit synthetic fixtures. It grants no
-   member API access and shares no account cache. Ordinary account sign-in and
-   password recovery remain functional independently of preview/signup.
+8. The public preview shares the actual home, scheme-list and About markup.
+   Owner instruction, 8 December: use current listings, not example content.
+   A bounded anonymous GET exposes current scheme/community summaries, active
+   bounty titles/descriptions/rewards, and approved note titles/tags/author handles
+   and vote totals. It omits bodies, drafts, archived/withdrawn notes, submission
+   packets, private feedback, contact information and account/session state.
+   Only the four main tabs navigate; other content controls show a preview notice.
+   Join, Sign in and Leave preview are separate header controls. No member API
+   access or account cache is shared. Sign-in and recovery remain independent.
 9. Participant deletion is deliberate and requires fresh proof. It revokes all
    credentials and hides rankings; published citations and award/review history
    retain a minimal non-login identity. Private payload retention is explicit.

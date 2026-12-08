@@ -208,10 +208,12 @@ def small_public_root(tmp_path, css=b'body{color:navy}\n'):
     (tmp_path / 'index.html').write_text('<!-- critical-canvas -->'
         '<script src="/bootstrap.js" async></script><script src="/app.js" defer></script>'
         '<link rel="stylesheet" href="/styles.css">'
-        '<svg class="brand-filter-definitions"></svg><header class="site-header">'
-        '<nav class="primary-nav">' + ''.join('<button id="'+identifier+'"></button>' for identifier in
+        '<svg class="brand-filter-definitions"></svg><header class="site-header"><div class="header-inner"><a class="brand" href="#home">Crucible</a>'
+        '<nav class="primary-nav"><div id="primary-nav-panel">' + ''.join('<button id="'+identifier+'"></button>' for identifier in
         ('nav-challenge','nav-bounties','nav-notebook','nav-about','nav-people','nav-menu-people')) +
-        '</nav></header><section id="about-workspace"></section><footer class="site-footer"></footer>')
+        '</div></nav><div class="header-tools"><div class="account-actions"></div></div></div></header><section id="about-workspace"></section>'
+        '<section id="home-workspace"><div id="home-bounty-invitation" hidden></div></section>'
+        '<section id="catalogue-workspace"></section><footer class="site-footer"></footer>')
     return tmp_path
 
 

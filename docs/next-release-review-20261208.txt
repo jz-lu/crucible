@@ -6,7 +6,8 @@ changes the live site or its signup deadline.
 Start here
 ----------
 Combined real-site examples: http://127.0.0.1:8096/preview/cases
-Public synthetic preview:    http://127.0.0.1:8096/preview
+Public site preview:         http://127.0.0.1:8096/preview
+Local header comparison:     http://127.0.0.1:8096/preview/header-options?option=b
 Signup walkthrough:         http://127.0.0.1:8097/preview/signup
 Local verification inbox:   http://127.0.0.1:8097/preview/inbox
 
@@ -18,8 +19,11 @@ work only in the local demo. No real email is sent by either local server.
 
 Suggested ten-minute review
 ---------------------------
-1. Open the public preview while signed out. Browse its six pages, switch theme,
-   and try phone width. Content is labelled as examples; Join/Sign in/Leave work.
+1. Open the public preview while signed out. It uses the real home layout and
+   current public listings from this local database. Schemes, Bounties, Notes
+   and About us navigate; other content controls explain that this is a preview.
+   Switch theme and try phone width. Join/Sign in/Leave work. The separate header
+   comparison offers three local-only designs; its selector does not ship.
 2. Use 8097's Join with a fresh example.invalid address. The local inbox supplies
    its code. Verify first, then choose username/password and click Join. There
    is no pending participant account or reserved handle before that last step.
@@ -55,7 +59,7 @@ Other intentional changes included
 
 Validation retained locally
 ---------------------------
-The final broad local run passed 1,634 critical workflow checks and all 96
+The previous committed checkpoint passed 1,634 critical workflow checks and all 96
 standalone frontend test files. Signup, account deletion and public preview
 passed 34 real Chrome/WebKit cases at desktop, 390px and 320px, plus short-height
 and interrupted-response cases. PostgreSQL passed seven new signup/deletion/
@@ -81,9 +85,59 @@ PostgreSQL profile fixture now upgrades before using the current ORM; its
 separate historical-migration assertions remain intact. Exact final CI status
 is on the PR; do not count the first failed attempt as a release pass.
 
-The new registration module is 14.3 KB raw / 4.0 KB gzip. The main application
+The new registration module is 14.1 KB raw / 3.9 KB gzip. The main application
 script grows by 4.5 KB gzip. Existing cache, 304, inline-style and loading-frame
 checks remain enabled; local timing does not establish live mail delivery speed.
+
+8 December preview/copy follow-up (after the committed CI checkpoint)
+-------------------------------------------------------------------
+The preview now uses one bounded anonymous /api/preview read for current public
+listing metadata. It does not read private note bodies, submissions, feedback
+or account contact details. The real home/overview/About markup is shared.
+The reviewer Close bounty action and signed-out See a preview use the standard
+button treatment. Email verification omits the visible signup ID and SMTP
+acceptance terminology; its disabled action says Resend code (Ns).
+The older invitation-verification flow now uses the same explicit action wording.
+Resending still requires a click; countdown expiry never sends mail automatically.
+The code input and Continue share a row. Change email and Already joined? Sign in
+share one row with a 16px gap, with Resend code underneath. Long
+email addresses wrap inside the dialog. The same keyboard/verification/retry
+actions remain available, with no change to code expiry or guessing limits.
+The preview also restores the heading's pointer-following glow using the member
+page's shared CSS and interpolation constants. Keyboard focus and reduced motion
+are supported; route changes, blur, hidden documents and page exit clean it up.
+It settles without a continuous idle animation loop or additional API reads.
+The preview's 17.4 KB script (5.7 KB gzip) loads only on the preview route.
+
+112 preview/catalogue/boundary checks passed, then 71 preview/asset checks after
+the final shell edit. The combined Chrome/WebKit signup, deletion and preview
+run passed 38 cases; 22 affected preview/signup cases passed after the final
+copy and button-position updates. Five existing closure/entry cases passed.
+The local header study was inspected at 1440/1280/390/320, including phone menus
+and dark mode. It also exposed a narrow-phone home-card overflow; the preview's
+single-column grid now uses an explicit zero minimum. The owner selected B:
+one emphasized Join action, with Sign in and Leave preview using the header's
+own typography beside Leaderboard. Desktop and mobile menu text match their
+corresponding navigation size. The comparison remains local-only. All production
+and deployment holds stay.
+
+The combined compact-panel/heading-glow pass then completed all 40 Chrome/WebKit
+cases. The owner's final arrangement groups Change email and Already joined?
+Sign in, with Resend below. A 320px wrap was reproduced and corrected with 24px
+horizontal padding only on narrow signup dialogs. All ten affected signup cases
+passed; all six desktop/390/320 cases passed again with the final 16px link gap.
+Screenshots were inspected. Existing race/provider recovery checks remain passed;
+the initial two layout failures are retained, not counted as successes.
+
+Evidence: .local/preview-current-data-python-final.log, preview-final-python.log,
+preview-final-entry.log, preview-right-entry.log, preview-controls-regressions.log,
+check-preview-controls.log, check-header-options.log and header-options-20261208/.
+Latest evidence: compact-code-glow.log (40 passed), preview-compact-final-python.log
+(71 passed), legacy-resend-frontend.log (9 passed), compact-alternatives.log
+(14 passed, 2 superseded narrow-layout failures), compact-alternatives-final.log
+(10 passed), compact-grouped.log and compact-grouped/ (6 passed, final screenshots).
+The old exact-source CI receipts do not cover this follow-up candidate. Run
+the required exact-source checks again before any release.
 
 Still required before rollout
 -----------------------------

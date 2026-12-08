@@ -203,7 +203,7 @@
           </div>
           <div class="pending-page-preview" data-pending-layout="gate" aria-hidden="true">
             <p class="access-description-line">Create an account or sign in to continue.</p>
-            <div class="pending-gate-actions"><span class="button button-quiet">Create an account</span><span class="button button-quiet">Sign in</span><span class="text-button">See a preview</span></div>
+            <div class="pending-gate-actions"><span class="button button-quiet">Create an account</span><span class="button button-quiet">Sign in</span><span class="button button-quiet">See a preview</span></div>
           </div>
         <div class="pending-page-preview catalogue-weekly catalogue-weekly-pending" data-pending-layout="catalogue-weekly" aria-hidden="true"></div>
         <div class="pending-page-preview kem-table-wrap catalogue-preview loading-preview" data-pending-layout="catalogue" aria-hidden="true">
@@ -326,7 +326,7 @@
           <button id="access-create-account" class="button button-quiet" type="button" hidden>Create an account</button>
           <button id="access-github" class="button button-primary auth-hover-choice" type="button" hidden><span class="auth-choice-copy"><span id="access-github-label">Continue with GitHub</span></span></button>
           <button id="access-sign-in" class="button button-primary" type="button">Sign in</button>
-          <a id="access-preview" class="text-button" href="/preview">See a preview</a>
+          <a id="access-preview" class="button button-quiet" href="/preview">See a preview</a>
           <button id="access-register" class="button button-quiet" type="button" hidden>Create account with a password</button>
         </div>
         <button id="access-existing-account" class="text-button auth-existing-account" type="button" hidden>Already joined? Sign in</button>
@@ -1276,10 +1276,12 @@
         <form id="registration-code-form" novalidate hidden>
           <div class="form-field">
             <label for="registration-code">Verification code</label>
-            <input id="registration-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" required maxlength="16" autocapitalize="none" spellcheck="false" aria-describedby="registration-status">
+            <div class="registration-code-entry">
+              <input id="registration-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" required maxlength="16" autocapitalize="none" spellcheck="false" aria-describedby="registration-status">
+              <button id="registration-verify" class="button button-primary" type="submit">Continue</button>
+            </div>
           </div>
-          <button id="registration-verify" class="button button-primary full-width" type="submit">Continue</button>
-          <button id="registration-resend" class="text-button auth-back" type="button">Resend code</button>
+          <p id="registration-status" class="field-hint" role="status" hidden></p>
         </form>
         <form id="registration-details-form" hidden>
           <p id="registration-identity" class="field-hint"></p>
@@ -1296,12 +1298,13 @@
           <button id="registration-join" class="button button-primary full-width" type="submit">Join</button>
         </form>
         <div id="registration-outcome" hidden></div>
-        <p id="registration-status" class="field-hint" role="status" hidden></p>
         <p id="registration-error" class="form-error" role="alert" hidden></p>
-        <p id="registration-reference" class="field-hint" hidden></p>
-        <button id="registration-change-email" class="text-button auth-back" type="button" hidden>Use a different email</button>
         <button id="registration-restart" class="button button-primary full-width" type="button" hidden>Start again</button>
-        <button id="registration-signin" class="text-button auth-back" type="button">Already joined? Sign in</button>
+        <div id="registration-secondary-actions" class="registration-secondary-actions" hidden>
+          <button id="registration-change-email" class="text-button" type="button" hidden>Change email</button>
+          <button id="registration-signin" class="text-button" type="button">Already joined? Sign in</button>
+        </div>
+        <button id="registration-resend" class="text-button registration-resend" type="button" hidden>Resend code</button>
       </section>
       <form id="auth-signup-form" hidden>
         <div class="form-field">
