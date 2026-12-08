@@ -486,27 +486,36 @@ def register_routes(app, db, settings, clock, user_for, throttle):
         commitment = allowance.digest({'action': action, 'task_id': str(identifier) if identifier else None,
                          'body': body.model_dump(mode='json', exclude={'idempotency_key'} | ({'flag_author'} if not wants_flag else set()))})
         with db.transaction(write=True) as session:
-            if action.startswith('assess:') or wants_flag:
-                # Settlement can involve a different winner than the claim being
-                # rejected. Lock all currently eligible participants in a stable
-                # order BEFORE the task and ordinary authenticated actor lock.
-                # Version checking after the task lock rejects changed snapshots.
+            if identifier is not None:
+                # Every existing-task writer takes its actor and owner first:
+                # PostgreSQL can recheck the owner's FK on a later task flush.
+                # Taking that implicit lock after the task deadlocks with an
+                # assessment holding the owner while waiting for this task.
                 observed = account(request, session, human=human)
                 if wants_flag: reviewer(observed)
-                observed_task = task_for(session, observed, identifier, private_review=human)
-                active = select(BountySubmission.id).where(BountySubmission.task_id == observed_task.id,
-                    unresolved_solutions())
+                observed_task = task_for(session, observed, identifier, private_review=human,
+                                        deleted_receipt=action == 'delete_draft')
                 participants = {observed.id, observed_task.owner_id}
-                if action.startswith('assess:'):
-                    target=session.get(BountySubmission,action.partition(':')[2])
-                    if target is not None and target.task_id==observed_task.id:
-                        participants.add(target.author_id)
-                participants.update(session.scalars(select(BountySubmission.author_id).where(BountySubmission.id.in_(active))))
-                participants.update(session.scalars(select(BountyDecision.actor_id).where(BountyDecision.submission_id.in_(active))))
+                if action.startswith('assess:') or wants_flag:
+                    # Settlement can select a different historical winner when
+                    # an earlier claim is rejected. Lock all eligible accounts.
+                    active = select(BountySubmission.id).where(BountySubmission.task_id == observed_task.id,
+                        unresolved_solutions())
+                    if action.startswith('assess:'):
+                        target=session.get(BountySubmission,action.partition(':')[2])
+                        if target is not None and target.task_id==observed_task.id:
+                            participants.add(target.author_id)
+                    participants.update(session.scalars(select(BountySubmission.author_id).where(BountySubmission.id.in_(active))))
+                    participants.update(session.scalars(select(BountyDecision.actor_id).where(BountyDecision.submission_id.in_(active))))
+                if action == 'close' or action.startswith('assess:'):
+                    # Refund journal inserts also reference their funding users.
+                    participants.update(event.user_id for event in live_boosts(session, observed_task))
+                # Use one stable User order before task, wallet and note locks.
+                # The task/version check below rejects a changed snapshot.
                 list(session.scalars(select(User).where(User.id.in_(sorted(participants))).order_by(User.id)
                                      .with_for_update().execution_options(populate_existing=True)))
             user = account(request, session, True, human=human)
-            if (action.startswith('assess:') or wants_flag) and user.id != observed.id:
+            if identifier is not None and user.id != observed.id:
                 raise HTTPException(403,'Your session changed. Refresh and try again.')
             receipt = session.get(BountyWriteReceipt, (user.id, str(body.idempotency_key)))
             if receipt:

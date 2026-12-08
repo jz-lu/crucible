@@ -1,16 +1,17 @@
 REGISTRATION / ACCOUNT CONTROLS — RELEASE RECORD
 ================================================
 Prepared locally, 8 December 2026. No production operation has been performed.
-Owner instruction on 8 December: hold deployment until tomorrow's local review.
-Prepare source, review/CI, image checks and the release packet; do not promote,
-migrate production, change its configuration or open/close signup beforehand.
+Owner instruction on 8 December: preview/login approved; finish the bounty check
+and proceed with deployment through the maintained review and release gates.
+The earlier hold for local review is lifted. Independent PR approval, exact-source
+CI, native-image compatibility and recovery checks still precede promotion.
 Use with docs/operations.txt and docs/schema-change-template.txt, not instead of
 their exact-source, native-image, backup, approval and hosted verification gates.
 
 Scope
 -----
 The combined candidate includes verification-first signup, email-or-username
-sign-in/recovery, the synthetic public preview, self/admin account deletion,
+sign-in/recovery, the read-only public preview, self/admin account deletion,
 automatic expiry of old unused registrations, and the reviewed bounty/UI fixes.
 No new VM, database, mail provider or paid service is required by this design.
 GitHub signup additionally requests user:email; existing linked identities still

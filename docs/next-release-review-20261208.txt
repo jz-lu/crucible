@@ -1,7 +1,8 @@
 NEXT RELEASE — LOCAL REVIEW
 ===========================
-Deployment is held pending the owner's final local review. Nothing in this packet
-changes the live site or its signup deadline.
+The owner approved the preview/login and authorized deployment on 8 December.
+The final bounty walkthrough passed; review and operational release gates remain.
+Nothing in this packet changes the live site or its signup deadline.
 
 Start here
 ----------
@@ -206,7 +207,35 @@ and the migration compatibility sequence in registration-rollout-20261208.txt.
 The current exact-head startup rule means additive schema alone does not establish
 an uninterrupted rollout. Actual provider mail/OAuth and hosted cache/private-
 access probes happen through the maintained release procedure. No new cloud
-service or paid resource is needed. The deployment itself remains on hold.
+service or paid resource is needed. The earlier owner review hold is lifted;
+required review, compatibility and recovery checks still govern deployment.
 
 Lower-priority ideas stay on the standing TODO list, not in this release:
 notifications, multi-author bounty awards, hosted staging and further tour work.
+
+Final bounty check and PostgreSQL correction, 8 December
+-------------------------------------------------------
+All 12 real Chrome participant/reviewer walkthroughs passed at 1440, 390 and
+320px: private draft deletion, closure/public reason, submission-order review
+with immediate award, and rejected-note revision/resubmission with private
+feedback. Inspected desktop and phone screenshots show the approved layout;
+long math feedback wraps and remains collapsible. No new UI change is needed.
+Evidence: .local/bounty-release-check.log and its screenshot directory.
+
+CI48016297798 confirmed the narrow Linux signup fix, but caught a real PostgreSQL
+deadlock when closure and approval overlap. A controlled local regression also
+reproduced boost/approval inversion. PostgreSQL rechecks the task owner's foreign
+key on a later flush; a task-first writer could wait for an owner locked by the
+reviewer who was waiting for that same task.
+
+Existing-task mutations now lock actor/owner in account-ID order before the task.
+Settlement retains its participant checks and prelocks possible refund recipients;
+closure uses the same funding-user order. Version checking still rejects changed
+snapshots, credentials are rechecked, and no eligibility or award rule is relaxed.
+The two deterministic regressions fail before and pass after. All 13 selected
+real-PG bounty checks passed; the Docker-specific backup/restore case is left to
+mandatory CI, not claimed locally. All 120 affected SQLite/API/account-deletion
+checks passed. No production data or schema operation was used for these tests.
+Evidence: .local/bounty-lock-order-{before,after}.log,
+.local/bounty-postgresql-final.log and .local/bounty-api-final.log.
+The failed earlier CI remains retained; a new exact-source CI run is required.
