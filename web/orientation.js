@@ -195,6 +195,10 @@
             if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
             event.preventDefault();
             if (checkContext() && visible(control)) {
+              // The forwarded control click owns this action. Letting the
+              // original guide click bubble would immediately dismiss the
+              // prompt it just opened as an outside click.
+              event.stopPropagation();
               // Leave room for the actual agent prompt; Continue guide keeps
               // the reader's place without initiating an agent connection.
               if (!href) setMinimized(true);
@@ -233,7 +237,7 @@
         const choice = node('button','orientation-feature'+(feature.featured ? ' is-featured' : '')+(feature.action === 'points' ? ' orientation-points' : '')); choice.type = 'button';
         const icon = featureIcon(feature.icon);
         const copy = node('span','orientation-feature-copy'); copy.append(node('strong','',feature.title),node('span','',feature.body));
-        const arrow = node('span','orientation-feature-arrow','→'); arrow.setAttribute('aria-hidden','true'); choice.append(icon,copy,arrow);
+        choice.append(icon,copy);
         choice.addEventListener('click',() => {
           if (!checkContext()) return;
           if (feature.action) { stop(false,'action'); actions[feature.action](); return; }

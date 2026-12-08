@@ -145,7 +145,7 @@ process.once('beforeExit', () => {
     assert.ok(!section.querySelector('.scheme-argument-formal'));
     assert.ok(!section.querySelector('.scheme-argument-uses'));
     assert.ok(section.children[0]===section.querySelector('.scheme-argument-premises'));
-    const read=section.querySelector('[aria-label="Read security argument"]');assert.equal(read.textContent,'Full explanation →');
+    const read=section.querySelector('[aria-label="Read security argument"]');assert.equal(read.textContent,'Full explanation');
     checkPin(read,pin('security'));
     const links=rows(section);assert.equal(links.length,2);checkPin(links[0],pin('security'));
     assert.doesNotMatch(links[0].textContent,/Precisely stated premise/);

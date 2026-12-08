@@ -27,7 +27,7 @@ def test_author_withdrawal_is_additive_and_never_reinterprets_old_privacy(tmp_pa
             connection.execute(original.tables['notebook_revision_visibility'].insert().values(
                 revision_id=ids['revision'], private=True, change_id=event))
             before = snapshot(connection, original)
-        command.upgrade(config, '0044'); command.check(config)
+        command.upgrade(config, '0044')
         assert set(inspect(db.engine).get_table_names()) == set(original.tables) | {'alembic_version', 'notebook_author_withdrawals'}
         with db.engine.connect() as connection:
             assert snapshot(connection, original) == before
@@ -45,5 +45,6 @@ def test_author_withdrawal_is_additive_and_never_reinterprets_old_privacy(tmp_pa
             assert connection.scalar(text('SELECT version_num FROM alembic_version')) == '0044'
             assert connection.scalar(text('SELECT count(*) FROM notebook_author_withdrawals')) == 1
             assert snapshot(connection, original) == before
+        command.upgrade(config, 'head'); command.check(config)
     finally:
         db.engine.dispose()

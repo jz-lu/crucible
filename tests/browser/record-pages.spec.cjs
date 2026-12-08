@@ -229,7 +229,7 @@ for (const width of [1440, 390]) {
     await page.route('**/api/bounties?*',async route=>{
       const url=new URL(route.request().url());if(url.searchParams.get('status')!=='mine')return route.fallback();
       const response=await route.fetch();if(response.status()!==200)return route.fulfill({response});
-      await route.fulfill({response,json:{bounties:[{id:'fixture-own',title:'Document the scheme assumptions',status:'pending',owner:session.user,created_at:1700000000},{id:'fixture-contribution',title:'Reproduce the reference analysis',status:'open',owner:{id:'other'},created_at:1700000000}],pagination:{offset:0,limit:25,has_more:false}}});
+      await route.fulfill({response,json:{bounties:[{id:'fixture-own',title:'Document the scheme assumptions',status:'pending',owner:session.user,created_at:1700000000},{id:'fixture-contribution',title:'Reproduce the reference analysis',status:'open',owner:{id:'other'},created_at:1700000000,your_submission:{id:'fixture-solution',claim:'solution',status:'declined',created_at:1700000001,note_title:'Reference analysis evidence'}}],pagination:{offset:0,limit:25,has_more:false}}});
     });
     await accountAction(page, '#history-button');
     await expect(page.locator('#activity-proposals .activity-scheme-tag')).toHaveText('Proposed scheme');
@@ -238,7 +238,12 @@ for (const width of [1440, 390]) {
     await expect(page.locator('#activity-notes')).not.toContainText('Proposed scheme');await expect(page.locator('#activity-notes')).toContainText('Attack');
     await expect(page.locator('#activity-notes .activity-scheme-tag')).toHaveCount(0);
     await page.locator('#activity-tab-bounties').click();
-    await expect(page.locator('#activity-bounties')).toContainText('Proposed by you');await expect(page.locator('#activity-bounties')).toContainText('You contributed');
+    await expect(page.locator('#activity-bounties')).toContainText('Proposed by you');
+    const solution=page.locator('#activity-bounties [data-activity-id="fixture-contribution"]');
+    await expect(solution).toContainText('You submitted a solution');
+    await expect(solution).toContainText('Not accepted');
+    await expect(solution).not.toContainText('Active');
+    await expect(solution.getByRole('link')).toHaveAttribute('href',/#bounties\?status=solutions&bounty=fixture-contribution&detail=contributions$/);
     expect(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)).toBe(false);
     await page.screenshot({path:testInfo.outputPath('activity-populated-'+width+'.png'),fullPage:true});
   });
@@ -256,10 +261,12 @@ for (const width of [1440, 390]) {
 
 test('a full note reader returns to the same activity page and scroll position',async({page})=>{
   await page.setViewportSize({width:390,height:850});await startAtAbout(page);
-  const sourceData=await(await page.request.get('/api/notebook/notes?scope=mine&summary=true&limit=25')).json();
+  // Earlier journeys deliberately save proposals. Use the Notes collection,
+  // not an arbitrary latest owned item that this page correctly filters out.
+  const sourceData=await(await page.request.get('/api/notebook/notes?scope=mine&summary=true&limit=25&activity=notes')).json();
   const source=sourceData.notes.find(note=>note.owner?.handle==='browser_alice');expect(source).toBeTruthy();
   const readCounts=[];page.on('request',request=>readCounts.push(new URL(request.url()).pathname));
-  await page.route(url=>url.pathname==='/api/notebook/notes'&&url.searchParams.get('scope')==='mine',async route=>{
+  await page.route(url=>url.pathname==='/api/notebook/notes'&&url.searchParams.get('scope')==='mine'&&url.searchParams.get('activity')==='notes',async route=>{
     const url=new URL(route.request().url()),second=url.searchParams.has('after');url.searchParams.delete('after');
     const response=await route.fetch({url:url.href});if(response.status()!==200)return route.fulfill({response});
     const data=await response.json();
@@ -372,7 +379,7 @@ test('a legacy-server record reserves its heading without an interim label befor
     await navigationAction(page, '#nav-about', {focus:true});
   } finally {pending.release(); await pending.delivered; await pending.remove();}
   await expect(title).toHaveText('Unsolved');
-  await expect(page.getByRole('link', {name:'Take on this level →',exact:true})).toBeVisible();
+  await expect(page.getByRole('link', {name:'Take on this level',exact:true})).toBeVisible();
   await expect(refresh).toBeEnabled();
   sameRect(await page.locator('.tier-record-heading').boundingBox(), header, 'record header');
   sameRect(await refresh.boundingBox(), control, 'record refresh');

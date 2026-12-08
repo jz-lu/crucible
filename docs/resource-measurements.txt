@@ -44,11 +44,12 @@ is at /api/agent/guidance/legacy-benchmark-policy.txt.
 
 Running measurements
 
-Use the schemes repository's README, docs/REFERENCE-WORKER.md,
+Use the public schemes repository at
+https://github.com/countableclouds/crucible-schemes. Reading or cloning it requires
+no GitHub login. Follow README.md, docs/WORKFLOW.md, docs/REPRODUCING.md,
 docs/MEASUREMENT-PROFILES.md and docs/MEMORY.md at the intended source revision.
-The source distribution is being prepared for public access; do not assume that
-beta membership grants access to the current private archive. The repository's
-RESOURCE-MODELS.md explains the instruments and their relation to standard methods.
+The reproduction guide lists the public dependency sources and local build steps;
+compiled binaries and local dependency builds are not included in the repository.
 
 The reference worker freezes a named machine/toolchain/workload profile, checks
 it before and after collection, and runs one pinned job at a time. The current

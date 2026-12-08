@@ -289,6 +289,26 @@ def test_disabled_mail_and_delivery_failure_do_not_expose_secrets(beta_system, m
         assert session.get(beta.BetaInvitation, record["id"]).send_count == 1
 
 
+def test_mail_diagnostics_distinguish_transport_acceptance_without_logging_secrets(beta_system, monkeypatch, caplog):
+    s = beta_system
+    record, token = invitation(s)
+    caplog.set_level('INFO', logger='uvicorn.error.verification_mail')
+    _, code, _, _ = start(s, token)
+    assert f'invitation_id={record["id"]} outcome=transport_accepted duration_ms=' in caplog.text
+    for secret in (token, code, 'alice@example.org'):
+        assert secret not in caplog.text
+    caplog.clear()
+    s.now[0] += 61
+    def unavailable(*_):
+        raise beta.DeliveryUnavailable('Synthetic mail transport failure')
+    monkeypatch.setattr(beta, 'send_verification', unavailable)
+    response = s.post('/api/access/invitations/verify/start', {'token': token})
+    assert response.status_code == 503
+    assert f'invitation_id={record["id"]} outcome=unconfirmed duration_ms=' in caplog.text
+    for secret in (token, code, 'alice@example.org', 'Synthetic mail transport failure'):
+        assert secret not in caplog.text
+
+
 @pytest.mark.parametrize("email", ["a\nBcc:evil@example.org", "no-at.example.org", "a@localhost", ".a@example.org", "a..b@example.org"])
 def test_mailbox_rejects_header_injection_and_invalid_addresses(email):
     with pytest.raises(ValueError):

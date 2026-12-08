@@ -56,6 +56,7 @@
 .bty-status:is([data-bounty-status="changes_requested"],[data-bounty-status="declined"]){color:var(--error)}
 .bty-status:is([data-bounty-status="open"],[data-bounty-status="completed"],[data-bounty-status="closed"]){color:var(--primary)}
 .bty-management-status{margin-bottom:6px}
+.bty-management-explanation{display:block;margin-top:6px;font-size:14px;line-height:1.5;font-weight:400;color:var(--muted)}
 .bty-detail-heading>.bty-status{margin-bottom:10px}
 .bty-management-row .bty-question-title{font:400 18.4px/1.4 Georgia,serif;letter-spacing:-.012em;margin:0}
 .bty-management-row>svg{width:18px;height:18px;color:var(--primary);flex-shrink:0}
@@ -85,6 +86,11 @@
 .bty-first-step{margin:23px 0 0;padding:15px 18px}
 .bty-actions{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin-top:25px}
 .bty-actions .nb-link,.bty-actions .nb-button{font-size:14px}
+.bty-submission-notice{display:flex;align-items:center;flex-wrap:wrap;gap:10px 24px;flex-basis:100%;margin:0 0 18px}
+.bty-actions .bty-submission-notice{margin:0}
+.bty-submission-notice .bty-form-hint{margin:0;flex:1 1 230px;font-size:13px}
+.bty-submission-notice .bty-form-hint .nb-link{font-size:inherit;white-space:nowrap}
+.bty-submission-notice>button:disabled{opacity:.5;cursor:default}
 /* Align the expanded bounty's action label with its text, retaining the padded hit area. */
 .bty-detail-body>.bty-actions>[data-guide-boost]:first-child{margin-inline-start:0}
 .bty-note{margin:14px 0 0;padding:18px var(--nb-card-inset)}
@@ -98,13 +104,48 @@
 .bty-empty-progress{font-size:13px;line-height:1.7;color:var(--muted);margin:0 0 24px}
 .bty-progress-item{border-top:1px solid var(--line);margin:24px 0;padding-top:23px}
 .bty-progress-item:first-child{border-top:0;margin-top:0;padding-top:0}
-.bty-progress-item>h3{font:650 24px/1.25 var(--display);color:var(--ink);margin:0}
-.bty-progress-item .bty-byline{margin-top:6px}
-.bty-progress-summary{font-size:16px;line-height:1.8;margin:16px 0 0;white-space:pre-wrap}
+.bty-submission-history-label{font:500 13px/1.7 var(--sans);color:var(--muted);margin:32px 0 -10px}
+.bty-submission-heading{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:8px 20px}
+.bty-submission-heading>h3{font:600 18px/1.5 var(--sans);color:var(--ink);margin:0;flex:1 1 190px;min-width:0;overflow-wrap:anywhere}
+.bty-submission-heading .bty-note-ref{font:inherit;color:inherit;padding:0;border:0}
+.bty-submission-heading a.bty-note-ref:hover{color:var(--primary);text-decoration:underline;text-underline-offset:3px}
+.bty-submission-meta{display:flex;align-items:baseline;flex-wrap:wrap;gap:3px 0;margin-top:5px;color:var(--muted);font-size:12px;line-height:1.7}
+.bty-submission-meta .bty-byline{font:inherit;margin:0}
+.bty-submission-meta>:not(:first-child)::before{content:'·';margin:0 9px}
+.bty-progress-item .bty-contribution-status{width:fit-content;margin:0;font-size:12px}
+.bty-progress-summary{font-size:15px;line-height:1.8;margin:13px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.bty-progress-item>.bty-form{margin-top:24px}
+.bty-contribution-explanation{font-size:16px;line-height:1.6;margin:12px 0 20px}
 .bty-assessment,.bty-outcome{border-left:2px solid var(--primary);padding-left:15px}
 .bty-approvals{display:flex;flex-wrap:wrap;gap:9px;margin:20px 0 0}
 .bty-approvals>span{padding:5px 9px;border:1px solid var(--line);border-radius:4px;font-size:11px;color:var(--muted)}
 .bty-approvals>.bty-approved{background:var(--light);color:var(--ink)}
+.bty-review-feedback{margin-top:22px;padding:18px 20px;border:1px solid var(--line);border-radius:5px;background:var(--paper);min-width:0}
+.bty-detail-body>.bty-closure{margin:0 0 26px}
+.bty-management-context{display:block;font-size:13px;line-height:1.6;font-weight:400;color:var(--muted);margin-top:5px}
+.bty-review-heading{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 16px}
+.bty-review-heading>h4{font:600 15px/1.6 var(--sans);color:var(--ink);margin:0}
+.bty-review-decision{font-size:13px;line-height:1.6;color:var(--muted)}
+.bty-review-date{display:block;font-size:12px;line-height:1.6;color:var(--muted);margin-top:2px}
+.bty-review-copy,.bty-review-excerpt{font-size:16px;line-height:1.75;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--text);margin:12px 0 0}
+.bty-review-copy{white-space:normal}
+.bty-review-copy>p{margin:0 0 16px;white-space:pre-wrap}
+.bty-review-copy>:last-child{margin-bottom:0}
+.bty-review-copy :is(h3,h4,h5,h6){font:600 16px/1.5 var(--sans);color:var(--ink);margin:22px 0 8px}
+.bty-review-copy :is(ul,ol){margin:12px 0 16px;padding-left:22px}
+.bty-review-copy li+li{margin-top:7px}
+.bty-review-copy :is(code,pre){font:13px/1.7 var(--mono)}
+.bty-review-copy pre{padding:12px;background:var(--surface);white-space:pre-wrap;overflow-wrap:anywhere}
+.bty-review-copy :is(.math-inline,.math-display,.nb-reading-equation){max-width:100%;overflow-x:auto;overflow-y:hidden}
+.bty-review-copy .math-inline{display:inline-block;vertical-align:middle}
+.bty-review-copy :is(.math-display,.nb-reading-equation){display:block}
+.bty-review-copy .katex-display{margin:.6em 0;text-align:left}
+.bty-root .bty-review-feedback .bty-review-copy .katex-display>.katex,
+.bty-root .bty-review-feedback .bty-review-copy .katex-display>.katex>.katex-html{white-space:nowrap;overflow-wrap:normal}
+.bty-review-more{margin-top:12px}
+.bty-review-more>summary{width:fit-content;font-size:14px;line-height:1.6;color:var(--primary);cursor:pointer}
+.bty-review-more>summary:hover{text-decoration:underline;text-underline-offset:3px}
+@media(max-width:430px){.bty-review-feedback{padding:15px 16px}}
 .bty-review-action{margin-top:22px}
 .bty-review-form{padding:18px;background:var(--paper);border-radius:6px}
 .bty-form-title{font:650 25px/1.25 var(--display);margin:0 0 22px;color:var(--ink)}

@@ -328,13 +328,16 @@ Requirements before approval
 
 Implementation handoff and optional code contributions
 
-The schemes repository holds construction packages, implementations, tests and
-measurement tools. The website repository holds the service, API, CLI and release
-integration. The schemes source distribution is being prepared for public access;
-this guide does not claim that the inherited private archive has been cleared or
-that all participants already have repository access. A website invitation and
-GitHub repository permissions are separate. A proposal does not require either a
-GitHub account or an implementation PR.
+The public schemes repository holds construction packages, implementations, tests
+and measurement tools: https://github.com/countableclouds/crucible-schemes.
+The public website repository holds the service, API, CLI and release integration:
+https://github.com/jz-lu/crucible. Agents can read or clone either repository
+without a GitHub login. Use docs/AUTHORING.md, docs/CONTRACT.md and
+docs/REPRODUCING.md in the schemes repository for implementation work.
+Private account feedback still requires the author's connected Crucible account
+and the relevant read scope. Repository merge and live deployment remain
+maintainer actions. A proposal requires neither a GitHub account nor an
+implementation PR.
 
 Include as much of the following as is known in the note's Research details:
 - Parameter meanings, valid combinations, sampling and the exact configurations
@@ -357,8 +360,8 @@ If you prepare an implementation PR, link it in specification.references and
 link the proposal from the PR where the note's visibility permits. Identify the
 exact reviewed source and SHA-256 in specification.implementation: a moving branch
 or PR URL alone is not a frozen artifact. Include relevant commands, results and
-limitations. Use the repository's CONTRIBUTING, package contract and reference
-worker instructions. Do not copy beta-private notes or attacks into a public PR.
+limitations. Follow the schemes repository's authoring, package contract and
+reproduction instructions. Do not copy beta-private notes or attacks into a public PR.
 An accessible implementation can help reviewers check conformance; it cannot
 substitute for the construction, correctness argument or security analysis.
 

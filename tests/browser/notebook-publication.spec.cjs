@@ -179,7 +179,12 @@ for (const [width, actor] of [[1440, 'bulkdesktop'], [390, 'bulkmobile']]) {
     await navigationAction(page, '#nav-notebook');
     const dialog = page.locator('#notebook-workspace dialog[data-nb="dialog"]');
     await page.locator('[name=visibility]').selectOption('mine');
-    await page.locator('.nb-entry .nb-title').first().click();
+    // The previous shared list may remain visible while My notes loads. Select
+    // this actor's fixture, never whichever published note was first before it.
+    const ownNote = page.locator('.nb-entry').filter({hasText:
+      actor[0].toUpperCase() + actor.slice(1) + ' browser-only private note'});
+    await expect(ownNote).toHaveCount(1);
+    await ownNote.locator('.nb-title').click();
     const individual = page.locator('[data-nb=full]').getByRole('button', {name:'Publish', exact:true});
     await individual.click();
     await expect(dialog).toHaveAttribute('aria-label', 'Request publication');

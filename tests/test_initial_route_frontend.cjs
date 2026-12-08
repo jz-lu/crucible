@@ -37,7 +37,8 @@ function events() {
 function fixture({hash = '', parsed = true, appFirst = false, hint, storageBlocked = false, resolvedView} = {}) {
   const root = element(), nodes = new Map([['html', root]]), requests = [], timers = new Map();
   const document = {...events(), documentElement: root, readyState: parsed ? 'complete' : 'loading', body: null,
-    querySelector: selector => nodes.get(selector) || null, querySelectorAll: () => []};
+    querySelector: selector => nodes.get(selector) || null, querySelectorAll: () => [],
+    createElement: tag => parseHTML('<body></body>').createElement(tag)};
   const stored = new Map(hint === undefined ? [] : [['crucible.pending-presentation', hint]]);
   const window = {...events(), location: {hash}, sessionStorage: {
     getItem(key) { if (storageBlocked) throw new Error('Storage unavailable'); return stored.get(key) ?? null; },
@@ -71,10 +72,10 @@ function test(name, run) { run(); console.log('PASS ' + name); passed++; }
 test('shared public frames restore bounded selections and reset them between destinations', () => {
   const f=fixture(), doc=parseHTML(fs.readFileSync(path.join(__dirname,'../web/index.html'),'utf8'));
   const frame=doc.querySelector('#notebook-frame-template'), configure=f.window.CruciblePendingPage.configureNotebookFrame;
-  configure(frame,new URLSearchParams('filter=human&order=upvotes&status=mine&phase=attention&sort=points-low'));
+  configure(frame,new URLSearchParams('filter=human&order=upvotes&status=mine&phase=changes_requested&sort=points-low'));
   assert.equal(frame.querySelector('[data-frame-select="filter"]').value,'human');
   assert.equal(frame.querySelector('[data-frame-select="order"]').value,'upvotes');
-  assert.equal(frame.querySelector('[data-frame-select="phase"]').value,'attention');
+  assert.equal(frame.querySelector('[data-frame-select="phase"]').value,'changes_requested');
   assert.equal(frame.querySelector('[data-bounty-frame-kind="mine"]').getAttribute('aria-pressed'),'true');
   assert.equal(frame.querySelector('.bty-personal-intro').hidden,false);
   assert.equal(frame.querySelector('[data-bounty-frame-sort]').hidden,true);

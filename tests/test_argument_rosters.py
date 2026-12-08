@@ -51,8 +51,10 @@ def change(owner, reviewer, target, note, *, operation="select_argument", identi
 def test_canonical_conclusion_is_one_authority_and_access_checked(trial):
     _, owner, reviewer, reader = trial
     premise = create(owner, content(statements=[claim()]))
-    note = create(owner, content(arguments=[canonical_argument(source=premise)]))
-    publish(owner, reviewer, note)
+    from published_note_fixtures import historical_private_links
+    with historical_private_links():
+        note = create(owner, content(arguments=[canonical_argument(source=premise)]))
+        publish(owner, reviewer, note)
     assert reader.client.get(context(note, "argument", "correctness-proof")).status_code == 404
     publish(owner, reviewer, premise)
     packet = reader.client.get(context(note, "argument", "correctness-proof")).json()["argument"]

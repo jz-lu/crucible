@@ -1,4 +1,5 @@
 """Account reading priorities and provisional author credit, never review authority."""
+from .account_identity import display_handle
 import base64
 import binascii
 import json
@@ -210,7 +211,7 @@ def register_routes(app, db, clock, user_for, throttle):
         if row is None:
             raise HTTPException(404, "Published note revision not found.")
         saved, owner, handle = row
-        return {"id": identifier, "author": {"id": owner, "handle": handle}, "revision": saved.revision,
+        return {"id": identifier, "author": {"id": owner, "handle": display_handle(handle)}, "revision": saved.revision,
                 "content_sha256": saved.content_sha256, "created_at": saved.created_at,
                 "archive_reason": notebook.publication_archive_reason(identifier, saved.revision, saved.content_sha256),
                 "content": saved.content, "publication_status": "approved"}, None
@@ -268,7 +269,7 @@ def register_routes(app, db, clock, user_for, throttle):
                 query = query.where(notebook._tag_clause(tag))
             ordering = (score.desc(), revision.created_at.desc(), note.id) if order == "priority" else (revision.created_at.desc(), note.id)
             rows = session.execute(query.order_by(*ordering).limit(limit + 1)).mappings().all()
-            candidates = [{"id": row["id"], "author": {"id": row["author_id"], "handle": row["handle"]},
+            candidates = [{"id": row["id"], "author": {"id": row["author_id"], "handle": display_handle(row["handle"])},
                 **{key: row[key] for key in ("revision", "content_sha256", "created_at")},
                 "content": {key: row[key] for key in ("title", "claim", "tags", "kind")}, "summary": True,
                 "rating": {key: row[key] for key in empty_score()}} for row in rows]

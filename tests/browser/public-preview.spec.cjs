@@ -1,0 +1,102 @@
+const {test,expect,signIn}=require('./helpers.cjs');
+
+async function nav(page,id){
+  if(!await page.locator('#'+id).isVisible())await page.locator('#primary-nav-toggle').click();
+  return page.locator('#'+id).click();
+}
+async function exit(page,name){
+  // Entry links use the same compact navigation as the other top tabs.
+  if(!await page.locator('[data-preview-exit]:visible').filter({hasText:new RegExp('^'+name+'$')}).count())await page.locator('#primary-nav-toggle').click();
+  return page.locator('[data-preview-exit]:visible').filter({hasText:new RegExp('^'+name+'$')}).click();
+}
+for(const width of [1440,1280,390,320])test('current public preview, action notice and entry at '+width+'px',async({page},info)=>{
+  await page.setViewportSize({width,height:900});
+  const calls=[],writes=[];
+  page.on('request',request=>{if(new URL(request.url()).pathname.startsWith('/api/'))calls.push(new URL(request.url()).pathname);if(request.method()!=='GET')writes.push(request.method()+' '+request.url());});
+  const dataRead=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/preview');
+  await page.goto('/preview');
+  const response=await dataRead;expect(response.status()).toBe(200);const data=await response.json();
+  expect(response.request().headers().cookie).toBeUndefined();
+  await expect(page.locator('#preview-content h1')).toHaveText('Build new cryptography.');
+  await expect(page.locator('#home-bounty-list')).toHaveAttribute('aria-busy','false');
+  await expect(page.locator('.home-onboarding')).toHaveCSS('opacity','1');
+  await expect(page.locator('#home-weekly')).toHaveCSS('visibility','visible');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)).toBe(false);
+  await expect(page.locator('#account-menu')).toHaveCount(0);
+  await expect(page.locator('#preview-content')).not.toContainText('example content');
+  if(data.top_bounties.length)await expect(page.locator('.home-bounty h3')).toHaveText(data.top_bounties.map(b=>b.title));
+  await page.screenshot({path:info.outputPath('home-'+width+'.png'),fullPage:true});
+  await page.getByRole('button',{name:'Getting started',exact:true}).click();
+  await expect(page.locator('#preview-notice')).toContainText('This is only a preview.');
+  expect(new URL(page.url()).pathname).toBe('/preview');
+  for(const [id,title] of [['nav-challenge','Schemes'],['nav-bounties','Bounties'],['nav-notebook','Notes'],['nav-about','About us']]){
+    await nav(page,id);await expect(page.locator('#preview-content h1')).toHaveText(title);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)).toBe(false);
+    await page.screenshot({path:info.outputPath(id+'-'+width+'.png'),fullPage:true});
+    const control=page.locator('#preview-content').locator('button:visible,a:visible').first();
+    if(await control.count()){
+      const before=page.url();await control.focus();await page.keyboard.press('Enter');
+      await expect(page.locator('#preview-notice')).toBeVisible();expect(page.url()).toBe(before);
+    }
+  }
+  await nav(page,width<=1180?'nav-menu-people':'nav-people');
+  await expect(page.locator('#preview-notice')).toBeVisible();
+  await expect(page.locator('#preview-content h1')).toHaveText('About us');
+  const theme=await page.locator('html').getAttribute('data-theme');await page.locator('#theme-toggle').click();
+  await expect(page.locator('html')).not.toHaveAttribute('data-theme',theme);
+  expect(calls).toEqual(['/api/preview']);expect(writes).toEqual([]);
+  await exit(page,'Join');await expect(page.locator('#registration-email')).toBeVisible();
+  await page.goto('/preview#notebook');await expect(page.locator('#preview-note-list')).toHaveAttribute('aria-busy','false');
+  await exit(page,'Sign in');await expect(page.locator('#auth-title')).toHaveText('Welcome back');
+});
+
+test('preview does not inherit signed-in data or replace the member session',async({page})=>{
+  await signIn(page,'alice');
+  const session=await page.evaluate(()=>fetch('/api/session').then(r=>r.json()));
+  const dataRead=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/preview');
+  await page.goto('/preview#notebook');const response=await dataRead;
+  expect(response.request().headers().cookie).toBeUndefined();
+  await expect(page.locator('#preview-note-list')).toHaveAttribute('aria-busy','false');
+  await expect(page.locator('#preview-content')).not.toContainText('Alice browser-only private note');
+  await exit(page,'Leave preview');await expect(page.locator('#account-handle')).toBeVisible();
+  const after=await page.evaluate(()=>fetch('/api/session').then(r=>r.json()));expect(after.user.id).toBe(session.user.id);
+});
+
+test('preview notices remain usable with slow data, route changes and failed reads',async({page})=>{
+  let deliver;const held=new Promise(resolve=>deliver=resolve);
+  await page.route('**/api/preview',async route=>{await held;await route.fulfill({status:503,contentType:'application/json',body:'{"detail":"Unavailable"}'});});
+  await page.goto('/preview');await nav(page,'nav-bounties');
+  await page.getByRole('button',{name:'Propose a bounty',exact:true}).click();
+  await expect(page.locator('#preview-notice')).toBeVisible();
+  await nav(page,'nav-about');
+  await page.evaluate(()=>{dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true}));dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));});
+  deliver();
+  await expect(page.locator('#preview-content h1')).toHaveText('About us');
+  await nav(page,'nav-notebook');
+  await expect(page.locator('#preview-note-list')).toContainText('temporarily unavailable');
+  await page.goto('/preview#reviews');await expect(page).toHaveURL(/#home$/);
+});
+
+test('preview heading keeps its pointer glow, keyboard focus and reduced-motion behavior',async({page},info)=>{
+  await page.emulateMedia({reducedMotion:'no-preference'});await page.goto('/preview');
+  const heading=page.locator('#home-title .home-tagline-link');
+  const strength=()=>heading.evaluate(element=>Number(element.style.getPropertyValue('--phrase-strength')));
+  await heading.hover();await expect.poll(strength).toBeGreaterThan(.98);
+  const box=await heading.boundingBox();await page.mouse.move(box.x+box.width*.2,box.y+box.height*.5);
+  await expect.poll(()=>heading.evaluate(element=>parseFloat(element.style.getPropertyValue('--phrase-x')))).toBeLessThan(box.width*.3);
+  await page.screenshot({path:info.outputPath('preview-heading-glow.png')});
+  await page.mouse.move(0,0);await expect.poll(strength).toBe(0);
+  await page.evaluate(()=>{dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true}));dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));});
+  await heading.hover();await expect.poll(strength).toBeGreaterThan(.98);
+  await page.mouse.move(0,0);await expect.poll(strength).toBe(0);
+  await heading.focus();await expect.poll(strength).toBeGreaterThan(.98);
+  await page.keyboard.press('Tab');await expect.poll(strength).toBe(0);
+  await nav(page,'nav-notebook');await expect(heading).toHaveCount(0);
+  await page.locator('[data-preview-route=home]').click();await heading.hover();await expect.poll(strength).toBeGreaterThan(.98);
+  await page.mouse.move(0,0);await expect.poll(strength).toBe(0);
+  await page.emulateMedia({reducedMotion:'reduce'});await heading.hover();
+  await expect.poll(strength).toBe(1);
+  const centered=await heading.evaluate(element=>({x:parseFloat(element.style.getPropertyValue('--phrase-x')),width:element.getBoundingClientRect().width}));
+  expect(Math.abs(centered.x-centered.width/2)).toBeLessThan(1);
+  await page.mouse.move(0,0);await expect.poll(strength).toBe(0);
+});

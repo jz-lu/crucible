@@ -2,7 +2,9 @@
 
 The HTML shell always revalidates. Its content-addressed asset URLs let the
 browser reuse identical code across visits without serving old code on deploy.
-No notebook, map, API, or user-owned files enter the public inventory. A separate
+No notebook data, map, API, or user-owned files enter the public inventory. Two
+fixed CSS aliases style the read-only public preview. Its dynamic listing
+projection is separate and no-store. A separate
 fixed protected inventory compresses bundled map/notebook files only; admission
 still runs for every request and responses remain no-store.
 """
@@ -18,6 +20,8 @@ import re
 from starlette.requests import Request
 from starlette.responses import Response
 from starlette.staticfiles import StaticFiles
+
+from . import public_preview
 
 
 # Keep the minimal canvas independently hash-authorized. The trusted main
@@ -37,7 +41,8 @@ CONTENT_SECURITY_POLICY = (
 
 
 PUBLIC_FILES = (
-    '/styles.css', '/app.js', '/bootstrap.js', '/math.js', '/assumptions.js', '/orientation.js',
+    '/styles.css', '/app.js', '/bootstrap.js', '/math.js', '/assumptions.js', '/orientation.js', '/registration.js',
+    '/preview.js', '/preview.css',
     '/proposal-retractions.js', '/proposal-implementation.js', '/resource-metrics.js', '/graph-points.js', '/assets/crucible-logo.png',
     '/assets/crucible-icon-light.svg', '/assets/crucible-icon-dark.svg', '/assets/crucible-mark.svg',
     '/assets/people/andrew-huang.jpg', '/assets/people/christine-li.jpg',
@@ -46,6 +51,9 @@ PUBLIC_FILES = (
     '/vendor/resi/cardo-normal-400-latin.woff2',
     '/vendor/resi/cardo-normal-700-latin.woff2', '/vendor/resi/plex-sans-normal-100-700-latin.woff2',
 )
+
+PREVIEW_STYLES = {'/preview/notebook.css': 'notebook/notebook.css',
+                  '/preview/bounties.css': 'notebook/bounties.css'}
 
 # These two faces determine the persistent page heading and navigation geometry.
 # Their bytes already belong to the fixed public inventory. Embedding them in
@@ -186,6 +194,7 @@ class PublicAssets:
 
     def snapshot(self):
         paths = {url: self.root / url.lstrip('/') for url in PUBLIC_FILES}
+        paths.update({url: self.root / source for url, source in PREVIEW_STYLES.items()})
         vendor = self.root / 'vendor' / 'katex'
         for path in vendor.rglob('*'):
             if path.is_file() and path.resolve().is_relative_to(vendor.resolve()):
@@ -212,40 +221,48 @@ class PublicAssets:
         index = self.root / 'index.html'
         if not index.resolve().is_relative_to(self.root):
             raise RuntimeError('Public HTML shell escaped its fixed directory.')
-        html = read(index).decode()
-        html = html.replace('<!-- critical-canvas -->', '<style>' + FIRST_PAINT_STYLE + '</style>')
-        for url in embedded_fonts:
-            html = html.replace('<link rel="preload" href="' + url
-                                + '" as="font" type="font/woff2" crossorigin>', '')
-        main_link = '<link rel="stylesheet" href="/styles.css">'
-        if html.count(main_link) != 1:
+        index_html = read(index).decode()
+        if index_html.count('<link rel="stylesheet" href="/styles.css">') != 1:
             raise RuntimeError('Public HTML must contain one main stylesheet link.')
+        if index_html.count('<script src="/bootstrap.js" async></script>') != 1:
+            raise RuntimeError('Public HTML must contain one bootstrap script tag.')
+        preview_path = self.root / 'preview.html'
+        if not preview_path.resolve().is_relative_to(self.root):
+            raise RuntimeError('Public preview escaped its fixed directory.')
+        preview_html = public_preview.document(index_html, read(preview_path).decode())
+        main_link = '<link rel="stylesheet" href="/styles.css">'
         main_css = assets['/styles.css'].body.decode('utf-8').replace('\r\n', '\n').replace('\r', '\n')
         # Match HTML's line-ending normalization before hashing. LF sources
         # stay byte-exact; reject NUL and any enclosing-element terminator.
         if '\0' in main_css or re.search(r'</style', main_css, re.IGNORECASE):
             raise RuntimeError('Main stylesheet cannot be embedded byte-exactly.')
         bootstrap_tag = '<script src="/bootstrap.js" async></script>'
-        if html.count(bootstrap_tag) != 1:
-            raise RuntimeError('Public HTML must contain one bootstrap script tag.')
         bootstrap = assets['/bootstrap.js'].body.decode('utf-8').replace('\r\n', '\n').replace('\r', '\n')
         # Script data has additional HTML escape modes. Reject their sentinels
         # rather than rewriting JavaScript or hashing bytes the parser changes.
         if '\0' in bootstrap or re.search(r'</?script|<!--', bootstrap, re.IGNORECASE):
             raise RuntimeError('Bootstrap script cannot be embedded byte-exactly.')
-        for url, asset in assets.items():
-            html = html.replace('"' + url + '"', '"' + url + '?v=' + asset.version + '"')
-        # Insert after URL rewriting: quoted asset paths inside CSS are never
-        # changed, and the hash covers exactly the embedded representation.
-        versioned_link = main_link.replace('/styles.css', '/styles.css?v=' + assets['/styles.css'].version)
-        html = html.replace(versioned_link, '<style data-main-style>' + main_css + '</style>')
-        versioned_bootstrap = bootstrap_tag.replace('/bootstrap.js', '/bootstrap.js?v=' + assets['/bootstrap.js'].version)
-        html = html.replace(versioned_bootstrap, '<script data-bootstrap>' + bootstrap + '</script>')
         main_hash = base64.b64encode(hashlib.sha256(main_css.encode()).digest())
         policy = CONTENT_SECURITY_POLICY.replace(b'; img-src', b" 'sha256-" + main_hash + b"'; img-src", 1)
         bootstrap_hash = base64.b64encode(hashlib.sha256(bootstrap.encode()).digest())
         policy = policy.replace(b"script-src 'self';", b"script-src 'self' 'sha256-" + bootstrap_hash + b"';", 1)
-        assets['/'] = Asset(html.encode(), 'text/html', content_security_policy=policy)
+        documents = {}
+        for route, html in (('/', index_html), ('/preview', preview_html)):
+            if html.count(main_link) != 1 or html.count(bootstrap_tag) != 1:
+                raise RuntimeError('Public HTML must contain one main stylesheet and bootstrap tag.')
+            html = html.replace('<!-- critical-canvas -->', '<style>' + FIRST_PAINT_STYLE + '</style>')
+            for url in embedded_fonts:
+                html = html.replace('<link rel="preload" href="' + url
+                                    + '" as="font" type="font/woff2" crossorigin>', '')
+            for url, asset in assets.items():
+                html = html.replace('"' + url + '"', '"' + url + '?v=' + asset.version + '"')
+            # Embed after rewriting so the CSP hashes cover exactly these bytes.
+            versioned_link = main_link.replace('/styles.css', '/styles.css?v=' + assets['/styles.css'].version)
+            html = html.replace(versioned_link, '<style data-main-style>' + main_css + '</style>')
+            versioned_bootstrap = bootstrap_tag.replace('/bootstrap.js', '/bootstrap.js?v=' + assets['/bootstrap.js'].version)
+            html = html.replace(versioned_bootstrap, '<script data-bootstrap>' + bootstrap + '</script>')
+            documents[route] = Asset(html.encode(), 'text/html', content_security_policy=policy)
+        assets.update(documents)
         for asset in assets.values():
             # Compress after CSS/font URLs and the HTML shell are finalized.
             # Requests only select an existing representation.
@@ -270,7 +287,7 @@ class PublicAssets:
             })
         body = asset.gzip_body if encoding == 'gzip' else asset.body
         etag = asset.gzip_etag if encoding == 'gzip' else asset.etag
-        versioned = path != '/' and request.query_params.get('v') == asset.version
+        versioned = path not in {'/', '/preview'} and request.query_params.get('v') == asset.version
         headers = {
             'Cache-Control': 'private, max-age=31536000, immutable' if versioned else 'private, no-cache',
             'ETag': etag,
@@ -339,4 +356,4 @@ class ProtectedAssets:
 
 
 def is_public_ui(path):
-    return path == '/' or path in PUBLIC_FILES or path.startswith('/vendor/katex/')
+    return path in {'/', '/preview'} or path in PUBLIC_FILES or path in PREVIEW_STYLES or path.startswith('/vendor/katex/')

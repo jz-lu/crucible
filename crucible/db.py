@@ -23,6 +23,8 @@ class LoginSession(Base):
     token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
     user_id: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True, index=True)
     expires_at: Mapped[float] = mapped_column(Float, index=True)
+    # Old sessions remain usable, but must reauthenticate for account deletion.
+    authenticated_at: Mapped[float | None] = mapped_column(Float, nullable=True)
 
 
 class Method(Base):

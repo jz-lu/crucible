@@ -207,6 +207,51 @@ def assess(actor,value,kind,choice='approved',submission_id=None):
         kind=kind,decision=choice,reason='Independent evaluation of the exact scoped result.'))
 
 
+def historical_partial(system, actor, value, pin):
+    """Seed a pre-policy record/receipt, without allowing new partial writes."""
+    app = system[0]
+    payload = body(value, terms_sha256=value['bounty']['terms_sha256'],
+                   contribution_note=pin, claim='partial', explanation='Historical partial work.')
+    with app.state.db.transaction(write=True) as session:
+        task = session.get(BountyTask, value['bounty']['id'])
+        boundary = task.sequence
+        task.version += 1; task.sequence += 1
+        submission = BountySubmission(id=str(uuid4()), task_id=task.id,
+            terms_id=bounties.terms_for(session, task).id, author_id=actor.identifier,
+            note_id=pin['note_id'], note_revision=pin['revision'], note_sha256=pin['content_sha256'],
+            claim='partial', status='partial', explanation=payload['explanation'],
+            receipt_order=task.sequence, reward_boundary=boundary,
+            offered_reward_points=task.reward_points, created_at=app.state.clock())
+        session.add(submission)
+        effect = {'action':'submit', 'task_id':task.id, 'version':task.version,
+                  'created_at':app.state.clock(), 'submission_id':submission.id, 'reward_boundary':boundary}
+        session.add(BountyWriteReceipt(user_id=actor.identifier, idempotency_key=payload['idempotency_key'],
+            task_id=task.id, effect=effect, created_at=app.state.clock(), request_sha256=allowance.digest({
+                'action':'submit', 'task_id':task.id,
+                'body':{key:val for key,val in payload.items() if key != 'idempotency_key'}})))
+    result = actor.client.get('/api/bounties/' + value['bounty']['id']).json()
+    return {**result, 'receipt':effect}, payload
+
+
+def historical_decision(system, actor, value, submission_id, choice='approved'):
+    """Seed an old out-of-order decision for compatibility checks only."""
+    app = system[0]
+    with app.state.db.transaction(write=True) as session:
+        task = session.get(BountyTask, value['bounty']['id'])
+        record = session.get(BountySubmission, submission_id)
+        task.version += 1; task.sequence += 1
+        decision = BountyDecision(id=str(uuid4()), task_id=task.id, submission_id=record.id,
+            terms_id=record.terms_id, evidence_sha256=record.note_sha256, actor_id=actor.identifier,
+            kind='pipeline', decision=choice, reason='Historical independent review.', checks={},
+            task_version=task.version, created_at=app.state.clock())
+        session.add(decision)
+        record.status = 'qualified' if choice == 'approved' else 'declined'
+        session.flush()
+        bounties.refresh_outcome(session, task, app.state.settings, app.state.clock())
+        effect = {'submission_id':record.id, 'decision_id':decision.id}
+    return {**actor.client.get('/api/bounties/' + value['bounty']['id']).json(), 'receipt':effect}
+
+
 def available(actor):return actor.client.get('/api/me/bounty-allowance').json()['allowance']['available_units']
 
 
@@ -478,18 +523,21 @@ def test_earlier_unresolved_claim_blocks_later_award_until_recorded_rejection(sy
     _,owner,reviewer,solver,supporter,*_=system
     value=submit(solver,opened(system),published(solver,reviewer));first=value['receipt']['submission_id']
     value=submit(supporter,value,published(supporter,reviewer));second=value['receipt']['submission_id']
-    value=assess(reviewer,value,'pipeline',submission_id=second)
-    assert value['bounty']['status']=='frozen' and value['bounty']['award'] is None
+    post(reviewer,'/api/bounties/'+value['bounty']['id']+'/submissions/'+second+'/decisions',
+         body(value,kind='pipeline',decision='approved',reason='Out of order.'),409)
     value=assess(reviewer,value,'pipeline','declined',submission_id=first)
+    assert value['bounty']['status']=='open' and value['bounty']['award'] is None
+    value=assess(reviewer,value,'pipeline',submission_id=second)
+    assert value['bounty']['status']=='completed'
     assert value['bounty']['award']['submission_id']==second
 
 
-def test_only_one_active_claim_and_no_unpublished_claim(system):
+def test_only_one_active_claim_and_private_solution_requires_consent(system):
     _,owner,reviewer,solver,*_=system
     value=opened(system);note=create_note(solver)
     pin={'note_id':note['id'],'revision':note['revision'],'content_sha256':note['content_sha256']}
     path='/api/bounties/'+value['bounty']['id']+'/submissions'
-    post(solver,path,body(value,terms_sha256=value['bounty']['terms_sha256'],contribution_note=pin,claim='solution',explanation='A result.'),409)
+    post(solver,path,body(value,terms_sha256=value['bounty']['terms_sha256'],contribution_note=pin,claim='solution',explanation='A result.'),422)
     value=submit(solver,value,published(solver,reviewer))
     post(solver,path,body(value,terms_sha256=value['bounty']['terms_sha256'],contribution_note=published(solver,reviewer),claim='solution',explanation='Another result.'),409)
 
@@ -728,23 +776,25 @@ def test_solution_feedback_belongs_to_its_author_and_human_reviewers(system):
         result = response.json()['bounty']
         assert result['status'] == 'completed' and result['award']['user_id'] == supporter.identifier
         rows = {row['id']: row for row in result['submissions']}
-        assert rows[first_id]['status'] == 'declined' and rows[second_id]['status'] == 'awarded'
         is_reviewer = actor in (reviewer, reviewer2)
+        assert result['award']['author']['handle'] == 'supporter'
+        assert result['award']['solution_note']['revision'] == 1
+        assert result['pending_claim_count'] == (0 if is_reviewer else None)
         assert {row['id'] for row in result['decisions']} >= ({admission_id} if actor is owner or is_reviewer else set())
         if not is_reviewer:
             assert {row['id'] for row in result['decisions']} == ({admission_id} if actor is owner else set())
         for sid, author, decision_id in ((first_id, solver, first_decision), (second_id, supporter, second_decision)):
-            row = rows[sid]
             allowed = is_reviewer or actor is author
-            assert row['capabilities']['read_reviews'] is allowed
             if allowed:
+                row = rows[sid]
+                assert row['status'] == ('declined' if sid == first_id else 'awarded')
+                assert row['capabilities']['read_reviews'] is True
                 assert row['pipeline_decision']['id'] == decision_id
                 assert decision_id in {entry['id'] for entry in row['review_history']}
                 if sid == first_id:
                     assert row['poster_decision']['reason'] == 'Private historical feedback.'
             else:
-                assert row['pipeline_decision'] is None and row['poster_decision'] is None
-                assert row['review_history'] == []
+                assert sid not in rows
 
 
 def test_bounty_read_tokens_do_not_inherit_review_privileges_or_browser_cookies(system):
@@ -762,24 +812,60 @@ def test_bounty_read_tokens_do_not_inherit_review_privileges_or_browser_cookies(
             assert response.status_code == 200, response.text
             result = response.json()['bounty']
             assert bool(result['decisions']) is (actor is owner)
-            row = result['submissions'][0]
-            assert bool(row['review_history']) is (actor is solver)
-            assert bool(row['pipeline_decision']) is (actor is solver)
-            assert row['capabilities']['qualify'] is False
+            assert result['pending_claim_count'] is None
+            assert result['award']['solution_note']['revision'] == 1
+            if actor is solver:
+                row = result['submissions'][0]
+                assert row['review_history'] and row['pipeline_decision']
+                assert row['capabilities']['qualify'] is False
+            else:
+                assert result['submissions'] == []
         client.close()
 
 
-def test_partial_work_and_declined_claim_never_lock_or_award(system):
+def test_previous_partial_submission_joins_solution_queue_without_rewriting_or_auto_award(system):
     app,owner,reviewer,solver,supporter,*_=system
-    value=submit(solver,opened(system),published(solver,reviewer),'partial')
-    partial=value['receipt']['submission_id']
-    path='/api/bounties/'+value['bounty']['id']+'/submissions/'+partial+'/decisions'
-    post(reviewer,path,body(value,kind='pipeline',decision='approved',reason='Not a completion claim.'),409)
+    value,payload=historical_partial(system,solver,opened(system),published(solver,reviewer))
+    prior=value['receipt']['submission_id'];task_id=value['bounty']['id']
+    for reader in (solver,reviewer):
+        detail=reader.client.get('/api/bounties/'+task_id).json()['bounty']
+        row=detail['submissions'][0]
+        assert row['claim']=='solution' and row['status']=='pending'
+        assert detail['pending_claim_count']==(1 if reader is reviewer else None) and detail['award'] is None
+        assert row['capabilities']['qualify'] is (reader is reviewer)
+    assert value['bounty']['submit_blocked_reason']=='awaiting_review'
+    queue=reviewer.client.get('/api/bounties/review-queue?kind=solutions').json()['bounties']
+    assert [row['id'] for row in queue]==[task_id]
+    with app.state.db.transaction() as session:
+        stored=session.get(BountySubmission,prior)
+        assert stored.claim=='partial' and stored.status=='partial'
+        assert stored.explanation==payload['explanation']
+        assert session.get(BountyAward,task_id) is None
+    retry=post(solver,'/api/bounties/'+task_id+'/submissions',payload)
+    assert retry['receipt']==value['receipt']
+    fresh={**payload,'idempotency_key':str(uuid4()),'expected_version':value['bounty']['version']}
+    post(solver,'/api/bounties/'+task_id+'/submissions',fresh,422)
     value=submit(supporter,value,published(supporter,reviewer));sid=value['receipt']['submission_id']
+    post(reviewer,'/api/bounties/'+task_id+'/submissions/'+sid+'/decisions',
+         body(value,kind='pipeline',decision='approved',reason='Cannot skip the earlier submission.'),409)
+    value=assess(reviewer,value,'pipeline','declined',submission_id=prior)
     value=assess(reviewer,value,'pipeline','declined',submission_id=sid)
     assert value['bounty']['status']=='open' and value['bounty']['award'] is None
     value=boost(supporter,value)
     assert value['bounty']['reward_points']==200
+
+
+def test_previous_partial_submission_can_receive_normal_independent_review_and_one_award(system):
+    app,owner,reviewer,solver,*_=system
+    value,_=historical_partial(system,solver,opened(system),published(solver,reviewer))
+    sid=value['receipt']['submission_id']
+    awarded=assess(reviewer,value,'pipeline',submission_id=sid)
+    assert awarded['bounty']['status']=='completed'
+    assert awarded['bounty']['award']['submission_id']==sid
+    assert awarded['bounty']['award']['points']==100
+    with app.state.db.transaction() as session:
+        assert session.get(BountySubmission,sid).claim=='partial'
+        assert session.scalar(select(func.count()).select_from(BountyAward))==1
 
 
 def test_withdrawn_exact_evidence_prevents_award_without_substituting_latest_revision(system):
@@ -788,16 +874,18 @@ def test_withdrawn_exact_evidence_prevents_award_without_substituting_latest_rev
     pin=published(solver,reviewer)
     value=submit(supporter,opened(system),published(supporter,reviewer));earlier=value['receipt']['submission_id']
     value=submit(solver,value,pin);sid=value['receipt']['submission_id']
-    value=assess(reviewer,value,'pipeline',submission_id=sid)
+    value=historical_decision(system,reviewer,value,sid)
     assert value['bounty']['status']=='frozen' and value['bounty']['award'] is None
     post(reviewer,'/api/notebook/notes/'+pin['note_id']+'/publication-withdrawals',{
-        'revision':pin['revision'],'content_sha256':pin['content_sha256'],'reason':'The source claim needs correction.',
+        'revision':pin['revision'],'content_sha256':pin['content_sha256'],'reason':'The source exposes private information.',
         'idempotency_key':str(uuid4())})
     path='/api/bounties/'+value['bounty']['id']+'/submissions/'+earlier+'/decisions'
     post(reviewer,path,body(value,kind='pipeline',decision='declined',reason='Earlier claim does not meet the criteria.'),409)
     detail=owner.client.get('/api/bounties/'+value['bounty']['id']).json()
-    claim=next(row for row in detail['bounty']['submissions'] if row['id']==sid)
-    assert claim['contribution_note']['unavailable']
+    assert detail['bounty']['submissions']==[]
+    authored=solver.client.get('/api/bounties/'+value['bounty']['id']).json()['bounty']
+    claim=next(row for row in authored['submissions'] if row['id']==sid)
+    assert claim['contribution_note']['note_id']==pin['note_id'] and claim['contribution_note']['revision']==pin['revision']
     with app.state.db.transaction() as session:assert session.scalar(select(func.count()).select_from(BountyAward))==0
 
 
@@ -868,7 +956,7 @@ def test_background_tags_reject_duplicates_after_normalization(system):
 def test_personal_activity_includes_contributions_but_not_other_private_tasks(system):
     _,owner,reviewer,solver,*_=system
     private=create(owner)
-    value=submit(solver,opened(system),published(solver,reviewer),'partial')
+    value,_=historical_partial(system,solver,opened(system),published(solver,reviewer))
     own=create(solver)
     page=solver.client.get('/api/bounties?status=mine').json()['bounties']
     assert {task['id'] for task in page}=={own['bounty']['id'],value['bounty']['id']}
@@ -916,12 +1004,12 @@ def test_rejected_earlier_claim_cannot_destroy_later_qualified_offer(system):
     value=submit(solver,value,published(solver,reviewer));first=value['receipt']['submission_id']
     value=boost(reviewer2,value,3)
     value=submit(supporter,value,published(supporter,reviewer));second=value['receipt']['submission_id']
-    assert value['bounty']['submissions'][2]['offered_reward_points']==400
-    value=assess(reviewer,value,'pipeline',submission_id=second)
+    assert next(row for row in value['bounty']['submissions'] if row['id']==second)['offered_reward_points']==400
+    value=historical_decision(system,reviewer,value,second)
     assert value['bounty']['reward_points']==400 and available(reviewer2)==7
-    value=assess(reviewer,value,'pipeline',submission_id=first)
+    value=historical_decision(system,reviewer,value,first)
     assert value['bounty']['reward_points']==100 and available(reviewer2)==7
-    value=assess(reviewer,value,'pipeline','declined',submission_id=first)
+    value=historical_decision(system,reviewer,value,first,'declined')
     assert value['bounty']['reward_points']==400 and available(reviewer2)==7
     assert value['bounty']['award'] is None
     value=assess(reviewer,value,'pipeline','declined',submission_id=blocker)

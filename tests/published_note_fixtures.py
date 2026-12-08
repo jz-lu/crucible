@@ -5,12 +5,26 @@ seed an independent human approval; automatic fixtures run the real worker with
 a synthetic provider, including its consent and immutable receipt checks.
 """
 from uuid import uuid4
+from contextlib import contextmanager
+from unittest.mock import patch
 
 from sqlalchemy import select
 
 from crucible import notebook
 from crucible.db import User
 from test_notebook import publication_body
+
+
+@contextmanager
+def historical_private_links():
+    """Seed pre-policy citations solely for historical read/erasure tests.
+
+    New mutation tests must use the real validator. Keep this scope around
+    fixture creation only; today's reads, deletion and publication are real.
+    """
+    with patch('crucible.notebook_link_policy.validate', lambda *args, **kwargs: None), \
+            patch('crucible.notebook_link_policy.require_published', lambda *args, **kwargs: None):
+        yield
 
 
 def legacy_private_retraction(actor, note, body=None):

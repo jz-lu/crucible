@@ -117,6 +117,21 @@ test('ordinary page and backdrop clicks leave the nonmodal guide open',()=>{
  app.controller.cancel();closed(app);
 });
 
+test('a forwarded guide action does not immediately dismiss the prompt it opens',()=>{
+ const app=harness({steps:[{...stages[0],body:'**Open prompt**',links:{'Open prompt':'#site-action'}}]});
+ let promptOpen=false,outsideClicks=0;
+ const action=app.document.querySelector('#site-action');
+ action.addEventListener('click',()=>{promptOpen=true;});
+ app.document.addEventListener('click',event=>{
+  if(event.target!==action){promptOpen=false;outsideClicks++;}
+ });
+ app.controller.start();
+ app.document.querySelector('.orientation-inline-link').click();
+ assert.equal(app.siteActions(),1);assert.equal(promptOpen,true);assert.equal(outsideClicks,0);
+ assert.ok(app.document.querySelector('.orientation-card').classList.contains('is-minimized'));
+ app.controller.cancel();closed(app);
+});
+
 test('a minimized guide cannot open above a new editing dialog',()=>{
  const app=harness();app.controller.start();app.controller.minimize();const calls=app.calls.length;
  const editor=app.document.createElement('dialog');app.document.body.append(editor);editor.showModal();

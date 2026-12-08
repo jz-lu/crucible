@@ -1,0 +1,312 @@
+Participant state and feedback audit — 7 December 2026
+
+Scope and release status
+This is the local candidate on fix/signup-participant-status-20261207, based on
+live source 802577aa61be85a4b53473926b6a54c0c917654f. Deployment remains HELD
+for the user's preview review. No production account, email, points, access
+setting, database schema or resource measurement was changed by this audit.
+
+The recurring category
+These reports cross several views of the same state: account eligibility,
+parent bounty versus individual solution, exact note/request revisions, private
+author feedback, and browser caches after changes. They should be tested as
+transitions and permission boundaries, not independent strings on one screen.
+Mail delivery is a related operational issue but has not been attributed to
+the same cause. A transport accepting mail is not proof of inbox delivery.
+
+1. Account eligibility and retained history
+The leaderboard query previously included unfinished and suspended accounts.
+One eligibility predicate now requires active beta membership and no active
+suspension; configured reviewers remain unranked. It applies to the ranked
+rows, totals and pagination. Pending profiles are not public. Historical member
+profiles and earned receipts remain available; suspension/revocation removes
+ranking, not evidence or earned points. Restoration restores eligibility with
+the same points. Eligibility is evaluated in batched queries, without a query
+per displayed person or a stale server eligibility cache.
+
+Administrator suspension/restoration/discard now invalidates participant read
+caches, including already-warmed responses. Graph caches are retained. Ordinary
+page caching, fonts, assets, route frames and participant navigation are unchanged.
+
+2. Unfinished registration cleanup
+An administrator can explicitly Discard registration for a never-admitted
+account. This releases its username, removes unfinished sign-in credentials,
+revokes sessions/tokens and retains an inaccessible audit identity. Registering
+the released name creates a new user ID and inherits no data or credentials.
+No timer expires real participants and no existing account was cleaned up.
+
+The backend locks and rechecks the target; exact handle and request ID are
+required. Any membership, verified mailbox, previous membership event or
+participant contribution refuses cleanup. Unknown dependent user tables fail
+closed. Administrators/reviewers, self-cleanup, agents and missing CSRF are
+denied. Exact retries recover the same receipt. A simulated mid-cleanup SQL
+failure checks transactional rollback; historical contributions are not deleted.
+
+Deployment prerequisite for this action: verify the actual PostgreSQL runtime
+role's SELECT permissions on the checked dependency tables and existing write
+permissions for users, account_states, login_sessions, machine_tokens,
+github_identities, github_flows, password_resets, mailbox_verifications,
+device_connections and access_events. No grant or schema change was made here.
+SQLite tests do not establish production ACLs or PostgreSQL race behavior.
+
+3. Bounty status belongs to an individual submission
+Your bounties now uses the latest contribution authored by that participant:
+Your solution / Your contribution, with Awaiting review, Not accepted or the
+recorded outcome. Status filters use that same choice. A declined solution
+opens Submissions and its feedback; its decision is readable at normal size.
+The parent bounty can remain Active for other solutions. Public bounty and
+reviewer queues keep their own parent/task semantics. Older submissions and
+exact decisions remain readable after a new submission; this is a summary,
+not a rewrite of history. The extra list lookup is batched, not per row.
+
+Resubmission follow-up: detail also returns the latest own submission summary
+from the already-loaded bounded rows. The participant reader leads with that
+attempt and labels earlier own attempts; reviewer receipt order is unchanged.
+The task badge explicitly says Bounty when the reader also has a submission.
+Source links show the exact published revision's title using the existing source
+authorization/read, not a later private revision. No new database query is
+required for either addition. An unavailable source exposes no title.
+
+Publishing an updated note does not implicitly resubmit. The browser regression
+checks publish revision 2 -> old decision still applies to submitted revision 1
+-> explicit resubmission -> Awaiting review -> old private feedback remains only
+with the old pin. Another participant cannot read that feedback. Separate API
+coverage tests submitting a new note and keeping a later private edit hidden.
+
+A final competing-solver case reproduced another mismatch: an unreviewed or
+approved-but-unsettled claim stayed in Awaiting review after someone else won.
+Terminal bounty state now puts that activity in Finished or closed. The reader
+says Not reviewed / Approved / Partial progress with "bounty completed" instead
+of promising further review. Stored claim states and real decisions remain
+unchanged; no synthetic rejection or award is created. Three fail-before API
+regressions cover pending, qualified and partial contributions, with matching
+component and persistent local UI cases. Reviewer queues already excluded closed
+bounties and their receipt/award-priority logic remains unchanged.
+
+4. Private feedback for the author's agent
+Bounty solution feedback was already readable with bounties:read on the same
+author account. It is not part of the public contribution note. The original
+Claude session/credential was not available, so missing scope versus discovery
+is not definitively diagnosed. The new CLI makes the supported path explicit:
+  feedback bounty BOUNTY_ID       bounties:read
+  feedback note NOTE_ID           notebook:read
+  feedback proposal PROPOSAL_ID   proposals:read
+  feedback research REQUEST_ID    proposals:read
+
+The last command adds a previously missing, author-only read endpoint for
+general research requests. It returns the decision and frozen request/source
+identities, not the private reviewer queue or reviewer authority. The owned
+note's revision requests entries supply the request ID. Feedback carries its
+exact revision/hash; later edits do not attach an old decision to new content.
+Test-only decisions retain their explicit effective/test-only status.
+
+No existing grant is expanded. The client fails clearly when an explicit scope
+is absent; reconnecting replaces a saved connection, so its instructions explain
+retaining other needed scopes. Responses are no-store. A bearer cannot borrow
+another browser account's cookies. Other participants' private note-publication
+and bounty-solution feedback remains hidden. Reads cannot decide or award.
+
+5. Signup and uncertain delivery
+Join uses the exact valid public signup link already supplied by /api/session
+instead of waiting for a duplicate inspect request. Arbitrary/shared links
+still need inspection; issuance revalidates every link server-side. Expired or
+revoked links still fail closed. A redeemed recipient invitation hands off to
+the normal existing-account sign-in flow rather than stranding Continue. This
+does not add a public email-to-account lookup. Existing accounts retain their
+normal sign-in/password-recovery paths.
+
+Copy now explains that the code is sent after account creation, and separates
+Continue joining from Sign out. A response lost during sending leaves code
+entry usable and retains a resend cooldown: a committed email may still arrive.
+No automatic resend invalidates it. Late responses cannot restore another
+account's verification UI. A short hint points to spam/quarantine and newest
+code after resend. Sanitized server diagnostics distinguish transport_accepted
+from unconfirmed and record duration plus invitation ID, without recipient,
+code, token or raw provider errors. The maintained Uvicorn log stream emits
+successful diagnostics as well as failures.
+
+Unresolved: the MIT non-delivery report has no identified recipient/provider
+receipt in this audit. Local-outbox success and Gmail success cannot establish
+institutional delivery. A real recipient/time and provider acceptance/bounce
+trace are needed before calling this fixed. Keep H3 open; do not claim an inbox
+delivery guarantee or that a DNS/provider change is justified by current evidence.
+
+Verification and evidence
+- 1,574 maintained portable workflow checks passed: note/proposal revisions,
+  private/public feedback, review and award lifecycles, bearer boundaries and
+  existing account/security workflows. No skipped checks in that gate.
+- After final narrow additions: 152 focused account, feedback, visibility and
+  release-package checks passed, including transactional cleanup rollback and
+  standalone model registration. The separate 27 CLI/author-feedback checks
+  and exact CLI discovery checks passed. Frontend account/signup/bounty
+  regressions cover stale responses, account changes and exact retry behavior.
+- Real Chrome: all 20 distinct signup, account and bounty-status cases passed
+  across 1440, 390 and 320 px (17 in the final status pass; the three returning
+  signup cases passed in the corrected four-case signup pass). A final four-case
+  signup pass also checked Continue joining/Sign out spacing and that reopening
+  verification does not send another email. Failed drafts of
+  the new tests exposed fixture-cookie reset and an incorrect notice selector,
+  not a waived application assertion. Prior logs retained.
+- Persistent full-catalogue preview: all eight current family/version identities
+  were read; bounty list/detail and leaderboard at three widths had no page
+  errors or horizontal overflow. Screenshots were inspected. No native challenge
+  generation, external email or production performance is claimed by this pass.
+- Exact source contract passed after updating only reviewed changed source
+  hashes. Pipeline wire size is 64,679 bytes, below its 65,536-byte client cap.
+  Original native artifacts, dependency pins, graphs and release base unchanged.
+
+Local evidence: .local/critical.log, final-account-package.log, feedback-final.log,
+feedback-discovery.log, browser-status-final.log, browser-signup-verified.log,
+browser-signup-spacing.log, preview-visual-final.log, preview-visuals/ and
+source-contract.log. Source tests are checked in; .local uses synthetic data.
+
+6. Safari copy and adjacent menu audit (December 7 follow-up)
+Reproduced the reported landing-page failure in real WebKit 26.5 with its native
+clipboard API: clicking Copy moved focus from the summary to the page ancestor;
+the global focus listener removed the prompt before the click was delivered.
+The fix tolerates ancestor focus while retaining dismissal on an outside control,
+outside click or Escape. Clipboard permission denial still selects the prompt
+for manual copying and never reports a successful copy.
+
+The related audit reproduced a keyboard-to-mouse account-menu failure with the
+same lost-click effect. Menu buttons now take focus before mouse activation.
+Touch checks found WebKit's compatibility click reported mouse after a touch
+pointerdown; hover leave retired the touch state before that click. The account
+handle now retains the initiating pointer type and ignores touch hover-leave,
+while cancellation, keyboard activation, account changes and dismissal clear it.
+Finally, dismissal reads currently open prompts directly: native details toggle
+registration is deferred and a quick focus change can precede that event.
+
+Browser checks: 10/10 Chrome and 10/10 WebKit, covering native clipboard
+writes for home, bounty composer, proposal and challenge prompts at 1440/390/320,
+denial/manual selection, late completion after navigation, outside focus/click,
+Escape, account/compact-navigation actions and a touch-emulated copy/Feedback
+flow. No clipboard permissions were granted by the tests. This is engine and
+emulated-touch coverage, not every physical Safari device/version.
+Evidence: .local/safari-related-{webkit,chromium}-final-2.log, screenshot/trace
+directories safari-results-*, and webkit-{copy,menu,touch}-before files. Original
+failures are retained. An initial new assertion incorrectly required the client
+URL in the deliberately shorter proposal prompt; it was corrected to check its
+actual proposal-guide contract. A temporary local test-server port collision
+was resolved by giving the two engines separate disposable ports. Neither was
+an application fix. Source contract passed with only the app.js overlay updated.
+
+User preview follow-up: the desktop Schemes -> Bounties press could flash a
+keyboard focus box in WebKit. Reproduced with a failing mouse-down assertion;
+limited forced button focus to actual dropdown menus. The desktop header keeps
+native pointer behavior and visible keyboard focus. Ten prior cases passed on
+the narrowed source; the eleventh passed in both engines after correcting its
+assumption that Safari's default Tab policy visits buttons. Retained logs:
+.local/nav-focus-before.log, nav-focus-{webkit,chromium}-final.log and
+safari-{webkit,chromium}-release-check.log. No global focus-style suppression.
+
+User bounty walkthrough follow-ups: pending/unadmitted review packets no longer
+show an empty Submissions tab; a stale direct tab URL displays the task and its
+admission form. Admitted bounties and real historical submissions retain the tab.
+The combined "Partial progress / Not reviewed · bounty completed" badges were
+replaced by a submission badge and a complete explanation: another solution
+received the award, whether this submission was reviewed, and whether the author
+claimed a complete solution. Partial contribution does not mean a reviewer
+awarded partial credit. API states, awards and private feedback are unchanged.
+57 bounty component checks passed, including closed-result descriptions and
+admission/read states. Final exact overlay changes also include bounties.js/CSS.
+Final real-Chrome walkthrough checked the nine closed-result screens, three
+pending-review packets and six list screens at 1440/390/320, with no page errors
+or horizontal overflow; inspected screenshots in .local/workflow-copy-final/.
+Five surrounding frontend suites passed 102 checks. No broader repeated gate
+or production-browser coverage is claimed by these final local UI corrections.
+
+Preview and next release
+http://127.0.0.1:8095 uses a separate persistent synthetic SQLite database and a
+local email outbox. Usernames: preview_author and preview_admin. Password for
+both: Synthetic browser fixture password. In Your bounties, inspect pending,
+declined and awarded examples. In the administrator account, preview_pending
+shows the unfinished-registration action. No live credential is needed here.
+The approved production signup window remains December 12 at 05:28:17 UTC.
+
+Expanded local walkthrough: http://127.0.0.1:8095/preview/cases links directly to
+the real local draft, pending/returned proposal, pending/declined/awarded solution,
+published-but-unsubmitted revision, pending resubmission, partial contribution
+and approved-but-unsettled claim. It also links the reviewer perspective. The
+fixture index/seeder live in .local/preview-cases.py and its persistent
+.local/preview-data/cases-v2.json; they are not production application assets.
+All 48 case screens and six list screens were checked at 1440/390/320 pixels,
+with no page errors or horizontal overflow; representative screenshots were
+inspected. The resubmission follow-up passed 95 backend tests, 55 component
+checks and three real Chrome revision/resubmission/privacy journeys. Evidence:
+.local/resubmission-{backend,frontend,browser}-final.log, resubmission-source-
+contract.log and workflow-case-visuals/. These supplement the prior broad gate;
+they do not claim new production or native verification. The terminal-bounty
+follow-up adds three backend cases (98 distinct checks across those groups);
+its final focused run passed 34 backend and 56 component checks. See
+.local/closed-bounty-{before,after,frontend,source-contract}.log. Final screen
+evidence includes the three competing-solver outcomes on all three widths:
+.local/workflow-case-visuals-final-2.log. The local case index has its own exact
+GET route and stylesheet registered only in the loopback preview; production
+route policy is unchanged. The initial index 404 and inline-style rejection
+were corrected before delivery. Application case screens were unaffected.
+
+High-priority walkthrough: http://127.0.0.1:8095/preview/fixes contains all seven
+items, before/after copy, actual screenshots and direct local links. A fully
+verified preview_returning account demonstrates reused signup at
+signup-returning@example.invalid. Its password is the same synthetic one above.
+The feedback example was produced by the actual CLI over loopback HTTP with a
+synthetic bounties:read connection; the artifact contains no credential. Only
+explicitly allowlisted screenshots/evidence are served; config/DB paths are not.
+All seven sections and evidence links passed at 1440/390/320; local capture
+adaptations included creating an actual redeemed invitation rather than just
+seeding a verified mailbox, and respecting the password-only preview layout.
+
+These edits introduce no database migration and are compatible with the current
+schema. A normal tested rolling release should need no planned maintenance page
+or deliberate outage. Zero transient interruption cannot be promised. Deployment
+still requires user approval of this preview, protected-main review, exact CI,
+the maintained native/image and database-permission gates, normal backup/recovery
+checks, and hosted privacy/signup/client smoke checks. Do not deploy from this
+preview or close public signup early. Daily resource collection stays disabled.
+
+
+December 7 follow-up: complete solutions and ordered review (local only)
+---------------------------------------------------------------------
+The user clarified that a solution submission claims the whole task is solved.
+New partial submissions are rejected by the API and CLI; the template now
+claims solution. Supporting notes can still be published normally. Points for
+partial supporting work are explicitly a low-priority future design.
+
+Reviewers now decide claims in server receipt order. The task lock and expected
+version guard both approval and rejection; later submissions cannot jump the
+queue or create an approved-but-waiting state. Approval awards immediately in
+the same transaction. Existing eligibility, exact evidence, one-award, boost
+refund and independent-review checks remain. Old partial receipts still replay;
+old out-of-order approvals remain truthful historical records and retain their
+original award ordering and revalidation. There is no data migration or rewrite.
+
+The API identifies why a later claim cannot yet be reviewed, so the UI no longer
+mislabels it as self-review. Rejection keeps the reviewer in Submissions, with
+the next claim's form enabled; approval shows the existing Recorded award view.
+
+Validation: 92 initial API cases passed; the expanded independent/CLI/agent/
+scoring group passed 59 cases (plus four source-only guidance cases in the same
+run). All 37 guidance cases then passed with the maintained native paths; the
+initial run's 33 errors were absent native fixture configuration, not assertions.
+58 bounty component checks passed. Four real Chrome workflows passed, including
+two separate solvers, ordered decisions, immediate award and desktop/390/320
+layouts; screenshots inspected. The first browser run exposed return-to-task
+after rejection; its failures are retained. A subsequent intermediate run
+correctly caught moving the final award off the established view; final behavior
+retains the next form after rejection and the award view after completion.
+Source contract and raw pipeline wire budget pass (64,829 bytes).
+
+The PostgreSQL ordered-review race is wired into the existing mandatory runtime
+grant suite, but was not run locally. Normal final CI/native/PG gates and preview
+approval remain before release. No production action was taken.
+
+Evidence: .local/bounty-ordered-api.log, bounty-ordered-cli-guidance.log,
+bounty-ordered-guidance-native.log, bounty-ordered-frontend-checked.log,
+bounty-order-browser-checked.log and bounty-order-contract.log.
+The persistent8095 examples add an ordered-review task; earlier synthetic
+partial/waiting cases remain stored but are not advertised as the current flow.
+
+Final explicit solution-only write path rechecked: 49 independent-completion/CLI
+cases passed in .local/bounty-policy-final.log. Persistent8095 ordered-review
+readback passed at1440/390/320 without content mutations.

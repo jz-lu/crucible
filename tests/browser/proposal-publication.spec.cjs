@@ -61,7 +61,7 @@ for (const width of [1440, 390, 320]) {
         content_sha256:proposal.content_sha256,decision:'changes_requested'});
       await page.reload();
       await full.getByRole('button',{name:'Reviews',exact:true}).click();
-      await full.getByRole('link',{name:'Review & feedback →',exact:true}).click();
+      await full.getByRole('link',{name:'Review & feedback',exact:true}).click();
       await expect(page.locator('#proposal-detail')).toContainText('Synthetic proposal feedback: explain the configuration coverage.');
       expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
       await page.screenshot({path:testInfo.outputPath('scheme-author-feedback.png'),fullPage:true});

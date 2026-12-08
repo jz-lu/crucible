@@ -14,6 +14,7 @@
       Number.isSafeInteger(ref.revision) && ref.revision > 0 && /^[a-f0-9]{64}$/.test(ref.content_sha256);
   };
   const pin = (note, revision) => ({note_id:note.id,revision:revision.revision,content_sha256:revision.content_sha256,number:note.number,
+    canCite:['approved','curated'].includes(revision.publication_status) && !revision.publication?.test_only_self_review,
     locs:note.locs_by_revision?.[revision.revision] || note.passage_locs || {}, sectionRefs:note.section_refs_by_revision?.[revision.revision] || {}});
   const exactRoute = (source, kind, id) => '#notebook?' + new URLSearchParams({note:source.note_id,revision:String(source.revision),sha256:source.content_sha256,...(kind && id ? {[kind]:id} : {})});
   const targetRoute = id => '#notebook?' + new URLSearchParams({statement_target:id});
@@ -64,6 +65,7 @@
     const reference = source.sectionRefs?.[kind + ':' + item.id];
     const visible = reference?.used === true;
     const citation = button(visible ? '[' + reference.number + ']' : '↗', () => cite(source, kind, item, ctx), 'nb-link nb-passage-cite');
+    citation.hidden = !source.canCite;
     citation.classList.toggle('nb-passage-unassigned', !visible);
     citation.setAttribute('aria-label', 'Reference ' + item.title + ' in Markdown');
     citation.title = 'Reference this section';
@@ -116,7 +118,7 @@
       const anchor = el('span', 'nb-heading-anchor'); anchor.dataset.noteStatement = item.id; anchor.tabIndex = -1; heading.prepend(anchor);
       const citation = button('↗', () => cite(source, 'statement', resolved, ctx), 'nb-link nb-heading-cite');
       citation.setAttribute('aria-label', 'Link to ' + passage.heading); citation.title = 'Link to this passage';
-      if (!heading.querySelector('.nb-passage-cite')) heading.append(citation);
+      if (source.canCite && !heading.querySelector('.nb-passage-cite')) heading.append(citation);
       heading.classList.add('nb-referenced-heading');
       if (ctx.params.get('statement') === item.id) {
         for (const block of blocks) if (Number(block.getAttribute('data-markdown-start')) >= passage.start_line && Number(block.getAttribute('data-markdown-start')) <= passage.end_line) block.classList.add('nb-linked-passage');
@@ -219,6 +221,10 @@
   }
   function cite(source, kind, item, ctx) {
     const host = ctx.openDialog('Reference this section'), alive = ctx.dialogGuard();
+    if (!source.canCite) {
+      host.append(el('p', 'nb-hint', 'Publish this version before creating a link. You can mention the draft in plain text.'));
+      return;
+    }
     const reference = source.sectionRefs?.[kind + ':' + item.id];
     const title = reference ? reference.kind + ' ' + reference.label : item.title;
     const label = String(title).replace(/[\\[\]]/g, character => '\\' + character);
@@ -251,7 +257,7 @@
     block.dataset.noteArgument = argument.id; block.tabIndex = -1;
     const heading = el('div', 'nb-statement-heading'), title = el('h3', '', argument.title);
     const citation = button('↗', () => cite(source, 'argument', argument, ctx), 'nb-link nb-structured-cite'); citation.title = 'Link to this exact argument'; citation.setAttribute('aria-label', citation.title);
-    if (showTitle) { heading.append(title, citation); block.append(heading); }
+    if (showTitle) { heading.append(title); if (source.canCite) heading.append(citation); block.append(heading); }
     const reasoning = content?.sections?.find(section => section.id === argument.section_id);
     const ref = argument.conclusion_statement;
     const embeddedConclusion = selected && reasoning && ref && !ref.note_id &&

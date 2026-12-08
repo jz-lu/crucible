@@ -162,7 +162,7 @@ def test_agent_and_source_migrations_are_additive_and_preserve_accounts(tmp_path
     from pathlib import Path
     from alembic import command
     from alembic.config import Config
-    from sqlalchemy import inspect
+    from sqlalchemy import MetaData, Table, inspect
     from crucible.db import Database, LoginSession, User
     root = Path(__file__).resolve().parents[1]
     url = f"sqlite:///{tmp_path / 'migrations.db'}"
@@ -173,10 +173,11 @@ def test_agent_and_source_migrations_are_additive_and_preserve_accounts(tmp_path
     config.set_main_option("script_location", str(root / "migrations"))
     command.upgrade(config, "0004")
     db = Database(url)
+    old_sessions = Table('login_sessions', MetaData(), autoload_with=db.engine)
     with db.transaction(write=True) as session:
         session.add(User(id="unchanged-user", handle="unchanged", password_hash="unchanged-hash", created_at=1))
         session.flush()
-        session.add(LoginSession(token_hash="a" * 64, user_id="unchanged-user", expires_at=9999999999))
+        session.execute(old_sessions.insert().values(token_hash="a" * 64, user_id="unchanged-user", expires_at=9999999999))
     command.upgrade(config, "head")
     assert {"machine_tokens", "device_connections", "source_artifacts", "method_sources"} <= set(inspect(db.engine).get_table_names())
     with db.transaction() as session:
@@ -186,5 +187,5 @@ def test_agent_and_source_migrations_are_additive_and_preserve_accounts(tmp_path
     assert "source_artifacts" not in inspect(db.engine).get_table_names()
     with db.transaction() as session:
         assert session.get(User, "unchanged-user").handle == "unchanged"
-        assert session.get(LoginSession, "a" * 64).expires_at == 9999999999
+        assert session.scalar(select(old_sessions.c.expires_at).where(old_sessions.c.token_hash == "a" * 64)) == 9999999999
     db.engine.dispose()

@@ -11,7 +11,7 @@ from sqlalchemy import func, select
 from scripts import crucible_cli as cli
 from crucible import bounties, machine_auth
 from crucible.bounty_models import BountyTask, BountySubmission
-from test_bounties import system, terms, available, opened, decision, published, boost
+from test_bounties import system, terms, available, opened, decision, published, boost, submit, assess
 from test_notebook_agents import agent
 
 
@@ -46,6 +46,82 @@ def output(capsys): return json.loads(capsys.readouterr().out)
 def posts(state): return [item for item in state['requests'] if item[0]=='POST']
 def count(app,model):
     with app.state.db.transaction() as session:return session.scalar(select(func.count()).select_from(model))
+
+def test_feedback_reads_the_solver_decision_through_the_real_scoped_cli(connected_cli, capsys):
+    system, _, state, _, config, connect = connected_cli
+    app, _, reviewer, solver, other, *_ = system
+    value = submit(solver, opened(system), published(solver, reviewer))
+    assess(reviewer, value, 'pipeline', 'declined')
+    connect(solver, ['bounties:read'])
+    assert cli.main(['--config', str(config), '--json', 'feedback', 'bounty', value['bounty']['id']]) == 0
+    feedback = output(capsys)
+    assert feedback['bounty_status'] == 'open'
+    assert feedback['your_submissions'][0]['status'] == 'declined'
+    assert feedback['your_submissions'][0]['pipeline_decision']['reason']
+    assert feedback['your_submissions'][0]['review_history']
+    assert not posts(state)
+    connect(other, ['bounties:read'])
+    assert cli.main(['--config', str(config), '--json', 'feedback', 'bounty', value['bounty']['id']]) == 1
+    assert output(capsys)['error']['code'] == 'feedback_owner_mismatch'
+    connect(solver, ['bounties:write'])
+    before = len(state['requests'])
+    assert cli.main(['--config', str(config), '--json', 'feedback', 'bounty', value['bounty']['id']]) == 1
+    assert output(capsys)['error']['code'] == 'feedback_scope_required'
+    assert len(state['requests']) == before
+
+
+@pytest.mark.parametrize('outcome', ['changes_requested', 'declined'])
+def test_feedback_reads_the_proposers_rejection_reasons(connected_cli, capsys, outcome):
+    from test_bounties import create, request
+    system,_,state,_,config,connect=connected_cli
+    _,author,reviewer,*_=system
+    value=decision(reviewer,request(author,create(author)),outcome)
+    connect(author,['bounties:read'])
+    assert cli.main(['--config',str(config),'--json','feedback','bounty',value['bounty']['id']])==0
+    feedback=output(capsys)
+    assert feedback['bounty_status']==outcome
+    review,=feedback['admission_feedback']
+    assert review['decision']==outcome
+    assert review['reason']=='The scoped brief and evidence have been reviewed.'
+    assert review['terms_revision']==1
+    assert feedback['your_submissions']==[]
+    assert not posts(state)
+
+
+def test_feedback_note_and_both_proposal_workflows_use_actual_scoped_responses(connected_cli, capsys):
+    from test_notebook import create, request_publication, publication_body
+    from test_research_reviews import submit as submit_research, decision as research_decision
+    from test_protocol_proposals import submit as submit_scheme, review_body
+    system, _, state, _, config, connect = connected_cli
+    _, author, reviewer, _, other, *_ = system
+    note = create(author)
+    request_publication(author, note)
+    response = reviewer.post('/api/notebook/notes/' + note['id'] + '/publication-reviews',
+        publication_body(note, decision='changes_requested', reason='Clarify this private claim.'))
+    assert response.status_code == 200, response.text
+    research = submit_research(author, note)
+    response = reviewer.post('/api/notebook/research-requests/' + research['id'] + '/assessments',
+        research_decision(research, outcome='changes_requested', findings='Add the missing hypothesis.'))
+    assert response.status_code == 200, response.text
+    scheme = submit_scheme(author)
+    response = reviewer.post('/api/protocol/proposals/' + scheme['id'] + '/reviews',
+        review_body(scheme, decision='changes_requested', notes='Clarify the scheme parameters.'))
+    assert response.status_code == 200, response.text
+    connect(author, ['notebook:read', 'proposals:read'])
+    for kind, identifier, text in [('note', note['id'], 'Clarify this private claim.'),
+                                  ('research', research['id'], 'Add the missing hypothesis.'),
+                                  ('proposal', scheme['id'], 'Clarify the scheme parameters.')]:
+        assert cli.main(['--config', str(config), '--json', 'feedback', kind, identifier]) == 0
+        result = output(capsys)
+        assert text in json.dumps(result)
+        if kind == 'note':
+            assert research['id'] in json.dumps(result['note']['revisions'])
+    assert not posts(state)
+    connect(other, ['notebook:read', 'proposals:read'])
+    for kind, identifier in [('note', note['id']), ('research', research['id']), ('proposal', scheme['id'])]:
+        assert cli.main(['--config', str(config), '--json', 'feedback', kind, identifier]) == 1
+        assert output(capsys)['error']['code'] in {'http_404', 'feedback_owner_mismatch'}
+
 
 def init_draft(f,capsys):
     system,invoke,state,root,*_=f; path=root/'draft'
@@ -115,6 +191,35 @@ def test_admission_is_explicit_and_reuses_one_spend_receipt(connected_cli,capsys
     assert available(poster)==9
 
 
+def test_private_solution_cli_consent_scope_and_retry_are_bound(connected_cli,capsys):
+    from test_bounty_private_solutions import create, pin, note_path, approval
+    system,invoke,state,root,_,connect=connected_cli
+    app,poster,reviewer,solver,reader,*_=system
+    value=opened(system);note=create(solver);connect(solver)
+    path=root/'private-solution'
+    assert invoke('init','--bounty',value['bounty']['id'],'--path',path)==0;output(capsys)
+    cli.save_json(path/'contribution.json',{'contribution_note':pin(note),'claim':'solution','explanation':'A complete private solution.'})
+    args=('submit','--path',path,'--file',path/'contribution.json','--publish-private-solution')
+    before=len(posts(state))
+    assert invoke(*args)==1;assert 'notebook:publish' in output(capsys)['error']['message']
+    assert len(posts(state))==before
+    connect(solver,[*machine_auth.BOUNTY_SCOPES,'notebook:publish'])
+    state['lose_once']=True
+    assert invoke(*args)==1;assert output(capsys)['error']['code']=='network_error'
+    before=len(posts(state))
+    assert invoke(*args[:-1])==1;assert output(capsys)['error']['code']=='bounty_retry_changed'
+    assert len(posts(state))==before
+    assert invoke(*args)==0;result=output(capsys)
+    assert posts(state)[-1]==posts(state)[-2]
+    assert json.loads(posts(state)[-1][2])['publish_private_solution'] is True
+    assert reader.client.get(note_path(note)).status_code==404
+    task=cli.load_json(path/cli.BOUNTY_META)['bounty']
+    url,payload=approval({'bounty':task,'receipt':result['receipt']['effect']})
+    response=reviewer.post(url,payload)
+    assert response.status_code==200,response.text
+    assert reader.client.get(note_path(note)).status_code==200
+
+
 def test_boost_retries_across_status_refresh_but_cannot_boost_twice(connected_cli,capsys):
     system,invoke,state,root,_,connect=connected_cli;app,poster,reviewer,solver,supporter,*_=system
     value=opened(system);connect(supporter);path=root/'existing'
@@ -180,12 +285,27 @@ def test_definite_rejection_can_be_corrected_but_unknown_outcomes_stay_frozen(co
     system,invoke,state,root,_,connect=connected_cli;value=opened(system);connect(system[3]);path=root/"evidence"
     assert invoke("init","--bounty",value["bounty"]["id"],"--path",path)==0;output(capsys)
     pin=published(system[3],system[2]);wrong={**pin,"content_sha256":"0"*64}
-    cli.save_json(path/"contribution.json",{"contribution_note":wrong,"claim":"partial","explanation":"A wrong pinned hash."})
+    cli.save_json(path/"contribution.json",{"contribution_note":wrong,"claim":"solution","explanation":"A wrong pinned hash."})
     assert invoke("submit","--path",path,"--file",path/"contribution.json")==1;output(capsys)
     assert "rejection" in cli.load_json(path/".bounty-request.json")
-    cli.save_json(path/"contribution.json",{"contribution_note":pin,"claim":"partial","explanation":"The corrected exact evidence."})
+    cli.save_json(path/"contribution.json",{"contribution_note":pin,"claim":"solution","explanation":"The corrected exact evidence."})
     assert invoke("submit","--path",path,"--file",path/"contribution.json")==0;output(capsys)
     assert count(system[0],BountySubmission)==1
+
+
+def test_submission_template_claims_complete_solution_and_partial_fails_before_write(connected_cli, capsys):
+    system, invoke, state, root, _, connect = connected_cli
+    value = opened(system); connect(system[3]); path = root / 'complete-solution'
+    assert invoke('init', '--bounty', value['bounty']['id'], '--path', path) == 0
+    output(capsys)
+    assert cli.load_json(path / 'contribution.json')['claim'] == 'solution'
+    pin = published(system[3], system[2])
+    cli.save_json(path / 'contribution.json', {'contribution_note':pin, 'claim':'partial', 'explanation':'Only one part.'})
+    before = len(posts(state))
+    assert invoke('submit', '--path', path, '--file', path / 'contribution.json') == 1
+    assert output(capsys)['error']['code'] == 'bounty_complete_solution_required'
+    assert len(posts(state)) == before and count(system[0], BountySubmission) == 0
+    assert not (path / '.bounty-request.json').exists()
 
 
 @pytest.mark.parametrize('change', ['account', 'scopes', 'token'])

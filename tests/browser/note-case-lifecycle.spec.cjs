@@ -28,7 +28,7 @@ for (const width of [1440,390,320]) test(`proposal edits, acceptance and history
     const reader=page.locator('#notebook-workspace [data-nb="full"]'), dialog=page.locator('#notebook-workspace dialog[data-nb="dialog"]');
     await reader.getByRole('button',{name:'Reviews',exact:true}).click();
     await page.screenshot({path:testInfo.outputPath('author-changes-requested.png'),fullPage:true});
-    await reader.getByRole('link',{name:'Review & feedback →',exact:true}).click();
+    await reader.getByRole('link',{name:'Review & feedback',exact:true}).click();
     await expect(page.locator('#notebook-workspace')).toContainText('Clarify the plan before implementation.');
     await page.screenshot({path:testInfo.outputPath('author-review-feedback.png'),fullPage:true});
     await page.goBack();await expect(reader.locator('.nb-full-title')).toHaveText('Revision history for a small proposal');

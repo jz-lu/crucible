@@ -1362,7 +1362,7 @@ let passed=0;const selectedTests=process.env.CRUCIBLE_NOTE_TEST_PATTERN?new RegE
   assert.equal(modified.defaultPrevented,undefined);assert.equal(app.q('full').hidden,true);
   title.click();await app.whenNavigated();
   assert.equal(app.requests.at(-1).url,'/api/notebook/notes/note-one');
-  byText(app.q('full'),'Read community revision 1 →').click();await app.whenNavigated();
+  byText(app.q('full'),'Read community revision 1').click();await app.whenNavigated();
   assert.equal(app.requests.at(-1).url,'/api/notebook/notes/note-one?revision=1');
   assert.match(app.q('full').textContent,/Approved original/);assert.doesNotMatch(app.q('full').textContent,/PRIVATE FUTURE/);
  });
@@ -1593,9 +1593,9 @@ let passed=0;const selectedTests=process.env.CRUCIBLE_NOTE_TEST_PATTERN?new RegE
   let shown=note({revisions:[rev]});
   const app=await bootWithReaderTools({respond:url=>url.startsWith('/api/notebook/notes/note-one')?{note:shown}:undefined});
   await app.show('note-one');assert.match(app.q('full').textContent,/Awaiting review/);
-  assert.ok(byText(app.q('full'),'Review & history →'));assert.equal(byText(app.q('full'),'Submit for scheme review'),undefined);
+  assert.ok(byText(app.q('full'),'Review & history'));assert.equal(byText(app.q('full'),'Submit for scheme review'),undefined);
   shown={...shown,can_edit:false,can_review:false,owner:{id:2,handle:'other'}};await app.show('note-one');
-  assert.equal(byText(app.q('full'),'Review & history →'),undefined);assert.equal(byText(app.q('full'),'Edit note'),undefined);
+  assert.equal(byText(app.q('full'),'Review & history'),undefined);assert.equal(byText(app.q('full'),'Edit note'),undefined);
  });
  await test('moderator withdrawal pins the revision and retries an uncertain decision',async()=>{
   let shown=note({can_edit:false,can_review:true,can_moderate:true,owner:{id:2,handle:'bob'},revisions:[{...revision(1,'Shared claim','approved'),publication:{scope:'Approval permits community access.'}}]}),attempts=0;
@@ -1642,7 +1642,7 @@ let passed=0;const selectedTests=process.env.CRUCIBLE_NOTE_TEST_PATTERN?new RegE
  });
  await test('passages count source lines and cite headings, prose and fenced code without changing content',async()=>{
   const hash='a'.repeat(64),body='# A statement\n\nA formula $x^2$.\n\n```python\nprint("<script>literal</script>")\n```\n\nA second statement.';
-  const saved=note({content_sha256:hash,content:{...content(),body}});
+  const saved=note({publication_status:'approved',content_sha256:hash,content:{...content(),body}});
   const app=await boot({respond:url=>url.startsWith('/api/notebook/notes/note-one')?{note:saved}:undefined});
   await app.show('note-one',1);
   const blocks=app.q('full').querySelectorAll('.nb-passage');
@@ -1712,14 +1712,14 @@ let passed=0;const selectedTests=process.env.CRUCIBLE_NOTE_TEST_PATTERN?new RegE
   assert.ok(app.requests.every(row=>!row.url.includes('prior')));
  });
  await test('review tools retain exact-revision citations independently of the number label',async()=>{
-  const hash='a'.repeat(64), saved=note({number:1,content_sha256:hash});
+  const hash='a'.repeat(64), saved=note({number:1,content_sha256:hash,publication_status:'approved'});
   const app=await bootWithReaderTools({respond:url=>url.startsWith('/api/notebook/notes/note-one')?{note:saved}:undefined});
   await app.show('note-one',1);assert.ok(byText(app.q('full'),'Cite this note'));
   const before=app.requests.length;let copied;app.sandbox.navigator.clipboard={writeText:async value=>{copied=value;}};
   byText(app.q('full'),'Cite this note').click();byText(app.q('dialog-body'),'Copy citation JSON').click();await flush();
   const reference=JSON.parse(copied);assert.equal(reference.title,'#0001 · Private claim · revision 1');
   assert.equal(reference.url,'/#notebook?note=note-one&revision=1&sha256='+hash);
-  assert.equal(app.requests.length,before);assert.match(app.q('dialog-body').textContent,/does not change who can read/);
+  assert.equal(app.requests.length,before);assert.match(app.q('dialog-body').textContent,/points to this published version/);
  });
  await test('citations render inert external sources and exact note links without prefetching',async()=>{
   const refs=[{title:'Primary paper',url:'https://example.org/paper#theorem-2',scope:'Theorem 2, correctness only.'},
@@ -1842,7 +1842,7 @@ let passed=0;const selectedTests=process.env.CRUCIBLE_NOTE_TEST_PATTERN?new RegE
  await test('a pinned curated reader explicitly offers its newer published revision without replacing the citation',async()=>{
   const source=curatedFixture('revision-trail','Published explanation',2),app=await boot({researchWorkspace:{...emptyResearch,notes:[source]}});
   await app.show('curated:revision-trail',1);const title=app.q('full').querySelector('.nb-full-title');assert.equal(title.textContent,'Published explanation 1');
-  const newer=byText(app.q('full'),'Newer published revision 2 →');assert.ok(newer);assert.equal(app.requests.some(row=>row.body),false);
+  const newer=byText(app.q('full'),'Newer published revision 2');assert.ok(newer);assert.equal(app.requests.some(row=>row.body),false);
   app.q('full').querySelector('.nb-number-label').click();assert.equal(app.q('dialog').open,false);
   newer.click();await app.whenNavigated();assert.equal(app.q('full').querySelector('.nb-full-title').textContent,'Published explanation 2');assert.match(app.location.hash,/revision=2&sha256=[a-f0-9]{64}$/);
  });
@@ -1992,7 +1992,7 @@ let passed=0;const selectedTests=process.env.CRUCIBLE_NOTE_TEST_PATTERN?new RegE
   assert.match(app.q('full').textContent,/Proposal/);
   assert.equal(app.q('full').querySelector('.nb-requests').open,false);
   assert.match(app.q('full').querySelector('.nb-request-row').textContent,/Accepted/);
-  byText(app.q('full'),'View request →').click();assert.equal(app.location.hash,'#notebook?research_request=r');
+  byText(app.q('full'),'View request').click();assert.equal(app.location.hash,'#notebook?research_request=r');
   await app.show('note-one',2);assert.equal(app.q('full').querySelectorAll('.nb-request-label').length,0);
  });
  await test('marked proposals use a compact confirmation and submit the exact note without loading another form',async()=>{
@@ -2069,7 +2069,8 @@ let passed=0;const selectedTests=process.env.CRUCIBLE_NOTE_TEST_PATTERN?new RegE
   assert.equal(task.request_guidance_url,'http://127.0.0.1:8000/api/agent/guidance/request-types.json');
   assert.equal(task.source_content.body,'Argument as text');
   assert.equal(task.return_format.format,'crucible-theory-local-v1');
-  assert.match(task.source_reference.url,/note=note-one&revision=1&sha256=hash-1/);
+  assert.equal(task.source_reference,null);
+  assert.match(task.instruction,/plain text without a link until it is published/);
   assert.equal(app.requests.some(r=>r.body),false);
  });
  await test('a delayed contract download cannot appear after switching account',async()=>{

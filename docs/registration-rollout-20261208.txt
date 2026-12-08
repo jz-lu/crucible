@@ -1,0 +1,188 @@
+REGISTRATION / ACCOUNT CONTROLS — RELEASE RECORD
+================================================
+Prepared locally, 8 December 2026. No live application, schema or configuration
+change has been performed.
+Owner instruction on 8 December: preview/login approved; finish the bounty check
+and proceed with deployment through the maintained review and release gates.
+The earlier hold for local review is lifted. Independent PR approval, exact-source
+CI, native-image compatibility and recovery checks still precede promotion.
+Use with docs/operations.txt and docs/schema-change-template.txt, not instead of
+their exact-source, native-image, backup, approval and hosted verification gates.
+
+Scope
+-----
+The combined candidate includes verification-first signup, email-or-username
+sign-in/recovery, the read-only public preview, self/admin account deletion,
+automatic expiry of old unused registrations, and the reviewed bounty/UI fixes.
+No new VM, database, mail provider or paid service is required by this design.
+GitHub signup additionally requests user:email; existing linked identities still
+authenticate by their numeric GitHub ID. A verified email never merges accounts.
+
+Schema and existing accounts
+---------------------------
+0044 -> 0045 -> 0046. Three new temporary-flow/outbox tables, their indexes and
+foreign keys; one nullable login_sessions.authenticated_at column. No application
+history is backfilled or rewritten. Old sessions have NULL authentication time:
+they stay usable but must sign in again before irreversible account deletion.
+New mail delivery and cleanup run in separate bounded background tasks. Delivery
+claims use database leases; no database transaction waits for SMTP. A transport
+acceptance receipt is not proof that a recipient's inbox received the message.
+
+Local evidence
+--------------
+tests/test_registration_migration.py preserves every seeded old-table value,
+checks upgrade/downgrade and refuses a destructive downgrade with live flows.
+tests/test_registration_postgresql.py checks concurrent email/handle claims,
+identical Join retries, cancel-vs-Join, deletion-vs-note writes, non-owner runtime
+grants, and old-column session writes on the expanded PostgreSQL schema.
+These establish data/route behavior, not old-image startup compatibility.
+The required native image batches now include the registration, GitHub identity,
+login identifier and account-deletion tests. The actual entrypoint startup probe
+enables registration and checks its advertised state, so its mail/cleanup task
+lifecycle is exercised on isolated PostgreSQL with no external mail access.
+The local guards for these checks passed; an actual built-image run is pending.
+
+Prepared compatibility step; remaining image gate
+------------------------------------------------
+The current production entrypoint/preflight requires the exact migration head.
+An unchanged 0044 image cannot restart successfully after the database reaches
+0046. Do not call these migrations zero-downtime simply because they are additive.
+PR98 prepares a narrowly scoped bridge from exact live source 802577a:
+https://github.com/jz-lu/crucible/pull/98. It accepts only checkout head 0044 with
+database 0044 or the exact source-pinned 0046 structure. Actual future migration
+files are tested outside its runtime chain; old-app reads/writes and restart pass
+on disposable PostgreSQL. All other preflight checks remain enforced.
+
+These source checks are not native-image or provider cutover evidence. Before
+claiming an uninterrupted rollout, execute the real old/bridge/final image
+startup and overlapping reads/writes on disposable PostgreSQL. The bridge has
+no new signup/deletion behavior; it is a transition image, not an unconditional
+rollback after new features write data. The final 0046 application retains its
+ordinary exact-head check. Do not merge the bridge guard into the final candidate.
+
+The optional beta-candidate pull-only environment was unavailable in the current
+GitHub metadata check. The existing isolated native helper has the exact cached
+base, allowing an offline image rehearsal without registry credentials or a new
+service. The maintained protected-main release still runs its mandatory native
+gates. Never expose the main writer credential to a branch to avoid this boundary.
+
+Also verify request routing during the old/new transition: an old replica does
+not implement /api/auth/registration. DigitalOcean documents a rolling sequence:
+the new healthy instance joins the load balancer before the old one is removed.
+Do not assume an atomic change of all request targets. Keep the old signup UI
+until the new endpoints are available throughout the serving pool, and prove the
+subsequent activation sequence too: a per-process flag can itself roll gradually.
+The explicit CRUCIBLE_REGISTRATION_ROLLOUT_COMPATIBILITY flag (default false)
+separates endpoint/worker availability from which form the session advertises:
+
+  A. Apply compatibility=true, flow-enabled=false to the bridge first and wait
+     for that configuration rollout to complete; then promote the final image
+     with the same settings. The old signup form remains visible throughout;
+     once every replica is final, both protocols and the new mail worker exist.
+  B. After every replica is final: compatibility=true, flow-enabled=true. The new
+     form is advertised; either phase-A or phase-B replica can finish its flow.
+     Existing old forms still use the original mailbox-proof requirement.
+  C. After every replica advertises the new form: compatibility=false,
+     flow-enabled=true. New flows and retries continue; stale old account-creation
+     forms receive the normal explicit refresh response. Remove the temporary
+     compatibility setting in this phase, not the new signup setting.
+
+SQLite and PostgreSQL tests alternate one browser between these phases through
+start, verification, completion and lost-reply retry, producing one admitted
+account. Separate checks preserve old-form mailbox proof and disabled defaults.
+These are source/API evidence; the actual-image transition is checked separately.
+GitHub signup must use the same temporary compatibility flag: new authorization
+starts are accepted in phase A, and the old completion endpoint remains usable
+in phase B. Regression tests alternate the real browser session and callback
+between phases A/B, retry Join in phase C, and retain mailbox proof for legacy
+signup. With compatibility removed, stale legacy completion is still refused;
+with both settings disabled, new GitHub signup remains unavailable.
+If bounded rolling evidence cannot be obtained, report the exact limitation;
+do not improvise on the live DB or promise uninterrupted signup. Any maintenance
+window needs a separate owner decision. Other site traffic need not be paused
+merely to finish these checks.
+
+Provider references checked 8 December 2026:
+https://docs.digitalocean.com/products/app-platform/details/intro-faq/#how-do-deployments-work
+https://docs.digitalocean.com/products/app-platform/how-to/manage-health-checks/
+https://docs.digitalocean.com/products/app-platform/how-to/manage-deployments/#roll-back-to-a-previous-deployment
+The last reference also confirms that a code rollback does not roll back data.
+
+Rollout sequence after preview/review approval
+--------------------------------------------
+1. Freeze the combined source; pass required PR and exact-main CI, native and
+   startup checks. Record immutable final/bridge image and source identities.
+2. Retain a fresh encrypted backup and successful restore/hash/fingerprint proof.
+   Use the existing private operator configuration without copying secrets into
+   this document. Confirm runtime grants for newly created tables.
+3. Deploy the tested bridge if using the rolling path, then run the two migrations
+   once with bounded lock/statement timeouts. No automatic migration per replica.
+4. Promote the verified final image using phases A, B and C above; retain a receipt
+   for each completed deployment before starting the next. Do not expose the new
+   form during the bridge/final image overlap. The two flags must be changed only
+   through this proved routing/activation sequence.
+   Preserve SMTP, OAuth, screening, public-signup and all other existing settings.
+   In particular retain the approved signup deadline: 12 December 2026,
+   05:28:17 UTC. Deploying does not close, extend or recreate that window.
+5. Verify both domains' exact revision, health, private denial, cache/304/gzip and
+   loading frames. Check existing password/GitHub sign-in, provider callback,
+   actual authorized test-mail delivery, one new signup, password recovery and
+   account switching. Confirm pending setup is absent from accounts/leaderboards.
+   Check published history/private feedback and the approved bounty workflows.
+   Do not test deletion against real participant accounts.
+6. Retain sanitized receipts. Observe mail backlog/attempt states, request errors,
+   DB lock waits and existing screening health; never log codes or credentials.
+
+Recovery
+--------
+Keep expanded schema and participant history. Turning registration_flow_enabled
+off in the NEW schema-aware image is a feature fallback; it does not erase newly
+joined users. Do not roll back blindly to the old 0044 image: besides startup,
+new recipient invitation tokens now bind the invitation ID to prevent reuse.
+Do not downgrade with active/completed flows or restore an old snapshot over
+new participant writes. Use a schema-aware final image fallback or a forward fix;
+data restoration is a separate, explicit recovery decision.
+
+Current limits
+--------------
+Browser/API tests use local synthetic mail and intercepted GitHub responses.
+They do not prove institutional inbox delivery or the live OAuth configuration.
+The encrypted predeployment recovery bundle and disposable restore were verified
+in the operator workspace. Refresh recovery evidence immediately before cutover.
+No production migration, environment change or promotion is claimed here.
+The persistent 8096/8097 previews are development fixtures, not a staging service.
+
+8 December independent review corrections
+-----------------------------------------
+PR97 now tolerates the old HTML shell when new JavaScript arrives during a roll.
+New optional controls do not interrupt sign-in, profile or sign-out. Bound GitHub
+signup resumes even when /api/session reaches a phase-A replica advertising the
+old form; the flag controls new signup entry, not an already bound continuation.
+Browser regressions retain hash-pinned 802577a HTML/JavaScript and exercise all
+four old/new combinations plus both callback advertising states in two engines.
+
+The expired legacy-registration sweep filters accounts with retained history
+before its LIMIT 100, then rechecks eligibility under the account lock. A fixture
+with 100 older protected accounts and 101 later unused accounts proves progress
+across bounded sweeps without deleting the protected history.
+
+PR98 separately rejects standalone unique indexes and PostgreSQL REAL timestamp
+columns. It requires the exact additive DOUBLE PRECISION schema. Its previous
+image receipts are historical; revised image, exact-source CI and independent
+approval must be checked again. Neither PR may bypass protected-main review.
+
+Account deletion now erases unpublished note text even when it is referenced,
+including frozen research packets and legacy scheme-specification copies. Audit
+identities, hashes and decisions remain; published revisions keep their existing
+withdrawal/moderation restrictions. Stored imports are removed. Unsubmitted
+bounty drafts are removed when no submitted/financial history requires retention.
+Existing exports, other authors' quotations and separately retained recovery
+backups are outside this account action. The dialog states that boundary.
+
+New explicit note citations, Markdown links, definition/argument pins, imports
+and citation allocation require an exact published target, even from a private
+source. Local anchors and informal text mentions remain allowed. Publication
+checks old indexed references without loading bodies into metadata-only request
+paths; human/automatic approval revalidates the full source before visibility.
+Required regressions include publication/list query budgets, private-copy erasure,
+late screening completion, PostgreSQL serialization and existing bounty workflows.

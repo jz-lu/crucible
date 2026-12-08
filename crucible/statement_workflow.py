@@ -5,6 +5,7 @@ code, replaces a numerical curve, changes a challenge, or awards points. The
 trial tables/routes are unavailable unless local_note_corpus_only is enabled.
 They need an explicit migration/compatibility review before any hosted rollout.
 """
+from .account_identity import display_handle
 from typing import Literal
 from urllib.parse import parse_qs, urlsplit
 from uuid import NAMESPACE_URL, UUID, uuid4, uuid5
@@ -520,11 +521,11 @@ def register_routes(app, db, settings, clock, account, visible, throttle):
                 if selected == key:
                     selection_withdrawn = True
                     selection_withdrawal = {"id": event.id, "created_at": event.created_at,
-                        "reason": update.assessment["reason"], "reviewer": {"handle": session.get(User, event.reviewer_id).handle}}
+                        "reason": update.assessment["reason"], "reviewer": {"handle": display_handle(session.get(User, event.reviewer_id).handle)}}
             else:
                 roster[key] = {"id": event.id, "update_id": update.id, "argument": update.packet["argument"],
                     "status": "admitted", "origin": "reviewed", "independent_review": True,
-                    "created_at": event.created_at, "reviewer": {"handle": session.get(User, event.reviewer_id).handle},
+                    "created_at": event.created_at, "reviewer": {"handle": display_handle(session.get(User, event.reviewer_id).handle)},
                     "reason": update.assessment["reason"]}
                 if operation == "select_argument":
                     selected = key
@@ -626,7 +627,7 @@ def register_routes(app, db, settings, clock, account, visible, throttle):
         except HTTPException:
             publication_ready = False
         return {"id": record.id, **record.packet, "packet_sha256": record.packet_sha256,
-            "created_at": record.created_at, "author": {"handle": session.get(User, record.author_id).handle},
+            "created_at": record.created_at, "author": {"handle": display_handle(session.get(User, record.author_id).handle)},
             "status": {"approve": "approved", "decline": "declined"}.get(assessment["decision"], assessment["decision"]) if assessment else "pending", "assessment": assessment,
             "resolved_argument": argument, "resolved_evidence": evidence,
             "can_review": can_review, "can_apply": can_review and not stale and publication_ready and (
@@ -645,7 +646,7 @@ def register_routes(app, db, settings, clock, account, visible, throttle):
             "resolved_argument": None if withdrawn else argument, "withdrawn_argument": argument if withdrawn else None,
             "target": update.packet["target"], "created_at": event.created_at,
             "origin": "reviewed", "independent_review": True,
-            "reviewer": {"handle": session.get(User, event.reviewer_id).handle},
+            "reviewer": {"handle": display_handle(session.get(User, event.reviewer_id).handle)},
             "reason": update.assessment["reason"], "previous_id": event.previous_id}
 
     def target_data(session, user, identifier, *, include_history=True):
@@ -783,7 +784,7 @@ def register_routes(app, db, settings, clock, account, visible, throttle):
                     candidate_author = session.get(User, candidate_note.author_id)
                     result["related_research"].append({"source": pin(candidate_ref), "title": candidate.content["title"],
                         "relation": reference["relation"], "scope": reference.get("scope") if isinstance(reference.get("scope"), str) else "",
-                        "author": {"handle": candidate_author.handle}})
+                        "author": {"handle": display_handle(candidate_author.handle)}})
                 for raw in candidate.content.get("arguments", []):
                     parsed = Argument.model_validate(raw)
                     matches = []
@@ -952,7 +953,7 @@ def register_routes(app, db, settings, clock, account, visible, throttle):
                     reviewer_id=user.id, created_at=clock(), previous_id=head))
                 current.adoption_id = adoption_id
             row.assessment = {"decision": body.decision, "reason": body.reason, "created_at": clock(),
-                "reviewer_id": user.id, "reviewer": {"handle": user.handle}, "adoption_id": adoption_id,
+                "reviewer_id": user.id, "reviewer": {"handle": display_handle(user.handle)}, "adoption_id": adoption_id,
                 "idempotency_key": body.idempotency_key, "request_sha256": commitment}
             session.flush()
             return {"update": update_data(session, user, row)}

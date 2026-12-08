@@ -9,7 +9,7 @@
       if (record.retraction?.reason) box.append(node('p', record.retraction.reason, 'proposal-retraction-reason'));
       const ref = record.retraction?.supporting_note;
       if (ref?.note_id && Number.isSafeInteger(ref.revision) && /^[a-f0-9]{64}$/.test(ref.content_sha256 || '')) {
-        const link = node('a', 'Read supporting note →', 'text-button');
+        const link = node('a', 'Read supporting note', 'text-button');
         link.href = '#notebook?' + new URLSearchParams({note:ref.note_id,revision:String(ref.revision),sha256:ref.content_sha256}); box.append(link);
       }
       box.append(node('p', 'Withdrawn by the proposer. The original evidence and review history remain available.', 'field-hint'));

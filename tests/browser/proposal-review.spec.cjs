@@ -63,7 +63,7 @@ for (const width of [1440, 390, 320]) test(`proposal review preserves reader nav
     await expect(reader.getByRole('button', {name:'Edit',exact:true})).toHaveCount(0);
     await expect(reader.getByRole('button', {name:'Withdraw',exact:true})).toBeVisible();
     await reader.getByRole('button',{name:'Reviews',exact:true}).click();
-    await reader.getByRole('link',{name:'Review & feedback →',exact:true}).click();
+    await reader.getByRole('link',{name:'Review & feedback',exact:true}).click();
     await expect(page.locator('#notebook-workspace')).toContainText('Synthetic acceptance: the navigation check is ready.');
     const decision=page.locator('#notebook-workspace .proposal-feedback');
     if (!(await decision.evaluate(el=>el.open))) await decision.locator('summary').click();

@@ -101,9 +101,9 @@ function parseHTML(source) {
   document.body = document.querySelector('body'); document.activeElement = document.body; return document;
 }
 async function flush() { for (let i = 0; i < 6; i++) await new Promise(resolve => setImmediate(resolve)); }
-async function createApp({schemes, user = null, hash = '#challenge', responder, notebook, bootstrap = false} = {}) {
+async function createApp({schemes, user = null, hash = '#challenge', responder, notebook, bootstrap = false, htmlSource, appSource} = {}) {
   const web = path.resolve(__dirname, '../web');
-  const document = parseHTML(fs.readFileSync(path.join(web, 'index.html'), 'utf8'));
+  const document = parseHTML(htmlSource ?? fs.readFileSync(path.join(web, 'index.html'), 'utf8'));
   const window = new Events(); window.setTimeout = () => 1; window.clearTimeout = () => {}; window.removeEventListener = function(type,callback) { this.listeners.set(type,(this.listeners.get(type)||[]).filter(item=>item!==callback)); }; window.scrollTo = () => {}; document.defaultView = window;
   let current = hash; const stack = [hash]; let position = 0;
   const applyHash = (value, notify) => { const parsed = String(value).split('#')[1]; current = parsed === undefined ? String(value) : '#' + parsed; if (notify) queueMicrotask(() => window.dispatchEvent({type: 'hashchange'})); };
@@ -137,7 +137,7 @@ async function createApp({schemes, user = null, hash = '#challenge', responder, 
     return {ok: true, status: 200, json: async () => data, text: async () => typeof data === 'string' ? data : JSON.stringify(data)};
   };
   const sandbox = {document, window, location, history, fetch, URL, URLSearchParams, AbortController, Blob, TextEncoder, console, navigator: {}, crypto: {randomUUID: () => 'test-uuid'}, setTimeout: () => 1, clearTimeout: () => {}, setInterval: () => 1};
-  vm.createContext(sandbox); for (const file of [...(bootstrap ? ['bootstrap.js'] : []), 'assumptions.js', 'proposal-retractions.js', 'proposal-implementation.js', 'resource-metrics.js', 'orientation.js', 'app.js']) vm.runInContext(fs.readFileSync(path.join(web, file), 'utf8'), sandbox, {filename:file}); await flush();
+  vm.createContext(sandbox); for (const file of [...(bootstrap ? ['bootstrap.js'] : []), 'assumptions.js', 'proposal-retractions.js', 'proposal-implementation.js', 'resource-metrics.js', 'orientation.js', 'app.js']) vm.runInContext(file === 'app.js' && appSource !== undefined ? appSource : fs.readFileSync(path.join(web, file), 'utf8'), sandbox, {filename:file}); await flush();
   return {document, window, location, history, requests, sandbox, envelope, $: selector => { const element = document.querySelector(selector); if (!element) throw new Error('Missing element: ' + selector); return element; }, navigate: async next => { location.hash = next; await flush(); }};
 }
 module.exports = {createApp, flush, parseHTML};

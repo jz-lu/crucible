@@ -22,7 +22,7 @@ for(const width of [1440,390])test('localized glow follows the cursor at '+width
   await expect(control).toHaveCSS('text-decoration-line','none');paths.push(last);await page.screenshot({path:testInfo.outputPath(feature+'-localized.png'),fullPage:true,animations:'allow'});
  }
  await page.mouse.move(3,3);await expect.poll(async()=>(await sample(page.locator('[data-home-feature=bounties]'))).panelStrength).toBe(0);
- const all=page.getByRole('link',{name:'View all bounties'});await all.hover();await expect(all).toHaveCSS('text-decoration-line','none');await expect(all.locator('.action-arrow')).toHaveCSS('transform','matrix(1, 0, 0, 1, 4, 0)');
+ const all=page.getByRole('link',{name:'View all bounties'});await all.hover();await expect(all).toHaveCSS('text-decoration-line','none');await expect(all).toHaveText('View all');
  await page.locator('#home-get-started').click();await expect(page.locator('.orientation-title')).toHaveText('Welcome to Crucible');
  await page.getByRole('button',{name:'Exit guide',exact:true}).click();
  await page.reload();await expect(page.locator('.home-weekly-card')).toBeVisible();await page.evaluate(()=>document.fonts.ready);

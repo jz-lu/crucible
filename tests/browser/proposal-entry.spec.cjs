@@ -12,7 +12,10 @@ for(const width of [1440,390]) test('the proposal introduction offers its guide 
   for (const selector of ['#proposal-read-guide','#proposal-use-agent']) {
     const bounds = await page.locator(selector).boundingBox();
     expect(bounds.height).toBeGreaterThanOrEqual(44);
-    expect(bounds.width).toBeGreaterThan(250);
+    // Removing the decorative arrow intentionally shortened the guide link.
+    // Keep the hit target and complete label readable, not its old pixel width.
+    expect(bounds.width).toBeGreaterThanOrEqual(44);
+    expect(await page.locator(selector).evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
   }
   await expect(page).toHaveURL(/#propose$/);
   if(width===1440)expect(await page.locator('.proposal-start-panel p:not(.eyebrow)').evaluate(el=>el.getBoundingClientRect().height<=parseFloat(getComputedStyle(el).lineHeight)+1)).toBe(true);

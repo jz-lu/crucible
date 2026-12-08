@@ -6,7 +6,7 @@ are identical whether the author uses the notebook, a specification or an agent.
 from uuid import uuid4
 
 from fastapi import HTTPException
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import defer
 
 
@@ -38,6 +38,19 @@ def request_revision(session, settings, note, user, body, now, *, summary=False)
     if target.revision != body.revision or target.content_sha256 != body.content_sha256:
         raise HTTPException(409, "Request publication of the exact latest revision. Refresh before trying again.")
     ensure_identity_value(session, note.id, (target.document_kind, target.proposal_purpose))
+    from .notebook_link_policy import require_published
+    from .notebook_graph import NotebookReference
+    # Keep bulk/request/retry paths metadata-only. Every authored save validates
+    # the full source; human and automated approval repeat that check before
+    # granting visibility, including for older drafts with unindexed links.
+    require_published(session, settings, session.execute(select(
+        NotebookReference.target_note_id, NotebookReference.target_revision, NotebookReference.target_sha256)
+        .where(NotebookReference.source_revision_id == target.id,
+               # Local statements/passages are indexed against their own
+               # revision. They are internal anchors, not cross-note citations.
+               or_(NotebookReference.target_note_id != note.id,
+                   NotebookReference.target_revision != target.revision,
+                   NotebookReference.target_sha256 != target.content_sha256))).all(), author_id=user.id)
     existing = session.scalar(publication_query.where(
         nb.NotebookPublication.revision_id == target.id))
     if existing and session.get(notebook_moderation.PublicationWithdrawal, target.id) is not None:

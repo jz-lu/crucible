@@ -1,0 +1,241 @@
+NEXT RELEASE — LOCAL REVIEW
+===========================
+The owner approved the preview/login and authorized deployment on 8 December.
+The final bounty walkthrough passed; review and operational release gates remain.
+Nothing in this packet changes the live site or its signup deadline.
+
+Start here
+----------
+Combined real-site examples: http://127.0.0.1:8096/preview/cases
+Public site preview:         http://127.0.0.1:8096/preview
+Local header comparison:     http://127.0.0.1:8096/preview/header-options?option=b
+Signup walkthrough:         http://127.0.0.1:8097/preview/signup
+Local verification inbox:   http://127.0.0.1:8097/preview/inbox
+
+The examples are persistent: earlier manual edits/decisions have been retained.
+For the 8096 participant/reviewer examples, sign in as preview_author or
+preview_admin with the synthetic password “Synthetic browser fixture password”.
+Use the site's account menu to sign out before changing roles. These credentials
+work only in the local demo. No real email is sent by either local server.
+
+Suggested ten-minute review
+---------------------------
+1. Open the public preview while signed out. It uses the real home layout and
+   current public listings from this local database. Schemes, Bounties, Notes
+   and About us navigate; other content controls explain that this is a preview.
+   Switch theme and try phone width. Join/Sign in/Leave work. The separate header
+   comparison offers three local-only designs; its selector does not ship.
+2. Use 8097's Join with a fresh example.invalid address. The local inbox supplies
+   its code. Verify first, then choose username/password and click Join. There
+   is no pending participant account or reserved handle before that last step.
+   Refresh during verification, try a wrong code, and close/reopen the form.
+3. Sign out and sign in with either email or username. The instructions page
+   also gives a persistent returning-account example. Joining with that email
+   guides its verified owner back to sign-in instead of creating a duplicate.
+4. On 8096 compare Your bounties with Your solutions. Open a draft, an admission
+   review, a declined solution, a revised/resubmitted solution and an award.
+   Status and private review text must describe the selected attempt, not the
+   active/completed state of its parent bounty. Long feedback supports math.
+5. As preview_admin, inspect admission and solution review separately. Only the
+   earliest unresolved complete claim may be approved; that approval awards it.
+   Submission feedback remains private to its author and authorized reviewers.
+   Public readers can reach the exact published winning note, not other attempts.
+6. Use a fresh throwaway account created on 8097 to try self-deletion; keep the
+   persistent preview_author/preview_admin examples intact. Suspension removes
+   rankings; deletion needs recent sign-in and deliberate username confirmation.
+   Unused accounts are removed; referenced work says Deleted account without a
+   profile link. The released email can create a distinct account, not inherit it.
+
+Other intentional changes included
+----------------------------------
+- Safari-safe copy-prompt fallback; clear agent access to the author's feedback.
+- Draft bounty deletion; complete-solution-only submissions and ordered review.
+- A reviewer can close an obsolete bounty with a visible reason, without calling
+  it rejected or inventing an award. It moves to Past bounties.
+- Clear disabled state while a claimed solution is already awaiting review.
+- Consistent compact solution/review entries, closed-reason spacing and long
+  Markdown/math feedback; unnecessary forward arrows removed, Back preserved.
+- Home explanations distinguish bounties from numerical challenges.
+- Public/loading frames, account/cache invalidation and existing navigation kept.
+
+Validation retained locally
+---------------------------
+The previous committed checkpoint passed 1,634 critical workflow checks and all 96
+standalone frontend test files. Signup, account deletion and public preview
+passed 34 real Chrome/WebKit cases at desktop, 390px and 320px, plus short-height
+and interrupted-response cases. PostgreSQL passed seven new signup/deletion/
+schema checks and eight existing authentication/deadline checks. Extra historical
+migration and release/cache checks are recorded beside the full logs.
+
+Earlier affected bounty/browser journeys and screenshots are described in
+docs/bounty-feedback-preview-20261207.txt. Current evidence is under .local/:
+registration-combined-critical-final.log, registration-combined-frontend-final.log,
+registration-engines-combined-final.log, registration-engines-results/,
+registration-pg-rollout.log, registration-shared-pg-gates.log,
+registration-release-checks.log, auth-historical-migrations-final-portable.log,
+preview-final-smoke.json and registration-source-contract.log.
+The broader PG bounty fixture requires its fixed CI service; its 12 local skips
+are not claimed as passes. The required CI gate must execute those tests.
+
+The first full PR97 CI attempt also exposed a mobile public-gate height change
+and a forwarded tour click that immediately dismissed its agent prompt. Both
+were reproduced and corrected without redesigning either view. Old browser
+fixtures were aligned with private solution submissions, the Delete account
+control, arrow-free labels and the extra deferred registration script. A legacy
+PostgreSQL profile fixture now upgrades before using the current ORM; its
+separate historical-migration assertions remain intact. Exact final CI status
+is on the PR; do not count the first failed attempt as a release pass.
+
+The new registration module is 14.1 KB raw / 3.9 KB gzip. The main application
+script grows by 4.5 KB gzip. Existing cache, 304, inline-style and loading-frame
+checks remain enabled; local timing does not establish live mail delivery speed.
+
+8 December preview/copy follow-up (after the committed CI checkpoint)
+-------------------------------------------------------------------
+The preview now uses one bounded anonymous /api/preview read for current public
+listing metadata. It does not read private note bodies, submissions, feedback
+or account contact details. The real home/overview/About markup is shared.
+The reviewer Close bounty action and signed-out See a preview use the standard
+button treatment. Email verification omits the visible signup ID and SMTP
+acceptance terminology; its disabled action says Resend code (Ns).
+The older invitation-verification flow now uses the same explicit action wording.
+Resending still requires a click; countdown expiry never sends mail automatically.
+The code input and Continue share a row. Change email and Already joined? Sign in
+share one row with a 16px gap (8px on narrow phones), with Resend code underneath. Long
+email addresses wrap inside the dialog. The same keyboard/verification/retry
+actions remain available, with no change to code expiry or guessing limits.
+The preview also restores the heading's pointer-following glow using the member
+page's shared CSS and interpolation constants. Keyboard focus and reduced motion
+are supported; route changes, blur, hidden documents and page exit clean it up.
+It settles without a continuous idle animation loop or additional API reads.
+The preview's 17.4 KB script (5.7 KB gzip) loads only on the preview route.
+
+112 preview/catalogue/boundary checks passed, then 71 preview/asset checks after
+the final shell edit. The combined Chrome/WebKit signup, deletion and preview
+run passed 38 cases; 22 affected preview/signup cases passed after the final
+copy and button-position updates. Five existing closure/entry cases passed.
+The local header study was inspected at 1440/1280/390/320, including phone menus
+and dark mode. It also exposed a narrow-phone home-card overflow; the preview's
+single-column grid now uses an explicit zero minimum. The owner selected B:
+one emphasized Join action, with Sign in and Leave preview using the header's
+own typography beside Leaderboard. Desktop and mobile menu text match their
+corresponding navigation size. The comparison remains local-only. All production
+and deployment holds stay.
+
+The combined compact-panel/heading-glow pass then completed all 40 Chrome/WebKit
+cases. The owner's final arrangement groups Change email and Already joined?
+Sign in, with Resend below. A 320px wrap was reproduced and corrected with 24px
+horizontal padding only on narrow signup dialogs. All ten affected signup cases
+passed; all six desktop/390/320 cases passed again with the final 16px link gap.
+Screenshots were inspected. Existing race/provider recovery checks remain passed;
+the initial two layout failures are retained, not counted as successes.
+
+Linux CI at 9433498 then exposed the same wrapping with a space-reserving
+scrollbar: a 320px screen leaves only 305px for layout. A local 305px probe
+reproduced its exact 38px row displacement. Narrow signup padding is now 20px
+with an 8px link gap; all eight 1440/390/320/305 checks passed in both engines.
+The committed 320px CI assertions remain unchanged, including the real scrollbar.
+The extra local probe source/logs are retained, not substituted for the CI case.
+
+An actual Chrome Back-cache restore also reproduced an inactive heading effect.
+Persisted pages now retain their listeners and pending public listing read; their
+visibility handler still pauses animation while hidden. Actual Back navigation
+passes, along with all 14 preview cases in Chrome/WebKit, including delayed data
+across a cached-page restoration. No layout or entry-flow redesign was involved.
+
+Evidence: .local/preview-current-data-python-final.log, preview-final-python.log,
+preview-final-entry.log, preview-right-entry.log, preview-controls-regressions.log,
+check-preview-controls.log, check-header-options.log and header-options-20261208/.
+Latest evidence: compact-code-glow.log (40 passed), preview-compact-final-python.log
+(71 passed), legacy-resend-frontend.log (9 passed), compact-alternatives.log
+(14 passed, 2 superseded narrow-layout failures), compact-alternatives-final.log
+(10 passed), compact-grouped.log and compact-grouped/ (6 passed, final screenshots).
+Follow-up: pr97-9433498-participant-ci.log and its retained synthetic artifact,
+compact-scrollbar-before.log / compact-scrollbar-after.log (8 passed),
+registration-flow-scrollbar-probe.txt, preview-history-before.json,
+preview-history-after.log, preview-history-check.json and preview-history-final.log
+(14 passed). The failed earlier CI is not a release pass.
+The old exact-source CI receipts do not cover the final follow-up candidate. Run
+the required exact-source checks again before any release.
+
+8 December home explanations and allowance recovery
+--------------------------------------------------
+Only Propose a bounty explains bounties; Top bounties is an ordinary heading.
+Challenge of the week explains challenges only from its heading text, with a
+normal cursor. Both descriptions use the owner's short wording and disappear
+synchronously when the pointer leaves their original trigger. Keyboard focus,
+Escape and phone taps remain supported. Compact descriptions stay within the
+viewport; the bounty description prefers the space below its button.
+
+The 8097 signup demo was missing its initial bounty policy, unlike 8096. A private
+SQLite snapshot was retained before inserting the same initial policy; all other
+table counts are unchanged. Its local launcher now seeds that policy idempotently.
+The running demo reads a ready 10-of-10 allowance and opens the bounty composer;
+its empty active board is correct. No production configuration or data changed.
+
+A separate frontend defect could leave Allowance unavailable visible after a
+successful retry returned the same balance. The render identity now includes
+failure state. A failed allowance read retains its label with a compact Try again
+action, and a successful retry restores the balance. Bounty-list 503s use concise
+user-facing copy; home retry controls use the site's normal button styling.
+Recovery tests assert that these actions perform reads only.
+
+51 home and 64 bounty frontend checks passed. Five focused Chrome cases cover
+desktop/390/320 explanations and desktop/320 error recovery; three Safari-engine
+cases cover hover, focus, dismissal and navigation. Screenshots were inspected.
+Evidence: home-hints-frontend.log, allowance-recovery-frontend.log,
+home-hints-review.log and screenshots, home-hints-webkit.log,
+signup-allowance-repair-20261208.json, signup-bounties-smoke.json.
+
+CI48012694577 at 9aca343 still reproduced the narrow Chromium signup wrap despite
+the earlier local gutter probe. Its retained screenshot shows the browser's
+intrinsic dialog maximum constraining the declared width. The auth dialog now
+explicitly applies its existing 12px viewport gutter to max-width as well as width;
+it does not change other dialogs or weaken the same-row assertion. The old failed
+CI remains evidence, not a release pass. Exact follow-up CI must verify Linux.
+Evidence: pr97-9aca343-participant-ci.log and retained synthetic trace,
+signup-width-diagnosis.json, registration-maxwidth-final.log and screenshots.
+
+Still required before rollout
+-----------------------------
+Draft feature PR97: https://github.com/jz-lu/crucible/pull/97.
+Separate compatibility bridge PR98: https://github.com/jz-lu/crucible/pull/98.
+Neither is merged or deployed. Independent review is still required.
+
+Final reviewed PR/CI, exact native-image/startup checks, fresh recovery evidence,
+and the migration compatibility sequence in registration-rollout-20261208.txt.
+The current exact-head startup rule means additive schema alone does not establish
+an uninterrupted rollout. Actual provider mail/OAuth and hosted cache/private-
+access probes happen through the maintained release procedure. No new cloud
+service or paid resource is needed. The earlier owner review hold is lifted;
+required review, compatibility and recovery checks still govern deployment.
+
+Lower-priority ideas stay on the standing TODO list, not in this release:
+notifications, multi-author bounty awards, hosted staging and further tour work.
+
+Final bounty check and PostgreSQL correction, 8 December
+-------------------------------------------------------
+All 12 real Chrome participant/reviewer walkthroughs passed at 1440, 390 and
+320px: private draft deletion, closure/public reason, submission-order review
+with immediate award, and rejected-note revision/resubmission with private
+feedback. Inspected desktop and phone screenshots show the approved layout;
+long math feedback wraps and remains collapsible. No new UI change is needed.
+Evidence: .local/bounty-release-check.log and its screenshot directory.
+
+CI48016297798 confirmed the narrow Linux signup fix, but caught a real PostgreSQL
+deadlock when closure and approval overlap. A controlled local regression also
+reproduced boost/approval inversion. PostgreSQL rechecks the task owner's foreign
+key on a later flush; a task-first writer could wait for an owner locked by the
+reviewer who was waiting for that same task.
+
+Existing-task mutations now lock actor/owner in account-ID order before the task.
+Settlement retains its participant checks and prelocks possible refund recipients;
+closure uses the same funding-user order. Version checking still rejects changed
+snapshots, credentials are rechecked, and no eligibility or award rule is relaxed.
+The two deterministic regressions fail before and pass after. All 13 selected
+real-PG bounty checks passed; the Docker-specific backup/restore case is left to
+mandatory CI, not claimed locally. All 120 affected SQLite/API/account-deletion
+checks passed. No production data or schema operation was used for these tests.
+Evidence: .local/bounty-lock-order-{before,after}.log,
+.local/bounty-postgresql-final.log and .local/bounty-api-final.log.
+The failed earlier CI remains retained; a new exact-source CI run is required.

@@ -13,7 +13,7 @@ from crucible import notebook, notebook_sharing, proposal_notes, protocol_propos
 from crucible.access_policy import PUBLIC
 from crucible.app import create_app
 from crucible.config import Settings
-from crucible.db import Database, LoginSession, User
+from crucible.db import Base, Database, LoginSession, User
 from crucible.proposal_retractions import ProposalRetraction
 from crucible.security import passwords, token_hash, verify_password
 
@@ -134,25 +134,25 @@ def test_retractions_migration_preserves_accounts_and_frozen_evidence(tmp_path, 
             assert before[table], table
         assert len(before["notebook_revisions"]) == len(before["protocol_proposal_revisions"]) == 2
 
-        command.upgrade(config, "head")
-        command.check(config)
+        # Exercise this migration's own rollback before later migrations
+        # allocate permanent note numbers, whose removal is deliberately refused.
+        command.upgrade(config, "0015")
+        assert set(inspect(db.engine).get_table_names()) == set(old_tables) | {'alembic_version', 'proposal_retractions'}
         assert snapshots() == before
-        assert set(inspect(db.engine).get_table_names()) == set(old_tables) | {
-            "alembic_version", "proposal_retractions", "notebook_private_share_responses",
-            "notebook_publication_withdrawals", "notebook_references", "note_ratings"}
-        with db.transaction() as session:
-            assert session.scalar(select(func.count()).select_from(ProposalRetraction)) == 0
-            assert verify_password(session.get(User, author_id).password_hash, password)
-            assert session.get(LoginSession, browser_digest).user_id == author_id
-
         command.downgrade(config, "0014")
         assert "proposal_retractions" not in inspect(db.engine).get_table_names()
         assert snapshots() == before
         command.upgrade(config, "head")
         command.check(config)
         assert snapshots() == before
+        # This is a full upgrade to the current head, not only the five tables
+        # that happened to exist when this historical fixture was first written.
+        assert set(inspect(db.engine).get_table_names()) == set(Base.metadata.tables) | {'alembic_version'}
         with db.transaction() as session:
             assert session.scalar(select(func.count()).select_from(ProposalRetraction)) == 0
+            assert verify_password(session.get(User, author_id).password_hash, password)
+            assert session.get(LoginSession, browser_digest).user_id == author_id
+
     finally:
         db.engine.dispose()
 

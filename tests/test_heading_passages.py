@@ -236,13 +236,14 @@ def test_passage_equivalence_requires_original_source_and_legacy_serialization_s
 @pytest.mark.parametrize('different_context', [False, True])
 def test_proposed_argument_cannot_replace_original_passage_by_copy(trial, different_context):
     from test_statement_workflow import proposal, ROOT
-    _, owner, _, _ = trial
+    _, owner, reviewer, _ = trial
     first = content(body='Let p be one half.\n## Claim\nFailure is at most p.')
     original = create(owner, first)
     duplicate = deepcopy(first)
     if different_context:
         duplicate['body'] = duplicate['body'].replace('one half', 'one third')
     copied = create(owner, duplicate)
+    publish(owner, reviewer, original); publish(owner, reviewer, copied)
     for selected, status in [(copied, 409), (original, 200)]:
         record = argument(conclusion_statement={**pin(selected), 'passage':'p1-b-2-3'},
                           status='unconditional', dependencies=[])

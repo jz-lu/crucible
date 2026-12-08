@@ -1,4 +1,4 @@
-const {test, expect, signIn, notebookReady} = require('./helpers.cjs');
+const {test, expect, signIn, notebookReady, publishOwnNote} = require('./helpers.cjs');
 
 for (const width of [1440, 390, 320]) {
   test(`permanent note references stay quiet, searchable and exact at ${width}px`, async ({page}, testInfo) => {
@@ -7,7 +7,7 @@ for (const width of [1440, 390, 320]) {
     // continue to see their exact seeded account, regardless of file order.
     await signIn(page, 'numbers');
     await notebookReady(page, 'numbers');
-    const title = `Numeric reference browser fixture ${width}`;
+    const title = `Numeric reference browser fixture ${width} ${testInfo.project.name}`;
     const created = await page.evaluate(async title => api('/api/notebook/notes', {
       idempotency_key: crypto.randomUUID(),
       content: {title, claim: 'Disposable reference and layout check.',
@@ -33,7 +33,11 @@ for (const width of [1440, 390, 320]) {
     expect((await reader.boundingBox()).width).toBeGreaterThanOrEqual(Math.min(960,(await workspace.boundingBox()).width-2));
     await expect(reader.locator('.nb-note-number')).toHaveText(label);
     const cite=reader.getByRole('button',{name:'Cite passage at line 1',exact:true});
-    await cite.click();
+    await expect(cite).toHaveCount(0);
+    await publishOwnNote(page, note, 'numbers');
+    // Restore keyboard focus after closing; Safari pointer clicks need not
+    // focus a button in the first place.
+    await cite.focus(); await page.keyboard.press('Enter');
     const dialog=workspace.locator('dialog[data-nb="dialog"]');
     await expect(dialog.locator('.nb-citation-number')).toHaveText(label + ' · revision 1 · body line 1');
     const citation=await dialog.locator('[name="citation-link"]').inputValue();

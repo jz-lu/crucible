@@ -10,6 +10,8 @@ from sqlalchemy.orm import Mapped, aliased, mapped_column
 
 from . import beta_access as beta
 from .db import Base, User
+from . import unfinished_registration
+from .account_identity import DELETED_PREFIX, display_handle
 
 
 class AccountModerationEvent(Base):
@@ -59,7 +61,9 @@ def account_query():
     query = (select(User,beta.AccountState,beta.BetaMembership,flag,flagger.handle).select_from(User)
         .outerjoin(beta.AccountState,beta.AccountState.user_id == User.id)
         .outerjoin(beta.BetaMembership,beta.BetaMembership.user_id == User.id)
-        .outerjoin(flag,flag.id == latest).outerjoin(flagger,flagger.id == flag.actor_id))
+        .outerjoin(flag,flag.id == latest).outerjoin(flagger,flagger.id == flag.actor_id)
+        .where(User.id.not_in(unfinished_registration.discarded_ids()),
+               ~User.handle.startswith(DELETED_PREFIX, autoescape=True)))
     return query,flag
 
 
@@ -115,8 +119,10 @@ def account_data(row,settings,actor):
             'suspended_at':state.suspended_at if suspended else None,
             'suspension_note':state.reason if suspended else None,
             'flagged':flagged,'flag_note':flag.note if flagged else None,
-            'flagged_by':flagger if flagged else None,'flagged_at':flag.created_at if flagged else None,
+            'flagged_by':display_handle(flagger) if flagged else None,'flagged_at':flag.created_at if flagged else None,
             'protected':protected(settings,user),'can_flag':actor.id != user.id,
+            'can_delete':actor.id != user.id and not protected(settings,user),
+            'can_discard_registration':False,
             'can_suspend':actor.id != user.id and not protected(settings,user)}
 
 
@@ -134,6 +140,8 @@ def register_routes(app,db,settings,clock,account_for,throttle):
         if row is None:
             raise HTTPException(404,'Account not found.')
         return account_data(row,settings,actor)
+
+    unfinished_registration.register_route(app, db, settings, clock, reviewer, throttle)
 
     @app.get('/api/access/accounts')
     def accounts(request: Request, q: str = Query('',max_length=80),
@@ -166,7 +174,7 @@ def register_routes(app,db,settings,clock,account_for,throttle):
                 .join(User,User.id == AccountModerationEvent.actor_id).where(AccountModerationEvent.user_id == user_id)
                 .order_by(AccountModerationEvent.created_at.desc(),AccountModerationEvent.id.desc()).offset(offset).limit(limit+1)).all()
             return {'account':value,'history':[{'id':event.id,'action':event.action,'note':event.note,
-                    'actor':handle,'created_at':event.created_at} for event,handle in rows[:limit]],
+                    'actor':display_handle(handle),'created_at':event.created_at} for event,handle in rows[:limit]],
                     'next_offset':offset+limit if len(rows)>limit else None}
 
     @app.post('/api/access/accounts/{user_id}/moderation')

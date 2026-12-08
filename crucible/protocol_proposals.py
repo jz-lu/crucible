@@ -3,6 +3,7 @@
 Validation checks the document format only. It never executes an implementation,
 retrieves a reference URL, registers an adapter, or certifies a mathematical claim.
 """
+from .account_identity import display_handle
 import hashlib
 import json
 from typing import Any, Literal
@@ -198,7 +199,7 @@ def can_self_review(settings, user):
 def _review_data(session, record):
     reviewer = session.get(User, record.reviewer_id)
     return {"id": record.id, "revision": record.revision, "created_at": record.created_at,
-            "reviewer": {"id": reviewer.id, "handle": reviewer.handle},
+            "reviewer": {"id": reviewer.id, "handle": display_handle(reviewer.handle)},
             "decision": record.decision, "content_sha256": record.content_sha256,
             "implementation_sha256": record.implementation_sha256,
             "checks": record.checks, "notes": record.notes, "evidence": record.evidence,
@@ -341,7 +342,7 @@ def register_routes(app, db, settings, clock, user_for, throttle):
             user = user_for(request, session)
             records = session.scalars(select(ProtocolProposal).where(ProtocolProposal.author_id == user.id)
                 .order_by(ProtocolProposal.created_at.desc(), ProtocolProposal.id.desc()).limit(50)).all()
-            return {"proposals": [{**_proposal_data(record, session, user), "author": {"id": user.id, "handle": user.handle}}
+            return {"proposals": [{**_proposal_data(record, session, user), "author": {"id": user.id, "handle": display_handle(user.handle)}}
                                   for record in records]}
 
     @app.get("/api/protocol/review-queue")
@@ -363,7 +364,7 @@ def register_routes(app, db, settings, clock, user_for, throttle):
             records = session.scalars(query.order_by(ProtocolProposal.created_at, ProtocolProposal.id).limit(limit + 1)).all()
             page = records[:limit]
             return {"proposals": [{**_proposal_data(record, session, user),
-                    "author": {"id": record.author_id, "handle": session.get(User, record.author_id).handle}}
+                    "author": {"id": record.author_id, "handle": display_handle(session.get(User, record.author_id).handle)}}
                     for record in page], "next_after": page[-1].id if len(records) > limit else None}
 
     @app.post("/api/protocol/proposals/{proposal_id}/revisions")
@@ -510,7 +511,7 @@ def register_routes(app, db, settings, clock, user_for, throttle):
         with db.transaction() as session:
             record, user = accessible(session, request, proposal_id)
             author = session.get(User, record.author_id)
-            return {"proposal": _proposal_data(record, session, user), "author": {"id": author.id, "handle": author.handle},
+            return {"proposal": _proposal_data(record, session, user), "author": {"id": author.id, "handle": display_handle(author.handle)},
                     **_history(session, record, before_revision, limit, author=record.author_id == user.id)}
 
     @app.get("/api/protocol/proposals/{proposal_id}")
@@ -523,5 +524,5 @@ def register_routes(app, db, settings, clock, user_for, throttle):
             if data.get("implementation") is not None:
                 data["implementation"] = proposal_implementation.for_record(session, "scheme", record, user, settings)
             return {"proposal": data,
-                    "author": {"id": author.id, "handle": author.handle},
+                    "author": {"id": author.id, "handle": display_handle(author.handle)},
                     **_history(session, record, author=record.author_id == user.id)}

@@ -14,6 +14,30 @@ Challenge and proposal workspaces save pipeline.json. Re-read the server contrac
 at the start of a new task and before submission if policy may have changed.
 Notebook handoffs carry the same entry point; no human explanation of these rules
 is required. Reading documents performs no submission or code execution.
+
+AUTHOR FEEDBACK
+
+Use the author's connected account, not a browser scrape or a public note read:
+  python3 crucible_cli.py feedback bounty BOUNTY_ID
+  python3 crucible_cli.py feedback note NOTE_ID
+  python3 crucible_cli.py feedback proposal SCHEME_PROPOSAL_ID
+  python3 crucible_cli.py feedback research GENERAL_PROPOSAL_REQUEST_ID
+Bounty feedback needs bounties:read, private note/publication feedback needs
+notebook:read, and proposal/request feedback needs proposals:read. Missing
+permission is not an absent decision. Approve an explicit read scope if needed;
+login replaces the saved connection, so repeat --scope for any other permissions
+you still need. Do not ask the participant to paste feedback that these reads
+already support. Existing credentials gain no reviewer or write authority.
+Bounty solution feedback is returned in your_submissions[].pipeline_decision
+and review_history. It is private to the solver and configured human reviewers;
+the contribution note and public bounty status do not contain this feedback.
+For a general proposal, the owned note's revision `requests` entries give the
+request ID for `feedback research`. Keep that ID and exact revision/hash when
+responding to an older review; a later note edit does not rewrite the decision.
+Note decisions belong to exact revisions; use notebook show --revision and
+notebook history for older revisions. Proposal IDs and research-request IDs are
+distinct: follow the request linked from the note's exact revision.
+The command cannot award points, submit a decision, or read a review queue.
 An older server may explicitly lack the endpoint; the client reports that gap
 instead of presenting a legacy workspace as having the current contract.
 

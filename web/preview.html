@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en" data-public-preview>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#ebede6">
+  <meta name="robots" content="noindex">
+  <title>Crucible — Preview</title>
+  <link id="site-icon" rel="icon" href="/assets/crucible-icon-light.svg" data-icon-light="/assets/crucible-icon-light.svg" data-icon-dark="/assets/crucible-icon-dark.svg">
+  <!-- critical-canvas -->
+  <script src="/bootstrap.js" async></script>
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/preview/notebook.css">
+  <link rel="stylesheet" href="/preview/bounties.css">
+  <link rel="stylesheet" href="/preview.css">
+  <script src="/preview.js" defer></script>
+</head>
+<body>
+  <!-- shared-brand -->
+  <!-- shared-header -->
+  <main id="preview-content" class="page-shell" tabindex="-1"></main>
+  <p id="preview-notice" class="preview-notice" role="status" hidden>This is only a preview. Join to take part.</p>
+  <noscript><p class="page-shell">Enable JavaScript to browse the preview. Join and Sign in are in the navigation.</p></noscript>
+  <div class="page-shell"><!-- shared-footer --></div>
+  <template id="preview-home"><!-- shared-home --></template>
+  <template id="preview-challenge"><!-- shared-schemes --></template>
+  <template id="preview-about"><!-- shared-about --></template>
+  <template id="preview-bounties">
+    <section class="nb-root" aria-labelledby="preview-bounties-title">
+      <div class="nb-bounties-panel" data-nb="bounties"><div class="bty-root">
+        <div class="nb-heading bty-heading"><h1 id="preview-bounties-title">Bounties</h1><button class="nb-button nb-primary" type="button">Propose a bounty</button></div>
+        <nav class="bty-collections" aria-label="Bounty lists"><button class="bty-collection" aria-pressed="true" type="button">Active bounties</button><button class="bty-collection" aria-pressed="false" type="button">Past bounties</button></nav>
+        <div id="preview-bounty-list" class="bty-grid" aria-busy="true"><div class="bty-pending" aria-hidden="true"></div><div class="bty-pending" aria-hidden="true"></div><div class="bty-pending" aria-hidden="true"></div></div>
+      </div></div>
+    </section>
+  </template>
+  <template id="preview-notebook">
+    <section class="nb-root" aria-labelledby="preview-notes-title">
+      <div class="nb-heading"><div class="nb-title-row"><h1 id="preview-notes-title">Notes</h1></div><div class="nb-heading-actions"><button class="nb-button" type="button">Agent files</button><button class="nb-button nb-primary" type="button">New note</button></div></div>
+      <section data-nb="library">
+        <div class="nb-toolbar">
+          <label class="nb-search"><span class="nb-sr-only">Search notes</span><input type="search" placeholder="Search titles, tags or #number…" readonly></label>
+          <label class="nb-field nb-visibility-filter"><span>Show</span><select aria-label="Show"><option>All notes</option></select></label>
+          <label class="nb-field nb-sort-filter"><span>Sort by</span><select aria-label="Sort by"><option>Newest first</option></select></label>
+          <div class="nb-toolbar-summary"><span class="nb-count" id="preview-note-count"></span><button class="nb-button nb-visualization-button" type="button">Timeline</button></div>
+        </div>
+        <div class="nb-list nb-reading-list" id="preview-note-list" aria-busy="true"><div class="loading-state" role="status">Loading notes…</div></div>
+      </section>
+    </section>
+  </template>
+</body>
+</html>

@@ -95,6 +95,37 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     assert.equal(app.$('#overview-workspace').hidden, false);
   });
 
+  await test('uncertain mail delivery retains cooldown and allows an arriving code without sending again', async () => {
+    const app = await createApp({user, responder: (url, options, envelope) =>
+      url.pathname === '/api/session' ? envelope({user, csrf_token: 'csrf', access: access('pending')}) : undefined});
+    vm.runInContext("state.invitationToken = 'cri_' + 'm'.repeat(43);state.authPanel = 'verification';", app.sandbox);
+    app.$('#auth-dialog').showModal();
+    let sends = 0;
+    app.sandbox.fetch = async () => { sends++;throw new TypeError('Connection lost after send'); };
+    await app.sandbox.sendVerificationCode();
+    assert.equal(sends, 1);
+    assert.match(app.$('#auth-verify-error').textContent, /couldn’t confirm.*code may still arrive/);
+    assert.equal(app.$('#access-code').disabled, false);
+    assert.equal(app.$('#access-redeem').disabled, false);
+    assert.equal(app.$('#access-send-code').disabled, true);
+    assert.ok(readState(app).invitationResendAt > Date.now() + 50000);
+    app.sandbox.renderVerificationControls();
+    assert.equal(sends, 1);
+  });
+
+  await test('late mail response cannot restore verification state after account change', async () => {
+    const app = await createApp({user, responder: (url, options, envelope) =>
+      url.pathname === '/api/session' ? envelope({user, csrf_token: 'csrf', access: access('pending')}) : undefined});
+    vm.runInContext("state.invitationToken = 'cri_' + 'm'.repeat(43);state.authPanel = 'verification';", app.sandbox);
+    const gate = deferred();app.sandbox.fetch = () => gate.promise;
+    const pending = app.sandbox.sendVerificationCode();
+    app.sandbox.setSession(app.envelope({user:null, csrf_token:'new', access:access('anonymous')}));
+    gate.resolve({ok:true,status:200,json:async()=>({masked_recipient:'a***@example.org',resend_after_seconds:60})});
+    await pending;
+    assert.equal(readState(app).invitationDelivery, null);
+    assert.equal(app.$('#access-code-form').hidden, true);
+  });
+
   await test('sign-out discards protected state and reloads a clean shell once', async () => {
     const app = await createApp({schemes: [scheme], user, hash: '#challenge', responder: (url, options, envelope) => {
       if (url.pathname === '/api/session') return envelope({user, csrf_token: 'csrf', access: access('active')});

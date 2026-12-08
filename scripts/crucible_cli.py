@@ -338,6 +338,9 @@ class Client:
                 messages.update({403: "Submitting a scheme note needs proposals:write and notebook:publish. Reconnect with login --notebook --no-browser using the note author's account.",
                                  409: "Publish this exact saved revision before submitting the proposal. Use notebook show to check publication and revision/hash; preserve the retry file if an earlier response was lost.",
                                  422: "Attach a valid KEM specification under extensions.kem_specification, and check the exact note revision/hash."})
+            if parts.path.startswith(NOTEBOOK + '/research-requests/') and parts.path.endswith('/feedback'):
+                messages.update({403: 'Reading your request feedback requires proposals:read and active account access.',
+                                 404: 'This research request is not owned by the connected account.'})
             if parts.path == "/api/bounties" or parts.path.startswith("/api/bounties/") or parts.path == "/api/me/bounty-allowance":
                 messages.update({403: "Bounty actions need the explicit matching scope and task permission. Awards require independent review; reviewers cannot approve their own contributions.",
                                  404: "This bounty or exact evidence is unavailable to this account.",
@@ -2090,6 +2093,10 @@ def check_bounty_pending(pending):
         else:
             contribution = semantic.get("contribution")
             keys = {"contribution_note", "claim", "explanation"}
+            if 'publish_private_solution' in body:
+                if body['publish_private_solution'] is not True or not isinstance(contribution, dict) or contribution.get('publish_private_solution') is not True:
+                    raise error
+                keys.add('publish_private_solution')
             if (set(semantic) != {"bounty_id", "contribution"} or not isinstance(contribution, dict)
                     or set(contribution) != keys or set(body) != keys | {"expected_version", "terms_sha256"}
                     or any(body[key] != contribution[key] for key in keys)
@@ -2179,6 +2186,8 @@ def bounty_write(client, args, root, metadata, action, semantic, endpoint, body,
             pending = None
             fresh = True
     if pending is None:
+        if action == "submit" and body["claim"] != "solution":
+            raise ClientError("Submit only a claimed complete solution to the bounty. Partial work can be published as a note.", "bounty_complete_solution_required")
         if action == "save" and len(body["terms"]["summary"]) > BOUNTY_SUMMARY_MAX_LENGTH:
             raise ClientError(f"Keep the short description within {BOUNTY_SUMMARY_MAX_LENGTH} characters. Put longer explanations in completion_criteria or verification_plan.", "bounty_summary_too_long")
         pending = {"format": "crucible-bounty-retry-v1", "request": identity,
@@ -2215,10 +2224,46 @@ def bounty_write(client, args, root, metadata, action, semantic, endpoint, body,
     return {"status": "recorded", "receipt": receipt, "retry_file": str(path)}
 
 
+def own_feedback(client, args):
+    """Read the author's server-recorded feedback; never use reviewer powers."""
+    required = {'bounty': 'bounties:read', 'note': 'notebook:read',
+                'proposal': 'proposals:read', 'research': 'proposals:read'}[args.kind]
+    credential = configuration(client.config_path)['servers'].get(client.server, {})
+    handle, scopes = credential.get('handle'), credential.get('scopes')
+    if not isinstance(handle, str) or not re.fullmatch(r'[a-z0-9_]{3,32}', handle):
+        raise ClientError('Connect using the author\'s Crucible account.', 'login_required')
+    if not isinstance(scopes, list) or required not in scopes:
+        raise ClientError('Reading this feedback requires ' + required + '. Reconnect with login --scope ' + required +
+            ' --no-browser and approve the connection. Repeat --scope for other permissions you want to retain; login replaces the saved connection.', 'feedback_scope_required')
+    client.expected_handle = handle
+    identifier = notebook_id(args.identifier)
+    if args.kind == 'bounty':
+        result = client.request(BOUNTY_ROOT + '/' + identifier)
+        task = checked_bounty(result, identifier)
+        authored = [item for item in task.get('submissions', []) if item.get('author', {}).get('handle') == handle]
+        own_task = task.get('owner', {}).get('handle') == handle
+        if not own_task and not authored:
+            raise ClientError('This account did not propose this bounty or submit a contribution to it.', 'feedback_owner_mismatch')
+        return {'bounty_id': identifier, 'title': task['title'], 'bounty_status': task['status'],
+                'admission_feedback': task.get('decisions', []) if own_task else [], 'your_submissions': authored}
+    if args.kind == 'note':
+        result = client.request(NOTEBOOK + '/notes/' + identifier)
+        checked_notebook_note(result, identifier=identifier, owner=handle)
+        return result
+    if args.kind == 'research':
+        return client.request(NOTEBOOK + '/research-requests/' + identifier + '/feedback')
+    result = client.request(PROPOSALS + '/' + identifier)
+    if result.get('author', {}).get('handle') != handle:
+        raise ClientError('Use the proposal author\'s connected account to read private feedback.', 'feedback_owner_mismatch')
+    return result
+
+
 def bounty_command(client, args):
     action = "list" if args.bounty_action == "board" else args.bounty_action
     required = "bounties:spend" if action in {"request", "boost"} else "bounties:write" if action in {"save", "submit"} else "bounties:read"
     owner, scopes = bounty_identity(client, required)
+    if getattr(args, 'publish_private_solution', False) and 'notebook:publish' not in scopes:
+        raise ClientError('Submitting a private solution also requires notebook:publish permission.')
     if action == "list":
         return client.request(BOUNTY_ROOT + "?" + urlencode({"status": args.status, "sort": args.sort, "offset": args.offset, "limit": args.limit}))
     if action == "allowance":
@@ -2248,8 +2293,8 @@ def bounty_command(client, args):
                     "owner_handle": owner, "bounty": task, "policy": result["policy"]}
         save_json(root / BOUNTY_META, metadata)
         save_json(root / "terms.json", terms)
-        save_json(root / "contribution.json", {"contribution_note": {"note_id": "", "revision": 1, "content_sha256": ""}, "claim": "partial", "explanation": ""})
-        private_write(root / "README.txt", "Private Crucible bounty workspace. No allowance was used.\nEdit terms.json, then bounty save --path . to save a private draft.\nKeep summary within 180 characters; use completion_criteria and verification_plan for the full details.\nReview the exact saved task with bounty status. Request admission only when authorized: bounty request --path . --confirm-allowance 1.\nFor an existing task, fill contribution.json with an exact published note pin, then bounty submit --path . --file contribution.json.\nA boost uses monthly allowance: bounty boost --path . --confirm-allowance 1.\nUnknown writes are frozen in .bounty-request.json. Retry the same command unchanged.\nCompleted receipts persist in receipts/. To deliberately repeat a completed boost, add --new-request; never use it after an uncertain result.\nStatus refreshes the saved server snapshot without overwriting terms.json or your contribution file.\nNo local code is executed, no review is approved, and read/init/save commands allocate no allowance.\n")
+        save_json(root / "contribution.json", {"contribution_note": {"note_id": "", "revision": 1, "content_sha256": ""}, "claim": "solution", "explanation": ""})
+        private_write(root / "README.txt", "Private Crucible bounty workspace. No allowance was used.\nEdit terms.json, then bounty save --path . to save a private draft.\nKeep summary within 180 characters; use completion_criteria and verification_plan for the full details.\nReview the exact saved task with bounty status. Request admission only when authorized: bounty request --path . --confirm-allowance 1.\nFor an existing task, fill contribution.json with an exact published note pin and claim: solution only when it fully meets the task criteria, then bounty submit --path . --file contribution.json. Solutions are reviewed in submission order; the first approved solution receives the award.\nA boost uses monthly allowance: bounty boost --path . --confirm-allowance 1.\nUnknown writes are frozen in .bounty-request.json. Retry the same command unchanged.\nCompleted receipts persist in receipts/. To deliberately repeat a completed boost, add --new-request; never use it after an uncertain result.\nStatus refreshes the saved server snapshot without overwriting terms.json or your contribution file.\nA private solution requires --publish-private-solution and notebook:publish permission. Submitting shares the exact version with reviewers; acceptance publishes it and awards the bounty. Deleting it first withdraws the submission.\nNo local code is executed, no review is approved, and read/init/save commands allocate no allowance.\n")
         return {"status": "initialized", "path": str(root), "server": client.server, "owner_handle": owner, "bounty_id": task["id"] if task else None, "policy": result["policy"]}
     root, metadata = bounty_metadata(args.path)
     if metadata["server"] != client.server or metadata["owner_handle"] != owner:
@@ -2293,11 +2338,13 @@ def bounty_command(client, args):
         elif action == "submit":
             data = load_json(args.file, 16384)
             if set(data) != {"contribution_note", "claim", "explanation"} or data["claim"] not in {"partial", "solution"}:
-                raise ClientError("Use the exact fields in contribution.json; distinguish partial progress from a claimed solution.")
+                raise ClientError("Use the exact fields in contribution.json and claim a complete solution with claim: solution.")
             bounty_pin(data["contribution_note"])
             if not isinstance(data["explanation"], str) or not 1 <= len(data["explanation"].strip()) <= 6000:
                 raise ClientError("Explain the contribution within 6000 characters.")
             data["explanation"] = data["explanation"].strip()
+            if args.publish_private_solution:
+                data['publish_private_solution'] = True
             body = {**context, **data}
             semantic = {"bounty_id": task["id"], "contribution": data}
             endpoint = BOUNTY_ROOT + "/" + task["id"] + "/submissions"
@@ -2438,6 +2485,10 @@ def parser():
             item.add_argument("--file", required=True, help="Workspace JSON for import, or note content JSON for create/revise")
         if name in {"import", "create", "revise", "request-publication", "cancel-publication", "withdraw", "retract-publication", "delete", "restore"}:
             item.add_argument("--retry", help="Durable retry file; reuse unchanged after a lost response")
+    feedback = commands.add_parser('feedback', help='Read your private reviewer feedback, without browser automation')
+    common(feedback, True)
+    feedback.add_argument('kind', choices=('bounty', 'note', 'proposal', 'research'))
+    feedback.add_argument('identifier', help='Bounty, note, scheme proposal or general research-request UUID')
     bounty = commands.add_parser("bounty", help="Read research tasks, save drafts and explicitly allocate monthly allowance")
     common(bounty, True)
     actions = bounty.add_subparsers(dest="bounty_action", required=True)
@@ -2456,7 +2507,9 @@ def parser():
             item.add_argument("--new-request", action="store_true", help="Deliberately start another completed operation; never abandon an uncertain write")
         if name in {"request", "boost"}:
             item.add_argument("--confirm-allowance", type=int, required=True, help="Exact allowance cost displayed in the saved policy; this command allocates it")
-        if name == "submit": item.add_argument("--file", required=True, help="Exact contribution-note pin, claim and explanation JSON")
+        if name == "submit":
+            item.add_argument("--file", required=True, help="Exact contribution-note pin, claim and explanation JSON")
+            item.add_argument('--publish-private-solution', action='store_true', help='Share the exact private solution with reviewers and publish it if accepted; requires notebook:publish')
     return command
 
 
@@ -2499,6 +2552,7 @@ def main(argv=None):
         elif args.action == "notes": result = notes_command(client, args)
         elif args.action == "notebook": result = notebook_command(client, args)
         elif args.action == "bounty": result = bounty_command(client, args)
+        elif args.action == "feedback": result = own_feedback(client, args)
         elif args.action == "init": result = init_workspace(client, args)
         elif args.action == "get": result = workspace(client, download_challenge(client, args.challenge_id), args.path)
         elif args.action == "run": result = run_solver(args)

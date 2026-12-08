@@ -3,6 +3,7 @@
 Authored text and imported metadata are evidence supplied by their author. They
 cannot grant review authority, publish a revision, or change a live challenge.
 """
+from .account_identity import display_handle
 from . import notebook_visibility, notebook_author_withdrawal
 import base64
 import binascii
@@ -935,7 +936,7 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                 "scope": "Publication makes this exact revision readable to eligible Crucible participants. It does not certify mathematics or activate a scheme."}
             if with_feedback:
                 data["publication"].update(reason=publication.reason,
-                    reviewer={"handle": reviewer_handle} if reviewer_handle is not None else None)
+                    reviewer={"handle": display_handle(reviewer_handle)} if reviewer_handle is not None else None)
         if withdrawal:
             data["publication_status"] = "withdrawn"
             data["moderation"] = notebook_moderation.audit_data(withdrawal)
@@ -950,7 +951,13 @@ def register_routes(app, db, settings, clock, user_for, throttle):
             NotebookPublication, NotebookPublication.revision_id == NotebookRevision.id)
         permitted = [NotebookNote.author_id == user.id, approved_clause()]
         if review and protocol_proposals.is_reviewer(settings, user):
-            permitted.append(NotebookPublication.id.is_not(None))
+            from .account_deletion import deleted_ids
+            from .bounty_solutions import reviewable_clause
+            # Deleted accounts retain only published bodies. Private review
+            # shells are audit receipts, never readable notebook revisions.
+            permitted.append(and_(or_(NotebookPublication.id.is_not(None),
+                reviewable_clause(NotebookNote.id, NotebookRevision.revision, NotebookRevision.content_sha256,
+                                  NotebookNote.author_id)), NotebookNote.author_id.not_in(deleted_ids())))
         # Permanent deletion can retain content-free revision shells for audit
         # FKs. They are not readable notes, including through legacy trash URLs.
         query = query.where(or_(*permitted), NotebookNote.latest_revision > 0)
@@ -1070,7 +1077,7 @@ def register_routes(app, db, settings, clock, user_for, throttle):
         return {"id": note.id, "number": session.scalar(select(notebook_numbers.NotebookNumber.number)
                     .where(notebook_numbers.NotebookNumber.note_id == note.id)),
                 **(notebook_review_drafts.draft_data(session, publications.get(chosen.id), user.id, chosen.content_sha256) if screening_reviewer and not summary else {}),
-                "owner": {"id": owner.id, "handle": owner.handle}, "can_edit": user.id == owner.id and deletion is None and edit_lock is None and author_withdrawal is None,
+                "owner": {"id": owner.id, "handle": display_handle(owner.handle)}, "can_edit": user.id == owner.id and deletion is None and edit_lock is None and author_withdrawal is None,
                 "author_withdrawal": {'created_at': author_withdrawal.created_at} if author_withdrawal else None,
                 **({"edit_lock": edit_lock, "document_type_locked": note_mutation_policy.fixed_identity(session, note.id) is not None} if user.id == owner.id else {}),
                 **({"author_flagged":owner.id in publication_screening.flagged_authors(session, [owner.id])} if screening_reviewer else {}),
@@ -1463,7 +1470,7 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                 content = {"title": title, "claim": claim, "tags": tags or []}
                 if kind is not None:
                     content["kind"] = kind
-                records.append({"id": note.id, "number": note_number, "owner": {"id": note.author_id, "handle": handle},
+                records.append({"id": note.id, "number": note_number, "owner": {"id": note.author_id, "handle": display_handle(handle)},
                     "archive_reason": publication_archive_reason(note.id, number, digest),
                     "can_edit": user.id == note.author_id and deleted is None and note.id not in closed_notes,
                     "author_withdrawal": author_withdrawals.get(note.id),
@@ -1611,6 +1618,8 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                 if existing.request_sha256 != commitment:
                     raise HTTPException(409, "This save identifier was already used for different content.")
                 return {"note": note_data(session, existing, user, recent_revisions(session, existing, 1), selected=1, agent="authorization" in request.headers)}
+            from .notebook_link_policy import validate
+            validate(session, settings, content, author_id=user.id)
             check_capacity(session, user)
             now = clock()
             note = NotebookNote(id=str(uuid4()), author_id=user.id, created_at=now, latest_revision=1,
@@ -1644,6 +1653,8 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                 raise HTTPException(409, "This note changed. Reload the latest revision before saving; your draft has not been overwritten.")
             from .note_mutation_policy import ensure_revision
             ensure_revision(session, note.id, content)
+            from .notebook_link_policy import validate
+            validate(session, settings, content, author_id=user.id)
             if note.latest_revision >= MAX_REVISIONS:
                 raise HTTPException(409, "The revision number cannot be represented. Existing history remains saved; contact the operator.")
             revision = NotebookRevision(id=str(uuid4()), note_id=note.id, revision=note.latest_revision + 1,
@@ -1749,6 +1760,8 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                     content = _content({key: item for key, item in source.items() if key in CONTENT_FIELDS})
                     from .note_mutation_policy import ensure_revision
                     ensure_revision(session, note.id, content)
+                    from .notebook_link_policy import validate
+                    validate(session, settings, content, author_id=user.id)
                     revision = NotebookRevision(id=str(uuid4()), note_id=note.id, revision=source["revision"],
                         created_at=clock(), content=content, content_sha256=_hash(content), source_revision=source,
                         idempotency_key=str(uuid4()), request_sha256=_hash(source))
@@ -1880,7 +1893,7 @@ def register_routes(app, db, settings, clock, user_for, throttle):
             if withdrawal:
                 current["moderation"] = notebook_moderation.audit_data(withdrawal)
             proposals = proposal_records(linked)
-            records.append({"id": note.id, "number": note_number, "owner": {"id": note.author_id, "handle": handle},
+            records.append({"id": note.id, "number": note_number, "owner": {"id": note.author_id, "handle": display_handle(handle)},
                 "author_flagged":note.author_id in flagged,
                 "can_edit": user.id == note.author_id and deletion is None,
                 "can_delete": False,  # Every row already has publication review history.
@@ -2059,6 +2072,9 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                     raise HTTPException(409, "The review must name the submitted revision's exact content hash.")
                 if publication.decision is not None:
                     raise HTTPException(409, "This revision already has a publication decision. Review a newly submitted revision instead.")
+                if body.decision == 'approved':
+                    from .notebook_link_policy import validate
+                    validate(session, settings, target.content, author_id=note.author_id)
                 publication.decision = body.decision
                 publication.decision_source = "human"
                 publication.reviewer_id = user.id

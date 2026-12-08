@@ -111,6 +111,8 @@ def required_scope(method, path):
     if method == "GET":
         if path == "/api/me/points":
             return "points:read"
+        if re.fullmatch(rf"/api/notebook/research-requests/{_UUID}/feedback", path):
+            return "proposals:read"
         if path in {"/api/notebook/statement-workflow/context", "/api/notebook/statement-workflow/targets",
                     "/api/notebook/statement-workflow/updates"} or re.fullmatch(
                 r"/api/notebook/statement-workflow/(?:targets/[a-z][a-z0-9-]{0,79}|updates/[0-9a-f-]{36})", path):

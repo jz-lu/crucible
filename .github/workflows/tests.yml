@@ -62,6 +62,8 @@ jobs:
           tests/test_beta_signup_links.py tests/test_beta_signup_links_migration.py
           tests/test_single_use_invitations.py tests/test_join_requests.py tests/test_invitation_access_migration.py
           tests/test_account_moderation.py tests/test_account_moderation_migration.py tests/test_join_request_about_migration.py
+          tests/test_registration_flow.py tests/test_registration_github.py tests/test_login_identifiers.py
+          tests/test_account_deletion.py tests/test_registration_migration.py
           tests/test_statement_migration.py
           tests/test_proposal_implementation_migration.py
           tests/test_notebook_visibility_migration.py
@@ -69,7 +71,6 @@ jobs:
           tests/test_notebook_section_refs_migration.py
           tests/test_beta_operator.py
           tests/test_beta_preflight.py
-          tests/test_registration_schema_bridge.py
           tests/test_beta_release_policy.py
           tests/test_beta_migration.py
           tests/test_beta_transfer.py
@@ -199,7 +200,8 @@ jobs:
     # Keep the tested distro stable across ubuntu-latest migrations.
     runs-on: ubuntu-24.04
     # Every shard has its own app/database; tests within it remain serial.
-    timeout-minutes: 18
+    # Cold runner dependency installs can take 13 minutes before tests start.
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -268,7 +270,8 @@ jobs:
   browser-journeys:
     name: Isolated browser journey (${{ matrix.journey }})
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    # Participant checks install two browsers and run three suites on a cold worker.
+    timeout-minutes: ${{ matrix.journey == 'participant' && 35 || 20 }}
     strategy:
       fail-fast: false
       matrix:
@@ -297,6 +300,14 @@ jobs:
         if: matrix.journey == 'participant'
         working-directory: tests/browser
         run: npx --no-install playwright test --config public-signup.config.cjs
+      - name: Install locked WebKit for registration boundaries
+        if: matrix.journey == 'participant'
+        working-directory: tests/browser
+        run: npx --no-install playwright install --with-deps webkit
+      - name: Verify signup, deletion and public preview in both engines
+        if: matrix.journey == 'participant'
+        working-directory: tests/browser
+        run: npx --no-install playwright test --config registration.config.cjs
       - name: Retain synthetic review-feedback previews
         if: always() && matrix.journey == 'participant'
         uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
@@ -316,6 +327,7 @@ jobs:
             tests/browser/${{ matrix.journey }}-report
             tests/browser/${{ matrix.journey }}-results
             tests/browser/public-signup-results
+            tests/browser/registration-results
             .local/points-rehearsal-evidence.json
           retention-days: 7
   metadata-postgresql:

@@ -38,6 +38,7 @@
 // is needed to choose the first frame. Unknown routes stay deliberately neutral.
 (() => {
   if (window.CruciblePendingPage) return;
+  if (typeof document !== 'undefined' && document.documentElement?.hasAttribute?.('data-public-preview')) return;
   const presentationKey = 'crucible.pending-presentation';
   const bountyAvailable = () => window.CrucibleFeatures?.bounties !== false &&
     (typeof document === 'undefined' ||
@@ -109,18 +110,25 @@
     select('filter', ['all','mine','human','proposals'], 'all');
     select('order', ['newest','upvotes'], 'newest');
     select('sort', ['points-high','points-low'], 'points-high');
-    select('phase', ['all','attention','pending','active','closed'], 'all');
-    const status = ['mine','past'].includes(params.get('status')) ? params.get('status') : 'open';
+    const status = ['mine','solutions','past'].includes(params.get('status')) ? params.get('status') : 'open';
+    const phaseOptions = status === 'solutions' ? {all:'All statuses',pending:'Awaiting review',declined:'Not accepted',awarded:'Awarded',not_reviewed:'Not reviewed',approved_no_award:'Approved, no award'}
+      : {all:'All statuses',draft:'Drafts',pending:'Awaiting review',changes_requested:'Changes requested',active:'Active',completed:'Completed',closed_bounty:'Closed',declined:'Not accepted',withdrawn:'Withdrawn',cancelled:'Cancelled'};
+    const phase = frame.querySelector('[data-frame-select="phase"]');
+    if (phase) phase.replaceChildren(...Object.entries(phaseOptions).map(([value,label]) => {const option=document.createElement('option');option.value=value;option.textContent=label;return option;}));
+    select('phase', Object.keys(phaseOptions), 'all');
     const collectionLabel = frame.querySelector('.bty-count');
-    if (collectionLabel) collectionLabel.textContent = status === 'mine' ? 'Your bounties' : status === 'past' ? 'Past bounties' : 'Active bounties';
-    for (const kind of ['open','mine','past']) {
+    if (collectionLabel) collectionLabel.textContent = status === 'solutions' ? 'Your solutions' : status === 'mine' ? 'Your bounties' : status === 'past' ? 'Past bounties' : 'Active bounties';
+    for (const kind of ['open','mine','solutions','past']) {
       const tab = frame.querySelector('[data-bounty-frame-kind="' + kind + '"]');
       if (tab) tab.setAttribute('aria-pressed', String(status === kind));
     }
-    for (const [selector, visible] of [['.bty-personal-intro',status === 'mine'],
-      ['[data-bounty-frame-sort]',status === 'open'],['[data-bounty-frame-phase]',status === 'mine']]) {
+    for (const [selector, visible] of [['.bty-personal-intro',['mine','solutions'].includes(status)],
+      ['[data-bounty-frame-sort]',status === 'open'],['[data-bounty-frame-phase]',['mine','solutions'].includes(status)]]) {
       const part = frame.querySelector(selector); if (part) part.hidden = !visible;
     }
+    const personalCopy = frame.querySelector('.bty-personal-intro p'), workflow = frame.querySelector('.bty-personal-intro .nb-workflow');
+    if (personalCopy) personalCopy.textContent = status === 'solutions' ? 'Your submitted solutions, grouped by bounty. Open an entry to see its submissions and feedback.' : 'Your bounty drafts, proposals and admitted bounties, with the most recently updated first.';
+    if (workflow) workflow.hidden = status === 'solutions';
     const entries = frame.querySelector('[data-bounty-frame-entries]');
     if (entries) {
       entries.classList.toggle('bty-grid', status === 'open');
@@ -168,6 +176,8 @@
       }
       const link = document.querySelector('#activity-frame [data-activity-frame-label]');
       if (link) link.textContent = kind === 'notes' ? 'All your notes' : kind === 'bounties' ? 'All your bounties' : '';
+      const solutions = document.querySelector('#activity-frame [data-activity-frame-solutions]');
+      if (solutions) solutions.hidden = kind !== 'bounties';
       const sectionHeading = document.querySelector('#activity-frame .activity-section-heading');
       if (sectionHeading) sectionHeading.hidden = kind === 'schemes';
     }
@@ -233,6 +243,7 @@
 // app.js consumes this one response through its normal API/error handling.
 (() => {
   if (window.CrucibleSessionBootstrap) return;
+  if (typeof document !== 'undefined' && document.documentElement?.hasAttribute?.('data-public-preview')) return;
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 20000);
   const response = fetch('/api/session', {

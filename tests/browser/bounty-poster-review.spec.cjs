@@ -93,7 +93,7 @@ for (const width of [1440, 390]) for (const choice of ['approved', 'declined']) 
     if (choice === 'approved') expect(result.bounty.award.points).toBe(100);
     else expect(result.bounty.award).toBeNull();
     await panel().getByRole('button', {name:'Submissions', exact:true}).click();
-    await expect(panel()).toContainText('Reviewer · ' + choice);
+    await expect(panel().locator('.bty-review-feedback .bty-review-decision')).toContainText(choice === 'approved' ? 'Approved' : 'Not accepted');
     await page.reload();
     await expect(panel()).toContainText(reason);
 
@@ -102,9 +102,10 @@ for (const width of [1440, 390]) for (const choice of ['approved', 'declined']) 
     expect(authored.bounty.submissions.find(item => item.id === submissionId).pipeline_decision.reason).toBe(reason);
     await as('bob');
     const publicRead = await page.evaluate(async id => api('/api/bounties/' + id), taskId);
-    const publicSubmission = publicRead.bounty.submissions.find(item => item.id === submissionId);
-    expect(publicSubmission.pipeline_decision).toBeNull();
-    expect(publicSubmission.review_history).toEqual([]);
+    // Submissions, as well as their reviews, are now private to their author
+    // and authorized reviewers. The published winning note remains separate.
+    expect(publicRead.bounty.submissions).toEqual([]);
+    expect(JSON.stringify(publicRead)).not.toContain(reason);
 
     if (choice === 'declined') {
       // Finish this test's bounty through the real correction workflow. Leaving

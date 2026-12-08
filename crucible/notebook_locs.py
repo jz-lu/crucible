@@ -171,6 +171,8 @@ def register_routes(app, db, settings, clock, user_for, visible, throttle):
         throttle(request, "notebook-loc", 120, 3600)
         with db.transaction(write=True) as session:
             user = user_for(request, session, mutation=True)
+            from .notebook_link_policy import require_published
+            require_published(session, settings, [(body.note_id, body.revision, body.content_sha256)])
             content = source(request, session, user, body)
             try:
                 resolve_passage(content, body.passage)

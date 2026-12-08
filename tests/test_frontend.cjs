@@ -25,7 +25,7 @@ async function createMeasuredApp(options) {
 }
 const profile = (id, size) => ({id, profile_id: id, instance_size: size, name: id, shared_secret_bytes: 32, correctness: {kind: 'fixture', failure_bound: '0'}, parameters: {size}, encoding: {shared_secret_bytes: 32}});
 const schemes = [
-  {id: 'fixture-alpha', version: '7', name: 'Alpha <KEM>', summary: 'Only a test fixture.', participant_count: 2, educational: true, profiles: [profile('alpha-3', 3), profile('alpha-4', 4)], largest_recovered_profile_id: 'alpha-3', first_recovery: {submission_id: 'receipt-alpha', scheme_version: '7', profile_id: 'alpha-3', handle: 'first-alpha', received_at: 100}, next_profile_id: 'alpha-4', size_parameter: {name: 'Instance size', symbol: 'n', meaning: 'Alpha dimension', mapping: 'The alpha mapping.'}, protocol: {construction: 'Alpha construction.', source_url: '/api/protocol/source?version=7', example_url: null}},
+  {id: 'fixture-alpha', version: '7', name: 'Alpha <KEM>', summary: 'Only a test fixture.', participant_count: 2, educational: true, profiles: [profile('alpha-3', 3), profile('alpha-4', 4)], largest_recovered_profile_id: 'alpha-3', first_recovery: {submission_id: 'receipt-alpha', scheme_version: '7', profile_id: 'alpha-3', handle: 'first_alpha', received_at: 100}, next_profile_id: 'alpha-4', size_parameter: {name: 'Instance size', symbol: 'n', meaning: 'Alpha dimension', mapping: 'The alpha mapping.'}, protocol: {construction: 'Alpha construction.', source_url: '/api/protocol/source?version=7', example_url: null}},
   {id: 'fixture-beta', version: '2', name: 'Beta KEM', summary: 'A different test fixture.', participant_count: 0, educational: false, profiles: [profile('beta-5', 5), profile('beta-6', 6)], largest_recovered_profile_id: null, next_profile_id: 'beta-5', size_parameter: {name: 'Instance size', symbol: 'n', meaning: 'Beta rank', mapping: 'The beta mapping.'}, protocol: {construction: 'Beta construction.', source_url: null, example_url: null}}
 ];
 const route = (scheme, selected, view = 'leaderboard') => `#challenge/${scheme.id}/${scheme.version}?profile=${selected}&view=${view}`;
@@ -53,7 +53,7 @@ const assertLeaderboardState = (app, title, notesVisible = false) => {
   assert.equal(app.$('#leaderboard-footnote').hidden, !notesVisible);
 };
 const ladderScheme = {...schemes[0], profiles: Array.from({length: 11}, (_, index) => profile('alpha-' + (20 + index), 20 + index)),
-  largest_recovered_profile_id: 'alpha-28', next_profile_id: 'alpha-29', first_recovery: {submission_id: 'receipt-alpha-28', scheme_version: '7', profile_id: 'alpha-28', handle: 'first-alpha', received_at: 100}};
+  largest_recovered_profile_id: 'alpha-28', next_profile_id: 'alpha-29', first_recovery: {submission_id: 'receipt-alpha-28', scheme_version: '7', profile_id: 'alpha-28', handle: 'first_alpha', received_at: 100}};
 const namedProfiles = [512, 768, 1024].map((parameter, index) => ({...profile('named-' + parameter, index + 1),
   profile_kind: 'standard-parameter-set', profile_label: 'ML-KEM-' + parameter, profile_order: index + 1}));
 const namedScheme = {id: 'fixture-named', version: '1', name: 'Named fixture', selection_kind: 'parameter-set',
@@ -91,7 +91,7 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     assert.match(app.$('#kem-catalogue').textContent, /Beta KEM/);
     assert.deepEqual(app.$('#kem-catalogue').querySelector('thead').querySelectorAll('th').map(heading => heading.textContent),
       ['KEM', 'Proposed by', 'Largest recovery', 'Recovered by', 'Participants']);
-    assert.match(app.$('#kem-catalogue').textContent, /first-alpha/);
+    assert.match(app.$('#kem-catalogue').textContent, /first_alpha/);
     assert.deepEqual(app.$('#kem-catalogue').querySelectorAll('.kem-participants').map(item => item.textContent), ['2', '0']);
     const participantHeading = app.$('#kem-catalogue').querySelector('thead').querySelectorAll('th').at(-1);
     assert.match(participantHeading.title, /Distinct accounts.*at least one submitted recovery attempt.*successful or unsuccessful.*compatible releases/);
@@ -191,7 +191,7 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     assert.equal(row.querySelector('.kem-name').href, '#scheme/fixture-alpha/7');
     assert.equal(row.querySelector('.kem-progress').textContent, 'Level 3');
     assert.equal(row.querySelector('.kem-progress').href, route(current, 'alpha-3'));
-    assert.equal(row.querySelector('.kem-first-handle').href, '#person/first-alpha');
+    assert.equal(row.querySelector('.kem-first-handle').href, '#person/first_alpha');
     row.querySelector('.kem-progress').click(); await flush();
     assertSelectedTier(app, 3);
     assert.equal(app.$('#panel-leaderboard').hidden, false);
@@ -376,13 +376,13 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
   await test('exact research records reject a different profile or inherited result rather than displaying it as solved', async () => {
     for (const wrong of [{profile_id: 'research-8', is_inherited: false}, {profile_id: 'research-2', is_inherited: true}]) {
       const app = await createApp({schemes: [researchScheme], hash: route(researchScheme, 'research-2'), responder: (url, options, envelope) =>
-        url.pathname === '/api/leaderboard' ? envelope({entries: [{rank: 1, handle: 'wrong-profile', received_at: 100, ...wrong}]}) : undefined});
+        url.pathname === '/api/leaderboard' ? envelope({entries: [{rank: 1, handle: 'wrong_profile', received_at: 100, ...wrong}]}) : undefined});
       assert.equal(app.$('#tier-record').getAttribute('data-state'), 'error');
       assert.match(app.$('#leaderboard-content').textContent, /exact profile/);
       assert.equal(app.$('#leaderboard-content').querySelector('.tier-winner-name'), null);
     }
     const app = await createApp({schemes: [researchScheme], hash: route(researchScheme, 'research-2'), responder: (url, options, envelope) =>
-      url.pathname === '/api/leaderboard' ? envelope({entries: [{rank: 1, handle: 'exact-solver', profile_id: 'research-2', received_at: 100}]}) : undefined});
+      url.pathname === '/api/leaderboard' ? envelope({entries: [{rank: 1, handle: 'exact_solver', profile_id: 'research-2', received_at: 100}]}) : undefined});
     assert.equal(app.$('#tier-record').getAttribute('data-state'), 'solved');
     assert.match(app.$('#leaderboard-scope').textContent, /this exact level/);
     assert.doesNotMatch(app.$('#leaderboard-footnote').textContent, /Via Level/);
@@ -600,7 +600,7 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     assert.equal(app.requests.some(request => request.options.method === 'POST'), false);
   });
   await test('a recovery entry opens its method and separate timing evidence in a dialog', async () => {
-    const entry = {rank: 1, handle: 'fixture-solver', profile_id: 'alpha-3', received_at: 100, elapsed_seconds: 12,
+    const entry = {rank: 1, handle: 'fixture_solver', profile_id: 'alpha-3', received_at: 100, elapsed_seconds: 12,
       method: {name: 'Fixture recovery', pseudocode: '<script>untrusted_method()</script>'},
       compute: {hardware: 'Fixture CPU', workers: 4, wall_seconds: 2, precomputation: 'None', peak_memory: '2 KiB', notes: 'Reported by fixture'}};
     const app = await createApp({schemes, hash: route(schemes[0], 'alpha-3'), responder: url => url.pathname === '/api/leaderboard' ? {entries: [entry]} : undefined});
@@ -610,7 +610,7 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     button.focus(); button.click(); await flush();
     assert.equal(app.$('#recovery-dialog').open, true);
     assert.equal(app.$('#recovery-title').textContent, 'Fixture recovery');
-    assert.match(app.$('#recovery-context').textContent, /fixture-solver.*Alpha <KEM>.*Level 3.*version 7/);
+    assert.match(app.$('#recovery-context').textContent, /fixture_solver.*Alpha <KEM>.*Level 3.*version 7/);
     const content = app.$('#recovery-content').textContent;
     assert.match(content, /Time to submit12(?:\.0)?s from issue to receipt/);
     assert.match(content, /Reported attack time2\.00s/);
@@ -620,14 +620,14 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     app.$('#recovery-dialog').querySelector('[data-close]').click(); await flush();
     assert.equal(app.$('#recovery-dialog').open, false);
     assert.equal(app.document.activeElement, button);
-    assert.equal(app.$('.tier-winner-name').href, '#person/fixture-solver');
+    assert.equal(app.$('.tier-winner-name').href, '#person/fixture_solver');
     assert.equal(app.$('#recovery-dialog').open, false);
     assert.equal(app.requests.some(request => request.options.method === 'POST'), false);
   });
-  await test('only the first winner is prominent; its profile and exact source receipt have separate actions', async () => {
+  await test('only the first winner is prominent; an invalid identity stays plain text while its exact receipt remains readable', async () => {
     const winner = {rank: 1, handle: '<winner>/name', profile_id: 'alpha-3', instance_size: 3, scheme_version: '7', received_at: 100,
       submission_id: 'receipt-winner', method: {name: 'Original method'}, compute: {}};
-    const second = {...winner, rank: 2, handle: 'second-account', submission_id: 'receipt-second'};
+    const second = {...winner, rank: 2, handle: 'second_account', submission_id: 'receipt-second'};
     const receipt = {...winner, id: winner.submission_id, scheme_id: 'fixture-alpha', status: 'correct',
       elapsed_seconds: 3, method: {name: 'Full method', pseudocode: 'Recorded source evidence', source: {download_url: '/api/methods/source/bundle'}}};
     const app = await createApp({schemes, hash: route(schemes[0], 'alpha-3'), responder: (url, options, envelope) => {
@@ -641,9 +641,10 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     assert.equal(app.$('#tier-record-notes').open, false);
     assert.equal(app.$('#leaderboard-content').querySelectorAll('table').length, 0);
     assert.equal(app.$('#leaderboard-content').querySelectorAll('.tier-winner-name').length, 1);
-    assert.doesNotMatch(app.$('#leaderboard-content').textContent, /second-account/);
+    assert.doesNotMatch(app.$('#leaderboard-content').textContent, /second_account/);
     assert.equal(app.$('.tier-winner-name').children.length, 0);
-    assert.equal(app.$('.tier-winner-name').href, '#person/' + encodeURIComponent(winner.handle));
+    assert.equal(app.$('.tier-winner-name').href, '');
+    assert.equal(app.$('.tier-winner-name').textContent, winner.handle);
     assert.equal(app.requests.some(r => r.url.pathname.startsWith('/api/submissions/')), false);
     app.$('.tier-record-result').click(); await flush();
     assert.match(app.$('#recovery-title').textContent, /Full method/);
@@ -651,7 +652,7 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     assert.equal(app.requests.filter(r => r.url.pathname.startsWith('/api/submissions/')).length, 1);
     app.$('#recovery-dialog').close();
     app.$('.tier-winner-name').click(); await flush();
-    assert.equal(app.$('#person-title').textContent, winner.handle);
+    assert.equal(app.requests.some(r => r.url.pathname.startsWith('/api/people/')), false);
     assert.equal(app.$('#recovery-dialog').open, false);
     assert.equal(app.requests.some(r => r.options.method === 'POST'), false);
   });
@@ -682,7 +683,7 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
   await test('inherited leaderboard credit names the actual larger recovery and opens its original size and release', async () => {
     const current = {...schemes[0], profiles: [20, 36].map(size => profile('alpha-' + size, size)),
       largest_recovered_profile_id: 'alpha-36', next_profile_id: null};
-    const entry = {rank: 1, handle: 'larger-size-solver', profile_id: 'alpha-36', instance_size: 36,
+    const entry = {rank: 1, handle: 'larger_size_solver', profile_id: 'alpha-36', instance_size: 36,
       scheme_version: '6', received_at: 100, elapsed_seconds: 12,
       method: {name: 'Original larger recovery', pseudocode: 'Instructions for the size-36 instance'},
       compute: {hardware: 'Original fixture CPU', wall_seconds: 2, notes: 'Original compute report'}};
@@ -700,7 +701,7 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     assert.equal(app.requests.filter(request => request.url.pathname === '/api/leaderboard').at(-1).url.searchParams.get('profile_id'), 'alpha-20');
     board.querySelector('.tier-record-result').click(); await flush();
     assert.equal(app.$('#recovery-dialog').open, true);
-    assert.match(app.$('#recovery-context').textContent, /larger-size-solver.*Alpha <KEM>.*Level 36.*version 6/);
+    assert.match(app.$('#recovery-context').textContent, /larger_size_solver.*Alpha <KEM>.*Level 36.*version 6/);
     assert.doesNotMatch(app.$('#recovery-context').textContent, /Level 20|version 7/);
     assert.match(app.$('#recovery-content').textContent, /Instructions for the size-36 instance/);
     assert.match(app.$('#recovery-content').textContent, /Time to submit12(?:\.0)?s from issue to receipt/);
@@ -718,7 +719,7 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
   await test('leaderboard headings reflect successful results for the selected size, with notes only below populated results', async () => {
     let resolveEmpty;
     const empty = new Promise(resolve => { resolveEmpty = resolve; });
-    const entry = {rank: 1, handle: 'size-four-solver', profile_id: 'alpha-4', received_at: 100,
+    const entry = {rank: 1, handle: 'size_four_solver', profile_id: 'alpha-4', received_at: 100,
       elapsed_seconds: 2, method: {name: 'Fixture method', pseudocode: 'Fixture instructions'}, compute: {wall_seconds: 1}};
     const app = await createApp({schemes, hash: route(schemes[0], 'alpha-3'), responder: (url, options, envelope) => {
       if (url.pathname !== '/api/leaderboard') return undefined;
@@ -733,18 +734,18 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     assertLeaderboardState(app, 'Broken by', true);
     assert.equal(app.$('#scheme-title').textContent, 'Alpha <KEM>');
     assertSelectedTier(app, 4);
-    assert.match(app.$('#leaderboard-content').textContent, /size-four-solver/);
+    assert.match(app.$('#leaderboard-content').textContent, /size_four_solver/);
     assert.deepEqual(app.$('#panel-leaderboard').querySelectorAll('#leaderboard-content, #leaderboard-scope, #leaderboard-footnote').map(element => element.id),
       ['leaderboard-content', 'leaderboard-scope', 'leaderboard-footnote']);
     await app.navigate(route(schemes[0], 'alpha-3'));
     assertLeaderboardState(app, 'Unsolved');
-    assert.doesNotMatch(app.$('#leaderboard-content').textContent, /size-four-solver/);
+    assert.doesNotMatch(app.$('#leaderboard-content').textContent, /size_four_solver/);
   });
   await test('refresh failures preserve a known record while missing selections remain neutral', async () => {
     let failRefresh;
     let requestCount = 0;
     const failed = new Promise((resolve, reject) => { failRefresh = reject; });
-    const entry = {rank: 1, handle: 'fixture-solver', profile_id: 'alpha-3', received_at: 100,
+    const entry = {rank: 1, handle: 'fixture_solver', profile_id: 'alpha-3', received_at: 100,
       elapsed_seconds: 2, method: {name: 'Fixture method', pseudocode: 'Fixture instructions'}, compute: {wall_seconds: 1}};
     const app = await createApp({schemes, hash: route(schemes[0], 'alpha-3'), responder: (url, options, envelope) => {
       if (url.pathname !== '/api/leaderboard') return undefined;
@@ -755,7 +756,7 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     assertLeaderboardState(app, 'Broken by', true);
     failRefresh(new Error('Fixture outage')); await flush();
     assertLeaderboardState(app, 'Broken by', true);
-    assert.match(app.$('#leaderboard-content').textContent, /fixture-solver/);
+    assert.match(app.$('#leaderboard-content').textContent, /fixture_solver/);
     assert.match(app.$('#toast').textContent, /refresh failed/);
     assert.equal(app.$('#refresh-leaderboard').disabled, false);
     await app.navigate('#challenge');
@@ -1216,12 +1217,12 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
       protocol: {...schemes[0].protocol, source_url: '/api/protocol/source?scheme_id=fixture-alpha&version=6'}};
     const current = {...schemes[0], previous_releases: [previous],
       first_recovery: {...schemes[0].first_recovery, scheme_version: '6'}};
-    const entry = {id: 'receipt-alpha', challenge_id: 'archived-instance', rank: 1, status: 'correct', handle: 'first-alpha', scheme_id: 'fixture-alpha', scheme_version: '6', profile_id: 'alpha-3', instance_size: 3, received_at: 100,
+    const entry = {id: 'receipt-alpha', challenge_id: 'archived-instance', rank: 1, status: 'correct', handle: 'first_alpha', scheme_id: 'fixture-alpha', scheme_version: '6', profile_id: 'alpha-3', instance_size: 3, received_at: 100,
       elapsed_seconds: 2, method: {id: 'archived-method', name: 'Archived method', pseudocode: 'Archived instructions'}, compute: {wall_seconds: 1}};
     const app = await createApp({schemes: [current], responder: (url, options, envelope) => {
       if (url.pathname === '/api/leaderboard') return envelope({entries: [entry]});
       if (url.pathname === '/api/submissions/receipt-alpha') return envelope({submission: entry});
-      if (url.pathname === '/api/people/first-alpha') return envelope({person: {handle: 'first-alpha', points: 0, schemes_recovered: 1, correct_submission_count: 1,
+      if (url.pathname === '/api/people/first_alpha') return envelope({person: {handle: 'first_alpha', points: 0, schemes_recovered: 1, correct_submission_count: 1,
         records: [], recent_recoveries: [{scheme_id: entry.scheme_id, scheme_name: 'Alpha <KEM>', scheme_version: '6', tier: 3, submission_id: entry.id, received_at: entry.received_at, is_current: false}]}});
     }});
     const firstButton = app.$('#kem-catalogue').querySelector('.kem-first-handle');
@@ -1291,7 +1292,7 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     for (const lateResult of ['empty', 'error']) {
       let resolveOld, rejectOld;
       const old = new Promise((resolve, reject) => { resolveOld = resolve; rejectOld = reject; });
-      const entry = {rank: 1, handle: 'current-size-solver', profile_id: 'alpha-4', received_at: 100,
+      const entry = {rank: 1, handle: 'current_size_solver', profile_id: 'alpha-4', received_at: 100,
         elapsed_seconds: 2, method: {name: 'Fixture method', pseudocode: 'Fixture instructions'}, compute: {wall_seconds: 1}};
       const app = await createApp({schemes, hash: route(schemes[0], 'alpha-3'), responder: (url, options, envelope) => {
         if (url.pathname !== '/api/leaderboard') return undefined;
@@ -1305,7 +1306,7 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
       await flush();
       assertLeaderboardState(app, 'Broken by', true);
       assertSelectedTier(app, 4);
-      assert.match(app.$('#leaderboard-content').textContent, /current-size-solver/);
+      assert.match(app.$('#leaderboard-content').textContent, /current_size_solver/);
       assert.doesNotMatch(app.$('#leaderboard-content').textContent, /could not be reached|No accepted recoveries/);
     }
   });

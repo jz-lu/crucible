@@ -123,7 +123,7 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
   await test('an exact supporting note stays inside the collapsed security disclosure',async()=>{
     const s=scheme();s.evidence_note={id:'curated:security:fixture:v1',revision:2,content_sha256:'a'.repeat(64)};
     const app=await boot(s);
-    const links=chart(app).querySelectorAll('a').filter(a=>a.textContent==='Supporting research note →');
+    const links=chart(app).querySelectorAll('a').filter(a=>a.textContent==='Supporting research note');
     assert.equal(links.length,1);
     const disclosure=links[0].closest('details');assert.ok(disclosure);assert.equal(disclosure.open,false);
     const url=new URL(links[0].href,'https://example.org/');
@@ -133,7 +133,7 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
     assert.equal(query.get('sha256'),s.evidence_note.content_sha256);
     assert.equal(app.requests.some(r=>r.options.method==='POST'),false);
     await switchMetric(app,'quantum');
-    assert.equal(chart(app).querySelectorAll('a').filter(a=>a.textContent==='Supporting research note →').length,1);
+    assert.equal(chart(app).querySelectorAll('a').filter(a=>a.textContent==='Supporting research note').length,1);
     assert.equal(chart(app).querySelector('details').open,false);
   });
   await test('unbound or malformed supporting-note metadata does not create a misleading revision link',async()=>{
@@ -142,7 +142,7 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
       {id:'curated:x',revision:1,content_sha256:'not-a-hash'},
       {id:'https://example.org/x',revision:1,content_sha256:'a'.repeat(64)}]){
       const s=scheme();s.evidence_note=note;const app=await boot(s);
-      assert.equal(chart(app).querySelectorAll('a').some(a=>a.textContent==='Supporting research note →'),false);
+      assert.equal(chart(app).querySelectorAll('a').some(a=>a.textContent==='Supporting research note'),false);
       assert.equal(points(app).length,1,'Missing optional provenance does not destroy the identified model point');
     }
   });

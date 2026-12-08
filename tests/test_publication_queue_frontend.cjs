@@ -144,12 +144,11 @@ async function test(name, run) {
     deny=true;await app.show();await flush();assert.doesNotMatch(app.root.textContent,/REPLACEMENT_/);
     assert.equal(app.root.querySelectorAll('.nb-review-entry').length,0);assert.match(app.root.textContent,/CURRENT_DENIAL/);
   });
-  await test('review categories use the agreed safety and amber tiers',async()=>{
-    for(const code of ['privacy_or_credentials','targeted_abuse','gratuitous_hostility','unauthorized_harm','deceptive_content','spam','other_concrete_harm']){
+  for(const code of ['privacy_or_credentials','targeted_abuse','gratuitous_hostility','unauthorized_harm','deceptive_content','spam','other_concrete_harm'])
+    await test('review category '+code+' uses the agreed safety or amber tier',async()=>{
       const data=page();data.notes[0].revisions[0].publication.screening={verification:'summary_only',attention_reason:'content_findings',categories:[{code,count:1}]};
       const app=await boot(url=>url.startsWith('/api/notebook/review-queue?')?data:undefined);
       assert.equal(app.q('list').querySelector('.nb-review-tag-category').classList.contains('nb-review-tag-'+(['spam','privacy_or_credentials'].includes(code)?'amber':'safety')),true,code);
-    }
   });
   await test('manual and reviewed queues keep separate reads and reset paging when tabs change',async()=>{
     const app=await boot(url=>{
@@ -162,7 +161,7 @@ async function test(name, run) {
     app.q('more').click();await flush();assert.match(app.q('list').textContent,/Older manual page two/);
     await app.show({section:'reviewed'});assert.match(app.q('list').textContent,/Completed review/);
     assert.equal(new URLSearchParams(queueReads(app).at(-1).url.split('?')[1]).has('after'),false);
-    assert.equal(app.q('list').querySelector('.nb-review-open').textContent,'View feedback →');
+    assert.equal(app.q('list').querySelector('.nb-review-open').textContent,'View feedback');
     await app.show({section:'flagged'});assert.match(app.q('list').textContent,/Manual page one/);
     assert.doesNotMatch(app.q('list').textContent,/Completed review/);
   });
@@ -225,7 +224,7 @@ async function test(name, run) {
       const app=await boot(url=>url.startsWith('/api/notebook/review-queue?')?response:undefined);
       assert.equal(app.q('list').querySelector('.nb-review-tag-process').textContent,label);
       assert.equal(app.q('list').querySelector('.nb-review-tag-category'),null);
-      assert.equal(app.q('list').querySelector('.nb-review-open').textContent,'Review note →');
+      assert.equal(app.q('list').querySelector('.nb-review-open').textContent,'Review note');
       assert.doesNotMatch(app.q('list').textContent,/UNTRUSTED_PROVIDER_TEXT|Possible spam/);
     }
   });
@@ -246,7 +245,7 @@ async function test(name, run) {
       url.startsWith('/api/notebook/notes/candidate')?{note:returned(true)}:undefined,{initial:false});
     await app.show({section:'reviewed'});
     assert.deepEqual(app.q('list').querySelectorAll('.nb-review-tag').map(tag=>tag.textContent),['Changes requested','Spam']);
-    const link=app.q('list').querySelector('.nb-review-open');assert.equal(link.textContent,'View feedback →');
+    const link=app.q('list').querySelector('.nb-review-open');assert.equal(link.textContent,'View feedback');
     link.click();await app.navigateDone();await flush();
     assert.match(app.q('full').querySelector('.nb-publication-feedback').textContent,/Waiting for the author to revise and resubmit/);
     assert.equal(app.q('full').querySelectorAll('[data-publication-status="changes_requested"]').length,1);
@@ -400,8 +399,8 @@ async function test(name, run) {
       first=false;await app.show();assert.equal(queueReads(app).length,2);assert.match(app.q('list').textContent,/Queued claim/);
     }
   });
-  await test('hidden tabs, Save-Data, foreground work, readers and navigation suppress optional next-page preparation',async()=>{
-    for(const mode of ['hidden','save-data','busy','reader','hide']){
+  for(const mode of ['hidden','save-data','busy','reader','hide'])
+    await test(mode+' suppresses optional next-page preparation',async()=>{
       let allowed=true;
       const app=await boot(url=>url.startsWith('/api/notebook/review-queue?')?page('First request','two'):undefined,{canWarm:()=>allowed});
       if(mode==='hidden')app.document.hidden=true;
@@ -411,10 +410,9 @@ async function test(name, run) {
       if(mode==='hide')app.controller.hide();
       await app.advanceTimers();assert.equal(queueReads(app).length,1,mode+' suppresses pending preparation');
       if(['hidden','save-data','busy'].includes(mode)){await app.controller.warm('next');assert.equal(queueReads(app).length,1);}
-    }
   });
-  await test('brief overlapping work defers one-ahead preparation; waiting is bounded and navigation still cancels it',async()=>{
-    for(const mode of ['idle','deadline','late-idle','hide','reader','failure']){
+  for(const mode of ['idle','deadline','late-idle','hide','reader','failure'])
+    await test('deferred next-page preparation handles '+mode+' without unbounded waiting',async()=>{
       let allowed=false;
       const app=await boot(url=>{
         if(!url.startsWith('/api/notebook/review-queue?'))return;
@@ -429,7 +427,6 @@ async function test(name, run) {
       allowed=true;await app.advanceTimers();await app.advanceTimers();
       assert.equal(queueReads(app).length,['idle','failure'].includes(mode)?2:1,mode);
       await app.advanceTimers();assert.equal(queueReads(app).length,['idle','failure'].includes(mode)?2:1,'No recursive preparation or automatic network retry');
-    }
   });
   for(const change of ['account','session','write','denial'])await test('late prepared page cannot repopulate summaries after '+change,async()=>{
     const late=deferred();let waiting=false;
@@ -669,8 +666,8 @@ async function test(name, run) {
     assert.equal(app.requests.filter(row=>row.url.startsWith('/api/notebook/notes/candidate')).length,2);
     assert.equal(app.requests.some(row=>row.body),false);
   });
-  await test('different note, revision, hash or request timestamp cannot inherit a review draft and require explicit discard',async()=>{
-    for(const change of ['note','revision','hash','request']){
+  for(const change of ['note','revision','hash','request'])
+    await test('different '+change+' cannot inherit a review draft and requires explicit discard',async()=>{
       let selected=record('Queued claim',true);
       const app=await boot(url=>url.startsWith('/api/notebook/notes/')?{note:selected}:undefined);
       await app.show({note:'candidate',revision:'2'});dirtyReview(app);await app.show();
@@ -692,7 +689,6 @@ async function test(name, run) {
       assert.equal(app.root.querySelector('[name="decision"]').value,'');
       assert.equal(warnsOnUnload(app),false);
       assert.equal(app.requests.some(row=>row.body),false);
-    }
   });
   await test('an uncertain decision retains its frozen payload after leaving, fresh return and retry',async()=>{
     const late=deferred(),writes=[];let finished=false;
@@ -713,8 +709,8 @@ async function test(name, run) {
     assert.equal(app.root.querySelector('.nb-form'),null);
     assert.equal(warnsOnUnload(app),false);
   });
-  await test('account, session, permission loss and finished server reviews clear retained review drafts',async()=>{
-    for(const change of ['account','session','denial','can-review','finished']){
+  for(const change of ['account','session','denial','can-review','finished'])
+    await test(change+' clears retained review drafts',async()=>{
       let denied=false,canReview=true,status='submitted';
       const app=await boot(url=>{
         if(url.startsWith('/api/notebook/notes/candidate')){
@@ -734,7 +730,6 @@ async function test(name, run) {
       await app.show({note:'candidate',revision:'2'});
       assert.equal(app.root.querySelector('[name="reason"]').value,'',change);
       assert.equal(app.requests.some(row=>row.body),false);
-    }
   });
   await test('a confirmed review receipt clears its draft while away without navigating off evidence',async()=>{
     const late=deferred();let finished=false;

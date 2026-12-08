@@ -4,6 +4,7 @@ Packets are private to the requester and configured reviewers. Authored tags or
 imported note metadata cannot create an assessment. Source bodies are captured by
 the server from accessible revisions, never accepted as caller-supplied evidence.
 """
+from .account_identity import display_handle
 import json
 from typing import Literal
 from uuid import UUID, uuid4
@@ -132,6 +133,9 @@ def source_snapshot(session, user, ref):
 
 
 def packet_hash(record):
+    erased = next((source['erased_packet_sha256'] for source in record.sources if source.get('content_erased')), None)
+    if erased:
+        return erased
     return notebook._hash({'purpose': record.purpose, 'title': record.title,
                           'question': record.question, 'sources': record.sources})
 
@@ -185,7 +189,9 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                 'created_at': record.created_at, 'question': notebook_moderation.NOTICE,
                 'sources': [], 'assessment': None, 'can_review': False, 'can_retract': False,
                 'withdrawn_source': True, 'packet_sha256': packet_hash(record),
-                'scope': 'A source note is deleted or no longer available. The frozen packet is retained for restricted audit.'}
+                'scope': ('Private source text was erased. The original packet commitment and decision history remain.'
+                          if any(source.get('content_erased') for source in record.sources) else
+                          'A source note is deleted or no longer available. The frozen packet is retained for restricted audit.')}
         assessment = session.get(ResearchAssessment, record.id)
         retired = record.purpose in RETIRED_PURPOSES
         case = research_proposal_cases.state(session, record) if detail else None
@@ -199,7 +205,7 @@ def register_routes(app, db, settings, clock, user_for, throttle):
         if assessment:
             decision = {key: getattr(assessment, key) for key in ('outcome', 'created_at', 'checks', 'findings', 'limitations', 'test_only_self_review')}
             reviewer = session.get(User, assessment.reviewer_id)
-            decision['reviewer'] = {'handle': reviewer.handle}
+            decision['reviewer'] = {'handle': display_handle(reviewer.handle)}
             decision['effective'] = not assessment.test_only_self_review or (not settings.production and settings.allow_self_review)
         return {'id': record.id, 'purpose': record.purpose, 'title': record.title, 'retired': retired,
                 **({'proposal_case': case} if case else {}),
@@ -343,6 +349,27 @@ def register_routes(app, db, settings, clock, user_for, throttle):
             user = account(request, session)
             return {'request': serialize(session, get_record(session, user, request_id), user)}
 
+    @app.get('/api/notebook/research-requests/{request_id}/feedback')
+    def own_feedback(request_id: UUID, request: Request):
+        # A participant may delegate reading their own decision, never the
+        # review queue or a reviewer's access to someone else's private packet.
+        with db.transaction() as session:
+            user = user_for(request, session)
+            record = session.get(ResearchRequest, str(request_id))
+            if record is None or record.author_id != user.id:
+                raise HTTPException(404, 'Research request not found.')
+            assessment = session.get(ResearchAssessment, record.id)
+            feedback = None
+            if assessment:
+                feedback = {key: getattr(assessment, key) for key in
+                    ('outcome', 'created_at', 'checks', 'findings', 'limitations', 'test_only_self_review')}
+                feedback['reviewer'] = {'handle': display_handle(session.get(User, assessment.reviewer_id).handle)}
+                feedback['effective'] = not assessment.test_only_self_review or (not settings.production and settings.allow_self_review)
+            return {'request_id': record.id, 'purpose': record.purpose, 'title': record.title,
+                'packet_sha256': packet_hash(record), 'sources': [
+                    {key: pin[key] for key in ('note_id', 'revision', 'content_sha256')} for pin in record.sources],
+                'assessment': feedback, 'scope': 'Private feedback for this request author; no review authority.'}
+
     @app.post('/api/notebook/research-requests/{request_id}/retraction')
     def retract_request(request_id: UUID, body: proposal_retractions.ResearchRetractionInput, request: Request):
         throttle(request, 'research-proposal-retraction', 20, 3600)
@@ -399,7 +426,8 @@ def register_routes(app, db, settings, clock, user_for, throttle):
             if record.purpose in PROPOSAL_PURPOSES:
                 from .notebook_author_withdrawal import ensure_active
                 ensure_active(session, record.sources[0]['note_id'])
-            if notebook.notebook_trash.sources_deleted(session, [source['note_id'] for source in record.sources], lock=True):
+            if (any(source.get('content_erased') for source in record.sources) or
+                    notebook.notebook_trash.sources_deleted(session, [source['note_id'] for source in record.sources], lock=True)):
                 raise HTTPException(409, 'A source note was deleted. This request remains historical and cannot receive a new assessment.')
             if body.packet_sha256 != packet_hash(record):
                 raise HTTPException(409, 'Review the exact frozen evidence packet.')

@@ -8,19 +8,22 @@ import base64
 import hashlib
 import hmac
 import math
+import logging
 import re
 import secrets
+import time
 from uuid import UUID, uuid4
 
 from fastapi import HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field, field_validator
-from sqlalchemy import Boolean, CheckConstraint, Float, ForeignKey, Integer, JSON, String, UniqueConstraint, delete, false, select, update
+from sqlalchemy import Boolean, CheckConstraint, Float, ForeignKey, Integer, JSON, String, UniqueConstraint, and_, delete, false, select, true, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .db import Base, LoginSession, User
 from .mail_delivery import DeliveryUnavailable, send_verification
 from .security import token_hash
+from .account_identity import DELETED_PREFIX, deleted_handle
 
 INVITATION_SECONDS = 7 * 86400
 VERIFICATION_SECONDS = 600
@@ -33,6 +36,9 @@ RESEND_SECONDS = 60
 PUBLIC_SIGNUP_ID = "6a38893a-bd65-45f6-8b44-80a3d7fc5bd7"
 _INVITATION = re.compile(r"^cri_[A-Za-z0-9_-]{43}$")
 _SIGNUP_LINK = re.compile(r"^crs_[A-Za-z0-9_-]{43}$")
+# The maintained Uvicorn runtime emits this INFO stream; an unconfigured root
+# logger would silently drop successful delivery diagnostics.
+_mail_log = logging.getLogger('uvicorn.error.verification_mail')
 
 
 class BetaMembership(Base):
@@ -137,6 +143,20 @@ class AccessEvent(Base):
     details: Mapped[dict] = mapped_column(JSON)
 
 
+def participant_visible_clause(settings):
+    """Unfinished registrations are not public profiles. Retain past members' history."""
+    return and_(~User.handle.startswith(DELETED_PREFIX, autoescape=True),
+                User.id.in_(select(BetaMembership.user_id)) if settings.access_mode == 'beta' else true())
+
+
+def leaderboard_eligible_clause(settings):
+    """Rank active participants, without erasing anyone's earned receipts."""
+    admitted = (User.id.in_(select(BetaMembership.user_id).where(BetaMembership.status == 'active'))
+                if settings.access_mode == 'beta' else true())
+    return and_(~User.handle.startswith(DELETED_PREFIX, autoescape=True), admitted, User.id.not_in(select(AccountState.user_id)
+                .where(AccountState.suspended_at.is_not(None))))
+
+
 def normalize_email(value):
     # A conservative ASCII mailbox subset keeps identity comparison predictable.
     # Do not strip dots, +suffixes, or otherwise apply provider-specific aliases.
@@ -208,6 +228,8 @@ def browser_account(session, raw, clock, *, require_membership=False):
 def require_not_suspended(session, user, *, mutation=False):
     if user is None:
         raise HTTPException(401, "Sign in to continue.")
+    if deleted_handle(user.handle):
+        raise HTTPException(401, "This account was deleted.")
     if mutation:
         user = lock_user(session, user.id)
         if user is None:
@@ -410,7 +432,11 @@ def assign_signup_link(session, settings, identifier, email, now, *, actor_id=No
 
 
 def signup_invitation_token(settings, link_id, invitation):
-    """Read either exact recipient format during the bridge/final overlap."""
+    """New recipient credentials include their immutable invitation identity.
+
+    Keep old invitations readable without ever reissuing their token after an
+    account deletion frees the same address under the same public signup link.
+    """
     raw = _signup_token(settings, "signup-recipient-v2", link_id + "\0" + invitation.id + "\0" + invitation.email, "cri_")
     if hmac.compare_digest(invitation.token_hash, token_hash(raw)):
         return raw
@@ -433,12 +459,7 @@ def invitation_for_signup_link(session, settings, link, email, now, *, _identifi
     # The caller requests this invitation; the parent records its administrator.
     # Avoid taking an administrator User FK lock after the parent link lock.
     identifier = _identifier or str(uuid4())
-    if getattr(settings, 'registration_rollout_compatibility', False):
-        raw = _signup_token(settings, "signup-recipient-v2", link.id + "\0" + identifier + "\0" + email, "cri_")
-    else:
-        # Original 0044 replicas must still read new invitations while this
-        # bridge rolls out. Phase A switches issuance after they have retired.
-        raw = _signup_token(settings, "signup-recipient", link.id + "\0" + email, "cri_")
+    raw = _signup_token(settings, "signup-recipient-v2", link.id + "\0" + identifier + "\0" + email, "cri_")
     invitation, url = create_invitation(session, settings, email, now, _token=raw, _identifier=identifier)
     invitation.expires_at = link.expires_at
     session.flush()
@@ -501,7 +522,8 @@ def revoke_credentials(session, user_id, now):
 def set_membership(session, user_id, status, now, *, actor_id=None, reason=""):
     if status not in {"active", "revoked"}:
         raise ValueError("Unsupported membership status.")
-    if lock_user(session, user_id) is None:
+    user = lock_user(session, user_id)
+    if user is None or deleted_handle(user.handle):
         raise HTTPException(404, "Account not found.")
     membership = session.get(BetaMembership, user_id, populate_existing=True)
     if membership is None:
@@ -515,7 +537,8 @@ def set_membership(session, user_id, status, now, *, actor_id=None, reason=""):
 
 
 def set_suspension(session, user_id, suspended, now, *, actor_id=None, reason=""):
-    if lock_user(session, user_id) is None:
+    user = lock_user(session, user_id)
+    if user is None or deleted_handle(user.handle):
         raise HTTPException(404, "Account not found.")
     state = session.get(AccountState, user_id, populate_existing=True)
     if state is None:
@@ -646,10 +669,15 @@ def register_routes(app, db, settings, clock, account_for, throttle, issue_sessi
             _event(session, user.id, user.id, "mailbox_code_requested", now, invitation_id=invitation.id)
         # Deliver only after the committed challenge exists. Delivery failures do
         # not leak SMTP diagnostics or undo send/guess budgets.
+        started = time.monotonic()
         try:
             send_verification(settings, recipient, code)
         except DeliveryUnavailable as error:
+            _mail_log.warning('verification_mail invitation_id=%s outcome=unconfirmed duration_ms=%d',
+                              invitation.id, round((time.monotonic() - started) * 1000))
             raise HTTPException(503, str(error)) from None
+        _mail_log.info('verification_mail invitation_id=%s outcome=transport_accepted duration_ms=%d',
+                       invitation.id, round((time.monotonic() - started) * 1000))
         return {"status": "verification_sent", "masked_recipient": masked_email(recipient),
                 "expires_at": expiry, "resend_after_seconds": RESEND_SECONDS}
 

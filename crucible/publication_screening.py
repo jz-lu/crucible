@@ -8,9 +8,12 @@ from . import publication_screening_models  # Register durable models before cre
 from . import notebook_visibility
 
 
-def approved_clause(*, allow_development=False):
+def published_history_clause(*, allow_development=False):
+    """Trusted publication receipts, including subsequently withdrawn history.
+
+    This is a retention boundary, not permission to read or cite a revision.
+    """
     from .notebook import NotebookPublication as Publication, NotebookRevision as Revision
-    from .notebook_moderation import withdrawn_ids
     Receipt = publication_screening_models.AutomaticPublication
     # Legacy human decisions retain their actor. Automated decisions require a
     # matching immutable receipt, never just an author-supplied label or NULL actor.
@@ -25,7 +28,13 @@ def approved_clause(*, allow_development=False):
                Receipt.content_sha256 == screened_revision.c.content_sha256)
         .correlate(Publication).exists())
     return and_(Publication.decision == "approved", or_(human, automatic),
-                or_(Publication.test_only_self_review.is_(False), allow_development),
+                or_(Publication.test_only_self_review.is_(False), allow_development))
+
+
+def approved_clause(*, allow_development=False):
+    from .notebook import NotebookPublication as Publication
+    from .notebook_moderation import withdrawn_ids
+    return and_(published_history_clause(allow_development=allow_development),
                 Publication.revision_id.not_in(withdrawn_ids()),
                 Publication.revision_id.not_in(notebook_visibility.hidden_ids()))
 

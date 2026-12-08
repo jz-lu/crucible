@@ -1,4 +1,5 @@
 """Same-origin API. Clients submit answers; the server owns time and verification."""
+from .account_identity import display_handle
 import asyncio
 from datetime import datetime, timezone
 import hashlib
@@ -22,6 +23,7 @@ from . import bounties, beta_access, generation, generation_policy, implementati
 from .config import ROOT, Settings, load_settings
 from .db import AdapterVersion, Base, Challenge, Database, LoginSession, Method, ProfileIncident, RateBucket, Submission, User, WEB_DATABASE_DEADLINES
 from .schemas import Credentials, NewChallenge, NewMethod, NewSubmission
+from .account_identifiers import LoginCredentials, user_query as login_user_query
 from .security import mac, passwords, payload_mac, target_mac, token_hash, verify_password
 from .public_json import catalogue_progress, catalogue_response
 from .public_assets import Asset, CONTENT_SECURITY_POLICY, ProtectedAssets, PublicAssets, PublicMathFiles, is_public_ui
@@ -37,6 +39,7 @@ from . import reproduction
 from . import invitations
 from . import account_moderation
 from . import join_requests
+from . import registration
 from .submission_records import record_query
 
 
@@ -134,7 +137,7 @@ def release_recovery_summary(scheme_id, version, recovered):
                         (row.received_at, row.receipt_id) < (winner.received_at, winner.receipt_id)):
                     winner, winner_size = row, size
         summaries[target_id] = {
-            "winner": {"rank": 1, "submission_id": winner.receipt_id, "handle": winner.handle,
+            "winner": {"rank": 1, "submission_id": winner.receipt_id, "handle": display_handle(winner.handle),
                 "profile_id": winner.profile_id, "scheme_id": scheme_id,
                 "scheme_version": winner.scheme_version, "instance_size": winner_size,
                 "is_inherited": winner.profile_id != target_id, "received_at": winner.received_at,
@@ -401,17 +404,19 @@ def create_app(settings: Settings | None = None, *, clock=time.time, initialize=
 
     def issue_session(response, session, user_id=None):
         raw = secrets.token_urlsafe(32)
-        session.add(LoginSession(token_hash=token_hash(raw), user_id=user_id, expires_at=clock() + settings.session_seconds))
+        session.add(LoginSession(token_hash=token_hash(raw), user_id=user_id, expires_at=clock() + settings.session_seconds,
+                                 authenticated_at=clock() if user_id else None))
         response.set_cookie(settings.cookie_name, raw, max_age=settings.session_seconds, httponly=True,
                             secure=settings.production, samesite="strict", path="/")
         return raw
 
     def session_payload(user, raw, session, *, access=None, auth=None):
         access = beta_access.access_payload(session, settings, user) if access is None else access
-        return envelope(user={"id": user.id, "handle": user.handle} if user else None, access=access,
+        return envelope(user={"id": user.id, "handle": display_handle(user.handle)} if user else None, access=access,
                         public_signup=beta_access.public_signup_data(session, settings, clock())
                             if not access["allowed"] and access["status"] in {"anonymous", "pending"} else None,
-                        auth=github_auth.auth_payload(session, settings, user) if auth is None else auth,
+                        auth={**(github_auth.auth_payload(session, settings, user) if auth is None else auth),
+                              "registration_flow": settings.registration_flow_enabled},
                         capabilities={"curated_notes": access["allowed"] and not settings.local_note_corpus_only,
                                       "ram_attack_comparison": access["allowed"] and settings.note_justifications_available,
                                       "note_justifications": access["allowed"] and settings.note_justifications_available,
@@ -604,6 +609,8 @@ def create_app(settings: Settings | None = None, *, clock=time.time, initialize=
 
     @app.post("/api/auth/register")
     def register(body: Credentials, request: Request):
+        if settings.registration_flow_enabled and not settings.registration_rollout_compatibility:
+            raise HTTPException(409, "Signup has changed. Refresh the page to verify your email before creating an account.")
         throttle(request, "register", 200 if settings.access_mode == "beta" else 5, 3600)
         with db.transaction() as session:
             identity(request, session, mutation=True)
@@ -628,22 +635,24 @@ def create_app(settings: Settings | None = None, *, clock=time.time, initialize=
         return response
 
     @app.post("/api/auth/login")
-    def login(body: Credentials, request: Request):
+    def login(body: LoginCredentials, request: Request):
         throttle(request, "login-ip", 600 if settings.access_mode == "beta" else 30, 900)
         throttle(request, "login-handle", 10, 900, handle=body.handle)
         with db.transaction() as session:
             identity(request, session, mutation=True)
-            user = session.scalar(select(User).where(User.handle == body.handle))
+            user = session.scalar(login_user_query(body.handle))
             user_id, encoded = (user.id, user.password_hash) if user else (None, None)
+        if user_id:
+            throttle(request, "login-account", 10, 900, account_id=user_id)
         valid = password_operation(verify_password, encoded, body.password)
         if not user_id or not encoded or not valid:
-            raise HTTPException(401, "Handle or password is incorrect.")
+            raise HTTPException(401, "Email, username or password is incorrect.")
         replacement = password_operation(passwords.hash, body.password) if passwords.check_needs_rehash(encoded) else None
         response = JSONResponse({})
         with db.transaction(write=True) as session:
             user = beta_access.lock_user(session, user_id)
             beta_access.require_not_suspended(session, user)
-            if user.password_hash != encoded:
+            if user.password_hash != encoded or session.scalar(login_user_query(body.handle).with_only_columns(User.id)) != user_id:
                 raise HTTPException(401, "Your credentials changed. Please sign in again.")
             previous = identity(request, session, mutation=True)
             session.delete(previous)
@@ -687,15 +696,19 @@ def create_app(settings: Settings | None = None, *, clock=time.time, initialize=
                 or projection != "release" and (scheme_id is not None or version is not None)
                 or projection == "release" and (not scheme_id or not version)):
             raise HTTPException(422, "Choose a navigation projection, an exact release, or the existing catalogue/progress view.")
+        return catalogue_response(scheme_catalogue(progress_only, projection, scheme_id, version),
+                                  request.headers.get("accept-encoding"))
+
+    def scheme_catalogue(progress_only=False, projection=None, scheme_id=None, version=None):
         if projection == "map":
             # Graph layout is bundled separately. Its action links need only
             # current release identities, never all profile labels/live scores.
-            return catalogue_response(envelope(projection="map", schemes=[
+            return envelope(projection="map", schemes=[
                 {"id": identifier, "version": version,
                  **({'generation_admission': {'admitted': False, 'reason': challenge_safety.REASON}}
                     if challenge_safety.locked(identifier) else {})}
                 for identifier, version in registry.CURRENT.items()],
-                catalogue_revision=registry.catalogue_revision()), request.headers.get("accept-encoding"))
+                catalogue_revision=registry.catalogue_revision())
         if projection == "release":
             releases = [catalogue_note_metadata(registry.descriptor(adapter_for(version, scheme_id)))]
             catalogue = None
@@ -748,7 +761,7 @@ def create_app(settings: Settings | None = None, *, clock=time.time, initialize=
         for scheme in releases:
             scheme["generation_admission"] = release_generation_admission(settings, scheme["id"], scheme["version"])
             scheme["participant_count"] = participants.get((scheme["id"], scheme["version"]), 0)
-            scheme["proposed_by"] = {"handle": proposers[scheme["id"]]} if scheme["id"] in proposers else None
+            scheme["proposed_by"] = {"handle": display_handle(proposers[scheme["id"]])} if scheme["id"] in proposers else None
             # Some frozen research manifests contain the policy flag from their
             # initial release. Catalogue descriptors use today's explicit score
             # policy; challenge downloads still preserve the original manifest.
@@ -777,12 +790,12 @@ def create_app(settings: Settings | None = None, *, clock=time.time, initialize=
             if scheme.get("record_inheritance") is False:
                 scheme["next_profile_id"] = next((p["id"] for p in navigation if p["id"] not in first_by_profile), None)
                 scheme["profile_recoveries"] = [{"profile_id": p["id"], "profile_label": p.get("stage_label", p.get("profile_label", f'Stage {p["instance_size"]}')),
-                    "handle": first_by_profile[p["id"]].handle,
+                    "handle": display_handle(first_by_profile[p["id"]].handle),
                     "submission_id": first_by_profile[p["id"]].receipt_id,
                     "received_at": first_by_profile[p["id"]].received_at}
                     for p in profiles if p["id"] in first_by_profile]
             first = first_by_profile.get(largest_id)
-            scheme["first_recovery"] = {"handle": first.handle, "received_at": first.received_at,
+            scheme["first_recovery"] = {"handle": display_handle(first.handle), "received_at": first.received_at,
                 "profile_id": first.profile_id, "scheme_version": first.scheme_version,
                 "submission_id": first.receipt_id} if first else None
             scheme["recovery_summary"] = release_recovery_summary(scheme["id"], scheme["version"], recovered)
@@ -801,7 +814,14 @@ def create_app(settings: Settings | None = None, *, clock=time.time, initialize=
             document.update(projection="progress", releases=catalogue_progress(catalogue))
         else:
             document["schemes"] = catalogue
-        return catalogue_response(envelope(**document), request.headers.get("accept-encoding"))
+        return envelope(**document)
+
+    @app.get("/api/preview")
+    def preview_listing(request: Request):
+        from .public_preview_data import snapshot
+        throttle(request, "public-preview", 60, 60)
+        return catalogue_response(snapshot(db, settings, scheme_catalogue(projection="navigation")),
+                                  request.headers.get("accept-encoding"))
 
     @app.get("/api/me/points")
     def own_points(request: Request):
@@ -1105,7 +1125,7 @@ def create_app(settings: Settings | None = None, *, clock=time.time, initialize=
                 .join(User, Submission.user_id == User.id).join(Method, Submission.method_id == Method.id)
                 .where(first.c.position == 1).order_by(Submission.received_at, Submission.id).limit(10)).all()
             entries = [{**standard_schemes.profile_presentation(manifest), "rank": index + 1, "submission_id": result.id,
-                "handle": user.handle, "profile_id": result.profile_id,
+                "handle": display_handle(user.handle), "profile_id": result.profile_id,
                 "scheme_id": manifest["scheme_id"], "scheme_version": result.scheme_version,
                 "instance_size": source_sizes[(result.scheme_version, result.profile_id)],
                 "is_inherited": result.profile_id != profile_id,
@@ -1136,7 +1156,7 @@ def create_app(settings: Settings | None = None, *, clock=time.time, initialize=
             compute = result.compute if isinstance(result.compute, dict) else {}
             return envelope(submission={
                 **standard_schemes.profile_presentation(manifest),
-                "id": result.id, "challenge_id": challenge.id, "handle": user.handle,
+                "id": result.id, "challenge_id": challenge.id, "handle": display_handle(user.handle),
                 "status": "correct" if result.correct else "incorrect",
                 "scheme_id": challenge.scheme_id, "scheme_version": challenge.scheme_version,
                 "profile_id": challenge.profile_id, "instance_size": size,
@@ -1184,6 +1204,14 @@ def create_app(settings: Settings | None = None, *, clock=time.time, initialize=
     def index(request: Request):
         return public_assets.response(request)
 
+    @app.get("/preview")
+    @app.get("/preview.js")
+    @app.get("/preview.css")
+    @app.get("/preview/notebook.css")
+    @app.get("/preview/bounties.css")
+    def public_preview(request: Request):
+        return public_assets.response(request)
+
     @app.get("/styles.css")
     def styles(request: Request):
         return public_assets.response(request)
@@ -1194,6 +1222,10 @@ def create_app(settings: Settings | None = None, *, clock=time.time, initialize=
 
     @app.get("/orientation.js")
     def orientation_javascript(request: Request):
+        return public_assets.response(request)
+
+    @app.get("/registration.js")
+    def registration_javascript(request: Request):
         return public_assets.response(request)
 
     @app.get("/graph-points.js")
@@ -1407,8 +1439,12 @@ def create_app(settings: Settings | None = None, *, clock=time.time, initialize=
     beta_access.register_routes(app, db, settings, clock, account_for, throttle, identity=identity)
     invitations.register_routes(app, db, settings, clock, account_for, throttle)
     account_moderation.register_routes(app,db,settings,clock,account_for,throttle)
+    from . import account_deletion
+    account_deletion.register_routes(app, db, settings, clock, identity, account_for, throttle)
     join_requests.register_routes(app, db, settings, clock, identity, account_for, throttle)
     join_requests.install_worker(app, db, settings, clock)
+    registration.register_routes(app, db, settings, clock, identity, issue_session, session_payload, password_operation, throttle)
+    registration.install_worker(app, db, settings, clock)
     github_auth.register_routes(app, db, settings, clock, identity, issue_session, session_payload, password_operation, throttle)
     password_recovery.register_routes(app, db, settings, clock, identity, issue_session,
                                       session_payload, password_operation, throttle)

@@ -6,6 +6,9 @@ process.env.CRUCIBLE_BROWSER_OUTBOX = mailOutbox;
 module.exports = defineConfig({
   testDir: __dirname,
   testMatch: '*.spec.cjs',
+  // Verification-first signup needs its own enabled, disposable admission
+  // window. registration.config.cjs runs these against both browser engines.
+  testIgnore: ['registration-flow.spec.cjs','registration-races.spec.cjs','registration-rollout.spec.cjs','account-deletion.spec.cjs','public-preview.spec.cjs'],
   fullyParallel: false,
   workers: 1,
   retries: 0,

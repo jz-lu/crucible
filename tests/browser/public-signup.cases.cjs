@@ -15,6 +15,7 @@ for (const width of [1440,390,320]) test('public Join verifies a new participant
   await page.screenshot({path:testInfo.outputPath('public-join-'+width+'.png'),fullPage:true});
   await page.locator('#access-create-account').click();
   await expect(page.locator('#auth-signup-form')).toBeVisible();
+  await expect(page.locator('#auth-description')).toContainText('We’ll email a verification code after that.');
   const recipient = 'public-'+width+'@example.invalid';
   await page.locator('#auth-signup-email').fill(recipient);
   await page.locator('#auth-signup-submit').click();
@@ -30,6 +31,14 @@ for (const width of [1440,390,320]) test('public Join verifies a new participant
   await expect.poll(delivered).toBeTruthy();
   await expect(page.locator('.primary-nav')).toBeHidden();
   await page.screenshot({path:testInfo.outputPath('public-verification-'+width+'.png'),fullPage:true});
+  await page.locator('#auth-dialog [data-close]').click();
+  await expect(page.locator('#access-resume')).toBeVisible();
+  const resume=await page.locator('#access-resume').boundingBox(),signout=await page.locator('#access-pending-signout').boundingBox();
+  expect(signout.y-resume.y-resume.height).toBeGreaterThanOrEqual(12);
+  await page.screenshot({path:testInfo.outputPath('continue-joining-'+width+'.png'),fullPage:true});
+  const beforeResume=readdirSync(outbox()).length;
+  await page.locator('#access-resume').click();await expect(page.locator('#access-code')).toBeVisible();
+  expect(readdirSync(outbox()).length).toBe(beforeResume);
   await page.locator('#access-code').fill(delivered().match(/verification code is:\s*(\d{8})/)[1]);
   await page.locator('#access-code-form button[type=submit]').click();
   await expect(page.locator('#auth-title')).toHaveText("You're in.");
@@ -41,6 +50,22 @@ for (const width of [1440,390,320]) test('public Join verifies a new participant
   expect(current.access.allowed).toBe(true);
   expect(current.capabilities.manage_beta_access).toBe(false);
   expect(current.capabilities.review_protocol_proposals).toBe(false);
+  // A verified returning email hands off to sign-in, without sending mail or
+  // presenting an unusable Continue form.
+  const mailBeforeReturning = readdirSync(outbox()).length;
+  await page.context().clearCookies();await page.reload();await page.goto('/#home');
+  await page.locator('#access-create-account').click();
+  await page.locator('#auth-signup-email').fill(recipient);
+  await page.locator('#auth-signup-submit').click();
+  await expect(page.locator('#auth-title')).toHaveText('Welcome back');
+  await expect(page.locator('#auth-invitation-notice')).toContainText('already');
+  await page.screenshot({path:testInfo.outputPath('returning-email-'+width+'.png'),fullPage:true});
+  if(await page.locator('#auth-password-summary').isVisible())await page.locator('#auth-password-summary').click();
+  await page.locator('#auth-handle').fill('public_signup_'+width);
+  await page.locator('#auth-password').fill('Synthetic public signup password');
+  await page.locator('#auth-submit').click();
+  await expect(page.locator('#account-handle')).toHaveAttribute('href','#person/public_signup_'+width);
+  expect(readdirSync(outbox()).length).toBe(mailBeforeReturning);
 });
 
 test('old request links offer Join and existing members can still sign in', async ({page}) => {

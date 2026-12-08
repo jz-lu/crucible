@@ -12,10 +12,24 @@ async function bounties(page){
  });
 }
 for(const width of [1440,390])test('featured opportunities, list navigation and status pills work at '+width+'px',async({page,context},testInfo)=>{
- await page.setViewportSize({width,height:900});await page.emulateMedia({reducedMotion:'no-preference',colorScheme:'light'});await useDataSaver(page);await page.addInitScript(()=>{window.homeMotion=[];for(const type of ['animationstart','animationend'])document.addEventListener(type,e=>{if(e.target.closest?.('#home-title')||e.target.classList?.contains('home-onboarding')||['home-bounties','home-weekly'].includes(e.target.id))window.homeMotion.push({type,name:e.animationName,time:e.timeStamp,target:e.target.id});});});await bounties(page);await context.grantPermissions(['clipboard-read','clipboard-write']);await page.goto('/#home');await signIn(page,'alice',{navigate:false});
+ await page.setViewportSize({width,height:900});await page.emulateMedia({reducedMotion:'no-preference',colorScheme:'light'});await useDataSaver(page);await page.addInitScript(()=>{window.homeMotion=[];for(const type of ['animationstart','animationend'])document.addEventListener(type,e=>{
+  if(!(e.target.closest?.('#home-title')||e.target.classList?.contains('home-onboarding')||['home-bounties','home-weekly'].includes(e.target.id)))return;
+  const animation=e.target.getAnimations().find(a=>a.animationName===e.animationName),timing=animation?.effect?.getComputedTiming();
+  window.homeMotion.push({type,name:e.animationName,time:e.timeStamp,target:e.target.id,
+   start:typeof animation?.startTime==='number'&&timing?animation.startTime+timing.delay:null,
+   end:typeof animation?.startTime==='number'&&timing?animation.startTime+timing.endTime:null});
+ });});await bounties(page);await context.grantPermissions(['clipboard-read','clipboard-write']);await page.goto('/#home');await signIn(page,'alice',{navigate:false});
  await expect(page.locator('#home-get-started')).toBeVisible();
  await expect(page.locator('#home-bounties')).toBeVisible();await expect(page.locator('#home-weekly')).toBeVisible();
- const timing=await page.evaluate(()=>({tagline:homeMotion.find(e=>e.name==='scrutiny-reveal'&&e.type==='animationend')?.time,intro:homeMotion.find(e=>e.name==='home-onboarding-enter'&&e.type==='animationstart')?.time}));expect(timing.tagline).toBeDefined();expect(timing.intro).toBeGreaterThanOrEqual(timing.tagline);const sequence=await page.evaluate(()=>({end:homeMotion.find(e=>e.name==='home-onboarding-enter'&&e.type==='animationend')?.time,cards:homeMotion.filter(e=>e.name==='home-opportunity-enter'&&e.type==='animationstart'&&['home-bounties','home-weekly'].includes(e.target)).map(e=>e.time)}));expect(sequence.cards).toHaveLength(2);for(const start of sequence.cards)expect(start).toBeGreaterThanOrEqual(sequence.end);
+ // Animation events can be delivered in one frame out of timestamp order.
+ // Compare actual Web Animations intervals on their shared document timeline.
+ const sequence=await page.evaluate(()=>({
+  tagline:homeMotion.find(e=>e.name==='scrutiny-reveal'&&e.type==='animationstart'),
+  intro:homeMotion.find(e=>e.name==='home-onboarding-enter'&&e.type==='animationstart'),
+  cards:homeMotion.filter(e=>e.name==='home-opportunity-enter'&&e.type==='animationstart'&&['home-bounties','home-weekly'].includes(e.target))}));
+ expect(Number.isFinite(sequence.tagline?.end)).toBe(true);expect(Number.isFinite(sequence.intro?.start)).toBe(true);
+ expect(sequence.intro.start).toBeGreaterThanOrEqual(sequence.tagline.end);
+ expect(sequence.cards).toHaveLength(2);for(const card of sequence.cards){expect(Number.isFinite(card.start)).toBe(true);expect(card.start).toBeGreaterThanOrEqual(sequence.intro.end);}
  await navigationAction(page,'#nav-people');await page.reload();await expect(page.locator('#people-workspace')).toBeVisible();
  await page.locator('#site-brand').click();await expect(page.locator('#home-workspace')).toBeVisible();
  const entranceSelectors=['#home-title .scrutiny-wording','.home-onboarding','#home-bounties','#home-weekly'];

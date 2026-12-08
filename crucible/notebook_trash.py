@@ -4,7 +4,7 @@ from uuid import UUID, uuid4
 
 from fastapi import HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import Float, ForeignKey, Index, Integer, String, UniqueConstraint, delete, select, text
+from sqlalchemy import Float, ForeignKey, Index, Integer, String, UniqueConstraint, delete, or_, select, text, update
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .notebook_limits import REVISION_MAX
@@ -105,6 +105,63 @@ def sources_deleted(session, note_ids, *, lock=False):
         NotebookDeletion.note_id.in_(identifiers), NotebookDeletion.restored_at.is_(None)).limit(1)) is not None
 
 
+def purge_revisions(session, note, identifiers):
+    """Erase selected bodies; FK-required audit shells retain commitments only."""
+    from . import notebook, notebook_graph
+
+    # Old permanent deletions could remove the revision while retaining a frozen
+    # review copy. Match the durable note identity and preserve only versions
+    # that survive this purge, including exact published history.
+    from .research_reviews import ResearchRequest, packet_hash
+    retained_pins = set(session.execute(select(notebook.NotebookRevision.revision,
+        notebook.NotebookRevision.content_sha256).where(notebook.NotebookRevision.note_id == note.id,
+            notebook.NotebookRevision.id.not_in(identifiers))).all())
+    candidates = or_(*(ResearchRequest.sources[index]['note_id'].as_string() == note.id for index in range(8)))
+    for packet in session.scalars(select(ResearchRequest).where(candidates).order_by(ResearchRequest.id).with_for_update()):
+        digest = packet_hash(packet)
+        packet.sources = [{**source, 'content': {}, 'content_erased': True, 'erased_packet_sha256': digest}
+                          if source['note_id'] == note.id and (source['revision'], source['content_sha256']) not in retained_pins
+                          else source for source in packet.sources]
+    if not identifiers:
+        return
+    from .bounty_solutions import erase_private_submissions
+    erase_private_submissions(session, note, identifiers)
+    revision_ids = select(notebook.NotebookRevision.id).where(
+        notebook.NotebookRevision.note_id == note.id, notebook.NotebookRevision.id.in_(identifiers))
+    session.execute(update(notebook.NotebookPublication).where(
+        notebook.NotebookPublication.revision_id.in_(revision_ids)).values(reason=None))
+    session.execute(delete(notebook_graph.NotebookReference).where(
+        notebook_graph.NotebookReference.source_revision_id.in_(revision_ids)))
+    # Older scheme submissions also froze the note's attached specification.
+    # Keep proposal/decision identities and hashes, but not those private copies.
+    # Match the review path's note -> proposal lock order.
+    from .proposal_notes import ProposalNoteLink
+    from .protocol_proposals import ProtocolProposal, ProtocolProposalRevision
+    copies = select(ProtocolProposalRevision.id).join(ProposalNoteLink,
+        ProposalNoteLink.proposal_revision_id == ProtocolProposalRevision.id).where(
+            ProposalNoteLink.note_revision_id.in_(revision_ids))
+    proposal_ids = select(ProtocolProposalRevision.proposal_id).where(ProtocolProposalRevision.id.in_(copies))
+    for proposal in session.scalars(select(ProtocolProposal).where(ProtocolProposal.id.in_(proposal_ids))
+            .order_by(ProtocolProposal.id).with_for_update()):
+        if session.scalar(select(ProtocolProposalRevision.id).where(
+                ProtocolProposalRevision.id.in_(copies), ProtocolProposalRevision.proposal_id == proposal.id,
+                ProtocolProposalRevision.revision == proposal.revision)):
+            proposal.specification = {}
+    session.execute(update(ProtocolProposalRevision).where(ProtocolProposalRevision.id.in_(copies))
+        .values(specification={}))
+    retained = set()
+    for table in Base.metadata.sorted_tables:
+        for foreign in table.foreign_keys:
+            if foreign.target_fullname == 'notebook_revisions.id':
+                retained.update(session.scalars(select(foreign.parent).where(
+                    foreign.parent.in_(revision_ids))))
+    session.execute(update(notebook.NotebookRevision).where(
+        notebook.NotebookRevision.id.in_(revision_ids), notebook.NotebookRevision.id.in_(retained))
+        .values(content={}, source_revision=None, storage_bytes=0))
+    session.execute(delete(notebook.NotebookRevision).where(
+        notebook.NotebookRevision.id.in_(revision_ids), notebook.NotebookRevision.id.not_in(retained)))
+
+
 def purge_content(session, note):
     """Erase stored revisions and their import copies; keep identity/retry receipts.
 
@@ -113,31 +170,11 @@ def purge_content(session, note):
     else's authored citation, external exports and backup retention is outside
     this operation's scope; this is not a promise of physical media erasure.
     """
-    from . import notebook, notebook_graph, notebook_moderation, notebook_visibility, proposal_notes
+    from . import notebook
 
-    revision_ids = select(notebook.NotebookRevision.id).where(notebook.NotebookRevision.note_id == note.id)
-    # Publication feedback can quote the private body, including automated
-    # screening findings. Retain the decision/hash, not those excerpts.
-    for publication in session.scalars(select(notebook.NotebookPublication).where(
-            notebook.NotebookPublication.revision_id.in_(revision_ids))):
-        publication.reason = None
-    session.execute(delete(notebook_graph.NotebookReference).where(
-        notebook_graph.NotebookReference.source_revision_id.in_(revision_ids)))
-    retained = select(notebook.NotebookPublication.revision_id).union(
-        select(proposal_notes.ProposalNoteLink.note_revision_id),
-        select(notebook_visibility.RevisionVisibility.revision_id),
-        select(notebook_moderation.PublicationWithdrawal.revision_id))
-    # Review and visibility receipts retain their exact content commitments
-    # through FK-required shells, never recoverable notebook bodies. Separately
-    # submitted review packets remain restricted historical records.
-    for revision in session.scalars(select(notebook.NotebookRevision).where(
-            notebook.NotebookRevision.note_id == note.id,
-            notebook.NotebookRevision.id.in_(retained))):
-        revision.content = {}
-        revision.source_revision = None
-    session.execute(delete(notebook.NotebookRevision).where(
-        notebook.NotebookRevision.note_id == note.id,
-        notebook.NotebookRevision.id.not_in(retained)))
+    identifiers = list(session.scalars(select(notebook.NotebookRevision.id).where(
+        notebook.NotebookRevision.note_id == note.id)))
+    purge_revisions(session, note, identifiers)
     for record in session.scalars(select(notebook.NotebookImport).where(
             notebook.NotebookImport.author_id == note.author_id)):
         identifiers = {key for key, value in record.id_map.items() if value == note.id} | {note.id}
