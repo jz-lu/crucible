@@ -68,7 +68,9 @@ test('preview notices remain usable with slow data, route changes and failed rea
   await page.goto('/preview');await nav(page,'nav-bounties');
   await page.getByRole('button',{name:'Propose a bounty',exact:true}).click();
   await expect(page.locator('#preview-notice')).toBeVisible();
-  await nav(page,'nav-about');deliver();
+  await nav(page,'nav-about');
+  await page.evaluate(()=>{dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true}));dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));});
+  deliver();
   await expect(page.locator('#preview-content h1')).toHaveText('About us');
   await nav(page,'nav-notebook');
   await expect(page.locator('#preview-note-list')).toContainText('temporarily unavailable');
@@ -83,6 +85,9 @@ test('preview heading keeps its pointer glow, keyboard focus and reduced-motion 
   const box=await heading.boundingBox();await page.mouse.move(box.x+box.width*.2,box.y+box.height*.5);
   await expect.poll(()=>heading.evaluate(element=>parseFloat(element.style.getPropertyValue('--phrase-x')))).toBeLessThan(box.width*.3);
   await page.screenshot({path:info.outputPath('preview-heading-glow.png')});
+  await page.mouse.move(0,0);await expect.poll(strength).toBe(0);
+  await page.evaluate(()=>{dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true}));dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));});
+  await heading.hover();await expect.poll(strength).toBeGreaterThan(.98);
   await page.mouse.move(0,0);await expect.poll(strength).toBe(0);
   await heading.focus();await expect.poll(strength).toBeGreaterThan(.98);
   await page.keyboard.press('Tab');await expect.poll(strength).toBe(0);

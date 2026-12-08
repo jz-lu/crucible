@@ -2120,7 +2120,7 @@
     "docs/ladder-principles.txt": "27a9eade5b32c192291bc127c801384c3db51f89e44a87974089e13880a1a6d2",
     "docs/launch-note-candidates/proposal-acceptance.txt": "0b9a00e510774143b8483be8576962f868ea73d8044dc63568a0e87da71c3773",
     "docs/mceliece-scaling-precedents-20261204.txt": "677d10826401815a81ef79aeff32968e27e9f89608b6f7b015d9efd9faaef3e6",
-    "docs/next-release-review-20261208.txt": "8ce43710118d9f8878715cf704fe1b073d2e32bcd72b184a4c96f572019e719f",
+    "docs/next-release-review-20261208.txt": "91cdd637d44e2370ea9add5f6e8300388df66db60ce02a8d7f27ed47bb77d292",
     "docs/note-proposal-lifecycle-20261204.txt": "baaac7e6a7e70489191bde7154116272479cefa97db839638634cf6ffde668c7",
     "docs/note-requests.txt": "16f89029945c906514d4f9f6b90e8d35fa0d7d782296029ddf4e3ac5d04bab56",
     "docs/ntru-natural-implementation-20261204.txt": "ed9f880eca1533af4330b9917f5a135b1307a9fe27b9c4436699da86c22b13cd",
@@ -2287,10 +2287,10 @@
     "web/orientation.js": "05d57bee8d9e42673af71f911949f0cb1c7b201ed7309860ce4cbb8f99c021d3",
     "web/preview.css": "54c606e9f61c1bf3171c28778c3ba31f60160680fdc2347c039b7c56e909f27f",
     "web/preview.html": "8a0c7bf892429a9856d841a8d9326308ba5cbb800c6f68b70ccd863b253a5b81",
-    "web/preview.js": "cdefa618911bdff0a60d87c37e5e851ff3a0a5d46a5fcfda2c8a692a6d3b18f3",
+    "web/preview.js": "26526bc695ad6a3583831f23ad6d144b30274142a5a4e47a7f12a64703b107ff",
     "web/proposal-retractions.js": "c7bf4cfcb681b09d2bdf308a4cbf5a66f641db62b6b0cabe73ba877c92e271d8",
     "web/registration.js": "e10bb0184d26417bcf961120e172cc7a2d608c03596c7bdd7f035f922d404980",
     "web/resource-metrics.js": "c9266ee0d6b09d532db94dffc9e16477010d1c577cdffcf956a8048b5bd563d7",
-    "web/styles.css": "b42b3f8bc57e9d9151f483bc8000a7d9509a728456d035b78c96e786f5257dcd"
+    "web/styles.css": "d4ea46b6921ac38d4db32a5bc2ffe1df44e5d63ca5d691cc75351a73d1901a53"
   }
 }

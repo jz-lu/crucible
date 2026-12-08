@@ -1,6 +1,6 @@
 NEXT RELEASE — LOCAL REVIEW
 ===========================
-Deployment is held until the owner's review tomorrow. Nothing in this packet
+Deployment is held pending the owner's final local review. Nothing in this packet
 changes the live site or its signup deadline.
 
 Start here
@@ -100,7 +100,7 @@ acceptance terminology; its disabled action says Resend code (Ns).
 The older invitation-verification flow now uses the same explicit action wording.
 Resending still requires a click; countdown expiry never sends mail automatically.
 The code input and Continue share a row. Change email and Already joined? Sign in
-share one row with a 16px gap, with Resend code underneath. Long
+share one row with a 16px gap (8px on narrow phones), with Resend code underneath. Long
 email addresses wrap inside the dialog. The same keyboard/verification/retry
 actions remain available, with no change to code expiry or guessing limits.
 The preview also restores the heading's pointer-following glow using the member
@@ -129,6 +129,19 @@ passed; all six desktop/390/320 cases passed again with the final 16px link gap.
 Screenshots were inspected. Existing race/provider recovery checks remain passed;
 the initial two layout failures are retained, not counted as successes.
 
+Linux CI at 9433498 then exposed the same wrapping with a space-reserving
+scrollbar: a 320px screen leaves only 305px for layout. A local 305px probe
+reproduced its exact 38px row displacement. Narrow signup padding is now 20px
+with an 8px link gap; all eight 1440/390/320/305 checks passed in both engines.
+The committed 320px CI assertions remain unchanged, including the real scrollbar.
+The extra local probe source/logs are retained, not substituted for the CI case.
+
+An actual Chrome Back-cache restore also reproduced an inactive heading effect.
+Persisted pages now retain their listeners and pending public listing read; their
+visibility handler still pauses animation while hidden. Actual Back navigation
+passes, along with all 14 preview cases in Chrome/WebKit, including delayed data
+across a cached-page restoration. No layout or entry-flow redesign was involved.
+
 Evidence: .local/preview-current-data-python-final.log, preview-final-python.log,
 preview-final-entry.log, preview-right-entry.log, preview-controls-regressions.log,
 check-preview-controls.log, check-header-options.log and header-options-20261208/.
@@ -136,7 +149,12 @@ Latest evidence: compact-code-glow.log (40 passed), preview-compact-final-python
 (71 passed), legacy-resend-frontend.log (9 passed), compact-alternatives.log
 (14 passed, 2 superseded narrow-layout failures), compact-alternatives-final.log
 (10 passed), compact-grouped.log and compact-grouped/ (6 passed, final screenshots).
-The old exact-source CI receipts do not cover this follow-up candidate. Run
+Follow-up: pr97-9433498-participant-ci.log and its retained synthetic artifact,
+compact-scrollbar-before.log / compact-scrollbar-after.log (8 passed),
+registration-flow-scrollbar-probe.txt, preview-history-before.json,
+preview-history-after.log, preview-history-check.json and preview-history-final.log
+(14 passed). The failed earlier CI is not a release pass.
+The old exact-source CI receipts do not cover the final follow-up candidate. Run
 the required exact-source checks again before any release.
 
 Still required before rollout

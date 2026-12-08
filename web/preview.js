@@ -215,7 +215,12 @@
   toggle.addEventListener('click',()=>{const open=toggle.getAttribute('aria-expanded')!=='true';toggle.setAttribute('aria-expanded',String(open));document.querySelector('.primary-nav').classList.toggle('is-open',open);});
   document.addEventListener('keydown',event=>{if(event.key==='Escape'){notice.hidden=true;if(toggle.getAttribute('aria-expanded')==='true'){closeMenu();toggle.focus({preventScroll:true});}}});
   window.addEventListener('hashchange',()=>render(true));
-  const abort=new AbortController();window.addEventListener('pagehide',()=>{clearHeadingGlow();closeMenu();clearTimeout(noticeTimer);abort.abort();});
+  const abort=new AbortController();window.addEventListener('pagehide',event=>{
+    closeMenu();clearTimeout(noticeTimer);
+    // A cached document resumes these listeners and any pending listing read.
+    // Its visibility handler already pauses the heading animation while hidden.
+    if(!event.persisted){clearHeadingGlow();abort.abort();}
+  });
   render();
   fetch('/api/preview',{credentials:'omit',cache:'no-store',redirect:'error',signal:abort.signal}).then(response=>{
     if(!response.ok)throw Error('Preview unavailable');return response.json();
