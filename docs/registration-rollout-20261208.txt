@@ -34,6 +34,11 @@ tests/test_registration_postgresql.py checks concurrent email/handle claims,
 identical Join retries, cancel-vs-Join, deletion-vs-note writes, non-owner runtime
 grants, and old-column session writes on the expanded PostgreSQL schema.
 These establish data/route behavior, not old-image startup compatibility.
+The required native image batches now include the registration, GitHub identity,
+login identifier and account-deletion tests. The actual entrypoint startup probe
+enables registration and checks its advertised state, so its mail/cleanup task
+lifecycle is exercised on isolated PostgreSQL with no external mail access.
+The local guards for these checks passed; an actual built-image run is pending.
 
 Prepared compatibility step; remaining image gate
 ------------------------------------------------
@@ -60,12 +65,21 @@ a separate read-only candidate environment is provisioned. Never expose the main
 writer credential to a branch to avoid this boundary.
 
 Also verify request routing during the old/new transition: an old replica does
-not implement /api/registration. Either prove the provider changes the complete
-request-serving version atomically, or retain the old signup UI until all request
-targets implement the new endpoints and then activate deliberately. A per-process
-feature flag by itself does not prove a mixed-version signup is safe. If bounded
-rolling evidence cannot be obtained, report the exact limitation and agree a
-brief maintenance window rather than improvising on the live DB.
+not implement /api/auth/registration. DigitalOcean documents a rolling sequence:
+the new healthy instance joins the load balancer before the old one is removed.
+Do not assume an atomic change of all request targets. Keep the old signup UI
+until the new endpoints are available throughout the serving pool, and prove the
+subsequent activation sequence too: a per-process flag can itself roll gradually.
+If bounded rolling evidence cannot be obtained, report the exact limitation;
+do not improvise on the live DB or promise uninterrupted signup. Any maintenance
+window needs a separate owner decision. Other site traffic need not be paused
+merely to finish these checks.
+
+Provider references checked 8 December 2026:
+https://docs.digitalocean.com/products/app-platform/details/intro-faq/#how-do-deployments-work
+https://docs.digitalocean.com/products/app-platform/how-to/manage-health-checks/
+https://docs.digitalocean.com/products/app-platform/how-to/manage-deployments/#roll-back-to-a-previous-deployment
+The last reference also confirms that a code rollback does not roll back data.
 
 Rollout sequence after preview/review approval
 --------------------------------------------

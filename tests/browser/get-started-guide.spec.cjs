@@ -16,7 +16,13 @@ async function geometry(page,label,testInfo){
  await expect(page.locator('#participation-guide')).not.toHaveClass(/is-inline/);
  await expect.poll(()=>page.locator('#participation-guide').evaluate(panel=>{
   const r=panel.getBoundingClientRect(),header=document.querySelector('.site-header').getBoundingClientRect();
-  const target=document.querySelector('.guide-target').getBoundingClientRect();
+  const element=document.querySelector('.guide-target');
+  let target=element.getBoundingClientRect();
+  // Headings highlight their text, not the blank remainder of their column.
+  // Measure that visible content independently of the placement implementation.
+  if(element.matches('h1,h2,h3,h4,p')){
+   const range=document.createRange();range.selectNodeContents(element);target=range.getBoundingClientRect();
+  }
   return {visible:r.top>=header.bottom-1&&r.bottom<=innerHeight+1,overflow:document.documentElement.scrollWidth>innerWidth,veil:!!document.querySelector('#guide-slot .guide-overlay:not([hidden])'),overlap:Math.min(r.right,target.right)>Math.max(r.left,target.left)&&Math.min(r.bottom,target.bottom)>Math.max(r.top,target.top),targetVisible:target.top>=header.bottom&&target.bottom<=innerHeight};
  })).toEqual({visible:true,overflow:false,veil:true,overlap:false,targetVisible:true});
  if(testInfo)await page.screenshot({path:testInfo.outputPath(label+'.png')});
@@ -29,7 +35,7 @@ for(const [width,actor] of [[1440,'alice'],[390,'bob'],[320,'formsdesktop']])tes
  await page.locator('#participation-guide').getByRole('button',{name:'View prompt',exact:true}).click();await expect(page.locator('#agent-instructions')).toBeVisible();expect(await page.locator('#agent-instructions').evaluate(el=>{const r=el.getBoundingClientRect();return el.matches(':popover-open')&&r.top>=0&&r.left>=0&&r.bottom<=innerHeight&&r.right<=innerWidth;})).toBe(true);await page.screenshot({path:testInfo.outputPath('view-prompt.png')});await page.keyboard.press('Escape');await expect(page.locator('#agent-instructions')).toBeHidden();
  await page.locator('#participation-guide').getByRole('button',{name:'View prompt',exact:true}).click();await page.mouse.click(2,2);await expect(page.locator('#agent-instructions')).toBeHidden();
  await geometry(page,'connect',testInfo);await expect(page.locator('#manual-tools')).toBeHidden();await expect(page.getByRole('button',{name:'Use my own tools',exact:true})).toHaveCount(0);
- await back(page);await title(page,'Let’s try a challenge.');await next(page);await title(page,'Connect your agent.');
+ await back(page);await title(page,'Let’s try a challenge.');await geometry(page,'existing-instance',testInfo);await next(page);await title(page,'Connect your agent.');
  await page.locator('#participation-guide .guide-hide').click();await expect(page.locator('#participation-guide')).toHaveClass(/is-minimized/);await page.reload();await expect(page.locator('#participation-guide')).toHaveClass(/is-minimized/);await page.getByRole('button',{name:'Continue guide',exact:true}).click();await title(page,'Connect your agent.');
  const originalRoute=page.url();await navigationAction(page,'#nav-bounties');await expect(page).toHaveURL(/#bounties$/);await expect(page.locator('#participation-guide')).toBeHidden();await page.goto(originalRoute);await page.getByRole('button',{name:'Continue guide',exact:true}).click();await title(page,'Connect your agent.');
  await next(page);await expect(page.locator('#participation-guide')).toBeHidden();await expect(page.locator('#agent-instructions')).toBeHidden();await expect(page.locator('#challenge-description')).toHaveText('Your result will appear here when your agent submits.');await expect(page.locator('#use-agent')).toBeFocused();

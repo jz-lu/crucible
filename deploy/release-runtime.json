@@ -1665,6 +1665,12 @@
     "session-notebook": [
       "test_session_read_performance.py",
       "test_notebook_read_performance.py"
+    ],
+    "registration-account": [
+      "test_registration_flow.py",
+      "test_registration_github.py",
+      "test_login_identifiers.py",
+      "test_account_deletion.py"
     ]
   },
   "python_version": "3.13.17",
@@ -2126,7 +2132,7 @@
     "docs/protocol-specification.txt": "2bda868a90e743b69a41f4e1707b9deb9ead5a07bf46a107ba022936c08c2629",
     "docs/reference-timings.txt": "e8998657fb4a60679969c9e0ec44005b256de90a1c1641f0bfc85e6a55b4da6b",
     "docs/registration-flow-implementation.txt": "6940f66f57c3b657dc3c90a560e710caa32f1b0166c0050f53e0cf186827d15b",
-    "docs/registration-rollout-20261208.txt": "a627a02b2030e87752b9e42c13e0e5f3ff8f2b0b4252f1a15a9cda474e25319f",
+    "docs/registration-rollout-20261208.txt": "1afadc1ba5070b6099c2ea49b232b746224bc97b2d6cd12071cb8d523857141a",
     "docs/scheme-admission-draft.txt": "70a1f0cd58bd3c6bd6d5246d3e2ade20ee4d219f89d8f8ae319cd808b49313d5",
     "docs/scheme-foundations-20261203.json": "a48729b19fce1cc3de1ccf610fa0b640a9a610fe39165f6ff0158509bf2a277b",
     "docs/scoring-v14.txt": "56b77b5188f213f7d07a931f3aa9b23c144956e9c60006789b97d69589a09cc4",

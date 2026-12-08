@@ -73,6 +73,10 @@ def environment(ca, *, owner=False):
         'CRUCIBLE_MAIL_BACKEND': 'smtp', 'CRUCIBLE_MAIL_FROM': 'fixture@example.invalid',
         'CRUCIBLE_SMTP_HOST': 'mail.example.invalid',
         'CRUCIBLE_GITHUB_ENABLED': 'false',
+        # Exercise the production lifespan with both registration tasks active.
+        # The synthetic database has no queued mail and the Docker network is
+        # internal-only, so no provider or participant message is contacted.
+        'CRUCIBLE_REGISTRATION_FLOW_ENABLED': 'true',
         'CRUCIBLE_PUBLICATION_SCREENING_WORKER_ENABLED': 'false',
         'CRUCIBLE_PUBLICATION_SCREENING_MODE': 'disabled',
         'CRUCIBLE_PUBLICATION_SCREENING_BUDGET_MICRO_USD': '0',
@@ -190,10 +194,14 @@ assert health=={'status':'ok','source_revision':Path('/opt/crucible/SOURCE_REVIS
 assert get('/health/live')[0]==200
 assert get('/')[0]==200
 assert get('/api/notebook/notes')[0]==401
+status,body=get('/api/session')
+assert status==200
+session=json.loads(body)
+assert session['user'] is None and session['auth']['registration_flow'] is True
 command=Path('/proc/1/cmdline').read_bytes().split(b'\0')
 assert command[:5]==[b'/opt/venv/bin/python',b'-B',b'-m',b'uvicorn',b'crucible.app_platform:create_app']
 assert os.geteuid()==10001
-print(json.dumps({'health':health,'private_status':401,'uid':os.geteuid(),
+print(json.dumps({'health':health,'private_status':401,'registration_enabled':True,'uid':os.geteuid(),
                   'entrypoint_sha256':hashlib.sha256(Path('/opt/crucible-entrypoint.py').read_bytes()).hexdigest(),
                   'command':[x.decode() for x in command if x]}))
 '''

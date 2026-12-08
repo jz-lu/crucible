@@ -59,6 +59,7 @@ def test_app_uses_default_entrypoint_and_only_its_internal_network(tmp_path, mon
     assert 'production' in env.values() and env['CRUCIBLE_ACCESS_MODE'] == 'beta'
     assert env['CRUCIBLE_PUBLICATION_SCREENING_MODE'] == 'disabled'
     assert env['CRUCIBLE_PUBLICATION_SCREENING_WORKER_ENABLED'] == 'false'
+    assert env['CRUCIBLE_REGISTRATION_FLOW_ENABLED'] == 'true'
     seed = check.app_arguments('fixture-seed', 'fixture-net', tmp_path, IMAGE,
                                check.environment('synthetic-ca', owner=True), seed='0038')
     assert seed[-5:] == [IMAGE, '-B', '/fixture/startup_check.py', 'seed', '0038']
@@ -91,6 +92,14 @@ def test_workflow_executes_and_retains_startup_before_publication():
     assert workflow.index('deploy/startup_check.py') < workflow.index('- name: Publish the tested image')
     assert '${{ runner.temp }}/crucible-release/startup-verified.json' in workflow
     assert check.POSTGRES in (ROOT / '.github/workflows/tests.yml').read_text()
+
+
+def test_registration_and_account_boundaries_are_required_in_the_built_image():
+    contract = json.loads((ROOT / 'deploy/release-runtime.json').read_text())
+    assert set(contract['native_test_batches']['registration-account']) == {
+        'test_registration_flow.py', 'test_registration_github.py',
+        'test_login_identifiers.py', 'test_account_deletion.py',
+    }
 
 
 def test_cleanup_timeout_or_removal_failure_does_not_abandon_other_resources(tmp_path, monkeypatch):
