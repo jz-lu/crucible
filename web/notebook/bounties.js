@@ -3,7 +3,7 @@
   'use strict';
   const sorts = {'points-high': 'Highest points first', 'points-low': 'Lowest points first'};
   const bountyPhases = {all:'All statuses', draft:'Drafts', pending:'Awaiting review', changes_requested:'Changes requested', active:'Active', completed:'Completed', closed_bounty:'Closed', declined:'Not accepted', withdrawn:'Withdrawn', cancelled:'Cancelled'};
-  const solutionPhases = {all:'All statuses', pending:'Awaiting review', declined:'Not accepted', awarded:'Awarded', not_reviewed:'Not reviewed', approved_no_award:'Approved, no award'};
+  const solutionPhases = {all:'All statuses', pending:'Awaiting review', declined:'Not accepted', withdrawn:'Withdrawn', awarded:'Awarded', not_reviewed:'Not reviewed', approved_no_award:'Approved, no award'};
   const personalView = status => ['mine', 'solutions'].includes(status);
   const collectionLabel = status => ({mine:'Your bounties', solutions:'Your solutions', past:'Past bounties', open:'Active bounties'})[status];
   const workTags = ['Construction', 'Implementation', 'Stress-test', 'Theory'];

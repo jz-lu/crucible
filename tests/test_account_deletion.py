@@ -215,6 +215,7 @@ def test_deletion_erases_private_frozen_copies_but_preserves_packet_commitment(s
     author, reviewer = joined(signup_app), admin(signup_app)
     public = create(author)
     request_publication(author,public);approve(reviewer,public)
+    public_packet = submit(author,public)
     private = revise(author,public,content(title='ERASE_PRIVATE_COPY',body='Unpublished evidence text'))
     packet = submit(author,private)
     result = remove(author)
@@ -224,12 +225,80 @@ def test_deletion_erases_private_frozen_copies_but_preserves_packet_commitment(s
         assert record.sources[0]['content'] == {}
         assert record.sources[0]['content_erased'] is True
         assert reviews.packet_hash(record) == packet['packet_sha256']
+        retained = session.get(reviews.ResearchRequest,public_packet['id'])
+        assert retained.sources == public_packet['sources']
+        assert reviews.packet_hash(retained) == public_packet['packet_sha256']
     read = reviewer.client.get('/api/notebook/research-requests/'+packet['id'])
     assert read.status_code == 200, read.text
     assert read.json()['request']['sources'] == []
     assert 'ERASE_PRIVATE_COPY' not in read.text
     denied = reviewer.post('/api/notebook/research-requests/'+packet['id']+'/assessments',decision(packet))
     assert denied.status_code == 409, denied.text
+
+
+@pytest.mark.parametrize('stored_revision', ['absent', 'hollow', 'present'])
+def test_account_deletion_after_0044_upgrade_erases_legacy_deleted_note_copies(tmp_path, monkeypatch, stored_revision):
+    from alembic import command
+    from sqlalchemy import MetaData, text
+    from crucible.db import Database
+    from crucible import research_reviews as reviews
+    from test_registration_flow import make_signup_app
+    from test_researcher_profiles_migration import migration_config, seed_original
+
+    url = f"sqlite:///{tmp_path / 'legacy-private-copies.db'}"
+    config = migration_config(url,tmp_path,monkeypatch)
+    command.upgrade(config,'0044')
+    db = Database(url)
+    metadata = MetaData();metadata.reflect(bind=db.engine)
+    secret = content(title='Legacy private evidence',body='ERASE_LEGACY_PRIVATE_COPY')
+    digest = notebook._hash(secret)
+    packet_id = str(uuid4())
+    try:
+        with db.engine.begin() as connection:
+            ids,password = seed_original(connection,metadata)
+            note = metadata.tables['notebook_notes']
+            revision = metadata.tables['notebook_revisions']
+            deletion_row = metadata.tables['notebook_deletions']
+            connection.execute(note.update().where(note.c.id==ids['note']).values(latest_revision=0))
+            connection.execute(deletion_row.update().where(deletion_row.c.id==ids['deletion']).values(content_sha256=digest))
+            # The 0044 permanent-delete path retained frozen review evidence.
+            # Its original revision could be deleted, or retained as an audit shell.
+            if stored_revision=='absent':
+                connection.execute(revision.delete().where(revision.c.id==ids['revision']))
+            else:
+                connection.execute(revision.update().where(revision.c.id==ids['revision']).values(
+                    content=secret if stored_revision=='present' else {},content_sha256=digest))
+            connection.execute(metadata.tables['research_review_requests'].insert().values(
+                id=packet_id,author_id=ids['user'],created_at=3_600_600.0,purpose='source_check',
+                title='Legacy source check',question='Check this unpublished source.',
+                sources=[{'note_id':ids['note'],'revision':1,'content_sha256':digest,
+                          'content':secret,'author_id':ids['user'],'origin':'account-note'}],
+                idempotency_key=str(uuid4()),request_sha256='a'*64))
+            assert connection.scalar(text('SELECT version_num FROM alembic_version'))=='0044'
+        with db.transaction() as session:
+            commitment = reviews.packet_hash(session.get(reviews.ResearchRequest,packet_id))
+        command.upgrade(config,'head')
+        app = make_signup_app(tmp_path,monkeypatch,database_url=url,initialize=False)
+        try:
+            author = Actor(app)
+            response = author.post('/api/auth/login',{'handle':'researcher','password':password})
+            assert response.status_code==200,response.text
+            author.csrf=response.json()['csrf_token'];author.user=response.json()['user']
+            result=remove(author)
+            assert result.status_code==200,result.text
+            with app.state.db.transaction() as session:
+                packet=session.get(reviews.ResearchRequest,packet_id)
+                assert packet.sources[0]['content']=={}
+                assert packet.sources[0]['content_erased'] is True
+                assert reviews.packet_hash(packet)==commitment
+                tombstone=session.get(notebook.NotebookNote,ids['note'])
+                assert tombstone.latest_revision==0 and tombstone.source_metadata is None
+                assert all(not row.content for row in session.scalars(select(notebook.NotebookRevision)
+                    .where(notebook.NotebookRevision.note_id==ids['note'])))
+        finally:
+            app.state.db.engine.dispose()
+    finally:
+        db.engine.dispose()
 
 
 def test_withdrawn_publication_remains_history_while_new_private_revision_is_erased(signup_app):

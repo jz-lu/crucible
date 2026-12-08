@@ -95,13 +95,13 @@ def _purge_private_work(session, settings, target, now, control):
     session.execute(delete(notebook.NotebookImport).where(notebook.NotebookImport.author_id == target.id))
     # The caller holds control→account; note identities precede publications.
     for note in session.scalars(select(notebook.NotebookNote).where(
-            notebook.NotebookNote.author_id == target.id, notebook.NotebookNote.latest_revision > 0)
+            notebook.NotebookNote.author_id == target.id)
             .order_by(notebook.NotebookNote.id).with_for_update()):
         revision = notebook.NotebookRevision
         revisions = session.execute(select(revision.id, revision.revision, revision.content_sha256).where(
             revision.note_id == note.id)).all()
         latest = next((row for row in revisions if row.revision == note.latest_revision), None)
-        if latest is None:
+        if latest is None and note.latest_revision > 0:
             raise HTTPException(409, 'A draft has inconsistent history. Contact support before deleting this account.')
         public = set(session.scalars(select(revision.id).join(notebook.NotebookPublication,
             notebook.NotebookPublication.revision_id == revision.id).where(revision.note_id == note.id,
@@ -120,6 +120,11 @@ def _purge_private_work(session, settings, target, now, control):
             control=control, now=now, erase_results=True)
         notebook_trash.purge_revisions(session, note, private)
         note.source_metadata = None
+        # A pre-upgrade permanent deletion can leave frozen review copies after
+        # its original revision row is gone. Purge them without reviving the note
+        # or replacing its durable deletion receipt.
+        if note.latest_revision == 0:
+            continue
         if public:
             note.latest_revision = max(row.revision for row in revisions if row.id in public)
         else:

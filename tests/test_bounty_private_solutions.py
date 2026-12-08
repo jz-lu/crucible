@@ -141,6 +141,25 @@ def test_deletion_redacts_declined_solution_feedback_and_keeps_later_claim_revie
         assert session.scalar(select(func.count()).select_from(BountyAward))==0
 
 
+def test_deleted_private_solution_stays_in_withdrawn_filter_after_bounty_closure(system):
+    _,_,reviewer,solver,*_=system
+    note=create(solver)
+    _,value=private_submission(system,note)
+    post(solver,'/api/notebook/notes/'+note['id']+'/delete',publication_body(note,permanent=True))
+    identifier=value['bounty']['id']
+    endpoint='/api/bounties?status=mine&participation=solutions'
+    for close in (False,True):
+        if close:
+            post(reviewer,'/api/bounties/'+identifier+'/closures',
+                 body(value,reason='The task no longer needs a solution.'))
+        for phase in ('all','withdrawn','closed'):
+            rows=solver.client.get(endpoint+'&phase='+phase).json()['bounties']
+            assert [row['id'] for row in rows]==[identifier]
+            assert rows[0]['your_submission']['status']=='withdrawn'
+        for phase in ('not_reviewed','pending','declined','awarded','approved_no_award'):
+            assert solver.client.get(endpoint+'&phase='+phase).json()['bounties']==[]
+
+
 def test_private_solution_needs_publication_scope_and_human_review(system):
     app, poster, reviewer, solver, reader, *_=system
     note=create(solver);value=opened(system)

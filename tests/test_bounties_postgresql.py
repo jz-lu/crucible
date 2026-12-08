@@ -70,6 +70,10 @@ def test_private_solution_publication_points_and_visibility_under_runtime_grants
     private_solutions.test_acceptance_publishes_exact_private_solution_and_awards_once(pg_system[1])
 
 
+def test_withdrawn_private_solution_filters_under_runtime_grants(pg_system):
+    private_solutions.test_deleted_private_solution_stays_in_withdrawn_filter_after_bounty_closure(pg_system[1])
+
+
 @pytest.mark.parametrize('change',['delete_note','delete_account','cancel_publication'])
 def test_private_solution_removal_under_runtime_grants(pg_system,change):
     private_solutions.test_removed_private_solution_cannot_be_accepted_or_restored(pg_system[1],change)

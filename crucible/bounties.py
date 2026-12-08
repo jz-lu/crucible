@@ -625,7 +625,7 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                     activity_status = BountyTask.status
                 elif participation == 'solutions':
                     activity_status = case(
-                        (own_state.in_(('declined', 'awarded')), own_state),
+                        (own_state.in_(('declined', 'awarded', 'withdrawn')), own_state),
                         (BountyTask.status.in_(('completed', 'closed', 'cancelled')),
                             case((own_state == 'qualified', 'approved_no_award'), else_='not_reviewed')),
                         else_=own_state)

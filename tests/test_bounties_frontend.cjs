@@ -148,6 +148,21 @@ process.once('beforeExit', () => {if (!complete && !process.exitCode) {console.e
       assert.match(f.host.textContent,/Please address the missing proof/);
     } finally { f.close(); }
   });
+  await test('withdrawn solutions have their own status filter after bounty closure', async () => {
+    const value=task(id,{status:'closed',your_submission:{id:second,claim:'solution',status:'withdrawn'}});
+    const f=fixture({responder:url=>url.pathname==='/api/bounties'?{bounties:[value],pagination:{offset:0,limit:6,has_more:false},policy}:undefined});
+    try {
+      await f.show('status=solutions');
+      assert.equal(f.host.querySelector('.bty-management-status').textContent,'Withdrawn');
+      const select=f.host.querySelector('[name="bounty-phase"]');
+      assert.ok([...select.querySelectorAll('option')].some(option=>option.value==='withdrawn' && option.textContent==='Withdrawn'));
+      select.value='withdrawn';select.dispatchEvent({type:'change'});await f.routed();
+      const request=f.requests.filter(row=>row.url.pathname==='/api/bounties').at(-1);
+      assert.equal(request.url.searchParams.get('participation'),'solutions');
+      assert.equal(request.url.searchParams.get('phase'),'withdrawn');
+      assert.equal(f.host.querySelector('.bty-management-status').textContent,'Withdrawn');
+    } finally {f.close();}
+  });
   await test('reviewers see pending claims in receipt order before compact history; participants see newest first', async () => {
     const old = {id:second,claim:'solution',status:'declined',author:{id:note,handle:'solver'},
       contribution_note:pin,explanation:'Earlier attempt.',capabilities:{read_reviews:true},
@@ -797,7 +812,8 @@ process.once('beforeExit', () => {if (!complete && !process.exitCode) {console.e
       assert.equal(f.requests.filter(row=>row.url.pathname==='/api/bounties').at(-1).url.searchParams.get('phase'),'closed_bounty');
       await f.show('status=solutions&phase=declined');
       assert.match(f.model.route(),/status=solutions&phase=declined/);
-      assert.doesNotMatch(f.host.querySelector('[name="bounty-phase"]').textContent,/Drafts|Withdrawn/);
+      assert.doesNotMatch(f.host.querySelector('[name="bounty-phase"]').textContent,/Drafts/);
+      assert.match(f.host.querySelector('[name="bounty-phase"]').textContent,/Withdrawn/);
     }finally{f.close();}
   });
   await test('an uncertain complete proposal retries its original terms and cost without another route', async () => {

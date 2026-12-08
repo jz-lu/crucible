@@ -109,6 +109,19 @@ def purge_revisions(session, note, identifiers):
     """Erase selected bodies; FK-required audit shells retain commitments only."""
     from . import notebook, notebook_graph
 
+    # Old permanent deletions could remove the revision while retaining a frozen
+    # review copy. Match the durable note identity and preserve only versions
+    # that survive this purge, including exact published history.
+    from .research_reviews import ResearchRequest, packet_hash
+    retained_pins = set(session.execute(select(notebook.NotebookRevision.revision,
+        notebook.NotebookRevision.content_sha256).where(notebook.NotebookRevision.note_id == note.id,
+            notebook.NotebookRevision.id.not_in(identifiers))).all())
+    candidates = or_(*(ResearchRequest.sources[index]['note_id'].as_string() == note.id for index in range(8)))
+    for packet in session.scalars(select(ResearchRequest).where(candidates).order_by(ResearchRequest.id).with_for_update()):
+        digest = packet_hash(packet)
+        packet.sources = [{**source, 'content': {}, 'content_erased': True, 'erased_packet_sha256': digest}
+                          if source['note_id'] == note.id and (source['revision'], source['content_sha256']) not in retained_pins
+                          else source for source in packet.sources]
     if not identifiers:
         return
     from .bounty_solutions import erase_private_submissions
@@ -119,17 +132,6 @@ def purge_revisions(session, note, identifiers):
         notebook.NotebookPublication.revision_id.in_(revision_ids)).values(reason=None))
     session.execute(delete(notebook_graph.NotebookReference).where(
         notebook_graph.NotebookReference.source_revision_id.in_(revision_ids)))
-    # Review packets contain independent frozen copies. Erase those bodies too,
-    # retaining only the original packet commitment and source identifiers.
-    from .research_reviews import ResearchRequest, packet_hash
-    pins = set(session.execute(select(notebook.NotebookRevision.revision,
-        notebook.NotebookRevision.content_sha256).where(notebook.NotebookRevision.id.in_(revision_ids))).all())
-    candidates = or_(*(ResearchRequest.sources[index]['note_id'].as_string() == note.id for index in range(8)))
-    for packet in session.scalars(select(ResearchRequest).where(candidates).order_by(ResearchRequest.id).with_for_update()):
-        digest = packet_hash(packet)
-        packet.sources = [{**source, 'content': {}, 'content_erased': True, 'erased_packet_sha256': digest}
-                          if source['note_id'] == note.id and (source['revision'], source['content_sha256']) in pins
-                          else source for source in packet.sources]
     # Older scheme submissions also froze the note's attached specification.
     # Keep proposal/decision identities and hashes, but not those private copies.
     # Match the review path's note -> proposal lock order.
