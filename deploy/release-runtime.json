@@ -2055,7 +2055,7 @@
     "crucible/protocol_admission.py": "a4c1e37d0f6c21ae4ed1d32e0c17eaafd4ba610520bebbf5adaacd19568869c7",
     "crucible/protocol_proposals.py": "12a62de4b8c2bdc9aca3cefb3b906e57d1e4b84acdfc759f7c6f7620828748cb",
     "crucible/protocol_specs.py": "1816c322e79bc4c91c43f80081453ca1b6d59ec2d33960f4cfbdcbbac7bb3fe8",
-    "crucible/public_assets.py": "4d56ec3e778de56717d1a6c8b7c4a0115bfd8116ec08cccd6581b12331caaeda",
+    "crucible/public_assets.py": "f6e2419baf3e44b19c1cb3eee5cff33a350a552a5e5806ccd5a07054a0d30919",
     "crucible/public_json.py": "716dd87080059d8330eb371cd5b42818c9e119a3386b3a8baa2cec41f88f642e",
     "crucible/public_preview.py": "5346c7b2fdf071d3b21267027661316e648afb64f69612a008eda14eaa1ecbfe",
     "crucible/public_preview_data.py": "80e1985da4b14b9335587288c22ce6ca5b332ad7c891f84db47b28bc0ab7dfb6",
@@ -2269,8 +2269,8 @@
     "web/agent/pipeline.json": "90b976a54aa963ffee45bfcdc71a706878072df9a359af800a4f51cda43d9919",
     "web/app.js": "13e8da64b69d4e62e86d40aa3b8a56fd472a0e007781914c4a978197b710d0e5",
     "web/assumptions.js": "c8624a346257f5ec48451a8e2225b9db9fef9a955a1445f6d42d24f531ba50cb",
-    "web/bootstrap.js": "8b737828a2360c4a3c4181a7d7c66057b1229f10c79d792bee1c649b54e37e48",
-    "web/index.html": "b5554b78f48e7ff241770f7a409114dfd0c1f18086bb85dddf81d0efa83cbce3",
+    "web/bootstrap.js": "9b3cb16a917b9650d52b2387206ac49f0c4bd4b64d5ff61a5b200a8dace6e6e2",
+    "web/index.html": "01c363b493085e13a2995560421c20a7edf7acc1c820d4933dad03be36114625",
     "web/map/app.js": "90b2fb525f98b962ff674aa07897b1f4f47aa1dc51a0dda0948276a0b07e4840",
     "web/map/catalogue.js": "5f614bd36344416cb52fe92d6f81051e18928abaef0d04726e37344d2932599e",
     "web/map/catalogue.json": "adf5631139a0736188bddd32697068b06eb7f2b44b650d12cb29454869af0712",
@@ -2296,6 +2296,6 @@
     "web/proposal-retractions.js": "c7bf4cfcb681b09d2bdf308a4cbf5a66f641db62b6b0cabe73ba877c92e271d8",
     "web/registration.js": "107fd139214604ee0c3c36d789221f56a76221081bb967f8c838f3c99f0699af",
     "web/resource-metrics.js": "c9266ee0d6b09d532db94dffc9e16477010d1c577cdffcf956a8048b5bd563d7",
-    "web/styles.css": "1a9f64ab995687c452394f3b675b8ca13b98c853500cd2b75c75c69ac4471cf4"
+    "web/styles.css": "61d2d73cf96f95776bbad7af8317494d82895b2a79a1715fcd07ee2cfcdcd5d9"
   }
 }

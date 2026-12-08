@@ -62,6 +62,38 @@ test('preview does not inherit signed-in data or replace the member session',asy
   const after=await page.evaluate(()=>fetch('/api/session').then(r=>r.json()));expect(after.user.id).toBe(session.user.id);
 });
 
+test('warming entry links keeps preview anonymous until ordinary navigation',async({page})=>{
+  const calls=[];
+  page.on('request',request=>{if(new URL(request.url()).pathname.startsWith('/api/'))calls.push(new URL(request.url()).pathname);});
+  await page.goto('/preview');
+  await expect(page.locator('#home-bounty-list')).toHaveAttribute('aria-busy','false');
+  const join=page.locator('[data-preview-exit][href="/?entry=join#home"]:visible');
+  await join.focus();await join.hover();
+  await expect(page.locator('link[rel=prefetch]')).toHaveCount(1);
+  await expect(page.locator('link[rel=prefetch]')).toHaveAttribute('href',new URL('/?entry=join',page.url()).href);
+  await nav(page,'nav-about');
+  await expect(page.locator('#preview-content h1')).toHaveText('About us');
+  expect(calls).toEqual(['/api/preview']);
+  await join.click();
+  await expect(page.locator('#registration-email')).toBeVisible();
+  expect(calls.filter(path=>path==='/api/session')).toHaveLength(1);
+  await page.getByRole('button',{name:'Close sign-in dialog',exact:true}).click();
+  await expect(page.locator('#auth-dialog')).toBeHidden();
+  await expect(page.locator('#access-preview')).toBeVisible();
+  await page.locator('#access-preview').focus();
+  await expect(page.locator('link[rel=prefetch]')).toHaveAttribute('href',new URL('/preview',page.url()).href);
+});
+
+test('preview warming respects reduced data usage',async({page})=>{
+  await page.addInitScript(()=>Object.defineProperty(navigator,'connection',{value:{saveData:true},configurable:true}));
+  await page.goto('/preview');
+  await page.locator('[data-preview-exit][href="/?entry=join#home"]:visible').focus();
+  await page.locator('[data-preview-exit][href="/?entry=signin#home"]:visible').hover();
+  await expect(page.locator('link[rel=prefetch]')).toHaveCount(0);
+  await exit(page,'Join');
+  await expect(page.locator('#registration-email')).toBeVisible();
+});
+
 test('preview notices remain usable with slow data, route changes and failed reads',async({page})=>{
   let deliver;const held=new Promise(resolve=>deliver=resolve);
   await page.route('**/api/preview',async route=>{await held;await route.fulfill({status:503,contentType:'application/json',body:'{"detail":"Unavailable"}'});});

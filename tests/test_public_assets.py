@@ -18,7 +18,7 @@ def test_shell_versions_public_assets_and_reuses_identical_bytes(private_app):
     client = TestClient(private_app)
     shell = client.get('/')
     assert shell.status_code == 200
-    assert shell.headers['cache-control'] == 'private, no-cache'
+    assert shell.headers['cache-control'] == 'private, no-cache, no-transform'
     critical_style, = re.findall(r'<style>(.*?)</style>', shell.text, re.S)
     style_hash = base64.b64encode(hashlib.sha256(critical_style.encode()).digest()).decode()
     assert "'sha256-" + style_hash + "'" in shell.headers['content-security-policy']
@@ -230,15 +230,16 @@ def embedded_bootstrap(asset):
 @pytest.mark.parametrize('encoding', ['identity', 'gzip'])
 @pytest.mark.parametrize('method', ['GET', 'HEAD'])
 @pytest.mark.parametrize('conditional', [False, True])
+@pytest.mark.parametrize('path', ['/', '/preview'])
 def test_html_policy_is_bound_to_exact_selected_asset_on_every_representation(
-        frozen_public_assets, encoding, method, conditional):
+        frozen_public_assets, encoding, method, conditional, path):
     assets = frozen_public_assets
-    initial = assets.response(asset_request('/', encoding=encoding))
-    request = asset_request('/', encoding=encoding, method=method,
+    initial = assets.response(asset_request(path, encoding=encoding))
+    request = asset_request(path, encoding=encoding, method=method,
         headers=[(b'if-none-match', initial.headers['etag'].encode())] if conditional else [])
     response = assets.response(request)
     selected = request.scope['_crucible_public_asset']
-    assert selected is assets._snapshot['/']
+    assert selected is assets._snapshot[path]
     style = embedded_style(selected)
     digest = base64.b64encode(hashlib.sha256(style).digest())
     assert b"'sha256-" + digest + b"'" in selected.content_security_policy
@@ -249,7 +250,7 @@ def test_html_policy_is_bound_to_exact_selected_asset_on_every_representation(
         assert response.body == b''
     else:
         assert (gzip.decompress(response.body) if encoding == 'gzip' else response.body) == selected.body
-    assert response.headers['cache-control'] == 'private, no-cache'
+    assert response.headers['cache-control'] == 'private, no-cache, no-transform'
 
 
 def test_selected_policy_does_not_spill_into_other_assets_or_unknown_paths(frozen_public_assets):

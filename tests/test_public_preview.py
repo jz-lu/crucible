@@ -24,7 +24,7 @@ def test_preview_reads_no_database_and_keeps_private_endpoints_private(private_a
         event.remove(private_app.state.db.engine, 'before_cursor_execute', before)
     assert response.status_code == 200 and not reads
     assert 'set-cookie' not in response.headers
-    assert response.headers['cache-control'] == 'private, no-cache'
+    assert response.headers['cache-control'] == 'private, no-cache, no-transform'
     assert client.get('/preview', headers={'If-None-Match': response.headers['etag']}).status_code == 304
     parsed = Document(response.text).root
     assert parsed.find(lambda n: n.attrs.get('id') == 'account-menu') is None

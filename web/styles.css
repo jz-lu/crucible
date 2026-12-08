@@ -4180,6 +4180,9 @@ dialog.assumption-reader { width: min(760px, calc(100% - 40px)); padding: 0; bor
 .auth-password-options.sole-method { margin-top: 0; }
 #auth-description[hidden] + #auth-sign-in-methods .auth-password-options.sole-method { margin-top: 24px; }
 .auth-forgot-password,.auth-back { margin-top: 16px; font-size: 13px; }
+#registration-panel { margin-top:24px; }
+.auth-divider { display:flex;align-items:center;gap:12px;margin:20px 0;color:var(--muted);font:400 12px/1.5 var(--sans); }
+.auth-divider::before,.auth-divider::after { content:'';flex:1;border-top:1px solid var(--line); }
 #registration-code-form .form-field { margin-bottom:0; }
 .registration-code-entry { display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px; }
 #auth-dialog .registration-code-entry input { height:48px; }

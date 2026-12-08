@@ -255,3 +255,30 @@
   response.catch(() => {});
   window.CrucibleSessionBootstrap = {response, controller, finish: () => clearTimeout(timeout)};
 })();
+
+// Warm only the public document behind an entry/exit link when someone points
+// at it or focuses it. This does not execute the destination's scripts, request
+// participant data, or replace normal navigation and its fresh access check.
+(() => {
+  if (typeof document === 'undefined' || !document.head || typeof document.createElement !== 'function') return;
+  const warmed = new Set();
+  function warm(event) {
+    if (window.navigator?.connection?.saveData) return;
+    const link = event.target?.closest?.('#access-preview, [data-preview-exit]');
+    if (!link) return;
+    let url;
+    try { url = new URL(link.href, window.location.href); } catch { return; }
+    if (url.origin !== window.location.origin) return;
+    const preview = url.pathname === '/preview' && !url.search;
+    const entry = url.pathname === '/' && ['', '?entry=join', '?entry=signin'].includes(url.search);
+    if (!preview && !entry) return;
+    url.hash = '';
+    if (warmed.has(url.href)) return;
+    warmed.add(url.href);
+    const hint = document.createElement('link');
+    hint.rel = 'prefetch'; hint.as = 'document'; hint.href = url.href;
+    document.head.append(hint);
+  }
+  document.addEventListener('pointerover', warm, {passive: true});
+  document.addEventListener('focusin', warm);
+})();
