@@ -1,4 +1,4 @@
-const {test, expect, signIn, notebookReady} = require('./helpers.cjs');
+const {test, expect, signIn, notebookReady, publishOwnNote} = require('./helpers.cjs');
 
 for (const width of [1440, 390]) {
   test(`passage citations select the exact saved body at ${width}px`, async ({page}, testInfo) => {
@@ -20,6 +20,8 @@ for (const width of [1440, 390]) {
     await expect(reader.locator('[data-nb-location="L3"] .katex')).toHaveCount(2);
     await expect(reader.locator('[data-nb-location="L7"] pre')).toHaveText('A literal <tag>, not markup.');
     const cite = reader.getByRole('button', {name: 'Cite passage at line 5', exact: true});
+    await expect(cite).toHaveCount(0);
+    await publishOwnNote(page, note, 'numbers');
     await cite.focus();
     await page.keyboard.press('Enter');
     const dialog = page.locator('#notebook-workspace dialog[data-nb="dialog"]');

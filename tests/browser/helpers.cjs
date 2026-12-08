@@ -40,6 +40,27 @@ async function notebookReady(page, actor = 'alice') {
   await expect(page.locator('#nb-note-list')).toContainText(actor[0].toUpperCase() + actor.slice(1) + ' browser-only private note');
 }
 
+// A citation fixture must be genuinely published by a separate configured
+// reviewer. Never make a private note look public by rewriting API responses.
+async function publishOwnNote(page, note, actor) {
+  await page.evaluate(async saved => {
+    await api('/api/notebook/notes/' + saved.id + '/publication-requests', {
+      revision:saved.revision, content_sha256:saved.content_sha256, idempotency_key:crypto.randomUUID()});
+  }, note);
+  await accountAction(page, '#logout-button');
+  await expect(page.locator('#access-sign-in')).toBeVisible();
+  await signIn(page, 'queuereviewer');
+  await page.evaluate(async saved => {
+    await api('/api/notebook/notes/' + saved.id + '/publication-reviews', {
+      revision:saved.revision, content_sha256:saved.content_sha256, idempotency_key:crypto.randomUUID(),
+      decision:'approved', reason:'Synthetic browser publication fixture.'});
+  }, note);
+  await accountAction(page, '#logout-button');
+  await expect(page.locator('#access-sign-in')).toBeVisible();
+  await signIn(page, actor);
+  await page.goto('/#notebook?' + new URLSearchParams({note:note.id, revision:String(note.revision), sha256:note.content_sha256}));
+}
+
 // Explicit browser preference for cold/paginated fallback tests only. Call
 // before navigation; ordinary tests retain the real enabled warmup behavior.
 async function useDataSaver(page) {
@@ -98,4 +119,4 @@ async function navigationAction(page, selector, {focus = false} = {}) {
   else {await control.click();await expect(control).toHaveAttribute('aria-current','page');}
 }
 
-module.exports = {test, expect, signIn, notebookReady, useDataSaver, gate, holdResponse, accountAction, navigationAction};
+module.exports = {test, expect, signIn, notebookReady, publishOwnNote, useDataSaver, gate, holdResponse, accountAction, navigationAction};
