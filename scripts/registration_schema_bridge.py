@@ -8,13 +8,18 @@ import json
 from pathlib import Path
 
 from sqlalchemy import Float, Integer, String, Text, inspect
+from sqlalchemy.dialects.postgresql import DOUBLE_PRECISION
 
 
 CONTRACT = Path(__file__).with_suffix('.json')
 
 
-def column_shape(column):
+def column_shape(column, dialect):
     kind = column['type']
+    # PostgreSQL REAL is also a SQLAlchemy Float, but cannot represent current
+    # Unix timestamps accurately enough for session/proof expiry boundaries.
+    if dialect == 'postgresql' and isinstance(kind, Float) and not isinstance(kind, DOUBLE_PRECISION):
+        return ['unsupported-float-precision', None, column['nullable']]
     name = ('text' if isinstance(kind, Text) else
             'string' if isinstance(kind, String) else
             'float' if isinstance(kind, Float) else
@@ -34,7 +39,7 @@ def accepts_expansion(connection, expected_heads, actual_heads):
     database = inspect(connection)
     for table, expected in contract['tables'].items():
         columns = database.get_columns(table)
-        if {column['name']: column_shape(column) for column in columns} != expected['columns']:
+        if {column['name']: column_shape(column, connection.dialect.name) for column in columns} != expected['columns']:
             return False
         if any(column.get('default') is not None or column.get('computed') is not None
                or column.get('identity') is not None for column in columns):
@@ -51,6 +56,14 @@ def accepts_expansion(connection, expected_heads, actual_heads):
                                  key['referred_columns'][0], key['options'].get('ondelete')])
         if sorted(foreign_keys) != expected['foreign_keys']:
             return False
-        if sorted(key['column_names'] for key in database.get_unique_constraints(table)) != expected['unique']:
+        unique = database.get_unique_constraints(table)
+        if sorted(key['column_names'] for key in unique) != expected['unique']:
+            return False
+        # PostgreSQL reflects constraint-backed indexes twice. Accept those
+        # already checked above, but refuse every independently added unique
+        # index (including expressions/partial indexes that restrict writes).
+        constraint_names = {key['name'] for key in unique if key.get('name') is not None}
+        if any(index['unique'] and index.get('duplicates_constraint') not in constraint_names
+               for index in database.get_indexes(table)):
             return False
     return True

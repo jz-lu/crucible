@@ -109,3 +109,34 @@ def test_real_pg_old_app_continues_and_restarts_after_exact_expansion(postgres, 
     finally:
         actor.client.close()
         app.state.db.engine.dispose()
+
+
+@pytest.mark.parametrize('table,column', [
+    ('login_sessions', 'user_id'), ('registration_flows', 'session_hash'),
+    ('registration_mail', 'flow_id'), ('registration_oauth', 'flow_id'),
+])
+def test_real_pg_bridge_rejects_standalone_unique_indexes(postgres, tmp_path, monkeypatch, table, column):
+    config = expanded_config(postgres.url.render_as_string(hide_password=False), tmp_path, monkeypatch)
+    command.upgrade(config, '0046')
+    with postgres.begin() as connection:
+        # Includes the legitimate unique-constraint index on OAuth flow_id.
+        assert schema_result(connection)['status'] == 'pass'
+        connection.exec_driver_sql(f'CREATE UNIQUE INDEX unexpected_unique ON {table} ({column})')
+        assert schema_result(connection)['status'] == 'fail'
+        connection.exec_driver_sql('DROP INDEX unexpected_unique')
+        assert schema_result(connection)['status'] == 'pass'
+
+
+@pytest.mark.parametrize('table,column', [
+    ('login_sessions', 'expires_at'), ('login_sessions', 'authenticated_at'),
+    ('registration_flows', 'expires_at'), ('registration_mail', 'lease_until'),
+])
+def test_real_pg_bridge_rejects_narrowed_timestamps(postgres, tmp_path, monkeypatch, table, column):
+    config = expanded_config(postgres.url.render_as_string(hide_password=False), tmp_path, monkeypatch)
+    command.upgrade(config, '0046')
+    with postgres.begin() as connection:
+        assert schema_result(connection)['status'] == 'pass'
+        connection.exec_driver_sql(f'ALTER TABLE {table} ALTER COLUMN {column} TYPE REAL')
+        assert schema_result(connection)['status'] == 'fail'
+        connection.exec_driver_sql(f'ALTER TABLE {table} ALTER COLUMN {column} TYPE DOUBLE PRECISION')
+        assert schema_result(connection)['status'] == 'pass'
