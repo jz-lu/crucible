@@ -311,13 +311,15 @@
     function section(title, text) {
       const node = el('section', 'bty-section'); node.append(el('h3', '', title), el('p', '', text || '')); return node;
     }
-    function reviewFeedback(decision, title, headingLevel = 'h4', expandedLabel = 'Read full review') {
+    function reviewFeedback(decision, title, headingLevel = 'h4', expandedLabel = 'Read full review', repeatedStatus = null) {
       const node = el('section', 'bty-review-feedback'), header = el('div', 'bty-review-heading');
       const heading = el(headingLevel, '', title); heading.id = 'bounty-review-' + ++fieldNumber;
       node.setAttribute('aria-labelledby', heading.id);
       const label = {approved:'Approved',declined:'Not accepted',changes_requested:'Changes requested'}[decision.decision]
         || statuses[decision.decision] || String(decision.decision || '').replaceAll('_', ' ');
-      header.append(heading, el('span', 'bty-review-decision', label)); node.append(header);
+      header.append(heading);
+      if(label!==repeatedStatus)header.append(el('span', 'bty-review-decision', label));
+      node.append(header);
       if (Number.isFinite(decision.created_at)) {
         const date = new Date(decision.created_at * 1000);
         if (Number.isFinite(date.getTime())) {
@@ -962,7 +964,8 @@
           for (const decision of history.reverse()) {
             if (!decision.reason) continue;
             const title = decision.kind === 'poster' ? 'Historical proposer feedback' : 'Reviewer feedback';
-            row.append(reviewFeedback(decision, title));
+            const repeated = decision.id && decision.id === item.pipeline_decision?.id ? state.label : null;
+            row.append(reviewFeedback(decision, title, 'h4', 'Read full review', repeated));
           }
         }
         if (reviewOnly && item.capabilities?.qualify) row.append(decisionForm(task, item));

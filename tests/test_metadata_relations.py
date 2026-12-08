@@ -122,6 +122,27 @@ def test_review_queue_excludes_erased_and_deleted_sources_in_both_dialects(conne
             'active_null_marker', 'restored', 'curated'}
 
 
+def test_preview_leaderboard_page_serializes_database_numeric_types(connection):
+    from crucible import beta_access, public_preview_data
+    from crucible.config import Settings
+    from crucible.public_json import catalogue_response
+    Base.metadata.create_all(connection)
+    settings=Settings('sqlite://',b'p'*32,access_mode='beta',rate_limits=False)
+    with Session(bind=connection,join_transaction_mode='create_savepoint') as session:
+        for handle in ('page_alice','page_bob','pending_person'):
+            identifier=str(uuid4())
+            session.add(User(id=identifier,handle=handle,password_hash=None,created_at=1))
+            session.flush()
+            if handle!='pending_person':
+                session.add(beta_access.BetaMembership(user_id=identifier,status='active',updated_at=1))
+        session.flush()
+        for offset,handle in enumerate(('page_alice','page_bob')):
+            result=public_preview_data._people(session,settings,limit=1,offset=offset)
+            response=catalogue_response(result,None)
+            assert json.loads(response.body)['items']==[{'handle':handle,'rank':1,'points':0,'accepted_proposal_count':0}]
+            assert result['pagination']=={'offset':offset,'limit':1,'has_more':offset==0}
+
+
 def test_large_profile_relation_has_bounded_sql_shape(connection):
     fields = (column('scheme', String), column('profile', String), column('tier', Integer))
     rows = tuple(('scheme', f'profile-{n}', n) for n in range(1466))

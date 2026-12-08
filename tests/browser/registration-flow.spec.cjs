@@ -17,6 +17,7 @@ async function begin(page,email){
   await page.goto('/');await page.locator('#access-create-account').click();
   await expect(page.locator('#registration-email')).toBeVisible();
   await expect(page.locator('#registration-password')).toBeHidden();
+  await expect(page.locator('#registration-github')).toBeHidden();
   await page.locator('#registration-email').fill(email);
   const sent=page.waitForRequest(request=>new URL(request.url()).pathname==='/api/auth/registration/start'&&request.method()==='POST');
   await page.locator('#registration-send').click();
@@ -46,6 +47,9 @@ for(const width of [1440,390,320])test('verification before account, resumable c
   await page.screenshot({path:info.outputPath('check-email-'+width+'.png')});
   await page.locator('#registration-code').fill(code.slice(0,4)+' '+code.slice(4));
   await page.locator('#registration-verify').click();
+  await expect(page.locator('#registration-github')).toBeFocused();
+  await page.screenshot({path:info.outputPath('verified-methods-'+width+'.png')});
+  await page.locator('#registration-password-choice').click();
   await expect(page.locator('#registration-handle')).toBeFocused();
   await expect(page.locator('#auth-description')).toContainText('Email verified');
   const pending=await page.evaluate(()=>fetch('/api/session',{cache:'no-store'}).then(r=>r.json()));expect(pending.user).toBeNull();
@@ -85,6 +89,7 @@ test('interrupted Join response retries the same account creation even after its
   const suffix=crypto.randomUUID().slice(0,8),email='lost_'+suffix+'@example.invalid';
   const code=await begin(page,email);
   await page.locator('#registration-code').fill(code);await page.locator('#registration-verify').click();
+  await page.locator('#registration-password-choice').click();
   await page.locator('#registration-handle').fill('lost_'+suffix);
   await page.locator('#registration-password').fill('Synthetic complete signup password');
   const requests=[];let first=true;
@@ -110,6 +115,7 @@ test('closing verified signup cancels proof and clears revealed credentials whil
   const email='cancel_'+crypto.randomUUID().slice(0,8)+'@example.invalid';
   const code=await begin(page,email);
   await page.locator('#registration-code').fill(code);await page.locator('#registration-verify').click();
+  await page.locator('#registration-password-choice').click();
   await page.locator('#registration-handle').fill('never_reserved');
   await page.locator('#registration-password').fill('Synthetic abandoned password');
   await page.locator('[data-show-password="registration-password"]').click();
@@ -120,6 +126,7 @@ test('closing verified signup cancels proof and clears revealed credentials whil
   expect(await page.evaluate(()=>sessionStorage.getItem('crucible.registration.v1'))).toBeNull();
   const nextCode=await begin(page,email);
   await page.locator('#registration-code').fill(nextCode);await page.locator('#registration-verify').click();
+  await page.locator('#registration-password-choice').click();
   await expect(page.locator('#registration-password')).toHaveAttribute('type','password');
   await expect(page.locator('#registration-password')).toHaveValue('');
   await expect(page.locator('#registration-handle')).toHaveValue('');
@@ -129,4 +136,56 @@ test('closing verified signup cancels proof and clears revealed credentials whil
   expect(box.y).toBeGreaterThanOrEqual(0);expect(box.y+box.height).toBeLessThanOrEqual(390);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(844);
   await page.screenshot({path:info.outputPath('short-signup-dialog.png')});
+});
+
+for(const width of [1440,390])test('email-first GitHub signup can add password sign-in to the same account at '+width+'px',async({page,baseURL},info)=>{
+  await page.setViewportSize({width,height:900});
+  if(width===390)await page.emulateMedia({colorScheme:'dark'});
+  const suffix=String(crypto.randomInt(10000000,99999999)),email='github_'+suffix+'@example.invalid',handle='github_'+suffix;
+  const code=await begin(page,email);
+  await page.locator('#registration-code').fill(code);await page.locator('#registration-verify').click();
+  await expect(page.locator('#registration-github')).toBeVisible();
+  await expect(page.locator('#registration-password-choice')).toBeVisible();
+  await expect(page.locator('#registration-handle')).toBeHidden();
+  await page.screenshot({path:info.outputPath('email-first-methods-'+width+'.png')});
+  await page.route('https://github.com/login/oauth/authorize**',route=>route.fulfill({status:200,contentType:'text/html',body:'Synthetic provider; no external request.'}));
+  async function returnFromProvider(){
+    await expect(page).toHaveURL(/^https:\/\/github\.com\/login\/oauth\/authorize\?/);
+    const provider=new URL(page.url());expect(provider.searchParams.get('scope')).toBe('');
+    const callback=new URL('/api/auth/github/callback',baseURL);
+    callback.searchParams.set('state',provider.searchParams.get('state'));callback.searchParams.set('code','synthetic-new-'+suffix);
+    await page.goto(callback.href);
+  }
+  await page.locator('#registration-github').click();await returnFromProvider();
+  await expect(page.locator('#registration-handle')).toBeVisible();
+  await expect(page.locator('#registration-password')).toBeHidden();
+  await expect(page.locator('#auth-description')).toContainText(email);
+  await page.locator('#registration-handle').fill(handle);await page.locator('#registration-join').click();
+  await expect(page.locator('#account-handle')).toHaveAttribute('href','#person/'+handle);
+  const original=await page.evaluate(()=>fetch('/api/session').then(r=>r.json()));
+  expect(original.auth.github_linked).toBe(true);expect(original.auth.password_enabled).toBe(false);
+  await page.locator('#account-handle').click();await page.locator('#account-sign-in > summary').click();
+  await expect(page.locator('#account-password')).toHaveText('Add password');await page.locator('#account-password').click();
+  await expect(page.locator('#password-reset-handle')).toHaveValue(handle);
+  await page.locator('#password-reset-request-submit').click();await expect(page.locator('#auth-title')).toHaveText('Check your inbox');
+  let reset;
+  await expect.poll(async()=>{
+    for(const name of (await fs.readdir(process.env.CRUCIBLE_BROWSER_OUTBOX)).filter(name=>name.endsWith('.eml'))){
+      const text=(await fs.readFile(path.join(process.env.CRUCIBLE_BROWSER_OUTBOX,name),'utf8')).replace(/=\r?\n/g,'').replace(/=3D/g,'=');
+      if(text.includes('To: '+email))reset=text.match(/http:\/\/127\.0\.0\.1:\d+\/#reset-password\?token=[A-Za-z0-9_-]{43}/)?.[0]||reset;
+    }
+    return Boolean(reset);
+  }).toBe(true);
+  expect(new URL(reset).origin).toBe(new URL(baseURL).origin);await page.goto(reset);
+  await page.locator('#password-reset-new').fill('Synthetic additional account password');
+  await page.locator('#password-reset-confirm').fill('Synthetic additional account password');
+  await page.locator('#password-reset-submit').click();await page.locator('#auth-reset-complete-signin').click();
+  if(await page.locator('#auth-password-summary').isVisible())await page.locator('#auth-password-summary').click();
+  await page.locator('#auth-handle').fill(email);await page.locator('#auth-password').fill('Synthetic additional account password');
+  await page.locator('#auth-submit').click();await expect(page.locator('#auth-dialog')).toBeHidden();
+  const passwordSession=await page.evaluate(()=>fetch('/api/session').then(r=>r.json()));
+  expect(passwordSession.user.id).toBe(original.user.id);expect(passwordSession.auth.github_linked).toBe(true);expect(passwordSession.auth.password_enabled).toBe(true);
+  await accountAction(page,'#logout-button');await page.locator('#access-sign-in').click();await page.locator('#auth-github').click();
+  await returnFromProvider();await expect(page.locator('#account-handle')).toHaveAttribute('href','#person/'+handle);
+  const githubSession=await page.evaluate(()=>fetch('/api/session').then(r=>r.json()));expect(githubSession.user.id).toBe(original.user.id);
 });

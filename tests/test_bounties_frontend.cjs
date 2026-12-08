@@ -1030,7 +1030,8 @@ process.once('beforeExit', () => {if (!complete && !process.exitCode) {console.e
       assert.equal(button(f.host,'Reviews'),undefined);
       assert.equal((f.host.textContent.match(/Explain the missing experiment\./g)||[]).length,1);
       assert.match(f.host.textContent,/Reviewer feedback/);
-      assert.equal(f.host.querySelector('.bty-review-decision').textContent,'Not accepted');
+      assert.equal(f.host.querySelector('.bty-review-decision'),null);
+      assert.equal(f.host.querySelector('.bty-contribution-status').textContent,'Not accepted');
       assert.equal(f.host.querySelector('.bty-review-more'),null);
       assert.equal(f.host.querySelector('.bty-approvals'),null);
     }finally{f.close();}

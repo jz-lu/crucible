@@ -414,6 +414,22 @@ async function appWith({hash = '#challenge', signedIn = null, status, config = a
     assert.equal(app.$('#auth-methods-back').textContent, 'Other ways to sign in');
     assert.equal(paths(app).includes('/api/auth/login'), false);
   });
+  await test('signed-in password reset preserves only a completion receipt through the protected-page reload', async () => {
+    const app = await appWith({signedIn:user,hash:'#home',responder:(url,options,envelope)=>
+      url.pathname==='/api/auth/password/reset/complete'?envelope({...session(),status:'password_reset',csrf_token:'reset-csrf'}):undefined});
+    await app.navigate('#reset-password?token='+'a'.repeat(43));
+    assert.equal(state(app).protectedLoaded,true);
+    const reloads=[];app.location.reload=()=>reloads.push(app.location.hash);
+    app.$('#password-reset-new').value='a long new password';app.$('#password-reset-confirm').value='a long new password';
+    app.$('#password-reset-form').dispatchEvent({type:'submit'});await flush();
+    assert.deepEqual(reloads,['#auth?password=changed']);
+    assert.equal(state(app).passwordResetToken,null);assert.equal(state(app).user,null);
+    const reloaded=await appWith({hash:reloads[0]});
+    assert.equal(reloaded.location.hash,'#home');assert.equal(state(reloaded).authPanel,'reset-complete');
+    assert.equal(reloaded.$('#auth-dialog').open,true);
+    reloaded.$('#auth-reset-complete-signin').click();
+    assert.equal(reloaded.$('#auth-password-options').open,true);
+  });
   await test('closing reset form clears in-memory secrets and malformed links stay disabled', async () => {
     const app = await appWith({hash: '#reset-password?token=' + 'a'.repeat(43)});
     app.$('#password-reset-new').value = 'a long new password'; app.$('#auth-dialog').close();

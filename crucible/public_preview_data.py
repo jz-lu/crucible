@@ -7,6 +7,7 @@ details. Publication/moderation predicates remain the notebook's own predicates.
 from typing import Literal
 
 from fastapi import Query, Request
+from fastapi.encoders import jsonable_encoder
 from sqlalchemy import and_, func, select
 
 from .account_identity import display_handle
@@ -113,7 +114,9 @@ def _people(session, settings, limit=50, offset=0):
              .offset(offset).limit(limit + 1))
     rows = [{**dict(row), 'handle': display_handle(row.handle)}
             for row in session.execute(query).mappings()]
-    return _page(rows, limit, offset)
+    # PostgreSQL's exact score aggregates can be Decimal. Match the member
+    # endpoint's JSON conversion on only these explicitly selected fields.
+    return _page(jsonable_encoder(rows), limit, offset)
 
 
 def register_routes(app, db, settings, throttle):
