@@ -287,8 +287,11 @@ class PublicAssets:
             })
         body = asset.gzip_body if encoding == 'gzip' else asset.body
         etag = asset.gzip_etag if encoding == 'gzip' else asset.etag
-        versioned = path not in {'/', '/preview'} and request.query_params.get('v') == asset.version
-        cache_control = 'private, max-age=31536000, immutable' if versioned else 'private, no-cache'
+        versioned = path not in {'/', '/preview'} and request.query_params.getlist('v') == [asset.version]
+        # Only exact content-versioned entries from the fixed, account-neutral
+        # public inventory may be shared. HTML and unmatched versions revalidate;
+        # protected assets and API/error responses never use this policy.
+        cache_control = 'public, max-age=31536000, immutable' if versioned else 'private, no-cache'
         if path in {'/', '/preview'}:
             # Preserve the snapshot's ETag through HTML-rewriting proxies. A
             # return visit must revalidate, but need not download the shell and

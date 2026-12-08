@@ -43,7 +43,7 @@ def test_shell_versions_public_assets_and_reuses_identical_bytes(private_app):
     for url in set(urls):
         response = client.get(url)
         assert response.status_code == 200, url
-        assert response.headers['cache-control'] == 'private, max-age=31536000, immutable'
+        assert response.headers['cache-control'] == 'public, max-age=31536000, immutable'
         assert response.headers['x-content-type-options'] == 'nosniff'
         unchanged = client.get(url, headers={'If-None-Match': response.headers['etag']})
         assert unchanged.status_code == 304 and unchanged.content == b''
@@ -56,6 +56,42 @@ def test_wrong_version_revalidates_instead_of_freezing_old_url(private_app):
     assert first.headers['cache-control'] == 'private, no-cache'
     assert client.get('/app.js', headers={'If-None-Match': 'W/' + first.headers['etag']}).status_code == 304
     assert client.get('/app.js', headers={'If-None-Match': '"unrelated"'}).status_code == 200
+
+
+def test_shared_assets_are_account_neutral_and_errors_remain_uncacheable(private_app):
+    from test_agent_pipeline import credential
+    anonymous = TestClient(private_app)
+    member = private_app.test_login('participant').client
+    url, = re.findall(r'src="(/app.js\?v=[a-f0-9]{24})"', anonymous.get('/').text)
+    for encoding in ('identity', 'gzip'):
+        headers = {'Accept-Encoding': encoding}
+        public = anonymous.get(url, headers=headers)
+        signed_in = member.get(url, headers=headers)
+        assert public.status_code == signed_in.status_code == 200
+        assert public.content == signed_in.content
+        assert public.headers == signed_in.headers
+        assert 'set-cookie' not in public.headers
+        assert public.headers['cache-control'] == 'public, max-age=31536000, immutable'
+        head = member.head(url, headers=headers)
+        unchanged = member.get(url, headers={**headers, 'If-None-Match': public.headers['etag']})
+        assert head.status_code == 200 and unchanged.status_code == 304
+        assert not head.content and not unchanged.content
+        for response in (head, unchanged):
+            assert response.headers['cache-control'] == public.headers['cache-control']
+            assert response.headers['vary'] == 'Accept-Encoding'
+            assert 'set-cookie' not in response.headers
+    for headers, status in (({'Authorization': 'Bearer invalid'}, 401),
+                            (credential(private_app), 403),
+                            ({'Accept-Encoding': 'identity;q=0,gzip;q=0'}, 406)):
+        error = member.get(url, headers=headers)
+        assert error.status_code == status
+        assert error.headers['cache-control'] == 'no-store'
+        assert 'etag' not in error.headers
+    version = url.split('v=')[1]
+    for query in ('v=wrong', 'v=wrong&v=' + version, 'v=' + version + '&v=wrong'):
+        assert anonymous.get('/app.js?' + query).headers['cache-control'] == 'private, no-cache'
+    for path in ('/', '/preview'):
+        assert member.get(path + '?v=' + version).headers['cache-control'] == 'private, no-cache, no-transform'
 
 
 def test_fonts_are_versioned_and_unknown_paths_never_become_cacheable(private_app):
@@ -91,7 +127,7 @@ def test_critical_font_bytes_are_embedded_once_with_no_external_dependency(priva
         standalone = client.get(url + '?v=' + version)
         assert standalone.content == original
         assert standalone.headers['content-type'] == 'font/woff2'
-        assert standalone.headers['cache-control'] == 'private, max-age=31536000, immutable'
+        assert standalone.headers['cache-control'] == 'public, max-age=31536000, immutable'
         assert client.get(url + '?v=' + version, headers={'If-None-Match': standalone.headers['etag']}).status_code == 304
     for face, match in zip(faces, encoded):
         assert ('font-display: block;' if match else 'font-display: optional;') in face
@@ -474,7 +510,7 @@ def test_public_gzip_bytes_etags_and_versions(frozen_public_assets, path):
         for encoding in ('identity', 'gzip'):
             versioned = assets.response(asset_request(path, encoding=encoding,
                 query=('v=' + version).encode()))
-            assert versioned.headers['cache-control'] == 'private, max-age=31536000, immutable'
+            assert versioned.headers['cache-control'] == 'public, max-age=31536000, immutable'
 
 
 def test_public_gzip_combines_header_lines_and_preserves_binary_assets(frozen_public_assets):

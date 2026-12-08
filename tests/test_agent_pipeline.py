@@ -146,7 +146,8 @@ def test_document_permission_is_not_a_method_or_route_wildcard(private_app):
         for path in READ_PATHS:
             for method in ("POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"):
                 response = client.request(method, path, headers=headers, json={})
-                assert response.status_code == 403, (method, path, response.text)
+                assert response.status_code == 404, (method, path, response.text)
+                assert response.headers['cache-control'] == 'no-store'
         for path in ("/api/challenges", "/api/notebook/notes", "/api/protocol/proposals/validate"):
             assert client.post(path, headers=headers, json={}).status_code == 403
         # Existing proposal guidance retains its specific proposal-read scope.
@@ -170,7 +171,8 @@ def test_unknown_files_and_traversal_are_never_guidance(private_app):
     for path in paths:
         assert member.client.get(path).status_code == 404, path
         response = member.client.get(path, headers=headers)
-        assert response.status_code == 403, (path, response.text)
+        assert response.status_code == 404, (path, response.text)
+        assert response.headers['cache-control'] == 'no-store'
     # Caller-supplied filenames or URLs cannot select a different document.
     for path in (PIPELINE, PREFIX + "proposal-guide.txt"):
         response = member.client.get(path, params={"path": "../../.local/server.key",
