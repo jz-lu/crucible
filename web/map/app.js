@@ -92,9 +92,15 @@
       card.append(el('p', 'detail-summary', scheme.summary));
       const actions = el('div', 'detail-actions');
       const read = el('a', '', 'Read research note');
-      read.href = '#notebook?' + new URLSearchParams({note:'curated:' + scheme.note_ref.note_id,
-        revision:scheme.note_ref.revision, sha256:scheme.note_ref.content_sha256});
+      const ref = scheme.note_ref;
+      if (ref.published_source) {
+        read.href = data.sources.find(source => source.id === ref.published_source).url;
+      } else {
+        read.href = '#notebook?' + new URLSearchParams({note:'curated:' + ref.note_id,
+          revision:ref.revision, sha256:ref.content_sha256});
+      }
       actions.append(read);
+      const candidateToggle = scheme.parameter_table && el('button', 'parameter-toggle', 'View parameters');
       // The map's scoring snapshot is historical context, not navigation
       // authority. Resolve actions against the shell's current catalogue.
       const addReleaseActions = () => {
@@ -118,16 +124,59 @@
         } else challenge.href = schemePath(release, 'challenge') + '?view=challenge';
         const parameters = el('a', 'parameters-action', 'View parameters');
         parameters.href = href;
+        if (candidateToggle) candidateToggle.textContent = 'View candidate parameters';
         actions.prepend(challenge); actions.append(parameters);
       };
-      addReleaseActions();
       card.append(actions);
-      const related = [...new Set(data.relationships.filter(r => r.from === id || r.to === id)
-        .map(r => r.from === id ? r.to : r.from))].map(key => schemes.get(key)).filter(Boolean);
-      if (related.length) {
+      if (candidateToggle) {
+        const profiles = scheme.parameter_table;
+        const section = el('section', 'map-parameters');
+        section.id = 'candidate-parameters-' + id;
+        section.hidden = true;
+        candidateToggle.type = 'button';
+        candidateToggle.setAttribute('aria-controls', section.id);
+        candidateToggle.setAttribute('aria-expanded', 'false');
+        candidateToggle.addEventListener('click', () => {
+          section.hidden = !section.hidden;
+          candidateToggle.setAttribute('aria-expanded', String(!section.hidden));
+        });
+        actions.append(candidateToggle);
+        section.append(el('h3', '', profiles.caption), el('p', '', profiles.description));
+        const scroll = el('div', 'parameter-scroll');
+        scroll.tabIndex = 0;
+        scroll.setAttribute('role', 'region');
+        scroll.setAttribute('aria-label', profiles.caption);
+        const table = el('table');
+        table.setAttribute('aria-label', profiles.caption);
+        const head = el('thead'), heading = el('tr');
+        for (const column of profiles.columns) {
+          const cell = el('th', '', column);
+          cell.scope = 'col'; heading.append(cell);
+        }
+        head.append(heading);
+        const body = el('tbody');
+        for (const values of profiles.rows) {
+          const row = el('tr');
+          for (const value of values) row.append(el('td', '', String(value)));
+          body.append(row);
+        }
+        table.append(head, body);
+        scroll.append(table); section.append(scroll); card.append(section);
+      }
+      addReleaseActions();
+      const related = new Map();
+      for (const relation of data.relationships) {
+        if (relation.from !== id && (relation.to !== id || relation.from_card_only)) continue;
+        const other = relation.from === id ? relation.to : relation.from;
+        if (schemes.has(other) && !related.has(other)) related.set(other, relation);
+      }
+      if (related.size) {
         const section = el('section','related-schemes'); section.append(el('h3','','Related schemes'));
-        for (const other of related) {
-          const button = el('button','related-button',other.name); button.type = 'button';
+        for (const [otherId, relation] of related) {
+          const other = schemes.get(otherId);
+          const button = el('button','related-button'); button.type = 'button';
+          if (candidateToggle) button.append(el('strong','',other.name), el('span','',relation.explanation));
+          else button.textContent = other.name;
           button.addEventListener('click',() => openScheme(other.id)); section.append(button);
         }
         card.append(section);

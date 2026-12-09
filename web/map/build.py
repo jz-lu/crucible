@@ -121,6 +121,19 @@ def validate_notes(workspace, data):
         raise ValueError('Release-owned notes exceed their curated history budget.')
     for scheme in data['schemes']:
         binding = scheme['note_ref']
+        if 'published_source' in binding:
+            # A manually selected hosted revision stays in the ordinary notebook.
+            # The static map carries a citation and display metadata only.
+            source = sources.get(binding['published_source'])
+            note_id, number, digest = binding['note_id'], binding['revision'], binding['content_sha256']
+            if (not re.fullmatch(r'[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}', note_id)
+                    or type(number) is not int or number < 1 or not re.fullmatch('[0-9a-f]{64}', digest)
+                    or not source or source['id'] not in scheme['sources']
+                    or source['url'] != f'https://crucible.fail/#notebook?note={note_id}&revision={number}&sha256={digest}'):
+                raise ValueError('Published map description needs its exact notebook citation.')
+            revisions[note_id, number] = {'title': source['title'], 'claim': source['scope'],
+                                          'tags': [], 'conditions': ''}
+            continue
         if binding['note_id'] in archived:
             raise ValueError('An active map entry cannot reference an archived note.')
         revision = revisions.get((binding['note_id'], binding['revision']))
@@ -180,6 +193,12 @@ def validate(data, workspace=None):
             raise ValueError('Descriptive content belongs in notes, not duplicated map records.')
         if scheme['origin'] not in {'literature', 'local_baseline'}:
             raise ValueError('Do not invent Crucible discoveries in the seed catalogue.')
+        if 'parameter_table' in scheme:
+            table = scheme['parameter_table']
+            if (not table['caption'] or not table['description'] or not table['columns'] or not table['rows']
+                    or any(len(row) != len(table['columns']) or any(type(v) is not int or v < 0 for v in row)
+                           for row in table['rows'])):
+                raise ValueError('A map parameter table needs labeled columns and complete numeric rows.')
     highlighted = [row['scheme'] for row in data['highlights']]
     references(highlighted, 'schemes')
     if len(highlighted) != len(set(highlighted)):
@@ -202,6 +221,8 @@ def validate(data, workspace=None):
             raise ValueError('A scored entry must identify its exact enrolled release.')
     seen = set()
     for relation in data['relationships']:
+        if 'from_card_only' in relation and type(relation['from_card_only']) is not bool:
+            raise ValueError('from_card_only must be a boolean.')
         references([relation['from'], relation['to']], 'schemes')
         references(relation['sources'], 'sources')
         key = tuple(sorted((relation['from'], relation['to']))) + (relation['type'],)

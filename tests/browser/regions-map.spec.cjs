@@ -12,7 +12,7 @@ for (const width of [1440,1000,700,390,320]) test('Regions map labels, categorie
   // narrow widths. Start the hover assertions with the pointer off the map.
   await page.mouse.move(0,0);
   const board=page.locator('.region-board'); await expect(board).toBeVisible();
-  await expect(board.locator('[data-scheme]')).toHaveCount(8);
+  await expect(board.locator('[data-scheme]')).toHaveCount(9);
   for (const id of ['saber','ntru','ntrulpr','bike','rqc'])
     await expect(board.locator('[data-scheme="'+id+'"]')).toHaveCount(0);
   await expect(page.locator('[data-nb="notes-title"]')).toHaveText('All schemes (map)');
@@ -59,6 +59,41 @@ for (const width of [1440,1000,700,390,320]) test('Regions map labels, categorie
   await expect(board.locator('.show-label')).toHaveCount(1);
   expect(await geometry()).toEqual(before);
   await page.locator('#search').fill('');
+  const mr39 = board.locator('[data-scheme="mr39"]');
+  const codes = board.locator('[data-region="codes"]');
+  const headingBox = await codes.locator('.region-heading').boundingBox();
+  const candidateMarker = await mr39.locator('.region-marker').boundingBox();
+  expect(candidateMarker.y - headingBox.y - headingBox.height).toBeGreaterThanOrEqual(42);
+  await mr39.click();
+  const details = page.locator('#mobile-details');
+  const parameters = details.getByRole('table', {name:'Candidate parameter sets'});
+  const toggle = details.getByRole('button', {name:'View parameters', exact:true});
+  await expect(toggle).toHaveAttribute('aria-expanded','false');
+  await expect(parameters).toBeHidden();
+  const related = details.getByRole('heading', {name:'Related schemes'});
+  const actionsBox = await details.locator('.detail-actions').boundingBox();
+  const relatedBox = await related.boundingBox();
+  expect(relatedBox.y - actionsBox.y - actionsBox.height).toBeGreaterThanOrEqual(16);
+  expect((await details.locator('.related-button').boundingBox()).y - relatedBox.y - relatedBox.height).toBeGreaterThanOrEqual(8);
+  await toggle.focus();
+  await page.keyboard.press('Enter');
+  await expect(toggle).toHaveAttribute('aria-expanded','true');
+  await expect(parameters.locator('tbody tr')).toHaveCount(10);
+  await expect(parameters.locator('tbody tr').last().locator('td')).toHaveText(['81','3201','3360','2','16420','15803']);
+  await expect(details.locator('.challenge-action')).toHaveCount(0);
+  expect(await details.evaluate(dialog => dialog.scrollWidth <= dialog.clientWidth)).toBe(true);
+  await page.keyboard.press('Space');
+  await expect(parameters).toBeHidden();
+  await expect(board.locator('.connection-line[data-from="mr39"][data-to="hqc"]')).toHaveCount(1);
+  const hqcComparison = details.locator('.related-button').filter({hasText:'HQC measures'});
+  await expect(hqcComparison).toContainText('binary matrix rank');
+  await hqcComparison.click();
+  await expect(details.locator('.detail-card h2')).toHaveText('Hamming Quasi-Cyclic');
+  await expect(details.locator('.related-button')).toHaveText(['Classic McEliece']);
+  await page.keyboard.press('Escape');
+  await mr39.click();
+  await expect(toggle).toHaveAttribute('aria-expanded','false');
+  await page.keyboard.press('Escape');
   const overflowing=await board.evaluate(element=>{
     const outside=[];
     for(const field of element.querySelectorAll('.region-field')) {
@@ -89,6 +124,7 @@ for (const width of [1440,1000,700,390,320]) test('Regions map labels, categorie
   await expect(page.getByRole('button',{name:/Explore Lattices/})).toBeFocused();
   await page.locator('#challenges-only').click();
   await expect(board.locator('.region-point:visible')).toHaveCount(current.length);
+  await expect(mr39).toBeHidden();
   await page.locator('#show-connections').click();
   await expect(page.locator('#show-connections')).toHaveAttribute('aria-pressed','false');
   await expect(board).not.toHaveClass(/show-connections/);

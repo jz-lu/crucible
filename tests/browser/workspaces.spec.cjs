@@ -269,7 +269,7 @@ test('the map downloads concurrently, keeps one stylesheet, and supports a nativ
   } finally {release.resolve();}
   const graph = page.locator('#landscape .region-board');
   await expect(graph).toBeVisible();
-  await expect(page.locator('#landscape [data-scheme]')).toHaveCount(8);
+  await expect(page.locator('#landscape [data-scheme]')).toHaveCount(9);
   const box = await graph.boundingBox();
   expect(box.width).toBeGreaterThan(500); expect(box.height).toBeGreaterThan(200);
   expect(started.filter(path => path === '/map/styles.css')).toHaveLength(1);
@@ -330,6 +330,10 @@ test('challenge status starts beside its held description and uses a small respo
   // Start a fresh document with cold release data while keeping normal
   // selected-route status/description overlap enabled.
   await page.goto('about:blank');
+  // Count foreground navigation reads without racing the independent
+  // background watcher while the open challenge is temporarily off-page.
+  await page.clock.install();
+  await page.clock.pauseAt(new Date(Date.now() + 1000));
   const description = await holdResponse(page, url => url.pathname === '/api/schemes' && url.searchParams.get('projection') === 'release');
   let reads = 0;
   page.on('request', request => {if (new URL(request.url()).pathname === '/api/challenges' && request.method() === 'GET') reads++;});

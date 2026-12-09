@@ -66,6 +66,12 @@
       "domain": "number-theory",
       "name": "Elliptic-curve Diffie–Hellman",
       "boundary": "Elliptic-curve DH. Curves and KDF suites remain explicit profiles, without giving every profile a new map node."
+    },
+    {
+      "id": "shared-support-minrank",
+      "domain": "codes",
+      "name": "Shared-support MinRank",
+      "boundary": "The 39 secret error matrices share a four-dimensional column space over the binary field. The security assumption concerns the joint distribution of their public syndromes."
     }
   ],
   "assumptions": [
@@ -140,6 +146,15 @@
       "description": "The DH-based KEM construction and its group-specific conditions. A discrete-log solution is an attack route, not the only permitted recovery method.",
       "sources": [
         "hpke"
+      ]
+    },
+    {
+      "id": "mr39-decision-syndrome",
+      "name": "Decisional shared-support syndrome",
+      "scope": "overview",
+      "description": "Distinguish 39 measured rank-four matrices with a common column space from independent uniform syndromes under the same public measurement matrix.",
+      "sources": [
+        "mr39-specification"
       ]
     }
   ],
@@ -303,6 +318,121 @@
         "revision": 5,
         "content_sha256": "1f8fb0cab2dd40874de06620df81a29b4dbd71e2d2fab0693440a1a1296848bb"
       }
+    },
+    {
+      "id": "mr39",
+      "family": "shared-support-minrank",
+      "kind": "kem",
+      "origin": "literature",
+      "status": "research",
+      "assumptions": [
+        "mr39-decision-syndrome"
+      ],
+      "sources": [
+        "mr39-specification"
+      ],
+      "scoring_admission": null,
+      "form": "specified-kem",
+      "note_ref": {
+        "published_source": "mr39-specification",
+        "note_id": "ef21a064-86f9-4105-873b-38e2dc921c2b",
+        "revision": 4,
+        "content_sha256": "53453926a25edf75c1c28678487ff5a7b4d04c6f759ba789805c8dbc3df2e367"
+      },
+      "parameter_table": {
+        "caption": "Candidate parameter sets",
+        "description": "Each matrix is m × m over the binary field. The public matrix has k rows and h columns, with k + h = m². All profiles use a [39, 7] Gabidulin code correcting rank 16. The sampler cap counts draws per basis step.",
+        "columns": [
+          "m",
+          "k",
+          "h",
+          "Sampler cap",
+          "Public key (B)",
+          "Ciphertext (B)"
+        ],
+        "rows": [
+          [
+            9,
+            39,
+            42,
+            26,
+            245,
+            389
+          ],
+          [
+            11,
+            59,
+            62,
+            20,
+            343,
+            486
+          ],
+          [
+            14,
+            95,
+            101,
+            15,
+            533,
+            662
+          ],
+          [
+            18,
+            158,
+            166,
+            11,
+            850,
+            969
+          ],
+          [
+            23,
+            258,
+            271,
+            8,
+            1362,
+            1456
+          ],
+          [
+            30,
+            439,
+            461,
+            6,
+            2288,
+            2339
+          ],
+          [
+            39,
+            742,
+            779,
+            5,
+            3838,
+            3816
+          ],
+          [
+            50,
+            1219,
+            1281,
+            4,
+            6285,
+            6141
+          ],
+          [
+            64,
+            1998,
+            2098,
+            3,
+            10268,
+            9939
+          ],
+          [
+            81,
+            3201,
+            3360,
+            2,
+            16420,
+            15803
+          ]
+        ]
+      }
     }
   ],
   "highlights": [
@@ -359,6 +489,18 @@
       "explanation": "Generic decoding and structural attacks must be scoped to each distribution; this link asserts a research comparison only.",
       "sources": [
         "mceliece",
+        "hqc"
+      ]
+    },
+    {
+      "from": "mr39",
+      "to": "hqc",
+      "from_card_only": true,
+      "type": "contrast",
+      "label": "Rank weight and Hamming weight",
+      "explanation": "Both use error-correcting codes to recover the shared key. MR39 measures an error by its binary matrix rank. HQC measures it by the number of nonzero positions in a binary vector.",
+      "sources": [
+        "mr39-specification",
         "hqc"
       ]
     },
@@ -836,6 +978,12 @@
       "title": "Deployment and release guide",
       "url": "https://github.com/jz-lu/crucible/blob/f9719ab5d3a4a99d7040e7d2d83ebc83608dc946/docs/releasing-beta.txt",
       "scope": "Reviewed runtime reuse and release verification."
+    },
+    {
+      "id": "mr39-specification",
+      "title": "MinRank shared-support KEM (MR39)",
+      "url": "https://crucible.fail/#notebook?note=ef21a064-86f9-4105-873b-38e2dc921c2b&revision=4&sha256=53453926a25edf75c1c28678487ff5a7b4d04c6f759ba789805c8dbc3df2e367",
+      "scope": "Approved for research-map integration; live challenges and difficulty calibration remain pending. MR39 uses 39 binary matrices with a shared rank-four support to encapsulate a 32-byte key. Its single-instance passive security claim assumes decisional shared-support syndrome hardness in the classical random-oracle model. Concrete hardness is unestimated."
     }
   ],
   "scoring_snapshot": {

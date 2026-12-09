@@ -35,7 +35,34 @@ for (const width of [280,360,800]) {
   }
 }
 controller.show();
-assert.equal($('#map-count').textContent, '8 KEMs');
+const codeSchemes = sandbox.CRUCIBLE_LANDSCAPE.schemes.filter(s => ['mr39','hqc','classic-mceliece'].includes(s.id));
+const comparisonEdges = sandbox.CRUCIBLE_LANDSCAPE.relationships.filter(edge => codeSchemes.some(s => s.id === edge.from));
+const originalPair = codeSchemes.filter(s => s.id !== 'mr39');
+for (const available of [[],['hqc'],['classic-mceliece'],['hqc','classic-mceliece']]) {
+  const challenges = new Set(available);
+  const original = sandbox.LandscapeViews.regionGeometry(originalPair,320,comparisonEdges,challenges);
+  const layout = sandbox.LandscapeViews.regionGeometry(codeSchemes,320,comparisonEdges,challenges);
+  assert.equal(layout.height,original.height);
+  for (const [i, scheme] of originalPair.entries()) {
+    assert.deepEqual(layout.positions[codeSchemes.indexOf(scheme)],original.positions[i]);
+  }
+  const candidate = layout.positions[codeSchemes.findIndex(s => s.id === 'mr39')];
+  const hqc = layout.positions[codeSchemes.findIndex(s => s.id === 'hqc')];
+  assert.equal(candidate.x,hqc.x);
+  assert.ok(candidate.y >= Math.max(...original.positions.map(p => p.y)) + 40);
+  assert.ok(candidate.y <= layout.height - 13);
+}
+assert.equal($('#map-count').textContent, '9 KEMs');
+$('[data-scheme="mr39"]').click();
+const mr39Card = $('#mobile-inspector');
+const mr39Links = mr39Card.querySelectorAll('a');
+assert.deepEqual(Array.from(mr39Links, a => a.textContent), ['Read research note']);
+assert.equal(mr39Links[0].href, 'https://crucible.fail/#notebook?note=ef21a064-86f9-4105-873b-38e2dc921c2b&revision=4&sha256=53453926a25edf75c1c28678487ff5a7b4d04c6f759ba789805c8dbc3df2e367');
+const mr39Rows = mr39Card.querySelector('tbody').querySelectorAll('tr');
+assert.equal(mr39Rows.length, 10);
+assert.deepEqual(Array.from(mr39Rows[0].querySelectorAll('td'), cell => cell.textContent), ['9','39','42','26','245','389']);
+assert.deepEqual(Array.from(mr39Rows[9].querySelectorAll('td'), cell => cell.textContent), ['81','3201','3360','2','16420','15803']);
+$('#close-details').click();
 for (const id of ['saber','ntru','ntrulpr','bike','rqc'])
   assert.equal($('[data-scheme="'+id+'"]'),null,'An archived description cannot leave an active map point');
 assert.equal(document.querySelectorAll('button[data-view]').length, 0);

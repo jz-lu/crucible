@@ -1,5 +1,35 @@
 const {test,expect,signIn,useDataSaver}=require('./helpers.cjs');
 
+test('scheme cards open the current challenge for each participating map scheme', async ({page}) => {
+  await useDataSaver(page);
+  await page.goto('/#challenge?view=map');
+  await signIn(page, 'alice', {navigate:false});
+  const card = page.locator('#mobile-details');
+  const open = card.getByRole('link', {name:'Open challenge', exact:true});
+  await page.locator('[data-scheme="mr39"]').click();
+  await expect(card.getByRole('button', {name:'View parameters', exact:true})).toBeVisible();
+  await expect(open).toHaveCount(0);
+
+  // Follow the same comparison link that leads out of the MR39 popup.
+  await card.getByRole('button', {name:/Hamming Quasi-Cyclic/}).click();
+  for (const [scheme, version] of [
+    ['hqc','staged-v51-research-v4'],
+    ['classic-mceliece','rate-research-v2'],
+    ['frodokem','anchor-research-v3'],
+  ]) {
+    if (scheme !== 'hqc') {
+      await page.goto('/#challenge?view=map');
+      await page.locator('[data-scheme="' + scheme + '"]').click();
+    }
+    await expect(open).toHaveAttribute('href', '#challenge/' + scheme + '/' + version + '?view=challenge');
+    await open.click();
+    await expect(page).toHaveURL(url => url.hash.startsWith('#challenge/' + scheme + '/' + version + '?') &&
+      new URLSearchParams(url.hash.split('?')[1]).get('view') === 'challenge');
+    await expect(page.locator('#workspace')).toBeVisible();
+    await expect(page.locator('#issue-button')).toBeVisible();
+  }
+});
+
 for (const width of [1440,390]) test('real locks retain research and the tour selects Frodo at '+width+'px',async({page},testInfo)=>{
   await page.setViewportSize({width,height:950});await useDataSaver(page);
   await page.goto('/#challenge');await signIn(page,'alice',{navigate:false});

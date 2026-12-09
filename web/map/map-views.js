@@ -7,7 +7,7 @@
   function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;}
   // Presentation aliases only: exact scheme identities and catalogue names stay
   // canonical. sntrup/ntrulpr are the NTRU Prime project's own abbreviations.
-  const shortNames={sntrup:'sntrup',ntrulpr:'ntrulpr','classic-mceliece':'McEliece',
+  const shortNames={mr39:'MinRank (MR39)',sntrup:'sntrup',ntrulpr:'ntrulpr','classic-mceliece':'McEliece',
     'rsa-kem':'RSA-KEM','teaching-dh-kem':'Finite-field DH','dhkem-x25519':'ECDH'};
   // Expansions follow FIPS 203, bikesuite.org, and the HQC/RQC authors' names
   // in https://arxiv.org/abs/1612.05572; they do not claim standard compliance.
@@ -134,6 +134,14 @@
     container.append(el('p','network-caption','Lines show documented comparisons or relationships. Distance does not measure security independence.'));
   }
   function regionGeometry(members, width, relationships = [], challenges = new Set()) {
+    // Add the MR39 comparison below the existing pair without reflowing the map.
+    if (members.length === 3 && ['mr39','hqc','classic-mceliece'].every(id => members.some(s => s.id === id))) {
+      const pair = members.filter(s => s.id !== 'mr39');
+      const {height, positions} = regionGeometry(pair, width, relationships, challenges);
+      const byId = new Map(pair.map((s,i) => [s.id, positions[i]]));
+      byId.set('mr39', {x:byId.get('hqc').x, y:height - 22});
+      return {height, positions:members.map(s => byId.get(s.id))};
+    }
     const anchors = members.filter(s => challenges.has(s.id));
     const outer = members.filter(s => !challenges.has(s.id));
     const narrowDense = width < 330 && members.length > 16;
