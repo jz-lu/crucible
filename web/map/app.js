@@ -148,12 +148,13 @@
         table.append(head, body);
         scroll.append(table); section.append(scroll); card.append(section);
       }
-      const related = [...new Set(data.relationships.filter(r => r.from === id || r.to === id)
-        .map(r => r.from === id ? r.to : r.from))].map(key => schemes.get(key)).filter(Boolean);
-      if (related.length) {
+      const relationships = data.relationships.filter(relation => relation.from === id || relation.to === id);
+      if (relationships.length) {
         const section = el('section','related-schemes'); section.append(el('h3','','Related schemes'));
-        for (const other of related) {
-          const button = el('button','related-button',other.name); button.type = 'button';
+        for (const relation of relationships) {
+          const other = schemes.get(relation.from === id ? relation.to : relation.from);
+          const button = el('button','related-button'); button.type = 'button';
+          button.append(el('strong','',other.name), el('span','',relation.explanation));
           button.addEventListener('click',() => openScheme(other.id)); section.append(button);
         }
         card.append(section);

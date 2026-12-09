@@ -67,6 +67,13 @@ for (const width of [1440,1000,700,390,320]) test('Regions map labels, categorie
   await expect(parameters.locator('tbody tr').last().locator('td')).toHaveText(['81','3201','3360','2','16420','15803']);
   await expect(details.locator('.challenge-action')).toHaveCount(0);
   expect(await details.evaluate(dialog => dialog.scrollWidth <= dialog.clientWidth)).toBe(true);
+  await expect(board.locator('.connection-line[data-from="mr39"][data-to="hqc"]')).toHaveCount(1);
+  const hqcComparison = details.locator('.related-button').filter({hasText:'HQC measures'});
+  await expect(hqcComparison).toContainText('binary matrix rank');
+  await hqcComparison.click();
+  await expect(details.locator('.detail-card h2')).toHaveText('Hamming Quasi-Cyclic');
+  await details.getByRole('button', {name:/MinRank/}).click();
+  await expect(parameters.locator('tbody tr')).toHaveCount(10);
   await page.keyboard.press('Escape');
   const overflowing=await board.evaluate(element=>{
     const outside=[];

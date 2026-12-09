@@ -493,6 +493,17 @@
       ]
     },
     {
+      "from": "mr39",
+      "to": "hqc",
+      "type": "contrast",
+      "label": "Rank weight and Hamming weight",
+      "explanation": "Both use error-correcting codes to recover the shared key. MR39 measures an error by its binary matrix rank. HQC measures it by the number of nonzero positions in a binary vector.",
+      "sources": [
+        "mr39-specification",
+        "hqc"
+      ]
+    },
+    {
       "from": "teaching-dh-kem",
       "to": "dhkem-x25519",
       "type": "comparison",
