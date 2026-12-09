@@ -51,7 +51,7 @@ def stable_round_clock(*, wall_time=None, monotonic=time.monotonic):
 
 
 def main(*, presentation_preview=False, port=8029, review_queue_fixtures=False, participation_policy_fixtures=False,
-         stable_round=False, public_signup=False, registration_flow=False):
+         stable_round=False, public_signup=False, registration_flow=False, public_preview_fixtures=False):
     if presentation_preview and stable_round:
         raise ValueError("Manual previews retain the real clock.")
     clock = stable_round_clock() if stable_round else time.time
@@ -171,6 +171,9 @@ def main(*, presentation_preview=False, port=8029, review_queue_fixtures=False, 
                         session.add(notebook.NotebookPublication(id=str(uuid4()), revision_id=queued_revision.id,
                             author_id=user.id, requested_at=now + index / 1000, idempotency_key=str(uuid4()),
                             request_sha256="5" * 64, test_only_self_review=False))
+            if public_preview_fixtures:
+                from preview_fixtures import seed
+                seed(session, alice_id, queue_reviewer_id, now)
             # Publicly known tokens belong only to this disposable database.
             # Real production invitations and provider credentials are not used.
             for kind, letter in [("used", "r"), ("used_expired", "o"), ("expired", "e"), ("valid", "v"), ("verification", "m"), ("password-desktop", "p"), ("password-mobile", "q"), ("github-desktop", "g"), ("github-mobile", "h")]:
@@ -217,9 +220,11 @@ if __name__ == "__main__":
                         help="Start automated journeys inside a round with a progressing synthetic clock.")
     parser.add_argument("--public-signup", action="store_true", help="Open a disposable public signup window.")
     parser.add_argument("--registration-flow", action="store_true", help="Test verification-first signup on disposable data.")
+    parser.add_argument("--public-preview-fixtures", action="store_true", help="Seed public listing pages in the disposable database.")
     args = parser.parse_args()
     if not 1024 <= args.port <= 65535:
         parser.error("Choose an unprivileged loopback port.")
     main(presentation_preview=args.presentation_preview, port=args.port,
          review_queue_fixtures=args.review_queue_fixtures, participation_policy_fixtures=args.participation_policy_fixtures,
-         stable_round=args.stable_round_clock, public_signup=args.public_signup, registration_flow=args.registration_flow)
+         stable_round=args.stable_round_clock, public_signup=args.public_signup, registration_flow=args.registration_flow,
+         public_preview_fixtures=args.public_preview_fixtures)

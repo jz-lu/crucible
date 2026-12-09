@@ -7,7 +7,7 @@ const scheme = {id: 'fixture', version: '1', name: 'Fixture', next_profile_id: '
   profiles: [{id: 'tier-1', instance_size: 1, shared_secret_bytes: 32, parameters: {}, encoding: {shared_secret_bytes: 32}, correctness: {}}],
   size_parameter: {meaning: 'Fixture'}, protocol: {}, profile_metrics: {'tier-1': {public_key_bytes: 10}}};
 const access = status => ({mode: 'beta', status, allowed: status === 'active'});
-const auth = {github_enabled: true, github_linked: false, github_login: null, password_enabled: true, password_recovery: true};
+const auth = {github_enabled: true, github_linked: false, github_login: null, password_enabled: true, password_recovery: true, email_verified: true};
 const session = (signedIn = null, status = signedIn ? 'active' : 'anonymous', config = auth) => ({user: signedIn, access: access(status), csrf_token: 'csrf-a', auth: config});
 const state = app => vm.runInContext('state', app.sandbox);
 const paths = app => app.requests.map(request => request.url.pathname);
@@ -285,6 +285,28 @@ async function appWith({hash = '#challenge', signedIn = null, status, config = a
     assert.equal(app.$('#account-link-github').hidden, true);
     assert.equal(app.$('#account-github-status').textContent, 'Linked as alice-dev.');
   });
+  await test('profile password recovery requires this account to have a verified mailbox', async () => {
+    for (const verified of [false, undefined, true]) {
+      const config={...auth,password_enabled:false,github_linked:true,email_verified:verified};
+      const app=await appWith({signedIn:user,hash:'#person/alice',config});
+      assert.equal(app.$('#account-password-row').hidden,false);
+      assert.equal(app.$('#account-password').hidden,verified!==true);
+      app.$('#account-password').click();
+      assert.equal(app.$('#auth-dialog').open,verified===true);
+      if(verified===true){
+        assert.equal(app.$('#auth-title').textContent,'Add a password');
+        assert.equal(app.$('#password-reset-handle').value,'alice');
+      }else{
+        assert.match(app.$('#account-password-status').textContent,/verified email address is required/);
+        assert.match(app.$('#account-password-status').textContent,/support@crucible.fail/);
+      }
+      assert.equal(paths(app).includes('/api/auth/password/reset/start'),false);
+    }
+    const publicForm=await appWith({config:{...auth,email_verified:false}});
+    publicForm.$('#access-sign-in').click();publicForm.$('#auth-password-summary').click();
+    publicForm.$('#auth-forgot-password').click();
+    assert.equal(state(publicForm).authPanel,'reset-request');
+  });
   await test('account or session changes invalidate the password confirmation panel', async () => {
     const app = await appWith({signedIn: user, hash: '#person/alice'});
     app.$('#account-link-github').click(); app.$('#github-link-password').value = 'existing long password';
@@ -413,6 +435,22 @@ async function appWith({hash = '#challenge', signedIn = null, status, config = a
     assert.equal(app.$('#auth-password-options').open, true);
     assert.equal(app.$('#auth-methods-back').textContent, 'Other ways to sign in');
     assert.equal(paths(app).includes('/api/auth/login'), false);
+  });
+  await test('signed-in password reset preserves only a completion receipt through the protected-page reload', async () => {
+    const app = await appWith({signedIn:user,hash:'#home',responder:(url,options,envelope)=>
+      url.pathname==='/api/auth/password/reset/complete'?envelope({...session(),status:'password_reset',csrf_token:'reset-csrf'}):undefined});
+    await app.navigate('#reset-password?token='+'a'.repeat(43));
+    assert.equal(state(app).protectedLoaded,true);
+    const reloads=[];app.location.reload=()=>reloads.push(app.location.hash);
+    app.$('#password-reset-new').value='a long new password';app.$('#password-reset-confirm').value='a long new password';
+    app.$('#password-reset-form').dispatchEvent({type:'submit'});await flush();
+    assert.deepEqual(reloads,['#auth?password=changed']);
+    assert.equal(state(app).passwordResetToken,null);assert.equal(state(app).user,null);
+    const reloaded=await appWith({hash:reloads[0]});
+    assert.equal(reloaded.location.hash,'#home');assert.equal(state(reloaded).authPanel,'reset-complete');
+    assert.equal(reloaded.$('#auth-dialog').open,true);
+    reloaded.$('#auth-reset-complete-signin').click();
+    assert.equal(reloaded.$('#auth-password-options').open,true);
   });
   await test('closing reset form clears in-memory secrets and malformed links stay disabled', async () => {
     const app = await appWith({hash: '#reset-password?token=' + 'a'.repeat(43)});

@@ -49,7 +49,7 @@ def test_resource_read_needs_membership_and_does_not_authorize_mutations(private
         for path in (PATH, link):
             assert agent.get(path).status_code == 401
             for method in ("POST", "PUT", "DELETE", "HEAD"):
-                assert agent.request(method, path, headers=headers).status_code == 403
+                assert agent.request(method, path, headers=headers).status_code == 404
         with private_app.state.db.transaction(write=True) as session:
             beta_access.set_membership(session, private_app.test_member, "revoked", private_app.test_now[0])
         assert agent.get(PATH, headers=headers).status_code in (401, 403)
@@ -77,6 +77,6 @@ def test_agent_can_read_methodology_evidence_but_cannot_mutate_or_guess_files(pr
         assert agent.get(path+'0'*64,headers=headers).status_code==404
         assert agent.get(path+checksum,headers=credential(private_app,['methods:read'])).status_code==403
         for method in ('POST','PUT','DELETE','HEAD'):
-            assert agent.request(method,path+checksum,headers=headers).status_code==403
+            assert agent.request(method,path+checksum,headers=headers).status_code==404
     for bad in (path+checksum+'/extra',path+checksum.upper(),path+'index.json'):
         assert machine_auth.required_scope('GET',bad) is None

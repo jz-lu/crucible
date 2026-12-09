@@ -7,5 +7,5 @@ module.exports={...base,
     {name:'chromium',use:{browserName:'chromium'}},
     {name:'webkit',use:{browserName:'webkit',launchOptions:{}}}
   ],
-  webServer:{...base.webServer,command:base.webServer.command+' --public-signup --registration-flow'}
+  webServer:{...base.webServer,command:base.webServer.command+' --public-signup --registration-flow --public-preview-fixtures'}
 };

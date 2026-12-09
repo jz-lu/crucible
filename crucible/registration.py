@@ -215,32 +215,41 @@ def _existing(session, settings, email):
         else "An account already uses this email. Contact support@crucible.fail about its access."}
 
 
+def _email_verified(flow, values):
+    # Email-first flows from the previous release already used our code. A
+    # GitHub-only proof from that release must be verified again by Crucible.
+    return flow.verified_at is not None and (values['method'] == 'email' or
+                                             values.get('email_proof') == 'crucible-code-v1')
+
+
 def github_start(session, settings, body, previous, now):
     flow = _read_flow(session, body, lock=True)
     _pending(flow, now)
-    if previous.user_id or flow.session_hash != previous.token_hash or flow.state != "github":
-        raise HTTPException(409, "Start GitHub signup again in this tab.")
     values = unseal(settings, flow)
+    ready = flow.state == 'details' and _email_verified(flow, values)
+    # Keep an already-open old form resumable, but the callback below always
+    # asks for our code when that form started with GitHub.
+    if previous.user_id or flow.session_hash != previous.token_hash or not (ready or flow.state == 'github'):
+        raise HTTPException(409, "Verify your email before connecting GitHub.")
     _admission(session, settings, values["admission_token"], values.get("email"), now)
     return flow
 
 
-def github_result(session, settings, flow, github_id, login, emails, now):
+def github_result(session, settings, flow, github_id, login, now):
     _pending(flow, now)
-    if flow.state != "github":
-        raise HTTPException(409, "Restart GitHub signup.")
     values = unseal(settings, flow)
+    verified = _email_verified(flow, values)
+    if flow.state != "github" and not (flow.state == 'details' and verified):
+        raise HTTPException(409, "Restart GitHub signup.")
     _, required_email, deadline = _admission(session, settings, values["admission_token"], values.get("email"), now)
-    values.update(github_id=github_id, github_login=login)
-    selected = required_email if required_email in emails else (emails[0] if emails and required_email is None else None)
-    if selected:
-        values["email"] = selected
-        flow.mailbox_key = mailbox_key(settings, selected)
-        flow.state, flow.verified_at = "details", now
+    values.update(method='github', github_id=github_id, github_login=login)
+    if verified:
+        values['email_proof'] = 'crucible-code-v1'
+        flow.state = "details"
         flow.expires_at = min(flow.expires_at, deadline, now + PROOF_SECONDS)
     else:
         values["email"] = required_email
-        flow.state = "email"
+        flow.state, flow.verified_at = "email", None
     flow.encrypted = seal(settings, flow.id, "flow", values)
 
 
@@ -254,7 +263,9 @@ def presentation(session, settings, flow, now):
     result = {"flow_id": flow.id, "state": flow.state, "expires_at": flow.expires_at,
               "method": values["method"], "email": email, "code_expires_at": flow.code_expires_at,
               "resend_at": flow.last_sent_at + RESEND_SECONDS if flow.last_sent_at is not None else None}
-    if flow.verified_at is not None:
+    if flow.state == 'details' and not _email_verified(flow, values):
+        result['state'] = 'email'
+    if _email_verified(flow, values):
         result.update(_existing(session, settings, email) or {})
     if values.get("github_login"):
         result["github_login"] = values["github_login"]
@@ -477,7 +488,7 @@ def register_routes(app, db, settings, clock, identity, issue_session, session_p
                 if unseal(settings, flow).get('email') != body.email:
                     raise HTTPException(409, 'This verification request was already used for another email.')
                 return presentation(session, settings, flow, clock())
-            if flow.state != "email":
+            if flow.state != "email" and not (flow.state == 'details' and not _email_verified(flow, unseal(settings, flow))):
                 raise HTTPException(409, "Restart signup to change your email.")
         mail_budget(request, mailbox_key(settings, body.email))
         with db.transaction(write=True) as session:
@@ -487,12 +498,19 @@ def register_routes(app, db, settings, clock, identity, issue_session, session_p
                 if unseal(settings, flow).get('email') != body.email:
                     raise HTTPException(409, 'This verification request was already used for another email.')
                 return presentation(session, settings, flow, clock())
-            if flow.state != "email":
+            if flow.state != "email" and not (flow.state == 'details' and not _email_verified(flow, unseal(settings, flow))):
                 raise HTTPException(409, "Restart signup to change your email.")
             values = unseal(settings, flow)
             _, email, _ = _admission(session, settings, values["admission_token"], body.email, clock())
+            # Older GitHub-first flows can retain an unexpired timestamp
+            # after consuming their fallback code. Contact verification must
+            # issue a fresh code, never enqueue that consumed generation.
+            values.pop("code", None)
+            values.pop("email_proof", None)
             values["email"] = email
-            flow.mailbox_key, flow.state = mailbox_key(settings, email), "verify"
+            flow.mailbox_key, flow.state, flow.verified_at = mailbox_key(settings, email), "verify", None
+            flow.code_mac = flow.code_expires_at = None
+            session.execute(delete(RegistrationMail).where(RegistrationMail.flow_id == flow.id))
             _queue_code(session, settings, flow, values, str(body.request_id), clock())
             session.flush()
             return presentation(session, settings, flow, clock())
@@ -507,6 +525,7 @@ def register_routes(app, db, settings, clock, identity, issue_session, session_p
                 raise HTTPException(409, "Start a new signup to change this email.")
             _, required_email, _ = _admission(session, settings, values["admission_token"], None, clock())
             values.pop("code", None)
+            values.pop('email_proof', None)
             values["email"] = required_email
             flow.state, flow.verified_at, flow.code_mac, flow.code_expires_at = "email", None, None, None
             flow.last_send_id, flow.last_sent_at = None, None
@@ -580,6 +599,7 @@ def register_routes(app, db, settings, clock, identity, issue_session, session_p
                 values = unseal(settings, flow)
                 _admission(session, settings, values["admission_token"], values["email"], clock())
                 values.pop("code", None)
+                values['email_proof'] = 'crucible-code-v1'
                 flow.encrypted = seal(settings, flow.id, "flow", values)
                 flow.state, flow.verified_at, flow.code_mac = "details", clock(), None
                 flow.expires_at = min(flow.expires_at, clock() + PROOF_SECONDS)
@@ -634,9 +654,9 @@ def register_routes(app, db, settings, clock, identity, issue_session, session_p
             if flow.state != "complete":
                 authorize(session, request, body)
                 _pending(flow, clock())
-                if flow.state != "details" or flow.verified_at is None:
-                    raise HTTPException(409, "Verify your email before joining.")
                 values = unseal(settings, flow)
+                if flow.state != "details" or not _email_verified(flow, values):
+                    raise HTTPException(409, "Verify your email before joining.")
                 if _existing(session, settings, values["email"]):
                     raise HTTPException(409, "This email already has an account. Sign in or reset your password.")
                 if (values["method"] == "email") != (body.password is not None):
@@ -661,8 +681,12 @@ def register_routes(app, db, settings, clock, identity, issue_session, session_p
                 authorize(session, request, body)
                 _pending(flow, clock())
                 values = unseal(settings, flow)
-                if flow.state != "details" or flow.verified_at is None:
+                if flow.state != "details" or not _email_verified(flow, values):
                     raise HTTPException(409, "Verify your email before joining.")
+                # Hashing runs outside the transaction. A GitHub callback may
+                # have changed the method since the initial request check.
+                if (values["method"] == "email") != (body.password is not None):
+                    raise HTTPException(422, "Choose a password for email signup; GitHub signup uses your GitHub account.")
                 if _existing(session, settings, values["email"]):
                     raise HTTPException(409, "This email already has an account. Sign in or reset your password.")
                 admission, email, _ = _admission(session, settings, values["admission_token"], values["email"], clock(), lock=True)

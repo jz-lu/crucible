@@ -25,11 +25,12 @@
   <template id="preview-home"><!-- shared-home --></template>
   <template id="preview-challenge"><!-- shared-schemes --></template>
   <template id="preview-about"><!-- shared-about --></template>
+  <template id="preview-people"><!-- shared-people --></template>
   <template id="preview-bounties">
     <section class="nb-root" aria-labelledby="preview-bounties-title">
       <div class="nb-bounties-panel" data-nb="bounties"><div class="bty-root">
         <div class="nb-heading bty-heading"><h1 id="preview-bounties-title">Bounties</h1><button class="nb-button nb-primary" type="button">Propose a bounty</button></div>
-        <nav class="bty-collections" aria-label="Bounty lists"><button class="bty-collection" aria-pressed="true" type="button">Active bounties</button><button class="bty-collection" aria-pressed="false" type="button">Past bounties</button></nav>
+        <nav class="bty-collections" aria-label="Bounty lists"><button class="bty-collection" aria-pressed="true" type="button" data-preview-collection="active">Active bounties</button><button class="bty-collection" aria-pressed="false" type="button" data-preview-collection="past">Past bounties</button></nav>
         <div id="preview-bounty-list" class="bty-grid" aria-busy="true"><div class="bty-pending" aria-hidden="true"></div><div class="bty-pending" aria-hidden="true"></div><div class="bty-pending" aria-hidden="true"></div></div>
       </div></div>
     </section>

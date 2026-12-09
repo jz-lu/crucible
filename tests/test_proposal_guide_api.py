@@ -135,7 +135,8 @@ def test_unrelated_or_write_only_token_scopes_do_not_grant_guide_reads(private_a
 def test_proposal_read_scope_is_not_a_method_wildcard(private_app, method):
     _, agent = proposal_reader(private_app)
     response = agent.request(method, PATH, json={})
-    assert response.status_code == 403
+    assert response.status_code == 404
+    assert response.headers["cache-control"] == "no-store"
     assert "link" not in response.headers
 
 
@@ -204,5 +205,6 @@ def test_note_reads_retain_beta_and_exact_method_boundaries(private_app, curated
     _, agent = proposal_reader(private_app, ["proposals:read", "challenges:read"])
     for method in ("POST", "PUT", "PATCH", "DELETE"):
         response = agent.request(method, path, params=params, json={})
-        assert response.status_code == 403
+        assert response.status_code == 404
+        assert response.headers["cache-control"] == "no-store"
         assert "content" not in response.json()

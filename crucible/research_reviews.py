@@ -162,6 +162,17 @@ def sources_published(session, sources):
         ref['note_id'], ref['revision'], ref['content_sha256']))) for ref in sources)
 
 
+def sources_not_deleted_clause(sources):
+    # Match the withheld-packet/assessment guard before ordering and LIMIT, so
+    # historical redacted packets cannot fill pages of the active review queue.
+    note = notebook.NotebookNote
+    deleted = select(note.id).where(
+        or_(*(note.id == sources[index]['note_id'].as_string() for index in range(8))),
+        or_(note.latest_revision == 0, note.id.in_(notebook.notebook_trash.deleted_ids())))\
+        .correlate_except(note).exists()
+    return ~or_(deleted, *(sources[index]['content_erased'].as_boolean().is_(True) for index in range(8)))
+
+
 def register_routes(app, db, settings, clock, user_for, throttle):
     def account(request, session, mutation=False):
         if 'authorization' in request.headers:
@@ -325,6 +336,7 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                     research_proposal_cases.current_clause(ResearchRequest),
                     ResearchRequest.purpose.not_in(RETIRED_PURPOSES),
                     available,
+                    sources_not_deleted_clause(ResearchRequest.sources),
                     ~ResearchRequest.id.in_(proposal_retractions.target_ids(proposal_retractions.RESEARCH)))
             else:
                 query = query.where(ResearchRequest.author_id == user.id)

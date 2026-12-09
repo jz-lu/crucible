@@ -228,6 +228,9 @@ def test_deletion_erases_private_frozen_copies_but_preserves_packet_commitment(s
         retained = session.get(reviews.ResearchRequest,public_packet['id'])
         assert retained.sources == public_packet['sources']
         assert reviews.packet_hash(retained) == public_packet['packet_sha256']
+    queue = reviewer.client.get('/api/notebook/research-requests?review=true').json()['requests']
+    assert public_packet['id'] in {record['id'] for record in queue}
+    assert packet['id'] not in {record['id'] for record in queue}
     read = reviewer.client.get('/api/notebook/research-requests/'+packet['id'])
     assert read.status_code == 200, read.text
     assert read.json()['request']['sources'] == []

@@ -4,6 +4,7 @@
   window.CrucibleRegistration = {create({api,context,panel,title,joined,signIn,startGitHub}) {
     const $=id=>document.getElementById(id), storageKey='crucible.registration.v1';
     if (!$('registration-panel')) return null;
+    const methodChoice=$('registration-password-choice'),methodsBack=$('registration-methods-back');
     let flow=null,result=null,busy=false,epoch=0,timer=null,completion=null,startRequest=null,resendRequest=null,pollRequest=null;
     const controls=()=>[...$('registration-panel').querySelectorAll('button,input')];
     const bound=()=>({flow_id:flow.flow_id,binding:flow.binding});
@@ -33,10 +34,13 @@
     }
     function render() {
       const step=result?.state==='github'?'email':result?.state||'email';
+      const choose=step==='details'&&result.method==='email'&&context().github&&context().enabled&&!flow?.password_choice;
       for(const [id,visible] of [['registration-email-form',step==='email'],['registration-code-form',step==='verify'],
-        ['registration-details-form',step==='details'],['registration-outcome',['existing_account','access_unavailable','complete','expired','cancelled'].includes(step)]])$(id).hidden=!visible;
-      $('registration-github').hidden=step!=='email'||!context().github||!context().enabled||Boolean(result?.github_login);
+        ['registration-details-form',step==='details'&&(!choose||!methodChoice)],['registration-outcome',['existing_account','access_unavailable','complete','expired','cancelled'].includes(step)]])$(id).hidden=!visible;
+      $('registration-github').hidden=!choose;
       $('registration-divider').hidden=$('registration-github').hidden;
+      if(methodChoice)methodChoice.hidden=!choose;
+      if(methodsBack)methodsBack.hidden=step!=='details'||result.method!=='email'||!flow?.password_choice||!context().github;
       $('registration-status').hidden=true;
       $('registration-secondary-actions').hidden=step==='access_unavailable';
       $('registration-resend').hidden=step!=='verify';
@@ -45,7 +49,7 @@
       $('registration-restart').hidden=!context().enabled||!['expired','cancelled'].includes(step);
       $('registration-password-field').hidden=result?.method==='github';
       $('registration-password').required=result?.method!=='github';
-      if(step==='email')title('Join Crucible',result?.github_login?'GitHub connected as '+result.github_login+'. Verify a contact email to finish joining.':'Verify your email, then choose a username and password.');
+      if(step==='email')title('Join Crucible',result?.github_login?'GitHub connected as '+result.github_login+'. Verify your email to finish joining.':'Verify your email, then choose how to sign in.');
       if(step==='verify'){
         title('Check your email','Enter the eight-digit code for '+result.email+'.');
         const delivery=result.code_expires_at<=context().now?'expired':result.delivery;
@@ -55,11 +59,11 @@
         $('registration-status').hidden=false;
       }
       if(step==='details'){
-        title('Finish joining','Email verified: '+result.email+'.');
+        title(choose?'Choose how to sign in':'Finish joining','Email verified: '+result.email+'.');
         if(result.method==='github')$('registration-identity').textContent='Sign in with GitHub as '+result.github_login+'.';
         else $('registration-identity').textContent='';
       }
-      if(step==='existing_account')title('You already have an account','Sign in with your password or linked GitHub account. You can reset your password from Sign in.');
+      if(step==='existing_account')title('You already have an account','Sign in with your password or linked GitHub account. To add or reset a password, use the email link from Sign in.');
       if(step==='access_unavailable')title('Contact us about your account','This email is already associated with an account whose access is inactive. Contact support@crucible.fail; signing up again will not restore access.');
       if(step==='complete')title('Your account was created','Sign in to continue. You do not need to join again.');
       if(step==='expired'||step==='cancelled')title(step==='expired'?'Signup expired':'Signup cancelled','No account was created. Start again when you’re ready.');
@@ -73,6 +77,7 @@
       $('registration-verify').textContent=busy&&step==='verify'?'Checking code…':'Continue';
       $('registration-panel').setAttribute('aria-busy',String(busy));
     }
+    function focusDetails(){(methodChoice&&!methodChoice.hidden?$('registration-github'):$('registration-handle')).focus();}
     function tick() {
       stop();if(!active())return;
       if(result?.state==='verify'){
@@ -109,7 +114,7 @@
         result=data;busy=false;render();
         if(data.state==='verify')$('registration-code').focus();
         if(data.suggested_handle)$('registration-handle').value=data.suggested_handle;
-        if(data.state==='details')$('registration-handle').focus();
+        if(data.state==='details')focusDetails();
         if(data.state==='email'){$('registration-email').value=data.email||'';$('registration-email').focus();}
       }catch(error){
         if(!current(stamp)||!active())return;
@@ -145,7 +150,7 @@
         const data=await api('/api/auth/registration/verify',{...bound(),code});
         if(!current(stamp)||!active())return;
         result=data;busy=false;render();$('registration-code').value='';
-        if(data.state==='details')$('registration-handle').focus();else $('registration-signin').focus();
+        if(data.state==='details')focusDetails();else $('registration-signin').focus();
       }catch(error){if(current(stamp)&&active())message(error.message);}
       finally{if(current(stamp)){busy=false;render();tick();}}
     });
@@ -194,14 +199,20 @@
     $('registration-change-email').addEventListener('click',restart);
     $('registration-restart').addEventListener('click',restart);
     $('registration-signin').addEventListener('click',()=>{closed();signIn();});
+    methodChoice?.addEventListener('click',()=>{
+      if(busy||completion||result?.state!=='details'||result.method!=='email')return;
+      flow.method='email';flow.password_choice=true;save();render();$('registration-handle').focus();
+    });
+    methodsBack?.addEventListener('click',()=>{
+      if(busy||completion)return;
+      flow.password_choice=false;clearSecrets();save();render();focusDetails();
+    });
     $('registration-github').addEventListener('click',async()=>{
-      if(busy||!flow||!context().enabled)return;
-      if(flow.method!=='github'||result?.state!=='github')flow=makeFlow(flow.token,'github');
+      if(busy||!flow||!context().enabled||result?.state!=='details'||result.method!=='email')return;
+      flow.method='github';flow.password_choice=false;clearSecrets();
       save();const stamp=begin();
       try{
-        const data=await api('/api/auth/registration/start',{...bound(),admission_token:flow.token,method:'github'});
-        if(!current(stamp)||!active())return;
-        result=data;await startGitHub(bound());
+        await startGitHub(bound(),()=>current(stamp)&&active());
       }catch(error){if(current(stamp)&&active())message(error.message);}
       finally{if(current(stamp)){busy=false;render();}}
     });
@@ -217,10 +228,14 @@
       reset();
       if(cancellation)void api('/api/auth/registration/cancel',cancellation).catch(()=>{});
     }
-    return {open,reset,closed,resumeGitHub:async identifier=>{
+    return {open,reset,closed,resumeGitHub:async (identifier,notice='')=>{
       const value=load();
-      if(value?.method!=='github'||value.flow_id!==identifier)throw new Error('Return to the tab where you started signup, or start again.');
+      // A cancelled callback can remain in the URL after choosing password.
+      // Resume the same browser-bound flow; the server checks its proof and
+      // current method rather than relying on the saved UI choice.
+      if(value?.flow_id!==identifier)throw new Error('Return to the tab where you started signup, or start again.');
       await open(value.token);
+      if(notice&&active())message(notice);
     }};
   }};
 })();

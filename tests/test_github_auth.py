@@ -252,6 +252,33 @@ def test_existing_linked_account_uses_numeric_id_despite_provider_rename(system)
     assert actor.client.get("/api/auth/github/pending").json()["pending"] is False
 
 
+def test_legacy_github_account_reports_missing_verified_mailbox_without_sending_recovery(system):
+    from crucible.password_recovery import GENERIC_RESULT
+    identifier = local_user(system, linked_id="123456")
+    with system.db.transaction(write=True) as session:
+        session.get(User, identifier).password_hash = None
+    actor = Actor(system.app)
+    query = start(system, actor)
+    assert callback(system, actor, query).status_code == 303
+    payload = actor.client.get('/api/session').json()
+    actor.csrf = payload['csrf_token']
+    assert payload['access']['allowed'] and payload['auth']['github_linked']
+    assert payload['auth']['password_recovery'] and not payload['auth']['password_enabled']
+    assert payload['auth']['email_verified'] is False
+    with system.db.transaction() as session:
+        assert github.auth_payload(session, system.settings, session.get(User, identifier))['email_verified'] is False
+    response = actor.post('/api/auth/password/reset/start', {'handle':'existing'})
+    assert response.status_code == 200 and response.json() == GENERIC_RESULT
+    assert not list(Path(system.settings.mail_outbox_dir).glob('*.eml'))
+    with system.db.transaction(write=True) as session:
+        session.add(beta.VerifiedMailbox(user_id=identifier, email='verified@example.invalid', verified_at=system.now[0]))
+    fresh = actor.client.get('/api/session').json()
+    assert fresh['auth']['email_verified'] is True and fresh['user'] == payload['user']
+    with system.db.transaction() as session:
+        assert github.auth_payload(session, system.settings, session.get(User, identifier))['email_verified'] is True
+    actor.client.close()
+
+
 def test_existing_linked_invitee_keeps_browser_bound_invitation_continuation(system):
     user_id = local_user(system, linked_id="123456")
     with system.db.transaction(write=True) as session:

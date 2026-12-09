@@ -19,6 +19,7 @@ from crucible.security import token_hash
 from scripts.solve_teaching_frontier import recover
 from test_api import Actor
 from test_calibrated_api import current_system
+from test_beta_boundary import private_app
 
 
 def start(app, label="Test agent"):
@@ -196,7 +197,7 @@ def test_challenges_and_methods_remain_owned_with_agent_credentials(current_syst
     ("GET", "/api/session"), ("POST", "/api/auth/logout"), ("POST", "/api/auth/login"),
     ("POST", "/api/auth/register"), ("GET", "/api/agent/tokens"),
     ("POST", "/api/agent/connect/start"), ("POST", "/api/agent/connect/ABCD-EFGH/approve"),
-    ("GET", "/api/protocol/proposals"), ("GET", "/api/protocol/review-queue"),
+    ("GET", "/api/protocol/review-queue"),
     ("POST", "/api/protocol/proposals/00000000-0000-4000-8000-000000000000/reviews"),
 ])
 def test_agent_cannot_reuse_cookies_for_account_or_review_actions(current_system, method, path):
@@ -218,6 +219,74 @@ def test_stored_scope_limits_are_enforced(current_system):
     assert agent.post("/api/challenges", json={"scheme_id": "teaching-dh-kem", "instance_size": 1}).status_code == 403
     assert agent.get("/api/methods").status_code == 403
     assert agent.get("/api/me/submissions").status_code == 403
+
+
+def test_agent_errors_distinguish_bad_routes_identifiers_and_permissions(private_app):
+    from test_agent_pipeline import credential
+    member = private_app.test_login("participant")
+    client = TestClient(private_app, headers=credential(private_app), cookies=member.client.cookies)
+    for method, path in (
+        ("GET", "/api/not-a-route"), ("GET", "/api/METHODS"),
+        ("GET", "/api/methods//"), ("GET", "/api//methods"),
+        ("DELETE", "/api/methods"), ("POST", "/api/schemes"),
+        ("GET", "/api/protocol/proposals"), ("HEAD", "/api/methods"),
+    ):
+        response = client.request(method, path)
+        assert response.status_code == 404, (method, path, response.text)
+        if method == "HEAD":
+            assert response.content == b""
+        else:
+            assert "path and HTTP method" in response.json()["detail"]
+        assert response.headers["cache-control"] == "no-store"
+    for method, path in (
+        ("GET", "/api/notebook/notes/not-an-id"),
+        ("GET", "/api/notebook/notes/not-an-id/history"),
+        ("GET", "/api/submissions/not-an-id"),
+        ("GET", "/api/bounties/not-an-id"),
+        ("GET", "/api/notebook/research-requests/not-an-id/feedback"),
+        ("GET", "/api/notebook/locs/not-a-loc"),
+        ("GET", "/api/notebook/statement-workflow/targets/INVALID"),
+        ("GET", "/api/resource-publications/not-a-checksum/download"),
+        ("GET", "/api/agent/guidance/missing.txt"),
+        ("POST", "/api/methods/not-an-id/source"),
+        ("POST", "/api/notebook/notes/not-an-id/proposal-submissions"),
+    ):
+        response = client.request(method, path)
+        assert response.status_code == 404, (method, path, response.text)
+        assert "Check the" in response.json()["detail"], (method, path, response.text)
+        assert "browser account" not in response.text
+        assert response.headers["cache-control"] == "no-store"
+        assert machine_auth.required_scope(method, path) is None
+    for path in ("/api/agent/tokens", "/api/bounties/review-queue", "/api/people/participant"):
+        response = client.get(path)
+        assert response.status_code == 403, (path, response.text)
+        assert "Use your browser account" in response.json()["detail"]
+    wrong_scope = client.get("/api/methods", headers=credential(private_app, ["challenges:read"]))
+    assert wrong_scope.status_code == 403
+    assert wrong_scope.json()["detail"] == "This agent credential does not allow that action."
+    missing = client.get("/api/submissions/00000000-0000-4000-8000-000000000000")
+    assert missing.status_code == 404 and "browser account" not in missing.text
+
+
+def test_known_api_trailing_slash_preserves_query_body_and_authentication(private_app):
+    from test_notebook_agents import agent
+    member = private_app.test_login("participant")
+    client = agent(private_app, member, machine_auth.SCOPES)
+    created = client.post("/api/methods/", json={"name": "Slash fixture", "pseudocode": "Inert description."},
+                          follow_redirects=False)
+    assert created.status_code == 200 and not created.history, created.text
+    for path in ("/api/methods", "/api/notebook/notes"):
+        normal = client.get(path + "?limit=1")
+        slash = client.get(path + "/?limit=1", follow_redirects=False)
+        assert normal.status_code == slash.status_code == 200
+        assert normal.json() == slash.json()
+        assert slash.headers["cache-control"] == "no-store"
+        assert not slash.history
+    client.cookies.update(member.client.cookies)
+    assert client.get("/api/agent/tokens/").status_code == 403
+    assert client.get("/api/methods/", headers={"Authorization": "Bearer invalid"}).status_code == 401
+    assert member.client.post("/api/methods/", json={"name": "No CSRF", "pseudocode": "Inert."}).status_code == 403
+
 
 
 def test_cookie_mutations_still_require_origin_and_csrf(current_system):

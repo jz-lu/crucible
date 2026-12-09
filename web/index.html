@@ -502,9 +502,13 @@
             <details id="account-sign-in" class="account-sign-in profile-account-option" hidden>
               <summary>Sign-in settings</summary>
               <div class="profile-account-body">
-                <div class="account-sign-in-row">
+                <div id="account-github-row" class="account-sign-in-row">
                   <div><strong>GitHub</strong><p id="account-github-status" class="field-hint"></p></div>
                   <button id="account-link-github" class="button button-primary" type="button">Link GitHub</button>
+                </div>
+                <div id="account-password-row" class="account-sign-in-row" hidden>
+                  <div><strong>Password</strong><p id="account-password-status" class="field-hint"></p></div>
+                  <button id="account-password" class="button button-quiet" type="button">Add password</button>
                 </div>
                 <p id="account-sign-in-error" class="form-error" role="alert" hidden></p>
               </div>
@@ -1263,8 +1267,6 @@
         <button id="auth-invitation-sign-in" class="text-button auth-back" type="button">Already have an account? Sign in</button>
       </form>
       <section id="registration-panel" hidden>
-        <button id="registration-github" class="button full-width" type="button" hidden>Continue with GitHub</button>
-        <p id="registration-divider" class="auth-divider" hidden>or use email</p>
         <form id="registration-email-form">
           <div class="form-field">
             <label for="registration-email">Email address</label>
@@ -1282,6 +1284,10 @@
           </div>
           <p id="registration-status" class="field-hint" role="status" hidden></p>
         </form>
+        <button id="registration-github" class="button button-primary full-width auth-method auth-hover-choice" type="button" hidden>Continue with GitHub</button>
+        <p id="registration-divider" class="auth-divider" hidden>or</p>
+        <button id="registration-password-choice" class="button button-quiet full-width auth-method auth-hover-choice" type="button" hidden>Continue with password</button>
+        <button id="registration-methods-back" class="text-button auth-methods-back" type="button" hidden>← Other ways to join</button>
         <form id="registration-details-form" hidden>
           <p id="registration-identity" class="field-hint"></p>
           <div class="form-field">

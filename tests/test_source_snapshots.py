@@ -210,10 +210,15 @@ def test_source_preparation_is_atomic_and_does_not_read_credentials(tmp_path, mo
     assert json.loads(output.read_text()) == snapshot()
 
 
-def test_upload_capacity_rejects_without_reading_body_and_releases_after_cancellation():
+@pytest.mark.parametrize('suffix', ['', '/'])
+def test_upload_capacity_rejects_without_reading_body_and_releases_after_cancellation(suffix):
     from crucible.app import RequestBoundary
-    boundary = RequestBoundary(None, None, None, None)
-    scope = {"type": "http", "method": "POST", "path": "/api/methods/11111111-1111-4111-8111-111111111111/source"}
+    from crucible.access_policy import AccessPolicy
+    from starlette.routing import Route
+    policy = AccessPolicy()
+    policy.register([Route('/api/methods/{method_id}/source', lambda request: None, methods=['POST'])])
+    boundary = RequestBoundary(None, None, None, None, policy=policy)
+    scope = {"type": "http", "method": "POST", "path": "/api/methods/11111111-1111-4111-8111-111111111111/source" + suffix}
     messages = []
     async def receive(): pytest.fail("Busy upload must not buffer a request body")
     async def send(message): messages.append(message)

@@ -30,30 +30,30 @@ def signup(github_system):
                                          request_id=beta.PUBLIC_SIGNUP_ID)
         system.token_value = beta.signup_link_data(system.settings, record, system.now[0])['url'].split('token=')[1]
     system.token['scope'] = 'user:email'
-    system.emails = [{'email':'primary@example.invalid', 'primary':True, 'verified':True}]
     def provider(request):
         url = str(request.url)
         if url == 'https://github.com/login/oauth/access_token':
             value = system.token
         else:
             assert request.headers['authorization'] == 'Bearer '+ACCESS
-            if url == 'https://api.github.com/user':
-                value = system.profile
-            else:
-                assert url == 'https://api.github.com/user/emails?per_page=100'
-                value = system.emails
+            assert url == 'https://api.github.com/user', 'Signup must not request GitHub email access.'
+            value = system.profile
         return httpx.Response(200, stream=httpx.ByteStream(json.dumps(value).encode()))
     system.response_override = provider
     yield system
 
 
-def start(system, token=None):
+def start(system, token=None, *, email='primary@example.invalid', email_first=True):
     actor = Actor(system.app)
     body = {'flow_id':str(uuid4()), 'binding':secrets.token_urlsafe(32)}
-    response = actor.post('/api/auth/registration/start', {**body,'method':'github',
-        'admission_token':token or system.token_value})
+    response = actor.post('/api/auth/registration/start', {**body,'method':'email' if email_first else 'github',
+        **({'email': email} if email_first else {}), 'admission_token':token or system.token_value})
     assert response.status_code == 200, response.text
-    assert response.json()['state'] == 'github'
+    assert response.json()['state'] == ('verify' if email_first else 'github')
+    if email_first:
+        assert actor.post('/api/auth/github/start', {'mode':'signup', 'registration':body}).status_code == 409
+        verified = actor.post('/api/auth/registration/verify', {**body, 'code': code(system.app, body)})
+        assert verified.status_code == 200, verified.text
     return actor, body, authorize(actor, body)
 
 
@@ -61,7 +61,7 @@ def authorize(actor, body):
     response = actor.post('/api/auth/github/start', {'mode':'signup', 'registration':body,'return_route':'#home'})
     assert response.status_code == 200, response.text
     query = parse_qs(urlsplit(response.json()['authorization_url']).query)
-    assert query['scope'] == ['user:email'] and query['code_challenge_method'] == ['S256']
+    assert not query.get('scope') and query['code_challenge_method'] == ['S256']
     return query
 
 
@@ -80,8 +80,9 @@ def test_verified_github_identity_creates_nothing_until_final_join(signup):
     result = finish(system, actor, body, query)
     assert result['state'] == 'details' and result['email'] == 'primary@example.invalid'
     assert result['suggested_handle'] == 'github_person'
-    for model in (User, github.GitHubIdentity, beta.VerifiedMailbox, beta.BetaInvitation, reg.RegistrationMail):
+    for model in (User, github.GitHubIdentity, beta.VerifiedMailbox, beta.BetaInvitation):
         assert count(system.app, model) == 0
+    assert count(system.app, reg.RegistrationMail) == 0  # Consumed code delivery is removed after proof.
     response = complete(actor, body, handle='chosen_handle', password=None)[1]
     assert response.status_code == 200, response.text
     user = response.json()['user']
@@ -91,13 +92,49 @@ def test_verified_github_identity_creates_nothing_until_final_join(signup):
         assert session.get(beta.VerifiedMailbox, user['id']).email == 'primary@example.invalid'
 
 
-@pytest.mark.parametrize('emails', [[],
-    [{'email':'unverified@example.invalid','verified':False,'primary':True}],
-    [{'email':'123@users.noreply.github.com','verified':True,'primary':True}],
-    [{'email':42,'verified':True}], ['invalid provider row']])
-def test_github_without_usable_proof_requires_our_code(signup, emails):
-    system=signup;system.emails=emails
-    actor, body, query=start(system)
+@pytest.mark.parametrize('stage', ['start', 'callback', 'join'])
+@pytest.mark.parametrize('closure', ['expired', 'revoked'])
+def test_verified_github_email_cannot_bypass_closed_public_signup(signup, stage, closure):
+    system = signup
+    if stage != 'start':
+        actor, body, query = start(system)
+        if stage == 'join':
+            assert finish(system, actor, body, query)['state'] == 'details'
+    with system.db.transaction(write=True) as session:
+        link = session.get(beta.BetaSignupLink, beta.PUBLIC_SIGNUP_ID)
+        if closure == 'expired':
+            link.expires_at = system.now[0] - 1
+        else:
+            link.revoked_at = system.now[0]
+    if stage == 'start':
+        actor = Actor(system.app)
+        result = actor.post('/api/auth/registration/start', {'flow_id': str(uuid4()),
+            'binding': secrets.token_urlsafe(32), 'method': 'github', 'admission_token': system.token_value})
+        assert result.status_code == 403
+    elif stage == 'callback':
+        result = callback(system, actor, query)
+        assert result.status_code == 403 or result.status_code == 303 and status(result) != 'finish-signup'
+        assert complete(actor, body, password=None)[1].status_code != 200
+    else:
+        assert complete(actor, body, password=None)[1].status_code == 403
+    for model in (User, github.GitHubIdentity, beta.VerifiedMailbox, beta.BetaMembership):
+        assert count(system.app, model) == 0
+
+
+def test_closed_public_signup_still_accepts_a_valid_personal_github_invitation(signup):
+    system = signup
+    with system.db.transaction(write=True) as session:
+        session.get(beta.BetaSignupLink, beta.PUBLIC_SIGNUP_ID).expires_at = system.now[0] - 1
+        _, url = beta.create_invitation(session, system.settings, 'primary@example.invalid', system.now[0])
+    actor, body, query = start(system, url.split('token=')[1])
+    assert finish(system, actor, body, query)['state'] == 'details'
+    result = complete(actor, body, password=None)[1]
+    assert result.status_code == 200 and result.json()['access']['allowed'] is True
+
+
+def test_an_old_github_first_form_still_requires_a_crucible_code(signup):
+    system=signup
+    actor, body, query=start(system,email_first=False)
     assert finish(system, actor, body, query)['state']=='email'
     assert complete(actor, body, password=None)[1].status_code==409
     request={**body,'email':'fallback@example.invalid','request_id':str(uuid4())}
@@ -109,18 +146,108 @@ def test_github_without_usable_proof_requires_our_code(signup, emails):
     assert complete(actor,body,password=None)[1].status_code==200
 
 
-def test_personal_invitation_requires_its_exact_mailbox_not_the_github_primary(signup):
+def test_personal_invitation_verifies_its_exact_mailbox_before_connecting_github(signup):
     system=signup
     with system.db.transaction(write=True) as session:
         _,url=beta.create_invitation(session,system.settings,'invited@example.invalid',system.now[0])
-    actor,body,query=start(system,url.split('token=')[1])
-    result=finish(system,actor,body,query)
-    assert result['state']=='email' and result['email']=='invited@example.invalid'
-    wrong=actor.post('/api/auth/registration/email',{**body,'email':'primary@example.invalid','request_id':str(uuid4())})
+    token=url.split('token=')[1]
+    wrong=Actor(system.app).post('/api/auth/registration/start', {'flow_id':str(uuid4()),
+        'binding':secrets.token_urlsafe(32),'admission_token':token,'email':'primary@example.invalid'})
     assert wrong.status_code==400 and count(system.app,User)==0
-    assert actor.post('/api/auth/registration/email',{**body,'email':'invited@example.invalid','request_id':str(uuid4())}).status_code==200
+    actor,body,query=start(system,token,email='invited@example.invalid')
+    result=finish(system,actor,body,query)
+    assert result['state']=='details' and result['email']=='invited@example.invalid'
+    assert complete(actor,body,password=None)[1].status_code==200
+
+
+def test_old_provider_verified_flow_must_prove_its_mailbox_with_crucible(signup):
+    system=signup
+    actor,body,query=start(system,email_first=False)
+    assert finish(system,actor,body,query)['state']=='email'
+    # State written by the previous deployment after trusting GitHub's flag.
+    with system.db.transaction(write=True) as session:
+        flow=session.get(reg.RegistrationFlow,body['flow_id'])
+        values=reg.unseal(system.settings,flow);values['email']='primary@example.invalid'
+        flow.state,flow.verified_at='details',system.now[0]
+        flow.encrypted=reg.seal(system.settings,flow.id,'flow',values)
+    assert actor.post('/api/auth/registration/status',body).json()['state']=='email'
+    assert complete(actor,body,password=None)[1].status_code==409
+    request={**body,'email':'primary@example.invalid','request_id':str(uuid4())}
+    assert actor.post('/api/auth/registration/email',request).json()['state']=='verify'
     assert actor.post('/api/auth/registration/verify',{**body,'code':code(system.app,body)}).json()['state']=='details'
     assert complete(actor,body,password=None)[1].status_code==200
+
+
+def test_upgrade_reissues_consumed_fallback_code_without_blocking_later_mail(signup, monkeypatch):
+    from crucible import registration_mail
+    system = signup
+    actor, body, query = start(system, email_first=False)
+    assert finish(system, actor, body, query)['state'] == 'email'
+    request = {**body, 'email': 'fallback@example.invalid', 'request_id': str(uuid4())}
+    assert actor.post('/api/auth/registration/email', request).status_code == 200
+    consumed = code(system.app, body)
+    assert actor.post('/api/auth/registration/verify', {**body, 'code': consumed}).status_code == 200
+    # The previous release consumed the fallback code but did not record its
+    # provenance. Its unexpired timestamp must not stand in for a usable code.
+    with system.db.transaction(write=True) as session:
+        flow = session.get(reg.RegistrationFlow, body['flow_id'])
+        values = reg.unseal(system.settings, flow)
+        values.pop('email_proof')
+        flow.encrypted = reg.seal(system.settings, flow.id, 'flow', values)
+        assert 'code' not in values and flow.code_mac is None
+        assert flow.code_expires_at > system.now[0]
+        generation = flow.generation
+    assert actor.post('/api/auth/registration/status', body).json()['state'] == 'email'
+    request['request_id'] = str(uuid4())
+    assert actor.post('/api/auth/registration/email', request).json()['state'] == 'verify'
+    assert actor.post('/api/auth/registration/email', request).json()['state'] == 'verify'
+    with system.db.transaction() as session:
+        flow = session.get(reg.RegistrationFlow, body['flow_id'])
+        fresh = reg.unseal(system.settings, flow)['code']
+        assert flow.generation == generation + 1 and flow.code_mac
+    assert count(system.app, reg.RegistrationMail) == 1
+    system.now[0] += 1
+    later = Actor(system.app)
+    later_body = {'flow_id': str(uuid4()), 'binding': secrets.token_urlsafe(32)}
+    assert later.post('/api/auth/registration/start', {**later_body,
+        'email': 'later@example.invalid', 'admission_token': system.token_value}).status_code == 200
+    deliveries = []
+    monkeypatch.setattr(registration_mail, 'deliver',
+        lambda settings, recipient, code, reference, expires: deliveries.append((recipient, code)))
+    assert reg.dispatch_one(system.db, system.settings, lambda: system.now[0])
+    assert reg.dispatch_one(system.db, system.settings, lambda: system.now[0])
+    assert not reg.dispatch_one(system.db, system.settings, lambda: system.now[0])
+    assert [email for email, _ in deliveries] == ['fallback@example.invalid', 'later@example.invalid']
+    assert deliveries[0][1] == fresh
+    assert actor.post('/api/auth/registration/verify', {**body, 'code': fresh}).json()['state'] == 'details'
+    assert later.post('/api/auth/registration/verify', {**later_body, 'code': deliveries[1][1]}).json()['state'] == 'details'
+    assert complete(actor, body, password=None)[1].status_code == 200
+
+
+def test_github_callback_during_password_hash_rejects_stale_join(signup, monkeypatch):
+    from types import SimpleNamespace
+    system = signup
+    actor, body, query = start(system)
+    hash_password = reg.passwords.hash
+
+    def callback_during_hash(password):
+        encoded = hash_password(password)
+        result = finish(system, actor, body, query)
+        assert result['state'] == 'details' and result['method'] == 'github'
+        return encoded
+
+    monkeypatch.setattr(reg, 'passwords', SimpleNamespace(hash=callback_during_hash))
+    response = complete(actor, body)[1]
+    assert response.status_code == 422, response.text
+    for model in (User, github.GitHubIdentity, beta.VerifiedMailbox, beta.BetaMembership, beta.BetaInvitation):
+        assert count(system.app, model) == 0
+    assert actor.client.get('/api/session').json()['user'] is None
+    joined = complete(actor, body, password=None)[1]
+    assert joined.status_code == 200, joined.text
+    with system.db.transaction() as session:
+        user = session.get(User, joined.json()['user']['id'])
+        assert user.password_hash is None
+        assert session.get(github.GitHubIdentity, '123456').user_id == user.id
 
 
 def test_existing_verified_email_never_links_an_unrelated_github_account(signup):
@@ -178,9 +305,10 @@ def test_github_signup_survives_routing_between_activation_phases(signup, start_
     try:
         assert actor.client.get('/api/session').json()['auth']['registration_flow'] is True
         body = {'flow_id':str(uuid4()), 'binding':secrets.token_urlsafe(32)}
-        response = actor.post('/api/auth/registration/start', {**body, 'method':'github',
+        response = actor.post('/api/auth/registration/start', {**body, 'email':'primary@example.invalid',
             'admission_token':system.token_value})
-        assert response.status_code == 200 and response.json()['state'] == 'github'
+        assert response.status_code == 200 and response.json()['state'] == 'verify'
+        assert actor.post('/api/auth/registration/verify',{**body,'code':code(system.app,body)}).json()['state']=='details'
         route(staged if start_staged else activating)
         assert actor.client.get('/api/session').json()['auth']['registration_flow'] is not start_staged
         query = authorize(actor, body)

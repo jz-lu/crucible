@@ -287,11 +287,23 @@ class PublicAssets:
             })
         body = asset.gzip_body if encoding == 'gzip' else asset.body
         etag = asset.gzip_etag if encoding == 'gzip' else asset.etag
-        versioned = path not in {'/', '/preview'} and request.query_params.get('v') == asset.version
+        versioned = path not in {'/', '/preview'} and request.query_params.getlist('v') == [asset.version]
+        # Only exact content-versioned entries from the fixed, account-neutral
+        # public inventory may be shared. HTML and unmatched versions revalidate;
+        # protected assets and API/error responses never use this policy.
+        cache_control = 'public, max-age=31536000, immutable' if versioned else 'private, no-cache'
+        if path in {'/', '/preview'}:
+            # Preserve the snapshot's ETag through HTML-rewriting proxies. A
+            # return visit must revalidate, but need not download the shell and
+            # embedded fonts again. Private/API responses keep their own policy.
+            cache_control += ', no-transform'
         headers = {
-            'Cache-Control': 'private, max-age=31536000, immutable' if versioned else 'private, no-cache',
+            'Cache-Control': cache_control,
             'ETag': etag,
-            'Vary': 'Accept-Encoding',
+            # The bytes are public, but Authorization requests are rejected by
+            # the request boundary. A cached anonymous 200 must not mask that
+            # response. Keep the same key dimensions on GET, HEAD and 304.
+            'Vary': 'Accept-Encoding, Authorization',
         }
         if encoding == 'gzip':
             headers['Content-Encoding'] = 'gzip'

@@ -8,6 +8,7 @@ from starlette.routing import Mount
 
 PUBLIC = {
     ("GET", "/api/preview"),
+    ("GET", "/api/preview/notes"), ("GET", "/api/preview/bounties"), ("GET", "/api/preview/people"),
     ("POST", "/api/auth/account/delete"),
     ("GET", "/preview"), ("GET", "/preview.js"), ("GET", "/preview.css"),
     ("GET", "/preview/notebook.css"), ("GET", "/preview/bounties.css"),
@@ -138,7 +139,7 @@ class AccessPolicy:
             if isinstance(route, Mount):
                 if route.path != "/vendor/katex":
                     raise RuntimeError(f"Unclassified static mount: {route.path}")
-                classified.append((route.path_regex, {"GET", "HEAD"}, "public"))
+                classified.append((route.path_regex, {"GET", "HEAD"}, "public", route.path))
                 continue
             for method in route.methods or ():
                 audience = "public" if (method, route.path) in PUBLIC else "member" if route.path in MEMBER_PATHS else None
@@ -147,11 +148,18 @@ class AccessPolicy:
                     audience = "public"
                 if audience is None:
                     raise RuntimeError(f"Unclassified route: {method} {route.path}")
-                classified.append((route.path_regex, {method}, audience))
+                classified.append((route.path_regex, {method}, audience, route.path))
         self.routes = tuple(classified)
 
-    def audience(self, method, path):
-        for expression, methods, audience in self.routes:
-            if expression.fullmatch(path) and (method in methods or method == "HEAD" and "GET" in methods):
-                return audience
+    def resolve(self, method, path):
+        """Return the first classified route, in the application's route order."""
+        for expression, methods, audience, template in self.routes:
+            if expression.fullmatch(path) and method in methods:
+                return audience, template
         return None
+
+    def audience(self, method, path):
+        route = self.resolve(method, path)
+        if route is None and method == "HEAD":
+            route = self.resolve("GET", path)
+        return route[0] if route else None

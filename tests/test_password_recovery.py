@@ -103,7 +103,7 @@ def test_outstanding_link_cannot_override_changed_security_state(system, reason)
     assert complete(system, token).status_code in (400, 403)
 
 
-def test_missing_unverified_and_provider_only_accounts_get_same_response(system):
+def test_missing_and_unverified_accounts_get_same_response_without_mail(system):
     app, _, visitor, identifier, clock, settings = system
     for handle in ("unknown_researcher", "existing_researcher"):
         if handle == "existing_researcher":
@@ -111,11 +111,31 @@ def test_missing_unverified_and_provider_only_accounts_get_same_response(system)
                 session.delete(session.get(beta_access.VerifiedMailbox, identifier))
         response = visitor.post("/api/auth/password/reset/start", {"handle": handle})
         assert response.status_code == 200 and response.json() == recovery.GENERIC_RESULT
-    with app.state.db.transaction(write=True) as session:
-        session.add(beta_access.VerifiedMailbox(user_id=identifier, email="verified@example.org", verified_at=clock[0]))
-        session.get(User, identifier).password_hash = None
-    assert visitor.post("/api/auth/password/reset/start", {"handle": "existing_researcher"}).json() == recovery.GENERIC_RESULT
     assert not list(Path(settings.mail_outbox_dir).glob("*.eml"))
+
+
+def test_github_account_can_add_a_password_with_fresh_mail_proof_without_a_duplicate(system):
+    from crucible.github_auth import GitHubIdentity
+    app, owner, visitor, identifier, clock, settings=system
+    with app.state.db.transaction(write=True) as session:
+        session.get(User,identifier).password_hash=None
+        session.add(GitHubIdentity(github_user_id='123456',user_id=identifier,github_login='provider-person',
+                                   created_at=clock[0],last_login_at=clock[0]))
+    token=request_link(system)
+    with app.state.db.transaction() as session:
+        assert session.get(User,identifier).password_hash is None
+    response=complete(system,token)
+    assert response.status_code==200,response.text
+    visitor.csrf=response.json()['csrf_token']
+    assert owner.client.get('/api/session').json()['user'] is None
+    assert complete(system,token).status_code==400
+    with app.state.db.transaction() as session:
+        assert session.get(GitHubIdentity,'123456').user_id==identifier
+        assert len(list(session.scalars(select(User))))==1
+        assert session.get(beta_access.VerifiedMailbox,identifier).email=='verified@example.org'
+        assert session.get(beta_access.BetaMembership,identifier) is None
+    signed=visitor.post('/api/auth/login',{'handle':'verified@example.org','password':'new synthetic password only'})
+    assert signed.status_code==200 and signed.json()['user']['id']==identifier
 
 
 def test_resend_cooldown_and_replacement_invalidate_prior_link(system):

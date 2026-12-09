@@ -1,4 +1,4 @@
-const {test,expect,signIn}=require('./helpers.cjs');
+const {test,expect,signIn,holdResponse}=require('./helpers.cjs');
 
 async function nav(page,id){
   if(!await page.locator('#'+id).isVisible())await page.locator('#primary-nav-toggle').click();
@@ -40,14 +40,95 @@ for(const width of [1440,1280,390,320])test('current public preview, action noti
     }
   }
   await nav(page,width<=1180?'nav-menu-people':'nav-people');
+  await expect(page.locator('#preview-content h1')).toHaveText('Leaderboard');
+  await expect(page.locator('#people-content')).toHaveAttribute('aria-busy','false');
+  await page.locator('.person-link').first().click();
   await expect(page.locator('#preview-notice')).toBeVisible();
-  await expect(page.locator('#preview-content h1')).toHaveText('About us');
   const theme=await page.locator('html').getAttribute('data-theme');await page.locator('#theme-toggle').click();
   await expect(page.locator('html')).not.toHaveAttribute('data-theme',theme);
-  expect(calls).toEqual(['/api/preview']);expect(writes).toEqual([]);
+  expect(calls).toEqual(['/api/preview','/api/preview/people']);expect(writes).toEqual([]);
   await exit(page,'Join');await expect(page.locator('#registration-email')).toBeVisible();
   await page.goto('/preview#notebook');await expect(page.locator('#preview-note-list')).toHaveAttribute('aria-busy','false');
   await exit(page,'Sign in');await expect(page.locator('#auth-title')).toHaveText('Welcome back');
+});
+
+for(const width of [1440,390])test('preview pages and past bounties remain anonymous listings at '+width+'px',async({page},info)=>{
+  await page.setViewportSize({width,height:900});
+  await page.addInitScript(()=>Object.defineProperty(navigator,'connection',{
+    configurable:true,value:{saveData:true}
+  }));
+  await signIn(page,'alice');
+  // Settle the signed-in list before replacing the document. These fixtures
+  // fill its first page with public notes, so Alice's older private note is not
+  // a readiness marker. Save-Data prevents unrelated background page warmup.
+  await expect(page.locator('#nb-note-list').getByRole('heading').first()).toBeVisible();
+  await expect(page.locator('#nb-note-list')).not.toHaveAttribute('aria-busy','true');
+  const calls=[],writes=[];
+  page.on('request',request=>{const path=new URL(request.url()).pathname;if(path.startsWith('/api/'))calls.push(path);if(request.method()!=='GET')writes.push(path);});
+  await page.goto('/preview#notebook');
+  await expect(page.locator('#preview-note-list')).toHaveAttribute('aria-busy','false');
+  const initial=await page.locator('#preview-note-list .nb-title-text').allTextContents();expect(initial).toHaveLength(50);
+  async function move(endpoint,direction){
+    const reading=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/preview/'+endpoint);
+    await page.getByRole('navigation',{name:'Listing pages'}).getByRole('button',{name:direction,exact:true}).click();
+    const response=await reading;expect(response.status()).toBe(200);expect(response.request().headers().cookie).toBeUndefined();
+    return response.json();
+  }
+  const notes=await move('notes','Next');
+  await expect(page.locator('#preview-note-list .nb-title-text')).toHaveText(notes.items.map(n=>n.title));
+  await expect(page.locator('.preview-pagination')).toContainText('Page 2');
+  expect(notes.pagination.offset).toBe(50);expect(notes.items.length).toBeGreaterThan(0);
+  const route=page.url();await page.locator('#preview-note-list .nb-title').first().click();
+  await expect(page.locator('#preview-notice')).toBeVisible();expect(page.url()).toBe(route);
+  await move('notes','Previous');await expect(page.locator('#preview-note-list .nb-title-text')).toHaveText(initial);
+  await nav(page,width<=1180?'nav-menu-people':'nav-people');
+  await expect(page.locator('#people-content')).toHaveAttribute('aria-busy','false');
+  const firstPeople=await page.locator('.person-link').allTextContents();expect(firstPeople).toHaveLength(50);
+  const secondPeople=await move('people','Next');
+  await expect(page.locator('.person-link')).toHaveText(secondPeople.items.map(p=>p.handle));
+  expect(secondPeople.items.length).toBeGreaterThan(0);
+  await page.locator('.person-link').first().focus();await page.keyboard.press('Enter');
+  await expect(page.locator('#preview-notice')).toBeVisible();await expect(page).toHaveURL(/\/preview#people$/);
+  await move('people','Previous');await expect(page.locator('.person-link')).toHaveText(firstPeople);
+  await page.screenshot({path:info.outputPath('leaderboard-'+width+'.png'),fullPage:true});
+  await nav(page,'nav-bounties');
+  const pastRead=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/preview/bounties');
+  await page.getByRole('button',{name:'Past bounties',exact:true}).click();
+  const pastResponse=await pastRead;expect(pastResponse.request().headers().cookie).toBeUndefined();
+  const past=await pastResponse.json();
+  await expect(page.locator('.bty-question-title')).toHaveText(past.items.map(b=>b.title));
+  await expect(page.getByRole('button',{name:'Past bounties',exact:true})).toHaveAttribute('aria-pressed','true');
+  const lastPast=await move('bounties','Next');expect(lastPast.items).toHaveLength(1);
+  await expect(page.locator('.bty-question-title')).toHaveText(lastPast.items.map(b=>b.title));
+  await expect(page.getByRole('button',{name:'Next',exact:true})).toBeDisabled();
+  await page.locator('.bty-card-open').first().click();await expect(page.locator('#preview-notice')).toBeVisible();
+  await expect(page).toHaveURL(/\/preview#bounties$/);
+  await move('bounties','Previous');await expect(page.locator('.bty-question-title')).toHaveText(past.items.map(b=>b.title));
+  await page.screenshot({path:info.outputPath('past-bounties-'+width+'.png'),fullPage:true});
+  await page.getByRole('button',{name:'Active bounties',exact:true}).click();
+  await expect(page.locator('#preview-bounty-list')).toHaveAttribute('aria-busy','false');
+  const lastActive=await move('bounties','Next');expect(lastActive.items).toHaveLength(1);
+  await expect(page.locator('.bty-question-title')).toHaveText(lastActive.items.map(b=>b.title));
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)).toBe(false);
+  expect(writes).toEqual([]);
+  expect([...new Set(calls)].sort()).toEqual(['/api/preview','/api/preview/bounties','/api/preview/notes','/api/preview/people']);
+  await expect(page.locator('#preview-content')).not.toContainText('BODY_NOT_IN_PREVIEW');
+});
+
+test('late listing responses cannot switch collections and failed pages can retry',async({page})=>{
+  await page.goto('/preview#bounties');await expect(page.locator('#preview-bounty-list')).toHaveAttribute('aria-busy','false');
+  const held=await holdResponse(page,url=>url.pathname==='/api/preview/bounties'&&url.searchParams.get('status')==='past');
+  await page.getByRole('button',{name:'Past bounties',exact:true}).click();await held.arrived;
+  await page.getByRole('button',{name:'Active bounties',exact:true}).click();
+  await expect(page.locator('#preview-bounty-list')).toHaveAttribute('aria-busy','false');
+  held.release();await held.delivered;await held.remove();
+  await expect(page.getByRole('button',{name:'Active bounties',exact:true})).toHaveAttribute('aria-pressed','true');
+  await expect(page.locator('.bty-question-title').first()).toContainText('Active preview bounty');
+  await page.route('**/api/preview/people?*',route=>route.fulfill({status:503,json:{detail:'Unavailable'}}),{times:1});
+  await nav(page,'nav-people');await expect(page.locator('#people-content')).toContainText('temporarily unavailable');
+  await page.getByRole('button',{name:'Retry',exact:true}).click();
+  await expect(page.locator('.person-link')).toHaveCount(50);
+  await expect(page.locator('#people-content')).toHaveAttribute('aria-busy','false');
 });
 
 test('preview does not inherit signed-in data or replace the member session',async({page})=>{
@@ -60,6 +141,38 @@ test('preview does not inherit signed-in data or replace the member session',asy
   await expect(page.locator('#preview-content')).not.toContainText('Alice browser-only private note');
   await exit(page,'Leave preview');await expect(page.locator('#account-handle')).toBeVisible();
   const after=await page.evaluate(()=>fetch('/api/session').then(r=>r.json()));expect(after.user.id).toBe(session.user.id);
+});
+
+test('warming entry links keeps preview anonymous until ordinary navigation',async({page})=>{
+  const calls=[];
+  page.on('request',request=>{if(new URL(request.url()).pathname.startsWith('/api/'))calls.push(new URL(request.url()).pathname);});
+  await page.goto('/preview');
+  await expect(page.locator('#home-bounty-list')).toHaveAttribute('aria-busy','false');
+  const join=page.locator('[data-preview-exit][href="/?entry=join#home"]:visible');
+  await join.focus();await join.hover();
+  await expect(page.locator('link[rel=prefetch]')).toHaveCount(1);
+  await expect(page.locator('link[rel=prefetch]')).toHaveAttribute('href',new URL('/?entry=join',page.url()).href);
+  await nav(page,'nav-about');
+  await expect(page.locator('#preview-content h1')).toHaveText('About us');
+  expect(calls).toEqual(['/api/preview']);
+  await join.click();
+  await expect(page.locator('#registration-email')).toBeVisible();
+  expect(calls.filter(path=>path==='/api/session')).toHaveLength(1);
+  await page.getByRole('button',{name:'Close sign-in dialog',exact:true}).click();
+  await expect(page.locator('#auth-dialog')).toBeHidden();
+  await expect(page.locator('#access-preview')).toBeVisible();
+  await page.locator('#access-preview').focus();
+  await expect(page.locator('link[rel=prefetch]')).toHaveAttribute('href',new URL('/preview',page.url()).href);
+});
+
+test('preview warming respects reduced data usage',async({page})=>{
+  await page.addInitScript(()=>Object.defineProperty(navigator,'connection',{value:{saveData:true},configurable:true}));
+  await page.goto('/preview');
+  await page.locator('[data-preview-exit][href="/?entry=join#home"]:visible').focus();
+  await page.locator('[data-preview-exit][href="/?entry=signin#home"]:visible').hover();
+  await expect(page.locator('link[rel=prefetch]')).toHaveCount(0);
+  await exit(page,'Join');
+  await expect(page.locator('#registration-email')).toBeVisible();
 });
 
 test('preview notices remain usable with slow data, route changes and failed reads',async({page})=>{

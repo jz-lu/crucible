@@ -1,6 +1,7 @@
 """Research packets freeze evidence without granting publication or admission."""
 from dataclasses import replace
 import json
+import pytest
 from pathlib import Path
 from uuid import uuid4
 
@@ -98,6 +99,42 @@ def test_pending_research_queue_serves_oldest_requests_before_random_identifiers
         cursor = page['next_after']
     assert identifiers == [record['id'] for record in reversed(records)]
     assert cursor is None
+
+
+@pytest.mark.parametrize('deletion', ['permanent', 'legacy_soft', 'legacy_tombstone'])
+def test_deleted_packet_is_excluded_before_review_queue_pagination(system, deletion):
+    from test_notebook_trash import delete, legacy_delete
+    app, owner, reviewer, _, now = system
+    notes = [create(owner, content(title=f'Queue source {index}')) for index in range(8)]
+    first = submit(owner, notes[0])
+    now[0] += 1
+    withheld = submit(owner, notes[0], sources=[request_body(note)['sources'][0] for note in notes])
+    now[0] += 1
+    last = submit(owner, notes[0])
+    # The last of all eight possible source pins must count too. Historical
+    # deletions may predate either the erased-copy marker or the trash receipt.
+    if deletion == 'permanent':
+        assert delete(owner, notes[-1]).status_code == 200
+    elif deletion == 'legacy_soft':
+        legacy_delete(owner, notes[-1])
+    else:
+        with app.state.db.transaction(write=True) as session:
+            session.get(notebook.NotebookNote, notes[-1]['id']).latest_revision = 0
+    ids, cursor = [], None
+    for _ in range(3):
+        page = reviewer.client.get('/api/notebook/research-requests', params={
+            'review': 'true', 'limit': 1, **({'after': cursor} if cursor else {})}).json()
+        assert len(page['requests']) == 1
+        ids.append(page['requests'][0]['id'])
+        cursor = page['next_after']
+        if cursor is None:
+            break
+    assert ids == [first['id'], last['id']] and cursor is None
+    history = reviewer.client.get('/api/notebook/research-requests/' + withheld['id']).json()['request']
+    assert history['withdrawn_source'] and not history['can_review'] and history['sources'] == []
+    assert history['packet_sha256'] == withheld['packet_sha256']
+    own = owner.client.get('/api/notebook/research-requests').json()['requests']
+    assert withheld['id'] in {record['id'] for record in own}
 
 
 def test_retired_technical_history_is_private_frozen_and_not_pending(system):

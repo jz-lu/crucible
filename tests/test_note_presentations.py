@@ -262,7 +262,9 @@ def test_binding_agent_reads_have_one_explicit_scope_and_no_method_wildcard(host
                            "content_sha256": pin["content_sha256"]})
         assert source.status_code == 200 and source.json()["note"]["content"] == content()
     for method in ("HEAD", "POST", "PUT", "DELETE"):
-        assert agent.request(method, binding_url()).status_code == 403
+        denied = agent.request(method, binding_url())
+        assert denied.status_code == 404
+        assert denied.headers["cache-control"] == "no-store"
 
 
 def test_beta_membership_and_revocation_protect_both_readers(hosted):

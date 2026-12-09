@@ -251,9 +251,21 @@ for (const width of [1440, 390]) {
   test('activity and leaderboard titles match Schemes, Bounties and Notes at ' + width + 'px',async({page})=>{
     await page.setViewportSize({width,height:1000});await startAtAbout(page);
     const styles=[];
-    for(const [button,selector] of [['#nav-challenge','#catalogue-title'],['#nav-bounties','[data-nb="bounties"] .bty-title-row h1'],['#nav-notebook','#notebook-workspace .nb-title-row h1'],['#nav-people','#people-title'],['#history-button','#activity-title']]){
+    for(const [button,selector] of [['#nav-challenge','#catalogue-title'],['#nav-bounties','[data-bounty-workspace] .bty-title-row h1'],['#nav-notebook','#notebook-workspace .nb-title-row h1'],['#nav-people','#people-title'],['#history-button','#activity-title']]){
       if(button==='#history-button')await accountAction(page,button);else await navigationAction(page,button);const heading=page.locator(selector);await expect(heading).toBeVisible();
-      styles.push(await heading.evaluate(element=>{const style=getComputedStyle(element);return {family:style.fontFamily,size:style.fontSize,weight:style.fontWeight,line:style.lineHeight,spacing:style.letterSpacing,height:element.getBoundingClientRect().height};}));
+      // Resolve and measure in one browser turn. A visible loading-frame node
+      // can be replaced before an ElementHandle is evaluated by the driver.
+      let measured;
+      await expect.poll(async()=>{
+        measured=await heading.evaluateAll(elements=>{
+          if(elements.length!==1)return null;
+          const element=elements[0],height=element.getBoundingClientRect().height,style=getComputedStyle(element);
+          if(!element.isConnected||element.closest('[hidden],[inert]')||!height||!style.fontFamily)return null;
+          return {family:style.fontFamily,size:style.fontSize,weight:style.fontWeight,line:style.lineHeight,spacing:style.letterSpacing,height};
+        });
+        return measured;
+      },{message:'Measure the attached live heading: '+selector}).not.toBeNull();
+      styles.push(measured);
     }
     for(const style of styles.slice(1))expect(style).toEqual(styles[0]);
   });
