@@ -71,7 +71,7 @@
       "id": "shared-support-minrank",
       "domain": "codes",
       "name": "Shared-support MinRank",
-      "boundary": "The public matrices share a hidden support over the binary field. The security assumption concerns the joint distribution of their syndromes."
+      "boundary": "The 39 secret error matrices share a four-dimensional column space over the binary field. The security assumption concerns the joint distribution of their public syndromes."
     }
   ],
   "assumptions": [

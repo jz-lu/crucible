@@ -92,9 +92,13 @@
       card.append(el('p', 'detail-summary', scheme.summary));
       const actions = el('div', 'detail-actions');
       const read = el('a', '', 'Read research note');
-      const noteId = scheme.note_ref.published_source ? scheme.note_ref.note_id : 'curated:' + scheme.note_ref.note_id;
-      read.href = '#notebook?' + new URLSearchParams({note:noteId,
-        revision:scheme.note_ref.revision, sha256:scheme.note_ref.content_sha256});
+      const ref = scheme.note_ref;
+      if (ref.published_source) {
+        read.href = data.sources.find(source => source.id === ref.published_source).url;
+      } else {
+        read.href = '#notebook?' + new URLSearchParams({note:'curated:' + ref.note_id,
+          revision:ref.revision, sha256:ref.content_sha256});
+      }
       actions.append(read);
       const candidateToggle = scheme.parameter_table && el('button', 'parameter-toggle', 'View parameters');
       // The map's scoring snapshot is historical context, not navigation
