@@ -247,7 +247,7 @@ def test_all_current_scheme_releases_have_independent_exact_note_bindings(local_
     _, owner, reviewer, reader, path = local_system
     manifest = {"format": "crucible-local-note-bindings-v1", "releases": []}
     notes = {}
-    assert len(registry.CURRENT) == 8
+    assert len(registry.CURRENT) == 9
     for scheme_id, version in registry.CURRENT.items():
         value = content()
         value["extensions"] = {"scheme_context": {"scheme_id": scheme_id, "version": version}, "assumptions": []}

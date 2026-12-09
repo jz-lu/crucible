@@ -71,7 +71,9 @@ def profile_presentation(manifest):
 
 
 def beta_metadata(scheme_id, manifest=None):
-    if scheme_id not in SCHEMES:
+    from . import research_schemes
+    details = SCHEMES.get(scheme_id) or research_schemes.SCHEMES.get(scheme_id)
+    if details is None:
         return {"selection_kind": "tier", "display_group": None, "record_inheritance": True,
                 "review_status": "local-beta", "origin": "known",
                 "review_note": "Research construction. Independent implementation admission remains pending; estimates cover only the stated reference attacks.",
@@ -79,12 +81,12 @@ def beta_metadata(scheme_id, manifest=None):
                 **scoring_presentation(manifest or {})}
     if manifest and manifest.get("profile_kind") == "research-tier":
         return {"selection_kind": "tier", "release_kind": "research-tier",
-                "display_group": SCHEMES[scheme_id]["display_group"],
+                "display_group": details["display_group"],
                 "record_inheritance": manifest.get("record_inheritance", False), **scoring_presentation(manifest),
                 "review_status": "local-beta", "origin": "known",
                 "review_note": "Research tiers. Exact published references are separately identified; independent admission remains pending. Points follow the separately versioned scoring policy.",
                 "failure_policy": "hold-on-disagreement-v1"}
-    return {"selection_kind": "parameter-set", "display_group": SCHEMES[scheme_id]["display_group"],
+    return {"selection_kind": "parameter-set", "display_group": details["display_group"],
             "record_inheritance": False, **scoring_presentation(manifest or {}),
             "review_status": "local-beta", "origin": "known",
             "review_note": "Local beta experiment. Independent admission and scoring enrollment remain pending.",

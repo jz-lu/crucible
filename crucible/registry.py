@@ -20,7 +20,7 @@ from . import lattice_module_v2, code_hqc_v2, ladder_designs
 from . import dh_v7, rsa_v4, rsa_v5, ec_compressed, lattice_module_v3, lattice_frodo_v2, ntru_frontier, lattice_frodo_v3
 from . import progressions
 from . import lattice_module_v4, code_hqc_v3
-from . import ntru_natural
+from . import ntru_natural, mr39
 from . import code_hqc_v4, code_mceliece_v2
 from . import security_references, display_notes
 
@@ -65,6 +65,8 @@ ADAPTERS[(code_hqc_v3.SCHEME_ID, code_hqc_v3.SCHEME_VERSION)] = code_hqc_v3
 CURRENT[code_hqc_v4.SCHEME_ID] = code_hqc_v4.SCHEME_VERSION
 ADAPTERS[(ntru_natural.SCHEME_ID, ntru_natural.SCHEME_VERSION)] = ntru_natural
 CURRENT[ntru_natural.SCHEME_ID] = ntru_natural.SCHEME_VERSION
+ADAPTERS[(mr39.SCHEME_ID, mr39.SCHEME_VERSION)] = mr39
+CURRENT[mr39.SCHEME_ID] = mr39.SCHEME_VERSION
 INITIAL_SECURITY_MODELS = {
     lattice_frodo_v3.INITIAL_SECURITY_MODEL["id"]: lattice_frodo_v3.INITIAL_SECURITY_MODEL,
     ntru_frontier.INITIAL_SECURITY_MODEL["id"]: ntru_frontier.INITIAL_SECURITY_MODEL,
@@ -108,7 +110,7 @@ DETAILS = {
 }
 
 
-for _scheme_id, _details in standard_schemes.SCHEMES.items():
+for _scheme_id, _details in {**research_schemes.SCHEMES, **standard_schemes.SCHEMES}.items():
     DETAILS[_scheme_id] = {**_details,
         "public_input": "The complete published public key and encapsulation, encoded as hexadecimal. Their exact binary formats and lengths are declared in the selected parameter profile.",
         "example": "scripts/inspect_standard.py"}
@@ -290,7 +292,7 @@ def _has_unsafe_json_integer(value):
 
 def overview_for(scheme_id, version, *, first_manifest=None):
     """Return fresh bounded display metadata, without inheriting release claims."""
-    if scheme_id in standard_schemes.SCHEMES:
+    if scheme_id in standard_schemes.SCHEMES or scheme_id in research_schemes.SCHEMES:
         adapter = ADAPTERS[(scheme_id, version)]
         first = first_manifest if first_manifest is not None else presentation_manifests(adapter)[0]
         details = research_schemes.details_for(adapter, DETAILS[scheme_id], first_manifest=first)
@@ -416,6 +418,8 @@ def _native_parameter_label(profile):
         return f"n={params['n']}"
     if scheme == "sntrup":
         return f"p={params['p']}, q={params['q']}, w={params['w']}"
+    if scheme == "mr39":
+        return f"m={params['m']}"
     if scheme == "hqc":
         return f"weight={params['secret_weight']}, n={params['n']}"
     if scheme == "classic-mceliece":

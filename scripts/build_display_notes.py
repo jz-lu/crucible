@@ -284,11 +284,18 @@ def binding(identifier, revision, snapshot):
     return result
 
 
+def bundled_releases(catalogue):
+    # The map already links these schemes to exact, published participant notes.
+    published = {row["id"] for row in catalogue["schemes"]
+                 if row.get("note_ref", {}).get("published_source")}
+    return [(sid, version) for sid, version in registry.CURRENT.items() if sid not in published]
+
+
 def generate(workspace, catalogue, *, now=None):
     """Return new copies, preserving every existing record and revision."""
     workspace, catalogue = deepcopy(workspace), deepcopy(catalogue)
     bindings = {"format": "crucible-display-note-bindings-v1", "releases": []}
-    for sid, version in registry.CURRENT.items():
+    for sid, version in bundled_releases(catalogue):
         snapshot = source_snapshot(registry.ADAPTERS[sid, version])
         identifier = "display-evidence-" + sid + "-" + re.sub(r"[^a-z0-9-]", "-", version.lower())
         content = note_content(snapshot, references_for(snapshot, catalogue))
@@ -332,7 +339,7 @@ def build(*, check=False, guide_only=False):
     }
     if len(outputs[map_root / "notes.json"].encode()) > notebook.MAX_CURATED_BYTES:
         raise ValueError("Curated history exceeds the release-owned reader budget.")
-    snapshots = ([] if guide_only else [source_snapshot(registry.ADAPTERS[sid, version]) for sid, version in registry.CURRENT.items()]) + [guide_snapshot()]
+    snapshots = ([] if guide_only else [source_snapshot(registry.ADAPTERS[sid, version]) for sid, version in bundled_releases(catalogue)]) + [guide_snapshot()]
     for snapshot in snapshots:
         path = ROOT / "crucible/data/display_evidence" / (digest(snapshot) + ".json")
         text = canonical(snapshot).decode("utf-8")

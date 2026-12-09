@@ -66,12 +66,12 @@ def test_current_module_challenge_download_matches_frozen_manifest_and_closure(c
     assert artifact.json()["artifact_sha256"] == expected["implementation"]["artifact_sha256"]
 
 
-def test_api_exposes_377_default_stages_without_hiding_the_379_configurations(current_system):
+def test_api_exposes_all_current_default_stages_and_configurations(current_system):
     app, _, _ = current_system
     schemes = catalogue(app)
-    assert len(schemes) == 8
-    assert sum(s["default_progression"]["stage_count"] for s in schemes.values()) == 377
-    assert sum(len(s["profiles"]) for s in schemes.values()) == 379
+    assert len(schemes) == 9
+    assert sum(s["default_progression"]["stage_count"] for s in schemes.values()) == 394
+    assert sum(len(s["profiles"]) for s in schemes.values()) == 394
     for scheme in schemes.values():
         progression = scheme["default_progression"]
         assert progression["configuration_count"] == len(scheme["profiles"])

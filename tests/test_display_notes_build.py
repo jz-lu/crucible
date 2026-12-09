@@ -72,7 +72,7 @@ def test_current_generated_sources_are_fresh_and_existing_map_bindings_survive()
     generated, copied_catalogue, bindings = builder.generate(workspace, catalogue, now=1)
     assert generated == workspace  # No timestamp-induced revisions on a repeat.
     assert copied_catalogue == catalogue
-    assert len(bindings["releases"]) == len(registry.CURRENT) == 8
+    assert {row["scheme_id"] for row in bindings["releases"]} == set(registry.CURRENT) - {"mr39"}
     notes = {"curated:" + note["id"]: note for note in generated["notes"]}
     for binding in bindings["releases"]:
         revision = notes[binding["note"]["id"]]["revisions"][binding["note"]["revision"] - 1]

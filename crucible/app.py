@@ -76,8 +76,10 @@ def generation_admission(settings, manifest, *, current_version):
         return {"admitted": False, "reason": "archived_release"}
     # Keep this predicate shared with POST: a catalogue entry alone never admits
     # its implementation, and availability does not replace mutation preflight.
-    local_beta = (not settings.production and manifest["scheme_id"] in standard_schemes.SCHEMES
-                  and manifest.get("profile_kind") in {"standard-parameter-set", "research-tier"})
+    family = manifest["scheme_id"]
+    kind = manifest.get("profile_kind")
+    local_beta = ((kind == "research-tier" and family in registry.research_schemes.SCHEMES)
+                  or (kind == "standard-parameter-set" and family in standard_schemes.SCHEMES))
     hosted_beta = (settings.production and settings.access_mode == "beta" and
                    f'{manifest["scheme_id"]}@{manifest["version"]}' in settings.beta_releases)
     eligible = hosted_beta if settings.production else manifest.get("educational") or local_beta
@@ -723,12 +725,15 @@ def create_app(settings: Settings | None = None, *, clock=time.time, initialize=
         if projection == "map":
             # Graph layout is bundled separately. Its action links need only
             # current release identities, never all profile labels/live scores.
-            return envelope(projection="map", schemes=[
-                {"id": identifier, "version": version,
-                 **({'generation_admission': {'admitted': False, 'reason': challenge_safety.REASON}}
-                    if challenge_safety.locked(identifier) else {})}
-                for identifier, version in registry.CURRENT.items()],
-                catalogue_revision=registry.catalogue_revision())
+            releases = []
+            for identifier, version in registry.CURRENT.items():
+                row = {"id": identifier, "version": version}
+                if settings.production or challenge_safety.locked(identifier):
+                    admission = release_generation_admission(settings, identifier, version)
+                    if not admission["admitted"]:
+                        row["generation_admission"] = admission
+                releases.append(row)
+            return envelope(projection="map", schemes=releases, catalogue_revision=registry.catalogue_revision())
         if projection == "release":
             releases = [catalogue_note_metadata(registry.descriptor(adapter_for(version, scheme_id)))]
             catalogue = None

@@ -20,6 +20,7 @@ class _Progression:
     limitations: str
     version: str = "1"
     selected_profile_ids: tuple[str, ...] | None = None
+    instance_sizes: tuple[int, ...] | None = None
     selection_basis: str = "Every currently registered configuration is a default stage; no parameter or evidence is changed."
 
 
@@ -28,7 +29,17 @@ def _ids(prefix, count):
     return tuple(f"{prefix}{number}" for number in range(1, count + 1))
 
 
+_MR39_SIZES = (9, 11, 14, 18, 23, 30, 39, 50, 64, 81)
 _DEFAULTS = {
+    ("mr39", "mr39-ladder-v1"): _Progression(
+        tuple(f"mr39-m{m}" for m in _MR39_SIZES),
+        "Order the ten specified binary matrix dimensions by increasing side length m.",
+        "k=floor(3201m²/6561), h=m²−k. All profiles use the same [39,7] Gabidulin code.",
+        "Seeded m=81 profile with wire identifier 2.",
+        "Provisional research progression from MR39 revision 4.",
+        "Concrete hardness is unestimated at every stage.",
+        instance_sizes=_MR39_SIZES,
+    ),
     ("hqc", "staged-v51-research-v4"): _Progression(
         _ids("hqc-staged-v51-research-v4-tier-", 67),
         "All secret weights 1..67 with encryption/error weights ceil(76w/67); the declared three RS/RM repetition bands and ring rule retain the published endpoint.",
@@ -202,10 +213,11 @@ def for_release(scheme_id, version, profiles):
         by_id[identifier] = profile
     if set(by_id) != set(expected):
         raise ValueError("Default progression membership changed; a reviewed progression revision is required")
-    for number, identifier in enumerate(expected, 1):
+    sizes = definition.instance_sizes or range(1, len(expected) + 1)
+    for number, identifier in zip(sizes, expected, strict=True):
         original = by_id[identifier].get("instance_size")
         if type(original) is not int or original != number:
-            raise ValueError("Frozen configuration ordinal changed; do not rewrite protocol manifests")
+            raise ValueError("Frozen configuration selector changed; do not rewrite protocol manifests")
     selected = definition.selected_profile_ids or expected
     if (len(selected) != len(set(selected)) or not set(selected).issubset(expected)
             or tuple(identifier for identifier in expected if identifier in set(selected)) != selected

@@ -64,10 +64,10 @@ def test_real_tiers_issue_verify_and_preserve_exact_evidence(beta, monkeypatch, 
         assert len(attempts) == 3 and all(a.outcome == "agreement" and a.disposition == "issued" for a in attempts)
 
 
-def test_catalogue_remains_eight_families_with_truthful_common_contract(beta):
+def test_catalogue_families_with_truthful_common_contract(beta):
     _, actor = beta
     schemes = actor.client.get("/api/schemes").json()["schemes"]
-    assert len(schemes) == 8
+    assert len(schemes) == 9
     for scheme in schemes:
         assert scheme["selection_kind"] == "tier"
         spec = builtin_spec(scheme["id"])
@@ -78,7 +78,10 @@ def test_catalogue_remains_eight_families_with_truthful_common_contract(beta):
             continue
         assert scheme["educational"] is False
         assert scheme["review_status"] == "local-beta"
-        assert any(old["selection_kind"] == "parameter-set" for old in scheme["previous_releases"])
+        if scheme["id"] == "mr39":
+            assert scheme["previous_releases"] == []
+        else:
+            assert any(old["selection_kind"] == "parameter-set" for old in scheme["previous_releases"])
         if scheme["id"] == "frodokem":
             assert spec["correctness"]["kind"] == "statistical"
             assert "Perfect honest agreement" not in scheme["protocol"]["correctness"]

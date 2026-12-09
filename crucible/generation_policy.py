@@ -6,13 +6,14 @@ evidence of harmless resource exhaustion. Keep these rules outside the frozen
 implementation artifacts, and review new resource exception types explicitly.
 """
 from . import (
-    lattice_frodo, lattice_frodo_v2, lattice_frodo_v3,
+    mr39_core, lattice_frodo, lattice_frodo_v2, lattice_frodo_v3,
     lattice_module, lattice_module_v2, lattice_module_v3, lattice_module_v4,
     ntru_frontier, ntru_tiers, pq_native, rsa_v2, rsa_v3, rsa_v4, rsa_v5, sntrup,
 )
 
 
 RESOURCE_LIMIT_TYPES = (
+    mr39_core.SamplingAbort,
     rsa_v2.PrimeGenerationLimit, rsa_v3.PrimeGenerationLimit, rsa_v4.PrimeGenerationLimit,
     rsa_v5.PrimeGenerationLimit,
     pq_native.GenerationLimit,

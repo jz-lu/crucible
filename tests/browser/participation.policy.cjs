@@ -7,8 +7,18 @@ test('scheme cards open the current challenge for each participating map scheme'
   const card = page.locator('#mobile-details');
   const open = card.getByRole('link', {name:'Open challenge', exact:true});
   await page.locator('[data-scheme="mr39"]').click();
-  await expect(card.getByRole('button', {name:'View parameters', exact:true})).toBeVisible();
-  await expect(open).toHaveCount(0);
+  await expect(open).toHaveAttribute('href', '#challenge/mr39/mr39-ladder-v1?view=challenge');
+  await expect(card.getByRole('button', {name:'View candidate parameters', exact:true})).toBeVisible();
+  await open.click();
+  await expect(page.locator('#issue-button')).toBeVisible();
+  const issuance = page.waitForResponse(r => new URL(r.url()).pathname === '/api/challenges' &&
+    r.request().method() === 'POST');
+  await page.locator('#issue-button').click();
+  const response = await issuance;
+  expect(response.status()).toBe(200);
+  expect((await response.json()).challenge.profile_id).toBe('mr39-m9');
+  await page.goto('/#challenge?view=map');
+  await page.locator('[data-scheme="mr39"]').click();
 
   // Follow the same comparison link that leads out of the MR39 popup.
   await card.getByRole('button', {name:/Hamming Quasi-Cyclic/}).click();
