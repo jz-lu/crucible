@@ -209,8 +209,8 @@ def test_code_v14_rejects_cross_version_profiles_and_out_of_range_levels(
     assert scoring.FAMILY_RELEASES[scheme]['progress_weights'] == tuple(500*n//new_count for n in range(1, new_count+1))
 
 
-def test_v14_sql_has_one_prior_frontier_window_without_threshold_expansion():
-    assert scoring.POLICY_ID == 'crucible-points-v14'
+def test_v15_sql_has_one_prior_frontier_window_without_threshold_expansion():
+    assert scoring.POLICY_ID == 'crucible-points-v15'
     participants,_ = scoring.score_relations('postgresql',as_of=4000000)
     sql=str(select(participants).compile(dialect=postgresql.dialect(),compile_kwargs={'literal_binds':True}))
     assert 'ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING' in sql

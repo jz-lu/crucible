@@ -14,12 +14,12 @@ from test_milestones import history
 from test_people import add_user, people, person, receipt, registered_receipt
 
 
-EXACT = ("ml-kem", "frodokem", "sntrup", "hqc", "classic-mceliece")
+EXACT = ("mr39", "ml-kem", "frodokem", "sntrup", "hqc", "classic-mceliece")
 INHERITED = ("teaching-dh-kem", "rsa-kem", "dhkem-x25519")
 
 
-def test_all_eight_frozen_enrollments_match_registered_profiles_and_limits():
-    assert set(registry.CURRENT) - set(scoring.FAMILY_RELEASES) == {"mr39"}
+def test_all_nine_frozen_enrollments_match_registered_profiles_and_limits():
+    assert set(registry.CURRENT) - set(scoring.FAMILY_RELEASES) == set()
     for scheme_id, release in scoring.FAMILY_RELEASES.items():
         if scheme_id == "sntrup":
             assert release["version"] == "3"
@@ -27,12 +27,12 @@ def test_all_eight_frozen_enrollments_match_registered_profiles_and_limits():
         else:
             assert release["version"] == registry.CURRENT[scheme_id]
         profiles = registry.adapter_for(scheme_id, release["version"]).manifests()
-        assert len(profiles) == release["max_tier"]
+        assert len(profiles) == len(release["progress_weights"])
         for profile in profiles:
             # Enrollment is retained; the separate participation policy retires
             # recovery credit for five families across every release.
             assert scoring.manifest_eligible(profile) == (
-                scheme_id in {"frodokem", "hqc", "classic-mceliece"})
+                scheme_id in {"mr39", "frodokem", "hqc", "classic-mceliece"})
             assert profile.get("record_inheritance", True) == release["record_inheritance"]
         assert not scoring.eligible_record(scheme_id, release["version"],
             f'{release["profile_prefix"]}{release["max_tier"]+1}', release["max_tier"]+1)
@@ -53,11 +53,11 @@ def test_existing_receipts_gain_points_derivationally_without_rewriting_history(
         previous_policy.setattr(scoring, "FAMILY_RELEASES", {name: all_releases[name] for name in INHERITED[:2]})
         assert person(app, "alice")["points"] == 200
     updated = person(app, "alice")
-    assert updated["points"] == 800
-    assert updated["score_breakdown"] == {"progress": 0, "early_recovery": 800, "scheme_contributions": 0, "note_contributions": 0, "bounty_points": 0}
-    assert updated["correct_submission_count"] == updated["schemes_recovered"] == 8
+    assert updated["points"] == 900
+    assert updated["score_breakdown"] == {"progress": 0, "early_recovery": 900, "scheme_contributions": 0, "note_contributions": 0, "bounty_points": 0}
+    assert updated["correct_submission_count"] == updated["schemes_recovered"] == 9
     assert {record["submission_id"] for record in updated["records"]} == {row["submission_id"] for row in rows}
-    assert sum(record["score"]["total"] for record in updated["records"]) == 800
+    assert sum(record["score"]["total"] for record in updated["records"]) == 900
     with app.state.db.transaction() as session:
         after = {row.id: (row.received_at, row.payload_mac, row.challenge_id) for row in session.scalars(select(Submission))}
     assert after == before
@@ -232,7 +232,7 @@ def test_catalogue_and_challenge_presentation_follow_policy_without_editing_froz
     for scheme in catalogue:
         # This synthetic fixture permits historical participation, but it must
         # not enroll the new natural NTRU release by changing default navigation.
-        eligible = scheme["id"] not in {"sntrup", "mr39"}
+        eligible = scheme["id"] != "sntrup"
         assert scheme["scoring_eligible"] == eligible
         assert scheme["scoring_policy_id"] == scoring.POLICY_ID
         assert all(standard_schemes.profile_presentation(profile)["scoring_eligible"] == eligible

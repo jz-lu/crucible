@@ -1,0 +1,32 @@
+CRUCIBLE — PROVISIONAL POINTS POLICY v15
+Decision date: 9 December 2026
+Policy ID: crucible-points-v15
+
+The owner requested MinRank activation as an ordinary participating scheme.
+Enroll mr39@mr39-ladder-v1 at exactly the ten frozen profiles mr39-m9, mr39-m11,
+mr39-m14, mr39-m18, mr39-m23, mr39-m30, mr39-m39, mr39-m50, mr39-m64 and mr39-m81.
+Each new strict global frontier earns 100 points under the existing v14 rule.
+Repeats, ties, lower holes and ordinary personal progress earn zero; a jump earns
+one award. Reviewers remain unscored. Every other enrollment and earned receipt
+is unchanged. No database migration or ledger rewrite is required.
+
+These configurations retain their actual matrix dimensions, not fabricated
+consecutive sizes. The exact profile/dimension pairs determine eligibility and
+the increasing dimensions determine frontier order. Compatibility progress
+weights follow the existing floor(500*i/10) convention at the ten positions;
+they are policy metadata, not security estimates or the current award formula.
+No numerical hardness claim is introduced by scoring enrollment.
+
+Retained participation policy:
+Frodo, HQC and Classic McEliece retain their existing enrolled releases. In
+particular, HQC v3 and McEliece v1 keep their earning receipts alongside their
+independent current releases. Frontiers are partitioned by exact scheme AND
+version; previous-release achievements cannot reserve a replacement frontier.
+Family totals combine actual awards, while history preserves each original
+receipt and timestamp. RSA, finite-field DH, EC DH, ML-KEM and NTRU remain
+excluded from recovery credit across every version by the existing retirement
+policy. This change does not reopen their challenges.
+
+Scheme-admission contributions, single-account note upvotes and settled bounty
+awards keep their existing rules. MinRank enrollment itself awards no admission
+contribution, changes no historical receipt, and supplies no difficulty estimate.

@@ -12,25 +12,27 @@ from test_people import add_user, person, registered_receipt
 # Independent current enrollment counts, not inferred from registry metadata.
 COUNTS = {"teaching-dh-kem": 50, "rsa-kem": 50, "dhkem-x25519": 50,
           "ml-kem": 6, "frodokem": 80, "sntrup": 27, "hqc": 67,
-          "classic-mceliece": 63}
+          "classic-mceliece": 63, "mr39": 10}
 
 
 def test_frozen_integer_weights_cover_all_enrolled_configurations(allow_synthetic_challenges):
-    assert scoring.POLICY_ID == "crucible-points-v14"
+    assert scoring.POLICY_ID == "crucible-points-v15"
     for scheme, count in COUNTS.items():
         release = scoring.FAMILY_RELEASES[scheme]
         weights = release["progress_weights"]
         assert isinstance(weights, tuple)
-        assert len(weights) == release["max_tier"] == count
+        assert len(weights) == count
+        sizes = release.get("profile_sizes", tuple(range(1, count + 1)))
+        assert release["max_tier"] == sizes[-1]
         assert all(type(weight) is int and weight > 0 for weight in weights)
         assert all(a < b for a, b in zip(weights, weights[1:]))
         assert weights == tuple(500 * ordinal // count for ordinal in range(1, count + 1))
         assert weights[-1] == 500
-        for ordinal, weight in enumerate(weights, 1):
+        for ordinal, weight in zip(sizes, weights, strict=True):
             assert scoring.progress_weight(scheme, release["version"],
                 release["profile_prefix"] + str(ordinal), ordinal) == weight
         assert scoring.progress_weight(scheme, release["version"],
-            release["profile_prefix"] + str(count + 1), count + 1) is None
+            release["profile_prefix"] + str(release["max_tier"] + 1), release["max_tier"] + 1) is None
         assert scoring.progress_weight(scheme, "unapproved-new-release",
             release["profile_prefix"] + "1", 1) is None
 

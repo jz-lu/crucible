@@ -42,7 +42,7 @@ def test_own_points_matches_profile_and_cannot_select_a_different_account(curren
         assert response.headers['cache-control'] == 'no-store'
         value = response.json()['account_points']
         assert value == {'user_id': owner['id'], 'points': expected,
-                         'score_status': 'active', 'policy_id': 'crucible-points-v14'}
+                         'score_status': 'active', 'policy_id': 'crucible-points-v15'}
         assert actor.client.get('/api/people/'+owner['handle']).json()['person']['points'] == expected
         assert not {'records', 'methods', 'compute', 'rank'} & value.keys()
     alice.post('/api/auth/logout', {})
@@ -83,7 +83,7 @@ def test_points_scope_reads_only_its_owner_and_canonical_total(current_system):
     assert response.status_code == 200, response.text
     assert response.headers['cache-control'] == 'no-store'
     assert response.json()['account_points'] == {
-        'user_id': a['id'], 'points': 100, 'score_status': 'active', 'policy_id': 'crucible-points-v14'}
+        'user_id': a['id'], 'points': 100, 'score_status': 'active', 'policy_id': 'crucible-points-v15'}
     assert response.json()['account_points'] == alice.client.get('/api/me/points').json()['account_points']
     assert bob.client.get('/api/me/points').json()['account_points']['points'] == 0
     for path in ('/api/session', '/api/agent/tokens', '/api/me/submissions',

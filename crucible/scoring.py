@@ -16,7 +16,7 @@ from . import challenge_safety
 from .scoring_awards import ADMISSION_POLICY_ID, ADMISSION_POINTS, ACTIVE_WEEK_POINTS, admission_points_relation
 
 
-POLICY_ID = "crucible-points-v14"
+POLICY_ID = "crucible-points-v15"
 FRONTIER_POINTS = 100
 
 # Frozen policy weights, indexed by the original configuration ordinal. These are
@@ -25,6 +25,7 @@ FRONTIER_POINTS = 100
 # New profiles/releases require an explicit policy decision; do not rescale an
 # existing tuple when navigation or configuration availability changes.
 _WEIGHTS_6 = (83, 166, 250, 333, 416, 500)
+_WEIGHTS_10 = (50, 100, 150, 200, 250, 300, 350, 400, 450, 500)
 _WEIGHTS_27 = (18, 37, 55, 74, 92, 111, 129, 148, 166, 185, 203, 222, 240, 259, 277, 296, 314, 333, 351, 370, 388, 407, 425, 444, 462, 481, 500)
 _WEIGHTS_50 = (10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150, 160, 170, 180, 190, 200, 210, 220, 230, 240, 250, 260, 270, 280, 290, 300, 310, 320, 330, 340, 350, 360, 370, 380, 390, 400, 410, 420, 430, 440, 450, 460, 470, 480, 490, 500)
 _WEIGHTS_63 = (7, 15, 23, 31, 39, 47, 55, 63, 71, 79, 87, 95, 103, 111, 119, 126, 134, 142, 150, 158, 166, 174, 182, 190, 198, 206, 214, 222, 230, 238, 246, 253, 261, 269, 277, 285, 293, 301, 309, 317, 325, 333, 341, 349, 357, 365, 373, 380, 388, 396, 404, 412, 420, 428, 436, 444, 452, 460, 468, 476, 484, 492, 500)
@@ -39,6 +40,9 @@ HISTORICAL_FAMILY_RELEASES = {
     },
 }
 FAMILY_RELEASES = {
+    "mr39": {"version": "mr39-ladder-v1", "profile_prefix": "mr39-m", "max_tier": 81,
+             "profile_sizes": (9, 11, 14, 18, 23, 30, 39, 50, 64, 81),
+             "progress_weights": _WEIGHTS_10, "record_inheritance": False},
     "teaching-dh-kem": {"version": "7", "profile_prefix": "dh-v7-tier-", "max_tier": 50, "progress_weights": _WEIGHTS_50, "record_inheritance": True},
     "rsa-kem": {"version": "5", "profile_prefix": "rsa-v5-stage-", "max_tier": 50, "progress_weights": _WEIGHTS_50, "record_inheritance": True},
     "dhkem-x25519": {"version": "curve-compressed-v2", "profile_prefix": "ec-compressed-v2-tier-", "max_tier": 50, "progress_weights": _WEIGHTS_50, "record_inheritance": True},
@@ -82,19 +86,32 @@ def enrolled_release(scheme_id, version):
                  if release["version"] == version), None)
 
 
+def enrollment_profiles(release):
+    """Exact frozen profile/size pairs; matrix dimensions need not be ordinals."""
+    sizes = release.get("profile_sizes", range(1, len(release["progress_weights"]) + 1))
+    return tuple((f'{release["profile_prefix"]}{size}', size, weight)
+                 for size, weight in zip(sizes, release["progress_weights"], strict=True))
+
+
 def eligible_record(scheme_id, version, profile_id, tier):
     if challenge_safety.locked(scheme_id):
         return False
     release = enrolled_release(scheme_id, version)
-    return bool(release and release["version"] == version and type(tier) is int
-                and 1 <= tier <= min(release["max_tier"], len(release["progress_weights"])) and profile_id == f'{release["profile_prefix"]}{tier}')
+    if release is None or type(tier) is not int:
+        return False
+    sizes = release.get("profile_sizes")
+    return (1 <= tier <= release["max_tier"]
+            and (tier in sizes if sizes is not None else tier <= len(release["progress_weights"]))
+            and profile_id == f'{release["profile_prefix"]}{tier}')
 
 
 def progress_weight(scheme_id, version, profile_id, tier):
     """Historical v8/v10 weight (not current points), or None if unenrolled."""
     if not eligible_record(scheme_id, version, profile_id, tier):
         return None
-    return enrolled_release(scheme_id, version)["progress_weights"][tier - 1]
+    release = enrolled_release(scheme_id, version)
+    sizes = release.get("profile_sizes")
+    return release["progress_weights"][sizes.index(tier) if sizes is not None else tier - 1]
 
 
 def manifest_eligible(manifest):
@@ -175,9 +192,9 @@ def frontier_relations(dialect="sqlite", *, as_of=None):
     profile_rows = []
     for family in FAMILY_RELEASES:
         for priority, release in enumerate(family_enrollments(family)):
-            profile_rows.extend((family, release["version"], f'{release["profile_prefix"]}{tier}', tier,
+            profile_rows.extend((family, release["version"], identifier, tier,
                                  release["record_inheritance"], weight, priority)
-                                for tier, weight in enumerate(release["progress_weights"], 1))
+                                for identifier, tier, weight in enrollment_profiles(release))
     profiles = metadata_relation("score_profiles", (column("scheme_id", String), column("scheme_version", String),
                       column("profile_id", String), column("tier", Integer),
                       column("record_inheritance", Boolean),

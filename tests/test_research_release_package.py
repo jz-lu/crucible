@@ -36,8 +36,8 @@ class NoDeploymentTools(importlib.abc.MetaPathFinder):
             raise ModuleNotFoundError("Operator deployment tools are not in the application image")
 
 sys.meta_path.insert(0, NoDeploymentTools())
-from scripts import package_scheme_foundations, package_resource_methodology
-for package in (package_scheme_foundations, package_resource_methodology):
+from scripts import package_scheme_foundations, package_resource_methodology, package_mr39_note
+for package in (package_scheme_foundations, package_resource_methodology, package_mr39_note):
     for name, expected in package.plan().items():
         assert (package.ROOT / name).read_text() == expected, name
 assert not any(name == "deploy" or name.startswith("deploy.") for name in sys.modules)
@@ -92,7 +92,8 @@ def test_selected_exact_closure_is_reproducible_and_history_is_unchanged():
     assert receipt['independent_scientific_review'] is False
     all_ids = {n['id'] for n in original['notes']}
     archived = original['extensions']['editorial_selection']['archived']
-    assert all_ids - set(archived) == set(receipt['featured']) | {'proposal-advice', 'research-resource-measurement'} | set(authored)
+    assert all_ids - set(archived) == set(receipt['featured']) | {
+        'proposal-advice', 'research-resource-measurement', 'research-mr39'} | set(authored)
     assert len(notebook._bytes(original)) <= notebook.MAX_CURATED_BYTES
     for row in receipt['mappings']:
         pin = row['packaged']

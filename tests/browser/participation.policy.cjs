@@ -1,6 +1,6 @@
 const {test,expect,signIn,useDataSaver}=require('./helpers.cjs');
 
-for (const width of [1440,390]) test('MR39 uses the scheme overview and ten native levels at '+width+'px', async ({page}) => {
+for (const width of [1440,390]) test('MR39 uses the scheme overview and ten native levels at '+width+'px', async ({page}, testInfo) => {
   await page.setViewportSize({width,height:950});
   await useDataSaver(page);
   await page.goto('/#challenge');
@@ -8,10 +8,12 @@ for (const width of [1440,390]) test('MR39 uses the scheme overview and ten nati
   await page.getByRole('link', {name:'MinRank (MR39)', exact:true}).click();
   await expect(page.locator('#overview-title')).toHaveText('MinRank (MR39)');
   await expect(page.locator('#overview-security-description')).toBeVisible();
-  await expect(page.locator('#overview-security-description')).toContainText('10 of 16');
+  await expect(page.locator('#overview-security-description')).not.toContainText('10 of 16');
+  await expect(page.locator('#overview-safety')).toBeHidden();
   await expect(page.locator('#overview-stage-label')).toHaveText('Level 1');
   await expect(page.locator('#overview-stage-native')).toContainText('9');
-  await expect(page.locator('#overview-stage-help')).toContainText('side lengths');
+  await expect(page.locator('#overview-stage-help')).not.toContainText('side lengths');
+  await expect(page.locator('#overview-security-assumptions .overview-assumption-box')).toHaveCount(2);
   const slider = page.locator('#overview-stage-slider');
   await slider.focus();
   await slider.press('End');
@@ -21,9 +23,26 @@ for (const width of [1440,390]) test('MR39 uses the scheme overview and ten nati
   await page.locator('#overview-construction > summary').click();
   await expect(page.locator('#overview-exchange-steps > li')).toHaveCount(3);
   await expect(page.locator('#overview-agreement-description')).toContainText('rank 16');
-  await page.locator('#overview-assumptions').click();
-  await expect(page.locator('#assumptions-content')).toContainText('A shared hidden space');
-  await expect(page.locator('#assumptions-content')).toContainText('Why the recipient can decode');
+  await expect(page.locator('#overview-security-assumptions .overview-assumption-box')).toHaveCount(2);
+  await page.evaluate(() => {document.activeElement?.blur(); window.scrollTo(0,0);});
+  await page.screenshot({path:testInfo.outputPath('minrank-overview.png'), fullPage:true});
+  await page.locator('#overview-security-button').click();
+  const dialog = page.locator('#scheme-assumptions-dialog');
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText('A shared hidden space');
+  await expect(dialog).toContainText('Expanding the public seed');
+  await page.screenshot({path:testInfo.outputPath('minrank-security.png')});
+  await dialog.getByRole('button', {name:'Close scheme argument'}).click();
+  await page.locator('#overview-correctness-button').click();
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText('Uniform honest randomness');
+  await expect(dialog.locator('.scheme-correctness-value')).toContainText('including sampling aborts');
+  await expect(dialog.locator('.scheme-correctness-value')).not.toContainText('80*sum');
+  const read = dialog.getByRole('link', {name:'Read correctness argument', exact:true});
+  await expect(read).toHaveAttribute('href', /note=curated%3Aresearch-mr39&revision=1&sha256=/);
+  await page.screenshot({path:testInfo.outputPath('minrank-correctness.png')});
+  await read.click();
+  await expect(page.locator('[data-nb="full"] .nb-full-title')).toHaveText('MinRank (MR39): construction, security and correctness');
 });
 
 test('scheme cards open the current challenge for each participating map scheme', async ({page}) => {

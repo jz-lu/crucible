@@ -33,7 +33,7 @@ async function test(name,run){await run();console.log('PASS '+name);count++;}
 (async()=>{
   await test('disabled releases explain availability before the record action without an extra read',async()=>{
     const app=await boot();
-    assert.match(app.$('#leaderboard-content').textContent,/not enabled in this beta/);
+    assert.match(app.$('#leaderboard-content').textContent,/New challenges are not enabled for this release\./);
     assert.equal(app.$('.tier-record-challenge').textContent,'View existing challenges');assert.equal(reads(app).length,0);
     app.$('.tier-record-challenge').click();await flush();
     assert.equal(reads(app).length,1);assert.equal(postCount(app),0);assert.equal(app.$('#issue-button').disabled,true);

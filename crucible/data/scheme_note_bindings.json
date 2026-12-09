@@ -391,6 +391,24 @@
         "correctness": "scheme-correctness"
       },
       "graph_models": {}
+    },
+    {
+      "scheme_id": "mr39",
+      "version": "mr39-ladder-v1",
+      "note": {
+        "id": "curated:research-mr39",
+        "revision": 1,
+        "content_sha256": "7273586b253364845e52b84697266488135cc96a115b2f9c3ea74e640d6abe91"
+      },
+      "sections": {
+        "security": "security",
+        "correctness": "correctness"
+      },
+      "arguments": {
+        "security": "scheme-security",
+        "correctness": "scheme-correctness"
+      },
+      "graph_models": {}
     }
   ]
 }

@@ -14,6 +14,7 @@ APPROVED = (
     "teaching-dh-kem@7", "rsa-kem@5", "dhkem-x25519@curve-compressed-v2",
     "ml-kem@compressed-research-v4", "frodokem@anchor-research-v3",
     "hqc@staged-v51-research-v4", "classic-mceliece@rate-research-v2",
+    "mr39@mr39-ladder-v1",
 )
 
 
