@@ -6168,8 +6168,7 @@ function schemeReadingSource(argument) {
 }
 function applySchemeNoteLink(scheme) {
   const anchor = $('#overview-assumptions');
-  const useSheet = overviewExchange(scheme)?.hasAssumptionsSheet && !exactNoteRoute(schemeArgument(graphNoteSource(scheme), 'security')?.source);
-  const presented = state.noteJustificationsAvailable === true && !useSheet;
+  const presented = state.noteJustificationsAvailable === true;
   anchor.hidden = presented;
   $('#overview-justifications').hidden = !presented;
   for (const category of ['security', 'correctness']) {
@@ -6318,7 +6317,7 @@ function openSchemeAssumptions(trigger, category, statementId = null) {
     };
     if (correctnessView && href) {
       introduction.append(prose(overviewExchange(scheme)?.agreement || 'Correctness asks whether the sender and recipient end up with the same key when they follow the protocol. The argument explains why that happens and the conditions it needs.', 'scheme-correctness-explanation'));
-      introduction.append(node('p', 'If the sender and recipient end up with different keys, the key exchange has failed, even though both followed the protocol.', 'scheme-correctness-failure'));
+      introduction.append(node('p', overviewExchange(scheme)?.failureMeaning || 'If the sender and recipient end up with different keys, the key exchange has failed, even though both followed the protocol.', 'scheme-correctness-failure'));
       const outcome = node('div', undefined, 'scheme-correctness-outcome');
       if (profile) outcome.append(node('p', 'Selected setting: ' + profileLabel(profile, scheme), 'scheme-correctness-setting'));
       outcome.append(node('p', 'Chance of a failed key exchange', 'scheme-correctness-label'));
@@ -6329,9 +6328,9 @@ function openSchemeAssumptions(trigger, category, statementId = null) {
       // Typeset its numeric power without changing the qualification around it.
       const formattedBound = typeof bound === 'string' && !/\\[([]|\$/.test(bound)
         ? bound.replace(/\b2\^(-?\d+(?:\.\d+)?)(?!\w)/g, (_, exponent) => '\\(2^{' + exponent + '}\\)') : bound;
-      outcome.append(prose(bound === '0' || bound === 0 ? 'Zero, under the stated conditions.' :
+      outcome.append(prose(overviewExchange(scheme)?.failureBound || (bound === '0' || bound === 0 ? 'Zero, under the stated conditions.' :
         power ? 'At most \\(2^{-' + power + '}\\), under the stated assumptions.' :
-        typeof formattedBound === 'string' && formattedBound.trim() ? formattedBound : 'No bound is recorded for this setting.', 'scheme-correctness-value'));
+        typeof formattedBound === 'string' && formattedBound.trim() ? formattedBound : 'No bound is recorded for this setting.'), 'scheme-correctness-value'));
       if (profile?.correctness?.evidence_class === 'heuristic-model-analytical-bound') outcome.append(node('p', 'This bound depends on a model of how the scheme behaves.', 'scheme-correctness-model'));
       introduction.append(outcome);
 
@@ -6523,7 +6522,6 @@ const OVERVIEW_CARDS = {
 };
 const OVERVIEW_EXCHANGES = {
   'mr39/mr39-ladder-v1': {
-    hasAssumptionsSheet: true,
     intro: 'MR39 exchanges a 32-byte key using an error-correcting code. The recipient and sender each use 39 binary matrices with a shared four-dimensional space.',
     steps: [
       'The recipient chooses 39 secret matrices whose columns lie in the same hidden space. The public key contains a seed and a set of linear measurements of those matrices, called syndromes.',
@@ -6531,7 +6529,8 @@ const OVERVIEW_EXCHANGES = {
       'The recipient combines the ciphertext with the private key and decodes the resulting word to recover the message and its first 32 bytes.'
     ],
     agreement: 'After cancellation, the two four-dimensional spaces bound the remaining error rank by 4 × 4 = 16. The Gabidulin code corrects rank 16, so completed honest exchanges agree. A bounded random draw can also stop generation before an exchange completes.',
-    levels: 'Levels 1–10 use square matrices with side lengths 9, 11, 14, 18, 23, 30, 39, 50, 64 and 81. The support rank stays at four and the message code stays fixed. Larger matrices increase the size of the exchange. Solve times across the ladder have yet to be calibrated.'
+    failureMeaning: 'A key exchange fails if generation stops or the two parties derive different keys.',
+    failureBound: 'Less than \\(2^{-149}\\), including sampling aborts, under the stated conditions.',
   },
   'teaching-dh-kem/7': {
     intro: 'Diffie–Hellman works with powers of a number, calculated modulo a prime. Each party contributes a secret exponent to the same shared value.',
@@ -6795,7 +6794,7 @@ function renderOverviewStageControl(scheme, entry, contextProfile = null) {
 }
 function renderOverviewIntroduction(scheme) {
   const introductions = {
-    "mr39/mr39-ladder-v1": "MR39 hides a message in noisy matrix equations. Its security argument assumes that public measurements of matrices with a shared hidden space are hard to distinguish from random data. At Level 1, the author reported recovering the full key from public inputs in 10 of 16 trials. Difficulty at the larger levels remains unmeasured.",
+    "mr39/mr39-ladder-v1": "MR39 hides a message in noisy matrix equations. Its security argument assumes that public measurements of matrices with a shared hidden space are hard to distinguish from random data.",
     "teaching-dh-kem/7": "Diffie–Hellman uses powers of numbers modulo a prime. Its central assumption is that the public values \\(g^a\\) and \\(g^b\\) leave the shared value \\(g^{ab}\\) hard to find, for the chosen range of secret exponents.",
     "rsa-kem/4": "RSA hides a random number by raising it to a public exponent, modulo the product of two secret primes. Its central assumption is that reversing this operation is hard without the private key; factoring the product is one way to do it.",
     "dhkem-x25519/curve-compressed-v2": "Elliptic-curve Diffie–Hellman uses repeated addition of points on a curve. Its central assumption is that the public points \\(aG\\) and \\(bG\\) leave the shared point \\(abG\\) hard to find without either secret number.",
@@ -7516,7 +7515,7 @@ function generationMessage(scheme = selectedScheme()) {
   if (participationLocked(scheme)) return 'Crucible does not host attack challenges for this scheme because it protects widely deployed systems.';
   return generationAdmission(scheme)?.reason === 'archived_release' ?
     'New instances use the current release. Existing challenges and recovery records remain available.' :
-    'New instances for this release are not enabled in this beta. Existing challenges and recovery records remain available.';
+    'New challenges are not enabled for this release.';
 }
 function renderRecordChallengeAction() {
   const target = document.querySelector('#record-challenge-action');

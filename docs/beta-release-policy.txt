@@ -58,6 +58,28 @@ database implementation-build approval is still separate. A changed algorithm or
 native dependency still needs its own runtime review. With no restrictive env
 override, the deployed reviewed image supplies the new default automatically.
 
+MinRank activation (2026-12-09)
+-------------------------------
+The owner requested ordinary hosted participation for mr39@mr39-ladder-v1 after
+website PR102 and native PR8 landed. Admit only its ten frozen dimensions:
+9, 11, 14, 18, 23, 30, 39, 50, 64 and 81. Algorithm, wire encoding, sampler caps
+and accepted revision-4 identity are unchanged. Policy v15 gives the same flat
+frontier credit as other participating releases; it is not a hardness estimate.
+
+The hosted adapter reproduces the accepted 40-exchange transcript across all ten
+dimensions. The image gate covers honest agreement, malformed records and finite
+sampling aborts; activation adds production admission, download, receipt and
+points checks. Every registered dimension has fixed finite arithmetic and a
+bounded sampler. The shared generation limiter permits two concurrent tasks and
+one per account; generation runs outside database transactions. This Python
+adapter does not have the native worker's subprocess deadline or memory cap.
+No off-route sizes are accepted and sampler aborts are recorded without retry.
+
+An exact native publication mapping connects all ten configurations to the
+website's protocol hashes. Graphs require an authenticated complete measurement
+report. Enabling challenges supplies neither measured resource data nor a
+numerical security estimate, and does not enable the daily measurement schedule.
+
 RSA release 5 selection (2026-12-01)
 ----------------------------------
 The owner requested deployment of the completed RSA research collection and its

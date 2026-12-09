@@ -1,0 +1,353 @@
+{
+  "binding": {
+    "scheme_id": "mr39",
+    "version": "mr39-ladder-v1",
+    "scheme": "mr39",
+    "release": "mr39-ladder-v1",
+    "definition_sha256": "a345d0865b563202649a17c540c0589270641533eefd384f34f8d37a1fce389f",
+    "specification_sha256": "22af38090a81dfd1271a13f48c2b06ccd45298d2920242b098fbb2d73259d217",
+    "implementation": {
+      "id": "native-v1",
+      "sha256": "2f8cc9976db9f31c8a3fecdeccc3a4cf9abaae92e94e2aceb6a9d6b4a7f03cce"
+    },
+    "profiles": [
+      {
+        "profile_id": "mr39-m9",
+        "configuration": "bcc4aef7fed26c19e661261d34006df853942bb3f57e3cb287d98106b965ae24",
+        "protocol_sha256": "6d0538af0e0e3a66a32e33efc723ff7320a91be4e0d973375602c55896f93d93"
+      },
+      {
+        "profile_id": "mr39-m11",
+        "configuration": "2c7af5e5e8a24be06d1e0805c1016fbd36c08b5aef8b6b3794260a9a49facae9",
+        "protocol_sha256": "7df7ebe4e520a7c90eae26c6a5dba9603c874db46e7ef31670c91c2584d49925"
+      },
+      {
+        "profile_id": "mr39-m14",
+        "configuration": "0a6be2cd6b185572c9cc46eb0d746cb443ccf72d42b49f308d8ec236caed88ae",
+        "protocol_sha256": "1e7c43e1a4aeb2519b7ee74bfb1a1258fc32a2905b719ee535c493f7cfdcf688"
+      },
+      {
+        "profile_id": "mr39-m18",
+        "configuration": "9c41ec2ee6f280345c1ad42d4ec0ca59ec5830d2358e2b3866d4d45605ae06a3",
+        "protocol_sha256": "3e400bbb29fbd0df8dca7b1cb64e3f6deecf324b40fe59fe43e20790d2db0377"
+      },
+      {
+        "profile_id": "mr39-m23",
+        "configuration": "41766eaac900c5e202071ce0020735a7886c7b371b1dd1d7860437ffda9f8721",
+        "protocol_sha256": "f985a820405cc56505a6332cc4d9f4a44aeee6762025d2cf34df09a9d83705fc"
+      },
+      {
+        "profile_id": "mr39-m30",
+        "configuration": "b6a986895878b42d691412e5adac7af8034aa467d68e3e16a39363057268c26b",
+        "protocol_sha256": "baf67ffd8427be517f6a26e7976b780cf86e062344c65324458bd830e0bbe15c"
+      },
+      {
+        "profile_id": "mr39-m39",
+        "configuration": "826509456f1f457e624ca449d1743b971eb25f470773daa5d8a64e652278e781",
+        "protocol_sha256": "12b03a534a17b9bedf60bb3d6ac7c805147c87fcc65f95aefd52ee7682f2c5c4"
+      },
+      {
+        "profile_id": "mr39-m50",
+        "configuration": "0e497de72a5d95ff68051d90f3bb41cdedbef0e72eece37e9b2d4e0ced0d6d83",
+        "protocol_sha256": "8168458fb42e665959d4da45780ae8dc02341fc65ac1526d06785994b7bc6ee1"
+      },
+      {
+        "profile_id": "mr39-m64",
+        "configuration": "36307a4e0fb224c25b44ae8f73b608605407ad462e55f60de80e7f6bcb71c56f",
+        "protocol_sha256": "a060049162d42c9c642771e891ba2639878d7c8f39451444ba13f4d1275b387a"
+      },
+      {
+        "profile_id": "mr39-m81",
+        "configuration": "c160e71d7b24c89d9b00a463e9e97a7e92bb4e6c0f45f3a259b17ae09d910b06",
+        "protocol_sha256": "54bea33e36c73301988bbd5f4fdc3b4696edb004976e5472165b35710a77272b"
+      }
+    ]
+  },
+  "definition": {
+    "configurations": [
+      {
+        "alias": "mr39-m9",
+        "correctness": {
+          "claim": "Honest rank error at most 16. Under independent uniform bits the joint sampling abort probability is below 2^-149.",
+          "status": "revision-4-conditional-bound"
+        },
+        "id": "bcc4aef7fed26c19e661261d34006df853942bb3f57e3cb287d98106b965ae24",
+        "parameters": {
+          "m": 9
+        },
+        "private_key_representation": "Complete MRSK record with 39 k-bit secret rows",
+        "setup": {
+          "delivery_bytes": 0,
+          "description": "Field, code and wire menu are fixed. The fresh matrix seed travels in the public key.",
+          "kind": "fixed-built-in"
+        },
+        "size_basis": "Revision 4 contiguous bit encodings including 8-byte wire headers",
+        "sizes": {
+          "ciphertext": 389,
+          "private_key": 199,
+          "public_key": 245,
+          "shared_secret": 32
+        }
+      },
+      {
+        "alias": "mr39-m11",
+        "correctness": {
+          "claim": "Honest rank error at most 16. Under independent uniform bits the joint sampling abort probability is below 2^-149.",
+          "status": "revision-4-conditional-bound"
+        },
+        "id": "2c7af5e5e8a24be06d1e0805c1016fbd36c08b5aef8b6b3794260a9a49facae9",
+        "parameters": {
+          "m": 11
+        },
+        "private_key_representation": "Complete MRSK record with 39 k-bit secret rows",
+        "setup": {
+          "delivery_bytes": 0,
+          "description": "Field, code and wire menu are fixed. The fresh matrix seed travels in the public key.",
+          "kind": "fixed-built-in"
+        },
+        "size_basis": "Revision 4 contiguous bit encodings including 8-byte wire headers",
+        "sizes": {
+          "ciphertext": 486,
+          "private_key": 296,
+          "public_key": 343,
+          "shared_secret": 32
+        }
+      },
+      {
+        "alias": "mr39-m14",
+        "correctness": {
+          "claim": "Honest rank error at most 16. Under independent uniform bits the joint sampling abort probability is below 2^-149.",
+          "status": "revision-4-conditional-bound"
+        },
+        "id": "0a6be2cd6b185572c9cc46eb0d746cb443ccf72d42b49f308d8ec236caed88ae",
+        "parameters": {
+          "m": 14
+        },
+        "private_key_representation": "Complete MRSK record with 39 k-bit secret rows",
+        "setup": {
+          "delivery_bytes": 0,
+          "description": "Field, code and wire menu are fixed. The fresh matrix seed travels in the public key.",
+          "kind": "fixed-built-in"
+        },
+        "size_basis": "Revision 4 contiguous bit encodings including 8-byte wire headers",
+        "sizes": {
+          "ciphertext": 662,
+          "private_key": 472,
+          "public_key": 533,
+          "shared_secret": 32
+        }
+      },
+      {
+        "alias": "mr39-m18",
+        "correctness": {
+          "claim": "Honest rank error at most 16. Under independent uniform bits the joint sampling abort probability is below 2^-149.",
+          "status": "revision-4-conditional-bound"
+        },
+        "id": "9c41ec2ee6f280345c1ad42d4ec0ca59ec5830d2358e2b3866d4d45605ae06a3",
+        "parameters": {
+          "m": 18
+        },
+        "private_key_representation": "Complete MRSK record with 39 k-bit secret rows",
+        "setup": {
+          "delivery_bytes": 0,
+          "description": "Field, code and wire menu are fixed. The fresh matrix seed travels in the public key.",
+          "kind": "fixed-built-in"
+        },
+        "size_basis": "Revision 4 contiguous bit encodings including 8-byte wire headers",
+        "sizes": {
+          "ciphertext": 969,
+          "private_key": 779,
+          "public_key": 850,
+          "shared_secret": 32
+        }
+      },
+      {
+        "alias": "mr39-m23",
+        "correctness": {
+          "claim": "Honest rank error at most 16. Under independent uniform bits the joint sampling abort probability is below 2^-149.",
+          "status": "revision-4-conditional-bound"
+        },
+        "id": "41766eaac900c5e202071ce0020735a7886c7b371b1dd1d7860437ffda9f8721",
+        "parameters": {
+          "m": 23
+        },
+        "private_key_representation": "Complete MRSK record with 39 k-bit secret rows",
+        "setup": {
+          "delivery_bytes": 0,
+          "description": "Field, code and wire menu are fixed. The fresh matrix seed travels in the public key.",
+          "kind": "fixed-built-in"
+        },
+        "size_basis": "Revision 4 contiguous bit encodings including 8-byte wire headers",
+        "sizes": {
+          "ciphertext": 1456,
+          "private_key": 1266,
+          "public_key": 1362,
+          "shared_secret": 32
+        }
+      },
+      {
+        "alias": "mr39-m30",
+        "correctness": {
+          "claim": "Honest rank error at most 16. Under independent uniform bits the joint sampling abort probability is below 2^-149.",
+          "status": "revision-4-conditional-bound"
+        },
+        "id": "b6a986895878b42d691412e5adac7af8034aa467d68e3e16a39363057268c26b",
+        "parameters": {
+          "m": 30
+        },
+        "private_key_representation": "Complete MRSK record with 39 k-bit secret rows",
+        "setup": {
+          "delivery_bytes": 0,
+          "description": "Field, code and wire menu are fixed. The fresh matrix seed travels in the public key.",
+          "kind": "fixed-built-in"
+        },
+        "size_basis": "Revision 4 contiguous bit encodings including 8-byte wire headers",
+        "sizes": {
+          "ciphertext": 2339,
+          "private_key": 2149,
+          "public_key": 2288,
+          "shared_secret": 32
+        }
+      },
+      {
+        "alias": "mr39-m39",
+        "correctness": {
+          "claim": "Honest rank error at most 16. Under independent uniform bits the joint sampling abort probability is below 2^-149.",
+          "status": "revision-4-conditional-bound"
+        },
+        "id": "826509456f1f457e624ca449d1743b971eb25f470773daa5d8a64e652278e781",
+        "parameters": {
+          "m": 39
+        },
+        "private_key_representation": "Complete MRSK record with 39 k-bit secret rows",
+        "setup": {
+          "delivery_bytes": 0,
+          "description": "Field, code and wire menu are fixed. The fresh matrix seed travels in the public key.",
+          "kind": "fixed-built-in"
+        },
+        "size_basis": "Revision 4 contiguous bit encodings including 8-byte wire headers",
+        "sizes": {
+          "ciphertext": 3816,
+          "private_key": 3626,
+          "public_key": 3838,
+          "shared_secret": 32
+        }
+      },
+      {
+        "alias": "mr39-m50",
+        "correctness": {
+          "claim": "Honest rank error at most 16. Under independent uniform bits the joint sampling abort probability is below 2^-149.",
+          "status": "revision-4-conditional-bound"
+        },
+        "id": "0e497de72a5d95ff68051d90f3bb41cdedbef0e72eece37e9b2d4e0ced0d6d83",
+        "parameters": {
+          "m": 50
+        },
+        "private_key_representation": "Complete MRSK record with 39 k-bit secret rows",
+        "setup": {
+          "delivery_bytes": 0,
+          "description": "Field, code and wire menu are fixed. The fresh matrix seed travels in the public key.",
+          "kind": "fixed-built-in"
+        },
+        "size_basis": "Revision 4 contiguous bit encodings including 8-byte wire headers",
+        "sizes": {
+          "ciphertext": 6141,
+          "private_key": 5951,
+          "public_key": 6285,
+          "shared_secret": 32
+        }
+      },
+      {
+        "alias": "mr39-m64",
+        "correctness": {
+          "claim": "Honest rank error at most 16. Under independent uniform bits the joint sampling abort probability is below 2^-149.",
+          "status": "revision-4-conditional-bound"
+        },
+        "id": "36307a4e0fb224c25b44ae8f73b608605407ad462e55f60de80e7f6bcb71c56f",
+        "parameters": {
+          "m": 64
+        },
+        "private_key_representation": "Complete MRSK record with 39 k-bit secret rows",
+        "setup": {
+          "delivery_bytes": 0,
+          "description": "Field, code and wire menu are fixed. The fresh matrix seed travels in the public key.",
+          "kind": "fixed-built-in"
+        },
+        "size_basis": "Revision 4 contiguous bit encodings including 8-byte wire headers",
+        "sizes": {
+          "ciphertext": 9939,
+          "private_key": 9749,
+          "public_key": 10268,
+          "shared_secret": 32
+        }
+      },
+      {
+        "alias": "mr39-m81",
+        "correctness": {
+          "claim": "Honest rank error at most 16. Under independent uniform bits the joint sampling abort probability is below 2^-149.",
+          "status": "revision-4-conditional-bound"
+        },
+        "id": "c160e71d7b24c89d9b00a463e9e97a7e92bb4e6c0f45f3a259b17ae09d910b06",
+        "parameters": {
+          "m": 81
+        },
+        "private_key_representation": "Complete MRSK record with 39 k-bit secret rows",
+        "setup": {
+          "delivery_bytes": 0,
+          "description": "Field, code and wire menu are fixed. The fresh matrix seed travels in the public key.",
+          "kind": "fixed-built-in"
+        },
+        "size_basis": "Revision 4 contiguous bit encodings including 8-byte wire headers",
+        "sizes": {
+          "ciphertext": 15803,
+          "private_key": 15613,
+          "public_key": 16420,
+          "shared_secret": 32
+        }
+      }
+    ],
+    "format": "crucible-construction-v1",
+    "parameter_domain": {
+      "kind": "enumerated",
+      "meaning": "Ten seeded profiles specified by MR39 revision 4. The matrix side length determines the entire parameter tuple."
+    },
+    "release": "mr39-ladder-v1",
+    "scheme": "mr39",
+    "specification_method": "file-sha256",
+    "specification_sha256": "22af38090a81dfd1271a13f48c2b06ccd45298d2920242b098fbb2d73259d217",
+    "specification_source": "specification.txt"
+  },
+  "implementation": {
+    "backend": {
+      "adapter": "implementations/mr39_adapter.c",
+      "dependency": "OpenSSL 3 libcrypto for SHAKE256 and the native random generator",
+      "kind": "native",
+      "label": "Variable-time MR39 native implementation, revision 4 wire format",
+      "sources": [
+        "implementations/mr39_gabidulin.c",
+        "implementations/mr39_gabidulin.h"
+      ],
+      "status": "native-adapter"
+    },
+    "configurations": null,
+    "format": "crucible-implementation-v1",
+    "id": "native-v1",
+    "release": "mr39-ladder-v1",
+    "scheme": "mr39",
+    "source_inventory": [
+      {
+        "path": "implementations/mr39_adapter.c",
+        "sha256": "d1770c96ff7d300adac2418a64c4614aad7fa9c7187b2e77f9aec8d30bfe42df"
+      },
+      {
+        "path": "implementations/mr39_gabidulin.c",
+        "sha256": "7894438c6ce277f86810e74d829a89dbbfdafe09b399828087d413625ae05a5b"
+      },
+      {
+        "path": "implementations/mr39_gabidulin.h",
+        "sha256": "9520b100522ee4066ddcd2a000c08f2b7a164c7722b120584aac0f7af7d222bd"
+      }
+    ],
+    "specification_sha256": "22af38090a81dfd1271a13f48c2b06ccd45298d2920242b098fbb2d73259d217"
+  }
+}

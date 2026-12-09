@@ -8,6 +8,7 @@
     "ml-kem@compressed-research-v4",
     "frodokem@anchor-research-v3",
     "hqc@staged-v51-research-v4",
-    "classic-mceliece@rate-research-v2"
+    "classic-mceliece@rate-research-v2",
+    "mr39@mr39-ladder-v1"
   ]
 }

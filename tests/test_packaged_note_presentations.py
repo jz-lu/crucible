@@ -58,7 +58,7 @@ def test_all_packaged_hosted_bindings_have_exact_context_and_native_accounts(tmp
         collection = {note["id"]: note for note in notebook.curated_collection()}
         # Exact candidate bindings remain readable without entering navigation
         # or changing the scientific_adoption flag checked for every response.
-        assert len(manifest["releases"]) == 12
+        assert len(manifest["releases"]) == 13
         ram_releases = {('dhkem-x25519', 'curve-compressed-v2'), ('rsa-kem', '4'),
                         ('rsa-kem', '5'), ('teaching-dh-kem', '7')}
         total = ram_total = 0
@@ -104,7 +104,7 @@ def test_all_packaged_hosted_bindings_have_exact_context_and_native_accounts(tmp
                     assert any(s['id'] == statement['id'] for s in source['content']['statements'])
                     assert sum(section["body"].count("[[statement:" + statement["id"] + "]]")
                                for section in source['content']["sections"]) <= 1
-        assert total == 577
+        assert total == 587
         assert ram_total == 200
     finally:
         app.state.db.engine.dispose()
