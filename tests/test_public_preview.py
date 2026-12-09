@@ -232,8 +232,11 @@ def test_preview_leaderboard_matches_member_ranks_and_excludes_ineligible_accoun
 def test_preview_page_bounds_and_methods_are_closed(private_app, section):
     anonymous = TestClient(private_app)
     path = '/api/preview/'+section
-    for query in ({'limit': 0}, {'limit': 101}, {'limit': 'bad'}, {'offset': -1}):
+    for query in ({'limit': 0}, {'limit': 101}, {'limit': 'bad'}, {'offset': -1},
+                  {'offset': 10001}, {'offset': 2**63}):
         assert anonymous.get(path, params=query).status_code == 422
+    last = anonymous.get(path, params={'offset': 10000})
+    assert last.status_code == 200 and last.json()['items'] == []
     assert anonymous.post(path, json={}).status_code == 404
     assert anonymous.get(path+'/private-id').status_code == 404
     if section == 'bounties':

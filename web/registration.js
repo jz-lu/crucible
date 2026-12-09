@@ -230,7 +230,10 @@
     }
     return {open,reset,closed,resumeGitHub:async (identifier,notice='')=>{
       const value=load();
-      if(value?.method!=='github'||value.flow_id!==identifier)throw new Error('Return to the tab where you started signup, or start again.');
+      // A cancelled callback can remain in the URL after choosing password.
+      // Resume the same browser-bound flow; the server checks its proof and
+      // current method rather than relying on the saved UI choice.
+      if(value?.flow_id!==identifier)throw new Error('Return to the tab where you started signup, or start again.');
       await open(value.token);
       if(notice&&active())message(notice);
     }};

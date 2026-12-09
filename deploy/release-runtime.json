@@ -2058,7 +2058,7 @@
     "crucible/public_assets.py": "064085cb4ca27bd6ae017a9236bb85316e1f2b3a4365c816d401cdd2c37a34ed",
     "crucible/public_json.py": "716dd87080059d8330eb371cd5b42818c9e119a3386b3a8baa2cec41f88f642e",
     "crucible/public_preview.py": "8f30a4508a7be32c303e30ca9b58eac7971c73fa113d4ac05a8faac0a33be69b",
-    "crucible/public_preview_data.py": "09d0be728ecc7f19d1041a2bce2e197245a0fcf9c9ff034ce58d0725e2c086e8",
+    "crucible/public_preview_data.py": "a721d1ed32e79eff79f7b5acad73afcc5054007d6f90d71c5813492b70b5942e",
     "crucible/publication_screening.py": "afdfccbb5da6c6d22b86c10f69ec57bce6d69fba04be3e18ac0fafdaea56d90b",
     "crucible/publication_screening_adoption.py": "197c77c5232776143468048aa5150d72bd4a080e1046b6d2030d9cc017891619",
     "crucible/publication_screening_jobs.py": "2ebc4c98b979629bdf9ee93f8d1c02643894a71870efc3cd16732c5ab40fe837",
@@ -2070,7 +2070,7 @@
     "crucible/publication_screening_worker.py": "73c478fb28dcd81d0f37a5c6ba8c4547a42a2c2f3426468e043dcd7d67b07aa0",
     "crucible/reference_policy.py": "d628ace7b884632c4bcacd829ce97ee1d35ae14df01f6abb4a6378e33c8c1cfd",
     "crucible/reference_resources.py": "b236026b70c91d9a5b884869e81472ee612a7ed5066c4ee1822aa33ef268a7c7",
-    "crucible/registration.py": "f2fc750c1b8402085c7080bcf75dbcf6210fc125e58ba50acded6179160e59fc",
+    "crucible/registration.py": "5964f7e2b125969ffb6d7b0696a2008a47bf47c29b5d0f2705d26051853f8055",
     "crucible/registration_mail.py": "c932b4feacbd6602b4eb95f8515ab0563a8dfdb508a0be3f5dd231a8ddb070ae",
     "crucible/registry.py": "b6353fa1de2f6fb7b5e27bfcb340ae1ba8a52aa6f2a8482dc728aec6f90f67bf",
     "crucible/reproduction.py": "97849b18f8190b33c32f93c4b8bfab2da2dae6c30c0bf0601a6a38f644b2efed",
@@ -2294,7 +2294,7 @@
     "web/preview.html": "716a52a5001e71ac3f2a1055fd80aeda8502a5073909c88c10e45b1f905e36fb",
     "web/preview.js": "a2a3afd80a60577754cff62fdccbd02324348892830f4be00c3efc8c38eec07d",
     "web/proposal-retractions.js": "c7bf4cfcb681b09d2bdf308a4cbf5a66f641db62b6b0cabe73ba877c92e271d8",
-    "web/registration.js": "41af40e178f99415a86a323a8d825dc1653540a88f67998b8cc5f982ae3b7196",
+    "web/registration.js": "3395319110a085ace95445c3b4be9c27b6ac5144e2c2d5087137b41411da2d34",
     "web/resource-metrics.js": "c9266ee0d6b09d532db94dffc9e16477010d1c577cdffcf956a8048b5bd563d7",
     "web/styles.css": "a3b71110c7c6a374182581c4988bd62b97a774b5200fc288e5f4a1f45a1f5416"
   }

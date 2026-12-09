@@ -85,6 +85,31 @@ for(const width of [1440,390,320])test('verification before account, resumable c
   await expect(page.locator('#account-handle')).toHaveAttribute('href','#person/'+handle);
 });
 
+test('password fallback after cancelling GitHub survives refresh without saving credentials',async({page,baseURL})=>{
+  const suffix=crypto.randomUUID().replaceAll('-','').slice(0,10),email='fallback_'+suffix+'@example.invalid',handle='fallback_'+suffix;
+  const code=await begin(page,email);
+  await page.locator('#registration-code').fill(code);await page.locator('#registration-verify').click();
+  await page.route('https://github.com/login/oauth/authorize**',route=>route.fulfill({status:200,contentType:'text/html',body:'Synthetic provider; no external request.'}));
+  await page.locator('#registration-github').click();
+  await expect(page).toHaveURL(/^https:\/\/github\.com\/login\/oauth\/authorize\?/);
+  const provider=new URL(page.url()),callback=new URL('/api/auth/github/callback',baseURL);
+  callback.searchParams.set('state',provider.searchParams.get('state'));callback.searchParams.set('error','access_denied');
+  await page.goto(callback.href);
+  await expect(page.locator('#registration-error')).toContainText('GitHub was not connected');
+  await page.locator('#registration-password-choice').click();
+  await page.locator('#registration-handle').fill(handle);
+  await page.locator('#registration-password').fill('Synthetic password before refresh');
+  await page.reload();
+  await expect(page.locator('#registration-password')).toBeVisible();
+  await expect(page.locator('#registration-password')).toHaveValue('');
+  await expect(page.locator('#auth-description')).toContainText('Email verified: '+email);
+  await expect(page.locator('#registration-error')).not.toContainText('Return to the tab');
+  await page.locator('#registration-handle').fill(handle);
+  await page.locator('#registration-password').fill('Synthetic password after refresh');
+  await page.locator('#registration-join').click();
+  await expect(page.locator('#account-handle')).toHaveAttribute('href','#person/'+handle);
+});
+
 test('interrupted Join response retries the same account creation even after its cookie arrives',async({page})=>{
   const suffix=crypto.randomUUID().slice(0,8),email='lost_'+suffix+'@example.invalid';
   const code=await begin(page,email);

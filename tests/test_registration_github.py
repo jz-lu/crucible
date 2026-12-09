@@ -178,6 +178,78 @@ def test_old_provider_verified_flow_must_prove_its_mailbox_with_crucible(signup)
     assert complete(actor,body,password=None)[1].status_code==200
 
 
+def test_upgrade_reissues_consumed_fallback_code_without_blocking_later_mail(signup, monkeypatch):
+    from crucible import registration_mail
+    system = signup
+    actor, body, query = start(system, email_first=False)
+    assert finish(system, actor, body, query)['state'] == 'email'
+    request = {**body, 'email': 'fallback@example.invalid', 'request_id': str(uuid4())}
+    assert actor.post('/api/auth/registration/email', request).status_code == 200
+    consumed = code(system.app, body)
+    assert actor.post('/api/auth/registration/verify', {**body, 'code': consumed}).status_code == 200
+    # The previous release consumed the fallback code but did not record its
+    # provenance. Its unexpired timestamp must not stand in for a usable code.
+    with system.db.transaction(write=True) as session:
+        flow = session.get(reg.RegistrationFlow, body['flow_id'])
+        values = reg.unseal(system.settings, flow)
+        values.pop('email_proof')
+        flow.encrypted = reg.seal(system.settings, flow.id, 'flow', values)
+        assert 'code' not in values and flow.code_mac is None
+        assert flow.code_expires_at > system.now[0]
+        generation = flow.generation
+    assert actor.post('/api/auth/registration/status', body).json()['state'] == 'email'
+    request['request_id'] = str(uuid4())
+    assert actor.post('/api/auth/registration/email', request).json()['state'] == 'verify'
+    assert actor.post('/api/auth/registration/email', request).json()['state'] == 'verify'
+    with system.db.transaction() as session:
+        flow = session.get(reg.RegistrationFlow, body['flow_id'])
+        fresh = reg.unseal(system.settings, flow)['code']
+        assert flow.generation == generation + 1 and flow.code_mac
+    assert count(system.app, reg.RegistrationMail) == 1
+    system.now[0] += 1
+    later = Actor(system.app)
+    later_body = {'flow_id': str(uuid4()), 'binding': secrets.token_urlsafe(32)}
+    assert later.post('/api/auth/registration/start', {**later_body,
+        'email': 'later@example.invalid', 'admission_token': system.token_value}).status_code == 200
+    deliveries = []
+    monkeypatch.setattr(registration_mail, 'deliver',
+        lambda settings, recipient, code, reference, expires: deliveries.append((recipient, code)))
+    assert reg.dispatch_one(system.db, system.settings, lambda: system.now[0])
+    assert reg.dispatch_one(system.db, system.settings, lambda: system.now[0])
+    assert not reg.dispatch_one(system.db, system.settings, lambda: system.now[0])
+    assert [email for email, _ in deliveries] == ['fallback@example.invalid', 'later@example.invalid']
+    assert deliveries[0][1] == fresh
+    assert actor.post('/api/auth/registration/verify', {**body, 'code': fresh}).json()['state'] == 'details'
+    assert later.post('/api/auth/registration/verify', {**later_body, 'code': deliveries[1][1]}).json()['state'] == 'details'
+    assert complete(actor, body, password=None)[1].status_code == 200
+
+
+def test_github_callback_during_password_hash_rejects_stale_join(signup, monkeypatch):
+    from types import SimpleNamespace
+    system = signup
+    actor, body, query = start(system)
+    hash_password = reg.passwords.hash
+
+    def callback_during_hash(password):
+        encoded = hash_password(password)
+        result = finish(system, actor, body, query)
+        assert result['state'] == 'details' and result['method'] == 'github'
+        return encoded
+
+    monkeypatch.setattr(reg, 'passwords', SimpleNamespace(hash=callback_during_hash))
+    response = complete(actor, body)[1]
+    assert response.status_code == 422, response.text
+    for model in (User, github.GitHubIdentity, beta.VerifiedMailbox, beta.BetaMembership, beta.BetaInvitation):
+        assert count(system.app, model) == 0
+    assert actor.client.get('/api/session').json()['user'] is None
+    joined = complete(actor, body, password=None)[1]
+    assert joined.status_code == 200, joined.text
+    with system.db.transaction() as session:
+        user = session.get(User, joined.json()['user']['id'])
+        assert user.password_hash is None
+        assert session.get(github.GitHubIdentity, '123456').user_id == user.id
+
+
 def test_existing_verified_email_never_links_an_unrelated_github_account(signup):
     system=signup
     identifier=local_user(system)

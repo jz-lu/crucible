@@ -127,16 +127,16 @@ def register_routes(app, db, settings, throttle):
         return catalogue_response(result, request.headers.get('accept-encoding'))
 
     @app.get('/api/preview/notes')
-    def preview_notes(request: Request, limit: int = Query(50, ge=1, le=100), offset: int = Query(0, ge=0)):
+    def preview_notes(request: Request, limit: int = Query(50, ge=1, le=100), offset: int = Query(0, ge=0, le=10000)):
         return respond(request, lambda session: _notes(session, settings, limit, offset))
 
     @app.get('/api/preview/bounties')
     def preview_bounties(request: Request, status: Literal['active', 'past'] = 'active',
-                         limit: int = Query(6, ge=1, le=100), offset: int = Query(0, ge=0)):
+                         limit: int = Query(6, ge=1, le=100), offset: int = Query(0, ge=0, le=10000)):
         return respond(request, lambda session: _bounties(session, status, limit, offset))
 
     @app.get('/api/preview/people')
-    def preview_people(request: Request, limit: int = Query(50, ge=1, le=100), offset: int = Query(0, ge=0)):
+    def preview_people(request: Request, limit: int = Query(50, ge=1, le=100), offset: int = Query(0, ge=0, le=10000)):
         return respond(request, lambda session: _people(session, settings, limit, offset))
 
 

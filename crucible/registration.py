@@ -502,8 +502,15 @@ def register_routes(app, db, settings, clock, identity, issue_session, session_p
                 raise HTTPException(409, "Restart signup to change your email.")
             values = unseal(settings, flow)
             _, email, _ = _admission(session, settings, values["admission_token"], body.email, clock())
+            # Older GitHub-first flows can retain an unexpired timestamp
+            # after consuming their fallback code. Contact verification must
+            # issue a fresh code, never enqueue that consumed generation.
+            values.pop("code", None)
+            values.pop("email_proof", None)
             values["email"] = email
             flow.mailbox_key, flow.state, flow.verified_at = mailbox_key(settings, email), "verify", None
+            flow.code_mac = flow.code_expires_at = None
+            session.execute(delete(RegistrationMail).where(RegistrationMail.flow_id == flow.id))
             _queue_code(session, settings, flow, values, str(body.request_id), clock())
             session.flush()
             return presentation(session, settings, flow, clock())
@@ -676,6 +683,10 @@ def register_routes(app, db, settings, clock, identity, issue_session, session_p
                 values = unseal(settings, flow)
                 if flow.state != "details" or not _email_verified(flow, values):
                     raise HTTPException(409, "Verify your email before joining.")
+                # Hashing runs outside the transaction. A GitHub callback may
+                # have changed the method since the initial request check.
+                if (values["method"] == "email") != (body.password is not None):
+                    raise HTTPException(422, "Choose a password for email signup; GitHub signup uses your GitHub account.")
                 if _existing(session, settings, values["email"]):
                     raise HTTPException(409, "This email already has an account. Sign in or reset your password.")
                 admission, email, _ = _admission(session, settings, values["admission_token"], values["email"], clock(), lock=True)
