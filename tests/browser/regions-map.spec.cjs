@@ -62,8 +62,8 @@ for (const width of [1440,1000,700,390,320]) test('Regions map labels, categorie
   const mr39 = board.locator('[data-scheme="mr39"]');
   const codes = board.locator('[data-region="codes"]');
   const headingBox = await codes.locator('.region-heading').boundingBox();
-  const topMarker = await codes.locator('.region-marker').evaluateAll(markers => Math.min(...markers.map(m => m.getBoundingClientRect().top)));
-  expect(topMarker - headingBox.y - headingBox.height).toBeGreaterThanOrEqual(42);
+  const candidateMarker = await mr39.locator('.region-marker').boundingBox();
+  expect(candidateMarker.y - headingBox.y - headingBox.height).toBeGreaterThanOrEqual(42);
   await mr39.click();
   const details = page.locator('#mobile-details');
   const parameters = details.getByRole('table', {name:'Candidate parameter sets'});
@@ -89,7 +89,9 @@ for (const width of [1440,1000,700,390,320]) test('Regions map labels, categorie
   await expect(hqcComparison).toContainText('binary matrix rank');
   await hqcComparison.click();
   await expect(details.locator('.detail-card h2')).toHaveText('Hamming Quasi-Cyclic');
-  await details.getByRole('button', {name:/MinRank/}).click();
+  await expect(details.locator('.related-button')).toHaveText(['Classic McEliece']);
+  await page.keyboard.press('Escape');
+  await mr39.click();
   await expect(toggle).toHaveAttribute('aria-expanded','false');
   await page.keyboard.press('Escape');
   const overflowing=await board.evaluate(element=>{

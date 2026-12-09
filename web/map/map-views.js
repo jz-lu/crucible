@@ -134,6 +134,14 @@
     container.append(el('p','network-caption','Lines show documented comparisons or relationships. Distance does not measure security independence.'));
   }
   function regionGeometry(members, width, relationships = [], challenges = new Set()) {
+    // Add the MR39 comparison below the existing pair without reflowing the map.
+    if (members.length === 3 && ['mr39','hqc','classic-mceliece'].every(id => members.some(s => s.id === id))) {
+      const pair = members.filter(s => s.id !== 'mr39');
+      const {height, positions} = regionGeometry(pair, width, relationships, challenges);
+      const byId = new Map(pair.map((s,i) => [s.id, positions[i]]));
+      byId.set('mr39', {x:byId.get('hqc').x, y:height - 22});
+      return {height, positions:members.map(s => byId.get(s.id))};
+    }
     const anchors = members.filter(s => challenges.has(s.id));
     const outer = members.filter(s => !challenges.has(s.id));
     const narrowDense = width < 330 && members.length > 16;
@@ -220,14 +228,7 @@
         const chosen = slots.splice(choice, 1)[0]; used.push(chosen); placed.set(scheme.id, chosen);
       }
     }
-    const positions = members.map(scheme => placed.get(scheme.id));
-    if (ids.size === 3 && ['mr39', 'hqc', 'classic-mceliece'].every(id => ids.has(id))) {
-      // Lower this comparison group within its existing field, keeping room for the bottom marker.
-      const lowest = Math.max(...positions.map(point => point.y));
-      const offset = Math.min(28, height - 16 - lowest);
-      for (const point of positions) point.y += offset;
-    }
-    return {height, positions};
+    return {height, positions:members.map(s => placed.get(s.id))};
   }
   function positionRegions(container, data, options) {
     const expanded = Boolean(options.domain), schemes = new Map(data.schemes.map(s => [s.id,s]));

@@ -221,6 +221,8 @@ def validate(data, workspace=None):
             raise ValueError('A scored entry must identify its exact enrolled release.')
     seen = set()
     for relation in data['relationships']:
+        if 'from_card_only' in relation and type(relation['from_card_only']) is not bool:
+            raise ValueError('from_card_only must be a boolean.')
         references([relation['from'], relation['to']], 'schemes')
         references(relation['sources'], 'sources')
         key = tuple(sorted((relation['from'], relation['to']))) + (relation['type'],)

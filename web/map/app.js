@@ -160,13 +160,19 @@
         scroll.append(table); section.append(scroll); card.append(section);
       }
       addReleaseActions();
-      const relationships = data.relationships.filter(relation => relation.from === id || relation.to === id);
-      if (relationships.length) {
+      const related = new Map();
+      for (const relation of data.relationships) {
+        if (relation.from !== id && (relation.to !== id || relation.from_card_only)) continue;
+        const other = relation.from === id ? relation.to : relation.from;
+        if (schemes.has(other) && !related.has(other)) related.set(other, relation);
+      }
+      if (related.size) {
         const section = el('section','related-schemes'); section.append(el('h3','','Related schemes'));
-        for (const relation of relationships) {
-          const other = schemes.get(relation.from === id ? relation.to : relation.from);
+        for (const [otherId, relation] of related) {
+          const other = schemes.get(otherId);
           const button = el('button','related-button'); button.type = 'button';
-          button.append(el('strong','',other.name), el('span','',relation.explanation));
+          if (candidateToggle) button.append(el('strong','',other.name), el('span','',relation.explanation));
+          else button.textContent = other.name;
           button.addEventListener('click',() => openScheme(other.id)); section.append(button);
         }
         card.append(section);

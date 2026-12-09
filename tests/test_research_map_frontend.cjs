@@ -37,18 +37,20 @@ for (const width of [280,360,800]) {
 controller.show();
 const codeSchemes = sandbox.CRUCIBLE_LANDSCAPE.schemes.filter(s => ['mr39','hqc','classic-mceliece'].includes(s.id));
 const comparisonEdges = sandbox.CRUCIBLE_LANDSCAPE.relationships.filter(edge => codeSchemes.some(s => s.id === edge.from));
-const controls = codeSchemes.map(s => ({id:'other-' + s.id}));
-const controlEdges = comparisonEdges.map(edge => ({from:'other-' + edge.from,to:'other-' + edge.to}));
-for (const available of [[],['hqc'],['hqc','classic-mceliece']]) {
-  const layout = sandbox.LandscapeViews.regionGeometry(codeSchemes,320,comparisonEdges,new Set(available));
-  const control = sandbox.LandscapeViews.regionGeometry(controls,320,controlEdges,new Set(available.map(id => 'other-' + id)));
-  assert.equal(layout.height,control.height);
-  const offset = layout.positions[0].y - control.positions[0].y;
-  assert.ok(offset >= 18 && offset <= 28);
-  layout.positions.forEach((point,i) => {
-    assert.equal(point.x,control.positions[i].x);
-    assert.ok(Math.abs(point.y - control.positions[i].y - offset) < .001);
-  });
+const originalPair = codeSchemes.filter(s => s.id !== 'mr39');
+for (const available of [[],['hqc'],['classic-mceliece'],['hqc','classic-mceliece']]) {
+  const challenges = new Set(available);
+  const original = sandbox.LandscapeViews.regionGeometry(originalPair,320,comparisonEdges,challenges);
+  const layout = sandbox.LandscapeViews.regionGeometry(codeSchemes,320,comparisonEdges,challenges);
+  assert.equal(layout.height,original.height);
+  for (const [i, scheme] of originalPair.entries()) {
+    assert.deepEqual(layout.positions[codeSchemes.indexOf(scheme)],original.positions[i]);
+  }
+  const candidate = layout.positions[codeSchemes.findIndex(s => s.id === 'mr39')];
+  const hqc = layout.positions[codeSchemes.findIndex(s => s.id === 'hqc')];
+  assert.equal(candidate.x,hqc.x);
+  assert.ok(candidate.y >= Math.max(...original.positions.map(p => p.y)) + 40);
+  assert.ok(candidate.y <= layout.height - 13);
 }
 assert.equal($('#map-count').textContent, '9 KEMs');
 $('[data-scheme="mr39"]').click();

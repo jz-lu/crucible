@@ -124,7 +124,7 @@
 .map-parameters table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
 .map-parameters th,.map-parameters td{padding:6px;text-align:right;border-bottom:1px solid var(--line)}
 .map-parameters th{vertical-align:bottom}
-.detail-actions :is(a,.parameter-toggle){display:inline-flex;align-items:center;justify-content:center;padding:10px 14px;border-radius:6px;text-decoration:none;font-size:13px;font-weight:600;border:1px solid var(--line);color:var(--ink)}
+.detail-actions a,.detail-actions .parameter-toggle{display:inline-flex;align-items:center;justify-content:center;padding:10px 14px;border-radius:6px;text-decoration:none;font-size:13px;font-weight:600;border:1px solid var(--line);color:var(--ink)}
 .detail-actions:has(.parameter-toggle) :is(a,.parameter-toggle){min-height:44px;padding:9px 13px}
 .detail-actions .parameter-toggle{gap:8px;background:transparent}
 .parameter-toggle::after{content:'';width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg)}
