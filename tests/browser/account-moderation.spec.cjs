@@ -29,6 +29,7 @@ for(const width of [1440,390,320])test('reviewer flags, suspends and restores a 
     expect((await beforeResponse.json()).account).toMatchObject({id:memberId,handle:'browser_bob',suspended:false,flagged:false});
     modifiedAccount=true;await card.getByRole('button',{name:'Flag account',exact:true}).click();
     await expect(card.getByRole('button',{name:'Clear flag',exact:true})).toHaveAttribute('aria-pressed','true');
+    await expect(page.locator('#moderation-status')).toBeEmpty();
     await expect(card.locator('textarea')).toHaveCount(0);
     const note='Synthetic test suspension';
     expect((await member.request.get(origin+'/api/access/accounts')).status()).toBe(403);
@@ -48,7 +49,8 @@ for(const width of [1440,390,320])test('reviewer flags, suspends and restores a 
     expect((await member.request.get(origin+'/api/notebook/notes')).status()).toBe(401);
     await signIn(member,'bob');expect((await member.request.get(origin+'/api/notebook/notes')).status()).toBe(200);
     await card.getByRole('button',{name:'Clear flag',exact:true}).click();
-    await expect(page.locator('#moderation-status')).toContainText('Flag cleared');
+    await expect(card.getByRole('button',{name:'Flag account',exact:true})).toHaveAttribute('aria-pressed','false');
+    await expect(page.locator('#moderation-status')).toBeEmpty();
     await card.getByRole('button',{name:'Show moderation history',exact:true}).click();await expect(card.locator('.moderation-history')).toContainText(note);
     await expect(card.getByRole('button',{name:'Hide moderation history',exact:true})).toHaveAttribute('aria-expanded','true');
     await card.getByRole('button',{name:'Hide moderation history',exact:true}).click();await expect(card.locator('.moderation-history')).toBeHidden();

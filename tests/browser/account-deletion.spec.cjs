@@ -17,6 +17,7 @@ async function join(page,handle,email){
     return Boolean(code);
   }).toBe(true);
   await page.locator('#registration-code').fill(code);await page.locator('#registration-verify').click();
+  await page.locator('#registration-password-choice').click();
   await page.locator('#registration-handle').fill(handle);
   await page.locator('#registration-password').fill('Synthetic complete signup password');
   await page.locator('#registration-join').click();

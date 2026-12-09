@@ -102,7 +102,7 @@ def note_proposal_path(path):
     return re.fullmatch(rf"/api/notebook/notes/{_UUID}/proposal-submissions", path) is not None
 
 
-def required_scope(method, path):
+def _required_scope(method, path, matches):
     """An explicit route/method allowlist, never a prefix-wide authorization."""
     if agent_guidance.is_guidance_read(method, path):
         # Every existing agent role can learn its rules. This any-of allowance
@@ -111,64 +111,91 @@ def required_scope(method, path):
     if method == "GET":
         if path == "/api/me/points":
             return "points:read"
-        if re.fullmatch(rf"/api/notebook/research-requests/{_UUID}/feedback", path):
+        if matches(rf"/api/notebook/research-requests/{_UUID}/feedback", path):
             return "proposals:read"
         if path in {"/api/notebook/statement-workflow/context", "/api/notebook/statement-workflow/targets",
-                    "/api/notebook/statement-workflow/updates"} or re.fullmatch(
+                    "/api/notebook/statement-workflow/updates"} or matches(
                 r"/api/notebook/statement-workflow/(?:targets/[a-z][a-z0-9-]{0,79}|updates/[0-9a-f-]{36})", path):
             return "notebook:read"
-        if path in {"/api/bounties", "/api/me/bounty-allowance"} or re.fullmatch(rf"/api/bounties/{_UUID}", path):
+        if path in {"/api/bounties", "/api/me/bounty-allowance"} or matches(rf"/api/bounties/{_UUID}", path):
             return "bounties:read"
-        if re.fullmatch(r"/api/notebook/locs/(?:P\.[1-9][0-9]{0,9}|[1-9][0-9]{0,9}(?:\.[1-9][0-9]{0,4}){1,8}@[1-9][0-9]{0,9})", path):
+        if matches(r"/api/notebook/locs/(?:P\.[1-9][0-9]{0,9}|[1-9][0-9]{0,9}(?:\.[1-9][0-9]{0,4}){1,8}@[1-9][0-9]{0,9})", path):
             return "notes:read"
-        if path in {"/api/notebook/notes", "/api/notebook/export", "/api/notebook/storage", "/api/notebook/publication-policy", "/api/notebook/publication-status"} or re.fullmatch(
+        if path in {"/api/notebook/notes", "/api/notebook/export", "/api/notebook/storage", "/api/notebook/publication-policy", "/api/notebook/publication-status"} or matches(
                 rf"/api/notebook/(?:notes/{_UUID}(?:/history)?|imports/{_UUID})", path):
             return "notebook:read"
-        if path in {"/api/agent/notes", "/api/protocol/note-justifications"} or re.fullmatch(r"/api/agent/notes/[^/]{1,108}", path):
+        if path in {"/api/agent/notes", "/api/protocol/note-justifications"} or matches(r"/api/agent/notes/[^/]{1,108}", path):
             return "notes:read"
         if path in {"/api/schemes", "/api/leaderboard", "/api/challenges",
                     "/api/protocol/source", "/api/protocol/example", "/api/protocol/spec",
                     "/api/protocol/artifacts", "/api/protocol/artifact-source", "/api/protocol/correctness",
                     "/api/protocol/reference-method", "/api/protocol/benchmarks", "/api/protocol/assumptions", "/api/protocol/evidence-note",
-                    "/api/protocol/resources", "/api/agent/client"} or re.fullmatch(
+                    "/api/protocol/resources", "/api/agent/client"} or matches(
                         rf"/api/challenges/{_UUID}/download|/api/resource-publications/[0-9a-f]{{64}}/download|/api/protocol/resource-methodology/evidence/[0-9a-f]{{64}}", path):
             return "challenges:read"
-        if path in {"/api/methods", "/api/me/source-usage"} or re.fullmatch(rf"/api/methods/{_UUID}/source(?:/download)?", path):
+        if path in {"/api/methods", "/api/me/source-usage"} or matches(rf"/api/methods/{_UUID}/source(?:/download)?", path):
             return "methods:read"
-        if path == "/api/me/submissions" or re.fullmatch(rf"/api/submissions/{_UUID}(?:/reproduction)?", path):
+        if path == "/api/me/submissions" or matches(rf"/api/submissions/{_UUID}(?:/reproduction)?", path):
             return "submissions:read"
         if path in {"/api/protocol/spec-schema", "/api/protocol/spec-template", "/api/protocol/proposal-guide",
-                    "/api/me/protocol-proposals"} or re.fullmatch(
+                    "/api/me/protocol-proposals"} or matches(
                         rf"/api/protocol/proposals/{_UUID}(?:/revisions)?", path):
             return "proposals:read"
     if method == "POST":
-        if path == "/api/bounties/proposals" or re.fullmatch(rf"/api/bounties/{_UUID}/proposals", path):
+        if path == "/api/bounties/proposals" or matches(rf"/api/bounties/{_UUID}/proposals", path):
             return "bounties:spend"
-        if re.fullmatch(rf"/api/submissions/{_UUID}/reproduction/check", path):
+        if matches(rf"/api/submissions/{_UUID}/reproduction/check", path):
             return "submissions:write"
         if path == "/api/notebook/statement-workflow/updates":
             return "notebook:write"
-        if re.fullmatch(rf"/api/bounties/{_UUID}/(?:admission-requests|boosts)", path):
+        if matches(rf"/api/bounties/{_UUID}/(?:admission-requests|boosts)", path):
             return "bounties:spend"
-        if path == "/api/bounties" or re.fullmatch(rf"/api/bounties/{_UUID}/(?:revisions|withdrawals|deletions|submissions|cancellations)", path):
+        if path == "/api/bounties" or matches(rf"/api/bounties/{_UUID}/(?:revisions|withdrawals|deletions|submissions|cancellations)", path):
             return "bounties:write"
-        if path in {"/api/notebook/notes", "/api/notebook/import", "/api/notebook/locs"} or re.fullmatch(
+        if path in {"/api/notebook/notes", "/api/notebook/import", "/api/notebook/locs"} or matches(
                 rf"/api/notebook/notes/{_UUID}/(?:revisions|delete|restore)", path):
             return "notebook:write"
-        if re.fullmatch(rf"/api/notebook/notes/{_UUID}/(?:publication-(?:requests|cancellations|retractions)|author-withdrawals)", path):
+        if matches(rf"/api/notebook/notes/{_UUID}/(?:publication-(?:requests|cancellations|retractions)|author-withdrawals)", path):
             return "notebook:publish"
-        if re.fullmatch(r"/api/agent/notes/[^/]{1,108}/rating", path):
+        if matches(r"/api/agent/notes/[^/]{1,108}/rating", path):
             return "notes:rate"
         if path == "/api/challenges":
             return "challenges:write"
-        if path == "/api/methods" or source_upload_path(path):
+        if path == "/api/methods" or matches(rf"/api/methods/{_UUID}/source", path):
             return "methods:write"
-        if re.fullmatch(rf"/api/challenges/{_UUID}/submit", path):
+        if matches(rf"/api/challenges/{_UUID}/submit", path):
             return "submissions:write"
-        if path in {"/api/protocol/proposals/validate", "/api/protocol/proposals"} or re.fullmatch(
-                rf"/api/protocol/proposals/{_UUID}/revisions", path) or note_proposal_path(path):
+        if path in {"/api/protocol/proposals/validate", "/api/protocol/proposals"} or matches(
+                rf"/api/protocol/proposals/{_UUID}/revisions", path) or matches(rf"/api/notebook/notes/{_UUID}/proposal-submissions", path):
             return "proposals:write"
     return None
+
+
+def required_scope(method, path):
+    return _required_scope(method, path, re.fullmatch)
+
+
+def malformed_resource_path(method, path, route_template):
+    """Classify errors only; this relaxed match must never authorize a request.
+
+    The actual registered route must be parameterized. In particular, a literal
+    browser-only route such as /api/bounties/review-queue is not a malformed ID
+    merely because it resembles /api/bounties/{task_id}.
+    """
+    if "{" not in route_template or required_scope(method, path) is not None:
+        return False
+    if method == "GET" and route_template == "/api/agent/guidance/{resource_name}":
+        return True
+    value_patterns = (
+        _UUID, r"[a-z][a-z0-9-]{0,79}", r"[0-9a-f-]{36}",
+        r"(?:P\.[1-9][0-9]{0,9}|[1-9][0-9]{0,9}(?:\.[1-9][0-9]{0,4}){1,8}@[1-9][0-9]{0,9})",
+        r"[^/]{1,108}", r"[0-9a-f]{64}",
+    )
+    def matches_shape(pattern, value):
+        for parameter in value_patterns:
+            pattern = pattern.replace(parameter, r"[^/]+")
+        return re.fullmatch(pattern, value)
+    return _required_scope(method, path, matches_shape) is not None
 
 
 def _bearer(header):

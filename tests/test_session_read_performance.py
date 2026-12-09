@@ -37,8 +37,14 @@ def test_session_joins_account_and_github_state_without_changing_response(github
     assert result['csrf_token'] == actor.csrf
     assert result['auth'] == {'github_enabled': True, 'github_linked': True,
         'github_login': 'old-login', 'password_enabled': True, 'password_recovery': True,
-        'registration_flow': False}
+        'email_verified': False, 'registration_flow': False}
     assert 'JOIN github_identities' in queries[0] and 'JOIN account_states' in queries[0]
+    assert 'JOIN verified_mailboxes' in queries[0]
+    with github_system.db.transaction(write=True) as session:
+        session.add(beta.VerifiedMailbox(user_id=identifier,email='verified@example.invalid',verified_at=github_system.now[0]))
+    with selects(github_system.app) as queries:
+        verified = actor.client.get('/api/session').json()
+    assert len(queries) == 1 and verified['auth']['email_verified'] is True
     with github_system.db.transaction(write=True) as session:
         session.execute(update(github_auth.GitHubIdentity).where(
             github_auth.GitHubIdentity.user_id == identifier).values(github_login='changed-login'))

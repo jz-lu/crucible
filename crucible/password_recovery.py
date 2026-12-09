@@ -48,7 +48,7 @@ def credential_binding(settings, user, mailbox):
 
 
 def valid_reset(settings, user, mailbox, record, digest, now):
-    return bool(user and user.password_hash and mailbox and record and
+    return bool(user and mailbox and record and
         record.consumed_at is None and record.expires_at > now and
         hmac.compare_digest(record.token_hash, digest) and
         hmac.compare_digest(record.credential_mac, credential_binding(settings, user, mailbox)))
@@ -80,7 +80,7 @@ def register_routes(app, db, settings, clock, identity, issue_session,
             identity(request, session, mutation=True)
             user = session.scalar(user_query(body.handle).with_for_update(of=User))
             mailbox = session.get(beta_access.VerifiedMailbox, user.id) if user else None
-            if not user or not user.password_hash or not mailbox:
+            if not user or not mailbox:
                 return GENERIC_RESULT
             account_state = session.get(beta_access.AccountState, user.id)
             if account_state and account_state.suspended_at is not None:

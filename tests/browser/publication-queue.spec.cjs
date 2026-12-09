@@ -43,7 +43,8 @@ test('reviewer can return an exact note and flag its author internally',async({p
   await card.getByRole('button',{name:'Show moderation history',exact:true}).click();
   await expect(card.locator('.moderation-history')).toContainText('Flagged by browser_queuereviewer');
   await card.getByRole('button',{name:'Clear flag',exact:true}).click();
-  await expect(page.locator('#moderation-status')).toContainText('Flag cleared');
+  await expect(card.getByRole('button',{name:'Flag account',exact:true})).toHaveAttribute('aria-pressed','false');
+  await expect(page.locator('#moderation-status')).toBeEmpty();
   await page.goto('/#reviews?section=flagged&note='+note.id+'&revision='+note.revision);
   await expect(reader.locator('.nb-author-flag')).toHaveCount(0);
   await expect(reader).toContainText('Synthetic browser check: remove the operative review-bypass request.');

@@ -18,7 +18,8 @@ async function boot(responder,allowed=true){return createApp({user,hash:'#invita
   await retry.sandbox.submitAccountModeration('member','flag','Frozen note');await flush();
   await retry.sandbox.submitAccountModeration('member','suspend','Different input');await flush();
   assert.deepEqual(bodies[0],bodies[1]);assert.equal(bodies[1].action,'flag');
-  assert.match(retry.$('#moderation-status').textContent,/@member/);
+  assert.equal(retry.$('#moderation-status').textContent,'');
+  assert.equal(retry.$('#moderation-accounts-list').querySelector('.moderation-flag-button').getAttribute('aria-pressed'),'true');
   let resolveHistory;const historyResponse=new Promise(resolve=>{resolveHistory=resolve;});
   const historyApp=await boot(url=>url.pathname==='/api/access/accounts/member'?historyResponse:undefined);
   const card=historyApp.$('#moderation-accounts-list').querySelector('.moderation-account');

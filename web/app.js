@@ -1574,7 +1574,7 @@ async function submitAccountModeration(id,action,note,handle) {
       setText('#moderation-status','@'+receipt.released_handle+': Unfinished registration discarded. The username is available again.');
       const [path,search='']=window.location.hash.split('?'),params=new URLSearchParams(search);
       if(params.get('account')===id){params.delete('account');window.history.replaceState(null,'',path+'?'+params);}
-    } else if(moderationAccounts.query===query)setText('#moderation-status','@'+receipt.account.handle+': '+({flag:'Flagged.',clear_flag:'Flag cleared.',suspend:'Account suspended. Existing sessions and agent tokens have been revoked.',restore:'Suspension removed. Account access is '+receipt.account.membership+'.'}[payload.action]));
+    } else if(moderationAccounts.query===query)setText('#moderation-status',['flag','clear_flag'].includes(payload.action)?'':'@'+receipt.account.handle+': '+({suspend:'Account suspended. Existing sessions and agent tokens have been revoked.',restore:'Suspension removed. Account access is '+receipt.account.membership+'.'}[payload.action]));
   }catch(error){if(owner()){if([400,403,404,409,422].includes(error.status))moderationAccounts.pending.delete(id);setError('#moderation-error',error.message+(moderationAccounts.pending.has(id)?' Retry the same action to recover its receipt.':''));}}
   finally{if(owner()){moderationAccounts.busy=false;if(accessPortalActive())await loadAccessPortal();}}
 }
@@ -8279,10 +8279,19 @@ for (const button of document.querySelectorAll('[data-show-password]')) button.a
   input.type = showing ? 'text' : 'password';button.textContent = showing ? 'Hide' : 'Show';button.setAttribute('aria-label', (showing ? 'Hide ' : 'Show ') + label);
 });
 function renderAccountSignIn() {
-  const visible = Boolean(ownsViewedProfile() && hasAccess() && state.auth?.github_enabled);
+  const visible = Boolean(ownsViewedProfile() && hasAccess() && (state.auth?.github_enabled || state.auth?.password_recovery));
   $('#account-sign-in').hidden = !visible;
   if (!visible) { $('#account-sign-in').open = false; setError('#account-sign-in-error', ''); }
   const linked = state.auth?.github_linked === true;
+  if($('#account-github-row'))$('#account-github-row').hidden=!state.auth?.github_enabled;
+  if($('#account-password-row')){
+    $('#account-password-row').hidden=!state.auth?.password_recovery;
+    const verified=state.auth?.email_verified===true;
+    $('#account-password').hidden=!verified;
+    setText('#account-password-status',!verified?'A verified email address is required to add or reset a password. Contact support@crucible.fail for help.':
+      state.auth?.password_enabled?'Sign in with your email or username and password.':'Use an email verification link to add a password to this account.');
+    setText('#account-password',state.auth?.password_enabled?'Reset password':'Add password');
+  }
   setText('#account-github-status', linked ? 'Linked' + (state.auth.github_login ? ' as ' + state.auth.github_login : '') + '.' : 'Use GitHub to sign in to this same account.');
   $('#account-link-github').hidden = linked;
   $('#account-link-github').disabled = state.githubBusy;
@@ -8352,6 +8361,14 @@ function capturePasswordResetLink() {
 async function handleAuthenticationRoute() {
   capturePasswordResetLink();
   const [path, query = ''] = window.location.hash.split('?');
+  if (path === '#auth' && new URLSearchParams(query).get('password') === 'changed') {
+    // The signed-in page is discarded after credentials are revoked. Carry
+    // only this non-secret receipt across that reload, never the reset token.
+    window.history.replaceState(null, '', safeAuthReturnRoute(state.returnRoute));
+    state.authRecoveryEntry = true;
+    setText('#auth-title', 'Password changed');setText('#auth-description', 'Sign in with your new password.');showAuthPanel('reset-complete');
+    return true;
+  }
   if (path === '#auth' && new URLSearchParams(query).get('password') === 'reset') {
     $('#password-reset-form').reset();
     setText('#auth-title', 'Set a new password');
@@ -8376,8 +8393,9 @@ async function handleAuthenticationRoute() {
     if (window.location.hash !== callbackHash || state.user?.id !== account) return true;
     returnRoute = safeAuthReturnRoute(result.return_route);
     state.returnRoute = returnRoute;
-    if (outcome === 'finish-signup' && result.registration_flow && registrationController && !state.user) {
-      await registrationController.resumeGitHub(result.registration_flow);return true;
+    if (result.registration_flow && registrationController && !state.user) {
+      await registrationController.resumeGitHub(result.registration_flow,outcome==='finish-signup'?'':
+        'GitHub was not connected. Try again or continue with a password.');return true;
     }
     if (typeof result.invitation_token === 'string' && /^[A-Za-z0-9_-]{1,512}$/.test(result.invitation_token)) state.invitationToken = result.invitation_token;
     if (outcome === 'choose-handle' && result.pending === true && !state.user) {
@@ -8464,18 +8482,22 @@ $('#github-handle-form').addEventListener('submit', async event => {
     if (authDialog.open && state.authPanel === 'github-handle' && !showInvitationIssue(error, invitationToken)) setError('#github-handle-error', error.message);
   } finally { state.githubCompleteBusy = false; $('#github-handle-submit').disabled = false; }
 });
-function openPasswordRecovery() {
-  if (!state.auth?.password_recovery) return;
+function openPasswordRecovery({forAccount=false}={}) {
+  if (!state.auth?.password_recovery || (forAccount && (!ownsViewedProfile() || !hasAccess() || state.auth.email_verified!==true))) return;
   $('#password-reset-request-form').reset();
-  $('#password-reset-handle').value = $('#auth-handle').value.trim();
+  $('#password-reset-handle').value = forAccount?state.user.handle:$('#auth-handle').value.trim();
   setError('#password-reset-request-error', '');
   $('#password-reset-request-status').hidden = true;
-  setText('#auth-title', 'Reset your password');
-  setText('#auth-description', 'Enter your verified email address or Crucible username to request a reset link.');state.authRecoveryEntry = true;
-  showAuthPanel('reset-request', $('#auth-forgot-password'));
+  setText('#auth-title',forAccount&&!state.auth.password_enabled?'Add a password':'Set or reset your password');
+  setText('#auth-description',forAccount?'We’ll send a verification link to your account’s email. After setting a password, sign in again. Your linked GitHub account will stay connected.':
+    'Enter your verified email address or Crucible username. The email link lets you add or reset a password on your existing account.');state.authRecoveryEntry = true;
+  showAuthPanel('reset-request',forAccount?$('#account-password'):$('#auth-forgot-password'));
   $('#password-reset-handle').focus();
 }
 $('#auth-forgot-password').addEventListener('click', openPasswordRecovery);
+$('#account-password')?.addEventListener('click',()=>{
+  if(ownsViewedProfile()&&hasAccess())openPasswordRecovery({forAccount:true});
+});
 for (const id of ['#password-reset-request-back', '#password-reset-back']) $(id).addEventListener('click', () => {
   state.passwordResetToken = null; $('#password-reset-form').reset();
   setAuthMode('login');$('#auth-password-options').open = true;state.authRecoveryEntry = true;renderAuthMethods();$('#auth-handle').focus();
@@ -8507,7 +8529,7 @@ $('#password-reset-form').addEventListener('submit', async event => {
     const data = await api('/api/auth/password/reset/complete', {token, password});
     if (state.csrf !== csrf) return;
     state.passwordResetToken = null; $('#password-reset-form').reset();
-    window.history.replaceState(null, '', safeAuthReturnRoute(state.returnRoute));
+    window.history.replaceState(null, '', state.protectedLoaded ? '#auth?password=changed' : safeAuthReturnRoute(state.returnRoute));
     setSession(data);
     setText('#auth-title', 'Password changed');setText('#auth-description', 'Sign in with your new password.');showAuthPanel('reset-complete');
   } catch (error) {
@@ -10831,11 +10853,11 @@ registrationController = window.CrucibleRegistration?.create({api,
   title:(heading,copy)=>{setText('#auth-title',heading);setText('#auth-description',copy);$('#auth-description').hidden=!copy;},
   joined:async data=>{setSession(data);clearInvitation();authDialog.close();await finishAuthentication();},
   signIn:()=>signInExistingAccount($('#registration-signin')),
-  startGitHub:async registration=>{
+  startGitHub:async (registration,canNavigate=()=>true)=>{
     const data=await api('/api/auth/github/start',{mode:'signup',registration,return_route:'#home'});
     const url=new URL(data.authorization_url);
     if(url.origin!=='https://github.com'||url.pathname!=='/login/oauth/authorize'||url.username||url.password)throw new Error('GitHub signup could not be started. Try again.');
-    window.location.assign(url.href);
+    if(canNavigate())window.location.assign(url.href);
   }
 });
 initialize();

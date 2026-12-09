@@ -26,7 +26,7 @@ from .schemas import Credentials, NewChallenge, NewMethod, NewSubmission
 from .account_identifiers import LoginCredentials, user_query as login_user_query
 from .security import mac, passwords, payload_mac, target_mac, token_hash, verify_password
 from .public_json import catalogue_progress, catalogue_response
-from .public_assets import Asset, CONTENT_SECURITY_POLICY, ProtectedAssets, PublicAssets, PublicMathFiles, is_public_ui
+from .public_assets import Asset, CONTENT_SECURITY_POLICY, PUBLIC_FILES, PREVIEW_STYLES, ProtectedAssets, PublicAssets, PublicMathFiles, is_public_ui
 from .access_policy import AccessPolicy
 from .database_errors import DatabaseErrorBoundary
 from .download_limits import LargeReadAdmission, is_large_read
@@ -163,6 +163,15 @@ class RequestBoundary:
         self.source_upload_slots = BoundedSemaphore(2)
 
     async def __call__(self, scope, receive, send):
+        if scope["type"] == "http":
+            path = scope["path"]
+            # Accept one trailing slash on a known API route without a redirect
+            # that could drop a body or credentials. Normalize before every
+            # authorization, body-size and concurrency check, not just routing.
+            if (path.startswith("/api/") and path.endswith("/") and "//" not in path
+                    and self.policy.resolve(scope["method"], path[:-1]) is not None):
+                scope = {**scope, "path": path[:-1]}
+                scope.pop("raw_path", None)
         source_upload = (scope["type"] == "http" and scope["method"] == "POST"
                          and machine_auth.source_upload_path(scope["path"]))
         acquired = self.source_upload_slots.acquire(blocking=False) if source_upload else False
@@ -214,6 +223,17 @@ class RequestBoundary:
         send = secure_send
         headers = {key.lower(): value for key, value in scope["headers"]}
         authorization = [value for key, value in scope["headers"] if key.lower() == b"authorization"]
+        route = self.policy.resolve(scope["method"], scope["path"])
+        if route is None and not authorization and scope["method"] == "HEAD":
+            # Preserve member admission for browser HEAD requests even where a
+            # GET-only API handler will subsequently return method-not-allowed.
+            route = self.policy.resolve("GET", scope["path"])
+        if route is None and (authorization or self.settings.access_mode == "beta"):
+            return await JSONResponse({"detail": "Not found. Check the request path and HTTP method."}, 404,
+                                      headers={"Cache-Control": "no-store"})(scope, receive, send)
+        if authorization and machine_auth.malformed_resource_path(scope["method"], scope["path"], route[1]):
+            return await JSONResponse({"detail": "Not found. Check the resource identifier in the request path."}, 404,
+                                      headers={"Cache-Control": "no-store"})(scope, receive, send)
         machine = False
         account_id = None
         if authorization:
@@ -233,9 +253,7 @@ class RequestBoundary:
                                           headers={"Cache-Control": "no-store"})(scope, receive, send)
             machine = True
         if self.settings.access_mode == "beta":
-            audience = self.policy.audience(scope["method"], scope["path"])
-            if audience is None:
-                return await JSONResponse({"detail": "Not found."}, 404)(scope, receive, send)
+            audience = route[0]
             if audience == "member" and not machine:
                 def admit_browser():
                     raw = Request(scope).cookies.get(self.settings.cookie_name, "")
@@ -587,12 +605,13 @@ def create_app(settings: Settings | None = None, *, clock=time.time, initialize=
                 machine_auth.request_identity(request, session, settings, clock)
             if raw and raw.isascii() and len(raw) <= 128:
                 row = session.execute(select(LoginSession, User, beta_access.BetaMembership,
-                        beta_access.AccountState, github_auth.GitHubIdentity)
+                        beta_access.AccountState, github_auth.GitHubIdentity, beta_access.VerifiedMailbox)
                     .select_from(LoginSession)
                     .outerjoin(User, User.id == LoginSession.user_id)
                     .outerjoin(beta_access.BetaMembership, beta_access.BetaMembership.user_id == User.id)
                     .outerjoin(beta_access.AccountState, beta_access.AccountState.user_id == User.id)
                     .outerjoin(github_auth.GitHubIdentity, github_auth.GitHubIdentity.user_id == User.id)
+                    .outerjoin(beta_access.VerifiedMailbox, beta_access.VerifiedMailbox.user_id == User.id)
                     .where(LoginSession.token_hash == token_hash(raw))).one_or_none()
             # Expiry is evaluated after a possibly slow checkout/read, exactly
             # as for a normal session lookup. Expired rows grant no identity.
@@ -602,7 +621,8 @@ def create_app(settings: Settings | None = None, *, clock=time.time, initialize=
             user = row.User if record else None
             access = beta_access.access_summary(settings, user,
                 row.BetaMembership if user else None, row.AccountState if user else None)
-            auth = github_auth.auth_summary(settings, user, row.GitHubIdentity if user else None)
+            auth = github_auth.auth_summary(settings, user, row.GitHubIdentity if user else None,
+                                           row.VerifiedMailbox if user else None)
             response.body = json.dumps(session_payload(user, raw, session, access=access, auth=auth)).encode()
             response.headers["content-length"] = str(len(response.body))
         return response
@@ -822,6 +842,9 @@ def create_app(settings: Settings | None = None, *, clock=time.time, initialize=
         throttle(request, "public-preview", 60, 60)
         return catalogue_response(snapshot(db, settings, scheme_catalogue(projection="navigation")),
                                   request.headers.get("accept-encoding"))
+
+    from .public_preview_data import register_routes as register_preview_routes
+    register_preview_routes(app, db, settings, throttle)
 
     @app.get("/api/me/points")
     def own_points(request: Request):
@@ -1291,6 +1314,11 @@ def create_app(settings: Settings | None = None, *, clock=time.time, initialize=
     def about_portrait(request: Request):
         # Fixed, reviewed public portraits; never an upload/directory endpoint.
         return public_assets.response(request)
+
+    # PublicAssets already emits representation headers with an empty HEAD body.
+    # Register that method explicitly: FastAPI's GET decorator does not do so.
+    for path in ("/", "/preview", *PUBLIC_FILES, *PREVIEW_STYLES):
+        app.add_api_route(path, index, methods=["HEAD"], include_in_schema=False)
 
     # Only the vendored math distribution is mounted, never the repository or
     # general web directory. Real-path containment also rejects escaping symlinks.

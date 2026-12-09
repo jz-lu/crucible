@@ -115,12 +115,13 @@ def test_bearer_owner_only_even_for_configured_reviewer_with_browser_cookies(rev
     for method, path, body in (
         ("GET", "/api/protocol/review-queue", None),
         ("POST", f'{SUBMIT}/{private["id"]}/reviews', review_body(private)),
-        ("POST", f'{SUBMIT}/{private["id"]}/activate', {}),
         ("GET", "/api/agent/tokens", None),
     ):
         response = reviewer_agent.request(method, path, json=body,
             headers={"Origin": ORIGIN, "X-CSRF-Token": reviewer.csrf})
         assert response.status_code == 403, response.text
+    # There is no activation endpoint; an unknown route is not a browser action.
+    assert reviewer_agent.post(f'{SUBMIT}/{private["id"]}/activate', json={}).status_code == 404
     assert count(app, ProtocolProposalReview) == count(app, SchemeAdmissionCredit) == 0
 
 
