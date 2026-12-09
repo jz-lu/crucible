@@ -12,7 +12,7 @@ from test_people import add_user, person, registered_receipt
 
 
 def test_every_current_family_explains_a_fixed_correctness_requirement():
-    assert len(registry.CURRENT) == 8
+    assert len(registry.CURRENT) == 9
     for scheme_id, version in registry.CURRENT.items():
         adapter = registry.adapter_for(scheme_id)
         description = registry.descriptor(adapter)

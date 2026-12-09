@@ -313,6 +313,8 @@ def builtin_spec(scheme_id, version=None) -> dict:
     """
     from . import registry
     adapter = registry.adapter_for(scheme_id, version)
+    if (scheme_id, adapter.SCHEME_VERSION) == ("mr39", "mr39-ladder-v1"):
+        return canonical_spec(ProtocolSpec.model_validate(adapter.specification()))
     if (scheme_id, adapter.SCHEME_VERSION) == ("rsa-kem", "5"):
         from .rsa_v5_spec import specification
         return specification()

@@ -1,5 +1,31 @@
 const {test,expect,signIn,useDataSaver}=require('./helpers.cjs');
 
+for (const width of [1440,390]) test('MR39 uses the scheme overview and ten native levels at '+width+'px', async ({page}) => {
+  await page.setViewportSize({width,height:950});
+  await useDataSaver(page);
+  await page.goto('/#challenge');
+  await signIn(page, 'bob', {navigate:false});
+  await page.getByRole('link', {name:'MinRank (MR39)', exact:true}).click();
+  await expect(page.locator('#overview-title')).toHaveText('MinRank (MR39)');
+  await expect(page.locator('#overview-security-description')).toBeVisible();
+  await expect(page.locator('#overview-security-description')).toContainText('10 of 16');
+  await expect(page.locator('#overview-stage-label')).toHaveText('Level 1');
+  await expect(page.locator('#overview-stage-native')).toContainText('9');
+  await expect(page.locator('#overview-stage-help')).toContainText('side lengths');
+  const slider = page.locator('#overview-stage-slider');
+  await slider.focus();
+  await slider.press('End');
+  await expect(page.locator('#overview-stage-label')).toHaveText('Level 10');
+  await expect(page.locator('#overview-stage-native')).toContainText('81');
+  await expect(page.locator('#overview-challenges')).toHaveAttribute('href', /profile=mr39-m81/);
+  await page.locator('#overview-construction > summary').click();
+  await expect(page.locator('#overview-exchange-steps > li')).toHaveCount(3);
+  await expect(page.locator('#overview-agreement-description')).toContainText('rank 16');
+  await page.locator('#overview-assumptions').click();
+  await expect(page.locator('#assumptions-content')).toContainText('A shared hidden space');
+  await expect(page.locator('#assumptions-content')).toContainText('Why the recipient can decode');
+});
+
 test('scheme cards open the current challenge for each participating map scheme', async ({page}) => {
   await useDataSaver(page);
   await page.goto('/#challenge?view=map');
@@ -7,8 +33,18 @@ test('scheme cards open the current challenge for each participating map scheme'
   const card = page.locator('#mobile-details');
   const open = card.getByRole('link', {name:'Open challenge', exact:true});
   await page.locator('[data-scheme="mr39"]').click();
-  await expect(card.getByRole('button', {name:'View parameters', exact:true})).toBeVisible();
-  await expect(open).toHaveCount(0);
+  await expect(open).toHaveAttribute('href', '#challenge/mr39/mr39-ladder-v1?view=challenge');
+  await expect(card.getByRole('button', {name:'View candidate parameters', exact:true})).toBeVisible();
+  await open.click();
+  await expect(page.locator('#issue-button')).toBeVisible();
+  const issuance = page.waitForResponse(r => new URL(r.url()).pathname === '/api/challenges' &&
+    r.request().method() === 'POST');
+  await page.locator('#issue-button').click();
+  const response = await issuance;
+  expect(response.status()).toBe(200);
+  expect((await response.json()).challenge.profile_id).toBe('mr39-m9');
+  await page.goto('/#challenge?view=map');
+  await page.locator('[data-scheme="mr39"]').click();
 
   // Follow the same comparison link that leads out of the MR39 popup.
   await card.getByRole('button', {name:/Hamming Quasi-Cyclic/}).click();

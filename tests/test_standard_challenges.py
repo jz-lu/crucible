@@ -50,7 +50,7 @@ def test_catalogue_and_specifications_bind_exact_profiles(beta):
     response = actor.client.get("/api/schemes")
     assert response.status_code == 200
     schemes = {s["id"]: s for s in response.json()["schemes"]}
-    assert set(schemes) == {"teaching-dh-kem", "rsa-kem", *standard_schemes.SCHEMES}
+    assert set(schemes) == {"teaching-dh-kem", "rsa-kem", "mr39", *standard_schemes.SCHEMES}
     for scheme_id in standard_schemes.SCHEMES:
         scheme = schemes[scheme_id]
         assert scheme["selection_kind"] == "parameter-set"

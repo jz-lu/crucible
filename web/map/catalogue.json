@@ -981,7 +981,7 @@
     },
     {
       "id": "mr39-specification",
-      "title": "MinRank shared-support KEM (MR39)",
+      "title": "MinRank (MR39)",
       "url": "https://crucible.fail/#notebook?note=ef21a064-86f9-4105-873b-38e2dc921c2b&revision=4&sha256=53453926a25edf75c1c28678487ff5a7b4d04c6f759ba789805c8dbc3df2e367",
       "scope": "Approved for research-map integration; live challenges and difficulty calibration remain pending. MR39 uses 39 binary matrices with a shared rank-four support to encapsulate a 32-byte key. Its single-instance passive security claim assumes decisional shared-support syndrome hardness in the classical random-oracle model. Concrete hardness is unestimated."
     }

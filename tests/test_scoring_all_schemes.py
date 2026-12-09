@@ -19,7 +19,7 @@ INHERITED = ("teaching-dh-kem", "rsa-kem", "dhkem-x25519")
 
 
 def test_all_eight_frozen_enrollments_match_registered_profiles_and_limits():
-    assert set(scoring.FAMILY_RELEASES) == set(registry.CURRENT)
+    assert set(registry.CURRENT) - set(scoring.FAMILY_RELEASES) == {"mr39"}
     for scheme_id, release in scoring.FAMILY_RELEASES.items():
         if scheme_id == "sntrup":
             assert release["version"] == "3"
@@ -228,11 +228,11 @@ def test_catalogue_and_challenge_presentation_follow_policy_without_editing_froz
     live = standard_schemes.profile_presentation(frozen)
     assert live["scoring_eligible"] and live["scoring_policy_id"] == scoring.POLICY_ID
     catalogue = TestClient(app).get("/api/schemes").json()["schemes"]
-    assert len(catalogue) == 8
+    assert len(catalogue) == 9
     for scheme in catalogue:
         # This synthetic fixture permits historical participation, but it must
         # not enroll the new natural NTRU release by changing default navigation.
-        eligible = scheme["id"] != "sntrup"
+        eligible = scheme["id"] not in {"sntrup", "mr39"}
         assert scheme["scoring_eligible"] == eligible
         assert scheme["scoring_policy_id"] == scoring.POLICY_ID
         assert all(standard_schemes.profile_presentation(profile)["scoring_eligible"] == eligible

@@ -9,6 +9,7 @@ from crucible import progressions, registry
 
 
 CURRENT_PATHS = [
+    ("mr39", "mr39-ladder-v1", 10, 10),
     ("teaching-dh-kem", "7", 50, 50),
     ("rsa-kem", "5", 50, 50),
     ("dhkem-x25519", "curve-compressed-v2", 50, 50),
@@ -26,6 +27,7 @@ HISTORICAL_PATHS = [("rsa-kem", "4", 50, 50), ("ml-kem", "packed-research-v3", 1
 # Reviewed revision-1 membership: changing an order or selection is an explicit
 # progression revision, not an incidental consequence of a presentation edit.
 REVISION_ONE_MEMBERSHIP = {
+    ("mr39", "mr39-ladder-v1"): "94fb5e5d00f6f56e57e2e8779c13beae6813842c996e8b1f485aa5829da4b53d",
     ("hqc", "staged-v51-research-v4"): "a0683354817292bb8a9662b9407af9479d9fdcc23665035847fe3a6ff7443d52",
     ("classic-mceliece", "rate-research-v2"): "060089843084a6318dae48ae185f83164b9b09624a018c10460b04a6e15cbfa3",
     ("rsa-kem", "5"): "edfdd5ee1d1b15244a33a803f047c8e29a2ed4307e8aeeb9d4cf18a542b17ed2",
@@ -78,8 +80,8 @@ def test_every_current_release_has_one_declared_path_without_a_global_stage_quot
     assert {(s, v) for s, v, _, _ in CURRENT_PATHS} == set(registry.CURRENT.items())
     counts = {progressions.for_release(s, v, registry.presentation_manifests(registry.adapter_for(s, v)))["stage_count"]
               for s, v, _, _ in CURRENT_PATHS}
-    assert counts == {6, 18, 50, 63, 67, 80}
-    assert sum(c for _, _, _, c in CURRENT_PATHS) == 384
+    assert counts == {6, 10, 18, 50, 63, 67, 80}
+    assert sum(c for _, _, _, c in CURRENT_PATHS) == 394
 
 
 def test_candidate_paths_do_not_admit_or_replace_current_releases():
@@ -178,7 +180,7 @@ def test_configuration_membership_changes_require_an_explicit_revision(rsa_profi
 @pytest.mark.parametrize("ordinal", [0, 2, True, 1.0, "1", None])
 def test_display_rename_cannot_rewrite_frozen_ordinals(rsa_profiles, ordinal):
     rsa_profiles[0]["instance_size"] = ordinal
-    with pytest.raises(ValueError, match="Frozen configuration ordinal"):
+    with pytest.raises(ValueError, match="Frozen configuration selector"):
         progressions.for_release("rsa-kem", "4", rsa_profiles)
 
 

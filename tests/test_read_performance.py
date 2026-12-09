@@ -47,14 +47,14 @@ def test_application_start_prepares_navigation_before_first_request(current_syst
     app, _, _ = current_system
     monkeypatch.setattr(registry, 'catalogue', lambda: pytest.fail('First request must not build the full catalogue'))
     response = TestClient(app).get('/api/schemes?projection=navigation')
-    assert response.status_code == 200 and len(response.json()['schemes']) == 8
+    assert response.status_code == 200 and len(response.json()['schemes']) == 9
 
 
 def test_record_profile_projection_preserves_all_registered_scalar_fields(monkeypatch):
     identity = registry.metadata_identity()
     # Scalar identity/cache coverage includes all immutable releases, including
     # the newly adopted code families and their retained previous versions.
-    assert len(identity) == 36
+    assert len(identity) == 37
     expected = []
     for scheme_id, version, adapter, _, _ in identity:
         profiles = registry.presentation_manifests(adapter)
@@ -64,7 +64,7 @@ def test_record_profile_projection_preserves_all_registered_scalar_fields(monkey
                                 profile.get('record_inheritance', True) is not False) for profile in profiles)
         assert all(all(value is None or type(value) in {str, int, bool} for value in row) for row in tuples)
         expected.extend((scheme_id, version, *row) for row in tuples)
-    assert len(expected) == 1664
+    assert len(expected) == 1674
     assert sum(row[:2] in registry.CANDIDATE_RELEASES for row in expected) == 0
     monkeypatch.setattr(registry, 'presentation_manifests',
                         lambda *_: pytest.fail('Scalar record projection must not copy full manifests'))

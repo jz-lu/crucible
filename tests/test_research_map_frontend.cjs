@@ -135,6 +135,17 @@ console.log('PASS historical note bookmarks use the ordinary reader without down
   releases=[{id:'ml-kem',version:'late-live'}];linkRead.resolve();await new Promise(setImmediate);
   assert.equal($('#mobile-details').open,false,'Late metadata cannot reopen a map left for the note reader');
   assert.equal($('#mobile-inspector').querySelector('.challenge-action'),null);
+  linked.show();
+  for (const admitted of [true, false]) {
+    releases = [{id:'mr39', version:'mr39-ladder-v1', generation_admission:{
+      admitted, reason:admitted ? null : 'release_not_admitted'}}];
+    $('[data-scheme="mr39"]').click(); await new Promise(setImmediate);
+    linkRead.resolve(); await new Promise(setImmediate);
+    const action = $('#mobile-inspector').querySelector('.challenge-action');
+    assert.equal(action?.href, admitted ? '#challenge/mr39/mr39-ladder-v1?view=challenge' : undefined);
+    assert.equal($('#mobile-inspector').querySelector('.parameters-action').href, '#scheme/mr39/mr39-ladder-v1');
+    $('#close-details').click();
+  }
   linked.destroy();
   console.log('PASS small map-link reads preserve focus, retry once, and cannot replace a later popup');
   const map = $('#landscape');

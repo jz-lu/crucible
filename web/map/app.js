@@ -10,7 +10,8 @@
     const families = new Map(data.families.map(f => [f.id, f]));
     const domains = new Map(data.domains.map(d => [d.id, d]));
     const assumptions = new Map(data.assumptions.map(a => [a.id, a]));
-    const challengeIDs = () => new Set((currentReleases() || []).filter(r => r.version != null).map(r => r.id));
+    const offersChallenge = release => release.id !== 'mr39' || release.generation_admission?.reason !== 'release_not_admitted';
+    const challengeIDs = () => new Set((currentReleases() || []).filter(r => r.version != null && offersChallenge(r)).map(r => r.id));
     const map = $('#landscape'), modal = $('#mobile-details'), detail = $('#mobile-inspector');
     const search = $('#search'), state = {challenges:false, query:'', selected:null, domain:null, connections:true};
     let visible = true, destroyed = false, renderedWidth = 0, rendered = false, detailRequest = 0, returnFocus = null;
@@ -125,7 +126,8 @@
         const parameters = el('a', 'parameters-action', 'View parameters');
         parameters.href = href;
         if (candidateToggle) candidateToggle.textContent = 'View candidate parameters';
-        actions.prepend(challenge); actions.append(parameters);
+        if (offersChallenge(release)) actions.prepend(challenge);
+        actions.append(parameters);
       };
       card.append(actions);
       if (candidateToggle) {

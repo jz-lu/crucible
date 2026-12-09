@@ -6168,7 +6168,8 @@ function schemeReadingSource(argument) {
 }
 function applySchemeNoteLink(scheme) {
   const anchor = $('#overview-assumptions');
-  const presented = state.noteJustificationsAvailable === true;
+  const useSheet = overviewExchange(scheme)?.hasAssumptionsSheet && !exactNoteRoute(schemeArgument(graphNoteSource(scheme), 'security')?.source);
+  const presented = state.noteJustificationsAvailable === true && !useSheet;
   anchor.hidden = presented;
   $('#overview-justifications').hidden = !presented;
   for (const category of ['security', 'correctness']) {
@@ -6521,6 +6522,17 @@ const OVERVIEW_CARDS = {
   security: ['ram', 'quantum']
 };
 const OVERVIEW_EXCHANGES = {
+  'mr39/mr39-ladder-v1': {
+    hasAssumptionsSheet: true,
+    intro: 'MR39 exchanges a 32-byte key using an error-correcting code. The recipient and sender each use 39 binary matrices with a shared four-dimensional space.',
+    steps: [
+      'The recipient chooses 39 secret matrices whose columns lie in the same hidden space. The public key contains a seed and a set of linear measurements of those matrices, called syndromes.',
+      'The sender encodes a random message and masks it using the public key and fresh matrices whose rows share a second space. The first 32 bytes of the message form the shared key.',
+      'The recipient combines the ciphertext with the private key and decodes the resulting word to recover the message and its first 32 bytes.'
+    ],
+    agreement: 'After cancellation, the two four-dimensional spaces bound the remaining error rank by 4 × 4 = 16. The Gabidulin code corrects rank 16, so completed honest exchanges agree. A bounded random draw can also stop generation before an exchange completes.',
+    levels: 'Levels 1–10 use square matrices with side lengths 9, 11, 14, 18, 23, 30, 39, 50, 64 and 81. The support rank stays at four and the message code stays fixed. Larger matrices increase the size of the exchange. Solve times across the ladder have yet to be calibrated.'
+  },
   'teaching-dh-kem/7': {
     intro: 'Diffie–Hellman works with powers of a number, calculated modulo a prime. Each party contributes a secret exponent to the same shared value.',
     steps: [
@@ -6764,9 +6776,9 @@ function renderOverviewStageControl(scheme, entry, contextProfile = null) {
   slider.min = '0'; slider.max = String(Math.max(0, profiles.length - 1)); slider.disabled = profiles.length < 2;
   setText('#overview-stage-first', profiles.length ? profileLabel(profiles[0], scheme) : '');
   setText('#overview-stage-last', profiles.length > 1 ? profileLabel(profiles.at(-1), scheme) : '');
-  setText('#overview-stage-help', namedParameters(scheme)
+  setText('#overview-stage-help', overviewExchange(scheme)?.levels || (namedParameters(scheme)
     ? 'Each position selects a named parameter set. These are distinct choices, not a common security scale.'
-    : 'Each level selects a set of scheme parameters. The same setting applies to every figure.');
+    : 'Each level selects a set of scheme parameters. The same setting applies to every figure.'));
   if (changedRelease) { $('#overview-resources').open = true; $('#overview-construction').open = false; }
   overviewSelectionUnsubscribe?.();
   const selected = contextProfile || overviewSelectedProfile(scheme) || entry;
@@ -6783,6 +6795,7 @@ function renderOverviewStageControl(scheme, entry, contextProfile = null) {
 }
 function renderOverviewIntroduction(scheme) {
   const introductions = {
+    "mr39/mr39-ladder-v1": "MR39 hides a message in noisy matrix equations. Its security argument assumes that public measurements of matrices with a shared hidden space are hard to distinguish from random data. At Level 1, the author reported recovering the full key from public inputs in 10 of 16 trials. Difficulty at the larger levels remains unmeasured.",
     "teaching-dh-kem/7": "Diffie–Hellman uses powers of numbers modulo a prime. Its central assumption is that the public values \\(g^a\\) and \\(g^b\\) leave the shared value \\(g^{ab}\\) hard to find, for the chosen range of secret exponents.",
     "rsa-kem/4": "RSA hides a random number by raising it to a public exponent, modulo the product of two secret primes. Its central assumption is that reversing this operation is hard without the private key; factoring the product is one way to do it.",
     "dhkem-x25519/curve-compressed-v2": "Elliptic-curve Diffie–Hellman uses repeated addition of points on a curve. Its central assumption is that the public points \\(aG\\) and \\(bG\\) leave the shared point \\(abG\\) hard to find without either secret number.",

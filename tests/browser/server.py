@@ -54,7 +54,7 @@ def use_participation_catalogue():
     # The code-family releases can display their reviewed profiles on any host.
     # Generating an instance still requires the release's pinned native worker.
     families = {'rsa-kem', 'teaching-dh-kem', 'dhkem-x25519', 'ml-kem',
-                'frodokem', 'hqc', 'classic-mceliece'}
+                'frodokem', 'hqc', 'classic-mceliece', 'mr39'}
     registry.CURRENT = {key: value for key, value in registry.CURRENT.items() if key in families}
     registry.ADAPTERS = {key: value for key, value in registry.ADAPTERS.items()
                          if key[0] in {'rsa-kem', 'teaching-dh-kem'} or registry.CURRENT.get(key[0]) == key[1]}

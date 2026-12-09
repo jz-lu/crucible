@@ -45,7 +45,7 @@ jobs:
           tests/test_cli.py
           tests/test_challenge_safety.py tests/test_retire_locked_challenges.py tests/test_frodo_tutorial_workflow.py
           tests/test_attack_recipes.py
-          tests/test_kem.py
+          tests/test_kem.py tests/test_mr39.py
           tests/test_module_compressed_v4_core.py
           tests/test_mlkem_correctness_certificate.py
           tests/test_mlkem_compression_candidates.py

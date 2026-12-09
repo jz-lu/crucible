@@ -252,3 +252,19 @@ SELECTIONS[("hqc", "modeled-research-v3")] = {
     "limitations": "No optimized cost at equal estimated security is claimed. Current attacks and correlated-noise model transfer remain distinct open assessments; large ring truncations and unsupported decoder extensions are excluded.",
 }
 ENDPOINTS[("hqc", "modeled-research-v3")] = "Exact August 2025 HQC-1 reference at n=17669 and weights 66/75/75. Historical category-1 submission; October 2026 parameters differ and current security calibration is pending."
+
+
+DESIGNS[("mr39", "mr39-ladder-v1")] = {
+    "progression": "Ten binary matrix side lengths from 9 through 81.",
+    "cost": "The public key contains a 32-byte seed and 39 h-bit syndromes. Each ciphertext row carries k+39 bits.",
+    "correctness_bound": "80*sum_{i=0}^3 2^(-c_m*(m-i)) < 2^-149, counting finite sampling aborts. Conditional on completed honest sampling, disagreement is zero.",
+    "qualification": "Concrete hardness is unestimated. Each configuration has its own bounded sampler cap.",
+}
+ENDPOINTS[("mr39", "mr39-ladder-v1")] = "MR39 seeded m=81, canonical wire identifier 2."
+SELECTIONS[("mr39", "mr39-ladder-v1")] = {
+    "status": "Revision 4 candidate parameter sets",
+    "objective": "Preserve the [39,7] code and shared support ranks while varying the dimension.",
+    "domain": "Ten enumerated square binary matrix dimensions from m=9 to m=81.",
+    "evidence": "MR39 notebook revision 4, parameter table and conformance transcript.",
+    "limitations": "The order describes matrix sizes. Security costs remain unestimated.",
+}

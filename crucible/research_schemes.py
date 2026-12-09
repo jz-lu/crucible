@@ -4,6 +4,13 @@ Published references keep their original manifests. A family page is a browsing
 container, not a claim that a research derivative is standard-conformant.
 """
 SCHEMES = {
+    "mr39": {
+        "name": "MinRank (MR39)", "display_group": "codes",
+        "summary": "MR39 uses 39 binary matrices that share a hidden four-dimensional space to exchange a 32-byte key.",
+        "construction": "The public key carries a fresh matrix seed and 39 syndromes. Encapsulation masks a Gabidulin codeword with a second shared support. The receiver cancels the syndromes and decodes the word.",
+        "strengths": ["The common supports bound honest error rank by 16, the inclusive decoding radius."],
+        "limitations": ["Concrete hardness is unestimated. The security argument covers a single passive instance in the classical random-oracle model."],
+    },
     "dhkem-x25519": {
         "name": "Elliptic-curve Diffie–Hellman",
         "summary": "Recover a shared secret on a registered prime-order elliptic curve.",
