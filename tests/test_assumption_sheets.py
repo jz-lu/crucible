@@ -15,9 +15,10 @@ EXPECTED = {
 }
 
 
-def test_curated_drafts_cover_exactly_eight_explicit_current_releases():
-    assert registry.CURRENT == EXPECTED
-    assert set(sheets._SHEETS) == set(EXPECTED.items())
+def test_curated_drafts_cover_exact_registered_releases():
+    expected = set(EXPECTED.items()) | {("mr39", "mr39-ladder-v1")}
+    assert expected <= registry.ADAPTERS.keys()
+    assert set(sheets._SHEETS) == expected
     for scheme_id, version in EXPECTED.items():
         sheet = sheets.sheet_for(scheme_id, version)
         assert sheet["format"] == "crucible-assumption-sheet-v1"

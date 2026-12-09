@@ -99,10 +99,14 @@ def test_local_issuance_download_submission_and_reuse(tmp_path, monkeypatch):
         descriptor = actor.client.get('/api/schemes', params={'projection': 'release', 'scheme_id': 'mr39', 'version': mr39.SCHEME_VERSION})
         assert descriptor.status_code == 200, descriptor.text
         stages = descriptor.json()['scheme']['default_progression']['stages']
+        assert descriptor.json()['scheme']['name'] == 'MinRank (MR39)'
         assert [stage['profile_id'] for stage in stages] == [f'mr39-m{m}' for m in kem.DIMENSIONS]
         index = actor.client.get('/api/schemes?projection=map').json()['schemes']
         assert index == [{'id': 'mr39', 'version': mr39.SCHEME_VERSION}]
         query = {'scheme_id': 'mr39', 'version': mr39.SCHEME_VERSION}
+        sheet = actor.client.get('/api/protocol/assumptions', params=query).json()['sheet']
+        assert {claim['id'] for claim in sheet['claims']} == {'shared-support', 'seed-expansion', 'rank-bound'}
+        assert all(claim['sources'][0]['url'] == mr39.NOTE_URL for claim in sheet['claims'])
         spec = actor.client.get('/api/protocol/spec', params=query)
         assert spec.status_code == 200, spec.text
         body = {'scheme_id': 'mr39', 'instance_size': 9}

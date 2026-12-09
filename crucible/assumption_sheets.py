@@ -59,6 +59,28 @@ _SHEETS = {}
 _REVISIONS = {}
 _PRESENTATIONS = {}
 
+_MR39_NOTE = _source("MinRank (MR39), revision 4", "https://crucible.fail/#notebook?note=ef21a064-86f9-4105-873b-38e2dc921c2b&revision=4&sha256=53453926a25edf75c1c28678487ff5a7b4d04c6f759ba789805c8dbc3df2e367")
+_SHEETS[("mr39", "mr39-ladder-v1")] = [
+    _claim("shared-support", "A shared hidden space", "hardness", ["security"],
+        "The 39 secret matrices have columns in the same four-dimensional space.",
+        "The assumption concerns distinguishing their joint linear measurements from independent random data, given the measurement matrix.",
+        "Each matrix size has its own assumption. The argument covers one passive exchange.",
+        "How much evidence supports this assumption at the selected size?", [_MR39_NOTE],
+        ["At Level 1 the author reported 10 full-key recoveries in 16 public-input trials. Larger levels have no measured recovery cost."]),
+    _claim("seed-expansion", "Expanding the public seed", "model", ["security"],
+        "The public key includes a seed that both parties expand to the same matrix.",
+        "The implementation expands a fresh 256-bit seed with SHAKE256. The security argument models expansion as a classical random oracle.",
+        "The model concerns the public matrix in the seeded construction.",
+        "Which parts of the security argument rely on ideal expansion?", [_MR39_NOTE],
+        ["The argument leaves the use of concrete SHAKE256 as a modelling assumption."]),
+    _claim("rank-bound", "Why the recipient can decode", "derived", ["correctness"],
+        "The two shared spaces limit the rank of the error left after cancellation.",
+        "Each support has dimension four. Their interaction has rank at most 16, within the decoding radius of the length-39, dimension-seven Gabidulin code.",
+        "All ten levels use the same code and rank bound for completed honest exchanges.",
+        "What happens if the bounded basis sampler exhausts its draws?", [_MR39_NOTE],
+        ["Generation can stop before an exchange completes. Revision 4 bounds that probability below 2^-149 under independent uniform draws."]),
+]
+
 
 def _validate_claims(claims):
     identifiers = set()
