@@ -19,8 +19,8 @@ whose descriptive note is archived before emitting browser payloads.
 Do not edit catalogue.js or notes-data.js directly.
 
 The active map contains nine constructions with pinned descriptive notes.
-MR39 links to its published notebook revision and lists the ten candidate
-parameter sets directly on its map card.
+The MR39 card links to its published notebook revision. Select View parameters
+to expand the ten candidate parameter sets inside the card.
 Challenges only is an optional filter, off by default; Show connections controls
 the relationship lines. Inclusion is not a security endorsement, and a local
 implementation is not necessarily the published standard. The dated scoring

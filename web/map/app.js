@@ -96,6 +96,7 @@
       read.href = '#notebook?' + new URLSearchParams({note:noteId,
         revision:scheme.note_ref.revision, sha256:scheme.note_ref.content_sha256});
       actions.append(read);
+      const candidateToggle = scheme.parameter_table && el('button', 'parameter-toggle', 'View parameters');
       // The map's scoring snapshot is historical context, not navigation
       // authority. Resolve actions against the shell's current catalogue.
       const addReleaseActions = () => {
@@ -119,13 +120,23 @@
         } else challenge.href = schemePath(release, 'challenge') + '?view=challenge';
         const parameters = el('a', 'parameters-action', 'View parameters');
         parameters.href = href;
+        if (candidateToggle) candidateToggle.textContent = 'View candidate parameters';
         actions.prepend(challenge); actions.append(parameters);
       };
-      addReleaseActions();
       card.append(actions);
-      if (scheme.parameter_table) {
+      if (candidateToggle) {
         const profiles = scheme.parameter_table;
         const section = el('section', 'map-parameters');
+        section.id = 'candidate-parameters-' + id;
+        section.hidden = true;
+        candidateToggle.type = 'button';
+        candidateToggle.setAttribute('aria-controls', section.id);
+        candidateToggle.setAttribute('aria-expanded', 'false');
+        candidateToggle.addEventListener('click', () => {
+          section.hidden = !section.hidden;
+          candidateToggle.setAttribute('aria-expanded', String(!section.hidden));
+        });
+        actions.append(candidateToggle);
         section.append(el('h3', '', profiles.caption), el('p', '', profiles.description));
         const scroll = el('div', 'parameter-scroll');
         scroll.tabIndex = 0;
@@ -148,6 +159,7 @@
         table.append(head, body);
         scroll.append(table); section.append(scroll); card.append(section);
       }
+      addReleaseActions();
       const relationships = data.relationships.filter(relation => relation.from === id || relation.to === id);
       if (relationships.length) {
         const section = el('section','related-schemes'); section.append(el('h3','','Related schemes'));

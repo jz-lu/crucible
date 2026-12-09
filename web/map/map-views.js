@@ -220,7 +220,14 @@
         const chosen = slots.splice(choice, 1)[0]; used.push(chosen); placed.set(scheme.id, chosen);
       }
     }
-    return {height, positions:members.map(s => placed.get(s.id))};
+    const positions = members.map(scheme => placed.get(scheme.id));
+    if (ids.size === 3 && ['mr39', 'hqc', 'classic-mceliece'].every(id => ids.has(id))) {
+      // Lower this comparison group within its existing field, keeping room for the bottom marker.
+      const lowest = Math.max(...positions.map(point => point.y));
+      const offset = Math.min(28, height - 16 - lowest);
+      for (const point of positions) point.y += offset;
+    }
+    return {height, positions};
   }
   function positionRegions(container, data, options) {
     const expanded = Boolean(options.domain), schemes = new Map(data.schemes.map(s => [s.id,s]));

@@ -35,6 +35,21 @@ for (const width of [280,360,800]) {
   }
 }
 controller.show();
+const codeSchemes = sandbox.CRUCIBLE_LANDSCAPE.schemes.filter(s => ['mr39','hqc','classic-mceliece'].includes(s.id));
+const comparisonEdges = sandbox.CRUCIBLE_LANDSCAPE.relationships.filter(edge => codeSchemes.some(s => s.id === edge.from));
+const controls = codeSchemes.map(s => ({id:'other-' + s.id}));
+const controlEdges = comparisonEdges.map(edge => ({from:'other-' + edge.from,to:'other-' + edge.to}));
+for (const available of [[],['hqc'],['hqc','classic-mceliece']]) {
+  const layout = sandbox.LandscapeViews.regionGeometry(codeSchemes,320,comparisonEdges,new Set(available));
+  const control = sandbox.LandscapeViews.regionGeometry(controls,320,controlEdges,new Set(available.map(id => 'other-' + id)));
+  assert.equal(layout.height,control.height);
+  const offset = layout.positions[0].y - control.positions[0].y;
+  assert.ok(offset >= 18 && offset <= 28);
+  layout.positions.forEach((point,i) => {
+    assert.equal(point.x,control.positions[i].x);
+    assert.ok(Math.abs(point.y - control.positions[i].y - offset) < .001);
+  });
+}
 assert.equal($('#map-count').textContent, '9 KEMs');
 $('[data-scheme="mr39"]').click();
 const mr39Card = $('#mobile-inspector');

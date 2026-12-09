@@ -112,13 +112,25 @@
 :host .toolbar{margin-top:0}
 :host .map-meta{margin-bottom:14px}
 .detail-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
+/* Candidate schemes keep their parameters in the details popup. */
+.detail-actions:has(.parameter-toggle){gap:8px 10px;margin-top:18px}
 .map-parameters{margin-top:22px}
+.map-parameters + .related-schemes{display:grid;gap:10px;margin-top:24px}
+.map-parameters + .related-schemes .related-button{padding:12px 14px}
+.map-parameters + .related-schemes strong{font-size:14px}
+.map-parameters + .related-schemes .related-button span{margin-top:4px;font-size:13px;line-height:1.45}
 .map-parameters p{margin:8px 0 12px}
 .parameter-scroll{max-width:100%;overflow-x:auto}
 .map-parameters table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
 .map-parameters th,.map-parameters td{padding:6px;text-align:right;border-bottom:1px solid var(--line)}
 .map-parameters th{vertical-align:bottom}
-.detail-actions a{display:inline-flex;align-items:center;justify-content:center;padding:10px 14px;border-radius:6px;text-decoration:none;font-size:13px;font-weight:600;border:1px solid var(--line);color:var(--ink)}
+.detail-actions :is(a,.parameter-toggle){display:inline-flex;align-items:center;justify-content:center;padding:10px 14px;border-radius:6px;text-decoration:none;font-size:13px;font-weight:600;border:1px solid var(--line);color:var(--ink)}
+.detail-actions:has(.parameter-toggle) :is(a,.parameter-toggle){min-height:44px;padding:9px 13px}
+.detail-actions .parameter-toggle{gap:8px;background:transparent}
+.parameter-toggle::after{content:'';width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg)}
+.parameter-toggle[aria-expanded=true]::after{transform:translateY(2px) rotate(225deg)}
+.detail-actions .parameter-toggle:is(:hover,:focus-visible,[aria-expanded=true]){background:var(--light);border-color:var(--accent)}
+@media(max-width:359px){.detail-actions:has(.parameter-toggle) :is(a,.parameter-toggle){width:100%}}
 .detail-actions a.challenge-action{background:var(--ink);color:var(--white);border-color:var(--ink)}
 .detail-actions .challenge-policy{display:flex;align-items:flex-start;gap:.65em;flex-basis:100%;margin:0 0 4px;color:var(--muted);font-size:13px;line-height:1.55}
 .challenge-policy svg{width:1em;height:1em;margin-top:.25em;flex-shrink:0}
