@@ -35,7 +35,17 @@ for (const width of [280,360,800]) {
   }
 }
 controller.show();
-assert.equal($('#map-count').textContent, '8 KEMs');
+assert.equal($('#map-count').textContent, '9 KEMs');
+$('[data-scheme="mr39"]').click();
+const mr39Card = $('#mobile-inspector');
+const mr39Links = mr39Card.querySelectorAll('a');
+assert.deepEqual(Array.from(mr39Links, a => a.textContent), ['Read research note']);
+assert.equal(mr39Links[0].href, '#notebook?note=ef21a064-86f9-4105-873b-38e2dc921c2b&revision=4&sha256=53453926a25edf75c1c28678487ff5a7b4d04c6f759ba789805c8dbc3df2e367');
+const mr39Rows = mr39Card.querySelector('tbody').querySelectorAll('tr');
+assert.equal(mr39Rows.length, 10);
+assert.deepEqual(Array.from(mr39Rows[0].querySelectorAll('td'), cell => cell.textContent), ['9','39','42','26','245','389']);
+assert.deepEqual(Array.from(mr39Rows[9].querySelectorAll('td'), cell => cell.textContent), ['81','3201','3360','2','16420','15803']);
+$('#close-details').click();
 for (const id of ['saber','ntru','ntrulpr','bike','rqc'])
   assert.equal($('[data-scheme="'+id+'"]'),null,'An archived description cannot leave an active map point');
 assert.equal(document.querySelectorAll('button[data-view]').length, 0);

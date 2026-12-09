@@ -269,7 +269,7 @@ test('the map downloads concurrently, keeps one stylesheet, and supports a nativ
   } finally {release.resolve();}
   const graph = page.locator('#landscape .region-board');
   await expect(graph).toBeVisible();
-  await expect(page.locator('#landscape [data-scheme]')).toHaveCount(8);
+  await expect(page.locator('#landscape [data-scheme]')).toHaveCount(9);
   const box = await graph.boundingBox();
   expect(box.width).toBeGreaterThan(500); expect(box.height).toBeGreaterThan(200);
   expect(started.filter(path => path === '/map/styles.css')).toHaveLength(1);

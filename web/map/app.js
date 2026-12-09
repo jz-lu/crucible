@@ -92,7 +92,8 @@
       card.append(el('p', 'detail-summary', scheme.summary));
       const actions = el('div', 'detail-actions');
       const read = el('a', '', 'Read research note');
-      read.href = '#notebook?' + new URLSearchParams({note:'curated:' + scheme.note_ref.note_id,
+      const noteId = scheme.note_ref.published_source ? scheme.note_ref.note_id : 'curated:' + scheme.note_ref.note_id;
+      read.href = '#notebook?' + new URLSearchParams({note:noteId,
         revision:scheme.note_ref.revision, sha256:scheme.note_ref.content_sha256});
       actions.append(read);
       // The map's scoring snapshot is historical context, not navigation
@@ -122,6 +123,31 @@
       };
       addReleaseActions();
       card.append(actions);
+      if (scheme.parameter_table) {
+        const profiles = scheme.parameter_table;
+        const section = el('section', 'map-parameters');
+        section.append(el('h3', '', profiles.caption), el('p', '', profiles.description));
+        const scroll = el('div', 'parameter-scroll');
+        scroll.tabIndex = 0;
+        scroll.setAttribute('role', 'region');
+        scroll.setAttribute('aria-label', profiles.caption);
+        const table = el('table');
+        table.setAttribute('aria-label', profiles.caption);
+        const head = el('thead'), heading = el('tr');
+        for (const column of profiles.columns) {
+          const cell = el('th', '', column);
+          cell.scope = 'col'; heading.append(cell);
+        }
+        head.append(heading);
+        const body = el('tbody');
+        for (const values of profiles.rows) {
+          const row = el('tr');
+          for (const value of values) row.append(el('td', '', String(value)));
+          body.append(row);
+        }
+        table.append(head, body);
+        scroll.append(table); section.append(scroll); card.append(section);
+      }
       const related = [...new Set(data.relationships.filter(r => r.from === id || r.to === id)
         .map(r => r.from === id ? r.to : r.from))].map(key => schemes.get(key)).filter(Boolean);
       if (related.length) {

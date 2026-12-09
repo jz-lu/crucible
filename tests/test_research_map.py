@@ -89,6 +89,25 @@ def test_active_map_cannot_link_to_an_archived_note():
         builder.project(catalogue, workspace)
 
 
+def test_mr39_parameters_and_published_revision():
+    builder, catalogue, workspace = map_inputs()
+    scheme = next(item for item in catalogue['schemes'] if item['id'] == 'mr39')
+    assert scheme['status'] == 'research'
+    assert all(release['scheme'] != scheme['id'] for release in catalogue['scoring_snapshot']['releases'])
+    rows = scheme['parameter_table']['rows']
+    assert [row[0] for row in rows] == [9, 11, 14, 18, 23, 30, 39, 50, 64, 81]
+    for m, k, h, cap, pk_bytes, ct_bytes in rows:
+        assert (k, h) == (3201 * m**2 // 6561, m**2 - k)
+        assert (pk_bytes, ct_bytes) == (40 + (39*h + 7)//8, 8 + (39*(k+39) + 7)//8)
+        # Exact integer form of 80 * sum(2^(-c*(m-i)), i=0..3) < 2^-149.
+        def meets_bound(c):
+            return (80 << 149) * sum(1 << (c*i) for i in range(4)) < 1 << (c*m)
+        assert meets_bound(cap) and not meets_bound(cap-1)
+    scheme['note_ref']['revision'] += 1
+    with pytest.raises(ValueError, match='exact notebook citation'):
+        builder.project(catalogue, workspace)
+
+
 def test_unused_seed_notes_are_removed_without_deleting_developed_history():
     builder, catalogue, workspace = map_inputs()
     held = {'saber', 'ntru', 'ntrulpr', 'bike', 'rqc'}

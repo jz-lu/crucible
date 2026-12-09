@@ -112,6 +112,12 @@
 :host .toolbar{margin-top:0}
 :host .map-meta{margin-bottom:14px}
 .detail-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
+.map-parameters{margin-top:22px}
+.map-parameters p{margin:8px 0 12px}
+.parameter-scroll{max-width:100%;overflow-x:auto}
+.map-parameters table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.map-parameters th,.map-parameters td{padding:6px;text-align:right;border-bottom:1px solid var(--line)}
+.map-parameters th{vertical-align:bottom}
 .detail-actions a{display:inline-flex;align-items:center;justify-content:center;padding:10px 14px;border-radius:6px;text-decoration:none;font-size:13px;font-weight:600;border:1px solid var(--line);color:var(--ink)}
 .detail-actions a.challenge-action{background:var(--ink);color:var(--white);border-color:var(--ink)}
 .detail-actions .challenge-policy{display:flex;align-items:flex-start;gap:.65em;flex-basis:100%;margin:0 0 4px;color:var(--muted);font-size:13px;line-height:1.55}

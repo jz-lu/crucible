@@ -18,7 +18,9 @@ The builder checks exact note revision hashes and rejects active map entries
 whose descriptive note is archived before emitting browser payloads.
 Do not edit catalogue.js or notes-data.js directly.
 
-The active map contains eight constructions with current descriptive notes.
+The active map contains nine constructions with pinned descriptive notes.
+MR39 links to its published notebook revision and lists the ten candidate
+parameter sets directly on its map card.
 Challenges only is an optional filter, off by default; Show connections controls
 the relationship lines. Inclusion is not a security endorsement, and a local
 implementation is not necessarily the published standard. The dated scoring
@@ -43,7 +45,8 @@ notes. Other participants see community-approved revisions. Private participant
 sharing is retired. The default list orders each reader's latest visible
 revisions newest first. Publish requests are reviewed through Review center,
 reached from the reviewer's own account; Download my notebook exports owned records.
-Live publication-to-map bindings and live eligibility remain future work.
+Published revisions can be added by explicit citation in the catalogue.
+Publication alone does not add a map entry.
 Scheme detail actions use the main site's current registered catalogue, not the
 dated scoring snapshot: Open challenge goes directly to the challenge tab and
 View parameters opens the scheme overview with graphs and configuration details; both pin that exact
