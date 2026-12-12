@@ -1,4 +1,5 @@
 """Portable release guards; these tests never build, authenticate or publish."""
+import ast
 import base64
 import importlib.util
 import json
@@ -16,6 +17,22 @@ ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location('release_pipeline', ROOT / 'deploy/release.py')
 release = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(release)
+
+
+def test_native_release_batches_reference_existing_tests():
+    modules = {}
+    for batch, selectors in release.policy()['native_test_batches'].items():
+        for selector in selectors:
+            filename, separator, test_name = selector.partition('::')
+            path = ROOT / 'tests' / filename
+            assert path.is_file(), f'{batch}: release test file missing: {filename}'
+            if not separator:
+                continue
+            if path not in modules:
+                # Read source without importing modules that need native workers.
+                modules[path] = ast.parse(path.read_text(encoding='utf-8'), filename=filename)
+            assert any(isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name == test_name
+                       for node in modules[path].body), f'{batch}: release test function missing: {selector}'
 
 
 def test_reviewed_contract_covers_current_source_and_all_historical_releases():
