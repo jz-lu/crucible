@@ -1659,7 +1659,7 @@
       "test_scoring_awards.py",
       "test_reviewer_scoring.py",
       "test_people.py::test_rsa_profile_retains_old_awards_without_comparing_release_ordinals",
-      "test_scoring_all_schemes.py::test_all_eight_frozen_enrollments_match_registered_profiles_and_limits",
+      "test_scoring_all_schemes.py::test_all_nine_frozen_enrollments_match_registered_profiles_and_limits",
       "test_scoring_all_schemes.py::test_catalogue_and_challenge_presentation_follow_policy_without_editing_frozen_artifacts",
       "test_scoring_all_schemes.py::test_natural_ntru_registration_does_not_inherit_enrollment_or_receipt_credit",
       "test_scoring_all_schemes.py::test_code_current_records_retain_old_awards_without_transferring_old_tiers"
