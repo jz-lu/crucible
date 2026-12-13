@@ -62,7 +62,7 @@ def draft_data(session, publication, reviewer_id, content_sha256=None):
 
 
 def register_routes(app, db, settings, clock, account, visible, throttle):
-    from . import notebook as nb
+    from . import notebook as nb, publication_screening
 
     @app.put('/api/notebook/notes/{note_id}/publication-review-draft')
     def save_review_draft(note_id: UUID, body: ReviewDraftInput, request: Request):
@@ -104,6 +104,8 @@ def register_routes(app, db, settings, clock, account, visible, throttle):
                 if replay.save_sha256 != commitment:
                     raise HTTPException(409, 'This draft identifier was already used for another save.')
                 return draft_data(session, publication, user.id, body.content_sha256)
+            if publication_screening.superseded(session, target, settings):
+                raise HTTPException(409, 'A newer revision is already published. Refresh the review queue.')
             row = session.get(PublicationReviewDraft, (publication.id, user.id))
             if body.expected_version != (row.version if row else 0):
                 raise HTTPException(409, 'Your saved review draft changed in another session. Reload the note to restore the latest saved draft.')

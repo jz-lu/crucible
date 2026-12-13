@@ -1392,6 +1392,35 @@ def test_pg17_worker_finalization_wins_control_lock_without_deadlocking_author_r
     assert system.reader.client.get(f'/api/notebook/notes/{note["id"]}').status_code == 200
 
 
+def test_pg17_new_publication_prevents_stale_worker_and_human_writes(pg_screened):
+    from test_notebook import approve
+    system = pg_screened
+    old, old_id = requested(system)
+    started, release = Event(), Event()
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        future = pool.submit(run, system, SyntheticProvider(started, release))
+        try:
+            assert started.wait(10)
+            new = revise(system.owner, old, content(title="Public replacement"))
+            requested(system, new)
+            approve(system.reviewer, new)
+            path = f'/api/notebook/notes/{old["id"]}'
+            blocked = system.reviewer.post(path + '/publication-reviews',
+                publication_body(old, decision="approved", reason="Stale review."))
+            assert blocked.status_code == 409
+            queue = system.reviewer.client.get('/api/notebook/review-queue?summary=true')
+            assert queue.status_code == 200 and queue.json()['notes'] == []
+        finally:
+            release.set()
+        assert future.result(timeout=10)['status'] == 'superseded'
+    with system.db.transaction() as session:
+        assert session.get(notebook.NotebookPublication, old_id).decision is None
+        assert session.scalar(select(func.count()).select_from(AutomaticPublication)) == 0
+        budget = session.scalar(select(ScreeningBudget))
+        assert budget.spent_micro_usd > 0 and budget.reserved_micro_usd == 0
+    assert system.reader.client.get(path + '?revision=1').status_code == 404
+
+
 def test_pg17_private_review_draft_decline_and_filtered_history(pg_screened):
     from test_publication_screening_integration import SafetyProvider
     system=pg_screened

@@ -13,7 +13,7 @@ from crucible.publication_screening_jobs import digest
 from crucible.publication_screening_models import ScreeningAttempt, ScreeningControl, ScreeningJob
 from test_notebook import Actor, approve, content, create, publication_body, revise
 from test_notebook_agents import agent
-from test_publication_screening_integration import (screened, configure, request, run,
+from test_publication_screening_integration import (screened, configure, request, run, publication,
                                                    SyntheticProvider)
 
 
@@ -197,6 +197,71 @@ def test_newer_public_revision_retires_old_alert_without_releasing_it(screened, 
     from test_notebook_moderation import withdraw
     assert withdraw(screened.reviewer, new).status_code == 200
     assert [row['revision'] for row in queue(screened, 'attention', q='Superseded').json()['notes']] == [1]
+
+
+@pytest.mark.parametrize("when", ["before", "prepared", "during_pass", "during_return"])
+def test_superseded_request_cannot_be_sent_or_decided_by_worker(screened, monkeypatch, when):
+    from crucible import publication_screening_worker as worker
+    configure(screened)
+    old = submitted(screened, title="Old submission", body="NEVER_SHARE_THIS_OLD_BODY")
+    screened.now[0] += 1
+    new = revise(screened.owner, old, content(title="Published replacement"))
+    assert request(screened.owner, new).status_code == 200
+    def publish_new():
+        approve(screened.reviewer, new)
+    if when == "before":
+        publish_new()
+    if when == "prepared":
+        prepare = worker.prepare_input
+        def intercept(*args, **kwargs):
+            result = prepare(*args, **kwargs)
+            publish_new()
+            return result
+        monkeypatch.setattr(worker, "prepare_input", intercept)
+    during = when.startswith("during")
+    provider = SyntheticProvider(flagged=when == "during_return", callback=publish_new if during else None)
+    result = run(screened, provider)
+    assert len(provider.inputs) == int(during)
+    assert result["status"] == ("superseded" if during else "human_review")
+    if not during:
+        assert result["error_code"] == "publication_unavailable"
+    assert publication(screened, old)["decision"] is None
+    assert publication(screened, new)["decision"] == "approved"
+    assert pages(screened, "all", 1) == []
+    path = f'/api/notebook/notes/{old["id"]}?revision=1'
+    response = screened.reader.client.get(path)
+    assert response.status_code == 404 and "NEVER_SHARE_THIS_OLD_BODY" not in response.text
+
+
+def test_superseded_human_decisions_drafts_and_replays(screened):
+    from test_notebook_moderation import withdraw
+    configure(screened)
+    old = submitted(screened, title="Old request")
+    base = f'/api/notebook/notes/{old["id"]}'
+    reviewer = screened.reviewer
+    draft = publication_body(old, expected_version=0, requested_at=publication(screened, old)["requested_at"],
+                             decision=None, reason="Draft.", flag_author=False, flag_reason="")
+    def put(body):
+        return reviewer.client.put(base + "/publication-review-draft", json=body,
+            headers={"Origin":"http://testserver", "X-CSRF-Token":reviewer.csrf})
+    assert put(draft).status_code == 200
+    new = revise(screened.owner, old, content(title="Replacement"))
+    assert request(screened.owner, new).status_code == 200
+    approve(reviewer, new)
+    assert put(draft).status_code == 200
+    assert put({**draft, "expected_version":1, "idempotency_key":str(uuid4())}).status_code == 409
+    for decision in ("approved", "declined", "changes_requested"):
+        attempted = reviewer.post(base + "/publication-reviews",
+            publication_body(old, decision=decision, reason="Stale review."))
+        assert attempted.status_code == 409 and "newer revision" in attempted.text
+    assert publication(screened, old)["decision"] is None
+    assert withdraw(reviewer, new).status_code == 200
+    body = publication_body(old, decision="approved", reason="Rechecked after withdrawal.")
+    assert reviewer.post(base + "/publication-reviews", body).status_code == 200
+    latest = revise(screened.owner, new, content(title="Current revision"))
+    assert request(screened.owner, latest).status_code == 200
+    approve(reviewer, latest)
+    assert reviewer.post(base + "/publication-reviews", body).status_code == 200
 
 
 def test_unflagged_earlier_request_disappears_only_with_valid_publication(screened):

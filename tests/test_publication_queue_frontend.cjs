@@ -61,6 +61,17 @@ async function test(name, run) {
   } finally {clearTimeout(timeout);}
 }
 (async()=>{
+  await test('exact older links are read-only only while a newer revision is public',async()=>{
+    for (const [revision, status, blocked] of [[3,'approved',true],[1,'approved',false],[3,'withdrawn',false]]) {
+      const note=record('Older submission',true);
+      note.shared_revision={revision,publication_status:status,summary:true};
+      const app=await boot(url=>url.startsWith('/api/notebook/notes/candidate')?{note}:undefined);
+      await app.show({note:'candidate',revision:'2'});
+      assert.equal(Boolean(app.q('full').querySelector('[name="decision"]')),!blocked);
+      assert.equal(app.q('full').textContent.includes('This earlier request is read-only.'),blocked);
+      assert.equal(app.requests.some(row=>row.body),false);
+    }
+  });
   await test('decision is mandatory and decline offers a simple internal flag',async()=>{
     let finished=false;const writes=[];
     const value=()=>{const note=record('Decision test',true);note.number=69;note.can_review=!finished;
@@ -160,7 +171,7 @@ async function test(name, run) {
       const list=app.q('list'), context=list.querySelector('.nb-review-revisions');
       assert.equal(list.querySelector('.nb-review-tag-category').textContent,'Possible deceptive content');
       assert.equal(Boolean(context),show);
-      if(show)assert.equal(context.textContent,'Revision 2 pending · Revision 3 published');
+      if(show)assert.equal(context.textContent,'Revision 3 published');
       assert.match(list.querySelector('.nb-review-open').href,/revision=2$/);
       assert.equal(app.requests.some(row=>row.url.startsWith('/api/notebook/notes/')),false);
     }

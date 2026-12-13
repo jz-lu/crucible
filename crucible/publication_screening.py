@@ -39,6 +39,23 @@ def approved_clause(*, allow_development=False):
                 Publication.revision_id.not_in(notebook_visibility.hidden_ids()))
 
 
+def newer_public_clause(note_id, revision, *, allow_development=False):
+    """A strictly newer, currently readable publication of this exact note."""
+    from .notebook import NotebookPublication as Publication, NotebookRevision as Revision
+    public = select(Revision.note_id, Revision.revision).join(
+        Publication, Publication.revision_id == Revision.id
+    ).where(approved_clause(allow_development=allow_development)).subquery()
+    return select(public.c.revision).where(
+        public.c.note_id == note_id, public.c.revision > revision
+    ).correlate(Revision).exists()
+
+
+def superseded(session, revision, settings):
+    """Check after locking the note and its publication, before any new action."""
+    return session.scalar(select(newer_public_clause(revision.note_id, revision.revision,
+        allow_development=not settings.production and settings.allow_self_review)))
+
+
 def public_policy(settings):
     """Small nonsecret notice; no model calls or unpublished content reads."""
     mode = settings.publication_screening_mode

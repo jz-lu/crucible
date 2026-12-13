@@ -362,6 +362,11 @@ or an invalid automatic receipt cannot hide a request. If the replacement
 loses visibility, an undecided request is eligible for the queue again. This
 listing rule grants no access and records no automated decision. The exact
 earlier request remains available to authorized readers at its original link.
+Until the newer revision loses visibility, that request is read-only. The
+worker rechecks at dispatch and before recording an automatic decision.
+New human decisions and draft saves are rejected, including from stale tabs.
+Retried receipts remain valid. A completed provider call still counts toward
+the budget even if a newer publication prevents applying its result.
 
 A reviewer must choose Approve publication, Request changes, or Decline publication
 and supply feedback shared with the author. Decline publication keeps that

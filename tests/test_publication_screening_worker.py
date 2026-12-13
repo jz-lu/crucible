@@ -231,8 +231,8 @@ def test_worker_callback_lock_delay_cannot_commit_an_expired_publication(screene
     saved = create(screened.owner)
     assert request(screened.owner, saved).status_code == 200
     original = worker._publish
-    def delayed(session, job, receipt, now):
-        result = original(session, job, receipt, now)
+    def delayed(session, job, receipt, now, settings):
+        result = original(session, job, receipt, now, settings)
         screened.now[0] += worker.LEASE_SECONDS
         return result
     monkeypatch.setattr(worker, '_publish', delayed)
