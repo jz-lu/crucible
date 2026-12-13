@@ -125,6 +125,27 @@ async function test(name,run){await run();console.log('PASS '+name);count++;}
     const app=await boot({admission:yes,exact:{admitted:'true'},view:'challenge',started:true});
     assert.equal(postCount(app),0);assert.equal(app.$('#issue-button').disabled,true);
   });
+  await test('a paused scheme keeps counts, chart markers and record navigation after refresh',async()=>{
+    const pause={admitted:false,reason:'deployed_scheme',history_retained:true};
+    const scheme={...release(pause),participant_count:11,largest_recovered_profile_id:'level-1',
+      recovered_profile_ids:['level-1'],first_recovery:null};
+    const app=await boot({admission:pause,schemeOverride:scheme});
+    const point={profileId:'level-1',tier:1,label:'Level 1'};
+    assert.equal(app.sandbox.overviewRecovery(scheme,[point],false).tier,1);
+    assert.equal(app.sandbox.overviewRecovery({...scheme,generation_admission:{...pause,history_retained:false}},[point],false).tier,null);
+    await app.navigate('#challenge');
+    assert.equal(app.$('.kem-participants').textContent,'11');
+    assert.equal(app.$('.kem-progress').href,route());
+    await app.navigate(route());
+    await app.sandbox.refreshProfiles({background:true});
+    await flush();
+    assert.equal(app.location.hash,route());
+    assert.equal(app.$('#workspace').hidden,false);
+    assert.equal(app.document.querySelector('.tier-record-challenge'),null);
+    await app.navigate(route('challenge'));
+    assert.match(app.location.hash,/#scheme\/fixture\/2/);
+    assert.equal(postCount(app),0);
+  });
   await test('a shared lock notice updates when switching between retired and paused schemes',async()=>{
     const retired=release({admitted:false,reason:'deployed_scheme'});
     const paused={...release({...retired.generation_admission,history_retained:true}),name:'Another scheme'};

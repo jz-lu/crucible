@@ -61,8 +61,9 @@ def test_current_code_api_has_exact_settings_and_preserves_old_releases(reader, 
     assert len(row['profiles']) == case['count'] and row['scoring_eligible']
     old, = [r for r in row['previous_releases'] if r['version'] == case['old_version']]
     assert len(old['profiles']) == case['old_count'] and old['scoring_eligible']
-    assert row['generation_admission'] == {'admitted': True, 'reason': None}
-    assert old['generation_admission'] == {'admitted': False, 'reason': 'archived_release'}
+    pause = {'admitted': False, 'reason': 'deployed_scheme', 'history_retained': True}
+    assert row['generation_admission'] == old['generation_admission'] == pause
+    assert row['participant_count'] == 0
     assert all(m['initial_security_estimate'] is None for m in adapter.manifests())
     assert row['initial_security_model'] is None
     if adapter is hqc:

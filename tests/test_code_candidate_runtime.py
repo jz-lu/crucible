@@ -49,11 +49,35 @@ def hosted_code(request, tmp_path):
         app.state.db.engine.dispose()
 
 
-def test_hosted_code_release_issues_one_real_draw_with_only_exact_public_bytes(hosted_code, monkeypatch):
+def test_hosted_code_pause_blocks_issuance_before_a_draw(hosted_code, monkeypatch):
+    from sqlalchemy import func, select
+    from crucible import generation
+    from crucible.db import Challenge
+    app, actor, adapter = hosted_code
+    monkeypatch.setattr(adapter, 'generate', lambda *_: pytest.fail('A paused generator ran'))
+    selection = {'scheme_id': adapter.SCHEME_ID, 'instance_size': 1}
+    assert actor.post('/api/challenges', selection).status_code == 403
+    with app.state.db.transaction() as session:
+        assert session.scalar(select(func.count()).select_from(Challenge)) == 0
+        assert session.scalar(select(func.count()).select_from(generation.GenerationAttempt)) == 0
+
+
+@pytest.fixture
+def resumed_code(hosted_code, monkeypatch):
+    # Exercise the unchanged native lifecycle on a disposable database after
+    # lifting just this family's participation pause. Keep all other gates.
+    from crucible import challenge_safety
+    family = hosted_code[2].SCHEME_ID
+    assert family in challenge_safety.PAUSED_SCHEMES
+    monkeypatch.setattr(challenge_safety, 'LOCKED_SCHEMES', challenge_safety.LOCKED_SCHEMES - {family})
+    return hosted_code
+
+
+def test_hosted_code_release_issues_one_real_draw_with_only_exact_public_bytes(resumed_code, monkeypatch):
     from sqlalchemy import func, select
     from crucible import generation, registry
     from crucible.db import AdapterVersion, Challenge, ProfileIncident
-    app, actor, adapter = hosted_code
+    app, actor, adapter = resumed_code
     assert registry.CURRENT[adapter.SCHEME_ID] == adapter.SCHEME_VERSION
     manifest = adapter.get_manifest(adapter.profile_for_size(1))
     actual, draws = adapter.generate, []
@@ -113,12 +137,12 @@ def test_hosted_code_release_issues_one_real_draw_with_only_exact_public_bytes(h
 
 
 @pytest.mark.parametrize('failure', ['disagreement', 'resource-limit', 'implementation-fault'])
-def test_hosted_code_failure_never_silently_retries_or_issues(hosted_code, monkeypatch, failure):
+def test_hosted_code_failure_never_silently_retries_or_issues(resumed_code, monkeypatch, failure):
     from dataclasses import replace
     from sqlalchemy import func, select
     from crucible import code_generators, generation
     from crucible.db import Challenge, ProfileIncident
-    app, actor, adapter = hosted_code
+    app, actor, adapter = resumed_code
     actual, draws = adapter.generate, []
     def one_draw_then_fault(profile_id):
         result = actual(profile_id)  # Exact installed worker, never a substitute generator.

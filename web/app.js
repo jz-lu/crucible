@@ -640,7 +640,7 @@ function canonicalizeSchemeRoute(release) {
   window.history.replaceState(saved?.crucibleRoute === previous ? {...saved, crucibleRoute:canonical} : saved, '', canonical);
 }
 function schemeRoute(scheme, profile, view = 'leaderboard') {
-  if (participationLocked(scheme) && (view !== 'leaderboard' || historyRetired(scheme))) return overviewRoute(scheme, profile);
+  if (participationRedirect(scheme, view)) return overviewRoute(scheme, profile);
   const query = new URLSearchParams({profile: profileId(profile), view});
   return schemePath(scheme, 'challenge') + '?' + query;
 }
@@ -4202,7 +4202,7 @@ function applyRoute(focus = false) {
       if (scheme && profile) {
         screen = 'scheme';
         invalid = false;
-        if (participationLocked(scheme) && (params.get('view') !== 'leaderboard' || historyRetired(scheme))) {
+        if (participationRedirect(scheme, params.get('view'))) {
           screen = 'overview';
           path = overviewRoute(scheme);
           query = new URLSearchParams({profile: profileId(profile)}).toString();
@@ -5052,7 +5052,7 @@ function renderCatalogue() {
     } else firstCell.append(node('span', '—', 'kem-meta'));
     const participants = node('td');
     participants.dataset.label = 'Participants';
-    const count = locked ? null : participantCount(scheme);
+    const count = historyRetired(scheme) ? null : participantCount(scheme);
     participants.append(node('span', count === null ? '—' : count.toLocaleString('en-US'), 'kem-participants'));
     row.append(name, proposed, progress, firstCell, participants);
     body.append(row);
@@ -6882,7 +6882,7 @@ function svgNode(tag, attributes = {}, text) {
 // Stored resource reports and security-reference charts annotate the same
 // release-scoped recovery records. Named sets never inherit a numeric frontier.
 function overviewRecovery(scheme, values, named) {
-  if (participationLocked(scheme)) return {points:[], tier:null, label:'', meaning:''};
+  if (historyRetired(scheme)) return {points:[], tier:null, label:'', meaning:''};
   const exact = exactProfileRecords(scheme), recoveredIds = new Set(recoveredProfileIds(scheme));
   const recorded = exact ? values.filter(point => recoveredIds.has(point.profileId)) :
     values.filter(point => point.profileId === scheme.largest_recovered_profile_id);
@@ -7494,6 +7494,9 @@ function participationLocked(scheme = selectedScheme()) {
 function historyRetired(scheme) {
   return participationLocked(scheme) && generationAdmission(scheme)?.history_retained !== true;
 }
+function participationRedirect(scheme, view) {
+  return participationLocked(scheme) && (view !== 'leaderboard' || historyRetired(scheme));
+}
 function participationLockIcon(scheme, className = 'participation-lock') {
   const icon = svgNode('svg', {viewBox:'0 0 16 16',class:className,role:'img','aria-label':generationMessage(scheme)});
   icon.append(svgNode('title', {}, generationMessage(scheme)),
@@ -7552,7 +7555,7 @@ function renderChallenge() {
   const locked = participationLocked();
   if (locked) {
     if ($('#agent-instructions').matches(':popover-open')) resetAgentInstructions();
-    if (state.screen === 'scheme') {
+    if (state.screen === 'scheme' && participationRedirect(selectedScheme(), state.view)) {
       window.history.replaceState(window.history.state, '', overviewRoute(selectedScheme(), state.profile));
       applyRoute();
     }

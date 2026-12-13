@@ -97,6 +97,24 @@ test('scheme cards open the current scheme overview before any challenge', async
   }
 });
 
+test('refreshing a paused scheme keeps the historical leaderboard read-only',async({page})=>{
+  await useDataSaver(page);
+  const route='#challenge/frodokem/anchor-research-v3?profile=frodo-lwe-v3-tier-1&view=leaderboard';
+  await page.goto('/'+route);
+  await signIn(page,'bob',{navigate:false});
+  await expect(page.locator('#workspace')).toBeVisible();
+  const refresh=page.locator('#refresh-leaderboard');
+  await expect(refresh).toBeEnabled();
+  const response=page.waitForResponse(r=>new URL(r.url()).pathname.startsWith('/api/schemes'));
+  await refresh.click();
+  await response;
+  await expect(refresh).toBeEnabled();
+  await expect(page).toHaveURL(url=>url.hash===route);
+  await expect(page.locator('#workspace')).toBeVisible();
+  await expect(page.locator('#issue-button')).toBeHidden();
+  await expect(page.locator('.tier-record-challenge')).toHaveCount(0);
+});
+
 for (const width of [1440,390]) test('real locks retain research and the tour selects MinRank at '+width+'px',async({page},testInfo)=>{
   await page.setViewportSize({width,height:950});await useDataSaver(page);
   await page.goto('/#challenge');await signIn(page,'alice',{navigate:false});
