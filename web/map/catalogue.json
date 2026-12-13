@@ -83,7 +83,7 @@
       "id": "masked-torsion",
       "domain": "number-theory",
       "name": "Masked torsion points",
-      "boundary": "An isogeny sends marked points to another curve. The sender encodes a message in the way these images are scaled."
+      "boundary": "An isogeny carries marked points from one elliptic curve to another. The sender scales the points in pairs to encode a message."
     }
   ],
   "assumptions": [
@@ -183,7 +183,7 @@
       "id": "qfesta-message",
       "name": "QFESTA message recovery",
       "scope": "overview",
-      "description": "Given the fixed setup, public key and a fresh honest ciphertext, recover the random number used to create it. The assumption concerns the finite sampler and exact encoding.",
+      "description": "Given the public setup, public key and a fresh ciphertext, can an observer recover the message? The assumption concerns the exact choices of curves, points and encodings in this implementation.",
       "sources": [
         "qfesta-proposal",
         "qfesta-reference"
@@ -605,7 +605,7 @@
       "note_ref": {
         "note_id": "research-qfesta-i",
         "revision": 1,
-        "content_sha256": "986ed7ebd16aaf6024c5ce83d2fdff94a8933370bbefa6f7e5167372076e00b0"
+        "content_sha256": "577ea6598b335e5c0f0408604faf859422eb2a3ff81d8b655ec19523d7ba886b"
       },
       "implementation_notes": {
         "author": "countableclouds",
@@ -627,7 +627,7 @@
       },
       "parameter_table": {
         "caption": "QFESTA-I candidate parameters",
-        "description": "The reference code adds an eight-byte header to each public key and ciphertext.",
+        "description": "The public key and ciphertext each include an eight-byte header. The 4,351-byte setup is reused.",
         "columns": [
           "Bits in p",
           "Public key (B)",
@@ -1237,31 +1237,31 @@
       "id": "qfesta-proposal",
       "title": "QFESTA-I proposal by jzlu, revision 3",
       "url": "https://crucible.fail/#notebook?note=cb419553-1da8-45ee-b469-0c416f90acdb&revision=3&sha256=84d78d473947f812eafbb15af85188409a48f61de753901bad72dd024c041474",
-      "scope": "The single parameter set, the adapted security argument and the conjecture about intermediate products."
+      "scope": "The request for one research setting and the proposed conditional argument for honest agreement."
     },
     {
       "id": "qfesta-reference",
       "title": "Finite implementation by countableclouds, revision 10",
       "url": "https://crucible.fail/#notebook?note=070dcc3d-047a-4ac0-ad59-49339f267a76&revision=10&sha256=a13e049e25db0c410a044281b309c2e24f3e1750a9ac49183b474b7df06edc02",
-      "scope": "The fixed setup, implementation, sampling bounds and three reproducible small examples."
+      "scope": "The fixed setup, sampling law, code, six full-size exchanges and three small examples where key generation stops."
     },
     {
       "id": "qfesta-paper",
       "title": "Nakagawa and Onuki, QFESTA",
       "url": "https://opencryptology.org/2023/1468/versions/20260428T172000Z.pdf#page=24",
-      "scope": "Section 5.1 and Table 2 give three parameter sets and the original encoding lengths."
+      "scope": "Algorithms 2–6 describe the maps and the parameter search. Tables 2 and 3 give the compressed lengths and isogeny counts."
     },
     {
       "id": "qfesta-theta",
-      "title": "Dartois, Maino, Pope and Robert, Efficient computation of (2ⁿ, 2ⁿ)-isogenies",
-      "url": "https://link.springer.com/article/10.1007/s10623-024-01366-1",
-      "scope": "Arithmetic for chains of isogenies between products of elliptic curves and the special cases in Appendix A."
+      "title": "Dartois, Maino, Pope and Robert, An Algorithmic Approach to (2,2)-isogenies in the Theta Model",
+      "url": "https://opencryptology.org/2023/1747/versions/20260428T172000Z.pdf#page=29",
+      "scope": "Appendix A explains what changes when a pair of elliptic curves occurs partway through the calculation."
     },
     {
       "id": "qfesta-upstream",
       "title": "QFESTA SageMath implementation",
       "url": "https://github.com/hiroshi-onuki/QFESTA-SageMath/tree/18f56d1d4eb4e05f6eddba66cdeadfd656a06981",
-      "scope": "The arithmetic used by the research implementation, before changes to sampling, encoding and decoding."
+      "scope": "The authors’ arithmetic at the revision used by the finite implementation."
     }
   ],
   "scoring_snapshot": {

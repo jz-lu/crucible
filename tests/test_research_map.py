@@ -133,17 +133,33 @@ def test_qfesta_candidate_has_exact_published_sources_and_no_registered_levels()
     assert entry['name'] == 'QFESTA-I'
     assert entry['scoring_admission'] is None and 'qfesta-i' not in registry.CURRENT
     assert not any(scheme == 'qfesta-i' for scheme, _ in registry.ADAPTERS)
-    assert entry['parameter_table']['rows'] == [[(165 * 2**390 - 1).bit_length(), 247 + 8, 494 + 8]]
+    x, y = 2**130, 3**81
+    torsion = x**3
+    assert (x - y) * (x*x + x*y + y*y) + 3**243 == torsion
+    prime = 165 * torsion - 1
+    exponent = torsion.bit_length() - 1
+    record = 2 * ((prime.bit_length() + 7) // 8) + 3 * ((exponent + 7) // 8)
+    assert entry['parameter_table']['rows'] == [[prime.bit_length(), record + 8, 2 * record + 8]]
     ref = entry['note_ref']
     assert (ref['note_id'], ref['revision']) == ('research-qfesta-i', 1)
     article = next(n for n in workspace['notes'] if n['id'] == ref['note_id'])['revisions'][0]
     assert builder.content_hash(article) == ref['content_sha256']
     assert [s['id'] for s in article['sections']] == ['overview', 'correctness', 'security', 'parameters']
     assert 'scheme_context' not in article['extensions']
-    assert 'per-position bound' in article['body'] and 'full-size' in article['sections'][-1]['body']
+    assert 'full-size' in article['sections'][-1]['body']
+    assert '3^{243}=2^{390}' in article['body']
+    assert f'**{3*record + 16} bytes**' in article['body']
+    assert 'per-position bound is unproved' in article['body']
+    assert f'first {(prime.bit_length() - 1) // 2} steps' in article['body']
+    interior = exponent - 1
+    assert rf'2^{{-183}}+3\cdot{interior}\cdot2^{{-140}}<2^{{-128}}' in article['body']
+    # Verify the proposed conditional sum with a common denominator of 2^183.
+    assert 1 + 3 * interior * 2**43 < 2**55
     credits = entry['implementation_notes']
     assert (credits['proposal']['proposer'], credits['author']) == ('jzlu', 'countableclouds')
     sources = {s['id']: s['url'] for s in catalogue['sources']}
+    # Appendix A on intermediate products belongs to the theta paper.
+    assert '/2023/1747/' in sources['qfesta-theta'] and sources['qfesta-theta'].endswith('#page=29')
     pins = [credits['proposal'], *credits['references']]
     assert [(p['note_id'], p['revision'], p['content_sha256']) for p in pins] == [
         ('cb419553-1da8-45ee-b469-0c416f90acdb', 3, '84d78d473947f812eafbb15af85188409a48f61de753901bad72dd024c041474'),
