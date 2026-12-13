@@ -45,7 +45,7 @@ jobs:
           tests/test_cli.py
           tests/test_challenge_safety.py tests/test_retire_locked_challenges.py tests/test_frodo_tutorial_workflow.py
           tests/test_attack_recipes.py
-          tests/test_kem.py tests/test_mr39.py
+          tests/test_kem.py tests/test_mr39.py tests/test_csidh.py
           tests/test_module_compressed_v4_core.py
           tests/test_mlkem_correctness_certificate.py
           tests/test_mlkem_compression_candidates.py
@@ -94,6 +94,7 @@ jobs:
           tests/test_image_startup_check.py
           tests/test_release_native_addition.py
           tests/test_release_code_native.py
+          tests/test_release_csidh_native.py
           tests/test_code_candidate_adapters.py
           tests/test_code_candidate_notes.py
           tests/test_hqc_linear_parameters.py tests/test_hqc_model2_reference.py

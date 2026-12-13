@@ -23,14 +23,25 @@ def plan(root=ROOT):
     if content['extensions']['scheme_context'] != context:
         raise ValueError('The companion must describe the exact MR39 release')
     revision = {'revision': 1, 'createdAt': 1796817600000, **content}
+    revised = read('docs/examples/mr39-note-v2.json')
+    notebook.NoteContent.model_validate(revised)
+    if (revised['extensions']['scheme_context'] != context or
+            revised['extensions']['foundation']['source_note'] != content['extensions']['foundation']['source_note'] or
+            any(revised[name] != content[name] for name in ('arguments', 'statements'))):
+        raise ValueError('The reading update preserves the accepted source and exact arguments')
+    second = {'revision': 2, 'createdAt': 1797126600000, **revised}
     current = next((n for n in workspace['notes'] if n['id'] == 'research-mr39'), None)
-    note = {'id': 'research-mr39', 'revisions': [revision]}
+    note = {'id': 'research-mr39', 'revisions': [revision, second]}
     if current is None:
         workspace['notes'].append(note)
+    elif current['revisions'] == [revision]:
+        current['revisions'].append(second)
     elif current != note:
         raise ValueError('A published companion requires a new revision, never a rewrite')
-    pin = {'id': 'curated:research-mr39', 'revision': 1,
-           'content_sha256': notebook._hash(content)}
+    original_pin = {'id': 'curated:research-mr39', 'revision': 1,
+                    'content_sha256': notebook._hash(content)}
+    pin = {'id': 'curated:research-mr39', 'revision': 2,
+           'content_sha256': notebook._hash(revised)}
     binding = {**context, 'note': pin,
                'sections': {'security': 'security', 'correctness': 'correctness'},
                'arguments': {'security': 'scheme-security', 'correctness': 'scheme-correctness'},
@@ -39,6 +50,8 @@ def plan(root=ROOT):
     existing = next((b for b in bindings['releases'] if all(b[k] == v for k, v in context.items())), None)
     if existing is None:
         bindings['releases'].append(binding)
+    elif existing == {**binding, 'note': original_pin}:
+        existing['note'] = pin
     elif existing != binding:
         raise ValueError('A different adoption must be reviewed explicitly')
     preserve_history(original, workspace)

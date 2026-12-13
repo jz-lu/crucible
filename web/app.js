@@ -6523,6 +6523,17 @@ const OVERVIEW_CARDS = {
   security: ['ram', 'quantum']
 };
 const OVERVIEW_EXCHANGES = {
+  'csidh-kem/csidh-action-v1': {
+    intro: 'Alice and Bob agree on a 32-byte key by moving between elliptic curves. Each move is a map called an isogeny.',
+    steps: [
+      'Alice starts on a public curve, follows a secret sequence of moves and sends Bob the curve she reaches. This is her public key.',
+      'Bob starts on the same curve and follows his own secret sequence. He sends his result as the ciphertext. He then repeats his moves from Alice’s public curve.',
+      'Alice follows her moves from Bob’s curve. Both hash their shared destination together with the public key and ciphertext to get the key.'
+    ],
+    agreement: 'The moves commute. Alice’s steps followed by Bob’s lead to the same curve as Bob’s steps followed by Alice’s.',
+    failureMeaning: 'An honest exchange can stop if it runs out of random draws.',
+    failureBound: 'Below \\(2^{-198}\\) under the stated assumptions.',
+  },
   'mr39/mr39-ladder-v1': {
     intro: 'MR39 exchanges a 32-byte key using an error-correcting code. The recipient and sender each use 39 binary matrices with a shared four-dimensional space.',
     steps: [
@@ -6796,6 +6807,7 @@ function renderOverviewStageControl(scheme, entry, contextProfile = null) {
 }
 function renderOverviewIntroduction(scheme) {
   const introductions = {
+    "csidh-kem/csidh-action-v1": "Alice and Bob each reveal a curve. The central assumption is that seeing those two curves still leaves their shared destination hard to find.",
     "mr39/mr39-ladder-v1": "MR39 hides a message in noisy matrix equations. Its security argument assumes that public measurements of matrices with a shared hidden space are hard to distinguish from random data.",
     "teaching-dh-kem/7": "Diffie–Hellman uses powers of numbers modulo a prime. Its central assumption is that the public values \\(g^a\\) and \\(g^b\\) leave the shared value \\(g^{ab}\\) hard to find, for the chosen range of secret exponents.",
     "rsa-kem/4": "RSA hides a random number by raising it to a public exponent, modulo the product of two secret primes. Its central assumption is that reversing this operation is hard without the private key; factoring the product is one way to do it.",

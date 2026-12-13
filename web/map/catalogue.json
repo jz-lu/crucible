@@ -78,6 +78,12 @@
       "domain": "number-theory",
       "name": "Isogeny group actions",
       "boundary": "Each secret acts on an elliptic curve by a sequence of isogenies. Commutativity lets the two parties reach the same curve in either order."
+    },
+    {
+      "id": "masked-torsion",
+      "domain": "number-theory",
+      "name": "Masked torsion points",
+      "boundary": "An isogeny sends marked points to another curve. The sender encodes a message in the way these images are scaled."
     }
   ],
   "assumptions": [
@@ -171,6 +177,16 @@
       "sources": [
         "csidh-proposal",
         "csidh-parameters"
+      ]
+    },
+    {
+      "id": "qfesta-message",
+      "name": "QFESTA message recovery",
+      "scope": "overview",
+      "description": "Given the fixed setup, public key and a fresh honest ciphertext, recover the random number used to create it. The assumption concerns the finite sampler and exact encoding.",
+      "sources": [
+        "qfesta-proposal",
+        "qfesta-reference"
       ]
     }
   ],
@@ -468,8 +484,8 @@
       "form": "specified-kem",
       "note_ref": {
         "note_id": "research-csidh-kem",
-        "revision": 1,
-        "content_sha256": "9b0eb4f771d0d76c104752164c43a382b1a99b9c612098e52ed4c43f0f0253ec"
+        "revision": 2,
+        "content_sha256": "dfe686b24697f0689437eeba3627cb0170a7f404113f206d570a1eb1a2ddd1cd"
       },
       "implementation_notes": {
         "author": "jzlu",
@@ -567,6 +583,64 @@
           ]
         ]
       }
+    },
+    {
+      "id": "qfesta-i",
+      "family": "masked-torsion",
+      "kind": "kem",
+      "origin": "literature",
+      "status": "research",
+      "assumptions": [
+        "qfesta-message"
+      ],
+      "sources": [
+        "qfesta-proposal",
+        "qfesta-reference",
+        "qfesta-paper",
+        "qfesta-theta",
+        "qfesta-upstream"
+      ],
+      "scoring_admission": null,
+      "form": "specified-kem",
+      "note_ref": {
+        "note_id": "research-qfesta-i",
+        "revision": 1,
+        "content_sha256": "986ed7ebd16aaf6024c5ce83d2fdff94a8933370bbefa6f7e5167372076e00b0"
+      },
+      "implementation_notes": {
+        "author": "countableclouds",
+        "references": [
+          {
+            "published_source": "qfesta-reference",
+            "note_id": "070dcc3d-047a-4ac0-ad59-49339f267a76",
+            "revision": 10,
+            "content_sha256": "a13e049e25db0c410a044281b309c2e24f3e1750a9ac49183b474b7df06edc02"
+          }
+        ],
+        "proposal": {
+          "published_source": "qfesta-proposal",
+          "note_id": "cb419553-1da8-45ee-b469-0c416f90acdb",
+          "revision": 3,
+          "content_sha256": "84d78d473947f812eafbb15af85188409a48f61de753901bad72dd024c041474",
+          "proposer": "jzlu"
+        }
+      },
+      "parameter_table": {
+        "caption": "QFESTA-I candidate parameters",
+        "description": "The reference code adds an eight-byte header to each public key and ciphertext.",
+        "columns": [
+          "Bits in p",
+          "Public key (B)",
+          "Ciphertext (B)"
+        ],
+        "rows": [
+          [
+            398,
+            255,
+            502
+          ]
+        ]
+      }
     }
   ],
   "highlights": [
@@ -658,6 +732,17 @@
       "sources": [
         "csidh-proposal",
         "hpke"
+      ]
+    },
+    {
+      "from": "qfesta-i",
+      "to": "csidh-kem",
+      "type": "contrast",
+      "label": "What travels with the curve",
+      "explanation": "CSIDH sends a curve. QFESTA also sends information about where marked points landed.",
+      "sources": [
+        "qfesta-paper",
+        "csidh-proposal"
       ]
     }
   ],
@@ -1147,6 +1232,36 @@
       "title": "Parameter analysis",
       "url": "https://crucible.fail/#notebook?note=49606b55-8b8b-4b2f-9cdf-cb6856c8869f&revision=4&sha256=e5851e14ae51682ddc585da6e9535d97763e7da1c80277f2800ce11196395553",
       "scope": "The proposed sizes order the examples by a heuristic. The cost of recovering a key remains unmeasured."
+    },
+    {
+      "id": "qfesta-proposal",
+      "title": "QFESTA-I proposal by jzlu, revision 3",
+      "url": "https://crucible.fail/#notebook?note=cb419553-1da8-45ee-b469-0c416f90acdb&revision=3&sha256=84d78d473947f812eafbb15af85188409a48f61de753901bad72dd024c041474",
+      "scope": "The single parameter set, the adapted security argument and the conjecture about intermediate products."
+    },
+    {
+      "id": "qfesta-reference",
+      "title": "Finite implementation by countableclouds, revision 10",
+      "url": "https://crucible.fail/#notebook?note=070dcc3d-047a-4ac0-ad59-49339f267a76&revision=10&sha256=a13e049e25db0c410a044281b309c2e24f3e1750a9ac49183b474b7df06edc02",
+      "scope": "The fixed setup, implementation, sampling bounds and three reproducible small examples."
+    },
+    {
+      "id": "qfesta-paper",
+      "title": "Nakagawa and Onuki, QFESTA",
+      "url": "https://opencryptology.org/2023/1468/versions/20260428T172000Z.pdf#page=24",
+      "scope": "Section 5.1 and Table 2 give three parameter sets and the original encoding lengths."
+    },
+    {
+      "id": "qfesta-theta",
+      "title": "Dartois, Maino, Pope and Robert, Efficient computation of (2ⁿ, 2ⁿ)-isogenies",
+      "url": "https://link.springer.com/article/10.1007/s10623-024-01366-1",
+      "scope": "Arithmetic for chains of isogenies between products of elliptic curves and the special cases in Appendix A."
+    },
+    {
+      "id": "qfesta-upstream",
+      "title": "QFESTA SageMath implementation",
+      "url": "https://github.com/hiroshi-onuki/QFESTA-SageMath/tree/18f56d1d4eb4e05f6eddba66cdeadfd656a06981",
+      "scope": "The arithmetic used by the research implementation, before changes to sampling, encoding and decoding."
     }
   ],
   "scoring_snapshot": {

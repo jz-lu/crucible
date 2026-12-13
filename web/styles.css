@@ -5468,6 +5468,15 @@ html[data-pending-page=chart] .access-workspace[aria-busy=true]>.access-heading{
 .overview-graphs .resource-summary { min-height:3.2em; }
 .overview-resource-charts .resource-operation-options { margin-bottom:0; gap:3px; }
 .overview-resource-charts .resource-operation-options button,.overview-resource-charts .resource-size-options button { padding:8px 10px; font-size:14px; }
+/* Keep all three operations together on narrow reference charts. */
+.overview-resource-charts .resource-operation-options { container: operations / inline-size; }
+@container operations (max-width: 338px) {
+  .overview-resource-charts .resource-operation-options button[data-resource-operation] { padding:9px 3px; font-size:13px; min-height:39px; }
+}
+@container operations (max-width: 292px) {
+  .overview-resource-charts .resource-operation { width:100%; }
+  .overview-resource-charts .resource-operation-options button[data-resource-operation] { width:100%; font-size:14px; }
+}
 .overview-construction-content { max-width:850px; padding-top:20px; font:400 17px/1.65 var(--sans); }
 .overview-construction-content h3 { margin:24px 0 10px; color:var(--ink); font:500 21px/1.4 var(--display); }
 .overview-construction-content>p { margin:0 0 16px; }

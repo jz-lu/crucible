@@ -1,10 +1,21 @@
 const {test, expect, signIn, useDataSaver} = require('./helpers.cjs');
 
+// Exercise the same cold map projection on WebKit, which has no
+// Network Information API. Chromium still uses the real saveData property.
+async function coldMap(page) {
+  if (page.context().browser().browserType().name() === 'webkit') {
+    await page.addInitScript(() => {
+      if (!navigator.connection) Object.defineProperty(navigator, 'connection', {value:{saveData:true}});
+      else Object.defineProperty(navigator.connection, 'saveData', {value:true, configurable:true});
+    });
+  } else await useDataSaver(page);
+}
+
 // A current-release index, separate from the map's historical scoring snapshot.
 // Versions are synthetic: these tests never issue a challenge or submit work.
 const current = ['ml-kem','frodokem','hqc'];
 for (const width of [1440,1000,700,390,320]) test('Regions map labels, categories and stable search at '+width+'px', async ({page},testInfo) => {
-  await page.setViewportSize({width,height:900}); await useDataSaver(page);
+  await page.setViewportSize({width,height:900}); await coldMap(page);
   await page.route(url => url.pathname==='/api/schemes' && url.searchParams.get('projection')==='map', route =>
     route.fulfill({json:{projection:'map',schemes:current.map(id=>({id,version:'synthetic-current'}))}}));
   await page.goto('/#challenge?view=map'); await signIn(page,'alice',{navigate:false});
@@ -12,7 +23,7 @@ for (const width of [1440,1000,700,390,320]) test('Regions map labels, categorie
   // narrow widths. Start the hover assertions with the pointer off the map.
   await page.mouse.move(0,0);
   const board=page.locator('.region-board'); await expect(board).toBeVisible();
-  await expect(board.locator('[data-scheme]')).toHaveCount(10);
+  await expect(board.locator('[data-scheme]')).toHaveCount(11);
   for (const id of ['saber','ntru','ntrulpr','bike','rqc'])
     await expect(board.locator('[data-scheme="'+id+'"]')).toHaveCount(0);
   await expect(page.locator('[data-nb="notes-title"]')).toHaveText('All schemes (map)');
@@ -46,10 +57,12 @@ for (const width of [1440,1000,700,390,320]) test('Regions map labels, categorie
   await page.locator('#search').focus();await streamlined.focus();
   await expect(fullName).toBeVisible();
   await page.keyboard.press('Escape');await expect(fullName).toBeHidden();
-  for(const query of ['sntrup','Streamlined NTRU Prime','Hamming Quasi-Cyclic','CSIDH','isogeny','CSSDH']){
+  for(const query of ['sntrup','Streamlined NTRU Prime','Hamming Quasi-Cyclic','CSIDH','QFESTA','CSSDH']){
     await page.locator('#search').fill(query);
     await expect(page.locator('#map-count')).toHaveText('1 KEM');
   }
+  await page.locator('#search').fill('isogeny');
+  await expect(page.locator('#map-count')).toHaveText('2 KEMs');
   await page.locator('#search').fill('Saber');
   await expect(page.locator('#map-count')).toHaveText('0 KEMs');
   await expect(board.locator('.show-label')).toHaveCount(0);
@@ -149,7 +162,7 @@ for (const width of [1440, 390, 320]) test('CSIDH map citations, parameters and 
   await expect(details.locator('.map-credits')).toContainText('Reference code by jzlu');
   await expect(details.locator('.scheme-action,.challenge-policy')).toHaveCount(0);
   const read = details.getByRole('link',{name:'Read research note'});
-  await expect(read).toHaveAttribute('href',/^#notebook\?note=curated%3Aresearch-csidh-kem&revision=1&sha256=[a-f0-9]{64}$/);
+  await expect(read).toHaveAttribute('href',/^#notebook\?note=curated%3Aresearch-csidh-kem&revision=2&sha256=[a-f0-9]{64}$/);
   await expect(details.getByRole('link',{name:'christine'})).toHaveAttribute('href',/1bf126fd-f268-4511-a551-12a71e9ef087&revision=2&sha256=[a-f0-9]{64}$/);
   await page.screenshot({path:testInfo.outputPath('csidh-card.png')});
   await expect(details.locator('.parameter-toggle')).toHaveText('View candidate parameters');
@@ -168,7 +181,7 @@ for (const width of [1440, 390, 320]) test('CSIDH map citations, parameters and 
   await expect(refs.last()).toHaveAttribute('href', /49606b55-8b8b-4b2f-9cdf-cb6856c8869f&revision=4&sha256=[a-f0-9]{64}$/);
   expect(await details.evaluate(dialog => dialog.scrollWidth <= dialog.clientWidth)).toBe(true);
   await page.screenshot({path:testInfo.outputPath('csidh-notes.png')});
-  await details.locator('.related-button').click();
+  await details.locator('.related-button').filter({hasText:'Acting on curves or on points'}).click();
   await expect(details.locator('.detail-card h2')).not.toHaveText('CSIDH-KEM');
   await page.keyboard.press('Escape'); await expect(point).toBeFocused();
   await point.click(); await read.click();
@@ -180,10 +193,19 @@ for (const width of [1440, 390, 320]) test('CSIDH map citations, parameters and 
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   await reader.getByRole('button',{name:'Research details',exact:true}).click();
   await expect(reader).toContainText('The two coefficients');
+  await expect(reader.locator('.nb-readable-prose:visible .katex-display').first()).toBeVisible();
+  await expect(reader.locator('.katex-error')).toHaveCount(0);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  // A permanent citation uses the original line anchor in this revision.
+  const exact=new URL(page.url());
+  await page.goto(exact.href+'&location=L1');
+  await expect(reader.locator('.nb-passage-selected')).toHaveAttribute('data-nb-location','L1');
+  await expect(reader.locator('.nb-passage-selected')).toContainText('Construction');
+  await expect(reader.locator('.nb-error:visible')).toHaveCount(0);
 });
 
 for (const width of [1440, 390, 320]) test('All schemes map entry explains its scope at '+width+'px', async ({page}) => {
-  await page.setViewportSize({width,height:900}); await useDataSaver(page); await signIn(page);
+  await page.setViewportSize({width,height:900}); await coldMap(page); await signIn(page);
   await page.goto('/#challenge');
   const entry=page.getByRole('button',{name:'All schemes (map)',exact:true});
   const hint=page.locator('#scheme-map-hint');
@@ -198,11 +220,45 @@ for (const width of [1440, 390, 320]) test('All schemes map entry explains its s
   expect(await hint.evaluate(element=>getComputedStyle(element).pointerEvents)).toBe('none');
   await page.keyboard.press('Escape'); await expect(hint).toBeHidden();
   await page.mouse.move(0,0);
-  await entry.focus(); await page.keyboard.press('Tab'); await page.keyboard.press('Shift+Tab');
+  // WebKit on macOS uses Option+Tab to include buttons in the focus order.
+  const modifier = page.context().browser().browserType().name()==='webkit' && process.platform==='darwin' ? 'Alt+' : '';
+  await entry.focus(); await page.keyboard.press(modifier+'Tab');
+  await expect(entry).not.toBeFocused();
+  await page.keyboard.press('Shift+'+modifier+'Tab');
   await expect(entry).toBeFocused(); await expect(hint).toBeVisible();
   await page.keyboard.press('Escape'); await expect(hint).toBeHidden();
   await page.keyboard.press('Enter');
   await expect(page.locator('[data-nb="notes-title"]')).toHaveText('All schemes (map)');
   await expect(page.locator('#challenges-only')).toHaveAttribute('aria-pressed','false');
   await expect(page.locator('#show-connections')).toHaveAttribute('aria-pressed','true');
+});
+
+for (const width of [1440, 390, 320]) test('QFESTA shows a candidate, sources and readable math at '+width+'px', async ({page}) => {
+  await page.setViewportSize({width,height:width > 600 ? 940 : 820});
+  await page.goto('/#challenge?view=map');
+  await signIn(page,'alice',{navigate:false});
+  const point=page.locator('.region-board [data-scheme="qfesta-i"]');
+  const card=page.locator('#mobile-details');
+  await point.focus(); await page.keyboard.press('Enter');
+  await expect(card.locator('.detail-card h2')).toHaveText('QFESTA-I');
+  await expect(card.locator('.scheme-action,.challenge-policy')).toHaveCount(0);
+  await expect(card.locator('.map-credits')).toContainText('Reference code by countableclouds');
+  await expect(card.getByRole('link',{name:'jzlu'})).toHaveAttribute('href',/cb419553-1da8-45ee-b469-0c416f90acdb&revision=3&sha256=[a-f0-9]{64}$/);
+  await card.locator('.parameter-toggle').click();
+  await expect(card.locator('tbody td')).toHaveText(['398','255','502']);
+  await card.locator('.map-review summary').click();
+  await expect(card.locator('.map-review a')).toHaveAttribute('href',/070dcc3d-047a-4ac0-ad59-49339f267a76&revision=10&sha256=[a-f0-9]{64}$/);
+  expect(await card.evaluate(e=>e.scrollWidth<=e.clientWidth)).toBe(true);
+  await card.locator('.related-button').click();
+  await expect(card.locator('.detail-card h2')).toHaveText('CSIDH-KEM');
+  await page.keyboard.press('Escape'); await expect(point).toBeFocused();
+  await point.click(); await card.getByRole('link',{name:'Read research note'}).click();
+  const reader=page.locator('[data-nb="full"]');
+  await expect(reader.locator('.nb-full-title')).toHaveText('QFESTA-I');
+  await expect(reader.locator('#nb-readable-view')).toContainText('Why there is one parameter set');
+  await reader.getByRole('button',{name:'Research details',exact:true}).click();
+  await expect(reader).toContainText('Agreement and exceptional cases');
+  await expect(reader.locator('.katex-display').first()).toBeVisible();
+  await expect(reader.locator('.katex-error')).toHaveCount(0);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });

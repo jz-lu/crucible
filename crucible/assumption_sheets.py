@@ -59,6 +59,36 @@ _SHEETS = {}
 _REVISIONS = {}
 _PRESENTATIONS = {}
 
+_CSIDH_PAPER = _source("CSIDH (2018)", "https://joostrenes.nl/publications/csidh.pdf")
+_CSIDH_NOTE = _source("CSIDH-KEM proposal, revision 2", "https://crucible.fail/#notebook?note=1bf126fd-f268-4511-a551-12a71e9ef087&revision=2&sha256=2dd2a4f68608575a3891ac79d19faf115aa0b26111e21070168d9285cbd97434")
+_SHEETS[("csidh-kem", "csidh-action-v1")] = [
+    _claim("joint-curve", "Finding the shared curve", "hardness", ["security"],
+        "An observer knows the two public curves and wants the curve reached by both sequences of moves.",
+        "Each secret consists of n independently sampled exponents from −5 through 5. Given the two public coefficients, compute the coefficient obtained by composing the actions.",
+        "One passive exchange at the selected size.",
+        "How much work does the exact distribution require at this level?", [_CSIDH_NOTE, _CSIDH_PAPER],
+        ["Different vectors may give the same curve. The number of vectors alone cannot predict recovery cost."]),
+    _claim("hash-model", "Hashing the three curves", "model", ["security"],
+        "The parties hash the two public curves together with their shared destination.",
+        "The recovery argument models SHA3-256 as a classical random oracle with 256-bit outputs. Count every query, including preprocessing.",
+        "The observer sees the transcript without access to decapsulation.",
+        "Which step relies on the hash behaving like a random function?", [_CSIDH_NOTE],
+        ["This model does not establish chosen-ciphertext security or a quantum security level."]),
+    _claim("commuting-actions", "The order of the steps", "derived", ["correctness"],
+        "Alice’s steps followed by Bob’s lead to the same curve as Bob’s steps followed by Alice’s.",
+        "Each signed step applies the corresponding ideal class or its inverse. Commutativity gives identical normalized Montgomery coefficients.",
+        "Valid curves and exact arithmetic on all 64 fields.",
+        "Why do both parties hash exactly the same bytes?", [_CSIDH_PAPER, _CSIDH_NOTE],
+        ["The action argument applies to completed honest exchanges."]),
+    _claim("honest-draws", "Independent random draws", "implementation", ["correctness"],
+        "The worker limits how many samples it can draw before it stops.",
+        "Each exponent uses at most 32 draws. A validation uses at most 64 field draws. An exhausted action has one retry on the same inputs with fresh coins.",
+        "One fresh exchange with independent uniform random bytes.",
+        "How often can a valid exchange exhaust one of these limits?", [_CSIDH_NOTE],
+        ["The internal sampling bound excludes external time limits and hardware failures."]),
+]
+
+
 _MR39_NOTE = _source("MinRank (MR39), revision 4", "https://crucible.fail/#notebook?note=ef21a064-86f9-4105-873b-38e2dc921c2b&revision=4&sha256=53453926a25edf75c1c28678487ff5a7b4d04c6f759ba789805c8dbc3df2e367")
 _SHEETS[("mr39", "mr39-ladder-v1")] = [
     _claim("shared-support", "A shared hidden space", "hardness", ["security"],

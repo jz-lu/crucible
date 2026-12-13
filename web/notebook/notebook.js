@@ -2124,10 +2124,16 @@
       const showReaderTools = readerTools === true;
       const articleLayout = ordinaryReader || !showReaderTools;
       const ordinaryBody = articleLayout && !sections?.length && window.CrucibleStatementWorkflow;
+      // Only curated companions opt into formatted technical prose. Exact
+      // passage links keep the original line-by-line source and its anchors.
+      const formattedDetails = ordinaryReader && note.id.startsWith('curated:') &&
+        sections?.length && r.extensions?.research_note?.technical_format === 'markdown' &&
+        !params.has('location') && !params.has('passage') && Boolean(window.CrucibleMath?.markdown);
       const body = ordinaryBody
         ? window.CrucibleStatementWorkflow.renderReadable(note, revision, {id:'$body',body:r.body}, statementContext(),
             (text, line) => bodyContent(text, citeBody, false, line - 1, canCiteRevision(revision)))
-        : bodyContent(r.body, citeBody, articleLayout && Boolean(sections?.length), 0, canCiteRevision(revision));
+        : bodyContent(r.body, citeBody, articleLayout && Boolean(sections?.length) && !formattedDetails, 0, canCiteRevision(revision));
+      if (formattedDetails) body.classList.add('nb-readable-prose');
       if (!ordinaryBody) window.CrucibleStatementWorkflow?.decorateHeadings(body, {note_id:note.id,revision:revision.revision,content_sha256:revision.content_sha256,number:note.number,
         sectionRefs:note.section_refs_by_revision?.[revision.revision] || {}}, r, '$body', statementContext());
       if (ordinaryBody) body.classList.add('nb-body');

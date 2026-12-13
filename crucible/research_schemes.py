@@ -4,6 +4,13 @@ Published references keep their original manifests. A family page is a browsing
 container, not a claim that a research derivative is standard-conformant.
 """
 SCHEMES = {
+    "csidh-kem": {
+        "name": "CSIDH-KEM", "display_group": "number-theory",
+        "summary": "Recover the shared key that two people derive by following different paths between elliptic curves.",
+        "construction": "Each person sends the curve they reach. Applying their own steps to the other person’s curve brings both to the same destination.",
+        "strengths": ["The two paths can be followed in either order. Each public value fits in one field element."],
+        "limitations": ["The challenge covers a single passive exchange. The smallest fields are deliberately easy to explore."],
+    },
     "mr39": {
         "name": "MinRank (MR39)", "display_group": "codes",
         "summary": "MR39 uses 39 binary matrices that share a hidden four-dimensional space to exchange a 32-byte key.",

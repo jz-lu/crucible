@@ -1,0 +1,198 @@
+{
+  "title": "MinRank (MR39): construction, security and correctness",
+  "claim": "The sender hides a message in noisy matrix equations. The recipient can cancel most of the noise and correct what remains because it has low rank.",
+  "conditions": "One honest exchange at a registered dimension. The security argument uses a classical random oracle.",
+  "body": "## The seeded construction\n\nEvery level uses binary matrices. Choose the side length \\(m\\), put \\(N=m^2\\), and set\n\n\\[\nk=\\left\\lfloor \\frac{3201m^2}{6561}\\right\\rfloor,\\qquad h=N-k.\n\\]\n\nAlice samples one full-rank matrix \\(B\\) with four columns and 39 full-rank matrices \\(R_j\\) with four rows. She writes each product \\(BR_j\\) as a row, in row-major order, and stacks the 39 rows to obtain \\(E=[S\\mid E_1]\\). The first block has \\(k\\) columns. A fresh 32-byte public seed expands to a \\(k\\times h\\) matrix \\(A\\). Alice keeps \\(S\\) and publishes the seed and \\(T=SA+E_1\\).\n\nBob uses a common four-row matrix \\(D\\) and 39 four-column matrices \\(C_i\\). This time the 39 rows come from the products \\(C_iD\\). Write the result as \\(F=[F_0\\mid F_1]\\), with the same split. Bob draws 273 independent uniform bits and encodes them in a binary representation \\(G\\) of a Gabidulin codeword. He sends\n\n\\[\nU=F_0+F_1 A^\\top,\\qquad V=G+F_1 T^\\top.\n\\]\n\n## Cancellation and rank\n\nAlice forms \\(W=V+US^\\top\\). Substitution cancels the two copies of \\(F_1 A^\\top S^\\top\\) in characteristic two. What remains is \\(W=G+FE^\\top\\).\n\nThe entry of \\(FE^\\top\\) at row \\(i\\), column \\(j\\) is the binary inner product of the flattened matrices \\(C_iD\\) and \\(BR_j\\). Cyclically permuting the factors inside the trace gives\n\n\\[\n(FE^\\top)_{ij}=\\operatorname{tr}\\big((C_i^\\top B)(R_jD^\\top)\\big).\n\\]\n\nThe two factors inside the trace are four-by-four matrices. The first depends only on \\(i\\) and the second only on \\(j\\). Flattening them, with one transposed, factors the error through 16 coordinates. Thus the binary rank is at most 16 at every level.\n\n## Why 39\n\nThe code has length 39 and dimension 7 over \\(\\mathbb F_{2^{39}}\\), using the modulus \\(X^{39}+X^4+1\\). The code distance is \\(39-7+1=33\\). The receiver checks that re-encoding the decoded message leaves an error of rank at most 16, then takes the first 256 packed bits as the shared key.\n\nFor this square, full-length Gabidulin construction, correcting rank 16 leaves at most \\(w-32\\) message symbols of \\(w\\) bits each. A width of 38 gives only \\(38\\cdot6=228\\) bits. Width 39 gives \\(39\\cdot7=273\\), enough for a 256-bit key. This explains the fixed width independently of the larger matrix dimension \\(m\\).\n\n## Parameters and sampling\n\nThe dimensions are 9, 11, 14, 18, 23, 30, 39, 50, 64 and 81. Dividing by \\(m^2\\) shows that the ratio \\(k/m^2\\) stays close to its value at 81, up to the rounding in \\(k\\). The endpoint uses \\(m=81\\), \\(k=3201\\) and ranks \\(r=d=4\\), as in Table 1 of the cited paper. The paper uses 35 rows on each side. The 39-row choice, wire format and smaller levels belong to this release. The paper’s security estimates cannot simply be carried across.\n\nAt step \\(i\\) of sampling a basis, exactly \\(2^i\\) of the \\(2^m\\) vectors lie in the span so far. With at most \\(c_m\\) independent tries per step, a union bound for the 80 bases gives\n\n\\[\n80\\sum_{i=0}^{3}2^{-c_m(m-i)}<2^{-149}.\n\\]\n\nThe draw limits in order are 26, 20, 15, 11, 8, 6, 5, 4, 3 and 2. Reaching a limit without success aborts the operation. The argument assumes exact arithmetic and uniform independent bits.\n\n## Reading the measurements\n\nA public key has an eight-byte header, a 32-byte seed and \\(39h\\) packed bits. A ciphertext has an eight-byte header and \\(39(k+39)\\) packed bits. Only the end of each record is padded to a byte boundary. These expressions reproduce the sizes in all ten measured configurations.\n\nThe published run measured the native reference implementation. The website implementation is tested against the same deterministic transcript. A native timing measures an honest operation on that machine. It gives neither an end-to-end website latency nor a recovery cost.",
+  "sections": [
+    {
+      "id": "overview",
+      "title": "How MinRank works",
+      "body": "Alice publishes 39 equations built from binary matrices. She adds a different error to each equation, with a common constraint. Every column of every error matrix is a combination of the same four secret columns.\n\nBob encodes a random message with an error-correcting code. He mixes it with Alice’s equations and adds his own errors, this time sharing four rows. Alice uses her secret key to cancel the large terms. The remaining error can change many bits at once, but it has a pattern her code can correct.\n\nThat pattern is what **rank** measures here. A binary matrix of rank four can have thousands of nonzero entries, yet four independent columns suffice to describe its entire column space."
+    },
+    {
+      "id": "security",
+      "title": "What the observer sees",
+      "body": "An observer sees the public key and ciphertext, including the seed that generates the public matrix. The argument asks whether the observer can tell the noisy measurements from random data. Sharing a hidden space across 39 errors is essential to the question.\n\n[[statement:shared-support]]\n\nThe proof also needs a model for expanding the short public seed.\n\n[[statement:seed-expansion]]\n\nThe accepted proposal replaces structured measurements by uniform ones in four steps. Each step has to account for what the observer has already seen.\n\n[[statement:claim-security]]\n\nThis argument covers a passive observer in one exchange. No measured security level follows from it."
+    },
+    {
+      "id": "correctness",
+      "title": "Why the code can correct the error",
+      "body": "Alice’s four hidden columns interact with Bob’s four hidden rows. Their contributions fit into a four-by-four matrix, so the remaining error has rank at most \\(4\\times4=16\\).\n\nTwo different codewords in the chosen Gabidulin code have rank distance at least 33. If the received word were within 16 of both, those two codewords would be at most 32 apart. That contradiction makes the original message unique.\n\n[[statement:honest-randomness]]\n\nAn honest run can still stop early if the sampler cannot find enough independent vectors within its draw limit. The limits account for all 80 bases sampled in a fresh exchange.\n\n[[statement:claim-correctness]]"
+    },
+    {
+      "id": "resources",
+      "title": "What changes across the ten levels",
+      "body": "The matrices grow from 9 by 9 to 81 by 81. The number of equations, the four shared directions and the error-correcting code stay fixed. A level number tells you the size of the matrices. It does not specify a number of security bits.\n\nThe graphs show how much data the two parties send and how long their calculations take. Estimating the cost for an observer to recover the key is a separate research question."
+    }
+  ],
+  "statements": [
+    {
+      "id": "shared-support",
+      "label": "A-1",
+      "title": "A shared hidden space",
+      "definition": "Fix a registered dimension \\(m\\). Let \\(N=m^2\\), \\(k=\\lfloor3201m^2/6561\\rfloor\\), \\(h=N-k\\), and \\(s=\\max(h,k+39)\\). Choose a uniform binary \\(s\\times N\\) matrix \\(H\\), a uniform four-dimensional subspace \\(V\\) of \\(\\mathbb F_2^m\\), and 39 independent uniform rank-four \\(m\\times m\\) matrices with column space exactly \\(V\\). Stack their row-major flattenings in \\(E\\).\n\nLet \\(\\varepsilon_m(B)\\) be the greatest distinguishing advantage, within total budget \\(B\\), between \\((H,EH^T)\\) and \\((H,U)\\), where \\(U\\) is an independent uniform binary \\(39\\times s\\) matrix. Security requires this exact decision advantage to be small at the selected level and budget. This is not asserted for known-easy levels. No equivalence to the original paper's search problem is claimed."
+    },
+    {
+      "id": "seed-expansion",
+      "label": "A-2",
+      "title": "Expanding the public seed",
+      "definition": "Model the release's domain-separated SHAKE256 expansion of the profile and 256-bit public seed as a consistent classical random oracle, with independent uniform outputs at distinct inputs. Count preprocessing and relevant oracle queries before seed selection. This is a model for the concrete expander, not a proof about fixed SHAKE256 or quantum oracle access."
+    },
+    {
+      "id": "claim-security",
+      "label": "C-1",
+      "title": "What keeps the message hidden",
+      "definition": "For one completed honest exchange in the stated classical oracle model, passive real-key-versus-uniform-key distinguishing advantage is less than \\(16\\varepsilon_m(B)+2Q_{\\rm pre}/2^{256}\\), with reduction overhead included in \\(B\\). The exact hybrid transformations and bounded simulator are in the accepted proposal. This supplies no numerical security level without a bound on \\(\\varepsilon_m\\). Recovering the challenge's complete 32-byte key is a distinct objective."
+    },
+    {
+      "id": "honest-randomness",
+      "label": "A-3",
+      "title": "Uniform honest randomness",
+      "definition": "Key generation and encapsulation use independent uniform random bits, exact finite algorithms and canonical arithmetic of mr39@mr39-ladder-v1. A basis sampler gets only its specified finite number of attempts; an abort counts as a failed exchange, never silently retried. This model does not certify an implementation's random source or hardware."
+    },
+    {
+      "id": "claim-correctness",
+      "label": "C-2",
+      "title": "Why the two keys agree",
+      "definition": "At all ten registered dimensions, every completed honest exchange agrees. Including finite sampling aborts, fresh-exchange failure is less than \\(2^{-149}\\) under uniform honest randomness. Correctness does not depend on decision hardness or SHAKE pseudorandomness: the algebra holds for every public matrix."
+    }
+  ],
+  "arguments": [
+    {
+      "id": "scheme-security",
+      "title": "What keeps the message hidden",
+      "conclusion_statement": {
+        "statement_id": "claim-security"
+      },
+      "scope": "One completed honest exchange at a registered MR39 dimension; passive classical distinguishing, including preprocessing and reduction overhead. No numerical security, CCA or quantum claim.",
+      "status": "conditional",
+      "section_id": "security",
+      "dependencies": [
+        {
+          "statement": {
+            "statement_id": "shared-support"
+          },
+          "configuration_ids": [
+            "mr39-m9",
+            "mr39-m11",
+            "mr39-m14",
+            "mr39-m18",
+            "mr39-m23",
+            "mr39-m30",
+            "mr39-m39",
+            "mr39-m50",
+            "mr39-m64",
+            "mr39-m81"
+          ],
+          "use": "Public measurements of matrices with a shared hidden space must be difficult to distinguish from random data at the selected dimension and budget. Four hybrids translate this exact decision advantage into a key-indistinguishability bound; search hardness alone would not establish it."
+        },
+        {
+          "statement": {
+            "statement_id": "seed-expansion"
+          },
+          "configuration_ids": [
+            "mr39-m9",
+            "mr39-m11",
+            "mr39-m14",
+            "mr39-m18",
+            "mr39-m23",
+            "mr39-m30",
+            "mr39-m39",
+            "mr39-m50",
+            "mr39-m64",
+            "mr39-m81"
+          ],
+          "use": "A short public seed expands into the measurement matrix. Modeling domain-separated SHAKE256 as a classical random oracle connects the uniform-matrix argument to this seeded construction, with the stated pre-query correction."
+        }
+      ]
+    },
+    {
+      "id": "scheme-correctness",
+      "title": "Why the two keys agree",
+      "conclusion_statement": {
+        "statement_id": "claim-correctness"
+      },
+      "scope": "All ten registered dimensions, exact finite arithmetic and uniform independent honest randomness. The fresh-exchange bound includes sampling aborts; every completed honest exchange agrees.",
+      "status": "conditional",
+      "section_id": "correctness",
+      "dependencies": [
+        {
+          "statement": {
+            "statement_id": "honest-randomness"
+          },
+          "configuration_ids": [
+            "mr39-m9",
+            "mr39-m11",
+            "mr39-m14",
+            "mr39-m18",
+            "mr39-m23",
+            "mr39-m30",
+            "mr39-m39",
+            "mr39-m50",
+            "mr39-m64",
+            "mr39-m81"
+          ],
+          "use": "The rank-16 error fits the decoding radius for every completed honest sample. Uniform independent bits give exact finite-sampler abort probabilities; summing over 80 calls bounds total exchange failure below 2^-149. No security-hardness or hash-pseudorandomness premise is needed."
+        }
+      ]
+    }
+  ],
+  "tags": [
+    "literature",
+    "ai-written",
+    "minrank",
+    "rank-metric",
+    "security",
+    "correctness"
+  ],
+  "kind": "research-note",
+  "references": [
+    {
+      "title": "Accepted MinRank proposal, revision 4",
+      "url": "https://crucible.fail/#notebook?note=ef21a064-86f9-4105-873b-38e2dc921c2b&revision=4&sha256=53453926a25edf75c1c28678487ff5a7b4d04c6f759ba789805c8dbc3df2e367",
+      "scope": "Exact algorithms, parameter route, correctness proof, conditional security reduction, implementation evidence and small-level experiments."
+    },
+    {
+      "title": "MinRank encryption, Table 1",
+      "url": "https://opencryptology.org/2025/1879/versions/20261114T034928Z.pdf#page=18",
+      "scope": "Original dimensions and ranks for the comparison at the largest level."
+    },
+    {
+      "title": "MR39 specification and conformance checks",
+      "url": "https://github.com/countableclouds/crucible-kems/tree/b3fc5208a527f40e0aac619d5ea7945ed159d7ca/schemes/mr39",
+      "scope": "Exact parameter table, encodings and four-output transcript."
+    },
+    {
+      "title": "Native measurement run for all ten dimensions",
+      "url": "https://github.com/countableclouds/crucible-kems/actions/runs/49034882996",
+      "scope": "The measured operations are key generation, encapsulation and decapsulation."
+    }
+  ],
+  "artifacts": [],
+  "extensions": {
+    "scheme_context": {
+      "scheme_id": "mr39",
+      "version": "mr39-ladder-v1"
+    },
+    "foundation": {
+      "generator": "crucible-mr39-companion-v2",
+      "prepared_on": "2026-12-13",
+      "source_note": {
+        "id": "ef21a064-86f9-4105-873b-38e2dc921c2b",
+        "revision": 4,
+        "content_sha256": "53453926a25edf75c1c28678487ff5a7b4d04c6f759ba789805c8dbc3df2e367"
+      }
+    },
+    "research_note": {
+      "schema_version": 1,
+      "role": "scheme-description",
+      "origin": "crucible-compilation",
+      "scheme_ids": [
+        "mr39"
+      ],
+      "prepared_by": "AI-written research prepared with Codex.",
+      "evidence_scope": "Reading companion to the accepted MinRank proposal. The exact specification, its parameter choices and the published measurements are linked below.",
+      "technical_format": "markdown"
+    }
+  }
+}

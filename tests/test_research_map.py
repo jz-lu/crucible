@@ -95,8 +95,13 @@ def test_csidh_map_credits_original_proposal_and_keeps_reference_notes_separate(
     entry = next(item for item in projected['schemes'] if item['id'] == 'csidh-kem')
     assert entry['name'] == 'CSIDH-KEM' and entry['scoring_admission'] is None
     ref = entry['note_ref']
-    assert (ref['note_id'], ref['revision']) == ('research-csidh-kem', 1)
-    article = next(note for note in workspace['notes'] if note['id'] == ref['note_id'])['revisions'][0]
+    assert (ref['note_id'], ref['revision']) == ('research-csidh-kem', 2)
+    history = next(note for note in workspace['notes'] if note['id'] == ref['note_id'])['revisions']
+    assert builder.content_hash(history[0]) == '9b0eb4f771d0d76c104752164c43a382b1a99b9c612098e52ed4c43f0f0253ec'
+    article = history[1]
+    assert article['extensions']['scheme_context'] == {'scheme_id': 'csidh-kem', 'version': 'csidh-action-v1'}
+    assert all([d['configuration_ids'] == [f'csidh-n{n}' for n in range(11, 75)]
+                for arg in article['arguments'] for d in arg['dependencies']])
     assert builder.content_hash(article) == ref['content_sha256']
     assert [section['id'] for section in article['sections']] == ['overview', 'correctness', 'security', 'parameters']
     sources = {source['id']: source['url'] for source in catalogue['sources']}
@@ -118,6 +123,36 @@ def test_csidh_map_credits_original_proposal_and_keeps_reference_notes_separate(
     raw['implementation_notes']['references'][1]['revision'] += 1
     with pytest.raises(ValueError, match='exact notebook citation'):
         builder.validate(catalogue, workspace)
+
+
+def test_qfesta_candidate_has_exact_published_sources_and_no_registered_levels():
+    from crucible import registry
+    builder, catalogue, workspace = map_inputs()
+    projected = builder.project(catalogue, workspace)
+    entry = next(item for item in projected['schemes'] if item['id'] == 'qfesta-i')
+    assert entry['name'] == 'QFESTA-I'
+    assert entry['scoring_admission'] is None and 'qfesta-i' not in registry.CURRENT
+    assert not any(scheme == 'qfesta-i' for scheme, _ in registry.ADAPTERS)
+    assert entry['parameter_table']['rows'] == [[(165 * 2**390 - 1).bit_length(), 247 + 8, 494 + 8]]
+    ref = entry['note_ref']
+    assert (ref['note_id'], ref['revision']) == ('research-qfesta-i', 1)
+    article = next(n for n in workspace['notes'] if n['id'] == ref['note_id'])['revisions'][0]
+    assert builder.content_hash(article) == ref['content_sha256']
+    assert [s['id'] for s in article['sections']] == ['overview', 'correctness', 'security', 'parameters']
+    assert 'scheme_context' not in article['extensions']
+    assert 'per-position bound' in article['body'] and 'full-size' in article['sections'][-1]['body']
+    credits = entry['implementation_notes']
+    assert (credits['proposal']['proposer'], credits['author']) == ('jzlu', 'countableclouds')
+    sources = {s['id']: s['url'] for s in catalogue['sources']}
+    pins = [credits['proposal'], *credits['references']]
+    assert [(p['note_id'], p['revision'], p['content_sha256']) for p in pins] == [
+        ('cb419553-1da8-45ee-b469-0c416f90acdb', 3, '84d78d473947f812eafbb15af85188409a48f61de753901bad72dd024c041474'),
+        ('070dcc3d-047a-4ac0-ad59-49339f267a76', 10, 'a13e049e25db0c410a044281b309c2e24f3e1750a9ac49183b474b7df06edc02')]
+    assert [ref['url'] for ref in article['references']] == [sources[k] for k in entry['sources']]
+    original = next(row for row in catalogue['schemes'] if row['id'] == 'qfesta-i')
+    original['implementation_notes']['references'][0]['revision'] -= 1
+    with pytest.raises(ValueError, match='exact notebook citation'):
+        builder.project(catalogue, workspace)
 
 
 def test_mr39_parameters_and_published_revision():

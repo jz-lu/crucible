@@ -12,11 +12,11 @@ from test_people import add_user, person, registered_receipt
 # Independent current enrollment counts, not inferred from registry metadata.
 COUNTS = {"teaching-dh-kem": 50, "rsa-kem": 50, "dhkem-x25519": 50,
           "ml-kem": 6, "frodokem": 80, "sntrup": 27, "hqc": 67,
-          "classic-mceliece": 63, "mr39": 10}
+          "classic-mceliece": 63, "mr39": 10, "csidh-kem": 64}
 
 
 def test_frozen_integer_weights_cover_all_enrolled_configurations(allow_synthetic_challenges):
-    assert scoring.POLICY_ID == "crucible-points-v15"
+    assert scoring.POLICY_ID == "crucible-points-v16"
     for scheme, count in COUNTS.items():
         release = scoring.FAMILY_RELEASES[scheme]
         weights = release["progress_weights"]

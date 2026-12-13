@@ -179,13 +179,39 @@ def native_addition(contract):
             layer.get('directory') == '.native/ntru-natural' and
             any((r['scheme_id'], r['version']) == ('sntrup', '4') for r in contract['releases']),
             'Unreviewed native addition destination or release')
+    return _native_pair(layer, 'ntru-native-candidate.yml', 'crucible-ntru-natural-worker', 'build-manifest.json', 'native/')
+
+
+def csidh_native_addition(contract):
+    """An optional separately qualified worker. No selection implies no activation."""
+    layer = contract.get('csidh_native_addition')
+    if layer is None:
+        return None
+    require(type(layer) is dict and layer.get('format') == 'crucible-native-addition-v1' and
+            layer.get('base_image') == contract['app_base'] and
+            layer.get('scheme_id') == 'csidh-kem' and layer.get('version') == 'csidh-action-v1' and
+            layer.get('directory') == '.local/csidh' and
+            any((r['scheme_id'], r['version'], r['profiles']) == ('csidh-kem', 'csidh-action-v1', 64)
+                for r in contract['releases']), 'Invalid CSIDH worker destination, base or release')
+    return _native_pair(layer, 'code-native-candidates.yml', 'worker', 'receipt.json', 'csidh/')
+
+
+def csidh_selection(root, contract):
+    layer = csidh_native_addition(contract)
+    path = root / 'crucible/data/approved_beta_releases.json'
+    if path.is_file() and 'csidh-kem@csidh-action-v1' in json.loads(path.read_bytes())['releases']:
+        require(layer is not None, 'CSIDH admission requires a reviewed AMD64 worker')
+    return layer
+
+
+def _native_pair(layer, workflow, worker, metadata, prefix):
     archive = layer['archive']
     require(type(archive) is dict and type(archive.get('size')) is int and
             0 < archive['size'] <= 8 * 1024 * 1024 and
             isinstance(archive.get('sha256'), str) and re.fullmatch('[0-9a-f]{64}', archive['sha256']),
             'Invalid native archive bounds or identity')
     require(archive.get('repository') == 'jz-lu/crucible' and
-            archive.get('workflow') == '.github/workflows/ntru-native-candidate.yml' and
+            archive.get('workflow') == '.github/workflows/' + workflow and
             all(type(archive.get(key)) is int and 0 < archive[key] < 10**20
                 for key in ('artifact_id', 'run_id', 'run_attempt')) and
             isinstance(archive.get('source_revision'), str) and
@@ -193,14 +219,36 @@ def native_addition(contract):
     files = layer['files']
     require(type(files) is list and len(files) == 2 and
             {f.get('name') for f in files if type(f) is dict} ==
-            {'crucible-ntru-natural-worker', 'build-manifest.json'}, 'Invalid native payload inventory')
+            {worker, metadata}, 'Invalid native payload inventory')
     for item in files:
-        executable = item['name'] == 'crucible-ntru-natural-worker'
-        require(item.get('member') == 'native/' + item['name'] and
+        executable = item['name'] == worker
+        require(item.get('member') == prefix + item['name'] and
                 type(item.get('size')) is int and 0 < item['size'] <= (6 * 1024 * 1024 if executable else 65536) and
                 isinstance(item.get('sha256'), str) and re.fullmatch('[0-9a-f]{64}', item['sha256']) and
                 item.get('mode') == (0o555 if executable else 0o444), 'Invalid native payload identity or mode')
     return layer
+
+
+def verify_csidh_receipt(payload, contract):
+    """Check binding to reviewed public source. Never execute a candidate here."""
+    info = json.loads(payload['receipt.json'])
+    require(type(info) is dict and info.get('format') == 'crucible-csidh-worker-v1' and
+            info.get('worker_sha256') == digest(payload['worker']) and
+            type(info.get('checked')) is int and info['checked'] == 64,
+            'CSIDH worker or coverage differs from qualification')
+    files = {**contract['baseline_files'], **contract['reviewed_overlay_files']}
+    expected = {k: files['scripts/csidh/' + k]
+                for k in ('ce_kem.h', 'csidh_adapter.c', 'worker.c', 'specification.txt')}
+    require(info.get('sources') == expected and
+            info.get('profiles_sha256') == files['crucible/data/csidh_profiles.json'],
+            'CSIDH worker does not match reviewed sources')
+    static = info.get('static_dependency')
+    require(type(static) is dict and static.get('machine') == 'x86_64' and
+            info.get('libcrypto') == '3.6.3' and
+            static.get('archive_sha256') == '243a86649cf6f23eeb6a2ff2456e09e5d77dd9018a54d3d96b0c6bdd6ba6c7f1' and
+            static.get('builder_sha256') == 'cbcb61d4eebbad568b58205d8efac79dcd451c274abe0f4c2519353a2b3e4d76' and
+            type(static.get('library_sha256')) is str and re.fullmatch('[0-9a-f]{64}', static['library_sha256']),
+            'CSIDH requires the pinned AMD64 static dependency')
 
 
 def native_payload(raw, layer):
@@ -224,16 +272,17 @@ def native_payload(raw, layer):
             value = archive.read(member)
             require(len(value) == item['size'] and digest(value) == item['sha256'], 'Native member identity mismatch')
             result[item['name']] = value
-    worker = result['crucible-ntru-natural-worker']
+    worker = result['worker' if layer.get('scheme_id') == 'csidh-kem' else 'crucible-ntru-natural-worker']
     require(worker[:7] == b'\x7fELF\x02\x01\x01' and worker[18:20] == b'\x3e\x00',
             'Native worker must be Linux ELF64 AMD64')
     return result
 
 
-def stage_native(output, archive_path):
+def stage_native(output, archive_path, *, csidh=False):
     """Stage a retained, digest-pinned candidate for the offline image build."""
     contract = policy()
-    layer = native_addition(contract)
+    layer = csidh_native_addition(contract) if csidh else native_addition(contract)
+    name = 'csidh-native-addition' if csidh else 'native-addition'
     require(layer is not None, 'No reviewed native addition is selected')
     prepared = json.loads((output / 'prepared.json').read_text())
     require(prepared['runtime_contract_sha256'] == digest(POLICY_PATH.read_bytes()),
@@ -243,9 +292,11 @@ def stage_native(output, archive_path):
     with archive_path.open('rb') as source:
         raw = source.read(layer['archive']['size'] + 1)
     payload = native_payload(raw, layer)
+    if csidh:
+        verify_csidh_receipt(payload, contract)
     context = output / 'context'
     require(context.is_dir() and not context.is_symlink(), 'Invalid prepared context')
-    target = context / 'native-addition'
+    target = context / name
     require(not target.exists() and not target.is_symlink(), 'Use fresh native staging')
     target.mkdir(mode=0o755)
     for item in layer['files']:
@@ -258,12 +309,12 @@ def stage_native(output, archive_path):
                'files': {item['name']: item['sha256'] for item in layer['files']},
                'runtime_contract_sha256': prepared['runtime_contract_sha256'],
                'executed': False, 'published': False}
-    write_json(output / 'native-addition.json', receipt)
+    write_json(output / (name + '.json'), receipt)
     return receipt
 
 
-def verify_native_addition(root, contract):
-    layer = native_addition(contract)
+def verify_native_addition(root, contract, *, csidh=False):
+    layer = csidh_selection(root, contract) if csidh else native_addition(contract)
     if layer is None:
         return {'status': 'not_required'}
     directory = root / layer['directory']
@@ -418,6 +469,7 @@ def prepare(root, output, revision):
     wheels, dependency_requirements = dependency_layer(contract, (root / 'requirements.lock').read_bytes())
     addition = native_addition(contract)
     code_addition = code_native_addition(contract)
+    csidh_addition = csidh_selection(root, contract)
     output.mkdir(parents=True)
     context = output / 'context'
     context.mkdir()
@@ -467,6 +519,10 @@ def prepare(root, output, revision):
         destination = '/opt/crucible/' + code_addition['directory']
         native_dockerfile += ('RUN test ! -e ' + destination + ' && test ! -L ' + destination + '\n'
                              'COPY --chown=0:0 code-native-addition/ ' + destination + '/\n')
+    if csidh_addition:
+        destination = '/opt/crucible/' + csidh_addition['directory']
+        native_dockerfile += ('RUN test ! -e ' + destination + ' && test ! -L ' + destination + '\n'
+                              'COPY --chown=0:0 csidh-native-addition/ ' + destination + '/\n')
     # Replace complete source directories; COPY alone would leave deleted files.
     (context / 'Dockerfile').write_text(
         'FROM ' + contract['app_base'] + '\nUSER 0:0\n' + dependency_dockerfile + native_dockerfile +
@@ -502,10 +558,18 @@ def verify_runtime(root, contract):
     dependencies = verify_dependencies(root)
     addition = verify_native_addition(root, contract)
     code_addition = verify_code_native_addition(root, contract)
+    csidh_addition = verify_native_addition(root, contract, csidh=True)
     sys.path.insert(0, str(root))
     from crucible import registry
     require(Path(registry.__file__).resolve() == root / 'crucible/registry.py', 'Wrong registry import')
     registry.validate_registry()
+    if csidh_addition['status'] == 'passed':
+        adapter = registry.adapter_for('csidh-kem', 'csidh-action-v1')
+        for manifest in adapter.manifests():
+            sample = adapter.generate(manifest['profile_id'])
+            require(sample.diagnostics['shared_secret_matches'] is True and len(sample.target) == 32,
+                    'Installed CSIDH worker failed an honest exchange')
+        csidh_addition['exchanges'] = len(adapter.manifests())
     expected = {(r['scheme_id'], r['version']): r for r in contract['releases']}
     require(set(registry.ADAPTERS) == set(expected), 'Registered release set changed')
     profiles = 0
@@ -513,11 +577,12 @@ def verify_runtime(root, contract):
         manifests = registry.adapter_for(*identity).manifests()
         require(len(manifests) == row['profiles'] and digest(canonical(manifests)) == row['manifests_sha256'], 'Reviewed scheme manifest changed: ' + repr(identity))
         profiles += len(manifests)
-    require(len(expected) == 37 and profiles == 1674, 'Unexpected reviewed catalogue')
+    require(len(expected) == 38 and profiles == 1738, 'Unexpected reviewed catalogue')
     require(not any(name in sys.modules for name in ('crucible.app', 'crucible.db', 'crucible.config')), 'Unexpected application initialization')
     return {'status': 'passed', 'releases': len(expected), 'profiles': profiles, 'database_access': False,
             'source_revision': release['source_revision'], 'dependencies': dependencies,
-            'native_addition': addition, 'code_native_addition': code_addition}
+            'native_addition': addition, 'code_native_addition': code_addition,
+            'csidh_native_addition': csidh_addition}
 
 
 def verify_dependencies(root, *, distributions=None, environment=None):
@@ -830,7 +895,7 @@ def promote(root, output, run_id, attempt):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('command', choices=['contract', 'prepare', 'fetch-dependencies', 'stage-native', 'stage-code-native', 'verify-runtime', 'check-image', 'authenticate', 'stage-pull-credentials', 'publish', 'promote'])
+    parser.add_argument('command', choices=['contract', 'prepare', 'fetch-dependencies', 'stage-native', 'stage-csidh-native', 'stage-code-native', 'verify-runtime', 'check-image', 'authenticate', 'stage-pull-credentials', 'publish', 'promote'])
     parser.add_argument('--source', type=Path, default=ROOT)
     parser.add_argument('--output', type=Path)
     parser.add_argument('--revision')
@@ -844,6 +909,7 @@ def main():
         contract = policy()
         native_addition(contract)
         code_native_addition(contract)
+        csidh_selection(args.source, contract)
         result = {'status': 'passed', 'changed_paths': check_contract(source_files(args.source), contract),
                   'scope': 'Source contract only; native verification not run'}
     elif args.command == 'verify-runtime':
@@ -852,10 +918,10 @@ def main():
         result = prepare(args.source.resolve(), args.output.resolve(), args.revision)
     elif args.command == 'fetch-dependencies':
         result = fetch_dependencies(args.output.resolve())
-    elif args.command == 'stage-native':
+    elif args.command in ('stage-native', 'stage-csidh-native'):
         require(args.output is not None and args.native_archive is not None,
                 'Native staging requires --output and --native-archive')
-        result = stage_native(args.output.resolve(), args.native_archive)
+        result = stage_native(args.output.resolve(), args.native_archive, csidh=args.command == 'stage-csidh-native')
     elif args.command == 'stage-code-native':
         require(args.output is not None and args.native_archives is not None,
                 'Code-native staging requires --output and --native-archives')

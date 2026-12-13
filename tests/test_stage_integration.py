@@ -69,9 +69,9 @@ def test_current_module_challenge_download_matches_frozen_manifest_and_closure(c
 def test_api_exposes_all_current_default_stages_and_configurations(current_system):
     app, _, _ = current_system
     schemes = catalogue(app)
-    assert len(schemes) == 9
-    assert sum(s["default_progression"]["stage_count"] for s in schemes.values()) == 394
-    assert sum(len(s["profiles"]) for s in schemes.values()) == 394
+    assert len(schemes) == 10
+    assert sum(s["default_progression"]["stage_count"] for s in schemes.values()) == 458
+    assert sum(len(s["profiles"]) for s in schemes.values()) == 458
     for scheme in schemes.values():
         progression = scheme["default_progression"]
         assert progression["configuration_count"] == len(scheme["profiles"])
@@ -92,6 +92,13 @@ def test_api_exposes_all_current_default_stages_and_configurations(current_syste
             if (old["id"],old["version"]) == ("hqc","growth-research-v2"):
                 assert old["default_progression"]["stage_count"] == 25
                 assert len(old["profiles"]) == 27
+                continue
+            retained = {("hqc", "modeled-research-v3"): (66, 66), ("rsa-kem", "4"): (50, 50),
+                        ("classic-mceliece", "length-research-v1"): (50, 50), ("sntrup", "3"): (25, 27)}
+            counts = retained.get((old["id"], old["version"]))
+            if counts:
+                assert (old["default_progression"]["stage_count"], len(old["profiles"])) == counts
+                assert old["default_progression"]["configuration_count"] == counts[1]
                 continue
             assert old["default_progression"] is None
             assert old["stage_range"] is None

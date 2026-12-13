@@ -151,6 +151,9 @@ def validate_binding(binding):
     for row in mappings:
         require(set(row) == {"profile_id", "configuration", "protocol_sha256"} and row["profile_id"] in profiles, "Unknown website profile")
         require(SHA.fullmatch(row["configuration"]) is not None and row["protocol_sha256"] == digest({k: profiles[row["profile_id"]].get(k) for k in PROFILE_FIELDS}), "Website algorithms, parameters or encoding differ")
+    expected = getattr(adapter, 'RESOURCE_BINDING_SHA256', None)
+    if expected is not None:
+        require(digest(binding) == expected, "Publication differs from the reviewed release binding")
     return binding
 
 

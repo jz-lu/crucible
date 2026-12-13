@@ -13,8 +13,11 @@ from test_standard_challenges import issue, submit
 
 @pytest.fixture
 def beta(tmp_path, allow_synthetic_challenges):
+    # Check events in the same order they are submitted, without the
+    # random UUID tie-breaker used for a pair at exactly the same time.
+    ticks = iter(range(3600600, 3603500))
     app = create_app(Settings(f"sqlite:///{tmp_path / 'research.db'}", b"r"*32,
-        origins=("http://testserver",), rate_limits=False), clock=lambda: 3600600.0, initialize=True)
+        origins=("http://testserver",), rate_limits=False), clock=lambda: next(ticks), initialize=True)
     actor = Actor(app)
     actor.register("research_tester")
     yield app, actor
@@ -67,7 +70,7 @@ def test_real_tiers_issue_verify_and_preserve_exact_evidence(beta, monkeypatch, 
 def test_catalogue_families_with_truthful_common_contract(beta):
     _, actor = beta
     schemes = actor.client.get("/api/schemes").json()["schemes"]
-    assert len(schemes) == 9
+    assert len(schemes) == 10
     for scheme in schemes:
         assert scheme["selection_kind"] == "tier"
         spec = builtin_spec(scheme["id"])
@@ -78,7 +81,7 @@ def test_catalogue_families_with_truthful_common_contract(beta):
             continue
         assert scheme["educational"] is False
         assert scheme["review_status"] == "local-beta"
-        if scheme["id"] == "mr39":
+        if scheme["id"] in {"mr39", "csidh-kem"}:
             assert scheme["previous_releases"] == []
         else:
             assert any(old["selection_kind"] == "parameter-set" for old in scheme["previous_releases"])

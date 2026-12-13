@@ -9,6 +9,7 @@ from crucible import progressions, registry
 
 
 CURRENT_PATHS = [
+    ("csidh-kem", "csidh-action-v1", 64, 64),
     ("mr39", "mr39-ladder-v1", 10, 10),
     ("teaching-dh-kem", "7", 50, 50),
     ("rsa-kem", "5", 50, 50),
@@ -27,6 +28,7 @@ HISTORICAL_PATHS = [("rsa-kem", "4", 50, 50), ("ml-kem", "packed-research-v3", 1
 # Reviewed revision-1 membership: changing an order or selection is an explicit
 # progression revision, not an incidental consequence of a presentation edit.
 REVISION_ONE_MEMBERSHIP = {
+    ("csidh-kem", "csidh-action-v1"): "1bb64f24dd2528755ecd45566f471866136e93b1e27ab7c40b2f9582f6eb2c13",
     ("mr39", "mr39-ladder-v1"): "94fb5e5d00f6f56e57e2e8779c13beae6813842c996e8b1f485aa5829da4b53d",
     ("hqc", "staged-v51-research-v4"): "a0683354817292bb8a9662b9407af9479d9fdcc23665035847fe3a6ff7443d52",
     ("classic-mceliece", "rate-research-v2"): "060089843084a6318dae48ae185f83164b9b09624a018c10460b04a6e15cbfa3",
@@ -80,8 +82,8 @@ def test_every_current_release_has_one_declared_path_without_a_global_stage_quot
     assert {(s, v) for s, v, _, _ in CURRENT_PATHS} == set(registry.CURRENT.items())
     counts = {progressions.for_release(s, v, registry.presentation_manifests(registry.adapter_for(s, v)))["stage_count"]
               for s, v, _, _ in CURRENT_PATHS}
-    assert counts == {6, 10, 18, 50, 63, 67, 80}
-    assert sum(c for _, _, _, c in CURRENT_PATHS) == 394
+    assert counts == {6, 10, 18, 50, 63, 64, 67, 80}
+    assert sum(c for _, _, _, c in CURRENT_PATHS) == 458
 
 
 def test_candidate_paths_do_not_admit_or_replace_current_releases():

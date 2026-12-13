@@ -30,7 +30,17 @@ def _ids(prefix, count):
 
 
 _MR39_SIZES = (9, 11, 14, 18, 23, 30, 39, 50, 64, 81)
+_CSIDH_SIZES = tuple(range(11, 75))
 _DEFAULTS = {
+    ("csidh-kem", "csidh-action-v1"): _Progression(
+        tuple(f"csidh-n{n}" for n in _CSIDH_SIZES),
+        "Each level uses one more prime and one more secret exponent.",
+        "The number of odd primes ranges from 11 to 74.",
+        "Level 64 uses a 511-bit field.",
+        "All 64 configurations are included.",
+        "The prime count measures size. Recovery costs can vary between levels.",
+        instance_sizes=_CSIDH_SIZES,
+    ),
     ("mr39", "mr39-ladder-v1"): _Progression(
         tuple(f"mr39-m{m}" for m in _MR39_SIZES),
         "Order the ten specified binary matrix dimensions by increasing side length m.",

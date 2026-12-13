@@ -728,7 +728,7 @@ def create_app(settings: Settings | None = None, *, clock=time.time, initialize=
             releases = []
             for identifier, version in registry.CURRENT.items():
                 row = {"id": identifier, "version": version}
-                if challenge_safety.locked(identifier) or (identifier == "mr39" and settings.production):
+                if challenge_safety.locked(identifier) or (identifier in {"mr39", "csidh-kem"} and settings.production):
                     admission = release_generation_admission(settings, identifier, version)
                     if not admission["admitted"]:
                         row["generation_admission"] = admission
