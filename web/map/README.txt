@@ -18,10 +18,13 @@ The builder checks exact note revision hashes and rejects active map entries
 whose descriptive note is archived before emitting browser payloads.
 Do not edit catalogue.js or notes-data.js directly.
 
-The active map contains nine constructions with pinned descriptive notes.
-The MR39 card links to its published notebook revision. The registered local release offers ten challenge
-configurations. Its card also displays the ten published candidate parameter sets.
-Challenges only is an optional filter, off by default; Show connections controls
+The active map contains ten constructions with pinned descriptive notes.
+CSIDH-KEM is a research entry under Number theory. Read research note opens
+the curated companion. The proposer credit links to christine's exact original
+proposal. Implementation notes cite jzlu's reference and parameter analysis.
+The ten proposed settings confer no admission or points. The MR39 card links
+to its published notebook revision and its current scheme overview.
+Challenges only filters out locked and unlisted entries. Show connections controls
 the relationship lines. Inclusion is not a security endorsement, and a local
 implementation is not necessarily the published standard. The dated scoring
 snapshot and highlights are historical source metadata, not filter tabs or
@@ -47,11 +50,11 @@ revisions newest first. Publish requests are reviewed through Review center,
 reached from the reviewer's own account; Download my notebook exports owned records.
 Published revisions can be added by explicit citation in the catalogue.
 Publication alone does not add a map entry.
-Scheme detail actions use the main site's current registered catalogue, not the
-dated scoring snapshot: Open challenge goes directly to the challenge tab and
-View parameters opens the scheme overview with graphs and configuration details; both pin that exact
-release. Literature-only entries have no fabricated challenge or parameters
-link. The catalogue callback is read when an entry opens, without another fetch.
+Open scheme goes to the current registered overview, the same destination as
+the Schemes list. It also works for a locked release, with the lock explained
+separately. A candidate table appears only after the catalogue confirms there
+is no registered release. Each open card refreshes its release links without
+changing the pinned reading link or using the historical scoring snapshot.
 Only explicitly admitted descriptive notes become scheme nodes. Literature
 leads, attacks, comparisons and procedural notes remain in the note browser.
 Full source notes can now be frozen into server-backed research requests; see

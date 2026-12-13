@@ -40,8 +40,8 @@ for (const width of [1440,390]) test('foundation map links open ordinary readabl
     await page.goto('/#challenge?view=map');
     await map.locator('[data-scheme="'+scheme+'"]').click();
     if (scheme === 'teaching-dh-kem') {
-      const parameters = map.getByRole('link',{name:'View parameters',exact:true});
-      await expect(parameters).toHaveAttribute('href','#scheme/finite-field-dh/7');
+      const overview = map.getByRole('link',{name:'Open scheme',exact:true});
+      await expect(overview).toHaveAttribute('href','#scheme/finite-field-dh/7');
     }
     const link=map.getByRole('link',{name:'Read research note',exact:true});
     await expect(link).toBeVisible();await expect(link).toHaveAttribute('href',new RegExp(note));

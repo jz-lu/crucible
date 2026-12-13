@@ -111,30 +111,61 @@
 :host main{max-width:none;margin:0;padding:0}
 :host .toolbar{margin-top:0}
 :host .map-meta{margin-bottom:14px}
-.detail-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
-/* Candidate schemes keep their parameters in the details popup. */
-.detail-actions:has(.parameter-toggle){gap:8px 10px;margin-top:18px}
-.map-parameters{margin-top:22px}
-.map-parameters + .related-schemes{display:grid;gap:10px;margin-top:24px}
-.map-parameters + .related-schemes .related-button{padding:12px 14px}
-.map-parameters + .related-schemes strong{font-size:14px}
-.map-parameters + .related-schemes .related-button span{margin-top:4px;font-size:13px;line-height:1.45}
-.map-parameters p{margin:8px 0 12px}
-.parameter-scroll{max-width:100%;overflow-x:auto}
+/* The card mirrors the Schemes list. Extra detail stays below its actions. */
+.detail-actions{display:flex;align-items:stretch;flex-wrap:wrap;gap:10px;margin:19px 0 20px}
+.detail-actions a,.map-links-retry{
+  display:inline-flex;align-items:center;justify-content:center;min-height:44px;
+  padding:9px 14px;border-radius:6px;border:1px solid var(--line);
+  color:var(--ink);background:transparent;font:600 14px/1.35 var(--sans);text-decoration:none
+}
+.detail-actions a:first-child{background:var(--ink);color:var(--white);border-color:var(--ink)}
+.detail-actions a:first-child:is(:hover,:focus-visible){background:var(--accent);border-color:var(--accent)}
+.detail-actions a:not(:first-child):is(:hover,:focus-visible),.map-links-retry:hover{
+  color:var(--accent);background:var(--light);border-color:var(--accent)
+}
+.map-credits{display:flex;gap:2px 16px;flex-wrap:wrap;color:var(--muted);font-size:13px;margin:7px 0 14px}
+.map-credits a,.map-review a{color:var(--accent);text-underline-offset:3px;text-decoration:underline}
+.detail-card details{margin:0;padding:0;border-top:1px solid var(--line)}
+.detail-card summary{
+  display:flex;align-items:center;gap:8px;list-style:none;min-height:48px;
+  font:600 14px/1.45 var(--sans);color:var(--ink);padding:9px 2px 9px 0
+}
+.detail-card summary::-webkit-details-marker{display:none}
+.detail-card summary::after{
+  content:'';flex:none;width:7px;height:7px;margin:0 2px 3px auto;color:var(--muted);
+  border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)
+}
+.detail-card details[open] summary::after{transform:rotate(225deg);margin-bottom:-3px}
+.detail-card summary:is(:hover,:focus-visible){color:var(--accent)}
+.detail-card details p{font-size:14px;line-height:1.5;color:var(--muted);margin:0 0 14px}
+.challenge-policy svg{flex:none;width:16px;height:16px}
+.detail-card .challenge-policy summary{color:var(--muted);font-weight:500}
+.detail-card .challenge-policy p{margin-left:24px}
+.map-review a{display:inline-block;margin-bottom:4px;font:600 14px/1.5 var(--sans)}
+.parameter-scroll{max-width:100%;overflow-x:auto;margin:4px 0 17px}
 .map-parameters table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
-.map-parameters th,.map-parameters td{padding:6px;text-align:right;border-bottom:1px solid var(--line)}
-.map-parameters th{vertical-align:bottom}
-.detail-actions a,.detail-actions .parameter-toggle{display:inline-flex;align-items:center;justify-content:center;padding:10px 14px;border-radius:6px;text-decoration:none;font-size:13px;font-weight:600;border:1px solid var(--line);color:var(--ink)}
-.detail-actions:has(.parameter-toggle) :is(a,.parameter-toggle){min-height:44px;padding:9px 13px}
-.detail-actions .parameter-toggle{gap:8px;background:transparent}
-.parameter-toggle::after{content:'';width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg)}
-.parameter-toggle[aria-expanded=true]::after{transform:translateY(2px) rotate(225deg)}
-.detail-actions .parameter-toggle:is(:hover,:focus-visible,[aria-expanded=true]){background:var(--light);border-color:var(--accent)}
-@media(max-width:359px){.detail-actions:has(.parameter-toggle) :is(a,.parameter-toggle){width:100%}}
-.detail-actions a.challenge-action{background:var(--ink);color:var(--white);border-color:var(--ink)}
-.detail-actions .challenge-policy{display:flex;align-items:flex-start;gap:.65em;flex-basis:100%;margin:0 0 4px;color:var(--muted);font-size:13px;line-height:1.55}
-.challenge-policy svg{width:1em;height:1em;margin-top:.25em;flex-shrink:0}
-.detail-actions a:hover{filter:brightness(.95)}
+.map-parameters th,.map-parameters td{padding:6px 7px;text-align:right;border-bottom:1px solid var(--line)}
+.map-parameters th{vertical-align:bottom;line-height:1.35}
+.map-parameters :is(th,td):first-child{text-align:left}
+.related-schemes{padding-top:17px;border-top:1px solid var(--line)}
+.related-schemes h3{color:var(--muted);font:500 13px/1.45 var(--sans);margin:0 0 8px}
+.related-schemes .related-button{
+  display:grid;grid-template-columns:minmax(0,1fr);gap:2px;
+  width:100%;background:none;border:0;border-radius:0;padding:5px 2px 5px 0;text-align:left
+}
+.related-schemes .related-button+.related-button{margin-top:8px}
+.related-schemes strong{color:var(--accent);font:600 15px/1.35 var(--sans)}
+.related-schemes .related-button span{grid-column:1;margin:0;font-size:13px;line-height:1.45}
+.related-schemes .related-button:is(:hover,:focus-visible) strong{text-decoration:underline;text-underline-offset:3px}
+@media(max-width:424px){
+  .detail-actions{gap:8px}
+  .detail-actions a{padding-inline:10px;font-size:13px;flex:auto}
+  .map-parameters :is(th,td){padding:6px 4px}
+}
+@media(max-width:359px){
+  .detail-actions a{width:100%}
+  dialog .detail-card{padding:20px}
+}
 .map-note{padding:24px}.map-note h2{font:650 29px/1.2 var(--display);color:var(--ink);margin:10px 0 16px}.map-note h3{font-size:14px;color:var(--ink);margin:22px 0 8px}.map-note p{margin:9px 0;font-size:14px}.map-note .note-body h2{font:600 16px/1.4 var(--sans);margin-top:24px}.map-note .note-body pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px}.map-note .note-sources{font-size:13px;padding-left:20px}.map-note .note-sources p{font-size:12px;color:var(--muted)}
 .map-note-list{display:grid;gap:8px;margin-top:15px}.map-note-list button{background:var(--white);border:1px solid var(--line);border-radius:6px;padding:12px;text-align:left;color:var(--ink)}
 

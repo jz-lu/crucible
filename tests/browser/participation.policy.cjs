@@ -45,16 +45,21 @@ for (const width of [1440,390]) test('MR39 uses the scheme overview and ten nati
   await expect(page.locator('[data-nb="full"] .nb-full-title')).toHaveText('MinRank (MR39): construction, security and correctness');
 });
 
-test('scheme cards open the current challenge for each participating map scheme', async ({page}) => {
+test('scheme cards open the current scheme overview before any challenge', async ({page}) => {
   await useDataSaver(page);
   await page.goto('/#challenge?view=map');
-  await signIn(page, 'alice', {navigate:false});
+  // Keep Alice's tour independent of the instance issued here.
+  await signIn(page, 'bob', {navigate:false});
   const card = page.locator('#mobile-details');
-  const open = card.getByRole('link', {name:'Open challenge', exact:true});
+  const open = card.getByRole('link', {name:'Open scheme', exact:true});
   await page.locator('[data-scheme="mr39"]').click();
-  await expect(open).toHaveAttribute('href', '#challenge/mr39/mr39-ladder-v1?view=challenge');
-  await expect(card.getByRole('button', {name:'View candidate parameters', exact:true})).toBeVisible();
+  await expect(open).toHaveAttribute('href', '#scheme/mr39/mr39-ladder-v1');
+  await expect(card.locator('.detail-actions a')).toHaveText(['Open scheme','Read research note']);
+  await expect(card.locator('.map-parameters,.parameter-toggle')).toHaveCount(0);
+  await expect(card.getByText(/^View (candidate )?parameters$/)).toHaveCount(0);
   await open.click();
+  await expect(page.locator('#overview-workspace')).toBeVisible();
+  await page.locator('#overview-challenges').click();
   await expect(page.locator('#issue-button')).toBeVisible();
   const issuance = page.waitForResponse(r => new URL(r.url()).pathname === '/api/challenges' &&
     r.request().method() === 'POST');
@@ -76,16 +81,23 @@ test('scheme cards open the current challenge for each participating map scheme'
       await page.goto('/#challenge?view=map');
       await page.locator('[data-scheme="' + scheme + '"]').click();
     }
-    await expect(open).toHaveAttribute('href', '#challenge/' + scheme + '/' + version + '?view=challenge');
+    await expect(open).toHaveAttribute('href', '#scheme/' + scheme + '/' + version);
+    await expect(card.getByText(/^View (candidate )?parameters$/)).toHaveCount(0);
+    await expect(card.locator('.challenge-policy summary')).toHaveText('Challenges paused');
+    await card.locator('.challenge-policy summary').click();
+    await expect(card.locator('.challenge-policy p')).toContainText('Past solves and points are preserved');
     await open.click();
-    await expect(page).toHaveURL(url => url.hash.startsWith('#challenge/' + scheme + '/' + version + '?') &&
-      new URLSearchParams(url.hash.split('?')[1]).get('view') === 'challenge');
-    await expect(page.locator('#workspace')).toBeVisible();
-    await expect(page.locator('#issue-button')).toBeVisible();
+    await expect(page.locator('#overview-workspace')).toBeVisible();
+    await expect(page.locator('#overview-safety')).toBeVisible();
+    await expect(page.locator('#overview-challenges')).toBeHidden();
+    await expect(page.locator('#issue-button')).toBeHidden();
+    await page.goto('/#challenge/' + scheme + '/' + version + '?view=challenge');
+    await expect(page).toHaveURL(url => url.hash.startsWith('#scheme/' + scheme + '/' + version));
+    await expect(page.locator('#workspace')).toBeHidden();
   }
 });
 
-for (const width of [1440,390]) test('real locks retain research and the tour selects Frodo at '+width+'px',async({page},testInfo)=>{
+for (const width of [1440,390]) test('real locks retain research and the tour selects MinRank at '+width+'px',async({page},testInfo)=>{
   await page.setViewportSize({width,height:950});await useDataSaver(page);
   await page.goto('/#challenge');await signIn(page,'alice',{navigate:false});
   const writes=[];page.on('request',request=>{if(request.method()==='POST'&&new URL(request.url()).pathname==='/api/challenges')writes.push(request);});
@@ -111,23 +123,35 @@ for (const width of [1440,390]) test('real locks retain research and the tour se
   await expect(rsa).toBeVisible();
   const filter=map.getByRole('button',{name:'Challenges only',exact:true});
   await expect(filter).toHaveAttribute('aria-pressed','false');
+  await expect(rsa).not.toHaveClass(/has-challenge/);
+  await expect(rsa).not.toHaveAccessibleName(/challenge available/);
+  await filter.click();await expect(rsa).toBeHidden();
+  await expect(map.locator('[data-scheme="mr39"]')).toBeVisible();
+  await expect(map.locator('.region-point:visible')).toHaveCount(1);
   await filter.click();await expect(rsa).toBeVisible();
   await rsa.click();
-  await expect(map.locator('.challenge-policy')).toBeVisible();
+  await expect(map.locator('.challenge-policy summary')).toHaveText('Challenges unavailable');
+  await expect(map.locator('.challenge-policy p')).toBeHidden();
+  await map.locator('.challenge-policy summary').click();
+  await expect(map.locator('.challenge-policy p')).toContainText('widely deployed systems');
+  await expect(map.getByRole('link',{name:'Open scheme',exact:true})).toHaveAttribute('href','#scheme/rsa-kem/5');
+  await expect(map.locator('.map-parameters,.parameter-toggle')).toHaveCount(0);
+  await expect(map.getByText(/^View (candidate )?parameters$/)).toHaveCount(0);
   await expect(map.getByRole('link',{name:'Open challenge',exact:true})).toHaveCount(0);
   await expect(map.getByRole('link',{name:'Read research note',exact:true})).toBeVisible();
   await page.goto('/#home');
-  await expect(page.locator('.home-weekly-card')).toHaveAttribute('data-weekly-scheme','frodokem');
+  await expect(page.locator('.home-weekly-card')).toHaveAttribute('data-weekly-scheme','mr39');
+  await expect(page.locator('.home-weekly-card')).toHaveAttribute('href',/^#challenge\/mr39\/mr39-ladder-v1\?profile=mr39-m9&view=challenge$/);
   await page.locator('#home-get-started').click();
   const tour=page.locator('.orientation-card');
   await tour.locator('.guide-next').click();
-  await expect(tour.locator('.orientation-body')).toContainText('FrodoKEM');
+  await expect(tour.locator('.orientation-body')).toContainText('MinRank');
   await tour.locator('.guide-next').click();
-  await expect(page).toHaveURL(/#scheme\/frodokem\/anchor-research-v3/);
+  await expect(page).toHaveURL(/#scheme\/mr39\/mr39-ladder-v1/);
   await expect(page.locator('#overview-safety')).toBeHidden();
   await expect(page.locator('#overview-challenges')).toBeVisible();
   await tour.getByRole('combobox',{name:'Jump to a guide section'}).selectOption('challenges');
-  await expect(page).toHaveURL(/#challenge\/frodokem\/anchor-research-v3.*view=challenge/);
+  await expect(page).toHaveURL(/#challenge\/mr39\/mr39-ladder-v1.*view=challenge/);
   await expect(page.locator('#workspace')).toBeVisible();
   await expect(page.locator('#issue-button')).toBeVisible();
   expect(writes).toEqual([]);

@@ -378,6 +378,18 @@ def test_locked_scheme_never_issues_or_creates_a_solving_workspace(server, capsy
     assert 'participation_locked' in output.out + output.err
 
 
+@pytest.mark.parametrize('key', ['admission', 'exact_admission'])
+def test_paused_scheme_with_historical_records_cannot_issue(server, capsys, key):
+    state, _, root = server
+    state[key] = {'admitted': False, 'reason': 'deployed_scheme', 'history_retained': True}
+    assert invoke(server, 'init', 'rsa-kem', '--tier', '1', '--path', root) == 1
+    assert not root.exists()
+    assert not any(row[0] == 'POST' for row in state['requests'])
+    output = capsys.readouterr()
+    assert 'participation_locked' in output.out + output.err
+    assert 'paused' in output.out + output.err
+
+
 def test_a_new_submission_stops_before_method_and_source_upload_when_locked(server, capsys):
     state, _, root = server
     ready(server)

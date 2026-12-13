@@ -27,15 +27,16 @@ def _schemes(catalogue):
         label = lambda p: (p.get('stage_label') or p.get('profile_label') or
                            'Level ' + str(p.get('instance_size', ''))).replace('Stage ', 'Level ', 1)
         locked = scheme['generation_admission'].get('reason') == 'deployed_scheme'
+        show_history = not locked or scheme['generation_admission'].get('history_retained')
         result.append({'id': scheme['id'], 'name': scheme['name'],
             'group': scheme.get('display_group') or ('number-theory' if scheme['id'] in
                 ('teaching-dh-kem', 'rsa-kem', 'dhkem-x25519') else None), 'locked': locked,
             'participants': scheme.get('participant_count'),
             'proposed_by': (scheme.get('proposed_by') or {}).get('handle'),
-            'largest_recovery': label(largest) if largest and not locked else None,
-            'recovered_by': (scheme.get('first_recovery') or {}).get('handle') if largest and not locked else None})
-    weekly = next((s for s in catalogue['schemes'] if s['id'] == 'frodokem' and
-                   s['profiles'] and s['generation_admission'].get('admitted')), None)
+            'largest_recovery': label(largest) if largest and show_history else None,
+            'recovered_by': (scheme.get('first_recovery') or {}).get('handle') if largest and show_history else None})
+    weekly = next((s for featured in ('mr39', 'frodokem') for s in catalogue['schemes']
+                   if s['id'] == featured and s['profiles'] and s['generation_admission'].get('admitted')), None)
     if weekly:
         profiles = weekly['profiles']
         frontier = next((i for i, p in enumerate(profiles) if p['id'] == weekly['largest_recovered_profile_id']), -1)

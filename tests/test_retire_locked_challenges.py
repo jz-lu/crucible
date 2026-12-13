@@ -19,10 +19,13 @@ def test_cleanup_preserves_open_work_notes_and_resource_history(safety_app, monk
     source_bundle = {'format': 'crucible-source-v1', 'files': [{'path': 'attack/solve.py', 'content': '# Synthetic retained source\n'}]}
     old, answer, receipt = historical_attempt(actor, monkeypatch, record=True, source=source_bundle)
     old_submission = receipt.json()['submission']['id']
-    # Use the same method on an open-family attempt. It must not be orphaned.
-    opened = actor.post('/api/challenges', selection('frodokem')).json()['challenge']
-    open_answer = {**answer, 'candidate': '00'*16, 'idempotency_key': str(uuid4())}
-    result = actor.post('/api/challenges/'+opened['id']+'/submit', open_answer)
+    # A pre-pause Frodo record must survive the older five-family cleanup.
+    from crucible import challenge_safety
+    with monkeypatch.context() as previous:
+        previous.setattr(challenge_safety, 'LOCKED_SCHEMES', challenge_safety.RETIRED_SCHEMES)
+        opened = actor.post('/api/challenges', selection('frodokem')).json()['challenge']
+        open_answer = {**answer, 'candidate': '00'*16, 'idempotency_key': str(uuid4())}
+        result = actor.post('/api/challenges/'+opened['id']+'/submit', open_answer)
     assert result.status_code == 200, result.text
     # A second retired attempt has an exclusively used method/source.
     now[0] += 3600

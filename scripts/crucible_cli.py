@@ -1210,7 +1210,11 @@ def verify_reproduction(client, args):
 
 
 def require_challenge_participation(record):
-    if record.get("participation_locked") or (record.get("generation_admission") or {}).get("reason") == "deployed_scheme":
+    admission = record.get("generation_admission") or {}
+    if admission.get("reason") == "deployed_scheme" and admission.get("history_retained") is True:
+        raise ClientError("Challenges are paused because this scheme is used in deployed products.",
+                          "participation_locked")
+    if record.get("participation_locked") or admission.get("reason") == "deployed_scheme":
         raise ClientError("Crucible does not host challenges for this scheme because it protects widely deployed systems.",
                           "participation_locked")
 

@@ -125,6 +125,21 @@ async function test(name,run){await run();console.log('PASS '+name);count++;}
     const app=await boot({admission:yes,exact:{admitted:'true'},view:'challenge',started:true});
     assert.equal(postCount(app),0);assert.equal(app.$('#issue-button').disabled,true);
   });
+  await test('a shared lock notice updates when switching between retired and paused schemes',async()=>{
+    const retired=release({admitted:false,reason:'deployed_scheme'});
+    const paused={...release({...retired.generation_admission,history_retained:true}),name:'Another scheme'};
+    const app=await boot(), notice=app.$('#overview-safety');
+    app.sandbox.renderParticipationNotice(notice,retired);
+    notice.open=true;
+    app.sandbox.renderParticipationNotice(notice,paused);
+    assert.equal(notice.open,false);
+    assert.match(notice.textContent,/Past solves and points are preserved/);
+    assert.doesNotMatch(notice.textContent,/protects widely deployed systems/);
+    app.sandbox.renderParticipationNotice(notice,retired);
+    assert.match(notice.textContent,/protects widely deployed systems/);
+    assert.doesNotMatch(notice.textContent,/Past solves/);
+    assert.equal(notice.childElementCount,2);
+  });
   await test('participation locks replace controls and records but retain scheme parameters',async()=>{
     const locked={admitted:false,reason:'deployed_scheme'};
     const app=await boot({admission:locked,view:'challenge',existing:true});

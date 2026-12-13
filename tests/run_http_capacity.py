@@ -69,13 +69,13 @@ def main():
             app_config.load_settings=lambda:settings
             command.upgrade(cfg,'head')
         finally:app_config.load_settings=original
-        from crucible import registry, lattice_frodo
+        from crucible import registry, mr39
         registry.ADAPTERS = {key: adapter for key, adapter in registry.ADAPTERS.items()
                              if key[0] in {'teaching-dh-kem', 'rsa-kem'}}
-        registry.ADAPTERS[(lattice_frodo.SCHEME_ID, lattice_frodo.SCHEME_VERSION)] = lattice_frodo
+        registry.ADAPTERS[(mr39.SCHEME_ID, mr39.SCHEME_VERSION)] = mr39
         registry.CURRENT = {key: version for key, version in registry.CURRENT.items()
                             if key in {'teaching-dh-kem', 'rsa-kem'}}
-        registry.CURRENT[lattice_frodo.SCHEME_ID] = lattice_frodo.SCHEME_VERSION
+        registry.CURRENT[mr39.SCHEME_ID] = mr39.SCHEME_VERSION
         app = create_app(settings)
         users, notes = [], []
         now = time.time()
@@ -209,7 +209,7 @@ def main():
                 await asyncio.gather(*(participant(i, phase) for i in range(concurrency)))
                 phase_times[phase]=round(time.monotonic()-t, 3)
             if not args.sqlite_smoke:
-                # A real portable Frodo generation check, retaining hosted policy.
+                # A real portable MinRank generation check, retaining hosted policy.
                 # Native generators are covered by the separate image gate.
                 for i in range(2):
                     user=users[i]
@@ -217,8 +217,8 @@ def main():
                         cookies={settings.cookie_name:user['token']},
                         headers={'Origin':origin,'X-CSRF-Token':user['csrf']}) as client:
                         t=time.perf_counter()
-                        r=await client.post('/api/challenges',json={'scheme_id':'frodokem','instance_size':1})
-                        observations.append({'phase':'generation','operation':'frodo-small','status':r.status_code,
+                        r=await client.post('/api/challenges',json={'scheme_id':'mr39','profile_id':'mr39-m9','scheme_version':'mr39-ladder-v1'})
+                        observations.append({'phase':'generation','operation':'mr39-small','status':r.status_code,
                             'milliseconds':round((time.perf_counter()-t)*1000,2),'bytes':len(r.content)})
                         if r.status_code!=200:problems.append({'phase':'generation','status':r.status_code,'detail':r.text[:250]})
                 # Deterministic inert data, never executed. The same artifact can
@@ -276,7 +276,7 @@ def main():
                 'users':count,'notes':len(notes),'published_notes':len(notes)//2,'body_bytes_per_note':len(content['body'].encode()),
                 'shared_peer':args.sqlite_smoke,'rate_limits_enabled':True,'screening_and_mail_disabled':True,'production_access':False,
                 'schema':'normal Alembic head','statistics':'ANALYZE after synthetic bulk load',
-                'catalogue_endpoint':'actual browser navigation projection', 'diagnostic_patch':None, 'catalogue':'explicit portable DH/RSA archives and Frodo test registry',
+                'catalogue_endpoint':'actual browser navigation projection', 'diagnostic_patch':None, 'catalogue':'explicit portable DH/RSA archives and MinRank test registry',
                 'seed_seconds':round(seeded-started,3),'phase_seconds':phase_times,
                 'peak_rss_native_units':resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
                 'peak_rss_scope':'combined local HTTP client and server; Linux KiB, macOS bytes',

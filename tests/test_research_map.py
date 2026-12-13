@@ -89,6 +89,37 @@ def test_active_map_cannot_link_to_an_archived_note():
         builder.project(catalogue, workspace)
 
 
+def test_csidh_map_credits_original_proposal_and_keeps_reference_notes_separate():
+    builder, catalogue, workspace = map_inputs()
+    projected = builder.project(catalogue, workspace)
+    entry = next(item for item in projected['schemes'] if item['id'] == 'csidh-kem')
+    assert entry['name'] == 'CSIDH-KEM' and entry['scoring_admission'] is None
+    ref = entry['note_ref']
+    assert (ref['note_id'], ref['revision']) == ('research-csidh-kem', 1)
+    article = next(note for note in workspace['notes'] if note['id'] == ref['note_id'])['revisions'][0]
+    assert builder.content_hash(article) == ref['content_sha256']
+    assert [section['id'] for section in article['sections']] == ['overview', 'correctness', 'security', 'parameters']
+    sources = {source['id']: source['url'] for source in catalogue['sources']}
+    assert [citation['url'] for citation in article['references'][:3]] == [sources[key] for key in entry['sources']]
+    assert entry['implementation_notes']['proposal'] == {
+        'published_source': 'csidh-proposal', 'proposer': 'christine',
+        'note_id': '1bf126fd-f268-4511-a551-12a71e9ef087', 'revision': 2,
+        'content_sha256': '2dd2a4f68608575a3891ac79d19faf115aa0b26111e21070168d9285cbd97434'}
+    assert entry['implementation_notes']['author'] == 'jzlu'
+    refs = entry['implementation_notes']['references']
+    assert [(r['note_id'], r['revision'], r['content_sha256']) for r in refs] == [
+        ('6e79f9a7-9669-48da-b1f5-4a5ddb1e8a09', 2, '22de8df9f0d6c838977860926f18326215234bd5aba119bfff611fdfd5434f90'),
+        ('49606b55-8b8b-4b2f-9cdf-cb6856c8869f', 4, 'e5851e14ae51682ddc585da6e9535d97763e7da1c80277f2800ce11196395553')]
+    lengths = [44, 85, 129, 177, 228, 282, 338, 393, 451, 511]
+    assert entry['parameter_table']['rows'] == [
+        [n, bits, (bits + 7) // 8, (bits + 7) // 8] for n, bits in zip(range(11, 75, 7), lengths)]
+    assert all(r['scheme'] != entry['id'] for r in projected['scoring_snapshot']['releases'])
+    raw = next(item for item in catalogue['schemes'] if item['id'] == entry['id'])
+    raw['implementation_notes']['references'][1]['revision'] += 1
+    with pytest.raises(ValueError, match='exact notebook citation'):
+        builder.validate(catalogue, workspace)
+
+
 def test_mr39_parameters_and_published_revision():
     builder, catalogue, workspace = map_inputs()
     scheme = next(item for item in catalogue['schemes'] if item['id'] == 'mr39')
